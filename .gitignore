@@ -1,5 +1,6 @@
 journal/
 journals/
+private/
 .claude/
 node_modules/
 tools/esbuild/
