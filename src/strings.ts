@@ -1,0 +1,45 @@
+// Every word the user can read, except the words on the blocks (block-defs.ts). Chinese only for now.
+// created 2026-12-25 by Claude Code
+export const T = {
+  ok: "好",
+  cancel: "取消",
+  close: "关闭",
+  hint: "把左边的积木拖到这里。点一下积木，它就会跑。",
+  pos: (x: string, y: string) => `x ${x}　y ${y}`,
+
+  newVariable: "新建变量",
+  variableKept: (name: string, sprite: string) => `「${sprite}」的积木还在用变量「${name}」，没有删。`,
+
+  newTitle: "新建一份？",
+  openTitle: "打开另一份？",
+  replaceBody: "现在这一份会被换掉。这台设备上只自动存着眼前这一份。",
+  saveFirst: "先存成文件",
+  replaceNow: "直接换掉",
+  saved: (name: string) => `存成了 ${name}`,
+  saveFileFailed: "没有存成文件",
+  openFailed: "这个文件打不开",
+  newerMinor: "这份是更新的版本存的。打得开，但这一版不认识的内容不会再存回去。",
+
+  autosaveFailed: "这台设备没让自动保存，关掉页面就没了。请存成文件。",
+  badSave: "上次的作品读不出来，原样留着没有动。现在这一份是新的，不会自动保存。",
+  badSaveExport: "把读不出来的那份存成文件",
+  badSaveDrop: "不要它了，从这一份开始存",
+  otherTab: "另一个标签页改了这份作品，这一页先停下自动保存。",
+  otherTabTheirs: "换成那边的",
+  otherTabMine: "留着这一页的",
+
+  updateReady: "有新版本",
+  reload: "刷新",
+  checkUpdate: "检查更新",
+  checking: "正在看…",
+  latest: "已经是最新的",
+  unavailable: "现在查不了更新",
+  resetShell: "清缓存重启",
+  resetDone: (v: string) => `已清缓存重启，现在是 ${v}`,
+  aboutBody: "把积木拼起来，让莉莉娜动起来。作品只存在这台设备上，也可以存成文件带走。",
+  source: "源代码",
+  credits: "积木编辑器用的是 Blockly（Apache-2.0）。和 Scratch 基金会没有关系。",
+  backspace: "退格",
+  letters: "打字",
+  errorPrefix: "出错了：",
+};

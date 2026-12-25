@@ -1,0 +1,54 @@
+// Where a project lives: one autosaved slot in localStorage, and files the person saves.
+// A slot that cannot be read is never written over unless the person says so.
+// created 2026-12-25 by Claude Code
+import { SAVE_KEY } from "./ids.ts";
+
+export function readSlot(): string | null {
+  try { return localStorage.getItem(SAVE_KEY); } catch { return null; }
+}
+export function writeSlot(text: string): boolean {
+  try { localStorage.setItem(SAVE_KEY, text); return true; } catch { return false; }
+}
+/** Another tab wrote the slot. */
+export function onOtherTab(run: (text: string) => void): void {
+  window.addEventListener("storage", (e: StorageEvent) => { if (e.key === SAVE_KEY && e.newValue !== null) run(e.newValue); });
+}
+
+/** iOS / iPadOS / Android: "save" goes through the share sheet. iPadOS pretends to be a Mac, hence the touch check. */
+function mobileShare(): boolean {
+  const ua = navigator.userAgent;
+  const mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+  return mobile && typeof navigator.canShare === "function";
+}
+
+export async function saveFile(name: string, text: string): Promise<"saved" | "cancelled" | "failed"> {
+  const file = new File([text], name, { type: "application/json" });
+  if (mobileShare() && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return "saved"; }
+    catch (e) { if ((e as Error).name === "AbortError") return "cancelled"; /* otherwise try a download */ }
+  }
+  try {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return "saved";
+  } catch { return "failed"; }
+}
+
+export function pickFile(): Promise<File | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.addEventListener("change", () => resolve(input.files?.[0] ?? null));
+    input.addEventListener("cancel", () => resolve(null));
+    input.click();
+  });
+}
+
+export function fileName(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `lilinas-adventure-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.json`;
+}

@@ -1,0 +1,240 @@
+// The real page in a headless browser, driven by hand-like drags and taps: build a script, run it, reload, save.
+// npm run build first. Screenshots go to tmp/. Playwright is borrowed from the sibling WeebPaint. created 2026-12-25 by Claude Code
+import assert from "node:assert/strict";
+import { mkdir, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { serve } from "./server.mjs";
+
+const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url))("playwright");
+await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
+const server = await serve();
+const browser = await chromium.launch();
+const HARMLESS = /\[category\]\[flyoutinflater\]/; // Blockly looks for an inflater for the variables heading, then carries on
+
+async function open(viewport, touch) {
+  const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2, acceptDownloads: true,
+    ...(touch ? { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" } : {}) }); // how an iPad introduces itself
+  const page = await context.newPage();
+  const errors = [];
+  page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !HARMLESS.test(m.text())) errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(server.url);
+  await page.waitForSelector(".blocklyFlyout .blocklyDraggable");
+  await page.waitForTimeout(400);
+  const cdp = await context.newCDPSession(page);
+  const at = (x, y) => [{ x, y, id: 1 }];
+  const finger = {
+    async drag(from, to) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(from.x, from.y) });
+      for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(from.x + ((to.x - from.x) * i) / 12, from.y + ((to.y - from.y) * i) / 12) }); await page.waitForTimeout(12); }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForTimeout(250);
+    },
+    async press(p, ms = 40) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(p.x, p.y) });
+      await page.waitForTimeout(ms);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForTimeout(120);
+    },
+  };
+  const mouse = {
+    async drag(from, to) { await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(250); },
+    async press(p, ms = 40) { await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); await page.waitForTimeout(120); },
+  };
+  const hand = touch ? finger : mouse;
+  /** A press with some length to it; Playwright's own tap() has none and Chromium does not always turn it into a click. */
+  const tap = async (locator) => { const r = await locator.boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, 60); };
+  /** A spot on the coloured part of a block, near its top left corner. */
+  const grip = (type, where) => page.evaluate(([t, w]) => {
+    const path = document.querySelector(`${w} .${t} > .blocklyPath`);
+    if (!path) return null;
+    const r = path.getBoundingClientRect();
+    return { x: r.x + 5, y: r.y + 14, left: r.x, top: r.y, right: r.right, bottom: r.bottom };
+  }, [type, where]);
+  const category = async (name) => { await page.locator(".blocklyToolboxCategory", { hasText: name }).click(); await page.waitForTimeout(700); };
+  /** Drag a palette block so that its top left corner lands on `spot`. */
+  const take = async (cat, type, spot) => {
+    await category(cat);
+    const g = await grip(type, ".blocklyFlyout");
+    assert.ok(g, `palette block ${type}`);
+    await hand.drag(g, { x: spot.x + (g.x - g.left), y: spot.y + (g.y - g.top) });
+  };
+  const onCode = (type) => grip(type, ".blocklySvg > .blocklyWorkspace");
+  const pos = (name) => page.locator(".card", { hasText: name }).locator("small").textContent().then((t) => t.match(/-?\d+/g).map(Number));
+  const saved = () => page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.endsWith(":project"))?.[1] ?? "null"));
+  return { context, page, errors, hand, tap, take, onCode, category, pos, saved, grip };
+}
+
+try {
+  // ---- iPad mini on its side, with a finger ----
+  {
+    const u = await open({ width: 1133, height: 744 }, true);
+    const { page, hand, tap, take, onCode, pos, saved } = u;
+    assert.equal(await page.title(), "Lilina's Adventure");
+    assert.deepEqual(await pos("莉莉娜"), [-80, 0]);
+
+    // one block, tapped: she moves
+    await take("运动", "motion_move", { x: 420, y: 200 });
+    assert.ok(await onCode("motion_move"), "block landed on the workspace");
+    assert.equal(await page.locator("#hint").textContent(), "");
+    await hand.press(await onCode("motion_move"));
+    assert.deepEqual(await pos("莉莉娜"), [-70, 0], "one tap = 10 steps");
+
+    // a tap in the palette runs it too
+    const turn = await u.grip("motion_move", ".blocklyFlyout");
+    await hand.press(turn);
+    assert.deepEqual(await pos("莉莉娜"), [-60, 0], "palette block runs");
+
+    // the number, through the keypad
+    const field = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDraggable .blocklyDraggable").first().boundingBox();
+    await hand.press({ x: field.x + field.width / 2, y: field.y + field.height / 2 });
+    await page.waitForSelector("dialog .numpad");
+    await page.screenshot({ path: "tmp/keypad.png" });
+    for (const k of ["2", "5"]) await tap(page.locator(".numpad .btn", { hasText: k }));
+    await tap(page.locator("dialog .btn.main"));
+    await page.waitForTimeout(200);
+    await hand.press(await onCode("motion_move"));
+    assert.deepEqual(await pos("莉莉娜"), [-35, 0], "25 steps after editing the number");
+
+    // flag + forever: snap together, run, glow, stop
+    let m = await onCode("motion_move");
+    await take("控制", "control_repeat", { x: 420, y: 330 });
+    m = await onCode("control_repeat");
+    assert.ok(m, "loop on the workspace");
+    const move = await onCode("motion_move");
+    await hand.drag(move, { x: m.left + 12 + (move.x - move.left), y: m.top + 34 + (move.y - move.top) });
+    await take("事件", "event_flag", { x: m.left, y: m.top - 40 });
+    await page.waitForTimeout(700);
+    let p = await saved();
+    let tree = p.sprites[0].scripts.blocks;
+    assert.equal(tree.length, 1, "everything is one stack");
+    assert.equal(tree[0].type, "event_flag");
+    assert.equal(tree[0].next.block.type, "control_repeat");
+    assert.equal(tree[0].next.block.inputs.DO.block.type, "motion_move");
+    await tap(page.locator("#flag"));
+    await page.waitForTimeout(150);
+    assert.ok(await page.locator(".la-running").count(), "running stack is lit");
+    await page.screenshot({ path: "tmp/running.png" });
+    await page.waitForTimeout(700);
+    assert.equal(await page.locator(".la-running").count(), 0);
+    assert.deepEqual(await pos("莉莉娜"), [215, 0], "10 x 25 more");
+
+    // drag her by hand; switch to the hammer and back
+    const s = await page.locator("#stage").boundingBox();
+    const at = (x, y) => ({ x: s.x + (x / 480 + 0.5) * s.width, y: s.y + (0.5 - y / 360) * s.height });
+    await hand.drag(at(215, 0), at(-100, -60));
+    await page.waitForTimeout(700); // right after a quick drag Chromium swallows a tap as part of the fling
+    const [hx, hy] = await pos("莉莉娜");
+    assert.ok(Math.abs(hx + 100) <= 2 && Math.abs(hy + 60) <= 2, `dragged to ${hx} ${hy}`);
+    await tap(page.locator(".card", { hasText: "锤子" }));
+    await page.waitForTimeout(300);
+    assert.equal(await onCode("motion_move"), null, "the hammer has its own scripts");
+    await take("外观", "looks_nextcostume", { x: 420, y: 200 });
+    await take("事件", "event_click", { x: 420, y: 162 });
+    await hand.press(at(110, 20));
+    await page.waitForTimeout(700);
+    p = await saved();
+    assert.equal(p.sprites[1].scripts.blocks.length, 1);
+    assert.notEqual(p.sprites[1].costumeId, p.sprites[1].costumeIds[0], "tapping the hammer swung it");
+    await tap(page.locator(".card", { hasText: "莉莉娜" }));
+    await page.waitForTimeout(300);
+    assert.ok(await onCode("motion_move"), "her scripts are back");
+
+    // enlarged stage with on-screen keys
+    await tap(page.locator("#big"));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: "tmp/play.png" });
+    await tap(page.locator("#big"));
+
+    // all of it is still there after a reload
+    const before = await saved();
+    await page.reload();
+    await page.waitForSelector(".blocklySvg > .blocklyWorkspace .blocklyDraggable");
+    await page.waitForTimeout(500);
+    assert.deepEqual(await pos("莉莉娜"), [hx, hy]);
+    assert.deepEqual((await saved()).sprites, before.sprites);
+    await page.screenshot({ path: "tmp/ipad.png" });
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
+
+  // ---- PC, mouse and keyboard ----
+  {
+    const u = await open({ width: 1440, height: 860 }, false);
+    const { page, hand, take, onCode, pos, saved } = u;
+    // when left key pressed: point left, move
+    await take("事件", "event_key", { x: 520, y: 200 });
+    const key = await onCode("event_key");
+    const menu = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownText, .blocklySvg > .blocklyWorkspace .blocklyDropdownField").first().boundingBox();
+    await hand.press({ x: menu.x + menu.width / 2, y: menu.y + menu.height / 2 });
+    await page.locator(".blocklyMenuItem", { hasText: "←" }).click();
+    await take("运动", "motion_changex", { x: key.left, y: key.bottom - 5 });
+    await page.keyboard.down("ArrowLeft");
+    await page.waitForTimeout(60);
+    await page.keyboard.up("ArrowLeft");
+    await page.waitForTimeout(100);
+    assert.deepEqual(await pos("莉莉娜"), [-70, 0], "left key ran the script once");
+    await page.keyboard.down("ArrowLeft");
+    await page.waitForTimeout(900);
+    await page.keyboard.up("ArrowLeft");
+    assert.ok((await pos("莉莉娜"))[0] > 0, "a held key repeats");
+
+    // a variable, shared by both sprites, that cannot be deleted from under the other one
+    await u.category("变量");
+    await page.locator(".blocklyFlyoutButton").click();
+    await page.keyboard.type("分数");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    await take("变量", "data_change", { x: 520, y: 420 });
+    await hand.press(await onCode("data_change"));
+    await page.waitForTimeout(700);
+    assert.equal((await saved()).variables[0].value, 1);
+    await page.locator(".card", { hasText: "锤子" }).click();
+    await take("变量", "data_set", { x: 520, y: 300 });
+    const v = await onCode("data_set");
+    const vf = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownField, .blocklySvg > .blocklyWorkspace .blocklyDropdownText").first().boundingBox();
+    assert.ok(v && vf);
+    await hand.press({ x: vf.x + vf.width / 2, y: vf.y + vf.height / 2 });
+    await page.locator(".blocklyMenuItem", { hasText: "删除变量" }).click();
+    await page.waitForTimeout(600);
+    if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.main").click(); await page.waitForTimeout(600); }
+    assert.match(await page.locator("#toast").textContent(), /莉莉娜.*分数/);
+    assert.equal((await saved()).variables.length, 1);
+    assert.ok(await onCode("data_set"), "the block came back");
+    await page.screenshot({ path: "tmp/pc.png" });
+
+    // a file, out and in again
+    const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
+    assert.match(download.suggestedFilename(), /^lilinas-adventure-\d{8}-\d{4}\.json$/);
+    const text = await readFile(await download.path(), "utf8");
+    await page.locator("#new").click();
+    await page.locator("dialog .btn.danger").click();
+    await page.waitForTimeout(800);
+    assert.equal((await saved()).variables.length, 0);
+    const openText = async (body) => {
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#open").click()]);
+      await chooser.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(body) });
+      await page.waitForTimeout(800);
+    };
+    await openText(text);
+    assert.deepEqual((await saved()).sprites, JSON.parse(text).sprites);
+    await openText(text.replace('"formatVersion":"1.', '"formatVersion":"2.'));
+    assert.match(await page.locator("dialog[open]").textContent(), /打不开/);
+    await page.locator("dialog .btn").click();
+
+    // a save that cannot be read is left alone
+    const keyName = await page.evaluate(() => Object.keys(localStorage).find((k) => k.endsWith(":project")));
+    await page.goto("about:blank");
+    await page.goto(server.url);
+    await page.evaluate((k) => localStorage.setItem(k, "{broken"), keyName);
+    await page.evaluate(() => { window.onpagehide = null; });
+    await page.reload();
+    await page.waitForSelector("#bar-slot");
+    await take("运动", "motion_move", { x: 520, y: 200 });
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate((k) => localStorage.getItem(k), keyName), "{broken");
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
+  console.log("smoke ok");
+} finally { await browser.close(); server.close(); }

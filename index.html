@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Lilina's Adventure</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./boot-guard.js"></script>
+  </head>
+  <body>
+    <!-- ICON-SPRITE:BEGIN — 由 tools/inline-sprites.py 生成，勿手改 -->
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none">
+<!--
+  7 icons extracted from the family icon library (../20260708 SVG Icons/icons.svg) by extract-icons.py — do not hand-edit; re-run the script instead.
+  Family SVG Icons — MITNC-1.0 (MIT + NO CLAUDE), Copyright (c) 2026 fangzhangmnm.
+  Contains work derived from (per-icon provenance in data-src):
+    Feather Icons — MIT License, Copyright (c) 2013-2023 Cole Bemis · https://github.com/feathericons/feather
+-->
+  <!-- edit -->
+  <!-- arrow-undo — 撤销:向左的直角回勾箭头 -->
+  <symbol id="arrow-undo" data-cat="edit" data-src="feather:corner-up-left" data-note="撤销:向左的直角回勾箭头" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"></polyline> <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></symbol>
+  <!-- arrow-redo — 重做:arrow-undo 的水平镜像 -->
+  <symbol id="arrow-redo" data-cat="edit" data-src="feather:corner-up-right" data-note="重做:arrow-undo 的水平镜像" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"></polyline> <path d="M4 20v-7a4 4 0 0 1 4-4h12"></path></symbol>
+  <!-- file -->
+  <!-- file — 文档:单张纸+折角(copy/paste/clear-canvas 共用母题) -->
+  <symbol id="file" data-cat="file" data-src="own" data-note="文档:单张纸+折角(copy/paste/clear-canvas 共用母题)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.6a1.7 1.7 0 0 1 1.7-1.7h6.6l4 4v11.5a1.7 1.7 0 0 1-1.7 1.7H5.7A1.7 1.7 0 0 1 4 20.8z"/><path d="M12.3 3.9V8h4"/></symbol>
+  <!-- folder-open — 打开的文件夹:背板止于盖顶 T 接,不再互相压线 -->
+  <symbol id="folder-open" data-cat="file" data-src="own" data-note="打开的文件夹:背板止于盖顶 T 接,不再互相压线" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 V7 a2 2 0 0 1 2 -2 h4 l2 2 h6 a2 2 0 0 1 2 2 v1.8"/><path d="M3 18 L6.4 10.8 H21.6 L18.2 18 Z"/></symbol>
+  <!-- save-as — 另存为(floppy-disk=保存 的配对键):双软盘叠放(copy 的前后件语法), 后盘右上探出, 前盘遮罩留白; 20260724 候选 3 号入库 -->
+  <symbol id="save-as" data-cat="file" data-src="feather:save" data-note="另存为(floppy-disk=保存 的配对键):双软盘叠放(copy 的前后件语法), 后盘右上探出, 前盘遮罩留白; 20260724 候选 3 号入库" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="icSa3"><rect width="24" height="24" fill="#fff"/><g transform="translate(-0.5 5.0) scale(0.75)"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13l3 3v13a2 2 0 0 1-2 2z" fill="#000" stroke="#000" stroke-width="4.3"/></g></mask><g mask="url(#icSa3)"><g transform="translate(5.5 -0.5) scale(0.75)" stroke-width="2.27"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13l3 3v13a2 2 0 0 1-2 2z"/><polyline points="7 3 7 8 17 8 17 3"/></g></g><g transform="translate(-0.5 5.0) scale(0.75)" stroke-width="2.27"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13l3 3v13a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 17 8 17 3"/></g></symbol>
+  <!-- viewport -->
+  <!-- maximize-viewport — 适配视口:四角向外的箭头(reset-transform=同形别名 id, 改动保持同几何) -->
+  <symbol id="maximize-viewport" data-cat="viewport" data-src="own" data-note="适配视口:四角向外的箭头(reset-transform=同形别名 id, 改动保持同几何)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><!-- 四角向外的箭头 --> <polyline points="4 9 4 4 9 4"/> <polyline points="20 9 20 4 15 4"/> <polyline points="4 15 4 20 9 20"/> <polyline points="20 15 20 20 15 20"/></symbol>
+  <!-- ui -->
+  <!-- info — 信息:圆(同 help 的圆)+ 小写 i —— 上面一个实心圆点、下面一根竖杠；和 help(圆圈问号:弯钩在上、点在下)一眼分得开:点在上、杠在下【MoonSinger 纸右上角「这首歌」钮(页面设置钮左边;开「这首歌」面板:名字、作者和许可、封面、声音、署名)+ 设置面板「关于」页签(同一枚,统筹 2026-11-12 定:一枚图标表示一类东西,两处说的是同一类事、页签带字);Claude Opus 5.5(MoonSinger小弟)画,无头浏览器渲过 16 / 24 / 32 / 96 px 亮底暗底、和 help 并排看过;未过目】 -->
+  <symbol id="info" data-cat="ui" data-src="own" data-note="信息:圆(同 help 的圆)+ 小写 i —— 上面一个实心圆点、下面一根竖杠；和 help(圆圈问号:弯钩在上、点在下)一眼分得开:点在上、杠在下【MoonSinger 纸右上角「这首歌」钮(页面设置钮左边;开「这首歌」面板:名字、作者和许可、封面、声音、署名)+ 设置面板「关于」页签(同一枚,统筹 2026-11-12 定:一枚图标表示一类东西,两处说的是同一类事、页签带字);Claude Opus 5.5(MoonSinger小弟)画,无头浏览器渲过 16 / 24 / 32 / 96 px 亮底暗底、和 help 并排看过;未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="7.7" r="1.15" fill="currentColor" stroke="none"/><path d="M12 10.9 V17"/></symbol>
+</svg>
+<!-- ICON-SPRITE:END -->
+    <div id="app">
+    <header id="top">
+      <h1>Lilina's Adventure</h1>
+      <div class="tools">
+        <button class="tool" id="undo" title="撤销" aria-label="撤销"><svg><use href="#arrow-undo" /></svg></button>
+        <button class="tool" id="redo" title="重做" aria-label="重做"><svg><use href="#arrow-redo" /></svg></button>
+      </div>
+      <div class="tools">
+        <button class="tool" id="new" title="新建" aria-label="新建"><svg><use href="#file" /></svg><span>新建</span></button>
+        <button class="tool" id="open" title="打开文件" aria-label="打开文件"><svg><use href="#folder-open" /></svg><span>打开</span></button>
+        <button class="tool" id="save" title="存成文件" aria-label="存成文件"><svg><use href="#save-as" /></svg><span>存成文件</span></button>
+      </div>
+      <button class="tool" id="about" title="关于" aria-label="关于"><span id="version"></span></button>
+    </header>
+    <div id="bars"></div>
+    <main>
+      <section id="code"><div id="blockly"></div><p id="hint"></p></section>
+      <aside id="side">
+        <div id="run">
+          <button id="flag" title="开始" aria-label="开始"><img src="./assets/flag.svg" alt="" /></button>
+          <button id="stop" title="停止" aria-label="停止"><img src="./assets/stop.svg" alt="" /></button>
+          <button class="tool" id="big" title="放大舞台" aria-label="放大舞台"><svg><use href="#maximize-viewport" /></svg></button>
+        </div>
+        <div id="stagebox"><canvas id="stage"></canvas></div>
+        <div id="sprites"></div>
+        <div id="pad" aria-label="按键">
+          <button data-key="space" class="space">空格</button>
+          <div class="arrows">
+            <button data-key="up" aria-label="上">↑</button>
+            <button data-key="left" aria-label="左">←</button>
+            <button data-key="down" aria-label="下">↓</button>
+            <button data-key="right" aria-label="右">→</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+    </div>
+    <div id="toast" role="status"></div>
+    <script type="module" src="./dist/lilinas-adventure-e7d6ae59b12c.mjs"></script>
+  </body>
+</html>

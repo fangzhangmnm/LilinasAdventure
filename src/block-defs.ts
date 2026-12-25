@@ -1,0 +1,222 @@
+// The blocks: words, shapes, colours, and the palette. What they do is in vm.ts.
+// created 2026-12-25 by Claude Code
+import * as Blockly from "blockly/core";
+import { T } from "./strings.ts";
+import { MENU } from "./vm.ts";
+
+/** Menus that depend on the project; app.ts fills these in. */
+export const menus = {
+  sprites: (): [string, string][] => [],
+  costumes: (): [string, string][] => [],
+};
+
+const KEYS: [string, string][] = [
+  ["空格", "space"], ["↑", "up"], ["↓", "down"], ["←", "left"], ["→", "right"], ["任意", MENU.any],
+  ..."abcdefghijklmnopqrstuvwxyz0123456789".split("").map((k): [string, string] => [k, k]),
+];
+
+class MenuField extends Blockly.FieldDropdown {
+  static override fromJson(options: object): MenuField {
+    const o = options as { menu?: string; fixed?: [string, string][] };
+    const fixed = o.fixed ?? [];
+    return new MenuField(() => {
+      const list = [...fixed, ...(o.menu === "costumes" ? menus.costumes() : menus.sprites())];
+      return list.length ? list : [["-", "-"]];
+    });
+  }
+}
+
+type Json = Record<string, unknown>;
+const value = (name: string, check?: string): Json => ({ type: "input_value", name, ...(check ? { check } : {}) });
+const body = (name: string): Json => ({ type: "input_statement", name });
+const eol: Json = { type: "input_dummy" };
+const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
+const menu = (name: string, kind: string, fixed: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed });
+const variable: Json = { type: "field_variable", name: "VAR", variable: "变量" };
+
+type Kind = "hat" | "do" | "end" | "number" | "boolean";
+function def(type: string, category: string, kind: Kind, message: string, args: Json[] = [], more: Json = {}): Json {
+  const shape: Json =
+    kind === "hat" ? { nextStatement: null } :
+    kind === "do" ? { previousStatement: null, nextStatement: null } :
+    kind === "end" ? { previousStatement: null } :
+    { output: kind === "boolean" ? "Boolean" : null };
+  return { type, message0: message, args0: args, inputsInline: true, style: `${category}_${kind === "hat" ? "hat" : "block"}`, ...shape, ...more };
+}
+
+const flag: Json = { type: "field_image", src: "./assets/flag.svg", width: 24, height: 24, alt: "绿旗" };
+const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
+const MOUSE: [string, string] = ["鼠标指针", MENU.mouse];
+
+const DEFS: Json[] = [
+  { type: "la_number", message0: "%1", args0: [{ type: "field_number", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
+  { type: "la_text", message0: "%1", args0: [{ type: "field_input", name: "TEXT", text: "" }], output: "String", style: "value_block" },
+
+  def("event_flag", "event", "hat", "当 %1 被点击", [flag]),
+  def("event_key", "event", "hat", "当按下 %1 键", [choice("KEY", KEYS)]),
+  def("event_click", "event", "hat", "当角色被点击"),
+
+  def("motion_move", "motion", "do", "移动 %1 步", [value("STEPS")]),
+  def("motion_turnright", "motion", "do", "右转 ↻ %1 度", [value("DEGREES")]),
+  def("motion_turnleft", "motion", "do", "左转 ↺ %1 度", [value("DEGREES")]),
+  def("motion_goto", "motion", "do", "移到 x: %1 y: %2", [value("X"), value("Y")]),
+  def("motion_gototarget", "motion", "do", "移到 %1", [target(["随机位置", MENU.random], MOUSE)]),
+  def("motion_glide", "motion", "do", "在 %1 秒内滑行到 x: %2 y: %3", [value("SECS"), value("X"), value("Y")]),
+  def("motion_point", "motion", "do", "面向 %1 方向", [value("DIRECTION")]),
+  def("motion_pointtowards", "motion", "do", "面向 %1", [target(MOUSE)]),
+  def("motion_changex", "motion", "do", "将 x 坐标增加 %1", [value("DX")]),
+  def("motion_setx", "motion", "do", "将 x 坐标设为 %1", [value("X")]),
+  def("motion_changey", "motion", "do", "将 y 坐标增加 %1", [value("DY")]),
+  def("motion_sety", "motion", "do", "将 y 坐标设为 %1", [value("Y")]),
+  def("motion_bounce", "motion", "do", "碰到边缘就反弹"),
+  def("motion_rotationstyle", "motion", "do", "将旋转方式设为 %1", [choice("STYLE", [["左右翻转", "left-right"], ["任意旋转", "all"], ["不旋转", "none"]])]),
+  def("motion_x", "motion", "number", "x 坐标"),
+  def("motion_y", "motion", "number", "y 坐标"),
+  def("motion_direction", "motion", "number", "方向"),
+
+  def("looks_sayfor", "looks", "do", "说 %1 %2 秒", [value("TEXT"), value("SECS")]),
+  def("looks_say", "looks", "do", "说 %1", [value("TEXT")]),
+  def("looks_costume", "looks", "do", "换成 %1 造型", [menu("COSTUME", "costumes")]),
+  def("looks_nextcostume", "looks", "do", "下一个造型"),
+  def("looks_changesize", "looks", "do", "将大小增加 %1", [value("DELTA")]),
+  def("looks_setsize", "looks", "do", "将大小设为 %1 %%", [value("SIZE")]),
+  def("looks_show", "looks", "do", "显示"),
+  def("looks_hide", "looks", "do", "隐藏"),
+  def("looks_costumenumber", "looks", "number", "造型编号"),
+  def("looks_size", "looks", "number", "大小"),
+
+  def("control_wait", "control", "do", "等待 %1 秒", [value("SECS")]),
+  def("control_repeat", "control", "do", "重复执行 %1 次 %2 %3", [value("TIMES"), eol, body("DO")]),
+  def("control_forever", "control", "end", "重复执行 %1 %2", [eol, body("DO")]),
+  def("control_if", "control", "do", "如果 %1 那么 %2 %3", [value("COND", "Boolean"), eol, body("DO")]),
+  def("control_ifelse", "control", "do", "如果 %1 那么 %2 %3 否则 %4 %5", [value("COND", "Boolean"), eol, body("DO"), eol, body("ELSE")]),
+  def("control_waituntil", "control", "do", "等待 %1", [value("COND", "Boolean")]),
+  def("control_repeatuntil", "control", "do", "重复执行直到 %1 %2 %3", [value("COND", "Boolean"), eol, body("DO")]),
+  def("control_stop", "control", "end", "停止 %1", [choice("WHAT", [["全部脚本", "all"], ["这个脚本", "this"]])]),
+
+  def("sensing_touching", "sensing", "boolean", "碰到 %1 ?", [target(["舞台边缘", MENU.edge], MOUSE)]),
+  def("sensing_key", "sensing", "boolean", "按下 %1 键?", [choice("KEY", KEYS)]),
+  def("sensing_mousedown", "sensing", "boolean", "按下鼠标?"),
+  def("sensing_mousex", "sensing", "number", "鼠标的 x 坐标"),
+  def("sensing_mousey", "sensing", "number", "鼠标的 y 坐标"),
+
+  def("op_add", "operator", "number", "%1 + %2", [value("A"), value("B")]),
+  def("op_subtract", "operator", "number", "%1 - %2", [value("A"), value("B")]),
+  def("op_multiply", "operator", "number", "%1 × %2", [value("A"), value("B")]),
+  def("op_divide", "operator", "number", "%1 ÷ %2", [value("A"), value("B")]),
+  def("op_random", "operator", "number", "在 %1 和 %2 之间取随机数", [value("A"), value("B")]),
+  def("op_gt", "operator", "boolean", "%1 > %2", [value("A"), value("B")]),
+  def("op_lt", "operator", "boolean", "%1 < %2", [value("A"), value("B")]),
+  def("op_equals", "operator", "boolean", "%1 = %2", [value("A"), value("B")]),
+  def("op_and", "operator", "boolean", "%1 与 %2", [value("A", "Boolean"), value("B", "Boolean")]),
+  def("op_or", "operator", "boolean", "%1 或 %2", [value("A", "Boolean"), value("B", "Boolean")]),
+  def("op_not", "operator", "boolean", "%1 不成立", [value("A", "Boolean")]),
+  def("op_join", "operator", "number", "连接 %1 和 %2", [value("A"), value("B")]),
+  def("op_mod", "operator", "number", "%1 除以 %2 的余数", [value("A"), value("B")]),
+  def("op_round", "operator", "number", "四舍五入 %1", [value("A")]),
+
+  def("data_get", "data", "number", "%1", [variable]),
+  def("data_set", "data", "do", "将 %1 设为 %2", [variable, value("VALUE")]),
+  def("data_change", "data", "do", "将 %1 增加 %2", [variable, value("VALUE")]),
+  def("data_show", "data", "do", "显示变量 %1", [variable]),
+  def("data_hide", "data", "do", "隐藏变量 %1", [variable]),
+];
+
+export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));
+
+const COLOURS: Record<string, [string, string, string]> = {
+  motion: ["#4c8ff0", "#4280d8", "#2f66b5"],
+  looks: ["#9270e6", "#8160d0", "#6648b0"],
+  event: ["#f2b90c", "#dba600", "#b88a00"],
+  control: ["#f29c27", "#dc8a18", "#b87010"],
+  sensing: ["#4aa8cf", "#3c97bd", "#2b7a9b"],
+  operator: ["#4fb45c", "#43a04f", "#33803d"],
+  data: ["#f07f2e", "#d96f22", "#b35715"],
+  value: ["#ffffff", "#e8e8e8", "#c9ccd3"],
+};
+
+export function makeTheme(): Blockly.Theme {
+  const blockStyles: Record<string, Blockly.Theme.BlockStyle> = {};
+  const categoryStyles: Record<string, Blockly.Theme.CategoryStyle> = {};
+  for (const [name, [a, b, c]] of Object.entries(COLOURS)) {
+    blockStyles[`${name}_block`] = { colourPrimary: a, colourSecondary: b, colourTertiary: c, hat: "" };
+    blockStyles[`${name}_hat`] = { colourPrimary: a, colourSecondary: b, colourTertiary: c, hat: "cap" };
+    categoryStyles[`${name}_category`] = { colour: a };
+  }
+  return new Blockly.Theme("lilina", blockStyles, categoryStyles, {
+    workspaceBackgroundColour: "#fbfaf6",
+    toolboxBackgroundColour: "#ffffff",
+    toolboxForegroundColour: "#4a4f5c",
+    flyoutBackgroundColour: "#f3f1ea",
+    flyoutForegroundColour: "#4a4f5c",
+    flyoutOpacity: 1,
+    scrollbarColour: "#c5c8d0",
+    insertionMarkerColour: "#000000",
+    insertionMarkerOpacity: 0.2,
+  });
+}
+
+// ---- palette ------------------------------------------------------------------------------------------
+
+const n = (v: number): Json => ({ shadow: { type: "la_number", fields: { NUM: v } } });
+const t = (v: string): Json => ({ shadow: { type: "la_text", fields: { TEXT: v } } });
+const b = (type: string, inputs?: Record<string, Json>, fields?: Json): Json => ({ kind: "block", type, ...(inputs ? { inputs } : {}), ...(fields ? { fields } : {}) });
+const category = (name: string, key: string, contents: Json[]): Json => ({ kind: "category", name, categorystyle: `${key}_category`, contents });
+
+export const VARIABLE_CATEGORY = "LA_VARIABLES";
+export const NEW_VARIABLE = "LA_NEW_VARIABLE";
+
+export const TOOLBOX = {
+  kind: "categoryToolbox",
+  contents: [
+    category("运动", "motion", [
+      b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
+      b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }), b("motion_glide", { SECS: n(1), X: n(0), Y: n(0) }),
+      b("motion_point", { DIRECTION: n(90) }), b("motion_pointtowards"),
+      b("motion_changex", { DX: n(10) }), b("motion_setx", { X: n(0) }), b("motion_changey", { DY: n(10) }), b("motion_sety", { Y: n(0) }),
+      b("motion_bounce"), b("motion_rotationstyle"), b("motion_x"), b("motion_y"), b("motion_direction"),
+    ]),
+    category("外观", "looks", [
+      b("looks_sayfor", { TEXT: t("你好！"), SECS: n(2) }), b("looks_say", { TEXT: t("你好！") }),
+      b("looks_costume"), b("looks_nextcostume"),
+      b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }),
+      b("looks_show"), b("looks_hide"), b("looks_costumenumber"), b("looks_size"),
+    ]),
+    category("事件", "event", [b("event_flag"), b("event_key"), b("event_click")]),
+    category("控制", "control", [
+      b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),
+      b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_stop"),
+    ]),
+    category("侦测", "sensing", [
+      b("sensing_touching"), b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"),
+    ]),
+    category("运算", "operator", [
+      b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) }),
+      b("op_random", { A: n(1), B: n(10) }),
+      b("op_gt", { A: t(""), B: t("50") }), b("op_lt", { A: t(""), B: t("50") }), b("op_equals", { A: t(""), B: t("50") }),
+      b("op_and"), b("op_or"), b("op_not"),
+      b("op_join", { A: t("莉莉"), B: t("娜") }), b("op_mod", { A: n(10), B: n(3) }), b("op_round", { A: n(0) }),
+    ]),
+    { kind: "category", name: "变量", categorystyle: "data_category", custom: VARIABLE_CATEGORY },
+  ],
+};
+
+export function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
+  const items: Json[] = [{ kind: "button", text: T.newVariable, callbackkey: NEW_VARIABLE }];
+  const all = ws.getVariableMap().getAllVariables();
+  const first = all[0];
+  if (first) {
+    const VAR = { VAR: { id: first.getId() } };
+    for (const v of all) items.push(b("data_get", undefined, { VAR: { id: v.getId() } }));
+    items.push(b("data_set", { VALUE: t("0") }, VAR), b("data_change", { VALUE: n(1) }, VAR), b("data_show", undefined, VAR), b("data_hide", undefined, VAR));
+  }
+  return items as unknown as Blockly.utils.toolbox.FlyoutDefinition;
+}
+
+let defined = false;
+export function defineBlocks(): void {
+  if (defined) return;
+  defined = true;
+  Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
+  Blockly.common.defineBlocksWithJsonArray(DEFS);
+}

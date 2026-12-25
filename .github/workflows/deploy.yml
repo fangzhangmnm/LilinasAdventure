@@ -1,0 +1,66 @@
+# GitHub Pages: branch prod -> /, branch main -> /dev/. created 2026-12-25 by Claude Code (from the sibling Lecture Slop)
+# Each branch carries its own built dist/ (bash scripts/build.sh); this only puts the two side by side. Pushing prod needs the owner's word.
+name: Deploy Pages
+
+on:
+  push:
+    branches: [main, prod]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout prod branch
+        continue-on-error: true   # no prod branch yet: the root page points to /dev/
+        uses: actions/checkout@v4
+        with:
+          ref: prod
+          path: prod-tree
+
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-tree
+
+      - name: Compose site (prod=/, main=/dev/)
+        run: |
+          mkdir -p site/dev
+          compose() {   # $1 = source tree, $2 = target directory
+            for f in index.html manifest.webmanifest service-worker.js styles.css boot-guard.js icon.svg icon-192.png icon-512.png; do
+              cp -p "$1/$f" "$2/" || { echo "$1 is missing $f" >&2; return 1; }
+            done
+            for d in assets vendor dist; do cp -r "$1/$d" "$2/"; done
+          }
+          if [ -f prod-tree/index.html ] && [ -d prod-tree/dist ]; then
+            compose prod-tree site
+          else
+            printf '%s\n' "<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Lilina's Adventure</title>" \
+              "<body style=\"font-family:system-ui,sans-serif;margin:2em;line-height:1.6\">正式版还没上线。<a href=\"./dev/\">去开发版 →</a></body></html>" > site/index.html
+          fi
+          compose main-tree site/dev
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

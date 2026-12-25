@@ -1,0 +1,18 @@
+import * as Blockly from "blockly/core";
+/** Menus that depend on the project; app.ts fills these in. */
+export declare const menus: {
+    sprites: () => [string, string][];
+    costumes: () => [string, string][];
+};
+type Json = Record<string, unknown>;
+export declare const KNOWN_BLOCKS: ReadonlySet<string>;
+export declare function makeTheme(): Blockly.Theme;
+export declare const VARIABLE_CATEGORY = "LA_VARIABLES";
+export declare const NEW_VARIABLE = "LA_NEW_VARIABLE";
+export declare const TOOLBOX: {
+    kind: string;
+    contents: Json[];
+};
+export declare function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition;
+export declare function defineBlocks(): void;
+export {};

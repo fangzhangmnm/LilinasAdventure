@@ -1,0 +1,27 @@
+import type { BlockState, BlocksState } from "./project.ts";
+export interface EditorHooks {
+    /** Scripts of the open sprite changed. */
+    scripts: (scripts: BlocksState) => void;
+    /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
+    variables: (list: {
+        id: string;
+        name: string;
+    }[]) => boolean;
+    tapStack: (topId: string) => void;
+    tapPalette: (block: BlockState) => void;
+    /** A reporter was tapped; `at` is where to show the answer. */
+    tapReporter: (block: BlockState, at: DOMRect) => void;
+}
+export interface Editor {
+    open: (spriteId: string, scripts: BlocksState, variables: {
+        id: string;
+        name: string;
+    }[]) => void;
+    setRunning: (tops: ReadonlySet<string>) => void;
+    undo: () => void;
+    redo: () => void;
+    resize: () => void;
+    /** True while a block or the workspace is being dragged. */
+    busy: () => boolean;
+}
+export declare function createEditor(host: HTMLElement, hooks: EditorHooks): Editor;

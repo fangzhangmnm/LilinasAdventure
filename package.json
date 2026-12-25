@@ -1,0 +1,18 @@
+{
+  "name": "lilinas-adventure",
+  "private": true,
+  "type": "module",
+  "comment": "Blockly is vendored as tgz files in vendor-pkgs/ and bundled by esbuild; the deployed site has no node_modules. TypeScript is the only thing npm fetches. .npmrc skips the jsdom peer of Blockly (only needed to run Blockly in node).",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "bash scripts/build.sh",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "api": "bash scripts/gen-api.sh",
+    "smoke": "node test/smoke.mjs"
+  },
+  "devDependencies": { "typescript": "^5.7.3" },
+  "dependencies": {
+    "@blockly/continuous-toolbox": "file:./vendor-pkgs/blockly-continuous-toolbox-13.5.1.tgz",
+    "blockly": "file:./vendor-pkgs/blockly-13.5.1.tgz"
+  }
+}
