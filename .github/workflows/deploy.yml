@@ -36,6 +36,9 @@ jobs:
           ref: main
           path: main-tree
 
+      - name: License lock
+        run: bash main-tree/scripts/license-lock.sh main-tree prod-tree
+
       - name: Compose site (prod=/, main=/dev/)
         run: |
           mkdir -p site/dev

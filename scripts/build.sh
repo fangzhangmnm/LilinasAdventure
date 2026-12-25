@@ -23,6 +23,7 @@ if [ ! -x "$ESBUILD" ]; then
   chmod +x "$ESBUILD"
 fi
 
+bash scripts/license-lock.sh
 ./node_modules/.bin/tsc --noEmit -p tsconfig.json
 python3 tools/inline-sprites.py --check
 
