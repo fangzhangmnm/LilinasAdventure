@@ -6,6 +6,7 @@
 // 1.3.0 (app 0.2.3) added sounds, soundIds and volume; an older file has no sounds, and 100 was how loud everything was.
 // 1.4.0 (app 0.2.5) added two blocks, op_format (field TEMPLATE) and op_formula (field TEX); their inputs are SLOT_ and a name from the text.
 //       NUM of la_number may also be a fraction as it was typed: "7/7".
+//       A la_text typed straight into data_set, op_gt, op_lt or op_equals reads the same way: it is the number 1, not words.
 // created 2026-12-25 by Claude Code
 import { readFormula } from "./formula.ts";
 import type { Point, RotationStyle } from "./geometry.ts";

@@ -96,6 +96,11 @@ export function toBool(v: Value): boolean {
   if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
   return v !== "" && v !== "0" && v.toLowerCase() !== "false";
 }
+/** 7/7 typed into a slot that takes numbers and words alike is a way to write the number 1. Words that a block hands over stay words. */
+function typedFraction(program: Program, id: string): number | null {
+  const n = program.nodes.get(id);
+  return n?.type === "la_text" ? readFraction(String(n.fields.TEXT ?? ""))?.value ?? null : null;
+}
 /** For bubbles and variable readouts: long fractions are cut for display only. */
 export function show(v: Value): string {
   if (typeof v !== "number") return String(v);
@@ -499,7 +504,7 @@ export class Vm {
       case "camera_goto": this.follow = null; this.place(this.camera, number("X"), number("Y")); return;
       case "camera_follow": this.follow = n.fields.TARGET === MENU.none ? null : String(n.fields.TARGET); return;
 
-      case "data_set": return this.write(s, n, val("VALUE"));
+      case "data_set": return this.write(s, n, this.input(t, id, "VALUE", true));
       case "data_change": return this.write(s, n, toNumber(this.read(s, n)) + number("VALUE"));
       case "data_show": { const v = this.variables.get(this.varId(n)); if (v) v.shown = true; return; }
       case "data_hide": { const v = this.variables.get(this.varId(n)); if (v) v.shown = false; return; }
@@ -582,16 +587,18 @@ export class Vm {
 
   // ---- reporters -------------------------------------------------------------------------------------
 
-  private input(t: Thread, id: string, name: string): Value {
+  private input(t: Thread, id: string, name: string, literal = false): Value {
     const program = t.program();
     const child = program?.nodes.get(id)?.inputs[name];
-    return program && child ? this.value(t.sprite, program, child) : "";
+    if (!program || !child) return "";
+    return (literal ? typedFraction(program, child) : null) ?? this.value(t.sprite, program, child);
   }
 
   private value(s: VmSprite, program: Program, id: string): Value {
     const n = program.nodes.get(id);
     if (!n) return "";
     const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : ""; };
+    const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typedFraction(program, c) : null) ?? val(name); };
     const number = (name: string): number => toNumber(val(name));
     switch (n.type) {
       case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && readFraction(v)?.value) || toNumber(v); }
@@ -623,9 +630,9 @@ export class Vm {
         const fraction = (v: Value): boolean => String(v).includes(".");
         return fraction(va) || fraction(vb) ? lo + this.random() * (hi - lo) : lo + Math.floor(this.random() * (hi - lo + 1));
       }
-      case "op_gt": return compare(val("A"), val("B")) > 0;
-      case "op_lt": return compare(val("A"), val("B")) < 0;
-      case "op_equals": return compare(val("A"), val("B")) === 0;
+      case "op_gt": return compare(either("A"), either("B")) > 0;
+      case "op_lt": return compare(either("A"), either("B")) < 0;
+      case "op_equals": return compare(either("A"), either("B")) === 0;
       case "op_and": return toBool(val("A")) && toBool(val("B"));
       case "op_or": return toBool(val("A")) || toBool(val("B"));
       case "op_not": return !toBool(val("A"));
