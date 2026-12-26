@@ -5,14 +5,14 @@ import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
 import * as Blockly from "blockly/core";
 import { answer, ask, askWith, bar, choose, el, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
-import type { CostumeMask } from "./geometry.ts";
+import { type CostumeMask, isBlank } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { type BlockState, type Costume, type FramesPerSecond, type Project, type SpriteState, isNewerMinor, parseProject, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
-import { STARTER_COSTUMES, freshSprite, newProject } from "./starter.ts";
+import { STARTER_COSTUMES, blankCostume, freshSprite, newProject } from "./starter.ts";
 import { fileName, onOtherTab, pickFile, readSlot, saveFile, writeSlot } from "./storage.ts";
 import { T } from "./strings.ts";
 import { APP_VERSION } from "./version.ts";
@@ -213,8 +213,8 @@ const cards = new Map<string, { img: HTMLImageElement; pos: HTMLElement; costume
 function buildCards(): void {
   cards.clear();
   const add = el("button", "card add", `＋ ${T.addSprite}`);
-  add.addEventListener("click", () => addSpriteSheet(STARTER_ART, { builtIn: (i) => void addBuiltIn(i), pictures: (files) => void addFromPictures(files) }));
-  $("sprites").replaceChildren(...project.sprites.map((s) => {
+  add.addEventListener("click", () => addSpriteSheet(STARTER_ART, { builtIn: (i) => void addBuiltIn(i), blank: () => void addSprite(T.blankSprite, [blankCostume(T.blankCostume)]), pictures: (files) => void addFromPictures(files) }));
+  $("sprites").replaceChildren(add, ...project.sprites.map((s) => {
     const card = el("button", `card${s.id === openSprite ? " on" : ""}`), img = el("img"), pos = el("small");
     card.dataset.id = s.id;
     img.alt = "";
@@ -223,14 +223,14 @@ function buildCards(): void {
     card.addEventListener("click", () => { if (editor.busy()) return; if (s.id === openSprite) editSprite(s); else openScripts(s.id); });
     cards.set(s.id, { img, pos, costume: "", text: "" });
     return card;
-  }), add);
+  }));
   repaint = true;
 }
 function paintCards(): void {
   for (const s of vm.sprites) {
     if (s.clone) continue;
     const c = cards.get(s.id)!;
-    if (c.costume !== s.costumeId) { c.costume = s.costumeId; c.img.src = images.get(s.costumeId)!.src; }
+    if (c.costume !== s.costumeId) { c.costume = s.costumeId; c.img.src = images.get(s.costumeId)!.src; c.img.className = isBlank(vm.mask(s)) ? "blank" : ""; }
     const text = T.pos(String(Math.round(s.x)), String(Math.round(s.y)));
     if (c.text !== text) { c.text = text; c.pos.textContent = text; }
   }
@@ -286,7 +286,7 @@ function editSprite(s: SpriteState): void {
     rename: (name) => { s.name = name; buildCards(); openScripts(openSprite); changed(); }, // menus on the blocks show the name
     costumes: () => s.costumeIds.map((id) => {
       const c = costume(id), m = masks.get(id)!;
-      return { costume: c, current: vm.sprite(s.id).costumeId === id, width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel };
+      return { costume: c, current: vm.sprite(s.id).costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel };
     }),
     use: (id) => { vm.sprite(s.id).costumeId = id; redraw(); },
     turnRound: async (id) => { const c = costume(id); c.png = await turnedRound(c.png); await setPicture(c); redraw(); },
@@ -301,8 +301,8 @@ function editSprite(s: SpriteState): void {
       redraw();
     },
     addCostumes: async (files) => {
-      for (const c of await readPictures(files)) { await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); }
-      changed();
+      for (const c of await readPictures(files)) { await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); vm.sprite(s.id).costumeId = c.id; } // the new one is put on, as in Scratch
+      redraw();
     },
     async removeSprite() {
       const user = userOf((b) => b.fields?.TARGET === s.id, s.id);

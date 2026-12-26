@@ -295,6 +295,25 @@ try {
     assert.equal(p.sprites[3].name, "大旗");
     assert.equal(p.sprites[3].costumeIds.length, 2);
 
+    // a sprite without a picture; the first picture it gets is put on
+    await tap(page.locator(".card.add"));
+    await tap(page.locator(".gallery .btn", { hasText: "空角色" }));
+    await page.waitForTimeout(700);
+    assert.equal(await page.locator(".card.on span").textContent(), "空角色");
+    assert.equal(await page.locator(".card.on img.blank").count(), 1);
+    await page.screenshot({ path: "tmp/blank.png" });
+    await tap(page.locator(".card.on"));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: "tmp/blank-sheet.png" });
+    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "画.png", mimeType: "image/png", buffer: wide }]);
+    assert.equal(await page.locator(".card.on img.blank").count(), 0);
+    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" }));
+    await page.waitForTimeout(150);
+    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" }).last());
+    await page.waitForTimeout(500);
+    await tap(page.locator(".card", { hasText: "大旗" }));
+    await page.waitForTimeout(400);
+
     // a variable of its own; the others do not see it, and it goes with the sprite
     await u.category("变量");
     await tap(page.locator(".blocklyFlyoutButton"));

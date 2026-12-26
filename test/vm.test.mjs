@@ -1,7 +1,7 @@
 // What the blocks do, without a browser. created 2026-12-25 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bounds, makeMask, overlaps, toStage } from "../src/geometry.ts";
+import { bounds, isBlank, makeMask, overlaps, toStage } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
@@ -101,6 +101,17 @@ test("every picture looks right: 90 shows it as drawn in every rotation style", 
   assert.deepEqual(nose("left-right", -90), [-3, 3]);
   assert.deepEqual(nose("all", 0), [-3, 3]);
   assert.deepEqual(nose("none", -90), [3, 3]);
+});
+
+test("a sprite without a picture: nothing touches it, no tap finds it, and it runs, talks and clones like any other", () => {
+  const blank = makeMask(1, 1, new Uint8Array(1), 1);
+  const s = { ...sprite("M", 0, [flag(block("looks_say", { TEXT: "hi" }), block("control_clone", {}, { TARGET: "_self_" }))]), costumeIds: ["none"], costumeId: "none" };
+  const vm = new Vm({ sprites: [sprite("A", 0, []), s], variables: [], framesPerSecond: 30, camera: { x: 0, y: 0 } }, new Map([...masks, ["none", blank]]));
+  vm.greenFlag(); vm.tick();
+  assert.equal(isBlank(blank), true); assert.equal(isBlank(full), false);
+  assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "M" })), false);
+  assert.equal(vm.spriteAt(0, 0).id, "A");
+  assert.equal(vm.sprite("M").bubble, "hi"); assert.equal(vm.sprites.length, 3);
 });
 
 test("bouncing turns round at the edge and stays on the stage", () => {

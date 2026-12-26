@@ -1,6 +1,6 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.0
+> Claude Code · 2026-12-25 · as-of v0.2.1
 
 ```
 手指 / 鼠标 / 键盘
@@ -21,7 +21,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 换角色 | `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始 |
 | 绿旗 | `vm.greenFlag()`：全停，再启动每个「当绿旗被点击」 |
 | 新建、改名、删变量 | 新建先问名字和归谁（`app.ts newVariable()`）→ Blockly 的变量表 → `app.ts variables()`；别的角色还在用的变量不让删，编辑器撤销那一步。编辑器里只放这个角色看得见的变量 |
-| 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（超过 480 × 360 格的缩小）→ `project` 加一份 → `vm.addSprite` |
+| 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（超过 480 × 360 格的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；位置和方向不动 |
 | 删角色、删造型 | 别的积木还指着它就不删，说出是谁在用 |
 | 0.1.x 存的作品 | 照原样打开 → 弹框问要不要换成朝右的新画 → 同意了才按造型的 id 换掉图 |

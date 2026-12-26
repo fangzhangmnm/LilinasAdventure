@@ -6,6 +6,7 @@ export declare function addSpriteSheet(builtIn: readonly {
     costumes: Costume[];
 }[], add: {
     builtIn: (index: number) => void;
+    blank: () => void;
     pictures: (files: File[]) => void;
 }): void;
 export interface SpriteSheetHooks {
@@ -15,6 +16,7 @@ export interface SpriteSheetHooks {
     costumes: () => {
         costume: Costume;
         current: boolean;
+        blank: boolean;
         width: number;
         height: number;
     }[];

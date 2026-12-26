@@ -40,6 +40,9 @@ export function makeMask(w: number, h: number, opaque: Uint8Array, unitsPerPixel
   return { w, h, opaque, box: { x0, y0, x1, y1 }, unitsPerPixel };
 }
 
+/** A costume with nothing to see on it. */
+export const isBlank = (c: CostumeMask): boolean => !c.opaque.includes(1);
+
 /** How a rotation style shows a direction: mirrored, then turned clockwise by `angle` radians. */
 export function orientation(p: Pose): { mirror: boolean; angle: number } {
   if (p.rotationStyle === "all") return { mirror: false, angle: ((p.direction - 90) * Math.PI) / 180 };

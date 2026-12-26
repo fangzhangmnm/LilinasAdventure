@@ -16,7 +16,10 @@ export const T = {
   variableKept: (name: string, sprite: string) => `「${sprite}」的积木还在用变量「${name}」，没有删。`,
 
   addSprite: "加角色",
-  addSpriteBody: "从图片加：一张图是一个角色。画要朝右。",
+  blankSprite: "空角色",
+  blankCostume: "空",
+  blankSize: "没有画，看不见",
+  addSpriteBody: "空角色没有画，舞台上看不见，用来放管全局的积木。从图片加：一张图是一个角色，画要朝右。",
   fromPictures: "选图片…",
   editSprite: "改这个角色",
   spriteName: "名字",

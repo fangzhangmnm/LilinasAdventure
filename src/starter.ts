@@ -11,6 +11,12 @@ export function freshSprite(name: string, costumeIds: string[], more: Partial<Sp
   };
 }
 
+/** The costume of a sprite without a picture, as in Scratch: one see-through pixel. Nothing can touch it or press it. */
+export const blankCostume = (name: string): Costume => ({
+  id: crypto.randomUUID(), name, unitsPerPixel: 1,
+  png: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==",
+});
+
 export function newProject(): Project {
   const [lilina, hammer] = STARTER_ART as [typeof STARTER_ART[0], typeof STARTER_ART[0]];
   const ids = (a: { costumes: Costume[] }) => a.costumes.map((c) => c.id);

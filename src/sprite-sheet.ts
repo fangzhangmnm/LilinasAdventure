@@ -19,19 +19,20 @@ function button(cls: string, label: string | SVGSVGElement, run: () => void, tit
   b.addEventListener("click", run);
   return b;
 }
-function picture(png: string): HTMLImageElement { const i = el("img"); i.src = png; i.alt = ""; return i; }
+function picture(png: string, blank = false): HTMLImageElement { const i = el("img", blank ? "blank" : ""); i.src = png; i.alt = ""; return i; }
 
 /** The file chooser has to open from the tap itself, so the pictures are picked in here. */
-export function addSpriteSheet(builtIn: readonly { name: string; costumes: Costume[] }[], add: { builtIn: (index: number) => void; pictures: (files: File[]) => void }): void {
+export function addSpriteSheet(builtIn: readonly { name: string; costumes: Costume[] }[], add: { builtIn: (index: number) => void; blank: () => void; pictures: (files: File[]) => void }): void {
   const { box, body, row } = sheet(T.addSprite);
   const gallery = el("div", "gallery");
-  builtIn.forEach((a, i) => {
-    const pic = el("span", "pic");
-    pic.append(picture(a.costumes[0]!.png));
-    const b = button("btn", "", () => { box.close(); add.builtIn(i); });
-    b.append(pic, el("span", "", a.name));
+  const offer = (name: string, look: HTMLElement, run: () => void): void => {
+    const pic = el("span", "pic"), b = button("btn", "", () => { box.close(); run(); });
+    pic.append(look);
+    b.append(pic, el("span", "", name));
     gallery.append(b);
-  });
+  };
+  builtIn.forEach((a, i) => offer(a.name, picture(a.costumes[0]!.png), () => add.builtIn(i)));
+  offer(T.blankSprite, el("span", "blank"), add.blank);
   body.append(gallery, el("p", "", ""), el("p", "", T.addSpriteBody));
   row.append(button("btn", T.cancel, () => box.close()),
     button("btn main", T.fromPictures, () => void pickPictures().then((files) => { if (files.length) { box.close(); add.pictures(files); } })));
@@ -43,7 +44,7 @@ export interface SpriteSheetHooks {
   name: string;
   rename: (name: string) => void;
   /** Its costumes as they are now; `width` and `height` in stage units at size 100. */
-  costumes: () => { costume: Costume; current: boolean; width: number; height: number }[];
+  costumes: () => { costume: Costume; current: boolean; blank: boolean; width: number; height: number }[];
   use: (id: string) => void;
   turnRound: (id: string) => Promise<void>;
   setUnits: (id: string, units: number) => Promise<void>;
@@ -64,11 +65,11 @@ export function spriteSheet(h: SpriteSheetHooks): void {
   name.addEventListener("change", rename);
 
   function draw(): void {
-    list.replaceChildren(...h.costumes().map(({ costume: c, current, width, height }) => {
+    list.replaceChildren(...h.costumes().map(({ costume: c, current, blank, width, height }) => {
       const line = el("div", `costume${current ? " on" : ""}`), about = el("div", "", c.name), tools = el("div", "do");
       const pic = button("", "", () => { h.use(c.id); draw(); }, c.name);
-      pic.append(picture(c.png));
-      about.append(el("small", "", T.stageSize(short(width), short(height))));
+      pic.append(picture(c.png, blank));
+      about.append(el("small", "", blank ? T.blankSize : T.stageSize(short(width), short(height))));
       tools.append(
         button("btn", T.unitsLabel(short(c.unitsPerPixel)), () => void (async () => {
           const text = await ask(T.unitsPerPixel, String(c.unitsPerPixel));

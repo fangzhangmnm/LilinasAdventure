@@ -12,6 +12,9 @@ export declare const T: {
     variableLabel: (sprite: string, name: string) => string;
     variableKept: (name: string, sprite: string) => string;
     addSprite: string;
+    blankSprite: string;
+    blankCostume: string;
+    blankSize: string;
     addSpriteBody: string;
     fromPictures: string;
     editSprite: string;

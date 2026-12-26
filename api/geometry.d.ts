@@ -33,6 +33,8 @@ export interface Bounds {
     top: number;
 }
 export declare function makeMask(w: number, h: number, opaque: Uint8Array, unitsPerPixel: number): CostumeMask;
+/** A costume with nothing to see on it. */
+export declare const isBlank: (c: CostumeMask) => boolean;
 /** How a rotation style shows a direction: mirrored, then turned clockwise by `angle` radians. */
 export declare function orientation(p: Pose): {
     mirror: boolean;
