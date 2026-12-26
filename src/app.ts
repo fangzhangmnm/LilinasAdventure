@@ -469,17 +469,19 @@ function keyName(e: KeyboardEvent): string | null {
   return /^(?:Key([A-Z])|Digit(\d))$/.exec(e.code)?.slice(1).find(Boolean)?.toLowerCase() ?? null; // an input method swallowed the letter
 }
 const typing = (e: Event): boolean => !!document.querySelector("dialog[open]") || (e.target instanceof Element && !!e.target.closest("input, textarea, [contenteditable=true]"));
-window.addEventListener("keydown", (e: KeyboardEvent) => {
-  if (e.key === "Escape" && document.body.classList.contains("play")) { enlarge(false); return; }
-  if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
-  const key = keyName(e);
-  if (!key) return;
-  if (key === "space" && e.target instanceof HTMLButtonElement) return; // a focused button is pressed with the space bar
-  if (ARROWS[e.key]) e.preventDefault();
-  vm.keyDown(key);
-}, { capture: true });
-window.addEventListener("keyup", (e: KeyboardEvent) => { const key = keyName(e); if (key) vm.keyUp(key); }, { capture: true });
-window.addEventListener("blur", () => vm.releaseKeys());
+function listenForKeys(): void {
+  window.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Escape" && document.body.classList.contains("play")) { enlarge(false); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
+    const key = keyName(e);
+    if (!key) return;
+    if (key === "space" && e.target instanceof HTMLButtonElement) return; // a focused button is pressed with the space bar
+    if (ARROWS[e.key]) e.preventDefault();
+    vm.keyDown(key);
+  }, { capture: true });
+  window.addEventListener("keyup", (e: KeyboardEvent) => { const key = keyName(e); if (key) vm.keyUp(key); }, { capture: true });
+  window.addEventListener("blur", () => vm.releaseKeys());
+}
 // after a click the space bar belongs to the game again
 document.addEventListener("click", (e) => { if (e.detail > 0 && e.target instanceof Element) (e.target.closest("button") as HTMLButtonElement | null)?.blur(); });
 
@@ -557,6 +559,9 @@ async function start(): Promise<void> {
       ]);
     }
   } else await present(first);
+  // until here there is no VM: #app starts out inert in index.html, and nobody listens to the keyboard
+  $("app").inert = false;
+  listenForKeys();
   if (isNewerMinor(first.formatVersion)) toast(T.newerMinor);
   void offerNewArt(first);
 

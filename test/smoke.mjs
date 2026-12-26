@@ -32,6 +32,7 @@ async function open(viewport, touch) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.url);
   await page.waitForSelector(".blocklyFlyout .blocklyDraggable");
+  await page.waitForSelector("#app:not([inert])");
   await page.waitForTimeout(400);
   const cdp = await context.newCDPSession(page);
   const at = (x, y) => [{ x, y, id: 1 }];
@@ -89,6 +90,33 @@ async function open(viewport, touch) {
 }
 
 try {
+  // ---- hands on the page before the project is there: nothing happens, nothing breaks ----
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript(() => { // the sounds take a while to read
+      const decode = BaseAudioContext.prototype.decodeAudioData;
+      BaseAudioContext.prototype.decodeAudioData = async function (...a) { await new Promise((r) => { window.goOn = r; setTimeout(r, 3000); }); return decode.apply(this, a); };
+    });
+    await page.goto(server.url);
+    await page.waitForSelector(".blocklyFlyout .blocklyDraggable");
+    await page.waitForFunction(() => window.goOn);
+    for (const id of ["stage", "flag", "stop", "save"]) {
+      const r = await page.locator(`#${id}`).boundingBox();
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 3 });
+      await page.mouse.down(); await page.mouse.up();
+    }
+    await page.keyboard.press("ArrowLeft");
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    assert.deepEqual(errors, []);
+    await page.waitForSelector("#app:not([inert])");
+    await page.locator("#stage").hover();
+    await page.locator("#flag").click();
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+
   // ---- iPad mini on its side, with a finger ----
   {
     const u = await open({ width: 1133, height: 744 }, true);
