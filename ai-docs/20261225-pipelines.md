@@ -1,6 +1,6 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.5
+> Claude Code · 2026-12-25 · as-of v0.2.7
 
 ```
 手指 / 鼠标 / 键盘
@@ -34,6 +34,8 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 **解释器**（`vm.ts`）：一叠积木 = 一个 generator。每走一块都按 id 到最新的脚本里去找，所以跑着的时候能改。循环每拍转一圈。`等待`、`滑行` 按拍数算，不看钟，测试里可以一拍一拍走。普通积木不占时间，一拍里能跑多少跑多少。
 
 **模板和公式**：正本只有写在积木上的那行字（`op_format` 的 `TEMPLATE`、`op_formula` 的 `TEX`），槽是照它长出来的，名字是 `SLOT_` 加空的名字。`template.ts` 和 `formula.ts` 把字读成能算的东西，编辑器、解释器、打开文件用的是同一份。公式里每个字母一次只取一个值。遇到不是数的当 0 继续跑，`vm.onWarning` → `app.ts warn()` 跳一条、圈出积木。积木面上的公式由 `typeset.ts` 画：第一次用到时才取 KaTeX，在屏幕外排好，再把每个字的位置抄成 SVG；取不到就显示 LaTeX 原文，照样能算。
+
+**积木排成公式**：`block-tex.ts` 把一棵积木写成一条 LaTeX，每段标着是哪块积木，括号照先后级加。每次现算，不存。加一种数学积木 = `RULES` 里加一行。现在只有单测在用，还没接到界面上（[工单](workorders/math-blocks.md)第 2 刀）。KaTeX 只信任它用的那一条 `\htmlData`。
 
 **刚打开**：图片和声音要先读完才有 `vm`。在那之前整页不收输入：`#app` 在 `index.html` 里带着 `inert`，`start()` 把作品放上来以后才拿掉，键盘也从那时才开始听。
 

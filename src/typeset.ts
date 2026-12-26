@@ -2,13 +2,15 @@
 // formula out in HTML off the screen, and every glyph and line is then read off where it landed. HTML inside SVG would be
 // shorter, but WebKit (every browser on an iPad) misplaces it. KaTeX is fetched the first time a formula is shown.
 // created 2026-12-26 by Claude Code
+import { trust } from "./block-tex.ts";
+
 export interface Drawing { width: number; height: number; svg: SVGGElement }
 interface Katex { render: (tex: string, into: HTMLElement, options: object) => void }
 
 const SVG = "http://www.w3.org/2000/svg";
 /** Laid out this big (px) and shrunk afterwards, so that rounding to whole pixels does not show. */
 const SIZE = 100;
-const OPTIONS = { displayMode: true, output: "html", throwOnError: true, strict: "ignore", trust: false };
+const OPTIONS = { displayMode: true, output: "html", throwOnError: true, strict: "ignore", trust };
 
 let katex: Promise<Katex> | null = null;
 /** Rejects when it cannot be fetched; the next call tries again. */
