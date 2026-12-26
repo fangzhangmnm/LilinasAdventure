@@ -5,6 +5,7 @@ import { registerContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
+import { createMathView } from "./math-view.ts";
 import type { BlockState, BlocksState } from "./project.ts";
 import { sheet } from "./source-field.ts";
 import { editSource } from "./source-sheet.ts";
@@ -107,7 +108,12 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     schedule();
   });
 
+  const math = createMathView(ws, paintWarned);
+  const undo = ws.undo.bind(ws);
+  ws.undo = (redo) => math.asBlocks(() => undo(redo)); // the shortcut keys come through here too
+
   function tap(block: Blockly.BlockSvg): void {
+    if (math.tap(block)) return;
     const root = block.getRootBlock();
     if (root.outputConnection) hooks.tapReporter(save(root), root.getSvgRoot().getBoundingClientRect());
     else hooks.tapStack(root.id);
@@ -128,7 +134,8 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   }
 
   function paintWarned(): void {
-    for (const b of ws.getAllBlocks(false)) b.getSvgRoot().classList.toggle("la-warned", warned.has(b.id));
+    const marked = new Set(ws.getAllBlocks(false).filter((b) => warned.has(b.id)).map((b) => math.front(b)));
+    for (const b of ws.getAllBlocks(false)) b.getSvgRoot().classList.toggle("la-warned", marked.has(b));
   }
 
   return {
@@ -138,6 +145,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       Blockly.Events.disable();
       try {
         ws.clear();
+        math.forget();
         Blockly.serialization.workspaces.load({ blocks: scripts, variables }, ws, { recordUndo: false });
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();
@@ -146,6 +154,11 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       const view = views.get(spriteId);
       if (view) ws.scroll(view.x, view.y);
       else if (scripts.blocks.length) ws.scrollCenter();
+      Blockly.renderManagement.triggerQueuedRenders(); // now, before the blocks can push each other away: they are where the file says
+      const x = ws.scrollX, y = ws.scrollY;
+      void math.refresh().then(() => { // the formulas are smaller than their blocks: centre again, unless someone has moved on
+        if (!view && scripts.blocks.length && current === spriteId && ws.scrollX === x && ws.scrollY === y && !ws.isDragging()) ws.scrollCenter();
+      });
       paintRunning();
       paintWarned();
     },
@@ -155,7 +168,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       paintRunning();
     },
     setWarned(ids) { warned = ids; paintWarned(); },
-    reveal: (id) => { if (ws.getBlockById(id)) ws.centerOnBlock(id); },
+    reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(math.front(b).id); },
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => Blockly.svgResize(ws),

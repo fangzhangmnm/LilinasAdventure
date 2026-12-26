@@ -73,6 +73,14 @@ async function draw(tex: string, scale: number): Promise<Drawing> {
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     const reach = (x: number, y: number, w: number, h: number): void => { left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x + w); bottom = Math.max(bottom, y + h); };
 
+    /** Which block a piece belongs to (block-tex.ts). */
+    const tagged = <E extends SVGElement>(piece: E, from: Element): E => { const b = from.closest("[data-b]")?.getAttribute("data-b"); if (b) piece.setAttribute("data-b", b); return piece; };
+    const ink = getComputedStyle(box).color;
+    for (const e of box.querySelectorAll<HTMLElement>(".colorbox")) { // first, so that the words are on top
+      const r = e.getBoundingClientRect();
+      svg.append(tagged(make("rect", { x: r.left - page.left, y: r.top - page.top, width: r.width, height: r.height, rx: SIZE / 5, fill: getComputedStyle(e).backgroundColor }), e));
+      reach(r.left - page.left, r.top - page.top, r.width, r.height);
+    }
     const range = document.createRange();
     for (const t of leaves) {
       const e = t.parentElement!, style = getComputedStyle(e), font = fontOf(e);
@@ -83,7 +91,8 @@ async function draw(tex: string, scale: number): Promise<Drawing> {
         const r = range.getBoundingClientRect(), x = r.left - page.left, y = r.top - page.top + ascent(font);
         const glyph = make("text", { x, y, "font-family": style.fontFamily, "font-size": style.fontSize, "font-style": style.fontStyle, "font-weight": style.fontWeight });
         glyph.textContent = c;
-        svg.append(glyph);
+        if (style.color !== ink) glyph.setAttribute("fill", style.color);
+        svg.append(tagged(glyph, e));
         pen.font = font;
         const m = pen.measureText(c); // the ink, not the box: the boxes of the big brackets are far too tall
         reach(x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent, m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
@@ -92,7 +101,7 @@ async function draw(tex: string, scale: number): Promise<Drawing> {
     for (const e of box.querySelectorAll<HTMLElement>(".frac-line, .rule, .overline-line, .vertical-separator")) {
       const r = e.getBoundingClientRect(), h = Math.max(r.height, parseFloat(getComputedStyle(e).borderBottomWidth) || 0);
       if (!r.width || !h) continue;
-      svg.append(make("rect", { x: r.left - page.left, y: r.bottom - h - page.top, width: r.width, height: h }));
+      svg.append(tagged(make("rect", { x: r.left - page.left, y: r.bottom - h - page.top, width: r.width, height: h }), e));
       reach(r.left - page.left, r.bottom - h - page.top, r.width, h);
     }
     // roots and tall brackets are pictures already; one that is too long is cut off by the box around it
@@ -103,7 +112,7 @@ async function draw(tex: string, scale: number): Promise<Drawing> {
       const more = e.closest(".hide-tail") ? 0 : 3; // the straight piece in the middle of a tall bracket: a little longer, or a hairline shows at its ends
       const copy = make("svg", { x: r.left - page.left, y: r.top - page.top - more, width, height: r.height + 2 * more, viewBox: `0 0 ${width / s} ${r.height / s}`, preserveAspectRatio: "none" });
       for (const p of e.children) copy.append(p.cloneNode(true));
-      svg.append(copy);
+      svg.append(tagged(copy, e));
       reach(r.left - page.left, r.top - page.top, width, r.height);
     }
     const holder = make("g", {});

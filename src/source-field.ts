@@ -3,6 +3,7 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { readFormula } from "./formula.ts";
+import { MATH_SIZE, putDrawing } from "./math-view.ts";
 import { readTemplate } from "./template.ts";
 import { type Drawing, typeset } from "./typeset.ts";
 import { SLOT, slotName } from "./vm.ts";
@@ -11,8 +12,6 @@ export type SourceKind = "template" | "formula";
 export const slotsOf = (kind: SourceKind, source: string): string[] => (kind === "template" ? readTemplate(source) : readFormula(source)).slots;
 /** Filled in by the editor: lets the person change the text. Resolves to null when it stays as it is. */
 export const sheet = { open: async (_kind: SourceKind, _source: string): Promise<string | null> => null };
-
-const PAD_X = 10, PAD_Y = 6, MATH = 18, LEAST = 32;
 
 class SourceField extends Blockly.Field<string> {
   static override fromJson(options: object): SourceField { const o = options as { kind: SourceKind; text: string }; return new SourceField(o.text, o.kind); }
@@ -43,7 +42,7 @@ class SourceField extends Blockly.Field<string> {
   private typeset(): void {
     const text = this.getValue();
     if (this.kind !== "formula" || text === null) return;
-    typeset(text, MATH).then((d) => {
+    typeset(text, MATH_SIZE).then((d) => {
       if (this.getValue() !== text || !this.fieldGroup_ || this.getSourceBlock()?.isDeadOrDying()) return;
       this.drawing = d;
       this.forceRerender();
@@ -55,12 +54,9 @@ class SourceField extends Blockly.Field<string> {
     const d = this.drawing;
     this.getTextElement().style.display = d ? "none" : "";
     if (!d) { super.render_(); return; }
-    const width = Math.max(LEAST, d.width + 2 * PAD_X), height = Math.max(LEAST, d.height + 2 * PAD_Y);
-    this.drawn = d.svg.cloneNode(true) as SVGGElement;
-    this.drawn.setAttribute("class", "la-math");
-    this.drawn.setAttribute("transform", `translate(${(width - d.width) / 2} ${(height - d.height) / 2})`);
-    this.fieldGroup_!.append(this.drawn);
-    this.size_ = new Blockly.utils.Size(width, height);
+    const { drawn, size } = putDrawing(d, this.fieldGroup_!);
+    this.drawn = drawn;
+    this.size_ = size;
     this.positionBorderRect_();
   }
   protected override showEditor_(): void {
