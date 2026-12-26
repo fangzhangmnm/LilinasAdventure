@@ -37,7 +37,7 @@ export function choose<V>(title: string, text: string | HTMLElement[], choices: 
   });
 }
 
-const NUMERIC = /^-?\d*\.?\d*$/;
+const NUMERIC = /^-?\d*\.?\d*(\/\d*\.?\d*)?$/;
 
 /** One line of input. For numbers there is a keypad, so a tablet does not have to bring up its keyboard. */
 export async function ask(title: string, initial: string): Promise<string | null> { return (await askWith<null>(title, initial, []))?.text ?? null; }
@@ -79,8 +79,9 @@ export function askWith<V>(title: string, initial: string, options: { label: str
       for (const d of ["7", "8", "9", "4", "5", "6", "1", "2", "3"]) key(d, type(d));
       key("±", () => { input.value = input.value.startsWith("-") ? input.value.slice(1) : `-${input.value}`; });
       key("0", type("0"));
-      key(".", () => { const v = fresh ? "" : input.value; if (!v.includes(".")) input.value = `${v || "0"}.`; });
-      key(T.backspace, () => { input.value = input.value.slice(0, -1); }, "wide");
+      key(".", () => { const v = fresh ? "" : input.value, part = v.slice(v.indexOf("/") + 1); if (!part.includes(".")) input.value = `${v}${part ? "" : "0"}.`; });
+      key("/", () => { if (/\d$/.test(input.value) && !input.value.includes("/")) input.value += "/"; });
+      key(T.backspace, () => { input.value = input.value.slice(0, -1); }, "side");
       key(T.letters, () => { input.inputMode = "text"; pad.remove(); input.blur(); input.focus(); }, "side");
       body.append(pad);
     }

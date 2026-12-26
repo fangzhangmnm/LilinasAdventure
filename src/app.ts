@@ -18,7 +18,7 @@ import { STARTER_COSTUMES, blankCostume, freshSound, freshSprite, newProject } f
 import { fileName, onOtherTab, pickFile, readSlot, saveFile, writeSlot } from "./storage.ts";
 import { T } from "./strings.ts";
 import { APP_VERSION } from "./version.ts";
-import { type Speaker, Vm, type Voice, show } from "./vm.ts";
+import { type Speaker, Vm, type Voice, type Warning, show } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 
@@ -51,6 +51,8 @@ async function present(p: Project): Promise<void> {
   const nextMasks = new Map([...art].map(([id, a]) => [id, a.mask]));
   const next = new Vm(p, nextMasks, Math.random, speaker);
   vm?.stopAll(); // what the old one was playing
+  next.onWarning = warn;
+  forgive();
   project = p; vm = next; masks = nextMasks; buffers = nextBuffers;
   images = new Map([...art].map(([id, a]) => [id, a.image]));
   openSprite = p.sprites[0]!.id;
@@ -190,6 +192,7 @@ const editor = createEditor($("blockly"), {
     pasted.clear();
     current().scripts = scripts;
     vm.setScripts(openSprite, scripts.blocks);
+    forgive();
     if (repoint) setTimeout(() => openScripts(openSprite));
     showHint();
     changed();
@@ -228,10 +231,30 @@ const editor = createEditor($("blockly"), {
     changed();
     return true;
   },
-  tapStack: (top) => { vm.toggleStack(openSprite, top); repaint = true; },
-  tapPalette: (block) => { vm.runLoose(openSprite, block); },
-  tapReporter: (block, at) => answer(show(vm.report(openSprite, block)), at),
+  tapStack: (top) => { forgive(); vm.toggleStack(openSprite, top); repaint = true; },
+  tapPalette: (block) => { forgive(); vm.runLoose(openSprite, block); },
+  tapReporter: (block, at) => { forgive(); answer(show(vm.report(openSprite, block)), at); },
 });
+
+/** What blocks complained about since things last started. The scripts go on all the same. */
+const complaints: Warning[] = [];
+function forgive(): void {
+  if (!complaints.length) return;
+  complaints.length = 0;
+  document.getElementById("bar-warn")?.remove();
+  editor.setWarned(new Set());
+}
+function warn(w: Warning): void {
+  complaints.push(w);
+  editor.setWarned(new Set(complaints.map((c) => c.blockId)));
+  const first = complaints[0]!, s = project.sprites.find((q) => q.id === first.spriteId);
+  if (!s) return;
+  const there = [...walkBlocks(s.scripts.blocks)].some((b) => b.id === first.blockId); // or it was tapped in the palette
+  bar("warn", T.warn(s.name, first.text) + (complaints.length > 1 ? T.warnMore(complaints.length - 1) : ""), [
+    ...(there ? [{ label: T.warnShow, keep: true, run: () => { enlarge(false); if (openSprite !== s.id) openScripts(s.id); editor.reveal(first.blockId); } }] : []),
+    { label: T.warnOk, run: () => {} },
+  ]);
+}
 
 function openScripts(spriteId: string): void {
   openSprite = spriteId;
@@ -498,7 +521,7 @@ function enlarge(on: boolean): void {
   document.body.classList.toggle("play", on);
   stage.resize();
 }
-$("flag").addEventListener("click", () => { unstick(); vm.greenFlag(); repaint = true; });
+$("flag").addEventListener("click", () => { unstick(); forgive(); vm.greenFlag(); repaint = true; });
 $("stop").addEventListener("click", () => { unstick(); vm.stopAll(); repaint = true; });
 $("fps").addEventListener("click", () => void (async () => {
   const kind = (n: FramesPerSecond) => (project.framesPerSecond === n ? "main" as const : undefined);

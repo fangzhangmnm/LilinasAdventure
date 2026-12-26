@@ -152,3 +152,20 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 #fatal { position: fixed; z-index: 200; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); background: #b3261e; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
 .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: #fff; stroke: #d9d5c8; }
 .blocklyFlyoutButton .blocklyText { fill: var(--ink) !important; }
+
+/* Blocks that are written on: text with holes, formulas */
+.typesetter { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; width: max-content; contain: layout; }
+.typesetter .katex-display { margin: 0; text-align: left; }
+.la-math { fill: #2f3440; pointer-events: none; }
+.la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }
+.source { max-height: calc(100dvh - 24px); overflow: auto; margin-top: 12px; }
+/* up here, where the keyboard of a tablet does not cover it */
+.source h2 { min-height: 40px; padding-right: 150px; display: flex; align-items: center; }
+.source .sheet-row { position: absolute; right: 20px; top: 20px; margin: 0; }
+.source textarea.field { display: block; resize: none; font-size: 17px; line-height: 1.5; }
+.source .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; }
+.source .note { margin: 8px 0; font-size: 14px; min-height: 3.2em; }
+.source .note.wrong { color: #b3401f; }
+.source .help { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
+.drawn { height: 132px; margin-bottom: 8px; display: grid; place-items: safe center; overflow: auto; background: var(--paper); border-radius: 10px; font-size: 18px; }
+.drawn .katex-display { margin: 0; }

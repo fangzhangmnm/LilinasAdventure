@@ -4,12 +4,16 @@
 // meant 3, 30, the middle, and "every sprite". 1.1.0 also dropped `faces`: every costume is drawn looking right.
 // 1.2.0 (app 0.2.2) added messages; an older file has none and gets what a new project starts with.
 // 1.3.0 (app 0.2.3) added sounds, soundIds and volume; an older file has no sounds, and 100 was how loud everything was.
+// 1.4.0 (app 0.2.5) added two blocks, op_format (field TEMPLATE) and op_formula (field TEX); their inputs are SLOT_ and a name from the text.
+//       NUM of la_number may also be a fraction as it was typed: "7/7".
 // created 2026-12-25 by Claude Code
+import { readFormula } from "./formula.ts";
 import type { Point, RotationStyle } from "./geometry.ts";
+import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.3.0";
+export const FORMAT_VERSION = "1.4.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -176,6 +180,11 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     const blocks = arr(s.scripts.blocks, `${at} scripts`) as BlockState[];
     for (const b of walkBlocks(blocks)) {
       if (!knownBlocks.has(b.type)) fail(`${at} uses a block this version does not know: ${b.type}`);
+      const written = b.type === "op_format" ? b.fields?.TEMPLATE : b.type === "op_formula" ? b.fields?.TEX : undefined;
+      if (written !== undefined || b.type === "op_format" || b.type === "op_formula") {
+        const source = str(written, `${at} ${b.type}`);
+        try { if (b.type === "op_format") readTemplate(source); else readFormula(source); } catch (e) { fail(`${at} has ${JSON.stringify(source)}: ${(e as Error).message}`); }
+      }
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
       const sound = b.fields?.SOUND;

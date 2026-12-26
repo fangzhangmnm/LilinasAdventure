@@ -1,8 +1,14 @@
 import { type Bounds, type CostumeMask, type Point, type Pose } from "./geometry.ts";
 import { type BlockState, type Project, type SpriteState, type Variable } from "./project.ts";
+import { type Value } from "./values.ts";
 export declare const MIN_SIZE = 5;
 export declare const MAX_SIZE = 1000;
-export type Value = number | string | boolean;
+/** Something went wrong while a block was working out its value; it went on with 0 or "not a number", as Scratch does. */
+export interface Warning {
+    spriteId: string;
+    blockId: string;
+    text: string;
+}
 /** Fixed words in menus. Everything else in a menu is an id. */
 export declare const MENU: {
     readonly edge: "_edge_";
@@ -30,6 +36,9 @@ export interface Speaker {
     /** From the beginning; null when this device cannot play that sound. */
     play: (soundId: string, tone: Tone) => Voice | null;
 }
+/** Sockets that grow out of what is written on a block are called this and then their name. */
+export declare const SLOT = "SLOT_";
+export declare const slotName: (slot: string) => string;
 interface Node {
     type: string;
     fields: Record<string, unknown>;
@@ -88,6 +97,9 @@ export declare class Vm {
     private readonly masks;
     private readonly random;
     private readonly speaker;
+    /** Told once per block and reason, until the flag, a tap or an edit starts things afresh. */
+    onWarning: (w: Warning) => void;
+    private readonly warned;
     /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
     constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
@@ -164,6 +176,8 @@ export declare class Vm {
     private bounce;
     private input;
     private value;
+    private warn;
+    private notNumber;
     private touching;
 }
 export {};

@@ -6,6 +6,8 @@ import * as Blockly from "blockly/core";
 import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import type { BlockState, BlocksState } from "./project.ts";
+import { sheet } from "./source-field.ts";
+import { editSource } from "./source-sheet.ts";
 
 export interface EditorHooks {
   /** Scripts of the open sprite changed. */
@@ -22,6 +24,10 @@ export interface EditorHooks {
 export interface Editor {
   open: (spriteId: string, scripts: BlocksState, variables: { id: string; name: string }[]) => void;
   setRunning: (tops: ReadonlySet<string>) => void;
+  /** Blocks that had something to complain about. */
+  setWarned: (ids: ReadonlySet<string>) => void;
+  /** Bring a block of the open sprite into view. */
+  reveal: (blockId: string) => void;
   undo: () => void;
   redo: () => void;
   resize: () => void;
@@ -34,6 +40,7 @@ export interface Editor {
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale(zh as unknown as { [key: string]: string });
   defineBlocks();
+  sheet.open = editSource;
   // Keys belong to the game: keep the editing shortcuts, drop Blockly's arrow-key navigation.
   const items = Blockly.ShortcutItems;
   Blockly.ShortcutRegistry.registry.reset();
@@ -65,6 +72,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   const views = new Map<string, { x: number; y: number }>();
   let current: string | null = null;
   let runningTops: ReadonlySet<string> = new Set();
+  let warned: ReadonlySet<string> = new Set();
   let scheduled = false;
 
   const save = (b: Blockly.Block): BlockState => Blockly.serialization.blocks.save(b, { addCoordinates: false }) as BlockState;
@@ -75,6 +83,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     const state = Blockly.serialization.workspaces.save(ws) as { blocks?: BlocksState };
     hooks.scripts(state.blocks ?? { languageVersion: 0, blocks: [] });
     paintRunning();
+    paintWarned();
   }
   function schedule(ms = 0): void {
     if (scheduled) return;
@@ -118,6 +127,10 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     for (const b of ws.getTopBlocks(false)) b.getSvgRoot().classList.toggle("la-running", runningTops.has(b.id));
   }
 
+  function paintWarned(): void {
+    for (const b of ws.getAllBlocks(false)) b.getSvgRoot().classList.toggle("la-warned", warned.has(b.id));
+  }
+
   return {
     open(spriteId, scripts, variables) {
       if (current) views.set(current, { x: ws.scrollX, y: ws.scrollY });
@@ -134,12 +147,15 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       if (view) ws.scroll(view.x, view.y);
       else if (scripts.blocks.length) ws.scrollCenter();
       paintRunning();
+      paintWarned();
     },
     setRunning(tops) {
       if (tops.size === runningTops.size && [...tops].every((t) => runningTops.has(t))) return;
       runningTops = tops;
       paintRunning();
     },
+    setWarned(ids) { warned = ids; paintWarned(); },
+    reveal: (id) => { if (ws.getBlockById(id)) ws.centerOnBlock(id); },
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => Blockly.svgResize(ws),

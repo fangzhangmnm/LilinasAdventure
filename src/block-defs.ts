@@ -2,8 +2,10 @@
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
 import { NOTHING } from "./project.ts";
+import { registerSourceBlocks } from "./source-field.ts";
 import { T } from "./strings.ts";
-import { MENU } from "./vm.ts";
+import { readFraction } from "./values.ts";
+import { MENU, SLOT } from "./vm.ts";
 
 /** Menus that depend on the project; app.ts fills these in. `held` is what the block says now. */
 export const menus = {
@@ -46,6 +48,15 @@ class MenuField extends Blockly.FieldDropdown {
   }
 }
 
+/** A number, or a fraction that stays as it was typed: 7/7 is easier to tune than 1. */
+class NumberField extends Blockly.FieldNumber {
+  static override fromJson(options: object): NumberField { return new NumberField((options as { value: number }).value); }
+  protected override doClassValidation_(value?: unknown): number | null {
+    const fraction = typeof value === "string" ? readFraction(value) : null;
+    return fraction ? (fraction.text as unknown as number) : super.doClassValidation_(value);
+  }
+}
+
 type Json = Record<string, unknown>;
 const value = (name: string, check?: string): Json => ({ type: "input_value", name, ...(check ? { check } : {}) });
 const body = (name: string): Json => ({ type: "input_statement", name });
@@ -71,7 +82,7 @@ const effect = choice("EFFECT", [["音调", "pitch"], ["左右平衡", "pan"]]);
 const MOUSE: [string, string] = ["鼠标指针", MENU.mouse];
 
 const DEFS: Json[] = [
-  { type: "la_number", message0: "%1", args0: [{ type: "field_number", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
+  { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
   { type: "la_text", message0: "%1", args0: [{ type: "field_input", name: "TEXT", text: "" }], output: "String", style: "value_block" },
 
   def("event_flag", "event", "hat", "当 %1 被点击", [flag]),
@@ -158,6 +169,8 @@ const DEFS: Json[] = [
   def("op_or", "operator", "boolean", "%1 或 %2", [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_not", "operator", "boolean", "%1 不成立", [value("A", "Boolean")]),
   def("op_join", "operator", "number", "连接 %1 和 %2", [value("A"), value("B")]),
+  def("op_format", "operator", "number", "%1", [{ type: "la_source", name: "TEMPLATE", kind: "template", text: "你好，{名字}！" }], { extensions: ["la_slots"] }),
+  def("op_formula", "operator", "number", "%1", [{ type: "la_source", name: "TEX", kind: "formula", text: "\\frac{A+B}{2}" }], { extensions: ["la_slots"] }),
   def("op_mod", "operator", "number", "%1 除以 %2 的余数", [value("A"), value("B")]),
   def("op_round", "operator", "number", "四舍五入 %1", [value("A")]),
 
@@ -254,6 +267,7 @@ export const TOOLBOX = {
       b("op_gt", { A: t(""), B: t("50") }), b("op_lt", { A: t(""), B: t("50") }), b("op_equals", { A: t(""), B: t("50") }),
       b("op_and"), b("op_or"), b("op_not"),
       b("op_join", { A: t("莉莉"), B: t("娜") }), b("op_mod", { A: n(10), B: n(3) }), b("op_round", { A: n(0) }),
+      b("op_format", { [`${SLOT}名字`]: t("莉莉娜") }), b("op_formula", { [`${SLOT}A`]: n(1), [`${SLOT}B`]: n(3) }),
     ]),
     { kind: "category", name: "变量", categorystyle: "data_category", custom: VARIABLE_CATEGORY },
   ],
@@ -276,5 +290,7 @@ export function defineBlocks(): void {
   if (defined) return;
   defined = true;
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
+  Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
+  registerSourceBlocks();
   Blockly.common.defineBlocksWithJsonArray(DEFS);
 }

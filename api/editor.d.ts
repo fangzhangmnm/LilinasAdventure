@@ -20,6 +20,10 @@ export interface Editor {
         name: string;
     }[]) => void;
     setRunning: (tops: ReadonlySet<string>) => void;
+    /** Blocks that had something to complain about. */
+    setWarned: (ids: ReadonlySet<string>) => void;
+    /** Bring a block of the open sprite into view. */
+    reveal: (blockId: string) => void;
     undo: () => void;
     redo: () => void;
     resize: () => void;

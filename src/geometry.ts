@@ -3,6 +3,7 @@
 // One unit is to the stage what a CSS pixel is to a page; each costume says how many units one of its own pixels covers.
 // Direction 90 = right, 0 = up (as in Scratch). Every costume is drawn looking right.
 // created 2026-12-25 by Claude Code
+import { cos as cosine, sin as sine } from "./exact-math/exact.ts";
 
 export const STAGE_W = 480;
 export const STAGE_H = 360;
@@ -58,7 +59,7 @@ export function toStage(p: Pose, c: CostumeMask, px: number, py: number): { x: n
   const { mirror, angle } = orientation(p);
   const u = (px - c.w / 2) * k * (mirror ? -1 : 1);
   const v = (py - c.h / 2) * k; // down
-  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const cos = cosine(angle), sin = sine(angle);
   return { x: p.x + u * cos - v * sin, y: p.y - (u * sin + v * cos) };
 }
 
@@ -68,7 +69,7 @@ export function hit(p: Pose, c: CostumeMask, x: number, y: number): boolean {
   if (!(k > 0)) return false;
   const { mirror, angle } = orientation(p);
   const dx = x - p.x, dy = p.y - y; // dy down
-  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const cos = cosine(angle), sin = sine(angle);
   const u = (dx * cos + dy * sin) * (mirror ? -1 : 1);
   const v = -dx * sin + dy * cos;
   const px = Math.floor(u / k + c.w / 2), py = Math.floor(v / k + c.h / 2);

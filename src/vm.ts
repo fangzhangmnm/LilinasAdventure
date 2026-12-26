@@ -10,18 +10,24 @@
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
 // created 2026-12-25 by Claude Code
+import { atan2, cos, sin } from "./exact-math/exact.ts";
+import { calculate, readFormula } from "./formula.ts";
 import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { type BlockState, type Message, type Project, type Sound, type SpriteState, type Variable, sameName } from "./project.ts";
+import { T } from "./strings.ts";
+import { fill, readTemplate } from "./template.ts";
+import { type Value, readFraction, readNumber } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
 export const MIN_SIZE = 5;
 export const MAX_SIZE = 1000;
 
-export type Value = number | string | boolean;
+/** Something went wrong while a block was working out its value; it went on with 0 or "not a number", as Scratch does. */
+export interface Warning { spriteId: string; blockId: string; text: string }
 
 /** Fixed words in menus. Everything else in a menu is an id. */
 export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", none: "_none_", newMessage: "_new_" } as const;
@@ -39,6 +45,10 @@ export interface Speaker {
   /** From the beginning; null when this device cannot play that sound. */
   play: (soundId: string, tone: Tone) => Voice | null;
 }
+/** Sockets that grow out of what is written on a block are called this and then their name. */
+export const SLOT = "SLOT_";
+export const slotName = (slot: string): string => (slot.startsWith("#") ? T.namelessSlot(slot.slice(1)) : slot);
+
 const NO_SPEAKER: Speaker = { play: () => null };
 const MAX_PITCH = 360; // three octaves
 const MAX_PAN = 100;
@@ -155,6 +165,9 @@ export class Vm {
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
   private readonly speaker: Speaker;
+  /** Told once per block and reason, until the flag, a tap or an edit starts things afresh. */
+  onWarning: (w: Warning) => void = () => {};
+  private readonly warned = new Set<string>();
 
   /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
   constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
@@ -171,7 +184,7 @@ export class Vm {
 
   // ---- from the editor -------------------------------------------------------------------------------
 
-  setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); }
+  setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); this.warned.clear(); }
 
   addSprite(s: SpriteState): void {
     this.sprites.push({
@@ -235,6 +248,7 @@ export class Vm {
 
   greenFlag(): void {
     this.stopAll();
+    this.warned.clear();
     this.startHats("event_flag", this.sprites, true);
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the camera stays where it is. */
@@ -276,15 +290,18 @@ export class Vm {
   toggleStack(spriteId: string, topId: string): void {
     const old = this.threads.filter((t) => t.sprite.id === spriteId && !t.loose && t.topId === topId);
     if (old.length) { for (const t of old) t.dead = true; this.threads = this.threads.filter((t) => !t.dead); return; }
+    this.warned.clear();
     this.threads.push(this.thread(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false));
   }
   /** Tapping a block in the palette: run that one block. */
   runLoose(spriteId: string, block: BlockState): void {
+    this.warned.clear();
     const program = flatten([block]);
     this.threads.push(this.thread(this.sprite(spriteId), program.tops[0]!, () => program, true));
   }
   /** What a reporter block says right now. */
   report(spriteId: string, block: BlockState): Value {
+    this.warned.clear();
     const program = flatten([block]);
     return this.value(this.sprite(spriteId), program, program.tops[0]!);
   }
@@ -387,14 +404,14 @@ export class Vm {
 
       case "motion_move": {
         const d = number("STEPS"), a = ((90 - s.direction) * Math.PI) / 180;
-        return move(s.x + d * Math.cos(a), s.y + d * Math.sin(a));
+        return move(s.x + d * cos(a), s.y + d * sin(a));
       }
       case "motion_turnright": return this.face(s, s.direction + number("DEGREES"));
       case "motion_turnleft": return this.face(s, s.direction - number("DEGREES"));
       case "motion_point": return this.face(s, number("DIRECTION"));
       case "motion_pointtowards": {
         const p = this.target(s, n.fields.TARGET);
-        if (p && (p.x !== s.x || p.y !== s.y)) s.direction = wrapDirection(90 - (Math.atan2(p.y - s.y, p.x - s.x) * 180) / Math.PI);
+        if (p && (p.x !== s.x || p.y !== s.y)) s.direction = wrapDirection(90 - (atan2(p.y - s.y, p.x - s.x) * 180) / Math.PI);
         return;
       }
       case "motion_goto": return move(number("X"), number("Y"));
@@ -549,12 +566,12 @@ export class Vm {
     const [edge, least] = (Object.entries(room) as [keyof typeof room, number][]).reduce((m, q) => (q[1] < m[1] ? q : m));
     if (least > 0) return;
     const a = ((90 - s.direction) * Math.PI) / 180;
-    let dx = Math.cos(a), dy = Math.sin(a);
+    let dx = cos(a), dy = sin(a);
     if (edge === "left") dx = Math.max(0.2, Math.abs(dx));
     if (edge === "right") dx = -Math.max(0.2, Math.abs(dx));
     if (edge === "bottom") dy = Math.max(0.2, Math.abs(dy));
     if (edge === "top") dy = -Math.max(0.2, Math.abs(dy));
-    s.direction = wrapDirection(90 - (Math.atan2(dy, dx) * 180) / Math.PI);
+    s.direction = wrapDirection(90 - (atan2(dy, dx) * 180) / Math.PI);
     // turned: put it back inside
     const c = this.boundsOf(s);
     let { x, y } = s;
@@ -577,7 +594,7 @@ export class Vm {
     const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : ""; };
     const number = (name: string): number => toNumber(val(name));
     switch (n.type) {
-      case "la_number": return toNumber(n.fields.NUM as Value);
+      case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && readFraction(v)?.value) || toNumber(v); }
       case "la_text": return String(n.fields.TEXT ?? "");
       case "motion_x": return s.x;
       case "motion_y": return s.y;
@@ -613,9 +630,32 @@ export class Vm {
       case "op_or": return toBool(val("A")) || toBool(val("B"));
       case "op_not": return !toBool(val("A"));
       case "op_join": return String(val("A")) + String(val("B"));
+      case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
+      case "op_formula": {
+        const f = readFormula(String(n.fields.TEX));
+        const slots = f.slots.map((slot) => {
+          const v = val(SLOT + slot), x = readNumber(v);
+          if (x === null) this.notNumber(s, id, slot, v);
+          return x ?? 0;
+        });
+        let why = "";
+        const y = calculate(f, slots, (t) => { why = t === "no-case" ? T.warnNoCase : T.warnBounds; });
+        if (Number.isNaN(y)) this.warn(s, id, "result", why || T.warnNoResult);
+        return y;
+      }
       case "data_get": return this.read(s, n);
       default: return "";
     }
+  }
+  private warn(s: VmSprite, blockId: string, why: string, text: string): void {
+    const key = `${s.id} ${blockId} ${why}`;
+    if (this.warned.has(key)) return;
+    this.warned.add(key);
+    this.onWarning({ spriteId: s.id, blockId, text });
+  }
+  private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
+    const name = slotName(slot), words = String(got);
+    this.warn(s, blockId, `slot ${slot}`, typeof got === "number" ? T.warnNaN(name) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, words.length > 20 ? `${words.slice(0, 20)}…` : words));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!s.visible && what !== MENU.edge) return false;

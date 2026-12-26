@@ -147,6 +147,23 @@ try {
     await hand.press(await onCode("motion_move"));
     assert.deepEqual(await pos("莉莉娜"), [-35, 0], "25 steps after editing the number");
 
+    // and as a fraction, which stays as it was typed
+    await hand.press({ x: field.x + field.width / 2, y: field.y + field.height / 2 });
+    await page.waitForSelector("dialog .numpad");
+    for (const k of ["5", "0", "/", "1", "0"]) await tap(page.locator(".numpad .btn").filter({ hasText: new RegExp(`^${k}$`) }));
+    assert.equal(await page.locator("dialog input").inputValue(), "50/10");
+    await page.screenshot({ path: "tmp/keypad.png" });
+    await tap(page.locator("dialog .btn.main"));
+    await page.waitForTimeout(900);
+    assert.equal((await saved()).sprites[0].scripts.blocks[0].inputs.STEPS.shadow.fields.NUM, "50/10");
+    await hand.press(await onCode("motion_move"));
+    assert.deepEqual(await pos("莉莉娜"), [-30, 0], "50/10 = 5 steps");
+    await hand.press({ x: field.x + field.width / 2, y: field.y + field.height / 2 });
+    await page.waitForSelector("dialog .numpad");
+    for (const k of ["2", "5"]) await tap(page.locator(".numpad .btn", { hasText: k }));
+    await tap(page.locator("dialog .btn.main"));
+    await page.waitForTimeout(200);
+
     // flag + forever: snap together, run, glow, stop
     let m = await onCode("motion_move");
     await take("控制", "control_repeat", { x: 420, y: 330 });
@@ -168,12 +185,12 @@ try {
     await page.screenshot({ path: "tmp/running.png" });
     await page.waitForTimeout(700);
     assert.equal(await page.locator(".la-running").count(), 0);
-    assert.deepEqual(await pos("莉莉娜"), [215, 0], "10 x 25 more");
+    assert.deepEqual(await pos("莉莉娜"), [220, 0], "10 x 25 more");
 
     // drag her by hand; switch to the hammer and back
     const s = await page.locator("#stage").boundingBox();
     const at = (x, y) => ({ x: s.x + (x / 480 + 0.5) * s.width, y: s.y + (0.5 - y / 360) * s.height });
-    await hand.drag(at(215, 0), at(-100, -60));
+    await hand.drag(at(220, 0), at(-100, -60));
     await page.waitForTimeout(700); // right after a quick drag Chromium swallows a tap as part of the fling
     const [hx, hy] = await pos("莉莉娜");
     assert.ok(Math.abs(hx + 100) <= 2 && Math.abs(hy + 60) <= 2, `dragged to ${hx} ${hy}`);
@@ -517,7 +534,7 @@ try {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.3.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.4.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -530,6 +547,76 @@ try {
     await page.screenshot({ path: "tmp/jump.png" });
     assert.ok(await page.evaluate(() => window.heard.length) > 2, "she can be heard jumping");
     assert.ok(file.variables.length === 3);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
+  // ---- written blocks: a formula and text with holes, once with a finger and once with a mouse ----
+  for (const touch of [true, false]) {
+    const u = await open({ width: 1133, height: 744 }, touch);
+    const { page, tap, take, onCode, hand, saved } = u;
+    const WS = ".blocklySvg > .blocklyWorkspace", face = (type) => page.locator(`${WS} .${type} > .blocklyField, ${WS} .${type} > g.blocklyEditableField`).first();
+    const say = async (type) => { await hand.press(await onCode(type)); const t = await page.locator(".answer").textContent(); await page.waitForTimeout(50); return t; };
+    const write = async (type, text) => { await tap(face(type)); await page.waitForSelector("dialog textarea"); await page.locator("dialog textarea").fill(text); };
+    const ok = async () => { await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(400); };
+    const slots = async (i = 0) => Object.fromEntries(Object.entries((await saved()).sprites[0].scripts.blocks[i].inputs).map(([k, v]) => [k, v.block?.type ?? Object.values(v.shadow.fields)[0]]));
+
+    await take("运算", "op_formula", { x: 420, y: 200 });
+    await page.waitForSelector(`${WS} .op_formula .la-math text`);
+    assert.equal(await say("op_formula"), "2");
+    await write("op_formula", "1/2x");
+    assert.equal(await page.locator("dialog .btn.main").isDisabled(), true); assert.match(await page.locator("dialog .note.wrong").textContent(), /除到哪里/);
+    await page.screenshot({ path: `tmp/formula-sheet-${touch ? "touch" : "mouse"}.png` });
+    await page.locator("dialog textarea").fill("10B-A");
+    await ok();
+    await page.waitForTimeout(500);
+    assert.deepEqual(await slots(), { SLOT_B: 3, SLOT_A: 1 }, "each letter keeps what was typed for it");
+    assert.equal(await say("op_formula"), "29");
+
+    // a block in a socket that goes away is put next to it; undo puts it back, redo takes it out again
+    const p = await saved();
+    p.variables = [{ id: "v", name: "金币", value: "abc", shown: true, spriteId: null }];
+    p.sprites[0].scripts.blocks = [{ type: "op_formula", id: "f", x: 60, y: 60, fields: { TEX: "A+B" }, inputs: { SLOT_A: { shadow: { type: "la_number", fields: { NUM: 0 } }, block: { type: "data_get", id: "g", fields: { VAR: { id: "v" } } } }, SLOT_B: { shadow: { type: "la_number", fields: { NUM: 5 } } } } }];
+    await u.openText(JSON.stringify(p));
+    await page.locator("dialog .btn.danger").click(); // there were blocks
+    await page.waitForTimeout(500);
+    await write("op_formula", "2C"); await ok(); await page.waitForTimeout(700);
+    assert.equal((await saved()).sprites[0].scripts.blocks.length, 2); assert.deepEqual(await slots(), { SLOT_C: 0 });
+    await page.screenshot({ path: `tmp/formula-out-${touch ? "touch" : "mouse"}.png` });
+    await tap(page.locator("#undo")); await page.waitForTimeout(900);
+    assert.equal((await saved()).sprites[0].scripts.blocks.length, 1); assert.deepEqual(await slots(), { SLOT_A: "data_get", SLOT_B: 5 });
+    await tap(page.locator("#redo")); await page.waitForTimeout(900);
+    assert.equal((await saved()).sprites[0].scripts.blocks.length, 2); assert.deepEqual(await slots(), { SLOT_C: 0 });
+    await tap(page.locator("#undo")); await page.waitForTimeout(900);
+
+    // words where a number should be: 0, and a notice that finds the block
+    assert.equal(await say("op_formula"), "5");
+    assert.match(await page.locator("#bar-warn").textContent(), /A 接到的是文字“abc”/);
+    assert.equal(await page.locator(`${WS} .op_formula.la-warned`).count(), 1);
+    await page.screenshot({ path: `tmp/warning-${touch ? "touch" : "mouse"}.png` });
+    await tap(page.locator("#bar-warn .btn").first()); assert.equal(await page.locator("#bar-warn").count(), 1);
+    await tap(page.locator("#bar-warn .btn").last()); assert.equal(await page.locator("#bar-warn").count(), 0);
+
+    // the same block after a reload, copied, and in another sprite
+    const before = (await saved()).sprites[0].scripts;
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForSelector(`${WS} .op_formula .la-math text`);
+    assert.deepEqual((await saved()).sprites[0].scripts, before);
+    if (!touch) {
+      await hand.press(await onCode("op_formula"));
+      await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
+      assert.equal((await saved()).sprites[0].scripts.blocks.length, 2); assert.deepEqual(await slots(1), await slots(0));
+      await page.locator(".card", { hasText: "锤子" }).click(); await page.waitForTimeout(300);
+      await hand.press({ x: 600, y: 650 });
+      await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
+      assert.deepEqual(Object.keys((await saved()).sprites[1].scripts.blocks[0].inputs), ["SLOT_A", "SLOT_B"]);
+    }
+
+    // text with holes
+    await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    await take("运算", "op_format", { x: 420, y: 200 });
+    assert.equal(await say("op_format"), "你好，莉莉娜！");
+    await write("op_format", "{名字}有 {} 枚"); await ok(); await page.waitForTimeout(500);
+    assert.deepEqual(await slots(), { SLOT_名字: "莉莉娜", "SLOT_#1": "" });
+    assert.equal(await say("op_format"), "莉莉娜有  枚");
     assert.deepEqual(u.errors, []);
     await u.context.close();
   }
