@@ -1,24 +1,26 @@
-// The interpreter. Pure: no DOM, no Blockly, no clock — the host calls tick() 30 times a second.
+// The interpreter. Pure: no DOM, no Blockly, no clock — the host calls tick() once per frame, framesPerSecond times a second.
 // Scripts are looked up block by block while they run, so editing a script changes what is already running.
 // Rules (as in Scratch unless noted): every loop goes round once per tick; the flag and clicks restart a script,
 // a key press does not restart one that is still running; the flag does not reset positions.
+// Clones share the scripts of the sprite they come from and have their own pose and their own values of its variables.
+// Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
+// and a key or press shorter than a frame still counts for one frame.
 // created 2026-12-25 by Claude Code
 import {
-  type Bounds, type CostumeMask, type Pose, type RotationStyle, STAGE_H, STAGE_W,
-  bounds, fence, hit, overlaps, touchesEdge, wrapDirection,
+  type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
+  bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import type { BlockState, SpriteState, Variable } from "./project.ts";
+import type { BlockState, Project, SpriteState, Variable } from "./project.ts";
 
-export const TICKS_PER_SECOND = 30;
-/** A held key starts its scripts again after this many ticks, like a keyboard repeating. */
-const KEY_REPEAT_DELAY = 12;
+/** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
+const KEY_REPEAT_DELAY = 0.4;
 export const MIN_SIZE = 5;
 export const MAX_SIZE = 1000;
 
 export type Value = number | string | boolean;
 
 /** Fixed words in menus. Everything else in a menu is an id. */
-export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any" } as const;
+export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", none: "_none_" } as const;
 
 interface Node {
   type: string;
@@ -78,7 +80,11 @@ function compare(a: Value, b: Value): number {
 }
 
 export interface VmSprite extends Pose {
+  /** The sprite it is, or was cloned from. */
   id: string;
+  clone: boolean;
+  /** Values of the variables that belong to this sprite alone. */
+  own: Map<string, Value>;
   costumeIds: string[];
   costumeId: string;
   visible: boolean;
@@ -92,41 +98,75 @@ interface Thread {
   /** Started from the palette: not tied to a script on the workspace. */
   loose: boolean;
   run: Generator<void, void, void>;
+  /** Started during the current tick. */
+  fresh: boolean;
   dead: boolean;
 }
 
 type Script = Generator<void, void, void>;
 
 export class Vm {
-  readonly sprites: VmSprite[];
+  /** Sprites and their clones, bottom layer first. */
+  readonly sprites: VmSprite[] = [];
+  /** `value` here is for shared variables; a sprite's own ones are in its `own`. */
   readonly variables = new Map<string, Variable>();
+  framesPerSecond: number;
+  readonly camera: Point;
+  /** Where the pointer is on the stage, whatever the camera looks at. */
   readonly mouse = { x: 0, y: 0, down: false };
+  private follow: string | null = null;
+  private readonly tapped = new Set<string>();
+  private clicked = false;
   private readonly programs = new Map<string, Program>();
   private readonly held = new Map<string, number>();
   private threads: Thread[] = [];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
 
-  constructor(sprites: SpriteState[], variables: Variable[], masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random) {
+  constructor(p: Pick<Project, "sprites" | "variables" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random) {
     this.masks = masks;
     this.random = random;
-    this.sprites = sprites.map((s) => ({
-      id: s.id, costumeIds: s.costumeIds, costumeId: s.costumeId, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null,
-    }));
-    for (const s of sprites) this.setScripts(s.id, s.scripts.blocks);
-    for (const v of variables) this.variables.set(v.id, { ...v });
+    this.framesPerSecond = p.framesPerSecond;
+    this.camera = { ...p.camera };
+    for (const s of p.sprites) this.addSprite(s);
+    for (const v of p.variables) this.setVariable({ ...v });
   }
 
   // ---- from the editor -------------------------------------------------------------------------------
 
   setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); }
 
+  addSprite(s: SpriteState): void {
+    this.sprites.push({
+      id: s.id, clone: false, own: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, x: s.x, y: s.y, direction: s.direction,
+      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null,
+    });
+    this.setScripts(s.id, s.scripts.blocks);
+  }
+  removeSprite(id: string): void {
+    for (const s of this.sprites.filter((q) => q.id === id)) this.remove(s);
+    this.programs.delete(id);
+    if (this.follow === id) this.follow = null;
+    for (const v of [...this.variables.values()]) if (v.spriteId === id) this.variables.delete(v.id);
+  }
+  setVariable(v: Variable): void {
+    this.variables.set(v.id, v);
+    for (const s of this.sprites) if (s.id === v.spriteId) s.own.set(v.id, v.value);
+  }
+  /** For saving: poses and values as they are now. */
+  state(): { camera: Point; variables: Variable[] } {
+    return { camera: { ...this.camera }, variables: [...this.variables.values()].map((v) => ({ ...v, value: this.valueOf(v) })) };
+  }
+  /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */
+  valueOf(v: Variable): Value { return v.spriteId === null ? v.value : this.sprite(v.spriteId).own.get(v.id) ?? 0; }
+
+  /** The sprite itself, never a clone. */
   sprite(id: string): VmSprite {
-    const s = this.sprites.find((q) => q.id === id);
+    const s = this.original(id);
     if (!s) throw new Error(`no sprite ${id}`);
     return s;
   }
+  private original(id: unknown): VmSprite | undefined { return this.sprites.find((q) => q.id === id && !q.clone); }
   mask(s: VmSprite): CostumeMask {
     const m = this.masks.get(s.costumeId);
     if (!m) throw new Error(`no costume ${s.costumeId}`);
@@ -142,8 +182,10 @@ export class Vm {
     }
     return null;
   }
-  /** Not a place (0 / 0 and the like): stay. */
-  place(s: VmSprite, x: number, y: number): void { if (!Number.isNaN(x) && !Number.isNaN(y)) Object.assign(s, fence(s, this.mask(s), x, y)); }
+  /** Not a place (1 / 0 and the like): stay. */
+  place(s: Point, x: number, y: number): void { if (Number.isFinite(x) && Number.isFinite(y)) { s.x = x; s.y = y; } }
+  /** The pointer in the world. */
+  get pointer(): Point { return { x: this.mouse.x + this.camera.x, y: this.mouse.y + this.camera.y }; }
   private face(s: VmSprite, direction: number): void { if (Number.isFinite(direction)) s.direction = wrapDirection(direction); }
 
   // ---- starting and stopping -------------------------------------------------------------------------
@@ -155,21 +197,40 @@ export class Vm {
 
   greenFlag(): void {
     this.stopAll();
-    this.startHats("event_flag", () => true, true);
+    this.startHats("event_flag", this.sprites, true);
   }
+  /** Everything stops, clones go, the camera stays where it is. */
   stopAll(): void {
     for (const t of this.threads) t.dead = true;
     this.threads = [];
-    for (const s of this.sprites) s.bubble = null;
+    this.follow = null;
+    const stay = this.sprites.filter((q) => !q.clone);
+    for (const s of stay) s.bubble = null;
+    this.sprites.splice(0, this.sprites.length, ...stay);
   }
   keyDown(key: string): void {
     if (this.held.has(key)) return;
     this.held.set(key, 0);
+    this.tapped.add(key);
     this.fireKey(key);
   }
   keyUp(key: string): void { this.held.delete(key); }
-  releaseKeys(): void { this.held.clear(); }
-  clickSprite(id: string): void { this.startHats("event_click", (s) => s.id === id, true); }
+  releaseKeys(): void { this.held.clear(); this.tapped.clear(); }
+  mouseDown(): void { this.mouse.down = true; this.clicked = true; }
+  mouseUp(): void { this.mouse.down = false; }
+  clickSprite(s: VmSprite): void { this.startHats("event_click", [s], true); }
+
+  /** A copy with its own pose and values, one layer below. Its scripts begin in this same frame. */
+  private clone(of: VmSprite): void {
+    const c: VmSprite = { ...of, clone: true, bubble: null, own: new Map(of.own) };
+    this.sprites.splice(this.sprites.indexOf(of), 0, c);
+    this.startHats("control_startasclone", [c], true);
+  }
+  private remove(s: VmSprite): void {
+    const i = this.sprites.indexOf(s);
+    if (i >= 0) this.sprites.splice(i, 1);
+    for (const t of this.threads) if (t.sprite === s) t.dead = true;
+  }
 
   /** Tapping a stack in the editor: start it, or stop it if it is running. */
   toggleStack(spriteId: string, topId: string): void {
@@ -189,16 +250,17 @@ export class Vm {
   }
 
   private fireKey(key: string): void {
-    this.startHats("event_key", (_s, n) => n.fields.KEY === key || n.fields.KEY === MENU.any, false);
+    this.startHats("event_key", this.sprites, false, (n) => n.fields.KEY === key || n.fields.KEY === MENU.any);
   }
-  private startHats(type: string, match: (s: VmSprite, n: Node) => boolean, restart: boolean): void {
-    for (const s of this.sprites) {
+  private startHats(type: string, sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true): void {
+    for (const s of sprites) {
       const program = this.programs.get(s.id);
       if (!program) continue;
       for (const top of program.tops) {
         const n = program.nodes.get(top);
-        if (!n || n.type !== type || !match(s, n)) continue;
-        const old = this.threads.find((t) => t.sprite === s && t.topId === top && !t.loose);
+        if (!n || n.type !== type || !match(n)) continue;
+        const old = type === "control_startasclone" ? undefined // just born: nothing of it can be running yet
+          : this.threads.find((t) => t.sprite === s && t.topId === top && !t.loose);
         if (old && !restart) continue;
         if (old) { old.dead = true; this.threads = this.threads.filter((t) => t !== old); }
         this.start(s, top, () => this.programs.get(s.id), false);
@@ -206,23 +268,30 @@ export class Vm {
     }
   }
   private start(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): void {
-    const t: Thread = { sprite, topId, program, loose, run: undefined as unknown as Script, dead: false };
+    const t: Thread = { sprite, topId, program, loose, run: undefined as unknown as Script, fresh: true, dead: false };
     t.run = this.stack(t, topId);
     this.threads.push(t);
   }
 
-  /** One thirtieth of a second. Returns whether any script ran; a short one starts and ends within a single tick. */
+  /** One frame. Returns whether any script ran; a short one starts and ends within a single tick. */
   tick(): boolean {
     for (const [key, ticks] of this.held) {
       this.held.set(key, ticks + 1);
-      if (ticks + 1 > KEY_REPEAT_DELAY) this.fireKey(key);
+      if (ticks + 1 > KEY_REPEAT_DELAY * this.framesPerSecond) this.fireKey(key);
     }
     const ran = this.threads.length > 0;
-    for (const t of [...this.threads]) {
-      if (t.dead) continue;
-      if (t.run.next().done) t.dead = true;
-    }
+    const step = (threads: Thread[]): void => { for (const t of threads) if (!t.dead && t.run.next().done) t.dead = true; };
+    for (const t of this.threads) t.fresh = false;
+    step([...this.threads]);
+    // clones made just now begin in this frame; clones that those make begin in the next one, so a frame always ends
+    const born = this.threads.filter((t) => t.fresh);
+    for (const t of born) t.fresh = false;
+    step(born);
     this.threads = this.threads.filter((t) => !t.dead);
+    const leader = this.follow === null ? undefined : this.original(this.follow);
+    if (leader) this.place(this.camera, leader.x, leader.y);
+    this.tapped.clear();
+    this.clicked = false;
     return ran;
   }
 
@@ -243,7 +312,7 @@ export class Vm {
     if (first) yield* this.stack(t, first);
   }
   private *pause(seconds: number): Script {
-    for (let i = Math.max(1, Math.round(seconds * TICKS_PER_SECOND)); i > 0; i--) yield;
+    for (let i = Math.max(1, Math.round(seconds * this.framesPerSecond)); i > 0; i--) yield;
   }
 
   private *statement(t: Thread, id: string, n: Node): Script {
@@ -254,7 +323,7 @@ export class Vm {
     const move = (x: number, y: number): void => this.place(s, x, y);
 
     switch (n.type) {
-      case "event_flag": case "event_key": case "event_click": return;
+      case "event_flag": case "event_key": case "event_click": case "control_startasclone": return;
 
       case "motion_move": {
         const d = number("STEPS"), a = ((90 - s.direction) * Math.PI) / 180;
@@ -271,7 +340,7 @@ export class Vm {
       case "motion_goto": return move(number("X"), number("Y"));
       case "motion_gototarget": { const p = this.target(s, n.fields.TARGET); if (p) move(p.x, p.y); return; }
       case "motion_glide": {
-        const steps = Math.max(1, Math.round(number("SECS") * TICKS_PER_SECOND));
+        const steps = Math.max(1, Math.round(number("SECS") * this.framesPerSecond));
         const x0 = s.x, y0 = s.y, x1 = number("X"), y1 = number("Y");
         for (let i = 1; i <= steps; i++) { yield; move(x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps); }
         return;
@@ -314,33 +383,53 @@ export class Vm {
         return;
       case "control_if": if (toBool(val("COND"))) yield* this.inside(t, id, "DO"); return;
       case "control_ifelse": return yield* this.inside(t, id, toBool(val("COND")) ? "DO" : "ELSE");
+      case "control_clone": {
+        const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
+        if (of) this.clone(of);
+        return;
+      }
+      case "control_deleteclone":
+        if (!s.clone) return;
+        this.remove(s);
+        yield; // never resumed
+        return;
       case "control_stop":
         if (n.fields.WHAT === "all") this.stopAll(); else t.dead = true;
         yield; // never resumed
         return;
 
-      case "data_set": { const v = this.variables.get(this.varId(n)); if (v) v.value = val("VALUE"); return; }
-      case "data_change": { const v = this.variables.get(this.varId(n)); if (v) v.value = toNumber(v.value) + number("VALUE"); return; }
+      case "camera_goto": this.follow = null; this.place(this.camera, number("X"), number("Y")); return;
+      case "camera_follow": this.follow = n.fields.TARGET === MENU.none ? null : String(n.fields.TARGET); return;
+
+      case "data_set": return this.write(s, n, val("VALUE"));
+      case "data_change": return this.write(s, n, toNumber(this.read(s, n)) + number("VALUE"));
       case "data_show": { const v = this.variables.get(this.varId(n)); if (v) v.shown = true; return; }
       case "data_hide": { const v = this.variables.get(this.varId(n)); if (v) v.shown = false; return; }
       default: return; // a loose reporter: nothing to do
     }
   }
 
+  private read(s: VmSprite, n: Node): Value {
+    const v = this.variables.get(this.varId(n));
+    return !v ? 0 : v.spriteId === null ? v.value : s.own.get(v.id) ?? 0;
+  }
+  private write(s: VmSprite, n: Node, value: Value): void {
+    const v = this.variables.get(this.varId(n));
+    if (v && v.spriteId === null) v.value = value; else if (v) s.own.set(v.id, value);
+  }
   private varId(n: Node): string { return String((n.fields.VAR as { id?: string } | undefined)?.id ?? ""); }
 
-  private resize(s: VmSprite, size: number): void {
-    s.size = Math.min(MAX_SIZE, Math.max(MIN_SIZE, size));
-    this.place(s, s.x, s.y);
-  }
+  private resize(s: VmSprite, size: number): void { s.size = Math.min(MAX_SIZE, Math.max(MIN_SIZE, size)); }
   private target(s: VmSprite, what: unknown): { x: number; y: number } | null {
-    if (what === MENU.mouse) return this.mouse;
-    if (what === MENU.random) return { x: Math.round((this.random() - 0.5) * STAGE_W), y: Math.round((this.random() - 0.5) * STAGE_H) };
-    return this.sprites.find((q) => q.id === what && q !== s) ?? null;
+    if (what === MENU.mouse) return this.pointer;
+    if (what === MENU.random) return { x: Math.round(this.camera.x + (this.random() - 0.5) * STAGE_W), y: Math.round(this.camera.y + (this.random() - 0.5) * STAGE_H) };
+    const o = this.original(what);
+    return o && o !== s ? o : null;
   }
   private bounce(s: VmSprite): void {
     const b = this.boundsOf(s);
-    const room = { left: b.left + STAGE_W / 2, right: STAGE_W / 2 - b.right, bottom: b.bottom + STAGE_H / 2, top: STAGE_H / 2 - b.top };
+    const v = view(this.camera);
+    const room = { left: b.left - v.left, right: v.right - b.right, bottom: b.bottom - v.bottom, top: v.top - b.top };
     const [edge, least] = (Object.entries(room) as [keyof typeof room, number][]).reduce((m, q) => (q[1] < m[1] ? q : m));
     if (least > 0) return;
     const a = ((90 - s.direction) * Math.PI) / 180;
@@ -353,8 +442,8 @@ export class Vm {
     // turned: put it back inside
     const c = this.boundsOf(s);
     let { x, y } = s;
-    if (c.left < -STAGE_W / 2) x += -STAGE_W / 2 - c.left; else if (c.right > STAGE_W / 2) x += STAGE_W / 2 - c.right;
-    if (c.bottom < -STAGE_H / 2) y += -STAGE_H / 2 - c.bottom; else if (c.top > STAGE_H / 2) y += STAGE_H / 2 - c.top;
+    if (c.left < v.left) x += v.left - c.left; else if (c.right > v.right) x += v.right - c.right;
+    if (c.bottom < v.bottom) y += v.bottom - c.bottom; else if (c.top > v.top) y += v.top - c.top;
     this.place(s, x, y);
   }
 
@@ -380,10 +469,15 @@ export class Vm {
       case "looks_size": return s.size;
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
       case "sensing_touching": return this.touching(s, n.fields.TARGET);
-      case "sensing_key": return n.fields.KEY === MENU.any ? this.held.size > 0 : this.held.has(String(n.fields.KEY));
-      case "sensing_mousedown": return this.mouse.down;
-      case "sensing_mousex": return this.mouse.x;
-      case "sensing_mousey": return this.mouse.y;
+      case "sensing_key": {
+        const key = String(n.fields.KEY);
+        return key === MENU.any ? this.held.size + this.tapped.size > 0 : this.held.has(key) || this.tapped.has(key);
+      }
+      case "sensing_mousedown": return this.mouse.down || this.clicked;
+      case "sensing_mousex": return this.pointer.x;
+      case "sensing_mousey": return this.pointer.y;
+      case "camera_x": return this.camera.x;
+      case "camera_y": return this.camera.y;
       case "op_add": return number("A") + number("B");
       case "op_subtract": return number("A") - number("B");
       case "op_multiply": return number("A") * number("B");
@@ -402,15 +496,15 @@ export class Vm {
       case "op_or": return toBool(val("A")) || toBool(val("B"));
       case "op_not": return !toBool(val("A"));
       case "op_join": return String(val("A")) + String(val("B"));
-      case "data_get": return this.variables.get(this.varId(n))?.value ?? 0;
+      case "data_get": return this.read(s, n);
       default: return "";
     }
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!s.visible && what !== MENU.edge) return false;
-    if (what === MENU.edge) return touchesEdge(this.boundsOf(s));
-    if (what === MENU.mouse) return hit(s, this.mask(s), this.mouse.x, this.mouse.y);
-    const o = this.sprites.find((q) => q.id === what);
-    return !!o && o !== s && o.visible && overlaps(s, this.mask(s), o, this.mask(o));
+    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.camera));
+    if (what === MENU.mouse) return hit(s, this.mask(s), this.pointer.x, this.pointer.y);
+    // the sprite or any of its clones
+    return this.sprites.some((o) => o.id === what && o !== s && o.visible && overlaps(s, this.mask(s), o, this.mask(o)));
   }
 }

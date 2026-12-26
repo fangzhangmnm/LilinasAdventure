@@ -3,23 +3,27 @@
 // created 2026-12-25 by Claude Code
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
 import * as Blockly from "blockly/core";
-import { answer, ask, bar, choose, el, toast } from "./dialogs.ts";
+import { answer, ask, askWith, bar, choose, el, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
-import { type CostumeMask, makeMask } from "./geometry.ts";
-import { type Project, isNewerMinor, parseProject, walkBlocks, writeProject } from "./project.ts";
+import type { CostumeMask } from "./geometry.ts";
+import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
+import { type BlockState, type Costume, type FramesPerSecond, type Project, type SpriteState, isNewerMinor, parseProject, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
+import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { createStage } from "./stage.ts";
-import { newProject } from "./starter.ts";
+import { STARTER_ART } from "./starter-art.ts";
+import { STARTER_COSTUMES, freshSprite, newProject } from "./starter.ts";
 import { fileName, onOtherTab, pickFile, readSlot, saveFile, writeSlot } from "./storage.ts";
 import { T } from "./strings.ts";
 import { APP_VERSION } from "./version.ts";
-import { TICKS_PER_SECOND, Vm, show } from "./vm.ts";
+import { Vm, show } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 
 let project: Project;
 let vm: Vm;
 let images = new Map<string, HTMLImageElement>();
+let masks = new Map<string, CostumeMask>(); // the VM reads this same map
 let openSprite = "";
 /** Why autosave is off right now, if it is. */
 let paused: "bad-save" | "other-tab" | null = null;
@@ -28,32 +32,33 @@ let repaint = true;
 
 // ---- project <-> screen --------------------------------------------------------------------------------
 
-async function loadArt(p: Project): Promise<{ images: Map<string, HTMLImageElement>; masks: Map<string, CostumeMask> }> {
-  const pics = new Map<string, HTMLImageElement>(), masks = new Map<string, CostumeMask>();
-  for (const c of p.costumes) {
-    const img = new Image();
-    img.src = c.png;
-    await img.decode();
-    const w = img.naturalWidth, h = img.naturalHeight;
-    const g = Object.assign(document.createElement("canvas"), { width: w, height: h }).getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(img, 0, 0);
-    const px = g.getImageData(0, 0, w, h).data;
-    const opaque = new Uint8Array(w * h);
-    for (let i = 0; i < opaque.length; i++) opaque[i] = px[i * 4 + 3]! >= 128 ? 1 : 0;
-    pics.set(c.id, img);
-    masks.set(c.id, makeMask(w, h, opaque, c.faces));
-  }
-  return { images: pics, masks };
+async function loadArt(p: Project): Promise<Map<string, Picture>> {
+  const art = new Map<string, Picture>();
+  for (const c of p.costumes) art.set(c.id, await load(c));
+  return art;
 }
 
 async function present(p: Project): Promise<void> {
   const art = await loadArt(p); // may throw: nothing on screen has changed yet
-  const next = new Vm(p.sprites, p.variables, art.masks);
-  project = p; vm = next; images = art.images;
+  const nextMasks = new Map([...art].map(([id, a]) => [id, a.mask]));
+  const next = new Vm(p, nextMasks);
+  project = p; vm = next; masks = nextMasks;
+  images = new Map([...art].map(([id, a]) => [id, a.image]));
   openSprite = p.sprites[0]!.id;
+  $("fps").textContent = T.fps(p.framesPerSecond);
+  unstick();
   buildCards();
   openScripts(openSprite);
   repaint = true;
+}
+
+/** Projects from before 0.2.0 carry the old pictures, which look left. The person decides; nothing changes by itself. */
+async function offerNewArt(p: Project): Promise<void> {
+  if (!p.formatVersion.startsWith("1.0.")) return;
+  const a = await choose(T.oldArtTitle, T.oldArtBody, [{ label: T.oldArtKeep, value: "keep" }, { label: T.oldArtSwap, value: "swap", kind: "main" }]);
+  if (a !== "swap") return;
+  await present({ ...snapshot(), costumes: project.costumes.map((c) => ({ ...(STARTER_COSTUMES.get(c.id) ?? c) })) });
+  changed();
 }
 
 function snapshot(): Project {
@@ -63,7 +68,7 @@ function snapshot(): Project {
       const { x, y, direction, rotationStyle, size, visible, costumeId } = vm.sprite(s.id);
       return { ...s, x, y, direction, rotationStyle, size, visible, costumeId };
     }),
-    variables: [...vm.variables.values()].map((v) => ({ ...v })),
+    ...vm.state(),
   };
 }
 const hasBlocks = (): boolean => project.sprites.some((s) => s.scripts.blocks.length > 0);
@@ -110,15 +115,26 @@ async function take(p: Project): Promise<void> {
   await present(p);
   if (isNewerMinor(p.formatVersion)) toast(T.newerMinor);
   changed();
+  await offerNewArt(p);
 }
 
 // ---- parts -----------------------------------------------------------------------------------------------
 
-const usesVariable = (spriteId: string, id: string): boolean => {
-  const s = project.sprites.find((q) => q.id === spriteId)!;
-  for (const b of walkBlocks(s.scripts.blocks)) if ((b.fields?.VAR as { id?: string } | undefined)?.id === id) return true;
+const current = (): SpriteState => project.sprites.find((s) => s.id === openSprite)!;
+const variableId = (b: BlockState): string | undefined => (b.fields?.VAR as { id?: string } | undefined)?.id;
+/** The first sprite with a block like this. Things that blocks still point at are not deleted. */
+const userOf = (match: (b: BlockState) => boolean, except = ""): SpriteState | undefined => project.sprites.find((s) => {
+  if (s.id !== except) for (const b of walkBlocks(s.scripts.blocks)) if (match(b)) return true;
   return false;
-};
+});
+/** Two variables that one sprite can see cannot have the same name. */
+const nameTaken = (name: string, spriteId: string | null, except = ""): boolean =>
+  [...vm.variables.values()].some((v) => v.id !== except && v.name === name && (spriteId === null || v.spriteId === null || v.spriteId === spriteId));
+/** Whose the next new variable is; and whose the deleted ones were, in case a deletion is undone. */
+let nextOwner: string | null = null;
+const owners = new Map<string, string | null>();
+/** Blocks pasted from another sprite that use that sprite's own variable: this sprite gets one of its own instead. */
+const pasted = new Map<string, string>();
 
 menus.sprites = () => project.sprites.map((s) => [s.name, s.id]);
 menus.costumes = () => {
@@ -134,23 +150,44 @@ Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).
 project = newProject(); // menus need something to look at while Blockly starts
 const editor = createEditor($("blockly"), {
   scripts(scripts) {
-    const s = project.sprites.find((q) => q.id === openSprite)!;
-    s.scripts = scripts;
+    const repoint = pasted.size > 0;
+    if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableId(b) ?? ""); if (id) b.fields!.VAR = { id }; }
+    pasted.clear();
+    current().scripts = scripts;
     vm.setScripts(openSprite, scripts.blocks);
+    if (repoint) setTimeout(() => openScripts(openSprite));
     showHint();
     changed();
   },
+  async newVariable() {
+    const a = await askWith<string | null>(T.variableTitle, "", [{ label: T.variableShared, value: null }, { label: T.variableOwn(current().name), value: openSprite }]);
+    const name = a?.text.trim();
+    if (!a || !name) return null;
+    if (nameTaken(name, a.value)) { toast(T.variableTaken(name)); return null; }
+    nextOwner = a.value;
+    return name;
+  },
   variables(list) {
     const names = new Map(list.map((v) => [v.id, v.name]));
-    for (const v of vm.variables.values()) {
-      if (names.has(v.id)) continue;
-      const user = project.sprites.find((s) => s.id !== openSprite && usesVariable(s.id, v.id));
+    const seen = [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite);
+    for (const v of seen) {
+      const name = names.get(v.id);
+      if (name !== undefined && name !== v.name && nameTaken(name, v.spriteId, v.id)) { toast(T.variableTaken(name)); return false; }
+      const user = name === undefined ? userOf((b) => variableId(b) === v.id, openSprite) : undefined;
       if (user) { toast(T.variableKept(v.name, user.name)); return false; }
     }
-    for (const id of [...vm.variables.keys()]) if (!names.has(id)) vm.variables.delete(id);
+    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, v.spriteId); vm.variables.delete(v.id); }
     for (const [id, name] of names) {
       const v = vm.variables.get(id);
-      if (v) v.name = name; else vm.variables.set(id, { id, name, value: 0, shown: true });
+      if (v && seen.includes(v)) v.name = name;
+      else if (v) {
+        if (pasted.has(id)) continue;
+        pasted.set(id, crypto.randomUUID());
+        vm.setVariable({ id: pasted.get(id)!, name, value: 0, shown: true, spriteId: openSprite });
+      } else {
+        vm.setVariable({ id, name, value: 0, shown: true, spriteId: owners.has(id) ? owners.get(id)! : nextOwner });
+        nextOwner = null;
+      }
     }
     repaint = true;
     changed();
@@ -163,31 +200,35 @@ const editor = createEditor($("blockly"), {
 
 function openScripts(spriteId: string): void {
   openSprite = spriteId;
-  const s = project.sprites.find((q) => q.id === spriteId)!;
-  editor.open(spriteId, s.scripts, [...vm.variables.values()].map((v) => ({ id: v.id, name: v.name })));
+  const seen = [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === spriteId);
+  editor.open(spriteId, current().scripts, seen.map((v) => ({ id: v.id, name: v.name })));
   for (const c of $("sprites").children) c.classList.toggle("on", (c as HTMLElement).dataset.id === spriteId);
   showHint();
 }
 function showHint(): void {
-  const s = project.sprites.find((q) => q.id === openSprite)!;
-  $("hint").textContent = s.scripts.blocks.length ? "" : T.hint;
+  $("hint").textContent = current().scripts.blocks.length ? "" : T.hint;
 }
 
 const cards = new Map<string, { img: HTMLImageElement; pos: HTMLElement; costume: string; text: string }>();
 function buildCards(): void {
   cards.clear();
+  const add = el("button", "card add", `＋ ${T.addSprite}`);
+  add.addEventListener("click", () => addSpriteSheet(STARTER_ART, { builtIn: (i) => void addBuiltIn(i), pictures: (files) => void addFromPictures(files) }));
   $("sprites").replaceChildren(...project.sprites.map((s) => {
-    const card = el("button", "card"), img = el("img"), pos = el("small");
+    const card = el("button", `card${s.id === openSprite ? " on" : ""}`), img = el("img"), pos = el("small");
     card.dataset.id = s.id;
     img.alt = "";
-    card.append(img, el("span", "", s.name), pos);
-    card.addEventListener("click", () => { if (s.id !== openSprite && !editor.busy()) openScripts(s.id); });
+    card.append(img, el("span", "", s.name), pos, icon("pencil"));
+    // the first tap opens its scripts, a tap on the open one opens its sheet
+    card.addEventListener("click", () => { if (editor.busy()) return; if (s.id === openSprite) editSprite(s); else openScripts(s.id); });
     cards.set(s.id, { img, pos, costume: "", text: "" });
     return card;
-  }));
+  }), add);
+  repaint = true;
 }
 function paintCards(): void {
   for (const s of vm.sprites) {
+    if (s.clone) continue;
     const c = cards.get(s.id)!;
     if (c.costume !== s.costumeId) { c.costume = s.costumeId; c.img.src = images.get(s.costumeId)!.src; }
     const text = T.pos(String(Math.round(s.x)), String(Math.round(s.y)));
@@ -195,28 +236,127 @@ function paintCards(): void {
   }
 }
 
+// ---- sprites and costumes ----------------------------------------------------------------------------------
+
+async function setPicture(c: Costume): Promise<void> {
+  const a = await load(c);
+  images.set(c.id, a.image);
+  masks.set(c.id, a.mask);
+}
+async function addSprite(name: string, costumes: Costume[]): Promise<void> {
+  for (const c of costumes) { await setPicture(c); project.costumes.push(c); }
+  let unique = name;
+  for (let i = 2; project.sprites.some((s) => s.name === unique); i++) unique = `${name} ${i}`;
+  const s = freshSprite(unique, costumes.map((c) => c.id), { x: Math.round(vm.camera.x), y: Math.round(vm.camera.y) });
+  project.sprites.push(s);
+  vm.addSprite(s);
+  buildCards();
+  openScripts(s.id);
+  cards.get(s.id)!.img.closest(".card")!.scrollIntoView({ block: "nearest" });
+  changed();
+}
+async function addBuiltIn(i: number): Promise<void> {
+  const a = STARTER_ART[i]!;
+  await addSprite(a.name, a.costumes.map((c) => ({ ...c, id: crypto.randomUUID() })));
+}
+/** The pictures that can be read; the others are named. */
+async function readPictures(files: File[]): Promise<Costume[]> {
+  const out: Costume[] = [];
+  for (const f of files) {
+    try {
+      const { costume, shrunk } = await fromFile(f);
+      out.push(costume);
+      if (shrunk) { const a = await load(costume); toast(T.pictureShrunk(f.name, a.mask.w, a.mask.h)); }
+    } catch { toast(T.pictureFailed(f.name)); }
+  }
+  return out;
+}
+async function addFromPictures(files: File[]): Promise<void> { for (const c of await readPictures(files)) await addSprite(c.name, [c]); }
+
+function dropCostume(id: string): void {
+  project.costumes = project.costumes.filter((c) => c.id !== id);
+  images.delete(id);
+  masks.delete(id);
+}
+function editSprite(s: SpriteState): void {
+  const costume = (id: string): Costume => project.costumes.find((c) => c.id === id)!;
+  const redraw = (): void => { buildCards(); changed(); };
+  spriteSheet({
+    name: s.name,
+    rename: (name) => { s.name = name; buildCards(); openScripts(openSprite); changed(); }, // menus on the blocks show the name
+    costumes: () => s.costumeIds.map((id) => {
+      const c = costume(id), m = masks.get(id)!;
+      return { costume: c, current: vm.sprite(s.id).costumeId === id, width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel };
+    }),
+    use: (id) => { vm.sprite(s.id).costumeId = id; redraw(); },
+    turnRound: async (id) => { const c = costume(id); c.png = await turnedRound(c.png); await setPicture(c); redraw(); },
+    setUnits: async (id, units) => { const c = costume(id); c.unitsPerPixel = units; await setPicture(c); redraw(); },
+    removeCostume(id) {
+      const user = userOf((b) => b.fields?.COSTUME === id);
+      if (user) { toast(T.costumeKept(costume(id).name, user.name)); return; }
+      if (s.costumeIds.length === 1) { toast(T.lastCostume); return; }
+      s.costumeIds.splice(s.costumeIds.indexOf(id), 1); // the VM and the clones hold this same list
+      for (const q of vm.sprites) if (q.costumeId === id) q.costumeId = s.costumeIds[0]!;
+      dropCostume(id);
+      redraw();
+    },
+    addCostumes: async (files) => {
+      for (const c of await readPictures(files)) { await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); }
+      changed();
+    },
+    async removeSprite() {
+      const user = userOf((b) => b.fields?.TARGET === s.id, s.id);
+      if (user) { toast(T.spriteKept(s.name, user.name)); return false; }
+      if (project.sprites.length === 1) { toast(T.lastSprite); return false; }
+      const sure = await choose(T.deleteSpriteTitle(s.name), T.deleteSpriteBody, [{ label: T.cancel, value: false }, { label: T.deleteSprite, value: true, kind: "danger" }]);
+      if (!sure) return false;
+      vm.removeSprite(s.id);
+      project.sprites.splice(project.sprites.indexOf(s), 1);
+      for (const id of s.costumeIds) dropCostume(id);
+      openSprite = project.sprites[0]!.id;
+      buildCards();
+      openScripts(openSprite);
+      changed();
+      return true;
+    },
+  });
+}
+
 const stage = createStage($<HTMLCanvasElement>("stage"), {
   vm: () => vm,
   image: (id) => images.get(id)!,
   draggable: () => !document.body.classList.contains("play"),
-  moved: (_id, done) => { repaint = true; if (done) changed(); },
+  label: (v) => (v.spriteId === null ? v.name : T.variableLabel(project.sprites.find((s) => s.id === v.spriteId)!.name, v.name)),
+  moved: (done) => { repaint = true; if (done) changed(); },
 });
 
 // ---- time ------------------------------------------------------------------------------------------------
 
-const STEP = 1000 / TICKS_PER_SECOND;
 let last = 0, owed = 0, unsaved = false;
+/** Clones have no limit; a frame that takes this long (ms) stops the clock and asks instead of freezing the page. */
+const PATIENCE = 1000;
+let patience = PATIENCE, stuck = false;
+function unstick(more = PATIENCE): void { stuck = false; patience = more; document.getElementById("bar-slow")?.remove(); }
 function frame(now: number): void {
   requestAnimationFrame(frame);
+  const step = 1000 / vm.framesPerSecond, began = performance.now();
   owed += Math.min(100, now - last);
   last = now;
   let ran = false;
-  while (owed >= STEP - 2) { ran = vm.tick() || ran; owed -= STEP; }
+  if (stuck) owed = 0;
+  while (owed >= step - 2) { ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
   if (ran || repaint) {
     repaint = false;
     stage.draw();
     paintCards();
     editor.setRunning(vm.runningTops(openSprite));
+  }
+  const took = performance.now() - began;
+  if (vm.running && !stuck && took > patience) {
+    stuck = true;
+    bar("slow", T.slow((took / 1000).toFixed(1), vm.sprites.length - project.sprites.length), [
+      { label: T.slowStop, run: () => { vm.stopAll(); unstick(); repaint = true; } }, { label: T.slowGo, run: () => unstick(took * 3) },
+    ]);
   }
   // scripts move things about; that is saved once they have come to rest
   unsaved ||= ran;
@@ -261,8 +401,16 @@ function enlarge(on: boolean): void {
   document.body.classList.toggle("play", on);
   stage.resize();
 }
-$("flag").addEventListener("click", () => { vm.greenFlag(); repaint = true; });
-$("stop").addEventListener("click", () => { vm.stopAll(); repaint = true; });
+$("flag").addEventListener("click", () => { unstick(); vm.greenFlag(); repaint = true; });
+$("stop").addEventListener("click", () => { unstick(); vm.stopAll(); repaint = true; });
+$("fps").addEventListener("click", () => void (async () => {
+  const kind = (n: FramesPerSecond) => (project.framesPerSecond === n ? "main" as const : undefined);
+  const n = await choose<FramesPerSecond>(T.fpsTitle, T.fpsBody, ([30, 60] as const).map((v) => ({ label: T.fps(v), value: v, ...(kind(v) ? { kind: kind(v)! } : {}) })));
+  if (n === null || n === project.framesPerSecond) return;
+  project.framesPerSecond = vm.framesPerSecond = n;
+  $("fps").textContent = T.fps(n);
+  changed();
+})());
 $("big").addEventListener("click", () => enlarge(!document.body.classList.contains("play")));
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
@@ -315,6 +463,7 @@ async function start(): Promise<void> {
     }
   } else await present(first);
   if (isNewerMinor(first.formatVersion)) toast(T.newerMinor);
+  void offerNewArt(first);
 
   onOtherTab((text) => {
     paused = "other-tab";

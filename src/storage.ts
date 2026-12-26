@@ -37,16 +37,19 @@ export async function saveFile(name: string, text: string): Promise<"saved" | "c
   } catch { return "failed"; }
 }
 
-export function pickFile(): Promise<File | null> {
+function pick(accept: string, multiple: boolean): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".json,application/json";
-    input.addEventListener("change", () => resolve(input.files?.[0] ?? null));
-    input.addEventListener("cancel", () => resolve(null));
+    input.accept = accept;
+    input.multiple = multiple;
+    input.addEventListener("change", () => resolve([...(input.files ?? [])]));
+    input.addEventListener("cancel", () => resolve([]));
     input.click();
   });
 }
+export const pickFile = async (): Promise<File | null> => (await pick(".json,application/json", false))[0] ?? null;
+export const pickPictures = (): Promise<File[]> => pick("image/*", true);
 
 export function fileName(now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");

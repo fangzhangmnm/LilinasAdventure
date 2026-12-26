@@ -2,6 +2,8 @@ import type { BlockState, BlocksState } from "./project.ts";
 export interface EditorHooks {
     /** Scripts of the open sprite changed. */
     scripts: (scripts: BlocksState) => void;
+    /** The "new variable" button. Resolves to a free name, or null. */
+    newVariable: () => Promise<string | null>;
     /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
     variables: (list: {
         id: string;

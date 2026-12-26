@@ -1,7 +1,7 @@
-import type { RotationStyle } from "./geometry.ts";
+import type { Point, RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.0.0";
+export declare const FORMAT_VERSION = "1.1.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -26,10 +26,10 @@ export interface BlocksState {
 export interface Costume {
     id: string;
     name: string;
-    /** data:image/png;base64,... */
+    /** data:image/png;base64,... Drawn looking right. */
     png: string;
-    /** Which way the drawing looks. */
-    faces: "left" | "right";
+    /** Stage units covered by one pixel of the picture at size 100. */
+    unitsPerPixel: number;
 }
 export interface SpriteState {
     id: string;
@@ -42,7 +42,7 @@ export interface SpriteState {
     /** Degrees, 90 = right, 0 = up, -90 = left. */
     direction: number;
     rotationStyle: RotationStyle;
-    /** Percent; at 100 one costume pixel is 3 stage units. */
+    /** Percent of the size the costume gives itself. */
     size: number;
     visible: boolean;
     scripts: BlocksState;
@@ -52,10 +52,17 @@ export interface Variable {
     name: string;
     value: number | string | boolean;
     shown: boolean;
+    /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
+    spriteId: string | null;
 }
+export type FramesPerSecond = 30 | 60;
 export interface Project {
     format: typeof FORMAT;
     formatVersion: string;
+    /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
+    framesPerSecond: FramesPerSecond;
+    /** The point of the world in the middle of the stage. */
+    camera: Point;
     costumes: Costume[];
     sprites: SpriteState[];
     variables: Variable[];

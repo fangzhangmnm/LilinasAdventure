@@ -10,6 +10,8 @@ import type { BlockState, BlocksState } from "./project.ts";
 export interface EditorHooks {
   /** Scripts of the open sprite changed. */
   scripts: (scripts: BlocksState) => void;
+  /** The "new variable" button. Resolves to a free name, or null. */
+  newVariable: () => Promise<string | null>;
   /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
   variables: (list: { id: string; name: string }[]) => boolean;
   tapStack: (topId: string) => void;
@@ -54,7 +56,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     zoom: { controls: true, wheel: false, pinch: true, startScale: narrow ? 0.55 : 0.7, minScale: 0.35, maxScale: 1.6, scaleSpeed: 1.15 },
   });
   ws.registerToolboxCategoryCallback(VARIABLE_CATEGORY, variableCategory);
-  ws.registerButtonCallback(NEW_VARIABLE, () => Blockly.Variables.createVariableButtonHandler(ws));
+  ws.registerButtonCallback(NEW_VARIABLE, () => void hooks.newVariable().then((name) => { if (name !== null) ws.getVariableMap().createVariable(name); }));
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   ws.updateToolbox(TOOLBOX as unknown as Blockly.utils.toolbox.ToolboxDefinition);
 

@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { serve } from "./server.mjs";
+import { doodleJump } from "./doodle-jump.mjs";
+import { writeProject } from "../src/project.ts";
 
 const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url))("playwright");
 await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
@@ -55,14 +57,25 @@ async function open(viewport, touch) {
   /** Drag a palette block so that its top left corner lands on `spot`. */
   const take = async (cat, type, spot) => {
     await category(cat);
-    const g = await grip(type, ".blocklyFlyout");
+    let g = await grip(type, ".blocklyFlyout");
     assert.ok(g, `palette block ${type}`);
+    if (g.bottom > viewport.height) { // further down the palette
+      await page.mouse.move(g.x + 60, viewport.height - 200);
+      await page.mouse.wheel(0, g.bottom - viewport.height + 120);
+      await page.waitForTimeout(300);
+      g = await grip(type, ".blocklyFlyout");
+    }
     await hand.drag(g, { x: spot.x + (g.x - g.left), y: spot.y + (g.y - g.top) });
   };
   const onCode = (type) => grip(type, ".blocklySvg > .blocklyWorkspace");
   const pos = (name) => page.locator(".card", { hasText: name }).locator("small").textContent().then((t) => t.match(/-?\d+/g).map(Number));
   const saved = () => page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.endsWith(":project"))?.[1] ?? "null"));
-  return { context, page, errors, hand, tap, take, onCode, category, pos, saved, grip };
+  const openText = async (body) => {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#open").click()]);
+    await chooser.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(body) });
+    await page.waitForTimeout(800);
+  };
+  return { context, page, errors, hand, tap, take, onCode, category, pos, saved, grip, openText };
 }
 
 try {
@@ -161,7 +174,7 @@ try {
   // ---- PC, mouse and keyboard ----
   {
     const u = await open({ width: 1440, height: 860 }, false);
-    const { page, hand, take, onCode, pos, saved } = u;
+    const { page, hand, take, onCode, pos, saved, openText } = u;
     // when left key pressed: point left, move
     await take("事件", "event_key", { x: 520, y: 200 });
     const key = await onCode("event_key");
@@ -211,11 +224,6 @@ try {
     await page.locator("dialog .btn.danger").click();
     await page.waitForTimeout(800);
     assert.equal((await saved()).variables.length, 0);
-    const openText = async (body) => {
-      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#open").click()]);
-      await chooser.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(body) });
-      await page.waitForTimeout(800);
-    };
     await openText(text);
     assert.deepEqual((await saved()).sprites, JSON.parse(text).sprites);
     await openText(text.replace('"formatVersion":"1.', '"formatVersion":"2.'));
@@ -233,6 +241,141 @@ try {
     await take("运动", "motion_move", { x: 520, y: 200 });
     await page.waitForTimeout(800);
     assert.equal(await page.evaluate((k) => localStorage.getItem(k), keyName), "{broken");
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
+  // ---- sprites, pictures, own variables, frame rate, an old file, a clone explosion, a whole game ----
+  {
+    const u = await open({ width: 820, height: 1180 }, true);
+    const { page, tap, take, onCode, hand, saved, openText } = u;
+    const choosePictures = async (press, files) => { const [c] = await Promise.all([page.waitForEvent("filechooser"), press()]); await c.setFiles(files); await page.waitForTimeout(600); };
+    const wide = Buffer.from(await page.evaluate(() => { // red on the left half, blue on the right
+      const c = Object.assign(document.createElement("canvas"), { width: 1200, height: 600 }), g = c.getContext("2d");
+      g.fillStyle = "#f00"; g.fillRect(0, 0, 600, 600); g.fillStyle = "#00f"; g.fillRect(600, 0, 600, 600);
+      return c.toDataURL("image/png").split(",")[1];
+    }), "base64");
+    const leftmost = (png) => page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); const g = Object.assign(document.createElement("canvas"), { width: i.width, height: i.height }).getContext("2d"); g.drawImage(i, 0, 0); return [i.width, i.height, ...g.getImageData(1, 1, 1, 1).data.slice(0, 3)]; }, png);
+
+    await tap(page.locator(".card.add"));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: "tmp/add-sprite.png" });
+    await tap(page.locator(".gallery .btn", { hasText: "平台" }));
+    await page.waitForTimeout(700);
+    let p = await saved();
+    assert.deepEqual(p.sprites.map((s) => s.name), ["莉莉娜", "锤子", "平台"]);
+    assert.equal(await page.locator(".card.on span").textContent(), "平台");
+
+    await tap(page.locator(".card.add"));
+    await choosePictures(() => tap(page.locator("dialog .btn.main")), [{ name: "旗子.png", mimeType: "image/png", buffer: wide }, { name: "坏的.png", mimeType: "image/png", buffer: Buffer.from("no") }]);
+    assert.match(await page.locator("#toast").textContent(), /坏的.*没有加/);
+    await page.waitForTimeout(600);
+    p = await saved();
+    const flag = () => saved().then((q) => q.costumes.find((c) => c.name === "旗子"));
+    assert.equal(p.sprites[3].name, "旗子");
+    assert.equal((await flag()).unitsPerPixel, 0.25);
+    assert.deepEqual(await leftmost((await flag()).png), [480, 240, 255, 0, 0]);
+    await tap(page.locator(".card.on"));
+    await page.waitForTimeout(200);
+    await tap(page.locator('dialog [title="左右翻过来"]'));
+    await page.waitForTimeout(700);
+    assert.deepEqual(await leftmost((await flag()).png), [480, 240, 0, 0, 255]);
+    await tap(page.locator("dialog .costume .btn", { hasText: "1 格 =" }));
+    await page.waitForSelector(".numpad");
+    await tap(page.locator(".numpad .btn", { hasText: "1" }).first());
+    await tap(page.locator("dialog.ask .btn.main"));
+    await page.waitForTimeout(700);
+    assert.equal((await flag()).unitsPerPixel, 1);
+    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "二.png", mimeType: "image/png", buffer: wide }]);
+    await page.locator("dialog .field").fill("大旗");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: "tmp/edit-sprite.png" });
+    await tap(page.locator("dialog .sheet-row .btn.main"));
+    await page.waitForTimeout(700);
+    p = await saved();
+    assert.equal(p.sprites[3].name, "大旗");
+    assert.equal(p.sprites[3].costumeIds.length, 2);
+
+    // a variable of its own; the others do not see it, and it goes with the sprite
+    await u.category("变量");
+    await tap(page.locator(".blocklyFlyoutButton"));
+    await page.keyboard.type("速度");
+    await tap(page.locator("dialog .option").nth(1));
+    await page.screenshot({ path: "tmp/variable.png" });
+    await tap(page.locator("dialog .btn.main"));
+    await page.waitForTimeout(700);
+    assert.equal((await saved()).variables[0].spriteId, p.sprites[3].id);
+    assert.ok(await u.grip("data_set", ".blocklyFlyout"));
+    await tap(page.locator(".card", { hasText: "平台" }));
+    await u.category("变量");
+    assert.equal(await u.grip("data_set", ".blocklyFlyout"), null, "another sprite does not see it");
+    await tap(page.locator(".card", { hasText: "大旗" }));
+    await page.waitForTimeout(400);
+    await tap(page.locator(".card", { hasText: "大旗" }));
+    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" }));
+    await page.waitForTimeout(150);
+    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" }).last());
+    await page.waitForTimeout(800);
+    p = await saved();
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.deepEqual([p.sprites.length, p.variables.length, p.costumes.some((c) => c.name === "二")], [3, 0, false]);
+
+    // the frame rate is in the project
+    await tap(page.locator("#fps"));
+    await tap(page.locator("dialog .btn", { hasText: "60" }));
+    await page.waitForTimeout(700);
+    assert.equal((await saved()).framesPerSecond, 60);
+    assert.equal(await page.locator("#fps").textContent(), "60 帧");
+
+    // clones without end: the page asks instead of freezing
+    await tap(page.locator(".card", { hasText: "平台" }));
+    await take("控制", "control_startasclone", { x: 420, y: 500 });
+    const top = await onCode("control_startasclone");
+    for (const _ of [1, 2]) await take("控制", "control_clone", { x: top.left, y: top.bottom - 5 });
+    await page.waitForTimeout(600);
+    const tree = (await saved()).sprites[2].scripts.blocks;
+    assert.deepEqual([tree.length, tree[0].next.block.type, tree[0].next.block.next.block.type], [1, "control_clone", "control_clone"]);
+    await hand.press(await u.grip("control_clone", ".blocklyFlyout"));
+    await page.waitForSelector("#bar-slow", { timeout: 60000 });
+    await page.screenshot({ path: "tmp/slow.png" });
+    await page.locator("#bar-slow .btn", { hasText: "全部停下" }).click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator("#bar-slow").count(), 0);
+
+    // a file from 0.1.x: opens, and asks before the old pictures are swapped
+    const old = await saved();
+    old.formatVersion = "1.0.0"; delete old.framesPerSecond; delete old.camera;
+    for (const c of old.costumes) { c.png = `data:image/png;base64,${wide.toString("base64")}`; delete c.unitsPerPixel; c.faces = "left"; }
+    await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    const fresh = await saved();
+    await openText(JSON.stringify(old));
+    assert.match(await page.locator("dialog[open]").textContent(), /换成新画吗/);
+    await page.screenshot({ path: "tmp/old-art.png" });
+    await tap(page.locator("dialog .btn.main"));
+    await page.waitForTimeout(900);
+    p = await saved();
+    assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.1.0", 30]);
+
+    // Doodle Jump, opened from a file and played on the screen keys
+    await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    await openText(writeProject(doodleJump()));
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    await page.screenshot({ path: "tmp/jump-blocks.png" });
+    const file = await saved();
+    await tap(page.locator("#big"));
+    await tap(page.locator("#flag"));
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: "tmp/jump.png" });
+    assert.ok(file.variables.length === 3);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
+  for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
+    const u = await open({ width: w, height: h }, true);
+    await u.page.screenshot({ path: `tmp/${name}.png` });
+    await u.tap(u.page.locator("#big")); await u.page.waitForTimeout(200);
+    await u.page.screenshot({ path: `tmp/${name}-play.png` });
+    assert.equal(await u.page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} does not scroll sideways`);
     assert.deepEqual(u.errors, []);
     await u.context.close();
   }

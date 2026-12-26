@@ -1,18 +1,26 @@
-// A new project: Lilina and the hammer on the stage, no blocks yet.
+// A new project: Lilina and the hammer on the stage, no blocks yet. Also makes sprites from the built-in pictures.
 // created 2026-12-25 by Claude Code
-import { FORMAT, FORMAT_VERSION, type Project, type SpriteState } from "./project.ts";
-import { STARTER_COSTUMES } from "./starter-art.ts";
+import { FORMAT, FORMAT_VERSION, type Costume, type Project, type SpriteState } from "./project.ts";
+import { STARTER_ART } from "./starter-art.ts";
+
+/** A sprite nobody has written blocks for. */
+export function freshSprite(name: string, costumeIds: string[], more: Partial<SpriteState> = {}): SpriteState {
+  return {
+    id: crypto.randomUUID(), name, costumeIds, costumeId: costumeIds[0]!, x: 0, y: 0, direction: 90, rotationStyle: "left-right",
+    size: 100, visible: true, scripts: { languageVersion: 0, blocks: [] }, ...more,
+  };
+}
 
 export function newProject(): Project {
-  const ids = STARTER_COSTUMES.map((c) => c.id);
-  const sprite = (name: string, costumeIds: string[], x: number, more: Partial<SpriteState> = {}): SpriteState => ({
-    id: crypto.randomUUID(), name, costumeIds, costumeId: costumeIds[0]!, x, y: 0, direction: 90, rotationStyle: "left-right",
-    size: 100, visible: true, scripts: { languageVersion: 0, blocks: [] }, ...more,
-  });
+  const [lilina, hammer] = STARTER_ART as [typeof STARTER_ART[0], typeof STARTER_ART[0]];
+  const ids = (a: { costumes: Costume[] }) => a.costumes.map((c) => c.id);
   return {
-    format: FORMAT, formatVersion: FORMAT_VERSION,
-    costumes: STARTER_COSTUMES.map((c) => ({ ...c })),
-    sprites: [sprite("莉莉娜", ids.slice(0, 4), -80), sprite("锤子", ids.slice(4), 110, { rotationStyle: "all" })],
+    format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 },
+    costumes: [...lilina.costumes, ...hammer.costumes].map((c) => ({ ...c })),
+    sprites: [freshSprite(lilina.name, ids(lilina), { x: -80 }), freshSprite(hammer.name, ids(hammer), { x: 110, rotationStyle: "all" })],
     variables: [],
   };
 }
+
+/** The built-in pictures as they are now, by costume id. */
+export const STARTER_COSTUMES: ReadonlyMap<string, Costume> = new Map(STARTER_ART.flatMap((a) => a.costumes).map((c) => [c.id, c]));

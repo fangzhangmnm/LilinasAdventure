@@ -1,20 +1,22 @@
 // What the blocks do, without a browser. created 2026-12-25 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bounds, hit, makeMask, overlaps, toStage } from "../src/geometry.ts";
+import { bounds, makeMask, overlaps, toStage } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
+import { doodleJump } from "./doodle-jump.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const flag = (...bs) => stack(block("event_flag"), ...bs);
-const full = makeMask(32, 32, new Uint8Array(1024).fill(1), "right"); // 96 x 96 stage units
+const full = makeMask(32, 32, new Uint8Array(1024).fill(1), 3); // 96 x 96 stage units
 const sprite = (id, x, blocks, more = {}) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
-const make = (a, b = [], variables = [], random) => new Vm([sprite("A", 0, a), sprite("B", 150, b)], variables, new Map([["c1", full], ["c2", full]]), random);
+const masks = new Map([["c1", full], ["c2", full]]);
+const make = (a, b = [], variables = [], random, more = {}) => new Vm({ sprites: [sprite("A", 0, a), sprite("B", 150, b)], variables, framesPerSecond: 30, camera: { x: 0, y: 0 }, ...more }, masks, random);
 const run = (vm, ticks) => { for (let i = 0; i < ticks; i++) vm.tick(); };
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
-const v1 = { id: "v1", name: "score", value: 0, shown: true };
+const v1 = { id: "v1", name: "score", value: 0, shown: true, spriteId: null };
 const get = () => block("data_get", {}, { VAR: { id: "v1" } });
 const change = (n) => block("data_change", { VALUE: n }, { VAR: { id: "v1" } });
 
@@ -85,27 +87,20 @@ test("touching: the other sprite by pixels, the edge, and not when hidden", () =
   vm.sprite("A").x = 200;
   assert.equal(vm.report("A", touch("_edge_")), true);
   // two L shapes whose boxes overlap but whose pixels do not
-  const corner = makeMask(4, 4, Uint8Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1]), "right");
+  const corner = makeMask(4, 4, Uint8Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1]), 3);
   const pose = { x: 0, y: 0, direction: 90, size: 100, rotationStyle: "none" };
-  const dot = makeMask(4, 4, Uint8Array.from([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "right");
+  const dot = makeMask(4, 4, Uint8Array.from([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), 3);
   assert.equal(overlaps(pose, corner, pose, dot), false);
   assert.equal(overlaps(pose, corner, { ...pose, x: -6 }, dot), true);
 });
 
-test("at direction 90 every costume looks right in every rotation style, whichever way it was drawn", () => {
-  const nose = { left: Uint8Array.from([1, 0, 0, 0]), right: Uint8Array.from([0, 1, 0, 0]) }; // 2 x 2, one pixel in front, at the top
-  for (const faces of ["left", "right"]) {
-    const c = makeMask(2, 2, nose[faces], faces), px = faces === "left" ? 0.5 : 1.5;
-    const at = (rotationStyle, direction) => {
-      const p = { x: 0, y: 0, direction, size: 200, rotationStyle }, q = toStage(p, c, px, 0.5);
-      assert.ok(hit(p, c, q.x, q.y), "drawn and touched in the same place");
-      return [Math.round(q.x), Math.round(q.y)];
-    };
-    for (const style of ["left-right", "all", "none"]) assert.deepEqual(at(style, 90), [3, 3], `${faces} ${style}`);
-    assert.deepEqual(at("left-right", -90), [-3, 3]);
-    assert.deepEqual(at("all", 0), [-3, 3]);
-    assert.deepEqual(at("none", -90), [3, 3]);
-  }
+test("every picture looks right: 90 shows it as drawn in every rotation style", () => {
+  const c = makeMask(2, 2, new Uint8Array(4).fill(1), 3);
+  const nose = (rotationStyle, direction) => { const q = toStage({ x: 0, y: 0, direction, size: 200, rotationStyle }, c, 1.5, 0.5); return [Math.round(q.x), Math.round(q.y)]; };
+  for (const style of ["left-right", "all", "none"]) assert.deepEqual(nose(style, 90), [3, 3], style);
+  assert.deepEqual(nose("left-right", -90), [-3, 3]);
+  assert.deepEqual(nose("all", 0), [-3, 3]);
+  assert.deepEqual(nose("none", -90), [3, 3]);
 });
 
 test("bouncing turns round at the edge and stays on the stage", () => {
@@ -115,11 +110,112 @@ test("bouncing turns round at the edge and stays on the stage", () => {
   assert.ok([90, -90].includes(Math.round(vm.sprite("A").direction)));
 });
 
-test("a sprite cannot be lost off the stage", () => {
-  const vm = make([flag(block("motion_goto", { X: 9999, Y: -9999 }))]);
+test("the world goes on past the stage, and the edge is the edge of what the camera sees", () => {
+  const edge = () => block("sensing_touching", {}, { TARGET: "_edge_" });
+  const vm = make([flag(block("motion_goto", { X: 1000, Y: -900 }))]);
   vm.greenFlag(); vm.tick();
-  const b = bounds(vm.sprite("A"), full);
-  near(b.left, 240 - 16); near(b.top, -180 + 16);
+  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y], [1000, -900]);
+  assert.equal(vm.report("A", edge()), true);
+  vm.runLoose("A", block("camera_goto", { X: 1000, Y: -900 })); vm.tick();
+  assert.equal(vm.report("A", edge()), false);
+  vm.mouse.x = 10; vm.mouse.y = 20;
+  assert.equal(vm.report("A", block("sensing_mousex")), 1010); assert.equal(vm.report("A", block("sensing_mousey")), -880);
+  assert.equal(vm.report("A", block("camera_x")), 1000);
+  assert.deepEqual(vm.state().camera, { x: 1000, y: -900 });
+});
+
+test("a following camera has no lag, and lets go on stop or when it is moved", () => {
+  const vm = make([flag(block("camera_follow", {}, { TARGET: "A" }), block("control_forever", { DO: block("motion_changex", { DX: 7 }) }))]);
+  vm.greenFlag(); run(vm, 5);
+  assert.equal(vm.camera.x, 35); assert.equal(vm.sprite("A").x, 35);
+  vm.runLoose("B", block("camera_goto", { X: 0, Y: 0 })); vm.tick();
+  assert.equal(vm.camera.x, 0); run(vm, 3); assert.equal(vm.camera.x, 0);
+});
+
+test("clones: same scripts, own pose, own values, gone on stop", () => {
+  const own = { id: "o1", name: "n", value: 5, shown: true, spriteId: "A" };
+  const set = (VALUE) => block("data_set", { VALUE }, { VAR: { id: "o1" } }), read = () => block("data_get", {}, { VAR: { id: "o1" } });
+  const vm = make([
+    flag(set(1), block("control_clone", {}, { TARGET: "_self_" }), set(2), block("control_clone", {}, { TARGET: "_self_" }), set(9)),
+    stack(block("control_startasclone"), block("motion_sety", { Y: read() }), block("control_forever", { DO: block("motion_changey", { DY: 10 }) })),
+  ], [flag(block("control_clone", {}, { TARGET: "A" }))], [own]);
+  assert.equal(vm.valueOf(vm.variables.get("o1")), 5);
+  vm.greenFlag(); vm.tick();
+  const ys = () => vm.sprites.filter((s) => s.clone).map((s) => s.y).sort((a, b) => a - b);
+  assert.deepEqual(ys(), [11, 12, 19], "each began in the frame it was made, with the value it was made with");
+  assert.equal(vm.sprite("A").y, 0); assert.equal(vm.valueOf(vm.variables.get("o1")), 9);
+  assert.equal(vm.sprites.at(-1).id, "B"); assert.equal(vm.sprites.filter((s) => s.id === "A").at(-1).clone, false, "clones are a layer below");
+  vm.tick(); assert.deepEqual(ys(), [21, 22, 29]);
+  vm.stopAll(); assert.equal(vm.sprites.length, 2);
+});
+
+test("touching any clone counts; deleting a clone ends its scripts and never deletes the sprite itself", () => {
+  const vm = make([], [flag(block("motion_goto", { X: 900, Y: 0 }), block("control_clone", {}, { TARGET: "_self_" })),
+    stack(block("control_startasclone"), block("motion_goto", { X: 40, Y: 0 }), block("control_wait", { SECS: 0.1 }), block("control_deleteclone"))]);
+  const touch = block("sensing_touching", {}, { TARGET: "B" });
+  vm.greenFlag(); vm.tick();
+  assert.equal(vm.report("A", touch), true);
+  run(vm, 3);
+  assert.equal(vm.report("A", touch), false); assert.equal(vm.sprites.length, 2); assert.equal(vm.running, false);
+  vm.runLoose("B", block("control_deleteclone")); vm.tick();
+  assert.equal(vm.sprites.length, 2);
+});
+
+test("more than 300 clones, and clones that clone themselves still leave every frame finite", () => {
+  const vm = make([flag(block("control_repeat", { TIMES: 1000, DO: block("control_clone", {}, { TARGET: "_self_" }) }))]);
+  vm.greenFlag(); run(vm, 1001);
+  assert.equal(vm.sprites.length, 1002);
+  const mad = make([flag(block("control_clone", {}, { TARGET: "_self_" })), stack(block("control_startasclone"), block("control_clone", {}, { TARGET: "_self_" }), block("control_clone", {}, { TARGET: "_self_" }))]);
+  mad.greenFlag();
+  // two generations a frame: those made in the last frame, and those made in this one
+  const counts = [1, 2, 3, 4].map(() => { mad.tick(); return mad.sprites.filter((s) => s.id === "A").length; });
+  assert.deepEqual(counts, [4, 16, 64, 256]);
+});
+
+test("a tap shorter than a frame is seen for one frame", () => {
+  const key = () => block("sensing_key", {}, { KEY: "space" }), mouse = () => block("sensing_mousedown");
+  const vm = make([flag(block("control_forever", { DO: stack(block("control_if", { COND: key(), DO: block("motion_changex", { DX: 1 }) }), block("control_if", { COND: mouse(), DO: block("motion_changey", { DY: 1 }) })) }))]);
+  vm.greenFlag(); vm.tick();
+  vm.keyDown("space"); vm.keyUp("space"); vm.mouseDown(); vm.mouseUp(); run(vm, 3);
+  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y], [1, 1]);
+});
+
+test("the frame rate belongs to the project: seconds last as long, per-frame moves come twice as often", () => {
+  const program = () => [flag(block("control_wait", { SECS: 1 }), block("looks_hide")), flag(block("control_forever", { DO: block("motion_changex", { DX: 1 }) }))];
+  for (const framesPerSecond of [30, 60]) {
+    const vm = make(program(), [], [], undefined, { framesPerSecond });
+    vm.greenFlag(); run(vm, framesPerSecond);
+    assert.equal(vm.sprite("A").visible, true); assert.equal(vm.sprite("A").x, framesPerSecond);
+    vm.tick(); assert.equal(vm.sprite("A").visible, false);
+  }
+});
+
+test("sprites come and go while the project is open", () => {
+  const vm = make([]);
+  vm.addSprite(sprite("C", 0, [flag(block("motion_changex", { DX: 3 }))]));
+  vm.setVariable({ id: "o2", name: "m", value: 1, shown: true, spriteId: "C" });
+  vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("C").x, 3);
+  vm.removeSprite("C");
+  assert.equal(vm.sprites.length, 2); assert.equal(vm.variables.size, 0);
+});
+
+test("Doodle Jump: a simple player gets high up, and falling off the bottom ends it", () => {
+  let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const p = doodleJump(), body = new Uint8Array(256).fill(1);
+  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : makeMask(16, 16, body, 3)])), random);
+  const lilina = p.sprites[1].id, score = () => vm.variables.get("v-score").value;
+  const steer = () => {
+    const me = vm.sprite(lilina), up = vm.sprites.filter((s) => s.clone && s.y < me.y - 10 && s.y > vm.camera.y - 190).sort((a, b) => b.y - a.y)[0];
+    vm.releaseKeys();
+    if (up && Math.abs(up.x - me.x) > 6) vm.keyDown(up.x > me.x ? "right" : "left");
+  };
+  vm.greenFlag();
+  for (let i = 0; i < 1800 && vm.running; i++) { steer(); vm.tick(); }
+  assert.ok(score() > 2000, `climbed to ${score()}`);
+  assert.ok(vm.sprites.length < 20, "platforms below are gone");
+  vm.releaseKeys();
+  vm.sprite(lilina).x = 0; vm.sprite(lilina).y = vm.camera.y - 215; vm.sprite(lilina).own.set("v-speed", -10); run(vm, 2);
+  assert.equal(vm.running, false); assert.equal(vm.sprites.length, 2);
 });
 
 test("variables are shared, saying and comparing work, division by zero does not stop anything", () => {
@@ -149,17 +245,18 @@ test("random is inclusive; stop this script; stop all from inside a script", () 
 
 test("costumes and clicks", () => {
   const vm = make([stack(block("event_click"), block("looks_nextcostume"))]);
-  vm.clickSprite("A"); vm.tick(); assert.equal(vm.sprite("A").costumeId, "c2");
-  vm.clickSprite("A"); vm.tick(); assert.equal(vm.sprite("A").costumeId, "c1");
-  vm.clickSprite("B"); vm.tick(); assert.equal(vm.sprite("A").costumeId, "c1");
+  vm.clickSprite(vm.sprite("A")); vm.tick(); assert.equal(vm.sprite("A").costumeId, "c2");
+  vm.clickSprite(vm.sprite("A")); vm.tick(); assert.equal(vm.sprite("A").costumeId, "c1");
+  vm.clickSprite(vm.sprite("B")); vm.tick(); assert.equal(vm.sprite("A").costumeId, "c1");
 });
 
 test("project files: round trip, and a clear refusal for what cannot be read", () => {
   const png = "data:image/png;base64,AAAA";
   const p = {
     format: FORMAT, formatVersion: FORMAT_VERSION,
-    costumes: [{ id: "c1", name: "one", png, faces: "left" }, { id: "c2", name: "two", png, faces: "right" }],
-    sprites: [sprite("A", 0, [flag(change(1))])], variables: [v1],
+    framesPerSecond: 60, camera: { x: 1, y: 2 },
+    costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3 }, { id: "c2", name: "two", png, unitsPerPixel: 0.25 }],
+    sprites: [sprite("A", 0, [flag(change(1))])], variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }],
   };
   const known = new Set(["event_flag", "data_change", "la_number"]);
   const text = writeProject(p);
@@ -169,6 +266,17 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { q.sprites[0].costumeId = "gone"; }, /not in the file/);
   refused((q) => { q.sprites[0].scripts.blocks[0].type = "future_block"; }, /future_block/);
   refused((q) => { q.sprites[0].x = null; }, /x is not a number/);
+  refused((q) => { q.framesPerSecond = 25; }, /neither 30 nor 60/);
+  refused((q) => { q.costumes[0].unitsPerPixel = 0; }, /not above 0/);
+  refused((q) => { q.variables[1].spriteId = "gone"; }, /not in the file/);
+  refused((q) => { q.variables[1].name = "score"; }, /same name/);
+  // a 1.0 file has none of the newer parts, and its costumes say which way they face
+  const old = JSON.parse(text);
+  Object.assign(old, { formatVersion: "1.0.0", variables: [{ id: "v1", name: "score", value: 0, shown: true }] });
+  delete old.framesPerSecond; delete old.camera;
+  for (const c of old.costumes) { delete c.unitsPerPixel; c.faces = "left"; }
+  const read = parseProject(JSON.stringify(old), known);
+  assert.deepEqual([read.framesPerSecond, read.camera, read.costumes[1].unitsPerPixel, read.variables[0].spriteId, "faces" in read.costumes[0]], [30, { x: 0, y: 0 }, 3, null, false]);
   assert.throws(() => parseProject("{", known), /JSON/);
   assert.throws(() => parseProject('{"a":1}', known), /not a Lilina/);
 });

@@ -17,10 +17,9 @@ const KEYS: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu?: string; fixed?: [string, string][] };
-    const fixed = o.fixed ?? [];
+    const o = options as { menu?: string; fixed?: [string, string][]; tail?: [string, string][] };
     return new MenuField(() => {
-      const list = [...fixed, ...(o.menu === "costumes" ? menus.costumes() : menus.sprites())];
+      const list = [...(o.fixed ?? []), ...(o.menu === "costumes" ? menus.costumes() : menus.sprites()), ...(o.tail ?? [])];
       return list.length ? list : [["-", "-"]];
     });
   }
@@ -31,7 +30,7 @@ const value = (name: string, check?: string): Json => ({ type: "input_value", na
 const body = (name: string): Json => ({ type: "input_statement", name });
 const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
-const menu = (name: string, kind: string, fixed: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed });
+const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail });
 const variable: Json = { type: "field_variable", name: "VAR", variable: "变量" };
 
 type Kind = "hat" | "do" | "end" | "number" | "boolean";
@@ -94,6 +93,15 @@ const DEFS: Json[] = [
   def("control_repeatuntil", "control", "do", "重复执行直到 %1 %2 %3", [value("COND", "Boolean"), eol, body("DO")]),
   def("control_stop", "control", "end", "停止 %1", [choice("WHAT", [["全部脚本", "all"], ["这个脚本", "this"]])]),
 
+  def("control_startasclone", "control", "hat", "当作为克隆体启动时"),
+  def("control_clone", "control", "do", "克隆 %1", [target(["自己", MENU.self])]),
+  def("control_deleteclone", "control", "end", "删除此克隆体"),
+
+  def("camera_goto", "camera", "do", "摄像机移到 x: %1 y: %2", [value("X"), value("Y")]),
+  def("camera_follow", "camera", "do", "摄像机跟随 %1", [menu("TARGET", "sprites", [], [["谁也不跟", MENU.none]])]),
+  def("camera_x", "camera", "number", "摄像机的 x 坐标"),
+  def("camera_y", "camera", "number", "摄像机的 y 坐标"),
+
   def("sensing_touching", "sensing", "boolean", "碰到 %1 ?", [target(["舞台边缘", MENU.edge], MOUSE)]),
   def("sensing_key", "sensing", "boolean", "按下 %1 键?", [choice("KEY", KEYS)]),
   def("sensing_mousedown", "sensing", "boolean", "按下鼠标?"),
@@ -129,6 +137,7 @@ const COLOURS: Record<string, [string, string, string]> = {
   looks: ["#9270e6", "#8160d0", "#6648b0"],
   event: ["#f2b90c", "#dba600", "#b88a00"],
   control: ["#f29c27", "#dc8a18", "#b87010"],
+  camera: ["#e0608a", "#cc4d77", "#a63a5d"],
   sensing: ["#4aa8cf", "#3c97bd", "#2b7a9b"],
   operator: ["#4fb45c", "#43a04f", "#33803d"],
   data: ["#f07f2e", "#d96f22", "#b35715"],
@@ -186,7 +195,9 @@ export const TOOLBOX = {
     category("控制", "control", [
       b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),
       b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_stop"),
+      b("control_startasclone"), b("control_clone"), b("control_deleteclone"),
     ]),
+    category("摄像机", "camera", [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_follow"), b("camera_x"), b("camera_y")]),
     category("侦测", "sensing", [
       b("sensing_touching"), b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"),
     ]),

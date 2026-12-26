@@ -1,11 +1,13 @@
 // The project = everything a person makes here. This is also the file format (JSON), so it stands on its own:
 // costumes are embedded as PNG, everything that is referred to has a GUID, and numbers are plain stage units.
+// 1.1.0 (app 0.2.0) added unitsPerPixel, framesPerSecond, camera and spriteId; a 1.0 file has none of them and always
+// meant 3, 30, the middle, and "every sprite". 1.1.0 also dropped `faces`: every costume is drawn looking right.
 // created 2026-12-25 by Claude Code
-import type { RotationStyle } from "./geometry.ts";
+import type { Point, RotationStyle } from "./geometry.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.0.0";
+export const FORMAT_VERSION = "1.1.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -23,10 +25,10 @@ export interface BlocksState { languageVersion: number; blocks: BlockState[] }
 export interface Costume {
   id: string;
   name: string;
-  /** data:image/png;base64,... */
+  /** data:image/png;base64,... Drawn looking right. */
   png: string;
-  /** Which way the drawing looks. */
-  faces: "left" | "right";
+  /** Stage units covered by one pixel of the picture at size 100. */
+  unitsPerPixel: number;
 }
 export interface SpriteState {
   id: string;
@@ -39,15 +41,27 @@ export interface SpriteState {
   /** Degrees, 90 = right, 0 = up, -90 = left. */
   direction: number;
   rotationStyle: RotationStyle;
-  /** Percent; at 100 one costume pixel is 3 stage units. */
+  /** Percent of the size the costume gives itself. */
   size: number;
   visible: boolean;
   scripts: BlocksState;
 }
-export interface Variable { id: string; name: string; value: number | string | boolean; shown: boolean }
+export interface Variable {
+  id: string;
+  name: string;
+  value: number | string | boolean;
+  shown: boolean;
+  /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
+  spriteId: string | null;
+}
+export type FramesPerSecond = 30 | 60;
 export interface Project {
   format: typeof FORMAT;
   formatVersion: string;
+  /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
+  framesPerSecond: FramesPerSecond;
+  /** The point of the world in the middle of the stage. */
+  camera: Point;
   costumes: Costume[];
   sprites: SpriteState[];
   variables: Variable[];
@@ -91,8 +105,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     if (!isObj(c)) return fail(`${at} is broken`);
     const png = str(c.png, `${at} png`);
     if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png)) fail(`${at} is not an embedded PNG`);
-    const faces = c.faces === "left" || c.faces === "right" ? c.faces : fail(`${at} faces is neither left nor right`);
-    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), png, faces };
+    const unitsPerPixel = c.unitsPerPixel === undefined ? 3 : num(c.unitsPerPixel, `${at} unitsPerPixel`);
+    if (!(unitsPerPixel > 0)) fail(`${at} unitsPerPixel is not above 0`);
+    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), png, unitsPerPixel };
   });
   unique(costumes.map((c) => c.id), "costumes");
   const costumeIds = new Set(costumes.map((c) => c.id));
@@ -102,7 +117,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     if (!isObj(v)) return fail(`${at} is broken`);
     const value = v.value;
     if (typeof value !== "number" && typeof value !== "string" && typeof value !== "boolean") return fail(`${at} has no value`);
-    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`) };
+    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === undefined || v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`) };
   });
   unique(variables.map((v) => v.id), "variables");
 
@@ -127,7 +142,17 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   });
   if (!sprites.length) fail("there are no sprites");
   unique(sprites.map((s) => s.id), "sprites");
-  return { format: FORMAT, formatVersion, costumes, sprites, variables };
+  for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
+  for (const s of sprites) {
+    const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
+    if (new Set(names).size !== names.length) fail(`${s.name} has two variables with the same name`);
+  }
+  const fps = raw.framesPerSecond === undefined ? 30 : raw.framesPerSecond;
+  const framesPerSecond: FramesPerSecond = fps === 30 || fps === 60 ? fps : fail("framesPerSecond is neither 30 nor 60");
+  const cam = raw.camera === undefined ? { x: 0, y: 0 } : raw.camera;
+  if (!isObj(cam)) return fail("camera is broken");
+  const camera = { x: num(cam.x, "camera x"), y: num(cam.y, "camera y") };
+  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sprites, variables };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */

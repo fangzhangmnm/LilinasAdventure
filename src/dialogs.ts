@@ -11,7 +11,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text
 
 export interface Choice<V> { label: string; value: V; kind?: "main" | "danger" }
 
-function sheet(title: string): { box: HTMLDialogElement; body: HTMLDivElement; row: HTMLDivElement } {
+export function sheet(title: string): { box: HTMLDialogElement; body: HTMLDivElement; row: HTMLDivElement } {
   const box = el("dialog", "sheet"), body = el("div", "sheet-body"), row = el("div", "sheet-row");
   if (title) box.append(el("h2", "", title));
   box.append(body, row);
@@ -40,11 +40,15 @@ export function choose<V>(title: string, text: string | HTMLElement[], choices: 
 const NUMERIC = /^-?\d*\.?\d*$/;
 
 /** One line of input. For numbers there is a keypad, so a tablet does not have to bring up its keyboard. */
-export function ask(title: string, initial: string): Promise<string | null> {
+export async function ask(title: string, initial: string): Promise<string | null> { return (await askWith<null>(title, initial, []))?.text ?? null; }
+
+/** One line of input, and one of a few options. The first one is picked to begin with. */
+export function askWith<V>(title: string, initial: string, options: { label: string; value: V }[]): Promise<{ text: string; value: V } | null> {
   return new Promise((resolve) => {
     const { box, body, row } = sheet(title);
     box.classList.add("ask");
-    let answer: string | null = null;
+    let answer: { text: string; value: V } | null = null;
+    let picked = options[0]?.value as V;
     const input = el("input", "field");
     input.type = "text";
     input.value = initial;
@@ -52,6 +56,13 @@ export function ask(title: string, initial: string): Promise<string | null> {
     input.setAttribute("autocapitalize", "off");
     input.setAttribute("aria-label", title);
     body.append(input);
+    for (const o of options) {
+      const line = el("label", "option"), radio = el("input");
+      radio.type = "radio"; radio.name = "option"; radio.checked = o === options[0];
+      radio.addEventListener("change", () => { picked = o.value; });
+      line.append(radio, el("span", "", o.label));
+      body.append(line);
+    }
 
     const touch = matchMedia("(pointer: coarse)").matches;
     if (touch && initial !== "" && NUMERIC.test(initial)) {
@@ -74,7 +85,7 @@ export function ask(title: string, initial: string): Promise<string | null> {
       body.append(pad);
     }
 
-    const done = (): void => { answer = input.value; box.close(); };
+    const done = (): void => { answer = { text: input.value, value: picked }; box.close(); };
     const no = el("button", "btn", T.cancel), yes = el("button", "btn main", T.ok);
     no.addEventListener("click", () => box.close());
     yes.addEventListener("click", done);
