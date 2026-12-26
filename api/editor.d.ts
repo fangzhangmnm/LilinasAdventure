@@ -11,10 +11,12 @@ export interface EditorHooks {
         id: string;
         name: string;
     }[]) => boolean;
-    tapStack: (topId: string) => void;
-    tapPalette: (block: BlockState) => void;
-    /** A reporter was tapped; `at` is where to show the answer. */
-    tapReporter: (block: BlockState, at: DOMRect) => void;
+    /** A stack was double-tapped. One tap only selects. */
+    runStack: (topId: string) => void;
+    /** A block in the palette was double-tapped. */
+    runPalette: (block: BlockState) => void;
+    /** A reporter was double-tapped; `at` is where to show the answer. */
+    runReporter: (block: BlockState, at: DOMRect) => void;
 }
 export interface Editor {
     open: (spriteId: string, scripts: BlocksState, variables: {

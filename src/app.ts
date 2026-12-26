@@ -232,9 +232,9 @@ const editor = createEditor($("blockly"), {
     changed();
     return true;
   },
-  tapStack: (top) => { forgive(); vm.toggleStack(openSprite, top); repaint = true; },
-  tapPalette: (block) => { forgive(); vm.runLoose(openSprite, block); },
-  tapReporter: (block, at) => { forgive(); answer(show(vm.report(openSprite, block)), at); },
+  runStack: (top) => { forgive(); vm.toggleStack(openSprite, top); repaint = true; },
+  runPalette: (block) => { forgive(); vm.runLoose(openSprite, block); },
+  runReporter: (block, at) => { forgive(); answer(show(vm.report(openSprite, block)), at); },
 });
 
 /** What blocks complained about since things last started. The scripts go on all the same. */
@@ -444,6 +444,7 @@ function editSprite(s: SpriteState): void {
 const stage = createStage($<HTMLCanvasElement>("stage"), {
   vm: () => vm,
   image: (id) => images.get(id)!,
+  picked: (id) => { if (id !== openSprite && !editor.busy()) openScripts(id); },
   draggable: () => !document.body.classList.contains("play"),
   label: (v) => (v.spriteId === null ? v.name : T.variableLabel(project.sprites.find((s) => s.id === v.spriteId)!.name, v.name)),
   moved: (done) => { repaint = true; if (done) changed(); },

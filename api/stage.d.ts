@@ -7,6 +7,8 @@ export interface StageHooks {
     label: (v: Variable) => string;
     /** Sprites can be dragged while editing, not while the stage is enlarged. */
     draggable: () => boolean;
+    /** A sprite (or a clone of it) was tapped or dragged while editing. */
+    picked: (spriteId: string) => void;
     /** A sprite was moved by hand; `done` on release. */
     moved: (done: boolean) => void;
 }

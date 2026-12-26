@@ -1,11 +1,11 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.12
+> Claude Code · 2026-12-25 · as-of v0.2.13
 
 ```
 手指 / 鼠标 / 键盘
   ├─ 积木区 → editor.ts（Blockly）─ 积木变了 ─→ app.ts ─→ project（脚本的正本）─→ vm.setScripts
-  │                               └ 点一下积木 ─────────→ vm.toggleStack / runLoose / report
+  │                               └ 双击积木 ───────────→ vm.toggleStack / runLoose / report
   ├─ 舞台   → stage.ts ─ 点到谁、拖到哪、鼠标在哪 ───────→ vm
   ├─ 按键   → app.ts（键盘、屏幕按键）────────────────→ vm.keyDown / keyUp
   └─ 角色卡片 → sprite-sheet.ts（加角色、改名、造型、声音）─ pictures.ts（图片 → PNG 和碰撞用的格子）、audio.ts（音频文件 → 解码好的声音）→ app.ts → project 和 vm
@@ -21,7 +21,8 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 拖、改、删积木，撤销 | Blockly 事件 → `editor.report()`（拖着的时候等放手）→ 整份脚本换进 `project` 和 vm → 半秒后自动存 |
 | 点公式，拖着积木停在公式上 | `math-view.ts`：那一条变回积木；放下或点别处以后收回去。不经过 `project` |
 | 右上角「公式 / 积木」 | `math-view.ts setFormulas()`：「积木」= 全部展开，下面「收起和展开」那一套停掉；「公式」= 全部收起，手里那块也收。选了哪一档记在这台设备上（`ids.ts` 的 `MATH_VIEW_KEY`），不进作品 |
-| 换角色 | `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始 |
+| 点积木 | 单击只选中（嵌在里面的也能单独选），500 毫秒内在差不多同一个地方（24 像素内）、同一叠上再点一下才跑：积木区 = 整叠，积木栏 = 那一块，报数的 = 冒出答案。Scratch 是单击就跑，仓主 2026-12-26 改成双击 |
+| 换角色 | 点角色卡片，或者编辑时在舞台上点、拖角色（克隆体算本体；放大玩的时候不换）→ `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始 |
 | 绿旗 | `vm.greenFlag()`：全停，再启动每个「当绿旗被点击」 |
 | 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
 | 新建、改名、删变量 | 新建先问名字和归谁（`app.ts newVariable()`）→ Blockly 的变量表 → `app.ts variables()`；别的角色还在用的变量不让删，编辑器撤销那一步。编辑器里只放这个角色看得见的变量 |

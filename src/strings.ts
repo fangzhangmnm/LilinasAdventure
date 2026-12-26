@@ -7,7 +7,7 @@ export const T = {
   mathView: "数学积木怎么显示",
   mathFormulas: "公式",
   mathBlocks: "积木",
-  hint: "把左边的积木拖到这里。点一下积木，它就会跑。",
+  hint: "把左边的积木拖到这里。双击积木，它就会跑。",
   pos: (x: string, y: string) => `x ${x}　y ${y}`,
 
   newVariable: "新建变量",

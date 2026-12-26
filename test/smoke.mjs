@@ -55,6 +55,7 @@ async function open(viewport, touch) {
     async press(p, ms = 40) { await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); await page.waitForTimeout(120); },
   };
   const hand = touch ? finger : mouse;
+  hand.twice = async (p) => { await hand.press(p); await hand.press(p); };
   /** A press with some length to it; Playwright's own tap() has none and Chromium does not always turn it into a click. */
   const tap = async (locator) => { const r = await locator.boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, 60); };
   /** A spot on the coloured part of a block, near its top left corner. */
@@ -124,16 +125,16 @@ try {
     assert.equal(await page.title(), "Lilina's Adventure");
     assert.deepEqual(await pos("莉莉娜"), [-80, 0]);
 
-    // one block, tapped: she moves
+    // one block, double-tapped: she moves
     await take("运动", "motion_move", { x: 420, y: 200 });
     assert.ok(await onCode("motion_move"), "block landed on the workspace");
     assert.equal(await page.locator("#hint").textContent(), "");
-    await hand.press(await onCode("motion_move"));
-    assert.deepEqual(await pos("莉莉娜"), [-70, 0], "one tap = 10 steps");
+    await hand.twice(await onCode("motion_move"));
+    assert.deepEqual(await pos("莉莉娜"), [-70, 0], "a double tap = 10 steps");
 
-    // a tap in the palette runs it too
+    // a double tap in the palette runs it too
     const turn = await u.grip("motion_move", ".blocklyFlyout");
-    await hand.press(turn);
+    await hand.twice(turn);
     assert.deepEqual(await pos("莉莉娜"), [-60, 0], "palette block runs");
 
     // the number, through the keypad
@@ -144,7 +145,7 @@ try {
     for (const k of ["2", "5"]) await tap(page.locator(".numpad .btn", { hasText: k }));
     await tap(page.locator("dialog .btn.main"));
     await page.waitForTimeout(200);
-    await hand.press(await onCode("motion_move"));
+    await hand.twice(await onCode("motion_move"));
     assert.deepEqual(await pos("莉莉娜"), [-35, 0], "25 steps after editing the number");
 
     // and as a fraction, which stays as it was typed
@@ -156,7 +157,7 @@ try {
     await tap(page.locator("dialog .btn.main"));
     await page.waitForTimeout(900);
     assert.equal((await saved()).sprites[0].scripts.blocks[0].inputs.STEPS.shadow.fields.NUM, "50/10");
-    await hand.press(await onCode("motion_move"));
+    await hand.twice(await onCode("motion_move"));
     assert.deepEqual(await pos("莉莉娜"), [-30, 0], "50/10 = 5 steps");
     await hand.press({ x: field.x + field.width / 2, y: field.y + field.height / 2 });
     await page.waitForSelector("dialog .numpad");
@@ -254,7 +255,7 @@ try {
     await page.keyboard.press("Enter");
     await page.waitForTimeout(500);
     await take("变量", "data_change", { x: 520, y: 420 });
-    await hand.press(await onCode("data_change"));
+    await hand.twice(await onCode("data_change"));
     await page.waitForTimeout(700);
     assert.equal((await saved()).variables[0].value, 1);
     await page.locator(".card", { hasText: "锤子" }).click();
@@ -419,7 +420,7 @@ try {
     assert.deepEqual(p.messages.map((m) => m.name), ["消息1", "开始"]);
     assert.equal(sent, p.messages[0].id, "the palette block has a message of this project");
     await pick(0, "开始");
-    await hand.press(await onCode("event_broadcast"));
+    await hand.twice(await onCode("event_broadcast"));
     await page.waitForTimeout(800);
     p = await saved();
     assert.equal(p.sprites[1].visible, false, "the hammer heard it");
@@ -470,7 +471,7 @@ try {
     await page.waitForTimeout(700);
     await page.screenshot({ path: "tmp/sound-blocks.png" });
     const started = (await plays()).length;
-    await hand.press(await onCode("sound_playuntildone"));
+    await hand.twice(await onCode("sound_playuntildone"));
     await page.waitForTimeout(50);
     assert.deepEqual((await plays()).slice(started).map((h) => [Number(h.seconds.toFixed(3)), h.state, h.ended]), [[0.5, "running", false]]);
     assert.ok(await page.locator(".la-running").count(), "waiting for the end");
@@ -513,7 +514,7 @@ try {
     await page.waitForTimeout(600);
     const tree = (await saved()).sprites[2].scripts.blocks;
     assert.deepEqual([tree.length, tree[0].next.block.type, tree[0].next.block.next.block.type], [1, "control_clone", "control_clone"]);
-    await hand.press(await u.grip("control_clone", ".blocklyFlyout"));
+    await hand.twice(await u.grip("control_clone", ".blocklyFlyout"));
     await page.waitForSelector("#bar-slow", { timeout: 60000 });
     await page.screenshot({ path: "tmp/slow.png" });
     await page.locator("#bar-slow .btn", { hasText: "全部停下" }).click();
@@ -627,7 +628,7 @@ try {
     await page.screenshot({ path: `tmp/math-open-${name}.png` });
     await page.waitForTimeout(700);
     assert.equal(await scripts(), asFile);
-    await hand.press(await onCode("op_divide")); assert.equal(await page.locator(".answer").textContent(), "7");
+    await hand.twice(await onCode("op_divide")); assert.equal(await page.locator(".answer").textContent(), "7");
     await hand.press(empty); await shut();
     await page.waitForTimeout(700);
     assert.equal(await scripts(), asFile);
@@ -668,7 +669,7 @@ try {
     let now = (await saved()).sprites[0].scripts.blocks;
     assert.equal(now.length, 1); assert.equal(now[0].inputs.B.block.id, "loose");
     assert.equal(await formula.count(), 0, "what was just put in is still in hand");
-    await hand.press(await onCode("op_divide")); assert.equal(await page.locator(".answer").textContent(), "1.4");
+    await hand.twice(await onCode("op_divide")); assert.equal(await page.locator(".answer").textContent(), "1.4");
     await hand.press(empty); await shut();
 
     // undone while shut, then redone
@@ -703,7 +704,7 @@ try {
     const f = { type: "op_abs", id: "f", inputs: { A: { shadow: num(0, "fa"), block: v("a") } } };
     w.sprites[0].scripts.blocks = [{ type: "motion_setx", id: "set", x: 60, y: 80, inputs: { X: { shadow: num(0, "s0"), block: two("op_add", "add", two("op_multiply", "mul", f, null), v("b")) } } }];
     await u.openText(JSON.stringify(w)); await page.locator("dialog .btn.danger").click(); await shut();
-    await hand.press(await onCode("motion_setx")); await page.waitForTimeout(300);
+    await hand.twice(await onCode("motion_setx")); await page.waitForTimeout(300);
     assert.equal(await page.locator(`${WS} .op_add.la-warned`).count(), 1);
     await page.screenshot({ path: `tmp/math-warned-${name}.png` });
     await tap(page.locator("#bar-warn .btn").first());
@@ -718,7 +719,7 @@ try {
     await tap(view("blocks")); await page.waitForTimeout(700);
     assert.equal(await formula.count(), 0); assert.deepEqual(await state(), ["false", "true"]); assert.equal(await text(), same, "only a way of showing");
     await page.screenshot({ path: `tmp/math-switch-${name}.png` });
-    await hand.press(await onCode("op_divide")); assert.equal(await page.locator(".answer").textContent(), "7", "the first tap reckons");
+    await hand.twice(await onCode("op_divide")); assert.equal(await page.locator(".answer").textContent(), "7", "nothing to open first");
     await hand.press(empty); await page.waitForTimeout(400); assert.equal(await formula.count(), 0);
     await hand.press(await onCode("op_divide")); await tap(view("formulas")); await shut();
     await tap(view("blocks")); await page.waitForTimeout(200);
@@ -745,14 +746,14 @@ try {
     await take("数学", "op_sum", { x: 420, y: 200 });
     assert.equal((await blocks()).length, 1);
     assert.ok((await tile.boundingBox()).width >= 26, "wide enough for a finger"); await page.screenshot({ path: `tmp/sum-${name}.png` });
-    await hand.press(await onCode("op_sum")); assert.equal(await page.locator(".answer").textContent(), "10");
+    await hand.twice(await onCode("op_sum")); assert.equal(await page.locator(".answer").textContent(), "10");
 
     // dragged off: the block stays, the piece lands in the socket
     await drop(await middle(each));
     let [sum, more] = await blocks();
     assert.equal(more, undefined); assert.equal(sum.fields.INDEX, "i"); assert.equal(sum.inputs.EACH.block.type, "op_index"); assert.deepEqual(sum.inputs.EACH.block.extraState, sum.extraState);
     assert.deepEqual(await words("op_index"), ["i"]);
-    await hand.press(await onCode("op_sum")); assert.equal(await page.locator(".answer").textContent(), "55");
+    await hand.twice(await onCode("op_sum")); assert.equal(await page.locator(".answer").textContent(), "55");
     await page.screenshot({ path: `tmp/sum-i-${name}.png` });
     await tap(page.locator("#undo")); [sum, more] = await blocks(); assert.equal(more, undefined); assert.equal(sum.inputs.EACH.block, undefined, "one step back: the piece is gone");
     await tap(page.locator("#redo")); [sum, more] = await blocks(); assert.equal(more, undefined); assert.equal(sum.inputs.EACH.block.type, "op_index"); assert.deepEqual(await words("op_index"), ["i"]);
@@ -760,7 +761,7 @@ try {
     // outside it counts as 0 and is marked
     await drop({ x: 480, y: 420 });
     assert.equal((await blocks()).length, 2);
-    { const p = await page.locator(`${WS} > .blocklyBlockCanvas > .op_index > .blocklyPath`).first().boundingBox(); await hand.press({ x: p.x + 5, y: p.y + p.height / 2 }); }
+    { const p = await page.locator(`${WS} > .blocklyBlockCanvas > .op_index > .blocklyPath`).first().boundingBox(); await hand.twice({ x: p.x + 5, y: p.y + p.height / 2 }); }
     assert.equal(await page.locator(".answer").textContent(), "0"); assert.equal(await page.locator(`${WS} > .blocklyBlockCanvas > .op_index.la-warned`).count(), 1);
 
     // the letter is changed on the block: every piece follows; a blank one is not taken
@@ -797,12 +798,59 @@ try {
     await u.context.close();
   }
 
+  // ---- one tap selects, also a block inside another; two run. A sprite touched on the stage opens its scripts ----
+  for (const touch of [true, false]) {
+    const u = await open({ width: 1133, height: 744 }, touch);
+    const { page, tap, take, onCode, hand, saved, pos } = u;
+    const shut = async () => { if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(600); } };
+    await take("运动", "motion_move", { x: 420, y: 200 }); await page.waitForTimeout(900);
+    const p = await saved(), number = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    p.sprites[0].scripts.blocks = [{ type: "control_repeat", id: "loop", x: 60, y: 80, inputs: { TIMES: number(1), DO: { block: { type: "motion_move", id: "one", inputs: { STEPS: number(10) }, next: { block: { type: "motion_turnright", id: "two", inputs: { DEGREES: number(15) } } } } } } }];
+    await u.openText(JSON.stringify(p)); await shut();
+    const start = await pos("莉莉娜"), inner = await onCode("motion_move"), selected = () => page.locator(".blocklySvg > .blocklyWorkspace .blocklySelected").evaluateAll((l) => l.map((b) => b.dataset.id));
+    await hand.press(inner); await page.waitForTimeout(600);
+    assert.deepEqual(await pos("莉莉娜"), start, "one tap runs nothing"); assert.deepEqual(await selected(), ["one"]);
+    await hand.press(await onCode("control_repeat")); await hand.press(inner); await page.waitForTimeout(600);
+    assert.deepEqual(await pos("莉莉娜"), start, "nor do two taps in two places"); assert.deepEqual(await selected(), ["one"]);
+    for (const key of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${key}`);
+    await page.waitForTimeout(700);
+    assert.deepEqual((await saved()).sprites[0].scripts.blocks.map((b) => b.type), ["control_repeat", "motion_move"], "the inner block was copied");
+    assert.deepEqual(await pos("莉莉娜"), start);
+    await hand.press(await u.grip("motion_move", ".blocklyFlyout")); await page.waitForTimeout(600);
+    assert.deepEqual(await pos("莉莉娜"), start, "nor one tap in the palette");
+    await hand.twice(inner); await page.waitForTimeout(300);
+    assert.deepEqual(await pos("莉莉娜"), [start[0] + 10, start[1]], "two taps on the same block run the stack, once");
+
+    const s = await page.locator("#stage").boundingBox(), at = ([x, y]) => ({ x: s.x + (x / 480 + 0.5) * s.width, y: s.y + (0.5 - y / 360) * s.height });
+    const on = () => page.locator(".card.on span").first().textContent(), scripts = (await saved()).sprites[0].scripts;
+    await hand.press(at(await pos("锤子"))); await page.waitForTimeout(400);
+    assert.equal(await on(), "锤子"); assert.equal(await onCode("control_repeat"), null, "her scripts are away");
+    await hand.press(at(await pos("锤子"))); await page.waitForTimeout(300);
+    assert.equal(await on(), "锤子"); assert.equal(await page.locator("dialog[open]").count(), 0);
+    const [x, y] = await pos("莉莉娜"); await hand.drag(at([x, y]), at([x - 40, y])); await page.waitForTimeout(700);
+    assert.equal(await on(), "莉莉娜", "dragging picks too"); assert.ok(await onCode("control_repeat"));
+    await tap(page.locator("#big")); await page.waitForTimeout(300);
+    const b = await page.locator("#stage").boundingBox(), [hx, hy] = await pos("锤子").catch(() => [0, 0]);
+    await hand.press({ x: b.x + (hx / 480 + 0.5) * b.width, y: b.y + (0.5 - hy / 360) * b.height });
+    await tap(page.locator("#big")); await page.waitForTimeout(300);
+    assert.equal(await on(), "莉莉娜", "not while playing");
+    await page.waitForTimeout(600); assert.deepEqual((await saved()).sprites[0].scripts, scripts);
+    if (!touch) { // a number still being typed when a sprite is touched is kept
+      const f = await page.locator(".blocklySvg > .blocklyWorkspace .control_repeat > .la_number").first().boundingBox();
+      await hand.press({ x: f.x + f.width / 2, y: f.y + f.height / 2 }); await page.keyboard.press("Control+A"); await page.keyboard.type("7");
+      await hand.press(at(await pos("锤子"))); await page.waitForTimeout(900);
+      assert.equal(await on(), "锤子"); assert.equal(String((await saved()).sprites[0].scripts.blocks[0].inputs.TIMES.shadow.fields.NUM), "7");
+    }
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
+
   // ---- text with holes, and the mathematics out of the palette, once with a finger and once with a mouse ----
   for (const touch of [true, false]) {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, tap, take, onCode, hand, saved } = u;
     const WS = ".blocklySvg > .blocklyWorkspace", face = (type) => page.locator(`${WS} .${type} > .blocklyField, ${WS} .${type} > g.blocklyEditableField`).first();
-    const say = async (type) => { await hand.press(await onCode(type)); const t = await page.locator(".answer").textContent(); await page.waitForTimeout(50); return t; };
+    const say = async (type) => { await hand.twice(await onCode(type)); const t = await page.locator(".answer").textContent(); await page.waitForTimeout(50); return t; };
     const write = async (type, text) => { await tap(face(type)); await page.waitForSelector("dialog textarea"); await page.locator("dialog textarea").fill(text); };
     const ok = async () => { await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(400); };
     const slots = async (i = 0) => Object.fromEntries(Object.entries((await saved()).sprites[0].scripts.blocks[i].inputs).map(([k, v]) => [k, v.block?.type ?? Object.values(v.shadow.fields)[0]]));
@@ -862,7 +910,7 @@ try {
     // the mathematics: out of the palette, a function picked from its list, saved and opened again
     await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
     await take("数学", "op_power", { x: 420, y: 120 }); const at = await onCode("op_power"); // its left end is a number to be changed
-    await hand.press({ x: at.right - 16, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
+    await hand.twice({ x: at.right - 16, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
     await take("数学", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
     await take("数学", "op_choose", { x: 420, y: 280 }); assert.equal(await say("op_choose"), "0");
     await take("数学", "op_fn1", { x: 420, y: 360 });

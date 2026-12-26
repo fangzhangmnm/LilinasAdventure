@@ -143,9 +143,9 @@ export declare class Vm {
     /** A copy with its own pose and values, one layer below. */
     private clone;
     private remove;
-    /** Tapping a stack in the editor: start it, or stop it if it is running. */
+    /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
     toggleStack(spriteId: string, topId: string): void;
-    /** Tapping a block in the palette: run that one block. */
+    /** Double-tapping a block in the palette: run that one block. */
     runLoose(spriteId: string, block: BlockState): void;
     /** What a reporter block says right now. */
     report(spriteId: string, block: BlockState): Value;

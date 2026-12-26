@@ -295,14 +295,14 @@ export class Vm {
     for (const p of this.playing.values()) if (p.by === s && p.until) p.voice.stop();
   }
 
-  /** Tapping a stack in the editor: start it, or stop it if it is running. */
+  /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
   toggleStack(spriteId: string, topId: string): void {
     const old = this.threads.filter((t) => t.sprite.id === spriteId && !t.loose && t.topId === topId);
     if (old.length) { for (const t of old) t.dead = true; this.threads = this.threads.filter((t) => !t.dead); return; }
     this.warned.clear();
     this.threads.push(this.thread(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false));
   }
-  /** Tapping a block in the palette: run that one block. */
+  /** Double-tapping a block in the palette: run that one block. */
   runLoose(spriteId: string, block: BlockState): void {
     this.warned.clear();
     const program = flatten([block]);

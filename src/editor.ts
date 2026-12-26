@@ -20,10 +20,12 @@ export interface EditorHooks {
   newVariable: () => Promise<string | null>;
   /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
   variables: (list: { id: string; name: string }[]) => boolean;
-  tapStack: (topId: string) => void;
-  tapPalette: (block: BlockState) => void;
-  /** A reporter was tapped; `at` is where to show the answer. */
-  tapReporter: (block: BlockState, at: DOMRect) => void;
+  /** A stack was double-tapped. One tap only selects. */
+  runStack: (topId: string) => void;
+  /** A block in the palette was double-tapped. */
+  runPalette: (block: BlockState) => void;
+  /** A reporter was double-tapped; `at` is where to show the answer. */
+  runReporter: (block: BlockState, at: DOMRect) => void;
 }
 export interface Editor {
   open: (spriteId: string, scripts: BlocksState, variables: { id: string; name: string }[]) => void;
@@ -42,6 +44,10 @@ export interface Editor {
   /** True while a block or the workspace is being dragged. */
   busy: () => boolean;
 }
+
+/** Two taps within this long (ms) and this near (px) are a double tap. Not "on the same block": the edges of nested blocks
+    lie so close together that a finger hits one and then the other. */
+const DOUBLE_TAP = 500, NEAR = 24;
 
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale(zh as unknown as { [key: string]: string });
@@ -118,11 +124,22 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   const undo = ws.undo.bind(ws);
   ws.undo = (redo) => math.asBlocks(() => undo(redo)); // the shortcut keys come through here too
 
+  let down = { x: 0, y: 0, at: 0 };
+  host.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, at: e.timeStamp }; }, true);
+  let last: (typeof down & { root: Blockly.Block }) | null = null;
+  /** The second tap on this stack, soon after the first and in the same place. A third one starts over. */
+  function second(root: Blockly.Block): boolean {
+    const yes = last !== null && last.root === root && down.at - last.at <= DOUBLE_TAP && Math.hypot(down.x - last.x, down.y - last.y) <= NEAR;
+    last = yes ? null : { ...down, root };
+    return yes;
+  }
+
   function tap(block: Blockly.BlockSvg): void {
-    if (math.tap(block)) return;
+    if (math.tap(block)) { last = null; return; }
     const root = block.getRootBlock();
-    if (root.outputConnection) hooks.tapReporter(save(root), root.getSvgRoot().getBoundingClientRect());
-    else hooks.tapStack(root.id);
+    if (!second(root)) return;
+    if (root.outputConnection) hooks.runReporter(save(root), root.getSvgRoot().getBoundingClientRect());
+    else hooks.runStack(root.id);
   }
 
   const palette = ws.getFlyout()?.getWorkspace();
@@ -130,9 +147,9 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     if (e.type !== Blockly.Events.CLICK) return;
     const { blockId } = e as Blockly.Events.Click;
     const root = blockId ? palette.getBlockById(blockId)?.getRootBlock() : null;
-    if (!root) return;
-    if (root.outputConnection) hooks.tapReporter(save(root), root.getSvgRoot().getBoundingClientRect());
-    else if (root.previousConnection) hooks.tapPalette(save(root));
+    if (!root || !second(root)) return;
+    if (root.outputConnection) hooks.runReporter(save(root), root.getSvgRoot().getBoundingClientRect());
+    else if (root.previousConnection) hooks.runPalette(save(root));
   });
 
   function paintRunning(): void {
