@@ -54,7 +54,7 @@ const raised = (a: Piece, by: string, tall = false): Piece => ({ ...a, tex: `{${
 /** -a, whatever it is that is negated. */
 const negative = (a: Piece): Piece => ({ ...a, tex: `-${a.tex}`, level: L.product, first: "minus" });
 /** Functions LaTeX has a command for; the others are \operatorname. */
-const LATEX_FN = new Set(["sin", "cos", "tan", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "ln", "log", "exp", "min", "max"]);
+const LATEX_FN = new Set(["sin", "cos", "tan", "arcsin", "arccos", "arctan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "ln", "log", "exp", "min", "max"]);
 const picked = (inputs: string[]): Rule => (put, field) => {
   const fn = field("FN");
   return call(LATEX_FN.has(fn) ? `\\${fn}` : `\\operatorname{${fn}}`, inputs.map((i) => put(i, inputs.length > 1 ? L.or : 0)));
@@ -93,6 +93,8 @@ export const RULES: Readonly<Record<string, Rule>> = {
   op_ceil: (put) => enclose("\\lceil ", [put("A")], "\\rceil "),
   op_negate: (put) => negative(put("A", L.product, "after a sign")),
   op_degrees: (put) => raised(put("A", L.atom), "\\circ"),
+  op_log: (put) => call(`\\log_{${put("A").tex}}`, [put("B")]),
+  op_constant: (_, field) => atom(field("FN") === "pi" ? "\\pi" : `\\mathrm{${field("FN")}}`),
   op_fn1: picked(["A"]),
   op_fn2: picked(["A", "B"]),
   op_fn3: picked(["A", "B", "C"]),

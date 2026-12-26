@@ -26,10 +26,13 @@ export function series(add: boolean, from: number, to: number, each: (k: number)
   for (let k = from; k <= to; k++) { const v = each(k); all = add ? all + v : all * v; }
   return all;
 }
+export const logBase = (b: number, x: number): number => (b === 2 ? M.log2(x) : b === 10 ? M.log10(x) : M.log(x) / M.log(b));
 
 /** The functions with a block, by how many numbers they take. The names are written in files. */
+export const CONSTANTS = { pi: () => Math.PI, e: () => Math.E } satisfies Record<string, () => number>;
 export const FN1 = {
   sin: M.sin, cos: M.cos, tan: M.tan, arcsin: M.asin, arccos: M.acos, arctan: M.atan,
+  cot: (x: number) => 1 / M.tan(x), sec: (x: number) => 1 / M.cos(x), csc: (x: number) => 1 / M.sin(x),
   sinh: M.sinh, cosh: M.cosh, tanh: M.tanh, asinh: M.asinh, acosh: M.acosh, atanh: M.atanh,
   ln: M.log, log: M.log10, exp: M.exp,
   sign: Math.sign, fract: (x: number) => x - Math.floor(x), round: Math.round, trunc: Math.trunc,
@@ -41,6 +44,8 @@ export const FN2 = {
 export const FN3 = {
   clamp, lerp: (a: number, b: number, t: number) => a + (b - a) * t,
   smoothstep: (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); },
+  min: (a: number, b: number, c: number) => Math.min(a, b, c), max: (a: number, b: number, c: number) => Math.max(a, b, c),
+  hypot: (x: number, y: number, z: number) => M.hypot(x, y, z),
 } satisfies Record<string, (a: number, b: number, c: number) => number>;
 
 /** Blocks that work a number out of numbers: which inputs, in order, and how. A field FN picks one of several. */
@@ -56,6 +61,8 @@ export const CALCS: Readonly<Record<string, Calc>> = {
   op_ceil: { inputs: A, run: Math.ceil as Run },
   op_negate: { inputs: A, run: ((x: number) => -x) as Run },
   op_degrees: { inputs: A, run: ((x: number) => x * DEGREE) as Run },
+  op_log: { inputs: AB, run: logBase as Run },
+  op_constant: { inputs: [], fns: CONSTANTS as Record<string, Run> },
   op_fn1: { inputs: A, fns: FN1 as Record<string, Run> },
   op_fn2: { inputs: AB, fns: FN2 as Record<string, Run> },
   op_fn3: { inputs: ABC, fns: FN3 as Record<string, Run> },

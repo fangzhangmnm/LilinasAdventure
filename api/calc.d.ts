@@ -11,7 +11,12 @@ export declare const power: typeof M.pow;
 export declare function root(x: number, n: number): number;
 /** What `each` gives for every whole number from `from` to `to`, all added or all multiplied; nothing in between is 0 or 1. Null when an end is no whole number. */
 export declare function series(add: boolean, from: number, to: number, each: (k: number) => number): number | null;
+export declare const logBase: (b: number, x: number) => number;
 /** The functions with a block, by how many numbers they take. The names are written in files. */
+export declare const CONSTANTS: {
+    pi: () => number;
+    e: () => number;
+};
 export declare const FN1: {
     sin: typeof M.sin;
     cos: typeof M.cos;
@@ -19,6 +24,9 @@ export declare const FN1: {
     arcsin: typeof M.asin;
     arccos: typeof M.acos;
     arctan: typeof M.atan;
+    cot: (x: number) => number;
+    sec: (x: number) => number;
+    csc: (x: number) => number;
     sinh: typeof M.sinh;
     cosh: typeof M.cosh;
     tanh: typeof M.tanh;
@@ -44,6 +52,9 @@ export declare const FN3: {
     clamp: (x: number, lo: number, hi: number) => number;
     lerp: (a: number, b: number, t: number) => number;
     smoothstep: (a: number, b: number, x: number) => number;
+    min: (a: number, b: number, c: number) => number;
+    max: (a: number, b: number, c: number) => number;
+    hypot: (x: number, y: number, z: number) => number;
 };
 /** Blocks that work a number out of numbers: which inputs, in order, and how. A field FN picks one of several. */
 type Run = (...x: number[]) => number;

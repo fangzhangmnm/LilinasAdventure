@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { RULES, blockTex, trust } from "../src/block-tex.ts";
-import { CALCS, FN1, FN2, FN3 } from "../src/calc.ts";
+import { CALCS, CONSTANTS, FN1, FN2, FN3 } from "../src/calc.ts";
 
 const R = String.raw;
 const module = { exports: {} };
@@ -80,6 +80,8 @@ test("signs, bars, floors, degrees, functions", () => {
   draws(neg(a), "-a"); draws(neg(neg(a)), "-(-a)"); draws(neg(-3), "-(-3)"); draws(neg(add(a, b)), "-(a + b)"); draws(neg(mul(a, b)), R`-a \, b`); draws(add(a, neg(b)), "a + (-b)"); draws(add(neg(a), b), "-a + b"); draws(neg(mod(a, 3)), R`-(a \bmod 3)`);
   draws(abs(sub(a, b)), R`\lvert a - b\rvert `); draws(floor(div(a, 2)), R`\left\lfloor \frac{a}{2}\right\rfloor `); draws(ceil(a), R`\lceil a\rceil `);
   draws(fn("sin", deg(90)), R`\sin({90}^{\circ})`); draws(deg(add(a, 1)), R`{(a + 1)}^{\circ}`); draws(pow(deg(a), 2), R`{({a}^{\circ})}^{2}`); draws(fn("fract", a), R`\operatorname{fract}(a)`); draws(fn("max", add(a, 1), b), R`\max(a + 1, b)`); draws(fn("lerp", a, b, 0.5), R`\operatorname{lerp}(a, b, 0.5)`);
+  const log = op("log"), con = (FN) => block("op_constant", {}, { FN });
+  draws(mul(2, con("pi")), R`2 \, \pi`); draws(pow(con("e"), neg(a)), R`{\mathrm{e}}^{-a}`); draws(log(2, add(a, 1)), R`\log_{2}(a + 1)`); draws(pow(log(b, a), 2), R`{(\log_{b}(a))}^{2}`); draws(fn("cot", a), R`\cot(a)`); draws(fn("max", a, b, c), R`\max(a, b, c)`);
   draws(ge(a, 1), R`a \ge 1`); draws(le(a, 1), R`a \le 1`); draws(and(ne(a, 1), ge(b, a)), R`a \ne 1 \land b \ge a`);
 });
 test("if - then - otherwise is cases; one in the last row of another goes on in the same list", () => {
@@ -105,7 +107,7 @@ test("sums and products reach over what is multiplied, and get brackets where th
 });
 test("every block that calculates can be drawn, with every function", () => {
   for (const type of Object.keys(CALCS)) assert.ok(Object.hasOwn(RULES, type), type);
-  for (const [table, n] of [[FN1, 1], [FN2, 2], [FN3, 3]]) for (const name of Object.keys(table)) render(blockTex(fn(name, ...[a, b, c].slice(0, n)), leaf).tex);
+  for (const [table, n] of [[CONSTANTS, 0], [FN1, 1], [FN2, 2], [FN3, 3]]) for (const name of Object.keys(table)) render(blockTex(n ? fn(name, ...[a, b, c].slice(0, n)) : block("op_constant", {}, { FN: name }), leaf).tex);
 });
 test("an empty socket is an empty square; a block that was dropped in hides the number behind it", () => {
   draws(and(), R`\square \land \square`); draws(add(a), R`a + \square`);

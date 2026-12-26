@@ -190,6 +190,8 @@ const DEFS: Json[] = [
   def("op_ceil", "math", "number", "向上取整 %1", [value("A")]),
   def("op_negate", "math", "number", "- %1", [value("A")]),
   def("op_degrees", "math", "number", "%1 °", [value("A")]),
+  def("op_log", "math", "number", "以 %1 为底 %2 的对数", [value("A"), value("B")]),
+  def("op_constant", "math", "number", "%1", [choice("FN", [["π", "pi"], ["e", "e"]])]),
   def("op_fn1", "math", "number", "%1 %2", [fns(FN1), value("A")]),
   def("op_fn2", "math", "number", "%1 %2 , %3", [fns(FN2), value("A"), value("B")]),
   def("op_fn3", "math", "number", "%1 %2 , %3 , %4", [fns(FN3), value("A"), value("B"), value("C")]),
@@ -298,7 +300,7 @@ export const TOOLBOX = {
     category("数学", "math", [
       b("op_power", { A: n(3), B: n(2) }), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }),
       b("op_abs", { A: n(-1) }), b("op_floor", { A: n(1.5) }), b("op_ceil", { A: n(1.5) }), b("op_negate", { A: n(1) }),
-      b("op_fn1", { A: n(0) }), b("op_degrees", { A: n(90) }),
+      b("op_fn1", { A: n(0) }), b("op_degrees", { A: n(90) }), b("op_constant"), b("op_log", { A: n(2), B: n(8) }),
       b("op_fn2", { A: n(1), B: n(2) }), b("op_fn3", { A: n(120), B: n(0), C: n(100) }),
       b("op_choose", { A: n(1), B: n(0) }),
       b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }),

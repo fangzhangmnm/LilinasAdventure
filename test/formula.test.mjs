@@ -121,6 +121,12 @@ test("the mathematics blocks work out what a formula says", () => {
   for (const f of ["clamp", "lerp", "smoothstep"]) same(op("fn3", [3, 7, 4], f), `\\operatorname{${f}}(3, 7, 4)`);
   assert.ok(Math.abs(vm.report("A", op("fn1", [op("degrees", [30])], "sin")) - 0.5) < 1e-15); assert.deepEqual(vm.said, []);
 });
+test("constants, logarithms of any base, three numbers", () => {
+  const vm = make(), is = (b, want) => assert.ok(Object.is(vm.report("A", b), want) || Math.abs(vm.report("A", b) - want) < 1e-12, `${b.type} ${want}`);
+  is(op("constant", [], "pi"), Math.PI); is(op("constant", [], "e"), Math.E); is(op("log", [2, 8]), 3); is(op("log", [10, 1000]), 3); is(op("log", [3, 81]), 4);
+  is(op("fn1", [Math.PI / 4], "cot"), 1); is(op("fn1", [0], "sec"), 1); is(op("fn1", [Math.PI / 2], "csc"), 1); is(op("fn3", [3, 1, 2], "min"), 1); is(op("fn3", [3, 1, 2], "max"), 3); is(op("fn3", [2, 3, 6], "hypot"), 7);
+  assert.deepEqual(vm.said, []); is(op("log", [2, -1]), NaN); assert.equal(vm.said.length, 1);
+});
 test("they say so when something is no number, once, and go on", () => {
   const vm = make(), said = (b, value, ...texts) => { vm.said.length = 0; assert.ok(Object.is(vm.report("A", b), value)); assert.deepEqual(vm.said.map((w) => w.blockId), texts.map(() => b.id)); texts.forEach((t, i) => assert.match(vm.said[i].text, t)); };
   said(op("abs", ["abc"]), 0, /第 1 个槽 接到的是文字“abc”/); said(op("fn2", [3], "max"), 3, /第 2 个槽 接到的是空的/); said(op("sqrt", [-1]), NaN, /算不出数/); said(op("fn1", [-1], "ln"), NaN, /算不出数/);

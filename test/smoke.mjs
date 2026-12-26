@@ -534,7 +534,7 @@ try {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.6.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.7.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -859,7 +859,7 @@ try {
     q.sprites[0].scripts.blocks = [
       of("op_choose", { COND: of("op_le", { A: x(), B: num(0) }), A: of("op_negate", { A: of("op_sqrt", { A: of("op_abs", { A: x() }) }) }), B: of("op_choose", { COND: of("op_ge", { A: x(), B: num(9) }), A: of("op_root", { A: x(), B: num(3) }), B: of("op_power", { A: of("op_add", { A: x(), B: num(1) }), B: num(2) }) }) }),
       of("op_fn3", { A: of("op_floor", { A: of("op_divide", { A: x(), B: num(3) }) }), B: num(0), C: of("op_fn2", { A: x(), B: num(9) }, "max") }, "clamp"),
-      of("op_ne", { A: of("op_fn1", { A: of("op_degrees", { A: x() }) }, "sin"), B: of("op_ceil", { A: of("op_divide", { A: x(), B: num(7) }) }) }),
+      of("op_ne", { A: of("op_fn1", { A: of("op_degrees", { A: x() }) }, "sin"), B: of("op_log", { A: of("op_constant", {}, "e"), B: of("op_multiply", { A: of("op_ceil", { A: of("op_divide", { A: x(), B: num(7) }) }), B: of("op_constant", {}, "pi") }) }) }),
     ].map((c, i) => ({ ...c.block, x: 40, y: 40 + 130 * i }));
     await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click();
     await page.waitForFunction((k) => document.querySelectorAll(k).length === 3, `${WS} .la-math`);

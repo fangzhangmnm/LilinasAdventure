@@ -11,6 +11,7 @@
 //       op_choose, and op_fn1, op_fn2, op_fn3, whose field FN is the name of a function in calc.ts.
 // 1.6.0 (app 0.2.10) added op_sum and op_product, whose field INDEX is the letter that counts, and op_index, that letter in use.
 //       All three have extraState { index: id }; an op_index means the innermost sum or product around it with the same id.
+// 1.7.0 (app 0.2.11) added op_log and op_constant, and more names for FN: cot, sec, csc; min, max, hypot of three numbers.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { readFormula } from "./formula.ts";
@@ -19,7 +20,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.6.0";
+export const FORMAT_VERSION = "1.7.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
