@@ -19,6 +19,14 @@ export function root(x: number, n: number): number {
   return x < 0 && Number.isInteger(n) && n % 2 !== 0 ? -M.pow(-x, 1 / n) : M.pow(x, 1 / n);
 }
 
+/** What `each` gives for every whole number from `from` to `to`, all added or all multiplied; nothing in between is 0 or 1. Null when an end is no whole number. */
+export function series(add: boolean, from: number, to: number, each: (k: number) => number): number | null {
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) return null;
+  let all = add ? 0 : 1;
+  for (let k = from; k <= to; k++) { const v = each(k); all = add ? all + v : all * v; }
+  return all;
+}
+
 /** The functions with a block, by how many numbers they take. The names are written in files. */
 export const FN1 = {
   sin: M.sin, cos: M.cos, tan: M.tan, arcsin: M.asin, arccos: M.acos, arctan: M.atan,

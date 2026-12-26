@@ -534,7 +534,7 @@ try {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.5.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.6.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -709,6 +709,70 @@ try {
     await tap(page.locator("#bar-warn .btn").first());
     await hand.press(await middle(page.locator(`${WS} .op_add > .blocklyPath`).first())); await page.waitForTimeout(200);
     assert.equal(await page.locator(`${WS} .op_add.la-warned`).count(), 0); assert.equal(await page.locator(`${WS} .op_formula.la-warned`).count(), 1);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
+
+  // ---- a sum: its letter is dragged off the block, changed on it, and goes with a copy ----
+  for (const touch of [true, false]) {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, tap, take, onCode, hand, saved } = u, name = touch ? "touch" : "mouse";
+    const WS = ".blocklySvg > .blocklyWorkspace", empty = { x: 700, y: 660 };
+    const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
+    const tile = page.locator(`${WS} .op_sum > .la-tile`).first(), each = page.locator(`${WS} .op_sum > .la_number`).nth(2);
+    const words = (type) => page.locator(`${WS} .${type} text`).allTextContents();
+    const drop = async (to) => hand.drag(await middle(tile), to);
+    await take("数学", "op_sum", { x: 420, y: 200 });
+    assert.equal((await blocks()).length, 1);
+    assert.ok((await tile.boundingBox()).width >= 26, "wide enough for a finger"); await page.screenshot({ path: `tmp/sum-${name}.png` });
+    await hand.press(await onCode("op_sum")); assert.equal(await page.locator(".answer").textContent(), "10");
+
+    // dragged off: the block stays, the piece lands in the socket
+    await drop(await middle(each));
+    let [sum, more] = await blocks();
+    assert.equal(more, undefined); assert.equal(sum.fields.INDEX, "i"); assert.equal(sum.inputs.EACH.block.type, "op_index"); assert.deepEqual(sum.inputs.EACH.block.extraState, sum.extraState);
+    assert.deepEqual(await words("op_index"), ["i"]);
+    await hand.press(await onCode("op_sum")); assert.equal(await page.locator(".answer").textContent(), "55");
+    await page.screenshot({ path: `tmp/sum-i-${name}.png` });
+    await tap(page.locator("#undo")); [sum, more] = await blocks(); assert.equal(more, undefined); assert.equal(sum.inputs.EACH.block, undefined, "one step back: the piece is gone");
+    await tap(page.locator("#redo")); [sum, more] = await blocks(); assert.equal(more, undefined); assert.equal(sum.inputs.EACH.block.type, "op_index"); assert.deepEqual(await words("op_index"), ["i"]);
+
+    // outside it counts as 0 and is marked
+    await drop({ x: 480, y: 420 });
+    assert.equal((await blocks()).length, 2);
+    { const p = await page.locator(`${WS} > .blocklyBlockCanvas > .op_index > .blocklyPath`).first().boundingBox(); await hand.press({ x: p.x + 5, y: p.y + p.height / 2 }); }
+    assert.equal(await page.locator(".answer").textContent(), "0"); assert.equal(await page.locator(`${WS} > .blocklyBlockCanvas > .op_index.la-warned`).count(), 1);
+
+    // the letter is changed on the block: every piece follows; a blank one is not taken
+    const rename = async (to) => {
+      await hand.press(await middle(tile)); await page.waitForTimeout(250);
+      if (touch) { await page.locator("dialog input.field").fill(to); await tap(page.locator("dialog .btn.main")); }
+      else { await page.keyboard.press("Control+A"); await page.keyboard.type(to || " "); await page.keyboard.press("Enter"); }
+      await page.waitForTimeout(300);
+    };
+    await rename("k"); assert.deepEqual(await words("op_index"), ["k", "k"]);
+    await rename(" "); assert.equal((await blocks())[0].fields.INDEX, "k");
+    await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.deepEqual(await words("op_index"), ["i", "i"]);
+
+    // a second one gets another letter; a copy keeps the letter and counts for itself
+    await take("数学", "op_product", { x: 420, y: 500 });
+    assert.equal((await blocks()).find((b) => b.type === "op_product").fields.INDEX, "j");
+    const g = await onCode("op_sum"); await hand.press(g); for (const key of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${key}`);
+    const sums = (await blocks()).filter((b) => b.type === "op_sum"); assert.equal(sums.length, 2);
+    for (const s of sums) assert.equal(s.inputs.EACH.block.extraState.index, s.extraState.index);
+    assert.notEqual(sums[0].extraState.index, sums[1].extraState.index);
+
+    // the sum is deleted: its loose piece says so. Then opened from a file, nested: a formula.
+    const p = await saved(), all = p.sprites[0].scripts.blocks, own = all.find((b) => b.type === "op_sum" && b.extraState.index === all.find((q) => q.type === "op_index").extraState.index);
+    const n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), i = () => ({ block: { type: "op_index", extraState: own.extraState } });
+    p.sprites[0].scripts.blocks = [{ ...own, x: 40, y: 60, inputs: { ...own.inputs, EACH: { ...n(0), block: { type: "op_product", fields: { INDEX: "j" }, extraState: { index: "p" }, inputs: { FROM: n(1), TO: i(), EACH: { ...n(0), block: { type: "op_add", inputs: { A: { ...n(0), ...i() }, B: { ...n(0), block: { type: "op_index", extraState: { index: "p" } } } } } } } } } } }, { type: "op_index", extraState: { index: "gone" }, x: 40, y: 300 }];
+    await u.openText(JSON.stringify(p)); await page.locator("dialog .btn.danger").click(); await page.waitForSelector(`${WS} .la-math`); await page.waitForTimeout(500);
+    assert.deepEqual(await page.locator(`${WS} > .blocklyBlockCanvas > .op_index text`).allTextContents(), ["?"]);
+    await page.screenshot({ path: `tmp/sum-shut-${name}.png` });
+    const kept = await blocks(); await page.reload(); await page.waitForSelector("#app:not([inert])"); assert.deepEqual(await blocks(), kept);
+    await hand.press(await middle(page.locator(`${WS} .op_sum > .blocklyPath`).first())); await page.waitForTimeout(300);
+    await page.screenshot({ path: `tmp/sum-open-${name}.png` });
+    await hand.press(empty); await page.waitForSelector(`${WS} .la-math`);
     assert.deepEqual(u.errors, []);
     await u.context.close();
   }

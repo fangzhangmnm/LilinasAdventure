@@ -1,7 +1,7 @@
 import type { Point, RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.5.0";
+export declare const FORMAT_VERSION = "1.6.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -19,6 +19,11 @@ export interface BlockState {
     };
     [k: string]: unknown;
 }
+/** Blocks with a letter that counts from FROM to TO in what is in EACH. True: added up, false: multiplied. */
+export declare const SUMS: Readonly<Record<string, boolean>>;
+export declare const INDEX_BLOCK = "op_index";
+/** Which letter: the id shared by a sum and the pieces taken from it. */
+export declare const indexOf: (b: BlockState) => string | undefined;
 export interface BlocksState {
     languageVersion: number;
     blocks: BlockState[];

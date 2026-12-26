@@ -44,6 +44,8 @@ interface Node {
     fields: Record<string, unknown>;
     inputs: Record<string, string>;
     next: string | null;
+    /** Of a sum or product and the letters that belong to it. */
+    index: string | undefined;
 }
 export interface Program {
     nodes: Map<string, Node>;
@@ -100,6 +102,8 @@ export declare class Vm {
     /** Told once per block and reason, until the flag, a tap or an edit starts things afresh. */
     onWarning: (w: Warning) => void;
     private readonly warned;
+    /** The sums and products being worked out right now, innermost last, and how far each has counted. */
+    private readonly counting;
     /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
     constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;

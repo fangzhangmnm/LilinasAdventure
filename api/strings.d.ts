@@ -110,6 +110,10 @@ export declare const T: {
     warnNaN: (slot: string) => string;
     warnNoResult: string;
     warnBlockNoResult: string;
+    warnOutside: string;
+    sumFrom: string;
+    sumTo: string;
+    sumEach: string;
     nthSlot: (n: number) => string;
     warnNoCase: string;
     warnBounds: string;

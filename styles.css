@@ -157,6 +157,8 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .typesetter { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; width: max-content; contain: layout; }
 .typesetter .katex-display { margin: 0; text-align: left; }
 .typesetter .cjk_fallback { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: .9em; }
+.la-tile > rect { fill: #268f7f !important; stroke: #1b7164 !important; rx: 16px; ry: 16px; }
+.la-tile > text { fill: #fff !important; }
 .la-math { fill: #2f3440; pointer-events: none; }
 .la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }
 .source { max-height: calc(100dvh - 24px); overflow: auto; margin-top: 12px; }

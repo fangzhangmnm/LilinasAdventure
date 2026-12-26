@@ -9,6 +9,7 @@ import { createMathView } from "./math-view.ts";
 import type { BlockState, BlocksState } from "./project.ts";
 import { sheet } from "./source-field.ts";
 import { editSource } from "./source-sheet.ts";
+import { nameIndices } from "./sum-blocks.ts";
 
 export interface EditorHooks {
   /** Scripts of the open sprite changed. */
@@ -100,6 +101,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       return;
     }
     if (e.isUiEvent) return;
+    nameIndices(ws);
     if (e.type === Blockly.Events.VAR_CREATE || e.type === Blockly.Events.VAR_DELETE || e.type === Blockly.Events.VAR_RENAME) {
       const list = ws.getVariableMap().getAllVariables().map((v) => ({ id: v.getId(), name: v.getName() }));
       if (!hooks.variables(list)) { ws.undo(false); }
@@ -147,6 +149,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
         ws.clear();
         math.forget();
         Blockly.serialization.workspaces.load({ blocks: scripts, variables }, ws, { recordUndo: false });
+        nameIndices(ws);
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();
       ws.refreshToolboxSelection();

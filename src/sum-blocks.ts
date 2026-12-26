@@ -1,0 +1,94 @@
+// Σ and Π, and the letter that counts in them. The letter on the block is a tile: dragged, it gives a piece to put into
+// what is added up; tapped, it can be changed. A piece knows the block it came from by an id, not by the letter, so it
+// follows when the letter changes. Saved in extraState: { index: id }, on the sum and on its pieces.
+// created 2026-12-26 by Claude Code
+import * as Blockly from "blockly/core";
+import { type BlockState, INDEX_BLOCK, SUMS, indexOf, walkBlocks } from "./project.ts";
+
+const LETTERS = ["i", "j", "k", "l", "m", "n", "p", "q", "r", "s", "t"];
+/** What a piece says when the block it came from is gone. */
+const LOST = "?";
+type Indexed = Blockly.BlockSvg & { index?: string };
+const isSum = (b: Blockly.Block): boolean => Object.hasOwn(SUMS, b.type);
+const letterOf = (b: Blockly.Block): string => String(b.getFieldValue("INDEX"));
+
+/** Where the finger or mouse last went down: a drag that began on the tile is not a drag of the block. */
+let pressed: EventTarget | null = null;
+document.addEventListener("pointerdown", (e) => { if (e.isPrimary) pressed = e.target; }, true);
+
+const TILE_LEAST = 40, TILE_PAD = 12;
+class TileField extends Blockly.FieldTextInput {
+  static override fromJson(options: object): TileField { return new TileField((options as { text: string }).text); }
+  protected override doClassValidation_(text?: unknown): string | null { return String(text ?? "").trim() || null; }
+  /** As wide as a number at least: it is there to be taken hold of. */
+  protected override updateSize_(margin?: number): void {
+    const text = this.textElement_ ? Blockly.utils.dom.getTextWidth(this.textElement_) : 0;
+    super.updateSize_(margin ?? Math.max(TILE_PAD, (TILE_LEAST - text) / 2));
+  }
+  override initView(): void { super.initView(); this.fieldGroup_?.classList.add("la-tile"); }
+}
+
+class SumDrag extends Blockly.dragging.BlockDragStrategy {
+  protected override getTargetBlock(): Blockly.BlockSvg {
+    const sum = this.block as Indexed;
+    if (sum.isInFlyout) {
+      const made = super.getTargetBlock() as Indexed; // its place in the undo list is the drag's
+      const used = new Set(made.workspace.getAllBlocks(false).filter((b) => b !== made && isSum(b)).map(letterOf));
+      const free = LETTERS.find((q) => !used.has(q));
+      if (free) made.setFieldValue(free, "INDEX");
+      return made;
+    }
+    const tile = sum.getField("INDEX")!.getSvgRoot();
+    if (!tile || !(pressed instanceof Node) || !tile.contains(pressed)) return sum;
+    const ws = sum.workspace, r = tile.getBoundingClientRect();
+    const at = Blockly.utils.svgMath.screenToWsCoordinates(ws, new Blockly.utils.Coordinate(r.left, r.top));
+    const piece = Blockly.serialization.blocks.append({ type: INDEX_BLOCK, extraState: { index: sum.index }, x: at.x, y: at.y }, ws, { recordUndo: true }) as Indexed;
+    nameIndices(ws);
+    piece.render();
+    return piece;
+  }
+}
+
+/** Every piece shows the letter of its block as it is now. */
+export function nameIndices(ws: Blockly.Workspace): void {
+  const pieces = ws.getBlocksByType(INDEX_BLOCK, false) as Indexed[];
+  if (!pieces.length) return;
+  const sums = new Map((ws.getAllBlocks(false) as Indexed[]).filter((b) => isSum(b) && !b.isInsertionMarker()).map((b) => [b.index, b]));
+  Blockly.Events.disable(); // follows from the letter on the sum: undoing that undoes this
+  try {
+    for (const p of pieces) {
+      const sum = sums.get(p.index), name = sum ? letterOf(sum) : LOST;
+      if (p.getFieldValue("NAME") !== name) p.setFieldValue(name, "NAME");
+    }
+  } finally { Blockly.Events.enable(); }
+}
+
+/** A copy counts for itself: its sums get ids of their own, and the pieces in it go with them. */
+export function withFreshIndices(state: BlockState): BlockState {
+  const copy = structuredClone(state), all = [...walkBlocks([copy])], fresh = new Map<string, string>();
+  for (const b of all) if (Object.hasOwn(SUMS, b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
+  for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { index: id }; }
+  return copy;
+}
+class Paster extends Blockly.clipboard.BlockPaster {
+  override paste(data: Blockly.clipboard.BlockCopyData, ws: Blockly.WorkspaceSvg, at?: Blockly.utils.Coordinate): Blockly.BlockSvg | null {
+    const pasted = super.paste({ ...data, blockState: withFreshIndices(data.blockState as BlockState) as Blockly.serialization.blocks.State }, ws, at);
+    nameIndices(ws);
+    return pasted;
+  }
+}
+
+export function registerSumBlocks(): void {
+  Blockly.fieldRegistry.register("la_tile", TileField as unknown as Blockly.fieldRegistry.RegistrableField);
+  const saved = {
+    saveExtraState(this: Indexed) { return this.index === undefined ? null : { index: this.index }; },
+    loadExtraState(this: Indexed, s: { index: string }) { this.index = s.index; },
+  };
+  Blockly.Extensions.registerMutator("la_index", saved);
+  Blockly.Extensions.registerMutator("la_sum", saved, function (this: Indexed) {
+    if (!this.isInFlyout) this.index = crypto.randomUUID(); // one from a file or the undo list then gets its own back
+    this.setDragStrategy(new SumDrag(this));
+  });
+  Blockly.clipboard.registry.unregister(Blockly.clipboard.BlockPaster.TYPE);
+  Blockly.clipboard.registry.register(Blockly.clipboard.BlockPaster.TYPE, new Paster());
+}

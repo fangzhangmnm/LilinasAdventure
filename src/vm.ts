@@ -10,14 +10,14 @@
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
 // created 2026-12-25 by Claude Code
-import { type Calc, calcOf, mod, runOf } from "./calc.ts";
+import { type Calc, calcOf, mod, runOf, series } from "./calc.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import { calculate, readFormula } from "./formula.ts";
 import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { type BlockState, type Message, type Project, type Sound, type SpriteState, type Variable, sameName } from "./project.ts";
+import { type BlockState, type Message, type Project, SUMS, type Sound, type SpriteState, type Variable, indexOf, sameName } from "./project.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { type Value, readFraction, readNumber } from "./values.ts";
@@ -59,6 +59,8 @@ interface Node {
   fields: Record<string, unknown>;
   inputs: Record<string, string>;
   next: string | null;
+  /** Of a sum or product and the letters that belong to it. */
+  index: string | undefined;
 }
 export interface Program { nodes: Map<string, Node>; tops: string[] }
 
@@ -71,7 +73,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur) };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -174,6 +176,8 @@ export class Vm {
   /** Told once per block and reason, until the flag, a tap or an edit starts things afresh. */
   onWarning: (w: Warning) => void = () => {};
   private readonly warned = new Set<string>();
+  /** The sums and products being worked out right now, innermost last, and how far each has counted. */
+  private readonly counting: { index: string | undefined; k: number }[] = [];
 
   /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
   constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
@@ -654,6 +658,21 @@ export class Vm {
         const y = calculate(f, slots, (t) => { why = t === "no-case" ? T.warnNoCase : T.warnBounds; });
         if (Number.isNaN(y)) this.warn(s, id, "result", why || T.warnNoResult);
         return y;
+      }
+      case "op_sum": case "op_product": {
+        const asNumber = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
+        const from = asNumber("FROM", T.sumFrom), to = asNumber("TO", T.sumTo), at = { index: n.index, k: 0 };
+        this.counting.push(at); // the ends were worked out before: the letter means nothing there
+        try {
+          const y = series(SUMS[n.type]!, from, to, (k) => { at.k = k; return asNumber("EACH", T.sumEach); });
+          if (y === null) this.warn(s, id, "result", T.warnBounds); else if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult);
+          return y ?? NaN;
+        } finally { this.counting.pop(); }
+      }
+      case "op_index": {
+        for (let i = this.counting.length - 1; i >= 0; i--) if (this.counting[i]!.index === n.index) return this.counting[i]!.k;
+        this.warn(s, id, "outside", T.warnOutside);
+        return 0;
       }
       case "data_get": return this.read(s, n);
       default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.fields.FN, val) : ""; }

@@ -9,6 +9,8 @@
 //       A la_text typed straight into data_set, op_gt, op_lt or op_equals reads the same way: it is the number 1, not words.
 // 1.5.0 (app 0.2.9) added the mathematics: op_power, op_sqrt, op_root, op_abs, op_floor, op_ceil, op_negate, op_degrees, op_ge, op_le, op_ne,
 //       op_choose, and op_fn1, op_fn2, op_fn3, whose field FN is the name of a function in calc.ts.
+// 1.6.0 (app 0.2.10) added op_sum and op_product, whose field INDEX is the letter that counts, and op_index, that letter in use.
+//       All three have extraState { index: id }; an op_index means the innermost sum or product around it with the same id.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { readFormula } from "./formula.ts";
@@ -17,7 +19,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.5.0";
+export const FORMAT_VERSION = "1.6.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -30,6 +32,11 @@ export interface BlockState {
   next?: { block?: BlockState; shadow?: BlockState };
   [k: string]: unknown;
 }
+/** Blocks with a letter that counts from FROM to TO in what is in EACH. True: added up, false: multiplied. */
+export const SUMS: Readonly<Record<string, boolean>> = { op_sum: true, op_product: false };
+export const INDEX_BLOCK = "op_index";
+/** Which letter: the id shared by a sum and the pieces taken from it. */
+export const indexOf = (b: BlockState): string | undefined => (b.extraState as { index?: string } | undefined)?.index;
 export interface BlocksState { languageVersion: number; blocks: BlockState[] }
 
 export interface Costume {
@@ -191,6 +198,11 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       }
       const calc = calcOf(b.type);
       if (calc && !runOf(calc, b.fields?.FN)) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
+      const sum = Object.hasOwn(SUMS, b.type);
+      if (sum || b.type === INDEX_BLOCK) {
+        if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
+        if (sum && !str(b.fields?.INDEX, `${at} ${b.type} letter`).trim()) fail(`${at} has a ${b.type} without a letter`);
+      }
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
       const sound = b.fields?.SOUND;

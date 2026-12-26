@@ -445,3 +445,36 @@ test("stop all sounds: silence, and the scripts go on", () => {
   assert.ok(played.length === 2 && played.every((v) => v.stopped));
   assert.equal(vm.report("A", get()), 1);
 });
+
+const big = (type, index, FROM, TO, EACH, letter = "i") => ({ ...block(type, { FROM, TO, EACH }, { INDEX: letter }), extraState: { index } });
+const letter = (index) => ({ ...block("op_index"), extraState: { index } });
+const op = (name, A, B) => block(`op_${name}`, { A, B });
+const heard = (root) => { const vm = make([]), told = []; vm.onWarning = (w) => told.push(w); const y = vm.report("A", root); return [y, told]; };
+test("sum and product: the letter counts from one end to the other, both included", () => {
+  assert.deepEqual(heard(big("op_sum", "x", 1, 10, op("power", letter("x"), 2))), [385, []]);
+  assert.deepEqual(heard(big("op_product", "x", 1, 5, letter("x"))), [120, []]);
+  assert.deepEqual(heard(big("op_sum", "x", -2, 2, letter("x"))), [0, []]);
+  assert.deepEqual([heard(big("op_sum", "x", 3, 1, 7)), heard(big("op_product", "x", 3, 1, 7))], [[0, []], [1, []]]);
+});
+test("one inside another: each letter goes with its own block, by id and not by what it is called", () => {
+  const both = (a, b) => big("op_sum", "x", 1, 3, big("op_sum", "y", 1, letter("x"), op("multiply", letter(a), letter(b))));
+  assert.deepEqual(heard(both("x", "y")), [25, []]); assert.deepEqual(heard(both("x", "x")), [36, []]); assert.deepEqual(heard(both("y", "y")), [20, []]);
+});
+test("a letter outside its own block, in its ends too, is 0 and says so", () => {
+  for (const root of [letter("x"), op("add", big("op_sum", "x", 1, 3, 0), letter("x")), big("op_sum", "x", 0, letter("x"), 0), big("op_sum", "y", 1, 3, letter("x"))]) {
+    const [y, told] = heard(root); assert.equal(y, 0); assert.equal(told.length, 1); assert.match(told[0].text, /当 0 算/);
+  }
+});
+test("a sum without whole ends gives no number; what is no number inside counts as 0; one warning, not one a turn", () => {
+  for (const [from, to] of [[1, 2.5], [0.5, 3], [1, op("divide", 1, 0)]]) { const [y, told] = heard(big("op_sum", "x", from, to, 1)); assert.ok(Number.isNaN(y)); assert.equal(told.length, 1); assert.match(told[0].text, /上下限不是整数/); }
+  const [y, told] = heard(big("op_sum", "x", 1, 5, "abc")); assert.equal(y, 0); assert.equal(told.length, 1); assert.match(told[0].text, /每次要算的/);
+});
+test("a file with a sum: its letters need an index each; one whose sum is gone is let in", () => {
+  const known = new Set(["op_sum", "op_product", "op_index", "la_number"]);
+  const text = (...blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3 })), sounds, sprites: [sprite("A", 0, blocks), sprite("B", 0, [])], variables: [], messages });
+  const s = big("op_sum", "x", 1, 3, letter("x"));
+  const lost = letter("gone");
+  assert.deepEqual(parseProject(text(s, lost), known).sprites[0].scripts.blocks, [s, lost]);
+  assert.throws(() => parseProject(text({ ...s, extraState: undefined }), known), /without an index/); assert.throws(() => parseProject(text(block("op_index")), known), /without an index/);
+  assert.throws(() => parseProject(text({ ...s, fields: { INDEX: " " } }), known), /without a letter/);
+});

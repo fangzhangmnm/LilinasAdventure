@@ -3,7 +3,7 @@
 // What can be read in two ways is refused with a reason, never guessed; so is everything it cannot calculate.
 // Radians. ^\circ turns degrees into them. What the blocks can do too is taken from calc.ts.
 // created 2026-12-26 by Claude Code
-import { DEGREE, FN1, FN2, FN3, mod, power as pow, root } from "./calc.ts";
+import { DEGREE, FN1, FN2, FN3, mod, power as pow, root, series } from "./calc.ts";
 import * as M from "./exact-math/exact.ts";
 import { T } from "./strings.ts";
 
@@ -382,11 +382,9 @@ function parse(tex: string): Formula {
     return {
       open: whole ? null : t.open ?? which,
       run: (n) => {
-        const a = start(n), b = end(n);
-        if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) { n.trouble("bounds"); return NaN; }
-        let all = add ? 0 : 1;
-        for (let k = a; k <= b; k++) { n.bound[place] = k; const v = body(n); all = add ? all + v : all * v; }
-        return all;
+        const all = series(add, start(n), end(n), (k) => { n.bound[place] = k; return body(n); });
+        if (all === null) n.trouble("bounds");
+        return all ?? NaN;
       },
     };
   }

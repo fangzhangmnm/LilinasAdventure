@@ -38,6 +38,8 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 
 **数学的规则**：一条规则只写一份，在 `calc.ts`（幂、根、函数、取余、角度）。数学积木（`vm.ts calculated()`，按 `CALCS` 表走）和公式（`formula.ts`）都从那里拿。数学积木接到不是数的当 0、算不出数，都跳 warning；原有的加减乘除照 Scratch 不跳。「如果…那么…否则」只算选中的那一边，给出来的可以是文字。函数名存在积木的 `FN` 里，打开文件时认不得的名字整份拒开。
 
+**求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认，字母由 `nameIndices()` 每来一批事件照求和那块现写，不存。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。
+
 **积木排成公式**：`block-tex.ts` 把一棵积木写成一条 LaTeX，每段标着是哪块积木，括号照先后级加。每次现算，不存。加一种数学积木 = `RULES` 里加一行。KaTeX 只信任它用的那一条 `\htmlData`。
 
 **收起和展开**（`math-view.ts`，[工单](workorders/math-blocks.md)第 2 刀）：Blockly 每来一批事件，等它画完，`refresh()` 把工作区里的积木看一遍 → 里面套着数学积木、又没在手里的那些根 → `block-tex.ts` 写成 LaTeX → `typeset.ts` 排好（排过的有缓存）→ 藏起根里的槽，加一格公式。只动画面，不发事件，所以作品、撤销、存盘都不知道。

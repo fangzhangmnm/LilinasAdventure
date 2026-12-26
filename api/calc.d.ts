@@ -9,6 +9,8 @@ export declare const clamp: (x: number, lo: number, hi: number) => number;
 export declare const power: typeof M.pow;
 /** The nth root of x; an odd root of a negative number is negative. */
 export declare function root(x: number, n: number): number;
+/** What `each` gives for every whole number from `from` to `to`, all added or all multiplied; nothing in between is 0 or 1. Null when an end is no whole number. */
+export declare function series(add: boolean, from: number, to: number, each: (k: number) => number): number | null;
 /** The functions with a block, by how many numbers they take. The names are written in files. */
 export declare const FN1: {
     sin: typeof M.sin;

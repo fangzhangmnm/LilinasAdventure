@@ -4,6 +4,7 @@ import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
 import { NOTHING } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
+import { registerSumBlocks } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
 import { readFraction } from "./values.ts";
 import { MENU, SLOT } from "./vm.ts";
@@ -82,6 +83,8 @@ const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMe
 const effect = choice("EFFECT", [["音调", "pitch"], ["左右平衡", "pan"]]);
 const fns = (table: object): Json => choice("FN", Object.keys(table).map((k): [string, string] => [k, k]));
 const MOUSE: [string, string] = ["鼠标指针", MENU.mouse];
+
+const tile: Json = { type: "la_tile", name: "INDEX", text: "i" };
 
 const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
@@ -191,6 +194,9 @@ const DEFS: Json[] = [
   def("op_fn2", "math", "number", "%1 %2 , %3", [fns(FN2), value("A"), value("B")]),
   def("op_fn3", "math", "number", "%1 %2 , %3 , %4", [fns(FN3), value("A"), value("B"), value("C")]),
   def("op_choose", "math", "number", "如果 %1 那么 %2 否则 %3", [value("COND", "Boolean"), value("A"), value("B")]),
+  def("op_sum", "math", "number", "∑ %1 从 %2 到 %3 ，每次加 %4", [tile, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
+  def("op_product", "math", "number", "∏ %1 从 %2 到 %3 ，每次乘 %4", [tile, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
+  def("op_index", "math", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_index" }),
 
   def("data_get", "data", "number", "%1", [variable]),
   def("data_set", "data", "do", "将 %1 设为 %2", [variable, value("VALUE")]),
@@ -295,6 +301,7 @@ export const TOOLBOX = {
       b("op_fn1", { A: n(0) }), b("op_degrees", { A: n(90) }),
       b("op_fn2", { A: n(1), B: n(2) }), b("op_fn3", { A: n(120), B: n(0), C: n(100) }),
       b("op_choose", { A: n(1), B: n(0) }),
+      b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }),
     ]),
     { kind: "category", name: "变量", categorystyle: "data_category", custom: VARIABLE_CATEGORY },
   ],
@@ -319,5 +326,6 @@ export function defineBlocks(): void {
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();
+  registerSumBlocks();
   Blockly.common.defineBlocksWithJsonArray(DEFS);
 }

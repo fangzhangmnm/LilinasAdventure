@@ -8,14 +8,15 @@ import { readFraction } from "./values.ts";
 /** How tightly a piece holds together. Where something tighter is wanted, it gets brackets. "atom": may carry an exponent. */
 export const LEVEL = { cases: 0, or: 1, and: 2, not: 3, compare: 4, sum: 5, mod: 6, product: 7, whole: 8, atom: 9 } as const;
 type Level = (typeof LEVEL)[keyof typeof LEVEL];
-/** What a piece begins and ends with, as far as its neighbours care. "fraction": of two plain numbers. */
-type Edge = "digit" | "fraction" | "minus" | "other";
+/** What a piece begins and ends with, as far as its neighbours care. "fraction": of two plain numbers. "sum": of a \\sum or \\prod, which would take in what is multiplied after it. */
+type Edge = "digit" | "fraction" | "minus" | "sum" | "other";
 export interface Piece { tex: string; level: Level; first: Edge; last: Edge; /** Taller than a line: brackets around it grow. */ tall: boolean; /** Of a piece that is cases: its rows, so that cases in its last row can go on with their own. */ rows?: [value: string, when: string][] }
 
+type Beside = "after a sign" | "before a factor" | undefined;
 /** The piece in an input. `least`: the level it needs to stand there bare; 0 where the drawing itself holds it together. */
-export type Put = (input: string, least?: number, after?: "after a sign" | undefined) => Piece;
-/** `field`: what is picked on the block itself. */
-export type Rule = (put: Put, field: (name: string) => string) => Piece;
+export type Put = (input: string, least?: number, beside?: Beside) => Piece;
+/** `field`: what is picked on the block itself. `named`: a name, drawn in the colour of the block. */
+export type Rule = (put: Put, field: (name: string) => string, named: (text: string) => Piece) => Piece;
 
 /** A block that is no mathematics: its name in a small box. `ink`: the colour of the words. */
 export interface Leaf { text: string; fill: string; ink: string }
@@ -58,6 +59,11 @@ const picked = (inputs: string[]): Rule => (put, field) => {
   const fn = field("FN");
   return call(LATEX_FN.has(fn) ? `\\${fn}` : `\\operatorname{${fn}}`, inputs.map((i) => put(i, inputs.length > 1 ? L.or : 0)));
 };
+/** Reaches over what is multiplied (`least`), and ends at the next + or -. */
+const big = (sign: string, least: Level): Rule => (put, field, named) => {
+  const from = put("FROM"), to = put("TO"), each = put("EACH", least, "after a sign");
+  return { tex: `${sign}_{${named(field("INDEX")).tex} = ${from.tex}}^{${to.tex}} ${each.tex}`, level: L.product, first: "other", last: "sum", tall: true };
+};
 /** if - then - otherwise. When the otherwise is one of these again, its rows follow and it is one list. */
 function cases(value: Piece, when: Piece, otherwise: Piece): Piece {
   const rows: Piece["rows"] = [[value.tex, when.tex], ...(otherwise.rows ?? [[otherwise.tex, "\\text{否则}"] as [string, string]])];
@@ -66,7 +72,7 @@ function cases(value: Piece, when: Piece, otherwise: Piece): Piece {
 export const RULES: Readonly<Record<string, Rule>> = {
   op_add: between("+", L.sum, L.sum, L.sum),
   op_subtract: between("-", L.sum, L.sum, L.mod),
-  op_multiply: (put) => product(put("A", L.product), put("B", L.product, "after a sign")),
+  op_multiply: (put) => product(put("A", L.product, "before a factor"), put("B", L.product, "after a sign")),
   op_divide: (put) => fraction(put("A"), put("B")),
   op_mod: between("\\bmod", L.mod, L.whole, L.whole),
   op_round: (put) => call("\\operatorname{round}", [put("A")]),
@@ -90,6 +96,8 @@ export const RULES: Readonly<Record<string, Rule>> = {
   op_fn1: picked(["A"]),
   op_fn2: picked(["A", "B"]),
   op_fn3: picked(["A", "B", "C"]),
+  op_sum: big("\\sum", L.product),
+  op_product: big("\\prod", L.whole),
   op_choose: (put) => cases(put("A", L.or), put("COND", L.or), put("B", 0)),
 };
 
@@ -123,28 +131,28 @@ function words(text: string): string {
   }
   return `\\text{${out.trim() ? out : "~"}}`;
 }
-function named(b: BlockState, leaf: Leaf): Piece {
-  if (b.type === "data_get" && /^[A-Za-z]$|^(?=\p{L})\p{Script=Greek}$/u.test(leaf.text)) return atom(`\\textcolor{${leaf.fill}}{${leaf.text}}`);
+function named(leaf: Leaf, letter: boolean): Piece {
+  if (letter && /^[A-Za-z]$|^(?=\p{L})\p{Script=Greek}$/u.test(leaf.text)) return atom(`\\textcolor{${leaf.fill}}{${leaf.text}}`);
   return atom(`\\colorbox{${leaf.fill}}{\\textcolor{${leaf.ink}}{${words(leaf.text)}}}`, true);
 }
 
 /** `leaf` says what to call a block that has no rule. Colours are #rrggbb. */
 export function blockTex(root: BlockState, leaf: (b: BlockState) => Leaf, rules: Readonly<Record<string, Rule>> = RULES): BlockTex {
   const blocks: BlockState[] = [];
-  const write = (b: BlockState, least: number, afterSign: boolean): Piece => {
+  const write = (b: BlockState, least: number, beside: Beside): Piece => {
     const i = blocks.push(b) - 1;
-    const put: Put = (input, needs = 0, after) => {
+    const put: Put = (input, needs = 0, beside) => {
       const c = b.inputs?.[input], child = c?.block ?? c?.shadow;
-      return child ? write(child, needs, after !== undefined) : atom("\\square");
+      return child ? write(child, needs, beside) : atom("\\square");
     };
     const typed = b.type === "la_number" ? b.fields?.NUM : b.type === "la_text" ? b.fields?.TEXT : undefined;
-    let p = Object.hasOwn(rules, b.type) ? rules[b.type]!(put, (name) => String(b.fields?.[name] ?? "")) : (typed === undefined ? null : typedNumber(typed)) ?? named(b, leaf(b));
-    if (p.level < least || (afterSign && p.first === "minus")) p = enclose("(", [p], ")");
+    let p = Object.hasOwn(rules, b.type) ? rules[b.type]!(put, (name) => String(b.fields?.[name] ?? ""), (text) => named({ ...leaf(b), text }, true)) : (typed === undefined ? null : typedNumber(typed)) ?? named(leaf(b), b.type === "data_get" || b.type === "op_index");
+    if (p.level < least || (beside === "after a sign" && p.first === "minus") || (beside === "before a factor" && p.last === "sum")) p = enclose("(", [p], ")");
     const tag = (tex: string): string => `\\htmlData{b=${i}}{${tex}}`; // the brackets belong to what is in them
     // rows that go on in the list of another block are tagged cell by cell: a tag cannot hold an &
     return { ...p, tex: tag(p.tex), ...(p.rows ? { rows: p.rows.map(([value, when]) => [tag(value), tag(when)] as [string, string]) } : {}) };
   };
-  return { tex: write(root, 0, false).tex, blocks };
+  return { tex: write(root, 0, undefined).tex, blocks };
 }
 
 /** For KaTeX's `trust`: the one command that writes data-b, and no other. */

@@ -91,6 +91,18 @@ test("if - then - otherwise is cases; one in the last row of another goes on in 
   draws(choose(b, 3, add(choose(a, 1, 2), 1)), R`\begin{cases} 3 & b \\ \left(\begin{cases} 1 & a \\ 2 & \text{否则} \end{cases}\right) + 1 & \text{否则} \end{cases}`);
   draws(block("op_choose"), R`\begin{cases} \square & \square \\ \square & \text{否则} \end{cases}`);
 });
+const big = (type, letter, FROM, TO, EACH) => ({ ...block(type, { FROM, TO, EACH }, { INDEX: letter }), extraState: { index: letter } }), sum = (...x) => big("op_sum", ...x), prod = (...x) => big("op_product", ...x);
+const i = block("op_index", {}, {}); const lettered = (b) => (b.type === "op_index" ? { text: "i", fill: "#f07f2e", ink: "#ffffff" } : leaf(b));
+/** Drawn by KaTeX, and what it says without tags and letter colours. */
+const says = (root, want) => { const { tex } = blockTex(root, lettered); render(tex); assert.equal(unwrap(tex, R`\htmlData`).replace(/\\textcolor\{#[0-9a-f]+\}\{(.)\}/gu, "$1"), want); };
+test("sums and products reach over what is multiplied, and get brackets where they would take in more", () => {
+  says(sum("i", 1, 10, pow(i, 2)), R`\sum_{i = 1}^{10} {i}^{2}`); says(add(sum("i", 1, a, i), 1), R`\sum_{i = 1}^{a} i + 1`); says(sum("i", 1, a, add(i, 1)), R`\sum_{i = 1}^{a} (i + 1)`);
+  says(sum("i", sub(a, 1), a, mul(2, i)), R`\sum_{i = a - 1}^{a} 2 \, i`); says(sum("i", 1, 3, neg(i)), R`\sum_{i = 1}^{3} (-i)`); says(sum("i", 1, 3, mod(i, 2)), R`\sum_{i = 1}^{3} (i \bmod 2)`);
+  says(mul(2, sum("i", 1, 3, i)), R`2 \, \sum_{i = 1}^{3} i`); says(mul(sum("i", 1, 3, i), a), R`\left(\sum_{i = 1}^{3} i\right) \, a`); says(mul(mul(a, sum("i", 1, 3, i)), b), R`\left(a \, \sum_{i = 1}^{3} i\right) \, b`);
+  says(pow(sum("i", 1, 3, i), 2), R`{\left(\sum_{i = 1}^{3} i\right)}^{2}`); says(mod(sum("i", 1, 3, i), 2), R`\left(\sum_{i = 1}^{3} i\right) \bmod 2`); says(div(sum("i", 1, 3, i), 2), R`\frac{\sum_{i = 1}^{3} i}{2}`);
+  says(sum("i", 1, 3, sum("j", 1, 3, i)), R`\sum_{i = 1}^{3} \sum_{j = 1}^{3} i`); says(prod("k", 1, 3, i), R`\prod_{k = 1}^{3} i`); says(prod("k", 1, 3, mul(a, i)), R`\prod_{k = 1}^{3} (a \, i)`);
+  says(block("op_sum", {}, { INDEX: "行 1" }), R`\sum_{\colorbox{#4c8ff0}{\textcolor{#ffffff}{\text{行 1}}} = \square}^{\square} \square`);
+});
 test("every block that calculates can be drawn, with every function", () => {
   for (const type of Object.keys(CALCS)) assert.ok(Object.hasOwn(RULES, type), type);
   for (const [table, n] of [[FN1, 1], [FN2, 2], [FN3, 3]]) for (const name of Object.keys(table)) render(blockTex(fn(name, ...[a, b, c].slice(0, n)), leaf).tex);

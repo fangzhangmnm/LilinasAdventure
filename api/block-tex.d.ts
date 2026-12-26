@@ -13,8 +13,8 @@ export declare const LEVEL: {
     readonly atom: 9;
 };
 type Level = (typeof LEVEL)[keyof typeof LEVEL];
-/** What a piece begins and ends with, as far as its neighbours care. "fraction": of two plain numbers. */
-type Edge = "digit" | "fraction" | "minus" | "other";
+/** What a piece begins and ends with, as far as its neighbours care. "fraction": of two plain numbers. "sum": of a \\sum or \\prod, which would take in what is multiplied after it. */
+type Edge = "digit" | "fraction" | "minus" | "sum" | "other";
 export interface Piece {
     tex: string;
     level: Level;
@@ -23,10 +23,11 @@ export interface Piece {
     tall: boolean; /** Of a piece that is cases: its rows, so that cases in its last row can go on with their own. */
     rows?: [value: string, when: string][];
 }
+type Beside = "after a sign" | "before a factor" | undefined;
 /** The piece in an input. `least`: the level it needs to stand there bare; 0 where the drawing itself holds it together. */
-export type Put = (input: string, least?: number, after?: "after a sign" | undefined) => Piece;
-/** `field`: what is picked on the block itself. */
-export type Rule = (put: Put, field: (name: string) => string) => Piece;
+export type Put = (input: string, least?: number, beside?: Beside) => Piece;
+/** `field`: what is picked on the block itself. `named`: a name, drawn in the colour of the block. */
+export type Rule = (put: Put, field: (name: string) => string, named: (text: string) => Piece) => Piece;
 /** A block that is no mathematics: its name in a small box. `ink`: the colour of the words. */
 export interface Leaf {
     text: string;
