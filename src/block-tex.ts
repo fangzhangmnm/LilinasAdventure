@@ -5,38 +5,40 @@
 import type { BlockState } from "./project.ts";
 import { readFraction } from "./values.ts";
 
-/** How tightly a piece holds together. Where something tighter is wanted, it gets brackets. */
-export const LEVEL = { or: 1, and: 2, not: 3, compare: 4, sum: 5, mod: 6, product: 7, whole: 8 } as const;
+/** How tightly a piece holds together. Where something tighter is wanted, it gets brackets. "atom": may carry an exponent. */
+export const LEVEL = { cases: 0, or: 1, and: 2, not: 3, compare: 4, sum: 5, mod: 6, product: 7, whole: 8, atom: 9 } as const;
 type Level = (typeof LEVEL)[keyof typeof LEVEL];
 /** What a piece begins and ends with, as far as its neighbours care. "fraction": of two plain numbers. */
 type Edge = "digit" | "fraction" | "minus" | "other";
-export interface Piece { tex: string; level: Level; first: Edge; last: Edge; /** Taller than a line: brackets around it grow. */ tall: boolean }
+export interface Piece { tex: string; level: Level; first: Edge; last: Edge; /** Taller than a line: brackets around it grow. */ tall: boolean; /** Of a piece that is cases: its rows, so that cases in its last row can go on with their own. */ rows?: [value: string, when: string][] }
 
 /** The piece in an input. `least`: the level it needs to stand there bare; 0 where the drawing itself holds it together. */
 export type Put = (input: string, least?: number, after?: "after a sign" | undefined) => Piece;
-export type Rule = (put: Put) => Piece;
+/** `field`: what is picked on the block itself. */
+export type Rule = (put: Put, field: (name: string) => string) => Piece;
 
 /** A block that is no mathematics: its name in a small box. `ink`: the colour of the words. */
 export interface Leaf { text: string; fill: string; ink: string }
-/** Pieces carry data-b="i" in the drawing; blocks[i] is the block. An index, because ids have commas and braces in them. */
+/** Pieces carry data-b="i" in the drawing, cases inside cases in several places; blocks[i] is the block. An index, because ids have commas and braces in them. */
 export interface BlockTex { tex: string; blocks: BlockState[] }
 
 const whole = (tex: string, tall = false, edge: Edge = "other"): Piece => ({ tex, level: LEVEL.whole, first: edge, last: edge, tall });
+const atom = (tex: string, tall = false, edge: Edge = "other"): Piece => ({ ...whole(tex, tall, edge), level: LEVEL.atom });
 const joined = (a: Piece, sign: string, b: Piece, level: Level): Piece => ({ tex: `${a.tex}${sign}${b.tex}`, level, first: a.first, last: b.last, tall: a.tall || b.tall });
 const between = (sign: string, level: Level, left: number, right: number): Rule => (put) => joined(put("A", left), ` ${sign} `, put("B", right, level >= LEVEL.sum ? "after a sign" : undefined), level);
 
 /** Things in brackets of their own: |a|, a floor, the arguments of a function. */
 export function enclose(open: string, inside: Piece[], close: string): Piece {
   const tall = inside.some((p) => p.tall);
-  return whole(`${tall ? "\\left" : ""}${open}${inside.map((p) => p.tex).join(", ")}${tall ? "\\right" : ""}${close}`, tall);
+  return atom(`${tall ? "\\left" : ""}${open}${inside.map((p) => p.tex).join(", ")}${tall ? "\\right" : ""}${close}`, tall);
 }
 /** `name`: \sin, or \operatorname{round} */
 export function call(name: string, args: Piece[]): Piece {
   const inside = enclose("(", args, ")");
-  return { ...inside, tex: `${name}${inside.tall ? "\\!" : ""}${inside.tex}` };
+  return { ...inside, level: LEVEL.whole, tex: `${name}${inside.tall ? "\\!" : ""}${inside.tex}` };
 }
 function fraction(a: Piece, b: Piece): Piece {
-  const plain = [a, b].every((p) => p.level === LEVEL.whole && p.first === "digit" && !p.tall);
+  const plain = [a, b].every((p) => p.level >= LEVEL.whole && p.first === "digit" && p.last === "digit" && !p.tall);
   return whole(`\\frac{${a.tex}}{${b.tex}}`, true, plain ? "fraction" : "other");
 }
 function product(a: Piece, b: Piece): Piece {
@@ -46,6 +48,21 @@ function product(a: Piece, b: Piece): Piece {
 }
 
 const L = LEVEL;
+/** The braces make the base one thing: without them KaTeX leaves out the spaces inside a tagged (a + b). */
+const raised = (a: Piece, by: string, tall = false): Piece => ({ ...a, tex: `{${a.tex}}^{${by}}`, level: L.whole, last: "other", tall: a.tall || tall });
+/** -a, whatever it is that is negated. */
+const negative = (a: Piece): Piece => ({ ...a, tex: `-${a.tex}`, level: L.product, first: "minus" });
+/** Functions LaTeX has a command for; the others are \operatorname. */
+const LATEX_FN = new Set(["sin", "cos", "tan", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "ln", "log", "exp", "min", "max"]);
+const picked = (inputs: string[]): Rule => (put, field) => {
+  const fn = field("FN");
+  return call(LATEX_FN.has(fn) ? `\\${fn}` : `\\operatorname{${fn}}`, inputs.map((i) => put(i, inputs.length > 1 ? L.or : 0)));
+};
+/** if - then - otherwise. When the otherwise is one of these again, its rows follow and it is one list. */
+function cases(value: Piece, when: Piece, otherwise: Piece): Piece {
+  const rows: Piece["rows"] = [[value.tex, when.tex], ...(otherwise.rows ?? [[otherwise.tex, "\\text{否则}"] as [string, string]])];
+  return { ...whole(`\\begin{cases} ${rows.map((row) => row.join(" & ")).join(" \\\\ ")} \\end{cases}`, true), level: L.cases, rows };
+}
 export const RULES: Readonly<Record<string, Rule>> = {
   op_add: between("+", L.sum, L.sum, L.sum),
   op_subtract: between("-", L.sum, L.sum, L.mod),
@@ -56,9 +73,24 @@ export const RULES: Readonly<Record<string, Rule>> = {
   op_gt: between(">", L.compare, L.sum, L.sum),
   op_lt: between("<", L.compare, L.sum, L.sum),
   op_equals: between("=", L.compare, L.sum, L.sum),
+  op_ge: between("\\ge", L.compare, L.sum, L.sum),
+  op_le: between("\\le", L.compare, L.sum, L.sum),
+  op_ne: between("\\ne", L.compare, L.sum, L.sum),
   op_and: between("\\land", L.and, L.and, L.and),
   op_or: between("\\lor", L.or, L.or, L.or),
   op_not: (put) => { const a = put("A", L.whole); return { ...a, tex: `\\lnot ${a.tex}`, level: L.not, first: "other" }; },
+  op_power: (put) => { const a = put("A", L.atom), b = put("B"); return raised(a, b.tex, b.tall); },
+  op_sqrt: (put) => { const a = put("A"); return whole(`\\sqrt{${a.tex}}`, a.tall); },
+  op_root: (put) => { const a = put("A"), n = put("B"); return whole(`\\sqrt[{${n.tex}}]{${a.tex}}`, a.tall || n.tall); },
+  op_abs: (put) => enclose("\\lvert ", [put("A")], "\\rvert "),
+  op_floor: (put) => enclose("\\lfloor ", [put("A")], "\\rfloor "),
+  op_ceil: (put) => enclose("\\lceil ", [put("A")], "\\rceil "),
+  op_negate: (put) => negative(put("A", L.product, "after a sign")),
+  op_degrees: (put) => raised(put("A", L.atom), "\\circ"),
+  op_fn1: picked(["A"]),
+  op_fn2: picked(["A", "B"]),
+  op_fn3: picked(["A", "B", "C"]),
+  op_choose: (put) => cases(put("A", L.or), put("COND", L.or), put("B", 0)),
 };
 
 /** Something typed: 3, -0.5, 1e21, 7/7. Null when it is no plain number. */
@@ -70,11 +102,11 @@ function typedNumber(v: unknown): Piece | null {
     const [a, b] = f.text.replace("-", "").split("/") as [string, string];
     p = fraction(whole(a, false, "digit"), whole(b, false, "digit"));
   } else if (m) {
-    p = whole(m[2]!, false, "digit");
+    p = atom(m[2]!, false, "digit");
     if (m[3]) p = { ...p, tex: `${p.tex} \\times 10^{${Number(m[3])}}`, level: L.product };
-  } else if (/^-?Infinity$/.test(text)) p = whole("\\infty");
+  } else if (/^-?Infinity$/.test(text)) p = atom("\\infty");
   else return null;
-  return text.startsWith("-") ? { ...p, tex: `-${p.tex}`, level: L.product, first: "minus" } : p;
+  return text.startsWith("-") ? negative(p) : p;
 }
 
 const ESCAPED: Record<string, string> = { "\\": "\\textbackslash{}", "^": "\\textasciicircum{}", "~": "\\textasciitilde{}", "-": "{-}", "`": "{`}", "'": "{'}" };
@@ -92,8 +124,8 @@ function words(text: string): string {
   return `\\text{${out.trim() ? out : "~"}}`;
 }
 function named(b: BlockState, leaf: Leaf): Piece {
-  if (b.type === "data_get" && /^[A-Za-z]$|^(?=\p{L})\p{Script=Greek}$/u.test(leaf.text)) return whole(`\\textcolor{${leaf.fill}}{${leaf.text}}`);
-  return whole(`\\colorbox{${leaf.fill}}{\\textcolor{${leaf.ink}}{${words(leaf.text)}}}`, true);
+  if (b.type === "data_get" && /^[A-Za-z]$|^(?=\p{L})\p{Script=Greek}$/u.test(leaf.text)) return atom(`\\textcolor{${leaf.fill}}{${leaf.text}}`);
+  return atom(`\\colorbox{${leaf.fill}}{\\textcolor{${leaf.ink}}{${words(leaf.text)}}}`, true);
 }
 
 /** `leaf` says what to call a block that has no rule. Colours are #rrggbb. */
@@ -103,12 +135,14 @@ export function blockTex(root: BlockState, leaf: (b: BlockState) => Leaf, rules:
     const i = blocks.push(b) - 1;
     const put: Put = (input, needs = 0, after) => {
       const c = b.inputs?.[input], child = c?.block ?? c?.shadow;
-      return child ? write(child, needs, after !== undefined) : whole("\\square");
+      return child ? write(child, needs, after !== undefined) : atom("\\square");
     };
     const typed = b.type === "la_number" ? b.fields?.NUM : b.type === "la_text" ? b.fields?.TEXT : undefined;
-    let p = Object.hasOwn(rules, b.type) ? rules[b.type]!(put) : (typed === undefined ? null : typedNumber(typed)) ?? named(b, leaf(b));
+    let p = Object.hasOwn(rules, b.type) ? rules[b.type]!(put, (name) => String(b.fields?.[name] ?? "")) : (typed === undefined ? null : typedNumber(typed)) ?? named(b, leaf(b));
     if (p.level < least || (afterSign && p.first === "minus")) p = enclose("(", [p], ")");
-    return { ...p, tex: `\\htmlData{b=${i}}{${p.tex}}` }; // the brackets belong to what is in them
+    const tag = (tex: string): string => `\\htmlData{b=${i}}{${tex}}`; // the brackets belong to what is in them
+    // rows that go on in the list of another block are tagged cell by cell: a tag cannot hold an &
+    return { ...p, tex: tag(p.tex), ...(p.rows ? { rows: p.rows.map(([value, when]) => [tag(value), tag(when)] as [string, string]) } : {}) };
   };
   return { tex: write(root, 0, false).tex, blocks };
 }

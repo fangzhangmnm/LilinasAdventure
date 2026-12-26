@@ -1,11 +1,9 @@
 // A formula written in LaTeX -> numbers in, one number out. It only calculates: no assignments, no variables of the
 // project, no chance, no scripts. Every letter is a socket on the block and is read once each time.
 // What can be read in two ways is refused with a reason, never guessed; so is everything it cannot calculate.
-// Radians. ^\circ turns degrees into them. The functions come from exact-math: the same bits on every machine.
+// Radians. ^\circ turns degrees into them. What the blocks can do too is taken from calc.ts.
 // created 2026-12-26 by Claude Code
-/*! Trigonometric, exponential and logarithmic functions derived from fdlibm: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
- *  Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted,
- *  provided that this notice is preserved. */
+import { DEGREE, FN1, FN2, FN3, mod, power as pow, root } from "./calc.ts";
 import * as M from "./exact-math/exact.ts";
 import { T } from "./strings.ts";
 
@@ -15,28 +13,23 @@ const fail = (why: string): never => { throw new FormulaError(why); };
 
 // ---- what it can calculate -----------------------------------------------------------------------------
 
-const DEGREE = Math.PI / 180;
-/** Rounds down, so the result has the sign of b; the same as the "remainder" block, Python and GLSL. */
-const mod = (a: number, b: number): number => { const r = a % b; return r !== 0 && r < 0 !== b < 0 ? r + b : r; };
-const clamp = (x: number, lo: number, hi: number): number => Math.min(Math.max(x, lo), hi);
 interface Fn { least: number; most: number; run: (...a: number[]) => number }
 const one = (run: (x: number) => number): Fn => ({ least: 1, most: 1, run });
 const fn = (least: number, most: number, run: Fn["run"]): Fn => ({ least, most, run });
 
 /** Names LaTeX has a command for: \sin and so on. */
 const LATEX_FN: Record<string, Fn> = {
-  sin: one(M.sin), cos: one(M.cos), tan: one(M.tan), cot: one((x) => 1 / M.tan(x)), sec: one((x) => 1 / M.cos(x)), csc: one((x) => 1 / M.sin(x)),
-  arcsin: one(M.asin), arccos: one(M.acos), arctan: one(M.atan), sinh: one(M.sinh), cosh: one(M.cosh), tanh: one(M.tanh),
-  exp: one(M.exp), ln: one(M.log), log: one(M.log10), min: fn(1, Infinity, Math.min), max: fn(1, Infinity, Math.max),
+  sin: one(FN1.sin), cos: one(FN1.cos), tan: one(FN1.tan), cot: one((x) => 1 / FN1.tan(x)), sec: one((x) => 1 / FN1.cos(x)), csc: one((x) => 1 / FN1.sin(x)),
+  arcsin: one(FN1.arcsin), arccos: one(FN1.arccos), arctan: one(FN1.arctan), sinh: one(FN1.sinh), cosh: one(FN1.cosh), tanh: one(FN1.tanh),
+  exp: one(FN1.exp), ln: one(FN1.ln), log: one(FN1.log), min: fn(1, Infinity, Math.min), max: fn(1, Infinity, Math.max),
 };
-/** The others are written \operatorname{name}(...). Names and meanings as in GLSL and Python. */
+/** The others are written \operatorname{name}(...). */
 const NAMED_FN: Record<string, Fn> = {
-  asinh: one(M.asinh), acosh: one(M.acosh), atanh: one(M.atanh), atan2: fn(2, 2, M.atan2),
+  asinh: one(FN1.asinh), acosh: one(FN1.acosh), atanh: one(FN1.atanh), atan2: fn(2, 2, FN2.atan2 as Fn["run"]),
   hypot: fn(2, 3, (x, y, z) => M.hypot(x!, y!, z ?? 0)),
-  clamp: fn(3, 3, clamp as Fn["run"]), lerp: fn(3, 3, (a, b, t) => a! + (b! - a!) * t!),
-  step: fn(2, 2, (edge, x) => (x! < edge! ? 0 : 1)), smoothstep: fn(3, 3, (a, b, x) => { const t = clamp((x! - a!) / (b! - a!), 0, 1); return t * t * (3 - 2 * t); }),
-  sign: one(Math.sign), abs: one(Math.abs), fract: one((x) => x - Math.floor(x)), mod: fn(2, 2, mod as Fn["run"]),
-  floor: one(Math.floor), ceil: one(Math.ceil), round: one(Math.round), trunc: one(Math.trunc),
+  clamp: fn(3, 3, FN3.clamp as Fn["run"]), lerp: fn(3, 3, FN3.lerp as Fn["run"]), step: fn(2, 2, FN2.step as Fn["run"]), smoothstep: fn(3, 3, FN3.smoothstep as Fn["run"]),
+  sign: one(FN1.sign), abs: one(Math.abs), fract: one(FN1.fract), mod: fn(2, 2, mod as Fn["run"]),
+  floor: one(Math.floor), ceil: one(Math.ceil), round: one(FN1.round), trunc: one(FN1.trunc),
 };
 export const FUNCTIONS: readonly string[] = [...Object.keys(LATEX_FN), ...Object.keys(NAMED_FN)];
 const own = <V>(table: Record<string, V>, name: string): V | undefined => (Object.hasOwn(table, name) ? table[name] : undefined);
@@ -235,7 +228,7 @@ function parse(tex: string): Formula {
     if (is("\\circ") || braced) { at += braced ? 3 : 1; r = (n) => base(n) * DEGREE; }
     else {
       const e = group();
-      r = (n) => M.pow(base(n), e(n));
+      r = (n) => pow(base(n), e(n));
     }
     if (is("^")) fail(F.twoPowers);
     if (is("_")) fail(F.subscript);
@@ -327,7 +320,7 @@ function parse(tex: string): Formula {
     function finish(go: (n: Now, x: number[]) => number): Run {
       const args = argumentsOf();
       const e = exponent;
-      return (n) => { const y = go(n, args.map((a) => a(n))); return e ? M.pow(y, e(n)) : y; };
+      return (n) => { const y = go(n, args.map((a) => a(n))); return e ? pow(y, e(n)) : y; };
     }
     function argumentsOf(): Run[] {
       const close = closing();
@@ -495,12 +488,6 @@ function parse(tex: string): Formula {
   const both = slots.find((s) => everBound.has(s));
   if (both) fail(F.indexAndSlot(both));
   return { slots, run };
-}
-
-function root(x: number, n: number): number {
-  if (n === 2) return Math.sqrt(x);
-  if (n === 3) return M.cbrt(x);
-  return x < 0 && Number.isInteger(n) && n % 2 !== 0 ? -M.pow(-x, 1 / n) : M.pow(x, 1 / n);
 }
 
 const read = new Map<string, Formula | FormulaError>();

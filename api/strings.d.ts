@@ -109,6 +109,8 @@ export declare const T: {
     warnBlank: (slot: string) => string;
     warnNaN: (slot: string) => string;
     warnNoResult: string;
+    warnBlockNoResult: string;
+    nthSlot: (n: number) => string;
     warnNoCase: string;
     warnBounds: string;
     template: {

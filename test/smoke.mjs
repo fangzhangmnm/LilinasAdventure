@@ -70,7 +70,7 @@ async function open(viewport, touch) {
     await category(cat);
     let g = await grip(type, ".blocklyFlyout");
     assert.ok(g, `palette block ${type}`);
-    if (g.bottom > viewport.height) { // further down the palette
+    for (let i = 0; g.bottom > viewport.height && i < 5; i++) { // further down the palette; on a touch page the wheel goes only half as far
       await page.mouse.move(g.x + 60, viewport.height - 200);
       await page.mouse.wheel(0, g.bottom - viewport.height + 120);
       await page.waitForTimeout(300);
@@ -534,7 +534,7 @@ try {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.4.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.5.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -772,6 +772,35 @@ try {
       await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
       assert.deepEqual(Object.keys((await saved()).sprites[1].scripts.blocks[0].inputs), ["SLOT_A", "SLOT_B"]);
     }
+
+    // the mathematics: out of the palette, a function picked from its list, saved and opened again
+    await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    await take("数学", "op_power", { x: 420, y: 120 }); const at = await onCode("op_power"); // its left end is a number to be changed
+    await hand.press({ x: at.right - 16, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
+    await take("数学", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
+    await take("数学", "op_choose", { x: 420, y: 280 }); assert.equal(await say("op_choose"), "0");
+    await take("数学", "op_fn1", { x: 420, y: 360 });
+    await tap(page.locator(`${WS} .op_fn1 .blocklyDropdownField, ${WS} .op_fn1 .blocklyDropdownText`).first()); await page.waitForTimeout(400);
+    await page.screenshot({ path: `tmp/math-${touch ? "touch" : "mouse"}.png` });
+    await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: /^cos$/ })); await page.waitForTimeout(900);
+    assert.equal(await say("op_fn1"), "1");
+    const kept = (await saved()).sprites[0].scripts; assert.deepEqual(kept.blocks.find((q) => q.type === "op_fn1").fields, { FN: "cos" });
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700);
+    assert.deepEqual((await saved()).sprites[0].scripts, kept);
+
+    // nested, every new kind is drawn as a formula
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), x = () => ({ block: { type: "data_get", fields: { VAR: { id: "vx" } } } }), of = (type, inputs, FN) => ({ block: { type, ...(FN ? { fields: { FN } } : {}), inputs } });
+    const q = await saved();
+    q.variables = [{ id: "vx", name: "x", value: 2, shown: false, spriteId: null }];
+    q.sprites[0].scripts.blocks = [
+      of("op_choose", { COND: of("op_le", { A: x(), B: num(0) }), A: of("op_negate", { A: of("op_sqrt", { A: of("op_abs", { A: x() }) }) }), B: of("op_choose", { COND: of("op_ge", { A: x(), B: num(9) }), A: of("op_root", { A: x(), B: num(3) }), B: of("op_power", { A: of("op_add", { A: x(), B: num(1) }), B: num(2) }) }) }),
+      of("op_fn3", { A: of("op_floor", { A: of("op_divide", { A: x(), B: num(3) }) }), B: num(0), C: of("op_fn2", { A: x(), B: num(9) }, "max") }, "clamp"),
+      of("op_ne", { A: of("op_fn1", { A: of("op_degrees", { A: x() }) }, "sin"), B: of("op_ceil", { A: of("op_divide", { A: x(), B: num(7) }) }) }),
+    ].map((c, i) => ({ ...c.block, x: 40, y: 40 + 130 * i }));
+    await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click();
+    await page.waitForFunction((k) => document.querySelectorAll(k).length === 3, `${WS} .la-math`);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `tmp/math-all-${touch ? "touch" : "mouse"}.png` });
 
     // text with holes
     await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);

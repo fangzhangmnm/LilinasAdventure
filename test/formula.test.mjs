@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
+import { CALCS } from "../src/calc.ts";
 import { FormulaError, calculate, readFormula } from "../src/formula.ts";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
@@ -109,6 +110,38 @@ test("what is no number counts as 0, the script goes on, and it is said once", (
     vm.said.length = 0; vm.report("A", b); assert.equal(vm.said.length, 1); assert.match(vm.said[0].text, say);
   }
 });
+const op = (type, x, FN) => block(`op_${type}`, Object.fromEntries(x.map((q, i) => ["ABC"[i], q])), FN ? { FN } : {});
+test("the mathematics blocks work out what a formula says", () => {
+  const vm = make(), same = (b, tex) => { const got = vm.report("A", b), want = calc(tex); assert.ok(Object.is(got, want), `${tex}: ${got}, not ${want}`); };
+  same(op("power", [2, 0.5]), "2^{0.5}"); same(op("power", [-2, 3]), "(-2)^3"); same(op("sqrt", [2]), R`\sqrt{2}`); same(op("root", [-8, 3]), R`\sqrt[3]{-8}`); same(op("root", [-32, 5]), R`\sqrt[5]{-32}`); same(op("abs", [-3]), "|-3|"); same(op("floor", [-1.5]), R`\lfloor -1.5 \rfloor`); same(op("ceil", [1.2]), R`\lceil 1.2 \rceil`); same(op("negate", [3]), "-3"); same(op("degrees", [30]), R`30^\circ`);
+  for (const f of ["sin", "cos", "tan", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "ln", "log", "exp"]) same(op("fn1", [0.7], f), `\\${f}(0.7)`);
+  for (const f of ["asinh", "atanh", "sign", "fract", "round", "trunc"]) same(op("fn1", [-0.7], f), `\\operatorname{${f}}(-0.7)`);
+  same(op("fn1", [2], "acosh"), R`\operatorname{acosh}(2)`); same(op("fn2", [3, 4], "min"), R`\min(3, 4)`); same(op("fn2", [3, 4], "max"), R`\max(3, 4)`);
+  for (const f of ["atan2", "hypot", "step"]) same(op("fn2", [3, 4], f), `\\operatorname{${f}}(3, 4)`);
+  for (const f of ["clamp", "lerp", "smoothstep"]) same(op("fn3", [3, 7, 4], f), `\\operatorname{${f}}(3, 7, 4)`);
+  assert.ok(Math.abs(vm.report("A", op("fn1", [op("degrees", [30])], "sin")) - 0.5) < 1e-15); assert.deepEqual(vm.said, []);
+});
+test("they say so when something is no number, once, and go on", () => {
+  const vm = make(), said = (b, value, ...texts) => { vm.said.length = 0; assert.ok(Object.is(vm.report("A", b), value)); assert.deepEqual(vm.said.map((w) => w.blockId), texts.map(() => b.id)); texts.forEach((t, i) => assert.match(vm.said[i].text, t)); };
+  said(op("abs", ["abc"]), 0, /第 1 个槽 接到的是文字“abc”/); said(op("fn2", [3], "max"), 3, /第 2 个槽 接到的是空的/); said(op("sqrt", [-1]), NaN, /算不出数/); said(op("fn1", [-1], "ln"), NaN, /算不出数/);
+  said(op("abs", [" -3 "]), 3); said(op("abs", [block("op_gt", { A: 2, B: 1 })]), 1); said(op("fn1", [0], "ln"), -Infinity);
+});
+test("at least, at most, not equal; words too, as with > < =", () => {
+  const vm = make(), all = (A, B) => ["ge", "le", "ne"].map((t) => vm.report("A", op(t, [A, B])));
+  assert.deepEqual(all(1, 2), [false, true, true]); assert.deepEqual(all("7/7", 1), [true, true, false]); assert.deepEqual(all("b", "A"), [true, false, true]); assert.deepEqual(all("Go", "go"), [true, true, false]);
+});
+test("if - then - otherwise hands over whatever is there, and works out one side only", () => {
+  let calls = 0; const vm = make([], () => { calls++; return 0; }), pick = (COND, A, B) => vm.report("A", block("op_choose", { COND, A, B })), chance = () => block("op_random", { A: 1, B: 2 });
+  const yes = block("op_gt", { A: 2, B: 1 }), no = block("op_lt", { A: 2, B: 1 });
+  assert.equal(pick(yes, 5, chance()), 5); assert.equal(calls, 0); assert.equal(pick(no, 5, chance()), 1); assert.equal(calls, 1); assert.equal(pick(yes, "左", 1), "左");
+  assert.equal(vm.report("A", block("op_choose", { A: 5, B: 6 })), 6); assert.deepEqual(vm.said, []);
+});
+test("a file with a function that is not there is refused", () => {
+  const known = new Set([...Object.keys(CALCS), "la_number"]), open = (b) => parseProject(writeProject(project([b])), known);
+  assert.deepEqual(open(op("fn1", [1], "sin")).sprites[0].scripts.blocks[0].fields, { FN: "sin" }); open(op("power", [1, 2]));
+  for (const f of ["foo", "constructor", undefined]) assert.throws(() => open(op("fn1", [1], f)), /function/);
+  assert.throws(() => open(op("fn2", [1, 2], "sin")), /sin/);
+});
 test("a number typed as a fraction", () => {
   const vm = make(), n = (NUM) => vm.report("A", block("la_number", {}, { NUM }));
   assert.deepEqual(["7/7", "-1/10", "0/5", "1.5/3", 4, "4"].map(n), [1, -0.1, 0, 0.5, 4, 4]);
@@ -135,5 +168,5 @@ test("they are saved as they are written; a file with a formula that cannot be r
 test("the math is the copy from CatsUp, and nothing that moves things uses the browser's own", async () => {
   const dir = new URL("../src/", import.meta.url), text = await readFile(new URL("exact-math/exact.ts", dir), "utf8");
   assert.equal(createHash("sha256").update(text.slice(text.indexOf("\n") + 1)).digest("hex"), (await readFile(new URL("exact-math/SHA256", dir), "utf8")).trim());
-  for (const f of await readdir(dir)) if (["vm.ts", "geometry.ts", "formula.ts"].includes(f)) assert.doesNotMatch(await readFile(new URL(f, dir), "utf8"), /Math\.(a?(sin|cos|tan)h?|atan2|exp|expm1|log\w*|pow|hypot|cbrt)\b|[\w)] \*\* /, f);
+  for (const f of await readdir(dir)) if (["vm.ts", "geometry.ts", "formula.ts", "calc.ts"].includes(f)) assert.doesNotMatch(await readFile(new URL(f, dir), "utf8"), /Math\.(a?(sin|cos|tan)h?|atan2|exp|expm1|log\w*|pow|hypot|cbrt)\b|[\w)] \*\* /, f);
 });

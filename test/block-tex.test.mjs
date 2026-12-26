@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { RULES, blockTex, call, enclose, trust } from "../src/block-tex.ts";
+import { RULES, blockTex, trust } from "../src/block-tex.ts";
+import { CALCS, FN1, FN2, FN3 } from "../src/calc.ts";
 
 const R = String.raw;
 const module = { exports: {} };
@@ -28,13 +29,13 @@ function unwrap(tex, name) {
   }
   return tex;
 }
-const plain = (root, rules) => unwrap(blockTex(root, leaf, rules).tex, R`\htmlData`);
+const plain = (root) => unwrap(blockTex(root, leaf).tex, R`\htmlData`);
 /** What it says without tags and letter colours; drawn by KaTeX too, and the tags must not move anything. */
-function draws(root, want, rules) {
-  const { tex, blocks } = blockTex(root, leaf, rules), bare = plain(root, rules);
+function draws(root, want) {
+  const { tex, blocks } = blockTex(root, leaf), bare = plain(root);
   const html = render(tex), strip = (h) => h.replace(/<span class="enclosing[^"]*" data-b="\d+">|<\/span>/g, "");
   assert.equal(strip(html), strip(render(`\\htmlData{b=0}{${bare}}`))); // one tag around it all: without any, KaTeX cuts the line where it may be broken
-  assert.deepEqual([...html.matchAll(/data-b="(\d+)"/g)].map((m) => +m[1]).sort((x, y) => x - y), blocks.map((_, i) => i));
+  assert.deepEqual([...new Set([...html.matchAll(/data-b="(\d+)"/g)].map((m) => +m[1]))].sort((x, y) => x - y), blocks.map((_, i) => i));
   assert.equal(bare.replace(/\\textcolor\{#f07f2e\}\{(.)\}/gu, "$1"), want);
 }
 
@@ -66,16 +67,42 @@ test("comparing, and, or, not", () => {
   draws(or(and(lt(a, b), lt(b, c)), eq(c, 0)), R`a < b \land b < c \lor c = 0`); draws(and(or(gt(a, 1), gt(b, 1)), gt(c, 1)), R`(a > 1 \lor b > 1) \land c > 1`);
   draws(not(lt(a, b)), R`\lnot (a < b)`); draws(and(not(gt(a, 1)), gt(b, 1)), R`\lnot (a > 1) \land b > 1`); draws(eq(not(a), b), R`(\lnot a) = b`);
 });
+const [pow, sqrt, root, abs, floor, ceil, neg, deg, ge, le, ne] = ["power", "sqrt", "root", "abs", "floor", "ceil", "negate", "degrees", "ge", "le", "ne"].map(op);
+const fn = (FN, ...x) => block(`op_fn${x.length}`, Object.fromEntries(x.map((q, i) => ["ABC"[i], q])), { FN });
+const choose = (COND, A, B) => block("op_choose", { COND, A, B });
+test("powers and roots: what carries an exponent is one sign or is bracketed", () => {
+  draws(pow(a, 2), "{a}^{2}"); draws(pow(add(a, b), 2), "{(a + b)}^{2}"); draws(pow(-3, 2), "{(-3)}^{2}"); draws(pow(num("1/2"), a), R`{\left(\frac{1}{2}\right)}^{a}`); draws(pow(pow(a, b), c), "{({a}^{b})}^{c}"); draws(pow(a, pow(b, c)), "{a}^{{b}^{c}}"); draws(pow(a, sub(b, 1)), "{a}^{b - 1}");
+  draws(pow(fn("sin", a), 2), R`{(\sin(a))}^{2}`); draws(pow(sqrt(a), 2), R`{(\sqrt{a})}^{2}`); draws(pow(abs(a), 2), R`{\lvert a\rvert }^{2}`); draws(neg(pow(a, 2)), "-{a}^{2}"); draws(pow(neg(a), 2), "{(-a)}^{2}");
+  draws(mul(2, pow(3, 2)), R`2 \times {3}^{2}`); draws(mul(pow(a, 2), b), R`{a}^{2} \, b`); assert.equal(plain(mul(2, div(pow(3, 2), 2))), R`2 \, \frac{{3}^{2}}{2}`); // in a fraction the tag lifts a one-digit base's exponent by 0.03 em
+  draws(sqrt(add(a, b)), R`\sqrt{a + b}`); draws(root(a, 3), R`\sqrt[{3}]{a}`); draws(root(a, v("]")), R`\sqrt[{\colorbox{#f07f2e}{\textcolor{#ffffff}{\text{]}}}}]{a}`); draws(pow(), R`{\square}^{\square}`);
+});
+test("signs, bars, floors, degrees, functions", () => {
+  draws(neg(a), "-a"); draws(neg(neg(a)), "-(-a)"); draws(neg(-3), "-(-3)"); draws(neg(add(a, b)), "-(a + b)"); draws(neg(mul(a, b)), R`-a \, b`); draws(add(a, neg(b)), "a + (-b)"); draws(add(neg(a), b), "-a + b"); draws(neg(mod(a, 3)), R`-(a \bmod 3)`);
+  draws(abs(sub(a, b)), R`\lvert a - b\rvert `); draws(floor(div(a, 2)), R`\left\lfloor \frac{a}{2}\right\rfloor `); draws(ceil(a), R`\lceil a\rceil `);
+  draws(fn("sin", deg(90)), R`\sin({90}^{\circ})`); draws(deg(add(a, 1)), R`{(a + 1)}^{\circ}`); draws(pow(deg(a), 2), R`{({a}^{\circ})}^{2}`); draws(fn("fract", a), R`\operatorname{fract}(a)`); draws(fn("max", add(a, 1), b), R`\max(a + 1, b)`); draws(fn("lerp", a, b, 0.5), R`\operatorname{lerp}(a, b, 0.5)`);
+  draws(ge(a, 1), R`a \ge 1`); draws(le(a, 1), R`a \le 1`); draws(and(ne(a, 1), ge(b, a)), R`a \ne 1 \land b \ge a`);
+});
+test("if - then - otherwise is cases; one in the last row of another goes on in the same list", () => {
+  draws(choose(lt(a, 0), 0, a), R`\begin{cases} 0 & a < 0 \\ a & \text{否则} \end{cases}`);
+  const three = () => choose(lt(a, 0), 0, choose(gt(a, 100), 100, a)), list = R`\begin{cases} 0 & a < 0 \\ 100 & a > 100 \\ a & \text{否则} \end{cases}`;
+  draws(three(), list); draws(add(three(), 1), R`\left(${list}\right) + 1`); draws(neg(three()), R`-\left(${list}\right)`);
+  draws(choose(lt(a, 0), 0, choose(gt(a, 9), 9, choose(eq(a, 5), 4, a))), R`\begin{cases} 0 & a < 0 \\ 9 & a > 9 \\ 4 & a = 5 \\ a & \text{否则} \end{cases}`);
+  draws(choose(b, choose(a, 1, 2), 3), R`\begin{cases} \left(\begin{cases} 1 & a \\ 2 & \text{否则} \end{cases}\right) & b \\ 3 & \text{否则} \end{cases}`);
+  draws(choose(b, 3, add(choose(a, 1, 2), 1)), R`\begin{cases} 3 & b \\ \left(\begin{cases} 1 & a \\ 2 & \text{否则} \end{cases}\right) + 1 & \text{否则} \end{cases}`);
+  draws(block("op_choose"), R`\begin{cases} \square & \square \\ \square & \text{否则} \end{cases}`);
+});
+test("every block that calculates can be drawn, with every function", () => {
+  for (const type of Object.keys(CALCS)) assert.ok(Object.hasOwn(RULES, type), type);
+  for (const [table, n] of [[FN1, 1], [FN2, 2], [FN3, 3]]) for (const name of Object.keys(table)) render(blockTex(fn(name, ...[a, b, c].slice(0, n)), leaf).tex);
+});
 test("an empty socket is an empty square; a block that was dropped in hides the number behind it", () => {
   draws(and(), R`\square \land \square`); draws(add(a), R`a + \square`);
   const x = add(1, 2); x.inputs.A.block = a; draws(x, "a + 2");
 });
 test("the owner's example: (clamp(x//w,0,h-1)+x%w)%3", () => {
-  // these two blocks come with knife 3; here they also show that a new kind is one more line
-  const rules = { ...RULES, floor: (put) => enclose(R`\lfloor `, [put("A")], R`\rfloor `), clamp: (put) => call(R`\operatorname{clamp}`, ["A", "B", "C"].map((i) => put(i))) };
   const [x, w, h] = ["x", "w", "h"].map((n) => () => v(n));
-  draws(mod(add(block("clamp", { A: block("floor", { A: div(x(), w()) }), B: 0, C: sub(h(), 1) }), mod(x(), w())), 3),
-    R`\left(\operatorname{clamp}\!\left(\left\lfloor \frac{x}{w}\right\rfloor , 0, h - 1\right) + x \bmod w\right) \bmod 3`, rules);
+  draws(mod(add(block("op_fn3", { A: block("op_floor", { A: div(x(), w()) }), B: 0, C: sub(h(), 1) }, { FN: "clamp" }), mod(x(), w())), 3),
+    R`\left(\operatorname{clamp}\!\left(\left\lfloor \frac{x}{w}\right\rfloor , 0, h - 1\right) + x \bmod w\right) \bmod 3`);
 });
 test("what is no mathematics is a name in a box of its colour; a one-letter variable is a letter", () => {
   const box = (fill, words) => R`\colorbox{${fill}}{\textcolor{#ffffff}{\text{${words}}}}`;

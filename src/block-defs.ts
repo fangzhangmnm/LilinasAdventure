@@ -1,6 +1,7 @@
 // The blocks: words, shapes, colours, and the palette. What they do is in vm.ts.
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
+import { FN1, FN2, FN3 } from "./calc.ts";
 import { NOTHING } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { T } from "./strings.ts";
@@ -79,6 +80,7 @@ const flag: Json = { type: "field_image", src: "./assets/flag.svg", width: 24, h
 const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
 const effect = choice("EFFECT", [["音调", "pitch"], ["左右平衡", "pan"]]);
+const fns = (table: object): Json => choice("FN", Object.keys(table).map((k): [string, string] => [k, k]));
 const MOUSE: [string, string] = ["鼠标指针", MENU.mouse];
 
 const DEFS: Json[] = [
@@ -165,6 +167,9 @@ const DEFS: Json[] = [
   def("op_gt", "operator", "boolean", "%1 > %2", [value("A"), value("B")]),
   def("op_lt", "operator", "boolean", "%1 < %2", [value("A"), value("B")]),
   def("op_equals", "operator", "boolean", "%1 = %2", [value("A"), value("B")]),
+  def("op_ge", "operator", "boolean", "%1 ≥ %2", [value("A"), value("B")]),
+  def("op_le", "operator", "boolean", "%1 ≤ %2", [value("A"), value("B")]),
+  def("op_ne", "operator", "boolean", "%1 ≠ %2", [value("A"), value("B")]),
   def("op_and", "operator", "boolean", "%1 与 %2", [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_or", "operator", "boolean", "%1 或 %2", [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_not", "operator", "boolean", "%1 不成立", [value("A", "Boolean")]),
@@ -173,6 +178,19 @@ const DEFS: Json[] = [
   def("op_formula", "operator", "number", "%1", [{ type: "la_source", name: "TEX", kind: "formula", text: "\\frac{A+B}{2}" }], { extensions: ["la_slots"] }),
   def("op_mod", "operator", "number", "%1 除以 %2 的余数", [value("A"), value("B")]),
   def("op_round", "operator", "number", "四舍五入 %1", [value("A")]),
+
+  def("op_power", "math", "number", "%1 的 %2 次方", [value("A"), value("B")]),
+  def("op_sqrt", "math", "number", "平方根 %1", [value("A")]),
+  def("op_root", "math", "number", "%1 的 %2 次方根", [value("A"), value("B")]),
+  def("op_abs", "math", "number", "绝对值 %1", [value("A")]),
+  def("op_floor", "math", "number", "向下取整 %1", [value("A")]),
+  def("op_ceil", "math", "number", "向上取整 %1", [value("A")]),
+  def("op_negate", "math", "number", "- %1", [value("A")]),
+  def("op_degrees", "math", "number", "%1 °", [value("A")]),
+  def("op_fn1", "math", "number", "%1 %2", [fns(FN1), value("A")]),
+  def("op_fn2", "math", "number", "%1 %2 , %3", [fns(FN2), value("A"), value("B")]),
+  def("op_fn3", "math", "number", "%1 %2 , %3 , %4", [fns(FN3), value("A"), value("B"), value("C")]),
+  def("op_choose", "math", "number", "如果 %1 那么 %2 否则 %3", [value("COND", "Boolean"), value("A"), value("B")]),
 
   def("data_get", "data", "number", "%1", [variable]),
   def("data_set", "data", "do", "将 %1 设为 %2", [variable, value("VALUE")]),
@@ -192,6 +210,7 @@ const COLOURS: Record<string, [string, string, string]> = {
   camera: ["#e0608a", "#cc4d77", "#a63a5d"],
   sensing: ["#4aa8cf", "#3c97bd", "#2b7a9b"],
   operator: ["#4fb45c", "#43a04f", "#33803d"],
+  math: ["#2fa593", "#268f7f", "#1b7164"],
   data: ["#f07f2e", "#d96f22", "#b35715"],
   value: ["#ffffff", "#e8e8e8", "#c9ccd3"],
 };
@@ -265,9 +284,17 @@ export const TOOLBOX = {
       b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) }),
       b("op_random", { A: n(1), B: n(10) }),
       b("op_gt", { A: t(""), B: t("50") }), b("op_lt", { A: t(""), B: t("50") }), b("op_equals", { A: t(""), B: t("50") }),
+      b("op_ge", { A: t(""), B: t("50") }), b("op_le", { A: t(""), B: t("50") }), b("op_ne", { A: t(""), B: t("50") }),
       b("op_and"), b("op_or"), b("op_not"),
       b("op_join", { A: t("莉莉"), B: t("娜") }), b("op_mod", { A: n(10), B: n(3) }), b("op_round", { A: n(0) }),
       b("op_format", { [`${SLOT}名字`]: t("莉莉娜") }), b("op_formula", { [`${SLOT}A`]: n(1), [`${SLOT}B`]: n(3) }),
+    ]),
+    category("数学", "math", [
+      b("op_power", { A: n(3), B: n(2) }), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }),
+      b("op_abs", { A: n(-1) }), b("op_floor", { A: n(1.5) }), b("op_ceil", { A: n(1.5) }), b("op_negate", { A: n(1) }),
+      b("op_fn1", { A: n(0) }), b("op_degrees", { A: n(90) }),
+      b("op_fn2", { A: n(1), B: n(2) }), b("op_fn3", { A: n(120), B: n(0), C: n(100) }),
+      b("op_choose", { A: n(1), B: n(0) }),
     ]),
     { kind: "category", name: "变量", categorystyle: "data_category", custom: VARIABLE_CATEGORY },
   ],

@@ -7,14 +7,17 @@
 // 1.4.0 (app 0.2.5) added two blocks, op_format (field TEMPLATE) and op_formula (field TEX); their inputs are SLOT_ and a name from the text.
 //       NUM of la_number may also be a fraction as it was typed: "7/7".
 //       A la_text typed straight into data_set, op_gt, op_lt or op_equals reads the same way: it is the number 1, not words.
+// 1.5.0 (app 0.2.9) added the mathematics: op_power, op_sqrt, op_root, op_abs, op_floor, op_ceil, op_negate, op_degrees, op_ge, op_le, op_ne,
+//       op_choose, and op_fn1, op_fn2, op_fn3, whose field FN is the name of a function in calc.ts.
 // created 2026-12-25 by Claude Code
+import { calcOf, runOf } from "./calc.ts";
 import { readFormula } from "./formula.ts";
 import type { Point, RotationStyle } from "./geometry.ts";
 import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.4.0";
+export const FORMAT_VERSION = "1.5.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -186,6 +189,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
         const source = str(written, `${at} ${b.type}`);
         try { if (b.type === "op_format") readTemplate(source); else readFormula(source); } catch (e) { fail(`${at} has ${JSON.stringify(source)}: ${(e as Error).message}`); }
       }
+      const calc = calcOf(b.type);
+      if (calc && !runOf(calc, b.fields?.FN)) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
       const sound = b.fields?.SOUND;

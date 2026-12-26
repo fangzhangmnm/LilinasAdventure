@@ -122,6 +122,8 @@ export const T = {
   warnBlank: (slot: string) => `${slot} 接到的是空的，当 0 算。`,
   warnNaN: (slot: string) => `${slot} 接到的不是数（NaN），当 0 算。`,
   warnNoResult: "这条公式现在算不出数，比如负数开平方、0 除以 0。",
+  warnBlockNoResult: "这块积木现在算不出数，比如负数开平方、负数取对数。",
+  nthSlot: (n: number) => `第 ${n} 个槽`,
   warnNoCase: "分段里没有一段的条件成立，算不出数。",
   warnBounds: "求和、求积的上下限不是整数，算不出数。",
 

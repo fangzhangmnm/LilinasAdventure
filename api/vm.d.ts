@@ -176,6 +176,8 @@ export declare class Vm {
     private bounce;
     private input;
     private value;
+    /** Unlike + - × ÷, which are Scratch's, these say so when something is no number. */
+    private calculated;
     private warn;
     private notNumber;
     private touching;

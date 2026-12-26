@@ -10,6 +10,7 @@
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
 // created 2026-12-25 by Claude Code
+import { type Calc, calcOf, mod, runOf } from "./calc.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import { calculate, readFormula } from "./formula.ts";
 import {
@@ -623,7 +624,7 @@ export class Vm {
       case "op_subtract": return number("A") - number("B");
       case "op_multiply": return number("A") * number("B");
       case "op_divide": return number("A") / number("B");
-      case "op_mod": { const a = number("A"), b = number("B"); const r = a % b; return r !== 0 && r < 0 !== b < 0 ? r + b : r; }
+      case "op_mod": return mod(number("A"), number("B"));
       case "op_round": return Math.round(number("A"));
       case "op_random": {
         const va = val("A"), vb = val("B"), a = toNumber(va), b = toNumber(vb), lo = Math.min(a, b), hi = Math.max(a, b);
@@ -633,6 +634,10 @@ export class Vm {
       case "op_gt": return compare(either("A"), either("B")) > 0;
       case "op_lt": return compare(either("A"), either("B")) < 0;
       case "op_equals": return compare(either("A"), either("B")) === 0;
+      case "op_ge": return compare(either("A"), either("B")) >= 0;
+      case "op_le": return compare(either("A"), either("B")) <= 0;
+      case "op_ne": return compare(either("A"), either("B")) !== 0;
+      case "op_choose": return val(toBool(val("COND")) ? "A" : "B"); // the other one is not worked out
       case "op_and": return toBool(val("A")) && toBool(val("B"));
       case "op_or": return toBool(val("A")) || toBool(val("B"));
       case "op_not": return !toBool(val("A"));
@@ -651,8 +656,20 @@ export class Vm {
         return y;
       }
       case "data_get": return this.read(s, n);
-      default: return "";
+      default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.fields.FN, val) : ""; }
     }
+  }
+  /** Unlike + - × ÷, which are Scratch's, these say so when something is no number. */
+  private calculated(s: VmSprite, id: string, c: Calc, fn: unknown, val: (name: string) => Value): number {
+    const run = runOf(c, fn);
+    if (!run) throw new Error(`no function ${String(fn)}`);
+    const y = run(...c.inputs.map((name, i) => {
+      const v = val(name), x = readNumber(v);
+      if (x === null) this.notNumber(s, id, T.nthSlot(i + 1), v);
+      return x ?? 0;
+    }));
+    if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult);
+    return y;
   }
   private warn(s: VmSprite, blockId: string, why: string, text: string): void {
     const key = `${s.id} ${blockId} ${why}`;

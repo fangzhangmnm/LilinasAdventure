@@ -1,6 +1,7 @@
 import type { BlockState } from "./project.ts";
-/** How tightly a piece holds together. Where something tighter is wanted, it gets brackets. */
+/** How tightly a piece holds together. Where something tighter is wanted, it gets brackets. "atom": may carry an exponent. */
 export declare const LEVEL: {
+    readonly cases: 0;
     readonly or: 1;
     readonly and: 2;
     readonly not: 3;
@@ -9,6 +10,7 @@ export declare const LEVEL: {
     readonly mod: 6;
     readonly product: 7;
     readonly whole: 8;
+    readonly atom: 9;
 };
 type Level = (typeof LEVEL)[keyof typeof LEVEL];
 /** What a piece begins and ends with, as far as its neighbours care. "fraction": of two plain numbers. */
@@ -18,18 +20,20 @@ export interface Piece {
     level: Level;
     first: Edge;
     last: Edge; /** Taller than a line: brackets around it grow. */
-    tall: boolean;
+    tall: boolean; /** Of a piece that is cases: its rows, so that cases in its last row can go on with their own. */
+    rows?: [value: string, when: string][];
 }
 /** The piece in an input. `least`: the level it needs to stand there bare; 0 where the drawing itself holds it together. */
 export type Put = (input: string, least?: number, after?: "after a sign" | undefined) => Piece;
-export type Rule = (put: Put) => Piece;
+/** `field`: what is picked on the block itself. */
+export type Rule = (put: Put, field: (name: string) => string) => Piece;
 /** A block that is no mathematics: its name in a small box. `ink`: the colour of the words. */
 export interface Leaf {
     text: string;
     fill: string;
     ink: string;
 }
-/** Pieces carry data-b="i" in the drawing; blocks[i] is the block. An index, because ids have commas and braces in them. */
+/** Pieces carry data-b="i" in the drawing, cases inside cases in several places; blocks[i] is the block. An index, because ids have commas and braces in them. */
 export interface BlockTex {
     tex: string;
     blocks: BlockState[];
