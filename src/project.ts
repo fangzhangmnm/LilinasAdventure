@@ -39,7 +39,7 @@ export interface SpriteState {
   /** Degrees, 90 = right, 0 = up, -90 = left. */
   direction: number;
   rotationStyle: RotationStyle;
-  /** Percent; at 100 one costume pixel is 6 stage units. */
+  /** Percent; at 100 one costume pixel is 3 stage units. */
   size: number;
   visible: boolean;
   scripts: BlocksState;

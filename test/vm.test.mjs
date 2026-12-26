@@ -9,7 +9,7 @@ let made = 0;
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const flag = (...bs) => stack(block("event_flag"), ...bs);
-const full = makeMask(16, 16, new Uint8Array(256).fill(1), "right"); // 96 x 96 stage units
+const full = makeMask(32, 32, new Uint8Array(1024).fill(1), "right"); // 96 x 96 stage units
 const sprite = (id, x, blocks, more = {}) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
 const make = (a, b = [], variables = [], random) => new Vm([sprite("A", 0, a), sprite("B", 150, b)], variables, new Map([["c1", full], ["c2", full]]), random);
 const run = (vm, ticks) => { for (let i = 0; i < ticks; i++) vm.tick(); };
@@ -89,7 +89,7 @@ test("touching: the other sprite by pixels, the edge, and not when hidden", () =
   const pose = { x: 0, y: 0, direction: 90, size: 100, rotationStyle: "none" };
   const dot = makeMask(4, 4, Uint8Array.from([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "right");
   assert.equal(overlaps(pose, corner, pose, dot), false);
-  assert.equal(overlaps(pose, corner, { ...pose, x: -12 }, dot), true);
+  assert.equal(overlaps(pose, corner, { ...pose, x: -6 }, dot), true);
 });
 
 test("at direction 90 every costume looks right in every rotation style, whichever way it was drawn", () => {
@@ -97,7 +97,7 @@ test("at direction 90 every costume looks right in every rotation style, whichev
   for (const faces of ["left", "right"]) {
     const c = makeMask(2, 2, nose[faces], faces), px = faces === "left" ? 0.5 : 1.5;
     const at = (rotationStyle, direction) => {
-      const p = { x: 0, y: 0, direction, size: 100, rotationStyle }, q = toStage(p, c, px, 0.5);
+      const p = { x: 0, y: 0, direction, size: 200, rotationStyle }, q = toStage(p, c, px, 0.5);
       assert.ok(hit(p, c, q.x, q.y), "drawn and touched in the same place");
       return [Math.round(q.x), Math.round(q.y)];
     };

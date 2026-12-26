@@ -1,7 +1,7 @@
 export declare const STAGE_W = 480;
 export declare const STAGE_H = 360;
 /** Stage units covered by one costume pixel at size 100. */
-export declare const PIXEL = 6;
+export declare const PIXEL = 3;
 export type RotationStyle = "left-right" | "all" | "none";
 /** What geometry needs to know about a costume. `opaque` is row-major, 1 = opaque; `box` is the tight opaque box in pixels. */
 export interface CostumeMask {

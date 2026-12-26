@@ -5,7 +5,7 @@
 export const STAGE_W = 480;
 export const STAGE_H = 360;
 /** Stage units covered by one costume pixel at size 100. */
-export const PIXEL = 6;
+export const PIXEL = 3;
 
 export type RotationStyle = "left-right" | "all" | "none";
 
