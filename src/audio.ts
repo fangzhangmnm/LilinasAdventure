@@ -1,0 +1,83 @@
+// Sound that can be heard: from an audio file inside the project to Web Audio. What is played when is decided in vm.ts.
+// Nothing here goes over the network, and nothing records. created 2026-12-25 by Claude Code
+import type { Sound } from "./project.ts";
+import type { Tone, Voice } from "./vm.ts";
+
+/** Seconds: a sound that is cut off fades this long, and changes of volume take about as long, so that neither clicks. */
+const FADE = 0.025;
+/** Most devices play at this rate; decoding straight to it saves converting while playing. */
+const RATE = 48000;
+
+let ctx: AudioContext | null = null;
+const context = (): AudioContext => (ctx ??= new AudioContext());
+
+function wake(): void {
+  const c = context();
+  // refused outside a press: the next press asks again
+  if (c.state !== "running") c.resume().catch(() => undefined);
+}
+/** Browsers let a page make sound only after a press, and an iPad silences it when it was in the background. */
+export function wakeOnPress(): void {
+  // which of these counts as a press differs between browsers; where the browser can say, it is asked
+  const press = (): void => { if (navigator.userActivation?.isActive ?? true) wake(); };
+  for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(e, press, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => { if (ctx && document.visibilityState === "visible") wake(); });
+}
+
+/** Throws when this device cannot read it. */
+export async function decode(s: Pick<Sound, "data">): Promise<AudioBuffer> {
+  const text = atob(s.data.slice(s.data.indexOf(",") + 1)), bytes = new Uint8Array(text.length);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = text.charCodeAt(i);
+  const buffer = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes.buffer);
+  if (!buffer.length) throw new Error("the sound is empty");
+  return buffer;
+}
+
+export function play(buffer: AudioBuffer, tone: Tone): Voice {
+  const c = context(), source = c.createBufferSource(), gain = c.createGain(), side = c.createStereoPanner();
+  let done = false, aside: boolean | null = null;
+  side.channelCount = 1; // as in Scratch, a sound moved to a side becomes mono first; in the middle it stays as it was made
+  side.connect(c.destination);
+  source.buffer = buffer;
+  source.connect(gain);
+  source.addEventListener("ended", () => { done = true; gain.disconnect(); side.disconnect(); });
+  const set = (t: Tone): void => {
+    source.playbackRate.value = 2 ** (t.pitch / 120);
+    gain.gain.setTargetAtTime(t.volume / 100, c.currentTime, FADE / 4);
+    side.pan.setTargetAtTime(t.pan / 100, c.currentTime, FADE / 4);
+    if (aside === (t.pan !== 0)) return;
+    aside = t.pan !== 0;
+    gain.disconnect();
+    gain.connect(aside ? side : c.destination);
+  };
+  gain.gain.value = tone.volume / 100;
+  side.pan.value = tone.pan / 100;
+  set(tone);
+  source.start();
+  return {
+    get done() { return done; },
+    set: (t) => { if (!done) set(t); },
+    stop: () => {
+      if (done) return;
+      done = true;
+      gain.gain.setTargetAtTime(0, c.currentTime, FADE / 5);
+      source.stop(c.currentTime + FADE);
+    },
+  };
+}
+
+const TYPES: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", flac: "audio/flac" };
+
+/** The file as it is, ready for the project. Throws when this device cannot read it. */
+export async function fromAudioFile(file: File): Promise<{ sound: Sound; buffer: AudioBuffer }> {
+  const [, stem = file.name, ending = ""] = /^(.*)\.([^.]*)$/.exec(file.name) ?? [];
+  const type = /^audio\/[\w.+-]+/.exec(file.type)?.[0] ?? TYPES[ending.toLowerCase()] ?? "application/octet-stream";
+  const url = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(r.error ?? new Error("the file cannot be read"));
+    r.readAsDataURL(file);
+  });
+  const sound = { id: crypto.randomUUID(), name: stem || "声音", data: `data:${type};base64,${url.slice(url.indexOf(",") + 1)}` };
+  return { sound, buffer: await decode(sound) };
+}

@@ -5,4 +5,5 @@ export declare function onOtherTab(run: (text: string) => void): void;
 export declare function saveFile(name: string, text: string): Promise<"saved" | "cancelled" | "failed">;
 export declare const pickFile: () => Promise<File | null>;
 export declare const pickPictures: () => Promise<File[]>;
+export declare const pickSounds: () => Promise<File[]>;
 export declare function fileName(now?: Date): string;

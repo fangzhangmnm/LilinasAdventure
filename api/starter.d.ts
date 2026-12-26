@@ -1,6 +1,8 @@
-import { type Costume, type Project, type SpriteState } from "./project.ts";
+import { type Costume, type Project, type Sound, type SpriteState } from "./project.ts";
+/** One of the built-in sounds, for one sprite. A new sprite starts with the first, as in Scratch. */
+export declare const freshSound: (index?: number) => Sound;
 /** A sprite nobody has written blocks for. */
-export declare function freshSprite(name: string, costumeIds: string[], more?: Partial<SpriteState>): SpriteState;
+export declare function freshSprite(name: string, costumeIds: string[], soundIds: string[], more?: Partial<SpriteState>): SpriteState;
 /** The costume of a sprite without a picture, as in Scratch: one see-through pixel. Nothing can touch it or press it. */
 export declare const blankCostume: (name: string) => Costume;
 export declare function newProject(): Project;

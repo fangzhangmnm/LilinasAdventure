@@ -1,22 +1,24 @@
 // Wires everything together. While a project is open the VM owns poses and variable values, the project owns
-// scripts, names and costumes; snapshot() puts the two together for saving.
+// scripts, names, costumes and sounds; snapshot() puts the two together for saving.
 // created 2026-12-25 by Claude Code
+import { decode, fromAudioFile, play, wakeOnPress } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
 import * as Blockly from "blockly/core";
 import { answer, ask, askWith, bar, choose, el, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type CostumeMask, isBlank } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
-import { type BlockState, type Costume, type FramesPerSecond, type Project, type SpriteState, isNewerMinor, parseProject, sameName, walkBlocks, writeProject } from "./project.ts";
+import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
-import { STARTER_COSTUMES, blankCostume, freshSprite, newProject } from "./starter.ts";
+import { STARTER_SOUNDS } from "./starter-sounds.ts";
+import { STARTER_COSTUMES, blankCostume, freshSound, freshSprite, newProject } from "./starter.ts";
 import { fileName, onOtherTab, pickFile, readSlot, saveFile, writeSlot } from "./storage.ts";
 import { T } from "./strings.ts";
 import { APP_VERSION } from "./version.ts";
-import { Vm, show } from "./vm.ts";
+import { type Speaker, Vm, type Voice, show } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 
@@ -24,6 +26,9 @@ let project: Project;
 let vm: Vm;
 let images = new Map<string, HTMLImageElement>();
 let masks = new Map<string, CostumeMask>(); // the VM reads this same map
+/** null: this device cannot play it. It stays in the project all the same. */
+let buffers = new Map<string, AudioBuffer | null>();
+const speaker: Speaker = { play: (id, tone) => { const b = buffers.get(id); return b ? play(b, tone) : null; } };
 let openSprite = "";
 /** Why autosave is off right now, if it is. */
 let paused: "bad-save" | "other-tab" | null = null;
@@ -38,11 +43,15 @@ async function loadArt(p: Project): Promise<Map<string, Picture>> {
   return art;
 }
 
+const loadSound = (s: Sound): Promise<AudioBuffer | null> => decode(s).catch(() => null);
+
 async function present(p: Project): Promise<void> {
   const art = await loadArt(p); // may throw: nothing on screen has changed yet
+  const nextBuffers = new Map(await Promise.all(p.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
   const nextMasks = new Map([...art].map(([id, a]) => [id, a.mask]));
-  const next = new Vm(p, nextMasks);
-  project = p; vm = next; masks = nextMasks;
+  const next = new Vm(p, nextMasks, Math.random, speaker);
+  vm?.stopAll(); // what the old one was playing
+  project = p; vm = next; masks = nextMasks; buffers = nextBuffers;
   images = new Map([...art].map(([id, a]) => [id, a.image]));
   openSprite = p.sprites[0]!.id;
   $("fps").textContent = T.fps(p.framesPerSecond);
@@ -69,8 +78,8 @@ function snapshot(): Project {
     ...project,
     messages: used.length ? used : project.messages.slice(0, 1),
     sprites: project.sprites.map((s) => {
-      const { x, y, direction, rotationStyle, size, visible, costumeId } = vm.sprite(s.id);
-      return { ...s, x, y, direction, rotationStyle, size, visible, costumeId };
+      const { x, y, direction, rotationStyle, size, visible, costumeId, volume } = vm.sprite(s.id);
+      return { ...s, x, y, direction, rotationStyle, size, visible, costumeId, volume };
     }),
     ...vm.state(),
   };
@@ -147,6 +156,16 @@ menus.costumes = () => {
   return [...project.costumes].sort((a, b) => rank(a.id) - rank(b.id)).map((c) => [c.name, c.id]);
 };
 
+const sound = (id: string): Sound => project.sounds.find((q) => q.id === id)!;
+// only its own, as in Scratch; a block pasted from another sprite goes on saying, and playing, what it did
+menus.sounds = (held) => {
+  const own = project.sprites.find((s) => s.id === openSprite)?.soundIds ?? [], list = own.map((id): [string, string] => [sound(id).name, id]);
+  if (held === NOTHING) list.push([NOTHING, NOTHING]);
+  const other = own.includes(held) ? undefined : project.sprites.find((s) => s.soundIds.includes(held));
+  if (other) list.push([T.soundOf(other.name, sound(held).name), held]);
+  return list;
+};
+
 menus.messages = () => project.messages.map((m) => [m.name, m.id]);
 menus.newMessage = async () => {
   const name = (await ask(T.messageTitle, ""))?.trim();
@@ -162,6 +181,7 @@ Blockly.dialog.setAlert((message, done) => void choose("", message, [{ label: T.
 Blockly.dialog.setConfirm((message, done) => void choose<boolean>("", message, [{ label: T.cancel, value: false }, { label: T.ok, value: true, kind: "main" }]).then((v) => done(v === true)));
 Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).then(done));
 
+wakeOnPress();
 project = newProject(); // menus need something to look at while Blockly starts
 const editor = createEditor($("blockly"), {
   scripts(scripts) {
@@ -262,7 +282,10 @@ async function addSprite(name: string, costumes: Costume[]): Promise<void> {
   for (const c of costumes) { await setPicture(c); project.costumes.push(c); }
   let unique = name;
   for (let i = 2; project.sprites.some((s) => s.name === unique); i++) unique = `${name} ${i}`;
-  const s = freshSprite(unique, costumes.map((c) => c.id), { x: Math.round(vm.camera.x), y: Math.round(vm.camera.y) });
+  const pop = freshSound();
+  buffers.set(pop.id, await loadSound(pop));
+  project.sounds.push(pop); // the VM reads this same list
+  const s = freshSprite(unique, costumes.map((c) => c.id), [pop.id], { x: Math.round(vm.camera.x), y: Math.round(vm.camera.y) });
   project.sprites.push(s);
   vm.addSprite(s);
   buildCards();
@@ -293,6 +316,35 @@ function dropCostume(id: string): void {
   images.delete(id);
   masks.delete(id);
 }
+// ---- sounds ------------------------------------------------------------------------------------------------
+
+const soundNameTaken = (s: SpriteState, name: string): boolean => s.soundIds.some((id) => sound(id).name === name);
+function addSound(s: SpriteState, made: Sound, buffer: AudioBuffer | null): void {
+  const name = made.name;
+  for (let i = 2; soundNameTaken(s, made.name); i++) made.name = `${name} ${i}`;
+  buffers.set(made.id, buffer);
+  project.sounds.push(made); // the VM reads these same two lists
+  s.soundIds.push(made.id);
+  editor.refreshPalette();
+  changed();
+}
+function dropSound(id: string): void {
+  project.sounds.splice(project.sounds.findIndex((q) => q.id === id), 1);
+  buffers.delete(id);
+}
+/** Listening to a sound outside a game: one at a time. */
+let trial: { id: string; voice: Voice | null } | null = null;
+function hush(): void { trial?.voice?.stop(); trial = null; }
+async function hear(s: Sound): Promise<void> {
+  const again = trial?.id === s.id && trial.voice?.done === false;
+  hush();
+  if (again) return;
+  const mine: typeof trial = { id: s.id, voice: null };
+  trial = mine;
+  const b = buffers.get(s.id) ?? await loadSound(s);
+  if (b && trial === mine) mine.voice = play(b, { volume: 100, pitch: 0, pan: 0 });
+}
+
 function editSprite(s: SpriteState): void {
   const costume = (id: string): Costume => project.costumes.find((c) => c.id === id)!;
   const redraw = (): void => { buildCards(); changed(); };
@@ -319,15 +371,43 @@ function editSprite(s: SpriteState): void {
       for (const c of await readPictures(files)) { await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); vm.sprite(s.id).costumeId = c.id; } // the new one is put on, as in Scratch
       redraw();
     },
+    sounds: () => s.soundIds.map((id) => ({ sound: sound(id), seconds: buffers.get(id)?.duration ?? null })),
+    builtInSounds: STARTER_SOUNDS.map((q, i) => ({ id: `built-in ${i}`, ...q })),
+    hear: (q) => void hear(q),
+    hush,
+    renameSound(id, name) {
+      if (soundNameTaken(s, name)) { toast(T.soundTaken(name)); return; }
+      sound(id).name = name;
+      openScripts(openSprite); // menus on the blocks show the name
+      changed();
+    },
+    removeSound(id) {
+      const user = userOf((b) => b.fields?.SOUND === id);
+      if (user) { toast(T.soundKept(sound(id).name, user.name)); return; }
+      hush();
+      s.soundIds.splice(s.soundIds.indexOf(id), 1);
+      dropSound(id);
+      editor.refreshPalette();
+      changed();
+    },
+    addBuiltInSound: async (i) => { const q = freshSound(i); addSound(s, q, await loadSound(q)); },
+    addSounds: async (files) => {
+      for (const f of files) {
+        try { const { sound: q, buffer } = await fromAudioFile(f); addSound(s, q, buffer); }
+        catch { toast(T.soundFailed(f.name)); }
+      }
+    },
     async removeSprite() {
-      const user = userOf((b) => b.fields?.TARGET === s.id, s.id);
+      const user = userOf((b) => b.fields?.TARGET === s.id || s.costumeIds.includes(String(b.fields?.COSTUME)) || s.soundIds.includes(String(b.fields?.SOUND)), s.id);
       if (user) { toast(T.spriteKept(s.name, user.name)); return false; }
       if (project.sprites.length === 1) { toast(T.lastSprite); return false; }
       const sure = await choose(T.deleteSpriteTitle(s.name), T.deleteSpriteBody, [{ label: T.cancel, value: false }, { label: T.deleteSprite, value: true, kind: "danger" }]);
       if (!sure) return false;
       vm.removeSprite(s.id);
       project.sprites.splice(project.sprites.indexOf(s), 1);
+      for (const q of vm.sprites) if (s.costumeIds.includes(q.costumeId)) q.costumeId = q.costumeIds[0]!; // it wore one of these
       for (const id of s.costumeIds) dropCostume(id);
+      for (const id of s.soundIds) dropSound(id);
       openSprite = project.sprites[0]!.id;
       buildCards();
       openScripts(openSprite);

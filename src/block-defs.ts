@@ -1,14 +1,16 @@
 // The blocks: words, shapes, colours, and the palette. What they do is in vm.ts.
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
+import { NOTHING } from "./project.ts";
 import { T } from "./strings.ts";
 import { MENU } from "./vm.ts";
 
-/** Menus that depend on the project; app.ts fills these in. */
+/** Menus that depend on the project; app.ts fills these in. `held` is what the block says now. */
 export const menus = {
   sprites: (): [string, string][] => [],
   costumes: (): [string, string][] => [],
   messages: (): [string, string][] => [],
+  sounds: (_held: string): [string, string][] => [],
   /** "New message" was picked. Resolves to the id of the message to use, or null. */
   newMessage: async (): Promise<string | null> => null,
 };
@@ -20,18 +22,26 @@ const KEYS: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "sprites" | "costumes" | "messages"; fixed?: [string, string][]; tail?: [string, string][] };
-    return new MenuField(() => {
-      const list = [...(o.fixed ?? []), ...menus[o.menu](), ...(o.tail ?? [])];
-      return list.length ? list : [["-", "-"]];
+    const o = options as { menu: "sprites" | "costumes" | "messages" | "sounds"; fixed?: [string, string][]; tail?: [string, string][] };
+    const held = { value: "" };
+    const field = new MenuField(() => {
+      const list = [...(o.fixed ?? []), ...menus[o.menu](held.value), ...(o.tail ?? [])];
+      return list.length ? list : [["-", NOTHING]];
     });
+    field.held = held;
+    return field;
+  }
+  /** Not there yet while Blockly's own constructor picks the first option. */
+  private held?: { value: string };
+  /** A value is checked against the list as it was last made; the project may have changed since. */
+  protected override doClassValidation_(value?: string): string | null {
+    if (this.held && value !== undefined && value !== this.held.value) { this.held.value = value; this.getOptions(false); }
+    return super.doClassValidation_(value) ?? null;
   }
   protected override onItemSelected_(menu: Blockly.Menu, item: Blockly.MenuItem): void {
     if (item.getValue() !== MENU.newMessage) { super.onItemSelected_(menu, item); return; }
     void menus.newMessage().then((id) => {
-      if (id === null || this.getSourceBlock()?.isDeadOrDying()) return;
-      this.getOptions(false); // a value is checked against the list as it was last made, which has no such message yet
-      this.setValue(id);
+      if (id !== null && !this.getSourceBlock()?.isDeadOrDying()) this.setValue(id);
     });
   }
 }
@@ -57,6 +67,7 @@ function def(type: string, category: string, kind: Kind, message: string, args: 
 const flag: Json = { type: "field_image", src: "./assets/flag.svg", width: 24, height: 24, alt: "绿旗" };
 const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
+const effect = choice("EFFECT", [["音调", "pitch"], ["左右平衡", "pan"]]);
 const MOUSE: [string, string] = ["鼠标指针", MENU.mouse];
 
 const DEFS: Json[] = [
@@ -99,6 +110,17 @@ const DEFS: Json[] = [
   def("looks_hide", "looks", "do", "隐藏"),
   def("looks_costumenumber", "looks", "number", "造型编号"),
   def("looks_size", "looks", "number", "大小"),
+
+  def("sound_playuntildone", "sound", "do", "播放声音 %1 等待播完", [value("SOUND")]),
+  def("sound_play", "sound", "do", "播放声音 %1", [value("SOUND")]),
+  def("sound_stopall", "sound", "do", "停止所有声音"),
+  def("sound_changeeffect", "sound", "do", "将 %1 音效增加 %2", [effect, value("VALUE")]),
+  def("sound_seteffect", "sound", "do", "将 %1 音效设为 %2", [effect, value("VALUE")]),
+  def("sound_cleareffects", "sound", "do", "清除音效"),
+  def("sound_changevolume", "sound", "do", "将音量增加 %1", [value("VALUE")]),
+  def("sound_setvolume", "sound", "do", "将音量设为 %1 %%", [value("VALUE")]),
+  def("sound_volume", "sound", "number", "音量"),
+  { type: "la_sound", message0: "%1", args0: [menu("SOUND", "sounds")], output: "String", style: "sound_block" },
 
   def("control_wait", "control", "do", "等待 %1 秒", [value("SECS")]),
   def("control_repeat", "control", "do", "重复执行 %1 次 %2 %3", [value("TIMES"), eol, body("DO")]),
@@ -151,6 +173,7 @@ export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type 
 const COLOURS: Record<string, [string, string, string]> = {
   motion: ["#4c8ff0", "#4280d8", "#2f66b5"],
   looks: ["#9270e6", "#8160d0", "#6648b0"],
+  sound: ["#cc62c8", "#b852b4", "#933c90"],
   event: ["#f2b90c", "#dba600", "#b88a00"],
   control: ["#f29c27", "#dc8a18", "#b87010"],
   camera: ["#e0608a", "#cc4d77", "#a63a5d"],
@@ -206,6 +229,11 @@ export const TOOLBOX = {
       b("looks_costume"), b("looks_nextcostume"),
       b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }),
       b("looks_show"), b("looks_hide"), b("looks_costumenumber"), b("looks_size"),
+    ]),
+    category("声音", "sound", [
+      b("sound_playuntildone", { SOUND: { shadow: { type: "la_sound" } } }), b("sound_play", { SOUND: { shadow: { type: "la_sound" } } }), b("sound_stopall"),
+      b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
+      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"),
     ]),
     category("事件", "event", [
       b("event_flag"), b("event_key"), b("event_click"),

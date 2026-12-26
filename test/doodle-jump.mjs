@@ -1,8 +1,9 @@
 // Doodle Jump, put together from the app's own blocks: proof that the blocks are enough. The well-trodden Scratch way:
 // gravity on a speed variable, platforms as clones, a camera that only goes up. created 2026-12-25 by Claude Code
 // `node test/doodle-jump.mjs > jump.json` writes it as a project file the app can open.
-import { freshSprite, newProject } from "../src/starter.ts";
+import { freshSound, freshSprite, newProject } from "../src/starter.ts";
 import { STARTER_ART } from "../src/starter-art.ts";
+import { STARTER_SOUNDS } from "../src/starter-sounds.ts";
 import { writeProject } from "../src/project.ts";
 
 export function doodleJump() {
@@ -20,7 +21,11 @@ export function doodleJump() {
 
   const p = newProject(), lilina = p.sprites[0];
   const [art] = STARTER_ART.filter((a) => a.name === "平台");
-  const platform = freshSprite("平台", art.costumes.map((c) => c.id));
+  const platform = freshSprite("平台", art.costumes.map((c) => c.id), []);
+  const [jump, over] = ["跳", "输了"].map((name) => freshSound(STARTER_SOUNDS.findIndex((q) => q.name === name)));
+  p.sounds = [jump, over];
+  lilina.soundIds = [jump.id, over.id];
+  const play = (q, how = "sound_play") => b(how, { SOUND: b("la_sound", {}, { SOUND: q.id }) });
   p.costumes = [...STARTER_ART[0].costumes, ...art.costumes].map((c) => ({ ...c }));
   p.sprites = [platform, lilina];
   Object.assign(lilina, { x: 0, y: -100 });
@@ -38,9 +43,9 @@ export function doodleJump() {
       b("control_if", { COND: key("right"), DO: [b("motion_point", { DIRECTION: 90 }), b("motion_changex", { DX: 6 })] }),
       b("control_if", { COND: op("op_gt", b("motion_x"), 250), DO: [b("motion_setx", { X: -250 })] }),
       b("control_if", { COND: op("op_lt", b("motion_x"), -250), DO: [b("motion_setx", { X: 250 })] }),
-      b("control_if", { COND: op("op_and", op("op_lt", get(speed), 0), b("sensing_touching", {}, { TARGET: platform.id })), DO: [set(speed, 20)] }),
+      b("control_if", { COND: op("op_and", op("op_lt", get(speed), 0), b("sensing_touching", {}, { TARGET: platform.id })), DO: [set(speed, 20), play(jump)] }),
       b("control_if", { COND: op("op_gt", b("motion_y"), b("camera_y")), DO: [b("camera_goto", { X: 0, Y: b("motion_y") }), set(score, b("op_round", { A: b("camera_y") }))] }),
-      b("control_if", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)), DO: [b("looks_say", { TEXT: "再来！" }), b("control_stop", {}, { WHAT: "all" })] }),
+      b("control_if", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)), DO: [b("looks_say", { TEXT: "再来！" }), play(over, "sound_playuntildone"), b("control_stop", {}, { WHAT: "all" })] }),
     ] }),
   ])];
   platform.scripts.blocks = [

@@ -10,13 +10,23 @@ import { writeProject } from "../src/project.ts";
 const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url))("playwright");
 await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
 const server = await serve();
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--mute-audio"] });
 const HARMLESS = /\[category\]\[flyoutinflater\]/; // Blockly looks for an inflater for the variables heading, then carries on
 
 async function open(viewport, touch) {
   const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2, acceptDownloads: true,
     ...(touch ? { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" } : {}) }); // how an iPad introduces itself
   const page = await context.newPage();
+  await page.addInitScript(() => { // what the page plays, and when it ends by itself or is cut off
+    const start = AudioBufferSourceNode.prototype.start;
+    window.heard = [];
+    AudioBufferSourceNode.prototype.start = function (...a) {
+      const h = { seconds: this.buffer.duration, rate: this.playbackRate.value, state: this.context.state, ended: false };
+      window.heard.push(h);
+      this.addEventListener("ended", () => { h.ended = true; });
+      return start.apply(this, a);
+    };
+  });
   const errors = [];
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !HARMLESS.test(m.text())) errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
@@ -370,6 +380,86 @@ try {
     assert.equal(p.sprites[1].visible, false, "the hammer heard it");
     assert.deepEqual(p.messages.map((m) => m.name), ["开始"], "the unused name is gone");
 
+    // sounds: one comes with every sprite; add a built-in one and a file, listen, rename; a block that uses one keeps it
+    const chooseFiles = async (files) => { const [c] = await Promise.all([page.waitForEvent("filechooser"), tap(page.locator("dialog").last().locator(".btn.main"))]); await c.setFiles(files); await page.waitForTimeout(600); };
+    const plays = () => page.evaluate(() => window.heard);
+    const second = Buffer.alloc(44 + 16000); // half a second of silence, 16 bit, 16 kHz
+    second.write("RIFF", 0); second.writeUInt32LE(36 + 16000, 4); second.write("WAVEfmt ", 8); second.writeUInt32LE(16, 16); second.writeUInt16LE(1, 20); second.writeUInt16LE(1, 22);
+    second.writeUInt32LE(16000, 24); second.writeUInt32LE(32000, 28); second.writeUInt16LE(2, 32); second.writeUInt16LE(16, 34); second.write("data", 36); second.writeUInt32LE(16000, 40);
+    await tap(page.locator(".card", { hasText: "莉莉娜" }));
+    await page.waitForTimeout(300);
+    await page.locator(".costume.sound").first().scrollIntoViewIfNeeded();
+    assert.equal(await page.locator(".costume.sound").count(), 1);
+    await tap(page.locator("dialog .btn", { hasText: "加声音" }));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: "tmp/add-sound.png" });
+    const before = (await plays()).length;
+    await tap(page.locator("dialog").last().locator(".costume.sound", { hasText: "跳" }).locator(".btn").first());
+    await page.waitForTimeout(400);
+    assert.deepEqual((await plays()).slice(before).map((h) => [h.state, h.ended]), [["running", true]], "listened to");
+    await tap(page.locator("dialog").last().locator(".costume.sound", { hasText: "跳" }).locator(".btn", { hasText: "加上" }));
+    await page.waitForTimeout(400);
+    await tap(page.locator("dialog .btn", { hasText: "加声音" }));
+    await chooseFiles([{ name: "半秒.wav", mimeType: "audio/wav", buffer: second }, { name: "坏的.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("no") }]);
+    assert.match(await page.locator("#toast").textContent(), /坏的.*没有加/);
+    await tap(page.locator(".costume.sound", { hasText: "半秒" }).locator('[title="改名"]'));
+    await page.keyboard.type("门铃");
+    await tap(page.locator("dialog.ask .btn.main"));
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: "tmp/sounds.png" });
+    p = await saved();
+    const own = () => saved().then((q) => q.sprites[0].soundIds.map((id) => q.sounds.find((c) => c.id === id).name));
+    assert.deepEqual(await own(), ["啵", "跳", "门铃"]);
+    assert.equal(p.sounds.find((q) => q.name === "门铃").data, `data:audio/wav;base64,${second.toString("base64")}`, "the file as it was");
+    await tap(page.locator("dialog .sheet-row .btn.main"));
+
+    // play until done, then hide: hidden only once it has ended
+    await take("声音", "sound_playuntildone", { x: 420, y: 640 });
+    const ring = await onCode("sound_playuntildone");
+    const box = await page.locator(".sound_playuntildone .blocklyDropdownField, .sound_playuntildone .blocklyDropdownText").last().boundingBox();
+    await hand.press({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    await page.waitForTimeout(200);
+    assert.deepEqual(await page.locator(".blocklyMenuItem").allTextContents(), ["啵", "跳", "门铃"]);
+    await tap(page.locator(".blocklyMenuItem", { hasText: "门铃" }));
+    await take("外观", "looks_hide", { x: ring.left, y: ring.bottom - 5 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: "tmp/sound-blocks.png" });
+    const started = (await plays()).length;
+    await hand.press(await onCode("sound_playuntildone"));
+    await page.waitForTimeout(50);
+    assert.deepEqual((await plays()).slice(started).map((h) => [Number(h.seconds.toFixed(3)), h.state, h.ended]), [[0.5, "running", false]]);
+    assert.ok(await page.locator(".la-running").count(), "waiting for the end");
+    await page.waitForTimeout(1300);
+    p = await saved();
+    assert.equal(p.sprites[0].visible, false);
+    assert.equal(await page.locator(".la-running").count(), 0);
+
+    // used by a block: stays. The palette follows the sprite that is open
+    await tap(page.locator(".card", { hasText: "莉莉娜" }));
+    await page.waitForTimeout(300);
+    await page.locator(".costume.sound").last().scrollIntoViewIfNeeded();
+    await tap(page.locator(".costume.sound", { hasText: "门铃" }).locator('[title="删除"]'));
+    assert.match(await page.locator("#toast").textContent(), /门铃.*没有删/);
+    await tap(page.locator(".costume.sound", { hasText: "啵" }).locator('[title="删除"]'));
+    await page.waitForTimeout(700);
+    assert.deepEqual(await own(), ["跳", "门铃"]);
+    await tap(page.locator("dialog .sheet-row .btn.main"));
+    await u.category("声音");
+    assert.match(await page.locator(".blocklyFlyout .sound_play").first().textContent(), /跳/);
+
+    // a sound this device cannot play is kept, and says so
+    const strange = await saved();
+    strange.sounds.find((q) => q.name === "跳").data = "data:audio/x-strange;base64,AAAA";
+    await openText(JSON.stringify(strange));
+    if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(800); }
+    await tap(page.locator(".card", { hasText: "莉莉娜" }));
+    await page.waitForTimeout(300);
+    assert.match(await page.locator(".costume.sound", { hasText: "跳" }).textContent(), /放不了/);
+    assert.equal(await page.locator(".costume.sound", { hasText: "跳" }).locator(".btn").first().isDisabled(), true);
+    await tap(page.locator("dialog .sheet-row .btn.main"));
+    await page.waitForTimeout(600);
+    assert.ok((await saved()).sounds.some((q) => q.data === "data:audio/x-strange;base64,AAAA"));
+
     // clones without end: the page asks instead of freezing
     await tap(page.locator(".card", { hasText: "平台" }));
     await take("控制", "control_startasclone", { x: 420, y: 500 });
@@ -387,8 +477,8 @@ try {
 
     // a file from 0.1.x: opens, and asks before the old pictures are swapped
     const old = await saved();
-    old.formatVersion = "1.0.0"; delete old.framesPerSecond; delete old.camera; delete old.messages;
-    for (const s of old.sprites) s.scripts.blocks = []; // there was no broadcasting then
+    old.formatVersion = "1.0.0"; delete old.framesPerSecond; delete old.camera; delete old.messages; delete old.sounds;
+    for (const s of old.sprites) { s.scripts.blocks = []; delete s.soundIds; delete s.volume; } // there was no broadcasting then
     for (const c of old.costumes) { c.png = `data:image/png;base64,${wide.toString("base64")}`; delete c.unitsPerPixel; c.faces = "left"; }
     await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
     const fresh = await saved();
@@ -399,7 +489,7 @@ try {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.2.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.3.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -410,6 +500,7 @@ try {
     await tap(page.locator("#flag"));
     await page.waitForTimeout(3000);
     await page.screenshot({ path: "tmp/jump.png" });
+    assert.ok(await page.evaluate(() => window.heard.length) > 2, "she can be heard jumping");
     assert.ok(file.variables.length === 3);
     assert.deepEqual(u.errors, []);
     await u.context.close();

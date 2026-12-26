@@ -13,6 +13,23 @@ export declare const MENU: {
     readonly none: "_none_";
     readonly newMessage: "_new_";
 };
+/** How a sound is played: volume 0 to 100, pitch in tenths of a semitone, pan from -100 (left) to 100 (right). */
+export interface Tone {
+    volume: number;
+    pitch: number;
+    pan: number;
+}
+/** One sound being played. */
+export interface Voice {
+    /** Played to its end, or stopped. */
+    readonly done: boolean;
+    set: (tone: Tone) => void;
+    stop: () => void;
+}
+export interface Speaker {
+    /** From the beginning; null when this device cannot play that sound. */
+    play: (soundId: string, tone: Tone) => Voice | null;
+}
 interface Node {
     type: string;
     fields: Record<string, unknown>;
@@ -29,7 +46,7 @@ export declare function toNumber(v: Value): number;
 export declare function toBool(v: Value): boolean;
 /** For bubbles and variable readouts: long fractions are cut for display only. */
 export declare function show(v: Value): string;
-export interface VmSprite extends Pose {
+export interface VmSprite extends Pose, Tone {
     /** The sprite it is, or was cloned from. */
     id: string;
     clone: boolean;
@@ -37,6 +54,7 @@ export interface VmSprite extends Pose {
     own: Map<string, Value>;
     costumeIds: string[];
     costumeId: string;
+    soundIds: string[];
     visible: boolean;
     bubble: string | null;
     /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
@@ -62,11 +80,16 @@ export declare class Vm {
     private readonly held;
     /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
     private threads;
+    /** The last playing of each sound, by sprite and sound. */
+    private readonly playing;
+    private frame;
     private readonly messages;
+    private readonly sounds;
     private readonly masks;
     private readonly random;
-    /** `p.messages` and `masks` are read as they are at the time; the app adds to them. */
-    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number);
+    private readonly speaker;
+    /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
@@ -93,7 +116,7 @@ export declare class Vm {
     get running(): boolean;
     runningTops(spriteId: string): Set<string>;
     greenFlag(): void;
-    /** Everything stops, clones go, the camera stays where it is. */
+    /** Everything stops, sounds too; clones go; effects are cleared; the camera stays where it is. */
     stopAll(): void;
     keyDown(key: string): void;
     keyUp(key: string): void;
@@ -127,6 +150,12 @@ export declare class Vm {
     private statement;
     /** To every sprite and clone, the sender too. A name put together by blocks works as well. */
     private broadcast;
+    /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */
+    private soundFor;
+    private startSound;
+    /** Volume or effects of this one changed: heard at once in what it is playing. */
+    private retune;
+    private hush;
     private read;
     private write;
     private varId;

@@ -1,14 +1,15 @@
 // The project = everything a person makes here. This is also the file format (JSON), so it stands on its own:
-// costumes are embedded as PNG, everything that is referred to has a GUID, and numbers are plain stage units.
+// costumes are embedded as PNG and sounds as the audio file they came from, everything that is referred to has a GUID, and numbers are plain stage units.
 // 1.1.0 (app 0.2.0) added unitsPerPixel, framesPerSecond, camera and spriteId; a 1.0 file has none of them and always
 // meant 3, 30, the middle, and "every sprite". 1.1.0 also dropped `faces`: every costume is drawn looking right.
 // 1.2.0 (app 0.2.2) added messages; an older file has none and gets what a new project starts with.
+// 1.3.0 (app 0.2.3) added sounds, soundIds and volume; an older file has no sounds, and 100 was how loud everything was.
 // created 2026-12-25 by Claude Code
 import type { Point, RotationStyle } from "./geometry.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.2.0";
+export const FORMAT_VERSION = "1.3.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -31,12 +32,22 @@ export interface Costume {
   /** Stage units covered by one pixel of the picture at size 100. */
   unitsPerPixel: number;
 }
+export interface Sound {
+  id: string;
+  name: string;
+  /** data:audio/...;base64,... An audio file exactly as it was brought in. */
+  data: string;
+}
 export interface SpriteState {
   id: string;
   name: string;
   /** This sprite's own costumes, in the order "next costume" walks through. */
   costumeIds: string[];
   costumeId: string;
+  /** This sprite's own sounds; every sound belongs to one sprite. */
+  soundIds: string[];
+  /** 0 to 100, for the sounds it plays. */
+  volume: number;
   x: number;
   y: number;
   /** Degrees, 90 = right, 0 = up, -90 = left. */
@@ -68,10 +79,14 @@ export interface Project {
   /** The point of the world in the middle of the stage. */
   camera: Point;
   costumes: Costume[];
+  sounds: Sound[];
   sprites: SpriteState[];
   variables: Variable[];
   messages: Message[];
 }
+
+/** What a menu says when there is nothing to choose. */
+export const NOTHING = "-";
 
 export class ProjectError extends Error {}
 
@@ -118,6 +133,16 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   unique(costumes.map((c) => c.id), "costumes");
   const costumeIds = new Set(costumes.map((c) => c.id));
 
+  const sounds = (raw.sounds === undefined ? [] : arr(raw.sounds, "sounds")).map((c, i): Sound => {
+    const at = `sound ${i + 1}`;
+    if (!isObj(c)) return fail(`${at} is broken`);
+    const data = str(c.data, `${at} data`);
+    if (!/^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(data)) fail(`${at} is not an embedded audio file`);
+    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), data };
+  });
+  unique(sounds.map((c) => c.id), "sounds");
+  const soundIds = new Set(sounds.map((c) => c.id));
+
   const variables = arr(raw.variables, "variables").map((v, i): Variable => {
     const at = `variable ${i + 1}`;
     if (!isObj(v)) return fail(`${at} is broken`);
@@ -141,6 +166,10 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     const costumeId = str(s.costumeId, `${at} costumeId`);
     if (!own.length) fail(`${at} has no costumes`);
     for (const c of [...own, costumeId]) if (!costumeIds.has(c)) fail(`${at} uses a costume that is not in the file`);
+    const heard = (s.soundIds === undefined ? [] : arr(s.soundIds, `${at} soundIds`)).map((c) => str(c, `${at} sound id`));
+    if (heard.some((c) => !soundIds.has(c))) fail(`${at} has a sound that is not in the file`);
+    const volume = s.volume === undefined ? 100 : num(s.volume, `${at} volume`);
+    if (volume < 0 || volume > 100) fail(`${at} volume is not between 0 and 100`);
     const rs = s.rotationStyle;
     const rotationStyle = rs === "left-right" || rs === "all" || rs === "none" ? rs : fail(`${at} rotationStyle is unknown`);
     if (!isObj(s.scripts)) return fail(`${at} has no scripts`);
@@ -149,16 +178,19 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       if (!knownBlocks.has(b.type)) fail(`${at} uses a block this version does not know: ${b.type}`);
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
+      const sound = b.fields?.SOUND;
+      if (sound !== undefined && sound !== NOTHING && !soundIds.has(sound as string)) fail(`${at} uses a sound that is not in the file`);
     }
     const size = num(s.size, `${at} size`);
     return {
-      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), costumeIds: own, costumeId,
+      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), costumeIds: own, costumeId, soundIds: heard, volume,
       x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };
   });
   if (!sprites.length) fail("there are no sprites");
   unique(sprites.map((s) => s.id), "sprites");
+  unique(sprites.flatMap((s) => s.soundIds), "the sprites' sounds");
   for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
   for (const s of sprites) {
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
@@ -169,7 +201,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   const cam = raw.camera === undefined ? { x: 0, y: 0 } : raw.camera;
   if (!isObj(cam)) return fail("camera is broken");
   const camera = { x: num(cam.x, "camera x"), y: num(cam.y, "camera y") };
-  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sprites, variables, messages };
+  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sounds, sprites, variables, messages };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */

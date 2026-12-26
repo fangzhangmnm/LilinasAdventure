@@ -25,6 +25,8 @@ export interface Editor {
   undo: () => void;
   redo: () => void;
   resize: () => void;
+  /** What the menus in the palette can offer has changed. */
+  refreshPalette: () => void;
   /** True while a block or the workspace is being dragged. */
   busy: () => boolean;
 }
@@ -141,6 +143,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => Blockly.svgResize(ws),
+    refreshPalette: () => ws.refreshToolboxSelection(),
     busy: () => ws.isDragging(),
   };
 }

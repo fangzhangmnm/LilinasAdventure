@@ -1,7 +1,7 @@
 import type { Point, RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.2.0";
+export declare const FORMAT_VERSION = "1.3.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -31,12 +31,22 @@ export interface Costume {
     /** Stage units covered by one pixel of the picture at size 100. */
     unitsPerPixel: number;
 }
+export interface Sound {
+    id: string;
+    name: string;
+    /** data:audio/...;base64,... An audio file exactly as it was brought in. */
+    data: string;
+}
 export interface SpriteState {
     id: string;
     name: string;
     /** This sprite's own costumes, in the order "next costume" walks through. */
     costumeIds: string[];
     costumeId: string;
+    /** This sprite's own sounds; every sound belongs to one sprite. */
+    soundIds: string[];
+    /** 0 to 100, for the sounds it plays. */
+    volume: number;
     x: number;
     y: number;
     /** Degrees, 90 = right, 0 = up, -90 = left. */
@@ -71,10 +81,13 @@ export interface Project {
     /** The point of the world in the middle of the stage. */
     camera: Point;
     costumes: Costume[];
+    sounds: Sound[];
     sprites: SpriteState[];
     variables: Variable[];
     messages: Message[];
 }
+/** What a menu says when there is nothing to choose. */
+export declare const NOTHING = "-";
 export declare class ProjectError extends Error {
 }
 export declare function walkBlocks(blocks: BlockState[]): Generator<BlockState>;

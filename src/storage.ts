@@ -50,6 +50,7 @@ function pick(accept: string, multiple: boolean): Promise<File[]> {
 }
 export const pickFile = async (): Promise<File | null> => (await pick(".json,application/json", false))[0] ?? null;
 export const pickPictures = (): Promise<File[]> => pick("image/*", true);
+export const pickSounds = (): Promise<File[]> => pick("audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac", true);
 
 export function fileName(now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");

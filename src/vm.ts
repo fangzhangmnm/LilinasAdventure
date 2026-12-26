@@ -1,9 +1,12 @@
-// The interpreter. Pure: no DOM, no Blockly, no clock — the host calls tick() once per frame, framesPerSecond times a second.
+// The interpreter. Pure: no DOM, no Blockly, no clock, no audio — the host calls tick() once per frame, framesPerSecond
+// times a second, and hands in something that can play a sound.
 // Scripts are looked up block by block while they run, so editing a script changes what is already running.
 // Rules (as in Scratch unless noted): every loop goes round once per tick; the flag, clicks and messages restart a script,
 // a key press does not restart one that is still running; the sprite in front starts first; what a script starts
 // (a message, a clone) still runs in the same tick; the flag does not reset positions.
 // Clones share the scripts of the sprite they come from and have their own pose and their own values of its variables.
+// Sounds: a sprite and its clones share one player for each sound, so starting it again, or from another clone, cuts it off;
+// volume and effects belong to the one who plays; "until done" ends with the clone, a started sound plays on.
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
 // created 2026-12-25 by Claude Code
@@ -11,7 +14,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { type BlockState, type Message, type Project, type SpriteState, type Variable, sameName } from "./project.ts";
+import { type BlockState, type Message, type Project, type Sound, type SpriteState, type Variable, sameName } from "./project.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -22,6 +25,23 @@ export type Value = number | string | boolean;
 
 /** Fixed words in menus. Everything else in a menu is an id. */
 export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", none: "_none_", newMessage: "_new_" } as const;
+
+/** How a sound is played: volume 0 to 100, pitch in tenths of a semitone, pan from -100 (left) to 100 (right). */
+export interface Tone { volume: number; pitch: number; pan: number }
+/** One sound being played. */
+export interface Voice {
+  /** Played to its end, or stopped. */
+  readonly done: boolean;
+  set: (tone: Tone) => void;
+  stop: () => void;
+}
+export interface Speaker {
+  /** From the beginning; null when this device cannot play that sound. */
+  play: (soundId: string, tone: Tone) => Voice | null;
+}
+const NO_SPEAKER: Speaker = { play: () => null };
+const MAX_PITCH = 360; // three octaves
+const MAX_PAN = 100;
 
 interface Node {
   type: string;
@@ -60,6 +80,7 @@ export function toNumber(v: Value): number {
   const n = Number(v.trim() === "" ? 0 : v);
   return Number.isNaN(n) ? 0 : n;
 }
+const clamp = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n));
 export function toBool(v: Value): boolean {
   if (typeof v === "boolean") return v;
   if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
@@ -80,7 +101,7 @@ function compare(a: Value, b: Value): number {
   return na === nb ? 0 : na - nb;
 }
 
-export interface VmSprite extends Pose {
+export interface VmSprite extends Pose, Tone {
   /** The sprite it is, or was cloned from. */
   id: string;
   clone: boolean;
@@ -88,6 +109,7 @@ export interface VmSprite extends Pose {
   own: Map<string, Value>;
   costumeIds: string[];
   costumeId: string;
+  soundIds: string[];
   visible: boolean;
   bubble: string | null;
   /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
@@ -103,6 +125,9 @@ interface Thread {
   run: Generator<void, void, void>;
   dead: boolean;
 }
+
+/** `until`: started by "play until done". */
+interface Playing { key: string; by: VmSprite; voice: Voice; until: boolean; frame: number }
 
 type Script = Generator<void, void, void>;
 
@@ -122,15 +147,22 @@ export class Vm {
   private readonly held = new Map<string, number>();
   /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
   private threads: Thread[] = [];
+  /** The last playing of each sound, by sprite and sound. */
+  private readonly playing = new Map<string, Playing>();
+  private frame = 0;
   private readonly messages: readonly Message[];
+  private readonly sounds: readonly Sound[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
+  private readonly speaker: Speaker;
 
-  /** `p.messages` and `masks` are read as they are at the time; the app adds to them. */
-  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random) {
+  /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
     this.masks = masks;
     this.messages = p.messages;
+    this.sounds = p.sounds;
     this.random = random;
+    this.speaker = speaker;
     this.framesPerSecond = p.framesPerSecond;
     this.camera = { ...p.camera };
     for (const s of p.sprites) this.addSprite(s);
@@ -143,13 +175,14 @@ export class Vm {
 
   addSprite(s: SpriteState): void {
     this.sprites.push({
-      id: s.id, clone: false, own: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, young: 0,
+      id: s.id, clone: false, own: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
+      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     });
     this.setScripts(s.id, s.scripts.blocks);
   }
   removeSprite(id: string): void {
     for (const s of this.sprites.filter((q) => q.id === id)) this.remove(s);
+    for (const p of this.playing.values()) if (p.by.id === id) p.voice.stop();
     this.programs.delete(id);
     if (this.follow === id) this.follow = null;
     for (const v of [...this.variables.values()]) if (v.spriteId === id) this.variables.delete(v.id);
@@ -204,13 +237,14 @@ export class Vm {
     this.stopAll();
     this.startHats("event_flag", this.sprites, true);
   }
-  /** Everything stops, clones go, the camera stays where it is. */
+  /** Everything stops, sounds too; clones go; effects are cleared; the camera stays where it is. */
   stopAll(): void {
     for (const t of this.threads) t.dead = true;
     this.threads = [];
     this.follow = null;
     const stay = this.sprites.filter((q) => !q.clone);
-    for (const s of stay) s.bubble = null;
+    for (const s of stay) { s.bubble = null; s.pitch = s.pan = 0; }
+    this.hush();
     this.sprites.splice(0, this.sprites.length, ...stay);
   }
   keyDown(key: string): void {
@@ -235,6 +269,7 @@ export class Vm {
     const i = this.sprites.indexOf(s);
     if (i >= 0) this.sprites.splice(i, 1);
     for (const t of this.threads) if (t.sprite === s) t.dead = true;
+    for (const p of this.playing.values()) if (p.by === s && p.until) p.voice.stop();
   }
 
   /** Tapping a stack in the editor: start it, or stop it if it is running. */
@@ -294,6 +329,7 @@ export class Vm {
    * those made by sprites that were already here run in it.
    */
   tick(): boolean {
+    this.frame++;
     for (const [key, ticks] of this.held) {
       this.held.set(key, ticks + 1);
       if (ticks + 1 > KEY_REPEAT_DELAY * this.framesPerSecond) this.fireKey(key);
@@ -392,6 +428,27 @@ export class Vm {
       case "looks_show": s.visible = true; return;
       case "looks_hide": s.visible = false; return;
 
+      case "sound_play": this.startSound(t, id, false); return;
+      case "sound_playuntildone": {
+        const p = this.startSound(t, id, true);
+        while (p && still() && this.playing.get(p.key) === p && !p.voice.done) yield;
+        return;
+      }
+      case "sound_stopall": return this.hush();
+      case "sound_changeeffect": case "sound_seteffect": {
+        const [what, most] = n.fields.EFFECT === "pan" ? ["pan", MAX_PAN] as const : ["pitch", MAX_PITCH] as const;
+        s[what] = clamp((n.type === "sound_changeeffect" ? s[what] : 0) + number("VALUE"), -most, most);
+        this.retune(s);
+        yield;
+        return;
+      }
+      case "sound_cleareffects": s.pitch = s.pan = 0; return this.retune(s);
+      case "sound_changevolume": case "sound_setvolume":
+        s.volume = clamp((n.type === "sound_changevolume" ? s.volume : 0) + number("VALUE"), 0, 100);
+        this.retune(s);
+        yield;
+        return;
+
       case "control_wait": return yield* this.pause(number("SECS"));
       case "control_repeat":
         for (let i = Math.round(number("TIMES")); i > 0 && still(); i--) { yield* this.inside(t, id, "DO"); yield; }
@@ -441,6 +498,33 @@ export class Vm {
     return message === undefined ? [] : this.startHats("event_received", this.sprites, true, (n) => n.fields.MESSAGE === message);
   }
 
+  /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */
+  private soundFor(t: Thread, id: string): string | undefined {
+    const program = t.program(), child = program?.nodes.get(program.nodes.get(id)?.inputs.SOUND ?? "");
+    if (child?.type === "la_sound") return this.sounds.find((q) => q.id === child.fields.SOUND)?.id;
+    const own = t.sprite.soundIds, name = String(this.input(t, id, "SOUND")), count = parseInt(name, 10);
+    return own.find((o) => this.sounds.some((q) => q.id === o && q.name === name)) ?? own[(((count - 1) % own.length) + own.length) % own.length];
+  }
+  private startSound(t: Thread, id: string, until: boolean): Playing | undefined {
+    const by = t.sprite, sound = this.soundFor(t, id);
+    if (sound === undefined) return undefined;
+    const key = `${by.id} ${sound}`, old = this.playing.get(key);
+    // twice in one frame is once
+    const same = old && old.by === by && old.frame === this.frame && !old.voice.done;
+    if (old && !same) old.voice.stop();
+    const voice = same ? old.voice : this.speaker.play(sound, by);
+    if (!voice) { this.playing.delete(key); return undefined; }
+    const now = { key, by, voice, until, frame: this.frame };
+    this.playing.set(key, now);
+    return now;
+  }
+  /** Volume or effects of this one changed: heard at once in what it is playing. */
+  private retune(s: VmSprite): void { for (const p of this.playing.values()) if (p.by === s) p.voice.set(s); }
+  private hush(): void {
+    for (const p of this.playing.values()) p.voice.stop();
+    this.playing.clear();
+  }
+
   private read(s: VmSprite, n: Node): Value {
     const v = this.variables.get(this.varId(n));
     return !v ? 0 : v.spriteId === null ? v.value : s.own.get(v.id) ?? 0;
@@ -451,7 +535,7 @@ export class Vm {
   }
   private varId(n: Node): string { return String((n.fields.VAR as { id?: string } | undefined)?.id ?? ""); }
 
-  private resize(s: VmSprite, size: number): void { s.size = Math.min(MAX_SIZE, Math.max(MIN_SIZE, size)); }
+  private resize(s: VmSprite, size: number): void { s.size = clamp(size, MIN_SIZE, MAX_SIZE); }
   private target(s: VmSprite, what: unknown): { x: number; y: number } | null {
     if (what === MENU.mouse) return this.pointer;
     if (what === MENU.random) return { x: Math.round(this.camera.x + (this.random() - 0.5) * STAGE_W), y: Math.round(this.camera.y + (this.random() - 0.5) * STAGE_H) };
@@ -499,6 +583,7 @@ export class Vm {
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
       case "looks_size": return s.size;
+      case "sound_volume": return s.volume;
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
       case "sensing_touching": return this.touching(s, n.fields.TARGET);
       case "sensing_key": {

@@ -130,6 +130,9 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .costume .do { display: flex; gap: 6px; }
 .costume .btn { padding: 0 10px; min-width: 40px; display: grid; place-items: center; font-size: 14px; }
 .costume .btn svg { width: 18px; height: 18px; }
+.costume.sound { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.costume.sound > button:first-child { width: 40px; height: 40px; }
+.btn:disabled { opacity: .35; }
 .blank { border: 2px dashed #b9b6a8; border-radius: 8px; }
 .pic .blank { display: block; width: 100%; height: 100%; }
 .gallery { display: flex; flex-wrap: wrap; gap: 8px; }

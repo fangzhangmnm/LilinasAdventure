@@ -11,10 +11,11 @@ const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fie
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const flag = (...bs) => stack(block("event_flag"), ...bs);
 const full = makeMask(32, 32, new Uint8Array(1024).fill(1), 3); // 96 x 96 stage units
-const sprite = (id, x, blocks, more = {}) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
+const sprite = (id, x, blocks, more = {}) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", soundIds: id === "A" ? ["s1", "s2"] : ["s3"], volume: 100, x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
 const messages = [{ id: "m1", name: "Go" }, { id: "m2", name: "停" }];
+const sounds = [{ id: "s1", name: "pop" }, { id: "s2", name: "7" }, { id: "s3", name: "pop" }].map((s) => ({ ...s, data: "data:audio/wav;base64,AAAA" }));
 const masks = new Map([["c1", full], ["c2", full]]);
-const make = (a, b = [], variables = [], random, more = {}) => new Vm({ sprites: [sprite("A", 0, a), sprite("B", 150, b)], variables, messages, framesPerSecond: 30, camera: { x: 0, y: 0 }, ...more }, masks, random);
+const make = (a, b = [], variables = [], random, more = {}, speaker) => new Vm({ sprites: [sprite("A", 0, a), sprite("B", 150, b)], variables, messages, sounds, framesPerSecond: 30, camera: { x: 0, y: 0 }, ...more }, masks, random, speaker);
 const run = (vm, ticks) => { for (let i = 0; i < ticks; i++) vm.tick(); };
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 const v1 = { id: "v1", name: "score", value: 0, shown: true, spriteId: null };
@@ -309,9 +310,9 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
     format: FORMAT, formatVersion: FORMAT_VERSION,
     framesPerSecond: 60, camera: { x: 1, y: 2 },
     costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3 }, { id: "c2", name: "two", png, unitsPerPixel: 0.25 }],
-    sprites: [sprite("A", 0, [flag(change(1))])], variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
+    sounds, sprites: [sprite("A", 0, [flag(change(1))]), sprite("B", 0, [])], variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
-  const known = new Set(["event_flag", "event_received", "data_change", "la_number"]);
+  const known = new Set(["event_flag", "event_received", "data_change", "la_number", "la_sound"]);
   const text = writeProject(p);
   assert.deepEqual(parseProject(text, known), JSON.parse(text));
   const refused = (edit, why) => { const q = structuredClone(p); edit(q); assert.throws(() => parseProject(JSON.stringify(q), known), why); };
@@ -325,13 +326,24 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { q.variables[1].name = "score"; }, /same name/);
   refused((q) => { q.messages[1].name = "GO"; }, /same name/);
   refused((q) => { q.sprites[0].scripts.blocks.push(on("gone")); }, /message that is not in the file/);
+  refused((q) => { q.sprites[0].scripts.blocks.push(block("la_sound", {}, { SOUND: "gone" })); }, /sound that is not in the file/);
+  refused((q) => { q.sprites[0].soundIds.push("gone"); }, /sound that is not in the file/);
+  refused((q) => { q.sprites[0].soundIds.push("s3"); }, /same id/);
+  refused((q) => { q.sprites[0].volume = 101; }, /between 0 and 100/);
+  refused((q) => { q.sounds[0].data = "https://example.com/a.mp3"; }, /not an embedded audio file/);
+  const long = structuredClone(p); long.sounds[0].data += "A".repeat(20_000_000); // a song, not squeezed
+  assert.equal(parseProject(JSON.stringify(long), known).sounds[0].data.length, long.sounds[0].data.length);
+  // a sprite that had no sounds to choose from
+  const none = structuredClone(p); none.sprites[0].scripts.blocks.push(block("la_sound", {}, { SOUND: "-" }));
+  parseProject(JSON.stringify(none), known);
   // a 1.0 file has none of the newer parts, and its costumes say which way they face
   const old = JSON.parse(text);
   Object.assign(old, { formatVersion: "1.0.0", variables: [{ id: "v1", name: "score", value: 0, shown: true }] });
-  delete old.framesPerSecond; delete old.camera; delete old.messages;
+  delete old.framesPerSecond; delete old.camera; delete old.messages; delete old.sounds;
+  for (const s of old.sprites) { delete s.soundIds; delete s.volume; }
   for (const c of old.costumes) { delete c.unitsPerPixel; c.faces = "left"; }
   const read = parseProject(JSON.stringify(old), known);
-  assert.deepEqual([read.framesPerSecond, read.camera, read.costumes[1].unitsPerPixel, read.variables[0].spriteId, "faces" in read.costumes[0], read.messages.map((m) => m.name)], [30, { x: 0, y: 0 }, 3, null, false, ["消息1"]]);
+  assert.deepEqual([read.framesPerSecond, read.camera, read.costumes[1].unitsPerPixel, read.variables[0].spriteId, "faces" in read.costumes[0], read.messages.map((m) => m.name), read.sounds, read.sprites[0].soundIds, read.sprites[0].volume], [30, { x: 0, y: 0 }, 3, null, false, ["消息1"], [], [], 100]);
   assert.throws(() => parseProject("{", known), /JSON/);
   assert.throws(() => parseProject('{"a":1}', known), /not a Lilina/);
 });
@@ -347,4 +359,89 @@ test("infinite and undefined numbers do not spoil a sprite or a file", () => {
   const back = JSON.parse(writeProject({ costumes: [], sprites: [], variables: [...vm.variables.values()] }));
   assert.equal(back.variables[0].value, "Infinity");
   assert.equal(make([], [], back.variables).report("A", block("op_gt", { A: get(), B: 5 })), true);
+});
+
+/** Writes down what is played, by whom it sounds like, and what happens to it. */
+function recorder() {
+  const played = [];
+  return {
+    played, play(id, { volume, pitch, pan }) {
+      const v = { id, tone: [volume, pitch, pan], done: false, stopped: false, set: (t) => { v.tone = [t.volume, t.pitch, t.pan]; }, stop: () => { v.done = v.stopped = true; } };
+      played.push(v);
+      return v;
+    },
+  };
+}
+const sound = (id) => block("la_sound", {}, { SOUND: id });
+const withSound = (a, b = []) => { const r = recorder(); return [make(a, b, [v1], undefined, {}, r), r.played]; };
+const playIt = (s) => block("sound_play", { SOUND: s }), playOut = (s) => block("sound_playuntildone", { SOUND: s });
+const clone = () => block("control_clone", {}, { TARGET: "_self_" });
+
+test("play goes straight on; play until done waits for the end, in the next frame", () => {
+  const [vm, played] = withSound([flag(playIt(sound("s1")), change(1), playOut(sound("s2")), change(1))]);
+  vm.greenFlag(); run(vm, 1);
+  assert.deepEqual(played.map((v) => v.id), ["s1", "s2"]);
+  assert.equal(vm.report("A", get()), 1);
+  run(vm, 10); assert.equal(vm.report("A", get()), 1);
+  played[1].done = true; run(vm, 1);
+  assert.equal(vm.report("A", get()), 2); assert.equal(vm.running, false);
+});
+
+test("a sound that cannot be played holds nothing up", () => {
+  const vm = make([flag(playOut(sound("s1")), playOut(sound("-")), change(1))], [], [v1]);
+  vm.greenFlag(); run(vm, 1); assert.equal(vm.report("A", get()), 1);
+});
+
+test("a sprite's sound starts over when played again, and twice in a frame is once", () => {
+  const [vm, played] = withSound([flag(playIt(sound("s1")), playIt(sound("s1")), block("control_wait", { SECS: 0.1 }), playIt(sound("s1")))], [flag(playIt(sound("s3")))]);
+  vm.greenFlag(); run(vm, 1);
+  assert.deepEqual(played.map((v) => v.id).sort(), ["s1", "s3"]);
+  run(vm, 5);
+  const [first, second] = played.filter((v) => v.id === "s1");
+  assert.deepEqual([first.stopped, second.stopped], [true, false]);
+  assert.equal(played.find((v) => v.id === "s3").stopped, false, "another sprite's sound is another sound");
+});
+
+test("a clone takes the sound over, and whoever waited for it goes on", () => {
+  const [vm, played] = withSound([flag(block("control_wait", { SECS: 0 }), clone(), playOut(sound("s1")), change(1)), stack(block("control_startasclone"), block("control_wait", { SECS: 0.1 }), playIt(sound("s1")))]);
+  vm.greenFlag(); run(vm, 3);
+  assert.equal(played.length, 1); assert.equal(vm.report("A", get()), 0);
+  run(vm, 4);
+  assert.deepEqual(played.map((v) => v.stopped), [true, false]);
+  assert.equal(vm.report("A", get()), 1);
+});
+
+test("sounds by name, by number round and round, and not at all", () => {
+  const [vm, played] = withSound([flag(...["7", "pop", 1, 2, 3, 0, "nothing"].map((v) => playIt(typeof v === "number" ? block("op_add", { A: v, B: 0 }) : v)).flatMap((b) => [b, block("control_wait", { SECS: 0 })]))]);
+  vm.greenFlag(); run(vm, 20);
+  assert.deepEqual(played.map((v) => v.id), ["s2", "s1", "s1", "s2", "s1", "s2"]);
+});
+
+test("volume and effects: within bounds, heard at once, one frame each, copied by clones", () => {
+  const effect = (kind, what, v) => block(`sound_${kind}effect`, { VALUE: v }, { EFFECT: what });
+  const [vm, played] = withSound([flag(
+    playIt(sound("s1")), effect("set", "pitch", 100), effect("change", "pitch", 500), effect("set", "pan", -300), block("sound_setvolume", { VALUE: 50 }), block("sound_changevolume", { VALUE: -10 }),
+    clone(), block("sound_cleareffects"), playIt(sound("s2"))), stack(block("control_startasclone"), playIt(sound("s1")))]);
+  vm.greenFlag(); run(vm, 1); assert.deepEqual(played[0].tone, [100, 100, 0]);
+  run(vm, 1); assert.deepEqual(played[0].tone, [100, 360, 0]);
+  run(vm, 1); assert.deepEqual(played[0].tone, [100, 360, -100]);
+  run(vm, 2); assert.deepEqual(played[0].tone, [40, 360, -100]);
+  run(vm, 1); assert.deepEqual(played.slice(1).map((v) => [v.id, ...v.tone]), [["s2", 40, 0, 0], ["s1", 40, 360, -100]]);
+  assert.equal(vm.report("A", block("sound_volume")), 40);
+  vm.stopAll();
+  assert.ok(played.every((v) => v.stopped));
+  assert.deepEqual([vm.sprite("A").volume, vm.sprite("A").pitch], [40, 0], "stop clears the effects and leaves the volume");
+});
+
+test("a clone that goes takes along what it was waiting for, not what it started", () => {
+  const [vm, played] = withSound([flag(clone()), stack(block("control_startasclone"), playIt(sound("s1")), playOut(sound("s2"))), stack(block("control_startasclone"), block("control_wait", { SECS: 0.1 }), block("control_deleteclone"))]);
+  vm.greenFlag(); run(vm, 10);
+  assert.deepEqual(played.map((v) => [v.id, v.stopped]), [["s1", false], ["s2", true]]);
+});
+
+test("stop all sounds: silence, and the scripts go on", () => {
+  const [vm, played] = withSound([flag(playOut(sound("s1")), change(1))], [flag(playIt(sound("s3")), block("control_wait", { SECS: 0.1 }), block("sound_stopall"))]);
+  vm.greenFlag(); run(vm, 6);
+  assert.ok(played.length === 2 && played.every((v) => v.stopped));
+  assert.equal(vm.report("A", get()), 1);
 });

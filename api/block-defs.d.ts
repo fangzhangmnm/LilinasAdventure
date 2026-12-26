@@ -1,9 +1,10 @@
 import * as Blockly from "blockly/core";
-/** Menus that depend on the project; app.ts fills these in. */
+/** Menus that depend on the project; app.ts fills these in. `held` is what the block says now. */
 export declare const menus: {
     sprites: () => [string, string][];
     costumes: () => [string, string][];
     messages: () => [string, string][];
+    sounds: (_held: string) => [string, string][];
     /** "New message" was picked. Resolves to the id of the message to use, or null. */
     newMessage: () => Promise<string | null>;
 };

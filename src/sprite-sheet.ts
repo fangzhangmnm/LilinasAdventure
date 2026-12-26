@@ -1,8 +1,8 @@
-// The sheets behind the sprite cards: add a sprite, and change one (name, costumes, delete).
+// The sheets behind the sprite cards: add a sprite, and change one (name, costumes, sounds, delete).
 // They only show and ask; app.ts owns what happens. created 2026-12-25 by Claude Code
 import { ask, el, sheet, toast } from "./dialogs.ts";
-import type { Costume } from "./project.ts";
-import { pickPictures } from "./storage.ts";
+import type { Costume, Sound } from "./project.ts";
+import { pickPictures, pickSounds } from "./storage.ts";
 import { T } from "./strings.ts";
 
 export function icon(id: string): SVGSVGElement {
@@ -50,16 +50,41 @@ export interface SpriteSheetHooks {
   setUnits: (id: string, units: number) => Promise<void>;
   removeCostume: (id: string) => void;
   addCostumes: (files: File[]) => Promise<void>;
+  /** `seconds` is null when this device cannot play it. */
+  sounds: () => { sound: Sound; seconds: number | null }[];
+  hear: (s: Sound) => void;
+  renameSound: (id: string, name: string) => void;
+  removeSound: (id: string) => void;
+  addSounds: (files: File[]) => Promise<void>;
+  addBuiltInSound: (index: number) => Promise<void>;
+  builtInSounds: readonly Sound[];
+  /** Stop what `hear` started. */
+  hush: () => void;
   /** Resolves to true when it is gone. */
   removeSprite: () => Promise<boolean>;
 }
 
 const short = (n: number): string => String(Number(n.toFixed(2)));
 
+function addSoundSheet(h: SpriteSheetHooks, done: () => void): void {
+  const { box, body, row } = sheet(T.addSound);
+  body.append(...h.builtInSounds.map((s, i) => {
+    const line = el("div", "costume sound"), tools = el("div", "do");
+    tools.append(button("btn", T.putIn, () => { box.close(); void h.addBuiltInSound(i).then(done); }));
+    line.append(button("btn", icon("play"), () => h.hear(s), T.hear), el("div", "", s.name), tools);
+    return line;
+  }), el("p", "", T.addSoundBody));
+  row.append(button("btn", T.cancel, () => box.close()),
+    button("btn main", T.fromFiles, () => void pickSounds().then(async (files) => { if (files.length) { box.close(); await h.addSounds(files); done(); } })));
+  box.addEventListener("pointerdown", (e) => { if (e.target === box) box.close(); });
+  box.addEventListener("close", h.hush);
+  box.showModal();
+}
+
 export function spriteSheet(h: SpriteSheetHooks): void {
   const { box, body, row } = sheet(T.editSprite);
   box.classList.add("wide");
-  const name = el("input", "field"), list = el("div");
+  const name = el("input", "field"), list = el("div"), heard = el("div");
   name.type = "text"; name.value = h.name; name.autocomplete = "off"; name.setAttribute("aria-label", T.spriteName);
   const rename = (): void => { const v = name.value.trim(); if (v && v !== h.name) { h.name = v; h.rename(v); } else name.value = h.name; };
   name.addEventListener("change", rename);
@@ -83,13 +108,24 @@ export function spriteSheet(h: SpriteSheetHooks): void {
       line.append(pic, about, tools);
       return line;
     }));
+    heard.replaceChildren(...h.sounds().map(({ sound: s, seconds }) => {
+      const line = el("div", "costume sound"), about = el("div", "", s.name), tools = el("div", "do"), listen = button("btn", icon("play"), () => h.hear(s), T.hear);
+      about.append(el("small", "", seconds === null ? T.unplayable : T.seconds(seconds.toFixed(seconds < 10 ? 1 : 0))));
+      listen.disabled = seconds === null;
+      tools.append(
+        button("btn", icon("pencil"), () => void ask(T.soundTitle, s.name).then((text) => { const v = text?.trim(); if (v && v !== s.name) { h.renameSound(s.id, v); draw(); } }), T.rename),
+        button("btn danger", icon("trash-can"), () => { h.removeSound(s.id); draw(); }, T.remove));
+      line.append(listen, about, tools);
+      return line;
+    }));
   }
   draw();
   body.append(name, el("h3", "", T.costumes), list,
-    button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })));
+    button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })),
+    el("h3", "", T.sounds), heard, button("btn", T.addSound, () => addSoundSheet(h, draw)));
   row.append(button("btn danger", T.deleteSprite, () => void h.removeSprite().then((gone) => { if (gone) box.close(); })), button("btn main", T.ok, () => box.close()));
   box.addEventListener("pointerdown", (e) => { if (e.target === box) box.close(); });
-  box.addEventListener("close", rename);
+  box.addEventListener("close", () => { rename(); h.hush(); });
   box.showModal();
   name.blur();
 }
