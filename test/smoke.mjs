@@ -345,6 +345,31 @@ try {
     assert.equal((await saved()).framesPerSecond, 60);
     assert.equal(await page.locator("#fps").textContent(), "60 帧");
 
+    // a message with a name of its own, sent from one sprite to another
+    await tap(page.locator(".card", { hasText: "锤子" }));
+    await take("事件", "event_received", { x: 420, y: 500 });
+    const heard = await onCode("event_received");
+    const pick = async (index, text) => { const r = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownField, .blocklySvg > .blocklyWorkspace .blocklyDropdownText").nth(index).boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); await page.waitForTimeout(200); await tap(page.locator(".blocklyMenuItem", { hasText: text })); await page.waitForTimeout(200); };
+    await pick(0, "新消息…");
+    await page.keyboard.type("开始");
+    await tap(page.locator("dialog.ask .btn.main"));
+    await take("外观", "looks_hide", { x: heard.left, y: heard.bottom - 5 });
+    await page.waitForTimeout(700);
+    await tap(page.locator(".card", { hasText: "莉莉娜" }));
+    await take("事件", "event_broadcast", { x: 420, y: 500 });
+    await page.waitForTimeout(700);
+    p = await saved();
+    await page.screenshot({ path: "tmp/message.png" });
+    const sent = p.sprites[0].scripts.blocks[0].inputs.MESSAGE.shadow.fields.MESSAGE;
+    assert.deepEqual(p.messages.map((m) => m.name), ["消息1", "开始"]);
+    assert.equal(sent, p.messages[0].id, "the palette block has a message of this project");
+    await pick(0, "开始");
+    await hand.press(await onCode("event_broadcast"));
+    await page.waitForTimeout(800);
+    p = await saved();
+    assert.equal(p.sprites[1].visible, false, "the hammer heard it");
+    assert.deepEqual(p.messages.map((m) => m.name), ["开始"], "the unused name is gone");
+
     // clones without end: the page asks instead of freezing
     await tap(page.locator(".card", { hasText: "平台" }));
     await take("控制", "control_startasclone", { x: 420, y: 500 });
@@ -362,7 +387,8 @@ try {
 
     // a file from 0.1.x: opens, and asks before the old pictures are swapped
     const old = await saved();
-    old.formatVersion = "1.0.0"; delete old.framesPerSecond; delete old.camera;
+    old.formatVersion = "1.0.0"; delete old.framesPerSecond; delete old.camera; delete old.messages;
+    for (const s of old.sprites) s.scripts.blocks = []; // there was no broadcasting then
     for (const c of old.costumes) { c.png = `data:image/png;base64,${wide.toString("base64")}`; delete c.unitsPerPixel; c.faces = "left"; }
     await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
     const fresh = await saved();
@@ -373,10 +399,9 @@ try {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.1.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.2.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
-    await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
     await openText(writeProject(doodleJump()));
     assert.equal(await page.locator("dialog[open]").count(), 0);
     await page.screenshot({ path: "tmp/jump-blocks.png" });

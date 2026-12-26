@@ -1,7 +1,7 @@
 import type { Point, RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.1.0";
+export declare const FORMAT_VERSION = "1.2.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -55,6 +55,13 @@ export interface Variable {
     /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
     spriteId: string | null;
 }
+/** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
+export interface Message {
+    id: string;
+    name: string;
+}
+export declare const firstMessages: () => Message[];
+export declare const sameName: (a: string, b: string) => boolean;
 export type FramesPerSecond = 30 | 60;
 export interface Project {
     format: typeof FORMAT;
@@ -66,6 +73,7 @@ export interface Project {
     costumes: Costume[];
     sprites: SpriteState[];
     variables: Variable[];
+    messages: Message[];
 }
 export declare class ProjectError extends Error {
 }

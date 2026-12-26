@@ -15,6 +15,9 @@ export const T = {
   variableLabel: (sprite: string, name: string) => `${sprite}: ${name}`,
   variableKept: (name: string, sprite: string) => `「${sprite}」的积木还在用变量「${name}」，没有删。`,
 
+  newMessage: "新消息…",
+  messageTitle: "消息叫什么？",
+
   addSprite: "加角色",
   blankSprite: "空角色",
   blankCostume: "空",

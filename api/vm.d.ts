@@ -1,5 +1,5 @@
 import { type Bounds, type CostumeMask, type Point, type Pose } from "./geometry.ts";
-import type { BlockState, Project, SpriteState, Variable } from "./project.ts";
+import { type BlockState, type Project, type SpriteState, type Variable } from "./project.ts";
 export declare const MIN_SIZE = 5;
 export declare const MAX_SIZE = 1000;
 export type Value = number | string | boolean;
@@ -11,6 +11,7 @@ export declare const MENU: {
     readonly any: "any";
     readonly self: "_self_";
     readonly none: "_none_";
+    readonly newMessage: "_new_";
 };
 interface Node {
     type: string;
@@ -38,6 +39,8 @@ export interface VmSprite extends Pose {
     costumeId: string;
     visible: boolean;
     bubble: string | null;
+    /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
+    young: 0 | 1 | 2;
 }
 export declare class Vm {
     /** Sprites and their clones, bottom layer first. */
@@ -57,10 +60,13 @@ export declare class Vm {
     private clicked;
     private readonly programs;
     private readonly held;
+    /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
     private threads;
+    private readonly messages;
     private readonly masks;
     private readonly random;
-    constructor(p: Pick<Project, "sprites" | "variables" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number);
+    /** `p.messages` and `masks` are read as they are at the time; the app adds to them. */
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number);
     setScripts(spriteId: string, blocks: BlockState[]): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
@@ -95,7 +101,7 @@ export declare class Vm {
     mouseDown(): void;
     mouseUp(): void;
     clickSprite(s: VmSprite): void;
-    /** A copy with its own pose and values, one layer below. Its scripts begin in this same frame. */
+    /** A copy with its own pose and values, one layer below. */
     private clone;
     private remove;
     /** Tapping a stack in the editor: start it, or stop it if it is running. */
@@ -105,15 +111,22 @@ export declare class Vm {
     /** What a reporter block says right now. */
     report(spriteId: string, block: BlockState): Value;
     private fireKey;
+    /** Starts every script under a hat like this, and returns them. One that is still going starts over in its old place. */
     private startHats;
-    private start;
-    /** One frame. Returns whether any script ran; a short one starts and ends within a single tick. */
+    private thread;
+    /**
+     * One frame. Returns whether any script ran; a short one starts and ends within a single tick.
+     * It always ends: a script has one place in the list, so it runs once at most, and of the clones made in a tick only
+     * those made by sprites that were already here run in it.
+     */
     tick(): boolean;
     private stack;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
     private pause;
     private statement;
+    /** To every sprite and clone, the sender too. A name put together by blocks works as well. */
+    private broadcast;
     private read;
     private write;
     private varId;

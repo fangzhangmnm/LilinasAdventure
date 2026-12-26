@@ -1,7 +1,8 @@
 // The interpreter. Pure: no DOM, no Blockly, no clock — the host calls tick() once per frame, framesPerSecond times a second.
 // Scripts are looked up block by block while they run, so editing a script changes what is already running.
-// Rules (as in Scratch unless noted): every loop goes round once per tick; the flag and clicks restart a script,
-// a key press does not restart one that is still running; the flag does not reset positions.
+// Rules (as in Scratch unless noted): every loop goes round once per tick; the flag, clicks and messages restart a script,
+// a key press does not restart one that is still running; the sprite in front starts first; what a script starts
+// (a message, a clone) still runs in the same tick; the flag does not reset positions.
 // Clones share the scripts of the sprite they come from and have their own pose and their own values of its variables.
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
@@ -10,7 +11,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import type { BlockState, Project, SpriteState, Variable } from "./project.ts";
+import { type BlockState, type Message, type Project, type SpriteState, type Variable, sameName } from "./project.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -20,7 +21,7 @@ export const MAX_SIZE = 1000;
 export type Value = number | string | boolean;
 
 /** Fixed words in menus. Everything else in a menu is an id. */
-export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", none: "_none_" } as const;
+export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", none: "_none_", newMessage: "_new_" } as const;
 
 interface Node {
   type: string;
@@ -89,6 +90,8 @@ export interface VmSprite extends Pose {
   costumeId: string;
   visible: boolean;
   bubble: string | null;
+  /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
+  young: 0 | 1 | 2;
 }
 
 interface Thread {
@@ -98,8 +101,6 @@ interface Thread {
   /** Started from the palette: not tied to a script on the workspace. */
   loose: boolean;
   run: Generator<void, void, void>;
-  /** Started during the current tick. */
-  fresh: boolean;
   dead: boolean;
 }
 
@@ -119,12 +120,16 @@ export class Vm {
   private clicked = false;
   private readonly programs = new Map<string, Program>();
   private readonly held = new Map<string, number>();
+  /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
   private threads: Thread[] = [];
+  private readonly messages: readonly Message[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
 
-  constructor(p: Pick<Project, "sprites" | "variables" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random) {
+  /** `p.messages` and `masks` are read as they are at the time; the app adds to them. */
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random) {
     this.masks = masks;
+    this.messages = p.messages;
     this.random = random;
     this.framesPerSecond = p.framesPerSecond;
     this.camera = { ...p.camera };
@@ -139,7 +144,7 @@ export class Vm {
   addSprite(s: SpriteState): void {
     this.sprites.push({
       id: s.id, clone: false, own: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null,
+      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, young: 0,
     });
     this.setScripts(s.id, s.scripts.blocks);
   }
@@ -220,9 +225,9 @@ export class Vm {
   mouseUp(): void { this.mouse.down = false; }
   clickSprite(s: VmSprite): void { this.startHats("event_click", [s], true); }
 
-  /** A copy with its own pose and values, one layer below. Its scripts begin in this same frame. */
-  private clone(of: VmSprite): void {
-    const c: VmSprite = { ...of, clone: true, bubble: null, own: new Map(of.own) };
+  /** A copy with its own pose and values, one layer below. */
+  private clone(of: VmSprite, by: VmSprite): void {
+    const c: VmSprite = { ...of, clone: true, bubble: null, own: new Map(of.own), young: by.young ? 2 : 1 };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.startHats("control_startasclone", [c], true);
   }
@@ -236,12 +241,12 @@ export class Vm {
   toggleStack(spriteId: string, topId: string): void {
     const old = this.threads.filter((t) => t.sprite.id === spriteId && !t.loose && t.topId === topId);
     if (old.length) { for (const t of old) t.dead = true; this.threads = this.threads.filter((t) => !t.dead); return; }
-    this.start(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false);
+    this.threads.push(this.thread(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false));
   }
   /** Tapping a block in the palette: run that one block. */
   runLoose(spriteId: string, block: BlockState): void {
     const program = flatten([block]);
-    this.start(this.sprite(spriteId), program.tops[0]!, () => program, true);
+    this.threads.push(this.thread(this.sprite(spriteId), program.tops[0]!, () => program, true));
   }
   /** What a reporter block says right now. */
   report(spriteId: string, block: BlockState): Value {
@@ -252,42 +257,54 @@ export class Vm {
   private fireKey(key: string): void {
     this.startHats("event_key", this.sprites, false, (n) => n.fields.KEY === key || n.fields.KEY === MENU.any);
   }
-  private startHats(type: string, sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true): void {
-    for (const s of sprites) {
-      const program = this.programs.get(s.id);
+  /** Starts every script under a hat like this, and returns them. One that is still going starts over in its old place. */
+  private startHats(type: string, sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true): Thread[] {
+    const place = new Map<VmSprite, Map<string, number>>();
+    // a clone was just born: nothing of it can be there yet
+    if (type !== "control_startasclone") this.threads.forEach((t, i) => {
+      if (t.loose) return;
+      const tops = place.get(t.sprite);
+      if (tops) tops.set(t.topId, i); else place.set(t.sprite, new Map([[t.topId, i]]));
+    });
+    const started: Thread[] = [];
+    for (let k = sprites.length - 1; k >= 0; k--) {
+      const s = sprites[k]!, program = this.programs.get(s.id);
       if (!program) continue;
       for (const top of program.tops) {
         const n = program.nodes.get(top);
         if (!n || n.type !== type || !match(n)) continue;
-        const old = type === "control_startasclone" ? undefined // just born: nothing of it can be running yet
-          : this.threads.find((t) => t.sprite === s && t.topId === top && !t.loose);
-        if (old && !restart) continue;
-        if (old) { old.dead = true; this.threads = this.threads.filter((t) => t !== old); }
-        this.start(s, top, () => this.programs.get(s.id), false);
+        const i = place.get(s)?.get(top), old = i === undefined ? undefined : this.threads[i];
+        if (old && !old.dead && !restart) continue;
+        const t = this.thread(s, top, () => this.programs.get(s.id), false);
+        if (old) { old.dead = true; this.threads[i!] = t; } else this.threads.push(t);
+        started.push(t);
       }
     }
+    return started;
   }
-  private start(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): void {
-    const t: Thread = { sprite, topId, program, loose, run: undefined as unknown as Script, fresh: true, dead: false };
+  private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
+    const t: Thread = { sprite, topId, program, loose, run: undefined as unknown as Script, dead: false };
     t.run = this.stack(t, topId);
-    this.threads.push(t);
+    return t;
   }
 
-  /** One frame. Returns whether any script ran; a short one starts and ends within a single tick. */
+  /**
+   * One frame. Returns whether any script ran; a short one starts and ends within a single tick.
+   * It always ends: a script has one place in the list, so it runs once at most, and of the clones made in a tick only
+   * those made by sprites that were already here run in it.
+   */
   tick(): boolean {
     for (const [key, ticks] of this.held) {
       this.held.set(key, ticks + 1);
       if (ticks + 1 > KEY_REPEAT_DELAY * this.framesPerSecond) this.fireKey(key);
     }
     const ran = this.threads.length > 0;
-    const step = (threads: Thread[]): void => { for (const t of threads) if (!t.dead && t.run.next().done) t.dead = true; };
-    for (const t of this.threads) t.fresh = false;
-    step([...this.threads]);
-    // clones made just now begin in this frame; clones that those make begin in the next one, so a frame always ends
-    const born = this.threads.filter((t) => t.fresh);
-    for (const t of born) t.fresh = false;
-    step(born);
+    for (let i = 0; i < this.threads.length; i++) { // it grows and is changed on the way
+      const t = this.threads[i]!;
+      if (!t.dead && t.sprite.young < 2 && t.run.next().done) t.dead = true;
+    }
     this.threads = this.threads.filter((t) => !t.dead);
+    for (const s of this.sprites) s.young = 0;
     const leader = this.follow === null ? undefined : this.original(this.follow);
     if (leader) this.place(this.camera, leader.x, leader.y);
     this.tapped.clear();
@@ -323,7 +340,14 @@ export class Vm {
     const move = (x: number, y: number): void => this.place(s, x, y);
 
     switch (n.type) {
-      case "event_flag": case "event_key": case "event_click": case "control_startasclone": return;
+      case "event_flag": case "event_key": case "event_click": case "event_received": case "control_startasclone": return;
+
+      case "event_broadcast": this.broadcast(t, id); return;
+      case "event_broadcastwait": {
+        const started = this.broadcast(t, id);
+        while (still() && started.some((q) => !q.dead)) yield;
+        return;
+      }
 
       case "motion_move": {
         const d = number("STEPS"), a = ((90 - s.direction) * Math.PI) / 180;
@@ -385,7 +409,7 @@ export class Vm {
       case "control_ifelse": return yield* this.inside(t, id, toBool(val("COND")) ? "DO" : "ELSE");
       case "control_clone": {
         const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
-        if (of) this.clone(of);
+        if (of) this.clone(of, s);
         return;
       }
       case "control_deleteclone":
@@ -407,6 +431,14 @@ export class Vm {
       case "data_hide": { const v = this.variables.get(this.varId(n)); if (v) v.shown = false; return; }
       default: return; // a loose reporter: nothing to do
     }
+  }
+
+  /** To every sprite and clone, the sender too. A name put together by blocks works as well. */
+  private broadcast(t: Thread, id: string): Thread[] {
+    const program = t.program(), child = program?.nodes.get(program.nodes.get(id)?.inputs.MESSAGE ?? "");
+    const name = child?.type === "la_message" ? null : String(this.input(t, id, "MESSAGE"));
+    const message = name === null ? child!.fields.MESSAGE : this.messages.find((m) => sameName(m.name, name))?.id;
+    return message === undefined ? [] : this.startHats("event_received", this.sprites, true, (n) => n.fields.MESSAGE === message);
   }
 
   private read(s: VmSprite, n: Node): Value {

@@ -1,6 +1,6 @@
 // A new project: Lilina and the hammer on the stage, no blocks yet. Also makes sprites from the built-in pictures.
 // created 2026-12-25 by Claude Code
-import { FORMAT, FORMAT_VERSION, type Costume, type Project, type SpriteState } from "./project.ts";
+import { FORMAT, FORMAT_VERSION, firstMessages, type Costume, type Project, type SpriteState } from "./project.ts";
 import { STARTER_ART } from "./starter-art.ts";
 
 /** A sprite nobody has written blocks for. */
@@ -24,7 +24,7 @@ export function newProject(): Project {
     format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 },
     costumes: [...lilina.costumes, ...hammer.costumes].map((c) => ({ ...c })),
     sprites: [freshSprite(lilina.name, ids(lilina), { x: -80 }), freshSprite(hammer.name, ids(hammer), { x: 110, rotationStyle: "all" })],
-    variables: [],
+    variables: [], messages: firstMessages(),
   };
 }
 

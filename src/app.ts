@@ -7,7 +7,7 @@ import { answer, ask, askWith, bar, choose, el, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type CostumeMask, isBlank } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
-import { type BlockState, type Costume, type FramesPerSecond, type Project, type SpriteState, isNewerMinor, parseProject, walkBlocks, writeProject } from "./project.ts";
+import { type BlockState, type Costume, type FramesPerSecond, type Project, type SpriteState, isNewerMinor, parseProject, sameName, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { createStage } from "./stage.ts";
@@ -62,8 +62,12 @@ async function offerNewArt(p: Project): Promise<void> {
 }
 
 function snapshot(): Project {
+  // names that no block uses any more are not written, as in Scratch; one is always left to choose
+  const ids = new Set(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)].map((b) => b.fields?.MESSAGE)));
+  const used = project.messages.filter((m) => ids.has(m.id));
   return {
     ...project,
+    messages: used.length ? used : project.messages.slice(0, 1),
     sprites: project.sprites.map((s) => {
       const { x, y, direction, rotationStyle, size, visible, costumeId } = vm.sprite(s.id);
       return { ...s, x, y, direction, rotationStyle, size, visible, costumeId };
@@ -141,6 +145,17 @@ menus.costumes = () => {
   const own = project.sprites.find((s) => s.id === openSprite)?.costumeIds ?? [];
   const rank = (id: string) => (own.includes(id) ? own.indexOf(id) : own.length);
   return [...project.costumes].sort((a, b) => rank(a.id) - rank(b.id)).map((c) => [c.name, c.id]);
+};
+
+menus.messages = () => project.messages.map((m) => [m.name, m.id]);
+menus.newMessage = async () => {
+  const name = (await ask(T.messageTitle, ""))?.trim();
+  if (!name) return null;
+  const there = project.messages.find((m) => sameName(m.name, name));
+  if (there) return there.id;
+  const id = crypto.randomUUID();
+  project.messages.push({ id, name }); // the VM reads this same list
+  return id;
 };
 
 Blockly.dialog.setAlert((message, done) => void choose("", message, [{ label: T.ok, value: 1, kind: "main" }]).then(() => done?.()));

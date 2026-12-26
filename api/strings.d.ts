@@ -11,6 +11,8 @@ export declare const T: {
     variableTaken: (name: string) => string;
     variableLabel: (sprite: string, name: string) => string;
     variableKept: (name: string, sprite: string) => string;
+    newMessage: string;
+    messageTitle: string;
     addSprite: string;
     blankSprite: string;
     blankCostume: string;

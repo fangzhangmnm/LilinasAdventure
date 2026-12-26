@@ -2,12 +2,13 @@
 // costumes are embedded as PNG, everything that is referred to has a GUID, and numbers are plain stage units.
 // 1.1.0 (app 0.2.0) added unitsPerPixel, framesPerSecond, camera and spriteId; a 1.0 file has none of them and always
 // meant 3, 30, the middle, and "every sprite". 1.1.0 also dropped `faces`: every costume is drawn looking right.
+// 1.2.0 (app 0.2.2) added messages; an older file has none and gets what a new project starts with.
 // created 2026-12-25 by Claude Code
 import type { Point, RotationStyle } from "./geometry.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.1.0";
+export const FORMAT_VERSION = "1.2.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -54,6 +55,10 @@ export interface Variable {
   /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
   spriteId: string | null;
 }
+/** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
+export interface Message { id: string; name: string }
+export const firstMessages = (): Message[] => [{ id: crypto.randomUUID(), name: "消息1" }];
+export const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 export type FramesPerSecond = 30 | 60;
 export interface Project {
   format: typeof FORMAT;
@@ -65,6 +70,7 @@ export interface Project {
   costumes: Costume[];
   sprites: SpriteState[];
   variables: Variable[];
+  messages: Message[];
 }
 
 export class ProjectError extends Error {}
@@ -121,6 +127,13 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   });
   unique(variables.map((v) => v.id), "variables");
 
+  const messages = raw.messages === undefined ? firstMessages() : arr(raw.messages, "messages").map((q, i): Message => {
+    if (!isObj(q)) return fail(`message ${i + 1} is broken`);
+    return { id: str(q.id, `message ${i + 1} id`), name: str(q.name, `message ${i + 1} name`) };
+  });
+  unique(messages.map((q) => q.id), "messages");
+  if (new Set(messages.map((q) => q.name.toLowerCase())).size !== messages.length) fail("two messages have the same name");
+
   const sprites = arr(raw.sprites, "sprites").map((s, i): SpriteState => {
     const at = `sprite ${i + 1}`;
     if (!isObj(s)) return fail(`${at} is broken`);
@@ -132,7 +145,11 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     const rotationStyle = rs === "left-right" || rs === "all" || rs === "none" ? rs : fail(`${at} rotationStyle is unknown`);
     if (!isObj(s.scripts)) return fail(`${at} has no scripts`);
     const blocks = arr(s.scripts.blocks, `${at} scripts`) as BlockState[];
-    for (const b of walkBlocks(blocks)) if (!knownBlocks.has(b.type)) fail(`${at} uses a block this version does not know: ${b.type}`);
+    for (const b of walkBlocks(blocks)) {
+      if (!knownBlocks.has(b.type)) fail(`${at} uses a block this version does not know: ${b.type}`);
+      const message = b.fields?.MESSAGE;
+      if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
+    }
     const size = num(s.size, `${at} size`);
     return {
       id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), costumeIds: own, costumeId,
@@ -152,7 +169,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   const cam = raw.camera === undefined ? { x: 0, y: 0 } : raw.camera;
   if (!isObj(cam)) return fail("camera is broken");
   const camera = { x: num(cam.x, "camera x"), y: num(cam.y, "camera y") };
-  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sprites, variables };
+  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sprites, variables, messages };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */

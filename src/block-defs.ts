@@ -8,6 +8,9 @@ import { MENU } from "./vm.ts";
 export const menus = {
   sprites: (): [string, string][] => [],
   costumes: (): [string, string][] => [],
+  messages: (): [string, string][] => [],
+  /** "New message" was picked. Resolves to the id of the message to use, or null. */
+  newMessage: async (): Promise<string | null> => null,
 };
 
 const KEYS: [string, string][] = [
@@ -17,10 +20,18 @@ const KEYS: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu?: string; fixed?: [string, string][]; tail?: [string, string][] };
+    const o = options as { menu: "sprites" | "costumes" | "messages"; fixed?: [string, string][]; tail?: [string, string][] };
     return new MenuField(() => {
-      const list = [...(o.fixed ?? []), ...(o.menu === "costumes" ? menus.costumes() : menus.sprites()), ...(o.tail ?? [])];
+      const list = [...(o.fixed ?? []), ...menus[o.menu](), ...(o.tail ?? [])];
       return list.length ? list : [["-", "-"]];
+    });
+  }
+  protected override onItemSelected_(menu: Blockly.Menu, item: Blockly.MenuItem): void {
+    if (item.getValue() !== MENU.newMessage) { super.onItemSelected_(menu, item); return; }
+    void menus.newMessage().then((id) => {
+      if (id === null || this.getSourceBlock()?.isDeadOrDying()) return;
+      this.getOptions(false); // a value is checked against the list as it was last made, which has no such message yet
+      this.setValue(id);
     });
   }
 }
@@ -45,6 +56,7 @@ function def(type: string, category: string, kind: Kind, message: string, args: 
 
 const flag: Json = { type: "field_image", src: "./assets/flag.svg", width: 24, height: 24, alt: "绿旗" };
 const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
+const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
 const MOUSE: [string, string] = ["鼠标指针", MENU.mouse];
 
 const DEFS: Json[] = [
@@ -54,6 +66,10 @@ const DEFS: Json[] = [
   def("event_flag", "event", "hat", "当 %1 被点击", [flag]),
   def("event_key", "event", "hat", "当按下 %1 键", [choice("KEY", KEYS)]),
   def("event_click", "event", "hat", "当角色被点击"),
+  def("event_received", "event", "hat", "当接收到 %1", [message]),
+  def("event_broadcast", "event", "do", "广播 %1", [value("MESSAGE")]),
+  def("event_broadcastwait", "event", "do", "广播 %1 并等待", [value("MESSAGE")]),
+  { type: "la_message", message0: "%1", args0: [message], output: "String", style: "event_block" },
 
   def("motion_move", "motion", "do", "移动 %1 步", [value("STEPS")]),
   def("motion_turnright", "motion", "do", "右转 ↻ %1 度", [value("DEGREES")]),
@@ -191,7 +207,10 @@ export const TOOLBOX = {
       b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }),
       b("looks_show"), b("looks_hide"), b("looks_costumenumber"), b("looks_size"),
     ]),
-    category("事件", "event", [b("event_flag"), b("event_key"), b("event_click")]),
+    category("事件", "event", [
+      b("event_flag"), b("event_key"), b("event_click"),
+      b("event_received"), b("event_broadcast", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_broadcastwait", { MESSAGE: { shadow: { type: "la_message" } } }),
+    ]),
     category("控制", "control", [
       b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),
       b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_stop"),

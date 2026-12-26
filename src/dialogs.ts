@@ -92,6 +92,8 @@ export function askWith<V>(title: string, initial: string, options: { label: str
     row.append(no, yes);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(); } });
     box.addEventListener("close", () => resolve(answer));
+    // the line keeps the focus: a tap that opened this sheet is followed by a mouse press on whatever is now under it
+    box.addEventListener("mousedown", (e) => { if (e.target !== input) e.preventDefault(); });
     box.showModal();
     input.focus();
     input.select();
