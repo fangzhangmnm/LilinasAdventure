@@ -26,9 +26,6 @@ function load(): Promise<Katex> {
   return katex;
 }
 
-/** Shows a formula as ordinary HTML. Throws when KaTeX cannot draw it. */
-export async function preview(tex: string, into: HTMLElement): Promise<void> { (await load()).render(tex, into, OPTIONS); }
-
 const make = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string | number>): SVGElementTagNameMap[K] => {
   const e = document.createElementNS(SVG, tag);
   for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, String(v));

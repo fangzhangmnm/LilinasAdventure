@@ -13,17 +13,7 @@ type Block = Blockly.BlockSvg;
 
 const PAD_X = 10, PAD_Y = 6, LEAST = 32;
 /** The em of the letters, in workspace units. */
-export const MATH_SIZE = 18;
-
-/** Puts a drawing on the face of a field, with some room around it. */
-export function putDrawing(d: Drawing, into: SVGGElement): { drawn: SVGGElement; size: Blockly.utils.Size } {
-  const width = Math.max(LEAST, d.width + 2 * PAD_X), height = Math.max(LEAST, d.height + 2 * PAD_Y);
-  const drawn = d.svg.cloneNode(true) as SVGGElement;
-  drawn.setAttribute("class", "la-math");
-  drawn.setAttribute("transform", `translate(${(width - d.width) / 2} ${(height - d.height) / 2})`);
-  into.append(drawn);
-  return { drawn, size: new Blockly.utils.Size(width, height) };
-}
+const MATH_SIZE = 18;
 
 class MathField extends Blockly.Field<string> {
   override EDITABLE = false;
@@ -36,14 +26,16 @@ class MathField extends Blockly.Field<string> {
   show(d: Drawing): void { this.drawing = d; this.forceRerender(); }
   protected override render_(): void {
     this.drawn?.remove();
-    const { drawn, size } = putDrawing(this.drawing, this.fieldGroup_!);
-    this.drawn = drawn;
+    const d = this.drawing, size = new Blockly.utils.Size(Math.max(LEAST, d.width + 2 * PAD_X), Math.max(LEAST, d.height + 2 * PAD_Y));
+    const drawn = (this.drawn = d.svg.cloneNode(true) as SVGGElement);
+    drawn.setAttribute("class", "la-math");
+    this.fieldGroup_!.append(drawn);
     this.size_ = size;
     this.positionBorderRect_();
     // a pointed block leaves a field 20 units from its tips; a tall one needs more, or its corners stick out; 6 for some green around them
     const more = this.getSourceBlock()?.outputConnection?.getCheck()?.includes("Boolean") ? Math.max(0, size.height / 2 - 20 + 6) : 0;
     this.getBorderRect().setAttribute("x", String(more));
-    drawn.setAttribute("transform", `translate(${more} 0) ${drawn.getAttribute("transform")}`);
+    drawn.setAttribute("transform", `translate(${more + (size.width - d.width) / 2} ${(size.height - d.height) / 2})`);
     this.size_ = new Blockly.utils.Size(size.width + 2 * more, size.height);
   }
 }
@@ -53,6 +45,8 @@ const INPUT = "LA_MATH";
 const DWELL = 300, STILL = 8;
 
 export interface MathView {
+  /** False: the blocks stay blocks, whatever is in them, and nothing here does anything. */
+  setFormulas: (on: boolean) => void;
   /** Look at all the blocks again. Resolves when what had to be drawn is drawn. */
   refresh: () => Promise<void>;
   /** The workspace was emptied. */
@@ -79,8 +73,8 @@ function wordsOn(b: Block): string {
   }).filter(Boolean).join(" ");
 }
 
-/** `changed`: some blocks are now hidden behind another one, or no longer are. */
-export function createMathView(ws: Blockly.WorkspaceSvg, changed: () => void): MathView {
+/** `formulas`: how it starts, see setFormulas. `changed`: some blocks are now hidden behind another one, or no longer are. */
+export function createMathView(ws: Blockly.WorkspaceSvg, formulas: boolean, changed: () => void): MathView {
   const shown = new Map<Block, { tex: string; field: MathField }>();
   /** Blocks that were a formula a moment ago and go back to being one, whatever is selected. */
   const again = new Set<string>();
@@ -137,6 +131,7 @@ export function createMathView(ws: Blockly.WorkspaceSvg, changed: () => void): M
 
   async function refresh(): Promise<void> {
     const now = ++round, drawing: Promise<void>[] = [];
+    if (!formulas) return;
     for (const b of [...shown.keys()]) if (b.isDeadOrDying() || !isRoot(b) || !isNested(b)) open(b);
     if (ws.isDragging()) return;
     const at = inHand(), all = ws.getAllBlocks(false).filter((b) => isRoot(b) && isNested(b) && !b.isInsertionMarker());
@@ -199,6 +194,15 @@ export function createMathView(ws: Blockly.WorkspaceSvg, changed: () => void): M
   }, true);
 
   return {
+    setFormulas(on) {
+      if (on === formulas) return;
+      formulas = on;
+      if (on) { // all of them, the one in hand too: whoever asks for formulas wants to see them
+        const all = ws.getAllBlocks(false).filter((b) => isRoot(b) && isNested(b));
+        for (const b of all) if (!all.some((r) => r !== b && inside(r, b))) again.add(b.id);
+      } else { again.clear(); for (const root of [...shown.keys()]) open(root); changed(); }
+      void refresh();
+    },
     refresh,
     forget() { round++; shown.clear(); again.clear(); hand = null; },
     tap(block) { if (!shown.has(block)) return false; openNow(block); return true; },

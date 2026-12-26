@@ -28,6 +28,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #blockly { position: absolute; inset: 0; }
 #hint { position: absolute; right: 24px; top: 40%; width: min(240px, 34%); margin: 0; color: #9a9688; font-size: 15px; line-height: 1.6; text-align: center; pointer-events: none; }
 
+/* Two ways to show the mathematics (math-view.ts). */
+#mathview { position: absolute; right: 12px; top: 10px; display: flex; padding: 3px; gap: 2px; background: #efede5; border: 1px solid var(--line); border-radius: 11px; }
+#mathview button { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--soft); }
+#mathview button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 24, 40, .2); }
+
 #side { display: flex; flex-direction: column; gap: 10px; padding: 8px 10px calc(10px + var(--sb)); border-left: 1px solid var(--line); min-height: 0; overflow: auto; background: var(--panel); }
 #run { display: flex; align-items: center; gap: 6px; flex: none; }
 #flag, #stop { width: 44px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
@@ -153,7 +158,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: #fff; stroke: #d9d5c8; }
 .blocklyFlyoutButton .blocklyText { fill: var(--ink) !important; }
 
-/* Blocks that are written on: text with holes, formulas */
+/* Blocks that show a formula, blocks that are written on */
 .typesetter { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; width: max-content; contain: layout; }
 .typesetter .katex-display { margin: 0; text-align: left; }
 .typesetter .cjk_fallback { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: .9em; }
@@ -166,9 +171,6 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .source h2 { min-height: 40px; padding-right: 150px; display: flex; align-items: center; }
 .source .sheet-row { position: absolute; right: 20px; top: 20px; margin: 0; }
 .source textarea.field { display: block; resize: none; font-size: 17px; line-height: 1.5; }
-.source .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; }
 .source .note { margin: 8px 0; font-size: 14px; min-height: 3.2em; }
 .source .note.wrong { color: #b3401f; }
 .source .help { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
-.drawn { height: 132px; margin-bottom: 8px; display: grid; place-items: safe center; overflow: auto; background: var(--paper); border-radius: 10px; font-size: 18px; }
-.drawn .katex-display { margin: 0; }

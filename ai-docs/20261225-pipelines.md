@@ -1,6 +1,6 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.11
+> Claude Code · 2026-12-25 · as-of v0.2.12
 
 ```
 手指 / 鼠标 / 键盘
@@ -20,9 +20,10 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | --- | --- |
 | 拖、改、删积木，撤销 | Blockly 事件 → `editor.report()`（拖着的时候等放手）→ 整份脚本换进 `project` 和 vm → 半秒后自动存 |
 | 点公式，拖着积木停在公式上 | `math-view.ts`：那一条变回积木；放下或点别处以后收回去。不经过 `project` |
+| 右上角「公式 / 积木」 | `math-view.ts setFormulas()`：「积木」= 全部展开，下面「收起和展开」那一套停掉；「公式」= 全部收起，手里那块也收。选了哪一档记在这台设备上（`ids.ts` 的 `MATH_VIEW_KEY`），不进作品 |
 | 换角色 | `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始 |
 | 绿旗 | `vm.greenFlag()`：全停，再启动每个「当绿旗被点击」 |
-| 改模板、改公式 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」；公式另外排一遍给人看）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
+| 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
 | 新建、改名、删变量 | 新建先问名字和归谁（`app.ts newVariable()`）→ Blockly 的变量表 → `app.ts variables()`；别的角色还在用的变量不让删，编辑器撤销那一步。编辑器里只放这个角色看得见的变量 |
 | 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（超过 480 × 360 格的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；位置和方向不动 |
@@ -34,13 +35,13 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 
 **解释器**（`vm.ts`）：一叠积木 = 一个 generator。每走一块都按 id 到最新的脚本里去找，所以跑着的时候能改。循环每拍转一圈。`等待`、`滑行` 按拍数算，不看钟，测试里可以一拍一拍走。普通积木不占时间，一拍里能跑多少跑多少。
 
-**模板和公式**：正本只有写在积木上的那行字（`op_format` 的 `TEMPLATE`、`op_formula` 的 `TEX`），槽是照它长出来的，名字是 `SLOT_` 加空的名字。`template.ts` 和 `formula.ts` 把字读成能算的东西，编辑器、解释器、打开文件用的是同一份。公式里每个字母一次只取一个值。遇到不是数的当 0 继续跑，`vm.onWarning` → `app.ts warn()` 跳一条、圈出积木。积木面上的公式由 `typeset.ts` 画：第一次用到时才取 KaTeX，在屏幕外排好，再把每个字的位置抄成 SVG；取不到就显示 LaTeX 原文，照样能算。
+**模板**：正本只有写在积木上的那行字（`op_format` 的 `TEMPLATE`），槽是照它长出来的，名字是 `SLOT_` 加空的名字。`template.ts` 把字读成能填的东西，编辑器、解释器、打开文件用的是同一份。遇到不是数的当 0 继续跑，`vm.onWarning` → `app.ts warn()` 跳一条、圈出积木。
 
-**数学的规则**：一条规则只写一份，在 `calc.ts`（幂、根、函数、取余、角度）。数学积木（`vm.ts calculated()`，按 `CALCS` 表走）和公式（`formula.ts`）都从那里拿。数学积木接到不是数的当 0、算不出数，都跳 warning；原有的加减乘除照 Scratch 不跳。「如果…那么…否则」只算选中的那一边，给出来的可以是文字。函数名存在积木的 `FN` 里，打开文件时认不得的名字整份拒开。
+**数学的规则**：一条规则只写一份，在 `calc.ts`（幂、根、函数、取余、角度）。数学积木从那里拿（`vm.ts calculated()`，按 `CALCS` 表走）。数学积木接到不是数的当 0、算不出数，都跳 warning；原有的加减乘除照 Scratch 不跳。「如果…那么…否则」只算选中的那一边，给出来的可以是文字。函数名存在积木的 `FN` 里，打开文件时认不得的名字整份拒开。
 
 **求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认，字母由 `nameIndices()` 每来一批事件照求和那块现写，不存。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。
 
-**积木排成公式**：`block-tex.ts` 把一棵积木写成一条 LaTeX，每段标着是哪块积木，括号照先后级加。每次现算，不存。加一种数学积木 = `RULES` 里加一行。KaTeX 只信任它用的那一条 `\htmlData`。
+**积木排成公式**：`block-tex.ts` 把一棵积木写成一条 LaTeX，每段标着是哪块积木，括号照先后级加。每次现算，不存。加一种数学积木 = `RULES` 里加一行。KaTeX 只信任它用的那一条 `\htmlData`。`typeset.ts` 第一次用到时才取 KaTeX，在屏幕外排好，再把每个字的位置抄成 SVG；取不到就一直是积木。
 
 **收起和展开**（`math-view.ts`，[工单](workorders/math-blocks.md)第 2 刀）：Blockly 每来一批事件，等它画完，`refresh()` 把工作区里的积木看一遍 → 里面套着数学积木、又没在手里的那些根 → `block-tex.ts` 写成 LaTeX → `typeset.ts` 排好（排过的有缓存）→ 藏起根里的槽，加一格公式。只动画面，不发事件，所以作品、撤销、存盘都不知道。
 - 在手里 = 工作区里最后选中的那一块。去积木栏拿东西、按撤销、在数字键盘上打字都不算离开，选别的积木或者点空地才算。正拖着的时候不收。

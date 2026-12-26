@@ -15,7 +15,7 @@ import { createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { STARTER_COSTUMES, blankCostume, freshSound, freshSprite, newProject } from "./starter.ts";
-import { fileName, onOtherTab, pickFile, readSlot, saveFile, writeSlot } from "./storage.ts";
+import { fileName, onOtherTab, pickFile, readFormulas, readSlot, saveFile, writeFormulas, writeSlot } from "./storage.ts";
 import { T } from "./strings.ts";
 import { APP_VERSION } from "./version.ts";
 import { type Speaker, Vm, type Voice, type Warning, show } from "./vm.ts";
@@ -186,6 +186,7 @@ Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).
 wakeOnPress();
 project = newProject(); // menus need something to look at while Blockly starts
 const editor = createEditor($("blockly"), {
+  formulas: readFormulas(),
   scripts(scripts) {
     const repoint = pasted.size > 0;
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableId(b) ?? ""); if (id) b.fields!.VAR = { id }; }
@@ -532,6 +533,15 @@ $("fps").addEventListener("click", () => void (async () => {
   changed();
 })());
 $("big").addEventListener("click", () => enlarge(!document.body.classList.contains("play")));
+const viewButtons = $("mathview").querySelectorAll<HTMLButtonElement>("button");
+function paintMathView(on: boolean): void { for (const b of viewButtons) b.setAttribute("aria-pressed", String((b.dataset.view === "formulas") === on)); }
+$("mathview").setAttribute("aria-label", T.mathView);
+for (const b of viewButtons) {
+  const on = b.dataset.view === "formulas";
+  b.textContent = on ? T.mathFormulas : T.mathBlocks;
+  b.addEventListener("click", () => { editor.setFormulas(on); writeFormulas(on); paintMathView(on); });
+}
+paintMathView(readFormulas());
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());

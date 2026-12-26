@@ -12,6 +12,8 @@ import { editSource } from "./source-sheet.ts";
 import { nameIndices } from "./sum-blocks.ts";
 
 export interface EditorHooks {
+  /** Whether nested mathematics starts out as formulas. */
+  formulas: boolean;
   /** Scripts of the open sprite changed. */
   scripts: (scripts: BlocksState) => void;
   /** The "new variable" button. Resolves to a free name, or null. */
@@ -30,6 +32,8 @@ export interface Editor {
   setWarned: (ids: ReadonlySet<string>) => void;
   /** Bring a block of the open sprite into view. */
   reveal: (blockId: string) => void;
+  /** Show nested mathematics as formulas, or leave it as blocks. */
+  setFormulas: (on: boolean) => void;
   undo: () => void;
   redo: () => void;
   resize: () => void;
@@ -110,7 +114,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     schedule();
   });
 
-  const math = createMathView(ws, paintWarned);
+  const math = createMathView(ws, hooks.formulas, paintWarned);
   const undo = ws.undo.bind(ws);
   ws.undo = (redo) => math.asBlocks(() => undo(redo)); // the shortcut keys come through here too
 
@@ -172,6 +176,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     },
     setWarned(ids) { warned = ids; paintWarned(); },
     reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(math.front(b).id); },
+    setFormulas: math.setFormulas,
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => Blockly.svgResize(ws),

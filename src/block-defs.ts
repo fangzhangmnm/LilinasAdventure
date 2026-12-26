@@ -177,8 +177,7 @@ const DEFS: Json[] = [
   def("op_or", "operator", "boolean", "%1 或 %2", [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_not", "operator", "boolean", "%1 不成立", [value("A", "Boolean")]),
   def("op_join", "operator", "number", "连接 %1 和 %2", [value("A"), value("B")]),
-  def("op_format", "operator", "number", "%1", [{ type: "la_source", name: "TEMPLATE", kind: "template", text: "你好，{名字}！" }], { extensions: ["la_slots"] }),
-  def("op_formula", "operator", "number", "%1", [{ type: "la_source", name: "TEX", kind: "formula", text: "\\frac{A+B}{2}" }], { extensions: ["la_slots"] }),
+  def("op_format", "operator", "number", "%1", [{ type: "la_source", name: "TEMPLATE", text: "你好，{名字}！" }], { extensions: ["la_slots"] }),
   def("op_mod", "operator", "number", "%1 除以 %2 的余数", [value("A"), value("B")]),
   def("op_round", "operator", "number", "四舍五入 %1", [value("A")]),
 
@@ -295,7 +294,7 @@ export const TOOLBOX = {
       b("op_ge", { A: t(""), B: t("50") }), b("op_le", { A: t(""), B: t("50") }), b("op_ne", { A: t(""), B: t("50") }),
       b("op_and"), b("op_or"), b("op_not"),
       b("op_join", { A: t("莉莉"), B: t("娜") }), b("op_mod", { A: n(10), B: n(3) }), b("op_round", { A: n(0) }),
-      b("op_format", { [`${SLOT}名字`]: t("莉莉娜") }), b("op_formula", { [`${SLOT}A`]: n(1), [`${SLOT}B`]: n(3) }),
+      b("op_format", { [`${SLOT}名字`]: t("莉莉娜") }),
     ]),
     category("数学", "math", [
       b("op_power", { A: n(3), B: n(2) }), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }),

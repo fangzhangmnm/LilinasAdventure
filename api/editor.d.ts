@@ -1,5 +1,7 @@
 import type { BlockState, BlocksState } from "./project.ts";
 export interface EditorHooks {
+    /** Whether nested mathematics starts out as formulas. */
+    formulas: boolean;
     /** Scripts of the open sprite changed. */
     scripts: (scripts: BlocksState) => void;
     /** The "new variable" button. Resolves to a free name, or null. */
@@ -24,6 +26,8 @@ export interface Editor {
     setWarned: (ids: ReadonlySet<string>) => void;
     /** Bring a block of the open sprite into view. */
     reveal: (blockId: string) => void;
+    /** Show nested mathematics as formulas, or leave it as blocks. */
+    setFormulas: (on: boolean) => void;
     undo: () => void;
     redo: () => void;
     resize: () => void;

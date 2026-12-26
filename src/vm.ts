@@ -12,7 +12,6 @@
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, mod, runOf, series } from "./calc.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
-import { calculate, readFormula } from "./formula.ts";
 import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
@@ -647,18 +646,6 @@ export class Vm {
       case "op_not": return !toBool(val("A"));
       case "op_join": return String(val("A")) + String(val("B"));
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
-      case "op_formula": {
-        const f = readFormula(String(n.fields.TEX));
-        const slots = f.slots.map((slot) => {
-          const v = val(SLOT + slot), x = readNumber(v);
-          if (x === null) this.notNumber(s, id, slot, v);
-          return x ?? 0;
-        });
-        let why = "";
-        const y = calculate(f, slots, (t) => { why = t === "no-case" ? T.warnNoCase : T.warnBounds; });
-        if (Number.isNaN(y)) this.warn(s, id, "result", why || T.warnNoResult);
-        return y;
-      }
       case "op_sum": case "op_product": {
         const asNumber = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
         const from = asNumber("FROM", T.sumFrom), to = asNumber("TO", T.sumTo), at = { index: n.index, k: 0 };

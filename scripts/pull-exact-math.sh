@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The math functions that give the same bits on every machine live in the sibling CatsUp; this copies them byte for byte,
 # under one line of its own (CatsUp's type settings are a little looser).
-# Do not edit src/exact-math/exact.ts here: change it in CatsUp, then run this again. test/formula.test.mjs checks the hash.
+# Do not edit src/exact-math/exact.ts here: change it in CatsUp, then run this again. test/calc.test.mjs checks the hash.
 # created 2026-12-26 by Claude Code
 set -euo pipefail
 cd "$(dirname "$0")/.."

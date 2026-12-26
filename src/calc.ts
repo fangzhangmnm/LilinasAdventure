@@ -1,7 +1,7 @@
-// What the mathematics means, numbers in and one number out, each rule once: the blocks (vm.ts) and the formulas
-// (formula.ts) both take it from here. Radians. Names and meanings as in GLSL and Python.
+// What the mathematics means, numbers in and one number out, each rule once. The blocks (vm.ts) take it from
+// here. Radians. Names and meanings as in GLSL and Python.
 // The functions come from exact-math: the same bits on every machine.
-// created 2026-12-26 by Claude Code (moved here from formula.ts)
+// created 2026-12-26 by Claude Code
 /*! Trigonometric, exponential and logarithmic functions derived from fdlibm: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
  *  Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted,
  *  provided that this notice is preserved. */
