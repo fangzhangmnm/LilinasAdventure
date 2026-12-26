@@ -1,7 +1,7 @@
 // What the blocks do, without a browser. created 2026-12-25 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bounds, makeMask, overlaps } from "../src/geometry.ts";
+import { bounds, hit, makeMask, overlaps, toStage } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
 
@@ -90,6 +90,22 @@ test("touching: the other sprite by pixels, the edge, and not when hidden", () =
   const dot = makeMask(4, 4, Uint8Array.from([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "right");
   assert.equal(overlaps(pose, corner, pose, dot), false);
   assert.equal(overlaps(pose, corner, { ...pose, x: -12 }, dot), true);
+});
+
+test("at direction 90 every costume looks right in every rotation style, whichever way it was drawn", () => {
+  const nose = { left: Uint8Array.from([1, 0, 0, 0]), right: Uint8Array.from([0, 1, 0, 0]) }; // 2 x 2, one pixel in front, at the top
+  for (const faces of ["left", "right"]) {
+    const c = makeMask(2, 2, nose[faces], faces), px = faces === "left" ? 0.5 : 1.5;
+    const at = (rotationStyle, direction) => {
+      const p = { x: 0, y: 0, direction, size: 100, rotationStyle }, q = toStage(p, c, px, 0.5);
+      assert.ok(hit(p, c, q.x, q.y), "drawn and touched in the same place");
+      return [Math.round(q.x), Math.round(q.y)];
+    };
+    for (const style of ["left-right", "all", "none"]) assert.deepEqual(at(style, 90), [3, 3], `${faces} ${style}`);
+    assert.deepEqual(at("left-right", -90), [-3, 3]);
+    assert.deepEqual(at("all", 0), [-3, 3]);
+    assert.deepEqual(at("none", -90), [3, 3]);
+  }
 });
 
 test("bouncing turns round at the edge and stays on the stage", () => {

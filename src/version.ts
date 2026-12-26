@@ -1,3 +1,3 @@
 // The only place the version lives. ./bump.sh vX.Y.Z-YYYY-MM-DD, then bash scripts/build.sh.
 // created 2026-12-25 by Claude Code
-export const APP_VERSION = "v0.1.0-2026-12-25";
+export const APP_VERSION = "v0.1.1-2026-12-25";

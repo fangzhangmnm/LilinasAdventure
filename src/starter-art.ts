@@ -6,7 +6,7 @@ export const STARTER_COSTUMES: Costume[] = [
     "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a01",
     "name": "站",
     "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB1UlEQVR42o2TsUsbYRjGfxeKa5B+whEKTjcoEYpD4Yq9Uhc7CHEKpRkcutRs9jq1gfwBbZQsZnEqBGLsEKGDgmAq0uJliQ1kMBk6mBj0OiST29uh3nF3jaXPct/38nue996XOw1AV4ZkZhUA5bbLwO1oRKQrQwAys4py2wVg4Ha0ex6QWnp4e2pSbiPRAK/BH64JQOG4gx/w5N3W7SkLNBluHIUCUgfrAS5LevMQgJhtmXJ5fR6Co2aAT0ubBJtdXp9jW6ZoALZlysev33j79DHDjSMu9hwAHqQeAYTu8TfP8NjC8XdNiy5peb/lm6IBAM3SK3+BAJpn9owATr7Iyeo06VbCr1Xn+qRbCT/0y/M5Bm5HiwXndPJFLvYcTlanqeU+UFuLU1uL83JnPcQEFfO6O/kiV6fbAEwszLA4NelDi1OTTCzMAHB1uo2TL7K830JXhsS8GRPzpj/jSmmI2i34AWq3wEpp6M+fmDdDe/EXGLyLiPRySenlkiIiMo7hLunKENsy5aZ/JqNqRWzLFNsyZZxp7Df/88dnfm1lQvX72TLvX7y+81/5q3u90ZWgermk1Btd+eerB0N0ZcioWpF6oyujakW8Gv8rXRly0z+T4HMc9xu09+zlwYkHYQAAAABJRU5ErkJggg==",
-    "faces": "right"
+    "faces": "left"
   },
   {
     "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a02",

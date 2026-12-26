@@ -38,12 +38,15 @@ export function makeMask(w: number, h: number, opaque: Uint8Array, faces: "left"
   return { w, h, opaque, box: { x0, y0, x1, y1 }, faces };
 }
 
-/** Screen-space transform of a costume: mirror first, then rotate clockwise by `angle` radians. */
+/**
+ * Screen-space transform of a costume: mirror first, then rotate clockwise by `angle` radians.
+ * A drawing that looks left is turned round first, so at direction 90 every costume looks right in every rotation style.
+ */
 export function orientation(p: Pose, faces: "left" | "right"): { mirror: boolean; angle: number } {
-  if (p.rotationStyle === "none") return { mirror: false, angle: 0 };
-  if (p.rotationStyle === "all") return { mirror: false, angle: ((p.direction - 90) * Math.PI) / 180 };
-  const wantsLeft = p.direction < 0;
-  return { mirror: wantsLeft !== (faces === "left"), angle: 0 };
+  const turned = faces === "left";
+  if (p.rotationStyle === "none") return { mirror: turned, angle: 0 };
+  if (p.rotationStyle === "all") return { mirror: turned, angle: ((p.direction - 90) * Math.PI) / 180 };
+  return { mirror: turned !== (p.direction < 0), angle: 0 };
 }
 
 /** Costume pixel coordinates (origin top left) -> stage coordinates. */

@@ -31,7 +31,10 @@ export interface Bounds {
     top: number;
 }
 export declare function makeMask(w: number, h: number, opaque: Uint8Array, faces: "left" | "right"): CostumeMask;
-/** Screen-space transform of a costume: mirror first, then rotate clockwise by `angle` radians. */
+/**
+ * Screen-space transform of a costume: mirror first, then rotate clockwise by `angle` radians.
+ * A drawing that looks left is turned round first, so at direction 90 every costume looks right in every rotation style.
+ */
 export declare function orientation(p: Pose, faces: "left" | "right"): {
     mirror: boolean;
     angle: number;

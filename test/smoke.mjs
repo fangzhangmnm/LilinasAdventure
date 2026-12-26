@@ -131,7 +131,7 @@ try {
     assert.equal(await onCode("motion_move"), null, "the hammer has its own scripts");
     await take("外观", "looks_nextcostume", { x: 420, y: 200 });
     await take("事件", "event_click", { x: 420, y: 162 });
-    await hand.press(at(110, 20));
+    await hand.press(at(110, 10));
     await page.waitForTimeout(700);
     p = await saved();
     assert.equal(p.sprites[1].scripts.blocks.length, 1);

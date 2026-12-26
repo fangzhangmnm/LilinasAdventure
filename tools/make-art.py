@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sheet = Image.open(ROOT / "assets/lilina.png").convert("RGBA")
 # id, name, column, row, which way the drawing looks
 CELLS = [
-    ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a01", "站", 0, 0, "right"),
+    ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a01", "站", 0, 0, "left"),
     ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a02", "走 1", 0, 1, "left"),
     ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a03", "走 2", 1, 1, "left"),
     ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a04", "走 3", 2, 1, "left"),
