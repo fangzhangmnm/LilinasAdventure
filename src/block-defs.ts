@@ -103,7 +103,7 @@ const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
   { type: "la_text", message0: "%1", args0: [{ type: "field_input", name: "TEXT", text: "" }], output: "String", style: "value_block" },
 
-  def("event_flag", "event", "hat", "当 %1 被点击", [flag]),
+  def("event_flag", "event", "hat", "%1 当场景开始时", [flag]),
   def("event_key", "event", "hat", "当按下 %1 键", [choice("KEY", KEYS)]),
   def("event_click", "event", "hat", "当角色被点击"),
   def("event_received", "event", "hat", "当接收到 %1", [message]),
@@ -243,7 +243,7 @@ const DEFS: Json[] = [
 /** Other names to find a block by when typing (block-finder.ts), separated by commas: for blocks with nothing but signs on them,
     and the names the mathematics has in code. */
 export const ALSO_KNOWN: Readonly<Record<string, string>> = {
-  event_flag: "when flag clicked", event_key: "when key pressed", event_click: "when this sprite clicked", event_received: "when I receive",
+  event_flag: "当绿旗被点击, when flag clicked, when scene starts", event_key: "when key pressed", event_click: "when this sprite clicked", event_received: "when I receive",
   event_broadcast: "broadcast", event_broadcastwait: "broadcast and wait", event_broadcastself: "broadcast to myself, send to self", event_waitreceived: "wait for broadcast, wait until I receive, wait for message", event_showmessages: "show broadcasts, show messages", event_hidemessages: "hide broadcasts, hide messages",
   motion_move: "move steps", motion_turnright: "turn right", motion_turnleft: "turn left", motion_goto: "go to x y", motion_gototarget: "go to",
   motion_glide: "glide to x y", motion_point: "point in direction", motion_pointtowards: "point towards",

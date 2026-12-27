@@ -1,1 +1,1 @@
-export declare const APP_VERSION = "v0.2.53-2026-12-27";
+export declare const APP_VERSION = "v0.2.54-2026-12-27";
