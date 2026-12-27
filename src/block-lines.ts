@@ -20,8 +20,8 @@ type Conn = Blockly.RenderedConnection;
 type Side = "right" | "below";
 interface Candidate { local: Conn; neighbour: Conn; distance: number; side?: Side; /** From here to there, once the hand has moved by `delta`. */ gap?: (delta: Point) => number }
 interface Point { x: number; y: number }
-/** A previewer that can show a place without moving anything: `place` is the left end of the edge where the block would hang, or its top left corner if it goes to the right of something. False: Blockly's way, with an outline that gets room. */
-export interface PointsAt extends Blockly.IConnectionPreviewer { pointAt(place: Point, side: Side): boolean }
+/** A previewer that measures from where everything was before the outline got room (`still`), or from where it is now. */
+export interface Still { still?: boolean }
 
 const isNext = (c: Conn): boolean => c === c.getSourceBlock().nextConnection;
 const nextOf = (b: Blockly.Block): Block | null => b.getNextBlock() as Block | null;
@@ -34,7 +34,9 @@ function before(b: Block): Block | null {
 /** What is being shown while blocks are dragged, one for each that hangs by itself: where it would go, before it does. */
 interface Preview { local: Conn; at: Conn; side: Side }
 const previews = new Set<Preview>();
-function previewOf(c: Conn | null | undefined): Preview | null { for (const p of previews) if (p.at === c || p.local === c) return p; return null; }
+/** For as long as this is set, everything is taken as it is, without what is being shown. */
+let asItIs = false;
+function previewOf(c: Conn | null | undefined): Preview | null { if (!asItIs) for (const p of previews) if (p.at === c || p.local === c) return p; return null; }
 
 const mouthsOf = (b: Blockly.Block): Blockly.Input[] => b.inputList.filter((i) => i.type === Blockly.inputs.inputTypes.STATEMENT);
 const connOf = (mouth: Blockly.Input): Conn => mouth.connection as Conn;
@@ -332,8 +334,9 @@ function fits(s: Conn, f: Conn, side: Side): boolean {
 /** The side sidePlaces asks about; otherwise it is the one the connections are on now. */
 let asked: Side | null = null;
 
+type Place = Omit<Candidate, "distance"> & { gap: (delta: Point) => number };
 /** The places Blockly has no connection at: to the right of the last block of a line, to the right of a head with nothing in it, and to the left of a whole stack. */
-function* sidePlaces(block: Block): Generator<Omit<Candidate, "distance"> & { gap: (delta: Point) => number }> {
+function* sidePlaces(block: Block): Generator<Place> {
   const checker = block.workspace.connectionChecker;
   const can = (a: Conn, b: Conn): boolean => { asked = "right"; try { return checker.canConnect(a, b, true, Infinity); } finally { asked = null; } };
   const start = block.previousConnection as Conn | null;
@@ -443,13 +446,25 @@ function changeBlockly(): void {
     return s.type !== Blockly.ConnectionType.NEXT_STATEMENT || !ours(s.getSourceBlock()) || fits(s, f, asked ?? plainSide(s));
   };
 
-  const closest = drag.getClosestCandidate;
+  const closest = drag.getClosestCandidate, stillPlaces = new WeakMap<Drag, Place[]>();
   drag.getClosestCandidate = function (b, delta) {
-    let best = closest.call(this, b, delta);
-    if (!ours(b) || b.outputConnection) return best;
-    if (best) best.side = plainSide(best.neighbour);
+    if (!ours(b) || b.outputConnection) return closest.call(this, b, delta);
+    let best: Candidate | null, places: Iterable<Place>;
+    if ((this.connectionPreviewer as Still | null)?.still) {
+      asItIs = true;
+      try {
+        best = closest.call(this, b, delta);
+        if (best) best.side = plainSide(best.neighbour);
+        if (!stillPlaces.has(this) || !this.connectionCandidate && !previews.size) stillPlaces.set(this, [...sidePlaces(b)]);
+      } finally { asItIs = false; }
+      places = stillPlaces.get(this)!;
+    } else {
+      best = closest.call(this, b, delta);
+      if (best) best.side = plainSide(best.neighbour);
+      places = sidePlaces(b);
+    }
     let radius = best?.distance ?? this.getSearchRadius();
-    for (const p of sidePlaces(b)) {
+    for (const p of places) {
       const distance = p.gap(delta);
       if (distance < radius) { radius = distance; best = { ...p, distance }; }
     }
@@ -465,26 +480,15 @@ function changeBlockly(): void {
   function watch(d: Drag, p: Previewer): void {
     if (watched.has(p)) return;
     watched.add(p);
-    const show = p.previewConnection.bind(p), replace = p.previewReplacement.bind(p), hide = p.hidePreview.bind(p);
+    const show = p.previewConnection.bind(p), hide = p.hidePreview.bind(p);
     let showing = false, now: Preview | null = null;
     const forget = (): void => { if (now) previews.delete(now); now = null; };
     p.hidePreview = () => { if (!showing) forget(); hide(); };
-    /** Whether that is what it shows already, or can show without moving anything. */
-    function shown(local: Conn, at: Conn, side: Side): boolean {
-      if (now && now.local === local && now.at === at && now.side === side) return true;
-      p.hidePreview();
-      now = { local, at, side };
-      const b = at.getSourceBlock() as Block;
-      if (side === "below") return at.type === Blockly.ConnectionType.NEXT_STATEMENT && !!(p as Partial<PointsAt>).pointAt?.({ x: at.x, y: at.y }, side);
-      const from = isNext(at) ? rightOf(b) : at.isSuperior() ? drawn.get(b)?.heads.get(at) : { x: 0, y: 0 };
-      return !!from && !!(p as Partial<PointsAt>).pointAt?.(plus(cornerOf(b), from), side);
-    }
-    const sideOf = (at: Conn): Side => d.connectionCandidate?.side ?? plainSide(at);
-    p.previewReplacement = (local, at, old) => { if (!shown(local, at, sideOf(at))) replace(local, at, old); };
     p.previewConnection = (local, at) => {
-      const side = sideOf(at);
-      if (shown(local, at, side)) return;
-      previews.add(now!);
+      const side = d.connectionCandidate?.side ?? plainSide(at);
+      if (now && now.local === local && now.at === at && now.side === side) return;
+      p.hidePreview();
+      previews.add(now = { local, at, side });
       const b = at.getSourceBlock() as Block;
       if (side === "right" && at.getParentInput()) b.render(); // its mouth closes: that moves the place
       else if (side === "right" && isNext(at)) { const r = rightOf(b); at.setOffsetInBlock(r.x + notchX(b), r.y); }

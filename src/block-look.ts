@@ -5,7 +5,7 @@
 // Uses things Blockly marks as protected (finalize..._, draw..._, make..._): look at them again when Blockly is upgraded. Written against 13.5.1.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
-import { LinesDrawer, LinesInfo, LinesRenderer, type PointsAt, lineOf } from "./block-lines.ts";
+import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
 
 const Z = Blockly.zelos;
 export const RENDERER = "lilina";
@@ -130,23 +130,37 @@ export function setBars(on: boolean, ws?: Blockly.WorkspaceSvg): void {
   ws.refreshToolboxSelection(); // lays the palette out for the new sizes
 }
 
-/** Where a held block would land. Blockly makes room for it there with a grey copy, which moves everything below. Without bars the
-    end of a body and the place after its loop are at one height, a step to the side of each other: when the first got room the second
-    ran away. So nothing moves, and a line shows the place: its left end is the layer; to the right of something it stands upright. */
-class Previewer implements PointsAt {
-  private readonly marker: Blockly.InsertionMarkerPreviewer;
-  private readonly line = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.RECT, { class: "la-landing", rx: 3, ry: 3 });
-  constructor(private readonly held: Blockly.BlockSvg) { this.marker = new Blockly.InsertionMarkerPreviewer(held); }
-  previewReplacement(local: Blockly.RenderedConnection, there: Blockly.RenderedConnection, replaced: Blockly.BlockSvg): void { this.marker.previewReplacement(local, there, replaced); }
-  previewConnection(local: Blockly.RenderedConnection, there: Blockly.RenderedConnection): void { this.marker.previewConnection(local, there); }
-  hidePreview(): void { this.line.remove(); this.marker.hidePreview(); }
-  dispose(): void { this.line.remove(); this.marker.dispose(); }
-  pointAt({ x, y }: { x: number; y: number }, side: "right" | "below"): boolean {
-    if (bars) return false;
-    const r = side === "right" ? { x: x - 3, y, width: 6, height: this.held.workspace.getRenderer().getConstants().MIN_BLOCK_HEIGHT } : { x, y: y - 3, width: Math.max(160, this.held.width + 48), height: 6 };
-    for (const [k, v] of Object.entries(r)) this.line.setAttribute(k, String(v));
-    this.held.workspace.getCanvas().append(this.line);
-    return true;
+/** Where everything hangs while no grey copy stands anywhere: read once for each drag. */
+let places: { conn: Blockly.RenderedConnection; x: number; y: number }[] | null = null;
+function readPlaces(ws: Blockly.WorkspaceSvg): NonNullable<typeof places> {
+  Blockly.renderManagement.triggerQueuedRenders(ws); // what the held block left behind closes up first
+  return (ws.getAllBlocks(false) as Blockly.BlockSvg[]).filter((b) => !b.isDragging() && !b.isInsertionMarker())
+    .flatMap((b) => (b.getConnections_(false) as Blockly.RenderedConnection[]).filter((c) => c.type === Blockly.ConnectionType.NEXT_STATEMENT).map((conn) => ({ conn, x: conn.x, y: conn.y })));
+}
+
+/** Blockly shows where a held block would land with a grey copy, and everything below makes room. Without bars the end of a body
+    and the place after its loop are at one height, a step to the side of each other: when the first gets room the second runs away
+    from the hand. So the hand is compared with the places as they were before anything made room. */
+class Previewer extends Blockly.InsertionMarkerPreviewer {
+  private readonly top: Blockly.RenderedConnection | null;
+  readonly still = !bars; // block-lines.ts goes by it
+  constructor(held: Blockly.BlockSvg) {
+    super(held);
+    places = null;
+    this.top = bars ? null : held.previousConnection;
+    const top = this.top;
+    if (top) top.closest = (limit, by) => {
+      let connection: Blockly.RenderedConnection | null = null, radius = limit;
+      for (const p of places ??= readPlaces(held.workspace)) {
+        const d = Math.hypot(top.x + by.x - p.x, top.y + by.y - p.y);
+        if (d <= radius && held.workspace.connectionChecker.canConnect(top, p.conn, true, Infinity)) { connection = p.conn; radius = d; }
+      }
+      return { connection, radius };
+    };
+  }
+  override dispose(): void {
+    if (this.top) delete (this.top as Partial<Blockly.RenderedConnection>).closest;
+    super.dispose();
   }
 }
 Blockly.registry.register(Blockly.registry.Type.CONNECTION_PREVIEWER, RENDERER, Previewer);

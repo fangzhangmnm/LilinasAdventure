@@ -2,14 +2,13 @@ import * as Blockly from "blockly/core";
 type Block = Blockly.BlockSvg & {
     sameLine?: boolean;
 };
-type Side = "right" | "below";
 interface Point {
     x: number;
     y: number;
 }
-/** A previewer that can show a place without moving anything: `place` is the left end of the edge where the block would hang, or its top left corner if it goes to the right of something. False: Blockly's way, with an outline that gets room. */
-export interface PointsAt extends Blockly.IConnectionPreviewer {
-    pointAt(place: Point, side: Side): boolean;
+/** A previewer that measures from where everything was before the outline got room (`still`), or from where it is now. */
+export interface Still {
+    still?: boolean;
 }
 export interface Line {
     start: Block;

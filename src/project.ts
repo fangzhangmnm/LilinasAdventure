@@ -18,7 +18,7 @@
 //       A call whose definition is not in the same sprite does nothing.
 // 1.9.0 (app 0.2.19) added collisionCategories and the shapes of a costume; an older file has no shapes, so its pictures are what can be touched,
 //       and gets the categories a new project starts with. Also sensing_touchingcategory, whose fields MINE and THEIRS are the id of a category, or "any".
-// 1.10.0 (app 0.2.23) added sameLine: true in the extraState of a statement block: it stands to the right of the one before it, not under it;
+// 1.10.0 (app 0.2.24) added sameLine: true in the extraState of a statement block: it stands to the right of the one before it, not under it;
 //       when all that are in a mouth have it, to the right of the head. What runs is as ever.
 //       On the first block of a stack, on a block with a mouth and right after one, it means nothing.
 // created 2026-12-25 by Claude Code
