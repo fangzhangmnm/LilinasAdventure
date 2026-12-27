@@ -4,6 +4,9 @@ export declare const T: {
     close: string;
     mathView: string;
     mathFormulas: string;
+    barsView: string;
+    barsOff: string;
+    barsOn: string;
     mathBlocks: string;
     hint: string;
     deleteLit: (n: number) => string;

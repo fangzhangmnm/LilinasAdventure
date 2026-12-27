@@ -17,7 +17,7 @@ import { createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { STARTER_COSTUMES, blankCostume, freshSound, freshSprite, newProject } from "./starter.ts";
-import { fileName, onOtherTab, pickFile, readFormulas, readSlot, saveFile, writeFormulas, writeSlot } from "./storage.ts";
+import { fileName, onOtherTab, pickFile, readBars, readFormulas, readSlot, saveFile, writeBars, writeFormulas, writeSlot } from "./storage.ts";
 import { T } from "./strings.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { APP_VERSION } from "./version.ts";
@@ -209,6 +209,7 @@ wakeOnPress();
 project = newProject(); // menus need something to look at while Blockly starts
 const editor = createEditor($("blockly"), {
   formulas: readFormulas(),
+  bars: readBars(),
   scripts(scripts) {
     const repoint = pasted.size > 0;
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableId(b) ?? ""); if (id) b.fields!.VAR = { id }; }
@@ -640,6 +641,16 @@ for (const b of viewButtons) {
   b.addEventListener("click", () => { editor.setFormulas(on); writeFormulas(on); paintMathView(on); });
 }
 paintMathView(readFormulas());
+
+const barButtons = $("barsview").querySelectorAll<HTMLButtonElement>("button");
+function paintBars(on: boolean): void { for (const b of barButtons) b.setAttribute("aria-pressed", String((b.dataset.view === "bars") === on)); }
+$("barsview").setAttribute("aria-label", T.barsView);
+for (const b of barButtons) {
+  const on = b.dataset.view === "bars";
+  b.textContent = on ? T.barsOn : T.barsOff;
+  b.addEventListener("click", () => { editor.setBars(on); writeBars(on); paintBars(on); });
+}
+paintBars(readBars());
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());
