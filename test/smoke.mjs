@@ -1440,7 +1440,7 @@ async function open(viewport, touch) {
     await load({ ...of("early", "procedures_call", { ARG_p1: num(1), ARG_p2: num(2) }, { extraState: { procedure: "D", breaks: ["ARG_p2"] } }), x: 40, y: 330 },
       { ...of("d", "procedures_definition", null, { extraState: { id: "D", parts: [{ text: "跳" }, P, { text: "高" }, Q], warp: false } }), x: 40, y: 40 },
       { ...of("call", "procedures_call", { ARG_p1: num(1), ARG_p2: v(of("x", "motion_x")) }, { extraState: { procedure: "D" } }), x: 40, y: 200 });
-    await by(await plate("call", 0), -40, 32); assert.deepEqual(await breaks("call"), ["ARG_p2"]);
+    await by(await plate("call", 1), -40, 32); assert.deepEqual(await breaks("call"), ["ARG_p2"]); // 0 is the first parameter, between the name of the block and its socket
     const b0 = await all(), c = await box("call");
     if (touch) await hand.press({ x: c.x + 8, y: c.y + 14 }, 900); else await page.mouse.click(c.x + 8, c.y + 14, { button: "right" });
     await page.waitForTimeout(300); await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: "编辑这块积木" })); await page.waitForTimeout(400);
@@ -1507,7 +1507,7 @@ async function open(viewport, touch) {
     await category("自制积木");
     const [, y0] = await pos("莉莉娜");
     await take("自制积木", "procedures_call", { x: 360, y: 400 });
-    assert.deepEqual((await page.locator(`${WS} .procedures_call text`).allTextContents()).filter((q) => q.trim()), ["跳", "回来", "吗"], "a socket with nothing written in front of it says what it is for");
+    assert.deepEqual((await page.locator(`${WS} .procedures_call text`).allTextContents()).filter((q) => q.trim()), ["跳", "高", "回来", "吗"], "each socket says what it is for");
     const typed = await page.locator(`${WS} .procedures_call .la_text`).boundingBox();
     await hand.press({ x: typed.x + typed.width / 2, y: typed.y + typed.height / 2 }); await page.waitForTimeout(300);
     if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill("25"); await tap(page.locator("dialog .btn.main")); }
@@ -1535,6 +1535,7 @@ async function open(viewport, touch) {
     let now = await blocks();
     assert.equal(now.length, 3); assert.deepEqual(Object.keys(now.find((b) => b.type === "procedures_call").inputs), [`ARG_${P[1].param}`]);
     assert.equal(now.find((b) => b.type === "procedures_definition").extraState.warp, true);
+    assert.deepEqual((await page.locator(`${WS} .procedures_call text`).allTextContents()).filter((q) => q.trim() && !/\d/.test(q)), ["跳", "吗"], "the only one goes by the name of the block");
     assert.equal(await page.locator(`${WS} .argument_reporter_string_number text`).textContent(), "多高");
     await page.screenshot({ path: `tmp/custom-changed-${how}.png` });
     await tap(page.locator("#undo")); await page.waitForTimeout(900);

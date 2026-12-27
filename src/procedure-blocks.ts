@@ -17,7 +17,7 @@ export const PROCEDURE_CATEGORY = "LA_PROCEDURES";
 export const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 /** What stands where a definition or a parameter is missing. */
 const LOST = "?";
-const LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", END = "END";
+const LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END";
 
 export type Definition = Blockly.BlockSvg & { procedure?: Procedure };
 /** Has sockets for parameters. */
@@ -108,7 +108,7 @@ function drawDefinition(b: Definition): void {
   for (const p of b.procedure!.parts) line.appendField(isParam(p) ? new ParamField(p) : new Blockly.FieldLabel(p.text));
 }
 
-/** A socket, or the end of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. */
+/** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. */
 interface Slot { name: string; label: string; param?: Param; tile?: boolean }
 
 /** A socket that stays keeps what is in it. */
@@ -120,7 +120,7 @@ function lay(b: Holder, want: Slot[]): void {
     b.removeInput(i.name, true);
   }
   for (const { name, label, param, tile } of want) {
-    const there = b.getInput(name), input = there ?? (name === END ? b.appendDummyInput(name) : b.appendValueInput(name));
+    const there = b.getInput(name), input = there ?? (name === END || name === HEAD ? b.appendDummyInput(name) : b.appendValueInput(name));
     for (const f of [LABEL, TILE, IS]) if (input.fieldRow.some((q) => q.name === f + name)) input.removeField(f + name);
     let at = 0;
     if (label) at = input.insertFieldAt(at, new Blockly.FieldLabel(label), LABEL + name);
@@ -131,22 +131,27 @@ function lay(b: Holder, want: Slot[]): void {
   }
 }
 
-/** Sockets in the order of the definition. One with no words of the maker's right in front of it says the name of its parameter. */
+/** Sockets in the order of the definition. One with no words of the maker's right in front of it says the name of its parameter; of several,
+    the first one as well, unless the name of the block, which is the first thing written, says it already. */
 function drawCall(b: Call): void {
-  const p = shapes.get(b.calls ?? ""), want: Slot[] = [];
-  let label = "";
-  const add = (text: string): void => { label += (label ? " " : "") + text; };
-  if (b.type === TAIL_CALL) add(T.tailCallBefore);
-  let told = false;
-  for (const q of p?.parts ?? [{ text: LOST }]) {
-    if (!isParam(q)) { add(q.text); told = q.text.trim() !== ""; continue; }
-    if (!told) add(q.name);
-    want.push({ name: ARG + q.param, label, param: q });
-    label = ""; told = false;
+  const parts = shapes.get(b.calls ?? "")?.parts ?? [{ text: LOST }], several = paramsOf({ parts }).length > 1, want: Slot[] = [];
+  const before = b.type === TAIL_CALL ? [T.tailCallBefore] : [];
+  let words: string[] = []; // since the last socket
+  const socket = (name: string, label: string, param?: Param): void => { want.push({ name, label, param }); words = []; };
+  for (const q of parts) {
+    if (!isParam(q)) { if (q.text.trim()) words.push(q.text); continue; }
+    const own = words.join(" ") || q.name;
+    if (want.length) { socket(ARG + q.param, own, q); continue; }
+    const [name = "", ...rest] = words;
+    if (!several || (!rest.length && name.endsWith(q.name))) { socket(ARG + q.param, [...before, own].join(" "), q); continue; }
+    const head = [...before, ...words.slice(0, 1)].join(" ");
+    if (head) want.push({ name: HEAD, label: head });
+    socket(ARG + q.param, rest.join(" ") || q.name, q);
   }
-  for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) { want.push({ name: ARG + id, label: label || LOST }); label = ""; }
-  if (b.type === TAIL_CALL) add(T.tailCallAfter);
-  if (label) want.push({ name: END, label });
+  if (!want.length) words.unshift(...before);
+  for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) socket(ARG + id, words.join(" ") || LOST);
+  if (b.type === TAIL_CALL) words.push(T.tailCallAfter);
+  if (words.length) want.push({ name: END, label: words.join(" ") });
   lay(b, want);
 }
 
