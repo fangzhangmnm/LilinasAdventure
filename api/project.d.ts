@@ -1,7 +1,7 @@
-import type { Point, RotationStyle } from "./geometry.ts";
+import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.7.0";
+export declare const FORMAT_VERSION = "1.9.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -35,6 +35,8 @@ export interface Costume {
     png: string;
     /** Stage units covered by one pixel of the picture at size 100. */
     unitsPerPixel: number;
+    /** What can be touched, pressed and dragged: convex polygons in pixels of the picture, from its top left, y down. None: the opaque pixels are. */
+    shapes: CollisionShape[];
 }
 export interface Sound {
     id: string;
@@ -75,6 +77,14 @@ export interface Message {
     id: string;
     name: string;
 }
+/** A name for some of the collision shapes, given by whoever makes the project. It is about collisions and nothing else; no name means anything to the app. */
+export interface CollisionCategory {
+    id: string;
+    name: string;
+}
+export declare const firstCategories: () => CollisionCategory[];
+/** In a block that asks about a category: whichever. */
+export declare const ANY_CATEGORY = "any";
 export declare const firstMessages: () => Message[];
 export declare const sameName: (a: string, b: string) => boolean;
 export type FramesPerSecond = 30 | 60;
@@ -90,6 +100,8 @@ export interface Project {
     sprites: SpriteState[];
     variables: Variable[];
     messages: Message[];
+    /** At least one. Every shape is in one of them. */
+    collisionCategories: CollisionCategory[];
 }
 /** What a menu says when there is nothing to choose. */
 export declare const NOTHING = "-";

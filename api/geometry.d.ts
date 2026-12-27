@@ -1,7 +1,12 @@
 export declare const STAGE_W = 480;
 export declare const STAGE_H = 360;
 export type RotationStyle = "left-right" | "all" | "none";
-/** What geometry needs to know about a costume. `opaque` is row-major, 1 = opaque; `box` is the tight opaque box in pixels. */
+/** A convex polygon on a costume, in costume pixels from the top left, y down. `category` is an id: geometry only compares it. */
+export interface CollisionShape {
+    category: string;
+    points: Point[];
+}
+/** What geometry needs to know about a costume. With `shapes`, those are what can be touched; without any, the opaque pixels are. `opaque` is row-major, 1 = opaque; `box` is the tight opaque box in pixels. */
 export interface CostumeMask {
     w: number;
     h: number;
@@ -14,6 +19,7 @@ export interface CostumeMask {
     };
     /** Stage units covered by one costume pixel at size 100. */
     unitsPerPixel: number;
+    shapes: readonly CollisionShape[];
 }
 export interface Point {
     x: number;
@@ -32,7 +38,7 @@ export interface Bounds {
     bottom: number;
     top: number;
 }
-export declare function makeMask(w: number, h: number, opaque: Uint8Array, unitsPerPixel: number): CostumeMask;
+export declare function makeMask(w: number, h: number, opaque: Uint8Array, unitsPerPixel: number, shapes?: readonly CollisionShape[]): CostumeMask;
 /** A costume with nothing to see on it. */
 export declare const isBlank: (c: CostumeMask) => boolean;
 /** How a rotation style shows a direction: mirrored, then turned clockwise by `angle` radians. */
@@ -47,12 +53,21 @@ export declare function toStage(p: Pose, c: CostumeMask, px: number, py: number)
     x: number;
     y: number;
 };
-/** Is there an opaque pixel of this costume at the stage point? */
-export declare function hit(p: Pose, c: CostumeMask, x: number, y: number): boolean;
+/** Three corners or more, and seen from any side all the other corners lie the same way, off its line. */
+export declare function isConvex(points: readonly Point[]): boolean;
+/** Is this costume at the stage point? */
+export declare const hit: (p: Pose, c: CostumeMask, x: number, y: number, category?: string) => boolean;
+/** Around the picture, whatever shapes are on it. */
 export declare function bounds(p: Pose, c: CostumeMask): Bounds;
 /** What the camera sees. */
 export declare const view: (camera: Point) => Bounds;
 export declare function touchesEdge(b: Bounds, v: Bounds): boolean;
-/** Pixel-level overlap, sampled on the stage grid inside the shared box. */
-export declare function overlaps(pa: Pose, a: CostumeMask, pb: Pose, b: CostumeMask): boolean;
+/** Do they share any area? Shapes against shapes exactly; as soon as a picture is part of it, by looking at points of the stage inside the shared box. */
+export declare function overlaps(pa: Pose, a: CostumeMask, pb: Pose, b: CostumeMask, categoryA?: string, categoryB?: string): boolean;
+/** The straight pieces of outline around the opaque pixels, in costume pixels. For showing what counts when there are no shapes. */
+export declare function outline(c: CostumeMask): [Point, Point][];
+/** The same shapes on a picture turned round, `w` pixels wide. */
+export declare const mirroredShapes: (shapes: readonly CollisionShape[], w: number) => CollisionShape[];
+/** Shapes of one costume put on another: the same places around the middle, in stage units. */
+export declare function shapesFor(from: CostumeMask, to: CostumeMask): CollisionShape[];
 export declare function wrapDirection(d: number): number;

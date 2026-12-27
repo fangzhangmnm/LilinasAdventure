@@ -261,7 +261,7 @@ try {
     await page.keyboard.down("Shift"); await page.mouse.click(700, 500); await page.keyboard.up("Shift");
     await page.keyboard.type("锤子");
     assert.ok((await rows.allTextContents()).some((t) => t.includes("克隆")));
-    await rows.filter({ hasText: "碰到" }).click();
+    await rows.filter({ hasText: "碰到" }).first().click();
     await page.mouse.move(800, 600, { steps: 4 });
     await hand.press({ x: 800, y: 600 });
     tree = await blocks();
@@ -606,7 +606,7 @@ try {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.7.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.9.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));

@@ -12,7 +12,7 @@
 // 1.6.0 (app 0.2.10) added op_sum and op_product, whose field INDEX is the letter that counts, and op_index, that letter in use.
 //       All three have extraState { index: id }; an op_index means the innermost sum or product around it with the same id.
 // 1.7.0 (app 0.2.11) added op_log and op_constant, and more names for FN: cot, sec, csc; min, max, hypot of three numbers.
-// 1.9.0 added collisionCategories and the shapes of a costume; an older file has no shapes, so its pictures are what can be touched,
+// 1.9.0 (app 0.2.16) added collisionCategories and the shapes of a costume; an older file has no shapes, so its pictures are what can be touched,
 //       and gets the categories a new project starts with. Also sensing_touchingcategory, whose fields MINE and THEIRS are the id of a category, or "any".
 //       1.8.0 is custom blocks, made at the same time in another branch.
 // created 2026-12-25 by Claude Code
