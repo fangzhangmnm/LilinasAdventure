@@ -105,6 +105,10 @@ let toastTimer = 0;
 export function toast(text: string): void {
   const t = document.getElementById("toast")!;
   t.textContent = text;
+  // above an open sheet too: the last thing shown as a popover is on top
+  t.popover = "manual";
+  if (t.matches(":popover-open")) t.hidePopover();
+  t.showPopover();
   t.classList.add("on");
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => t.classList.remove("on"), 4000);

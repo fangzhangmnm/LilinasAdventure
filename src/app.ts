@@ -4,9 +4,10 @@
 import { decode, fromAudioFile, play, wakeOnPress } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
 import * as Blockly from "blockly/core";
+import { categoryColour, collisionSheet } from "./collision-sheet.ts";
 import { answer, ask, askWith, bar, choose, el, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
-import { type CostumeMask, isBlank } from "./geometry.ts";
+import { type CollisionShape, type CostumeMask, isBlank, mirroredShapes, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -179,6 +180,19 @@ menus.newMessage = async () => {
   return id;
 };
 
+menus.categories = () => project.collisionCategories.map((q) => [q.name, q.id]);
+const categoryNamed = (name: string) => project.collisionCategories.find((q) => sameName(q.name, name));
+menus.newCategory = async () => {
+  const name = (await ask(T.categoryTitle, ""))?.trim();
+  if (!name) return null;
+  const there = categoryNamed(name);
+  if (there) return there.id;
+  const id = crypto.randomUUID();
+  project.collisionCategories.push({ id, name });
+  changed();
+  return id;
+};
+
 Blockly.dialog.setAlert((message, done) => void choose("", message, [{ label: T.ok, value: 1, kind: "main" }]).then(() => done?.()));
 Blockly.dialog.setConfirm((message, done) => void choose<boolean>("", message, [{ label: T.cancel, value: false }, { label: T.ok, value: true, kind: "main" }]).then((v) => done(v === true)));
 Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).then(done));
@@ -335,6 +349,49 @@ async function readPictures(files: File[]): Promise<Costume[]> {
 }
 async function addFromPictures(files: File[]): Promise<void> { for (const c of await readPictures(files)) await addSprite(c.name, [c]); }
 
+/** What is on the costume is what the VM asks about from now on. */
+function setShapes(c: Costume, shapes: CollisionShape[]): void {
+  c.shapes = shapes;
+  masks.set(c.id, { ...masks.get(c.id)!, shapes });
+  repaint = true;
+}
+function editCollision(s: SpriteState, c: Costume, done: () => void): void {
+  const m = masks.get(c.id)!, others = s.costumeIds.filter((id) => id !== c.id).map((id) => project.costumes.find((q) => q.id === id)!);
+  collisionSheet({
+    costumeName: c.name, png: c.png, width: m.w, height: m.h, unitsPerPixel: c.unitsPerPixel, box: isBlank(m) ? null : m.box,
+    shapes: () => c.shapes,
+    set: (shapes) => { setShapes(c, [...shapes]); changed(); done(); },
+    categories: () => project.collisionCategories,
+    newCategory: menus.newCategory,
+    async renameCategory(id) {
+      const q = project.collisionCategories.find((r) => r.id === id)!, name = (await ask(T.categoryTitle, q.name))?.trim();
+      if (!name || name === q.name) return;
+      const there = categoryNamed(name);
+      if (there && there !== q) { toast(T.categoryTaken(there.name)); return; }
+      q.name = name;
+      openScripts(openSprite); // menus on the blocks show the name
+      changed();
+    },
+    removeCategory(id) {
+      const q = project.collisionCategories.find((r) => r.id === id)!;
+      const worn = project.costumes.find((r) => r.shapes.some((t) => t.category === id)), block = userOf((b) => b.fields?.MINE === id || b.fields?.THEIRS === id);
+      if (worn) { toast(T.categoryKept(q.name, T.categoryUserShape(project.sprites.find((r) => r.costumeIds.includes(worn.id))!.name, worn.name))); return; }
+      if (block) { toast(T.categoryKept(q.name, T.categoryUserBlock(block.name))); return; }
+      if (project.collisionCategories.length === 1) { toast(T.lastCategory); return; }
+      project.collisionCategories = project.collisionCategories.filter((r) => r !== q);
+      editor.refreshPalette();
+      changed();
+    },
+    useForAll: others.length ? async () => {
+      const had = others.filter((q) => q.shapes.length);
+      if (had.length && !(await choose(T.useForAllTitle, T.useForAllBody(had.map((q) => `「${q.name}」`).join("")), [{ label: T.cancel, value: false }, { label: T.useForAllGo, value: true, kind: "danger" }]))) return;
+      for (const q of others) setShapes(q, shapesFor(masks.get(c.id)!, masks.get(q.id)!));
+      toast(T.usedForAll(others.length));
+      changed(); done();
+    } : null,
+  });
+}
+
 function dropCostume(id: string): void {
   project.costumes = project.costumes.filter((c) => c.id !== id);
   images.delete(id);
@@ -374,13 +431,14 @@ function editSprite(s: SpriteState): void {
   const redraw = (): void => { buildCards(); changed(); };
   spriteSheet({
     name: s.name,
+    collision: (id, done) => editCollision(s, costume(id), done),
     rename: (name) => { s.name = name; buildCards(); openScripts(openSprite); changed(); }, // menus on the blocks show the name
     costumes: () => s.costumeIds.map((id) => {
       const c = costume(id), m = masks.get(id)!;
-      return { costume: c, current: vm.sprite(s.id).costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel };
+      return { costume: c, current: vm.sprite(s.id).costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel, shapes: c.shapes.length };
     }),
     use: (id) => { vm.sprite(s.id).costumeId = id; redraw(); },
-    turnRound: async (id) => { const c = costume(id); c.png = await turnedRound(c.png); await setPicture(c); redraw(); },
+    turnRound: async (id) => { const c = costume(id); c.png = await turnedRound(c.png); c.shapes = mirroredShapes(c.shapes, masks.get(id)!.w); await setPicture(c); redraw(); },
     setUnits: async (id, units) => { const c = costume(id); c.unitsPerPixel = units; await setPicture(c); redraw(); },
     removeCostume(id) {
       const user = userOf((b) => b.fields?.COSTUME === id);
@@ -445,6 +503,7 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
   vm: () => vm,
   image: (id) => images.get(id)!,
   picked: (id) => { if (id !== openSprite && !editor.busy()) openScripts(id); },
+  shapeColour: () => ($("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null),
   draggable: () => !document.body.classList.contains("play"),
   label: (v) => (v.spriteId === null ? v.name : T.variableLabel(project.sprites.find((s) => s.id === v.spriteId)!.name, v.name)),
   moved: (done) => { repaint = true; if (done) changed(); },
@@ -534,6 +593,8 @@ $("fps").addEventListener("click", () => void (async () => {
   $("fps").textContent = T.fps(n);
   changed();
 })());
+$("shapes").textContent = T.collision;
+$("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); repaint = true; });
 $("big").addEventListener("click", () => enlarge(!document.body.classList.contains("play")));
 const viewButtons = $("mathview").querySelectorAll<HTMLButtonElement>("button");
 function paintMathView(on: boolean): void { for (const b of viewButtons) b.setAttribute("aria-pressed", String((b.dataset.view === "formulas") === on)); }

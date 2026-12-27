@@ -1,6 +1,6 @@
 // The stage: draws the VM on a canvas and turns touches into mouse / click / drag.
 // created 2026-12-25 by Claude Code
-import { type Point, STAGE_H, STAGE_W, orientation, pixelSize } from "./geometry.ts";
+import { type CostumeMask, type Point, STAGE_H, STAGE_W, orientation, outline, pixelSize } from "./geometry.ts";
 import type { Variable } from "./project.ts";
 import { type Vm, type VmSprite, show } from "./vm.ts";
 
@@ -11,6 +11,8 @@ export interface StageHooks {
   label: (v: Variable) => string;
   /** Sprites can be dragged while editing, not while the stage is enlarged. */
   draggable: () => boolean;
+  /** The colour of a collision category while collision shapes are shown, else null. */
+  shapeColour: () => ((category: string) => string) | null;
   /** A sprite (or a clone of it) was tapped or dragged while editing. */
   picked: (spriteId: string) => void;
   /** A sprite was moved by hand; `done` on release. */
@@ -41,19 +43,54 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.fillStyle = "#e6f3fb";
     g.fillRect(0, 0, STAGE_W, STAGE_H);
     for (const s of vm.sprites) if (s.visible) drawSprite(vm, s);
+    const colour = hooks.shapeColour();
+    if (colour) for (const s of vm.sprites) if (s.visible) drawShapes(vm, s, colour);
     for (const s of vm.sprites) if (s.visible && s.bubble !== null) drawBubble(vm, s, s.bubble);
     let y = 6;
     for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), show(vm.valueOf(v)).slice(0, 24), y);
   }
 
-  function drawSprite(vm: Vm, s: VmSprite): void {
-    const m = vm.mask(s), k = pixelSize(s, m);
+  /** From here on 0, 0 is the middle of the costume and it looks right. */
+  function enter(vm: Vm, s: VmSprite): void {
     const { mirror, angle } = orientation(s);
-    g.save();
-    g.imageSmoothingEnabled = k * scale < 1; // crisp when enlarged, smooth when a fine picture is shrunk
     g.translate(STAGE_W / 2 + s.x - vm.camera.x, STAGE_H / 2 - s.y + vm.camera.y);
     g.rotate(angle);
     g.scale(mirror ? -1 : 1, 1);
+  }
+  const outlines = new WeakMap<CostumeMask, Path2D>();
+  /** What counts for touching: its shapes, or a dashed line around the picture. */
+  function drawShapes(vm: Vm, s: VmSprite, colour: (category: string) => string): void {
+    const m = vm.mask(s), k = pixelSize(s, m);
+    if (!(k > 0)) return;
+    g.save();
+    enter(vm, s);
+    g.scale(k, k);
+    g.translate(-m.w / 2, -m.h / 2);
+    g.lineWidth = 1.5 / k;
+    if (!m.shapes.length) {
+      let path = outlines.get(m);
+      if (!path) {
+        path = new Path2D();
+        for (const [a, b] of outline(m)) { path.moveTo(a.x, a.y); path.lineTo(b.x, b.y); }
+        outlines.set(m, path);
+      }
+      g.strokeStyle = "#4a4f5c"; g.setLineDash([3 / k, 2 / k]); g.stroke(path);
+    }
+    for (const q of m.shapes) {
+      g.beginPath();
+      for (const r of q.points) g.lineTo(r.x, r.y);
+      g.closePath();
+      g.strokeStyle = g.fillStyle = colour(q.category);
+      g.globalAlpha = 0.25; g.fill(); g.globalAlpha = 1; g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawSprite(vm: Vm, s: VmSprite): void {
+    const m = vm.mask(s), k = pixelSize(s, m);
+    g.save();
+    g.imageSmoothingEnabled = k * scale < 1; // crisp when enlarged, smooth when a fine picture is shrunk
+    enter(vm, s);
     g.drawImage(hooks.image(s.costumeId), (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
     g.restore();
   }

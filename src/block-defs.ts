@@ -2,7 +2,7 @@
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
-import { NOTHING } from "./project.ts";
+import { ANY_CATEGORY, NOTHING } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
@@ -14,9 +14,12 @@ export const menus = {
   sprites: (): [string, string][] => [],
   costumes: (): [string, string][] => [],
   messages: (): [string, string][] => [],
+  categories: (): [string, string][] => [],
   sounds: (_held: string): [string, string][] => [],
   /** "New message" was picked. Resolves to the id of the message to use, or null. */
   newMessage: async (): Promise<string | null> => null,
+  /** The same for a collision category. */
+  newCategory: async (): Promise<string | null> => null,
 };
 
 const KEYS: [string, string][] = [
@@ -26,10 +29,10 @@ const KEYS: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "sprites" | "costumes" | "messages" | "sounds"; fixed?: [string, string][]; tail?: [string, string][] };
+    const o = options as { menu: "sprites" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][] };
     const held = { value: "" };
     const field = new MenuField(() => {
-      const list = [...(o.fixed ?? []), ...menus[o.menu](held.value), ...(o.tail ?? [])];
+      const list = [...(o.fixed ?? []), ...menus[o.menu](held.value), ...(o.retired ?? []).filter(([, v]) => v === held.value), ...(o.tail ?? [])];
       return list.length ? list : [["-", NOTHING]];
     });
     field.held = held;
@@ -43,8 +46,9 @@ class MenuField extends Blockly.FieldDropdown {
     return super.doClassValidation_(value) ?? null;
   }
   protected override onItemSelected_(menu: Blockly.Menu, item: Blockly.MenuItem): void {
-    if (item.getValue() !== MENU.newMessage) { super.onItemSelected_(menu, item); return; }
-    void menus.newMessage().then((id) => {
+    const make = { [MENU.newMessage]: menus.newMessage, [MENU.newCategory]: menus.newCategory }[String(item.getValue())];
+    if (!make) { super.onItemSelected_(menu, item); return; }
+    void make().then((id) => {
       if (id !== null && !this.getSourceBlock()?.isDeadOrDying()) this.setValue(id);
     });
   }
@@ -64,7 +68,7 @@ const value = (name: string, check?: string): Json => ({ type: "input_value", na
 const body = (name: string): Json => ({ type: "input_statement", name });
 const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
-const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail });
+const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = [], retired: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail, retired }); // retired: no longer offered, still shown where a block has it
 const variable: Json = { type: "field_variable", name: "VAR", variable: "变量" };
 
 type Kind = "hat" | "do" | "end" | "number" | "boolean";
@@ -80,6 +84,7 @@ function def(type: string, category: string, kind: Kind, message: string, args: 
 const flag: Json = { type: "field_image", src: "./assets/flag.svg", width: 24, height: 24, alt: "绿旗" };
 const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
+const collisionCategory = (name: string): Json => menu(name, "categories", [["任意", ANY_CATEGORY]], [[T.newCategory, MENU.newCategory]]);
 const effect = choice("EFFECT", [["音调", "pitch"], ["左右平衡", "pan"]]);
 const fns = (table: object): Json => choice("FN", Object.keys(table).map((k): [string, string] => [k, k]));
 const MOUSE: [string, string] = ["鼠标指针", MENU.mouse];
@@ -110,6 +115,7 @@ const DEFS: Json[] = [
   def("motion_setx", "motion", "do", "将 x 坐标设为 %1", [value("X")]),
   def("motion_changey", "motion", "do", "将 y 坐标增加 %1", [value("DY")]),
   def("motion_sety", "motion", "do", "将 y 坐标设为 %1", [value("Y")]),
+  // not in the palette since 0.2.16; projects that have it go on as before
   def("motion_bounce", "motion", "do", "碰到边缘就反弹"),
   def("motion_rotationstyle", "motion", "do", "将旋转方式设为 %1", [choice("STYLE", [["左右翻转", "left-right"], ["任意旋转", "all"], ["不旋转", "none"]])]),
   def("motion_x", "motion", "number", "x 坐标"),
@@ -156,7 +162,8 @@ const DEFS: Json[] = [
   def("camera_x", "camera", "number", "摄像机的 x 坐标"),
   def("camera_y", "camera", "number", "摄像机的 y 坐标"),
 
-  def("sensing_touching", "sensing", "boolean", "碰到 %1 ?", [target(["舞台边缘", MENU.edge], MOUSE)]),
+  def("sensing_touching", "sensing", "boolean", "碰到 %1 ?", [menu("TARGET", "sprites", [MOUSE], [], [["舞台边缘", MENU.edge]])]),
+  def("sensing_touchingcategory", "sensing", "boolean", "我的 %1 碰到 %2 的 %3 ?", [collisionCategory("MINE"), target(), collisionCategory("THEIRS")]),
   def("sensing_key", "sensing", "boolean", "按下 %1 键?", [choice("KEY", KEYS)]),
   def("sensing_mousedown", "sensing", "boolean", "按下鼠标?"),
   def("sensing_mousex", "sensing", "number", "鼠标的 x 坐标"),
@@ -271,7 +278,7 @@ export const TOOLBOX = {
       b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }), b("motion_glide", { SECS: n(1), X: n(0), Y: n(0) }),
       b("motion_point", { DIRECTION: n(90) }), b("motion_pointtowards"),
       b("motion_changex", { DX: n(10) }), b("motion_setx", { X: n(0) }), b("motion_changey", { DY: n(10) }), b("motion_sety", { Y: n(0) }),
-      b("motion_bounce"), b("motion_rotationstyle"), b("motion_x"), b("motion_y"), b("motion_direction"),
+      b("motion_rotationstyle"), b("motion_x"), b("motion_y"), b("motion_direction"),
     ]),
     category("外观", "looks", [
       b("looks_sayfor", { TEXT: t("你好！"), SECS: n(2) }), b("looks_say", { TEXT: t("你好！") }),
@@ -295,7 +302,7 @@ export const TOOLBOX = {
     ]),
     category("摄像机", "camera", [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_follow"), b("camera_x"), b("camera_y")]),
     category("侦测", "sensing", [
-      b("sensing_touching"), b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"),
+      b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"),
     ]),
     category("运算", "operator", [
       b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) }),
