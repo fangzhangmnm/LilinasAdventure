@@ -100,7 +100,7 @@ Scratch 标准的自制积木（2026-12-26 对过 scratch-vm `develop` 分支的
 
 ## 第 7 刀
 
-**做了**（Claude Code · 2026-12-27，v0.2.30）。跑过 `npm test` 和 `npm run smoke -- swap copy custom`，都过，在这一刀上；只有 Chromium。`custom` 从写出来就是红的（测试少算了一个坐标），这一刀修好了。
+**做了**（Claude Code · 2026-12-27，v0.2.30）。跑过 `npm test` 和 `npm run smoke -- swap copy custom`，都过，在这一刀上；只有 Chromium。`custom` 在 v0.2.29 上是红的（那一版改测试时漏了一个坐标），这一刀补回来了。
 
 仓主 2026-12-27：「加一个把一组积木快速变成一个自制积木的方法」「可以是选中然后inplace替换」「然后它的逆操作，如果有多个引用会yes no」。
 
