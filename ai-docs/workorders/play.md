@@ -288,6 +288,8 @@ Codex 补的先例是[从 SVG 图形反改生成程序的 Sketch-n-Sketch](https
 
 现状核对于 v0.2.11。莉莉娜的变量已有「所有角色共用」与「只归某个角色，克隆体各有一份」。求和下标可以从所属块拖出。对照 [Scratch 的过程和参数](https://github.com/scratchfoundation/scratch-vm/blob/develop/src/blocks/scratch3_procedures.js)，调用时填入的值可在定义内按参数使用。多路结果分别接去哪里仍是另一个问题。
 
+**Shader Graph 接得住，Stable Diffusion 接不住**（仓主 2026-12-27 凌晨，Claude Fable 5.2 · Claude Code 照原话记，只记账）。仓主：「我觉得 shadergraph 和 Stable Diffusion 有本质上的不同，然后我们是能接得住 Shader Graph 的，但是接不住 Stable Diffusion。因为 Stable Diffusion 它本质上是一个计算图，它本质上是一个依赖的关系，就最好是所有的节点它都能并行的跑，然后是在等，所以说它这个整个顺序的调度是和我们莉莉娜它这种行为树状态机是很不一样的。」接的是这一刀开头问的「什么时候作者关心执行先后，什么时候只想指出谁用谁的结果，让依赖决定次序」。
+
 ## 第 21 刀
 
 仓主希望有不会被删除、不会被打死的世界对象来放常驻规则。对照当前可以删除的空角色，单独问这个保证值不值得。再问场景能否有自己的脚本、变量和输入。进小游戏按 WASD 时，外面的猫是否也走动？出来以后，什么沿用、什么还原、谁还在等待？先看第 23 刀的证据。联系第 12、14、15 刀。

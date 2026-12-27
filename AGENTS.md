@@ -9,7 +9,7 @@
 - **讨论不挡施工**（仓主 2026-12-26 晚）：游戏设计和莉莉娜的边界的讨论都在 [play.md](ai-docs/workorders/play.md)，一次谈一题，谈定的落到上面三张单。
 - **小孩和大人不再分，「大人纪元归 2.x」不算数了**（仓主 2026-12-26 晚）。跑代码（[海上女霸王](ai-docs/workorders/sea-queen.md)）、宫殿、代码块这些是糖：路上的奖励，不排优先，也不算一条线，见[糖](ai-docs/workorders/adult.md)。格式化字符串积木（v0.2.5）照旧。值有哪几种、出错怎么办还没设计：[values-errors.md](ai-docs/workorders/values-errors.md)。
 - **数学积木**（仓主 2026-12-26）：输入只有积木一套，LaTeX 是积木的一种画法。不往积木里加键盘。**LaTeX 先暂时 sunset**（仓主同日晚）：排成公式那一层没做的刀都搁着，程序里已经做了的和「视图」窗里「公式 / 积木」那一行还在。推公式在小黑屋那边做。工单 = [math-blocks.md](ai-docs/workorders/math-blocks.md)。
-- **场景**（仓主 2026-12-26 夜，在谈，一题都没定）：场景、父子、生命周期、归属、协程、消息订阅 = [scene.md](ai-docs/workorders/scene.md)；变量、命名空间、模块、插排 = [names.md](ai-docs/workorders/names.md)，还没谈。
+- **场景**（仓主 2026-12-26 夜，在谈，一题都没定）：场景、父子、生命周期、归属、协程、消息订阅 = [scene.md](ai-docs/workorders/scene.md)；变量、命名空间、模块、插排 = [names.md](ai-docs/workorders/names.md)，还没谈；仓主 2026-12-27 凌晨说了变量板、常量板和框（组合、by ref、接线）的想法，原话记在那张单刀表下面第一节。
 - **引擎替人悄悄加的东西**（仓主 2026-12-26 夜：连照 Scratch 标准的隐含行为也要整改）：普查交了，43 条，一条都还没谈 = [implicit.md](ai-docs/workorders/implicit.md)。
 - **协程，例程和抽象与重构的快捷性**（等待广播、广播给自己、变成广播给自己、帽子的别名、执行并退出、「做」和几种写法互转、可以被…打断；仓主以前在 Unity 里写的行为树和状态机怎么接进语言，调研做了，等讨论）= [coroutines.md](ai-docs/workorders/coroutines.md)。
 - **调试和可见性**（舞台上的变量和广播读数，以后集中整治）= [visibility.md](ai-docs/workorders/visibility.md)。
