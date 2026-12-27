@@ -1,19 +1,25 @@
 // The real page in a headless browser, driven by hand-like drags and taps: build a script, run it, reload, save.
+// npm run smoke -- --list shows the parts, npm run smoke -- copy math runs those two, npm run smoke runs them all (ai-docs/20261226-test-tiers.md).
 // npm run build first. Screenshots go to tmp/. Playwright is borrowed from the sibling WeebPaint. created 2026-12-25 by Claude Code
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { serve } from "./server.mjs";
+import { launcher, run } from "./parts.mjs";
 import { doodleJump } from "./doodle-jump.mjs";
 import { writeProject } from "../src/project.ts";
 
 const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url))("playwright");
 await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
 const server = await serve();
-const browser = await chromium.launch({ args: ["--mute-audio"] });
+const parts = [];
+const part = (name, body) => parts.push({ name, body });
+const both = (name, body) => { for (const touch of [true, false]) part(`${name}-${touch ? "touch" : "mouse"}`, () => body(touch)); };
+const launch = launcher(() => chromium.launch({ args: ["--mute-audio"] }));
 const HARMLESS = /\[category\]\[flyoutinflater\]/; // Blockly looks for an inflater for the variables heading, then carries on
 
 async function open(viewport, touch) {
+  const browser = await launch();
   const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2, acceptDownloads: true,
     ...(touch ? { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" } : {}) }); // how an iPad introduces itself
   const page = await context.newPage();
@@ -90,10 +96,11 @@ async function open(viewport, touch) {
   return { context, page, errors, hand, tap, take, onCode, category, pos, saved, grip, openText };
 }
 
-try {
+// Every part is on its own: it has its own browser and shares nothing with the others, so any of them can run alone.
+// both() runs once with a finger and once with a mouse, as name-touch and name-mouse.
   // ---- hands on the page before the project is there: nothing happens, nothing breaks ----
-  {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  part("early", async () => {
+    const page = await (await launch()).newPage({ viewport: { width: 1440, height: 860 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.addInitScript(() => { // the sounds take a while to read
@@ -116,10 +123,10 @@ try {
     await page.locator("#flag").click();
     assert.deepEqual(errors, []);
     await page.close();
-  }
+  });
 
   // ---- iPad mini on its side, with a finger ----
-  {
+  part("ipad", async () => {
     const u = await open({ width: 1133, height: 744 }, true);
     const { page, hand, tap, take, onCode, pos, saved } = u;
     assert.equal(await page.title(), "Lilina's Adventure");
@@ -225,10 +232,10 @@ try {
     await page.screenshot({ path: "tmp/ipad.png" });
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
 
   // ---- finding a block by typing ----
-  {
+  part("find", async () => {
     const u = await open({ width: 1440, height: 860 }, false);
     const { page, hand, onCode, saved, errors } = u;
     const input = page.locator(".finder input"), rows = page.locator(".finder-row"), blocks = async () => (await page.waitForTimeout(700), (await saved())?.sprites[0].scripts.blocks ?? []);
@@ -297,9 +304,9 @@ try {
     await page.mouse.click(600, 700); assert.equal(await page.locator(".finder").count(), 0);
     assert.deepEqual(errors, []);
     await u.context.close();
-  }
+  });
   // ---- copying as in Scratch, several blocks at once, another sprite ----
-  {
+  part("copy", async () => {
     const u = await open({ width: 1440, height: 860 }, false);
     const { page, hand, saved, errors, openText } = u;
     const WS = ".blocklySvg > .blocklyWorkspace";
@@ -447,9 +454,9 @@ try {
     assert.deepEqual((await names()).map((n) => n.trim()), ["落地", "错的", "新消息…"]);
     assert.deepEqual(errors, []);
     await u.context.close();
-  }
+  });
   // ---- PC, mouse and keyboard ----
-  {
+  part("pc", async () => {
     const u = await open({ width: 1440, height: 860 }, false);
     const { page, hand, take, onCode, pos, saved, openText } = u;
     // when left key pressed: point left, move
@@ -520,9 +527,9 @@ try {
     assert.equal(await page.evaluate((k) => localStorage.getItem(k), keyName), "{broken");
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
   // ---- sprites, pictures, own variables, frame rate, an old file, a clone explosion, a whole game ----
-  {
+  part("game", async () => {
     const u = await open({ width: 820, height: 1180 }, true);
     const { page, tap, take, onCode, hand, saved, openText } = u;
     const choosePictures = async (press, files) => { const [c] = await Promise.all([page.waitForEvent("filechooser"), press()]); await c.setFiles(files); await page.waitForTimeout(600); };
@@ -771,9 +778,9 @@ try {
     assert.ok(file.variables.length === 3);
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
   // ---- blocks inside blocks: one line of formula until someone works on them, with a finger and with a mouse ----
-  for (const touch of [true, false]) {
+  both("math", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, tap, take, onCode, hand, saved } = u, name = touch ? "touch" : "mouse";
     const WS = ".blocklySvg > .blocklyWorkspace", formula = page.locator(`${WS} .la-math`), empty = { x: 700, y: 640 };
@@ -953,10 +960,10 @@ try {
     await tap(view("formulas")); await shut();
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
 
   // ---- a sum: its letter is dragged off the block, changed on it, and goes with a copy ----
-  for (const touch of [true, false]) {
+  both("sum", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch), { page, tap, take, onCode, hand, saved } = u, name = touch ? "touch" : "mouse";
     const WS = ".blocklySvg > .blocklyWorkspace", empty = { x: 700, y: 660 };
     const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
@@ -1017,10 +1024,10 @@ try {
     await hand.press(empty); await page.waitForSelector(`${WS} .la-math`);
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
 
   // ---- one tap selects, also a block inside another; two run. A sprite touched on the stage opens its scripts ----
-  for (const touch of [true, false]) {
+  both("tap", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, tap, take, onCode, hand, saved, pos } = u;
     const shut = async () => { if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(600); } };
@@ -1064,10 +1071,10 @@ try {
     }
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
 
   // ---- text with holes, and the mathematics out of the palette, once with a finger and once with a mouse ----
-  for (const touch of [true, false]) {
+  both("text", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, tap, take, onCode, hand, saved } = u;
     const WS = ".blocklySvg > .blocklyWorkspace", face = (type) => page.locator(`${WS} .${type} > .blocklyField, ${WS} .${type} > g.blocklyEditableField`).first();
@@ -1159,9 +1166,9 @@ try {
 
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
   // ---- collision shapes, with a finger and with a mouse ----
-  for (const touch of [true, false]) {
+  both("collision", async (touch) => {
     const u = await open(touch ? { width: 1133, height: 744 } : { width: 1440, height: 860 }, touch), kind = touch ? "touch" : "mouse";
     const { page, tap, hand, saved } = u;
     const costume = async (i = 0) => { await page.waitForTimeout(650); return (await saved()).costumes[i]; };
@@ -1245,10 +1252,10 @@ try {
     assert.equal(kept.find((b) => b.type === "sensing_touchingcategory").fields.MINE, id);
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
 
   // ---- custom blocks: made, parameters dragged off the definition, called, changed, undone, saved, copied ----
-  for (const touch of [true, false]) {
+  both("custom", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, hand, tap, take, onCode, category, pos, saved, grip } = u, how = touch ? "touch" : "mouse";
     const WS = ".blocklySvg > .blocklyWorkspace", blocks = async (i = 0) => (await saved()).sprites[i].scripts.blocks;
@@ -1369,7 +1376,9 @@ try {
     }
     assert.deepEqual(u.errors, []);
     await u.context.close();
-  }
+  });
+  // ---- other screens: nothing sticks out ----
+  part("sizes", async () => {
   for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
     const u = await open({ width: w, height: h }, true);
     await u.page.screenshot({ path: `tmp/${name}.png` });
@@ -1381,5 +1390,7 @@ try {
     assert.deepEqual(u.errors, []);
     await u.context.close();
   }
-  console.log("smoke ok");
-} finally { await browser.close(); server.close(); }
+  });
+
+process.exitCode = await run(parts, process.argv.slice(2));
+server.close();

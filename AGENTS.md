@@ -19,5 +19,6 @@
 - **存档**：`localStorage` 一格，键在 `src/ids.ts`。读不出来的存档不覆盖，由人决定。另有一格记这台设备上数学积木怎么显示，不属于作品。没有别的存储，没有网络服务。
 - **加一种积木**：`src/block-defs.ts` 写样子和进积木栏，`src/vm.ts` 写做什么，`test/vm.test.mjs` 写一条。数学积木是几个数进、一个数出的，规则写在 `src/calc.ts`，排成公式的样子写在 `src/block-tex.ts` 的 `RULES`。已经发出去的积木类型名和字段名不改名，文件里存着。
 - **数学**：三角、指数这些一律从 `src/exact-math/exact.ts` 拿，不用浏览器的 `Math`，每台机器算出来每一位都一样。那份从三维拷来，不在这里改，见 `scripts/pull-exact-math.sh`。
-- **发版**：改了程序就 `./bump.sh vX.Y.Z-YYYY-MM-DD`（只升补丁号）→ `bash scripts/build.sh` → `npm test`、`npm run smoke` → 提交 → 推 `main`（= `/dev/`）。推 `prod` 要仓主明确说。
+- **发版**：改了程序就 `./bump.sh vX.Y.Z-YYYY-MM-DD`（只升补丁号）→ `bash scripts/build.sh` → `npm test`，加上改到的那几段界面测试（`npm run smoke -- 段名`）→ 提交 → 推 `main`（= `/dev/`）→ 后台 `npm run redline`。推 `prod` 要仓主明确说。
+- **测试分档**：整份 `npm run smoke` 不挡推送，没有人等它；合 main、改版本号、改文档之后不重跑界面测试；同一份代码不跑第二遍。哪一档什么时候跑、改了哪里跑哪几段 = [ai-docs/20261226-test-tiers.md](ai-docs/20261226-test-tiers.md)。
 - 依赖全在仓里（`vendor-pkgs/`、`vendor/`），不连 CDN；CSP 写在 `index.html`。不用系统弹窗，走 `src/dialogs.ts`。
