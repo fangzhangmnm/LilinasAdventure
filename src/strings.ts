@@ -218,7 +218,7 @@ export const T = {
   errorPrefix: "出错了：",
 
   templateTitle: "写文字",
-  templateHelp: "花括号里是要填的空：{金币} 会长出一个叫「金币」的槽。{} 没有名字，按先后算。{时间:.1f} 留一位小数，{分:02} 不够两位补 0。要写花括号本身，写两遍。",
+  templateHelp: "花括号里是要填的空：{金币} 会长出一个叫「金币」的槽。{} 没有名字，按先后算。{时间:.1f} 留一位小数，{分:02} 不够两位补 0。要写花括号本身，写两遍。回车换行，Ctrl+回车 = 好。变量也可以直接拖到积木的这段字上。",
   templateSlots: (names: string) => `会有这些槽：${names}`,
   noSlots: "没有槽",
   namelessSlot: (n: string) => `空 ${n}`,

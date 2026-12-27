@@ -17,7 +17,8 @@ import { createMathView } from "./math-view.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
 import { type BlockState, type BlocksState, walkBlocks } from "./project.ts";
 import { createSelection } from "./selection.ts";
-import { sheet } from "./source-field.ts";
+import { foldNames, sheet } from "./source-field.ts";
+import { letVariablesIntoText } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
 import { middleButtonPans } from "./pan.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
@@ -76,6 +77,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   letBreakBefore(NAMED);
   letSideBySide(Object.keys(Blockly.Blocks));
   sheet.open = editSource;
+  letVariablesIntoText();
   // Keys belong to the game: keep the editing shortcuts, drop Blockly's arrow-key navigation.
   const items = Blockly.ShortcutItems;
   Blockly.ShortcutRegistry.registry.reset();
@@ -147,6 +149,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     if (e.isUiEvent) return;
     nameIndices(ws);
     if (syncProcedures(ws)) ws.refreshToolboxSelection();
+    foldNames(ws);
     if (e.type === Blockly.Events.VAR_CREATE || e.type === Blockly.Events.VAR_DELETE || e.type === Blockly.Events.VAR_RENAME) {
       const list = ws.getVariableMap().getAllVariables().map((v) => ({ id: v.getId(), name: v.getName() }));
       if (!hooks.variables(list)) { ws.undo(false); }
@@ -212,6 +215,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
         Blockly.serialization.workspaces.load({ blocks: { ...scripts, blocks: readyCalls(scripts.blocks) }, variables }, ws, { recordUndo: false });
         nameIndices(ws);
         syncProcedures(ws);
+        foldNames(ws);
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();
       settle(scripts);

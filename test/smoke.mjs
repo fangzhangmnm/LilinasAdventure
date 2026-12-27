@@ -1180,7 +1180,7 @@ async function open(viewport, touch) {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, tap, take, onCode, hand, saved } = u;
     const WS = ".blocklySvg > .blocklyWorkspace", face = (type) => page.locator(`${WS} .${type} > .blocklyField, ${WS} .${type} > g.blocklyEditableField`).first();
-    const say = async (type) => { await hand.twice(await onCode(type)); const t = await page.locator(".answer").textContent(); await page.waitForTimeout(50); return t; };
+    const say = async (type) => { const g = await onCode(type); await hand.twice({ x: g.x - 2, y: g.y }); const t = await page.locator(".answer").textContent(); await page.waitForTimeout(50); return t; };
     const write = async (type, text) => { await tap(face(type)); await page.waitForSelector("dialog textarea"); await page.locator("dialog textarea").fill(text); };
     const ok = async () => { await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(400); };
     const slots = async (i = 0) => Object.fromEntries(Object.entries((await saved()).sprites[0].scripts.blocks[i].inputs).map(([k, v]) => [k, v.block?.type ?? Object.values(v.shadow.fields)[0]]));
@@ -1193,6 +1193,70 @@ async function open(viewport, touch) {
     await page.locator("dialog textarea").fill("{}：{名字}"); await ok(); await page.waitForTimeout(500);
     assert.deepEqual(await slots(), { "SLOT_#1": "", SLOT_名字: "莉莉娜" }, "each name keeps what was typed for it");
     assert.equal(await say("op_format"), "：莉莉娜");
+
+    // Enter starts a new line; Ctrl+Enter is the button
+    await write("op_format", ""); await page.keyboard.type("现有"); await page.keyboard.press("Enter"); await page.keyboard.type("枚");
+    if (touch) await ok(); else { await page.keyboard.press("Control+Enter"); await page.waitForTimeout(400); }
+    await page.waitForTimeout(500);
+    const text = async (i = 0) => (await saved()).sprites[0].scripts.blocks[i].fields.TEMPLATE;
+    assert.equal(await text(), "现有\n枚"); assert.equal(await say("op_format"), "现有\n枚");
+
+    // a variable let go over the text goes into it there, with the variable in its slot; one step of undo
+    {
+      const q = await saved();
+      q.variables = [{ id: "v", name: "金币", value: 7, shown: true, spriteId: null }, { id: "w", name: "a.b", value: 8, shown: true, spriteId: null }];
+      const get = (id, v, y) => ({ type: "data_get", id, x: 60, y, fields: { VAR: { id: v } } });
+      q.sprites[0].scripts.blocks = [{ ...q.sprites[0].scripts.blocks[0], x: 60, y: 60 }, get("g1", "v", 220), get("g2", "v", 290), get("g3", "w", 360)];
+      await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(600);
+      const box = async (id) => page.locator(`${WS} [data-id="${id}"] > .blocklyPath`).first().boundingBox();
+      const hold = async (id) => { const r = await box(id); return { x: r.x + 5, y: r.y + r.height / 2 }; };
+      const f = async () => face("op_format").locator("> .blocklyFieldRect").boundingBox();
+      const drop = async (id, x, y) => { const r = await f(); await hand.drag(await hold(id), { x: r.x + r.width * x, y: r.y + r.height * y }); await page.waitForTimeout(800); };
+      const first = q.sprites[0].scripts.blocks.length;
+      await drop("g1", 0.98, 0.2);
+      assert.equal(await text(), "现有{金币}\n枚"); assert.deepEqual(await slots(), { SLOT_金币: "data_get" });
+      assert.equal((await saved()).sprites[0].scripts.blocks.length, first - 1); assert.equal(await say("op_format"), "现有7\n枚");
+      assert.equal(await page.locator(`${WS} .la-caret, ${WS} .la-over-text`).count(), 0);
+      await tap(page.locator("#undo")); await page.waitForTimeout(900);
+      assert.equal(await text(), "现有\n枚"); assert.equal((await saved()).sprites[0].scripts.blocks.length, first);
+      await tap(page.locator("#redo")); await page.waitForTimeout(900);
+      assert.equal(await text(), "现有{金币}\n枚"); assert.deepEqual(await slots(), { SLOT_金币: "data_get" });
+      await drop("g2", 0.02, 0.8); // the same variable: the same slot
+      assert.equal(await text(), "现有{金币}\n{金币}枚"); assert.deepEqual(await slots(), { SLOT_金币: "data_get" });
+      if (!touch) { // on the way: the bar, and nothing in the slots
+        const from = await hold("g3"), r = await f();
+        await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(r.x + 3, r.y + r.height * 0.2, { steps: 3 });
+        assert.equal(await page.locator(`${WS} .la-caret`).count(), 1); await page.screenshot({ path: "tmp/template-drop.png" });
+        await page.mouse.move(r.x + 60, r.y + r.height + 150, { steps: 3 }); assert.equal(await page.locator(`${WS} .la-caret`).count(), 0);
+        await page.mouse.up(); await page.waitForTimeout(700);
+      }
+      await drop("g3", 0.98, 0.8);
+      assert.equal(await text(), "现有{金币}\n{金币}枚{a_b}"); assert.equal(await say("op_format"), "现有7\n7枚8");
+      await page.screenshot({ path: `tmp/template-lines-${touch ? "touch" : "mouse"}.png` });
+      // it stands in the text and not in a slot next to it; out of one hole it is gone from both; onto one hole it is in both
+      const full = page.locator(`${WS} rect.la-hole-full`), mid = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+      assert.equal(await full.count(), 3); assert.equal(await page.locator(`${WS} [data-id="g2"]`).isVisible(), false);
+      const r = await f(), away = { x: r.x + 60, y: r.y + r.height + 200 };
+      await hand.drag(await mid(full.nth(1)), away); await page.waitForTimeout(800);
+      assert.equal(await text(), "现有{金币}\n{金币}枚{a_b}"); assert.deepEqual(await slots(), { SLOT_金币: "", SLOT_a_b: "data_get" });
+      assert.equal(await full.count(), 1); assert.equal(await page.locator(`${WS} [data-id="g2"]`).isVisible(), true);
+      await page.screenshot({ path: `tmp/template-taken-${touch ? "touch" : "mouse"}.png` });
+      await hand.drag(await hold("g2"), await mid(page.locator(`${WS} rect.la-hole:not(.la-hole-full)`).first())); await page.waitForTimeout(800);
+      assert.deepEqual(await slots(), { SLOT_金币: "data_get", SLOT_a_b: "data_get" }); assert.equal(await full.count(), 3);
+      await tap(page.locator("#undo")); await page.waitForTimeout(900);
+      assert.equal(await full.count(), 1); assert.equal(await page.locator(`${WS} [data-id="g2"]`).isVisible(), true);
+      await tap(page.locator("#redo")); await page.waitForTimeout(900);
+      assert.equal(await full.count(), 3); assert.equal(await say("op_format"), "现有7\n7枚8");
+      // from one place in the text to another
+      { const q = await f(); await hand.drag(await mid(full.nth(2)), { x: q.x + 3, y: q.y + q.height * 0.2 }); await page.waitForTimeout(800); }
+      assert.equal(await text(), "{a_b}现有{金币}\n{金币}枚"); assert.deepEqual(await slots(), { SLOT_a_b: "data_get", SLOT_金币: "data_get" }); assert.equal(await full.count(), 3);
+      if (!touch) { // straight out of the palette
+        await u.category("变量");
+        const g = await u.grip("data_get", ".blocklyFlyout"), r = await f();
+        await hand.drag(g, { x: r.x + 3, y: r.y + r.height * 0.2 }); await page.waitForTimeout(800);
+        assert.match(await text(), /^\{(金币|a_b)\}\{a_b\}现有/);
+      }
+    }
 
     // a block in a socket that goes away is put next to it; undo puts it back, redo takes it out again
     const p = await saved();

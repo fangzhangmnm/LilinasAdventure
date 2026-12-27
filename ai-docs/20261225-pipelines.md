@@ -33,6 +33,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `frame()` 里有积木跑起来的第一拍，或者按了绿旗 → `roll()` → `record.ts` 开录：一张 960 × 720 的画布，`frame()` 每一拍用 `stage.drawOn()` 在上面照舞台重画一遍 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候 `keepPicture()` 每秒把舞台按 480 × 360 另画 30 张，交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
 | 绿旗 | `vm.greenFlag()`：全停，再启动每个「当绿旗被点击」 |
 | 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
+| 变量拖到模板的字上，从字里拖出来 | `source-drop.ts` 接在 Blockly 的拖动上：手下面是模板的白底，就不找槽，画一条竖线（字和字之间）或者描红框（已有的空，同名的一起）→ 放手 → `source-field.ts insert()`：插一个同名的空或填那个空，变量接进它的槽。从字里的框开始拖 → `TextDrag.getTargetBlock()` 把槽里那块交给手，积木不动；放到同一段字的别处 = 那个空搬过去。都是一步撤销。变量、自制积木的参数、求和的字母才这样，别的积木照旧进右边的槽 |
 | 做、改自制积木 | 积木栏「制作新的积木」，或者长按（右键）定义、调用选「编辑这块积木」→ `procedure-sheet.ts` → `procedure-blocks.ts make()` / `change()`：要没了的槽里的积木先放到旁边，再换定义写的内容 → 调用照定义重画，参数片换名字 |
 | 同一段积木换一种写法 | 散着的积木、「做」、自制积木、广播给自己（最后这种只写不读），互相换都走 `procedure-rewrite.ts` 的 `Segment`（名字和局部变量、初始值、里面的积木）：`fromBlocks` / `fromDo` / `fromCall` 读，`toBlocks` / `toDo` / `toProcedure` / `toMessage` 写。放回工作区、说出哪里不一样，在 `procedure-swap.ts`。加一种写法 = 加一个读、一个写 |
 | 包成「做」、改「做」的名字和局部变量 | 菜单「包成「做」」、Ctrl+J → `makeDo()`：问名字和局部变量（`askDo()`，可以都空着）→ 原处换上。菜单「改名字和局部变量」→ `procedure-blocks.ts changeDo()`，和改自制积木一样：要没了的槽里的积木先放到旁边 |
@@ -55,7 +56,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 
 **解释器**（`vm.ts`）：一叠积木 = 一个 generator。每走一块都按 id 到最新的脚本里去找，所以跑着的时候能改。循环每拍转一圈。`等待`、`滑行` 按拍数算，不看钟，测试里可以一拍一拍走。普通积木不占时间，一拍里能跑多少跑多少。
 
-**模板**：正本只有写在积木上的那行字（`op_format` 的 `TEMPLATE`），槽是照它长出来的，名字是 `SLOT_` 加空的名字。`template.ts` 把字读成能填的东西，编辑器、解释器、打开文件用的是同一份。遇到不是数的当 0 继续跑，`vm.onWarning` → `app.ts warn()` 跳一条、圈出积木。
+**模板**：正本只有写在积木上的那行字（`op_format` 的 `TEMPLATE`），槽是照它长出来的，名字是 `SLOT_` 加空的名字。`template.ts` 把字读成能填的东西，编辑器、解释器、打开文件用的是同一份。槽里是变量这类只有名字的积木时，`fold()` 把它画进字里、右边那个槽不显示；存的东西不变，还是接在槽里。遇到不是数的当 0 继续跑，`vm.onWarning` → `app.ts warn()` 跳一条、圈出积木。
 
 **数学的规则**：一条规则只写一份，在 `calc.ts`（幂、根、函数、取余、角度）。数学积木从那里拿（`vm.ts calculated()`，按 `CALCS` 表走）。数学积木接到不是数的当 0、算不出数，都跳 warning；原有的加减乘除照 Scratch 不跳。「如果…那么…否则」只算选中的那一边，给出来的可以是文字。函数名存在积木的 `FN` 里，打开文件时认不得的名字整份拒开。
 

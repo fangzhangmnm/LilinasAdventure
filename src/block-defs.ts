@@ -194,7 +194,7 @@ const DEFS: Json[] = [
   def("op_or", "operator", "boolean", "%1 或 %2", [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_not", "operator", "boolean", "%1 不成立", [value("A", "Boolean")]),
   def("op_join", "operator", "number", "连接 %1 和 %2", [value("A"), value("B")]),
-  def("op_format", "operator", "number", "%1", [{ type: "la_source", name: "TEMPLATE", text: "你好，{名字}！" }], { extensions: ["la_slots"] }),
+  def("op_format", "operator", "number", "文字 %1", [{ type: "la_source", name: "TEMPLATE", text: "你好，{名字}！" }], { extensions: ["la_slots"] }),
   def("op_mod", "operator", "number", "%1 除以 %2 的余数", [value("A"), value("B")]),
   def("op_round", "operator", "number", "四舍五入 %1", [value("A")]),
 

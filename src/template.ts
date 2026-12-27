@@ -23,27 +23,48 @@ function readSpec(text: string): Spec | null {
   };
 }
 
-export function readTemplate(text: string): Template {
-  const pieces: Piece[] = [], slots: string[] = [];
-  let plain = "", nameless = 0;
+/** One character, or one whole hole, and where it stands in what was written: `{{` is one character that takes two places. */
+export type Mark = { from: number; to: number } & ({ char: string } | { slot: string; spec: Spec | null; /** As written, with its colon. */ format: string });
+
+export function readMarks(text: string): Mark[] {
+  const marks: Mark[] = [];
+  let nameless = 0;
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
-    if (c !== "{" && c !== "}") { plain += c; continue; }
-    if (text[i + 1] === c) { plain += c; i++; continue; }
+    if (c !== "{" && c !== "}") { marks.push({ from: i, to: i + 1, char: c }); continue; }
+    if (text[i + 1] === c) { marks.push({ from: i, to: i + 2, char: c }); i++; continue; }
     if (c === "}") throw new TemplateError(T.template.stray);
     const end = text.indexOf("}", i), inside = text.slice(i + 1, end < 0 ? undefined : end);
     if (end < 0 || inside.includes("{")) throw new TemplateError(T.template.open);
     const colon = inside.indexOf(":"), name = (colon < 0 ? inside : inside.slice(0, colon)).trim();
     if (/[.[\]!#]/.test(name)) throw new TemplateError(T.template.name(name));
     const slot = name || `#${++nameless}`;
-    if (!slots.includes(slot)) slots.push(slot);
-    if (plain) pieces.push(plain);
-    plain = "";
-    pieces.push({ slot, spec: readSpec(colon < 0 ? "" : inside.slice(colon + 1)) });
+    const format = colon < 0 ? "" : inside.slice(colon);
+    marks.push({ from: i, to: end + 1, slot, spec: readSpec(format.slice(1)), format });
     i = end;
   }
-  if (plain) pieces.push(plain);
+  return marks;
+}
+
+export function readTemplate(text: string): Template {
+  const pieces: Piece[] = [], slots: string[] = [];
+  for (const m of readMarks(text)) {
+    if ("slot" in m) {
+      if (!slots.includes(m.slot)) slots.push(m.slot);
+      pieces.push({ slot: m.slot, spec: m.spec });
+    } else if (typeof pieces.at(-1) === "string") pieces[pieces.length - 1] += m.char;
+    else pieces.push(m.char);
+  }
   return { pieces, slots };
+}
+
+/** The text with one more hole at `at`, called after `name` as far as a hole can be. The slot of that name is used when `fits`
+    says so; when it is taken by something else the new one is called name2, name3, ... */
+export function withHole(text: string, at: number, name: string, fits: (slot: string) => boolean): { text: string; slot: string } {
+  const { slots } = readTemplate(text), plain = name.replace(/[{}:.[\]!#\n]/g, "_").trim() || "_";
+  let slot = plain;
+  for (let n = 2; slots.includes(slot) && !fits(slot); n++) slot = `${plain}${n}`;
+  return { text: `${text.slice(0, at)}{${slot}}${text.slice(at)}`, slot };
 }
 
 const length = (s: string): number => [...s].length;

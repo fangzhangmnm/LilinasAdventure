@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { CALCS } from "../src/calc.ts";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
-import { TemplateError, fill, readTemplate } from "../src/template.ts";
+import { TemplateError, fill, readMarks, readTemplate, withHole } from "../src/template.ts";
 import { readFraction } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
 
@@ -116,4 +116,17 @@ test("the math is the copy from CatsUp, and nothing that moves things uses the b
   const dir = new URL("../src/", import.meta.url), text = await readFile(new URL("exact-math/exact.ts", dir), "utf8");
   assert.equal(createHash("sha256").update(text.slice(text.indexOf("\n") + 1)).digest("hex"), (await readFile(new URL("exact-math/SHA256", dir), "utf8")).trim());
   for (const f of await readdir(dir)) if (["vm.ts", "geometry.ts", "calc.ts"].includes(f)) assert.doesNotMatch(await readFile(new URL(f, dir), "utf8"), /Math\.(a?(sin|cos|tan)h?|atan2|exp|expm1|log\w*|pow|hypot|cbrt)\b|[\w)] \*\* /, f);
+});
+
+test("a variable put into a text: a hole with its name, where it was let go", () => {
+  const put = (text, at, name, ...fits) => withHole(text, at, name, (q) => fits.includes(q));
+  assert.deepEqual(put("有枚", 1, "金币"), { text: "有{金币}枚", slot: "金币" });
+  assert.deepEqual(put("{金币}{金币2}", 0, "金币"), { text: "{金币3}{金币}{金币2}", slot: "金币3" });
+  assert.deepEqual(put("{金币}", 4, "金币", "金币"), { text: "{金币}{金币}", slot: "金币" });
+  assert.equal(put("", 0, "a.b{c}:!").slot, "a_b_c___");
+  for (const name of ["金币", "a.b", "#1", "{}", " "]) assert.doesNotThrow(() => readTemplate(put("x{}y", 1, name).text), name);
+});
+test("a text on several lines, and where its characters stand in what was written", () => {
+  assert.equal(make().report("A", words("第一行\n{a}\n", { a: 3 })), "第一行\n3\n");
+  assert.deepEqual(readMarks("{{a{b:.1f}\n").map((m) => [m.from, m.to, m.char ?? m.slot]), [[0, 2, "{"], [2, 3, "a"], [3, 10, "b"], [10, 11, "\n"]]);
 });

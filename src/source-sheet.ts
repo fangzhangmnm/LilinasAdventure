@@ -12,7 +12,6 @@ export function editSource(source: string): Promise<string | null> {
     let answer: string | null = null;
     const input = el("textarea", "field");
     input.value = source;
-    input.rows = 2;
     input.spellcheck = false;
     input.autocomplete = "off";
     input.setAttribute("autocapitalize", "off");
@@ -23,6 +22,7 @@ export function editSource(source: string): Promise<string | null> {
 
     function check(): void {
       let wrong = "";
+      input.rows = Math.min(8, Math.max(2, input.value.split("\n").length));
       try {
         const { slots } = readTemplate(input.value);
         note.textContent = slots.length ? T.templateSlots(slots.map(slotName).join("、")) : T.noSlots;
@@ -35,7 +35,7 @@ export function editSource(source: string): Promise<string | null> {
     yes.addEventListener("click", done);
     row.append(no, yes);
     input.addEventListener("input", check);
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(); } });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); done(); } });
     box.addEventListener("close", () => resolve(answer));
     box.addEventListener("mousedown", (e) => { if (e.target !== input) e.preventDefault(); }); // the text keeps the focus
     box.showModal();

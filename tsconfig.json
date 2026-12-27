@@ -11,7 +11,7 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "target": "es2022",
-    "lib": ["es2022", "dom", "dom.iterable", "webworker"],
+    "lib": ["es2022", "es2022.intl", "dom", "dom.iterable", "webworker"],
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "types": [],
