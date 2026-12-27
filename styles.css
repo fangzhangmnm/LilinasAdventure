@@ -43,6 +43,10 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .finder-block .gate { background: rgba(0, 0, 0, .2); clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%); }
 .finder-block .choice { padding: 0 7px; border-radius: 10px; background: rgba(0, 0, 0, .16); }
 
+/* Several blocks at once, and where they can go */
+.frame { position: fixed; z-index: 100; border: 1.5px solid var(--pick); background: rgba(76, 143, 240, .12); pointer-events: none; }
+.card.drop { border-color: #43a04f; background: #e9f7ea; }
+
 /* Two ways to show the mathematics (math-view.ts). */
 #mathview { position: absolute; right: 12px; top: 10px; display: flex; padding: 3px; gap: 2px; background: #efede5; border: 1px solid var(--line); border-radius: 11px; }
 #mathview button { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--soft); }

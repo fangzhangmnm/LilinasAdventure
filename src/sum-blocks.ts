@@ -61,17 +61,18 @@ export function nameIndices(ws: Blockly.Workspace): void {
 }
 
 /** A copy counts for itself: its sums, and its custom blocks, get ids of their own, and the pieces in it go with them.
-    Every copy, to this sprite or another one, comes through here before it is put on a workspace. */
-export function freshCopy(state: BlockState): BlockState {
-  const copy = structuredClone(state), all = [...walkBlocks([copy])], fresh = new Map<string, string>();
+    Every copy, to this sprite or another one, comes through here before it is put on a workspace. What is copied
+    together goes in together: a call then belongs to the definition that was copied with it. */
+export function freshCopy(states: BlockState[]): BlockState[] {
+  const copy = structuredClone(states), all = [...walkBlocks(copy)], fresh = new Map<string, string>();
   for (const b of all) if (Object.hasOwn(SUMS, b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { index: id }; }
   renewProcedures(all);
-  return readyCalls([copy])[0]!;
+  return readyCalls(copy);
 }
 class Paster extends Blockly.clipboard.BlockPaster {
   override paste(data: Blockly.clipboard.BlockCopyData, ws: Blockly.WorkspaceSvg, at?: Blockly.utils.Coordinate): Blockly.BlockSvg | null {
-    const pasted = super.paste({ ...data, blockState: freshCopy(data.blockState as BlockState) as Blockly.serialization.blocks.State }, ws, at);
+    const pasted = super.paste({ ...data, blockState: freshCopy([data.blockState as BlockState])[0] as Blockly.serialization.blocks.State }, ws, at);
     nameIndices(ws);
     return pasted;
   }

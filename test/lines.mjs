@@ -156,6 +156,26 @@ try {
   await page.mouse.click((await box("b")).left + 6, (await box("b")).top + 14); await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
   assert.equal((await saved()).sprites[0].scripts.blocks.filter((q) => q.extraState).length, 0, "a copy stands alone"); await undo();
   { const [q, s] = [await box("q"), await box("a")]; await drag("q", { x: s.left - (q.right - q.left) - 4, y: s.top + 5 }); } await is("q a b c / z");
+  // ---- several at once, copies, and giving up ----
+  const tap = async (id, mod) => { const p = await box(id); if (mod) await page.keyboard.down(mod); await page.mouse.click(p.left + 6, p.top + 14); if (mod) await page.keyboard.up(mod); };
+  await load([40, 40, [[move("a"), face("b"), show("c")], [show("z"), stop("x")]]], [40, 400, [[key("i")]]]);
+  await tap("a", "Shift"); await tap("b", "Shift"); await drag("a", { x: 1100, y: 600 }); await is("a b || c / z x || i"); // c starts the line now
+  await undo(); await is("a b c / z x || i");
+  await page.keyboard.press("Escape"); await tap("b", "Shift"); await tap("z", "Shift");
+  await drag("b", { x: 1000, y: 650 }); await is("a c / x || b || i || z"); // two that hang by themselves, both at once
+  await undo(); await is("a b c / z x || i");
+  await page.keyboard.press("Escape"); await tap("b"); await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
+  { const s = (await saved()).sprites[0].scripts.blocks.map(words); assert.equal(s.length, 3); assert.ok(s.every((w) => !w.startsWith("!"))); const top = (await saved()).sprites[0].scripts.blocks; assert.ok(top.every((q) => !q.extraState), "a copy stands alone"); assert.equal(top.filter((q) => q.type === "motion_direction" || q.next?.block?.extraState?.sameLine).length >= 2, true, "what was to the right of it still is"); }
+  await undo(); await is("a b c / z x || i");
+  { // dropped on the card of another sprite: that one gets a copy, and here everything is as it was, though the second one had started the line
+    const c = await page.locator(".card", { hasText: "锤子" }).boundingBox();
+    await drag("a", { x: c.x + c.width / 2, y: c.y + c.height / 2 }, null, "Control"); await is("a b c / z x || i");
+    await drag("b", { x: c.x + c.width / 2, y: c.y + c.height / 2 }); await is("a b c / z x || i");
+    const there = (await saved()).sprites[1].scripts.blocks;
+    assert.deepEqual(there.map((q) => [q.type, !!q.extraState, q.next?.block?.extraState?.sameLine]), [["motion_changex", false, undefined], ["motion_point", false, true]]);
+  }
+  await load([40, 40, [[move("a"), face("b"), show("c")], [show("z")]]], [500, 400, [[move("q")]]]);
+  await drag("q", { x: (await box("a")).left - ((await box("q")).right - (await box("q")).left) - 4, y: (await box("a")).top + 5 }); await is("q a b c / z");
   await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600);
   await is("q a b c / z"); near((await box("c")).top, (await box("a")).top, "still level");
   assert.deepEqual(errors, []);

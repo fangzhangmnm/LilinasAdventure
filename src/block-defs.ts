@@ -14,7 +14,7 @@ import { MENU, SLOT } from "./vm.ts";
 export const menus = {
   sprites: (): [string, string][] => [],
   costumes: (): [string, string][] => [],
-  messages: (): [string, string][] => [],
+  messages: (_held: string): [string, string][] => [],
   sounds: (_held: string): [string, string][] => [],
   /** "New message" was picked. Resolves to the id of the message to use, or null. */
   newMessage: async (): Promise<string | null> => null,
@@ -220,7 +220,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   op_gt: "大于", op_lt: "小于", op_equals: "等于", op_ge: "大于等于", op_le: "小于等于", op_ne: "不等于",
   op_and: "and", op_or: "or", op_not: "not", op_random: "random", op_mod: "% mod", op_round: "round", op_format: "格式化字符串 format",
   op_power: "^ pow", op_sqrt: "sqrt", op_root: "root", op_abs: "abs", op_floor: "floor", op_ceil: "ceil", op_log: "log",
-  op_sum: "求和 sum", op_product: "求积 product",
+  op_choose: "b?a:b ?: 三元 条件 if else", op_sum: "求和 sum", op_product: "求积 product",
 };
 
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));

@@ -298,6 +298,139 @@ try {
     assert.deepEqual(errors, []);
     await u.context.close();
   }
+  // ---- copying as in Scratch, several blocks at once, another sprite ----
+  {
+    const u = await open({ width: 1440, height: 860 }, false);
+    const { page, hand, saved, errors, openText } = u;
+    const WS = ".blocklySvg > .blocklyWorkspace";
+    await page.locator("#flag").click(); await page.waitForTimeout(700); // anything, so that there is something saved
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    const stack = (...list) => list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null);
+    const load = async (blocks, variables = [], messages) => {
+      const q = JSON.parse(await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]); return readFile(await d.path(), "utf8"); })());
+      q.sprites[0].scripts = { languageVersion: 0, blocks }; q.sprites[1].scripts = { languageVersion: 0, blocks: [] }; q.variables = variables; if (messages) q.messages = messages;
+      await openText(JSON.stringify(q));
+      if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click();
+      await page.waitForTimeout(700);
+      return q;
+    };
+    const steps = [["A", 1], ["B", 2], ["C", 3], ["D", 4]].map(([id, n]) => ({ id, type: "motion_move", inputs: { STEPS: num(n) } }));
+    const grip = (id) => page.evaluate((i) => { const r = document.querySelector(`.blocklySvg > .blocklyWorkspace [data-id="${i}"] > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14, left: r.x, top: r.y, right: r.right, bottom: r.bottom }; }, id);
+    const tree = async (sprite = 0) => { await page.waitForTimeout(750); return (await saved()).sprites[sprite].scripts.blocks; };
+    const shape = (blocks) => blocks.map((b) => { const out = []; for (let c = b; c; c = c.next?.block) out.push(c.inputs?.STEPS?.shadow.fields.NUM ?? c.type); return out.join(","); }).sort();
+    const pick = async (...ids) => { await page.keyboard.down("Shift"); for (const i of ids) await hand.press(await grip(i)); await page.keyboard.up("Shift"); };
+    const menu = async (id, text) => { const g = await grip(id); await page.mouse.click(g.x, g.y, { button: "right" }); await page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: text }).click(); await page.waitForTimeout(80); };
+
+    // duplicate: with what is below, on the mouse, and the next press puts it down; Escape and one undo take it away
+    await load([{ ...stack(...steps), x: 60, y: 60 }]);
+    await menu("B", "复制");
+    await page.mouse.move(900, 500, { steps: 5 });
+    await page.screenshot({ path: "tmp/duplicate.png" });
+    await hand.press({ x: 900, y: 500 });
+    assert.deepEqual(shape(await tree()), ["1,2,3,4", "2,3,4"]);
+    await page.locator("#undo").click();
+    assert.deepEqual(shape(await tree()), ["1,2,3,4"]);
+    await menu("B", "复制"); await page.mouse.move(900, 500); await page.keyboard.press("Escape");
+    assert.deepEqual(shape(await tree()), ["1,2,3,4"]);
+
+    // Ctrl and a drag takes one block out, as in Scratch
+    const b = await grip("B");
+    await page.keyboard.down("Control"); await hand.drag(b, { x: 900, y: 300 }); await page.keyboard.up("Control");
+    assert.deepEqual(shape(await tree()), ["1,3,4", "2"]);
+    await page.locator("#undo").click();
+    assert.deepEqual(shape(await tree()), ["1,2,3,4"]);
+
+    // two in the middle: they come out together, the stack closes; one undo
+    await pick("B", "C");
+    await page.screenshot({ path: "tmp/picked.png" });
+    await hand.drag(await grip("C"), { x: 900, y: 400 });
+    assert.deepEqual(shape(await tree()), ["1,4", "2,3"]);
+    await page.locator("#undo").click();
+    assert.deepEqual(shape(await tree()), ["1,2,3,4"]);
+    // given up in the middle of it: as if nothing had been done
+    await pick("B", "C");
+    let g = await grip("C");
+    await page.mouse.move(g.x, g.y); await page.mouse.down(); await page.mouse.move(900, 400, { steps: 5 }); await page.keyboard.press("Escape"); await page.mouse.up();
+    assert.deepEqual(shape(await tree()), ["1,2,3,4"]);
+
+    // copy, paste, paste, delete
+    await page.keyboard.press("Escape");
+    await pick("B", "D");
+    await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v"); await page.keyboard.press("Control+v");
+    assert.deepEqual(shape(await tree()), ["1,2,3,4", "2", "2", "4", "4"]);
+    await page.keyboard.press("Delete"); // the ones pasted last are lit
+    assert.deepEqual(shape(await tree()), ["1,2,3,4", "2", "4"]);
+    await page.keyboard.press("Control+a"); await page.keyboard.press("Delete");
+    assert.deepEqual(await tree(), []);
+    await page.keyboard.press("Control+z");
+    assert.deepEqual(shape(await tree()), ["1,2,3,4", "2", "4"]);
+    // Ctrl+C on one block brings what is below, as in Scratch
+    await hand.press(await grip("C")); await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v");
+    assert.deepEqual(shape(await tree()), ["1,2,3,4", "2", "3,4", "4"]);
+
+    // a frame: inside the mouth of the loop only what it touches there
+    await load([{ id: "L", type: "control_repeat", x: 60, y: 60, inputs: { TIMES: num(10), DO: { block: stack(...steps) } } }]);
+    const [f1, f2] = [await grip("B"), await grip("C")];
+    await page.keyboard.down("Shift");
+    await page.mouse.move(f1.right + 60, f1.top + 8); await page.mouse.down(); await page.mouse.move(f2.left + 30, f2.top + 14, { steps: 6 });
+    await page.screenshot({ path: "tmp/frame.png" });
+    await page.mouse.up(); await page.keyboard.up("Shift");
+    await page.keyboard.press("Delete");
+    let t = await tree();
+    assert.deepEqual(shape([t[0].inputs.DO.block]), ["1,4"]);
+    // a click elsewhere lets go; Delete then has nothing
+    await pick("A"); await page.mouse.click(1000, 600); await page.keyboard.press("Delete");
+    assert.deepEqual(shape([(await tree())[0].inputs.DO.block]), ["1,4"]);
+
+    // onto the card of the other sprite: a copy there, everything as it was here; its own variables become the other one's own
+    const sprites = (await saved()).sprites.map((s) => s.id);
+    await load([{ ...stack({ id: "V", type: "data_change", fields: { VAR: { id: "own" } }, inputs: { VALUE: num(1) } }, { id: "S", type: "data_change", fields: { VAR: { id: "all" } }, inputs: { VALUE: num(1) } }, ...steps), x: 60, y: 60 }],
+      [{ id: "own", name: "速度", value: 5, shown: true, spriteId: sprites[0] }, { id: "all", name: "分数", value: 0, shown: true, spriteId: null }]);
+    const plain = (blocks) => JSON.parse(JSON.stringify(blocks, (k, v) => (k === "shadow" ? { ...v, id: undefined } : v))); // these get their ids when first saved
+    const before = plain(await tree()), card = async () => { const r = await page.locator(".card", { hasText: "锤子" }).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const c = await card();
+    g = await grip("V");
+    await page.mouse.move(g.x, g.y); await page.mouse.down(); await page.mouse.move(c.x, c.y, { steps: 10 });
+    assert.equal(await page.locator(".card.drop").count(), 1);
+    await page.screenshot({ path: "tmp/give.png" });
+    await page.mouse.up();
+    assert.deepEqual(plain(await tree()), before);
+    assert.equal(await page.locator(".card.drop").count(), 0);
+    let there = await tree(1), q = await saved();
+    assert.equal(there.length, 1);
+    const own = q.variables.find((v) => v.name === "速度" && v.spriteId === sprites[1]);
+    assert.ok(own); assert.equal(there[0].fields.VAR.id, own.id); assert.equal(there[0].next.block.fields.VAR.id, "all");
+    // some out of the middle, and one straight from the palette; the same variable is used again
+    await pick("V", "B"); await hand.drag(await grip("B"), await card());
+    assert.deepEqual(plain(await tree()), before);
+    assert.deepEqual((await tree(1)).length, 3);
+    assert.equal((await saved()).variables.length, 3);
+    await page.locator(".blocklyToolboxCategory", { hasText: "运动" }).click(); await page.waitForTimeout(600);
+    await hand.drag(await u.grip("motion_move", ".blocklyFlyout"), await card());
+    assert.deepEqual(plain(await tree()), before);
+    there = await tree(1); assert.equal(there.length, 4);
+    assert.equal(new Set(there.map((k) => `${k.x} ${k.y}`)).size, 4, "none on top of another");
+    await page.locator(".card", { hasText: "锤子" }).click(); await page.waitForTimeout(400);
+    await page.screenshot({ path: "tmp/given.png" });
+    assert.equal(await page.locator(`${WS} .motion_move`).count() > 0, true);
+    // several, pasted over here
+    await page.locator(".card", { hasText: "莉莉娜" }).click(); await page.waitForTimeout(400);
+    await pick("V", "A"); await page.keyboard.press("Control+c");
+    await page.locator(".card", { hasText: "锤子" }).click(); await page.waitForTimeout(400); await page.keyboard.press("Control+v");
+    assert.equal((await tree(1)).length, 6); assert.equal((await saved()).variables.length, 3);
+
+    // a message nobody uses any more is not in the menu
+    await page.locator(".card", { hasText: "莉莉娜" }).click(); await page.waitForTimeout(300);
+    await load([{ id: "M", type: "event_received", x: 60, y: 60, fields: { MESSAGE: "m1" } }, { id: "N", type: "event_received", x: 60, y: 160, fields: { MESSAGE: "m2" } }], [], [{ id: "m1", name: "落地" }, { id: "m2", name: "错的" }]);
+    const names = async () => { const r = await page.locator(`${WS} [data-id="M"] .blocklyDropdownField, ${WS} [data-id="M"] .blocklyDropdownText`).first().boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); const all = await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents(); await page.keyboard.press("Escape"); await page.waitForTimeout(200); return all; };
+    assert.deepEqual((await names()).map((n) => n.trim()), ["落地", "错的", "新消息…"]);
+    await hand.press(await grip("N")); await page.keyboard.press("Delete"); await page.waitForTimeout(200);
+    assert.deepEqual((await names()).map((n) => n.trim()), ["落地", "新消息…"]);
+    await page.locator("#undo").click(); await page.waitForTimeout(200);
+    assert.deepEqual((await names()).map((n) => n.trim()), ["落地", "错的", "新消息…"]);
+    assert.deepEqual(errors, []);
+    await u.context.close();
+  }
   // ---- PC, mouse and keyboard ----
   {
     const u = await open({ width: 1440, height: 860 }, false);
@@ -488,7 +621,7 @@ try {
     p = await saved();
     await page.screenshot({ path: "tmp/message.png" });
     const sent = p.sprites[0].scripts.blocks[0].inputs.MESSAGE.shadow.fields.MESSAGE;
-    assert.deepEqual(p.messages.map((m) => m.name), ["消息1", "开始"]);
+    assert.deepEqual(p.messages.map((m) => m.name), ["开始"]); // nobody uses the first one any more
     assert.equal(sent, p.messages[0].id, "the palette block has a message of this project");
     await pick(0, "开始");
     await hand.twice(await onCode("event_broadcast"));

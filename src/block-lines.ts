@@ -5,7 +5,8 @@
 // Each mouth of if / else is one or the other by itself. What comes after such a block starts a new line.
 // A line is as tall as its tallest block, all tops level; the next line starts under all of it.
 // Knows Blockly and nothing about sprites or stages, so that it can serve another editor as it is:
-//   letSideBySide(types) once the blocks are defined, renderer: LINES for inject, keepLines(ws) after it.
+//   letSideBySide(types) once the blocks are defined, and renderer: LINES for inject. Whoever takes blocks out of a stack or
+//   copies them without Blockly's own hands calls takePlace and standAlone.
 // Saved in extraState: { sameLine: true } on the block that stands to the right of another one, or, first in a mouth, of the head.
 // On the first block of a stack, and right after a block with a mouth, it means nothing.
 // Reaches into Blockly where there is no way in from outside (each place is in `inner`, and a missing one stops the page at
@@ -29,16 +30,18 @@ function before(b: Block): Block | null {
   return p && p.nextConnection?.targetConnection === b.previousConnection ? p : null;
 }
 
-/** What is being shown while a block is dragged: where it would go, before it does. */
-let preview: { local: Conn; at: Conn; side: Side } | null = null;
+/** What is being shown while blocks are dragged, one for each that hangs by itself: where it would go, before it does. */
+interface Preview { local: Conn; at: Conn; side: Side }
+const previews = new Set<Preview>();
+function previewOf(c: Conn | null | undefined): Preview | null { for (const p of previews) if (p.at === c || p.local === c) return p; return null; }
 
 const mouthsOf = (b: Blockly.Block): Blockly.Input[] => b.inputList.filter((i) => i.type === Blockly.inputs.inputTypes.STATEMENT);
 const connOf = (mouth: Blockly.Input): Conn => mouth.connection as Conn;
 const firstIn = (mouth: Blockly.Input): Block | null => connOf(mouth).targetBlock() as Block | null;
 /** Whether a mouth holds what is in it to the right of its head. */
 function isBeside(mouth: Blockly.Input): boolean {
-  const c = connOf(mouth);
-  if (preview && (preview.at === c || preview.local === c)) return preview.side === "right";
+  const p = previewOf(connOf(mouth));
+  if (p) return p.side === "right";
   return !!firstIn(mouth)?.sameLine;
 }
 /** The mouth `b` is the first in. */
@@ -46,7 +49,8 @@ const mouthOver = (b: Block): Blockly.Input | null => b.previousConnection?.targ
 
 /** Whether `b` stands to the right of the one before it. */
 function onSameLine(b: Block): boolean {
-  if (preview && preview.local === b.previousConnection && preview.local.targetConnection === preview.at && isNext(preview.at)) return preview.side === "right";
+  const shown = previewOf(b.previousConnection as Conn | null);
+  if (shown && shown.local === b.previousConnection && shown.local.targetConnection === shown.at && isNext(shown.at)) return shown.side === "right";
   const p = b.sameLine ? before(b) : null;
   return p !== null && !p.statementInputCount;
 }
@@ -63,8 +67,8 @@ const notchHeight = (b: Block): number => b.workspace.getRenderer().getConstants
 
 /** The outline that stands where a dragged block would go, at `c`. */
 function markerAt(c: Conn | null): { side: Side; width: number; height: number } | null {
-  const size = c?.getInsertionMarker()?.getHeightWidth();
-  if (!c || !size || preview?.at !== c) return null;
+  const preview = previewOf(c), size = c?.getInsertionMarker()?.getHeightWidth();
+  if (!size || preview?.at !== c) return null;
   const from = preview.local.getSourceBlock() as Block, tab = preview.side === "below" && from.nextConnection ? notchHeight(from) : 0;
   return { side: preview.side, width: size.width, height: size.height - tab };
 }
@@ -219,7 +223,8 @@ class LinesDrawer extends Blockly.zelos.Drawer {
   protected override positionNextConnection_(): void {
     super.positionNextConnection_();
     // the last one of what is dragged, about to stand to the left of something: its outline is drawn before it is settled
-    if (preview?.side === "right" && preview.local === this.block_.nextConnection) preview.local.setOffsetInBlock(this.info_.widthWithChildren + notchX(this.block_), 0);
+    const p = previewOf(this.block_.nextConnection as Conn | null);
+    if (p?.side === "right" && p.local === this.block_.nextConnection) p.local.setOffsetInBlock(this.info_.widthWithChildren + notchX(this.block_), 0);
   }
 }
 class LinesRenderer extends Blockly.zelos.Renderer {
@@ -276,15 +281,14 @@ export function letSideBySide(types: Iterable<string>): void {
   }
 }
 
-/** A copy of a block that stood to the right of another one stands alone. Part of its being made, not a step of its own to undo. */
-export function keepLines(ws: Blockly.WorkspaceSvg): void {
-  ws.addChangeListener((e) => {
-    if (e.type !== Blockly.Events.BLOCK_CREATE) return;
-    const b = ws.getBlockById((e as Blockly.Events.BlockCreate).blockId ?? "") as Block | null;
-    if (!b?.sameLine || b.previousConnection?.isConnected()) return;
-    b.sameLine = false;
-    void b.queueRender();
-  });
+/** Before `gone` is taken out from in front of `next`: what stood to the right of it takes its place, at the start of a line if it was there. */
+export function takePlace(next: Block, gone: Block): void { if (next.sameLine) setSameLine(next, toTheRight(gone)); }
+/** A copy that starts a stack is to the right of nothing. */
+export function standAlone(copy: object): void {
+  const c = copy as { extraState?: { sameLine?: boolean } }, x = c.extraState;
+  if (!x?.sameLine) return;
+  delete x.sameLine;
+  if (!Object.keys(x).length) delete c.extraState;
 }
 
 // ---- dragging: every place to the right of something -----------------------------------------------------
@@ -300,7 +304,7 @@ const emptyMouth = (b: Block): Conn | null => { const m = mouthsOf(b).find((i) =
 
 /** The places Blockly has no connection at: to the right of the last block of a line, to the right of a head with nothing in it, and to the left of a whole stack. */
 function* sidePlaces(block: Block): Generator<Omit<Candidate, "distance"> & { gap: (delta: Point) => number }> {
-  const checker = block.workspace.connectionChecker, root = block.getRootBlock();
+  const checker = block.workspace.connectionChecker;
   const start = block.previousConnection as Conn | null;
   /** Of the corner of a block, as the connections know it: they are kept up to date, and asking the page is slow. */
   const corner = (b: Block): Point => { const c = (b.previousConnection ?? b.nextConnection) as Conn; return { x: c.x - c.getOffsetInBlock().x, y: c.y - c.getOffsetInBlock().y }; };
@@ -313,7 +317,7 @@ function* sidePlaces(block: Block): Generator<Omit<Candidate, "distance"> & { ga
   if (start) {
     const from = corner(block);
     for (const b of block.workspace.getAllBlocks(false) as Block[]) {
-      if (b.outputConnection || b.isShadow() || b.isInsertionMarker() || b.getRootBlock() === root) continue;
+      if (b.outputConnection || b.isShadow() || b.isInsertionMarker() || b.isDragging()) continue;
       for (const m of mouthsOf(b)) {
         const c = connOf(m), at = drawn.get(b)?.heads.get(c);
         if (at && !firstIn(m) && !isBeside(m) && checker.canConnect(start, c, true, Infinity)) yield { local: start, neighbour: c, side: "right", gap: far(from, add(corner(b), at), Math.max(0, b.width - at.x)) };
@@ -329,7 +333,7 @@ function* sidePlaces(block: Block): Generator<Omit<Candidate, "distance"> & { ga
     const from = add(corner(last), at);
     for (const b of block.workspace.getTopBlocks(false) as Block[]) {
       const c = b.previousConnection as Conn | null;
-      if (!c || b === root || b.isInsertionMarker()) continue;
+      if (!c || b.isDragging() || b.isInsertionMarker()) continue;
       if (checker.canConnect(end, c, true, Infinity)) yield { local: end, neighbour: c, side: "right", gap: far(from, corner(b)) };
     }
   }
@@ -337,7 +341,7 @@ function* sidePlaces(block: Block): Generator<Omit<Candidate, "distance"> & { ga
 
 /** The parts of Blockly that are changed here. */
 const inner = {
-  block: Blockly.BlockSvg.prototype as unknown as { getHeightWidth(this: Block): { width: number; height: number }; unplug(this: Block, heal?: boolean): void },
+  block: Blockly.BlockSvg.prototype as unknown as { getHeightWidth(this: Block): { width: number; height: number }; unplug(this: Block, heal?: boolean): void; toCopyData(this: Block, more?: boolean): { blockState: { extraState?: unknown } } | null },
   conn: Blockly.RenderedConnection.prototype as unknown as { tightenEfficiently(this: Conn): void },
   drag: Blockly.dragging.BlockDragStrategy.prototype as unknown as {
     getClosestCandidate(this: Drag, block: Block, delta: Point): Candidate | null;
@@ -345,6 +349,7 @@ const inner = {
     updateConnectionPreview(this: Drag, ...a: unknown[]): unknown;
     applyConnections(this: Drag, c: Candidate): void;
     endDrag(this: Drag, e: unknown, how: Blockly.DragDisposition): void;
+    revertDrag(this: Drag): void;
   },
 };
 interface Drag { block: Block; connectionCandidate: Candidate | null; connectionPreviewer: Previewer | null; getSearchRadius(): number }
@@ -355,8 +360,8 @@ function changeBlockly(): void {
   if (changed) return;
   changed = true;
   const { block, conn, drag } = inner;
-  for (const [o, names] of [[block, ["getHeightWidth", "unplug"]], [conn, ["tightenEfficiently"]],
-    [drag, ["getClosestCandidate", "currCandidateIsBetter", "updateConnectionPreview", "applyConnections", "endDrag", "getSearchRadius"]]] as const) {
+  for (const [o, names] of [[block, ["getHeightWidth", "unplug", "toCopyData"]], [conn, ["tightenEfficiently"]],
+    [drag, ["getClosestCandidate", "currCandidateIsBetter", "updateConnectionPreview", "applyConnections", "endDrag", "revertDrag", "getSearchRadius"]]] as const) {
     for (const n of names) if (typeof (o as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
   }
 
@@ -379,11 +384,27 @@ function changeBlockly(): void {
   };
 
   // Taken out of the middle: what stood to the right of it starts the line if it did.
-  const unplug = block.unplug;
+  const unplug = block.unplug, moved = new WeakMap<Block, Block>();
   block.unplug = function (heal) {
     const next = heal && this.previousConnection ? nextOf(this) : null, stays = this.previousConnection !== null && toTheRight(this);
     unplug.call(this, heal);
-    if (next && next.sameLine && nextOf(this) !== next) setSameLine(next, stays);
+    moved.delete(this);
+    if (!next?.sameLine || nextOf(this) === next) return;
+    moved.set(this, next);
+    setSameLine(next, stays);
+  };
+  // and back again if the drag comes to nothing
+  const revert = drag.revertDrag;
+  drag.revertDrag = function () {
+    revert.call(this);
+    const next = moved.get(this.block);
+    if (next && nextOf(this.block) === next) setSameLine(next, true);
+  };
+  const copy = block.toCopyData;
+  block.toCopyData = function (more) {
+    const c = copy.call(this, more);
+    if (c) standAlone(c.blockState);
+    return c;
   };
 
   const closest = drag.getClosestCandidate;
@@ -409,13 +430,14 @@ function changeBlockly(): void {
     if (watched.has(p)) return;
     watched.add(p);
     const show = p.previewConnection.bind(p), hide = p.hidePreview.bind(p);
-    let showing = false;
-    p.hidePreview = () => { if (!showing) preview = null; hide(); };
+    let showing = false, preview: Preview | null = null;
+    const forget = (): void => { if (preview) previews.delete(preview); preview = null; };
+    p.hidePreview = () => { if (!showing) forget(); hide(); };
     p.previewConnection = (local, at) => {
       const side = d.connectionCandidate?.side ?? plainSide(at);
       if (preview && preview.local === local && preview.at === at && preview.side === side) return;
       p.hidePreview();
-      preview = { local, at, side };
+      previews.add(preview = { local, at, side });
       const b = at.getSourceBlock() as Block;
       if (side === "right" && at.getParentInput()) b.render(); // its mouth closes: that moves the place
       else if (side === "right" && isNext(at)) { const r = rightOf(b); at.setOffsetInBlock(r.x + notchX(b), r.y); }
