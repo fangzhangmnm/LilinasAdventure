@@ -9,6 +9,9 @@ export declare const T: {
     viewIndent: string;
     viewCharacters: (n: number) => string;
     viewMath: string;
+    viewStage: string;
+    viewLeft: string;
+    viewRight: string;
     mathFormulas: string;
     mathBlocks: string;
     hint: string;

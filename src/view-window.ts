@@ -1,4 +1,4 @@
-// The small window where the looks of the scripts are chosen (view.ts). It stays open next to them, so that each choice shows at once.
+// The small window where the looks are chosen (view.ts). It stays open next to them, so that each choice shows at once.
 // What makes it a window (moving it, keeping it on the screen, what is in front) = @internal/workbench-elements.
 // created 2026-12-26 by Claude Code
 import { registerFloatingWindow } from "@internal/workbench-elements";
@@ -35,6 +35,9 @@ export function createViewWindow(button: HTMLElement, start: View, change: (view
   row("blocks", T.viewBlocks, [{ value: "scratch", label: T.viewScratch }, { value: "python", label: T.viewPython }]);
   row("indent", T.viewIndent, INDENTS.map((n) => ({ value: n, label: T.viewCharacters(n) })), () => view.blocks === "scratch");
   row("math", T.viewMath, [{ value: "formulas", label: T.mathFormulas }, { value: "blocks", label: T.mathBlocks }]);
+  const upright = matchMedia("(max-aspect-ratio: 1/1)"); // as in styles.css: the stage is on top then
+  row("stage", T.viewStage, [{ value: "left", label: T.viewLeft }, { value: "right", label: T.viewRight }], () => upright.matches);
+  upright.addEventListener("change", repaint);
   repaint();
 
   box.hidden = true;

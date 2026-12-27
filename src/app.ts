@@ -18,6 +18,7 @@ import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { STARTER_COSTUMES, blankCostume, freshSound, freshSprite, newProject } from "./starter.ts";
 import { fileName, onOtherTab, pickFile, readSlot, readView, saveFile, writeSlot, writeView } from "./storage.ts";
+import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
 import { T } from "./strings.ts";
 import { freshCopy } from "./sum-blocks.ts";
@@ -208,6 +209,9 @@ Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).
 
 wakeOnPress();
 project = newProject(); // menus need something to look at while Blockly starts
+/** Then editor.setView: the place of the scripts on the page changes and their size does not, so nothing else tells Blockly. */
+function placeStage(view: View): void { document.body.classList.toggle("stage-left", view.stage === "left"); }
+placeStage(readView());
 const editor = createEditor($("blockly"), {
   view: readView(),
   scripts(scripts) {
@@ -633,7 +637,7 @@ $("shapes").textContent = T.collision;
 $("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); repaint = true; });
 $("big").addEventListener("click", () => enlarge(!document.body.classList.contains("play")));
 $("view").textContent = T.view;
-createViewWindow($("view"), readView(), (view) => { writeView(view); editor.setView(view); });
+createViewWindow($("view"), readView(), (view) => { writeView(view); placeStage(view); editor.setView(view); });
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());

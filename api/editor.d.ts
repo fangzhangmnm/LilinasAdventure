@@ -32,7 +32,7 @@ export interface Editor {
     setWarned: (ids: ReadonlySet<string>) => void;
     /** Bring a block of the open sprite into view. */
     reveal: (blockId: string) => void;
-    /** Draw the scripts another way. */
+    /** Draw the scripts another way. Also when the editor has moved on the page. */
     setView: (view: View) => void;
     /** The cards of the other sprites, where blocks can be dropped. */
     setPlaces: (list: PlaceList) => void;

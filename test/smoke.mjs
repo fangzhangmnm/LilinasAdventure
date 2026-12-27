@@ -23,6 +23,9 @@ async function open(viewport, touch) {
   const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2, acceptDownloads: true,
     ...(touch ? { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" } : {}) }); // how an iPad introduces itself
   const page = await context.newPage();
+  await page.addInitScript(() => { // the spots in these tests are for a stage on the right
+    const key = "lilinas-adventure-7c1e5b0f42a94d63:view"; if (!localStorage.getItem(key)) localStorage.setItem(key, '{"stage":"right"}');
+  });
   await page.addInitScript(() => { // what the page plays, and when it ends by itself or is cut off
     const start = AudioBufferSourceNode.prototype.start;
     window.heard = [];
@@ -442,6 +445,17 @@ async function open(viewport, touch) {
       const held = (await tree())[0].inputs.DO.block, inside = held.inputs.DO.block.next.block.next?.block.id, after = held.next?.block.id;
       assert.deepEqual([inside, after], want === "inside" ? ["N", undefined] : [undefined, "N"], `${which}, ${want}`);
     }
+    // the stage on the other side: a block still goes where the hand is
+    const flag = async () => (await page.locator("#flag").boundingBox()).x, right = await flag();
+    await load([{ ...stack(...steps.slice(0, 2)), x: 60, y: 60 }, { id: "N", type: "looks_show", x: 320, y: 330 }]);
+    await look("stage", "left"); await page.waitForTimeout(400);
+    assert.ok(await flag() < right - 300);
+    const from = await grip("N"), goal = await grip("B");
+    await hand.drag(from, { x: goal.x, y: goal.bottom + 10 });
+    assert.deepEqual(shape(await tree()).length, 1);
+    await look("stage", "right"); await page.waitForTimeout(400);
+    await load([{ id: "L", type: "control_repeat", x: 60, y: 60, inputs: { TIMES: num(10), DO: { block: { id: "I", type: "control_if", inputs: { DO: { block: stack(...steps.slice(0, 2)) } } } } } }]);
+
     // how far the inside is moved in: only without the bars, and remembered
     const inset = async () => (await grip("B")).left - (await grip("I")).left, wide = page.locator('.pick[data-key="indent"] button');
     assert.equal(await wide.first().isDisabled(), true);
