@@ -24,6 +24,7 @@ async function open(viewport, touch) {
     ...(touch ? { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" } : {}) }); // how an iPad introduces itself
   const page = await context.newPage();
   await page.addInitScript(() => { // the spots in these tests are for a stage on the right
+    if (location.protocol === "about:") return;
     const key = "lilinas-adventure-7c1e5b0f42a94d63:view"; if (!localStorage.getItem(key)) localStorage.setItem(key, '{"stage":"right"}');
   });
   await page.addInitScript(() => { // what the page plays, and when it ends by itself or is cut off
