@@ -7,6 +7,7 @@ import * as Blockly from "blockly/core";
 import { standAlone, takePlace } from "./block-lines.ts";
 import { type Block, type Carrier, DRAG, type Point } from "./carry.ts";
 import { el } from "./dialogs.ts";
+import { can } from "./editor-state.ts";
 import type { BlockState } from "./project.ts";
 import { canInline, canOpenCall, canWrap, inlineProcedure, isUnit, makeDo, makeMessage, makeProcedure, movable } from "./procedure-swap.ts";
 import { freshCopy } from "./sum-blocks.ts";
@@ -207,7 +208,7 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
   }, true);
 
   window.addEventListener("keydown", (e) => {
-    if (e.isComposing || document.body.classList.contains("play") || document.querySelector("dialog[open]") || carrier.busy()) return;
+    if (e.isComposing || !can("blockKeys") || document.querySelector("dialog[open]") || carrier.busy()) return;
     if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable=true]")) return;
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.code === "KeyG" || (e.code === "KeyJ" && !e.altKey))) { // group and ungroup, and a frame around them, as with the nodes in Blender
       const b = (lit.size === 1 ? [...lit][0] : lit.size ? null : Blockly.getSelected()) as Block | null, run = lit.size ? one() : b instanceof Blockly.BlockSvg ? movable(about(b)) : null;

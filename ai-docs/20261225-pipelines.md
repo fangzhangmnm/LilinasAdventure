@@ -29,7 +29,9 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 「视图」窗里换积木或缩进 | `block-look.ts setLook()`：换尺寸，工作区和积木栏的积木全部重画，不进作品、不进撤销 |
 | 「视图」窗里换数学 | `math-view.ts setFormulas()`：「积木」= 全部展开，下面「收起和展开」那一套停掉；「公式」= 全部收起，手里那块也收。选了哪一档记在这台设备上（`ids.ts` 的 `MATH_VIEW_KEY`），不进作品 |
 | 点积木 | 单击只选中（嵌在里面的也能单独选），500 毫秒内在差不多同一个地方（24 像素内）、同一叠上再点一下才跑：积木区 = 整叠，积木栏 = 那一块，报数的 = 冒出答案。Scratch 是单击就跑，仓主 2026-12-26 改成双击 |
-| 换角色 | 点角色卡片，或者编辑时在舞台上点、拖角色（克隆体算本体；放大玩的时候不换）→ `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始 |
+| 换角色 | 点角色卡片，或者编辑时在舞台上点、拖角色（克隆体算本体；放大玩的时候不换，问的是下面那张表）→ `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始 |
+| 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：记下舞台是小还是放大，`body` 上的 `play` 类由它生成（版面在 `styles.css`）→ `stage.resize()` |
+| 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（现在只有一样：舞台是小还是放大）回答拖角色、点角色换脚本、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和交给 `stage.ts` 的钩子）、`selection.ts` 都问它；`src/` 里别的文件不读写 `play` 类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
 | 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `frame()` 里有积木跑起来的第一拍，或者按了绿旗 → `roll()` → `record.ts` 开录：一张 960 × 720 的画布，`frame()` 每一拍用 `stage.drawOn()` 在上面照舞台重画一遍 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候 `keepPicture()` 每秒把舞台按 480 × 360 另画 30 张，交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
 | 绿旗 | `vm.greenFlag()`：全停，再启动每个「当绿旗被点击」 |
 | 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |

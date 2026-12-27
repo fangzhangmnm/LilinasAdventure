@@ -10,11 +10,11 @@ export interface StageHooks {
   image: (costumeId: string) => CanvasImageSource;
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
-  /** Sprites can be dragged while editing, not while the stage is enlarged. */
+  /** Whether a sprite may be dragged right now. While it may, a click is one only once the pointer is let go without having moved. */
   draggable: () => boolean;
   /** The colour of a collision category while collision shapes are shown, else null. */
   shapeColour: () => ((category: string) => string) | null;
-  /** A sprite (or a clone of it) was tapped or dragged while editing. */
+  /** The pointer was let go of the sprite (or the clone of it) it went down on, dragged or not. */
   picked: (spriteId: string) => void;
   /** A sprite was moved by hand; `done` on release. */
   moved: (done: boolean) => void;
@@ -192,7 +192,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     if (!sprite) return;
     if (moved) hooks.moved(true);
     else if (e.type === "pointerup" && hooks.draggable()) vm.clickSprite(sprite);
-    if (e.type === "pointerup" && hooks.draggable()) hooks.picked(sprite.id);
+    if (e.type === "pointerup") hooks.picked(sprite.id);
   };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);

@@ -7,6 +7,7 @@ import * as Blockly from "blockly/core";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
 import { answer, ask, askWith, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
+import { can, editorState, setStageSize } from "./editor-state.ts";
 import { type CollisionShape, type CostumeMask, STAGE_H, STAGE_W, isBlank, mirroredShapes, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
@@ -547,9 +548,9 @@ function editSprite(s: SpriteState): void {
 const stage = createStage($<HTMLCanvasElement>("stage"), {
   vm: () => vm,
   image: (id) => images.get(id)!,
-  picked: (id) => { if (id !== openSprite && !editor.busy()) openScripts(id); },
+  picked: (id) => { if (can("pickSprite") && id !== openSprite && !editor.busy()) openScripts(id); },
   shapeColour: () => ($("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null),
-  draggable: () => !document.body.classList.contains("play"),
+  draggable: () => can("dragSprite"),
   label: (v) => (v.spriteId === null ? v.name : T.variableLabel(project.sprites.find((s) => s.id === v.spriteId)!.name, v.name)),
   moved: (done) => { repaint = true; if (done) changed(); },
 });
@@ -704,9 +705,9 @@ function keyName(e: KeyboardEvent): string | null {
 const typing = (e: Event): boolean => !!document.querySelector("dialog[open]") || (e.target instanceof Element && !!e.target.closest("input, textarea, [contenteditable=true]"));
 function listenForKeys(): void {
   window.addEventListener("keydown", (e: KeyboardEvent) => {
-    if (e.key === "Escape" && document.body.classList.contains("play")) { enlarge(false); return; }
+    if (e.key === "Escape" && can("leaveLargeStage")) { enlarge(false); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
-    if (e.key === "Tab" && !e.shiftKey && !document.body.classList.contains("play")) { e.preventDefault(); if (!e.repeat) editor.find(); return; }
+    if (e.key === "Tab" && !e.shiftKey && can("findBlocks")) { e.preventDefault(); if (!e.repeat) editor.find(); return; }
     const key = keyName(e);
     if (!key) return;
     if (key === "space" && e.target instanceof HTMLButtonElement) return; // a focused button is pressed with the space bar
@@ -729,7 +730,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("#pad button")) {
 }
 
 function enlarge(on: boolean): void {
-  document.body.classList.toggle("play", on);
+  setStageSize(on ? "large" : "small");
   stage.resize();
 }
 $("flag").addEventListener("click", () => { unstick(); forgive(); vm.greenFlag(); cue = true; repaint = true; });
@@ -746,7 +747,7 @@ $("fps").addEventListener("click", () => void (async () => {
 $("shapes").textContent = T.collision;
 $("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); repaint = true; });
 $("film").addEventListener("click", () => void film());
-$("big").addEventListener("click", () => enlarge(!document.body.classList.contains("play")));
+$("big").addEventListener("click", () => enlarge(editorState().stageSize === "small"));
 $("view").textContent = T.view;
 createViewWindow($("view"), readView(), (view) => { writeView(view); placeStage(view); editor.setView(view); });
 $("undo").addEventListener("click", () => editor.undo());
