@@ -827,7 +827,7 @@ async function open(viewport, touch) {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.14.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.15.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -1663,6 +1663,33 @@ async function open(viewport, touch) {
       const plain = (list) => JSON.stringify(list, (k, v) => (k === "id" ? undefined : v));
       assert.deepEqual(JSON.parse(plain(now)), JSON.parse(plain(line)));
     }
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  // ---- a hat says what its script is for ----
+  both("alias", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, tap, saved, openText } = u, how = touch ? "touch" : "mouse";
+    const q = JSON.parse(writeProject(newProject()));
+    q.sprites[0].scripts = { languageVersion: 0, blocks: [{ id: "F", type: "event_flag", x: 60, y: 60, next: { block: { id: "H", type: "looks_hide" } } }] };
+    await openText(JSON.stringify(q)); await page.waitForTimeout(700);
+    const hat = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks[0]; };
+    const words = () => page.evaluate(() => document.querySelector('.blocklySvg > .blocklyWorkspace [data-id="F"] .la-alias')?.textContent ?? null);
+    const menu = async (item) => {
+      const g = await page.evaluate(() => { const r = document.querySelector('.blocklySvg > .blocklyWorkspace [data-id="F"] > .blocklyPath').getBoundingClientRect(); return { x: r.x + 5, y: r.y + 30 }; });
+      if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" });
+      await page.waitForTimeout(300); await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: item })); await page.waitForTimeout(400);
+    };
+    const say = async (text) => { await page.locator("dialog.ask input.field").fill(text); await tap(page.locator("dialog.ask .btn.main")); };
+    assert.equal((await hat()).extraState, undefined);
+    await menu("起个别名"); await say("开局清场");
+    assert.deepEqual((await hat()).extraState, { alias: "开局清场" }); assert.equal(await words(), "开局清场"); assert.equal((await hat()).next.block.type, "looks_hide");
+    await page.screenshot({ path: `tmp/alias-${how}.png` });
+    await tap(page.locator("#undo")); assert.equal((await hat()).extraState, undefined); assert.equal(await words(), null);
+    await tap(page.locator("#redo")); assert.deepEqual((await hat()).extraState, { alias: "开局清场" });
+    await openText(JSON.stringify(await saved())); await page.waitForTimeout(400); if (await page.locator("dialog[open] .btn.danger").count()) await page.locator("dialog[open] .btn.danger").click();
+    await page.waitForTimeout(700); assert.equal(await words(), "开局清场", "still there after opening the file");
+    await menu("改别名"); await say(""); assert.equal((await hat()).extraState, undefined); assert.equal(await words(), null);
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

@@ -11,6 +11,7 @@
 - **数学积木**（仓主 2026-12-26）：输入只有积木一套，LaTeX 是积木的一种画法。不往积木里加键盘。**LaTeX 先暂时 sunset**（仓主同日晚）：排成公式那一层没做的刀都搁着，程序里已经做了的和「视图」窗里「公式 / 积木」那一行还在。推公式在小黑屋那边做。工单 = [math-blocks.md](ai-docs/workorders/math-blocks.md)。
 - **场景**（仓主 2026-12-26 夜，在谈，一题都没定）：场景、父子、生命周期、归属、协程、消息订阅 = [scene.md](ai-docs/workorders/scene.md)；变量、命名空间、模块、插排 = [names.md](ai-docs/workorders/names.md)，还没谈。
 - **引擎替人悄悄加的东西**（仓主 2026-12-26 夜：连照 Scratch 标准的隐含行为也要整改）：普查交了，43 条，一条都还没谈 = [implicit.md](ai-docs/workorders/implicit.md)。
+- **协程，例程和抽象与重构的快捷性**（等待广播、广播给自己、变成广播给自己、帽子的别名）= [coroutines.md](ai-docs/workorders/coroutines.md)。
 - **调试和可见性**（舞台上的变量和广播读数，以后集中整治）= [visibility.md](ai-docs/workorders/visibility.md)。
 - **别的工单**：录舞台存成视频（做了），下一刀在浏览器里压小、GIF = [social-share.md](ai-docs/workorders/social-share.md)。自制积木（做了），还有插头、变量的作用域、数值类型、嵌入语言（还没谈）= [custom-blocks.md](ai-docs/workorders/custom-blocks.md)。在 WeebPaint 里就地改造型 = [paint.md](ai-docs/workorders/paint.md)。仓主以前在 Unity 里写的行为树和状态机怎么接进语言（调研做了，等讨论）= [behavior-tree.md](ai-docs/workorders/behavior-tree.md)。已经结了、只留记录的 = [game.md](ai-docs/workorders/game.md)。
 - **画的标准**：每张画一律朝右（方向 90）。朝左的在进门时把画本身翻过来（`tools/make-art.py`，或者 app 里造型旁边的翻面），程序里不留翻转的特例。改了 `assets/` 里的画就跑一次 `python3 tools/make-art.py`。

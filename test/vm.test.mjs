@@ -247,11 +247,12 @@ test("a message to myself: heard by the one that sends it, not by its clones, it
   waits.greenFlag(); run(waits, 10); assert.equal(said(waits), 1, "another script of the same one was waiting");
 });
 
-test("the last message and how often it was sent since the flag; hidden and shown by blocks, and that is saved", () => {
+test("which messages were sent since the flag, how often and whether just now; hidden and shown by blocks, and that is saved", () => {
   const vm = make([flag(send("m1"), send("m2", "event_broadcastself"), send("m1"), block("event_hidemessages"))], [], [], undefined, { messagesShown: true });
-  assert.equal(vm.lastSent, null); assert.equal(vm.state().messagesShown, true);
-  vm.greenFlag(); vm.tick(); assert.deepEqual(vm.lastSent, { name: "Go", times: 2 }); assert.equal(vm.state().messagesShown, false);
-  vm.greenFlag(); assert.equal(vm.lastSent, null); vm.tick(); assert.deepEqual(vm.lastSent, { name: "Go", times: 2 });
+  const go = (lit) => ({ name: "Go", times: 2, lit }), stop = (lit) => ({ name: "停", times: 1, lit });
+  assert.deepEqual(vm.sentMessages(), []); assert.equal(vm.state().messagesShown, true);
+  vm.greenFlag(); vm.tick(); assert.deepEqual(vm.sentMessages(), [go(true), stop(true)], "both in one frame"); run(vm, 9); assert.deepEqual(vm.sentMessages(), [go(false), stop(false)]); assert.equal(vm.state().messagesShown, false);
+  vm.greenFlag(); assert.deepEqual(vm.sentMessages(), []); vm.tick(); assert.deepEqual(vm.sentMessages(), [go(true), stop(true)]);
   vm.runLoose("A", block("event_showmessages")); vm.tick(); assert.equal(vm.messagesShown, true);
   const text = writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, costumes: [], sounds: [], sprites: [], variables: [], messages, messagesShown: false });
   assert.equal(JSON.parse(text).messagesShown, false);
@@ -453,6 +454,9 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { delete q.costumes[0].shapes[0].category; }, /no category/);
   refused((q) => { q.costumes[0].shapes[0].points[2] = { x: 1, y: 1 }; }, /not a convex polygon/);
   refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_touchingcategory", {}, { MINE: "any", TARGET: "B", THEIRS: "gone" })); }, /collision category that is not in the file/);
+  refused((q) => { q.sprites[0].scripts.blocks[0].extraState = { alias: " " }; }, /alias is not text/);
+  const named = structuredClone(p); named.sprites[0].scripts.blocks[0].extraState = { alias: "开局" };
+  assert.deepEqual(parseProject(JSON.stringify(named), known).sprites[0].scripts.blocks[0].extraState, { alias: "开局" });
   const long = structuredClone(p); long.sounds[0].data += "A".repeat(20_000_000); // a song, not squeezed
   assert.equal(parseProject(JSON.stringify(long), known).sounds[0].data.length, long.sounds[0].data.length);
   // a sprite that had no sounds to choose from

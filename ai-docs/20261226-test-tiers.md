@@ -42,6 +42,7 @@
 | 格式化字符串、积木栏里的数学（`template.ts`、`source-field.ts`、`source-sheet.ts`） | `text` |
 | 碰撞框（`collision-sheet.ts`、`geometry.ts`） | `collision` |
 | 自制积木（`procedure*.ts`） | `custom` |
+| 帽子的别名（`hat-alias.ts`） | `alias` |
 | 积木变成自制积木、拆开（`procedure-swap.ts`、`procedure-rewrite.ts`） | `swap` |
 | 参数断行、函数的参数名、形参排序（`param-lines.ts`、`param-drag.ts`、`fn-names.ts`、`procedure-sheet.ts`） | `params` |
 | 积木接在右边（`block-lines.ts`） | 单独一份 `npm run lines`，两档画法各一遍，约 2 分钟；动了拖动、复制、画法也跑它 |

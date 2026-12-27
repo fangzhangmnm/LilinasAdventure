@@ -26,8 +26,10 @@
 //       such a value in it, has a line of the script to itself: sameLine on it, and on the one after it, means nothing.
 // 1.12.0 (app 0.2.31) added event_waitreceived, whose field MESSAGE is the id of a message: the script goes on when that message is sent next.
 // 1.13.0 (app 0.2.32) added event_broadcastself, with the input MESSAGE of event_broadcast: only the sprite or clone that sends it hears it.
-// 1.14.0 (app 0.2.34) added messagesShown, whether the last message is written on the stage like a variable; an older file gets what a new project
+// 1.14.0 (app 0.2.34) added messagesShown, whether the messages that are sent are written on the stage, like variables; an older file gets what a new project
 //       starts with, true. Also event_showmessages and event_hidemessages.
+// 1.15.0 (app 0.2.37) added alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words
+//       of whoever made it. Only for reading; what runs is as ever.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -36,7 +38,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.14.0";
+export const FORMAT_VERSION = "1.15.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -122,7 +124,7 @@ export interface Project {
   sprites: SpriteState[];
   variables: Variable[];
   messages: Message[];
-  /** The last message that was sent has a readout on the stage. */
+  /** Messages that were sent have readouts on the stage. */
   messagesShown: boolean;
   /** At least one. Every shape is in one of them. */
   collisionCategories: CollisionCategory[];
@@ -249,6 +251,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
         if (sum && !str(b.fields?.INDEX, `${at} ${b.type} letter`).trim()) fail(`${at} has a ${b.type} without a letter`);
       }
       if (isObj(b.extraState) && b.extraState.sameLine !== undefined && b.extraState.sameLine !== true) fail(`${at} has a ${b.type} whose sameLine is not true`);
+      const alias = isObj(b.extraState) ? b.extraState.alias : undefined;
+      if (alias !== undefined && !(typeof alias === "string" && alias.trim())) fail(`${at} has a ${b.type} whose alias is not text`);
       const breaks = isObj(b.extraState) ? b.extraState.breaks : undefined;
       if (breaks !== undefined && !(Array.isArray(breaks) && breaks.length && breaks.every((q) => typeof q === "string") && new Set(breaks).size === breaks.length)) fail(`${at} has a ${b.type} whose breaks are not names of inputs`);
       const message = b.fields?.MESSAGE;
