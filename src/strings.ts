@@ -13,7 +13,7 @@ export const T = {
   hint: "把左边的积木拖到这里。双击积木，它就会跑。",
   deleteLit: (n: number) => `删除选中的 ${n} 块`,
   given: (name: string) => `给了「${name}」一份。`,
-  hintFind: "按 Tab、鼠标中键，或者按着 Shift 点空地：打字找积木。按着 Shift 点积木或者拖出框：选好几块。",
+  hintFind: "按 Tab，或者在空地上点右键：打字找积木。在空地上拖：框选好几块，按着 Shift 再加。按住鼠标中键拖：移动画布。",
   findBlock: "打字找积木",
   findNothing: "没有对得上的积木。",
   pos: (x: string, y: string) => `x ${x}　y ${y}`,

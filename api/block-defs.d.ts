@@ -12,7 +12,7 @@ export declare const menus: {
     newCategory: () => Promise<string | null>;
 };
 type Json = Record<string, unknown>;
-/** Other names to find a block by when typing (block-finder.ts), separated by spaces: for blocks with nothing but signs on them,
+/** Other names to find a block by when typing (block-finder.ts), separated by commas: for blocks with nothing but signs on them,
     and the names the mathematics has in code. */
 export declare const ALSO_KNOWN: Readonly<Record<string, string>>;
 export declare const KNOWN_BLOCKS: ReadonlySet<string>;

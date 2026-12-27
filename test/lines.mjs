@@ -1,4 +1,4 @@
-// Blocks side by side, on the real page with a mouse: npm run build first, then node test/lines.mjs. Pictures go to tmp/.
+// Blocks side by side, on the real page with a mouse: npm run build first, then npm run lines. Pictures go to tmp/.
 // created 2026-12-26 by Claude Code
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";

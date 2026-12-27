@@ -71,7 +71,7 @@ function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
       // each variable has a block of its own in the palette, and every one of those has all of them in its menu
       return once([block.type, words(p, ["word", "choice"]), value]) ? [{ name: words(p, ["word", "choice"]), row: { block, pick, parts: p, note } }] : [];
     }));
-    return { names: [words(parts, ["word"]), ...note.split(" ")], row: { block, pick: null, parts, note }, picks };
+    return { names: [words(parts, ["word"]), ...note.split(", ")], row: { block, pick: null, parts, note }, picks };
   });
 }
 
@@ -148,7 +148,7 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       if (e.isComposing || e.keyCode === 229) return; // that Enter belongs to the input method
       const row = rows[picked];
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (rows.length) mark((picked + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length, true); }
-      else if (e.key === "Tab") { if (row) { input.value = words(row.parts, ["word", "choice"]) || row.note.split(" ")[0]!; show(); } }
+      else if (e.key === "Tab") { if (row) { input.value = words(row.parts, ["word", "choice"]) || row.note.split(", ")[0]!; show(); } }
       else if (e.key === "Escape") { if (input.value) { input.value = ""; show(); } else close(); }
       else if (e.key === "Enter") {
         if (!row) return;
@@ -165,18 +165,14 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
     input.focus();
   }
 
+  const menu = Blockly.ContextMenuRegistry.registry;
+  if (!menu.getItem("la_find")) menu.register({ // on empty ground: the right button, or a long press
+    id: "la_find", weight: -1, scopeType: Blockly.ContextMenuRegistry.ScopeType.WORKSPACE, displayText: T.findBlock,
+    preconditionFn: () => "enabled",
+    callback: (_scope, _opened, _picked, at) => open({ x: at.x, y: at.y }),
+  });
   window.addEventListener("pointerdown", (e) => { if (box && !(e.target instanceof Node && box.contains(e.target))) close(); }, true);
-  host.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "mouse" || e.button !== 1 || !within(carrier.ground(), e)) return;
-    e.preventDefault(); // no autoscroll, and no focus for the ground
-    e.stopPropagation();
-    // on Linux the middle button pastes, too, once it is let go
-    const no = (p: Event): void => { p.preventDefault(); p.stopPropagation(); };
-    window.addEventListener("paste", no, true);
-    window.addEventListener("pointerup", () => setTimeout(() => window.removeEventListener("paste", no, true), 50), { capture: true, once: true });
-    open({ x: e.clientX, y: e.clientY });
-  }, true);
-  host.addEventListener("mousedown", (e) => { if (e.button === 1 || box) e.preventDefault(); }, true);
+  host.addEventListener("mousedown", (e) => { if (box) e.preventDefault(); }, true);
 
   return {
     open(where) {

@@ -8,7 +8,9 @@
     "build": "bash scripts/build.sh",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "api": "bash scripts/gen-api.sh",
-    "smoke": "node test/smoke.mjs && node test/lines.mjs"
+    "smoke": "node test/smoke.mjs",
+    "redline": "node test/smoke.mjs ipad pc",
+    "lines": "node test/lines.mjs"
   },
   "devDependencies": { "typescript": "^5.7.3" },
   "dependencies": {
