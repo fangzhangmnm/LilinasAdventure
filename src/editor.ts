@@ -4,9 +4,11 @@
 import { registerContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import * as zh from "blockly/msg/zh-hans";
-import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
+import { NAMED, NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
+import { createParamDrag } from "./param-drag.ts";
+import { letBreakBefore } from "./param-lines.ts";
 import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
 import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
@@ -69,6 +71,7 @@ const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.ind
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale(zh as unknown as { [key: string]: string });
   defineBlocks();
+  letBreakBefore(NAMED);
   letSideBySide(Object.keys(Blockly.Blocks));
   sheet.open = editSource;
   // Keys belong to the game: keep the editing shortcuts, drop Blockly's arrow-key navigation.
@@ -152,6 +155,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
 
   const math = createMathView(ws, hooks.view.math === "formulas", paintWarned);
   const selection = createSelection(ws, carrier, (at) => finder.open(at), math.front);
+  createParamDrag(ws, selection.holds);
   const undo = ws.undo.bind(ws);
   ws.undo = (redo) => math.asBlocks(() => undo(redo)); // the shortcut keys come through here too
 

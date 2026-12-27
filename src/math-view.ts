@@ -6,6 +6,7 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { type Leaf, RULES, blockTex } from "./block-tex.ts";
+import { tall } from "./param-lines.ts";
 import type { BlockState } from "./project.ts";
 import { type Drawing, typeset } from "./typeset.ts";
 
@@ -62,7 +63,8 @@ export interface MathView {
 const isMath = (b: Blockly.Block | null): b is Block => b !== null && Object.hasOwn(RULES, b.type);
 const inputsOf = (b: Block): Block[] => b.inputList.flatMap((i) => (i.connection?.targetBlock() as Block | null | undefined) ?? []);
 const isRoot = (b: Block): boolean => isMath(b) && !(b.outputConnection?.isConnected() && isMath(b.getParent()));
-const isNested = (b: Block): boolean => inputsOf(b).some(isMath);
+/** One that somebody has written on several lines stays that way. */
+const isNested = (b: Block): boolean => inputsOf(b).some(isMath) && !tall(b);
 
 /** What is written on a block and in it, in a row. Blockly's own toString() leaves out which sum comes first. */
 function wordsOn(b: Block): string {

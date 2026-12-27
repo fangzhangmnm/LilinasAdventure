@@ -43,6 +43,7 @@ export function createPlaces(ws: Blockly.WorkspaceSvg, isNew: (b: Blockly.BlockS
   return (list) => {
     for (const p of now) parts.removeComponent(p.id);
     now = list.map(({ id, card }) => new Place(id, card, isNew, (b) => give(id, b)));
-    for (const p of now) parts.addComponent({ component: p, weight: 0, capabilities: [can.DRAG_TARGET, can.DELETE_AREA] });
+    // before the palette (0): everything to the left of that deletes, and the cards may be there
+    for (const p of now) parts.addComponent({ component: p, weight: -1, capabilities: [can.DRAG_TARGET, can.DELETE_AREA] });
   };
 }

@@ -563,6 +563,11 @@ test("a block to the right of another runs like one under it, and the file keeps
   const vm = make([flag(...[1, 2].map((n) => block("motion_changex", { DX: n })).map((q, i) => (i ? right(q) : q)), block("motion_changex", { DX: 4 }))]); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").x, 7);
   assert.deepEqual(parseProject(text([script]), known).sprites[0].scripts.blocks, [script]);
   assert.throws(() => parseProject(text([flag({ ...change(1), extraState: { sameLine: 1 } })]), known), /sameLine is not true/);
+  // a block written on several lines: the same, and the file says before which parameters
+  const go = { ...block("motion_goto", { X: 3, Y: 4 }), extraState: { breaks: ["Y"] } }, some = new Set([...known, "motion_goto"]);
+  const lines = flag(go), two = make([lines]); two.greenFlag(); two.tick(); assert.deepEqual([two.sprite("A").x, two.sprite("A").y], [3, 4]);
+  assert.deepEqual(parseProject(text([lines]), some).sprites[0].scripts.blocks, [lines]);
+  for (const breaks of ["Y", [], [1], ["Y", "Y"]]) assert.throws(() => parseProject(text([flag({ ...go, extraState: { breaks } })]), some), /breaks are not names/);
   // to the right of a head = in its mouth
   const x = (n) => block("motion_changex", { DX: n }), loop = { ...block("control_repeat", { TIMES: 2 }) };
   loop.inputs.DO = { block: { ...right(x(1)), next: { block: right(x(2)) } } };

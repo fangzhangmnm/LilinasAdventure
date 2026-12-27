@@ -27,6 +27,8 @@ export declare class LinesInfo extends Blockly.zelos.RenderInfo {
     heads: Map<Blockly.RenderedConnection, Point>;
     /** Rows that hold a mouth to the right of what is written in them, and the room kept there. */
     private beside;
+    /** Whether its colour goes all the way round what stands to the right of its head, or only over it. */
+    protected get closed(): boolean;
     /** What is in its last mouth hangs under the head, so that the end of it is the end of the block. */
     get openBelow(): boolean;
     /** A straight edge where a notch would be. */
@@ -35,6 +37,10 @@ export declare class LinesInfo extends Blockly.zelos.RenderInfo {
     /** Only the first block of a line has a tab: that is what the next line hangs on. */
     protected populateBottomRow_(): void;
     shouldStartNewRow_(now: Blockly.Input, last: Blockly.Input): boolean;
+    /** A line that a parameter starts is moved in as far as what is in a mouth; or it stands under the first named one that is still beside the words of the block. */
+    createRows_(): void;
+    protected adjustXPosition_(): void;
+    getInRowSpacing_(prev: Blockly.blockRendering.Measurable | null, next: Blockly.blockRendering.Measurable | null): number;
     addInput_(input: Blockly.Input, row: Blockly.blockRendering.Row): void;
     finalize_(): void;
     /** The line is taller than this block: it comes down as far, and leaves no hole under itself. What is written on it stays at the top. */
@@ -52,6 +58,8 @@ export declare class LinesRenderer extends Blockly.zelos.Renderer {
 export declare function letSideBySide(types: Iterable<string>): void;
 /** Before `gone` is taken out from in front of `next`: what stood to the right of it takes its place, at the start of a line if it was there. */
 export declare function takePlace(next: Block, gone: Block): void;
+/** `b`, or the block it is a value in, is now written on several lines: it has a line to itself, and what stood to the right of it starts the next one. */
+export declare function ownLine(b: Blockly.BlockSvg): void;
 /** A copy that starts a stack is to the right of nothing. */
 export declare function standAlone(copy: object): void;
 export {};

@@ -48,6 +48,11 @@ export const FN3 = {
   hypot: (x: number, y: number, z: number) => M.hypot(x, y, z),
 } satisfies Record<string, (a: number, b: number, c: number) => number>;
 
+/** What each of them is called, where they do different things: which is which cannot be seen from the order. In min, max and hypot the order says nothing. */
+export const FN_NAMES: Readonly<Record<string, readonly string[] | undefined>> = {
+  clamp: ["值", "最小", "最大"], lerp: ["从", "到", "比例"], smoothstep: ["起点", "终点", "值"], step: ["门槛", "值"], atan2: ["y", "x"],
+} satisfies Partial<Record<keyof typeof FN2 | keyof typeof FN3, readonly string[]>>;
+
 /** Blocks that work a number out of numbers: which inputs, in order, and how. A field FN picks one of several. */
 type Run = (...x: number[]) => number;
 export interface Calc { inputs: readonly string[]; run?: Run; fns?: Readonly<Record<string, Run>> }

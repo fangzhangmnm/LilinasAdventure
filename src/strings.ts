@@ -42,6 +42,7 @@ export const T = {
   paramValue: "数字或文字",
   paramBoolean: "真假",
   paramText: "文字",
+  movePart: "拖着换位置",
   procedureWarp: "运行时不刷新屏幕",
   procedureKept: "还有积木在用它，没有删。先删掉用它的那些。",
 

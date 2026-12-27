@@ -79,7 +79,7 @@ test("powers and roots: what carries an exponent is one sign or is bracketed", (
 test("signs, bars, floors, degrees, functions", () => {
   draws(neg(a), "-a"); draws(neg(neg(a)), "-(-a)"); draws(neg(-3), "-(-3)"); draws(neg(add(a, b)), "-(a + b)"); draws(neg(mul(a, b)), R`-a \, b`); draws(add(a, neg(b)), "a + (-b)"); draws(add(neg(a), b), "-a + b"); draws(neg(mod(a, 3)), R`-(a \bmod 3)`);
   draws(abs(sub(a, b)), R`\lvert a - b\rvert `); draws(floor(div(a, 2)), R`\left\lfloor \frac{a}{2}\right\rfloor `); draws(ceil(a), R`\lceil a\rceil `);
-  draws(fn("sin", deg(90)), R`\sin({90}^{\circ})`); draws(deg(add(a, 1)), R`{(a + 1)}^{\circ}`); draws(pow(deg(a), 2), R`{({a}^{\circ})}^{2}`); draws(fn("fract", a), R`\operatorname{fract}(a)`); draws(fn("max", add(a, 1), b), R`\max(a + 1, b)`); draws(fn("lerp", a, b, 0.5), R`\operatorname{lerp}(a, b, 0.5)`);
+  draws(fn("sin", deg(90)), R`\sin({90}^{\circ})`); draws(deg(add(a, 1)), R`{(a + 1)}^{\circ}`); draws(pow(deg(a), 2), R`{({a}^{\circ})}^{2}`); draws(fn("fract", a), R`\operatorname{fract}(a)`); draws(fn("max", add(a, 1), b), R`\max(a + 1, b)`); draws(fn("lerp", a, b, 0.5), R`\operatorname{lerp}(\text{从:}\,a, \text{到:}\,b, \text{比例:}\,0.5)`);
   const log = op("log"), con = (FN) => block("op_constant", {}, { FN });
   draws(mul(2, con("pi")), R`2 \, \pi`); draws(pow(con("e"), neg(a)), R`{\mathrm{e}}^{-a}`); draws(log(2, add(a, 1)), R`\log_{2}(a + 1)`); draws(pow(log(b, a), 2), R`{(\log_{b}(a))}^{2}`); draws(fn("cot", a), R`\cot(a)`); draws(fn("max", a, b, c), R`\max(a, b, c)`);
   draws(ge(a, 1), R`a \ge 1`); draws(le(a, 1), R`a \le 1`); draws(and(ne(a, 1), ge(b, a)), R`a \ne 1 \land b \ge a`);
@@ -116,7 +116,7 @@ test("an empty socket is an empty square; a block that was dropped in hides the 
 test("the owner's example: (clamp(x//w,0,h-1)+x%w)%3", () => {
   const [x, w, h] = ["x", "w", "h"].map((n) => () => v(n));
   draws(mod(add(block("op_fn3", { A: block("op_floor", { A: div(x(), w()) }), B: 0, C: sub(h(), 1) }, { FN: "clamp" }), mod(x(), w())), 3),
-    R`\left(\operatorname{clamp}\!\left(\left\lfloor \frac{x}{w}\right\rfloor , 0, h - 1\right) + x \bmod w\right) \bmod 3`);
+    R`\left(\operatorname{clamp}\!\left(\text{值:}\,\left\lfloor \frac{x}{w}\right\rfloor , \text{最小:}\,0, \text{最大:}\,h - 1\right) + x \bmod w\right) \bmod 3`);
 });
 test("what is no mathematics is a name in a box of its colour; a one-letter variable is a letter", () => {
   const box = (fill, words) => R`\colorbox{${fill}}{\textcolor{#ffffff}{\text{${words}}}}`;

@@ -6,6 +6,7 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
+import { drawPlate, redraw, tall } from "./param-lines.ts";
 
 const Z = Blockly.zelos;
 export const RENDERER = "lilina";
@@ -34,6 +35,7 @@ const HEIGHT = 40;
 const SHADE = 0.06;
 
 class Info extends LinesInfo {
+  protected override get closed(): boolean { return bars; }
   protected override finalizeVerticalAlignment_(): void {
     super.finalizeVerticalAlignment_();
     if (bars || !this.openBelow) return;
@@ -68,6 +70,7 @@ class Path extends Z.PathObject {
 class Drawer extends LinesDrawer {
   override layoutField_(info: Blockly.blockRendering.Icon | Blockly.blockRendering.Field): void {
     super.layoutField_(info);
+    if (Blockly.blockRendering.Types.isField(info)) drawPlate((info as Blockly.blockRendering.Field).field, info.width, info.height);
     const field = (info as Blockly.blockRendering.Field).field, root = field instanceof Blockly.FieldDropdown ? field.getSvgRoot() : null;
     if (!root) return;
     root.classList.toggle("la-menu", !bars);
@@ -125,11 +128,7 @@ export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {
   for (const w of palette ? [ws, palette] : [ws]) {
     (w.getRenderer().getConstants() as Constants).fit();
     for (const b of w.getAllBlocks(false)) for (const f of b.getFields()) if (f instanceof Blockly.FieldDropdown) f.forceRerender();
-    for (const top of w.getTopBlocks(false)) {
-      for (const b of top.getDescendants(false)) { b.markDirty(); void b.queueRender(); }
-      top.bumpNeighbours = () => {};
-      try { top.render(); } finally { delete (top as Partial<Blockly.BlockSvg>).bumpNeighbours; }
-    }
+    for (const top of w.getTopBlocks(false)) redraw(top);
   }
   ws.refreshToolboxSelection(); // lays the palette out for the new sizes
 }
@@ -170,12 +169,13 @@ class Previewer extends Blockly.InsertionMarkerPreviewer {
 Blockly.registry.register(Blockly.registry.Type.CONNECTION_PREVIEWER, RENDERER, Previewer);
 
 /** What depends on where a block is: a block that went in or out of another one takes the shades of its new place, and so does
-    all that is in it; the last line of a stack has a bump below it or not. */
+    all that is in it; the last line of a stack has a bump below it or not; one that is written on several lines gives the block it is in a line to itself. */
 export function keepLook(ws: Blockly.WorkspaceSvg): void {
   ws.addChangeListener((e) => {
     if (e.type !== Blockly.Events.BLOCK_MOVE && e.type !== Blockly.Events.BLOCK_CREATE) return;
     const b = ws.getBlockById((e as Blockly.Events.BlockBase).blockId ?? "");
     for (const d of b?.getDescendants(false) ?? []) if (d.outputConnection) d.applyColour();
+    if (b?.outputConnection && tall(b)) for (const id of new Set([b.getRootBlock().id, (e as Blockly.Events.BlockMove).oldParentId])) { const p = id ? ws.getBlockById(id) : null; if (p) redraw(p); }
     const last = !bars && b?.previousConnection ? b.lastConnectionInStack(false)?.getSourceBlock() as Blockly.BlockSvg | undefined : undefined;
     if (last) { const { start } = lineOf(last); start.markDirty(); void start.queueRender(); }
   });

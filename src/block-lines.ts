@@ -8,12 +8,14 @@
 // Knows Blockly and nothing about sprites or stages, so that it can serve another editor as it is:
 //   letSideBySide(types) once the blocks are defined, and a renderer that is LinesRenderer or extends it. Whoever takes blocks out of a stack or
 //   copies them without Blockly's own hands calls takePlace and standAlone.
+// A block that is itself written on several lines (param-lines.ts) has a line to itself.
 // Saved in extraState: { sameLine: true } on the block that stands to the right of another one, or of the head it is in: then all
-// that are in that mouth have it. On the first block of a stack, on a block with a mouth and right after one, it means nothing.
+// that are in that mouth have it. On the first block of a stack, on a block with a mouth or on several lines, and right after one, it means nothing.
 // Reaches into Blockly where there is no way in from outside (each place is in `inner`, and a missing one stops the page at
 // once): look at them again when Blockly is upgraded. Written against 13.5.1, left to right only.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { nameOf, startsRow, tall } from "./param-lines.ts";
 
 type Block = Blockly.BlockSvg & { sameLine?: boolean };
 type Conn = Blockly.RenderedConnection;
@@ -41,8 +43,10 @@ function previewOf(c: Conn | null | undefined): Preview | null { if (!asItIs) fo
 const mouthsOf = (b: Blockly.Block): Blockly.Input[] => b.inputList.filter((i) => i.type === Blockly.inputs.inputTypes.STATEMENT);
 const connOf = (mouth: Blockly.Input): Conn => mouth.connection as Conn;
 const firstIn = (mouth: Blockly.Input): Block | null => connOf(mouth).targetBlock() as Block | null;
-/** One line of plain blocks, or it could be: nothing in this stack has a mouth. */
-function plain(b: Block | null): boolean { for (; b; b = nextOf(b)) if (b.statementInputCount) return false; return true; }
+/** Can share a line: no mouth, and nothing on it is written on several lines (param-lines.ts). */
+const low = (b: Block): boolean => !b.statementInputCount && !tall(b);
+/** One line of plain blocks, or it could be. */
+function plain(b: Block | null): boolean { for (; b; b = nextOf(b)) if (!low(b)) return false; return true; }
 /** Whether a mouth holds what is in it to the right of its head. */
 function isBeside(mouth: Blockly.Input): boolean {
   const p = previewOf(connOf(mouth));
@@ -59,7 +63,7 @@ function onSameLine(b: Block): boolean {
   const shown = previewOf(b.previousConnection as Conn | null);
   if (shown && shown.local === b.previousConnection && shown.local.targetConnection === shown.at && isNext(shown.at)) return shown.side === "right";
   const p = b.sameLine ? before(b) : null;
-  return p !== null && !p.statementInputCount && !b.statementInputCount;
+  return p !== null && low(p) && low(b);
 }
 /** Whether `b` is in the line to the right of a head. */
 function inside(b: Block): boolean {
@@ -167,7 +171,7 @@ function fill(start: Block): void {
   }
 }
 
-/** How much of a block shows under what stands to the right of its head. */
+/** How much of a block shows over what stands to the right of its head, and under it and behind it if `closed`. */
 const RIM = 8;
 
 export class LinesInfo extends Blockly.zelos.RenderInfo {
@@ -176,6 +180,8 @@ export class LinesInfo extends Blockly.zelos.RenderInfo {
   /** Rows that hold a mouth to the right of what is written in them, and the room kept there. */
   private beside: Map<Blockly.blockRendering.Row, { mouth: Blockly.Input; room: Blockly.blockRendering.InRowSpacer }> | undefined;
 
+  /** Whether its colour goes all the way round what stands to the right of its head, or only over it. */
+  protected get closed(): boolean { return true; }
   /** What is in its last mouth hangs under the head, so that the end of it is the end of the block. */
   get openBelow(): boolean { const last = this.block_.inputList.at(-1); return last?.type === Blockly.inputs.inputTypes.STATEMENT && !isBeside(last); }
 
@@ -197,7 +203,33 @@ export class LinesInfo extends Blockly.zelos.RenderInfo {
     c.height = 0;
   }
   override shouldStartNewRow_(now: Blockly.Input, last: Blockly.Input): boolean {
+    if (last && startsRow(now)) return true;
     return !(now.type === Blockly.inputs.inputTypes.STATEMENT && isBeside(now)) && super.shouldStartNewRow_(now, last);
+  }
+  /** A line that a parameter starts is moved in as far as what is in a mouth; or it stands under the first named one that is still beside the words of the block. */
+  override createRows_(): void {
+    super.createRows_();
+    for (const row of this.inputRows.slice(1)) {
+      const first = row.elements[0];
+      if (first && Blockly.blockRendering.Types.isField(first) && startsRow((first as Blockly.blockRendering.Field).parentInput)) row.elements.unshift(new Blockly.blockRendering.InRowSpacer(this.constants_, this.constants_.STATEMENT_INPUT_PADDING_LEFT));
+    }
+  }
+  protected override adjustXPosition_(): void {
+    super.adjustXPosition_();
+    const T = Blockly.blockRendering.Types, sum = (es: { width: number }[]): number => es.reduce((x, e) => x + e.width, 0);
+    const column: { row: Blockly.blockRendering.Row; at: number }[] = [];
+    for (const [i, row] of this.inputRows.entries()) {
+      const at = row.elements.findIndex((e) => { const f = T.isField(e) ? (e as Blockly.blockRendering.Field) : null; return !!f && nameOf(f.parentInput) === f.field && (!i || startsRow(f.parentInput)); });
+      if (at >= 0) column.push({ row, at });
+    }
+    const [top] = column, wide = Math.max(...column.map(({ row, at }) => row.elements[at]!.width));
+    if (!top || column.length < 2) return;
+    if (top.row === this.inputRows[0]) for (const { row, at } of column.slice(1)) row.elements[at - 2]!.width += sum(top.row.elements.slice(0, top.at)) - sum(row.elements.slice(0, at));
+    for (const { row, at } of column) row.elements[at + 1]!.width += wide - row.elements[at]!.width; // the sockets as well
+  }
+  override getInRowSpacing_(prev: Blockly.blockRendering.Measurable | null, next: Blockly.blockRendering.Measurable | null): number {
+    if (!next && !this.closed && prev && [...this.beside?.values() ?? []].some((q) => q.room === prev)) return 0;
+    return super.getInRowSpacing_(prev, next);
   }
   override addInput_(input: Blockly.Input, row: Blockly.blockRendering.Row): void {
     if (input.type !== Blockly.inputs.inputTypes.STATEMENT || !isBeside(input)) { super.addInput_(input, row); return; }
@@ -211,27 +243,34 @@ export class LinesInfo extends Blockly.zelos.RenderInfo {
     /** As high as a plain block next to these words would have to start for its own words to be level with them. */
     const level = (row: Blockly.blockRendering.Row): number => {
       const w = written(row)[0];
-      return Math.max(0, (w ? w.centerline : row.yPos + row.height / 2) - this.constants_.MIN_BLOCK_HEIGHT / 2);
+      return (w ? w.centerline : row.yPos + row.height / 2) - this.constants_.MIN_BLOCK_HEIGHT / 2;
     };
+    /** Makes the space before row `i` that much higher. */
+    const push = (i: number, more: number): void => {
+      this.rows[i - 1]!.height += more;
+      for (const r of this.rows.slice(i)) { r.yPos += more; for (const e of r.elements) e.centerline += more; }
+      this.height += more;
+      this.bottomRow.baseline += more;
+    };
+    /** Where that which is above ends. */
+    let above = 0;
     for (let i = 0; i < this.rows.length; i++) {
       const row = this.rows[i]!, held = this.beside?.get(row);
       if (!held) {
         const open = row.hasStatement ? (row.getLastInput() as unknown as { connectionModel: Conn } | null)?.connectionModel : null, head = this.rows[i - 2];
         const end = head && written(head).at(-1);
-        if (open && head && end) this.heads.set(open, { x: end.xPos + end.width + this.constants_.MEDIUM_PADDING, y: level(head) });
+        if (open && head && end) this.heads.set(open, { x: end.xPos + end.width + this.constants_.MEDIUM_PADDING, y: Math.max(0, level(head)) });
+        if (row.hasStatement) above = row.yPos + row.height;
         continue;
       }
+      if (level(row) < above + RIM) push(i, above + RIM - level(row));
       const at = { x: held.room.xPos, y: level(row) };
       this.heads.set(connOf(held.mouth), at);
       // whatever is under this row makes way for it
       const under = this.rows.slice(i + 1).find((r) => r !== this.bottomRow && !Blockly.blockRendering.Types.isSpacer(r));
-      const more = at.y + besideSize(held.mouth).height + RIM - (under ? level(under) : this.bottomRow.baseline);
-      const gap = this.rows[i + 1];
-      if (more <= 0 || !gap) continue;
-      gap.height += more;
-      for (const r of this.rows.slice(i + 2)) { r.yPos += more; for (const e of r.elements) e.centerline += more; }
-      this.height += more;
-      this.bottomRow.baseline += more;
+      above = at.y + besideSize(held.mouth).height;
+      const more = above + (this.closed ? RIM : 0) - (under ? level(under) : this.bottomRow.baseline);
+      if (more > 0) push(i + 2, more);
     }
     this.stretch();
   }
@@ -306,6 +345,14 @@ export function letSideBySide(types: Iterable<string>): void {
 
 /** Before `gone` is taken out from in front of `next`: what stood to the right of it takes its place, at the start of a line if it was there. */
 export function takePlace(next: Block, gone: Block): void { if (next.sameLine) setSameLine(next, toTheRight(gone)); }
+/** `b`, or the block it is a value in, is now written on several lines: it has a line to itself, and what stood to the right of it starts the next one. */
+export function ownLine(b: Blockly.BlockSvg): void {
+  let s = b as Block;
+  while (s.outputConnection?.targetBlock()) s = s.outputConnection.targetBlock() as Block;
+  const n = nextOf(s);
+  setSameLine(s, false);
+  if (n) setSameLine(n, false);
+}
 /** A copy that starts a stack is to the right of nothing. */
 export function standAlone(copy: object): void {
   const c = copy as { extraState?: { sameLine?: boolean } }, x = c.extraState;
@@ -329,7 +376,7 @@ const emptyMouth = (b: Block): Conn | null => { const m = mouthsOf(b).find((i) =
 function fits(s: Conn, f: Conn, side: Side): boolean {
   const from = s.getSourceBlock() as Block, first = f.getSourceBlock() as Block, within = isNext(s) && inside(from);
   if (side === "below") return !within;
-  return within || !isNext(s) ? plain(first) : !first.statementInputCount;
+  return within || !isNext(s) ? plain(first) : low(from) && low(first);
 }
 /** The side sidePlaces asks about; otherwise it is the one the connections are on now. */
 let asked: Side | null = null;
@@ -514,7 +561,8 @@ function changeBlockly(): void {
     tidy(this.block);
     if (!pushed?.previousConnection) return;
     tidy(pushed);
-    if (before(pushed)?.statementInputCount) setSameLine(pushed, false);
+    const p = before(pushed);
+    if (p && !low(p)) setSameLine(pushed, false);
   };
   const end = drag.endDrag;
   drag.endDrag = function (e, how) {

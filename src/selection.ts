@@ -19,6 +19,8 @@ const ASIDE = 100, STEP = 40;
 
 export interface Selection {
   clear: () => void;
+  /** A press here is about what is lit. */
+  holds: (e: PointerEvent) => boolean;
 }
 
 /** `ground`: Shift and a click on empty ground. `front`: what stands in front of a block that is hidden in a formula. */
@@ -241,5 +243,5 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     },
   });
 
-  return { clear };
+  return { clear, holds: (e) => litAt(e) !== null };
 }

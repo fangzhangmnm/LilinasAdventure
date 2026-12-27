@@ -38,6 +38,7 @@ export declare const T: {
     paramValue: string;
     paramBoolean: string;
     paramText: string;
+    movePart: string;
     procedureWarp: string;
     procedureKept: string;
     newMessage: string;

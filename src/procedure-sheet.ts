@@ -13,7 +13,7 @@ export function editProcedure(title: string, was: Procedure): Promise<Procedure 
     box.classList.add("wide", "procedure");
     let answer: Procedure | null = null;
     const face = el("div", "face"), add = el("div", "adders");
-    const items: { input: HTMLInputElement; param?: { id: string; kind: ParamKind } }[] = [];
+    const items: { chip: HTMLElement; input: HTMLInputElement; param?: { id: string; kind: ParamKind } }[] = [];
     const no = el("button", "btn", T.cancel), yes = el("button", "btn main", T.ok);
 
     /** A parameter needs a name, and something has to be written on the block. */
@@ -21,9 +21,37 @@ export function editProcedure(title: string, was: Procedure): Promise<Procedure 
       for (const { input } of items) input.style.width = `${Math.max(2, [...input.value].reduce((n, c) => n + (c > "⹿" ? 1 : 0.62), 0)) + 0.6}em`;
       yes.disabled = items.some((i) => i.param && !i.input.value.trim()) || !items.some((i) => i.input.value.trim());
     }
+    /** From here until it is let go. A grey spot stands where it would go, and the others make room for that. */
+    function move(chip: HTMLElement, grip: HTMLElement, start: PointerEvent): void {
+      start.preventDefault();
+      const r = chip.getBoundingClientRect(), spot = el("span", "spot"), all = new AbortController(), on = { signal: all.signal };
+      spot.style.width = `${r.width}px`;
+      chip.before(spot);
+      chip.classList.add("held");
+      const to = (e: PointerEvent): void => { chip.style.left = `${r.left + e.clientX - start.clientX}px`; chip.style.top = `${r.top + e.clientY - start.clientY}px`; };
+      const others = (): HTMLElement[] => ([...face.children] as HTMLElement[]).filter((q) => q !== chip && q !== spot);
+      to(start);
+      grip.setPointerCapture(start.pointerId);
+      grip.addEventListener("pointermove", (e) => {
+        to(e);
+        // before the first one whose middle is further on, on this line or below it
+        const next = others().find((q) => { const o = q.getBoundingClientRect(); return e.clientY < o.top - 4 || (e.clientY <= o.bottom + 4 && e.clientX < o.left + o.width / 2); });
+        if (next) next.before(spot); else face.append(spot);
+      }, on);
+      const end = (keep: boolean): void => {
+        all.abort();
+        if (keep) spot.before(chip);
+        spot.remove();
+        chip.classList.remove("held");
+        chip.style.left = chip.style.top = "";
+        items.sort((a, b) => (a.chip.compareDocumentPosition(b.chip) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      };
+      grip.addEventListener("pointerup", () => end(true), on);
+      grip.addEventListener("pointercancel", () => end(false), on);
+    }
     function put(text: string, param?: { id: string; kind: ParamKind }): HTMLInputElement {
-      const chip = el("span", `chip ${param?.kind ?? "text"}`), input = el("input"), drop = el("button", "drop", "×");
-      const item = { input, ...(param ? { param } : {}) };
+      const chip = el("span", `chip ${param?.kind ?? "text"}`), grip = el("span", "grip"), input = el("input"), drop = el("button", "drop", "×");
+      const item = { chip, input, ...(param ? { param } : {}) };
       input.type = "text"; input.value = text; input.autocomplete = "off"; input.spellcheck = false;
       input.setAttribute("autocapitalize", "off");
       input.setAttribute("aria-label", param ? (param.kind === "boolean" ? T.paramBoolean : T.paramValue) : T.paramText);
@@ -31,7 +59,9 @@ export function editProcedure(title: string, was: Procedure): Promise<Procedure 
       drop.addEventListener("click", () => { items.splice(items.indexOf(item), 1); chip.remove(); check(); });
       input.addEventListener("input", check);
       input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(); } });
-      chip.append(input, drop);
+      chip.append(grip, input, drop);
+      grip.title = T.movePart;
+      grip.addEventListener("pointerdown", (e) => { if (e.isPrimary && e.button === 0) move(chip, grip, e); });
       face.append(chip);
       items.push(item);
       return input;

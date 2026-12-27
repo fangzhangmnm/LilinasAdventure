@@ -7,7 +7,8 @@ import { createRequire } from "node:module";
 import { serve } from "./server.mjs";
 import { launcher, run } from "./parts.mjs";
 import { doodleJump } from "./doodle-jump.mjs";
-import { writeProject } from "../src/project.ts";
+import { walkBlocks, writeProject } from "../src/project.ts";
+import { newProject } from "../src/starter.ts";
 
 const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url))("playwright");
 await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
@@ -468,6 +469,7 @@ async function open(viewport, touch) {
     assert.ok(Math.abs(await inset() - 2 * one) < 1);
     await look("indent", "1");
 
+    await look("stage", "left"); await page.waitForTimeout(400); // the cards are on the far side of the palette then, where dropping deletes
     // onto the card of the other sprite: a copy there, everything as it was here; its own variables become the other one's own
     const sprites = (await saved()).sprites.map((s) => s.id);
     await load([{ ...stack({ id: "V", type: "data_change", fields: { VAR: { id: "own" } }, inputs: { VALUE: num(1) } }, { id: "S", type: "data_change", fields: { VAR: { id: "all" } }, inputs: { VALUE: num(1) } }, ...steps), x: 60, y: 60 }],
@@ -825,7 +827,7 @@ async function open(viewport, touch) {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.10.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.11.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -1317,6 +1319,111 @@ async function open(viewport, touch) {
   });
 
   // ---- custom blocks: made, parameters dragged off the definition, called, changed, undone, saved, copied ----
+  // ---- a parameter taken by its name starts a new line of its block ----
+  both("params", async (touch) => {
+    const { page, hand, tap, look, saved, openText, errors } = await open({ width: 1133, height: 744 }, touch);
+    const WS = ".blocklySvg > .blocklyWorkspace", how = touch ? "touch" : "mouse";
+    let made = 0;
+    const num = (v) => ({ shadow: { id: `n${made++}`, type: "la_number", fields: { NUM: v } } }), of = (id, type, inputs, more = {}) => ({ id, type, ...(inputs ? { inputs } : {}), ...more }), v = (block) => ({ block });
+    const P = { param: "p1", name: "左右", kind: "value" }, Q = { param: "p2", name: "上下", kind: "value" };
+    const load = async (...tops) => {
+      const p = newProject(); p.sprites[0].scripts.blocks = tops;
+      await openText(writeProject(p));
+      if (await page.locator("dialog[open] .btn").count()) { await tap(page.locator("dialog[open] .btn", { hasText: "直接换掉" })); await page.waitForTimeout(500); }
+    };
+    const all = async () => { await page.waitForTimeout(900); return Object.fromEntries([...walkBlocks((await saved()).sprites[0].scripts.blocks)].map((b) => [b.id, b])); };
+    const breaks = async (id) => (await all())[id].extraState?.breaks ?? [];
+    const plate = async (id, i) => { const r = await page.locator(`${WS} [data-id="${id}"] > .la-name > .la-plate`).nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const box = (id) => page.locator(`${WS} [data-id="${id}"] > .blocklyPath`).first().boundingBox();
+    const words = (id) => page.evaluate(([w, q]) => [...document.querySelectorAll(`${w} [data-id="${q}"] > g > text`)].map((t) => t.textContent), [WS, id]);
+    const by = async (from, dx, dy) => hand.drag(from, { x: from.x + dx, y: from.y + dy });
+
+    const right = (b) => ({ ...b, extraState: { ...b.extraState, sameLine: true } });
+    const go = (id, more) => of(id, "motion_goto", { X: num(3), Y: num(4) }, more);
+    await load({ ...go("g", { next: v(right(of("s", "looks_show", null, { next: v(of("t", "looks_hide")) }))) }), x: 40, y: 40 },
+      { ...of("i", "control_if", { DO: v(right(go("in"))) }), x: 40, y: 260 },
+      { ...of("one", "motion_changex", { DX: num(1) }), x: 40, y: 430 });
+    assert.equal(await page.locator(`${WS} [data-id="one"] .la-plate`).count(), 0, "with one parameter there is nothing to take hold of");
+    assert.equal(await page.locator(".blocklyFlyout .la-plate").count(), 0);
+    const flat = await box("g"), start = await all();
+    // down, and what stood to the right of it starts the next line; one step to undo
+    await by(await plate("g", 1), -20, 30);
+    let now = await all();
+    assert.deepEqual([now.g.extraState, now.s.extraState, now.g.inputs.Y], [{ breaks: ["Y"] }, undefined, start.g.inputs.Y]);
+    { const g = await box("g"), s = await box("s"); assert.ok(g.height > flat.height + 20 && g.width < flat.width && s.y > g.y + flat.height); }
+    { // one under the other: the names, and the sockets
+      const [x, y] = [await plate("g", 0), await plate("g", 1)], socket = await page.locator(`${WS} [data-id="g"] > .la_number > .blocklyPath`).evaluateAll((q) => q.map((p) => p.getBoundingClientRect().x));
+      assert.ok(Math.abs(x.x - y.x) < 1.5 && Math.abs(socket[0] - socket[1]) < 1, JSON.stringify([x, y, socket]));
+    }
+    await tap(page.locator("#undo")); assert.deepEqual(await all(), start);
+    { const g = await box("g"), s = await box("s"); assert.ok(Math.abs(g.height - flat.height) < 1 && Math.abs(s.y - g.y) < 1, "side by side again"); }
+    await tap(page.locator("#redo")); assert.deepEqual(await breaks("g"), ["Y"]);
+    // the first one too: then the block has a line for its own words
+    await by(await plate("g", 0), -5, 30); assert.deepEqual((await breaks("g")).sort(), ["X", "Y"]);
+    // and back up again
+    await by(await plate("g", 0), 20, -28); assert.deepEqual(await breaks("g"), ["Y"]);
+    await by(await plate("g", 1), 70, -28); assert.deepEqual(await breaks("g"), []);
+    // far away from both places: nothing happened
+    await by(await plate("g", 1), 500, 260); assert.deepEqual(await breaks("g"), []);
+    // two quick taps on a name run the script, as anywhere on the block
+    await hand.twice(await plate("g", 1)); await page.waitForTimeout(300);
+    assert.deepEqual(await page.locator(".card", { hasText: "莉莉娜" }).locator("small").textContent().then((t) => t.match(/-?\d+/g).map(Number)), [3, 4]); assert.deepEqual(await breaks("g"), []);
+    // to the right of a head there is one line: written on two, it goes under it
+    const open1 = await box("i");
+    await by(await plate("in", 1), -20, 30); now = await all();
+    assert.deepEqual(now.in.extraState, { breaks: ["Y"] }); { const i = await box("i"), n = await box("in"); assert.ok(n.y > i.y + 20 && i.height > open1.height && n.x < i.x + 60); }
+    if (!touch) { // Escape gives up; and it does not go to the right of anything
+      const p = await plate("in", 1); await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x + 60, p.y - 26, { steps: 6 }); await page.screenshot({ path: `tmp/params-held-${how}.png` });
+      await page.keyboard.press("Escape"); await page.mouse.up(); assert.deepEqual(await breaks("in"), ["Y"]);
+      const n = await box("in"), one = await box("one");
+      await hand.drag({ x: n.x + 6, y: n.y + 14 }, { x: one.x + one.width + 10, y: one.y + 18 });
+      now = await all(); assert.ok(!now.in.extraState.sameLine && !now.one.next, "it needs a line to itself");
+    }
+
+    // a value: each parameter of clamp says what it is, in a formula too
+    await look("math", "blocks");
+    await load({ ...of("w", "camera_goto", { X: v(of("c", "op_fn3", { A: v(of("x", "motion_x")), B: num(0), C: num(100) }, { fields: { FN: "clamp" } })), Y: num(0) }), x: 40, y: 40 });
+    assert.deepEqual((await words("c")).filter((q) => q !== "clamp"), ["值", "最小", "最大"]);
+    await by(await plate("c", 1), -60, 34); assert.deepEqual(await breaks("c"), ["B"]);
+    await page.screenshot({ path: `tmp/params-${how}.png` });
+    { const x = await box("x"); await hand.drag({ x: x.x + 8, y: x.y + x.height / 2 }, { x: 900, y: 600 }); } // by the value: it comes out
+    now = await all(); assert.equal(now.c.inputs.A?.block, undefined); assert.deepEqual(now.c.extraState, { breaks: ["B"] });
+    await tap(page.locator("#undo"));
+    const menu = async (pick) => { await tap(page.locator(`${WS} [data-id="c"] > .la-menu, ${WS} [data-id="c"] > .blocklyDropdownField`).first()); await page.waitForTimeout(300); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: new RegExp(`^${pick}$`) })); await page.waitForTimeout(300); };
+    await menu("lerp"); assert.deepEqual((await words("c")).filter((q) => q !== "lerp"), ["从", "到", "比例"]);
+    await menu("min"); assert.deepEqual((await words("c")).filter((q) => q !== "min"), [",", ","]);
+    await tap(page.locator("#undo")); await tap(page.locator("#undo")); await page.waitForTimeout(300);
+    assert.deepEqual((await words("c")).filter((q) => q !== "clamp"), ["值", "最小", "最大"]);
+    const kept = await all(), size = await box("w");
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700);
+    assert.deepEqual(await all(), kept); { const b = await box("w"); assert.ok(Math.abs(b.height - size.height) < 1 && Math.abs(b.width - size.width) < 1, "drawn the same from the file"); }
+
+    // parameters of a custom block: put in another order on its page, and every call follows with what is in it
+    await load({ ...of("early", "procedures_call", { ARG_p1: num(1), ARG_p2: num(2) }, { extraState: { procedure: "D", breaks: ["ARG_p2"] } }), x: 40, y: 330 },
+      { ...of("d", "procedures_definition", null, { extraState: { id: "D", parts: [{ text: "跳" }, P, { text: "高" }, Q], warp: false } }), x: 40, y: 40 },
+      { ...of("call", "procedures_call", { ARG_p1: num(1), ARG_p2: v(of("x", "motion_x")) }, { extraState: { procedure: "D" } }), x: 40, y: 200 });
+    await by(await plate("call", 0), -40, 32); assert.deepEqual(await breaks("call"), ["ARG_p2"]);
+    const b0 = await all(), c = await box("call");
+    if (touch) await hand.press({ x: c.x + 8, y: c.y + 14 }, 900); else await page.mouse.click(c.x + 8, c.y + 14, { button: "right" });
+    await page.waitForTimeout(300); await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: "编辑这块积木" })); await page.waitForTimeout(400);
+    const grips = page.locator("dialog.procedure .grip"), middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    { // the last one, in front of the first parameter
+      const from = await middle(grips.nth(3)), to = await page.locator("dialog.procedure .chip").nth(1).boundingBox();
+      if (!touch) { await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x + 12, to.y + 20, { steps: 8 }); await page.screenshot({ path: "tmp/params-order.png" }); await page.mouse.up(); }
+      else await hand.drag(from, { x: to.x + 12, y: to.y + 20 });
+    }
+    assert.deepEqual(await page.locator("dialog.procedure .chip input").evaluateAll((q) => q.map((i) => i.value)), ["跳", "上下", "左右", "高"]);
+    await tap(page.locator("dialog .btn.main")); now = await all();
+    assert.deepEqual(now.d.extraState.parts, [{ text: "跳" }, Q, P, { text: "高" }]); assert.deepEqual(now.call, b0.call, "the call itself is as it was");
+    { const x = await box("x"), one = await page.locator(`${WS} [data-id="call"] > .la_text, ${WS} [data-id="call"] > .la_number`).first().boundingBox(); assert.ok(x.x < one.x, "its sockets changed places"); }
+    await tap(page.locator("#undo")); assert.deepEqual(await all(), b0);
+    if (!touch) { // found by typing, each function has its own words
+      await page.mouse.move(700, 600); await page.keyboard.press("Tab"); await page.keyboard.type("lerp"); await page.waitForTimeout(300);
+      assert.match(await page.locator(".finder").textContent(), /从.*到.*比例/); await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+    }
+    assert.deepEqual(errors, []);
+  });
+
   both("custom", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, hand, tap, take, onCode, category, pos, saved, grip } = u, how = touch ? "touch" : "mouse";
