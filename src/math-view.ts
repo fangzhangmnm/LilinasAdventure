@@ -11,7 +11,7 @@ import { type Drawing, typeset } from "./typeset.ts";
 
 type Block = Blockly.BlockSvg;
 
-const PAD_X = 10, PAD_Y = 6, LEAST = 32;
+const PAD_X = 4, PAD_Y = 2, LEAST = 32;
 /** The em of the letters, in workspace units. */
 const MATH_SIZE = 18;
 
@@ -21,7 +21,7 @@ class MathField extends Blockly.Field<string> {
   private drawn: SVGGElement | null = null;
   private drawing: Drawing;
   constructor(d: Drawing) { super(Blockly.Field.SKIP_SETUP); this.drawing = d; }
-  protected override initView(): void { this.createBorderRect_(); this.getBorderRect().style.fill = "#fff"; }
+  protected override initView(): void { this.createBorderRect_(); this.getBorderRect().style.fill = "none"; }
   protected override getText_(): string { return ""; }
   show(d: Drawing): void { this.drawing = d; this.forceRerender(); }
   protected override render_(): void {

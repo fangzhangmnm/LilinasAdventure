@@ -135,7 +135,7 @@ function words(text: string): string {
   return `\\text{${out.trim() ? out : "~"}}`;
 }
 function named(leaf: Leaf, letter: boolean): Piece {
-  if (letter && /^[A-Za-z]$|^(?=\p{L})\p{Script=Greek}$/u.test(leaf.text)) return atom(`\\textcolor{${leaf.fill}}{${leaf.text}}`);
+  if (letter && /^[A-Za-z]$|^(?=\p{L})\p{Script=Greek}$/u.test(leaf.text)) return atom(`\\textcolor{${leaf.ink}}{${leaf.text}}`);
   return atom(`\\colorbox{${leaf.fill}}{\\textcolor{${leaf.ink}}{${words(leaf.text)}}}`, true);
 }
 

@@ -223,7 +223,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .la-param > path { fill: #c53843; stroke: #ad2f39; }
 .la-param > text { fill: #fff !important; }
 .la-lost > .blocklyPath { fill: #a9adb8; stroke: #8a8f9c; }
-.la-math { fill: #2f3440; pointer-events: none; }
+.la-math { fill: #fff; pointer-events: none; }
 .la-menu > image { display: none; }
 .la-corner { fill: #fff; pointer-events: none; }
 .la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }

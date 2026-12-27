@@ -901,7 +901,7 @@ async function open(viewport, touch) {
     await shut();
     await page.waitForTimeout(800);
     await page.screenshot({ path: `tmp/math-shut-${name}.png` });
-    const drawn = await formula.evaluate((g) => ({ text: [...g.querySelectorAll("text")].map((t) => t.textContent).join(""), tagged: [...g.querySelectorAll("text, rect")].every((e) => e.hasAttribute("data-b")), colours: [...g.querySelectorAll("text")].filter((t) => t.getAttribute("fill") === "rgb(240, 127, 46)").length }));
+    const drawn = await formula.evaluate((g) => ({ text: [...g.querySelectorAll("text")].map((t) => t.textContent).join(""), tagged: [...g.querySelectorAll("text, rect")].every((e) => e.hasAttribute("data-b")), colours: [...g.querySelectorAll("text")].filter((t) => t.getAttribute("fill") === "rgb(255, 255, 255)").length }));
     assert.deepEqual([[...drawn.text].sort().join(""), drawn.tagged, drawn.colours], [[..."2(a+b)c−d"].sort().join(""), true, 4]);
     const asFile = await scripts();
     assert.deepEqual(JSON.parse(asFile).blocks.map((b) => [b.x, b.y]), [[60, 80], [250, 100]], "opening a file moves nothing");

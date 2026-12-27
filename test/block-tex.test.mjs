@@ -36,7 +36,7 @@ function draws(root, want) {
   const html = render(tex), strip = (h) => h.replace(/<span class="enclosing[^"]*" data-b="\d+">|<\/span>/g, "");
   assert.equal(strip(html), strip(render(`\\htmlData{b=0}{${bare}}`))); // one tag around it all: without any, KaTeX cuts the line where it may be broken
   assert.deepEqual([...new Set([...html.matchAll(/data-b="(\d+)"/g)].map((m) => +m[1]))].sort((x, y) => x - y), blocks.map((_, i) => i));
-  assert.equal(bare.replace(/\\textcolor\{#f07f2e\}\{(.)\}/gu, "$1"), want);
+  assert.equal(bare.replace(/\\textcolor\{#ffffff\}\{(.)\}/gu, "$1"), want);
 }
 
 test("brackets come from the nesting, and only where they are needed", () => {
@@ -120,7 +120,7 @@ test("the owner's example: (clamp(x//w,0,h-1)+x%w)%3", () => {
 });
 test("what is no mathematics is a name in a box of its colour; a one-letter variable is a letter", () => {
   const box = (fill, words) => R`\colorbox{${fill}}{\textcolor{#ffffff}{\text{${words}}}}`;
-  assert.equal(plain(v("λ")), R`\textcolor{#f07f2e}{λ}`); assert.equal(plain(v("x")), R`\textcolor{#f07f2e}{x}`);
+  assert.equal(plain(v("λ")), R`\textcolor{#ffffff}{λ}`); assert.equal(plain(v("x")), R`\textcolor{#ffffff}{x}`);
   draws(v("速度"), box("#f07f2e", "速度")); draws(v("é"), box("#f07f2e", "é")); draws(v("3"), box("#f07f2e", "3")); draws(v(""), box("#f07f2e", "~"));
   draws(block("motion_x"), box("#4c8ff0", "x 坐标")); draws(eq(block("motion_x"), "x"), `${box("#4c8ff0", "x 坐标")} = ${box("#4c8ff0", "x")}`);
   const random = block("op_random", { A: add(1, 2), B: 3 }); assert.equal(blockTex(random, leaf).blocks.length, 1);
@@ -134,7 +134,7 @@ test("no name can break the formula", () => {
 test("every piece leads back to its block", () => {
   const inner = add(a, 1), root = mul(inner, b), { tex, blocks } = blockTex(root, leaf);
   assert.deepEqual(blocks.map((x) => x.id), [root.id, inner.id, a.id, inner.inputs.B.shadow.id, b.id]);
-  assert.equal(tex, R`\htmlData{b=0}{\htmlData{b=1}{(\htmlData{b=2}{\textcolor{#f07f2e}{a}} + \htmlData{b=3}{1})} \, \htmlData{b=4}{\textcolor{#f07f2e}{b}}}`);
+  assert.equal(tex, R`\htmlData{b=0}{\htmlData{b=1}{(\htmlData{b=2}{\textcolor{#ffffff}{a}} + \htmlData{b=3}{1})} \, \htmlData{b=4}{\textcolor{#ffffff}{b}}}`);
 });
 test("KaTeX is trusted with that one command only", () => {
   for (const command of ["\\href", "\\url", "\\includegraphics", "\\htmlClass", "\\htmlId", "\\htmlStyle"]) assert.equal(trust({ command }), false);
