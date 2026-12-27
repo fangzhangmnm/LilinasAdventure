@@ -6,6 +6,7 @@ import * as Blockly from "blockly/core";
 import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
+import { RENDERER, keepShades } from "./block-look.ts";
 import { createCarrier } from "./carry.ts";
 import { createMathView } from "./math-view.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
@@ -74,7 +75,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   const narrow = Math.min(innerWidth, innerHeight) < 600;
   const ws = Blockly.inject(host, {
     toolbox: { ...TOOLBOX, contents: TOOLBOX.contents.filter((c) => !("custom" in c)) } as unknown as Blockly.utils.toolbox.ToolboxDefinition,
-    renderer: "zelos",
+    renderer: RENDERER,
     theme: makeTheme(),
     media: "./vendor/blockly-media/",
     plugins: { flyoutsVerticalToolbox: "ContinuousFlyout", metricsManager: "ContinuousMetrics", toolbox: "ContinuousToolbox" },
@@ -94,6 +95,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   ws.updateToolbox(TOOLBOX as unknown as Blockly.utils.toolbox.ToolboxDefinition);
 
   const carrier = createCarrier(host, ws);
+  keepShades(ws);
   const finder = createFinder(host, ws, carrier);
   /** The blocks that were in the scripts when the hand was last empty: a block that is not among them is just being made. */
   let settled: ReadonlySet<string> = new Set();
