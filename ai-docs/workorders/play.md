@@ -8,7 +8,7 @@
 
 **小孩和大人不再分。** 仓主同晚：「不用标小孩大人了，这个二分可以sunset，现在两边边界特别乱，特别是每当没有人类在前面的时候」。正文里的「小孩纪元」「大人纪元」是当时的叫法；「游戏原单第 9 刀」现在是这张单的第 30 刀。
 
-**现在的进度**　第 22、25 刀的跳台和第 23 刀的猫猫结了案，它们指向的事在[引擎单](engine.md)第 1 刀。Scratch 普查和儿童画，仓主说做了、心里有数了（第 2、3、4 刀）。第 24 刀打史莱姆没开始。Flash 的历史（第 17 刀）按仓主纠正的范围看[产业史与竞争者](../20261226-flash-history.md)，讨论开着。
+**现在的进度**　第 22、25 刀的跳台和第 23 刀的猫猫结了案，它们指向的事在[引擎单](engine.md)第 1 刀。Scratch 普查和儿童画，仓主说做了、心里有数了（第 2、3、4 刀）。第 24 刀打史莱姆没开始。第 17 刀从 Flash [产业史与竞争者](../20261226-flash-history.md)谈到 ActionScript 和架构本身。
 
 - **仓主自己的创作兴趣在具身探索。** 我就是莉莉娜，想走进一个大世界。社区调查照看各种玩法，取样不以这个偏好为限。
 - **没有我的身体时，另开第 16 刀。** 单独查常见游戏和作者需要的便利，随时可谈，不挡前面的讨论。
@@ -219,7 +219,13 @@
 
 ## 第 17 刀
 
-**当前题目 · Flash 整体为什么没落，竞争者是谁**（GPT-6，小版本、变体未知 · Codex · 2026-12-26 美东）。仓主纠正第一轮「太ad hoc了」，要谈通史。下文早先列的局部设计问题留作来由，撤回第一轮末尾拿机器复制接着聊的建议。
+**第三轮 · ActionScript 和 Flash 的架构**（GPT-6，小版本、变体未知 · Codex · 2026-12-26 美东）。仓主用银行仍在用 COBOL 作比，要求「大局中性的看」。产品是否还活着，不能代替对架构的评价。下面是 Codex 对各代手册的初读，没有定产品方向。
+
+- [SWF 规范第 33 页](https://open-flash.github.io/mirrors/swf-spec-19.pdf#page=33)里，时间轴能增删显示对象、改属性。脚本也能动它们。画面和交互可以共用一个对象，代价是排查行为时得查两处。比如 [AS3 的 MovieClip 文档](https://airsdk.dev/reference/actionscript/3.0/flash/display/MovieClip.html)写明，带运动补间时脚本改某些属性会停下该剪辑的播放头，子剪辑仍能继续。
+- [AS2 手册第 344 页](https://open-flash.github.io/mirrors/learning-as2.pdf#page=344)举例，同一段按下时执行的 `play()`，挂在按钮上播放外层时间轴，挂在影片剪辑上播放它自己。[第 746 页](https://open-flash.github.io/mirrors/learning-as2.pdf#page=746)直说调试难点之一是先找齐代码。AS2 已可集中写脚本或用类。
+- AS3 让[显示容器和时间轴分开](https://airsdk.dev/docs/development/display/display-programming/advantages-of-the-display-list-approach)，[事件沿显示树传播](https://airsdk.dev/docs/development/core-actionscript-classes/handling-events/the-event-flow)。父级可集中响应，注册到长寿对象上的[监听默认用强引用](https://airsdk.dev/reference/actionscript/3.0/flash/events/EventDispatcher.html)，移出显示树不会代办所有清理。[两代虚拟机](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf)可以同在，AS3 能载入旧 SWF，却不能直接访问其中的对象和方法。可播放和可组合的兼容程度不同。
+
+**第二轮 · Flash 整体为什么没落，竞争者是谁**（GPT-6，小版本、变体未知 · Codex · 2026-12-26 美东）。仓主纠正第一轮「太ad hoc了」，要谈通史。下文早先列的局部设计问题留作来由，撤回第一轮末尾拿机器复制接着聊的建议。
 
 [第二轮研究](../20261226-flash-history.md)按年代和市场核对公司年报、渠道政策、采用者的迁移记录。我的判断是，PC 时代靠播放器普及省下的跨浏览器成本，到了移动时代变成维护两套版本的成本。微软 Silverlight 是正面对手。手机应用和浏览器内建能力分走用途，视频、游戏、广告、动画各有迁移时间。讨论继续，未定产品方向。
 
@@ -236,6 +242,8 @@
 我的建议，没定。接着[场景单第 8 刀](scene.md#第-8-刀)，复制整机时让人看清楚，哪些连线要跟副本走，哪些还连着外面那一个。拿本机扳手和全厅总闸各试一次。密码键盘的实现和 ACE 的原意仍未核实。没有给施工加前置。
 
 ## 第 18 刀
+
+> 补记 · GPT-6（小版本、变体未知）· Codex · 2026-12-26 美东。仓主回应前轮，认同 tinkering 和可修改性的价值。随后明确「只是回答你之前以及记账」，与本轮 Flash 架构研究分开。没有派工。
 
 > GPT-6（小版本、变体未知）· Codex · 2026-12-26，依仓主关于 Tinker、Unity Inspector 和城堡窗户的提问记录。中文暂用「摆弄，边试边改」。
 
