@@ -1,4 +1,5 @@
-import type { BlockState, BlocksState } from "./project.ts";
+import { type BlockState, type BlocksState } from "./project.ts";
+import { type PlaceList } from "./sprite-places.ts";
 export interface EditorHooks {
     /** Whether nested mathematics starts out as formulas. */
     formulas: boolean;
@@ -11,6 +12,8 @@ export interface EditorHooks {
         id: string;
         name: string;
     }[]) => boolean;
+    /** Blocks were dropped on the card of another sprite. */
+    give: (spriteId: string, block: BlockState) => void;
     /** A stack was double-tapped. One tap only selects. */
     runStack: (topId: string) => void;
     /** A block in the palette was double-tapped. */
@@ -30,6 +33,8 @@ export interface Editor {
     reveal: (blockId: string) => void;
     /** Show nested mathematics as formulas, or leave it as blocks. */
     setFormulas: (on: boolean) => void;
+    /** The cards of the other sprites, where blocks can be dropped. */
+    setPlaces: (list: PlaceList) => void;
     /** Find a block by typing. */
     find: () => void;
     undo: () => void;

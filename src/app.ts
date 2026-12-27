@@ -19,6 +19,7 @@ import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { STARTER_COSTUMES, blankCostume, freshSound, freshSprite, newProject } from "./starter.ts";
 import { fileName, onOtherTab, pickFile, readFormulas, readSlot, saveFile, writeFormulas, writeSlot } from "./storage.ts";
 import { T } from "./strings.ts";
+import { freshCopy } from "./sum-blocks.ts";
 import { APP_VERSION } from "./version.ts";
 import { type Speaker, Vm, type Voice, type Warning, show } from "./vm.ts";
 
@@ -171,7 +172,12 @@ menus.sounds = (held) => {
   return list;
 };
 
-menus.messages = () => project.messages.map((m) => [m.name, m.id]);
+/** As in Scratch there is no deleting: a message that no block uses is gone. The block that asks goes on saying its own. */
+menus.messages = (held) => {
+  const used = new Set(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)].map((b) => b.fields?.MESSAGE)));
+  const list = project.messages.filter((m) => used.has(m.id) || m.id === held);
+  return (list.length ? list : project.messages.slice(0, 1)).map((m) => [m.name, m.id]);
+};
 menus.newMessage = async () => {
   const name = (await ask(T.messageTitle, ""))?.trim();
   if (!name) return null;
@@ -248,6 +254,27 @@ const editor = createEditor($("blockly"), {
     changed();
     return true;
   },
+  /** Another sprite gets a copy. Variables of this sprite's own become its own ones of the same name, as in Scratch. */
+  give(to, block) {
+    const s = project.sprites.find((q) => q.id === to);
+    if (!s) return;
+    const [copy] = freshCopy([block]);
+    for (const b of walkBlocks([copy!])) {
+      b.id = crypto.randomUUID();
+      const v = vm.variables.get(variableId(b) ?? "");
+      if (!v || v.spriteId !== openSprite) continue;
+      const own = [...vm.variables.values()].find((q) => q.spriteId === to && q.name === v.name);
+      const id = own?.id ?? crypto.randomUUID();
+      if (!own) vm.setVariable({ id, name: v.name, value: 0, shown: true, spriteId: to });
+      b.fields!.VAR = { id };
+    }
+    while (s.scripts.blocks.some((b) => Math.abs((b.x ?? 0) - (copy!.x ?? 0)) < 20 && Math.abs((b.y ?? 0) - (copy!.y ?? 0)) < 20)) { copy!.x = (copy!.x ?? 0) + 40; copy!.y = (copy!.y ?? 0) + 40; }
+    s.scripts = { ...s.scripts, blocks: [...s.scripts.blocks, copy!] };
+    vm.setScripts(to, s.scripts.blocks);
+    toast(T.given(s.name));
+    repaint = true;
+    changed();
+  },
   runStack: (top) => { forgive(); vm.toggleStack(openSprite, top); repaint = true; },
   runPalette: (block) => { forgive(); vm.runLoose(openSprite, block); },
   runReporter: (block, at) => { forgive(); answer(show(vm.report(openSprite, block)), at); },
@@ -277,8 +304,13 @@ function openScripts(spriteId: string): void {
   openSprite = spriteId;
   const seen = [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === spriteId);
   editor.open(spriteId, current().scripts, seen.map((v) => ({ id: v.id, name: v.name })));
+  setPlaces();
   for (const c of $("sprites").children) c.classList.toggle("on", (c as HTMLElement).dataset.id === spriteId);
   showHint();
+}
+/** Every sprite but the open one. */
+function setPlaces(): void {
+  editor.setPlaces([...$("sprites").querySelectorAll<HTMLElement>(".card[data-id]")].filter((c) => c.dataset.id !== openSprite).map((card) => ({ id: card.dataset.id!, card })));
 }
 function showHint(): void {
   $("hint").textContent = current().scripts.blocks.length ? "" : matchMedia("(hover: hover)").matches ? `${T.hint}\n${T.hintFind}` : T.hint;
@@ -299,6 +331,7 @@ function buildCards(): void {
     cards.set(s.id, { img, pos, costume: "", text: "" });
     return card;
   }));
+  setPlaces();
   repaint = true;
 }
 function paintCards(): void {

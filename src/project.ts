@@ -16,7 +16,7 @@
 //       procedures_call with extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id
 //       (a la_text typed straight into one reads like in data_set); argument_reporter_string_number and argument_reporter_boolean with extraState { param: id }.
 //       A call whose definition is not in the same sprite does nothing.
-// 1.9.0 (app 0.2.16) added collisionCategories and the shapes of a costume; an older file has no shapes, so its pictures are what can be touched,
+// 1.9.0 (app 0.2.17) added collisionCategories and the shapes of a costume; an older file has no shapes, so its pictures are what can be touched,
 //       and gets the categories a new project starts with. Also sensing_touchingcategory, whose fields MINE and THEIRS are the id of a category, or "any".
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";

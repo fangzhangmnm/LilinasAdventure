@@ -14,7 +14,7 @@ import { MENU, SLOT } from "./vm.ts";
 export const menus = {
   sprites: (): [string, string][] => [],
   costumes: (): [string, string][] => [],
-  messages: (): [string, string][] => [],
+  messages: (_held: string): [string, string][] => [],
   categories: (): [string, string][] => [],
   sounds: (_held: string): [string, string][] => [],
   /** "New message" was picked. Resolves to the id of the message to use, or null. */
@@ -116,7 +116,7 @@ const DEFS: Json[] = [
   def("motion_setx", "motion", "do", "将 x 坐标设为 %1", [value("X")]),
   def("motion_changey", "motion", "do", "将 y 坐标增加 %1", [value("DY")]),
   def("motion_sety", "motion", "do", "将 y 坐标设为 %1", [value("Y")]),
-  // not in the palette since 0.2.16; projects that have it go on as before
+  // not in the palette since 0.2.17; projects that have it go on as before
   def("motion_bounce", "motion", "do", "碰到边缘就反弹"),
   def("motion_rotationstyle", "motion", "do", "将旋转方式设为 %1", [choice("STYLE", [["左右翻转", "left-right"], ["任意旋转", "all"], ["不旋转", "none"]])]),
   def("motion_x", "motion", "number", "x 坐标"),
