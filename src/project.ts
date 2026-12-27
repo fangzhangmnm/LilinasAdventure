@@ -12,12 +12,16 @@
 // 1.6.0 (app 0.2.10) added op_sum and op_product, whose field INDEX is the letter that counts, and op_index, that letter in use.
 //       All three have extraState { index: id }; an op_index means the innermost sum or product around it with the same id.
 // 1.7.0 (app 0.2.11) added op_log and op_constant, and more names for FN: cot, sec, csc; min, max, hypot of three numbers.
+// 1.8.0 added custom blocks: procedures_definition with extraState { id, parts, warp }, where parts are { text } or { param: id, name, kind: "value" | "boolean" };
+//       procedures_call with extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id
+//       (a la_text typed straight into one reads like in data_set); argument_reporter_string_number and argument_reporter_boolean with extraState { param: id }.
+//       A call whose definition is not in the same sprite does nothing.
 // 1.9.0 (app 0.2.16) added collisionCategories and the shapes of a costume; an older file has no shapes, so its pictures are what can be touched,
 //       and gets the categories a new project starts with. Also sensing_touchingcategory, whose fields MINE and THEIRS are the id of a category, or "any".
-//       1.8.0 is custom blocks, made at the same time in another branch.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
+import { checkProcedures } from "./procedures.ts";
 import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
@@ -237,6 +241,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       const sound = b.fields?.SOUND;
       if (sound !== undefined && sound !== NOTHING && !soundIds.has(sound as string)) fail(`${at} uses a sound that is not in the file`);
     }
+    try { checkProcedures([...walkBlocks(blocks)]); } catch (e) { fail(`${at}: ${(e as Error).message}`); }
     const size = num(s.size, `${at} size`);
     return {
       id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), costumeIds: own, costumeId, soundIds: heard, volume,

@@ -282,7 +282,7 @@ try {
     await page.waitForTimeout(200);
     await page.locator("#undo").click();
     // a variable, by its name, in every block that has one; no mouse over the scripts: it lands in the window's place
-    await u.category("变量"); await page.locator(".blocklyFlyoutButton").click(); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+    await u.category("变量"); await page.locator(".blocklyFlyoutButton", { hasText: "新建变量" }).click(); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
     await page.locator("#stage").hover();
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
     assert.equal(await rows.count(), 5);
@@ -321,7 +321,7 @@ try {
 
     // a variable, shared by both sprites, that cannot be deleted from under the other one
     await u.category("变量");
-    await page.locator(".blocklyFlyoutButton").click();
+    await page.locator(".blocklyFlyoutButton", { hasText: "新建变量" }).click();
     await page.keyboard.type("分数");
     await page.keyboard.press("Enter");
     await page.waitForTimeout(500);
@@ -443,7 +443,7 @@ try {
 
     // a variable of its own; the others do not see it, and it goes with the sprite
     await u.category("变量");
-    await tap(page.locator(".blocklyFlyoutButton"));
+    await tap(page.locator(".blocklyFlyoutButton", { hasText: "新建变量" }));
     await page.keyboard.type("速度");
     await tap(page.locator("dialog .option").nth(1));
     await page.screenshot({ path: "tmp/variable.png" });
@@ -710,7 +710,7 @@ try {
 
     // a number typed inside: it stays open while the keypad is up, and afterwards
     await hand.press(await middle(path)); await page.waitForTimeout(150);
-    await hand.press(await middle(page.locator(`${WS} .op_divide > .la_number`)));
+    { const r = await page.locator(`${WS} .op_divide > .la_number`).boundingBox(); await hand.press({ x: r.x + 8, y: r.y + r.height / 2 }); } // its middle is under the scroll bar
     await page.waitForTimeout(200);
     if (touch) { await page.waitForSelector("dialog[open]"); await page.locator("dialog input.field").fill("4"); await tap(page.locator("dialog .btn.main")); }
     else { await page.keyboard.type("4"); await page.keyboard.press("Enter"); }
@@ -1097,9 +1097,134 @@ try {
     await u.context.close();
   }
 
+  // ---- custom blocks: made, parameters dragged off the definition, called, changed, undone, saved, copied ----
+  for (const touch of [true, false]) {
+    const u = await open({ width: 1133, height: 744 }, touch);
+    const { page, hand, tap, take, onCode, category, pos, saved, grip } = u, how = touch ? "touch" : "mouse";
+    const WS = ".blocklySvg > .blocklyWorkspace", blocks = async (i = 0) => (await saved()).sprites[i].scripts.blocks;
+    const button = async (text) => { await category("自制积木"); await tap(page.locator(".blocklyFlyoutButton", { hasText: text })); await page.waitForSelector("dialog.procedure"); };
+    const chips = page.locator("dialog.procedure .chip input"), ok = async () => { await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(900); };
+    const add = (what) => tap(page.locator("dialog.procedure .adders .btn", { hasText: what }));
+    const menu = async (type, item) => { // a long press, or the right button
+      const g = await onCode(type);
+      if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" });
+      await page.waitForTimeout(300);
+      await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: item }));
+      await page.waitForTimeout(500);
+    };
+    const tile = async (i) => { const r = await page.locator(`${WS} .la-param`).nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.x, top: r.y }; };
+
+    // a block with a number and a true / false
+    await button("制作新的积木");
+    await chips.nth(0).fill("跳");
+    await add("数字或文字"); await chips.nth(1).fill("高");
+    await add("真假"); await chips.nth(2).fill("");
+    assert.equal(await page.locator("dialog .btn.main").isDisabled(), true, "a parameter needs a name");
+    await chips.nth(2).fill("回来");
+    await add("一段文字"); await chips.nth(3).fill("吗");
+    await page.screenshot({ path: `tmp/custom-sheet-${how}.png` });
+    await ok();
+    let [d] = await blocks();
+    const P = d.extraState.parts;
+    assert.deepEqual([d.type, d.extraState.warp, P.map((q) => q.text ?? [q.name, q.kind])], ["procedures_definition", false, ["跳", ["高", "value"], ["回来", "boolean"], "吗"]]);
+
+    // y goes up by the parameter: dragged off the definition, which stays
+    await take("运动", "motion_changey", { x: 420, y: 300 });
+    let def = await onCode("procedures_definition"), y = await onCode("motion_changey");
+    await hand.drag(y, { x: def.left + (y.x - y.left), y: def.bottom + (y.y - y.top) + 2 });
+    const socket = await page.locator(`${WS} .motion_changey .la_number`).boundingBox(), from = await tile(0);
+    await hand.drag(from, { x: socket.x + 6 + (from.x - from.left), y: socket.y + 6 + (from.y - from.top) });
+    await page.waitForTimeout(900);
+    [d] = await blocks();
+    assert.equal((await blocks()).length, 1);
+    assert.deepEqual([d.next.block.type, d.next.block.inputs.DY.block.type, d.next.block.inputs.DY.block.extraState], ["motion_changey", "argument_reporter_string_number", { param: P[1].param }]);
+
+    // called, from the palette and on the workspace
+    await category("自制积木");
+    const [, y0] = await pos("莉莉娜");
+    await take("自制积木", "procedures_call", { x: 360, y: 400 });
+    const typed = await page.locator(`${WS} .procedures_call .la_text`).boundingBox();
+    await hand.press({ x: typed.x + typed.width / 2, y: typed.y + typed.height / 2 }); await page.waitForTimeout(300);
+    if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill("25"); await tap(page.locator("dialog .btn.main")); }
+    else { await page.keyboard.type("25"); await page.keyboard.press("Enter"); }
+    await page.waitForTimeout(700);
+    await hand.twice(await onCode("procedures_call"));
+    assert.deepEqual((await pos("莉莉娜"))[1], y0 + 25);
+    assert.equal(await page.locator("#bar-warn").count(), 0);
+    await page.screenshot({ path: `tmp/custom-${how}.png` });
+
+    // something in the true / false socket, then that parameter goes: it is put aside, and undo brings all of it back
+    const hole = (await blocks()).find((b) => b.type === "procedures_call");
+    await take("侦测", "sensing_mousedown", { x: 420, y: 560 });
+    const h = await onCode("sensing_mousedown"), c = await onCode("procedures_call");
+    const right = await page.evaluate(([w]) => { const t = [...document.querySelectorAll(`${w} .procedures_call text`)].find((q) => q.textContent.includes("吗")).getBoundingClientRect(); return t.x; }, [WS]);
+    await hand.drag(h, { x: right - 34 + (h.x - h.left), y: c.top + 6 + (h.y - h.top) });
+    await page.waitForTimeout(900);
+    const full = await blocks();
+    assert.equal(full.length, 2); assert.equal(full.find((b) => b.id === hole.id).inputs[`ARG_${P[2].param}`].block.type, "sensing_mousedown");
+    await menu("procedures_call", "编辑这块积木");
+    await chips.nth(1).fill("多高");
+    await tap(page.locator("dialog.procedure .chip.boolean .drop"));
+    await page.locator("dialog.procedure .option input").check();
+    await ok();
+    let now = await blocks();
+    assert.equal(now.length, 3); assert.deepEqual(Object.keys(now.find((b) => b.type === "procedures_call").inputs), [`ARG_${P[1].param}`]);
+    assert.equal(now.find((b) => b.type === "procedures_definition").extraState.warp, true);
+    assert.equal(await page.locator(`${WS} .argument_reporter_string_number text`).textContent(), "多高");
+    await page.screenshot({ path: `tmp/custom-changed-${how}.png` });
+    await tap(page.locator("#undo")); await page.waitForTimeout(900);
+    assert.deepEqual(await blocks(), full);
+    assert.equal(await page.locator(`${WS} .argument_reporter_string_number text`).textContent(), "高");
+    await tap(page.locator("#redo")); await page.waitForTimeout(900);
+    assert.deepEqual((await blocks()).length, 3);
+    await tap(page.locator("#undo")); await page.waitForTimeout(900);
+    if (!touch) { // found by typing what it says, with its sockets
+      await page.mouse.move(600, 640);
+      await page.keyboard.press("Tab"); await page.keyboard.type("跳吗"); await page.keyboard.press("Enter");
+      await page.mouse.move(620, 650, { steps: 4 }); await hand.press({ x: 620, y: 650 }); await page.waitForTimeout(900);
+      assert.deepEqual((await blocks()).filter((b) => b.type === "procedures_call").map((b) => b.extraState), [hole.extraState, hole.extraState]);
+      await tap(page.locator("#undo")); await page.waitForTimeout(900);
+      assert.deepEqual(await blocks(), full);
+    }
+
+    // a definition that is called is not deleted
+    await menu("procedures_definition", "删除");
+    await page.waitForTimeout(700);
+    assert.match(await page.locator("#toast").textContent(), /还有积木在用它/);
+    assert.deepEqual(new Set((await blocks()).map((b) => b.id)), new Set(full.map((b) => b.id)));
+
+    // the same after a reload; the palette offers it again
+    const before = await blocks();
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700);
+    assert.deepEqual(await blocks(), before);
+    await category("自制积木"); assert.ok(await grip("procedures_call", ".blocklyFlyout"));
+    if (!touch) {
+      // a copied definition is a block of its own; a call taken to another sprite is grey and does nothing
+      await hand.press(await onCode("procedures_definition")); await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
+      const defs = (await blocks()).filter((b) => b.type === "procedures_definition");
+      assert.equal(new Set(defs.map((b) => b.extraState.id)).size, 2);
+      await hand.press(await onCode("procedures_call")); await page.keyboard.press("Control+c");
+      await page.locator(".card", { hasText: "锤子" }).click(); await page.waitForTimeout(300);
+      await hand.press({ x: 420, y: 250 }); await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
+      assert.equal((await blocks(1))[0].type, "procedures_call");
+      assert.equal(await page.locator(`${WS} .procedures_call.la-lost`).count(), 1);
+      await page.screenshot({ path: `tmp/custom-lost.png` });
+      await hand.twice(await onCode("procedures_call"));
+      assert.match(await page.locator("#bar-warn").textContent(), /没有定义/);
+      // even when the definition is gone everywhere
+      const gone = await saved(); gone.sprites[0].scripts.blocks = [];
+      await u.openText(JSON.stringify(gone)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+      await page.locator(".card", { hasText: "锤子" }).click(); await page.waitForTimeout(900);
+      assert.deepEqual((await saved()).sprites[1].scripts.blocks, gone.sprites[1].scripts.blocks);
+    }
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
   for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
     const u = await open({ width: w, height: h }, true);
     await u.page.screenshot({ path: `tmp/${name}.png` });
+    const big = await u.page.locator("#big").boundingBox();
+    assert.ok(big.x + big.width <= w, `${name}: the button that enlarges is on the screen`);
     await u.tap(u.page.locator("#big")); await u.page.waitForTimeout(200);
     await u.page.screenshot({ path: `tmp/${name}-play.png` });
     assert.equal(await u.page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} does not scroll sideways`);

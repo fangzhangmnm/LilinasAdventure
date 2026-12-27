@@ -7,6 +7,7 @@ import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
 import { createMathView } from "./math-view.ts";
+import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
 import type { BlockState, BlocksState } from "./project.ts";
 import { sheet } from "./source-field.ts";
 import { editSource } from "./source-sheet.ts";
@@ -81,6 +82,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   });
   ws.registerToolboxCategoryCallback(VARIABLE_CATEGORY, variableCategory);
   ws.registerButtonCallback(NEW_VARIABLE, () => void hooks.newVariable().then((name) => { if (name !== null) ws.getVariableMap().createVariable(name); }));
+  setUpProcedures(ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   ws.updateToolbox(TOOLBOX as unknown as Blockly.utils.toolbox.ToolboxDefinition);
 
@@ -116,6 +118,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     }
     if (e.isUiEvent) return;
     nameIndices(ws);
+    if (syncProcedures(ws)) ws.refreshToolboxSelection();
     if (e.type === Blockly.Events.VAR_CREATE || e.type === Blockly.Events.VAR_DELETE || e.type === Blockly.Events.VAR_RENAME) {
       const list = ws.getVariableMap().getAllVariables().map((v) => ({ id: v.getId(), name: v.getName() }));
       if (!hooks.variables(list)) { ws.undo(false); }
@@ -174,8 +177,9 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       try {
         ws.clear();
         math.forget();
-        Blockly.serialization.workspaces.load({ blocks: scripts, variables }, ws, { recordUndo: false });
+        Blockly.serialization.workspaces.load({ blocks: { ...scripts, blocks: readyCalls(scripts.blocks) }, variables }, ws, { recordUndo: false });
         nameIndices(ws);
+        syncProcedures(ws);
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();
       ws.refreshToolboxSelection();

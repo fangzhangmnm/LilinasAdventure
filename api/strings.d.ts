@@ -17,6 +17,18 @@ export declare const T: {
     variableTaken: (name: string) => string;
     variableLabel: (sprite: string, name: string) => string;
     variableKept: (name: string, sprite: string) => string;
+    define: string;
+    newProcedure: string;
+    editProcedure: string;
+    procedureName: string;
+    addParamValue: string;
+    addParamBoolean: string;
+    addParamText: string;
+    paramValue: string;
+    paramBoolean: string;
+    paramText: string;
+    procedureWarp: string;
+    procedureKept: string;
     newMessage: string;
     messageTitle: string;
     addSprite: string;
@@ -134,6 +146,9 @@ export declare const T: {
     warnNaN: (slot: string) => string;
     warnBlockNoResult: string;
     warnOutside: string;
+    warnNoDefinition: string;
+    warnParamOutside: string;
+    warnTooDeep: string;
     sumFrom: string;
     sumTo: string;
     sumEach: string;

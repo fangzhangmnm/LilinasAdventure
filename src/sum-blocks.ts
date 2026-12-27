@@ -3,6 +3,9 @@
 // follows when the letter changes. Saved in extraState: { index: id }, on the sum and on its pieces.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { pieceOver, pressedOn } from "./drag-piece.ts";
+import { readyCalls } from "./procedure-blocks.ts";
+import { renewProcedures } from "./procedures.ts";
 import { type BlockState, INDEX_BLOCK, SUMS, indexOf, walkBlocks } from "./project.ts";
 
 const LETTERS = ["i", "j", "k", "l", "m", "n", "p", "q", "r", "s", "t"];
@@ -11,10 +14,6 @@ const LOST = "?";
 type Indexed = Blockly.BlockSvg & { index?: string };
 const isSum = (b: Blockly.Block): boolean => Object.hasOwn(SUMS, b.type);
 const letterOf = (b: Blockly.Block): string => String(b.getFieldValue("INDEX"));
-
-/** Where the finger or mouse last went down: a drag that began on the tile is not a drag of the block. */
-let pressed: EventTarget | null = null;
-document.addEventListener("pointerdown", (e) => { if (e.isPrimary) pressed = e.target; }, true);
 
 const TILE_LEAST = 40, TILE_PAD = 12;
 class TileField extends Blockly.FieldTextInput {
@@ -39,11 +38,9 @@ class SumDrag extends Blockly.dragging.BlockDragStrategy {
       return made;
     }
     const tile = sum.getField("INDEX")!.getSvgRoot();
-    if (!tile || !(pressed instanceof Node) || !tile.contains(pressed)) return sum;
-    const ws = sum.workspace, r = tile.getBoundingClientRect();
-    const at = Blockly.utils.svgMath.screenToWsCoordinates(ws, new Blockly.utils.Coordinate(r.left, r.top));
-    const piece = Blockly.serialization.blocks.append({ type: INDEX_BLOCK, extraState: { index: sum.index }, x: at.x, y: at.y }, ws, { recordUndo: true }) as Indexed;
-    nameIndices(ws);
+    if (!pressedOn(tile)) return sum;
+    const piece = pieceOver(tile, sum.workspace, { type: INDEX_BLOCK, extraState: { index: sum.index } });
+    nameIndices(sum.workspace);
     piece.render();
     return piece;
   }
@@ -63,16 +60,18 @@ export function nameIndices(ws: Blockly.Workspace): void {
   } finally { Blockly.Events.enable(); }
 }
 
-/** A copy counts for itself: its sums get ids of their own, and the pieces in it go with them. */
-export function withFreshIndices(state: BlockState): BlockState {
+/** A copy counts for itself: its sums, and its custom blocks, get ids of their own, and the pieces in it go with them.
+    Every copy, to this sprite or another one, comes through here before it is put on a workspace. */
+export function freshCopy(state: BlockState): BlockState {
   const copy = structuredClone(state), all = [...walkBlocks([copy])], fresh = new Map<string, string>();
   for (const b of all) if (Object.hasOwn(SUMS, b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { index: id }; }
-  return copy;
+  renewProcedures(all);
+  return readyCalls([copy])[0]!;
 }
 class Paster extends Blockly.clipboard.BlockPaster {
   override paste(data: Blockly.clipboard.BlockCopyData, ws: Blockly.WorkspaceSvg, at?: Blockly.utils.Coordinate): Blockly.BlockSvg | null {
-    const pasted = super.paste({ ...data, blockState: withFreshIndices(data.blockState as BlockState) as Blockly.serialization.blocks.State }, ws, at);
+    const pasted = super.paste({ ...data, blockState: freshCopy(data.blockState as BlockState) as Blockly.serialization.blocks.State }, ws, at);
     nameIndices(ws);
     return pasted;
   }

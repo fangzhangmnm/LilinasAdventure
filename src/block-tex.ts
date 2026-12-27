@@ -2,6 +2,7 @@
 // Knows nothing of Blockly or the page, so that other apps can use it. A kind of block = one line in RULES.
 // The blocks have no brackets of their own, nesting is the order; the brackets are added here where the line needs them.
 // created 2026-12-26 by Claude Code
+import { isParamBlock } from "./procedures.ts";
 import type { BlockState } from "./project.ts";
 import { readFraction } from "./values.ts";
 
@@ -148,7 +149,7 @@ export function blockTex(root: BlockState, leaf: (b: BlockState) => Leaf, rules:
       return child ? write(child, needs, beside) : atom("\\square");
     };
     const typed = b.type === "la_number" ? b.fields?.NUM : b.type === "la_text" ? b.fields?.TEXT : undefined;
-    let p = Object.hasOwn(rules, b.type) ? rules[b.type]!(put, (name) => String(b.fields?.[name] ?? ""), (text) => named({ ...leaf(b), text }, true)) : (typed === undefined ? null : typedNumber(typed)) ?? named(leaf(b), b.type === "data_get" || b.type === "op_index");
+    let p = Object.hasOwn(rules, b.type) ? rules[b.type]!(put, (name) => String(b.fields?.[name] ?? ""), (text) => named({ ...leaf(b), text }, true)) : (typed === undefined ? null : typedNumber(typed)) ?? named(leaf(b), b.type === "data_get" || b.type === "op_index" || isParamBlock(b.type));
     if (p.level < least || (beside === "after a sign" && p.first === "minus") || (beside === "before a factor" && p.last === "sum")) p = enclose("(", [p], ")");
     const tag = (tex: string): string => `\\htmlData{b=${i}}{${tex}}`; // the brackets belong to what is in them
     // rows that go on in the list of another block are tagged cell by cell: a tag cannot hold an &

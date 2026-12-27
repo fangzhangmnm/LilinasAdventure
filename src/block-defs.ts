@@ -2,6 +2,7 @@
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
+import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
 import { ANY_CATEGORY, NOTHING } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
@@ -211,6 +212,12 @@ const DEFS: Json[] = [
   def("data_change", "data", "do", "将 %1 增加 %2", [variable, value("VALUE")]),
   def("data_show", "data", "do", "显示变量 %1", [variable]),
   def("data_hide", "data", "do", "隐藏变量 %1", [variable]),
+
+  // the words on these come from the definition: procedure-blocks.ts
+  def("procedures_definition", "custom", "hat", "", [], { mutator: "la_definition" }),
+  def("procedures_call", "custom", "do", "", [], { mutator: "la_call" }),
+  def("argument_reporter_string_number", "custom", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
+  def("argument_reporter_boolean", "custom", "boolean", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
 ];
 
 /** Other names to find a block by when typing (block-finder.ts), separated by spaces: for blocks with nothing but signs on them,
@@ -236,6 +243,7 @@ const COLOURS: Record<string, [string, string, string]> = {
   operator: ["#4fb45c", "#43a04f", "#33803d"],
   math: ["#2fa593", "#268f7f", "#1b7164"],
   data: ["#f07f2e", "#d96f22", "#b35715"],
+  custom: ["#e8505b", "#d43f4a", "#ad2f39"],
   value: ["#ffffff", "#e8e8e8", "#c9ccd3"],
 };
 
@@ -322,6 +330,7 @@ export const TOOLBOX = {
       b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }),
     ]),
     { kind: "category", name: "变量", categorystyle: "data_category", custom: VARIABLE_CATEGORY },
+    { kind: "category", name: "自制积木", categorystyle: "custom_category", custom: PROCEDURE_CATEGORY },
   ],
 };
 
@@ -345,5 +354,6 @@ export function defineBlocks(): void {
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();
   registerSumBlocks();
+  registerProcedureBlocks();
   Blockly.common.defineBlocksWithJsonArray(DEFS);
 }

@@ -102,6 +102,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   .card span { font-size: 13px; }
   .card.add { height: 30px; }
   #sprites { grid-template-columns: minmax(0, 1fr); }
+  body:not(.play) #shapes { display: none; } /* no room beside the flag; it is there on the enlarged stage */
   body:not(.play) #pad { display: none; } /* the sprite cards need the room; the keys are there on the enlarged stage */
   #pad button { width: 40px; height: 34px; font-size: 16px; border-radius: 8px; }
   #pad button.space { width: 40px; font-size: 12px; }
@@ -201,6 +202,9 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .typesetter .cjk_fallback { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: .9em; }
 .la-tile > rect { fill: #268f7f !important; stroke: #1b7164 !important; rx: 16px; ry: 16px; }
 .la-tile > text { fill: #fff !important; }
+.la-param > path { fill: #c53843; stroke: #ad2f39; }
+.la-param > text { fill: #fff !important; }
+.la-lost > .blocklyPath { fill: #a9adb8; stroke: #8a8f9c; }
 .la-math { fill: #2f3440; pointer-events: none; }
 .la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }
 .source { max-height: calc(100dvh - 24px); overflow: auto; margin-top: 12px; }
@@ -211,3 +215,13 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .source .note { margin: 8px 0; font-size: 14px; min-height: 3.2em; }
 .source .note.wrong { color: #b3401f; }
 .source .help { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
+
+/* the page where a block is made */
+.procedure .face { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 12px; border-radius: 12px; background: #e8505b; }
+.procedure .chip { display: inline-flex; align-items: center; height: 40px; max-width: 100%; }
+.procedure .chip input { font: inherit; font-size: 16px; height: 36px; min-width: 0; padding: 0 10px; box-sizing: content-box; border: 0; border-radius: 6px; background: #d43f4a; color: #fff; -webkit-user-select: text; user-select: text; }
+.procedure .chip.value input { border-radius: 18px; background: #fff; color: var(--ink); }
+.procedure .chip.boolean input { padding: 0 18px; border-radius: 0; background: #fff; color: var(--ink); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%); }
+.procedure .drop { width: 30px; height: 40px; border: 0; background: none; color: #fff; font-size: 20px; }
+.procedure .adders { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
+.procedure .option input { width: 20px; height: 20px; }

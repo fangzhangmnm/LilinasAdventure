@@ -9,6 +9,9 @@
 // volume and effects belong to the one who plays; "until done" ends with the clone, a started sound plays on.
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
+// Custom blocks: a call waits for the blocks under the definition; "stop this script" inside goes back to the call; a call
+// without a definition does nothing. One that "runs without refreshing the screen" goes on within the frame until it has
+// taken WARP_TIME; waiting, gliding and sounds still take their frames. Without it, a call to itself waits for the next frame.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, mod, runOf, series } from "./calc.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
@@ -17,12 +20,19 @@ import {
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, type BlockState, type Message, type Project, SUMS, type Sound, type SpriteState, type Variable, indexOf, sameName } from "./project.ts";
+import { ARG, CALL, DEFINITION, type Procedure, calledBy, paramOf, paramsOf, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { type Value, readFraction, readNumber } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
+/** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
+export const WARP_TIME = 500;
+/** So many calls inside calls are a block that never stops calling itself. The script ends there, before the memory does. */
+const MAX_CALLS = 100_000;
+/** How many calls outwards one looks for the same block, as in Scratch. */
+const RECURSION_LOOK = 5;
 export const MIN_SIZE = 5;
 export const MAX_SIZE = 1000;
 
@@ -60,8 +70,12 @@ interface Node {
   next: string | null;
   /** Of a sum or product and the letters that belong to it. */
   index: string | undefined;
+  /** Of a call: the custom block. Of a piece of a parameter: the parameter. */
+  ref: string;
 }
-export interface Program { nodes: Map<string, Node>; tops: string[] }
+/** A custom block and the hat it is defined under. */
+interface Defined extends Procedure { topId: string }
+export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined> }
 
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
@@ -72,7 +86,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur) };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: cur.type === CALL ? calledBy(cur) : paramOf(cur) };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -83,7 +97,9 @@ export function flatten(blocks: BlockState[]): Program {
     }
     return first;
   };
-  return { nodes, tops: blocks.map(add) };
+  const tops = blocks.map(add), procedures = new Map<string, Defined>();
+  blocks.forEach((b, i) => { if (b.type === DEFINITION) { const p = readProcedure(b); procedures.set(p.id, { ...p, topId: tops[i]! }); } });
+  return { nodes, tops, procedures };
 }
 
 export function toNumber(v: Value): number {
@@ -133,20 +149,35 @@ export interface VmSprite extends Pose, Tone {
   young: 0 | 1 | 2;
 }
 
+/** What a script says when it lets go: nothing = until the next frame; "call" = a call was put on top, run that; "return" = done here. */
+type Script = Generator<void | "call" | "return", void, void>;
+/** A script, or a custom block that is being called. */
+interface Call {
+  run: Script;
+  program: () => Program | undefined;
+  /** What it was called with, by parameter. */
+  args: ReadonlyMap<string, Value>;
+  procedure: string | null;
+  warp: boolean;
+}
 interface Thread {
   sprite: VmSprite;
   topId: string;
+  /** Where the blocks running right now are. */
   program: () => Program | undefined;
   /** Started from the palette: not tied to a script on the workspace. */
   loose: boolean;
-  run: Generator<void, void, void>;
+  /** The script itself, and the calls it is inside of, innermost last. */
+  calls: Call[];
+  /** When it first went on without waiting for the next frame, in this frame. */
+  warpSince: number | null;
   dead: boolean;
 }
 
 /** `until`: started by "play until done". */
 interface Playing { key: string; by: VmSprite; voice: Voice; until: boolean; frame: number }
 
-type Script = Generator<void, void, void>;
+const NO_ARGS: ReadonlyMap<string, Value> = new Map();
 
 export class Vm {
   /** Sprites and their clones, bottom layer first. */
@@ -175,6 +206,10 @@ export class Vm {
   /** Told once per block and reason, until the flag, a tap or an edit starts things afresh. */
   onWarning: (w: Warning) => void = () => {};
   private readonly warned = new Set<string>();
+  /** What the custom block running right now was called with. */
+  private args = NO_ARGS;
+  /** Milliseconds; only for how long to go on without refreshing the screen. */
+  clock: () => number = () => performance.now();
   /** The sums and products being worked out right now, innermost last, and how far each has counted. */
   private readonly counting: { index: string | undefined; k: number }[] = [];
 
@@ -312,6 +347,7 @@ export class Vm {
   report(spriteId: string, block: BlockState): Value {
     this.warned.clear();
     const program = flatten([block]);
+    this.args = NO_ARGS;
     return this.value(this.sprite(spriteId), program, program.tops[0]!);
   }
 
@@ -344,9 +380,30 @@ export class Vm {
     return started;
   }
   private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
-    const t: Thread = { sprite, topId, program, loose, run: undefined as unknown as Script, dead: false };
-    t.run = this.stack(t, topId);
+    const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], warpSince: null, dead: false };
+    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, warp: false });
     return t;
+  }
+  /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
+  private step(t: Thread): void {
+    t.warpSince = null;
+    while (!t.dead) {
+      const c = t.calls[t.calls.length - 1];
+      if (!c) { t.dead = true; return; }
+      this.args = c.args;
+      const r = c.run.next();
+      if (r.done || r.value === "return") t.calls.pop();
+      else if (r.value !== "call") return;
+    }
+  }
+  /** Between two rounds of a loop: the next frame, or straight on when the screen is not to be refreshed. */
+  private *turn(t: Thread): Script {
+    if (t.calls[t.calls.length - 1]?.warp) {
+      const now = this.clock();
+      t.warpSince ??= now;
+      if (now - t.warpSince <= WARP_TIME) return;
+    }
+    yield;
   }
 
   /**
@@ -363,7 +420,7 @@ export class Vm {
     const ran = this.threads.length > 0;
     for (let i = 0; i < this.threads.length; i++) { // it grows and is changed on the way
       const t = this.threads[i]!;
-      if (!t.dead && t.sprite.young < 2 && t.run.next().done) t.dead = true;
+      if (!t.dead && t.sprite.young < 2) this.step(t);
     }
     this.threads = this.threads.filter((t) => !t.dead);
     for (const s of this.sprites) s.young = 0;
@@ -402,7 +459,7 @@ export class Vm {
     const move = (x: number, y: number): void => this.place(s, x, y);
 
     switch (n.type) {
-      case "event_flag": case "event_key": case "event_click": case "event_received": case "control_startasclone": return;
+      case "event_flag": case "event_key": case "event_click": case "event_received": case "control_startasclone": case DEFINITION: return;
 
       case "event_broadcast": this.broadcast(t, id); return;
       case "event_broadcastwait": {
@@ -475,15 +532,18 @@ export class Vm {
         yield;
         return;
 
-      case "control_wait": return yield* this.pause(number("SECS"));
+      case "control_wait": {
+        const secs = number("SECS");
+        return yield* secs > 0 ? this.pause(secs) : this.turn(t);
+      }
       case "control_repeat":
-        for (let i = Math.round(number("TIMES")); i > 0 && still(); i--) { yield* this.inside(t, id, "DO"); yield; }
+        for (let i = Math.round(number("TIMES")); i > 0 && still(); i--) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;
       case "control_forever":
-        while (still()) { yield* this.inside(t, id, "DO"); yield; }
+        while (still()) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;
       case "control_repeatuntil":
-        while (still() && !toBool(val("COND"))) { yield* this.inside(t, id, "DO"); yield; }
+        while (still() && !toBool(val("COND"))) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;
       case "control_waituntil":
         while (still() && !toBool(val("COND"))) yield;
@@ -501,9 +561,10 @@ export class Vm {
         yield; // never resumed
         return;
       case "control_stop":
-        if (n.fields.WHAT === "all") this.stopAll(); else t.dead = true;
-        yield; // never resumed
+        if (n.fields.WHAT === "all") this.stopAll();
+        yield "return"; // never resumed
         return;
+      case CALL: return yield* this.call(t, id, n);
 
       case "camera_goto": this.follow = null; this.place(this.camera, number("X"), number("Y")); return;
       case "camera_follow": this.follow = n.fields.TARGET === MENU.none ? null : String(n.fields.TARGET); return;
@@ -514,6 +575,26 @@ export class Vm {
       case "data_hide": { const v = this.variables.get(this.varId(n)); if (v) v.shown = false; return; }
       default: return; // a loose reporter: nothing to do
     }
+  }
+
+  private *call(t: Thread, id: string, n: Node): Script {
+    // always the sprite's own definitions: a call tapped in the palette comes without any
+    const own = (): Program | undefined => this.programs.get(t.sprite.id), p = own()?.procedures.get(n.ref);
+    if (!p) { this.warn(t.sprite, id, "definition", T.warnNoDefinition); return; }
+    const args = new Map(paramsOf(p).map((q): [string, Value] => {
+      const given = n.inputs[ARG + q.param] !== undefined;
+      return [q.param, given ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? false : ""];
+    }));
+    if (t.calls.length > MAX_CALLS) {
+      this.warn(t.sprite, id, "depth", T.warnTooDeep);
+      t.dead = true;
+      yield; // never resumed
+    }
+    const warp = p.warp || t.calls[t.calls.length - 1]!.warp;
+    const again = t.calls.slice(-RECURSION_LOOK).some((c) => c.procedure === p.id);
+    t.calls.push({ run: this.stack(t, p.topId), program: own, args, procedure: p.id, warp });
+    if (warp || again) yield* this.turn(t);
+    yield "call";
   }
 
   /** To every sprite and clone, the sender too. A name put together by blocks works as well. */
@@ -663,6 +744,11 @@ export class Vm {
         return 0;
       }
       case "data_get": return this.read(s, n);
+      case "argument_reporter_string_number": case "argument_reporter_boolean": {
+        const v = this.args.get(n.ref);
+        if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);
+        return v ?? 0;
+      }
       default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.fields.FN, val) : ""; }
     }
   }
