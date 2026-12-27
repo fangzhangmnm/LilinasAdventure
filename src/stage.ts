@@ -18,13 +18,18 @@ export interface StageHooks {
   /** A sprite was moved by hand; `done` on release. */
   moved: (done: boolean) => void;
 }
-export interface Stage { draw: () => void; resize: () => void }
+export interface Stage {
+  draw: () => void;
+  /** The same picture on another canvas, at that canvas's own size. */
+  drawOn: (other: HTMLCanvasElement) => void;
+  resize: () => void;
+}
 
 const FONT = "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
 const TAP_SLOP = 5;
 
 export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage {
-  const g = canvas.getContext("2d")!;
+  let g = canvas.getContext("2d")!;
   let scale = 1;
 
   function resize(): void {
@@ -48,6 +53,12 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     for (const s of vm.sprites) if (s.visible && s.bubble !== null) drawBubble(vm, s, s.bubble);
     let y = 6;
     for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), show(vm.valueOf(v)).slice(0, 24), y);
+  }
+
+  function drawOn(other: HTMLCanvasElement): void {
+    const kept = [g, scale] as const;
+    [g, scale] = [other.getContext("2d")!, other.width / STAGE_W];
+    try { draw(); } finally { [g, scale] = kept; }
   }
 
   /** From here on 0, 0 is the middle of the costume and it looks right. */
@@ -183,5 +194,5 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
 
-  return { draw, resize };
+  return { draw, drawOn, resize };
 }

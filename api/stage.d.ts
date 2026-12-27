@@ -16,6 +16,8 @@ export interface StageHooks {
 }
 export interface Stage {
     draw: () => void;
+    /** The same picture on another canvas, at that canvas's own size. */
+    drawOn: (other: HTMLCanvasElement) => void;
     resize: () => void;
 }
 export declare function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage;

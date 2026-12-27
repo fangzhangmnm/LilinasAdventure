@@ -45,6 +45,7 @@
 | 积木变成自制积木、拆开（`procedure-swap.ts`、`procedure-rewrite.ts`） | `swap` |
 | 参数断行、函数的参数名、形参排序（`param-lines.ts`、`param-drag.ts`、`fn-names.ts`、`procedure-sheet.ts`） | `params` |
 | 积木接在右边（`block-lines.ts`） | 单独一份 `npm run lines`，两档画法各一遍，约 2 分钟；动了拖动、复制、画法也跑它 |
+| 录舞台（`record.ts`，`audio.ts` 的出声线路，`stage.ts`） | `film` |
 | 版面、各种屏幕大小 | `sizes` |
 
 解释器和文件格式的规则先写在单元测试里（`test/*.test.mjs`），界面测试只管手到画面这一段。

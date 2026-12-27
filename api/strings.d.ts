@@ -125,6 +125,18 @@ export declare const T: {
     fps: (n: number) => string;
     fpsTitle: string;
     fpsBody: string;
+    record: string;
+    recordStop: string;
+    recordNone: string;
+    recordFailed: string;
+    recordNoSound: string;
+    filmTitle: string;
+    filmSize: (seconds: string, mb: string, ending: string) => string;
+    filmLeft: string;
+    filmBody: string;
+    filmSave: string;
+    filmDrop: string;
+    filmFailed: string;
     oldArtTitle: string;
     oldArtBody: string;
     oldArtSwap: string;

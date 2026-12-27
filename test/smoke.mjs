@@ -1668,6 +1668,58 @@ async function open(viewport, touch) {
   });
 
   // ---- other screens: nothing sticks out ----
+  part("film", async () => { // the stage as a video: fixed size, with sound, whatever happens to the stage on screen
+    const u = await open({ width: 1133, height: 744 }, false);
+    const { page, tap, take, onCode, hand } = u, button = page.locator("#film");
+    await take("声音", "sound_play", { x: 420, y: 200 });
+    const before = await button.boundingBox();
+    await tap(button);
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.deepEqual(await button.boundingBox(), before, "the button stays where it is");
+    await hand.twice(await onCode("sound_play"));
+    await page.waitForTimeout(800);
+    await tap(page.locator("#big")); await page.waitForTimeout(700); // the stage on screen changes size half way
+    await tap(page.locator("#big")); await hand.twice(await onCode("sound_play")); await page.waitForTimeout(700); // a second sound after the first is over
+    await tap(page.locator("#big")); await page.waitForTimeout(300);
+    await page.screenshot({ path: "tmp/film-running.png" });
+    await tap(button);
+    const box = page.locator("dialog[open]");
+    await box.waitFor();
+    await page.screenshot({ path: "tmp/film-done.png" });
+    await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+    await page.mouse.click(5, 5);
+    assert.ok(await box.isVisible(), "only a button puts the film away");
+    const [d] = await Promise.all([page.waitForEvent("download"), tap(box.locator(".btn.main"))]);
+    assert.match(d.suggestedFilename(), /^lilinas-adventure-\d{8}-\d{4}\.(mp4|webm)$/);
+    const path = `tmp/film.${d.suggestedFilename().split(".").pop()}`;
+    await d.saveAs(path);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    const data = (await readFile(path)).toString("base64"), other = await u.context.newPage(); // away from the page's own rules on what may load
+    const seen = await other.evaluate(async (b64) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), v = document.createElement("video");
+      v.muted = true; v.src = URL.createObjectURL(new Blob([bytes]));
+      await new Promise((r, no) => { v.onloadeddata = r; v.onerror = () => no(new Error(v.error.message)); });
+      const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer);
+      const d = sound.getChannelData(0), loud = [];
+      for (let i = 0; i < d.length; i += 4800) if (d.slice(i, i + 4800).some((x) => Math.abs(x) > 0.01)) loud.push(i / 48000);
+      return { w: v.videoWidth, h: v.videoHeight, seconds: sound.duration, loud };
+    }, data);
+    assert.deepEqual([seen.w, seen.h], [960, 720]);
+    assert.ok(seen.seconds > 1.5, `${seen.seconds} s`);
+    assert.ok(seen.loud.at(-1) - seen.loud[0] > 1, `both sounds are in it: ${seen.loud}`);
+    await other.close();
+
+    await tap(button); await page.waitForTimeout(500); // going away ends it, and says so
+    await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.visibilityState; });
+    await box.waitFor();
+    assert.match(await box.textContent(), /只录到那一刻/);
+    await tap(box.locator(".btn.danger"));
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await button.getAttribute("aria-pressed"), "false");
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
   part("sizes", async () => {
   for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
     const u = await open({ width: w, height: h }, true);

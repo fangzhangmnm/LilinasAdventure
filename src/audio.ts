@@ -1,5 +1,5 @@
 // Sound that can be heard: from an audio file inside the project to Web Audio. What is played when is decided in vm.ts.
-// Nothing here goes over the network, and nothing records. created 2026-12-25 by Claude Code
+// Nothing here goes over the network, and there is no microphone. created 2026-12-25 by Claude Code
 import type { Sound } from "./project.ts";
 import type { Tone, Voice } from "./vm.ts";
 
@@ -10,6 +10,28 @@ const RATE = 48000;
 
 let ctx: AudioContext | null = null;
 const context = (): AudioContext => (ctx ??= new AudioContext());
+let out: GainNode | null = null;
+/** Everything passes here on its way to the speaker, so that a film can listen in. */
+function output(): GainNode {
+  if (!out) { out = context().createGain(); out.connect(context().destination); }
+  return out;
+}
+/** What is played from now on, also as a stream. Null when this device gives no sound right now. Call it from a press. */
+export async function listenIn(): Promise<{ stream: MediaStream; close: () => void } | null> {
+  try {
+    const c = context();
+    if (c.state !== "running") await Promise.race([c.resume(), new Promise((r) => setTimeout(r, 1000))]); // a refusal may never answer
+    if (c.state !== "running") return null;
+    const ear = c.createMediaStreamDestination(), from = output();
+    from.connect(ear);
+    // Chromium ends the stream's sound when the first sound is over and lets go of its wires; this silence keeps it going
+    const hush = c.createConstantSource();
+    hush.offset.value = 0;
+    hush.connect(ear);
+    hush.start();
+    return { stream: ear.stream, close: () => { hush.stop(); from.disconnect(ear); } };
+  } catch { return null; }
+}
 
 function wake(): void {
   const c = context();
@@ -37,7 +59,7 @@ export function play(buffer: AudioBuffer, tone: Tone): Voice {
   const c = context(), source = c.createBufferSource(), gain = c.createGain(), side = c.createStereoPanner();
   let done = false, aside: boolean | null = null;
   side.channelCount = 1; // as in Scratch, a sound moved to a side becomes mono first; in the middle it stays as it was made
-  side.connect(c.destination);
+  side.connect(output());
   source.buffer = buffer;
   source.connect(gain);
   source.addEventListener("ended", () => { done = true; gain.disconnect(); side.disconnect(); });
@@ -48,7 +70,7 @@ export function play(buffer: AudioBuffer, tone: Tone): Voice {
     if (aside === (t.pan !== 0)) return;
     aside = t.pan !== 0;
     gain.disconnect();
-    gain.connect(aside ? side : c.destination);
+    gain.connect(aside ? side : output());
   };
   gain.gain.value = tone.volume / 100;
   side.pan.value = tone.pan / 100;

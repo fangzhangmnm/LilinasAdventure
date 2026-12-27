@@ -11,10 +11,10 @@
 - **数学积木**（仓主 2026-12-26）：输入只有积木一套，LaTeX 是积木的一种画法。不往积木里加键盘。**LaTeX 先暂时 sunset**（仓主同日晚）：排成公式那一层没做的刀都搁着，程序里已经做了的和「视图」窗里「公式 / 积木」那一行还在。推公式在小黑屋那边做。工单 = [math-blocks.md](ai-docs/workorders/math-blocks.md)。
 - **场景**（仓主 2026-12-26 夜，在谈，一题都没定）：场景、父子、生命周期、归属、协程、消息订阅 = [scene.md](ai-docs/workorders/scene.md)；变量、命名空间、模块、插排 = [names.md](ai-docs/workorders/names.md)，还没谈。
 - **引擎替人悄悄加的东西**（仓主 2026-12-26 夜：连照 Scratch 标准的隐含行为也要整改）：普查交了，43 条，一条都还没谈 = [implicit.md](ai-docs/workorders/implicit.md)。
-- **别的工单**：自制积木（做了），还有插头、变量的作用域、数值类型、嵌入语言（还没谈）= [custom-blocks.md](ai-docs/workorders/custom-blocks.md)。在 WeebPaint 里就地改造型 = [paint.md](ai-docs/workorders/paint.md)。仓主以前在 Unity 里写的行为树和状态机怎么接进语言（调研做了，等讨论）= [behavior-tree.md](ai-docs/workorders/behavior-tree.md)。已经结了、只留记录的 = [game.md](ai-docs/workorders/game.md)。
+- **别的工单**：录舞台存成视频（做了），下一刀在浏览器里压小、GIF = [social-share.md](ai-docs/workorders/social-share.md)。自制积木（做了），还有插头、变量的作用域、数值类型、嵌入语言（还没谈）= [custom-blocks.md](ai-docs/workorders/custom-blocks.md)。在 WeebPaint 里就地改造型 = [paint.md](ai-docs/workorders/paint.md)。仓主以前在 Unity 里写的行为树和状态机怎么接进语言（调研做了，等讨论）= [behavior-tree.md](ai-docs/workorders/behavior-tree.md)。已经结了、只留记录的 = [game.md](ai-docs/workorders/game.md)。
 - **画的标准**：每张画一律朝右（方向 90）。朝左的在进门时把画本身翻过来（`tools/make-art.py`，或者 app 里造型旁边的翻面），程序里不留翻转的特例。改了 `assets/` 里的画就跑一次 `python3 tools/make-art.py`。
 - **单位**：舞台 480 × 360，是和像素无关的单位；每张造型自己写着 1 格像素占几个单位（莉莉娜是 3）。一拍 = 一帧，帧率写在作品里，30 或 60。不做画面补间，克隆不设上限（仓主 2026-12-25）。
-- **声音**：作品自带音频文件的原样字节，每个声音只归一个角色。`src/vm.ts` 决定什么时候放什么，`src/audio.ts` 出声。自带的几个由 `python3 tools/make-sounds.py` 算出来。跑测试不许出声；好不好听、响不响由仓主的耳朵定。没有录音。
+- **声音**：作品自带音频文件的原样字节，每个声音只归一个角色。`src/vm.ts` 决定什么时候放什么，`src/audio.ts` 出声。自带的几个由 `python3 tools/make-sounds.py` 算出来。跑测试不许出声；好不好听、响不响由仓主的耳朵定。没有录音（不用麦克风）；录舞台时把放出来的声音接一路进视频。
 - **代码从哪看起**：[ai-docs/20261225-pipelines.md](ai-docs/20261225-pipelines.md)（一个动作从手指到画面经过哪些文件）。改流程时同一个提交改这份。`api/` 是生成的签名，`bash scripts/gen-api.sh`。
 - **文件格式** = `src/project.ts`，自己一套版本号，和 app 的版本号无关。文件自带造型的 PNG 和声音，互相引用都用 GUID。读不懂的整份拒开并说明原因，不修补、不转换。
 - **存档**：`localStorage` 一格，键在 `src/ids.ts`。读不出来的存档不覆盖，由人决定。另有一格记这台设备上积木怎么看（`src/view.ts`），不属于作品；以后多一样看法就加进这一份和「视图」窗，不另开钮。没有别的存储，没有网络服务。

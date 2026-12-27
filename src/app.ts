@@ -1,17 +1,18 @@
 // Wires everything together. While a project is open the VM owns poses and variable values, the project owns
 // scripts, names, costumes and sounds; snapshot() puts the two together for saving.
 // created 2026-12-25 by Claude Code
-import { decode, fromAudioFile, play, wakeOnPress } from "./audio.ts";
+import { decode, fromAudioFile, listenIn, play, wakeOnPress } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
 import * as Blockly from "blockly/core";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
-import { answer, ask, askWith, bar, choose, el, toast } from "./dialogs.ts";
+import { answer, ask, askWith, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type CollisionShape, type CostumeMask, isBlank, mirroredShapes, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
+import { type Film, type Recording, filmKind, record } from "./record.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
@@ -563,15 +564,17 @@ function frame(now: number): void {
   const step = 1000 / vm.framesPerSecond, began = performance.now();
   owed += Math.min(100, now - last);
   last = now;
-  let ran = false;
+  let ran = false, stepped = false;
   if (stuck) owed = 0;
-  while (owed >= step - 2) { ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
+  while (owed >= step - 2) { stepped = true; ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
   if (ran || repaint) {
     repaint = false;
     stage.draw();
     paintCards();
     editor.setRunning(vm.runningTops(openSprite));
   }
+  // also when nothing moves: the film runs on
+  if (recording && stepped) stage.drawOn(recording.canvas);
   const took = performance.now() - began;
   if (vm.running && !stuck && took > patience) {
     stuck = true;
@@ -582,6 +585,55 @@ function frame(now: number): void {
   // scripts move things about; that is saved once they have come to rest
   unsaved ||= ran;
   if (unsaved && !vm.running) { unsaved = false; changed(); }
+}
+
+// ---- a film of the stage -----------------------------------------------------------------------------------
+
+let recording: Recording | null = null, preparing = false, left = false;
+async function film(): Promise<void> {
+  if (recording) { recording.stop(); return; }
+  if (preparing) return;
+  const kind = filmKind(), button = $("film");
+  if (!kind) { toast(T.recordNone); return; }
+  preparing = true;
+  const sound = await listenIn();
+  let got: Film;
+  try {
+    left = false;
+    recording = record(kind, sound?.stream ?? null);
+    stage.drawOn(recording.canvas);
+    button.setAttribute("aria-pressed", "true");
+    button.title = T.recordStop;
+    if (!sound) toast(T.recordNoSound);
+    got = await recording.done;
+  } catch { toast(T.recordFailed); return; }
+  finally {
+    recording = null; preparing = false;
+    sound?.close();
+    button.setAttribute("aria-pressed", "false");
+    button.title = T.record;
+  }
+  offerFilm(got, left);
+}
+/** Stays until answered: nothing else holds the film. The button is needed, an iPad shares only right after a press. */
+function offerFilm(f: Film, cut: boolean): void {
+  const { box, body, row } = sheet(T.filmTitle), name = fileName(f.ending);
+  body.append(el("p", "", T.filmSize(f.seconds.toFixed(1), (f.blob.size / 1e6).toFixed(2), f.ending.toUpperCase())));
+  if (cut) body.append(el("p", "", T.filmLeft));
+  body.append(el("p", "", T.filmBody));
+  const drop = el("button", "btn danger", T.filmDrop), save = el("button", "btn main", T.filmSave);
+  drop.addEventListener("click", () => box.close());
+  save.addEventListener("click", () => void (async () => {
+    save.disabled = true;
+    const r = await saveFile(name, f.blob);
+    save.disabled = false;
+    if (r === "saved") { box.close(); toast(T.saved(name)); }
+    if (r === "failed") toast(T.filmFailed);
+  })());
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") e.preventDefault(); });
+  box.addEventListener("cancel", (e) => e.preventDefault());
+  row.append(drop, save);
+  box.showModal();
 }
 
 // ---- keys and buttons --------------------------------------------------------------------------------------
@@ -637,6 +689,7 @@ $("fps").addEventListener("click", () => void (async () => {
 })());
 $("shapes").textContent = T.collision;
 $("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); repaint = true; });
+$("film").addEventListener("click", () => void film());
 $("big").addEventListener("click", () => enlarge(!document.body.classList.contains("play")));
 $("view").textContent = T.view;
 createViewWindow($("view"), readView(), (view) => { writeView(view); placeStage(view); editor.setView(view); });
@@ -703,7 +756,7 @@ async function start(): Promise<void> {
       { label: T.otherTabMine, run: () => { paused = null; saveNow(); } },
     ]);
   });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { vm.releaseKeys(); flush(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (recording) { left = true; recording.stop(); } vm.releaseKeys(); flush(); } });
   window.addEventListener("pagehide", flush);
 
   new ResizeObserver(() => editor.resize()).observe($("code"));

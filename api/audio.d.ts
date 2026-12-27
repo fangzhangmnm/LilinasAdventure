@@ -1,5 +1,10 @@
 import type { Sound } from "./project.ts";
 import type { Tone, Voice } from "./vm.ts";
+/** What is played from now on, also as a stream. Null when this device gives no sound right now. Call it from a press. */
+export declare function listenIn(): Promise<{
+    stream: MediaStream;
+    close: () => void;
+} | null>;
 /** Browsers let a page make sound only after a press, and an iPad silences it when it was in the background. */
 export declare function wakeOnPress(): void;
 /** Throws when this device cannot read it. */

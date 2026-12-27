@@ -29,8 +29,8 @@ function mobileShare(): boolean {
   return mobile && typeof navigator.canShare === "function";
 }
 
-export async function saveFile(name: string, text: string): Promise<"saved" | "cancelled" | "failed"> {
-  const file = new File([text], name, { type: "application/json" });
+export async function saveFile(name: string, data: string | Blob): Promise<"saved" | "cancelled" | "failed"> {
+  const file = new File([data], name, { type: typeof data === "string" ? "application/json" : data.type });
   if (mobileShare() && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return "saved"; }
     catch (e) { if ((e as Error).name === "AbortError") return "cancelled"; /* otherwise try a download */ }
@@ -60,7 +60,7 @@ export const pickFile = async (): Promise<File | null> => (await pick(".json,app
 export const pickPictures = (): Promise<File[]> => pick("image/*", true);
 export const pickSounds = (): Promise<File[]> => pick("audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac", true);
 
-export function fileName(now = new Date()): string {
+export function fileName(ending = "json", now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
-  return `lilinas-adventure-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.json`;
+  return `lilinas-adventure-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.${ending}`;
 }
