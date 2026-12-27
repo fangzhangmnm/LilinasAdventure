@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { serve } from "./server.mjs";
 import { launcher, run } from "./parts.mjs";
 import { doodleJump } from "./doodle-jump.mjs";
+import { sceneJump } from "./scene-jump.mjs";
 import { walkBlocks, writeProject } from "../src/project.ts";
 import { newProject } from "../src/starter.ts";
 
@@ -2227,6 +2228,22 @@ async function open(viewport, touch) {
     await page.waitForTimeout(700);
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(400);
     assert.deepEqual(await page.locator("#sprites [data-id] > span").allTextContents(), ["app", "莉莉娜", "锤子", "一局", "平台"]);
+
+    // the platform game with a title: the hammer starts a round
+    await openText(writeProject(sceneJump()));
+    assert.equal(await page.locator("dialog[open]").count(), 1); await tap(page.locator("dialog .btn.danger")); await page.waitForTimeout(700);
+    assert.deepEqual(await page.locator("#sprites [data-id] > span").allTextContents(), ["app", "标题", "锤子", "一局", "平台", "铺台阶的", "莉莉娜"]);
+    assert.equal(await flagFor(), "重来：一局"); await tap(page.locator("#flag-for")); // from the title on
+    await tap(page.locator("#flag"));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `tmp/scene-title-${how}.png` });
+    await tap(page.locator("#stage")); await page.waitForTimeout(500);
+    await page.screenshot({ path: `tmp/scene-round-${how}.png` });
+    const heads = () => page.locator(".scene .staging").allTextContents();
+    assert.deepEqual(await heads(), ["下场", "在场"]);
+    await tap(page.locator("#stop"));
+    q = await now(); // saved once it has come to rest
+    assert.deepEqual([one(q, "标题").onStage, one(q, "一局").onStage, one(q, "平台").onStage], [false, true, false]);
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

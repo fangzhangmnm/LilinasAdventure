@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
+import { sceneJump } from "./scene-jump.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
@@ -149,4 +150,53 @@ test("in the file: whose it is and whether it is on stage; an older file has eve
 test("scenes do not change which sprite is in front, whatever the order in the file", () => {
   const vm = make([inside("S", "A"), sprite("Q", [], { kind: "app" }), sprite("B"), scene("S"), inside("S", "C")]);
   assert.equal(vm.sprites.map((s) => s.id).join(""), "ABCSQ");
+});
+
+test("the platform game with a title: two rounds, and nothing of the first is left in the second", () => {
+  let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const p = sceneJump(), body = new Uint8Array(256).fill(1), voices = [];
+  const look = (c) => c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : c.name === "空" ? makeMask(1, 1, new Uint8Array(1), 1) : makeMask(16, 16, body, 3);
+  const speaker = { play: () => { const v = { done: false, set() {}, stop() { v.done = true; } }; voices.push(v); return v; } };
+  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, look(c)])), random, speaker), told = [];
+  vm.onWarning = (w) => told.push(w.text);
+  const id = (name) => p.sprites.find((s) => s.name === name).id, who = (name) => vm.sprite(id(name)), value = (name) => vm.variables.get(`v-${name}`).value;
+  const scenes = () => ["标题", "一局"].filter((name) => who(name).onStage).join("");
+  const platforms = () => vm.sprites.filter((s) => s.clone);
+  const begin = () => { vm.clickSprite(vm.spriteAt(vm.pointer.x, vm.pointer.y)); vm.tick(); }; // the pointer is in the middle, on the hammer
+  const play = (ticks) => {
+    for (let i = 0; i < ticks; i++) {
+      const me = who("莉莉娜"), up = platforms().filter((s) => s.y < me.y - 10 && s.y > vm.camera.y - 190).sort((a, b) => b.y - a.y)[0];
+      vm.releaseKeys();
+      if (up && Math.abs(up.x - me.x) > 6) vm.keyDown(up.x > me.x ? "right" : "left");
+      vm.tick();
+    }
+    vm.releaseKeys();
+  };
+  /** Off the bottom. The round goes on behind the sound, and is over in the very frame after it. */
+  const fall = () => {
+    Object.assign(who("莉莉娜"), { x: 0, y: vm.camera.y - 215 }); who("莉莉娜").own.set("v-速度", -10); run(vm, 2);
+    assert.equal(scenes(), "一局"); assert.ok(vm.runningTops(id("铺台阶的")).size, "still laying steps");
+    voices.at(-1).done = true; run(vm);
+    assert.equal(scenes(), "标题"); assert.equal(platforms().length, 0); assert.equal(vm.runningTops(id("铺台阶的")).size, 0);
+  };
+
+  vm.greenFlag(); run(vm, 3);
+  assert.equal(scenes(), "标题"); assert.equal(platforms().length, 0);
+  begin(); assert.equal(scenes(), "一局"); assert.deepEqual(vm.inPlay(who("平台")), false);
+  play(900);
+  const first = value("最高层"), high = Math.max(...platforms().map((s) => s.y));
+  assert.ok(first > 10, `climbed to ${first}`); assert.ok(platforms().length < 20, "steps below are gone");
+  fall(); assert.equal(value("记录"), first); assert.equal(vm.camera.y, 0, "the title looks at its own place");
+
+  begin(); run(vm, 5);
+  assert.equal(scenes(), "一局"); assert.equal(value("最高层"), 0); assert.equal(value("记录"), first);
+  assert.ok(platforms().length > 0 && platforms().every((s) => s.y < 320 && s.y < high), "only its own steps");
+  play(150);
+  const second = value("最高层"); assert.ok(second > 0 && second < first, `${second} after ${first}`);
+  fall(); assert.equal(value("记录"), first, "the record stays");
+
+  // stopped in the middle of a round; the flag still begins with the title
+  begin(); play(30); vm.stopAll(); assert.equal(scenes(), "一局");
+  vm.greenFlag(); run(vm, 3); assert.equal(scenes(), "标题"); assert.equal(platforms().length, 0);
+  assert.deepEqual(told, []);
 });
