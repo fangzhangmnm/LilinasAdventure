@@ -44,6 +44,7 @@
 | 自制积木（`procedure*.ts`） | `custom` |
 | 执行并退出（`procedures_tailcall`） | `exit` |
 | 「做」和几种写法互转 | `do` |
+| 可以被…打断（`control_interruptible`） | `interrupt` |
 | 帽子的别名（`hat-alias.ts`） | `alias` |
 | 积木变成自制积木、拆开（`procedure-swap.ts`、`procedure-rewrite.ts`） | `swap` |
 | 参数断行、函数的参数名、形参排序（`param-lines.ts`、`param-drag.ts`、`fn-names.ts`、`procedure-sheet.ts`） | `params` |

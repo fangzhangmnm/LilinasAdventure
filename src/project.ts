@@ -34,6 +34,8 @@
 //       place of the one it stands in, or of the script, which is over with that.
 // 1.17.0 (app 0.2.40) added procedures_do, with extraState { parts } like those of a definition, but there may be none; the blocks are in its input DO, and
 //       ARG_ and the id of a parameter is what that parameter is in there. What it has in DO runs as if it stood in its place.
+// 1.18.0 (app 0.2.41) added control_interruptible, with the field MESSAGE, the id of a message, and the input DO: when that message is sent while the script is
+//       anywhere in there, in custom blocks it calls too, all of that is given up and the script goes on after this block.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -42,7 +44,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.17.0";
+export const FORMAT_VERSION = "1.18.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {

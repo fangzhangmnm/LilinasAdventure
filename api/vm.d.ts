@@ -184,6 +184,8 @@ export declare class Vm {
     private thread;
     /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
     private step;
+    /** Takes the innermost level off, wherever it was. */
+    private leave;
     /** Between two rounds of a loop: the next frame, or straight on when the screen is not to be refreshed. */
     private turn;
     /**
@@ -206,6 +208,7 @@ export declare class Vm {
     /**
      * The custom block takes the place of the one this stands in, or of the script, which is over with that: the calls get no deeper, however often.
      * Whether the screen is refreshed goes by the one that comes and by who called this place, not by the one that is over.
+     * The mouths it stands in that can be interrupted are over too, like with any exit: a state has its own, and does not leave them behind for the next one.
      * A place is a loop when it comes back to a block that began in it in this very frame, and takes its turn like any other loop.
      */
     private tailCall;

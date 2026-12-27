@@ -51,6 +51,9 @@ export declare const T: {
     messageAgain: string;
     messageStops: string;
     messageParams: (names: string) => string;
+    messageFree: string;
+    nowHeld: string;
+    nowFree: string;
     messageShared: string;
     inlineProcedure: string;
     inlineTitle: (name: string) => string;

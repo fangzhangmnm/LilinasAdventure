@@ -198,3 +198,21 @@ test("do: a copy knows its names by itself; a file with a broken one is refused"
   assert.throws(() => checkProcedures([{ type: "procedures_do" }]), /broken/);
   assert.throws(() => checkProcedures([make([], { h: 1 })]), /does not speak of/);
 });
+
+test("in something that can be interrupted: what ends in an exit can still be interrupted as a custom block, and after it is taken apart", () => {
+  const until = (...q) => b("control_interruptible", { DO: { block: stack(...q) } }, { MESSAGE: "hit" }), wait = (SECS) => b("control_wait", { SECS });
+  const hit = (SECS) => stack(b("event_flag"), wait(SECS), b("event_broadcastself", { MESSAGE: b("la_message", {}, { MESSAGE: "hit" }) }));
+  const parts = (first) => { const all = []; for (let q = first; q; q = q.next?.block) all.push(q); return all; };
+  const script = (first, secs, ...more) => run([stack(b("event_flag"), until(...parts(structuredClone(first))), dy(1)), hit(secs), ...more], 12);
+  const body = () => stack(dx(1), wait(0.1), dx(10), stop());
+  const { procedure, from } = draftOf(body(), undefined, "x"), { definition, call: c } = toProcedure(fromBlocks(body()), procedure, from, true);
+  assert.deepEqual(parts(c).map((q) => q.type), ["procedures_call", "control_stop"]);
+  const { next: _, ...alone } = c, back = inline(definition.next.block, procedure, alone, fresh, false).body;
+  assert.deepEqual(parts(back).map((q) => q.type), ["motion_changex", "control_wait", "motion_changex"]);
+  const seen = new Set();
+  for (const secs of [0.03, 9]) {
+    const was = script(body(), secs); seen.add(String(was.at(-1)));
+    assert.deepEqual(script(c, secs, definition), was); assert.deepEqual(script(stack(...parts(structuredClone(back)), stop()), secs), was);
+  }
+  assert.deepEqual([...seen], ["1,1,0", "11,0,0"]);
+});

@@ -7,7 +7,7 @@ import { ownLine, standAlone } from "./block-lines.ts";
 import { menus } from "./block-defs.ts";
 import { bar, choose } from "./dialogs.ts";
 import { type Call, type Definition, type Do, askDo, callsOf, definitionOf } from "./procedure-blocks.ts";
-import { type Inlined, type Segment, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
+import { type Inlined, type Segment, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, hasTailCall, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
 import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, isParamBlock, paramOf, paramsOf, readProcedure } from "./procedures.ts";
 import { type BlockState, walkBlocks } from "./project.ts";
@@ -34,9 +34,15 @@ function isLast(b: Blockly.Block): boolean {
     if (c.getNextBlock()) return false;
     const around = c.getSurroundParent();
     if (!around) return true;
-    if (around.type !== "control_if" && around.type !== "control_ifelse" && around.type !== DO) return false;
+    if (!["control_if", "control_ifelse", "control_interruptible", DO].includes(around.type)) return false;
     c = around;
   }
+}
+
+/** It stands in something that can be interrupted, in this script. An exit leaves that, and "run and exit" does so before it runs anything. */
+function isHeld(b: Blockly.Block): boolean {
+  for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) if (c.type === "control_interruptible") return true;
+  return false;
 }
 
 /** Puts a stack where a run of blocks is, and the run is gone. `loose`: what came after it cannot hang there any more and was put aside. */
@@ -117,12 +123,12 @@ export async function makeProcedure(run: Block[]): Promise<void> {
   const top = run[0]!, last = run.at(-1)!, s = read(run), draft = draftOf(s, scopeOf(top).names, T.procedureName);
   const p = wordsOf(s).trim() ? draft.procedure : await editProcedure(T.extractProcedure, draft.procedure); // a "do" with a name has everything a custom block needs
   if (!p || gone(run)) return;
-  const stops = s.body !== null && hasExit(s.body) && !endsInExit(s.body) && !isLast(last), { definition, call } = toProcedure(s, p, draft.from);
+  const stops = s.body !== null && hasExit(s.body) && !endsInExit(s.body) && !isLast(last), held = isHeld(top), { definition, call } = toProcedure(s, p, draft.from, held);
   together(() => {
     if (isUnit(top)) setAside(top, new Set([MOUTH, ...Object.keys(call.inputs!)]));
     put(run, call, definition);
   });
-  tell(stops ? [T.extractStops] : []);
+  tell([...(stops ? [T.extractStops] : []), ...(held && s.body && hasTailCall(s.body) ? [T.nowHeld] : [])]);
 }
 
 /** They run beside the script from now on, which does not wait for them: what that changes is told. Undo is the only way back. */
@@ -136,6 +142,7 @@ export async function makeMessage(run: Block[]): Promise<void> {
   if (goesOn) told.push(T.messageLater);
   if (loop) told.push(T.messageAgain);
   if (goesOn && s.body && hasExit(s.body)) told.push(T.messageStops);
+  if (isHeld(last)) told.push(T.messageFree);
   if (lost.length) told.push(T.messageParams(lost.map((q) => q.name).join("」「")));
   if (under?.warp && s.body && [...walkBlocks([s.body])].some(isSlow)) told.push(T.inlineWarp);
   if (menus.messageInUse(message)) told.push(T.messageShared);
@@ -165,15 +172,17 @@ function open(c: Block, s: Inlined, told: Set<string>): void {
   setAside(c, new Set([MOUTH, ...used]));
   if (body) {
     standAlone(body);
-    const low = !body.next && body.type !== DO && !/^control_(repeat|forever|if)/.test(body.type) && !(body.extraState as { breaks?: unknown } | undefined)?.breaks;
+    const low = !body.next && body.type !== DO && !/^control_(repeat|forever|if|interruptible)/.test(body.type) && !(body.extraState as { breaks?: unknown } | undefined)?.breaks;
     if (!low) ownLine(c); else if (c.sameLine) body.extraState = { ...(body.extraState as object | undefined), sameLine: true };
   }
   if (replace([c], body).loose) told.add(T.inlineLoose);
 }
 const copy = (q: BlockState): BlockState => freshCopy([q])[0]!;
 function openCall(c: Call & Block, d: Definition, p: Procedure, told: Set<string>, asDo: boolean): void {
-  const under = d.getNextBlock() as Block | null, last = isLast(c), s = fromCall(under ? save(under, true) : undefined, p, save(c, false), last);
-  if (s.body && hasExit(s.body) && c.type !== TAIL_CALL && !last) told.add(T.inlineStops);
+  const under = d.getNextBlock() as Block | null, last = isLast(c), held = isHeld(c), exits = c.type === TAIL_CALL;
+  const s = fromCall(under ? save(under, true) : undefined, p, save(c, false), last && (exits || !held));
+  if (s.body && hasExit(s.body) && !exits && !last) told.add(T.inlineStops);
+  if (held && exits) told.add(T.nowHeld); else if (held && s.body && hasTailCall(s.body)) told.add(T.nowFree);
   const slow = s.body && [...walkBlocks([s.body])].some(isSlow), root = c.getRootBlock();
   if (p.warp && slow && !(root.type === DEFINITION && (root as Definition).procedure?.warp)) told.add(T.inlineWarp);
   open(c, asDo ? { body: copy(toDo(s)), used: new Set(Object.keys(s.given)), again: [] } : toBlocks(s, copy), told);
