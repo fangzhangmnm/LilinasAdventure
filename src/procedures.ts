@@ -6,6 +6,10 @@ import type { BlockState } from "./project.ts";
 
 export const DEFINITION = "procedures_definition";
 export const CALL = "procedures_call";
+/** "Run and exit": the custom block takes the place of whatever this stands in, so nothing is under it and nothing is come back to. */
+export const TAIL_CALL = "procedures_tailcall";
+/** Both of them name a definition and hand things over to it. */
+export const isCall = (type: string): boolean => type === CALL || type === TAIL_CALL;
 /** "value": a number or words. "boolean": true or false. */
 export type ParamKind = "value" | "boolean";
 /** The block that gives what a parameter was called with. */
@@ -28,7 +32,7 @@ export const paramsOf = (p: Procedure): Param[] => p.parts.filter(isParam);
 
 const obj = (v: unknown): Record<string, unknown> | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const word = (v: unknown): v is string => typeof v === "string" && v !== "";
-/** Which definition a call calls. */
+/** Which definition a call, of either kind, is about. */
 export const calledBy = (b: BlockState): string => String(obj(b.extraState)?.procedure ?? "");
 /** Which parameter a piece stands for. */
 export const paramOf = (b: BlockState): string => String(obj(b.extraState)?.param ?? "");
@@ -60,7 +64,7 @@ export function checkProcedures(blocks: BlockState[]): void {
   }
   for (const b of blocks) {
     if (isParamBlock(b.type) && !word(obj(b.extraState)?.param)) throw new Error(`a ${b.type} does not say which parameter`);
-    if (b.type !== CALL) continue;
+    if (!isCall(b.type)) continue;
     if (!word(obj(b.extraState)?.procedure)) throw new Error("a call does not say which custom block");
     const p = defined.get(calledBy(b)), known = p && new Set(paramsOf(p).map((q) => ARG + q.param));
     for (const name of Object.keys(b.inputs ?? {})) if (!name.startsWith(ARG) || (known && !known.has(name))) throw new Error(`a call has a socket its custom block does not have: ${name}`);
@@ -77,7 +81,7 @@ export function renewProcedures(blocks: BlockState[]): void {
   if (!fresh.size) return;
   for (const b of blocks) {
     if (isParamBlock(b.type) && fresh.has(paramOf(b))) b.extraState = { param: fresh.get(paramOf(b)) };
-    if (b.type !== CALL || !fresh.has(calledBy(b))) continue;
+    if (!isCall(b.type) || !fresh.has(calledBy(b))) continue;
     const { breaks } = b.extraState as { breaks?: string[] }, to = (k: string): string => ARG + (fresh.get(k.slice(ARG.length)) ?? k.slice(ARG.length));
     b.extraState = { ...(b.extraState as object), procedure: fresh.get(calledBy(b)), ...(breaks ? { breaks: breaks.map(to) } : {}) };
     if (b.inputs) b.inputs = Object.fromEntries(Object.entries(b.inputs).map(([k, v]) => [to(k), v]));

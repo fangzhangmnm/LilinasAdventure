@@ -195,7 +195,16 @@ export declare class Vm {
     private inside;
     private pause;
     private statement;
+    /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
+    private callee;
+    /** The custom block goes on top; this one goes on when that is over. */
     private call;
+    /**
+     * The custom block takes the place of the one this stands in, or of the script, which is over with that: the calls get no deeper, however often.
+     * Whether the screen is refreshed goes by the one that comes and by who called this place, not by the one that is over.
+     * A place is a loop when it comes back to a block that began in it in this very frame, and takes its turn like any other loop.
+     */
+    private tailCall;
     /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
     private broadcast;
     /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */

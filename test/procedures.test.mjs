@@ -15,6 +15,7 @@ const flag = (...bs) => stack(block("event_flag"), ...bs);
 const define = (id, params, ...body) => stack(block("procedures_definition", {}, {}, { id, warp: false, parts: [{ text: id }, ...Object.entries(params).map(([name, kind]) => ({ param: `P_${name}`, name, kind }))] }), ...body);
 const warped = (d) => { d.extraState.warp = true; return d; };
 const call = (procedure, args = {}) => block("procedures_call", Object.fromEntries(Object.entries(args).map(([k, v]) => [`ARG_P_${k}`, v])), {}, { procedure });
+const tail = (procedure, args) => ({ ...call(procedure, args), type: "procedures_tailcall" });
 const param = (name) => block("argument_reporter_string_number", {}, {}, { param: `P_${name}` });
 const flagged = (name) => block("argument_reporter_boolean", {}, {}, { param: `P_${name}` });
 const dx = (DX) => block("motion_changex", { DX }), dy = (DY) => block("motion_changey", { DY });
@@ -127,6 +128,67 @@ test("a block that never stops calling itself is stopped, and says so; other scr
   assert.deepEqual([vm.sprite("A").x, vm.running, vm.heard.length], [5, false, 1]);
 });
 
+const when = (COND, ...bs) => block("control_if", { COND, DO: stack(...bs) });
+const is = (B) => block("op_equals", { A: get(), B });
+
+test("run and exit: what is after the call it stands in goes on, what is after it in its own block does not", () => {
+  const vm = make([flag(call("f"), dx(100)), define("f", {}, when(block("op_not"), dx(1), tail("g", { a: 7 })), dx(50)), define("g", { a: "value" }, dy(param("a")))]);
+  vm.greenFlag(); run(vm);
+  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y, vm.running], [101, 7, false]);
+});
+
+test("run and exit under a hat: the script is over with it; out of a loop too", () => {
+  const vm = make([flag(block("control_forever", { DO: stack(dx(1), when(block("op_gt", { A: block("motion_x"), B: 2 }), tail("f"))) })), define("f", {}, dy(1))]);
+  vm.greenFlag(); run(vm, 5);
+  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y, vm.running], [3, 1, false]);
+});
+
+test("run and exit in a chain of ifs: the first one that fits is the only one that runs", () => {
+  const vm = make([
+    flag(block("control_forever", { DO: call("choose") })),
+    define("choose", {}, when(is(2), tail("chase", { fast: 10 })), when(is(1), tail("eat")), dx(1)),
+    define("chase", { fast: "value" }, dx(param("fast")), block("control_wait", { SECS: 0.1 }), dx(param("fast"))), define("eat", {}, dy(1)),
+  ]);
+  const see = (n) => { vm.variables.get("v1").value = n; }, at = () => [vm.sprite("A").x, vm.sprite("A").y];
+  vm.greenFlag(); run(vm, 3); assert.deepEqual(at(), [3, 0], "one round of the loop each frame, none lost on the way");
+  see(1); run(vm, 2); assert.deepEqual(at(), [3, 2]);
+  see(2); run(vm); see(0); run(vm, 2); assert.deepEqual(at(), [13, 2], "a branch is seen through to its end");
+  run(vm, 2); assert.deepEqual(at(), [24, 2], "and then the loop chooses again");
+});
+
+test("run and exit: states that hand over to each other for as long as you like, without getting any deeper", () => {
+  const vm = make([flag(call("a")), warped(define("a", {}, change(1), when(block("op_gt", { A: get(), B: 300000 }), stop()), tail("b"))), warped(define("b", {}, dx(1), tail("a")))]);
+  vm.greenFlag(); run(vm);
+  assert.deepEqual([v(vm), vm.sprite("A").x, vm.running, vm.heard], [300001, 300000, false, []]);
+});
+
+test("run and exit: every frame ends, however long the way round is; states that wait lose no frame", () => {
+  const ring = (n, bs) => Array.from({ length: n }, (_, i) => define(`s${i}`, {}, ...bs(), tail(`s${(i + 1) % n}`)));
+  for (const n of [1, 2, 9]) {
+    const vm = make([flag(tail("s0")), ...ring(n, () => [dx(1)])]);
+    vm.greenFlag(); run(vm); assert.equal(vm.sprite("A").x, n, `${n} in a ring`);
+    run(vm, 3); assert.deepEqual([vm.sprite("A").x, vm.running, vm.heard], [4 * n, true, []]);
+  }
+  const vm = make([flag(tail("s0")), ...ring(2, () => [dx(1), block("control_wait", { SECS: 0 })])]);
+  vm.greenFlag(); run(vm, 6); assert.equal(vm.sprite("A").x, 6);
+  const both = make([flag(call("a")), define("a", {}, dx(1), call("b")), define("b", {}, dy(1), tail("a"))]);
+  both.greenFlag(); run(both, 4); assert.ok(both.sprite("A").y <= 8 && both.running, "a call back into what was here in this frame waits as well"); assert.deepEqual(both.heard, []);
+});
+
+test("run and exit: without refreshing the screen holds for the block that has it and for what it is called from, not for the state after it", () => {
+  const vm = make([flag(call("a"), dy(9)), warped(define("a", {}, repeat(50, dx(1)), tail("b"))), define("b", {}, repeat(3, dy(1)))]);
+  vm.greenFlag(); run(vm); assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y], [50, 1]);
+  run(vm, 3); assert.equal(vm.sprite("A").y, 12);
+  const inside = make([flag(call("o")), warped(define("o", {}, call("a"))), define("a", {}, tail("b")), define("b", {}, repeat(3, dy(1)))]);
+  inside.greenFlag(); run(inside); assert.equal(inside.sprite("A").y, 3);
+});
+
+test("run and exit without a definition says so, and exits all the same", () => {
+  const vm = make([flag(call("f"), dy(1)), define("f", {}, when(block("op_not"), tail("gone")), dx(1))]);
+  vm.greenFlag(); run(vm);
+  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y, vm.heard.length], [0, 1, 1]);
+});
+
 test("a clone uses the definitions of the sprite it comes from, on itself", () => {
   const vm = make([flag(block("control_clone", {}, { TARGET: "_self_" })), stack(block("control_startasclone"), call("f", { a: 9 })), define("f", { a: "value" }, dx(param("a")))]);
   vm.greenFlag(); run(vm, 2);
@@ -170,6 +232,7 @@ test("a file: broken definitions and calls are refused with a reason; a call wit
   assert.throws(check(d, structuredClone(d)), /same id/);
   assert.throws(check(d, flag(call("f", { z: 1 }))), /does not have: ARG_P_z/);
   assert.throws(check(flag(block("procedures_call"))), /which custom block/);
+  assert.throws(check(flag(block("procedures_tailcall"))), /which custom block/);
   assert.throws(check(flag(dx(block("argument_reporter_boolean")))), /which parameter/);
   for (const s of [undefined, { id: "x", warp: 1, parts: [{ text: "a" }] }, { id: "x", warp: false, parts: [] }, { id: "x", warp: false, parts: [{ param: "p", name: "n", kind: "list" }] }, { id: "x", warp: false, parts: [{ param: "p", name: "n", kind: "value" }, { param: "p", name: "m", kind: "value" }] }])
     assert.throws(check({ type: "procedures_definition", extraState: s }), /custom block/);

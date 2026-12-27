@@ -7,9 +7,9 @@ import { ownLine, standAlone } from "./block-lines.ts";
 import { menus } from "./block-defs.ts";
 import { bar, choose } from "./dialogs.ts";
 import { type Call, type Definition, callsOf, definitionOf } from "./procedure-blocks.ts";
-import { draftOf, extract, hasStop, inline, toMessage, wordsOf } from "./procedure-rewrite.ts";
+import { draftOf, endsInExit, extract, hasExit, inline, toMessage, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
-import { DEFINITION, type Procedure, isParamBlock, paramOf, paramsOf, readProcedure } from "./procedures.ts";
+import { DEFINITION, type Procedure, TAIL_CALL, isCall, isParamBlock, paramOf, paramsOf, readProcedure } from "./procedures.ts";
 import { type BlockState, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
@@ -24,11 +24,11 @@ function together<R>(run: () => R): R {
   if (!before) Blockly.Events.setGroup(true);
   try { return run(); } finally { if (!before) Blockly.Events.setGroup(false); }
 }
-const isSlow = (b: BlockState): boolean => /^control_(repeat|forever)|^procedures_call$/.test(b.type);
+const isSlow = (b: BlockState): boolean => isCall(b.type) || /^control_(repeat|forever)/.test(b.type);
 /** What came out different. Stays until it is read. */
 function tell(what: string[]): void { document.getElementById("bar-swap")?.remove(); if (what.length) bar("swap", what.join(""), [{ label: T.warnOk, run: () => {} }]); }
 
-/** Nothing of this script runs after `b`: then it is all the same whether a stop in it ends only the custom block. */
+/** Nothing of this script runs after `b`: then it is all the same whether an exit in it ends only the custom block. */
 function isLast(b: Blockly.Block): boolean {
   for (let c = b; ; ) {
     if (c.getNextBlock()) return false;
@@ -98,7 +98,7 @@ export async function makeProcedure(run: Block[]): Promise<void> {
   const draft = draftOf(body, root.type === DEFINITION ? (root as Definition).procedure : undefined, T.procedureName);
   const p = await editProcedure(T.extractProcedure, draft.procedure);
   if (!p || run.some((b) => b.isDeadOrDying())) return;
-  const stops = hasStop(body) && !isLast(last), { definition, call } = extract(body, p, draft.from);
+  const stops = hasExit(body) && !endsInExit(body) && !isLast(last), { definition, call } = extract(body, p, draft.from);
   takeOut(run, call, definition);
   tell(stops ? [T.extractStops] : []);
 }
@@ -116,7 +116,7 @@ export async function makeMessage(run: Block[]): Promise<void> {
   const goesOn = around !== undefined || !isLast(last), told: string[] = [];
   if (goesOn) told.push(T.messageLater);
   if (loop) told.push(T.messageAgain);
-  if (goesOn && hasStop(body)) told.push(T.messageStops);
+  if (goesOn && hasExit(body)) told.push(T.messageStops);
   if (lost.length) told.push(T.messageParams(lost.map((q) => q.name).join("」「")));
   if (around?.warp && blocks.some(isSlow)) told.push(T.inlineWarp);
   if (menus.messageInUse(message)) told.push(T.messageShared);
@@ -140,8 +140,8 @@ function usesOf(b: Blockly.Block | null | undefined): Uses | null {
 export const canInline = (b: Blockly.Block | null | undefined): boolean => usesOf(b) !== null;
 
 function open(c: Call & Block, d: Definition, p: Procedure, told: Set<string>): void {
-  const under = d.getNextBlock() as Block | null, { body, used, again } = inline(under ? save(under, true) : undefined, p, save(c, false), (q) => freshCopy([q])[0]!);
-  if (body && hasStop(body) && !isLast(c)) told.add(T.inlineStops);
+  const under = d.getNextBlock() as Block | null, { body, used, again } = inline(under ? save(under, true) : undefined, p, save(c, false), (q) => freshCopy([q])[0]!, isLast(c));
+  if (body && hasExit(body) && c.type !== TAIL_CALL && !isLast(c)) told.add(T.inlineStops);
   if (again.length) told.add(T.inlineAgain(again.join("」「")));
   const slow = body && [...walkBlocks([body])].some(isSlow), root = c.getRootBlock();
   if (p.warp && slow && !(root.type === DEFINITION && (root as Definition).procedure?.warp)) told.add(T.inlineWarp);

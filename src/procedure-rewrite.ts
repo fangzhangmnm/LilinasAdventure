@@ -1,7 +1,7 @@
 // Turning blocks into a custom block and back, on the saved form. Pure: no Blockly, no page.
 // What runs should be the same before and after; where that cannot be, the result says so and the page tells the person.
 // created 2026-12-27 by Claude Code
-import { ARG, CALL, DEFINITION, PARAM_BLOCK, type Param, type Procedure, isParam, isParamBlock, paramOf, paramsOf } from "./procedures.ts";
+import { ARG, CALL, DEFINITION, PARAM_BLOCK, type Param, type Procedure, TAIL_CALL, isParam, isParamBlock, paramOf, paramsOf } from "./procedures.ts";
 import { type BlockState, SUMS, walkBlocks } from "./project.ts";
 import { readFraction, readNumber } from "./values.ts";
 
@@ -9,9 +9,22 @@ type Socket = { block?: BlockState; shadow?: BlockState };
 const socketsOf = (b: BlockState): [string, Socket][] => Object.entries(b.inputs ?? {});
 const stackOf = (first: BlockState): BlockState[] => { const all = [first]; for (let b = first.next?.block; b; b = b.next?.block) all.push(b); return all; };
 
-/** "Stop this script" ends a custom block when it is in one, and the whole script when it is not. */
-const isStop = (b: BlockState): boolean => b.type === "control_stop" && b.fields?.WHAT === "this";
-export const hasStop = (first: BlockState): boolean => [...walkBlocks([first])].some(isStop);
+/** "Exit" ends a custom block when it is in one, and the whole script when it is not. So does "run and exit", after what it runs. */
+const isPlainExit = (b: BlockState): boolean => b.type === "control_stop" && b.fields?.WHAT === "this";
+const isExit = (b: BlockState): boolean => b.type === TAIL_CALL || isPlainExit(b);
+export const hasExit = (first: BlockState): boolean => [...walkBlocks([first])].some(isExit);
+/** Whatever is done in these blocks, the script they are in is over after them. */
+export const endsInExit = (first: BlockState): boolean => isExit(stackOf(first).at(-1)!);
+/** Nothing hangs below these. */
+const isEnd = (b: BlockState): boolean => isExit(b) || /^control_(forever|stop|deleteclone)$/.test(b.type);
+/** Without the "exit" it may end in. */
+function withoutExit(first: BlockState): BlockState | null {
+  const all = stackOf(first);
+  if (!isPlainExit(all.at(-1)!)) return first;
+  if (all.length === 1) return null;
+  delete all.at(-2)!.next;
+  return first;
+}
 
 // ---- blocks -> a custom block --------------------------------------------------------------------------
 
@@ -26,14 +39,15 @@ export function draftOf(body: BlockState, around: Procedure | undefined, name: s
   });
   return { procedure: { id: crypto.randomUUID(), parts: [{ text: name }, ...params], warp: false }, from };
 }
-/** The definition with the blocks under it, and the call that goes where they were. `p`: the draft as the person left it. */
+/** The definition with the blocks under it, and the call that goes where they were. `p`: the draft as the person left it. Blocks that end in an exit become
+    a custom block that is run with "and exit": then every exit among them still ends what it ended before. */
 export function extract(body: BlockState, p: Procedure, from: Draft["from"]): { definition: BlockState; call: BlockState } {
   const inside = structuredClone(body), to = new Map([...from].map(([now, was]) => [was, now]));
   for (const b of walkBlocks([inside])) if (isParamBlock(b.type) && to.has(paramOf(b))) b.extraState = { param: to.get(paramOf(b)) };
-  const handed = paramsOf(p).filter((q) => from.has(q.param));
+  const handed = paramsOf(p).filter((q) => from.has(q.param)), exits = endsInExit(inside);
   return {
-    definition: { type: DEFINITION, extraState: structuredClone(p), next: { block: inside } },
-    call: { type: CALL, extraState: { procedure: p.id }, inputs: Object.fromEntries(handed.map((q) => [ARG + q.param, { block: { type: PARAM_BLOCK[q.kind], extraState: { param: from.get(q.param) } } }])) },
+    definition: { type: DEFINITION, extraState: structuredClone(p), next: { block: withoutExit(inside) ?? inside } },
+    call: { type: exits ? TAIL_CALL : CALL, extraState: { procedure: p.id }, inputs: Object.fromEntries(handed.map((q) => [ARG + q.param, { block: { type: PARAM_BLOCK[q.kind], extraState: { param: from.get(q.param) } } }])) },
   };
 }
 
@@ -86,14 +100,18 @@ function fill(q: Param, given: Socket | undefined, there: Socket, fresh: (b: Blo
   return shadow?.type === "la_text" ? { shadow: words } : real(words);
 }
 
-/** `fresh` makes a copy that has nothing in common with what it was copied from. */
-export function inline(under: BlockState | undefined, p: Procedure, call: BlockState, fresh: (b: BlockState) => BlockState): Inlined {
+/** `fresh` makes a copy that has nothing in common with what it was copied from. `last`: nothing of the script runs after the call. */
+export function inline(under: BlockState | undefined, p: Procedure, call: BlockState, fresh: (b: BlockState) => BlockState, last: boolean): Inlined {
   const used = new Set<string>(), again: string[] = [];
-  if (!under) return { body: null, used, again };
-  let body: BlockState | null = structuredClone(under);
-  // at the very end it does nothing in a custom block
-  const all = stackOf(body);
-  if (isStop(all.at(-1)!)) { if (all.length > 1) delete all.at(-2)!.next; else body = null; }
+  let body = under ? withoutExit(structuredClone(under)) : null;
+  if (!last) { // the script goes on after a call, and is over after "run and exit"
+    const end = body && stackOf(body).at(-1)!;
+    if (call.type !== TAIL_CALL) { if (end?.type === TAIL_CALL) end.type = CALL; }
+    else if (!end || !isEnd(end)) {
+      const exit: BlockState = { type: "control_stop", fields: { WHAT: "this" } };
+      if (end) end.next = { block: exit }; else body = exit;
+    }
+  }
   if (!body) return { body, used, again };
 
   const params = new Map(paramsOf(p).map((q) => [q.param, q])), times = new Map<string, number>();

@@ -23,7 +23,7 @@ import {
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, type BlockState, type Message, type Project, SUMS, type Sound, type SpriteState, type Variable, indexOf, sameName } from "./project.ts";
-import { ARG, CALL, DEFINITION, type Procedure, calledBy, paramOf, paramsOf, readProcedure } from "./procedures.ts";
+import { ARG, CALL, DEFINITION, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { type Value, readFraction, readNumber } from "./values.ts";
@@ -91,7 +91,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: cur.type === CALL ? calledBy(cur) : paramOf(cur) };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur) };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -156,8 +156,9 @@ export interface VmSprite extends Pose, Tone {
   young: 0 | 1 | 2;
 }
 
-/** What a script says when it lets go: nothing = until the next frame; "call" = a call was put on top, run that; "return" = done here. */
-type Script = Generator<void | "call" | "return", void, void>;
+/** What a script says when it lets go: nothing = until the next frame; "return" = done here;
+    "call" = a custom block was put on top, run that and come back; "tailcall" = a custom block is in its place now, run that. */
+type Script = Generator<void | "call" | "tailcall" | "return", void, void>;
 /** A script, or a custom block that is being called. */
 interface Call {
   run: Script;
@@ -166,6 +167,8 @@ interface Call {
   args: ReadonlyMap<string, Value>;
   procedure: string | null;
   warp: boolean;
+  /** Every custom block that has run in this place, one after the other by tail calls, and the frame it last began in. */
+  began: Map<string, number>;
 }
 interface Thread {
   sprite: VmSprite;
@@ -397,7 +400,7 @@ export class Vm {
   }
   private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
     const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], warpSince: null, dead: false };
-    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, warp: false });
+    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, warp: false, began: new Map() });
     return t;
   }
   /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
@@ -409,12 +412,12 @@ export class Vm {
       this.args = c.args;
       const r = c.run.next();
       if (r.done || r.value === "return") t.calls.pop();
-      else if (r.value !== "call") return;
+      else if (r.value === undefined) return;
     }
   }
   /** Between two rounds of a loop: the next frame, or straight on when the screen is not to be refreshed. */
-  private *turn(t: Thread): Script {
-    if (t.calls[t.calls.length - 1]?.warp) {
+  private *turn(t: Thread, warp = !!t.calls[t.calls.length - 1]?.warp): Script {
+    if (warp) {
       const now = this.clock();
       t.warpSince ??= now;
       if (now - t.warpSince <= WARP_TIME) return;
@@ -590,6 +593,7 @@ export class Vm {
         yield "return"; // never resumed
         return;
       case CALL: return yield* this.call(t, id, n);
+      case TAIL_CALL: return yield* this.tailCall(t, id, n);
 
       case "camera_goto": this.follow = null; this.place(this.camera, number("X"), number("Y")); return;
       case "camera_follow": this.follow = n.fields.TARGET === MENU.none ? null : String(n.fields.TARGET); return;
@@ -602,24 +606,49 @@ export class Vm {
     }
   }
 
-  private *call(t: Thread, id: string, n: Node): Script {
+  /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
+  private callee(t: Thread, id: string, n: Node): Pick<Call, "program" | "args"> & { p: Defined } | undefined {
     // always the sprite's own definitions: a call tapped in the palette comes without any
-    const own = (): Program | undefined => this.programs.get(t.sprite.id), p = own()?.procedures.get(n.ref);
-    if (!p) { this.warn(t.sprite, id, "definition", T.warnNoDefinition); return; }
+    const program = (): Program | undefined => this.programs.get(t.sprite.id), p = program()?.procedures.get(n.ref);
+    if (!p) { this.warn(t.sprite, id, "definition", T.warnNoDefinition); return undefined; }
     const args = new Map(paramsOf(p).map((q): [string, Value] => {
       const given = n.inputs[ARG + q.param] !== undefined;
       return [q.param, given ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? false : ""];
     }));
+    return { p, program, args };
+  }
+
+  /** The custom block goes on top; this one goes on when that is over. */
+  private *call(t: Thread, id: string, n: Node): Script {
+    const to = this.callee(t, id, n);
+    if (!to) return;
+    const { p, program, args } = to;
     if (t.calls.length > MAX_CALLS) {
       this.warn(t.sprite, id, "depth", T.warnTooDeep);
       t.dead = true;
       yield; // never resumed
     }
     const warp = p.warp || t.calls[t.calls.length - 1]!.warp;
-    const again = t.calls.slice(-RECURSION_LOOK).some((c) => c.procedure === p.id);
-    t.calls.push({ run: this.stack(t, p.topId), program: own, args, procedure: p.id, warp });
-    if (warp || again) yield* this.turn(t);
+    const again = t.calls.slice(-RECURSION_LOOK).some((c) => c.procedure === p.id || c.began.get(p.id) === this.frame);
+    if (warp || again) yield* this.turn(t, warp);
+    t.calls.push({ run: this.stack(t, p.topId), program, args, procedure: p.id, warp, began: new Map([[p.id, this.frame]]) });
     yield "call";
+  }
+
+  /**
+   * The custom block takes the place of the one this stands in, or of the script, which is over with that: the calls get no deeper, however often.
+   * Whether the screen is refreshed goes by the one that comes and by who called this place, not by the one that is over.
+   * A place is a loop when it comes back to a block that began in it in this very frame, and takes its turn like any other loop.
+   */
+  private *tailCall(t: Thread, id: string, n: Node): Script {
+    const to = this.callee(t, id, n), at = t.calls.length - 1, { began } = t.calls[at]!;
+    if (to) {
+      const { p, program, args } = to, warp = p.warp || !!t.calls[at - 1]?.warp;
+      if (began.get(p.id) === this.frame) yield* this.turn(t, warp);
+      began.set(p.id, this.frame);
+      t.calls[at] = { run: this.stack(t, p.topId), program, args, procedure: p.id, warp, began };
+    }
+    yield to ? "tailcall" : "return"; // never resumed
   }
 
   /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */

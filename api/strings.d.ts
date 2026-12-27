@@ -29,6 +29,8 @@ export declare const T: {
     variableLabel: (sprite: string, name: string) => string;
     variableKept: (name: string, sprite: string) => string;
     define: string;
+    tailCallBefore: string;
+    tailCallAfter: string;
     newProcedure: string;
     editProcedure: string;
     extractProcedure: string;

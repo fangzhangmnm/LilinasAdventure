@@ -30,6 +30,8 @@
 //       starts with, true. Also event_showmessages and event_hidemessages.
 // 1.15.0 (app 0.2.37) added alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words
 //       of whoever made it. Only for reading; what runs is as ever.
+// 1.16.0 (app 0.2.39) added procedures_tailcall, with the extraState and inputs of a procedures_call and nothing under it: the custom block runs in the
+//       place of the one it stands in, or of the script, which is over with that.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -38,7 +40,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.15.0";
+export const FORMAT_VERSION = "1.16.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {

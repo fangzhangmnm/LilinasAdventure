@@ -6,7 +6,7 @@ import * as Blockly from "blockly/core";
 import { compact, outlineOf } from "./block-look.ts";
 import { toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
-import { ARG, CALL, DEFINITION, PARAM_BLOCK, type Param, type Procedure, calledBy, isParam, paramsOf, readProcedure } from "./procedures.ts";
+import { ARG, CALL, DEFINITION, PARAM_BLOCK, type Param, type Procedure, TAIL_CALL, calledBy, isCall, isParam, paramsOf, readProcedure } from "./procedures.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
 import { type BlockState, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
@@ -19,6 +19,7 @@ const LOST = "?";
 const LABEL = "LABEL_", END = "END";
 
 export type Definition = Blockly.BlockSvg & { procedure?: Procedure };
+/** Of either kind: one that is come back from, or "run and exit". */
 export type Call = Blockly.BlockSvg & {
   calls?: string;
   /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
@@ -38,7 +39,7 @@ export function learnProcedures(blocks: BlockState[]): void {
 export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
   const copy = structuredClone(blocks);
   learnProcedures(copy);
-  for (const b of walkBlocks(copy)) if (b.type === CALL) {
+  for (const b of walkBlocks(copy)) if (isCall(b.type)) {
     const p = shapes.get(calledBy(b)), known = new Set(p ? paramsOf(p).map((q) => ARG + q.param) : []);
     const more = Object.keys(b.inputs ?? {}).filter((k) => !known.has(k)).map((k) => k.slice(ARG.length));
     const { more: _, ...kept } = b.extraState as { more?: string[] };
@@ -48,7 +49,8 @@ export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
 }
 
 const definitions = (ws: Blockly.Workspace): Definition[] => (ws.getBlocksByType(DEFINITION, false) as Definition[]).filter((b) => b.procedure && !b.isInsertionMarker());
-export const callsOf = (ws: Blockly.Workspace, id: string): Call[] => (ws.getBlocksByType(CALL, false) as Call[]).filter((b) => b.calls === id);
+const allCalls = (ws: Blockly.Workspace): Call[] => [CALL, TAIL_CALL].flatMap((t) => ws.getBlocksByType(t, false) as Call[]);
+export const callsOf = (ws: Blockly.Workspace, id: string): Call[] => allCalls(ws).filter((b) => b.calls === id);
 /** What follows from a definition is not a step of its own in the undo list. */
 function quietly(run: () => void): void {
   Blockly.Events.disable();
@@ -104,11 +106,14 @@ function drawDefinition(b: Definition): void {
 function drawCall(b: Call): void {
   const p = shapes.get(b.calls ?? ""), typed = (b.typed ??= new Map());
   const want: { name: string; label: string; param?: Param }[] = [];
+  const add = (text: string): void => { label += (label ? " " : "") + text; };
   let label = "";
+  if (b.type === TAIL_CALL) add(T.tailCallBefore);
   for (const q of p?.parts ?? [{ text: LOST }]) {
-    if (isParam(q)) { want.push({ name: ARG + q.param, label, param: q }); label = ""; } else label += (label ? " " : "") + q.text;
+    if (isParam(q)) { want.push({ name: ARG + q.param, label, param: q }); label = ""; } else add(q.text);
   }
   for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) { want.push({ name: ARG + id, label: label || LOST }); label = ""; }
+  if (b.type === TAIL_CALL) add(T.tailCallAfter);
   if (label) want.push({ name: END, label });
   for (const i of b.inputList.filter((q) => !want.some((w) => w.name === q.name))) {
     const shadow = i.connection?.getShadowState(true);
@@ -143,7 +148,7 @@ const drawn = new WeakMap<Blockly.Workspace, string>();
 export function syncProcedures(ws: Blockly.WorkspaceSvg): boolean {
   nameParams(ws);
   const defined = definitions(ws), here = new Set(defined.map((d) => d.procedure!.id));
-  for (const c of ws.getBlocksByType(CALL, false) as Call[]) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
+  for (const c of allCalls(ws)) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
   const now = JSON.stringify(defined.map((d) => d.procedure)), was = drawn.get(ws);
   drawn.set(ws, now);
   return was !== now;
@@ -176,7 +181,7 @@ async function make(ws: Blockly.WorkspaceSvg): Promise<void> {
 export function definitionOf(b: Blockly.Block | undefined): Definition | undefined {
   if (!b) return undefined;
   const ws = (b.workspace as Blockly.WorkspaceSvg).targetWorkspace ?? b.workspace;
-  const id = b.type === DEFINITION ? (b as Definition).procedure?.id : b.type === CALL ? (b as Call).calls : undefined;
+  const id = b.type === DEFINITION ? (b as Definition).procedure?.id : isCall(b.type) ? (b as Call).calls : undefined;
   return id === undefined ? undefined : definitions(ws).find((d) => d.procedure!.id === id);
 }
 
@@ -196,7 +201,7 @@ function keepIfCalled(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): voi
 function procedureCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
   return [
     { kind: "button", text: T.newProcedure, callbackkey: NEW_PROCEDURE },
-    ...definitions(ws).map((d) => ({ kind: "block", type: CALL, extraState: { procedure: d.procedure!.id } })),
+    ...definitions(ws).flatMap((d) => [CALL, TAIL_CALL].map((type) => ({ kind: "block", type, extraState: { procedure: d.procedure!.id } }))),
   ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }
 

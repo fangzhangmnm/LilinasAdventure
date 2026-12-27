@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
-import { draftOf, extract, hasStop, inline, toMessage } from "../src/procedure-rewrite.ts";
+import { draftOf, extract, hasExit, inline, toMessage } from "../src/procedure-rewrite.ts";
 import { checkProcedures, readProcedure } from "../src/procedures.ts";
 import { walkBlocks } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
@@ -32,7 +32,7 @@ function run(blocks, ticks = 5) {
 }
 /** The same script, with the call and with the blocks in its place. */
 function same(body, args, p = P) {
-  const c = call("p", args), out = inline(body, p, c, fresh);
+  const c = call("p", args), out = inline(body, p, c, fresh, false);
   const before = run([stack(b("event_flag"), structuredClone(c), dx(1000)), def(p, body)]);
   assert.deepEqual(run([out.body ? stack(b("event_flag"), ...(() => { const all = []; for (let q = out.body; q; q = q.next?.block) all.push(q); return all; })(), dx(1000)) : stack(b("event_flag"), dx(1000))]), before);
   return out;
@@ -83,22 +83,59 @@ test("true and false: what was put in, or nothing", () => {
 test("a value that can change is only the same if it is asked for first and once", () => {
   const args = () => ({ a: over(get(), "") });
   assert.deepEqual(same(set(over(b("op_add", { A: over(piece("a"), 0), B: 1 }), "")), args()).again, []);
-  assert.deepEqual(inline(stack(set(5), dy(over(piece("a"), 0))), P, call("p", args()), fresh).again, ["高"]);
-  assert.deepEqual(inline(dy(over(b("op_add", { A: over(piece("a"), 0), B: over(piece("a"), 0) }), 0)), P, call("p", args()), fresh).again, ["高"]);
-  assert.deepEqual(inline(b("control_repeat", { TIMES: 2, DO: { block: dy(over(piece("a"), 0)) } }), P, call("p", args()), fresh).again, ["高"]);
-  assert.deepEqual([...inline(dy(1), P, call("p", args()), fresh).used], [], "what nobody asks for is left to be put aside");
+  assert.deepEqual(inline(stack(set(5), dy(over(piece("a"), 0))), P, call("p", args()), fresh, false).again, ["高"]);
+  assert.deepEqual(inline(dy(over(b("op_add", { A: over(piece("a"), 0), B: over(piece("a"), 0) }), 0)), P, call("p", args()), fresh, false).again, ["高"]);
+  assert.deepEqual(inline(b("control_repeat", { TIMES: 2, DO: { block: dy(over(piece("a"), 0)) } }), P, call("p", args()), fresh, false).again, ["高"]);
+  assert.deepEqual([...inline(dy(1), P, call("p", args()), fresh, false).used], [], "what nobody asks for is left to be put aside");
 });
 
 test("stop at the very end of a custom block did nothing, and goes; elsewhere it is reported", () => {
   const out = same(stack(dy(1), stop()), {});
-  assert.equal(hasStop(out.body), false);
+  assert.equal(hasExit(out.body), false);
   assert.equal(same(stop(), {}).body, null);
   assert.equal(same(undefined, {}).body, null);
-  assert.equal(hasStop(inline(stack(b("control_if", { DO: { block: stop() } }), dy(1)), P, call("p"), fresh).body), true);
+  assert.equal(hasExit(inline(stack(b("control_if", { DO: { block: stop() } }), dy(1)), P, call("p"), fresh, false).body), true);
 });
 
 test("there and back is what it was", () => {
   const bare = { type: "argument_reporter_string_number", extraState: { param: "a" } };
   const body = stack(dy(over(piece("a"), 10)), set(over(piece("a"), ""))), draft = draftOf(body, P, "x"), { definition, call: c } = extract(body, draft.procedure, draft.from);
-  assert.deepEqual(inline(definition.next.block, readProcedure(definition), c, fresh).body, structuredClone(stack(dy(over(bare, 10)), set(over(bare, "")))));
+  assert.deepEqual(inline(definition.next.block, readProcedure(definition), c, fresh, false).body, structuredClone(stack(dy(over(bare, 10)), set(over(bare, "")))));
+});
+
+// ---- run and exit ----
+
+const tail = (id, args) => ({ ...call(id, args), type: "procedures_tailcall" }), when = (...q) => b("control_ifelse", { COND: { block: b("op_not") }, DO: { block: stack(...q) } });
+const around = (...q) => [stack(b("event_flag"), call("o"), dx(1000)), def({ id: "o", warp: false, parts: [{ text: "o" }] }, stack(...q))];
+const types = (first) => { const all = []; for (let q = first; q; q = q.next?.block) all.push(q.type); return all; };
+
+test("blocks that end in an exit become a custom block that is run with \"and exit\": nothing is different", () => {
+  const go = def({ id: "g", warp: false, parts: [{ text: "g" }] }, dy(5));
+  for (const end of [() => stop(), () => tail("g")]) {
+    const body = () => stack(dx(1), b("control_if", { COND: { block: b("op_gt", { A: 1, B: 2 }) }, DO: { block: stop() } }), dx(2), end());
+    const { procedure, from } = draftOf(body(), undefined, "走"), { definition, call: c } = extract(body(), procedure, from);
+    assert.equal(c.type, "procedures_tailcall");
+    assert.deepEqual(run([...around(when(structuredClone(c)), dx(50)), definition, go]), run([...around(when(body()), dx(50)), go]));
+    // and back
+    const back = inline(definition.next.block, readProcedure(definition), c, fresh, false).body;
+    assert.deepEqual(types(back), types(body()));
+    assert.deepEqual(run([...around(when(back), dx(50)), go]), run([...around(when(body()), dx(50)), go]));
+  }
+});
+
+test("taken apart: \"run and exit\" leaves an exit behind when something would run after it; a call does not become one", () => {
+  const go = def({ id: "g", warp: false, parts: [{ text: "g" }] }, dy(5));
+  const check = (body, c, last, want) => {
+    const out = inline(body, P, c, fresh, last).body, put = (q) => (last ? [when(...(q ? [q] : []))] : [when(...(q ? [q] : [])), dx(50)]);
+    assert.deepEqual(types(out), want);
+    assert.deepEqual(run([...around(...put(out)), go]), run([...around(...put(structuredClone(c))), def(P, body), go]));
+  };
+  const T = "procedures_tailcall", S = "control_stop", X = "motion_changex";
+  check(dx(1), tail("p"), false, [X, S]);
+  check(dx(1), tail("p"), true, [X]);
+  check(undefined, tail("p"), false, [S]);
+  check(stack(dx(1), stop()), tail("p"), false, [X, S]);
+  check(stack(dx(1), tail("g")), tail("p"), false, [X, T]);
+  check(stack(dx(1), tail("g")), call("p"), false, [X, "procedures_call"]);
+  check(stack(dx(1), tail("g")), call("p"), true, [X, T]);
 });

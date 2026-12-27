@@ -6,6 +6,7 @@ export declare const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 export type Definition = Blockly.BlockSvg & {
     procedure?: Procedure;
 };
+/** Of either kind: one that is come back from, or "run and exit". */
 export type Call = Blockly.BlockSvg & {
     calls?: string;
     /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */

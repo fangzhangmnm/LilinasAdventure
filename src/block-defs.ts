@@ -160,7 +160,7 @@ const DEFS: Json[] = [
   def("control_ifelse", "control", "do", "如果 %1 那么 %2 %3 否则 %4 %5", [value("COND", "Boolean"), eol, body("DO"), eol, body("ELSE")]),
   def("control_waituntil", "control", "do", "等待 %1", [value("COND", "Boolean")]),
   def("control_repeatuntil", "control", "do", "重复执行直到 %1 %2 %3", [value("COND", "Boolean"), eol, body("DO")]),
-  def("control_stop", "control", "end", "停止 %1", [choice("WHAT", [["全部脚本", "all"], ["这个脚本", "this"]])]),
+  def("control_stop", "control", "end", "%1", [choice("WHAT", [["停止全部脚本", "all"], ["退出", "this"]])]),
 
   def("control_startasclone", "control", "hat", "当作为克隆体启动时"),
   def("control_clone", "control", "do", "克隆 %1", [target(["自己", MENU.self])]),
@@ -224,6 +224,7 @@ const DEFS: Json[] = [
   // the words on these come from the definition: procedure-blocks.ts
   def("procedures_definition", "custom", "hat", "", [], { mutator: "la_definition" }),
   def("procedures_call", "custom", "do", "", [], { mutator: "la_call" }),
+  def("procedures_tailcall", "custom", "end", "", [], { mutator: "la_call" }),
   def("argument_reporter_string_number", "custom", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
   def("argument_reporter_boolean", "custom", "boolean", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
 ];
@@ -243,7 +244,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   sound_changeeffect: "change effect by, change pitch effect by, change pan effect by", sound_seteffect: "set effect to, set pitch effect to, set pan effect to", sound_cleareffects: "clear sound effects",
   sound_changevolume: "change volume by", sound_setvolume: "set volume to", sound_volume: "volume",
   control_wait: "wait seconds", control_repeat: "repeat, for, loop", control_forever: "forever, while true, loop", control_if: "if, if then", control_ifelse: "if else, if then else",
-  control_waituntil: "wait until", control_repeatuntil: "repeat until, while", control_stop: "stop, return",
+  control_waituntil: "wait until", control_repeatuntil: "repeat until, while", control_stop: "停止这个脚本, 返回, stop, stop this script, exit, return",
   control_startasclone: "when I start as a clone", control_clone: "create clone of, clone", control_deleteclone: "delete this clone",
   camera_goto: "camera go to x y", camera_follow: "camera follow", camera_x: "camera x", camera_y: "camera y",
   sensing_touching: "touching", sensing_touchingcategory: "touching category", sensing_key: "key pressed", sensing_mousedown: "mouse down", sensing_mousex: "mouse x", sensing_mousey: "mouse y",
@@ -253,6 +254,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   op_power: "pow, ^, power", op_sqrt: "sqrt, square root", op_root: "root", op_abs: "abs, absolute value", op_floor: "floor", op_ceil: "ceil, ceiling", op_log: "log",
   op_choose: "if then else, choose, ?:, b?a:b, 三元, 条件, ternary", op_sum: "求和, sum", op_product: "求积, product",
   data_set: "set, set variable to", data_change: "change, change variable by", data_show: "show variable", data_hide: "hide variable",
+  procedures_tailcall: "执行并退出, 跳转, goto, tail call, return",
 };
 
 /** Parameters that can start a new line of their block (param-lines.ts): the words in front of each of them are taken hold of.
@@ -261,7 +263,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"],
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
   op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"],
-  procedures_call: "all",
+  procedures_call: "all", procedures_tailcall: "all",
 };
 
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));
@@ -341,7 +343,7 @@ export const TOOLBOX = {
     ]),
     category("控制", "control", [
       b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),
-      b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_stop"),
+      b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_stop", undefined, { WHAT: "this" }), b("control_stop", undefined, { WHAT: "all" }),
       b("control_startasclone"), b("control_clone"), b("control_deleteclone"),
     ]),
     category("摄像机", "camera", [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_follow"), b("camera_x"), b("camera_y")]),

@@ -1,6 +1,10 @@
 import type { BlockState } from "./project.ts";
 export declare const DEFINITION = "procedures_definition";
 export declare const CALL = "procedures_call";
+/** "Run and exit": the custom block takes the place of whatever this stands in, so nothing is under it and nothing is come back to. */
+export declare const TAIL_CALL = "procedures_tailcall";
+/** Both of them name a definition and hand things over to it. */
+export declare const isCall: (type: string) => boolean;
 /** "value": a number or words. "boolean": true or false. */
 export type ParamKind = "value" | "boolean";
 /** The block that gives what a parameter was called with. */
@@ -25,7 +29,7 @@ export interface Procedure {
 }
 export declare const isParam: (p: Part) => p is Param;
 export declare const paramsOf: (p: Procedure) => Param[];
-/** Which definition a call calls. */
+/** Which definition a call, of either kind, is about. */
 export declare const calledBy: (b: BlockState) => string;
 /** Which parameter a piece stands for. */
 export declare const paramOf: (b: BlockState) => string;

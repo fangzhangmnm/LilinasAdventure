@@ -827,7 +827,7 @@ async function open(viewport, touch) {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.15.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.16.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -1631,7 +1631,7 @@ async function open(viewport, touch) {
     ]);
     await menu(id("c1"), "拆开这块自制积木");
     assert.deepEqual(shape(await blocks()), ["1", "event_flag,control_forever"]);
-    assert.match(await page.locator("#bar-swap").textContent(), /停止这个脚本.*放到了旁边/);
+    assert.match(await page.locator("#bar-swap").textContent(), /「退出」.*放到了旁边/);
     await page.screenshot({ path: `tmp/swap-told-${how}.png` });
     // the same blocks as a message to oneself; what is different now is said
     await load([{ ...stack({ id: "F", type: "event_flag" }, move("A", 1), move("B", 2)), x: 60, y: 60 }]);
@@ -1663,6 +1663,65 @@ async function open(viewport, touch) {
       const plain = (list) => JSON.stringify(list, (k, v) => (k === "id" ? undefined : v));
       assert.deepEqual(JSON.parse(plain(now)), JSON.parse(plain(line)));
     }
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  // ---- a custom block that is run in place of the one it stands in ----
+  both("exit", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, tap, saved, openText } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace";
+    const blocks = async () => { await page.waitForTimeout(800); return (await saved()).sprites[0].scripts.blocks; };
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), stack = (...list) => list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null);
+    const move = (id, n) => ({ id, type: "motion_changex", inputs: { DX: num(n) } }), when = (id, ...list) => ({ id, type: "control_if", inputs: { COND: { block: { id: `${id}n`, type: "op_not" } }, DO: { block: stack(...list) } } });
+    const exit = (id) => ({ id, type: "control_stop", fields: { WHAT: "this" } }), define = (id, name, ...list) => stack({ id, type: "procedures_definition", extraState: { id: `P${id}`, warp: false, parts: [{ text: name }] } }, ...list);
+    const load = async (...list) => {
+      const q = JSON.parse(writeProject(newProject())); q.sprites[0].scripts = { languageVersion: 0, blocks: list }; q.sprites[1].scripts = { languageVersion: 0, blocks: [] };
+      await openText(JSON.stringify(q)); if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    };
+    const types = (first) => { const out = []; for (let c = first; c; c = c.next?.block) out.push(c.type); return out; };
+    const find = (list, id) => [...walkBlocks(list)].find((q) => q.id === id);
+    const grip = (sel) => page.evaluate((q) => { const r = document.querySelector(`${q} > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; }, sel);
+    const menu = async (id, item) => {
+      const g = await grip(`${WS} [data-id="${id}"]`);
+      if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" });
+      await page.waitForTimeout(300); await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: item })); await page.waitForTimeout(400);
+    };
+    const wordsOn = (sel) => page.evaluate((q) => [...document.querySelectorAll(`${q} > text, ${q} > g:not(.blocklyDraggable) text`)].map((t) => t.textContent).join(""), sel);
+
+    // two states that hand over to each other: both blocks are in the palette, side by side
+    await load({ ...stack({ id: "F", type: "event_flag" }, { id: "c", type: "procedures_call", extraState: { procedure: "PD" } }), x: 40, y: 40 }, { ...define("D", "巡逻", move("A", 3)), x: 40, y: 200 }, { ...define("E", "追", move("B", 4)), x: 40, y: 400 });
+    await tap(page.locator(".blocklyToolboxCategory", { hasText: "自制积木" })); await page.waitForTimeout(400);
+    const offered = await page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .procedures_call, .blocklyFlyout .procedures_tailcall")].map((g) => g.textContent.replace(/\s/g, "")));
+    assert.deepEqual(offered, ["巡逻", "执行巡逻并退出", "追", "执行追并退出"]);
+    await page.screenshot({ path: `tmp/exit-palette-${how}.png` });
+    for (const [i, under] of [[1, "A"], [0, "B"]]) {
+      await tap(page.locator(".blocklyToolboxCategory", { hasText: "自制积木" })); await page.waitForTimeout(400);
+      const from = await page.evaluate((n) => { const r = document.querySelectorAll(".blocklyFlyout .procedures_tailcall > .blocklyPath")[n].getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; }, i);
+      const to = await page.evaluate(([w, id]) => { const r = document.querySelector(`${w} [data-id="${id}"] > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.bottom + 14 }; }, [WS, under]);
+      await hand.drag(from, to);
+    }
+    let now = await blocks();
+    assert.deepEqual([find(now, "A").next.block.type, find(now, "A").next.block.extraState, find(now, "B").next.block.extraState], ["procedures_tailcall", { procedure: "PE" }, { procedure: "PD" }]);
+    await page.screenshot({ path: `tmp/exit-states-${how}.png` });
+    await tap(page.locator("#flag")); await page.waitForTimeout(500);
+    assert.equal(await page.locator("#bar-warn").count(), 0);
+    await tap(page.locator("#stop"));
+
+    // blocks that end in an exit, with more of the script after them: nothing to report, and it is there again when taken apart
+    await load({ ...stack({ id: "F", type: "event_flag" }, when("I", move("A", 1), exit("X")), move("Z", 9)), x: 40, y: 40 });
+    await menu("A", "变成一块自制积木");
+    await page.locator("dialog.procedure .chip input").first().fill("走"); await tap(page.locator("dialog .btn.main"));
+    now = await blocks();
+    const made = find(now, "I").inputs.DO.block, body = now.find((q) => q.type === "procedures_definition").next.block;
+    assert.deepEqual([types(made), types(body)], [["procedures_tailcall"], ["motion_changex"]]);
+    assert.equal(await page.locator("#bar-swap").count(), 0);
+    assert.equal((await wordsOn(`${WS} [data-id="${made.id}"]`)).replace(/\s/g, ""), "执行走并退出");
+    await page.screenshot({ path: `tmp/exit-made-${how}.png` });
+    await menu(made.id, "拆开这块自制积木");
+    now = await blocks();
+    assert.deepEqual([types(find(now, "I").inputs.DO.block), now.length], [["motion_changex", "control_stop"], 1]);
+    assert.equal(await page.locator("#bar-swap").count(), 0);
+    await tap(page.locator("#undo")); assert.deepEqual(types(find(await blocks(), "I").inputs.DO.block), ["procedures_tailcall"]);
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
