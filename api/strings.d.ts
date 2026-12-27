@@ -2,11 +2,14 @@ export declare const T: {
     ok: string;
     cancel: string;
     close: string;
-    mathView: string;
+    view: string;
+    viewBlocks: string;
+    viewScratch: string;
+    viewPython: string;
+    viewIndent: string;
+    viewCharacters: (n: number) => string;
+    viewMath: string;
     mathFormulas: string;
-    barsView: string;
-    barsOff: string;
-    barsOn: string;
     mathBlocks: string;
     hint: string;
     deleteLit: (n: number) => string;

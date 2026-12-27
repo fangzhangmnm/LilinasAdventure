@@ -12,9 +12,12 @@
     "redline": "node test/smoke.mjs ipad pc",
     "lines": "node test/lines.mjs"
   },
-  "devDependencies": { "typescript": "^5.7.3" },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
   "dependencies": {
     "@blockly/continuous-toolbox": "file:./vendor-pkgs/blockly-continuous-toolbox-13.5.1.tgz",
-    "blockly": "file:./vendor-pkgs/blockly-13.5.1.tgz"
+    "blockly": "file:./vendor-pkgs/blockly-13.5.1.tgz",
+    "@internal/workbench-elements": "file:./vendor-pkgs/internal-workbench-elements-0.10.1.tgz"
   }
 }

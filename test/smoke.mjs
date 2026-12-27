@@ -64,6 +64,8 @@ async function open(viewport, touch) {
   hand.twice = async (p) => { await hand.press(p); await hand.press(p); };
   /** A press with some length to it; Playwright's own tap() has none and Chromium does not always turn it into a click. */
   const tap = async (locator) => { const r = await locator.boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, 60); };
+  /** Opens the window with the looks, picks one and shuts it again. */
+  const look = async (key, value) => { await tap(page.locator("#view")); await tap(page.locator(`.pick[data-key="${key}"] [data-value="${value}"]`)); await tap(page.locator(".view-window .close")); };
   /** A spot on the coloured part of a block, near its top left corner. */
   const grip = (type, where) => page.evaluate(([t, w]) => {
     const path = document.querySelector(`${w} .${t} > .blocklyPath`);
@@ -93,7 +95,7 @@ async function open(viewport, touch) {
     await chooser.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(body) });
     await page.waitForTimeout(800);
   };
-  return { context, page, errors, hand, tap, take, onCode, category, pos, saved, grip, openText };
+  return { context, page, errors, hand, tap, look, take, onCode, category, pos, saved, grip, openText };
 }
 
 // Every part is on its own: it has its own browser and shares nothing with the others, so any of them can run alone.
@@ -333,7 +335,7 @@ async function open(viewport, touch) {
   // ---- copying as in Scratch, several blocks at once, another sprite ----
   part("copy", async () => {
     const u = await open({ width: 1440, height: 860 }, false);
-    const { page, hand, saved, errors, openText } = u;
+    const { page, hand, look, saved, errors, openText } = u;
     const WS = ".blocklySvg > .blocklyWorkspace";
     await page.locator("#flag").click(); await page.waitForTimeout(700); // anything, so that there is something saved
     const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
@@ -427,13 +429,12 @@ async function open(viewport, touch) {
     assert.deepEqual(shape([(await tree())[0].inputs.DO.block]), ["1,4"]);
 
     // the end of an if and the place after it, side by side without the closing bars, one above the other with them
-    const look = (which) => page.locator(`#barsview [data-view="${which}"]`);
-    for (const which of ["plain", "bars"]) for (const [place, want] of [["B", "inside"], ["I", "after"]]) {
+    for (const which of ["python", "scratch"]) for (const [place, want] of [["B", "inside"], ["I", "after"]]) {
       await load([{ id: "L", type: "control_repeat", x: 60, y: 60, inputs: { TIMES: num(10), DO: { block: { id: "I", type: "control_if", inputs: { DO: { block: stack(...steps.slice(0, 2)) } } } } } }, { id: "N", type: "looks_show", x: 320, y: 330 }]);
       const as = JSON.stringify(await tree());
-      await look(which).click(); await page.waitForTimeout(700);
+      await look("blocks", which); await page.waitForTimeout(700);
       assert.equal(JSON.stringify(await tree()), as, "only a way of drawing");
-      const n = await grip("N"), to = await grip(place), last = await grip("B"), bottom = which === "bars" && place === "I" ? to.bottom : last.bottom;
+      const n = await grip("N"), to = await grip(place), last = await grip("B"), bottom = which === "scratch" && place === "I" ? to.bottom : last.bottom;
       await page.mouse.move(n.x, n.y); await page.mouse.down(); await page.mouse.move(to.x, bottom + 10, { steps: 15 });
       assert.equal(await page.locator(".blocklyInsertionMarker").count(), 1, "a grey copy shows the place");
       await page.mouse.up(); await page.waitForTimeout(700);
@@ -441,7 +442,16 @@ async function open(viewport, touch) {
       const held = (await tree())[0].inputs.DO.block, inside = held.inputs.DO.block.next.block.next?.block.id, after = held.next?.block.id;
       assert.deepEqual([inside, after], want === "inside" ? ["N", undefined] : [undefined, "N"], `${which}, ${want}`);
     }
-    await look("plain").click();
+    // how far the inside is moved in: only without the bars, and remembered
+    const inset = async () => (await grip("B")).left - (await grip("I")).left, wide = page.locator('.pick[data-key="indent"] button');
+    assert.equal(await wide.first().isDisabled(), true);
+    await look("blocks", "python"); await page.waitForTimeout(400);
+    const one = await inset();
+    await look("indent", "2"); await page.waitForTimeout(400);
+    assert.ok(Math.abs(await inset() - 2 * one) < 1, `${one}, then ${await inset()}`);
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700);
+    assert.ok(Math.abs(await inset() - 2 * one) < 1);
+    await look("indent", "1");
 
     // onto the card of the other sprite: a copy there, everything as it was here; its own variables become the other one's own
     const sprites = (await saved()).sprites.map((s) => s.id);
@@ -568,7 +578,7 @@ async function open(viewport, touch) {
   // ---- sprites, pictures, own variables, frame rate, an old file, a clone explosion, a whole game ----
   part("game", async () => {
     const u = await open({ width: 820, height: 1180 }, true);
-    const { page, tap, take, onCode, hand, saved, openText } = u;
+    const { page, tap, look, take, onCode, hand, saved, openText } = u;
     const choosePictures = async (press, files) => { const [c] = await Promise.all([page.waitForEvent("filechooser"), press()]); await c.setFiles(files); await page.waitForTimeout(600); };
     const wide = Buffer.from(await page.evaluate(() => { // red on the left half, blue on the right
       const c = Object.assign(document.createElement("canvas"), { width: 1200, height: 600 }), g = c.getContext("2d");
@@ -819,7 +829,7 @@ async function open(viewport, touch) {
   // ---- blocks inside blocks: one line of formula until someone works on them, with a finger and with a mouse ----
   both("math", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);
-    const { page, tap, take, onCode, hand, saved } = u, name = touch ? "touch" : "mouse";
+    const { page, tap, look, take, onCode, hand, saved } = u, name = touch ? "touch" : "mouse";
     const WS = ".blocklySvg > .blocklyWorkspace", formula = page.locator(`${WS} .la-math`), empty = { x: 700, y: 640 };
     const text = () => page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith(":project"))));
     const scripts = async () => JSON.stringify((await saved()).sprites[0].scripts);
@@ -977,24 +987,24 @@ async function open(viewport, touch) {
     assert.equal(await page.locator(`${WS} .op_add.la-warned`).count(), 0); assert.equal(await page.locator(`${WS} .op_abs.la-warned`).count(), 1);
 
     // the switch: with "blocks" nothing is ever shut or drawn, not even after a reload; with "formulas" all of it is, what is in hand too
-    const view = (which) => page.locator(`#mathview [data-view="${which}"]`), state = async () => [await view("formulas").getAttribute("aria-pressed"), await view("blocks").getAttribute("aria-pressed")];
+    const view = (which) => page.locator(`.pick[data-key="math"] [data-value="${which}"]`), state = async () => [await view("formulas").getAttribute("aria-pressed"), await view("blocks").getAttribute("aria-pressed")];
     p.sprites[0].scripts.blocks = JSON.parse(asFile).blocks; p.sprites[0].scripts.blocks[1].y = 300; // clear of the open blocks
     await u.openText(JSON.stringify(p)); await page.locator("dialog .btn.danger").click(); await shut(); await page.waitForTimeout(700);
     const same = await text(), was = await scripts(); assert.deepEqual(await state(), ["true", "false"]);
-    await tap(view("blocks")); await page.waitForTimeout(700);
+    await look("math", "blocks"); await page.waitForTimeout(700);
     assert.equal(await formula.count(), 0); assert.deepEqual(await state(), ["false", "true"]); assert.equal(await text(), same, "only a way of showing");
     await page.screenshot({ path: `tmp/math-switch-${name}.png` });
     await hand.twice(await onCode("op_divide")); assert.equal(await page.locator(".answer").textContent(), "7", "nothing to open first");
     await hand.press(empty); await page.waitForTimeout(400); assert.equal(await formula.count(), 0);
-    await hand.press(await onCode("op_divide")); await tap(view("formulas")); await shut();
-    await tap(view("blocks")); await page.waitForTimeout(200);
+    await hand.press(await onCode("op_divide")); await look("math", "formulas"); await shut();
+    await look("math", "blocks"); await page.waitForTimeout(200);
     const at = await middle(page.locator(`${WS} .op_divide > .la_number`));
     await hand.drag(await grab(), { x: at.x - 8, y: at.y }); await page.waitForTimeout(700);
     assert.equal((await saved()).sprites[0].scripts.blocks[0].inputs.B.block.id, "loose", "dropped straight into its socket");
     await tap(page.locator("#undo")); await page.waitForTimeout(800); assert.equal(await scripts(), was); assert.equal(await formula.count(), 0);
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700);
     assert.equal(await formula.count(), 0); assert.deepEqual(await state(), ["false", "true"]); assert.equal(await scripts(), was);
-    await tap(view("formulas")); await shut();
+    await look("math", "formulas"); await shut();
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

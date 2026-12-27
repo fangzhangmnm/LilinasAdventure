@@ -1,7 +1,7 @@
 // How the blocks are drawn: Blockly's zelos, side by side where the maker wants it (block-lines.ts), with three differences.
 // A value block has one height, however many are nested in it; and a value block in one of its own colour is a shade darker,
 // every other layer, because without an edge above and below the outlines alone do not tell the layers apart.
-// A loop or an if has no closing bar, its inside is moved in by two characters instead; or it has one, as in Scratch: setBars.
+// A loop or an if has no closing bar, its inside is moved in instead, as far as one likes; or it has one, as in Scratch: setLook.
 // Uses things Blockly marks as protected (finalize..._, draw..._, make..._): look at them again when Blockly is upgraded. Written against 13.5.1.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
@@ -10,12 +10,15 @@ import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts"
 const Z = Blockly.zelos;
 export const RENDERER = "lilina";
 
-/** How far the inside of a loop is moved in (one and two characters), and the notch that holds a block to the next one:
-    where it starts and how wide it is. Without bars it stays within the indent, so that those of two layers are not in each
-    other's way, and what is written on a block need not make room for it. A menu is then as wide as its words, with a small
-    triangle in the corner; the arrow takes `arrow` units, its own 12 among them. */
-const SCRATCH = { indent: 16, notch: 12, notchWidth: 36, arrow: 20 }, PLAIN = { indent: 32, notch: 4, notchWidth: 24, arrow: 0 };
-let bars = false;
+/** How far the inside of a loop is moved in with bars, and the notch that holds a block to the next one: where it starts and how
+    wide it is. Without bars it is smaller and further left, so that those of two layers are less in each other's way, and what is
+    written on a block need not make room for it. A menu is then as wide as its words, with a small triangle in the corner; the arrow takes `arrow` units, its own 12 among them. */
+const SCRATCH = { indent: 16, notch: 12, notchWidth: 36, arrow: 20 }, PLAIN = { notch: 4, notchWidth: 24, arrow: 0 };
+/** One character, in the units of the workspace. */
+const CHARACTER = 16;
+/** `indent`: how many characters the inside is moved in without bars. */
+export interface Look { bars: boolean; indent: number }
+let bars = false, indent = 1;
 
 /** On the last line inside a loop or an if. */
 function endsBody(b: Blockly.BlockSvg): boolean {
@@ -96,7 +99,7 @@ class Constants extends Z.ConstantProvider {
   /** The measures for with or without bars. */
   fit(): void {
     const m = bars ? SCRATCH : PLAIN;
-    this.STATEMENT_INPUT_PADDING_LEFT = m.indent;
+    this.STATEMENT_INPUT_PADDING_LEFT = bars ? SCRATCH.indent : indent * CHARACTER;
     this.NOTCH_OFFSET_LEFT = m.notch;
     this.NOTCH_WIDTH = m.notchWidth;
     this.FIELD_DROPDOWN_SVG_ARROW_PADDING = m.arrow - this.FIELD_DROPDOWN_SVG_ARROW_SIZE;
@@ -113,9 +116,10 @@ class Renderer extends LinesRenderer {
 }
 Blockly.blockRendering.register(RENDERER, Renderer);
 
-/** With or without the bar that closes a loop or an if. Before the workspace is made: how it starts. No block moves away for it. */
-export function setBars(on: boolean, ws?: Blockly.WorkspaceSvg): void {
-  bars = on;
+/** With or without the bar that closes a loop or an if, and how far its inside is moved in. Before the workspace is made: how it starts. No block moves away for it. */
+export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {
+  if (ws && look.bars === bars && (bars || look.indent === indent)) return;
+  ({ bars, indent } = look);
   if (!ws) return;
   const palette = ws.getFlyout()?.getWorkspace(); // it keeps its blocks and uses them again
   for (const w of palette ? [ws, palette] : [ws]) {

@@ -7,7 +7,8 @@ import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
-import { RENDERER, keepLook, setBars } from "./block-look.ts";
+import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
+import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { createMathView } from "./math-view.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
@@ -20,10 +21,8 @@ import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { nameIndices } from "./sum-blocks.ts";
 
 export interface EditorHooks {
-  /** Whether nested mathematics starts out as formulas. */
-  formulas: boolean;
-  /** Whether a loop or an if starts out with a bar that closes it. */
-  bars: boolean;
+  /** How scripts are drawn to begin with. */
+  view: View;
   /** Scripts of the open sprite changed. */
   scripts: (scripts: BlocksState) => void;
   /** The "new variable" button. Resolves to a free name, or null. */
@@ -46,10 +45,8 @@ export interface Editor {
   setWarned: (ids: ReadonlySet<string>) => void;
   /** Bring a block of the open sprite into view. */
   reveal: (blockId: string) => void;
-  /** Show nested mathematics as formulas, or leave it as blocks. */
-  setFormulas: (on: boolean) => void;
-  /** Close loops and ifs with a bar, as in Scratch, or only move their inside in. */
-  setBars: (on: boolean) => void;
+  /** Draw the scripts another way. */
+  setView: (view: View) => void;
   /** The cards of the other sprites, where blocks can be dropped. */
   setPlaces: (list: PlaceList) => void;
   /** Find a block by typing. */
@@ -67,6 +64,8 @@ export interface Editor {
     lie so close together that a finger hits one and then the other. */
 const DOUBLE_TAP = 500, NEAR = 24;
 
+const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.indent });
+
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale(zh as unknown as { [key: string]: string });
   defineBlocks();
@@ -80,7 +79,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
 
   Blockly.Scrollbar.scrollbarThickness = 12;
   const narrow = Math.min(innerWidth, innerHeight) < 600;
-  setBars(hooks.bars);
+  setLook(lookOf(hooks.view));
   const ws = Blockly.inject(host, {
     toolbox: { ...TOOLBOX, contents: TOOLBOX.contents.filter((c) => !("custom" in c)) } as unknown as Blockly.utils.toolbox.ToolboxDefinition,
     renderer: RENDERER,
@@ -151,7 +150,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     schedule();
   });
 
-  const math = createMathView(ws, hooks.formulas, paintWarned);
+  const math = createMathView(ws, hooks.view.math === "formulas", paintWarned);
   const selection = createSelection(ws, carrier, (at) => finder.open(at), math.front);
   const undo = ws.undo.bind(ws);
   ws.undo = (redo) => math.asBlocks(() => undo(redo)); // the shortcut keys come through here too
@@ -230,8 +229,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     },
     setWarned(ids) { warned = ids; paintWarned(); },
     reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(math.front(b).id); },
-    setFormulas: math.setFormulas,
-    setBars: (on) => { setBars(on, ws); void math.refresh(); },
+    setView: (view) => { setLook(lookOf(view), ws); math.setFormulas(view.math === "formulas"); void math.refresh(); },
     setPlaces,
     find: () => finder.open(),
     undo: () => ws.undo(false),

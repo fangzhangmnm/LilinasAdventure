@@ -76,7 +76,7 @@ try {
 
   for (const look of ["plain", "bars"]) { // without and with the bar that closes a loop
   const plain = look === "plain", shot = (n) => page.screenshot({ path: decodeURIComponent(new URL(`../tmp/lines-${look}-${n}.png`, import.meta.url).pathname) });
-  await page.locator(`#barsview [data-view="${look}"]`).click(); await page.waitForTimeout(300);
+  await page.locator("#view").click(); await page.locator(`.pick[data-key="blocks"] [data-value="${plain ? "python" : "scratch"}"]`).click(); await page.locator(".view-window .close").click(); await page.waitForTimeout(300);
 
   // ---- laid out from a file ----
   await load(

@@ -1,8 +1,9 @@
 // Where a project lives: one autosaved slot in localStorage, and files the person saves.
 // A slot that cannot be read is never written over unless the person says so.
-// Next to it, one choice about the editor that belongs to this device.
+// Next to it, how this device likes to see scripts (view.ts).
 // created 2026-12-25 by Claude Code
-import { BARS_KEY, MATH_VIEW_KEY, SAVE_KEY } from "./ids.ts";
+import { SAVE_KEY, VIEW_KEY } from "./ids.ts";
+import { parseView, type View } from "./view.ts";
 
 export function readSlot(): string | null {
   try { return localStorage.getItem(SAVE_KEY); } catch { return null; }
@@ -10,19 +11,11 @@ export function readSlot(): string | null {
 export function writeSlot(text: string): boolean {
   try { localStorage.setItem(SAVE_KEY, text); return true; } catch { return false; }
 }
-/** Whether mathematics is shown as formulas; it is until someone says otherwise. */
-export function readFormulas(): boolean {
-  try { return localStorage.getItem(MATH_VIEW_KEY) !== "blocks"; } catch { return true; }
+export function readView(): View {
+  try { return parseView(localStorage.getItem(VIEW_KEY)); } catch { return parseView(null); }
 }
-export function writeFormulas(on: boolean): void {
-  try { localStorage.setItem(MATH_VIEW_KEY, on ? "formulas" : "blocks"); } catch { /* it holds until the page is closed */ }
-}
-/** Whether loops and ifs are closed with a bar; they are not until someone says so. */
-export function readBars(): boolean {
-  try { return localStorage.getItem(BARS_KEY) === "bars"; } catch { return false; }
-}
-export function writeBars(on: boolean): void {
-  try { localStorage.setItem(BARS_KEY, on ? "bars" : "plain"); } catch { /* it holds until the page is closed */ }
+export function writeView(view: View): void {
+  try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch { /* it holds until the page is closed */ }
 }
 /** Another tab wrote the slot. */
 export function onOtherTab(run: (text: string) => void): void {
