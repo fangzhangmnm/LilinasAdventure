@@ -250,13 +250,38 @@ try {
     const loop = await onCode("control_repeat");
     assert.ok(loop && Math.abs(loop.left - 560) < 25 && Math.abs(loop.top - 260) < 30, `put down at the mouse: ${JSON.stringify(loop)}`);
     // straight out of the list, into the loop; a wheel on the way changes nothing
-    await page.mouse.click(700, 500, { button: "middle" });
+    // the middle button moves the scripts, on a block as well, and nothing else
+    {
+      const kept = await blocks(), g = await onCode("control_repeat");
+      await page.mouse.move(g.x, g.y); await page.mouse.down({ button: "middle" }); await page.mouse.move(g.x + 90, g.y + 60, { steps: 5 }); await page.mouse.up({ button: "middle" });
+      const now = await onCode("control_repeat");
+      assert.ok(Math.abs(now.left - g.left - 90) < 2 && Math.abs(now.top - g.top - 60) < 2, `moved along: ${JSON.stringify([g, now])}`);
+      await page.mouse.move(g.x + 200, g.y + 200);
+      assert.equal((await onCode("control_repeat")).left, now.left, "let go");
+      await page.mouse.move(700, 500); await page.mouse.down({ button: "middle" }); await page.mouse.move(610, 440, { steps: 5 }); await page.mouse.up({ button: "middle" });
+      assert.ok(Math.abs((await onCode("control_repeat")).left - g.left) < 2);
+      assert.deepEqual(await blocks(), kept);
+      assert.equal(await page.locator(".finder").count(), 0);
+    }
+    await page.mouse.click(700, 500, { button: "right" });
+    await page.screenshot({ path: "tmp/find-menu.png" });
+    await page.locator(".blocklyContextMenu .blocklyMenuItem").first().click();
+    await page.waitForSelector(".finder");
     await page.keyboard.type("移动");
     const r = await rows.first().boundingBox();
     await hand.drag({ x: r.x + 20, y: r.y + 14 }, { x: loop.left + 24, y: loop.top + 46 });
     let tree = await blocks();
     assert.equal(tree.length, 1);
     assert.equal(tree[0].inputs.DO.block.type, "motion_move");
+    // English, and the letters of the Chinese words; the way Scratch users type them
+    await page.mouse.move(700, 500);
+    for (const [typed, first] of [["repeat", /重复执行.*次/], ["chongfu", /重复执行/], ["if", /如果.*那么/], ["ruguo", /如果/], ["ydcz", /移到.*锤子/]]) {
+      await page.keyboard.press("Tab"); await page.waitForSelector(".finder");
+      await page.keyboard.type(typed);
+      assert.match(await rows.first().textContent(), first, typed);
+      if (typed === "chongfu") await page.screenshot({ path: "tmp/find-pinyin.png" });
+      await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+    }
     // a click on the row, then a click where it goes; what is picked in the menu comes along, also in the grey block in a slot
     await page.keyboard.down("Shift"); await page.mouse.click(700, 500); await page.keyboard.up("Shift");
     await page.keyboard.type("锤子");

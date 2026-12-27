@@ -14,6 +14,7 @@ import { type BlockState, type BlocksState, walkBlocks } from "./project.ts";
 import { createSelection } from "./selection.ts";
 import { sheet } from "./source-field.ts";
 import { editSource } from "./source-sheet.ts";
+import { middleButtonPans } from "./pan.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { nameIndices } from "./sum-blocks.ts";
 
@@ -102,6 +103,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   const carrier = createCarrier(host, ws);
   keepLook(ws);
   const finder = createFinder(host, ws, carrier);
+  middleButtonPans(host, ws, carrier);
   /** The blocks that were in the scripts when the hand was last empty: a block that is not among them is just being made. */
   let settled: ReadonlySet<string> = new Set();
   const settle = (s: BlocksState | undefined): void => { settled = new Set([...walkBlocks(s?.blocks ?? [])].map((b) => b.id ?? "")); };

@@ -220,14 +220,31 @@ const DEFS: Json[] = [
   def("argument_reporter_boolean", "custom", "boolean", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
 ];
 
-/** Other names to find a block by when typing (block-finder.ts), separated by spaces: for blocks with nothing but signs on them,
+/** Other names to find a block by when typing (block-finder.ts), separated by commas: for blocks with nothing but signs on them,
     and the names the mathematics has in code. */
 export const ALSO_KNOWN: Readonly<Record<string, string>> = {
-  op_add: "加", op_subtract: "减", op_multiply: "乘", op_divide: "除", op_negate: "负", op_degrees: "角度",
-  op_gt: "大于", op_lt: "小于", op_equals: "等于", op_ge: "大于等于", op_le: "小于等于", op_ne: "不等于",
-  op_and: "and", op_or: "or", op_not: "not", op_random: "random", op_mod: "% mod", op_round: "round", op_format: "格式化字符串 format",
-  op_power: "^ pow", op_sqrt: "sqrt", op_root: "root", op_abs: "abs", op_floor: "floor", op_ceil: "ceil", op_log: "log",
-  op_sum: "求和 sum", op_product: "求积 product",
+  event_flag: "when flag clicked", event_key: "when key pressed", event_click: "when this sprite clicked", event_received: "when I receive",
+  event_broadcast: "broadcast", event_broadcastwait: "broadcast and wait",
+  motion_move: "move steps", motion_turnright: "turn right", motion_turnleft: "turn left", motion_goto: "go to x y", motion_gototarget: "go to",
+  motion_glide: "glide to x y", motion_point: "point in direction", motion_pointtowards: "point towards",
+  motion_changex: "change x by", motion_setx: "set x to", motion_changey: "change y by", motion_sety: "set y to",
+  motion_bounce: "bounce, if on edge bounce", motion_rotationstyle: "set rotation style, rotation style", motion_x: "x position", motion_y: "y position", motion_direction: "direction",
+  looks_sayfor: "say for seconds", looks_say: "say", looks_costume: "switch costume to, costume", looks_nextcostume: "next costume",
+  looks_changesize: "change size by", looks_setsize: "set size to", looks_show: "show", looks_hide: "hide", looks_costumenumber: "costume number", looks_size: "size",
+  sound_playuntildone: "play sound until done", sound_play: "start sound, play sound", sound_stopall: "stop all sounds",
+  sound_changeeffect: "change effect by, change pitch effect by, change pan effect by", sound_seteffect: "set effect to, set pitch effect to, set pan effect to", sound_cleareffects: "clear sound effects",
+  sound_changevolume: "change volume by", sound_setvolume: "set volume to", sound_volume: "volume",
+  control_wait: "wait seconds", control_repeat: "repeat, for, loop", control_forever: "forever, while true, loop", control_if: "if, if then", control_ifelse: "if else, if then else",
+  control_waituntil: "wait until", control_repeatuntil: "repeat until, while", control_stop: "stop, return",
+  control_startasclone: "when I start as a clone", control_clone: "create clone of, clone", control_deleteclone: "delete this clone",
+  camera_goto: "camera go to x y", camera_follow: "camera follow", camera_x: "camera x", camera_y: "camera y",
+  sensing_touching: "touching", sensing_touchingcategory: "touching category", sensing_key: "key pressed", sensing_mousedown: "mouse down", sensing_mousex: "mouse x", sensing_mousey: "mouse y",
+  op_add: "加, add, plus", op_subtract: "减, subtract, minus", op_multiply: "乘, multiply, times", op_divide: "除, divide", op_negate: "负, negate, minus", op_degrees: "角度, degrees",
+  op_gt: "大于, greater than", op_lt: "小于, less than", op_equals: "等于, equals", op_ge: "大于等于, greater or equal", op_le: "小于等于, less or equal", op_ne: "不等于, not equal",
+  op_and: "and", op_or: "or", op_not: "not", op_random: "pick random, random", op_join: "join", op_mod: "mod, %", op_round: "round", op_format: "格式化字符串, format",
+  op_power: "pow, ^, power", op_sqrt: "sqrt, square root", op_root: "root", op_abs: "abs, absolute value", op_floor: "floor", op_ceil: "ceil, ceiling", op_log: "log",
+  op_choose: "if then else, choose", op_sum: "求和, sum", op_product: "求积, product",
+  data_set: "set, set variable to", data_change: "change, change variable by", data_show: "show variable", data_hide: "hide variable",
 };
 
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));

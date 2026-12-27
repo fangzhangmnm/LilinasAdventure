@@ -83,7 +83,7 @@ export function createCarrier(host: HTMLElement, ws: Blockly.WorkspaceSvg): Carr
     drag(at, start);
 
     window.addEventListener("pointermove", (e) => drag({ x: e.clientX, y: e.clientY }, e), on);
-    window.addEventListener("pointerdown", (e) => { eat(e); down = true; if (e.button !== 0) back(); }, on);
+    window.addEventListener("pointerdown", (e) => { eat(e); if (e.button === 1) return; down = true; if (e.button !== 0) back(); }, on);
     window.addEventListener("pointerup", (e) => {
       eat(e);
       if (!down) return;
