@@ -485,4 +485,8 @@ test("a block to the right of another runs like one under it, and the file keeps
   const vm = make([flag(...[1, 2].map((n) => block("motion_changex", { DX: n })).map((q, i) => (i ? right(q) : q)), block("motion_changex", { DX: 4 }))]); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").x, 7);
   assert.deepEqual(parseProject(text([script]), known).sprites[0].scripts.blocks, [script]);
   assert.throws(() => parseProject(text([flag({ ...change(1), extraState: { sameLine: 1 } })]), known), /sameLine is not true/);
+  // to the right of a head = in its mouth
+  const x = (n) => block("motion_changex", { DX: n }), loop = { ...block("control_repeat", { TIMES: 2 }) };
+  loop.inputs.DO = { block: { ...right(x(1)), next: { block: right(x(2)) } } };
+  const turns = make([flag(loop, x(10))]); turns.greenFlag(); run(turns, 5); assert.equal(turns.sprite("A").x, 16);
 });

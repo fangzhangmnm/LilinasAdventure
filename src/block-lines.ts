@@ -5,7 +5,7 @@
 // Each mouth of if / else is one or the other by itself. What comes after such a block starts a new line.
 // A line is as tall as its tallest block, all tops level; the next line starts under all of it.
 // Knows Blockly and nothing about sprites or stages, so that it can serve another editor as it is:
-//   letSideBySide(types) once the blocks are defined, and renderer: LINES for inject. Whoever takes blocks out of a stack or
+//   letSideBySide(types) once the blocks are defined, and a renderer that is LinesRenderer or extends it. Whoever takes blocks out of a stack or
 //   copies them without Blockly's own hands calls takePlace and standAlone.
 // Saved in extraState: { sameLine: true } on the block that stands to the right of another one, or, first in a mouth, of the head.
 // On the first block of a stack, and right after a block with a mouth, it means nothing.
@@ -19,8 +19,6 @@ type Conn = Blockly.RenderedConnection;
 type Side = "right" | "below";
 interface Candidate { local: Conn; neighbour: Conn; distance: number; side?: Side; /** From here to there, once the hand has moved by `delta`. */ gap?: (delta: Point) => number }
 interface Point { x: number; y: number }
-
-export const LINES = "lines";
 
 const isNext = (c: Conn): boolean => c === c.getSourceBlock().nextConnection;
 const nextOf = (b: Blockly.Block): Block | null => b.getNextBlock() as Block | null;
@@ -148,7 +146,7 @@ function besideSize(mouth: Blockly.Input): { width: number; height: number } {
 /** How much of a block shows under what stands to the right of its head. */
 const RIM = 8;
 
-class LinesInfo extends Blockly.zelos.RenderInfo {
+export class LinesInfo extends Blockly.zelos.RenderInfo {
   /** Where the first block to the right of each head goes. */
   heads = new Map<Conn, Point>();
   /** Rows that hold a mouth to the right of what is written in them, and the room kept there. */
@@ -227,7 +225,7 @@ class LinesDrawer extends Blockly.zelos.Drawer {
     if (p?.side === "right" && p.local === this.block_.nextConnection) p.local.setOffsetInBlock(this.info_.widthWithChildren + notchX(this.block_), 0);
   }
 }
-class LinesRenderer extends Blockly.zelos.Renderer {
+export class LinesRenderer extends Blockly.zelos.Renderer {
   protected override makeRenderInfo_(b: Blockly.BlockSvg): LinesInfo { return new LinesInfo(this, b); }
   protected override makeDrawer_(b: Blockly.BlockSvg, info: Blockly.blockRendering.RenderInfo): LinesDrawer { return new LinesDrawer(b, info as LinesInfo); }
 }
@@ -472,6 +470,5 @@ function changeBlockly(): void {
   };
 }
 
-Blockly.blockRendering.register(LINES, LinesRenderer);
 Blockly.InsertionMarkerPreviewer.useFastInsertionMarkers = true; // what the built-in renderers do
 changeBlockly();

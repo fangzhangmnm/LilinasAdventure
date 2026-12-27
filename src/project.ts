@@ -16,8 +16,9 @@
 //       procedures_call with extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id
 //       (a la_text typed straight into one reads like in data_set); argument_reporter_string_number and argument_reporter_boolean with extraState { param: id }.
 //       A call whose definition is not in the same sprite does nothing.
-// 1.10.0 (app 0.2.17) added sameLine: true in the extraState of a statement block: it stands to the right of the one before it, not under it.
-//       What runs next is `next` as ever. On the first block of a stack it means nothing.
+// 1.10.0 (app 0.2.18) added sameLine: true in the extraState of a statement block: it stands to the right of the one before it, not under it;
+//       of the first one in a mouth: all that is in that mouth stands to the right of the head. What runs is as ever.
+//       On the first block of a stack, and right after a block with a mouth, it means nothing. (1.9.0 is the shapes of costumes, made at the same time.)
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import type { Point, RotationStyle } from "./geometry.ts";
