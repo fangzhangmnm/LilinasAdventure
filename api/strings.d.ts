@@ -33,6 +33,12 @@ export declare const T: {
     editProcedure: string;
     extractProcedure: string;
     extractStops: string;
+    extractMessage: string;
+    messageLater: string;
+    messageAgain: string;
+    messageStops: string;
+    messageParams: (names: string) => string;
+    messageShared: string;
     inlineProcedure: string;
     inlineTitle: (name: string) => string;
     inlineBody: (n: number) => string;

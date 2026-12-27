@@ -1633,6 +1633,25 @@ async function open(viewport, touch) {
     assert.deepEqual(shape(await blocks()), ["1", "event_flag,control_forever"]);
     assert.match(await page.locator("#bar-swap").textContent(), /停止这个脚本.*放到了旁边/);
     await page.screenshot({ path: `tmp/swap-told-${how}.png` });
+    // the same blocks as a message to oneself; what is different now is said
+    await load([{ ...stack({ id: "F", type: "event_flag" }, move("A", 1), move("B", 2)), x: 60, y: 60 }]);
+    const t2 = await blocks(), heard = async (id) => { const p = await saved(); return [p.sprites[0].scripts.blocks.find((q) => q.type === "event_received").fields.MESSAGE, id, p.messages.map((m) => m.name)]; };
+    await menu(id("A"), "变成广播给自己");
+    await tap(page.locator("dialog .btn", { hasText: "取消" })); assert.deepEqual(as(await blocks()), as(t2));
+    await menu(id("A"), "变成广播给自己");
+    await page.keyboard.type("走"); await tap(page.locator("dialog.ask .btn.main"));
+    const sentOut = await blocks(), self = [...walkBlocks(sentOut)].find((q) => q.type === "event_broadcastself").inputs.MESSAGE.shadow.fields.MESSAGE;
+    assert.deepEqual(shape(sentOut), ["event_flag,event_broadcastself", "event_received,1,2"]);
+    assert.deepEqual(await heard(self), [self, self, ["走"]]);
+    assert.equal(await page.locator("#bar-swap").count(), 0, "it was the end of the script: nothing to say");
+    await page.screenshot({ path: `tmp/swap-message-${how}.png` });
+    await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t2));
+    await tap(page.locator("#redo")); assert.deepEqual(shape(await blocks()), ["event_flag,event_broadcastself", "event_received,1,2"]);
+    await load([{ ...stack({ id: "F", type: "event_flag" }, { id: "R", type: "control_forever", inputs: { DO: { block: move("A", 1) } } }), x: 60, y: 60 }]);
+    await menu(id("A"), "变成广播给自己");
+    await page.keyboard.type("走"); await tap(page.locator("dialog.ask .btn.main")); await page.waitForTimeout(300);
+    assert.match(await page.locator("#bar-swap").textContent(), /后面的积木不等.*从头重来/);
+    await page.screenshot({ path: `tmp/swap-message-told-${how}.png` });
     if (!touch) { // on one line: the call stands where the blocks stood
       await load([{ ...stack({ id: "F", type: "event_flag" }, move("A", 1), { ...move("B", 2), extraState: { sameLine: true } }, { ...move("C", 3), extraState: { sameLine: true } }), x: 60, y: 60 }]);
       const line = await blocks();

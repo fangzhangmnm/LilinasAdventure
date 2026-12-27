@@ -8,7 +8,7 @@ import { standAlone, takePlace } from "./block-lines.ts";
 import { type Block, type Carrier, DRAG, type Point } from "./carry.ts";
 import { el } from "./dialogs.ts";
 import type { BlockState } from "./project.ts";
-import { canInline, inlineProcedure, makeProcedure, movable } from "./procedure-swap.ts";
+import { canInline, inlineProcedure, makeMessage, makeProcedure, movable } from "./procedure-swap.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
 
@@ -242,6 +242,11 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     id: "la_extract_procedure", weight: 1.5, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.extractProcedure,
     preconditionFn: (s) => (chosen(s) ? "enabled" : "hidden"),
     callback: (s) => { const run = chosen(s); if (run) { clear(); void makeProcedure(run); } },
+  });
+  menu.register({
+    id: "la_extract_message", weight: 1.6, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.extractMessage,
+    preconditionFn: (s) => (chosen(s) ? "enabled" : "hidden"),
+    callback: (s) => { const run = chosen(s); if (run) { clear(); void makeMessage(run); } },
   });
   menu.register({
     id: "la_inline_procedure", weight: 0.5, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.inlineProcedure,

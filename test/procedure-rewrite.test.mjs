@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
-import { draftOf, extract, hasStop, inline } from "../src/procedure-rewrite.ts";
+import { draftOf, extract, hasStop, inline, toMessage } from "../src/procedure-rewrite.ts";
 import { checkProcedures, readProcedure } from "../src/procedures.ts";
 import { walkBlocks } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
@@ -54,6 +54,12 @@ test("out of a definition, the parameters that are used come along under ids of 
   assert.equal(body.inputs.DY.block.extraState.param, "a", "what it was made from is not touched");
   const less = extract(body, { ...draft.procedure, parts: [{ text: "x" }] }, draft.from);
   assert.deepEqual(less.call.inputs, {});
+});
+
+test("blocks become a message to oneself: they run in the same frame, after what the script goes on with", () => {
+  const { hat, send } = toMessage(stack(dx(3), dy(2)), "m1");
+  assert.deepEqual([hat.type, hat.fields.MESSAGE, send.type, send.inputs.MESSAGE.shadow.fields.MESSAGE], ["event_received", "m1", "event_broadcastself", "m1"]);
+  assert.deepEqual(run([stack(b("event_flag"), send, dx(9)), hat])[0], run([stack(b("event_flag"), dx(9), dx(3), dy(2))])[0]);
 });
 
 test("a parameter gives way to what was typed or put in the call", () => {

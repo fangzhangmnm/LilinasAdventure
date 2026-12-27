@@ -1,13 +1,15 @@
-// Blocks become a custom block where they stand, and a custom block becomes its blocks again. One step each in the undo list.
+// Blocks become a custom block where they stand, and a custom block becomes its blocks again; or they become a message to oneself.
+// One step each in the undo list.
 // What goes where is worked out in procedure-rewrite.ts; here it is put on the workspace.
 // created 2026-12-27 by Claude Code
 import * as Blockly from "blockly/core";
 import { ownLine, standAlone } from "./block-lines.ts";
+import { menus } from "./block-defs.ts";
 import { bar, choose } from "./dialogs.ts";
 import { type Call, type Definition, callsOf, definitionOf } from "./procedure-blocks.ts";
-import { draftOf, extract, hasStop, inline, wordsOf } from "./procedure-rewrite.ts";
+import { draftOf, extract, hasStop, inline, toMessage, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
-import { DEFINITION, type Procedure, readProcedure } from "./procedures.ts";
+import { DEFINITION, type Procedure, isParamBlock, paramOf, paramsOf, readProcedure } from "./procedures.ts";
 import { type BlockState, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
@@ -22,6 +24,7 @@ function together<R>(run: () => R): R {
   if (!before) Blockly.Events.setGroup(true);
   try { return run(); } finally { if (!before) Blockly.Events.setGroup(false); }
 }
+const isSlow = (b: BlockState): boolean => /^control_(repeat|forever)|^procedures_call$/.test(b.type);
 /** What came out different. Stays until it is read. */
 function tell(what: string[]): void { document.getElementById("bar-swap")?.remove(); if (what.length) bar("swap", what.join(""), [{ label: T.warnOk, run: () => {} }]); }
 
@@ -70,26 +73,56 @@ export function movable(run: Block[]): Block[] | null {
   const inside = run[0]?.previousConnection ? run : run.slice(1);
   return inside.length && !inside[0]!.isInFlyout && inside.every((b) => b.previousConnection) ? inside : null;
 }
-export async function makeProcedure(run: Block[]): Promise<void> {
-  const top = run[0]!, last = run.at(-1)!, ws = top.workspace, root = top.getRootBlock();
-  const body = save(top, true);
+function bodyOf(run: Block[]): BlockState {
+  const body = save(run[0]!, true);
   let end = body;
   for (let i = 1; i < run.length; i++) end = end.next!.block!;
   delete end.next;
   standAlone(body);
+  return body;
+}
+/** `by` goes where the run was, and `apart`, the script it now stands for, to the right of it. */
+function takeOut(run: Block[], by: BlockState, apart: BlockState): void {
+  const top = run[0]!, ws = top.workspace;
+  if (top.sameLine) by.extraState = { ...(by.extraState as object | undefined), sameLine: true };
+  together(() => {
+    const at = top.getRelativeToSurfaceXY();
+    const d = Blockly.serialization.blocks.append({ ...apart, x: at.x, y: at.y } as Blockly.serialization.blocks.State, ws, { recordUndo: true }) as Block;
+    const made = replace(run, by).made!;
+    placeBeside(d, made.getRootBlock() as Block);
+    setTimeout(() => { if (!made.isDeadOrDying()) Blockly.getFocusManager().focusNode(made); }); // after the page and the menu have given the focus back
+  });
+}
+export async function makeProcedure(run: Block[]): Promise<void> {
+  const last = run.at(-1)!, root = run[0]!.getRootBlock(), body = bodyOf(run);
   const draft = draftOf(body, root.type === DEFINITION ? (root as Definition).procedure : undefined, T.procedureName);
   const p = await editProcedure(T.extractProcedure, draft.procedure);
   if (!p || run.some((b) => b.isDeadOrDying())) return;
   const stops = hasStop(body) && !isLast(last), { definition, call } = extract(body, p, draft.from);
-  if (top.sameLine) call.extraState = { ...(call.extraState as object), sameLine: true };
-  together(() => {
-    const at = top.getRelativeToSurfaceXY();
-    const d = Blockly.serialization.blocks.append({ ...definition, x: at.x, y: at.y } as Blockly.serialization.blocks.State, ws, { recordUndo: true }) as Block;
-    const made = replace(run, call).made!;
-    placeBeside(d, made.getRootBlock() as Block);
-    setTimeout(() => { if (!made.isDeadOrDying()) Blockly.getFocusManager().focusNode(made); }); // after the page and the menu have given the focus back
-  });
+  takeOut(run, call, definition);
   tell(stops ? [T.extractStops] : []);
+}
+
+// ---- blocks -> a message to oneself --------------------------------------------------------------------
+
+/** They run beside the script from now on, which does not wait for them: what that changes is told. Undo is the only way back. */
+export async function makeMessage(run: Block[]): Promise<void> {
+  const last = run.at(-1)!, root = run[0]!.getRootBlock(), around = root.type === DEFINITION ? (root as Definition).procedure : undefined, body = bodyOf(run);
+  const message = await menus.newMessage();
+  if (message === null || run.some((b) => b.isDeadOrDying())) return;
+  const blocks = [...walkBlocks([body])], params = new Set(blocks.filter((b) => isParamBlock(b.type)).map(paramOf)), lost = around ? paramsOf(around).filter((q) => params.has(q.param)) : [];
+  let loop = false;
+  for (let b: Blockly.Block | null = last.getSurroundParent(); b; b = b.getSurroundParent()) loop ||= /^control_(repeat|forever)/.test(b.type);
+  const goesOn = around !== undefined || !isLast(last), told: string[] = [];
+  if (goesOn) told.push(T.messageLater);
+  if (loop) told.push(T.messageAgain);
+  if (goesOn && hasStop(body)) told.push(T.messageStops);
+  if (lost.length) told.push(T.messageParams(lost.map((q) => q.name).join("」「")));
+  if (around?.warp && blocks.some(isSlow)) told.push(T.inlineWarp);
+  if (menus.messageInUse(message)) told.push(T.messageShared);
+  const { hat, send } = toMessage(body, message);
+  takeOut(run, send, hat);
+  tell(told);
 }
 
 // ---- a custom block -> its blocks ----------------------------------------------------------------------
@@ -110,7 +143,7 @@ function open(c: Call & Block, d: Definition, p: Procedure, told: Set<string>): 
   const under = d.getNextBlock() as Block | null, { body, used, again } = inline(under ? save(under, true) : undefined, p, save(c, false), (q) => freshCopy([q])[0]!);
   if (body && hasStop(body) && !isLast(c)) told.add(T.inlineStops);
   if (again.length) told.add(T.inlineAgain(again.join("」「")));
-  const slow = body && [...walkBlocks([body])].some((q) => /^control_(repeat|forever)|^procedures_call$/.test(q.type)), root = c.getRootBlock();
+  const slow = body && [...walkBlocks([body])].some(isSlow), root = c.getRootBlock();
   if (p.warp && slow && !(root.type === DEFINITION && (root as Definition).procedure?.warp)) told.add(T.inlineWarp);
   setAside(c, used);
   if (body) {

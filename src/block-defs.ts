@@ -20,6 +20,8 @@ export const menus = {
   sounds: (_held: string): [string, string][] => [],
   /** "New message" was picked. Resolves to the id of the message to use, or null. */
   newMessage: async (): Promise<string | null> => null,
+  /** Whether any block of any sprite has this message. */
+  messageInUse: (_id: string): boolean => false,
   /** The same for a collision category. */
   newCategory: async (): Promise<string | null> => null,
 };

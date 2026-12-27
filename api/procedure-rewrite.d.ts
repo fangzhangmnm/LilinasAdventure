@@ -12,6 +12,11 @@ export declare function extract(body: BlockState, p: Procedure, from: Draft["fro
     definition: BlockState;
     call: BlockState;
 };
+/** The hat with the blocks under it, and the block that goes where they were. */
+export declare function toMessage(body: BlockState, message: string): {
+    hat: BlockState;
+    send: BlockState;
+};
 export interface Inlined {
     /** What goes where the call was; null: nothing does. */
     body: BlockState | null;

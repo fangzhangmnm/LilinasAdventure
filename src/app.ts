@@ -175,8 +175,10 @@ menus.sounds = (held) => {
 };
 
 /** As in Scratch there is no deleting: a message that no block uses is gone. The block that asks goes on saying its own. */
+const messagesInUse = () => new Set(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)].map((b) => b.fields?.MESSAGE)));
+menus.messageInUse = (id) => messagesInUse().has(id);
 menus.messages = (held) => {
-  const used = new Set(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)].map((b) => b.fields?.MESSAGE)));
+  const used = messagesInUse();
   const list = project.messages.filter((m) => used.has(m.id) || m.id === held);
   return (list.length ? list : project.messages.slice(0, 1)).map((m) => [m.name, m.id]);
 };

@@ -37,6 +37,17 @@ export function extract(body: BlockState, p: Procedure, from: Draft["from"]): { 
   };
 }
 
+// ---- blocks -> a message to oneself --------------------------------------------------------------------
+
+/** The hat with the blocks under it, and the block that goes where they were. */
+export function toMessage(body: BlockState, message: string): { hat: BlockState; send: BlockState } {
+  const fields = { MESSAGE: message };
+  return {
+    hat: { type: "event_received", fields, next: { block: structuredClone(body) } },
+    send: { type: "event_broadcastself", inputs: { MESSAGE: { shadow: { type: "la_message", fields: { ...fields } } } } },
+  };
+}
+
 // ---- a call -> the blocks ------------------------------------------------------------------------------
 
 export interface Inlined {

@@ -34,6 +34,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
 | 做、改自制积木 | 积木栏「制作新的积木」，或者长按（右键）定义、调用选「编辑这块积木」→ `procedure-sheet.ts` → `procedure-blocks.ts make()` / `change()`：要没了的槽里的积木先放到旁边，再换定义写的内容 → 调用照定义重画，参数片换名字 |
 | 几块积木变成一块自制积木 | 选中的一叠，或者没选中时这一块和下面的（和复制一样）：菜单「变成一块自制积木」、Ctrl+G → `procedure-swap.ts makeProcedure()`：存成数据，`procedure-rewrite.ts draftOf()` 找出要跟着带进去的参数（原来就在一块定义里的才有）→ `procedure-sheet.ts` 起名字 → `extract()` 出定义和调用 → 调用放在原处，定义放在脚本右边有空的地方。一步撤销。选中的包括帽子时帽子留下 |
+| 几块积木变成广播给自己 | 选法和上一行一样：菜单「变成广播给自己」→ `procedure-swap.ts makeMessage()`：问消息的名字 → `procedure-rewrite.ts toMessage()` 出「当接收到」和「广播…给自己」→ 和上一行同一个 `takeOut()` 放回去。跑起来不一样的（后面的不等了、循环里会重来、停止这个脚本、自制积木的参数、不刷新屏幕、消息本来就有人用）弹一条说出来。没有逆操作，靠撤销 |
 | 拆开一块自制积木 | 调用或定义的菜单「拆开这块自制积木」、Ctrl+Alt+G → `inlineProcedure()`：数定义外面有几处在用；多于一处就问「只拆这一处」还是全拆；只有一处直接拆 → `procedure-rewrite.ts inline()`：参数换成调用里填的 → 放回原处。全拆完删定义，只拆一处留着。一步撤销。跑起来会和原来不一样的地方（停止这个脚本、参数里会变的值、不刷新屏幕）弹一条说出来 |
 | 删自制积木的定义 | 删得掉就删。定义外面还有调用在用：撤销这一步，说一声（照 Scratch）。从哪条路删的都一样，`keepIfCalled()` 看的是删除事件 |
 | 新建、改名、删变量 | 新建先问名字和归谁（`app.ts newVariable()`）→ Blockly 的变量表 → `app.ts variables()`；别的角色还在用的变量不让删，编辑器撤销那一步。编辑器里只放这个角色看得见的变量 |
