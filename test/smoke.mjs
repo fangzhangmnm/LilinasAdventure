@@ -382,6 +382,23 @@ try {
     await pick("A"); await page.mouse.click(1000, 600); await page.keyboard.press("Delete");
     assert.deepEqual(shape([(await tree())[0].inputs.DO.block]), ["1,4"]);
 
+    // the end of an if and the place after it, side by side without the closing bars, one above the other with them
+    const look = (which) => page.locator(`#barsview [data-view="${which}"]`);
+    for (const which of ["plain", "bars"]) for (const [place, want] of [["B", "inside"], ["I", "after"]]) {
+      await load([{ id: "L", type: "control_repeat", x: 60, y: 60, inputs: { TIMES: num(10), DO: { block: { id: "I", type: "control_if", inputs: { DO: { block: stack(...steps.slice(0, 2)) } } } } } }, { id: "N", type: "looks_show", x: 320, y: 330 }]);
+      const as = JSON.stringify(await tree());
+      await look(which).click(); await page.waitForTimeout(700);
+      assert.equal(JSON.stringify(await tree()), as, "only a way of drawing");
+      const n = await grip("N"), to = await grip(place), last = await grip("B"), bottom = which === "bars" && place === "I" ? to.bottom : last.bottom;
+      await page.mouse.move(n.x, n.y); await page.mouse.down(); await page.mouse.move(to.x, bottom + 10, { steps: 15 });
+      assert.equal(await page.locator(".la-landing").count(), which === "plain" ? 1 : 0);
+      await page.mouse.up(); await page.waitForTimeout(700);
+      assert.equal(await page.locator(".la-landing").count(), 0);
+      const held = (await tree())[0].inputs.DO.block, inside = held.inputs.DO.block.next.block.next?.block.id, after = held.next?.block.id;
+      assert.deepEqual([inside, after], want === "inside" ? ["N", undefined] : [undefined, "N"], `${which}, ${want}`);
+    }
+    await look("plain").click();
+
     // onto the card of the other sprite: a copy there, everything as it was here; its own variables become the other one's own
     const sprites = (await saved()).sprites.map((s) => s.id);
     await load([{ ...stack({ id: "V", type: "data_change", fields: { VAR: { id: "own" } }, inputs: { VALUE: num(1) } }, { id: "S", type: "data_change", fields: { VAR: { id: "all" } }, inputs: { VALUE: num(1) } }, ...steps), x: 60, y: 60 }],
