@@ -247,6 +247,16 @@ test("a message to myself: heard by the one that sends it, not by its clones, it
   waits.greenFlag(); run(waits, 10); assert.equal(said(waits), 1, "another script of the same one was waiting");
 });
 
+test("the last message and how often it was sent since the flag; hidden and shown by blocks, and that is saved", () => {
+  const vm = make([flag(send("m1"), send("m2", "event_broadcastself"), send("m1"), block("event_hidemessages"))], [], [], undefined, { messagesShown: true });
+  assert.equal(vm.lastSent, null); assert.equal(vm.state().messagesShown, true);
+  vm.greenFlag(); vm.tick(); assert.deepEqual(vm.lastSent, { name: "Go", times: 2 }); assert.equal(vm.state().messagesShown, false);
+  vm.greenFlag(); assert.equal(vm.lastSent, null); vm.tick(); assert.deepEqual(vm.lastSent, { name: "Go", times: 2 });
+  vm.runLoose("A", block("event_showmessages")); vm.tick(); assert.equal(vm.messagesShown, true);
+  const text = writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, costumes: [], sounds: [], sprites: [], variables: [], messages, messagesShown: false });
+  assert.equal(JSON.parse(text).messagesShown, false);
+});
+
 test("a message by a name put together by blocks, whatever the case; a name nobody has does nothing", () => {
   const by = (A, B) => block("event_broadcast", { MESSAGE: block("op_join", { A, B }) });
   const vm = make([flag(by("g", "O"), by("no", "ne"), log("s"))], [on("m1", log("B"))], [{ ...v1, value: "" }]);
@@ -414,7 +424,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   const png = "data:image/png;base64,AAAA";
   const p = {
     format: FORMAT, formatVersion: FORMAT_VERSION,
-    framesPerSecond: 60, camera: { x: 1, y: 2 },
+    framesPerSecond: 60, camera: { x: 1, y: 2 }, messagesShown: false,
     costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", png, unitsPerPixel: 0.25, shapes: [] }],
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
     sounds, sprites: [sprite("A", 0, [flag(change(1))]), sprite("B", 0, [])], variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,

@@ -30,7 +30,7 @@ export function newProject(): Project {
     costumes: [...lilina.costumes, ...hammer.costumes].map((c) => ({ ...c, shapes: [] })),
     sounds: [...sounds],
     sprites: [freshSprite(lilina.name, ids(lilina), [sounds[0].id], { x: -80 }), freshSprite(hammer.name, ids(hammer), [sounds[1].id], { x: 110, rotationStyle: "all" })],
-    variables: [], messages: firstMessages(), collisionCategories: firstCategories(),
+    variables: [], messages: firstMessages(), messagesShown: true, collisionCategories: firstCategories(),
   };
 }
 

@@ -60,6 +60,7 @@ export declare const T: {
     procedureWarp: string;
     procedureKept: string;
     newMessage: string;
+    messageReadout: string;
     messageTitle: string;
     addSprite: string;
     blankSprite: string;

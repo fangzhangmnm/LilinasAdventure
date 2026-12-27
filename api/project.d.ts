@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.13.0";
+export declare const FORMAT_VERSION = "1.14.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -100,6 +100,8 @@ export interface Project {
     sprites: SpriteState[];
     variables: Variable[];
     messages: Message[];
+    /** The last message that was sent has a readout on the stage. */
+    messagesShown: boolean;
     /** At least one. Every shape is in one of them. */
     collisionCategories: CollisionCategory[];
 }

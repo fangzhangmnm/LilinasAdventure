@@ -65,6 +65,7 @@ export const T = {
   procedureKept: "还有积木在用它，没有删。先删掉用它的那些。",
 
   newMessage: "新消息…",
+  messageReadout: "广播",
   messageTitle: "消息叫什么？",
 
   addSprite: "加角色",

@@ -108,6 +108,13 @@ export declare class Vm {
     private readonly playing;
     private frame;
     private readonly messages;
+    messagesShown: boolean;
+    /** The last message that was sent, to anyone, and how many times since the flag. */
+    lastSent: {
+        name: string;
+        times: number;
+    } | null;
+    private readonly sent;
     private readonly sounds;
     private readonly masks;
     private readonly random;
@@ -122,7 +129,7 @@ export declare class Vm {
     /** The sums and products being worked out right now, innermost last, and how far each has counted. */
     private readonly counting;
     /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
-    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
@@ -130,6 +137,7 @@ export declare class Vm {
     /** For saving: poses and values as they are now. */
     state(): {
         camera: Point;
+        messagesShown: boolean;
         variables: Variable[];
     };
     /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */

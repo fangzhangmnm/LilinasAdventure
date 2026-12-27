@@ -26,6 +26,8 @@
 //       such a value in it, has a line of the script to itself: sameLine on it, and on the one after it, means nothing.
 // 1.12.0 (app 0.2.31) added event_waitreceived, whose field MESSAGE is the id of a message: the script goes on when that message is sent next.
 // 1.13.0 (app 0.2.32) added event_broadcastself, with the input MESSAGE of event_broadcast: only the sprite or clone that sends it hears it.
+// 1.14.0 (app 0.2.34) added messagesShown, whether the last message is written on the stage like a variable; an older file gets what a new project
+//       starts with, true. Also event_showmessages and event_hidemessages.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -34,7 +36,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.13.0";
+export const FORMAT_VERSION = "1.14.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -120,6 +122,8 @@ export interface Project {
   sprites: SpriteState[];
   variables: Variable[];
   messages: Message[];
+  /** The last message that was sent has a readout on the stage. */
+  messagesShown: boolean;
   /** At least one. Every shape is in one of them. */
   collisionCategories: CollisionCategory[];
 }
@@ -214,6 +218,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   });
   unique(messages.map((q) => q.id), "messages");
   if (new Set(messages.map((q) => q.name.toLowerCase())).size !== messages.length) fail("two messages have the same name");
+  const messagesShown = raw.messagesShown === undefined ? true : bool(raw.messagesShown, "messagesShown");
 
   const sprites = arr(raw.sprites, "sprites").map((s, i): SpriteState => {
     const at = `sprite ${i + 1}`;
@@ -273,7 +278,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   const cam = raw.camera === undefined ? { x: 0, y: 0 } : raw.camera;
   if (!isObj(cam)) return fail("camera is broken");
   const camera = { x: num(cam.x, "camera x"), y: num(cam.y, "camera y") };
-  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sounds, sprites, variables, messages, collisionCategories };
+  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */
