@@ -6,6 +6,7 @@ import * as Blockly from "blockly/core";
 import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
+import { LINES, keepLines, letSideBySide } from "./block-lines.ts";
 import { createMathView } from "./math-view.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
 import type { BlockState, BlocksState } from "./project.ts";
@@ -56,6 +57,7 @@ const DOUBLE_TAP = 500, NEAR = 24;
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale(zh as unknown as { [key: string]: string });
   defineBlocks();
+  letSideBySide(Object.keys(Blockly.Blocks));
   sheet.open = editSource;
   // Keys belong to the game: keep the editing shortcuts, drop Blockly's arrow-key navigation.
   const items = Blockly.ShortcutItems;
@@ -67,7 +69,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   const narrow = Math.min(innerWidth, innerHeight) < 600;
   const ws = Blockly.inject(host, {
     toolbox: { ...TOOLBOX, contents: TOOLBOX.contents.filter((c) => !("custom" in c)) } as unknown as Blockly.utils.toolbox.ToolboxDefinition,
-    renderer: "zelos",
+    renderer: LINES,
     theme: makeTheme(),
     media: "./vendor/blockly-media/",
     plugins: { flyoutsVerticalToolbox: "ContinuousFlyout", metricsManager: "ContinuousMetrics", toolbox: "ContinuousToolbox" },
@@ -80,6 +82,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     move: { scrollbars: true, drag: true, wheel: true },
     zoom: { controls: true, wheel: false, pinch: true, startScale: narrow ? 0.55 : 0.7, minScale: 0.35, maxScale: 1.6, scaleSpeed: 1.15 },
   });
+  keepLines(ws);
   ws.registerToolboxCategoryCallback(VARIABLE_CATEGORY, variableCategory);
   ws.registerButtonCallback(NEW_VARIABLE, () => void hooks.newVariable().then((name) => { if (name !== null) ws.getVariableMap().createVariable(name); }));
   setUpProcedures(ws);

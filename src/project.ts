@@ -16,6 +16,8 @@
 //       procedures_call with extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id
 //       (a la_text typed straight into one reads like in data_set); argument_reporter_string_number and argument_reporter_boolean with extraState { param: id }.
 //       A call whose definition is not in the same sprite does nothing.
+// 1.10.0 (app 0.2.17) added sameLine: true in the extraState of a statement block: it stands to the right of the one before it, not under it.
+//       What runs next is `next` as ever. On the first block of a stack it means nothing.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import type { Point, RotationStyle } from "./geometry.ts";
@@ -24,7 +26,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.8.0";
+export const FORMAT_VERSION = "1.10.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -207,6 +209,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
         if (sum && !str(b.fields?.INDEX, `${at} ${b.type} letter`).trim()) fail(`${at} has a ${b.type} without a letter`);
       }
+      if (isObj(b.extraState) && b.extraState.sameLine !== undefined && b.extraState.sameLine !== true) fail(`${at} has a ${b.type} whose sameLine is not true`);
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
       const sound = b.fields?.SOUND;

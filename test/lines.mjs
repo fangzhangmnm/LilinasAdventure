@@ -1,0 +1,163 @@
+// Blocks side by side, on the real page with a mouse: npm run build first, then node test/lines.mjs. Pictures go to tmp/.
+// created 2026-12-26 by Claude Code
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { serve } from "./server.mjs";
+import { newProject } from "../src/starter.ts";
+import { writeProject } from "../src/project.ts";
+
+const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url.replace(/\.claude\/worktrees\/[^/]+\//, "")))("playwright");
+await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
+const server = await serve(), browser = await chromium.launch({ args: ["--mute-audio"] });
+
+let made = 0;
+const num = (v) => ({ shadow: { type: "la_number", id: `s${made++}`, fields: { NUM: v } } });
+const b = (id, type, inputs = {}, fields = {}) => ({ type, id, fields, inputs });
+const move = (id, n = -5) => b(id, "motion_changex", { DX: num(n) }), face = (id) => b(id, "motion_point", { DIRECTION: num(-90) }), show = (id) => b(id, "looks_show"), stop = (id) => b(id, "control_stop", {}, { WHAT: "all" });
+const loop = (id, lines) => b(id, "control_repeat", { TIMES: num(3), ...(lines ? { DO: { block: stack(lines) } } : {}) });
+const key = (id, lines) => b(id, "control_if", { COND: { block: b(`${id}k`, "sensing_key", {}, { KEY: "a" }) }, ...(lines ? { DO: { block: stack(lines) } } : {}) });
+/** What is in a mouth, to the right of its head. */
+const beside = (lines) => { const top = stack(lines); top.extraState = { sameLine: true }; return { block: top }; };
+const cond = (id) => ({ block: b(`${id}k`, "sensing_key", {}, { KEY: "a" }) });
+const either = (id, yes, no) => b(id, "control_ifelse", { COND: cond(id), ...(yes ? { DO: yes } : {}), ...(no ? { ELSE: no } : {}) });
+/** Each inner list is one line. */
+function stack(lines) {
+  const all = lines.flatMap((l) => l.map((q, i) => { if (i) q.extraState = { sameLine: true }; return q; }));
+  for (let i = all.length - 2; i >= 0; i--) all[i].next = { block: all[i + 1] };
+  return all[0];
+}
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/flyoutinflater/.test(m.text())) errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.stack));
+  await page.goto(server.url);
+  await page.waitForSelector("#app:not([inert])");
+  await page.waitForTimeout(400);
+
+  const saved = () => page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.endsWith(":project"))?.[1] ?? "null"));
+  /** The scripts as lines of ids: what is saved. a[b] = b under the head of a, a(b) = to the right of it. */
+  const text = async () => { await page.waitForTimeout(900); return (await saved()).sprites[0].scripts.blocks.map(words).join(" || "); };
+  const is = async (want) => { const set = (t) => t.split(" || ").sort(); assert.deepEqual(set(await text()), set(want)); }; // which stack comes first says nothing
+  function words(top) {
+    let s = "";
+    const mouth = (q) => (q?.block ? (q.block.extraState?.sameLine ? `(${words(q.block)})` : `[${words(q.block)}]`) : "");
+    for (let q = top; q; q = q.next?.block) s += (q === top ? "" : q.extraState?.sameLine ? " " : " / ") + q.id + mouth(q.inputs?.DO) + (q.inputs?.ELSE ? ":" + mouth(q.inputs.ELSE) : "");
+    return s;
+  }
+  const load = async (...tops) => {
+    const p = newProject();
+    p.sprites[0].scripts.blocks = tops.map(([x, y, lines]) => ({ ...stack(lines), x, y }));
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#open").click()]);
+    await chooser.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(writeProject(p)) });
+    await page.waitForTimeout(500);
+    if (await page.locator("dialog[open] .btn").count()) await page.locator("dialog[open] .btn", { hasText: "直接换掉" }).click();
+    await page.waitForTimeout(600);
+  };
+  const box = (id) => page.evaluate((q) => {
+    const r = document.querySelector(`.blocklySvg > .blocklyWorkspace [data-id="${CSS.escape(q)}"] > .blocklyPath`).getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  }, id);
+  /** Drags block `id` so that its corner lands on `to`; `look` while it is still held. */
+  const drag = async (id, to, look, keys) => {
+    const r = await box(id), from = { x: r.left + 6, y: r.top + 14 };
+    if (keys) await page.keyboard.down(keys);
+    await page.mouse.move(from.x, from.y); await page.mouse.down();
+    await page.mouse.move(to.x + 6, to.y + 14, { steps: 12 });
+    if (look) { await page.waitForTimeout(60); await look(); }
+    await page.mouse.up();
+    if (keys) await page.keyboard.up(keys);
+    await page.waitForTimeout(300);
+  };
+  const near = (a, z, what, by = 2.5) => assert.ok(Math.abs(a - z) <= by, `${what}: ${a} is not ${z}`);
+  const undo = async () => { await page.keyboard.press("Control+z"); await page.waitForTimeout(300); };
+  const shot = (name) => page.screenshot({ path: decodeURIComponent(new URL(`../tmp/lines-${name}.png`, import.meta.url).pathname) });
+
+  // ---- laid out from a file ----
+  await load(
+    [40, 40, [[b("hat", "event_flag"), show("h2")],
+      [move("a"), b("i", "control_if", { COND: cond("i"), DO: beside([[move("i1"), face("i2"), show("i3")]]) })],
+      [move("d"), face("e"), loop("l", [[key("m", [[show("m1"), show("m2")]])], [show("m3")]])],
+      [b("n", "control_if", { COND: cond("n"), DO: beside([[loop("o"), ]]) })],
+      [b("p", "control_if", { COND: cond("p"), DO: beside([[move("p1"), b("q", "control_repeat", { TIMES: num(3), DO: beside([[move("q1"), face("q2")], [show("q3")]]) })]]) })],
+      [show("z"), stop("x")]]],
+    [640, 40, [[either("f1", beside([[move("f2"), face("f3")]]), beside([[face("f4")]]))], [either("g1", { block: stack([[move("g2")]]) }, beside([[face("g3"), show("g4")]]))],
+      [either("h1", beside([[loop("h3", [[show("h4")]])]]), { block: stack([[face("h5"), show("h6")]]) })], [either("j1", { block: stack([[move("j2")]]) }, { block: stack([[move("j3")]]) })], [either("k1")]]],
+  );
+  await shot("mixed");
+  {
+    const ids = ["a", "i", "i1", "i2", "i3", "d", "e", "l", "n", "p", "q", "q1", "q3", "z", "f1", "f2", "f4", "g1", "g3", "h1", "h3", "h5"];
+    const at = Object.fromEntries(await Promise.all(ids.map(async (q) => [q, await box(q)])));
+    near(at.i.left, at.a.right, "side by side"); near(at.i1.top, at.a.top, "level"); near(at.i3.top, at.a.top, "level"); near(at.i3.left, at.i2.right, "side by side");
+    assert.ok(at.i.right > at.i3.right && at.i.bottom > at.i3.bottom, "its colour goes round what it holds");
+    assert.ok(at.d.top >= at.i.bottom - 9 && at.n.top >= at.l.bottom - 9 && at.z.top >= at.p.bottom - 9, "the next line is under the tallest");
+    near(at.q3.left, at.q1.left, "a second line inside, under the first"); assert.ok(at.q.bottom > at.q3.bottom - 6 && at.p.bottom > at.q.bottom);
+    assert.ok(at.f4.top >= at.f2.bottom && at.f1.bottom > at.f4.bottom && at.g3.right < at.g1.right);
+    assert.ok(at.h1.right > at.h3.right && at.h5.top > at.h3.bottom && at.h5.left < at.h3.left);
+  }
+
+  // ---- by hand: one next to another ----
+  await load([40, 40, [[move("a")], [show("z")]]], [40, 400, [[face("b")]]]);
+  let a = await box("a");
+  await drag("b", { x: a.right + 8, y: a.top + 6 }, () => shot("hold"));
+  await is("a b / z");
+  near((await box("b")).left, (await box("a")).right, "snapped to the right"); near((await box("b")).top, (await box("a")).top, "level");
+  await undo(); await is("a / z || b");
+  await page.locator("#redo").click(); await is("a b / z");
+  await drag("b", { x: (await box("a")).left + 4, y: (await box("a")).bottom }); await is("a / b / z"); // under it instead: the rest goes along
+  await undo(); await is("a b / z");
+  await drag("b", { x: 1100, y: 600 }); await is("a || b / z");
+  await undo(); await is("a b / z");
+
+  // ---- to the right of a head: inside it, and the mouth is gone; taken out, it is back ----
+  await load([40, 40, [[key("i")], [show("z")]]], [40, 400, [[move("a"), face("b")]]], [500, 400, [[show("c")]]]);
+  const open = await box("i");
+  await drag("a", { x: open.right + 6, y: open.top + 5 }, () => shot("hold-head"));
+  await is("i(a b) / z || c"); await shot("head");
+  { const [i, bb, z] = await Promise.all(["i", "b", "z"].map(box)); assert.ok(i.bottom - i.top < open.bottom - open.top && i.right > bb.right && i.bottom > bb.bottom && z.top >= i.bottom - 9); }
+  await drag("c", { x: (await box("b")).right + 6, y: (await box("b")).top + 4 }); await is("i(a b c) / z");
+  await drag("a", { x: 1100, y: 600 }); await is("i / z || a b c");
+  { const i = await box("i"); near(i.bottom - i.top, open.bottom - open.top, "the mouth is back"); }
+  await undo(); await is("i(a b c) / z");
+  // the first one taken out by itself, and put into the mouth of the next
+  await drag("a", { x: 1100, y: 600 }, null, "Control"); await is("i(b c) / z || a");
+  await drag("z", { x: 700, y: 700 }); await is("i(b c) || a || z");
+  await drag("z", { x: (await box("b")).left + 4, y: (await box("b")).bottom + 3 }); await is("i(b c / z) || a"); // a second line inside
+  await undo(); await undo(); await undo(); await is("i(a b c) / z");
+  // into the mouth the old way
+  await load([40, 40, [[key("i")]]], [40, 400, [[move("a")]]]);
+  { const i = await box("i"); await drag("a", { x: i.left + 12, y: i.top + 38 }); } await is("i[a]");
+  // a head put to the left of a stack takes it in
+  await load([500, 300, [[move("a"), face("b")]]], [40, 40, [[key("i")]]]);
+  { const [i, s] = [await box("i"), await box("a")]; await drag("i", { x: s.left - (i.right - i.left) - 4, y: s.top + 4 }, () => shot("hold-left")); }
+  await is("i(a b)"); await undo(); await is("a b || i");
+
+  // ---- a head put into the middle of a line takes the rest of that line; one that is full does not ----
+  await load([40, 40, [[move("a"), face("b"), show("c")], [show("z")]]], [40, 400, [[key("i")]]]);
+  await drag("i", { x: (await box("b")).left + 5, y: (await box("b")).top + 5 }, () => shot("hold-middle")); await is("a i(b c) / z");
+  await undo(); await is("a b c / z || i");
+  await load([40, 40, [[move("a"), face("b"), show("c")], [show("z")]]], [40, 400, [[key("i", [[show("i1")]])]]]);
+  await drag("i", { x: (await box("b")).left + 5, y: (await box("b")).top + 5 }); await is("a i[i1] / b c / z");
+  await undo(); await is("a b c / z || i[i1]");
+
+  // ---- if / else: each by itself ----
+  await load([40, 40, [[either("f")], [show("z")]]], [40, 400, [[move("a")]]], [400, 400, [[face("b")]]]);
+  const whole = await box("f");
+  await drag("b", { x: whole.left + 90, y: whole.bottom - 62 }, () => shot("hold-else")); await is("f:(b) / z || a");
+  await drag("a", { x: (await box("f")).left + 175, y: (await box("f")).top + 4 }); await is("f(a):(b) / z"); await shot("either");
+  await drag("b", { x: 1000, y: 700 }); await is("f(a) / z || b");
+
+  // ---- the rest of the hand ----
+  await load([40, 40, [[move("a"), face("b"), show("c")], [show("z")]]], [500, 400, [[move("q")]]]);
+  await page.mouse.click((await box("a")).left + 6, (await box("a")).top + 14); await page.keyboard.press("Delete"); await is("b c / z || q"); // the second one starts the line
+  await undo(); await is("a b c / z || q");
+  await page.mouse.click((await box("b")).left + 6, (await box("b")).top + 14); await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
+  assert.equal((await saved()).sprites[0].scripts.blocks.filter((q) => q.extraState).length, 0, "a copy stands alone"); await undo();
+  { const [q, s] = [await box("q"), await box("a")]; await drag("q", { x: s.left - (q.right - q.left) - 4, y: s.top + 5 }); } await is("q a b c / z");
+  await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600);
+  await is("q a b c / z"); near((await box("c")).top, (await box("a")).top, "still level");
+  assert.deepEqual(errors, []);
+  console.log("lines ok");
+} finally { await browser.close(); server.close(); }

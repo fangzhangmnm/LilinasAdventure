@@ -40,7 +40,8 @@ export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
   for (const b of walkBlocks(copy)) if (b.type === CALL) {
     const p = shapes.get(calledBy(b)), known = new Set(p ? paramsOf(p).map((q) => ARG + q.param) : []);
     const more = Object.keys(b.inputs ?? {}).filter((k) => !known.has(k)).map((k) => k.slice(ARG.length));
-    b.extraState = { procedure: calledBy(b), ...(more.length ? { more } : {}) };
+    const { more: _, ...kept } = b.extraState as { more?: string[] };
+    b.extraState = { ...kept, ...(more.length ? { more } : {}) };
   }
   return copy;
 }

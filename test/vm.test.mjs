@@ -478,3 +478,11 @@ test("a file with a sum: its letters need an index each; one whose sum is gone i
   assert.throws(() => parseProject(text({ ...s, extraState: undefined }), known), /without an index/); assert.throws(() => parseProject(text(block("op_index")), known), /without an index/);
   assert.throws(() => parseProject(text({ ...s, fields: { INDEX: " " } }), known), /without a letter/);
 });
+test("a block to the right of another runs like one under it, and the file keeps it there", () => {
+  const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_change", "la_number"]);
+  const text = (blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3 })), sounds, sprites: [sprite("A", 0, blocks), sprite("B", 0, [])], variables: [v1], messages });
+  const script = flag(change(1), right(change(2)), change(4));
+  const vm = make([flag(...[1, 2].map((n) => block("motion_changex", { DX: n })).map((q, i) => (i ? right(q) : q)), block("motion_changex", { DX: 4 }))]); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").x, 7);
+  assert.deepEqual(parseProject(text([script]), known).sprites[0].scripts.blocks, [script]);
+  assert.throws(() => parseProject(text([flag({ ...change(1), extraState: { sameLine: 1 } })]), known), /sameLine is not true/);
+});
