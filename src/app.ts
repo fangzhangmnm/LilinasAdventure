@@ -183,8 +183,8 @@ menus.messages = (held) => {
   const list = project.messages.filter((m) => used.has(m.id) || m.id === held);
   return (list.length ? list : project.messages.slice(0, 1)).map((m) => [m.name, m.id]);
 };
-menus.newMessage = async () => {
-  const name = (await ask(T.messageTitle, ""))?.trim();
+menus.newMessage = async (called = "") => {
+  const name = (await ask(T.messageTitle, called))?.trim();
   if (!name) return null;
   const there = project.messages.find((m) => sameName(m.name, name));
   if (there) return there.id;

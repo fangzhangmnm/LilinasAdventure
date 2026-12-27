@@ -1,7 +1,9 @@
-// Turning blocks into a custom block and back, on the saved form. Pure: no Blockly, no page.
+// A piece of a script can be written in several ways: the blocks themselves, a "do", a custom block and its call, a message to oneself.
+// Each way is read into a Segment and written out of one, so that any can become any other, and a new way is one reader and one writer.
+// On the saved form. Pure: no Blockly, no page.
 // What runs should be the same before and after; where that cannot be, the result says so and the page tells the person.
 // created 2026-12-27 by Claude Code
-import { ARG, CALL, DEFINITION, PARAM_BLOCK, type Param, type Procedure, TAIL_CALL, isParam, isParamBlock, paramOf, paramsOf } from "./procedures.ts";
+import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
 import { type BlockState, SUMS, walkBlocks } from "./project.ts";
 import { readFraction, readNumber } from "./values.ts";
 
@@ -14,7 +16,10 @@ const isPlainExit = (b: BlockState): boolean => b.type === "control_stop" && b.f
 const isExit = (b: BlockState): boolean => b.type === TAIL_CALL || isPlainExit(b);
 export const hasExit = (first: BlockState): boolean => [...walkBlocks([first])].some(isExit);
 /** Whatever is done in these blocks, the script they are in is over after them. */
-export const endsInExit = (first: BlockState): boolean => isExit(stackOf(first).at(-1)!);
+export function endsInExit(first: BlockState): boolean {
+  const last = stackOf(first).at(-1)!, inside = last.type === DO ? last.inputs?.[MOUTH]?.block : undefined;
+  return isExit(last) || (inside !== undefined && endsInExit(inside));
+}
 /** Nothing hangs below these. */
 const isEnd = (b: BlockState): boolean => isExit(b) || /^control_(forever|stop|deleteclone)$/.test(b.type);
 /** Without the "exit" it may end in. */
@@ -26,50 +31,93 @@ function withoutExit(first: BlockState): BlockState | null {
   return first;
 }
 
-// ---- blocks -> a custom block --------------------------------------------------------------------------
+// ---- the middle ---------------------------------------------------------------------------------------
 
-/** What the new custom block starts out as. `from`: for each of its parameters, the one of the definition around the blocks that has to be handed on. */
+export interface Segment {
+  /** What it is called, and what it knows by name. */
+  parts: Part[];
+  /** What those names are, worked out where the segment stands: sockets called ARG_ and the parameter. */
+  given: Record<string, Socket>;
+  body: BlockState | null;
+}
+const givenOf = (b: BlockState): Record<string, Socket> => Object.fromEntries(socketsOf(b).filter(([name]) => name.startsWith(ARG)));
+/** What is written on it, without the parameters. */
+export const wordsOf = (p: { parts: readonly Part[] }): string => p.parts.flatMap((q) => (isParam(q) ? [] : [q.text])).join(" ");
+
+// ---- reading -------------------------------------------------------------------------------------------
+
+export const fromBlocks = (body: BlockState): Segment => ({ parts: [], given: {}, body });
+export const fromDo = (b: BlockState): Segment => ({ parts: readDo(b), given: givenOf(b), body: b.inputs?.[MOUTH]?.block ?? null });
+/** `under`: what the custom block does. `last`: nothing of the script runs after the call. In its place, an exit ends more than it did in a custom
+    block; what can be done about that without changing the blocks in the middle is done here. */
+export function fromCall(under: BlockState | undefined, p: Procedure, call: BlockState, last: boolean): Segment {
+  let body = under ? withoutExit(structuredClone(under)) : null;
+  if (!last) { // the script goes on after a call, and is over after "run and exit"
+    const end = body && stackOf(body).at(-1)!;
+    if (call.type !== TAIL_CALL) { if (end?.type === TAIL_CALL) end.type = CALL; }
+    else if (!end || !isEnd(end)) {
+      const exit: BlockState = { type: "control_stop", fields: { WHAT: "this" } };
+      if (end) end.next = { block: exit }; else body = exit;
+    }
+  }
+  return { parts: p.parts, given: givenOf(call), body };
+}
+
+// ---- writing: a "do" -----------------------------------------------------------------------------------
+
+export const toDo = (s: Segment): BlockState => ({ type: DO, extraState: { parts: structuredClone(s.parts) }, inputs: structuredClone({ ...s.given, ...(s.body ? { [MOUTH]: { block: s.body } } : {}) }) });
+
+// ---- writing: a custom block ---------------------------------------------------------------------------
+
+/** What the new custom block starts out as. `from`: for each of its parameters that is known around the segment and not by it, the one there: it has to be handed on. */
 export interface Draft { procedure: Procedure; from: ReadonlyMap<string, string> }
-export function draftOf(body: BlockState, around: Procedure | undefined, name: string): Draft {
-  const used = new Set([...walkBlocks([body])].filter((b) => isParamBlock(b.type)).map(paramOf)), from = new Map<string, string>();
-  const params = (around ? paramsOf(around) : []).filter((q) => used.has(q.param)).map((q): Param => {
+/** `scope`: what is known by name where the segment stands. `name`: what to call it if it has no name. */
+export function draftOf(s: Segment, scope: readonly Param[], name: string): Draft {
+  const used = new Set(s.body ? [...walkBlocks([s.body])].filter((b) => isParamBlock(b.type)).map(paramOf) : []), from = new Map<string, string>();
+  const params = scope.filter((q) => used.has(q.param)).map((q): Param => {
     const param = crypto.randomUUID();
     from.set(param, q.param);
     return { ...q, param };
   });
-  return { procedure: { id: crypto.randomUUID(), parts: [{ text: name }, ...params], warp: false }, from };
+  const own: Part[] = wordsOf(s).trim() ? s.parts : [{ text: name }, ...s.parts];
+  return { procedure: { id: crypto.randomUUID(), parts: structuredClone([...own, ...params]), warp: false }, from };
 }
 /** The definition with the blocks under it, and the call that goes where they were. `p`: the draft as the person left it. Blocks that end in an exit become
     a custom block that is run with "and exit": then every exit among them still ends what it ended before. */
-export function extract(body: BlockState, p: Procedure, from: Draft["from"]): { definition: BlockState; call: BlockState } {
-  const inside = structuredClone(body), to = new Map([...from].map(([now, was]) => [was, now]));
-  for (const b of walkBlocks([inside])) if (isParamBlock(b.type) && to.has(paramOf(b))) b.extraState = { param: to.get(paramOf(b)) };
-  const handed = paramsOf(p).filter((q) => from.has(q.param)), exits = endsInExit(inside);
+export function toProcedure(s: Segment, p: Procedure, from: Draft["from"]): { definition: BlockState; call: BlockState } {
+  const inside = s.body && structuredClone(s.body), to = new Map([...from].map(([now, was]) => [was, now]));
+  if (inside) for (const b of walkBlocks([inside])) if (isParamBlock(b.type) && to.has(paramOf(b))) b.extraState = { param: to.get(paramOf(b)) };
+  const exits = inside !== null && endsInExit(inside), under = inside && (withoutExit(inside) ?? inside), inputs: Record<string, Socket> = {};
+  for (const q of paramsOf(p)) {
+    const outer = from.get(q.param), own = s.given[ARG + q.param];
+    if (outer !== undefined) inputs[ARG + q.param] = { block: { type: PARAM_BLOCK[q.kind], extraState: { param: outer } } };
+    else if (own) inputs[ARG + q.param] = structuredClone(own);
+  }
   return {
-    definition: { type: DEFINITION, extraState: structuredClone(p), next: { block: withoutExit(inside) ?? inside } },
-    call: { type: exits ? TAIL_CALL : CALL, extraState: { procedure: p.id }, inputs: Object.fromEntries(handed.map((q) => [ARG + q.param, { block: { type: PARAM_BLOCK[q.kind], extraState: { param: from.get(q.param) } } }])) },
+    definition: { type: DEFINITION, extraState: structuredClone(p), ...(under ? { next: { block: under } } : {}) },
+    call: { type: exits ? TAIL_CALL : CALL, extraState: { procedure: p.id }, inputs },
   };
 }
 
-// ---- blocks -> a message to oneself --------------------------------------------------------------------
+// ---- writing: a message to oneself ---------------------------------------------------------------------
 
-/** The hat with the blocks under it, and the block that goes where they were. */
-export function toMessage(body: BlockState, message: string): { hat: BlockState; send: BlockState } {
-  const fields = { MESSAGE: message };
+/** The hat with the blocks under it, and the block that goes where they were. What the segment knows by name it goes on knowing, under the hat. */
+export function toMessage(s: Segment, message: string): { hat: BlockState; send: BlockState } {
+  const fields = { MESSAGE: message }, under = paramsOf(s).length ? toDo(s) : s.body && structuredClone(s.body);
   return {
-    hat: { type: "event_received", fields, next: { block: structuredClone(body) } },
+    hat: { type: "event_received", fields, ...(under ? { next: { block: under } } : {}) },
     send: { type: "event_broadcastself", inputs: { MESSAGE: { shadow: { type: "la_message", fields: { ...fields } } } } },
   };
 }
 
-// ---- a call -> the blocks ------------------------------------------------------------------------------
+// ---- writing: the blocks themselves --------------------------------------------------------------------
 
 export interface Inlined {
-  /** What goes where the call was; null: nothing does. */
+  /** What goes in the place; null: nothing does. */
   body: BlockState | null;
-  /** Sockets of the call whose contents are in the body now. */
+  /** Sockets whose contents are in the body now. */
   used: Set<string>;
-  /** Parameters whose value was found once, at the call, and is now found wherever it stands, which may give something else. */
+  /** Names whose value was found once, at the beginning, and is now found wherever it stands, which may give something else. */
   again: string[];
 }
 
@@ -100,38 +148,25 @@ function fill(q: Param, given: Socket | undefined, there: Socket, fresh: (b: Blo
   return shadow?.type === "la_text" ? { shadow: words } : real(words);
 }
 
-/** `fresh` makes a copy that has nothing in common with what it was copied from. `last`: nothing of the script runs after the call. */
-export function inline(under: BlockState | undefined, p: Procedure, call: BlockState, fresh: (b: BlockState) => BlockState, last: boolean): Inlined {
+/** `fresh` makes a copy that has nothing in common with what it was copied from. */
+export function toBlocks(s: Segment, fresh: (b: BlockState) => BlockState): Inlined {
   const used = new Set<string>(), again: string[] = [];
-  let body = under ? withoutExit(structuredClone(under)) : null;
-  if (!last) { // the script goes on after a call, and is over after "run and exit"
-    const end = body && stackOf(body).at(-1)!;
-    if (call.type !== TAIL_CALL) { if (end?.type === TAIL_CALL) end.type = CALL; }
-    else if (!end || !isEnd(end)) {
-      const exit: BlockState = { type: "control_stop", fields: { WHAT: "this" } };
-      if (end) end.next = { block: exit }; else body = exit;
-    }
-  }
-  if (!body) return { body, used, again };
-
-  const params = new Map(paramsOf(p).map((q) => [q.param, q])), times = new Map<string, number>();
+  if (!s.body) return { body: null, used, again };
+  const body = structuredClone(s.body), params = new Map(paramsOf(s).map((q) => [q.param, q])), times = new Map<string, number>();
   const blocks = [...walkBlocks([body])]; // before anything is put in: what is handed over may have parameters of its own
-  const spots = blocks.flatMap((b) => socketsOf(b).flatMap(([name, s]) => {
-    const q = s.block && isParamBlock(s.block.type) ? params.get(paramOf(s.block)) : undefined;
-    return q ? [{ b, name, s, q }] : [];
+  const spots = blocks.flatMap((b) => socketsOf(b).flatMap(([name, at]) => {
+    const q = at.block && isParamBlock(at.block.type) ? params.get(paramOf(at.block)) : undefined;
+    return q ? [{ b, name, at, q }] : [];
   }));
   for (const { q } of spots) times.set(q.param, (times.get(q.param) ?? 0) + 1);
   for (const [id, n] of times) {
-    const arg = call.inputs?.[ARG + id]?.block;
+    const arg = s.given[ARG + id]?.block;
     used.add(ARG + id);
     if (arg && !steady(arg) && !(n === 1 && asksOnceFirst(body, id))) again.push(params.get(id)!.name);
   }
-  for (const { b, name, s, q } of spots) {
-    const now = fill(q, call.inputs?.[ARG + q.param], s, fresh);
+  for (const { b, name, at, q } of spots) {
+    const now = fill(q, s.given[ARG + q.param], at, fresh);
     if (now.block || now.shadow) b.inputs![name] = now; else delete b.inputs![name];
   }
   return { body: fresh(body), used, again };
 }
-
-/** What is written on it, without the parameters. */
-export const wordsOf = (p: Procedure): string => p.parts.flatMap((q) => (isParam(q) ? [] : [q.text])).join(" ");

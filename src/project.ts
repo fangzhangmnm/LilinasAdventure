@@ -32,6 +32,8 @@
 //       of whoever made it. Only for reading; what runs is as ever.
 // 1.16.0 (app 0.2.39) added procedures_tailcall, with the extraState and inputs of a procedures_call and nothing under it: the custom block runs in the
 //       place of the one it stands in, or of the script, which is over with that.
+// 1.17.0 (app 0.2.40) added procedures_do, with extraState { parts } like those of a definition, but there may be none; the blocks are in its input DO, and
+//       ARG_ and the id of a parameter is what that parameter is in there. What it has in DO runs as if it stood in its place.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -40,7 +42,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.16.0";
+export const FORMAT_VERSION = "1.17.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {

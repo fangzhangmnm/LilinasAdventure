@@ -23,7 +23,7 @@ import {
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, type BlockState, type Message, type Project, SUMS, type Sound, type SpriteState, type Variable, indexOf, sameName } from "./project.ts";
-import { ARG, CALL, DEFINITION, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readProcedure } from "./procedures.ts";
+import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { type Value, readFraction, readNumber } from "./values.ts";
@@ -77,11 +77,14 @@ interface Node {
   index: string | undefined;
   /** Of a call: the custom block. Of a piece of a parameter: the parameter. */
   ref: string;
+  /** Of a "do": what it knows by name. */
+  locals: readonly Param[];
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure { topId: string }
 export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined> }
 
+const NO_LOCALS: readonly Param[] = [];
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
   const nodes = new Map<string, Node>();
@@ -91,7 +94,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur) };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -163,7 +166,7 @@ type Script = Generator<void | "call" | "tailcall" | "return", void, void>;
 interface Call {
   run: Script;
   program: () => Program | undefined;
-  /** What it was called with, by parameter. */
+  /** What it was called with, by parameter, and what the "do" around the block that is running knows by name. */
   args: ReadonlyMap<string, Value>;
   procedure: string | null;
   warp: boolean;
@@ -592,6 +595,13 @@ export class Vm {
         if (n.fields.WHAT === "all") this.stopAll();
         yield "return"; // never resumed
         return;
+      case DO: {
+        const c = t.calls[t.calls.length - 1]!, outside = c.args;
+        this.args = c.args = new Map([...outside, ...this.handed(t, id, n, n.locals)]);
+        yield* this.inside(t, id, MOUTH);
+        this.args = c.args = outside;
+        return;
+      }
       case CALL: return yield* this.call(t, id, n);
       case TAIL_CALL: return yield* this.tailCall(t, id, n);
 
@@ -611,11 +621,11 @@ export class Vm {
     // always the sprite's own definitions: a call tapped in the palette comes without any
     const program = (): Program | undefined => this.programs.get(t.sprite.id), p = program()?.procedures.get(n.ref);
     if (!p) { this.warn(t.sprite, id, "definition", T.warnNoDefinition); return undefined; }
-    const args = new Map(paramsOf(p).map((q): [string, Value] => {
-      const given = n.inputs[ARG + q.param] !== undefined;
-      return [q.param, given ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? false : ""];
-    }));
-    return { p, program, args };
+    return { p, program, args: new Map(this.handed(t, id, n, paramsOf(p))) };
+  }
+  /** What stands in the sockets for these parameters. */
+  private handed(t: Thread, id: string, n: Node, params: readonly Param[]): [string, Value][] {
+    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? false : ""]);
   }
 
   /** The custom block goes on top; this one goes on when that is over. */

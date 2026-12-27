@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
-import { draftOf, extract, hasExit, inline, toMessage } from "../src/procedure-rewrite.ts";
-import { checkProcedures, readProcedure } from "../src/procedures.ts";
+import { draftOf as draftFrom, fromBlocks, fromCall, fromDo, hasExit, toBlocks, toDo, toMessage as send, toProcedure } from "../src/procedure-rewrite.ts";
+import { checkProcedures, paramsOf, readProcedure, renewProcedures } from "../src/procedures.ts";
 import { walkBlocks } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
 
@@ -18,6 +18,8 @@ const P = { id: "p", warp: false, parts: [{ text: "跳" }, { param: "a", name: "
 const def = (p, body) => ({ type: "procedures_definition", extraState: p, ...(body ? { next: { block: body } } : {}) });
 const call = (id, args = {}) => b("procedures_call", Object.fromEntries(Object.entries(args).map(([k, v]) => [`ARG_${k}`, v])), {}, { procedure: id });
 const fresh = (q) => structuredClone(q);
+const draftOf = (body, around, name) => draftFrom(fromBlocks(body), around ? paramsOf(around) : [], name), extract = (body, p, from) => toProcedure(fromBlocks(body), p, from);
+const inline = (under, p, c, copy, last) => toBlocks(fromCall(under, p, c, last), copy), toMessage = (body, message) => send(fromBlocks(body), message);
 
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 function run(blocks, ticks = 5) {
@@ -138,4 +140,61 @@ test("taken apart: \"run and exit\" leaves an exit behind when something would r
   check(stack(dx(1), tail("g")), tail("p"), false, [X, T]);
   check(stack(dx(1), tail("g")), call("p"), false, [X, "procedures_call"]);
   check(stack(dx(1), tail("g")), call("p"), true, [X, T]);
+});
+
+// ---- do ----
+
+const make = (parts, given, ...body) => ({ type: "procedures_do", extraState: { parts }, inputs: { ...Object.fromEntries(Object.entries(b("", given).inputs).map(([k, v]) => [`ARG_${k}`, v])), ...(body.length ? { DO: { block: stack(...body) } } : {}) } });
+const HIGH = { param: "h", name: "高", kind: "value" }, FAST = { param: "f", name: "快", kind: "boolean" };
+/** In a custom block that has a parameter of its own, inside an if, with more after it. */
+const place = (...q) => [stack(b("event_flag"), set(3), call("o", { a: 4 }), dx(1000)), def({ ...P, id: "o" }, stack(when(...q), dx(50)))];
+const bodies = {
+  steps: () => stack(dy(over(piece("h"), 0)), b("control_repeat", { TIMES: 2, DO: { block: dx(over(piece("a"), 0)) } }), set(9), dy(over(piece("h"), 0))),
+  leaves: () => stack(dy(over(piece("h"), 0)), stop()),
+};
+
+test("do: runs what is in it as if it stood there; what it knows by name is worked out once, at the beginning", () => {
+  const all = place(make([{ text: "走" }, HIGH], { h: over(get(), "") }, bodies.steps()));
+  assert.deepEqual(run(all), run(place(dy(3), b("control_repeat", { TIMES: 2, DO: { block: dx(4) } }), set(9), dy(3))));
+  assert.deepEqual(run(place(make([], {}, bodies.leaves()))), run(place(dy(0), stop())), "an exit in it exits what it stands in");
+  assert.deepEqual(run(place(make([HIGH], { h: 5 }, make([{ ...HIGH, param: "i" }], { i: over(piece("h"), 0) }, dy(over(piece("i"), 0)), dy(over(piece("h"), 0)))))), run(place(dy(10))), "one in another");
+  assert.deepEqual(run(place(make([{ text: "空" }], {}))), run(place()));
+});
+
+test("do: from the blocks and back; into a custom block, a message and out of a call: what runs is the same", () => {
+  for (const [name, body] of Object.entries(bodies)) {
+    const d = make([{ text: "走" }, HIGH, FAST], { h: 7 }, body()), was = run(place(d)), s = fromDo(d);
+    assert.deepEqual(toDo(s), d, name);
+    // the blocks themselves
+    const out = toBlocks(s, fresh);
+    assert.deepEqual([run(place(out.body)), out.again], [was, []], name);
+    assert.deepEqual(run(place(toDo(fromBlocks(out.body)))), was);
+    // a custom block: it keeps its name, its own names and what they are, and is handed what else it uses
+    const { procedure, from } = draftFrom(s, paramsOf(P), "x"), { definition, call: c } = toProcedure(s, procedure, from);
+    assert.deepEqual(procedure.parts.map((q) => q.text ?? q.name), name === "steps" ? ["走", "高", "快", "高"] : ["走", "高", "快"]);
+    assert.deepEqual(run([...place(c), definition]), was, name);
+    assert.deepEqual(run(place(toDo(fromCall(definition.next.block, readProcedure(definition), c, false)))), was, name);
+  }
+  // under the hat it is still a "do" when it has something to know
+  const { hat, send: go } = send(fromDo(make([{ text: "走" }, HIGH], { h: 7 }, dy(over(piece("h"), 0)))), "m1");
+  assert.deepEqual([types(hat), run([stack(b("event_flag"), go), hat])[0]], [["event_received", "procedures_do"], [0, 7, 0]]);
+  assert.deepEqual(types(send(fromDo(make([{ text: "走" }], {}, dy(1))), "m1").hat), ["event_received", "motion_changey"]);
+});
+
+test("do: a value that changes is only told about when it is no longer kept", () => {
+  const d = make([HIGH], { h: over(get(), "") }, bodies.steps());
+  assert.deepEqual(toBlocks(fromDo(d), fresh).again, ["高"]);
+});
+
+test("do: a copy knows its names by itself; a file with a broken one is refused", () => {
+  const d = make([HIGH], { h: over(piece("a"), 0) }, dy(over(piece("h"), 0)));
+  d.extraState.breaks = ["ARG_h"];
+  const copy = structuredClone(d); renewProcedures([...walkBlocks([copy])]);
+  const id = copy.extraState.parts[0].param;
+  assert.notEqual(id, "h");
+  assert.deepEqual([Object.keys(copy.inputs), copy.extraState.breaks, copy.inputs.DO.block.inputs.DY.block.extraState.param], [[`ARG_${id}`, "DO"], [`ARG_${id}`], id]);
+  assert.equal(copy.inputs[`ARG_${id}`].block.extraState.param, "a", "what belongs to something else stays with it");
+  assert.deepEqual(run(place(copy)), run(place(d)));
+  assert.throws(() => checkProcedures([{ type: "procedures_do" }]), /broken/);
+  assert.throws(() => checkProcedures([make([], { h: 1 })]), /does not speak of/);
 });

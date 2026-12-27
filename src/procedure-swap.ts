@@ -1,4 +1,4 @@
-// Blocks become a custom block where they stand, and a custom block becomes its blocks again; or they become a message to oneself.
+// What stands in a script becomes the same thing written in another way, where it stands: blocks, a "do", a custom block, a message to oneself.
 // One step each in the undo list.
 // What goes where is worked out in procedure-rewrite.ts; here it is put on the workspace.
 // created 2026-12-27 by Claude Code
@@ -6,10 +6,10 @@ import * as Blockly from "blockly/core";
 import { ownLine, standAlone } from "./block-lines.ts";
 import { menus } from "./block-defs.ts";
 import { bar, choose } from "./dialogs.ts";
-import { type Call, type Definition, callsOf, definitionOf } from "./procedure-blocks.ts";
-import { draftOf, endsInExit, extract, hasExit, inline, toMessage, wordsOf } from "./procedure-rewrite.ts";
+import { type Call, type Definition, type Do, askDo, callsOf, definitionOf } from "./procedure-blocks.ts";
+import { type Inlined, type Segment, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
-import { DEFINITION, type Procedure, TAIL_CALL, isCall, isParamBlock, paramOf, paramsOf, readProcedure } from "./procedures.ts";
+import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, isParamBlock, paramOf, paramsOf, readProcedure } from "./procedures.ts";
 import { type BlockState, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
@@ -34,7 +34,7 @@ function isLast(b: Blockly.Block): boolean {
     if (c.getNextBlock()) return false;
     const around = c.getSurroundParent();
     if (!around) return true;
-    if (around.type !== "control_if" && around.type !== "control_ifelse") return false;
+    if (around.type !== "control_if" && around.type !== "control_ifelse" && around.type !== DO) return false;
     c = around;
   }
 }
@@ -55,6 +55,15 @@ function replace(run: Block[], by: BlockState | null): { made: Block | null; loo
   return { made, loose: made !== null };
 }
 
+/** What is known by name where a block stands: by the "do"s around it, and by the definition it is under. */
+function scopeOf(b: Block): { names: Param[]; under: Procedure | undefined } {
+  const root = b.getRootBlock(), under = root.type === DEFINITION ? (root as Definition).procedure : undefined, names: Param[] = [];
+  for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) if (c.type === DO) names.push(...paramsOf({ parts: (c as Do).parts ?? [] }));
+  return { names: [...(under ? paramsOf(under) : []), ...names], under };
+}
+/** Only the names that are used in there. */
+const usedIn = (names: Param[], blocks: BlockState[]): Param[] => { const ids = new Set([...walkBlocks(blocks)].filter((b) => isParamBlock(b.type)).map(paramOf)); return names.filter((q) => ids.has(q.param)); };
+
 /** To the right of the script it came from, where there is room. */
 function placeBeside(b: Block, script: Block): void {
   Blockly.renderManagement.triggerQueuedRenders();
@@ -66,66 +75,75 @@ function placeBeside(b: Block, script: Block): void {
   b.moveBy(x - from.x, 0);
 }
 
-// ---- blocks -> a custom block --------------------------------------------------------------------------
+// ---- a run of blocks, or a "do" --------------------------------------------------------------------------
 
-/** The part of a run that can go into a custom block: all of it, but for the hat it may start with. */
+/** The part of a run that can be written in another way: all of it, but for the hat it may start with. */
 export function movable(run: Block[]): Block[] | null {
   const inside = run[0]?.previousConnection ? run : run.slice(1);
   return inside.length && !inside[0]!.isInFlyout && inside.every((b) => b.previousConnection) ? inside : null;
 }
-function bodyOf(run: Block[]): BlockState {
+/** What the menu of a block is about: a "do" by itself; any other block together with what is below it. */
+export const isUnit = (b: Blockly.Block): boolean => b.type === DO;
+function read(run: Block[]): Segment {
   const body = save(run[0]!, true);
   let end = body;
   for (let i = 1; i < run.length; i++) end = end.next!.block!;
   delete end.next;
   standAlone(body);
-  return body;
+  return run.length === 1 && isUnit(run[0]!) ? fromDo(body) : fromBlocks(body);
 }
 /** `by` goes where the run was, and `apart`, the script it now stands for, to the right of it. */
-function takeOut(run: Block[], by: BlockState, apart: BlockState): void {
+function put(run: Block[], by: BlockState, apart?: BlockState): void {
   const top = run[0]!, ws = top.workspace;
-  if (top.sameLine) by.extraState = { ...(by.extraState as object | undefined), sameLine: true };
-  together(() => {
-    const at = top.getRelativeToSurfaceXY();
-    const d = Blockly.serialization.blocks.append({ ...apart, x: at.x, y: at.y } as Blockly.serialization.blocks.State, ws, { recordUndo: true }) as Block;
-    const made = replace(run, by).made!;
-    placeBeside(d, made.getRootBlock() as Block);
-    setTimeout(() => { if (!made.isDeadOrDying()) Blockly.getFocusManager().focusNode(made); }); // after the page and the menu have given the focus back
-  });
+  if (by.type === DO) ownLine(run.at(-1)!); // a mouth starts a line, and so does what comes after it
+  else if (top.sameLine) by.extraState = { ...(by.extraState as object | undefined), sameLine: true };
+  const at = top.getRelativeToSurfaceXY();
+  const d = apart && Blockly.serialization.blocks.append({ ...apart, x: at.x, y: at.y } as Blockly.serialization.blocks.State, ws, { recordUndo: true }) as Block;
+  const made = replace(run, by).made!;
+  if (d) placeBeside(d, made.getRootBlock() as Block);
+  setTimeout(() => { if (!made.isDeadOrDying()) Blockly.getFocusManager().focusNode(made); }); // after the page and the menu have given the focus back
 }
+const gone = (run: Block[]): boolean => run.some((b) => b.isDeadOrDying());
+
+export const canWrap = (run: Block[]): boolean => !(run.length === 1 && isUnit(run[0]!));
+export async function makeDo(run: Block[]): Promise<void> {
+  const parts = await askDo(T.makeDo, []);
+  if (!parts || gone(run)) return;
+  together(() => put(run, toDo({ ...read(run), parts })));
+  tell([]);
+}
+
 export async function makeProcedure(run: Block[]): Promise<void> {
-  const last = run.at(-1)!, root = run[0]!.getRootBlock(), body = bodyOf(run);
-  const draft = draftOf(body, root.type === DEFINITION ? (root as Definition).procedure : undefined, T.procedureName);
-  const p = await editProcedure(T.extractProcedure, draft.procedure);
-  if (!p || run.some((b) => b.isDeadOrDying())) return;
-  const stops = hasExit(body) && !endsInExit(body) && !isLast(last), { definition, call } = extract(body, p, draft.from);
-  takeOut(run, call, definition);
+  const top = run[0]!, last = run.at(-1)!, s = read(run), draft = draftOf(s, scopeOf(top).names, T.procedureName);
+  const p = wordsOf(s).trim() ? draft.procedure : await editProcedure(T.extractProcedure, draft.procedure); // a "do" with a name has everything a custom block needs
+  if (!p || gone(run)) return;
+  const stops = s.body !== null && hasExit(s.body) && !endsInExit(s.body) && !isLast(last), { definition, call } = toProcedure(s, p, draft.from);
+  together(() => {
+    if (isUnit(top)) setAside(top, new Set([MOUTH, ...Object.keys(call.inputs!)]));
+    put(run, call, definition);
+  });
   tell(stops ? [T.extractStops] : []);
 }
 
-// ---- blocks -> a message to oneself --------------------------------------------------------------------
-
 /** They run beside the script from now on, which does not wait for them: what that changes is told. Undo is the only way back. */
 export async function makeMessage(run: Block[]): Promise<void> {
-  const last = run.at(-1)!, root = run[0]!.getRootBlock(), around = root.type === DEFINITION ? (root as Definition).procedure : undefined, body = bodyOf(run);
-  const message = await menus.newMessage();
-  if (message === null || run.some((b) => b.isDeadOrDying())) return;
-  const blocks = [...walkBlocks([body])], params = new Set(blocks.filter((b) => isParamBlock(b.type)).map(paramOf)), lost = around ? paramsOf(around).filter((q) => params.has(q.param)) : [];
+  const last = run.at(-1)!, s = read(run), { names, under } = scopeOf(run[0]!), message = await menus.newMessage(wordsOf(s));
+  if (message === null || gone(run)) return;
+  const { hat, send } = toMessage(s, message), lost = usedIn(names, [hat]), told: string[] = [];
   let loop = false;
   for (let b: Blockly.Block | null = last.getSurroundParent(); b; b = b.getSurroundParent()) loop ||= /^control_(repeat|forever)/.test(b.type);
-  const goesOn = around !== undefined || !isLast(last), told: string[] = [];
+  const goesOn = under !== undefined || !isLast(last);
   if (goesOn) told.push(T.messageLater);
   if (loop) told.push(T.messageAgain);
-  if (goesOn && hasExit(body)) told.push(T.messageStops);
+  if (goesOn && s.body && hasExit(s.body)) told.push(T.messageStops);
   if (lost.length) told.push(T.messageParams(lost.map((q) => q.name).join("」「")));
-  if (around?.warp && blocks.some(isSlow)) told.push(T.inlineWarp);
+  if (under?.warp && s.body && [...walkBlocks([s.body])].some(isSlow)) told.push(T.inlineWarp);
   if (menus.messageInUse(message)) told.push(T.messageShared);
-  const { hat, send } = toMessage(body, message);
-  takeOut(run, send, hat);
+  together(() => put(run, send, hat));
   tell(told);
 }
 
-// ---- a custom block -> its blocks ----------------------------------------------------------------------
+// ---- a custom block -> a "do", or its blocks; a "do" -> its blocks ----------------------------------------
 
 interface Uses { d: Definition; p: Procedure; outside: Call[]; recursive: boolean }
 /** Who calls the custom block that `b` is about. Null when there is nothing to take apart here. */
@@ -137,33 +155,48 @@ function usesOf(b: Blockly.Block | null | undefined): Uses | null {
   if (b === d ? recursive || !outside.length : !outside.includes(b as Call)) return null;
   return { d, p, outside, recursive };
 }
-export const canInline = (b: Blockly.Block | null | undefined): boolean => usesOf(b) !== null;
+export const canOpenCall = (b: Blockly.Block | null | undefined): boolean => usesOf(b) !== null;
+export const canInline = (b: Blockly.Block | null | undefined): boolean => canOpenCall(b) || (!!b && isUnit(b) && !b.isInFlyout);
 
-function open(c: Call & Block, d: Definition, p: Procedure, told: Set<string>): void {
-  const under = d.getNextBlock() as Block | null, { body, used, again } = inline(under ? save(under, true) : undefined, p, save(c, false), (q) => freshCopy([q])[0]!, isLast(c));
-  if (body && hasExit(body) && c.type !== TAIL_CALL && !isLast(c)) told.add(T.inlineStops);
+/** What was in the sockets and is of no use any more is put aside. */
+function open(c: Block, s: Inlined, told: Set<string>): void {
+  const { body, used, again } = s;
   if (again.length) told.add(T.inlineAgain(again.join("」「")));
-  const slow = body && [...walkBlocks([body])].some(isSlow), root = c.getRootBlock();
-  if (p.warp && slow && !(root.type === DEFINITION && (root as Definition).procedure?.warp)) told.add(T.inlineWarp);
-  setAside(c, used);
+  setAside(c, new Set([MOUTH, ...used]));
   if (body) {
     standAlone(body);
-    const low = !body.next && !/^control_(repeat|forever|if)/.test(body.type) && !(body.extraState as { breaks?: unknown } | undefined)?.breaks;
+    const low = !body.next && body.type !== DO && !/^control_(repeat|forever|if)/.test(body.type) && !(body.extraState as { breaks?: unknown } | undefined)?.breaks;
     if (!low) ownLine(c); else if (c.sameLine) body.extraState = { ...(body.extraState as object | undefined), sameLine: true };
   }
   if (replace([c], body).loose) told.add(T.inlineLoose);
 }
+const copy = (q: BlockState): BlockState => freshCopy([q])[0]!;
+function openCall(c: Call & Block, d: Definition, p: Procedure, told: Set<string>, asDo: boolean): void {
+  const under = d.getNextBlock() as Block | null, last = isLast(c), s = fromCall(under ? save(under, true) : undefined, p, save(c, false), last);
+  if (s.body && hasExit(s.body) && c.type !== TAIL_CALL && !last) told.add(T.inlineStops);
+  const slow = s.body && [...walkBlocks([s.body])].some(isSlow), root = c.getRootBlock();
+  if (p.warp && slow && !(root.type === DEFINITION && (root as Definition).procedure?.warp)) told.add(T.inlineWarp);
+  open(c, asDo ? { body: copy(toDo(s)), used: new Set(Object.keys(s.given)), again: [] } : toBlocks(s, copy), told);
+}
+function openDo(b: Block): void {
+  const told = new Set<string>(), ws = b.workspace;
+  together(() => { open(b, toBlocks(fromDo(save(b, false)), copy), told); Blockly.getFocusManager().focusTree(ws); });
+  tell([...told]);
+}
 
-export async function inlineProcedure(b: Blockly.Block): Promise<void> {
+/** `asDo`: what comes is a "do" with the name and the parameters; otherwise it is the blocks. */
+export async function inlineProcedure(b: Blockly.Block, asDo = false): Promise<void> {
+  if (isUnit(b)) { if (!asDo) openDo(b as Block); return; }
   let uses = usesOf(b);
   if (!uses) return;
   let all = true;
   if (uses.recursive) all = false;
   else if (uses.outside.length > 1) {
     const n = uses.outside.length, name = wordsOf(uses.p);
-    const answer = await choose<boolean>(T.inlineTitle(name), T.inlineBody(n), [
-      ...(b === uses.d ? [{ label: T.cancel, value: null as never }] : [{ label: T.inlineOne, value: false }]),
-      { label: T.inlineAll(n), value: true, kind: "main" as const },
+    const [title, body, one, every] = asDo ? [T.callToDoTitle(name), T.callToDoBody(n), T.callToDoOne, T.callToDoAll(n)] : [T.inlineTitle(name), T.inlineBody(n), T.inlineOne, T.inlineAll(n)];
+    const answer = await choose<boolean>(title, body, [
+      ...(b === uses.d ? [{ label: T.cancel, value: null as never }] : [{ label: one, value: false }]),
+      { label: every, value: true, kind: "main" as const },
     ]);
     if (answer === null || b.isDeadOrDying()) return;
     all = answer;
@@ -172,7 +205,7 @@ export async function inlineProcedure(b: Blockly.Block): Promise<void> {
   }
   const { d, outside, recursive } = uses, p = readProcedure({ type: DEFINITION, extraState: d.procedure }), told = new Set<string>(), ws = d.workspace;
   together(() => {
-    for (const c of all ? outside : [b as Call]) open(c, d, p, told);
+    for (const c of all ? outside : [b as Call]) openCall(c, d, p, told, asDo);
     if (all) d.dispose(false);
     Blockly.getFocusManager().focusTree(ws);
   });

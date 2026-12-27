@@ -6,8 +6,8 @@ import { T } from "./strings.ts";
 
 export const newProcedure = (): Procedure => ({ id: crypto.randomUUID(), parts: [{ text: T.procedureName }], warp: false });
 
-/** Resolves to null when nothing is to change. Parameters that stay keep their ids. */
-export function editProcedure(title: string, was: Procedure): Promise<Procedure | null> {
+/** Resolves to null when nothing is to change. Parameters that stay keep their ids. `local`: it is about a "do", which may have nothing written on it. */
+export function editProcedure(title: string, was: Procedure, local = false): Promise<Procedure | null> {
   return new Promise((resolve) => {
     const { box, body, row } = sheet(title);
     box.classList.add("wide", "procedure");
@@ -19,7 +19,7 @@ export function editProcedure(title: string, was: Procedure): Promise<Procedure 
     /** A parameter needs a name, and something has to be written on the block. */
     function check(): void {
       for (const { input } of items) input.style.width = `${Math.max(2, [...input.value].reduce((n, c) => n + (c > "⹿" ? 1 : 0.62), 0)) + 0.6}em`;
-      yes.disabled = items.some((i) => i.param && !i.input.value.trim()) || !items.some((i) => i.input.value.trim());
+      yes.disabled = items.some((i) => i.param && !i.input.value.trim()) || (!local && !items.some((i) => i.input.value.trim()));
     }
     /** From here until it is let go. A grey spot stands where it would go, and the others make room for that. */
     function move(chip: HTMLElement, grip: HTMLElement, start: PointerEvent): void {
@@ -73,13 +73,13 @@ export function editProcedure(title: string, was: Procedure): Promise<Procedure 
       b.addEventListener("click", () => { const i = put(text, kind === "text" ? undefined : { id: crypto.randomUUID(), kind }); check(); i.focus(); i.select(); });
       add.append(b);
     };
-    adder(T.addParamValue, "value", T.paramValue);
-    adder(T.addParamBoolean, "boolean", T.paramBoolean);
+    adder(local ? T.addLocalValue : T.addParamValue, "value", T.paramValue);
+    adder(local ? T.addLocalBoolean : T.addParamBoolean, "boolean", T.paramBoolean);
     adder(T.addParamText, "text", T.paramText);
     const line = el("label", "option"), warp = el("input");
     warp.type = "checkbox"; warp.checked = was.warp;
     line.append(warp, el("span", "", T.procedureWarp));
-    body.append(face, add, line);
+    body.append(face, add, ...(local ? [] : [line]));
 
     function done(): void {
       if (yes.disabled) return;

@@ -827,7 +827,7 @@ async function open(viewport, touch) {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.16.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.17.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -1722,6 +1722,105 @@ async function open(viewport, touch) {
     assert.deepEqual([types(find(now, "I").inputs.DO.block), now.length], [["motion_changex", "control_stop"], 1]);
     assert.equal(await page.locator("#bar-swap").count(), 0);
     await tap(page.locator("#undo")); assert.deepEqual(types(find(await blocks(), "I").inputs.DO.block), ["procedures_tailcall"]);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  // ---- a part of a script with a name and names of its own, and the other ways to write it ----
+  both("do", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, tap, saved, openText, pos } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace";
+    const blocks = async () => { await page.waitForTimeout(800); return (await saved()).sprites[0].scripts.blocks; };
+    const as = (list) => JSON.parse(JSON.stringify(list, (k, v) => (v && /^(la|argument)_/.test(v.type) ? { ...v, id: undefined } : v))).sort((p, q) => (p.id < q.id ? -1 : 1));
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), stack = (...list) => list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null);
+    const move = (id, n) => ({ id, type: "motion_changex", inputs: { DX: num(n) } }), flag = { id: "F", type: "event_flag" };
+    const load = async (...list) => {
+      const q = JSON.parse(writeProject(newProject())); q.sprites[0].scripts = { languageVersion: 0, blocks: list }; q.sprites[1].scripts = { languageVersion: 0, blocks: [] };
+      await openText(JSON.stringify(q)); if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    };
+    const types = (first) => { const out = []; for (let c = first; c; c = c.next?.block) out.push(c.type.replace(/^[a-z]+_/, "")); return out.join(); };
+    const all = (list) => [...walkBlocks(list)], find = (list, type) => all(list).find((q) => q.type === type);
+    const grip = (id) => page.evaluate(([w, q]) => { const r = document.querySelector(`${w} [data-id="${q}"] > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14, left: r.left, top: r.top, bottom: r.bottom }; }, [WS, id]);
+    const menu = async (id, item) => {
+      const g = await grip(id);
+      if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" });
+      await page.waitForTimeout(300); await page.screenshot({ path: `tmp/do-menu-${how}.png` });
+      await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: item })); await page.waitForTimeout(400);
+    };
+    const chips = page.locator("dialog.procedure .chip input"), yes = async () => { await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(300); };
+
+    // around two blocks, with a name and something it knows by name
+    await load({ ...stack(flag, move("A", 1), move("B", 2)), x: 40, y: 60 });
+    const t0 = await blocks();
+    await menu("A", "包成「做」");
+    assert.equal(await page.locator("dialog.procedure input[type=checkbox]").count(), 0, "nothing about refreshing the screen");
+    await tap(page.locator("dialog .btn", { hasText: "取消" })); assert.deepEqual(as(await blocks()), as(t0));
+    await menu("A", "包成「做」");
+    await chips.first().fill("走两下"); await tap(page.locator("dialog .btn", { hasText: "加局部变量：数字或文字" })); await chips.nth(1).fill("远"); await yes();
+    let now = await blocks(), d = find(now, "procedures_do");
+    const h = d.extraState.parts[1].param;
+    assert.deepEqual([types(now[0]), types(d.inputs.DO.block), d.extraState.parts.map((q) => q.text ?? [q.name, q.kind])], ["flag,do", "changex,changex", ["走两下", ["远", "value"]]]);
+    await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t0)); await tap(page.locator("#redo")); await page.waitForTimeout(300);
+
+    // what it is, typed; the name dragged off into a socket
+    const typed = await page.locator(`${WS} .procedures_do > .la_text`).boundingBox();
+    await hand.press({ x: typed.x + typed.width / 2, y: typed.y + typed.height / 2 }); await page.waitForTimeout(300);
+    if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill("30"); await yes(); } else { await page.keyboard.type("30"); await page.keyboard.press("Enter"); }
+    const tile = await page.locator(`${WS} .procedures_do .la-param`).boundingBox(), socket = await page.locator(`${WS} .motion_changex .la_number`).first().boundingBox();
+    await hand.drag({ x: tile.x + 12, y: tile.y + tile.height / 2 }, { x: socket.x + 14, y: socket.y + tile.height / 2 + 4 });
+    now = await blocks(); d = find(now, "procedures_do");
+    const piece = find(now, "argument_reporter_string_number");
+    assert.deepEqual([now.length, d.inputs[`ARG_${h}`].shadow.fields.TEXT, piece?.extraState], [1, "30", { param: h }]);
+    await page.screenshot({ path: `tmp/do-made-${how}.png` });
+    const [x0] = await pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(400);
+    assert.equal((await pos("莉莉娜"))[0], x0 + 32); assert.equal(await page.locator("#bar-warn").count(), 0);
+
+    // another name for it: the piece says so too
+    await menu(d.id, "改名字和局部变量"); await chips.nth(1).fill("步子"); await yes();
+    assert.equal(await page.evaluate((w) => document.querySelector(`${w} .argument_reporter_string_number text`).textContent, WS), "步子");
+    const t1 = await blocks(), doing = async () => { const [x] = await pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(400); return (await pos("莉莉娜"))[0] - x; };
+
+    // a custom block: it has a name, so nothing is asked. And back into a "do"
+    await menu(d.id, "变成一块自制积木");
+    now = await blocks();
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.deepEqual([now.map(types).sort(), find(now, "procedures_call").inputs[`ARG_${h}`].shadow.fields.TEXT], [["definition,changex,changex", "flag,call"], "30"]);
+    await page.screenshot({ path: `tmp/do-procedure-${how}.png` });
+    assert.equal(await doing(), 32);
+    await menu(find(now, "procedures_call").id, "换成「做」");
+    now = await blocks(); d = find(now, "procedures_do");
+    assert.deepEqual([now.map(types), d.extraState.parts.map((q) => q.text ?? q.name), Object.keys(d.inputs).length], [["flag,do"], ["走两下", "步子"], 2]);
+    assert.equal(find(now, "argument_reporter_string_number").extraState.param, d.extraState.parts[1].param);
+    assert.equal(await doing(), 32); assert.equal(await page.locator("#bar-swap, #bar-warn").count(), 0);
+    await tap(page.locator("#undo")); await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t1));
+
+    // a message to oneself, called what the "do" was called; and the blocks as they were
+    d = find(t1, "procedures_do");
+    await menu(d.id, "变成广播给自己"); assert.equal(await page.locator("dialog.ask input.field").inputValue(), "走两下"); await tap(page.locator("dialog.ask .btn.main"));
+    now = await blocks(); assert.deepEqual(now.map(types).sort(), ["flag,broadcastself", "received,do"]); assert.equal(await doing(), 32);
+    await tap(page.locator("#undo")); await page.waitForTimeout(300);
+    await menu(d.id, "拆开这个「做」");
+    now = await blocks();
+    assert.deepEqual([types(now[0]), all(now).filter((q) => q.type === "la_number").map((q) => q.fields.NUM).sort()], ["flag,changex,changex", [2, 30]]);
+    await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t1));
+
+    // from the palette, and what goes with a name that is taken away
+    await tap(page.locator(".blocklyToolboxCategory", { hasText: "自制积木" })); await page.waitForTimeout(400); await page.screenshot({ path: `tmp/do-palette-${how}.png` });
+    const p = await page.evaluate(() => { const r = document.querySelector(".blocklyFlyout .procedures_do > .blocklyPath").getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; });
+    await hand.drag(p, { x: 640, y: 500 });
+    now = await blocks(); assert.deepEqual([now.length, now.find((q) => q.type === "procedures_do").extraState], [2, { parts: [] }]);
+    await load({ id: "D", type: "procedures_do", extraState: { parts: [{ text: "走" }, { param: "h", name: "高", kind: "value" }] }, inputs: { ARG_h: { shadow: { type: "la_text", fields: { TEXT: "1" } }, block: { id: "X", type: "motion_x" } }, DO: { block: move("A", 1) } }, x: 60, y: 60 });
+    const t2 = await blocks();
+    await menu("D", "改名字和局部变量"); await tap(page.locator("dialog.procedure .chip .drop").nth(1)); await chips.first().fill(""); await yes();
+    now = await blocks(); assert.deepEqual([now.length, now.find((q) => q.id === "D").extraState, types(now.find((q) => q.id === "D").inputs.DO.block)], [2, { parts: [] }, "changex"]);
+    await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t2));
+    if (!touch) { // the keys of Blender: a frame around, a group, and back
+      await load({ ...stack(flag, move("A", 1), move("B", 2), move("C", 3)), x: 40, y: 60 });
+      await page.keyboard.down("Shift"); await hand.press(await grip("A")); await hand.press(await grip("B")); await page.keyboard.up("Shift");
+      await page.keyboard.press("Control+j"); await page.waitForTimeout(300); await chips.first().fill("走"); await yes();
+      now = await blocks(); assert.equal(types(now[0]), "flag,do,changex");
+      await page.keyboard.press("Control+g"); assert.deepEqual((await blocks()).map(types).sort(), ["definition,changex,changex", "flag,call,changex"]);
+      await page.keyboard.press("Control+Alt+g"); assert.deepEqual((await blocks()).map(types), ["flag,changex,changex,changex"]);
+    }
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

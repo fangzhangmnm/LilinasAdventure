@@ -31,6 +31,17 @@ export declare const T: {
     define: string;
     tailCallBefore: string;
     tailCallAfter: string;
+    doBlock: string;
+    makeDo: string;
+    editDo: string;
+    openDo: string;
+    callToDo: string;
+    callToDoTitle: (name: string) => string;
+    callToDoBody: (n: number) => string;
+    callToDoOne: string;
+    callToDoAll: (n: number) => string;
+    addLocalValue: string;
+    addLocalBoolean: string;
     newProcedure: string;
     editProcedure: string;
     extractProcedure: string;

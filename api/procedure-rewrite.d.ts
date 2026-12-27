@@ -1,34 +1,55 @@
-import { type Procedure } from "./procedures.ts";
+import { type Param, type Part, type Procedure } from "./procedures.ts";
 import { type BlockState } from "./project.ts";
+type Socket = {
+    block?: BlockState;
+    shadow?: BlockState;
+};
 export declare const hasExit: (first: BlockState) => boolean;
 /** Whatever is done in these blocks, the script they are in is over after them. */
-export declare const endsInExit: (first: BlockState) => boolean;
-/** What the new custom block starts out as. `from`: for each of its parameters, the one of the definition around the blocks that has to be handed on. */
+export declare function endsInExit(first: BlockState): boolean;
+export interface Segment {
+    /** What it is called, and what it knows by name. */
+    parts: Part[];
+    /** What those names are, worked out where the segment stands: sockets called ARG_ and the parameter. */
+    given: Record<string, Socket>;
+    body: BlockState | null;
+}
+/** What is written on it, without the parameters. */
+export declare const wordsOf: (p: {
+    parts: readonly Part[];
+}) => string;
+export declare const fromBlocks: (body: BlockState) => Segment;
+export declare const fromDo: (b: BlockState) => Segment;
+/** `under`: what the custom block does. `last`: nothing of the script runs after the call. In its place, an exit ends more than it did in a custom
+    block; what can be done about that without changing the blocks in the middle is done here. */
+export declare function fromCall(under: BlockState | undefined, p: Procedure, call: BlockState, last: boolean): Segment;
+export declare const toDo: (s: Segment) => BlockState;
+/** What the new custom block starts out as. `from`: for each of its parameters that is known around the segment and not by it, the one there: it has to be handed on. */
 export interface Draft {
     procedure: Procedure;
     from: ReadonlyMap<string, string>;
 }
-export declare function draftOf(body: BlockState, around: Procedure | undefined, name: string): Draft;
+/** `scope`: what is known by name where the segment stands. `name`: what to call it if it has no name. */
+export declare function draftOf(s: Segment, scope: readonly Param[], name: string): Draft;
 /** The definition with the blocks under it, and the call that goes where they were. `p`: the draft as the person left it. Blocks that end in an exit become
     a custom block that is run with "and exit": then every exit among them still ends what it ended before. */
-export declare function extract(body: BlockState, p: Procedure, from: Draft["from"]): {
+export declare function toProcedure(s: Segment, p: Procedure, from: Draft["from"]): {
     definition: BlockState;
     call: BlockState;
 };
-/** The hat with the blocks under it, and the block that goes where they were. */
-export declare function toMessage(body: BlockState, message: string): {
+/** The hat with the blocks under it, and the block that goes where they were. What the segment knows by name it goes on knowing, under the hat. */
+export declare function toMessage(s: Segment, message: string): {
     hat: BlockState;
     send: BlockState;
 };
 export interface Inlined {
-    /** What goes where the call was; null: nothing does. */
+    /** What goes in the place; null: nothing does. */
     body: BlockState | null;
-    /** Sockets of the call whose contents are in the body now. */
+    /** Sockets whose contents are in the body now. */
     used: Set<string>;
-    /** Parameters whose value was found once, at the call, and is now found wherever it stands, which may give something else. */
+    /** Names whose value was found once, at the beginning, and is now found wherever it stands, which may give something else. */
     again: string[];
 }
-/** `fresh` makes a copy that has nothing in common with what it was copied from. `last`: nothing of the script runs after the call. */
-export declare function inline(under: BlockState | undefined, p: Procedure, call: BlockState, fresh: (b: BlockState) => BlockState, last: boolean): Inlined;
-/** What is written on it, without the parameters. */
-export declare const wordsOf: (p: Procedure) => string;
+/** `fresh` makes a copy that has nothing in common with what it was copied from. */
+export declare function toBlocks(s: Segment, fresh: (b: BlockState) => BlockState): Inlined;
+export {};

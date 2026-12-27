@@ -1,6 +1,6 @@
 import { type Bounds, type CostumeMask, type Point, type Pose } from "./geometry.ts";
 import { type BlockState, type Project, type SpriteState, type Variable } from "./project.ts";
-import { type Procedure } from "./procedures.ts";
+import { type Param, type Procedure } from "./procedures.ts";
 import { type Value } from "./values.ts";
 /** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
 export declare const WARP_TIME = 500;
@@ -52,6 +52,8 @@ interface Node {
     index: string | undefined;
     /** Of a call: the custom block. Of a piece of a parameter: the parameter. */
     ref: string;
+    /** Of a "do": what it knows by name. */
+    locals: readonly Param[];
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure {
@@ -197,6 +199,8 @@ export declare class Vm {
     private statement;
     /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
     private callee;
+    /** What stands in the sockets for these parameters. */
+    private handed;
     /** The custom block goes on top; this one goes on when that is over. */
     private call;
     /**

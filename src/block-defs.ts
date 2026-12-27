@@ -19,7 +19,7 @@ export const menus = {
   categories: (): [string, string][] => [],
   sounds: (_held: string): [string, string][] => [],
   /** "New message" was picked. Resolves to the id of the message to use, or null. */
-  newMessage: async (): Promise<string | null> => null,
+  newMessage: async (_name?: string): Promise<string | null> => null,
   /** Whether any block of any sprite has this message. */
   messageInUse: (_id: string): boolean => false,
   /** The same for a collision category. */
@@ -225,6 +225,7 @@ const DEFS: Json[] = [
   def("procedures_definition", "custom", "hat", "", [], { mutator: "la_definition" }),
   def("procedures_call", "custom", "do", "", [], { mutator: "la_call" }),
   def("procedures_tailcall", "custom", "end", "", [], { mutator: "la_call" }),
+  def("procedures_do", "custom", "do", "", [], { mutator: "la_do" }),
   def("argument_reporter_string_number", "custom", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
   def("argument_reporter_boolean", "custom", "boolean", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
 ];
@@ -254,6 +255,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   op_power: "pow, ^, power", op_sqrt: "sqrt, square root", op_root: "root", op_abs: "abs, absolute value", op_floor: "floor", op_ceil: "ceil, ceiling", op_log: "log",
   op_choose: "if then else, choose, ?:, b?a:b, 三元, 条件, ternary", op_sum: "求和, sum", op_product: "求积, product",
   data_set: "set, set variable to", data_change: "change, change variable by", data_show: "show variable", data_hide: "hide variable",
+  procedures_do: "局部变量, 起名字, 分组, do, begin, block, let, group",
   procedures_tailcall: "执行并退出, 跳转, goto, tail call, return",
 };
 
@@ -263,7 +265,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"],
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
   op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"],
-  procedures_call: "all", procedures_tailcall: "all",
+  procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));
