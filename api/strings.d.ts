@@ -31,6 +31,18 @@ export declare const T: {
     define: string;
     newProcedure: string;
     editProcedure: string;
+    extractProcedure: string;
+    extractStops: string;
+    inlineProcedure: string;
+    inlineTitle: (name: string) => string;
+    inlineBody: (n: number) => string;
+    inlineOne: string;
+    inlineAll: (n: number) => string;
+    inlineStops: string;
+    inlineAgain: (names: string) => string;
+    inlineWarp: string;
+    inlineLoose: string;
+    inlineRecursive: string;
     procedureName: string;
     addParamValue: string;
     addParamBoolean: string;

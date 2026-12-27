@@ -18,8 +18,8 @@ export const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 const LOST = "?";
 const LABEL = "LABEL_", END = "END";
 
-type Definition = Blockly.BlockSvg & { procedure?: Procedure };
-type Call = Blockly.BlockSvg & {
+export type Definition = Blockly.BlockSvg & { procedure?: Procedure };
+export type Call = Blockly.BlockSvg & {
   calls?: string;
   /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
   more?: string[];
@@ -48,7 +48,7 @@ export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
 }
 
 const definitions = (ws: Blockly.Workspace): Definition[] => (ws.getBlocksByType(DEFINITION, false) as Definition[]).filter((b) => b.procedure && !b.isInsertionMarker());
-const callsOf = (ws: Blockly.Workspace, id: string): Call[] => (ws.getBlocksByType(CALL, false) as Call[]).filter((b) => b.calls === id);
+export const callsOf = (ws: Blockly.Workspace, id: string): Call[] => (ws.getBlocksByType(CALL, false) as Call[]).filter((b) => b.calls === id);
 /** What follows from a definition is not a step of its own in the undo list. */
 function quietly(run: () => void): void {
   Blockly.Events.disable();
@@ -173,7 +173,7 @@ async function make(ws: Blockly.WorkspaceSvg): Promise<void> {
 }
 
 /** The definition behind the block the menu was opened on; from the palette too. */
-function definitionOf(b: Blockly.Block | undefined): Definition | undefined {
+export function definitionOf(b: Blockly.Block | undefined): Definition | undefined {
   if (!b) return undefined;
   const ws = (b.workspace as Blockly.WorkspaceSvg).targetWorkspace ?? b.workspace;
   const id = b.type === DEFINITION ? (b as Definition).procedure?.id : b.type === CALL ? (b as Call).calls : undefined;

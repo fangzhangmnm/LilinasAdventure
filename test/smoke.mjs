@@ -1438,7 +1438,7 @@ async function open(viewport, touch) {
       await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: item }));
       await page.waitForTimeout(500);
     };
-    const tile = async (i) => { const r = await page.locator(`${WS} .la-param`).nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.x }; };
+    const tile = async (i) => { const r = await page.locator(`${WS} .la-param`).nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.x, top: r.y }; };
 
     // a block with a number and a true / false
     await button("制作新的积木");
@@ -1546,6 +1546,108 @@ async function open(viewport, touch) {
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
+  // ---- blocks into a custom block where they stand, and back ----
+  both("swap", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch);
+    const { page, hand, tap, saved, openText } = u, how = touch ? "touch" : "mouse";
+    const blocks = async () => { await page.waitForTimeout(800); return (await saved()).sprites[0].scripts.blocks; };
+    /** What is typed into a socket gets its id when the page first saves, not from these files. */
+    const as = (list) => JSON.parse(JSON.stringify(list, (k, v) => (v && /^(la|argument)_/.test(v.type) ? { ...v, id: undefined } : v))).sort((p, q) => (p.id < q.id ? -1 : 1)); // a script that was deleted and comes back is the last one
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    const stack = (...list) => list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null);
+    const move = (id, n) => ({ id, type: "motion_move", inputs: { STEPS: num(n) } });
+    const load = async (list) => {
+      const q = JSON.parse(writeProject(newProject())); q.sprites[0].scripts = { languageVersion: 0, blocks: list }; q.sprites[1].scripts = { languageVersion: 0, blocks: [] };
+      await openText(JSON.stringify(q)); if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    };
+    const shape = (list) => list.map((b) => { const out = []; for (let c = b; c; c = c.next?.block) out.push(c.inputs?.STEPS?.shadow?.fields.NUM ?? c.type.replace("procedures_", "")); return out.join(","); }).sort();
+    const grip = (sel) => page.evaluate((q) => { const r = document.querySelector(`.blocklySvg > .blocklyWorkspace ${q} > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; }, sel);
+    const menu = async (sel, item) => {
+      const g = await grip(sel);
+      if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" });
+      await page.waitForTimeout(300); await page.screenshot({ path: `tmp/swap-menu-${how}.png` });
+      await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: item })); await page.waitForTimeout(400);
+    };
+    const id = (q) => `[data-id="${q}"]`, name = async (text) => { await page.locator("dialog.procedure .chip input").first().fill(text); await tap(page.locator("dialog .btn.main")); };
+
+    // a finger takes a block and what is below it; a mouse can pick two in the middle
+    const start = [{ ...stack({ id: "F", type: "event_flag" }, move("A", 1), move("B", 2), move("C", 3), move("D", 4)), x: 60, y: 60 }];
+    await load(start);
+    const t0 = await blocks();
+    if (touch) await menu(id("B"), "变成一块自制积木");
+    else {
+      await page.keyboard.down("Shift"); for (const q of ["B", "C"]) await hand.press(await grip(id(q))); await page.keyboard.up("Shift");
+      await page.keyboard.press("Control+g"); await page.waitForTimeout(300);
+    }
+    await tap(page.locator("dialog .btn", { hasText: "取消" })); assert.deepEqual(as(await blocks()), as(t0), "given up: nothing happened");
+    if (touch) await menu(id("B"), "变成一块自制积木");
+    else {
+      await page.keyboard.down("Shift"); for (const q of ["B", "C"]) await hand.press(await grip(id(q))); await page.keyboard.up("Shift");
+      await menu(id("C"), "变成一块自制积木");
+    }
+    await name("走");
+    const made = touch ? ["definition,2,3,4", "event_flag,1,call"] : ["definition,2,3", "event_flag,1,call,4"];
+    assert.deepEqual(shape(await blocks()), made);
+    await page.screenshot({ path: `tmp/swap-made-${how}.png` });
+    await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t0));
+    await tap(page.locator("#redo")); assert.deepEqual(shape(await blocks()), made);
+
+    // one use: straight back, and the definition goes. No question, nothing to report
+    await menu(".procedures_call", "拆开这块自制积木");
+    assert.deepEqual(shape(await blocks()), ["event_flag,1,2,3,4"]);
+    assert.equal(await page.locator("dialog[open], #bar-swap").count(), 0);
+    await tap(page.locator("#undo")); assert.deepEqual(shape(await blocks()), made);
+
+    // used in three places: asked
+    const p = { id: "P", warp: false, parts: [{ text: "跳" }, { param: "Q", name: "高", kind: "value" }] };
+    const call = (q, TEXT) => ({ id: q, type: "procedures_call", extraState: { procedure: "P" }, inputs: { ARG_Q: { shadow: { type: "la_text", fields: { TEXT } } } } });
+    const piece = { type: "argument_reporter_string_number", extraState: { param: "Q" } };
+    await load([
+      { ...stack({ id: "def", type: "procedures_definition", extraState: p }, { id: "m", type: "motion_move", inputs: { STEPS: { ...num(10), block: piece } } }, move("n", 9)), x: 400, y: 60 },
+      { ...stack({ id: "F", type: "event_flag" }, call("c1", "5"), move("A", 1), call("c2", "6"), { id: "R", type: "control_repeat", inputs: { TIMES: num(2), DO: { block: call("c3", "7") } } }), x: 40, y: 60 },
+    ]);
+    const t1 = await blocks();
+    await menu(id("c1"), "拆开这块自制积木");
+    assert.match(await page.locator("dialog").textContent(), /有 3 处在用它/);
+    await page.screenshot({ path: `tmp/swap-ask-${how}.png` });
+    await tap(page.locator("dialog .btn", { hasText: "只拆这一处" }));
+    assert.deepEqual(shape(await blocks()), ["definition,10,9", "event_flag,5,9,1,call,control_repeat"]);
+    await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t1));
+    await menu(id("def"), "拆开这块自制积木");
+    await tap(page.locator("dialog .btn", { hasText: "取消" })); assert.deepEqual(as(await blocks()), as(t1));
+    await menu(id("c2"), "拆开这块自制积木");
+    await tap(page.locator("dialog .btn.main"));
+    const all = await blocks();
+    assert.deepEqual(shape(all), ["event_flag,5,9,1,6,9,control_repeat"]);
+    const rep = [...walkBlocks(all)].find((q) => q.type === "control_repeat").inputs.DO.block;
+    assert.deepEqual(shape([rep]), ["7,9"]);
+    await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t1));
+    assert.equal(await page.locator("#toast:not([hidden])", { hasText: "没有删" }).count(), 0);
+
+    // "stop this script" means something else outside: said. What cannot hang below any more is put aside
+    await load([
+      { ...stack({ id: "def", type: "procedures_definition", extraState: { ...p, parts: [{ text: "跳" }] } }, { type: "control_forever", inputs: { DO: { block: { type: "control_stop", fields: { WHAT: "this" } } } } }), x: 400, y: 60 },
+      { ...stack({ id: "F", type: "event_flag" }, { id: "c1", type: "procedures_call", extraState: { procedure: "P" } }, move("A", 1)), x: 40, y: 60 },
+    ]);
+    await menu(id("c1"), "拆开这块自制积木");
+    assert.deepEqual(shape(await blocks()), ["1", "event_flag,control_forever"]);
+    assert.match(await page.locator("#bar-swap").textContent(), /停止这个脚本.*放到了旁边/);
+    await page.screenshot({ path: `tmp/swap-told-${how}.png` });
+    if (!touch) { // on one line: the call stands where the blocks stood
+      await load([{ ...stack({ id: "F", type: "event_flag" }, move("A", 1), { ...move("B", 2), extraState: { sameLine: true } }, { ...move("C", 3), extraState: { sameLine: true } }), x: 60, y: 60 }]);
+      const line = await blocks();
+      await hand.press({ x: 700, y: 600 }); await page.keyboard.down("Shift"); await hand.press(await grip(id("B"))); await page.keyboard.up("Shift");
+      await page.keyboard.press("Control+g"); await page.waitForTimeout(300); await name("走");
+      let now = await blocks(), c = now.find((q) => q.type === "event_flag").next.block.next.block;
+      assert.deepEqual([c.type, c.extraState.sameLine, c.next.block.extraState], ["procedures_call", true, { sameLine: true }]);
+      await page.keyboard.press("Control+Alt+g"); now = await blocks();
+      const plain = (list) => JSON.stringify(list, (k, v) => (k === "id" ? undefined : v));
+      assert.deepEqual(JSON.parse(plain(now)), JSON.parse(plain(line)));
+    }
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
   // ---- other screens: nothing sticks out ----
   part("sizes", async () => {
   for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
