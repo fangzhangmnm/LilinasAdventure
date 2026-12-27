@@ -55,7 +55,7 @@ export function createParamDrag(ws: Blockly.WorkspaceSvg, lit: (e: PointerEvent)
       if (i !== now) set(i);
       const at = b.getRelativeToSurfaceXY(), r = placeOf(input, ws);
       for (const q of looks(input).all) q.classList.add("la-away");
-      spot = createSvgElement(Svg.RECT, { class: "la-spot", x: r.x - at.x, y: r.y - at.y, width: r.width, height: r.height, rx: 12, ry: 12 }, b.getSvgRoot());
+      spot = createSvgElement(Svg.RECT, { class: "la-spot", x: r.x - at.x, y: r.y - at.y, width: r.width, height: r.height, rx: 8, ry: 8 }, b.getSvgRoot());
     }
     show(started);
     return {

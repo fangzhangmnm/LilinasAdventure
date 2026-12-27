@@ -851,10 +851,10 @@ async function open(viewport, touch) {
     const text = () => page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith(":project"))));
     const scripts = async () => JSON.stringify((await saved()).sprites[0].scripts);
     const shut = async (n = 1) => { await page.waitForFunction(([q, k]) => document.querySelectorAll(q).length === k, [`${WS} .la-math`, n]); await page.waitForTimeout(80); };
-    const middle = async (locator) => { const r = await locator.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const middle = async (locator) => { const r = await locator.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.x }; };
     /** The place of a number or an empty socket: the i-th white field in a block. */
     const socket = (type, i) => middle(page.locator(`${WS} .${type} > .la_number, ${WS} .${type} > .la_text`).nth(i));
-    const corner = (p) => ({ x: p.x - 14, y: p.y - 14 });
+    const corner = (p) => ({ x: p.left + 3, y: p.y - 14 }); // a little inside: the block around it begins just before
     /** Drags, stops for a while, then lets go. */
     const hold = async (from, to, ms, then) => {
       if (touch) {
@@ -1438,7 +1438,7 @@ async function open(viewport, touch) {
       await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: item }));
       await page.waitForTimeout(500);
     };
-    const tile = async (i) => { const r = await page.locator(`${WS} .la-param`).nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.x, top: r.y }; };
+    const tile = async (i) => { const r = await page.locator(`${WS} .la-param`).nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.x }; };
 
     // a block with a number and a true / false
     await button("制作新的积木");

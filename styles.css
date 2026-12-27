@@ -43,6 +43,9 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .finder-block .gate { background: rgba(0, 0, 0, .2); clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%); }
 .finder-block .choice { padding: 0 7px; border-radius: 10px; background: rgba(0, 0, 0, .16); }
 
+.la-compact .finder-block.round { border-radius: 8px; }
+.la-compact .finder-block .slot, .la-compact .finder-block .choice { border-radius: 5px; }
+
 /* Several blocks at once, and where they can go */
 .frame { position: fixed; z-index: 100; border: 1.5px solid var(--pick); background: rgba(76, 143, 240, .12); pointer-events: none; }
 .card.drop { border-color: #43a04f; background: #e9f7ea; }
@@ -219,6 +222,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .typesetter .katex-display { margin: 0; text-align: left; }
 .typesetter .cjk_fallback { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: .9em; }
 .la-tile > rect { fill: #268f7f !important; stroke: #1b7164 !important; rx: 16px; ry: 16px; }
+.la-compact .la-tile > rect { rx: 8px; ry: 8px; }
 .la-tile > text { fill: #fff !important; }
 .la-param > path { fill: #c53843; stroke: #ad2f39; }
 .la-param > text { fill: #fff !important; }
@@ -227,6 +231,9 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .blocklySelected > .la-name > .la-plate, .la-name:hover > .la-plate { fill-opacity: .26; }
 .la-name > text { pointer-events: none; }
 .la-held { pointer-events: none; opacity: .92; filter: drop-shadow(0 4px 6px rgba(20, 24, 40, .35)); }
+/* what is typed into has the corners of the block it lies on (ENDS in block-look.ts); its letters are 16 units high */
+.la-compact .blocklyWidgetDiv:has(> .blocklyHtmlInput), .la-compact .blocklyHtmlInput { border-radius: .5em !important; }
+.la-bare > .blocklyFieldRect, .la-bare > rect { fill: transparent !important; stroke: none !important; }
 .la-spot { fill: #000; fill-opacity: .2; pointer-events: none; }
 .la-away { opacity: 0; }
 .la-lost > .blocklyPath { fill: #a9adb8; stroke: #8a8f9c; }
@@ -251,6 +258,8 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .procedure .chip.boolean input { padding: 0 18px; border-radius: 0; background: #fff; color: var(--ink); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%); }
 .procedure .drop { width: 30px; height: 40px; border: 0; background: none; color: #fff; font-size: 20px; }
 /* what a piece is taken hold of by */
+.la-compact .procedure .chip.value input { border-radius: 9px; }
+.la-compact .procedure .chip.boolean input { padding: 0 14px; clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%); }
 .procedure .grip { flex: none; box-sizing: border-box; width: 26px; height: 36px; margin-right: 4px; padding: 9px 6px; border-radius: 6px; background: radial-gradient(circle, rgba(255, 255, 255, .85) 1.3px, transparent 1.7px) 0 0 / 7px 6px content-box, rgba(0, 0, 0, .12); cursor: grab; touch-action: none; }
 .procedure .chip.held { z-index: 1; pointer-events: none; position: fixed; margin: 0; filter: drop-shadow(0 5px 8px rgba(20, 24, 40, .4)); }
 .procedure .spot { display: inline-block; height: 40px; border-radius: 10px; background: rgba(0, 0, 0, .2); }

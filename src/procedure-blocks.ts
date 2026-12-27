@@ -3,6 +3,7 @@
 // definition brings all of that back. Dragging a parameter on the definition gives a piece, like the letter of a sum.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { compact, outlineOf } from "./block-look.ts";
 import { toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { ARG, CALL, DEFINITION, PARAM_BLOCK, type Param, type Procedure, calledBy, isParam, paramsOf, readProcedure } from "./procedures.ts";
@@ -56,8 +57,7 @@ function quietly(run: () => void): void {
 
 // ---- the parameter on the definition -------------------------------------------------------------------
 
-const PAD = 14, LEAST = 40;
-/** Looks like the piece that comes off it: round, or with points for true and false. */
+/** Looks like the piece that comes off it. */
 class ParamField extends Blockly.Field<string> {
   override EDITABLE = false;
   override SERIALIZABLE = false;
@@ -70,13 +70,11 @@ class ParamField extends Blockly.Field<string> {
     this.fieldGroup_!.classList.add("la-param");
   }
   protected override updateSize_(): void {
-    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, r = h / 2, text = this.textElement_ ? Blockly.utils.dom.getTextWidth(this.textElement_) : 0;
-    const w = Math.max(LEAST, text + 2 * PAD);
+    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.textElement_ ? Blockly.utils.dom.getTextWidth(this.textElement_) : 0;
+    const w = compact() ? Math.max(32, text + 20) : Math.max(40, text + 28);
     this.size_ = new Blockly.utils.Size(w, h);
     this.positionTextElement_((w - text) / 2, text);
-    this.outline?.setAttribute("d", this.param.kind === "boolean"
-      ? `M ${r} 0 H ${w - r} L ${w} ${r} L ${w - r} ${h} H ${r} L 0 ${r} Z`
-      : `M ${r} 0 H ${w - r} A ${r} ${r} 0 0 1 ${w - r} ${h} H ${r} A ${r} ${r} 0 0 1 ${r} 0 Z`);
+    this.outline?.setAttribute("d", outlineOf(this.param.kind === "boolean" ? ["Boolean"] : [], this, w, h));
   }
 }
 class DefinitionDrag extends Blockly.dragging.BlockDragStrategy {

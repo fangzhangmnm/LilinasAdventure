@@ -160,7 +160,7 @@ try {
   await load([40, 40, [[either("f")], [show("z")]]], [40, 400, [[move("a")]]], [400, 400, [[face("b")]]]);
   const whole = await box("f");
   await drag("b", { x: whole.left + 90, y: whole.bottom - 62 }, () => shot("hold-else")); await is("f:(b) / z || a");
-  await drag("a", { x: (await box("f")).left + 175, y: (await box("f")).top + 4 }); await is("f(a):(b) / z"); await shot("either");
+  await drag("a", { x: (await box("f")).left + 162, y: (await box("f")).top + 4 }); await is("f(a):(b) / z"); await shot("either");
   await drag("b", { x: 1000, y: 700 }); await is("f(a) / z || b");
 
   // ---- the rest of the hand ----

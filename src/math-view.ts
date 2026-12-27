@@ -33,8 +33,9 @@ class MathField extends Blockly.Field<string> {
     this.fieldGroup_!.append(drawn);
     this.size_ = size;
     this.positionBorderRect_();
-    // a pointed block leaves a field 20 units from its tips; a tall one needs more, or its corners stick out; 6 for some green around them
-    const more = this.getSourceBlock()?.outputConnection?.getCheck()?.includes("Boolean") ? Math.max(0, size.height / 2 - 20 + 6) : 0;
+    // where the tips of a block get longer with its height (block-look.ts: with bars), it leaves a field 20 units from them; a tall one needs more, or its corners stick out; 6 for some green around them
+    const ends = this.getConstants() as Blockly.zelos.ConstantProvider;
+    const more = this.getSourceBlock()?.outputConnection?.getCheck()?.includes("Boolean") ? Math.max(0, (ends.HEXAGONAL!.width as (height: number) => number)(size.height) - 20 + 6) : 0;
     this.getBorderRect().setAttribute("x", String(more));
     drawn.setAttribute("transform", `translate(${more + (size.width - d.width) / 2} ${(size.height - d.height) / 2})`);
     this.size_ = new Blockly.utils.Size(size.width + 2 * more, size.height);
