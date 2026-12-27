@@ -435,9 +435,9 @@ async function open(viewport, touch) {
       assert.equal(JSON.stringify(await tree()), as, "only a way of drawing");
       const n = await grip("N"), to = await grip(place), last = await grip("B"), bottom = which === "bars" && place === "I" ? to.bottom : last.bottom;
       await page.mouse.move(n.x, n.y); await page.mouse.down(); await page.mouse.move(to.x, bottom + 10, { steps: 15 });
-      assert.equal(await page.locator(".la-landing").count(), which === "plain" ? 1 : 0);
+      assert.equal(await page.locator(".blocklyInsertionMarker").count(), 1, "a grey copy shows the place");
       await page.mouse.up(); await page.waitForTimeout(700);
-      assert.equal(await page.locator(".la-landing").count(), 0);
+      assert.equal(await page.locator(".blocklyInsertionMarker").count(), 0);
       const held = (await tree())[0].inputs.DO.block, inside = held.inputs.DO.block.next.block.next?.block.id, after = held.next?.block.id;
       assert.deepEqual([inside, after], want === "inside" ? ["N", undefined] : [undefined, "N"], `${which}, ${want}`);
     }

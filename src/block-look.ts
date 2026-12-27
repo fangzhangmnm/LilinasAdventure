@@ -129,31 +129,36 @@ export function setBars(on: boolean, ws?: Blockly.WorkspaceSvg): void {
   ws.refreshToolboxSelection(); // lays the palette out for the new sizes
 }
 
-/** Where a held block would land. Blockly makes room for it there with a grey copy, which moves everything below. Without bars the
-    end of a body and the place after its loop are at one height, a step to the side of each other: when the first got room the second
-    ran away. So nothing moves, and a line shows the place: its left end is the layer. */
-class Previewer implements Blockly.IConnectionPreviewer {
-  private readonly marker: Blockly.InsertionMarkerPreviewer;
-  private readonly line = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.RECT, { class: "la-landing", height: 6, rx: 3, ry: 3 });
-  constructor(private readonly held: Blockly.BlockSvg) { this.marker = new Blockly.InsertionMarkerPreviewer(held); }
-  previewReplacement(local: Blockly.RenderedConnection, there: Blockly.RenderedConnection, replaced: Blockly.BlockSvg): void {
-    if (!this.point(there)) this.marker.previewReplacement(local, there, replaced);
+/** Where everything hangs while no grey copy stands anywhere: read once for each drag. */
+let places: { conn: Blockly.RenderedConnection; x: number; y: number }[] | null = null;
+function readPlaces(ws: Blockly.WorkspaceSvg): NonNullable<typeof places> {
+  Blockly.renderManagement.triggerQueuedRenders(ws); // what the held block left behind closes up first
+  return (ws.getAllBlocks(false) as Blockly.BlockSvg[]).filter((b) => !b.isDragging() && !b.isInsertionMarker())
+    .flatMap((b) => (b.getConnections_(false) as Blockly.RenderedConnection[]).filter((c) => c.type === Blockly.ConnectionType.NEXT_STATEMENT).map((conn) => ({ conn, x: conn.x, y: conn.y })));
+}
+
+/** Blockly shows where a held block would land with a grey copy, and everything below makes room. Without bars the end of a body
+    and the place after its loop are at one height, a step to the side of each other: when the first gets room the second runs away
+    from the hand. So the hand is compared with the places as they were before anything made room. */
+class Previewer extends Blockly.InsertionMarkerPreviewer {
+  private readonly top: Blockly.RenderedConnection | null;
+  constructor(held: Blockly.BlockSvg) {
+    super(held);
+    places = null;
+    this.top = bars ? null : held.previousConnection;
+    const top = this.top;
+    if (top) top.closest = (limit, by) => {
+      let connection: Blockly.RenderedConnection | null = null, radius = limit;
+      for (const p of places ??= readPlaces(held.workspace)) {
+        const d = Math.hypot(top.x + by.x - p.x, top.y + by.y - p.y);
+        if (d <= radius && held.workspace.connectionChecker.canConnect(top, p.conn, true, Infinity)) { connection = p.conn; radius = d; }
+      }
+      return { connection, radius };
+    };
   }
-  previewConnection(local: Blockly.RenderedConnection, there: Blockly.RenderedConnection): void {
-    if (!this.point(there)) this.marker.previewConnection(local, there);
-  }
-  hidePreview(): void { this.line.remove(); this.marker.hidePreview(); }
-  dispose(): void { this.line.remove(); this.marker.dispose(); }
-  private point(there: Blockly.RenderedConnection): boolean {
-    this.line.remove();
-    if (bars || there.type !== Blockly.ConnectionType.NEXT_STATEMENT) return false;
-    this.marker.hidePreview();
-    const { x, y } = there;
-    this.line.setAttribute("x", String(x));
-    this.line.setAttribute("y", String(y - 3));
-    this.line.setAttribute("width", String(Math.max(160, this.held.width + 48)));
-    this.held.workspace.getCanvas().append(this.line);
-    return true;
+  override dispose(): void {
+    if (this.top) delete (this.top as Partial<Blockly.RenderedConnection>).closest;
+    super.dispose();
   }
 }
 Blockly.registry.register(Blockly.registry.Type.CONNECTION_PREVIEWER, RENDERER, Previewer);

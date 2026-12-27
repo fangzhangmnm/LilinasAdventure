@@ -214,7 +214,6 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .la-math { fill: #2f3440; pointer-events: none; }
 .la-menu > image { display: none; }
 .la-corner { fill: #fff; pointer-events: none; }
-.la-landing { fill: #ffe14d; stroke: #2f3440; stroke-width: 1.5px; pointer-events: none; }
 .la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }
 .source { max-height: calc(100dvh - 24px); overflow: auto; margin-top: 12px; }
 /* up here, where the keyboard of a tablet does not cover it */
