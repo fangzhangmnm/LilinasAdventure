@@ -88,6 +88,10 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #screen { position: relative; }
 #where { display: none; position: absolute; left: 7px; bottom: 7px; padding: 1px 7px; border-radius: 6px; background: rgba(255, 255, 255, .82); color: #4a4f5c; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .editing #where:not(:empty) { display: block; }
+#zoom { display: none; position: absolute; right: 4px; bottom: 4px; grid-template-columns: 30px 24px 30px; align-items: center; height: 30px; color: #7c8794; font-size: 11px; text-align: center; font-variant-numeric: tabular-nums; }
+.editing #zoom { display: grid; }
+#zoom button { height: 30px; font-size: 14px; }
+#zoom button:disabled { opacity: .3; cursor: default; }
 #stage { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; border: 1px solid var(--line); touch-action: none; background: #e6f3fb; }
 
 #sprites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); align-content: start; gap: 8px; flex: 0 1 auto; min-height: 124px; overflow: auto; scroll-padding-top: 48px; }
@@ -141,6 +145,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   #tabs button { padding: 0 6px; font-size: 12px; }
   #views .tool { padding: 0 5px; min-width: 0; font-size: 12px; }
   #follow span { display: none; }
+  #where { left: 4px; bottom: 34px; }
   body:not(.play) #film[aria-pressed="false"] { display: none; } /* no room beside the flag; it is there on the enlarged stage */
   body:not(.play) #run:not(:has(#film[aria-pressed="false"])) #fps { display: none; } /* left the enlarged stage while recording: the way to stop it stays */
   body:not(.play) #pad { display: none; } /* the sprite cards need the room; the keys are there on the enlarged stage */

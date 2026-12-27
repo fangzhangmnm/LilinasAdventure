@@ -14,6 +14,7 @@ export declare const T: {
     follow: string;
     followWhat: string;
     followTitle: string;
+    screens: (n: number) => string;
     viewStage: string;
     viewLeft: string;
     viewRight: string;

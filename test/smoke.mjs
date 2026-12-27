@@ -435,7 +435,7 @@ async function open(viewport, touch) {
       assert.equal(await page.locator(".frame").count(), 0);
     }
     // a click elsewhere lets go; Delete then has nothing
-    await pick("A"); await page.mouse.click(1000, 600); await page.keyboard.press("Delete");
+    await pick("A"); await page.locator("h1").click(); await page.keyboard.press("Delete");
     assert.deepEqual(shape([(await tree())[0].inputs.DO.block]), ["1,4"]);
 
     // the end of an if and the place after it, side by side without the closing bars, one above the other with them
@@ -1230,37 +1230,33 @@ async function open(viewport, touch) {
     await tap(page.locator("#stop"));
 
     // her, thousands away: zoom out, find her, bring her home
-    await load((p) => { for (const q of p.sprites) q.scripts.blocks = []; p.sprites[0].x = 3000; p.sprites[0].y = 1500; p.sprites[1].x = 100; p.sprites[1].y = 0; });
-    const middle = await at(0, 0), cdp = await u.context.newCDPSession(page);
-    const pinch = async (from, to, by = { x: 0, y: 0 }) => { // both fingers level, `from` and `to` CSS pixels apart
-      const send = (type, d, k) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: d === null ? [] : [-1, 1].map((side, id) => ({ x: middle.x + (side * d) / 2 + by.x * k, y: middle.y + by.y * k, id })) });
-      await send("touchStart", from, 0);
-      for (let i = 1; i <= 10; i++) { await send("touchMove", from + ((to - from) * i) / 10, i / 10); await page.waitForTimeout(12); }
-      await send("touchEnd", null); await page.waitForTimeout(200);
-    };
-    let zoom;
-    if (touch) { await pinch(300, 30); zoom = 1 / 10; await page.waitForTimeout(500); }
-    else { await page.mouse.move(middle.x, middle.y); for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 400); /* 200 each here: this browser halves it at two pixels to one */ await page.waitForTimeout(200); zoom = Math.exp(-2.4); }
+    await load((p) => { for (const q of p.sprites) q.scripts.blocks = []; p.sprites[0].x = 2000; p.sprites[0].y = 1000; p.sprites[1].x = 100; p.sprites[1].y = 0; });
+    const middle = await at(0, 0), cdp = await u.context.newCDPSession(page), times = () => page.locator("#zoom-now").textContent(), zoom = 1 / 4;
+    if (!touch) { await page.mouse.move(middle.x, middle.y); await page.mouse.wheel(0, 400); await page.waitForTimeout(200); assert.equal(await following(), "true", "the wheel does not zoom"); }
+    assert.equal(await times(), "1"); assert.equal(await page.locator("#zoom-in").isDisabled(), true, "never bigger than the game");
+    const said = [];
+    for (const way of ["out", "out", "in", "out", "out"]) { await tap(page.locator(`#zoom-${way}`)); await page.waitForTimeout(80); said.push(await times()); }
+    assert.deepEqual(said, ["1/2", "1/3", "1/2", "1/3", "1/4"], "even steps"); assert.equal(await page.locator("#zoom-out").isDisabled(), true);
     assert.equal(await following(), "false");
     // she is off the stage still: a hand on empty ground brings her in
     const w = (x, y, eye) => at((x - eye[0]) * zoom, (y - eye[1]) * zoom);
-    const here = await at(100, 100), there = await at(-100, 0);
+    const here = await at(200, 120), there = await at(-200, -80);
     await hand.drag(here, there); await page.waitForTimeout(400);
-    let eye = [200 / zoom, 100 / zoom];
+    let eye = [400 / zoom, 200 / zoom];
     if (!touch) { // the pointer says where it is; the middle button moves the view too, whatever it is on
       const said = async (p) => { await page.mouse.move(p.x, p.y); await page.waitForTimeout(100); return (await page.locator("#where").textContent()).match(/-?\d+/g).map(Number); };
       near(await said(await at(0, 0)), eye, 12, "what the middle is after a drag");
-      const her = await w(3000, 1500, eye); near(await said(her), [3000, 1500], 12, "where she is");
+      const her = await w(2000, 1000, eye); near(await said(her), [2000, 1000], 12, "where she is");
       await page.mouse.down({ button: "middle" }); await page.mouse.move(her.x + 40, her.y + 20, { steps: 5 }); await page.mouse.up({ button: "middle" }); await page.waitForTimeout(100);
-      near(await said({ x: her.x + 40, y: her.y + 20 }), [3000, 1500], 12, "the middle button took the world along"); assert.deepEqual(await pos("莉莉娜"), [3000, 1500]);
+      near(await said({ x: her.x + 40, y: her.y + 20 }), [2000, 1000], 12, "the middle button took the world along"); assert.deepEqual(await pos("莉莉娜"), [2000, 1000]);
       await page.mouse.down({ button: "middle" }); await page.mouse.move(her.x, her.y, { steps: 5 }); await page.mouse.up({ button: "middle" });
       await page.mouse.move(5, 5); await page.waitForTimeout(100); assert.equal(await page.locator("#where").textContent(), "");
     }
     await page.screenshot({ path: `tmp/stage-far-${how}.png` });
     await tap(page.locator(".card", { hasText: "锤子" })); await page.waitForTimeout(300);
-    await hand.drag(await w(3000, 1500, eye), await w(1600, 900, eye)); await page.waitForTimeout(500);
-    near(await pos("莉莉娜"), [1600, 900], 30, "dragged in the world, not in pixels"); assert.equal(await on(), "莉莉娜");
-    await hand.drag(await at(-150, -100), await at(0, 0)); await page.waitForTimeout(400); eye = [eye[0] - 150 / zoom, eye[1] - 100 / zoom];
+    await hand.drag(await w(2000, 1000, eye), await w(900, 500, eye)); await page.waitForTimeout(500);
+    near(await pos("莉莉娜"), [900, 500], 30, "dragged in the world, not in pixels"); assert.equal(await on(), "莉莉娜");
+    await hand.drag(await at(-200, -120), await at(180, 80)); await page.waitForTimeout(400); eye = [eye[0] - 380 / zoom, eye[1] - 200 / zoom];
     await hand.drag(await w(...await pos("莉莉娜"), eye), await w(-120, 60, eye)); await page.waitForTimeout(500);
     near(await pos("莉莉娜"), [-120, 60], 30, "home");
     const home = await pos("莉莉娜"); assert.deepEqual(await saved().then((p) => p.camera), { x: 0, y: 0 }, "the camera of the project has not moved");
@@ -1268,13 +1264,13 @@ async function open(viewport, touch) {
       const p = await w(...home, eye), send = (type, l) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: l.map((q, id) => ({ ...q, id })) });
       await tap(page.locator(".card", { hasText: "锤子" }));
       await send("touchStart", [p]); await send("touchStart", [p, { x: p.x, y: p.y + 60 }]); await send("touchMove", [p, { x: p.x, y: p.y + 90 }]); await send("touchEnd", []); await page.waitForTimeout(400);
-      assert.deepEqual(await pos("莉莉娜"), home); assert.equal(await on(), "锤子");
+      assert.deepEqual(await pos("莉莉娜"), home); assert.equal(await on(), "锤子"); assert.equal(await times(), "1/4", "two fingers move, they do not zoom");
     }
     // the game is the same whatever is looked at here, and back here it is still looked at
     await stageView("game"); assert.deepEqual(await colour(-180, 120), SKY); await stageView("editor"); assert.equal(await following(), "false");
     await tap(page.locator("#follow")); await page.waitForTimeout(200); assert.equal(await following(), "true");
     const from = await at(...home); await hand.drag(from, await at(home[0] + 50, home[1])); await page.waitForTimeout(500);
-    near(await pos("莉莉娜"), [home[0] + 50, home[1]], 2, "one unit is one unit of the game again");
+    assert.equal(await times(), "1"); near(await pos("莉莉娜"), [home[0] + 50, home[1]], 2, "one unit is one unit of the game again");
     // it goes on following
     await load((p) => { p.sprites[0].x = 0; p.sprites[0].y = 0; p.sprites[0].scripts.blocks = [{ type: "camera_goto", id: "go", x: 40, y: 60, inputs: { X: number(700), Y: number(0) } }]; });
     await hand.twice(await u.onCode("camera_goto")); await page.waitForTimeout(700);

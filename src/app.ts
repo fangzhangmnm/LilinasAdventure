@@ -17,7 +17,7 @@ import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, record } from "./record.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
-import { createStage } from "./stage.ts";
+import { MOST_SCREENS, createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { STARTER_COSTUMES, blankCostume, freshSound, freshSprite, newProject } from "./starter.ts";
@@ -581,7 +581,10 @@ function frame(now: number): void {
     const at = stage.where();
     $("where").textContent = at ? T.pos(String(Math.round(at.x)), String(Math.round(at.y))) : "";
     $("follow").setAttribute("aria-pressed", String(stage.following()));
-    editor.setRunning(vm.runningTops(openSprite));
+    const n = stage.screens();
+    $("zoom-now").textContent = T.screens(n);
+    $<HTMLButtonElement>("zoom-out").disabled = n === MOST_SCREENS;
+    $<HTMLButtonElement>("zoom-in").disabled = n === 1;
   }
   // also when nothing moves: the film runs on
   if (recording && stepped) { stage.drawOn(recording.canvas); keepPicture(); }
@@ -751,6 +754,8 @@ for (const [view, label] of [["editor", T.stageEditor], ["game", T.stageGame]] a
 $("follow").append(T.follow, el("span", "", T.followWhat));
 $("follow").title = T.followTitle;
 $("follow").addEventListener("click", () => stage.follow());
+$("zoom-out").addEventListener("click", () => stage.setScreens(stage.screens() + 1));
+$("zoom-in").addEventListener("click", () => stage.setScreens(stage.screens() - 1));
 $("flag").addEventListener("click", () => { showStage("game"); unstick(); forgive(); vm.greenFlag(); cue = true; repaint = true; });
 $("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint = true; });
 $("fps").addEventListener("click", () => void (async () => {

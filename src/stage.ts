@@ -35,17 +35,22 @@ export interface Stage {
   /** Look where the project's camera looks, and go on doing so until the view is moved by hand. */
   follow: () => void;
   following: () => boolean;
+  /** How many screens are looked at, across: 1, 2, 3 or 4. */
+  screens: () => number;
+  /** One more or one less. Nothing else zooms: not the wheel, not two fingers. */
+  setScreens: (n: number) => void;
   /** Where in the world the pointer is, while things are put in place; null: it is not on the stage. */
   where: () => Point | null;
 }
-/** What is looked at: the middle, and how much bigger than on the stage of the game. */
+/** What is looked at: the middle, and how big it is next to the stage of the game. */
 interface Eye extends Point { zoom: number }
 
 const FONT = "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
 const TAP_SLOP = 5;
-const LEAST_ZOOM = 1 / 32, MOST_ZOOM = 16;
-/** Units between the lines of the fine grid; both divide a screen. The finest whose lines are this many CSS pixels apart is drawn. */
-const GRIDS = [10, 60], GRID_ROOM = 12;
+/** Screens across, one step at a time: enough to find what is off the stage, and never bigger than in the game. */
+export const MOST_SCREENS = 4;
+/** Units between the lines of the fine grid, and how many CSS pixels apart they must be to be drawn. It divides a screen both ways. */
+const FINE = 60, FINE_ROOM = 12;
 
 export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage {
   let g = canvas.getContext("2d")!;
@@ -104,7 +109,6 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   /** A big cell is a screen, and one of them is the screen the camera sees at 0, 0. */
   function drawGrid(): void {
     const k = scale * eye.zoom, w = canvas.width, h = canvas.height;
-    const fine = GRIDS.find((n) => n * k >= GRID_ROOM * dense);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.lineWidth = Math.max(1, Math.round(dense));
     const lines = (stepX: number, stepY: number, x0: number, y0: number, colour: string): void => {
@@ -116,7 +120,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
       g.strokeStyle = colour;
       g.stroke();
     };
-    if (fine) lines(fine, fine, 0, 0, "rgba(58, 92, 125, .13)");
+    if (FINE * k >= FINE_ROOM * dense) lines(FINE, FINE, 0, 0, "rgba(58, 92, 125, .13)");
     lines(STAGE_W, STAGE_H, STAGE_W / 2, STAGE_H / 2, "rgba(58, 92, 125, .42)");
   }
   /** What the camera sees, and the sprite whose scripts are open. */
@@ -232,10 +236,10 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   const world = (p: Point): Point => { const { x, y, zoom } = editorEye(); return { x: x + p.x / zoom, y: y + p.y / zoom }; };
   const tellGame = (e: PointerEvent): void => { const p = local(e), { mouse } = hooks.vm(); mouse.x = p.x; mouse.y = p.y; };
 
-  /** What was under `from` is now under `to`, and `times` as big. */
-  function moveEye(from: Point, to: Point, times: number): void {
-    const under = world(away(from)), p = away(to), zoom = Math.min(MOST_ZOOM, Math.max(LEAST_ZOOM, editorEye().zoom * times));
-    own = { x: under.x - p.x / zoom, y: under.y - p.y / zoom, zoom };
+  /** What was under `from` is now under `to`. */
+  function moveEye(from: Point, to: Point): void {
+    const { x, y, zoom } = editorEye(), a = away(from), b = away(to);
+    own = { x: x + (a.x - b.x) / zoom, y: y + (a.y - b.y) / zoom, zoom };
     hooks.looked();
   }
 
@@ -248,10 +252,8 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   /** Where the pointer was last while things are put in place. */
   let hover: Point | null = null;
 
-  const grasp = (): { middle: Point; spread: number } => {
-    const [a, b = a] = [...grips.values()] as [Point, Point?];
-    return { middle: { x: (a.x + b!.x) / 2, y: (a.y + b!.y) / 2 }, spread: Math.hypot(a.x - b!.x, a.y - b!.y) };
-  };
+  /** The middle between the fingers, or where the one pointer is. */
+  const grasp = (): Point => { const l = [...grips.values()]; return { x: l.reduce((n, q) => n + q.x, 0) / l.length, y: l.reduce((n, q) => n + q.y, 0) / l.length }; };
 
   canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && hooks.can("moveEye")) e.preventDefault(); }); // the browser would scroll by itself
   canvas.addEventListener("pointerdown", (e) => {
@@ -299,8 +301,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     panning = true;
     const before = grasp();
     grips.set(e.pointerId, at);
-    const after = grasp();
-    moveEye(before.middle, after.middle, before.spread > 0 && after.spread > 0 ? after.spread / before.spread : 1);
+    moveEye(before, grasp());
   });
   const release = (e: PointerEvent): void => {
     if (playing === e.pointerId) { playing = null; hooks.vm().mouseUp(); return; }
@@ -314,13 +315,13 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("pointerleave", () => { if (hover) { hover = null; hooks.looked(); } });
-  canvas.addEventListener("wheel", (e) => {
-    if (!hooks.can("moveEye")) return;
-    e.preventDefault();
-    if (!e.deltaY) return;
-    const lines = e.deltaMode === 0 ? 1 : 33, at = { x: e.clientX, y: e.clientY }; // some browsers count in lines
-    moveEye(at, at, Math.exp(-e.deltaY * lines * (e.ctrlKey ? 0.01 : 0.002))); // ctrl: two fingers on a trackpad
-  }, { passive: false });
+  const screens = (): number => Math.round(1 / editorEye().zoom);
+  /** The middle stays where it is. */
+  function setScreens(n: number): void {
+    if (n < 1 || n > MOST_SCREENS) return;
+    own = { ...editorEye(), zoom: 1 / n };
+    hooks.looked();
+  }
 
-  return { draw, drawOn, resize, follow: () => { own = null; hooks.looked(); }, following: () => own === null, where: () => (hover ? world(hover) : null) };
+  return { draw, drawOn, resize, follow: () => { own = null; hooks.looked(); }, following: () => own === null, screens, setScreens, where: () => (hover ? world(hover) : null) };
 }

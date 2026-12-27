@@ -30,7 +30,13 @@ export interface Stage {
     /** Look where the project's camera looks, and go on doing so until the view is moved by hand. */
     follow: () => void;
     following: () => boolean;
+    /** How many screens are looked at, across: 1, 2, 3 or 4. */
+    screens: () => number;
+    /** One more or one less. Nothing else zooms: not the wheel, not two fingers. */
+    setScreens: (n: number) => void;
     /** Where in the world the pointer is, while things are put in place; null: it is not on the stage. */
     where: () => Point | null;
 }
+/** Screens across, one step at a time: enough to find what is off the stage, and never bigger than in the game. */
+export declare const MOST_SCREENS = 4;
 export declare function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage;

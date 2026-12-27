@@ -16,6 +16,7 @@ export const T = {
   follow: "跟上",
   followWhat: "摄像机",
   followTitle: "看作品的摄像机看到的那一屏，一直跟着",
+  screens: (n: number) => (n === 1 ? "1" : `1/${n}`),
   viewStage: "舞台",
   viewLeft: "左边",
   viewRight: "右边",
