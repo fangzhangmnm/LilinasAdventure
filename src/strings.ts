@@ -8,6 +8,9 @@ export const T = {
   mathFormulas: "公式",
   mathBlocks: "积木",
   hint: "把左边的积木拖到这里。双击积木，它就会跑。",
+  hintFind: "按 Tab、鼠标中键，或者按着 Shift 点空地：打字找积木。",
+  findBlock: "打字找积木",
+  findNothing: "没有对得上的积木。",
   pos: (x: string, y: string) => `x ${x}　y ${y}`,
 
   newVariable: "新建变量",

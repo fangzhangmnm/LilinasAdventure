@@ -206,6 +206,16 @@ const DEFS: Json[] = [
   def("data_hide", "data", "do", "隐藏变量 %1", [variable]),
 ];
 
+/** Other names to find a block by when typing (block-finder.ts), separated by spaces: for blocks with nothing but signs on them,
+    and the names the mathematics has in code. */
+export const ALSO_KNOWN: Readonly<Record<string, string>> = {
+  op_add: "加", op_subtract: "减", op_multiply: "乘", op_divide: "除", op_negate: "负", op_degrees: "角度",
+  op_gt: "大于", op_lt: "小于", op_equals: "等于", op_ge: "大于等于", op_le: "小于等于", op_ne: "不等于",
+  op_and: "and", op_or: "or", op_not: "not", op_random: "random", op_mod: "% mod", op_round: "round", op_format: "格式化字符串 format",
+  op_power: "^ pow", op_sqrt: "sqrt", op_root: "root", op_abs: "abs", op_floor: "floor", op_ceil: "ceil", op_log: "log",
+  op_sum: "求和 sum", op_product: "求积 product",
+};
+
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));
 
 const COLOURS: Record<string, [string, string, string]> = {

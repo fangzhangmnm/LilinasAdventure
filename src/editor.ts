@@ -5,6 +5,7 @@ import { registerContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
+import { createFinder } from "./block-finder.ts";
 import { createMathView } from "./math-view.ts";
 import type { BlockState, BlocksState } from "./project.ts";
 import { sheet } from "./source-field.ts";
@@ -36,6 +37,8 @@ export interface Editor {
   reveal: (blockId: string) => void;
   /** Show nested mathematics as formulas, or leave it as blocks. */
   setFormulas: (on: boolean) => void;
+  /** Find a block by typing. */
+  find: () => void;
   undo: () => void;
   redo: () => void;
   resize: () => void;
@@ -81,6 +84,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   ws.updateToolbox(TOOLBOX as unknown as Blockly.utils.toolbox.ToolboxDefinition);
 
+  const finder = createFinder(host, ws);
   const views = new Map<string, { x: number; y: number }>();
   let current: string | null = null;
   let runningTops: ReadonlySet<string> = new Set();
@@ -164,6 +168,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   return {
     open(spriteId, scripts, variables) {
       if (current) views.set(current, { x: ws.scrollX, y: ws.scrollY });
+      finder.close();
       Blockly.hideChaff();
       Blockly.Events.disable();
       try {
@@ -194,6 +199,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     setWarned(ids) { warned = ids; paintWarned(); },
     reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(math.front(b).id); },
     setFormulas: math.setFormulas,
+    find: finder.open,
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => Blockly.svgResize(ws),

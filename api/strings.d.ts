@@ -6,6 +6,9 @@ export declare const T: {
     mathFormulas: string;
     mathBlocks: string;
     hint: string;
+    hintFind: string;
+    findBlock: string;
+    findNothing: string;
     pos: (x: string, y: string) => string;
     newVariable: string;
     variableTitle: string;
