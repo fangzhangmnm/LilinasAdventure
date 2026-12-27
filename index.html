@@ -78,12 +78,18 @@
         <div id="run">
           <button id="flag" title="开始" aria-label="开始"><img src="./assets/flag.svg" alt="" /></button>
           <button id="stop" title="停止" aria-label="停止"><img src="./assets/stop.svg" alt="" /></button>
-          <button class="tool" id="shapes" title="显示碰撞框" aria-pressed="false"></button>
           <button class="tool" id="fps" title="一秒几帧"></button>
           <button class="tool" id="film" title="录舞台" aria-label="录舞台" aria-pressed="false"><svg><use href="#record" /></svg></button>
           <button class="tool" id="big" title="放大舞台" aria-label="放大舞台"><svg><use href="#maximize-viewport" /></svg></button>
         </div>
-        <div id="stagebox"><canvas id="stage"></canvas></div>
+        <div id="stagebox">
+          <div id="views">
+            <div id="tabs" class="pick" role="group" aria-label="舞台"></div>
+            <button class="tool" id="shapes" title="显示碰撞框" aria-pressed="false"></button>
+            <button class="tool" id="follow" aria-pressed="true"></button>
+          </div>
+          <div id="screen"><canvas id="stage"></canvas><output id="where"></output></div>
+        </div>
         <div id="sprites"></div>
         <div id="pad" aria-label="按键">
           <button data-key="space" class="space">空格</button>
@@ -98,6 +104,6 @@
     </main>
     </div>
     <div id="toast" role="status"></div>
-    <script type="module" src="./dist/lilinas-adventure-e41825a4ee19.mjs"></script>
+    <script type="module" src="./dist/lilinas-adventure-040ac812c111.mjs"></script>
   </body>
 </html>

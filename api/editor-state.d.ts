@@ -1,13 +1,21 @@
+/** The stage as the place where things are put, or as what the player sees. */
+export type StageView = "editor" | "game";
+/** Beside the scripts, or enlarged over them. */
 export type StageSize = "small" | "large";
 export interface EditorState {
-    /** The stage beside the scripts, or enlarged over them. */
+    readonly stageView: StageView;
+    /** Only the game is ever enlarged. */
     readonly stageSize: StageSize;
 }
 export type EditorAction = 
+/** The project gets the pointer on the stage: where it is, that it is down, which sprite was clicked. */
+"playPointer"
 /** Drag a sprite on the stage to put it somewhere. */
-"dragSprite"
+ | "dragSprite"
 /** Let go of a sprite on the stage, and the scripts shown become its own. */
  | "pickSprite"
+/** Move and zoom what the stage shows, without touching the project's camera. */
+ | "moveEye"
 /** Tab opens the window that finds a block by its name. */
  | "findBlocks"
 /** The keys of the scripts: copy, cut, paste, delete, select all, group. */
@@ -16,4 +24,7 @@ export type EditorAction =
  | "leaveLargeStage";
 export declare const editorState: () => EditorState;
 export declare const can: (action: EditorAction) => boolean;
-export declare function setStageSize(stageSize: StageSize): void;
+/** The game keeps its size; the editor is always small. */
+export declare function setStageView(view: StageView): void;
+/** Enlarged it is the game, and it still is once it is small again. */
+export declare function setStageSize(size: StageSize): void;

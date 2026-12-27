@@ -1,6 +1,7 @@
-// The stage: draws the VM on a canvas and turns touches into mouse / click / drag.
+// The stage: draws the VM on a canvas, as the player sees it or as the place where things are put, and turns touches into
+// mouse and click for the project, or into dragging sprites and moving about. Which of the two it is, is asked, not known here.
 // created 2026-12-25 by Claude Code
-import { type CostumeMask, type Point, STAGE_H, STAGE_W, orientation, outline, pixelSize } from "./geometry.ts";
+import { type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
 import type { Variable } from "./project.ts";
 import { T } from "./strings.ts";
 import { type Vm, type VmSprite, show } from "./vm.ts";
@@ -10,28 +11,52 @@ export interface StageHooks {
   image: (costumeId: string) => CanvasImageSource;
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
-  /** Whether a sprite may be dragged right now. While it may, a click is one only once the pointer is let go without having moved. */
-  draggable: () => boolean;
-  /** The colour of a collision category while collision shapes are shown, else null. */
-  shapeColour: () => ((category: string) => string) | null;
+  can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
+  /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */
+  marks: () => Marks | null;
   /** The pointer was let go of the sprite (or the clone of it) it went down on, dragged or not. */
   picked: (spriteId: string) => void;
   /** A sprite was moved by hand; `done` on release. */
   moved: (done: boolean) => void;
+  /** Nothing in the project changed, but the picture or where() did. */
+  looked: () => void;
+}
+export interface Marks {
+  /** The sprite whose scripts are open. */
+  sprite: VmSprite;
+  /** The colour of a collision category while collision shapes are shown, else null. */
+  shapeColour: ((category: string) => string) | null;
 }
 export interface Stage {
   draw: () => void;
   /** The same picture on another canvas, at that canvas's own size. */
   drawOn: (other: HTMLCanvasElement) => void;
   resize: () => void;
+  /** Look where the project's camera looks, and go on doing so until the view is moved by hand. */
+  follow: () => void;
+  following: () => boolean;
+  /** Where in the world the pointer is, while things are put in place; null: it is not on the stage. */
+  where: () => Point | null;
 }
+/** What is looked at: the middle, and how much bigger than on the stage of the game. */
+interface Eye extends Point { zoom: number }
 
 const FONT = "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
 const TAP_SLOP = 5;
+const LEAST_ZOOM = 1 / 32, MOST_ZOOM = 16;
+/** Units between the lines of the fine grid; both divide a screen. The finest whose lines are this many CSS pixels apart is drawn. */
+const GRIDS = [10, 60], GRID_ROOM = 12;
 
 export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage {
   let g = canvas.getContext("2d")!;
-  let scale = 1;
+  /** Pixels of the canvas for one unit of the stage, and for one CSS pixel. */
+  let scale = 1, dense = 1;
+  /** null: it follows the project's camera. */
+  let own: Eye | null = null;
+  const cameraEye = (): Eye => ({ x: hooks.vm().camera.x, y: hooks.vm().camera.y, zoom: 1 });
+  const editorEye = (): Eye => own ?? cameraEye();
+  /** Of the picture being drawn. */
+  let eye: Eye = { x: 0, y: 0, zoom: 1 };
 
   function resize(): void {
     const w = canvas.clientWidth;
@@ -40,34 +65,77 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round((w * dpr * STAGE_H) / STAGE_W);
     scale = canvas.width / STAGE_W;
+    dense = canvas.width / w;
     draw();
   }
 
   function draw(): void {
+    const marks = hooks.marks();
+    paint(marks ? editorEye() : cameraEye(), marks);
+  }
+  /** What the player sees, whatever is on the screen here. */
+  function drawOn(other: HTMLCanvasElement): void {
+    const kept = [g, scale] as const;
+    [g, scale] = [other.getContext("2d")!, other.width / STAGE_W];
+    try { paint(cameraEye(), null); } finally { [g, scale] = kept; }
+  }
+
+  function paint(from: Eye, marks: Marks | null): void {
     const vm = hooks.vm();
+    eye = from;
+    const k = scale * eye.zoom;
     g.setTransform(scale, 0, 0, scale, 0, 0);
     g.fillStyle = "#e6f3fb";
     g.fillRect(0, 0, STAGE_W, STAGE_H);
+    if (marks) drawGrid();
+    // from here on the units are those of the world, with y down
+    g.setTransform(k, 0, 0, k, scale * (STAGE_W / 2) - k * eye.x, scale * (STAGE_H / 2) + k * eye.y);
     for (const s of vm.sprites) if (s.visible) drawSprite(vm, s);
-    const colour = hooks.shapeColour();
-    if (colour) for (const s of vm.sprites) if (s.visible) drawShapes(vm, s, colour);
+    if (marks?.shapeColour) for (const s of vm.sprites) if (s.visible) drawShapes(vm, s, marks.shapeColour);
     for (const s of vm.sprites) if (s.visible && s.bubble !== null) drawBubble(vm, s, s.bubble);
+    if (marks) drawFrames(vm, marks.sprite);
+    g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
     for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), show(vm.valueOf(v)).slice(0, 24), y);
     y = 6;
     if (vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? "#f07f2e" : "#a9adb8");
   }
 
-  function drawOn(other: HTMLCanvasElement): void {
-    const kept = [g, scale] as const;
-    [g, scale] = [other.getContext("2d")!, other.width / STAGE_W];
-    try { draw(); } finally { [g, scale] = kept; }
+  /** A big cell is a screen, and one of them is the screen the camera sees at 0, 0. */
+  function drawGrid(): void {
+    const k = scale * eye.zoom, w = canvas.width, h = canvas.height;
+    const fine = GRIDS.find((n) => n * k >= GRID_ROOM * dense);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.lineWidth = Math.max(1, Math.round(dense));
+    const lines = (stepX: number, stepY: number, x0: number, y0: number, colour: string): void => {
+      const sharp = (v: number): number => Math.round(v) + (g.lineWidth % 2) / 2;
+      const left = eye.x - w / 2 / k, right = eye.x + w / 2 / k, bottom = eye.y - h / 2 / k, top = eye.y + h / 2 / k;
+      g.beginPath();
+      for (let i = Math.ceil((left - x0) / stepX); x0 + i * stepX <= right; i++) { const x = sharp((x0 + i * stepX - left) * k); g.moveTo(x, 0); g.lineTo(x, h); }
+      for (let i = Math.ceil((bottom - y0) / stepY); y0 + i * stepY <= top; i++) { const y = sharp((top - y0 - i * stepY) * k); g.moveTo(0, y); g.lineTo(w, y); }
+      g.strokeStyle = colour;
+      g.stroke();
+    };
+    if (fine) lines(fine, fine, 0, 0, "rgba(58, 92, 125, .13)");
+    lines(STAGE_W, STAGE_H, STAGE_W / 2, STAGE_H / 2, "rgba(58, 92, 125, .42)");
+  }
+  /** What the camera sees, and the sprite whose scripts are open. */
+  function drawFrames(vm: Vm, s: VmSprite): void {
+    const px = dense / (scale * eye.zoom), v = view(vm.camera);
+    g.lineWidth = 3 * px; g.strokeStyle = "#f07f2e";
+    g.strokeRect(v.left, -v.top, STAGE_W, STAGE_H);
+    if (!s.visible) return;
+    // nothing to see on it: a cross where it is
+    const b = isBlank(vm.mask(s)) ? { left: s.x, right: s.x, top: s.y, bottom: s.y } : vm.boundsOf(s), room = 3 * px;
+    g.lineWidth = 2 * px; g.strokeStyle = "#4c8ff0";
+    if (b.left === b.right) { const r = 8 * px; g.beginPath(); g.moveTo(s.x - r, -s.y); g.lineTo(s.x + r, -s.y); g.moveTo(s.x, -s.y - r); g.lineTo(s.x, -s.y + r); g.stroke(); return; }
+    g.strokeRect(b.left - room, -b.top - room, b.right - b.left + 2 * room, b.top - b.bottom + 2 * room);
   }
 
   /** From here on 0, 0 is the middle of the costume and it looks right. */
-  function enter(vm: Vm, s: VmSprite): void {
+  function enter(s: VmSprite): void {
     const { mirror, angle } = orientation(s);
-    g.translate(STAGE_W / 2 + s.x - vm.camera.x, STAGE_H / 2 - s.y + vm.camera.y);
+    g.translate(s.x, -s.y);
     g.rotate(angle);
     g.scale(mirror ? -1 : 1, 1);
   }
@@ -77,10 +145,10 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     const m = vm.mask(s), k = pixelSize(s, m);
     if (!(k > 0)) return;
     g.save();
-    enter(vm, s);
+    enter(s);
     g.scale(k, k);
     g.translate(-m.w / 2, -m.h / 2);
-    g.lineWidth = 1.5 / k;
+    g.lineWidth = 1.5 / (k * eye.zoom);
     if (!m.shapes.length) {
       let path = outlines.get(m);
       if (!path) {
@@ -88,7 +156,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
         for (const [a, b] of outline(m)) { path.moveTo(a.x, a.y); path.lineTo(b.x, b.y); }
         outlines.set(m, path);
       }
-      g.strokeStyle = "#4a4f5c"; g.setLineDash([3 / k, 2 / k]); g.stroke(path);
+      g.strokeStyle = "#4a4f5c"; g.setLineDash([3 / (k * eye.zoom), 2 / (k * eye.zoom)]); g.stroke(path);
     }
     for (const q of m.shapes) {
       g.beginPath();
@@ -103,8 +171,8 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   function drawSprite(vm: Vm, s: VmSprite): void {
     const m = vm.mask(s), k = pixelSize(s, m);
     g.save();
-    g.imageSmoothingEnabled = k * scale < 1; // crisp when enlarged, smooth when a fine picture is shrunk
-    enter(vm, s);
+    g.imageSmoothingEnabled = k * scale * eye.zoom < 1; // crisp when enlarged, smooth when a fine picture is shrunk
+    enter(s);
     g.drawImage(hooks.image(s.costumeId), (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
     g.restore();
   }
@@ -124,12 +192,11 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.font = `15px ${FONT}`;
     const lines = wrap(text, 150), lh = 20, pad = 10;
     const w = Math.max(28, ...lines.map((l) => g.measureText(l).width)) + pad * 2, h = lines.length * lh + pad * 2 - 6;
-    const w0 = vm.boundsOf(s), { x: cx, y: cy } = vm.camera;
-    const b = { left: w0.left - cx, right: w0.right - cx, top: w0.top - cy };
-    const right = STAGE_W / 2 + b.right + 6 + w <= STAGE_W - 4;
-    const anchor = STAGE_W / 2 + (right ? b.right - 6 : b.left + 6);
-    const x = Math.min(STAGE_W - w - 4, Math.max(4, right ? anchor : anchor - w));
-    const y = Math.min(STAGE_H - h - 14, Math.max(4, STAGE_H / 2 - b.top - h - 4));
+    const b = vm.boundsOf(s), W = STAGE_W / eye.zoom, H = STAGE_H / eye.zoom, x0 = eye.x - W / 2, y0 = -eye.y - H / 2; // it stays inside what is looked at
+    const right = b.right - x0 + 6 + w <= W - 4;
+    const anchor = right ? b.right - 6 : b.left + 6;
+    const x = x0 + Math.min(W - w - 4, Math.max(4, (right ? anchor : anchor - w) - x0));
+    const y = y0 + Math.min(H - h - 14, Math.max(4, -b.top - h - 4 - y0));
     const tip = Math.min(x + w - 18, Math.max(x + 18, right ? x + 18 : x + w - 18));
     g.beginPath();
     g.roundRect(x, y, w, h, 12);
@@ -153,49 +220,107 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
 
   // ---- pointer ---------------------------------------------------------------------------------------
 
-  /** Moves the pointer there and says where that is in the world. */
-  const point = (e: PointerEvent): Point => {
-    const r = canvas.getBoundingClientRect();
-    const clamp = (v: number, m: number) => Math.min(m, Math.max(-m, v));
-    const vm = hooks.vm();
-    vm.mouse.x = clamp(((e.clientX - r.left) / r.width - 0.5) * STAGE_W, STAGE_W / 2);
-    vm.mouse.y = clamp((0.5 - (e.clientY - r.top) / r.height) * STAGE_H, STAGE_H / 2);
-    return vm.pointer;
+  /** On the stage, from its middle, y up; at its edge when the pointer is past it. */
+  const local = (e: PointerEvent): Point => {
+    const p = away({ x: e.clientX, y: e.clientY }), clamp = (v: number, m: number) => Math.min(m, Math.max(-m, v));
+    return { x: clamp(p.x, STAGE_W / 2), y: clamp(p.y, STAGE_H / 2) };
   };
-  let hold: { pointer: number; sprite: VmSprite | null; dx: number; dy: number; x: number; y: number; moved: boolean } | null = null;
+  const away = (client: Point): Point => {
+    const r = canvas.getBoundingClientRect();
+    return { x: ((client.x - r.left) / r.width - 0.5) * STAGE_W, y: (0.5 - (client.y - r.top) / r.height) * STAGE_H };
+  };
+  const world = (p: Point): Point => { const { x, y, zoom } = editorEye(); return { x: x + p.x / zoom, y: y + p.y / zoom }; };
+  const tellGame = (e: PointerEvent): void => { const p = local(e), { mouse } = hooks.vm(); mouse.x = p.x; mouse.y = p.y; };
 
+  /** What was under `from` is now under `to`, and `times` as big. */
+  function moveEye(from: Point, to: Point, times: number): void {
+    const under = world(away(from)), p = away(to), zoom = Math.min(MOST_ZOOM, Math.max(LEAST_ZOOM, editorEye().zoom * times));
+    own = { x: under.x - p.x / zoom, y: under.y - p.y / zoom, zoom };
+    hooks.looked();
+  }
+
+  /** The pointer the project holds for its mouse button. What a press is, is settled when it begins. */
+  let playing: number | null = null;
+  let drag: { pointer: number; type: string; sprite: VmSprite; dx: number; dy: number; from: Point; last: Point; moved: boolean } | null = null;
+  /** The pointer, or the two fingers, that move the view, and where they were last. */
+  const grips = new Map<number, Point>();
+  let gripType = "", panning = false;
+  /** Where the pointer was last while things are put in place. */
+  let hover: Point | null = null;
+
+  const grasp = (): { middle: Point; spread: number } => {
+    const [a, b = a] = [...grips.values()] as [Point, Point?];
+    return { middle: { x: (a.x + b!.x) / 2, y: (a.y + b!.y) / 2 }, spread: Math.hypot(a.x - b!.x, a.y - b!.y) };
+  };
+
+  canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && hooks.can("moveEye")) e.preventDefault(); }); // the browser would scroll by itself
   canvas.addEventListener("pointerdown", (e) => {
-    if (hold || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const at = { x: e.clientX, y: e.clientY }, vm = hooks.vm(), mouse = e.pointerType === "mouse";
+    if (playing !== null || (mouse && e.button > 1)) return;
+    if (hooks.can("playPointer")) {
+      if (drag || grips.size || (mouse && e.button !== 0)) return;
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      playing = e.pointerId;
+      tellGame(e);
+      vm.mouseDown();
+      const s = vm.spriteAt(vm.pointer.x, vm.pointer.y);
+      if (s) vm.clickSprite(s);
+      return;
+    }
+    if (drag || grips.size) { // a second finger: from now on the two of them move the view
+      if (e.pointerType !== "touch" || (drag?.type ?? gripType) !== "touch" || grips.size > 1 || !hooks.can("moveEye")) return;
+      if (drag) { grips.set(drag.pointer, drag.last); gripType = "touch"; if (drag.moved) hooks.moved(true); drag = null; }
+      panning = true;
+    }
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    const vm = hooks.vm(), p = point(e);
-    vm.mouseDown();
-    const s = vm.spriteAt(p.x, p.y);
-    hold = { pointer: e.pointerId, sprite: s, dx: s ? s.x - p.x : 0, dy: s ? s.y - p.y : 0, x: e.clientX, y: e.clientY, moved: false };
-    if (s && !hooks.draggable()) vm.clickSprite(s);
+    hover = local(e);
+    hooks.looked();
+    const p = world(hover), s = grips.size || (mouse && e.button === 1) ? null : vm.spriteAt(p.x, p.y);
+    if (s && hooks.can("dragSprite")) drag = { pointer: e.pointerId, type: e.pointerType, sprite: s, dx: s.x - p.x, dy: s.y - p.y, from: at, last: at, moved: false };
+    else if (hooks.can("moveEye")) { grips.set(e.pointerId, at); gripType = e.pointerType; }
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (hold && e.pointerId !== hold.pointer) return;
-    const vm = hooks.vm(), p = point(e);
-    if (!hold?.sprite || !hooks.draggable()) return;
-    if (!hold.moved && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < TAP_SLOP) return;
-    hold.moved = true;
-    vm.place(hold.sprite, Math.round(p.x + hold.dx), Math.round(p.y + hold.dy));
-    hooks.moved(false);
+    if (hooks.can("playPointer")) { if (playing === null || playing === e.pointerId) tellGame(e); return; }
+    const at = { x: e.clientX, y: e.clientY };
+    if (drag ? drag.pointer === e.pointerId : !grips.size || grips.has(e.pointerId)) { hover = local(e); hooks.looked(); }
+    if (drag?.pointer === e.pointerId) {
+      drag.last = at;
+      if (!drag.moved && Math.hypot(at.x - drag.from.x, at.y - drag.from.y) < TAP_SLOP) return;
+      drag.moved = true;
+      const p = world(hover!);
+      hooks.vm().place(drag.sprite, Math.round(p.x + drag.dx), Math.round(p.y + drag.dy));
+      hooks.moved(false);
+      return;
+    }
+    const last = grips.get(e.pointerId);
+    if (!last || (!panning && Math.hypot(at.x - last.x, at.y - last.y) < TAP_SLOP)) return;
+    panning = true;
+    const before = grasp();
+    grips.set(e.pointerId, at);
+    const after = grasp();
+    moveEye(before.middle, after.middle, before.spread > 0 && after.spread > 0 ? after.spread / before.spread : 1);
   });
   const release = (e: PointerEvent): void => {
-    if (!hold || e.pointerId !== hold.pointer) return;
-    const { sprite, moved } = hold;
-    hold = null;
-    const vm = hooks.vm();
-    vm.mouseUp();
-    if (!sprite) return;
+    if (playing === e.pointerId) { playing = null; hooks.vm().mouseUp(); return; }
+    if (grips.delete(e.pointerId)) { panning &&= grips.size > 0; return; }
+    if (drag?.pointer !== e.pointerId) return;
+    const { sprite, moved } = drag;
+    drag = null;
     if (moved) hooks.moved(true);
-    else if (e.type === "pointerup" && hooks.draggable()) vm.clickSprite(sprite);
     if (e.type === "pointerup") hooks.picked(sprite.id);
   };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("pointerleave", () => { if (hover) { hover = null; hooks.looked(); } });
+  canvas.addEventListener("wheel", (e) => {
+    if (!hooks.can("moveEye")) return;
+    e.preventDefault();
+    if (!e.deltaY) return;
+    const lines = e.deltaMode === 0 ? 1 : 33, at = { x: e.clientX, y: e.clientY }; // some browsers count in lines
+    moveEye(at, at, Math.exp(-e.deltaY * lines * (e.ctrlKey ? 0.01 : 0.002))); // ctrl: two fingers on a trackpad
+  }, { passive: false });
 
-  return { draw, drawOn, resize };
+  return { draw, drawOn, resize, follow: () => { own = null; hooks.looked(); }, following: () => own === null, where: () => (hover ? world(hover) : null) };
 }

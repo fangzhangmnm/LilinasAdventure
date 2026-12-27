@@ -1,23 +1,36 @@
+import { type Point } from "./geometry.ts";
 import type { Variable } from "./project.ts";
-import { type Vm } from "./vm.ts";
+import { type Vm, type VmSprite } from "./vm.ts";
 export interface StageHooks {
     vm: () => Vm;
     image: (costumeId: string) => CanvasImageSource;
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
-    /** Whether a sprite may be dragged right now. While it may, a click is one only once the pointer is let go without having moved. */
-    draggable: () => boolean;
-    /** The colour of a collision category while collision shapes are shown, else null. */
-    shapeColour: () => ((category: string) => string) | null;
+    can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
+    /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */
+    marks: () => Marks | null;
     /** The pointer was let go of the sprite (or the clone of it) it went down on, dragged or not. */
     picked: (spriteId: string) => void;
     /** A sprite was moved by hand; `done` on release. */
     moved: (done: boolean) => void;
+    /** Nothing in the project changed, but the picture or where() did. */
+    looked: () => void;
+}
+export interface Marks {
+    /** The sprite whose scripts are open. */
+    sprite: VmSprite;
+    /** The colour of a collision category while collision shapes are shown, else null. */
+    shapeColour: ((category: string) => string) | null;
 }
 export interface Stage {
     draw: () => void;
     /** The same picture on another canvas, at that canvas's own size. */
     drawOn: (other: HTMLCanvasElement) => void;
     resize: () => void;
+    /** Look where the project's camera looks, and go on doing so until the view is moved by hand. */
+    follow: () => void;
+    following: () => boolean;
+    /** Where in the world the pointer is, while things are put in place; null: it is not on the stage. */
+    where: () => Point | null;
 }
 export declare function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage;

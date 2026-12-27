@@ -9,6 +9,11 @@ export declare const T: {
     viewIndent: string;
     viewCharacters: (n: number) => string;
     viewMath: string;
+    stageEditor: string;
+    stageGame: string;
+    follow: string;
+    followWhat: string;
+    followTitle: string;
     viewStage: string;
     viewLeft: string;
     viewRight: string;

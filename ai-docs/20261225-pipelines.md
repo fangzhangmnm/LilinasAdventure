@@ -1,12 +1,13 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.28
+> Claude Code · 2026-12-25 · as-of v0.2.50
 
 ```
 手指 / 鼠标 / 键盘
   ├─ 积木区 → editor.ts（Blockly）─ 积木变了 ─→ app.ts ─→ project（脚本的正本）─→ vm.setScripts
   │                               └ 双击积木 ───────────→ vm.toggleStack / runLoose / report
-  ├─ 舞台   → stage.ts ─ 点到谁、拖到哪、鼠标在哪 ───────→ vm
+  ├─ 舞台   → stage.ts ─ 游戏视图：鼠标在哪、按没按、点到谁 → vm
+  │                    └ 编辑器视图：拖角色 → vm 的位置；点角色 → 打开它的脚本；拖空地、滚轮、两指 → 只动编辑器自己看的地方
   ├─ 按键   → app.ts（键盘、屏幕按键）────────────────→ vm.keyDown / keyUp
   └─ 角色卡片 → sprite-sheet.ts（加角色、改名、造型、声音）─ pictures.ts（图片 → PNG 和碰撞用的格子）、audio.ts（音频文件 → 解码好的声音）→ app.ts → project 和 vm
 app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() → stage.draw() → 角色卡片的坐标、亮起来的积木
@@ -29,9 +30,12 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 「视图」窗里换积木或缩进 | `block-look.ts setLook()`：换尺寸，工作区和积木栏的积木全部重画，不进作品、不进撤销 |
 | 「视图」窗里换数学 | `math-view.ts setFormulas()`：「积木」= 全部展开，下面「收起和展开」那一套停掉；「公式」= 全部收起，手里那块也收。选了哪一档记在这台设备上（`ids.ts` 的 `MATH_VIEW_KEY`），不进作品 |
 | 点积木 | 单击只选中（嵌在里面的也能单独选），500 毫秒内在差不多同一个地方（24 像素内）、同一叠上再点一下才跑：积木区 = 整叠，积木栏 = 那一块，报数的 = 冒出答案。Scratch 是单击就跑，仓主 2026-12-26 改成双击 |
-| 换角色 | 点角色卡片，或者编辑时在舞台上点、拖角色（克隆体算本体；放大玩的时候不换，问的是下面那张表）→ `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始 |
-| 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：记下舞台是小还是放大，`body` 上的 `play` 类由它生成（版面在 `styles.css`）→ `stage.resize()` |
-| 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（现在只有一样：舞台是小还是放大）回答拖角色、点角色换脚本、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和交给 `stage.ts` 的钩子）、`selection.ts` 都问它；`src/` 里别的文件不读写 `play` 类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
+| 换角色 | 点角色卡片，或者在编辑器视图里点、拖舞台上的角色（克隆体算本体；游戏视图里不换，问的是下面那张表）→ `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始 |
+| 换舞台的视图 | 舞台上沿的两个页签；按绿旗到游戏视图；换作品到编辑器视图 → `app.ts showStage()` → `editor-state.ts setStageView()` → `stageChanged()`：页签、`stage.resize()`。双击积木、按停止不换。不存 |
+| 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：放大的只有游戏视图，缩回来还是游戏视图 → `stageChanged()`。`body` 上的 `play`（放大）和 `editing`（编辑器视图）两个类由 `editor-state.ts` 生成，版面在 `styles.css` |
+| 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指、滚轮 → `stage.ts moveEye()`：手下面的那一点跟着手走 → 换掉 `own`（看哪里、多大），不碰 `vm.camera`，不存。`own` 空着 = 跟着作品的摄像机；「跟上摄像机」就是把它清空 |
+| 画舞台 | `frame()` 里有东西变了才画 → `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图用作品的摄像机，什么都不多画；编辑器视图多画栅格、碰撞框、摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
+| 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和交给 `stage.ts` 的钩子）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
 | 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `frame()` 里有积木跑起来的第一拍，或者按了绿旗 → `roll()` → `record.ts` 开录：一张 960 × 720 的画布，`frame()` 每一拍用 `stage.drawOn()` 在上面照舞台重画一遍 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候 `keepPicture()` 每秒把舞台按 480 × 360 另画 30 张，交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
 | 绿旗 | `vm.greenFlag()`：全停，再启动每个「当绿旗被点击」 |
 | 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
@@ -49,7 +53,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
 | 新建、改名、删碰撞类别 | 画框那一页，或者积木菜单最后一项「新类别…」→ `project.collisionCategories`。框或积木还在用的不删，说出是谁 |
-| 舞台旁边的「碰撞框」 | 只管画不画出来：`stage.ts drawShapes()`。有框描框，没框用虚线描画的外沿。不进作品，刷新就关 |
+| 舞台旁边的「碰撞框」 | 只在编辑器视图里有，只管画不画出来：`stage.ts drawShapes()`。有框描框，没框用虚线描画的外沿。不进作品，刷新就关 |
 | 加声音 | 自带的，或 `audio.ts fromAudioFile()`（字节原样放进作品；这台设备解不了的不加）→ `project.sounds` 和这个角色的 `soundIds` → 积木栏的菜单刷新 |
 | 删角色、删造型、删声音 | 别的积木还指着它（或者它的造型、声音）就不删，说出是谁在用。删角色时，有别的角色正穿着它的造型，就换回自己的第一个 |
 | 0.1.x 存的作品 | 照原样打开 → 弹框问要不要换成朝右的新画 → 同意了才按造型的 id 换掉图 |

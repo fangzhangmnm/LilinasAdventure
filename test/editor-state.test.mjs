@@ -3,28 +3,35 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { can, editorState, setStageSize } from "../src/editor-state.ts";
+import { can, editorState, setStageSize, setStageView } from "../src/editor-state.ts";
 
 const classes = new Set();
 globalThis.document = { body: { classList: { toggle: (name, on) => void (on ? classes.add(name) : classes.delete(name)) } } };
-const ACTIONS = ["dragSprite", "pickSprite", "findBlocks", "blockKeys", "leaveLargeStage"];
-const may = () => Object.fromEntries(ACTIONS.map((a) => [a, can(a)]));
+const ACTIONS = ["playPointer", "dragSprite", "pickSprite", "moveEye", "findBlocks", "blockKeys", "leaveLargeStage"];
+const may = () => ACTIONS.filter((a) => can(a));
+const is = (stageView, stageSize, ...on) => { assert.deepEqual(editorState(), { stageView, stageSize }); assert.deepEqual([...classes], on, "the classes for styles.css come from the state"); };
 
-test("what may be done while the stage is small, and while it is enlarged", () => {
-  assert.equal(editorState().stageSize, "small");
-  assert.deepEqual(may(), { dragSprite: true, pickSprite: true, findBlocks: true, blockKeys: true, leaveLargeStage: false });
-  setStageSize("large");
-  assert.equal(editorState().stageSize, "large");
-  assert.deepEqual([...classes], ["play"], "the class for styles.css comes from the state");
-  assert.deepEqual(may(), { dragSprite: false, pickSprite: false, findBlocks: false, blockKeys: false, leaveLargeStage: true });
-  setStageSize("small");
-  assert.deepEqual([...classes], []);
-  assert.equal(can("dragSprite"), true);
+test("what may be done in the editor, in the game, and in the enlarged game", () => {
+  assert.deepEqual(editorState(), { stageView: "editor", stageSize: "small" });
+  setStageView("editor"); is("editor", "small", "editing");
+  assert.deepEqual(may(), ["dragSprite", "pickSprite", "moveEye", "findBlocks", "blockKeys"]);
+  setStageView("game"); is("game", "small");
+  assert.deepEqual(may(), ["playPointer", "findBlocks", "blockKeys"]);
+  setStageSize("large"); is("game", "large", "play");
+  assert.deepEqual(may(), ["playPointer", "leaveLargeStage"]);
 });
 
-test("only editor-state.ts reads or writes the play class of the body", () => {
+test("only the game is enlarged, and it stays the game when it is small again", () => {
+  setStageView("editor"); setStageSize("small"); is("editor", "small", "editing");
+  setStageSize("large"); is("game", "large", "play");
+  setStageView("game"); is("game", "large", "play"); // the green flag
+  setStageSize("small"); is("game", "small");
+  setStageSize("large"); setStageView("editor"); is("editor", "small", "editing");
+});
+
+test("only editor-state.ts reads or writes the classes of the body that it makes", () => {
   const src = new URL("../src/", import.meta.url);
-  const theClass = /classList\.\w+\(\s*["'`]play["'`]|body\.play\b/;
+  const theClass = /classList\.\w+\(\s*["'`](?:play|editing)["'`]|body\.(?:play|editing)\b/;
   const others = readdirSync(src, { recursive: true }).filter((f) => f.endsWith(".ts") && f !== "editor-state.ts");
   assert.ok(others.length > 30, "looked at the sources");
   assert.ok(theClass.test('document.body.classList.contains("play")') && theClass.test(readFileSync(new URL("editor-state.ts", src), "utf8")), "the pattern finds it where it is");

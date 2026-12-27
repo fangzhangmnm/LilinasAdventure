@@ -7,7 +7,7 @@ import * as Blockly from "blockly/core";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
 import { answer, ask, askWith, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
-import { can, editorState, setStageSize } from "./editor-state.ts";
+import { type StageView, can, editorState, setStageSize, setStageView } from "./editor-state.ts";
 import { type CollisionShape, type CostumeMask, STAGE_H, STAGE_W, isBlank, mirroredShapes, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
@@ -70,7 +70,8 @@ async function present(p: Project): Promise<void> {
   unstick();
   buildCards();
   openScripts(openSprite);
-  repaint = true;
+  stage.follow();
+  showStage("editor");
 }
 
 /** Projects from before 0.2.0 carry the old pictures, which look left. The person decides; nothing changes by itself. */
@@ -548,11 +549,12 @@ function editSprite(s: SpriteState): void {
 const stage = createStage($<HTMLCanvasElement>("stage"), {
   vm: () => vm,
   image: (id) => images.get(id)!,
+  can,
+  marks: () => (editorState().stageView === "game" ? null : { sprite: vm.sprite(openSprite), shapeColour: $("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null }),
   picked: (id) => { if (can("pickSprite") && id !== openSprite && !editor.busy()) openScripts(id); },
-  shapeColour: () => ($("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null),
-  draggable: () => can("dragSprite"),
   label: (v) => (v.spriteId === null ? v.name : T.variableLabel(project.sprites.find((s) => s.id === v.spriteId)!.name, v.name)),
   moved: (done) => { repaint = true; if (done) changed(); },
+  looked: () => { repaint = true; },
 });
 
 // ---- time ------------------------------------------------------------------------------------------------
@@ -576,6 +578,9 @@ function frame(now: number): void {
     repaint = false;
     stage.draw();
     paintCards();
+    const at = stage.where();
+    $("where").textContent = at ? T.pos(String(Math.round(at.x)), String(Math.round(at.y))) : "";
+    $("follow").setAttribute("aria-pressed", String(stage.following()));
     editor.setRunning(vm.runningTops(openSprite));
   }
   // also when nothing moves: the film runs on
@@ -729,11 +734,24 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("#pad button")) {
   b.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
-function enlarge(on: boolean): void {
-  setStageSize(on ? "large" : "small");
+/** After the state of the stage changed: styles.css has laid it out anew. */
+function stageChanged(): void {
+  for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === editorState().stageView));
   stage.resize();
+  repaint = true;
 }
-$("flag").addEventListener("click", () => { unstick(); forgive(); vm.greenFlag(); cue = true; repaint = true; });
+function enlarge(on: boolean): void { setStageSize(on ? "large" : "small"); stageChanged(); }
+function showStage(view: StageView): void { setStageView(view); stageChanged(); }
+for (const [view, label] of [["editor", T.stageEditor], ["game", T.stageGame]] as const) {
+  const b = el("button", "", label);
+  b.dataset.view = view;
+  b.addEventListener("click", () => showStage(view));
+  $("tabs").append(b);
+}
+$("follow").append(T.follow, el("span", "", T.followWhat));
+$("follow").title = T.followTitle;
+$("follow").addEventListener("click", () => stage.follow());
+$("flag").addEventListener("click", () => { showStage("game"); unstick(); forgive(); vm.greenFlag(); cue = true; repaint = true; });
 $("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint = true; });
 $("fps").addEventListener("click", () => void (async () => {
   if (recording) return; // it is a clock now

@@ -40,6 +40,7 @@
 | 数学积木收成公式（`math-view.ts`、`block-tex.ts`、`typeset.ts`） | `math` |
 | 求和（`sum-blocks.ts`） | `sum` |
 | 单击、双击、点舞台上的角色 | `tap` |
+| 舞台的两个视图、鼠标归谁、平移缩放（`editor-state.ts`、`stage.ts`） | `stage` |
 | 格式化字符串、积木栏里的数学（`template.ts`、`source-field.ts`、`source-sheet.ts`） | `text` |
 | 碰撞框（`collision-sheet.ts`、`geometry.ts`） | `collision` |
 | 自制积木（`procedure*.ts`） | `custom` |
