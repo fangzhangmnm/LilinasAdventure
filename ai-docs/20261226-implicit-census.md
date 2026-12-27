@@ -1,6 +1,6 @@
 # 普查：引擎替人悄悄加的东西
 
-> Claude Fable 5.2 · Claude Code · 2026-12-26 夜（美东），家族根的设计会话。[场景单](workorders/scene.md)第 15 刀的交付物。
+> Claude Fable 5.2 · Claude Code · 2026-12-26 夜（美东），家族根的设计会话。[引擎替人悄悄加的东西](workorders/implicit.md)第 1 刀的交付物。
 >
 > as-of v0.2.16（`4cc08b4`）/ 2026-12-26
 
