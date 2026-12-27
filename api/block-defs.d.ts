@@ -3,7 +3,7 @@ import * as Blockly from "blockly/core";
 export declare const menus: {
     sprites: () => [string, string][];
     costumes: () => [string, string][];
-    messages: () => [string, string][];
+    messages: (_held: string) => [string, string][];
     sounds: (_held: string) => [string, string][];
     /** "New message" was picked. Resolves to the id of the message to use, or null. */
     newMessage: () => Promise<string | null>;

@@ -6,11 +6,14 @@ import * as Blockly from "blockly/core";
 import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
+import { createCarrier } from "./carry.ts";
 import { createMathView } from "./math-view.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
-import type { BlockState, BlocksState } from "./project.ts";
+import { type BlockState, type BlocksState, walkBlocks } from "./project.ts";
+import { createSelection } from "./selection.ts";
 import { sheet } from "./source-field.ts";
 import { editSource } from "./source-sheet.ts";
+import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { nameIndices } from "./sum-blocks.ts";
 
 export interface EditorHooks {
@@ -22,6 +25,8 @@ export interface EditorHooks {
   newVariable: () => Promise<string | null>;
   /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
   variables: (list: { id: string; name: string }[]) => boolean;
+  /** Blocks were dropped on the card of another sprite. */
+  give: (spriteId: string, block: BlockState) => void;
   /** A stack was double-tapped. One tap only selects. */
   runStack: (topId: string) => void;
   /** A block in the palette was double-tapped. */
@@ -38,6 +43,8 @@ export interface Editor {
   reveal: (blockId: string) => void;
   /** Show nested mathematics as formulas, or leave it as blocks. */
   setFormulas: (on: boolean) => void;
+  /** The cards of the other sprites, where blocks can be dropped. */
+  setPlaces: (list: PlaceList) => void;
   /** Find a block by typing. */
   find: () => void;
   undo: () => void;
@@ -86,7 +93,12 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   ws.updateToolbox(TOOLBOX as unknown as Blockly.utils.toolbox.ToolboxDefinition);
 
-  const finder = createFinder(host, ws);
+  const carrier = createCarrier(host, ws);
+  const finder = createFinder(host, ws, carrier);
+  /** The blocks that were in the scripts when the hand was last empty: a block that is not among them is just being made. */
+  let settled: ReadonlySet<string> = new Set();
+  const settle = (s: BlocksState | undefined): void => { settled = new Set([...walkBlocks(s?.blocks ?? [])].map((b) => b.id ?? "")); };
+  const setPlaces = createPlaces(ws, (b) => !settled.has(b.id), (sprite, block) => hooks.give(sprite, block));
   const views = new Map<string, { x: number; y: number }>();
   let current: string | null = null;
   let runningTops: ReadonlySet<string> = new Set();
@@ -99,6 +111,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     scheduled = false;
     if (ws.isDragging()) { schedule(60); return; }
     const state = Blockly.serialization.workspaces.save(ws) as { blocks?: BlocksState };
+    settle(state.blocks);
     hooks.scripts(state.blocks ?? { languageVersion: 0, blocks: [] });
     paintRunning();
     paintWarned();
@@ -128,6 +141,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   });
 
   const math = createMathView(ws, hooks.formulas, paintWarned);
+  const selection = createSelection(ws, carrier, (at) => finder.open(at), math.front);
   const undo = ws.undo.bind(ws);
   ws.undo = (redo) => math.asBlocks(() => undo(redo)); // the shortcut keys come through here too
 
@@ -172,6 +186,8 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     open(spriteId, scripts, variables) {
       if (current) views.set(current, { x: ws.scrollX, y: ws.scrollY });
       finder.close();
+      carrier.giveUp();
+      selection.clear();
       Blockly.hideChaff();
       Blockly.Events.disable();
       try {
@@ -182,6 +198,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
         syncProcedures(ws);
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();
+      settle(scripts);
       ws.refreshToolboxSelection();
       current = spriteId;
       const view = views.get(spriteId);
@@ -203,7 +220,8 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     setWarned(ids) { warned = ids; paintWarned(); },
     reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(math.front(b).id); },
     setFormulas: math.setFormulas,
-    find: finder.open,
+    setPlaces,
+    find: () => finder.open(),
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => Blockly.svgResize(ws),
