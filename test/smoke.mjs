@@ -827,7 +827,7 @@ async function open(viewport, touch) {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.11.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.12.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));

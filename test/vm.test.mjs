@@ -212,6 +212,26 @@ test("broadcast and wait goes on when every script it started has ended; with no
   alone.greenFlag(); alone.tick(); assert.equal(said(alone), "z");
 });
 
+const hear = (id) => block("event_waitreceived", {}, { MESSAGE: id });
+test("waiting for a message: goes on at the next one, not at one sent before, nor at another", () => {
+  const pause = () => block("control_wait", { SECS: 0.1 });
+  const vm = make([flag(send("m1"), hear("m1"), log("A"), hear("m1"), log("B"))], [flag(pause(), send("m2"), pause(), send("m1"), pause(), send("m1"))], [{ ...v1, value: "" }]);
+  vm.greenFlag(); run(vm, 6); assert.equal(said(vm), "");
+  run(vm, 3); assert.equal(said(vm), "A");
+  run(vm, 4); assert.equal(said(vm), "AB"); assert.equal(vm.running, false);
+});
+
+test("waiting for a message: heard within the frame by those after the sender, in the next by those before; clones too; the red button ends it", () => {
+  const both = make([flag(hear("m1"), log("A"))], [flag(hear("m1"), log("B")), flag(send("m1"))], [{ ...v1, value: "" }]); // B's scripts, then A's
+  both.greenFlag(); both.tick(); assert.equal(said(both), "");
+  both.tick(); assert.equal(said(both), "B"); assert.equal(both.running, true, "A began to wait after it was sent");
+  both.stopAll(); assert.equal(both.running, false);
+  const late = make([flag(hear("m1"), log("A"))], [flag(block("control_wait", { SECS: 0 }), send("m1"))], [{ ...v1, value: "" }]);
+  late.greenFlag(); run(late, 2); assert.equal(said(late), "A");
+  const clones = make([flag(block("control_clone", {}, { TARGET: "_self_" }), hear("m1"), change(1)), stack(block("control_startasclone"), hear("m1"), change(1))], [flag(block("control_wait", { SECS: 0.1 }), send("m1"))], [v1]);
+  clones.greenFlag(); run(clones, 6); assert.equal(said(clones), 2);
+});
+
 test("a message by a name put together by blocks, whatever the case; a name nobody has does nothing", () => {
   const by = (A, B) => block("event_broadcast", { MESSAGE: block("op_join", { A, B }) });
   const vm = make([flag(by("g", "O"), by("no", "ne"), log("s"))], [on("m1", log("B"))], [{ ...v1, value: "" }]);

@@ -22,6 +22,7 @@
 | 「滑行」至少一拍，每拍挪一段 | `motion_glide` | 印象是 |
 | 改音量、改音效之后等一拍 | `sound_changevolume` 等四块 | 印象是 |
 | 「广播并等待」只要有人收，至少等一拍，然后每拍查一次收的人跑完没有 | `event_broadcastwait` | 是 |
+| 「等待广播」每拍查一次发过没有；开始等之前发的不算（v0.2.31 加的） | `event_waitreceived` | Scratch 没有这一块 |
 | 「播放声音并等待播完」每拍查一次 | `sound_playuntildone` | 印象是 |
 | 「等待直到」每拍查一次条件 | `control_waituntil` | 印象是 |
 | 自制积木调用自己时等一拍；勾了「运行时不刷新屏幕」的连着跑满 500 毫秒让一次 | `call()`、`WARP_TIME` | 是 |

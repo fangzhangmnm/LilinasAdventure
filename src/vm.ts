@@ -12,6 +12,8 @@
 // Custom blocks: a call waits for the blocks under the definition; "stop this script" inside goes back to the call; a call
 // without a definition does nothing. One that "runs without refreshing the screen" goes on within the frame until it has
 // taken WARP_TIME; waiting, gliding and sounds still take their frames. Without it, a call to itself waits for the next frame.
+// "Wait for a message" is not in Scratch: only one sent after the waiting began counts, whoever sends it. A script that had its turn
+// before the sender goes on in the next frame, one after it in the same.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, mod, runOf, series } from "./calc.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
@@ -199,6 +201,8 @@ export class Vm {
   private readonly playing = new Map<string, Playing>();
   private frame = 0;
   private readonly messages: readonly Message[];
+  /** How many times each message has been sent, by id: for those who wait for the next one. */
+  private readonly sent = new Map<string, number>();
   private readonly sounds: readonly Sound[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
@@ -468,6 +472,12 @@ export class Vm {
         return;
       }
 
+      case "event_waitreceived": {
+        const message = String(n.fields.MESSAGE), before = this.sent.get(message);
+        while (still() && this.sent.get(message) === before) yield;
+        return;
+      }
+
       case "motion_move": {
         const d = number("STEPS"), a = ((90 - s.direction) * Math.PI) / 180;
         return move(s.x + d * cos(a), s.y + d * sin(a));
@@ -602,7 +612,9 @@ export class Vm {
     const program = t.program(), child = program?.nodes.get(program.nodes.get(id)?.inputs.MESSAGE ?? "");
     const name = child?.type === "la_message" ? null : String(this.input(t, id, "MESSAGE"));
     const message = name === null ? child!.fields.MESSAGE : this.messages.find((m) => sameName(m.name, name))?.id;
-    return message === undefined ? [] : this.startHats("event_received", this.sprites, true, (n) => n.fields.MESSAGE === message);
+    if (message === undefined) return [];
+    this.sent.set(String(message), (this.sent.get(String(message)) ?? 0) + 1);
+    return this.startHats("event_received", this.sprites, true, (n) => n.fields.MESSAGE === message);
   }
 
   /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */

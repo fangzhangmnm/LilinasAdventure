@@ -106,6 +106,8 @@ export declare class Vm {
     private readonly playing;
     private frame;
     private readonly messages;
+    /** How many times each message has been sent, by id: for those who wait for the next one. */
+    private readonly sent;
     private readonly sounds;
     private readonly masks;
     private readonly random;

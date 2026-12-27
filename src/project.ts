@@ -24,6 +24,7 @@
 // 1.11.0 (app 0.2.28) added breaks: [names of inputs] in the extraState of a block with several parameters: each of these starts a new line of the block.
 //       What runs is as ever. The name of an input that is not there, or has no words in front of it, means nothing. A block that has any, or with
 //       such a value in it, has a line of the script to itself: sameLine on it, and on the one after it, means nothing.
+// 1.12.0 (app 0.2.31) added event_waitreceived, whose field MESSAGE is the id of a message: the script goes on when that message is sent next.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -32,7 +33,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.11.0";
+export const FORMAT_VERSION = "1.12.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
