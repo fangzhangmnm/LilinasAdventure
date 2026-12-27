@@ -131,14 +131,18 @@ function lay(b: Holder, want: Slot[]): void {
   }
 }
 
-/** Sockets in the order of the definition. */
+/** Sockets in the order of the definition. One with no words of the maker's right in front of it says the name of its parameter. */
 function drawCall(b: Call): void {
   const p = shapes.get(b.calls ?? ""), want: Slot[] = [];
   let label = "";
   const add = (text: string): void => { label += (label ? " " : "") + text; };
   if (b.type === TAIL_CALL) add(T.tailCallBefore);
+  let told = false;
   for (const q of p?.parts ?? [{ text: LOST }]) {
-    if (isParam(q)) { want.push({ name: ARG + q.param, label, param: q }); label = ""; } else add(q.text);
+    if (!isParam(q)) { add(q.text); told = q.text.trim() !== ""; continue; }
+    if (!told) add(q.name);
+    want.push({ name: ARG + q.param, label, param: q });
+    label = ""; told = false;
   }
   for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) { want.push({ name: ARG + id, label: label || LOST }); label = ""; }
   if (b.type === TAIL_CALL) add(T.tailCallAfter);
