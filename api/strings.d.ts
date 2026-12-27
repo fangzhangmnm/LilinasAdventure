@@ -226,6 +226,9 @@ export declare const T: {
     warnNoDefinition: string;
     warnParamOutside: string;
     warnTooDeep: string;
+    warnAppStays: string;
+    warnNoScene: string;
+    warnNoClone: string;
     sumFrom: string;
     sumTo: string;
     sumEach: string;

@@ -37,6 +37,12 @@
 // 1.18.0 (app 0.2.41) added control_interruptible, with the field MESSAGE, the id of a message, and the input DO: when that message is sent while the script is
 //       anywhere in there, in custom blocks it calls too, all of that is given up and the script goes on after this block.
 // 1.18.1 (app 0.2.48) added savedWith, the version of the app that wrote the file. For people to read; nothing is ever decided by it.
+// 1.19.0 (app 0.2.53) added to every sprite: kind, "sprite", "scene" or "app"; parentId, the scene it is in, or null: right under the app; onStage, whether it
+//       takes part. In an older file everything is a sprite under the app and on stage. A scene is a sprite that others are in, and the app the one
+//       around all of it, at most one of these in a file; both have scripts, a name and sounds like any other, and a parentId of null.
+//       What is in a scene that is not on stage takes no part either, and keeps its own onStage. The order of the sprites, back to front, is among those of a kind.
+//       Also scene_enter, scene_leave and scene_switch, with the field TARGET: the id of a sprite or scene; in the first two also "_self_", whoever runs it, and
+//       "_scene_", the scene that one is in; in the last one only a scene, or "-", none.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -46,7 +52,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.18.1";
+export const FORMAT_VERSION = "1.19.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -82,9 +88,16 @@ export interface Sound {
   /** data:audio/...;base64,... An audio file exactly as it was brought in. */
   data: string;
 }
+/** A scene has sprites in it; the app is around everything. Both are sprites themselves, without a picture of their own. */
+export type SpriteKind = "sprite" | "scene" | "app";
 export interface SpriteState {
   id: string;
   name: string;
+  kind: SpriteKind;
+  /** The scene it is in; null: right under the app. */
+  parentId: string | null;
+  /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
+  onStage: boolean;
   /** This sprite's own costumes, in the order "next costume" walks through. */
   costumeIds: string[];
   costumeId: string;
@@ -101,6 +114,12 @@ export interface SpriteState {
   size: number;
   visible: boolean;
   scripts: BlocksState;
+}
+const RANK: Readonly<Record<SpriteKind, number>> = { sprite: 0, scene: 1, app: 2 };
+/** Sprites from back to front, then the scenes, then the app: whoever is in front has the first turn, so a scene starts before those in it. */
+export function addInOrder<S extends { kind: SpriteKind }>(list: S[], s: S): void {
+  const i = list.findIndex((q) => RANK[q.kind] > RANK[s.kind]);
+  list.splice(i < 0 ? list.length : i, 0, s);
 }
 export interface Variable {
   id: string;
@@ -140,6 +159,8 @@ export interface Project {
 
 /** What a menu says when there is nothing to choose. */
 export const NOTHING = "-";
+/** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
+export const STAGING: Readonly<Record<string, readonly string[]>> = { scene_enter: ["_self_", "_scene_"], scene_leave: ["_self_", "_scene_"], scene_switch: [NOTHING] };
 
 export class ProjectError extends Error {}
 
@@ -272,14 +293,29 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     }
     try { checkProcedures([...walkBlocks(blocks)]); } catch (e) { fail(`${at}: ${(e as Error).message}`); }
     const size = num(s.size, `${at} size`);
+    const kind = s.kind === undefined ? "sprite" : s.kind;
+    if (kind !== "sprite" && kind !== "scene" && kind !== "app") return fail(`${at} is of a kind this version does not know`);
+    const parentId = s.parentId === undefined || s.parentId === null ? null : str(s.parentId, `${at} parentId`);
+    if (kind !== "sprite" && parentId !== null) fail(`${at} is a ${kind} inside another, which this version does not know`);
+    const onStage = s.onStage === undefined ? true : bool(s.onStage, `${at} onStage`);
+    if (kind === "app" && !onStage) fail("the app is not on stage");
     return {
-      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), costumeIds: own, costumeId, soundIds: heard, volume,
+      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, costumeIds: own, costumeId, soundIds: heard, volume,
       x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };
   });
   if (!sprites.length) fail("there are no sprites");
   unique(sprites.map((s) => s.id), "sprites");
+  if (sprites.filter((s) => s.kind === "app").length > 1) fail("there are two apps");
+  for (const s of sprites) {
+    if (s.parentId !== null && !sprites.some((q) => q.id === s.parentId && q.kind === "scene")) fail(`${s.name} is in a scene that is not in the file`);
+    for (const b of walkBlocks(s.scripts.blocks)) {
+      if (!Object.hasOwn(STAGING, b.type)) continue;
+      const target = b.fields?.TARGET;
+      if (!STAGING[b.type]!.includes(target as string) && !sprites.some((q) => q.id === target && (b.type === "scene_switch" ? q.kind === "scene" : q.kind !== "app"))) fail(`${s.name} has a ${b.type} for someone who is not in the file`);
+    }
+  }
   unique(sprites.flatMap((s) => s.soundIds), "the sprites' sounds");
   for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
   for (const s of sprites) {

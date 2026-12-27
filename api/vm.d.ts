@@ -1,5 +1,5 @@
 import { type Bounds, type CostumeMask, type Point, type Pose } from "./geometry.ts";
-import { type BlockState, type Project, type SpriteState, type Variable } from "./project.ts";
+import { type BlockState, type Project, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Value } from "./values.ts";
 /** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
@@ -19,6 +19,7 @@ export declare const MENU: {
     readonly random: "_random_";
     readonly any: "any";
     readonly self: "_self_";
+    readonly scene: "_scene_";
     readonly none: "_none_";
     readonly newMessage: "_new_";
     readonly newCategory: "_newcategory_";
@@ -73,7 +74,12 @@ export declare function show(v: Value): string;
 export interface VmSprite extends Pose, Tone {
     /** The sprite it is, or was cloned from. */
     id: string;
+    kind: SpriteKind;
     clone: boolean;
+    /** The scene it is in; null: right under the app. */
+    parent: VmSprite | null;
+    /** Its own state; whether it takes part is inPlay(). */
+    onStage: boolean;
     /** Values of the variables that belong to this sprite alone. */
     own: Map<string, Value>;
     /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
@@ -87,7 +93,7 @@ export interface VmSprite extends Pose, Tone {
     young: 0 | 1 | 2;
 }
 export declare class Vm {
-    /** Sprites and their clones, bottom layer first. */
+    /** Sprites and their clones, bottom layer first; then the scenes, then the app. */
     readonly sprites: VmSprite[];
     /** `value` here is for shared variables; a sprite's own ones are in its `own`. */
     readonly variables: Map<string, Variable>;
@@ -109,6 +115,7 @@ export declare class Vm {
     /** The last playing of each sound, by sprite and sound. */
     private readonly playing;
     private frame;
+    private ticking;
     private readonly messages;
     messagesShown: boolean;
     /** By id, in the order they were first sent since the flag: how many times, to anyone, and in which frame last. */
@@ -151,8 +158,13 @@ export declare class Vm {
     private original;
     mask(s: VmSprite): CostumeMask;
     boundsOf(s: VmSprite): Bounds;
+    /** On stage, and in nothing that is not. */
+    inPlay(s: VmSprite): boolean;
+    private present;
+    /** The scene this is in, or is; null: it is right under the app, or the app. */
+    private sceneOf;
     /** Topmost visible sprite that is here, by the same rule as touching the pointer. Later sprites are drawn on top. */
-    spriteAt(x: number, y: number): VmSprite | null;
+    spriteAt(x: number, y: number, among?: (s: VmSprite) => boolean): VmSprite | null;
     /** Not a place (1 / 0 and the like): stay. */
     place(s: Point, x: number, y: number): void;
     /** The pointer in the world. */
@@ -160,7 +172,14 @@ export declare class Vm {
     private face;
     get running(): boolean;
     runningTops(spriteId: string): Set<string>;
-    greenFlag(): void;
+    /** The whole app begins again, as it stands: whoever is not on stage stays off. With the id of a scene only that one, and it comes on stage. */
+    greenFlag(sceneId?: string | null): void;
+    /** By hand: a card in the editor. */
+    comeOn(id: string): void;
+    goOff(id: string): void;
+    private bringOn;
+    /** One sprite only leaves; a scene is over, with all that began in it. */
+    private takeOff;
     /** Everything stops, sounds too; clones go; effects are cleared; the camera stays where it is. */
     stopAll(): void;
     keyDown(key: string): void;

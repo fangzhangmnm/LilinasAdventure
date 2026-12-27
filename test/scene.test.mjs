@@ -1,0 +1,152 @@
+// Scenes: who takes part, coming on stage and going off, and changing from one scene to another. created 2026-12-27 by Claude Code
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { makeMask } from "../src/geometry.ts";
+import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
+import { Vm } from "../src/vm.ts";
+
+let made = 0;
+const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
+const flag = (...bs) => stack(block("event_flag"), ...bs), received = (...bs) => stack(block("event_received", {}, { MESSAGE: "m1" }), ...bs);
+const key = (...bs) => stack(block("event_key", {}, { KEY: "a" }), ...bs), click = (...bs) => stack(block("event_click"), ...bs), born = (...bs) => stack(block("control_startasclone"), ...bs);
+const dx = (DX) => block("motion_changex", { DX }), dy = (DY) => block("motion_changey", { DY }), wait = (SECS) => block("control_wait", { SECS });
+const forever = (...bs) => block("control_forever", { DO: stack(...bs) }), clone = (TARGET) => block("control_clone", {}, { TARGET });
+const enter = (TARGET) => block("scene_enter", {}, { TARGET }), leave = (TARGET) => block("scene_leave", {}, { TARGET }), change = (TARGET) => block("scene_switch", {}, { TARGET });
+const send = () => block("event_broadcast", { MESSAGE: block("la_message", {}, { MESSAGE: "m1" }) });
+const never = () => block("control_waituntil", { COND: block("op_not", { A: block("op_equals", { A: 1, B: 1 }) }) });
+const play = () => block("sound_play", { SOUND: block("la_sound", {}, { SOUND: "s1" }) });
+
+const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
+const sprite = (id, blocks = [], more = {}) => ({ id, name: id, kind: "sprite", parentId: null, onStage: true, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
+const scene = (id, blocks = [], more = {}) => sprite(id, blocks, { kind: "scene", visible: false, ...more });
+const inside = (parentId, id, blocks, more = {}) => sprite(id, blocks, { parentId, ...more });
+const off = { onStage: false };
+function make(sprites, variables = []) {
+  const voices = [];
+  const speaker = { play: () => { const v = { done: false, set() {}, stop() { v.done = true; } }; voices.push(v); return v; } };
+  const vm = new Vm({ sprites, variables, messages: [{ id: "m1", name: "开始" }], messagesShown: true, sounds: [{ id: "s1", name: "啵", data: "" }], framesPerSecond: 30, camera: { x: 0, y: 0 } }, new Map([["c1", mask]]), () => 0.5, speaker);
+  vm.voices = voices; vm.told = []; vm.onWarning = (w) => vm.told.push(w.text);
+  return vm;
+}
+const run = (vm, ticks = 1) => { for (let i = 0; i < ticks; i++) vm.tick(); };
+const at = (vm, id) => [vm.sprite(id).x, vm.sprite(id).y];
+const on = (vm) => vm.sprites.filter((s) => !s.clone && s.onStage).map((s) => s.id).sort().join("");
+
+test("off stage: the flag, messages, keys and clicks do not reach it, it is not seen or touched, and what it had stays", () => {
+  const own = { id: "v", name: "v", value: 7, shown: false, spriteId: "A" };
+  const all = () => [flag(dx(1)), received(dx(10)), key(dx(100)), click(dx(1000))];
+  const vm = make([sprite("A", all(), { ...off, x: 5 }), sprite("B", [flag(send())])], [own]);
+  vm.greenFlag(); vm.keyDown("a"); vm.keyUp("a"); vm.clickSprite(vm.sprite("A")); run(vm, 30);
+  assert.deepEqual(at(vm, "A"), [5, 0]); assert.equal(vm.valueOf(vm.variables.get("v")), 7); assert.equal(on(vm), "B");
+  assert.equal(vm.spriteAt(5, 0).id, "B"); vm.sprite("B").visible = false; assert.equal(vm.spriteAt(5, 0), null); vm.sprite("B").visible = true;
+  assert.equal(vm.spriteAt(5, 0, () => true).id, "B");
+  const touch = (TARGET) => block("sensing_touching", {}, { TARGET });
+  assert.equal(vm.report("B", touch("A")), false); assert.equal(vm.report("A", touch("B")), false); assert.equal(vm.report("A", touch("_mouse_")), false);
+  vm.comeOn("A"); assert.equal(vm.report("B", touch("A")), true); run(vm); assert.deepEqual(at(vm, "A"), [6, 0], "it came on: what is under its flag runs, nothing else");
+});
+
+test("going off ends what is running, by hand or by a block; hidden is something else", () => {
+  let vm = make([sprite("A", [flag(forever(dx(1)))])]);
+  vm.greenFlag(); run(vm, 3); vm.goOff("A"); assert.equal(vm.running, false); run(vm, 3); assert.deepEqual(at(vm, "A"), [3, 0]);
+  vm.greenFlag(); run(vm, 3); assert.deepEqual(at(vm, "A"), [3, 0], "it stays off until someone calls it"); assert.equal(on(vm), "");
+  vm = make([sprite("A", [flag(dx(1), leave("_self_"), dx(100)), flag(forever(dy(1)))]), sprite("B", [flag(wait(0.1), enter("A"))])]);
+  vm.greenFlag(); run(vm, 2); assert.equal(at(vm, "A")[0], 1); assert.equal(on(vm), "B"); run(vm, 4); assert.equal(at(vm, "A")[0], 2, "came on, and went off again"); assert.equal(vm.running, false);
+  vm = make([sprite("A", [flag(block("looks_hide")), received(dx(1))]), sprite("B", [flag(wait(0.1), send())])]);
+  vm.greenFlag(); run(vm, 6); assert.deepEqual([at(vm, "A"), vm.sprite("A").visible], [[1, 0], false], "hidden it goes on");
+});
+
+test("one that is there already begins again when it is called on", () => {
+  const vm = make([sprite("A", [flag(forever(dx(1))), received(forever(dy(1)))])]);
+  vm.greenFlag(); run(vm, 2); vm.comeOn("A"); assert.equal(vm.threads.length, 1); run(vm, 2); assert.deepEqual(at(vm, "A"), [4, 0]);
+  const mad = make([sprite("A", [flag(dx(1), enter("_self_"))])]); mad.greenFlag(); run(mad, 5); assert.deepEqual(at(mad, "A"), [5, 0], "once a frame, however often it asks");
+});
+
+test("a scene goes off: everything in it ends, waiting or not, clones and sounds too; the rest stays as it was", () => {
+  const vm = make([
+    inside("S", "A", [flag(dx(3), block("looks_say", { TEXT: 1 }), play(), never(), dx(100)), flag(clone("_self_"), clone("P"))]),
+    inside("S", "P", [flag(dx(9)), born(dy(5), forever(dx(1)))], off),
+    inside("S", "D", [flag(wait(0.1), leave("_self_"))]),
+    sprite("X", [flag(play(), forever(dx(1)), dx(1)), flag(clone("_self_"))]),
+    scene("S", [flag(forever(dx(1)))]),
+  ]);
+  vm.greenFlag(); run(vm, 5);
+  assert.equal(vm.sprites.filter((s) => s.clone).length, 3); assert.equal(on(vm), "ASX");
+  vm.goOff("S");
+  assert.deepEqual([vm.sprites.filter((s) => s.clone).map((s) => s.id), vm.sprite("A").bubble, vm.voices.map((v) => v.done)], [["X"], null, [false, true]], "X had the first turn");
+  run(vm, 5); assert.deepEqual([at(vm, "A"), at(vm, "P"), at(vm, "X")[0], at(vm, "S")], [[3, 0], [0, 0], 10, [5, 0]]);
+  assert.deepEqual(["A", "P", "D"].map((id) => vm.sprite(id).onStage), [true, false, false]);
+  vm.comeOn("S"); run(vm, 5);
+  assert.equal(at(vm, "A")[0], 6, "begun again"); assert.equal(at(vm, "P")[0], 0, "still off"); assert.equal(vm.sprite("D").onStage, false); assert.equal(vm.sprites.filter((s) => s.clone && s.parent?.id === "S").length, 2);
+});
+
+test("in a scene that is off nothing is heard; what is on in it begins when the scene does, the scene first", () => {
+  const n = { id: "v", name: "v", value: 0, shown: false, spriteId: null };
+  const get = () => block("data_get", {}, { VAR: { id: "v" } }), set = (VALUE) => block("data_set", { VALUE }, { VAR: { id: "v" } });
+  const vm = make([scene("S", [flag(set(4))], off), inside("S", "A", [flag(block("motion_sety", { Y: get() })), received(dx(1))]), sprite("B", [flag(send())])], [n]);
+  vm.greenFlag(); run(vm, 3); assert.deepEqual(at(vm, "A"), [0, 0]); assert.equal(vm.inPlay(vm.sprite("A")), false);
+  vm.goOff("A"); vm.comeOn("A"); run(vm); assert.deepEqual([at(vm, "A"), vm.sprite("A").onStage], [[0, 0], true], "called on in a scene that is off: it is ready, and does not begin");
+  vm.comeOn("S"); run(vm); assert.deepEqual(at(vm, "A"), [0, 4]);
+});
+
+test("an original that is off can be cloned: messages reach the clones and not it; a clone belongs where the one that made it is", () => {
+  const vm = make([sprite("P", [born(dy(1)), received(dx(1)), flag(dx(50))], off), inside("S", "A", [flag(clone("P"), wait(0.1), send())]), scene("S")]);
+  vm.greenFlag(); run(vm, 6);
+  const c = vm.sprites.find((s) => s.clone); assert.deepEqual([c.x, c.y, c.onStage, c.parent.id], [1, 1, true, "S"]); assert.deepEqual(at(vm, "P"), [0, 0]);
+  vm.goOff("S"); assert.equal(vm.sprites.some((s) => s.clone), false);
+  const no = make([scene("S", [flag(clone("_self_"))])]); no.greenFlag(); run(no); assert.equal(no.sprites.length, 1); assert.equal(no.told.length, 1);
+});
+
+test("changing scenes: the next one is on before this one is off, and both within one frame", () => {
+  const vm = make([scene("S"), inside("S", "A", [flag(wait(0.1), change("T"), dx(100)), flag(forever(dy(1)))]), scene("T", [], off), inside("T", "B", [flag(forever(dx(1)))])]);
+  vm.greenFlag(); run(vm, 3); assert.equal(on(vm), "ABS"); assert.equal(at(vm, "B")[0], 0);
+  run(vm); assert.equal(on(vm), "ABT"); assert.equal(at(vm, "B")[0], 1); assert.equal(at(vm, "A")[0], 0); const y = at(vm, "A")[1];
+  run(vm, 3); assert.equal(at(vm, "A")[1], y); assert.equal(at(vm, "B")[0], 4); assert.deepEqual(vm.told, []);
+  // to and fro, forever: every frame ends
+  const mad = make([scene("S", [flag(change("T"))]), scene("T", [flag(change("S"))], off)]); mad.greenFlag(); run(mad, 9); assert.equal(on(mad).length, 1);
+});
+
+test("changing to the scene one is in begins it again; from right under the app nobody goes off, and it says so", () => {
+  const vm = make([scene("S"), inside("S", "A", [flag(dx(1), clone("_self_"), wait(0.1), change("S")), born(forever(dy(1)))])]);
+  vm.greenFlag(); run(vm, 3); assert.equal(vm.sprites.length, 3); run(vm, 2); assert.equal(vm.sprites.filter((s) => s.clone).length, 1); assert.equal(at(vm, "A")[0], 2); assert.equal(on(vm), "AS");
+  const app = make([sprite("X", [flag(change("S")), flag(forever(dx(1)))]), scene("S", [], off), inside("S", "A", [flag(dx(1))]), sprite("Q", [], { kind: "app" })]);
+  app.greenFlag(); run(app, 3); assert.equal(on(app), "AQSX"); assert.deepEqual([at(app, "A"), at(app, "X")], [[1, 0], [3, 0]]); assert.equal(app.told.length, 1);
+  const none = make([scene("S"), inside("S", "A", [flag(change("-"))])]); none.greenFlag(); run(none); assert.equal(on(none), "AS"); assert.equal(none.told.length, 1);
+});
+
+test("the flag for one scene begins that one and lets the others be; the red button changes nobody's being on stage", () => {
+  const vm = make([scene("S", [], off), inside("S", "A", [flag(forever(dx(1)))]), scene("T"), inside("T", "B", [flag(forever(dx(1)))]), sprite("X", [flag(dx(1))])]);
+  vm.greenFlag(); run(vm, 2); vm.greenFlag("S"); run(vm, 2); assert.deepEqual([at(vm, "A")[0], at(vm, "B")[0], at(vm, "X")[0]], [2, 4, 1]); assert.equal(on(vm), "ABSTX");
+  vm.goOff("B"); vm.stopAll(); assert.equal(on(vm), "ASTX"); assert.equal(vm.running, false);
+});
+
+test("the app has the first turn: it can say who begins, whatever was on stage when the last game ended", () => {
+  const vm = make([scene("S"), inside("S", "A", [flag(dx(1))]), scene("T", [], off), inside("T", "B", [flag(dx(1))]), sprite("Q", [flag(leave("S"), enter("T"))], { kind: "app" })]);
+  vm.greenFlag(); run(vm, 2); assert.deepEqual([at(vm, "A")[0], at(vm, "B")[0], on(vm)], [0, 1, "ABQT"]);
+  vm.runLoose("Q", leave("_self_")); run(vm); assert.equal(vm.sprite("Q").onStage, true); assert.equal(vm.told.length, 1);
+});
+
+test("in the file: whose it is and whether it is on stage; an older file has everything under the app and on stage; what cannot be is refused", () => {
+  const costumes = [{ id: "c1", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }];
+  const p = { format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, costumes, sounds: [], variables: [], messages: [], messagesShown: true, collisionCategories: [{ id: "k", name: "k" }],
+    sprites: [inside("S", "A", [change("S"), enter("_scene_"), leave("A"), enter("S")], off), scene("S"), sprite("Q", [], { kind: "app" })] };
+  const known = new Set(["scene_enter", "scene_leave", "scene_switch"]), read = (q) => parseProject(JSON.stringify(q), known);
+  const back = parseProject(writeProject(p), known);
+  assert.deepEqual(back.sprites.map((s) => [s.kind, s.parentId, s.onStage]), [["sprite", "S", false], ["scene", null, true], ["app", null, true]]);
+  const old = structuredClone(p); old.formatVersion = "1.18.1"; old.sprites = [sprite("A")]; for (const k of ["kind", "parentId", "onStage"]) delete old.sprites[0][k];
+  assert.deepEqual(read(old).sprites.map((s) => [s.kind, s.parentId, s.onStage]), [["sprite", null, true]]);
+  const refused = (edit, why) => { const q = structuredClone(p); edit(q); assert.throws(() => read(q), why); };
+  refused((q) => { q.sprites[0].parentId = "gone"; }, /scene that is not in the file/);
+  refused((q) => { q.sprites[0].parentId = "Q"; }, /scene that is not in the file/);
+  refused((q) => { q.sprites[1].parentId = "S"; }, /inside another/);
+  refused((q) => { q.sprites[1].kind = "world"; }, /kind this version does not know/);
+  refused((q) => { q.sprites[2].onStage = false; }, /app is not on stage/);
+  refused((q) => { q.sprites[1].kind = "app"; q.sprites[0].parentId = null; }, /two apps/);
+  refused((q) => { q.sprites[0].scripts.blocks[0].fields.TARGET = "A"; }, /not in the file/);
+  refused((q) => { q.sprites[0].scripts.blocks[2].fields.TARGET = "gone"; }, /not in the file/);
+});
+
+test("scenes do not change which sprite is in front, whatever the order in the file", () => {
+  const vm = make([inside("S", "A"), sprite("Q", [], { kind: "app" }), sprite("B"), scene("S"), inside("S", "C")]);
+  assert.equal(vm.sprites.map((s) => s.id).join(""), "ABCSQ");
+});

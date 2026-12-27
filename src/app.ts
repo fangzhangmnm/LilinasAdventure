@@ -91,8 +91,8 @@ function snapshot(): Project {
     ...project,
     messages: used.length ? used : project.messages.slice(0, 1),
     sprites: project.sprites.map((s) => {
-      const { x, y, direction, rotationStyle, size, visible, costumeId, volume } = vm.sprite(s.id);
-      return { ...s, x, y, direction, rotationStyle, size, visible, costumeId, volume };
+      const { onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume } = vm.sprite(s.id);
+      return { ...s, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume };
     }),
     ...vm.state(),
   };

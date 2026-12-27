@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.18.1";
+export declare const FORMAT_VERSION = "1.19.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -44,9 +44,16 @@ export interface Sound {
     /** data:audio/...;base64,... An audio file exactly as it was brought in. */
     data: string;
 }
+/** A scene has sprites in it; the app is around everything. Both are sprites themselves, without a picture of their own. */
+export type SpriteKind = "sprite" | "scene" | "app";
 export interface SpriteState {
     id: string;
     name: string;
+    kind: SpriteKind;
+    /** The scene it is in; null: right under the app. */
+    parentId: string | null;
+    /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
+    onStage: boolean;
     /** This sprite's own costumes, in the order "next costume" walks through. */
     costumeIds: string[];
     costumeId: string;
@@ -64,6 +71,10 @@ export interface SpriteState {
     visible: boolean;
     scripts: BlocksState;
 }
+/** Sprites from back to front, then the scenes, then the app: whoever is in front has the first turn, so a scene starts before those in it. */
+export declare function addInOrder<S extends {
+    kind: SpriteKind;
+}>(list: S[], s: S): void;
 export interface Variable {
     id: string;
     name: string;
@@ -107,6 +118,8 @@ export interface Project {
 }
 /** What a menu says when there is nothing to choose. */
 export declare const NOTHING = "-";
+/** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
+export declare const STAGING: Readonly<Record<string, readonly string[]>>;
 export declare class ProjectError extends Error {
 }
 export declare function walkBlocks(blocks: BlockState[]): Generator<BlockState>;

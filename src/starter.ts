@@ -10,7 +10,7 @@ export const freshSound = (index = 0): Sound => ({ id: crypto.randomUUID(), ...S
 /** A sprite nobody has written blocks for. */
 export function freshSprite(name: string, costumeIds: string[], soundIds: string[], more: Partial<SpriteState> = {}): SpriteState {
   return {
-    id: crypto.randomUUID(), name, costumeIds, costumeId: costumeIds[0]!, soundIds, volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "left-right",
+    id: crypto.randomUUID(), name, kind: "sprite", parentId: null, onStage: true, costumeIds, costumeId: costumeIds[0]!, soundIds, volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "left-right",
     size: 100, visible: true, scripts: { languageVersion: 0, blocks: [] }, ...more,
   };
 }
