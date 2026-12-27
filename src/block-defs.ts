@@ -108,6 +108,8 @@ const DEFS: Json[] = [
   // for the time being, until messages are gone over with scenes: scene.md, 5
   def("event_broadcastself", "event", "do", "广播 %1 给自己", [value("MESSAGE")]),
   def("event_waitreceived", "event", "do", "等待广播 %1", [message]),
+  def("event_showmessages", "event", "do", "显示广播"),
+  def("event_hidemessages", "event", "do", "隐藏广播"),
   { type: "la_message", message0: "%1", args0: [message], output: "String", style: "event_block" },
 
   def("motion_move", "motion", "do", "移动 %1 步", [value("STEPS")]),
@@ -230,7 +232,7 @@ const DEFS: Json[] = [
     and the names the mathematics has in code. */
 export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   event_flag: "when flag clicked", event_key: "when key pressed", event_click: "when this sprite clicked", event_received: "when I receive",
-  event_broadcast: "broadcast", event_broadcastwait: "broadcast and wait", event_broadcastself: "broadcast to myself, send to self", event_waitreceived: "wait for broadcast, wait until I receive, wait for message",
+  event_broadcast: "broadcast", event_broadcastwait: "broadcast and wait", event_broadcastself: "broadcast to myself, send to self", event_waitreceived: "wait for broadcast, wait until I receive, wait for message", event_showmessages: "show broadcasts, show messages", event_hidemessages: "hide broadcasts, hide messages",
   motion_move: "move steps", motion_turnright: "turn right", motion_turnleft: "turn left", motion_goto: "go to x y", motion_gototarget: "go to",
   motion_glide: "glide to x y", motion_point: "point in direction", motion_pointtowards: "point towards",
   motion_changex: "change x by", motion_setx: "set x to", motion_changey: "change y by", motion_sety: "set y to",
@@ -335,6 +337,7 @@ export const TOOLBOX = {
       b("event_flag"), b("event_key"), b("event_click"),
       b("event_received"), b("event_broadcast", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_broadcastwait", { MESSAGE: { shadow: { type: "la_message" } } }),
       b("event_broadcastself", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_waitreceived"),
+      b("event_showmessages"), b("event_hidemessages"),
     ]),
     category("控制", "control", [
       b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),

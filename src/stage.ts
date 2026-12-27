@@ -2,6 +2,7 @@
 // created 2026-12-25 by Claude Code
 import { type CostumeMask, type Point, STAGE_H, STAGE_W, orientation, outline, pixelSize } from "./geometry.ts";
 import type { Variable } from "./project.ts";
+import { T } from "./strings.ts";
 import { type Vm, type VmSprite, show } from "./vm.ts";
 
 export interface StageHooks {
@@ -48,6 +49,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     for (const s of vm.sprites) if (s.visible && s.bubble !== null) drawBubble(vm, s, s.bubble);
     let y = 6;
     for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), show(vm.valueOf(v)).slice(0, 24), y);
+    if (vm.messagesShown && vm.lastSent) drawReadout(T.messageReadout, `${vm.lastSent.name.slice(0, 24)} ×${vm.lastSent.times}`, y);
   }
 
   /** From here on 0, 0 is the middle of the costume and it looks right. */

@@ -204,6 +204,10 @@ export class Vm {
   private readonly playing = new Map<string, Playing>();
   private frame = 0;
   private readonly messages: readonly Message[];
+  messagesShown: boolean;
+  /** The last message that was sent, to anyone, and how many times since the flag. */
+  lastSent: { name: string; times: number } | null = null;
+  private readonly sent = new Map<string, number>();
   private readonly sounds: readonly Sound[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
@@ -219,9 +223,10 @@ export class Vm {
   private readonly counting: { index: string | undefined; k: number }[] = [];
 
   /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
-  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
     this.masks = masks;
     this.messages = p.messages;
+    this.messagesShown = p.messagesShown;
     this.sounds = p.sounds;
     this.random = random;
     this.speaker = speaker;
@@ -254,8 +259,8 @@ export class Vm {
     for (const s of this.sprites) if (s.id === v.spriteId) s.own.set(v.id, v.value);
   }
   /** For saving: poses and values as they are now. */
-  state(): { camera: Point; variables: Variable[] } {
-    return { camera: { ...this.camera }, variables: [...this.variables.values()].map((v) => ({ ...v, value: this.valueOf(v) })) };
+  state(): { camera: Point; messagesShown: boolean; variables: Variable[] } {
+    return { camera: { ...this.camera }, messagesShown: this.messagesShown, variables: [...this.variables.values()].map((v) => ({ ...v, value: this.valueOf(v) })) };
   }
   /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */
   valueOf(v: Variable): Value { return v.spriteId === null ? v.value : this.sprite(v.spriteId).own.get(v.id) ?? 0; }
@@ -298,6 +303,8 @@ export class Vm {
   greenFlag(): void {
     this.stopAll();
     this.warned.clear();
+    this.sent.clear();
+    this.lastSent = null;
     this.startHats("event_flag", this.sprites, true);
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the camera stays where it is. */
@@ -474,6 +481,8 @@ export class Vm {
         return;
       }
 
+      case "event_showmessages": this.messagesShown = true; return;
+      case "event_hidemessages": this.messagesShown = false; return;
       case "event_waitreceived": {
         const message = String(n.fields.MESSAGE), before = s.heard.get(message);
         while (still() && s.heard.get(message) === before) yield;
@@ -615,7 +624,9 @@ export class Vm {
     const name = child?.type === "la_message" ? null : String(this.input(t, id, "MESSAGE"));
     const message = name === null ? child!.fields.MESSAGE : this.messages.find((m) => sameName(m.name, name))?.id;
     if (message === undefined) return [];
-    const key = String(message);
+    const key = String(message), times = (this.sent.get(key) ?? 0) + 1;
+    this.sent.set(key, times);
+    this.lastSent = { name: this.messages.find((m) => m.id === key)?.name ?? key, times };
     for (const s of to) s.heard.set(key, (s.heard.get(key) ?? 0) + 1);
     return this.startHats("event_received", to, true, (n) => n.fields.MESSAGE === message);
   }
