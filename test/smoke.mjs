@@ -519,6 +519,44 @@ async function open(viewport, touch) {
     assert.deepEqual(errors, []);
     await u.context.close();
   });
+  // ---- a pen: a frame on empty ground, a long press on what is lit for the menu, and a long press on empty ground is no frame ----
+  part("pen", async () => {
+    const u = await open({ width: 1440, height: 860 }, false);
+    const { page, saved, errors, openText } = u;
+    const WS = ".blocklySvg > .blocklyWorkspace", move = (id, n, next) => ({ id, type: "motion_move", inputs: { STEPS: { shadow: { type: "la_number", fields: { NUM: n } } } }, ...(next ? { next: { block: next } } : {}) });
+    const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]), q = JSON.parse(await readFile(await file.path(), "utf8"));
+    q.sprites[0].scripts = { languageVersion: 0, blocks: [{ id: "L", type: "control_repeat", x: 60, y: 60, inputs: { TIMES: { shadow: { type: "la_number", fields: { NUM: 10 } } }, DO: { block: move("A", 1, move("D", 4)) } } }] };
+    await openText(JSON.stringify(q));
+    if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click();
+    await page.waitForTimeout(700);
+    const grip = (id) => page.evaluate((i) => { const r = document.querySelector(`.blocklySvg > .blocklyWorkspace [data-id="${i}"] > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14, left: r.x, top: r.y, right: r.right, bottom: r.bottom }; }, id);
+    const tree = async () => { await page.waitForTimeout(750); return (await saved()).sprites[0].scripts.blocks; };
+    const numbers = (b) => { const out = []; for (let c = b; c; c = c.next?.block) out.push(c.inputs.STEPS.shadow.fields.NUM); return out; };
+    const lit = () => page.locator(`${WS} .blocklySelected`).count(), pen = await page.context().newCDPSession(page);
+    const send = (type, p, buttons) => pen.send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, clickCount: 1, pointerType: "pen" });
+    const a = await grip("A"), d = await grip("D"), from = { x: a.right + 60, y: a.top + 12 }, to = { x: d.left + 30, y: d.top + 18 };
+    const draw = async (wait) => {
+      await send("mousePressed", from, 1); await page.waitForTimeout(wait);
+      for (let i = 1; i <= 10; i++) { await send("mouseMoved", { x: from.x + (to.x - from.x) * i / 10, y: from.y + (to.y - from.y) * i / 10 }, 1); await page.waitForTimeout(90); }
+      const framed = await page.locator(".frame").count();
+      await send("mouseReleased", to, 0); await page.waitForTimeout(150);
+      return framed;
+    };
+    const menu = page.locator(".blocklyContextMenu");
+    assert.equal(await draw(0), 1); assert.equal(await lit(), 2); assert.equal(await menu.count(), 0);
+    assert.deepEqual(await grip("A"), a, "the scripts stay where they are");
+    await send("mousePressed", a, 1); await page.waitForTimeout(900); await send("mouseReleased", a, 0); await page.waitForTimeout(150);
+    assert.equal(await lit(), 2); assert.equal(await menu.getByText("删除选中的 2 块").count(), 1);
+    await page.screenshot({ path: "tmp/pen-menu.png" });
+    await menu.getByText("删除选中的 2 块").click(); await page.waitForTimeout(150);
+    assert.equal((await tree())[0].inputs.DO?.block, undefined);
+    await page.locator("#undo").click(); await page.waitForTimeout(150);
+    assert.deepEqual(numbers((await tree())[0].inputs.DO.block), [1, 4]);
+    assert.equal(await draw(900), 0); assert.equal(await menu.count(), 1);
+    await page.keyboard.press("Escape");
+    assert.deepEqual(errors, []);
+    await u.context.close();
+  });
   // ---- PC, mouse and keyboard ----
   part("pc", async () => {
     const u = await open({ width: 1440, height: 860 }, false);

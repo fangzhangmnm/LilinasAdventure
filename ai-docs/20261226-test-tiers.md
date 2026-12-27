@@ -35,6 +35,7 @@
 | 存档、开文件、键盘事件、变量 | `pc` |
 | 打字搜积木（`block-finder.ts`、`block-match.ts`、`carry.ts`） | `find` |
 | 复制、框选、拖给别的角色（`selection.ts`、`drag-piece.ts`、`sprite-places.ts`） | `copy` |
+| 笔框选、长按选中的（`selection.ts`） | `pen` |
 | 角色、造型、声音、消息、克隆、帧率、跳台游戏（`sprite-sheet.ts`、`stage.ts`、`audio.ts`、`vm.ts`） | `game` |
 | 数学积木收成公式（`math-view.ts`、`block-tex.ts`、`typeset.ts`） | `math` |
 | 求和（`sum-blocks.ts`） | `sum` |

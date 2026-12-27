@@ -1,6 +1,6 @@
 // Several blocks at once. Scratch has nothing like it; the hands do what they do in the Blockly plugin of MIT App Inventor
 // (workspace-multiselect): Shift and a click add a block or take it out, Shift and a drag draw a frame, a click elsewhere
-// lets go. On empty ground a mouse draws a frame without Shift, as in Blender. What is lit is what is handled, with everything inside it; what hangs below and is not lit stays.
+// lets go. On empty ground a mouse or a pen draws a frame without Shift, as in Blender. What is lit is what is handled, with everything inside it; what hangs below and is not lit stays.
 // Also here: duplicating as in Scratch, where the copy hangs on the mouse and brings along what is below it.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
@@ -17,6 +17,8 @@ type Run = Block[];
 
 /** How far from the old one a copy goes when there is no mouse to hang it on (Scratch), and how far a pasted one, in units. */
 const ASIDE = 100, STEP = 40;
+/** A finger or a pen that stays this long (ms) asks for the menu, as everywhere in Blockly. */
+const LONG_PRESS = 750;
 
 export interface Selection {
   clear: () => void;
@@ -131,15 +133,19 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     return null;
   }
 
-  /** From this press until it is let go: `click` if it stayed where it was, else `move` from the first step on. `share`: Blockly sees the press as well. */
-  function follow(start: PointerEvent, click: () => void, move: (e: PointerEvent) => boolean, end: (e: PointerEvent | null) => void, share = false): void {
+  /** From this press until it is let go: `click` if it stayed where it was, else `move` from the first step on. `share`: Blockly sees the press as well, and a long one may open its menu: then this is over. `held`: a long press, where Blockly does not see it. */
+  function follow(start: PointerEvent, click: () => void, move: (e: PointerEvent) => boolean, end: (e: PointerEvent | null) => void, share = false, held?: () => void): void {
     const all = new AbortController(), on = { capture: true, signal: all.signal };
     let moved = false;
     if (!share) { start.preventDefault(); start.stopPropagation(); }
     const mine = (e: PointerEvent): boolean => e.pointerId === start.pointerId;
+    const timer = held && start.pointerType !== "mouse" ? setTimeout(() => { all.abort(); held(); }, LONG_PRESS) : undefined;
+    all.signal.addEventListener("abort", () => clearTimeout(timer));
     window.addEventListener("pointermove", (e) => {
       if (!mine(e) || (!moved && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) <= DRAG)) return;
+      if (!moved && share && Blockly.WidgetDiv.isVisible()) { all.abort(); return; }
       moved = true;
+      clearTimeout(timer);
       if (!move(e)) all.abort();
     }, on);
     window.addEventListener("pointerup", (e) => { if (!mine(e)) return; all.abort(); if (moved) end(e); else click(); }, on);
@@ -191,11 +197,12 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     if (e.button === 2 && !known) clear();
     if (e.button !== 0) return;
     Blockly.hideChaff();
-    const bare = e.pointerType === "mouse" && !blockAt(e);
-    ws.options.moveOptions.drag = !bare; // a mouse draws a frame there and moves the scripts with the middle button; a finger moves them
+    const bare = e.pointerType !== "touch" && !blockAt(e);
+    ws.options.moveOptions.drag = !bare; // a mouse or a pen draws a frame there; the middle button and a finger move the scripts
     if (e.shiftKey) frame(e, true);
     else if (bare) { clear(); frame(e, false); }
-    else if (known) follow(e, () => { clear(); Blockly.getFocusManager().focusNode(blockAt(e) ?? known); }, (now) => { lift(e); now.stopPropagation(); return false; }, () => {});
+    else if (known) follow(e, () => { clear(); Blockly.getFocusManager().focusNode(blockAt(e) ?? known); }, (now) => { lift(e); now.stopPropagation(); return false; }, () => {}, false,
+      () => { Blockly.getFocusManager().focusNode(known); known.showContextMenu(e); });
     else clear();
   }, true);
 
