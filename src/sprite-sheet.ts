@@ -1,7 +1,7 @@
 // The sheets behind the sprite cards: add a sprite, and change one (name, costumes, sounds, delete).
 // They only show and ask; app.ts owns what happens. created 2026-12-25 by Claude Code
 import { ask, el, sheet, toast } from "./dialogs.ts";
-import type { Costume, Sound } from "./project.ts";
+import type { Costume, Sound, SpriteKind } from "./project.ts";
 import { pickPictures, pickSounds } from "./storage.ts";
 import { T } from "./strings.ts";
 
@@ -41,6 +41,8 @@ export function addSpriteSheet(builtIn: readonly { name: string; costumes: Costu
 }
 
 export interface SpriteSheetHooks {
+  /** A scene and the app have no picture; the app also keeps its name and stays. */
+  kind: SpriteKind;
   name: string;
   rename: (name: string) => void;
   /** Its costumes as they are now; `width` and `height` in stage units at size 100. */
@@ -84,7 +86,7 @@ function addSoundSheet(h: SpriteSheetHooks, done: () => void): void {
 }
 
 export function spriteSheet(h: SpriteSheetHooks): void {
-  const { box, body, row } = sheet(T.editSprite);
+  const { box, body, row } = sheet({ sprite: T.editSprite, scene: T.editScene, app: T.editApp }[h.kind]);
   box.classList.add("wide");
   const name = el("input", "field"), list = el("div"), heard = el("div");
   name.type = "text"; name.value = h.name; name.autocomplete = "off"; name.setAttribute("aria-label", T.spriteName);
@@ -123,10 +125,13 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     }));
   }
   draw();
-  body.append(name, el("h3", "", T.costumes), list,
-    button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })),
+  if (h.kind !== "app") body.append(name);
+  if (h.kind === "sprite") body.append(el("h3", "", T.costumes), list,
+    button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })));
+  body.append(
     el("h3", "", T.sounds), heard, button("btn", T.addSound, () => addSoundSheet(h, draw)));
-  row.append(button("btn danger", T.deleteSprite, () => void h.removeSprite().then((gone) => { if (gone) box.close(); })), button("btn main", T.ok, () => box.close()));
+  if (h.kind !== "app") row.append(button("btn danger", h.kind === "scene" ? T.deleteScene : T.deleteSprite, () => void h.removeSprite().then((gone) => { if (gone) box.close(); })));
+  row.append(button("btn main", T.ok, () => box.close()));
   box.addEventListener("pointerdown", (e) => { if (e.target === box) box.close(); });
   box.addEventListener("close", () => { rename(); h.hush(); });
   box.showModal();

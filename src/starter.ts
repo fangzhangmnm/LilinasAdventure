@@ -15,6 +15,9 @@ export function freshSprite(name: string, costumeIds: string[], soundIds: string
   };
 }
 
+/** A scene, or the app: a sprite without a picture. `costume` is its own see-through one. */
+export const freshHolder = (kind: "scene" | "app", name: string, costume: Costume): SpriteState => freshSprite(name, [costume.id], [], { kind });
+
 /** The costume of a sprite without a picture, as in Scratch: one see-through pixel. Nothing can touch it or press it. */
 export const blankCostume = (name: string): Costume => ({
   id: crypto.randomUUID(), name, unitsPerPixel: 1, shapes: [],

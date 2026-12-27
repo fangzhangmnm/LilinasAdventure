@@ -2,6 +2,9 @@ import * as Blockly from "blockly/core";
 /** Menus that depend on the project; app.ts fills these in. `held` is what the block says now. */
 export declare const menus: {
     sprites: () => [string, string][];
+    /** Who can be told to come on stage or leave it, by name: those in the same scene, and every scene. */
+    stagers: (_held: string) => [string, string][];
+    scenes: (_held: string) => [string, string][];
     costumes: () => [string, string][];
     messages: (_held: string) => [string, string][];
     categories: () => [string, string][];

@@ -1,4 +1,4 @@
-// The cards of the other sprites, as places to drop blocks on. As in Scratch: that sprite gets a copy, and what was dragged
+// The cards of the other sprites, and the names of the scenes, as places to drop blocks on. As in Scratch: that sprite gets a copy, and what was dragged
 // goes back to where it was. created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { standAlone } from "./block-lines.ts";
@@ -16,7 +16,7 @@ class Place extends Blockly.DeleteArea {
   }
   /** The part of the card that is not scrolled away. */
   override getClientRect(): Blockly.utils.Rect | null {
-    const c = this.card.getBoundingClientRect(), l = this.card.parentElement?.getBoundingClientRect() ?? c;
+    const c = this.card.getBoundingClientRect(), l = this.card.closest("#sprites")?.getBoundingClientRect() ?? c;
     const top = Math.max(c.top, l.top), bottom = Math.min(c.bottom, l.bottom), left = Math.max(c.left, l.left), right = Math.min(c.right, l.right);
     return top < bottom && left < right ? new Blockly.utils.Rect(top, bottom, left, right) : null;
   }

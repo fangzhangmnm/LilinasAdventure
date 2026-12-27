@@ -8,10 +8,10 @@ import { categoryColour, collisionSheet } from "./collision-sheet.ts";
 import { answer, ask, askWith, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setStageSize, setStageView } from "./editor-state.ts";
-import { type CollisionShape, type CostumeMask, STAGE_H, STAGE_W, isBlank, mirroredShapes, shapesFor } from "./geometry.ts";
+import { type CollisionShape, type CostumeMask, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, walkBlocks, writeProject } from "./project.ts";
+import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, addInOrder, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
@@ -20,14 +20,14 @@ import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { MOST_SCREENS, createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
-import { STARTER_COSTUMES, blankCostume, freshSound, freshSprite, newProject } from "./starter.ts";
+import { STARTER_COSTUMES, blankCostume, freshHolder, freshSound, freshSprite, newProject } from "./starter.ts";
 import { fileName, onOtherTab, pickFile, readSlot, readView, saveFile, writeSlot, writeView } from "./storage.ts";
 import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
 import { T } from "./strings.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { APP_VERSION } from "./version.ts";
-import { type Speaker, Vm, type Voice, type Warning, show } from "./vm.ts";
+import { type Speaker, Vm, type VmSprite, type Voice, type Warning, show } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 
@@ -162,11 +162,31 @@ const owners = new Map<string, string | null>();
 /** Blocks pasted from another sprite that use that sprite's own variable: this sprite gets one of its own instead. */
 const pasted = new Map<string, string>();
 
-menus.sprites = () => project.sprites.map((s) => [s.name, s.id]);
+const app = (): SpriteState | undefined => project.sprites.find((s) => s.kind === "app");
+const scenes = (): SpriteState[] => project.sprites.filter((s) => s.kind === "scene");
+/** The scene this is, or is in; null: right under the app, or the app. */
+const sceneOf = (s: SpriteState): string | null => (s.kind === "scene" ? s.id : s.parentId);
+/** That of the open one. While Blockly starts none is open yet. */
+const openScene = (): string | null => { const s = project.sprites.find((q) => q.id === openSprite); return s ? sceneOf(s) : null; };
+const isIn = (scene: string | null) => (s: SpriteState): boolean => s.kind === "sprite" && s.parentId === scene;
+/** Its name, and the scene it is in where that is another one than the open one. */
+const longName = (s: SpriteState): string => {
+  const scene = s.parentId === null || s.parentId === openScene() ? undefined : project.sprites.find((q) => q.id === s.parentId);
+  return scene ? T.inScene(scene.name, s.name) : s.name;
+};
+/** What a block brought from elsewhere points at stays in its menu. */
+const withHeld = (list: SpriteState[], held: string): [string, string][] => {
+  const other = list.some((s) => s.id === held) ? undefined : project.sprites.find((s) => s.id === held);
+  return [...list, ...(other ? [other] : [])].map((s) => [longName(s), s.id]);
+};
+menus.sprites = () => project.sprites.filter((s) => s.kind === "sprite").map((s) => [longName(s), s.id]);
+menus.stagers = (held) => withHeld([...project.sprites.filter(isIn(openScene())), ...scenes()], held);
+menus.scenes = (held) => [...withHeld(scenes(), held), ...(held === NOTHING ? [[NOTHING, NOTHING] as [string, string]] : [])];
 menus.costumes = () => {
   const own = project.sprites.find((s) => s.id === openSprite)?.costumeIds ?? [];
   const rank = (id: string) => (own.includes(id) ? own.indexOf(id) : own.length);
-  return [...project.costumes].sort((a, b) => rank(a.id) - rank(b.id)).map((c) => [c.name, c.id]);
+  const none = new Set(project.sprites.flatMap((s) => (s.kind === "sprite" ? [] : s.costumeIds)));
+  return project.costumes.filter((c) => !none.has(c.id)).sort((a, b) => rank(a.id) - rank(b.id)).map((c) => [c.name, c.id]);
 };
 
 const sound = (id: string): Sound => project.sounds.find((q) => q.id === id)!;
@@ -268,6 +288,7 @@ const editor = createEditor($("blockly"), {
   },
   /** Another sprite gets a copy. Variables of this sprite's own become its own ones of the same name, as in Scratch. */
   give(to, block) {
+    if (to === APP) { to = theApp().id; buildCards(); }
     const s = project.sprites.find((q) => q.id === to);
     if (!s) return;
     const [copy] = freshCopy([block]);
@@ -317,43 +338,128 @@ function openScripts(spriteId: string): void {
   const seen = [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === spriteId);
   editor.open(spriteId, current().scripts, seen.map((v) => ({ id: v.id, name: v.name })));
   setPlaces();
-  for (const c of $("sprites").children) c.classList.toggle("on", (c as HTMLElement).dataset.id === spriteId);
+  for (const c of $("sprites").querySelectorAll<HTMLElement>("[data-id]")) c.classList.toggle("on", c.dataset.id === spriteId);
+  showFlag();
+  repaint = true; // the stage shows the scene it is in
   showHint();
 }
-/** Every sprite but the open one. */
+/** Every sprite but the open one, the scenes and the app. */
 function setPlaces(): void {
-  editor.setPlaces([...$("sprites").querySelectorAll<HTMLElement>(".card[data-id]")].filter((c) => c.dataset.id !== openSprite).map((card) => ({ id: card.dataset.id!, card })));
+  editor.setPlaces([...$("sprites").querySelectorAll<HTMLElement>("[data-id]")].filter((c) => c.dataset.id !== openSprite).map((card) => ({ id: card.dataset.id!, card })));
 }
 function showHint(): void {
   $("hint").textContent = current().scripts.blocks.length ? "" : matchMedia("(hover: hover)").matches ? `${T.hint}\n${T.hintFind}` : T.hint;
 }
 
 const cards = new Map<string, { img: HTMLImageElement; pos: HTMLElement; costume: string; text: string }>();
+/** On stage or not, by sprite and scene: what is dimmed with it, and the button that says so. */
+const stagings = new Map<string, { whole: HTMLElement; button: HTMLButtonElement; name: string; now: string }>();
+/** Stands for the app while the project has no blocks of its own for it yet. */
+const APP = "app";
+/** Made when someone first wants to write in it. Nothing is added to a project that is only opened. */
+function theApp(): SpriteState { return app() ?? addHolder("app", T.app); }
+function addHolder(kind: "scene" | "app", name: string): SpriteState {
+  const c = blankCostume(T.blankCostume), s = freshHolder(kind, name, c);
+  images.set(c.id, Object.assign(new Image(), { src: c.png })); masks.set(c.id, makeMask(1, 1, new Uint8Array(1), c.unitsPerPixel, c.shapes));
+  project.costumes.push(c);
+  addInOrder(project.sprites, s);
+  vm.addSprite(s);
+  changed();
+  return s;
+}
+function unusedName(name: string): string {
+  let unique = name;
+  for (let i = 2; project.sprites.some((s) => s.name === unique); i++) unique = `${name} ${i}`;
+  return unique;
+}
+function addScene(): void {
+  const s = addHolder("scene", unusedName(T.newScene));
+  buildCards();
+  openScripts(s.id);
+  $("sprites").querySelector(`[data-id="${s.id}"]`)!.scrollIntoView({ block: "nearest" });
+}
+/** A tap brings it on stage or sends it off, there and then. */
+function stagingButton(s: SpriteState, whole: HTMLElement): HTMLButtonElement {
+  const b = el("button", "staging");
+  b.addEventListener("click", () => { unstick(); forgive(); if (vm.sprite(s.id).onStage) vm.goOff(s.id); else vm.comeOn(s.id); repaint = true; changed(); });
+  stagings.set(s.id, { whole, button: b, name: s.name, now: "" });
+  return b;
+}
 function buildCards(): void {
   cards.clear();
-  const add = el("button", "card add", `＋ ${T.addSprite}`);
+  stagings.clear();
+  const adders = el("div", "adders"), add = el("button", "card add", `＋ ${T.addSprite}`), scene = el("button", "add-scene", `＋ ${T.addScene}`);
   add.addEventListener("click", () => addSpriteSheet(STARTER_ART, { builtIn: (i) => void addBuiltIn(i), blank: () => void addSprite(T.blankSprite, [blankCostume(T.blankCostume)]), pictures: (files) => void addFromPictures(files) }));
-  $("sprites").replaceChildren(add, ...project.sprites.map((s) => {
-    const card = el("button", `card${s.id === openSprite ? " on" : ""}`), img = el("img"), pos = el("small");
-    card.dataset.id = s.id;
+  scene.addEventListener("click", () => { if (!editor.busy()) addScene(); });
+  adders.append(add, scene);
+  const card = (s: SpriteState): HTMLElement => {
+    const cell = el("div", "cell"), b = el("button", `card${s.id === openSprite ? " on" : ""}`), img = el("img"), pos = el("small");
+    b.dataset.id = s.id;
     img.alt = "";
-    card.append(img, el("span", "", s.name), pos, icon("pencil"));
+    b.append(img, el("span", "", s.name), pos, icon("pencil"));
     // the first tap opens its scripts, a tap on the open one opens its sheet
-    card.addEventListener("click", () => { if (editor.busy()) return; if (s.id === openSprite) editSprite(s); else openScripts(s.id); });
+    b.addEventListener("click", () => { if (editor.busy()) return; if (s.id === openSprite) editSprite(s); else openScripts(s.id); });
     cards.set(s.id, { img, pos, costume: "", text: "" });
-    return card;
-  }));
+    cell.append(b, stagingButton(s, cell));
+    return cell;
+  };
+  const row = (s: SpriteState | undefined): HTMLElement[] => {
+    const head = el("div", "scene"), b = el("button", `scene-name${s && s.id === openSprite ? " on" : ""}`);
+    b.dataset.id = s?.id ?? APP;
+    b.append(el("span", "", s?.name ?? T.app), icon("pencil"));
+    b.addEventListener("click", () => {
+      if (editor.busy()) return;
+      if (s && s.id === openSprite) { editSprite(s); return; }
+      const to = s ?? theApp();
+      if (!s) buildCards();
+      openScripts(to.id);
+    });
+    head.append(b);
+    if (s?.kind === "scene") head.append(stagingButton(s, head));
+    return [head, ...project.sprites.filter(isIn(s?.kind === "scene" ? s.id : null)).map(card)];
+  };
+  $("sprites").replaceChildren(adders, ...[app(), ...scenes()].flatMap(row));
   setPlaces();
+  showFlag();
   repaint = true;
 }
 function paintCards(): void {
   for (const s of vm.sprites) {
     if (s.clone) continue;
-    const c = cards.get(s.id)!;
+    const staging = stagings.get(s.id), now = `${s.onStage} ${vm.inPlay(s)}`;
+    if (staging && staging.now !== now) {
+      staging.now = now;
+      staging.whole.classList.toggle("off", !vm.inPlay(s));
+      staging.button.textContent = s.onStage ? T.onStage : T.offStage;
+      staging.button.title = s.onStage ? T.sendOff(staging.name) : T.bringOn(staging.name);
+      staging.button.setAttribute("aria-label", staging.button.title);
+      staging.button.setAttribute("aria-pressed", String(s.onStage));
+    }
+    const c = cards.get(s.id);
+    if (!c) continue;
     if (c.costume !== s.costumeId) { c.costume = s.costumeId; c.img.src = images.get(s.costumeId)!.src; c.img.className = isBlank(vm.mask(s)) ? "blank" : ""; }
     const text = T.pos(String(Math.round(s.x)), String(Math.round(s.y)));
     if (c.text !== text) { c.text = text; c.pos.textContent = text; }
   }
+}
+/** The stage in the editor: the scene that is open, with whoever is right under the app; with the app open, all that is in play.
+    Whoever is off stage is there too, faintly, to be put in place. */
+function presence(s: VmSprite): number {
+  if (editorState().stageView === "game") return Number(vm.inPlay(s));
+  const open = openScene();
+  if (s.kind !== "sprite") return Number(vm.inPlay(s) && (open === null || s.kind === "app" || s.id === open)); // nothing to see but what it says
+  if (s.parent !== null && s.parent.id !== open) return Number(open === null && vm.inPlay(s));
+  return s.onStage ? 1 : 0.35;
+}
+/** The green flag is for the scene that is open, unless this was pressed. Not saved. */
+let flagForApp = false;
+const flagged = (): string | null => (flagForApp ? null : openScene());
+function showFlag(): void {
+  const b = $<HTMLButtonElement>("flag-for"), open = project.sprites.find((s) => s.id === openScene()), on = project.sprites.find((s) => s.id === flagged());
+  b.textContent = T.flagFor(on?.name ?? T.app);
+  b.disabled = !open;
+  document.body.classList.toggle("one-scene", !scenes().length); // only the app
+  b.title = open ? T.flagSwap(on?.name ?? T.app) + (on ? T.app : open.name) : T.flagOnly;
 }
 
 // ---- sprites and costumes ----------------------------------------------------------------------------------
@@ -365,13 +471,12 @@ async function setPicture(c: Costume): Promise<void> {
 }
 async function addSprite(name: string, costumes: Costume[]): Promise<void> {
   for (const c of costumes) { await setPicture(c); project.costumes.push(c); }
-  let unique = name;
-  for (let i = 2; project.sprites.some((s) => s.name === unique); i++) unique = `${name} ${i}`;
+  const unique = unusedName(name);
   const pop = freshSound();
   buffers.set(pop.id, await loadSound(pop));
   project.sounds.push(pop); // the VM reads this same list
-  const s = freshSprite(unique, costumes.map((c) => c.id), [pop.id], { x: Math.round(vm.camera.x), y: Math.round(vm.camera.y) });
-  project.sprites.push(s);
+  const s = freshSprite(unique, costumes.map((c) => c.id), [pop.id], { x: Math.round(vm.camera.x), y: Math.round(vm.camera.y), parentId: openScene() });
+  addInOrder(project.sprites, s);
   vm.addSprite(s);
   buildCards();
   openScripts(s.id);
@@ -477,6 +582,7 @@ function editSprite(s: SpriteState): void {
   const costume = (id: string): Costume => project.costumes.find((c) => c.id === id)!;
   const redraw = (): void => { buildCards(); changed(); };
   spriteSheet({
+    kind: s.kind,
     name: s.name,
     collision: (id, done) => editCollision(s, costume(id), done),
     rename: (name) => { s.name = name; buildCards(); openScripts(openSprite); changed(); }, // menus on the blocks show the name
@@ -527,17 +633,20 @@ function editSprite(s: SpriteState): void {
       }
     },
     async removeSprite() {
+      const scene = s.kind === "scene";
+      if (scene && project.sprites.some(isIn(s.id))) { toast(T.sceneNotEmpty(s.name)); return false; }
       const user = userOf((b) => b.fields?.TARGET === s.id || s.costumeIds.includes(String(b.fields?.COSTUME)) || s.soundIds.includes(String(b.fields?.SOUND)), s.id);
       if (user) { toast(T.spriteKept(s.name, user.name)); return false; }
-      if (project.sprites.length === 1) { toast(T.lastSprite); return false; }
-      const sure = await choose(T.deleteSpriteTitle(s.name), T.deleteSpriteBody, [{ label: T.cancel, value: false }, { label: T.deleteSprite, value: true, kind: "danger" }]);
+      if (!scene && project.sprites.filter((q) => q.kind === "sprite").length === 1) { toast(T.lastSprite); return false; }
+      const sure = await choose(T.deleteSpriteTitle(s.name), scene ? T.deleteSceneBody : T.deleteSpriteBody, [{ label: T.cancel, value: false }, { label: scene ? T.deleteScene : T.deleteSprite, value: true, kind: "danger" }]);
       if (!sure) return false;
+      if (scene) vm.goOff(s.id); // with it go the clones that were made in it
       vm.removeSprite(s.id);
       project.sprites.splice(project.sprites.indexOf(s), 1);
       for (const q of vm.sprites) if (s.costumeIds.includes(q.costumeId)) q.costumeId = q.costumeIds[0]!; // it wore one of these
       for (const id of s.costumeIds) dropCostume(id);
       for (const id of s.soundIds) dropSound(id);
-      openSprite = project.sprites[0]!.id;
+      openSprite = s.parentId ?? project.sprites[0]!.id; // the scene it was in
       buildCards();
       openScripts(openSprite);
       changed();
@@ -550,7 +659,8 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
   vm: () => vm,
   image: (id) => images.get(id)!,
   can,
-  marks: () => (editorState().stageView === "game" ? null : { sprite: vm.sprite(openSprite), shapeColour: $("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null }),
+  presence,
+  marks: () => (editorState().stageView === "game" ? null : { sprite: current().kind === "sprite" ? vm.sprite(openSprite) : null, shapeColour: $("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null }),
   picked: (id) => { if (can("pickSprite") && id !== openSprite && !editor.busy()) openScripts(id); },
   label: (v) => (v.spriteId === null ? v.name : T.variableLabel(project.sprites.find((s) => s.id === v.spriteId)!.name, v.name)),
   moved: (done) => { repaint = true; if (done) changed(); },
@@ -757,7 +867,8 @@ $("follow").title = T.followTitle;
 $("follow").addEventListener("click", () => stage.follow());
 $("zoom-out").addEventListener("click", () => stage.setScreens(stage.screens() + 1));
 $("zoom-in").addEventListener("click", () => stage.setScreens(stage.screens() - 1));
-$("flag").addEventListener("click", () => { showStage("game"); unstick(); forgive(); vm.greenFlag(); cue = true; repaint = true; });
+$("flag").addEventListener("click", () => { showStage("game"); unstick(); forgive(); vm.greenFlag(flagged()); cue = true; repaint = true; });
+$("flag-for").addEventListener("click", () => { flagForApp = !flagForApp; showFlag(); });
 $("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint = true; });
 $("fps").addEventListener("click", () => void (async () => {
   if (recording) return; // it is a clock now

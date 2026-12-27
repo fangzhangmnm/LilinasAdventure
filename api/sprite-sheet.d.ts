@@ -1,4 +1,4 @@
-import type { Costume, Sound } from "./project.ts";
+import type { Costume, Sound, SpriteKind } from "./project.ts";
 export declare function icon(id: string): SVGSVGElement;
 /** The file chooser has to open from the tap itself, so the pictures are picked in here. */
 export declare function addSpriteSheet(builtIn: readonly {
@@ -10,6 +10,8 @@ export declare function addSpriteSheet(builtIn: readonly {
     pictures: (files: File[]) => void;
 }): void;
 export interface SpriteSheetHooks {
+    /** A scene and the app have no picture; the app also keeps its name and stays. */
+    kind: SpriteKind;
     name: string;
     rename: (name: string) => void;
     /** Its costumes as they are now; `width` and `height` in stage units at size 100. */

@@ -7,6 +7,8 @@ export interface StageHooks {
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
     can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
+    /** How strongly this one is drawn, 0 to 1; 0: it is not here, and cannot be picked up. */
+    presence: (s: VmSprite) => number;
     /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */
     marks: () => Marks | null;
     /** The pointer was let go of the sprite (or the clone of it) it went down on, dragged or not. */
@@ -17,8 +19,8 @@ export interface StageHooks {
     looked: () => void;
 }
 export interface Marks {
-    /** The sprite whose scripts are open. */
-    sprite: VmSprite;
+    /** The sprite whose scripts are open; null: they are those of a scene or of the app. */
+    sprite: VmSprite | null;
     /** The colour of a collision category while collision shapes are shown, else null. */
     shapeColour: ((category: string) => string) | null;
 }

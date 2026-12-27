@@ -2,7 +2,7 @@
 :root {
   --ink: #2f3440; --soft: #6b7280; --line: #dcd9cf; --paper: #fbfaf6; --panel: #ffffff; --pick: #4c8ff0;
   --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
-  --z-window: 90; --side: clamp(300px, 37vw, 500px);
+  --z-window: 90; --cards: 210px; /* the least height for them on an upright screen */ --side: clamp(300px, 37vw, 500px);
   font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink);
 }
 * { box-sizing: border-box; }
@@ -70,6 +70,15 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #flag img, #stop img { width: 28px; height: 28px; pointer-events: none; }
 @media (hover: hover) { #flag:hover, #stop:hover { background: #f0eee6; } }
 #flag:active, #stop:active { background: #e8e5da; }
+#flag-for { flex: 0 1 auto; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#flag-for:disabled { color: var(--soft); border-color: transparent; cursor: default; }
+/* no room for it beside the flag: a line of its own, once there are scenes */
+@media (max-width: 980px) {
+  #run { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
+  #flag-for { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+  .one-scene #flag-for { display: none; }
+  #fps { justify-self: end; }
+}
 #film { color: #c8372d; }
 #film[aria-pressed="true"] { background: #c8372d; color: #fff; }
 #film[aria-pressed="mixed"] { background: #fbe3e0; }
@@ -94,14 +103,32 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #zoom button:disabled { opacity: .3; cursor: default; }
 #stage { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; border: 1px solid var(--line); touch-action: none; background: #e6f3fb; }
 
-#sprites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); align-content: start; gap: 8px; flex: 0 1 auto; min-height: 124px; overflow: auto; scroll-padding-top: 48px; }
+#sprites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); align-content: start; gap: 8px; flex: 0 1 auto; min-height: 124px; overflow: auto; scroll-padding-top: 48px; }
 .card { min-width: 0; position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; }
 .card img { grid-row: 1 / 3; width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
 .card span { font-size: 15px; font-weight: 600; align-self: end; padding-right: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card svg { position: absolute; right: 7px; top: 7px; width: 15px; height: 15px; color: var(--pick); visibility: hidden; }
 .card.on svg { visibility: visible; }
+/* a card, and beside it whether its sprite is on stage */
+.cell { display: grid; grid-template-columns: minmax(0, 1fr) 28px; min-width: 0; }
+.cell .card { border-radius: 12px 0 0 12px; }
+.staging { font-size: 12px; line-height: 1.3; color: #2f7d3a; background: #e9f5ea; border-radius: 9px; }
+.staging[aria-pressed="false"] { color: var(--soft); background: #ebe9e2; }
+.cell .staging { width: 28px; padding: 0 7px; border: 2px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; }
+.off .card > *, .off .scene-name > span { opacity: .4; }
+/* a scene: its name opens its own scripts, and those in it come after */
+.scene { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 2px; }
+.scene .staging { flex: none; height: 32px; padding: 0 10px; }
+.scene-name { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding: 0 10px; border: 2px solid transparent; border-radius: 9px; background: #f3f1ea; font-size: 14px; font-weight: 600; text-align: left; }
+.scene-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-name svg { flex: none; width: 15px; height: 15px; color: var(--pick); visibility: hidden; }
+.scene-name.on { border-color: var(--pick); background: #eef5ff; }
+.scene-name.on svg { visibility: visible; }
+.scene-name.drop { border-color: #43a04f; background: #e9f7ea; }
 /* one strip that stays put on top, however many sprites there are */
-.card.add { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; grid-template-columns: 1fr; place-items: center; height: 40px; padding: 0; border-style: dashed; background: var(--panel); color: var(--soft); font-size: 14px; }
+.adders { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--panel); }
+.add-scene { border: 2px dashed var(--line); border-radius: 12px; color: var(--soft); font-size: 14px; }
+.card.add { grid-template-columns: 1fr; place-items: center; height: 40px; padding: 0; border-style: dashed; background: var(--panel); color: var(--soft); font-size: 14px; }
 .card small { font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; align-self: start; white-space: nowrap; }
 .card.on { border-color: var(--pick); background: #eef5ff; }
 
@@ -123,7 +150,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 @media (max-aspect-ratio: 1/1) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   #side { grid-row: 1; border-left: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; overflow: visible;
-    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 12px; }
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(var(--cards), 1fr) auto; gap: 8px 12px; }
   #stagebox { grid-column: 1; grid-row: 1 / 4; align-self: start; }
   #run { grid-column: 2; grid-row: 1; }
   #sprites { grid-column: 2; grid-row: 2; height: 0; min-height: 100%; }
@@ -135,11 +162,16 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   #fps { padding: 0 4px; font-size: 12px; min-width: 40px; }
   #top { gap: 4px; padding: 0 6px 0 10px; }
   #top h1 { font-size: 14px; }
+  :root { --cards: 130px; }
+  #flag, #stop { width: 36px; }
   #side { padding: 6px; gap: 6px; }
   .card { padding: 3px 6px; grid-template-columns: 28px minmax(0, 1fr); column-gap: 6px; }
   .card img { width: 28px; height: 28px; }
   .card span { font-size: 13px; }
   .card.add { height: 30px; }
+  .add-scene, .scene-name, .scene .staging { font-size: 13px; }
+  .scene-name, .scene .staging, #flag-for { height: 28px; }
+  .adders { gap: 4px; }
   #sprites { grid-template-columns: minmax(0, 1fr); }
   #views { gap: 1px; }
   #tabs button { padding: 0 6px; font-size: 12px; }

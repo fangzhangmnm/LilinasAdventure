@@ -12,6 +12,8 @@ export interface StageHooks {
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
   can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
+  /** How strongly this one is drawn, 0 to 1; 0: it is not here, and cannot be picked up. */
+  presence: (s: VmSprite) => number;
   /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */
   marks: () => Marks | null;
   /** The pointer was let go of the sprite (or the clone of it) it went down on, dragged or not. */
@@ -22,8 +24,8 @@ export interface StageHooks {
   looked: () => void;
 }
 export interface Marks {
-  /** The sprite whose scripts are open. */
-  sprite: VmSprite;
+  /** The sprite whose scripts are open; null: they are those of a scene or of the app. */
+  sprite: VmSprite | null;
   /** The colour of a collision category while collision shapes are shown, else null. */
   shapeColour: ((category: string) => string) | null;
 }
@@ -76,16 +78,18 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
 
   function draw(): void {
     const marks = hooks.marks();
-    paint(marks ? editorEye() : cameraEye(), marks);
+    paint(marks ? editorEye() : cameraEye(), marks, hooks.presence);
   }
   /** What the player sees, whatever is on the screen here. */
   function drawOn(other: HTMLCanvasElement): void {
     const kept = [g, scale] as const;
     [g, scale] = [other.getContext("2d")!, other.width / STAGE_W];
-    try { paint(cameraEye(), null); } finally { [g, scale] = kept; }
+    try { paint(cameraEye(), null, vmHas); } finally { [g, scale] = kept; }
   }
 
-  function paint(from: Eye, marks: Marks | null): void {
+  /** For the player: only what is in play. */
+  const vmHas = (s: VmSprite): number => Number(hooks.vm().inPlay(s));
+  function paint(from: Eye, marks: Marks | null, presence: (s: VmSprite) => number): void {
     const vm = hooks.vm();
     eye = from;
     const k = scale * eye.zoom;
@@ -95,9 +99,10 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     if (marks) drawGrid();
     // from here on the units are those of the world, with y down
     g.setTransform(k, 0, 0, k, scale * (STAGE_W / 2) - k * eye.x, scale * (STAGE_H / 2) + k * eye.y);
-    for (const s of vm.sprites) if (s.visible) drawSprite(vm, s);
-    if (marks?.shapeColour) for (const s of vm.sprites) if (s.visible) drawShapes(vm, s, marks.shapeColour);
-    for (const s of vm.sprites) if (s.visible && s.bubble !== null) drawBubble(vm, s, s.bubble);
+    const here = vm.sprites.filter((s) => s.visible && presence(s) > 0);
+    for (const s of here) drawSprite(vm, s, presence(s));
+    if (marks?.shapeColour) for (const s of here) drawShapes(vm, s, marks.shapeColour);
+    for (const s of here) if (s.bubble !== null) drawBubble(vm, s, s.bubble);
     if (marks) drawFrames(vm, marks.sprite);
     g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
@@ -124,11 +129,11 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     lines(STAGE_W, STAGE_H, STAGE_W / 2, STAGE_H / 2, "rgba(58, 92, 125, .42)");
   }
   /** What the camera sees, and the sprite whose scripts are open. */
-  function drawFrames(vm: Vm, s: VmSprite): void {
+  function drawFrames(vm: Vm, s: VmSprite | null): void {
     const px = dense / (scale * eye.zoom), v = view(vm.camera);
     g.lineWidth = 3 * px; g.strokeStyle = "#f07f2e";
     g.strokeRect(v.left, -v.top, STAGE_W, STAGE_H);
-    if (!s.visible) return;
+    if (!s?.visible) return;
     // nothing to see on it: a cross where it is
     const b = isBlank(vm.mask(s)) ? { left: s.x, right: s.x, top: s.y, bottom: s.y } : vm.boundsOf(s), room = 3 * px;
     g.lineWidth = 2 * px; g.strokeStyle = "#4c8ff0";
@@ -172,9 +177,10 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.restore();
   }
 
-  function drawSprite(vm: Vm, s: VmSprite): void {
+  function drawSprite(vm: Vm, s: VmSprite, alpha: number): void {
     const m = vm.mask(s), k = pixelSize(s, m);
     g.save();
+    g.globalAlpha = alpha;
     g.imageSmoothingEnabled = k * scale * eye.zoom < 1; // crisp when enlarged, smooth when a fine picture is shrunk
     enter(s);
     g.drawImage(hooks.image(s.costumeId), (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
@@ -279,7 +285,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     canvas.setPointerCapture(e.pointerId);
     hover = local(e);
     hooks.looked();
-    const p = world(hover), s = grips.size || (mouse && e.button === 1) ? null : vm.spriteAt(p.x, p.y);
+    const p = world(hover), s = grips.size || (mouse && e.button === 1) ? null : vm.spriteAt(p.x, p.y, (q) => hooks.presence(q) > 0);
     if (s && hooks.can("dragSprite")) drag = { pointer: e.pointerId, type: e.pointerType, sprite: s, dx: s.x - p.x, dy: s.y - p.y, from: at, last: at, moved: false };
     else if (hooks.can("moveEye")) { grips.set(e.pointerId, at); gripType = e.pointerType; }
   });

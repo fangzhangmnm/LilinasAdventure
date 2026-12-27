@@ -14,6 +14,9 @@ import { MENU, SLOT } from "./vm.ts";
 /** Menus that depend on the project; app.ts fills these in. `held` is what the block says now. */
 export const menus = {
   sprites: (): [string, string][] => [],
+  /** Who can be told to come on stage or leave it, by name: those in the same scene, and every scene. */
+  stagers: (_held: string): [string, string][] => [],
+  scenes: (_held: string): [string, string][] => [],
   costumes: (): [string, string][] => [],
   messages: (_held: string): [string, string][] => [],
   categories: (): [string, string][] => [],
@@ -33,7 +36,7 @@ const KEYS: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "sprites" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][] };
+    const o = options as { menu: "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][] };
     const held = { value: "" };
     const field = new MenuField(() => {
       const list = [...(o.fixed ?? []), ...menus[o.menu](held.value), ...(o.retired ?? []).filter(([, v]) => v === held.value), ...(o.tail ?? [])];
@@ -91,6 +94,7 @@ const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMe
 const collisionCategory = (name: string): Json => menu(name, "categories", [["任意", ANY_CATEGORY]], [[T.newCategory, MENU.newCategory]]);
 const effect = choice("EFFECT", [["音调", "pitch"], ["左右平衡", "pan"]]);
 const fns = (table: object): Json => choice("FN", Object.keys(table).map((k): [string, string] => [k, k]));
+const stager: Json = menu("TARGET", "stagers", [["自己", MENU.self], ["我所在的场景", MENU.scene]]);
 const MOUSE: [string, string] = ["鼠标指针", MENU.mouse];
 
 const tile: Json = { type: "la_tile", name: "INDEX", text: "i" };
@@ -166,6 +170,11 @@ const DEFS: Json[] = [
   def("control_startasclone", "control", "hat", "当作为克隆体启动时"),
   def("control_clone", "control", "do", "克隆 %1", [target(["自己", MENU.self])]),
   def("control_deleteclone", "control", "end", "删除此克隆体"),
+
+  // not in Scratch: scene.md
+  def("scene_enter", "scene", "do", "让 %1 上场", [stager]),
+  def("scene_leave", "scene", "do", "让 %1 下场", [stager]),
+  def("scene_switch", "scene", "end", "换到 %1", [menu("TARGET", "scenes")]),
 
   def("camera_goto", "camera", "do", "摄像机移到 %1 x: %2 y: %3", [eol, value("X"), value("Y")]),
   def("camera_follow", "camera", "do", "摄像机跟随 %1", [menu("TARGET", "sprites", [], [["谁也不跟", MENU.none]])]),
@@ -248,6 +257,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   control_wait: "wait seconds", control_repeat: "repeat, for, loop", control_forever: "forever, while true, loop", control_if: "if, if then", control_ifelse: "if else, if then else",
   control_waituntil: "wait until", control_repeatuntil: "repeat until, while", control_interruptible: "打断, 直到收到, 异常, interrupt, abort, cancel, until I receive, try, catch", control_stop: "停止这个脚本, 返回, stop, stop this script, exit, return",
   control_startasclone: "when I start as a clone", control_clone: "create clone of, clone", control_deleteclone: "delete this clone",
+  scene_enter: "出现, 进场, enter, come on stage, start scene, load scene", scene_leave: "退场, leave, exit, go off stage, end scene, unload scene", scene_switch: "换场景, 切换场景, 跳转, switch scene, change scene, go to scene",
   camera_goto: "camera go to x y", camera_follow: "camera follow", camera_x: "camera x", camera_y: "camera y",
   sensing_touching: "touching", sensing_touchingcategory: "touching category", sensing_key: "key pressed", sensing_mousedown: "mouse down", sensing_mousex: "mouse x", sensing_mousey: "mouse y",
   op_add: "加, add, plus", op_subtract: "减, subtract, minus", op_multiply: "乘, multiply, times", op_divide: "除, divide", op_negate: "负, negate, minus", op_degrees: "角度, degrees",
@@ -277,6 +287,7 @@ const COLOURS: Record<string, [string, string, string]> = {
   sound: ["#cc62c8", "#b852b4", "#933c90"],
   event: ["#f2b90c", "#dba600", "#b88a00"],
   control: ["#f29c27", "#dc8a18", "#b87010"],
+  scene: ["#8c7a5b", "#7b6a4d", "#5e503a"],
   camera: ["#e0608a", "#cc4d77", "#a63a5d"],
   sensing: ["#4aa8cf", "#3c97bd", "#2b7a9b"],
   operator: ["#4fb45c", "#43a04f", "#33803d"],
@@ -349,6 +360,7 @@ export const TOOLBOX = {
       b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_interruptible"), b("control_stop", undefined, { WHAT: "this" }), b("control_stop", undefined, { WHAT: "all" }),
       b("control_startasclone"), b("control_clone"), b("control_deleteclone"),
     ]),
+    category("场景", "scene", [b("scene_enter"), b("scene_leave"), b("scene_switch")]),
     category("摄像机", "camera", [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_follow"), b("camera_x"), b("camera_y")]),
     category("侦测", "sensing", [
       b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"),
