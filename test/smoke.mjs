@@ -519,6 +519,44 @@ async function open(viewport, touch) {
     assert.deepEqual(errors, []);
     await u.context.close();
   });
+  // ---- a pen: a frame on empty ground, a long press on what is lit for the menu, and a long press on empty ground is no frame ----
+  part("pen", async () => {
+    const u = await open({ width: 1440, height: 860 }, false);
+    const { page, saved, errors, openText } = u;
+    const WS = ".blocklySvg > .blocklyWorkspace", move = (id, n, next) => ({ id, type: "motion_move", inputs: { STEPS: { shadow: { type: "la_number", fields: { NUM: n } } } }, ...(next ? { next: { block: next } } : {}) });
+    const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]), q = JSON.parse(await readFile(await file.path(), "utf8"));
+    q.sprites[0].scripts = { languageVersion: 0, blocks: [{ id: "L", type: "control_repeat", x: 60, y: 60, inputs: { TIMES: { shadow: { type: "la_number", fields: { NUM: 10 } } }, DO: { block: move("A", 1, move("D", 4)) } } }] };
+    await openText(JSON.stringify(q));
+    if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click();
+    await page.waitForTimeout(700);
+    const grip = (id) => page.evaluate((i) => { const r = document.querySelector(`.blocklySvg > .blocklyWorkspace [data-id="${i}"] > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14, left: r.x, top: r.y, right: r.right, bottom: r.bottom }; }, id);
+    const tree = async () => { await page.waitForTimeout(750); return (await saved()).sprites[0].scripts.blocks; };
+    const numbers = (b) => { const out = []; for (let c = b; c; c = c.next?.block) out.push(c.inputs.STEPS.shadow.fields.NUM); return out; };
+    const lit = () => page.locator(`${WS} .blocklySelected`).count(), pen = await page.context().newCDPSession(page);
+    const send = (type, p, buttons) => pen.send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, clickCount: 1, pointerType: "pen" });
+    const a = await grip("A"), d = await grip("D"), from = { x: a.right + 60, y: a.top + 12 }, to = { x: d.left + 30, y: d.top + 18 };
+    const draw = async (wait) => {
+      await send("mousePressed", from, 1); await page.waitForTimeout(wait);
+      for (let i = 1; i <= 10; i++) { await send("mouseMoved", { x: from.x + (to.x - from.x) * i / 10, y: from.y + (to.y - from.y) * i / 10 }, 1); await page.waitForTimeout(90); }
+      const framed = await page.locator(".frame").count();
+      await send("mouseReleased", to, 0); await page.waitForTimeout(150);
+      return framed;
+    };
+    const menu = page.locator(".blocklyContextMenu");
+    assert.equal(await draw(0), 1); assert.equal(await lit(), 2); assert.equal(await menu.count(), 0);
+    assert.deepEqual(await grip("A"), a, "the scripts stay where they are");
+    await send("mousePressed", a, 1); await page.waitForTimeout(900); await send("mouseReleased", a, 0); await page.waitForTimeout(150);
+    assert.equal(await lit(), 2); assert.equal(await menu.getByText("删除选中的 2 块").count(), 1);
+    await page.screenshot({ path: "tmp/pen-menu.png" });
+    await menu.getByText("删除选中的 2 块").click(); await page.waitForTimeout(150);
+    assert.equal((await tree())[0].inputs.DO?.block, undefined);
+    await page.locator("#undo").click(); await page.waitForTimeout(150);
+    assert.deepEqual(numbers((await tree())[0].inputs.DO.block), [1, 4]);
+    assert.equal(await draw(900), 0); assert.equal(await menu.count(), 1);
+    await page.keyboard.press("Escape");
+    assert.deepEqual(errors, []);
+    await u.context.close();
+  });
   // ---- PC, mouse and keyboard ----
   part("pc", async () => {
     const u = await open({ width: 1440, height: 860 }, false);
@@ -827,7 +865,7 @@ async function open(viewport, touch) {
     await page.waitForTimeout(900);
     p = await saved();
     assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.17.0", 30]);
+    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.18.0", 30]);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
@@ -1821,6 +1859,59 @@ async function open(viewport, touch) {
       await page.keyboard.press("Control+g"); assert.deepEqual((await blocks()).map(types).sort(), ["definition,changex,changex", "flag,call,changex"]);
       await page.keyboard.press("Control+Alt+g"); assert.deepEqual((await blocks()).map(types), ["flag,changex,changex,changex"]);
     }
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  // ---- a part of a script that is given up when a message comes ----
+  both("interrupt", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, tap, saved, openText, pos } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace";
+    const blocks = async () => { await page.waitForTimeout(800); return (await saved()).sprites[0].scripts.blocks; };
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), stack = (...list) => list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null);
+    const move = (id, n, way = "x") => ({ id, type: `motion_change${way}`, inputs: { [`D${way.toUpperCase()}`]: num(n) } }), exit = (id) => ({ id, type: "control_stop", fields: { WHAT: "this" } });
+    const define = (id, name, ...list) => stack({ id, type: "procedures_definition", extraState: { id: `P${id}`, warp: false, parts: [{ text: name }] } }, ...list);
+    const until = (id, ...list) => ({ id, type: "control_interruptible", fields: { MESSAGE: "hit" }, inputs: { DO: { block: stack(...list) } } }), wait = (id, s) => ({ id, type: "control_wait", inputs: { SECS: num(s) } });
+    const load = async (...list) => {
+      const q = JSON.parse(writeProject(newProject())); q.messages = [{ id: "hit", name: "受击" }]; q.sprites[0].scripts = { languageVersion: 0, blocks: list }; q.sprites[1].scripts = { languageVersion: 0, blocks: [] };
+      await openText(JSON.stringify(q)); if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    };
+    const types = (first) => { const out = []; for (let c = first; c; c = c.next?.block) out.push(c.type.replace(/^[a-z]+_/, "")); return out.join(); };
+    const find = (list, id) => [...walkBlocks(list)].find((q) => q.id === id);
+    const menu = async (id, item) => {
+      const g = await page.evaluate(([w, q]) => { const r = document.querySelector(`${w} [data-id="${q}"] > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; }, [WS, id]);
+      if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" });
+      await page.waitForTimeout(300); await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: item })); await page.waitForTimeout(400);
+    };
+
+    // two states that hand over to each other, interrupted from the script that called the first one: a click on the sprite is the hit
+    await load({ ...stack({ id: "F", type: "event_flag" }, { id: "R", type: "control_forever", inputs: { DO: { block: stack(until("U", { id: "C", type: "procedures_call", extraState: { procedure: "PD" } }), move("Y", 10, "y")) } } }), x: 40, y: 40 },
+      { ...define("D", "巡逻", wait("W", 0.1), { id: "T", type: "procedures_tailcall", extraState: { procedure: "PE" } }), x: 40, y: 300 }, { ...define("E", "追", wait("V", 0.1), { id: "S", type: "procedures_tailcall", extraState: { procedure: "PD" } }), x: 40, y: 480 },
+      { ...stack({ id: "K", type: "event_click" }, { id: "B", type: "event_broadcast", inputs: { MESSAGE: { shadow: { type: "la_message", fields: { MESSAGE: "hit" } } } } }), x: 400, y: 300 });
+    await tap(page.locator(".blocklyToolboxCategory", { hasText: "控制" })); await page.waitForTimeout(400);
+    assert.equal(await page.locator(".blocklyFlyout .control_interruptible").count(), 1);
+    await page.locator(".blocklyFlyout .control_interruptible").scrollIntoViewIfNeeded().catch(() => {});
+    await page.screenshot({ path: `tmp/interrupt-palette-${how}.png` });
+    await page.keyboard.press("Escape");
+    assert.equal((await page.evaluate((w) => [...document.querySelectorAll(`${w} .control_interruptible > text, ${w} .control_interruptible > g:not(.blocklyDraggable) text`)].map((t) => t.textContent).join(""), WS)).replace(/[\s▾]/g, ""), "可以被受击打断");
+    const [, y0] = await pos("莉莉娜"), hit = async () => { const r = await page.locator("#stage").boundingBox(), [x, y] = await pos("莉莉娜"); await hand.press({ x: r.x + r.width / 2 + (x * r.width) / 480, y: r.y + r.height / 2 - (y * r.height) / 360 }); await page.waitForTimeout(300); };
+    await tap(page.locator("#flag")); await page.waitForTimeout(500); assert.equal((await pos("莉莉娜"))[1], y0);
+    await hit(); assert.equal((await pos("莉莉娜"))[1], y0 + 10); await hit(); assert.equal((await pos("莉莉娜"))[1], y0 + 20);
+    assert.equal(await page.locator("#bar-warn").count(), 0); await page.screenshot({ path: `tmp/interrupt-states-${how}.png` });
+    await tap(page.locator("#stop"));
+
+    // what ends in an exit in there: as a custom block it can still be interrupted, so the exit stays outside
+    await load({ ...stack({ id: "F", type: "event_flag" }, until("U", move("A", 1), wait("W", 9), exit("X")), move("Y", 10, "y")), x: 40, y: 40 });
+    await menu("A", "变成一块自制积木"); await page.locator("dialog.procedure .chip input").first().fill("走"); await tap(page.locator("dialog .btn.main"));
+    let now = await blocks(); const made = find(now, "U").inputs.DO.block;
+    assert.deepEqual([types(made), now.map(types).sort()], ["call,stop", ["definition,changex,wait", "flag,interruptible,changey"]]); assert.equal(await page.locator("#bar-swap").count(), 0);
+    await menu(made.id, "拆开这块自制积木"); assert.equal(types(find(await blocks(), "U").inputs.DO.block), "changex,wait,stop"); assert.equal(await page.locator("#bar-swap").count(), 0);
+    // "run and exit" is out of it before it runs: taken apart, the blocks are in it, and that is told. A message is out of its reach
+    await load({ ...stack({ id: "F", type: "event_flag" }, until("U", { id: "T", type: "procedures_tailcall", extraState: { procedure: "PD" } }), move("Y", 10, "y")), x: 40, y: 40 }, { ...define("D", "走", move("A", 1)), x: 40, y: 300 });
+    await menu("T", "拆开这块自制积木"); now = await blocks();
+    assert.equal(types(find(now, "U").inputs.DO.block), "changex,stop"); assert.match(await page.locator("#bar-swap").textContent(), /跟着被打断/);
+    await load({ ...stack({ id: "F", type: "event_flag" }, until("U", move("A", 1))), x: 40, y: 40 });
+    await menu("A", "变成广播给自己"); await page.locator("dialog.ask input.field").fill("走"); await tap(page.locator("dialog.ask .btn.main"));
+    assert.equal(types(find(await blocks(), "U").inputs.DO.block), "broadcastself"); assert.match(await page.locator("#bar-swap").textContent(), /管不到/);
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

@@ -15,6 +15,8 @@ const stackOf = (first: BlockState): BlockState[] => { const all = [first]; for 
 const isPlainExit = (b: BlockState): boolean => b.type === "control_stop" && b.fields?.WHAT === "this";
 const isExit = (b: BlockState): boolean => b.type === TAIL_CALL || isPlainExit(b);
 export const hasExit = (first: BlockState): boolean => [...walkBlocks([first])].some(isExit);
+export const hasTailCall = (first: BlockState): boolean => [...walkBlocks([first])].some((b) => b.type === TAIL_CALL);
+const plainExit = (): BlockState => ({ type: "control_stop", fields: { WHAT: "this" } });
 /** Whatever is done in these blocks, the script they are in is over after them. */
 export function endsInExit(first: BlockState): boolean {
   const last = stackOf(first).at(-1)!, inside = last.type === DO ? last.inputs?.[MOUTH]?.block : undefined;
@@ -48,7 +50,7 @@ export const wordsOf = (p: { parts: readonly Part[] }): string => p.parts.flatMa
 
 export const fromBlocks = (body: BlockState): Segment => ({ parts: [], given: {}, body });
 export const fromDo = (b: BlockState): Segment => ({ parts: readDo(b), given: givenOf(b), body: b.inputs?.[MOUTH]?.block ?? null });
-/** `under`: what the custom block does. `last`: nothing of the script runs after the call. In its place, an exit ends more than it did in a custom
+/** `under`: what the custom block does. `last`: nothing of the script runs after the call, and it stands in nothing that can be interrupted. In its place, an exit ends more than it did in a custom
     block; what can be done about that without changing the blocks in the middle is done here. */
 export function fromCall(under: BlockState | undefined, p: Procedure, call: BlockState, last: boolean): Segment {
   let body = under ? withoutExit(structuredClone(under)) : null;
@@ -56,7 +58,7 @@ export function fromCall(under: BlockState | undefined, p: Procedure, call: Bloc
     const end = body && stackOf(body).at(-1)!;
     if (call.type !== TAIL_CALL) { if (end?.type === TAIL_CALL) end.type = CALL; }
     else if (!end || !isEnd(end)) {
-      const exit: BlockState = { type: "control_stop", fields: { WHAT: "this" } };
+      const exit = plainExit();
       if (end) end.next = { block: exit }; else body = exit;
     }
   }
@@ -83,8 +85,9 @@ export function draftOf(s: Segment, scope: readonly Param[], name: string): Draf
   return { procedure: { id: crypto.randomUUID(), parts: structuredClone([...own, ...params]), warp: false }, from };
 }
 /** The definition with the blocks under it, and the call that goes where they were. `p`: the draft as the person left it. Blocks that end in an exit become
-    a custom block that is run with "and exit": then every exit among them still ends what it ended before. */
-export function toProcedure(s: Segment, p: Procedure, from: Draft["from"]): { definition: BlockState; call: BlockState } {
+    a custom block that is run with "and exit": then every exit among them still ends what it ended before. `held`: they stand in something that can be
+    interrupted, which "and exit" would leave before they run; there the exit comes after the call, as a block of its own. */
+export function toProcedure(s: Segment, p: Procedure, from: Draft["from"], held = false): { definition: BlockState; call: BlockState } {
   const inside = s.body && structuredClone(s.body), to = new Map([...from].map(([now, was]) => [was, now]));
   if (inside) for (const b of walkBlocks([inside])) if (isParamBlock(b.type) && to.has(paramOf(b))) b.extraState = { param: to.get(paramOf(b)) };
   const exits = inside !== null && endsInExit(inside), under = inside && (withoutExit(inside) ?? inside), inputs: Record<string, Socket> = {};
@@ -95,7 +98,7 @@ export function toProcedure(s: Segment, p: Procedure, from: Draft["from"]): { de
   }
   return {
     definition: { type: DEFINITION, extraState: structuredClone(p), ...(under ? { next: { block: under } } : {}) },
-    call: { type: exits ? TAIL_CALL : CALL, extraState: { procedure: p.id }, inputs },
+    call: { type: exits && !held ? TAIL_CALL : CALL, extraState: { procedure: p.id }, inputs, ...(exits && held ? { next: { block: plainExit() } } : {}) },
   };
 }
 

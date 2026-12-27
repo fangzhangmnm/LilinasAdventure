@@ -5,6 +5,7 @@ type Socket = {
     shadow?: BlockState;
 };
 export declare const hasExit: (first: BlockState) => boolean;
+export declare const hasTailCall: (first: BlockState) => boolean;
 /** Whatever is done in these blocks, the script they are in is over after them. */
 export declare function endsInExit(first: BlockState): boolean;
 export interface Segment {
@@ -20,7 +21,7 @@ export declare const wordsOf: (p: {
 }) => string;
 export declare const fromBlocks: (body: BlockState) => Segment;
 export declare const fromDo: (b: BlockState) => Segment;
-/** `under`: what the custom block does. `last`: nothing of the script runs after the call. In its place, an exit ends more than it did in a custom
+/** `under`: what the custom block does. `last`: nothing of the script runs after the call, and it stands in nothing that can be interrupted. In its place, an exit ends more than it did in a custom
     block; what can be done about that without changing the blocks in the middle is done here. */
 export declare function fromCall(under: BlockState | undefined, p: Procedure, call: BlockState, last: boolean): Segment;
 export declare const toDo: (s: Segment) => BlockState;
@@ -32,8 +33,9 @@ export interface Draft {
 /** `scope`: what is known by name where the segment stands. `name`: what to call it if it has no name. */
 export declare function draftOf(s: Segment, scope: readonly Param[], name: string): Draft;
 /** The definition with the blocks under it, and the call that goes where they were. `p`: the draft as the person left it. Blocks that end in an exit become
-    a custom block that is run with "and exit": then every exit among them still ends what it ended before. */
-export declare function toProcedure(s: Segment, p: Procedure, from: Draft["from"]): {
+    a custom block that is run with "and exit": then every exit among them still ends what it ended before. `held`: they stand in something that can be
+    interrupted, which "and exit" would leave before they run; there the exit comes after the call, as a block of its own. */
+export declare function toProcedure(s: Segment, p: Procedure, from: Draft["from"], held?: boolean): {
     definition: BlockState;
     call: BlockState;
 };

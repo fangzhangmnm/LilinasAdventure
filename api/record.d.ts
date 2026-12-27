@@ -8,6 +8,8 @@ export interface Film {
 export interface Recording {
     canvas: HTMLCanvasElement;
     stop: () => void;
+    /** performance.now() at the start. */
+    from: number;
     /** Also when the browser stops by itself. Rejects when nothing was recorded. */
     done: Promise<Film>;
 }

@@ -35,6 +35,7 @@
 | 存档、开文件、键盘事件、变量 | `pc` |
 | 打字搜积木（`block-finder.ts`、`block-match.ts`、`carry.ts`） | `find` |
 | 复制、框选、拖给别的角色（`selection.ts`、`drag-piece.ts`、`sprite-places.ts`） | `copy` |
+| 笔框选、长按选中的（`selection.ts`） | `pen` |
 | 角色、造型、声音、消息、克隆、帧率、跳台游戏（`sprite-sheet.ts`、`stage.ts`、`audio.ts`、`vm.ts`） | `game` |
 | 数学积木收成公式（`math-view.ts`、`block-tex.ts`、`typeset.ts`） | `math` |
 | 求和（`sum-blocks.ts`） | `sum` |
@@ -44,11 +45,12 @@
 | 自制积木（`procedure*.ts`） | `custom` |
 | 执行并退出（`procedures_tailcall`） | `exit` |
 | 「做」和几种写法互转 | `do` |
+| 可以被…打断（`control_interruptible`） | `interrupt` |
 | 帽子的别名（`hat-alias.ts`） | `alias` |
 | 积木变成自制积木、拆开（`procedure-swap.ts`、`procedure-rewrite.ts`） | `swap` |
 | 参数断行、函数的参数名、形参排序（`param-lines.ts`、`param-drag.ts`、`fn-names.ts`、`procedure-sheet.ts`） | `params` |
 | 积木接在右边（`block-lines.ts`） | 单独一份 `npm run lines`，两档画法各一遍，约 2 分钟；动了拖动、复制、画法也跑它 |
-| 录舞台（`record.ts`，`audio.ts` 的出声线路，`stage.ts`） | `film` |
+| 录舞台（`record.ts`，`reel.ts`，`gif.ts`，`audio.ts` 的出声线路，`stage.ts`） | `film` |
 | 版面、各种屏幕大小 | `sizes` |
 
 解释器和文件格式的规则先写在单元测试里（`test/*.test.mjs`），界面测试只管手到画面这一段。
