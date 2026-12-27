@@ -109,11 +109,7 @@ export declare class Vm {
     private frame;
     private readonly messages;
     messagesShown: boolean;
-    /** The last message that was sent, to anyone, and how many times since the flag. */
-    lastSent: {
-        name: string;
-        times: number;
-    } | null;
+    /** By id, in the order they were first sent since the flag: how many times, to anyone, and in which frame last. */
     private readonly sent;
     private readonly sounds;
     private readonly masks;
@@ -140,6 +136,12 @@ export declare class Vm {
         messagesShown: boolean;
         variables: Variable[];
     };
+    /** The messages sent since the flag, for their readouts. `lit`: sent a moment ago. */
+    sentMessages(): {
+        name: string;
+        times: number;
+        lit: boolean;
+    }[];
     /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */
     valueOf(v: Variable): Value;
     /** The sprite itself, never a clone. */

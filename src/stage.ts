@@ -54,7 +54,8 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     for (const s of vm.sprites) if (s.visible && s.bubble !== null) drawBubble(vm, s, s.bubble);
     let y = 6;
     for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), show(vm.valueOf(v)).slice(0, 24), y);
-    if (vm.messagesShown && vm.lastSent) drawReadout(T.messageReadout, `${vm.lastSent.name.slice(0, 24)} ×${vm.lastSent.times}`, y);
+    y = 6;
+    if (vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? "#f07f2e" : "#a9adb8");
   }
 
   function drawOn(other: HTMLCanvasElement): void {
@@ -138,15 +139,15 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.fillStyle = "#2b2f3a"; g.textBaseline = "middle"; g.textAlign = "left";
     lines.forEach((l, i) => g.fillText(l, x + pad, y + pad - 3 + lh * (i + 0.5)));
   }
-  function drawReadout(name: string, value: string, y: number): number {
+  function drawReadout(name: string, value: string, y: number, right = false, colour = "#f07f2e"): number {
     g.font = `13px ${FONT}`;
     g.textBaseline = "middle"; g.textAlign = "left";
     const nw = g.measureText(name).width, vw = Math.max(26, g.measureText(value).width + 12);
-    const w = 8 + nw + 8 + vw + 5;
-    g.fillStyle = "rgba(255,255,255,.88)"; g.beginPath(); g.roundRect(6, y, w, 24, 6); g.fill();
-    g.fillStyle = "#4a4f5c"; g.fillText(name, 14, y + 12.5);
-    g.fillStyle = "#f07f2e"; g.beginPath(); g.roundRect(6 + 8 + nw + 8, y + 3, vw, 18, 5); g.fill();
-    g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(value, 6 + 8 + nw + 8 + vw / 2, y + 12.5);
+    const w = 8 + nw + 8 + vw + 5, x = right ? STAGE_W - 6 - w : 6;
+    g.fillStyle = "rgba(255,255,255,.88)"; g.beginPath(); g.roundRect(x, y, w, 24, 6); g.fill();
+    g.fillStyle = "#4a4f5c"; g.fillText(name, x + 8, y + 12.5);
+    g.fillStyle = colour; g.beginPath(); g.roundRect(x + 8 + nw + 8, y + 3, vw, 18, 5); g.fill();
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(value, x + 8 + nw + 8 + vw / 2, y + 12.5);
     return y + 28;
   }
 

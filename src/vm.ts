@@ -30,6 +30,8 @@ import { type Value, readFraction, readNumber } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
+/** How long (s) the readout of a message stays lit after it was sent: a frame is too short to be seen. */
+const MESSAGE_LIT = 0.3;
 /** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
 export const WARP_TIME = 500;
 /** So many calls inside calls are a block that never stops calling itself. The script ends there, before the memory does. */
@@ -205,9 +207,8 @@ export class Vm {
   private frame = 0;
   private readonly messages: readonly Message[];
   messagesShown: boolean;
-  /** The last message that was sent, to anyone, and how many times since the flag. */
-  lastSent: { name: string; times: number } | null = null;
-  private readonly sent = new Map<string, number>();
+  /** By id, in the order they were first sent since the flag: how many times, to anyone, and in which frame last. */
+  private readonly sent = new Map<string, { times: number; frame: number }>();
   private readonly sounds: readonly Sound[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
@@ -262,6 +263,10 @@ export class Vm {
   state(): { camera: Point; messagesShown: boolean; variables: Variable[] } {
     return { camera: { ...this.camera }, messagesShown: this.messagesShown, variables: [...this.variables.values()].map((v) => ({ ...v, value: this.valueOf(v) })) };
   }
+  /** The messages sent since the flag, for their readouts. `lit`: sent a moment ago. */
+  sentMessages(): { name: string; times: number; lit: boolean }[] {
+    return [...this.sent].map(([id, s]) => ({ name: this.messages.find((m) => m.id === id)?.name ?? id, times: s.times, lit: this.frame - s.frame < MESSAGE_LIT * this.framesPerSecond }));
+  }
   /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */
   valueOf(v: Variable): Value { return v.spriteId === null ? v.value : this.sprite(v.spriteId).own.get(v.id) ?? 0; }
 
@@ -304,7 +309,6 @@ export class Vm {
     this.stopAll();
     this.warned.clear();
     this.sent.clear();
-    this.lastSent = null;
     this.startHats("event_flag", this.sprites, true);
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the camera stays where it is. */
@@ -624,9 +628,8 @@ export class Vm {
     const name = child?.type === "la_message" ? null : String(this.input(t, id, "MESSAGE"));
     const message = name === null ? child!.fields.MESSAGE : this.messages.find((m) => sameName(m.name, name))?.id;
     if (message === undefined) return [];
-    const key = String(message), times = (this.sent.get(key) ?? 0) + 1;
-    this.sent.set(key, times);
-    this.lastSent = { name: this.messages.find((m) => m.id === key)?.name ?? key, times };
+    const key = String(message), was = this.sent.get(key);
+    this.sent.set(key, { times: (was?.times ?? 0) + 1, frame: this.frame });
     for (const s of to) s.heard.set(key, (s.heard.get(key) ?? 0) + 1);
     return this.startHats("event_received", to, true, (n) => n.fields.MESSAGE === message);
   }

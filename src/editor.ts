@@ -8,6 +8,7 @@ import { NAMED, NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeThem
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
+import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
 import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
 import type { View } from "./view.ts";
@@ -71,6 +72,7 @@ const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.ind
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale(zh as unknown as { [key: string]: string });
   defineBlocks();
+  letHatsHaveAliases();
   letBreakBefore(NAMED);
   letSideBySide(Object.keys(Blockly.Blocks));
   sheet.open = editSource;

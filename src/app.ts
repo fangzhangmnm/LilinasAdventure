@@ -554,7 +554,7 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
 
 // ---- time ------------------------------------------------------------------------------------------------
 
-let last = 0, owed = 0, unsaved = false;
+let last = 0, owed = 0, unsaved = false, glowing = false;
 /** Clones have no limit; a frame that takes this long (ms) stops the clock and asks instead of freezing the page. */
 const PATIENCE = 1000;
 let patience = PATIENCE, stuck = false;
@@ -567,7 +567,9 @@ function frame(now: number): void {
   let ran = false, stepped = false;
   if (stuck) owed = 0;
   while (owed >= step - 2) { stepped = true; ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
-  if (ran || repaint) {
+  const lit = vm.messagesShown && vm.sentMessages().some((m) => m.lit), wentOut = glowing && !lit; // nothing may be running any more by then
+  glowing = lit;
+  if (ran || repaint || wentOut) {
     repaint = false;
     stage.draw();
     paintCards();

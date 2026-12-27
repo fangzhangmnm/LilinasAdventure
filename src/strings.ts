@@ -65,7 +65,10 @@ export const T = {
   procedureKept: "还有积木在用它，没有删。先删掉用它的那些。",
 
   newMessage: "新消息…",
-  messageReadout: "广播",
+  giveAlias: "起个别名",
+  changeAlias: "改别名",
+  aliasTitle: "这条脚本是干什么的？（空着 = 不要别名）",
+  messageReadout: (name: string) => `广播 ${name}`,
   messageTitle: "消息叫什么？",
 
   addSprite: "加角色",
