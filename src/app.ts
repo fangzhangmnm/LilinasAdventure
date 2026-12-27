@@ -7,11 +7,13 @@ import * as Blockly from "blockly/core";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
 import { answer, ask, askWith, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
-import { type CollisionShape, type CostumeMask, isBlank, mirroredShapes, shapesFor } from "./geometry.ts";
+import { type CollisionShape, type CostumeMask, STAGE_H, STAGE_W, isBlank, mirroredShapes, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
+import { toGif } from "./gif.ts";
+import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, record } from "./record.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { createStage } from "./stage.ts";
@@ -63,7 +65,7 @@ async function present(p: Project): Promise<void> {
   images = new Map([...art].map(([id, a]) => [id, a.image]));
   for (const s of p.sprites) learnProcedures(s.scripts.blocks);
   openSprite = p.sprites[0]!.id;
-  $("fps").textContent = T.fps(p.framesPerSecond);
+  if (!recording) $("fps").textContent = T.fps(p.framesPerSecond);
   unstick();
   buildCards();
   openScripts(openSprite);
@@ -576,7 +578,7 @@ function frame(now: number): void {
     editor.setRunning(vm.runningTops(openSprite));
   }
   // also when nothing moves: the film runs on
-  if (recording && stepped) stage.drawOn(recording.canvas);
+  if (recording && stepped) { stage.drawOn(recording.canvas); keepPicture(); }
   // after the step: scripts have put everything in its place, so the first picture is the game's own
   if (ready && stepped && (ran || cue)) void roll(ready);
   const took = performance.now() - began;
@@ -594,6 +596,24 @@ function frame(now: number): void {
 // ---- a film of the stage -----------------------------------------------------------------------------------
 
 let recording: Recording | null = null, left = false;
+/** The same stage a second time, as big as the stage counts itself, for a GIF. */
+const GIF_W = STAGE_W, GIF_H = STAGE_H;
+/** Seconds. Up to LONG a GIF has its full rate; past it, slower, so that it stays under the 3 MB that itch takes; past MOST the rest is left out. */
+const LONG = 61, MOST = 91, RATE = 15, SLOW_RATE = 10;
+/** Bytes of memory for the pictures of one GIF. */
+const REEL = 100e6;
+const small = Object.assign(document.createElement("canvas"), { width: GIF_W, height: GIF_H });
+const smallPen = small.getContext("2d", { alpha: false, willReadFrequently: true })!;
+let reel: Reel | null = null, steps = 0;
+function keepPicture(): void {
+  const at = performance.now() - recording!.from;
+  const time = `${Math.floor(at / 60000)}:${String(Math.floor(at / 1000) % 60).padStart(2, "0")}`;
+  if ($("fps").textContent !== time) $("fps").textContent = time;
+  $("fps").classList.toggle("late", at >= 60000);
+  if (!reel || at >= MOST * 1000 || steps++ % (vm.framesPerSecond / 30)) return; // 30 a second can be halved and thirded
+  stage.drawOn(small);
+  reel.add(smallPen.getImageData(0, 0, GIF_W, GIF_H).data, at);
+}
 /** Ready to record: the film begins with the first frame in which something runs, or with the green flag. */
 let ready: { kind: string; sound: Awaited<ReturnType<typeof listenIn>> } | null = null, preparing = false, cue = false;
 function showFilm(pressed: "false" | "mixed" | "true", title: string): void {
@@ -619,31 +639,56 @@ async function roll({ kind, sound }: NonNullable<typeof ready>): Promise<void> {
   let got: Film;
   try {
     recording = record(kind, sound?.stream ?? null, stage.drawOn);
+    reel = createReel(GIF_W, GIF_H, REEL); steps = 0;
+    keepPicture();
     showFilm("true", T.recordStop);
     got = await recording.done;
-  } catch { toast(T.recordFailed); return; }
-  finally { recording = null; sound?.close(); showFilm("false", T.record); }
-  offerFilm(got, left);
+  } catch { reel = null; toast(T.recordFailed); return; }
+  finally {
+    recording = null; sound?.close(); showFilm("false", T.record);
+    $("fps").textContent = T.fps(project.framesPerSecond); $("fps").classList.remove("late");
+  }
+  offerFilm(got, reel, left);
+  reel = null;
 }
-/** Stays until answered: nothing else holds the film. The button is needed, an iPad shares only right after a press. */
-function offerFilm(f: Film, cut: boolean): void {
-  const { box, body, row } = sheet(T.filmTitle), name = fileName(f.ending);
-  body.append(el("p", "", T.filmSize(f.seconds.toFixed(1), (f.blob.size / 1e6).toFixed(2), f.ending.toUpperCase())));
+/** Stays until answered: nothing else holds the film. The buttons are needed, an iPad shares only right after a press. */
+function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
+  const { box, body, row } = sheet(T.filmTitle), size = (b: Blob): string => (b.size < 1e5 ? `${Math.ceil(b.size / 1000)} KB` : `${(b.size / 1e6).toFixed(2)} MB`);
+  body.append(el("p", "", T.filmSize(f.seconds.toFixed(1), size(f.blob), f.ending.toUpperCase())));
+  const about = el("p", "", T.gifNone);
+  body.append(about);
   if (cut) body.append(el("p", "", T.filmLeft));
   body.append(el("p", "", T.filmBody));
-  const drop = el("button", "btn danger", T.filmDrop), save = el("button", "btn main", T.filmSave);
+  const drop = el("button", "btn danger", T.filmDrop), asGif = el("button", "btn", T.gifSave), save = el("button", "btn main", T.filmSave);
+  const giveUp = new AbortController();
+  box.addEventListener("close", () => giveUp.abort());
   drop.addEventListener("click", () => box.close());
-  save.addEventListener("click", () => void (async () => {
-    save.disabled = true;
-    const r = await saveFile(name, f.blob);
-    save.disabled = false;
-    if (r === "saved") { box.close(); toast(T.saved(name)); }
+  const saves = (button: HTMLButtonElement, blob: () => Blob, name: string): void => button.addEventListener("click", () => void (async () => {
+    button.disabled = true;
+    const r = await saveFile(name, blob());
+    button.disabled = false;
+    if (r === "saved") { toast(T.saved(name)); drop.textContent = T.filmDone; drop.classList.remove("danger"); }
     if (r === "failed") toast(T.filmFailed);
   })());
+  saves(save, () => f.blob, fileName(f.ending));
+  let gif: Blob;
+  saves(asGif, () => gif, fileName("gif"));
+  asGif.disabled = true;
   box.addEventListener("keydown", (e) => { if (e.key === "Escape") e.preventDefault(); });
   box.addEventListener("cancel", (e) => e.preventDefault());
-  row.append(drop, save);
+  row.append(drop, asGif, save);
   box.showModal();
+  if (pictures) void (async () => { // made right away: its size is worth knowing before it is saved
+    try {
+      about.textContent = T.gifMaking(0);
+      await pictures.end();
+      const whole = f.seconds * 1000, length = Math.min(whole, MOST * 1000, pictures.stoppedAt ?? Infinity), fps = whole < LONG * 1000 ? RATE : SLOW_RATE;
+      const bytes = await toGif(pictures.read, { width: GIF_W, height: GIF_H, fps, length, signal: giveUp.signal, progress: (p) => { about.textContent = T.gifMaking(Math.round(p * 100)); } });
+      gif = new Blob([bytes], { type: "image/gif" });
+      about.textContent = T.gifSize(size(gif), GIF_W, GIF_H, fps) + (length < whole ? T.gifCut(Math.floor(length / 1000)) : "");
+      asGif.disabled = false;
+    } catch (e) { if (!giveUp.signal.aborted) { console.warn("gif", e); about.textContent = T.gifFailed; } }
+  })();
 }
 
 // ---- keys and buttons --------------------------------------------------------------------------------------
@@ -690,6 +735,7 @@ function enlarge(on: boolean): void {
 $("flag").addEventListener("click", () => { unstick(); forgive(); vm.greenFlag(); cue = true; repaint = true; });
 $("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint = true; });
 $("fps").addEventListener("click", () => void (async () => {
+  if (recording) return; // it is a clock now
   const kind = (n: FramesPerSecond) => (project.framesPerSecond === n ? "main" as const : undefined);
   const n = await choose<FramesPerSecond>(T.fpsTitle, T.fpsBody, ([30, 60] as const).map((v) => ({ label: T.fps(v), value: v, ...(kind(v) ? { kind: kind(v)! } : {}) })));
   if (n === null || n === project.framesPerSecond) return;

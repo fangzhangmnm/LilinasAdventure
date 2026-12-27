@@ -1871,6 +1871,7 @@ async function open(viewport, touch) {
     assert.equal(await page.evaluate(() => window.filmed.getContext("2d").getContextAttributes().alpha), false);
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     assert.deepEqual(await button.boundingBox(), before, "the button stays where it is");
+    assert.match(await page.locator("#fps").textContent(), /^0:0\d$/);
     await page.waitForTimeout(800);
     await tap(page.locator("#big")); await page.waitForTimeout(700); // the stage on screen changes size half way
     await tap(page.locator("#big")); await hand.twice(await onCode("sound_play")); await page.waitForTimeout(700); // a second sound after the first is over
@@ -1887,7 +1888,16 @@ async function open(viewport, touch) {
     assert.match(d.suggestedFilename(), /^lilinas-adventure-\d{8}-\d{4}\.(mp4|webm)$/);
     const path = `tmp/film.${d.suggestedFilename().split(".").pop()}`;
     await d.saveAs(path);
+    assert.ok(await box.isVisible(), "the other one can still be saved");
+    await box.locator(".btn:enabled", { hasText: "存 GIF" }).waitFor();
+    assert.match(await box.textContent(), /GIF：[\d.]+ [KM]B，480 × 360，一秒 15 帧/);
+    await page.screenshot({ path: "tmp/film-gif.png" });
+    const [e] = await Promise.all([page.waitForEvent("download"), tap(box.locator(".btn", { hasText: "存 GIF" }))]);
+    assert.match(e.suggestedFilename(), /\.gif$/);
+    await e.saveAs("tmp/film.gif");
+    await tap(box.locator(".btn").first());
     assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await page.locator("#fps").textContent(), "30 帧", "the clock is the rate again");
     const data = (await readFile(path)).toString("base64"), other = await u.context.newPage(); // away from the page's own rules on what may load
     const seen = await other.evaluate(async (b64) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), v = document.createElement("video");
@@ -1906,6 +1916,20 @@ async function open(viewport, touch) {
     assert.ok([0xe6, 0xf3, 0xfb].every((x, i) => Math.abs(x - seen.sky[i]) <= 3), `the sky keeps its colour: ${seen.sky}`);
     assert.ok(seen.seconds > 1.5, `${seen.seconds} s`);
     assert.ok(seen.loud.at(-1) - seen.loud[0] > 1, `both sounds are in it: ${seen.loud}`);
+    const gif = await page.evaluate(async (b64) => {
+      const d = new ImageDecoder({ type: "image/gif", data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) });
+      await d.tracks.ready; await d.completed;
+      let ms = 0, sky;
+      for (let i = 0; i < d.tracks.selectedTrack.frameCount; i++) {
+        const { image } = await d.decode({ frameIndex: i });
+        ms += image.duration / 1000;
+        if (!sky) { const g = Object.assign(document.createElement("canvas"), { width: 480, height: 360 }).getContext("2d"); g.drawImage(image, 0, 0); sky = [...g.getImageData(240, 350, 1, 1).data]; }
+        image.close();
+      }
+      return { ms, sky };
+    }, (await readFile("tmp/film.gif")).toString("base64"));
+    assert.ok(Math.abs(gif.ms / 1000 - seen.seconds) < 0.5, `the GIF lasts as long as the film: ${gif.ms} ms, ${seen.seconds} s`);
+    assert.deepEqual(gif.sky, [0xe6, 0xf3, 0xfb, 255]);
     await other.close();
 
     await tap(button); await tap(page.locator("#flag")); await page.waitForTimeout(500); // no script waits for the flag here; it is the cue all the same

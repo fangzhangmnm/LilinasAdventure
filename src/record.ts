@@ -19,6 +19,8 @@ export interface Film { blob: Blob; ending: "mp4" | "webm"; seconds: number }
 export interface Recording {
   canvas: HTMLCanvasElement;
   stop: () => void;
+  /** performance.now() at the start. */
+  from: number;
   /** Also when the browser stops by itself. Rejects when nothing was recorded. */
   done: Promise<Film>;
 }
@@ -50,5 +52,5 @@ export function record(kind: string, sound: MediaStream | null, draw: (canvas: H
     });
   });
   recorder.start(PIECE);
-  return { canvas, done, stop: () => { if (recorder.state !== "inactive") recorder.stop(); } };
+  return { canvas, from, done, stop: () => { if (recorder.state !== "inactive") recorder.stop(); } };
 }
