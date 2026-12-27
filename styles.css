@@ -74,6 +74,9 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #shapes[aria-pressed="true"] { background: #dbe8fd; color: var(--ink); }
 #film { color: #c8372d; }
 #film[aria-pressed="true"] { background: #c8372d; color: #fff; }
+#film[aria-pressed="mixed"] { background: #fbe3e0; }
+#film[aria-pressed="mixed"] svg { animation: ready 1s steps(2, jump-none) infinite; }
+@keyframes ready { from { opacity: 1; } to { opacity: .2; } }
 #fps { color: var(--soft); font-variant-numeric: tabular-nums; }
 #stagebox { flex: none; width: 100%; aspect-ratio: 4 / 3; }
 #stage { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; border: 1px solid var(--line); touch-action: none; background: #e6f3fb; }
@@ -127,7 +130,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   #sprites { grid-template-columns: minmax(0, 1fr); }
   body:not(.play) #shapes { display: none; } /* no room beside the flag; it is there on the enlarged stage */
   body:not(.play) #film[aria-pressed="false"] { display: none; } /* nor for this one */
-  body:not(.play) #run:has(#film[aria-pressed="true"]) #fps { display: none; } /* left the enlarged stage while recording: the way to stop it stays */
+  body:not(.play) #run:not(:has(#film[aria-pressed="false"])) #fps { display: none; } /* left the enlarged stage while recording: the way to stop it stays */
   body:not(.play) #pad { display: none; } /* the sprite cards need the room; the keys are there on the enlarged stage */
   #pad button { width: 40px; height: 34px; font-size: 16px; border-radius: 8px; }
   #pad button.space { width: 40px; font-size: 12px; }

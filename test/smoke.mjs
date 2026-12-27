@@ -1674,12 +1674,18 @@ async function open(viewport, touch) {
     await take("声音", "sound_play", { x: 420, y: 200 });
     const before = await button.boundingBox();
     await page.evaluate(() => { const o = HTMLCanvasElement.prototype.captureStream; HTMLCanvasElement.prototype.captureStream = function (...a) { window.filmed = this; return o.apply(this, a); }; });
+    await tap(button); await page.waitForTimeout(300);
+    assert.equal(await button.getAttribute("aria-pressed"), "mixed", "nothing runs yet: it waits");
+    assert.equal(await page.evaluate(() => window.filmed), undefined);
+    await page.screenshot({ path: "tmp/film-ready.png" });
     await tap(button);
+    assert.equal(await button.getAttribute("aria-pressed"), "false", "changed one's mind");
+    await tap(button);
+    await hand.twice(await onCode("sound_play")); // a script of a single frame is enough
     // with alpha the MP4 of Edge on Windows comes out too light; this browser makes no MP4, so ask the canvas
     assert.equal(await page.evaluate(() => window.filmed.getContext("2d").getContextAttributes().alpha), false);
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     assert.deepEqual(await button.boundingBox(), before, "the button stays where it is");
-    await hand.twice(await onCode("sound_play"));
     await page.waitForTimeout(800);
     await tap(page.locator("#big")); await page.waitForTimeout(700); // the stage on screen changes size half way
     await tap(page.locator("#big")); await hand.twice(await onCode("sound_play")); await page.waitForTimeout(700); // a second sound after the first is over
@@ -1717,7 +1723,13 @@ async function open(viewport, touch) {
     assert.ok(seen.loud.at(-1) - seen.loud[0] > 1, `both sounds are in it: ${seen.loud}`);
     await other.close();
 
-    await tap(button); await page.waitForTimeout(500); // going away ends it, and says so
+    await tap(button); await tap(page.locator("#flag")); await page.waitForTimeout(500); // no script waits for the flag here; it is the cue all the same
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    await tap(page.locator("#stop")); // stopping the game ends the film
+    await box.waitFor();
+    await tap(box.locator(".btn.danger"));
+
+    await tap(button); await tap(page.locator("#flag")); await page.waitForTimeout(500); // going away ends it, and says so
     await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.visibilityState; });
     await box.waitFor();
     assert.match(await box.textContent(), /只录到那一刻/);

@@ -575,6 +575,8 @@ function frame(now: number): void {
   }
   // also when nothing moves: the film runs on
   if (recording && stepped) stage.drawOn(recording.canvas);
+  // after the step: scripts have put everything in its place, so the first picture is the game's own
+  if (ready && stepped && (ran || cue)) void roll(ready);
   const took = performance.now() - began;
   if (vm.running && !stuck && took > patience) {
     stuck = true;
@@ -589,29 +591,36 @@ function frame(now: number): void {
 
 // ---- a film of the stage -----------------------------------------------------------------------------------
 
-let recording: Recording | null = null, preparing = false, left = false;
+let recording: Recording | null = null, left = false;
+/** Ready to record: the film begins with the first frame in which something runs, or with the green flag. */
+let ready: { kind: string; sound: Awaited<ReturnType<typeof listenIn>> } | null = null, preparing = false, cue = false;
+function showFilm(pressed: "false" | "mixed" | "true", title: string): void {
+  $("film").setAttribute("aria-pressed", pressed);
+  $("film").title = title;
+}
 async function film(): Promise<void> {
   if (recording) { recording.stop(); return; }
+  if (ready) { ready.sound?.close(); ready = null; showFilm("false", T.record); return; }
   if (preparing) return;
-  const kind = filmKind(), button = $("film");
+  const kind = filmKind();
   if (!kind) { toast(T.recordNone); return; }
   preparing = true;
-  const sound = await listenIn();
+  const sound = await listenIn(); // here and not later: it takes a press
+  preparing = false;
+  ready = { kind, sound }; cue = false;
+  showFilm("mixed", T.recordCancel);
+  const say = [...(vm.running ? [] : [T.recordReady]), ...(sound ? [] : [T.recordNoSound])];
+  if (say.length) toast(say.join(""));
+}
+async function roll({ kind, sound }: NonNullable<typeof ready>): Promise<void> {
+  ready = null; left = false;
   let got: Film;
   try {
-    left = false;
     recording = record(kind, sound?.stream ?? null, stage.drawOn);
-    button.setAttribute("aria-pressed", "true");
-    button.title = T.recordStop;
-    if (!sound) toast(T.recordNoSound);
+    showFilm("true", T.recordStop);
     got = await recording.done;
   } catch { toast(T.recordFailed); return; }
-  finally {
-    recording = null; preparing = false;
-    sound?.close();
-    button.setAttribute("aria-pressed", "false");
-    button.title = T.record;
-  }
+  finally { recording = null; sound?.close(); showFilm("false", T.record); }
   offerFilm(got, left);
 }
 /** Stays until answered: nothing else holds the film. The button is needed, an iPad shares only right after a press. */
@@ -676,8 +685,8 @@ function enlarge(on: boolean): void {
   document.body.classList.toggle("play", on);
   stage.resize();
 }
-$("flag").addEventListener("click", () => { unstick(); forgive(); vm.greenFlag(); repaint = true; });
-$("stop").addEventListener("click", () => { unstick(); vm.stopAll(); repaint = true; });
+$("flag").addEventListener("click", () => { unstick(); forgive(); vm.greenFlag(); cue = true; repaint = true; });
+$("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint = true; });
 $("fps").addEventListener("click", () => void (async () => {
   const kind = (n: FramesPerSecond) => (project.framesPerSecond === n ? "main" as const : undefined);
   const n = await choose<FramesPerSecond>(T.fpsTitle, T.fpsBody, ([30, 60] as const).map((v) => ({ label: T.fps(v), value: v, ...(kind(v) ? { kind: kind(v)! } : {}) })));

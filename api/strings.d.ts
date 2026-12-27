@@ -127,6 +127,8 @@ export declare const T: {
     fpsTitle: string;
     fpsBody: string;
     record: string;
+    recordReady: string;
+    recordCancel: string;
     recordStop: string;
     recordNone: string;
     recordFailed: string;

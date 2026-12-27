@@ -135,10 +135,12 @@ export const T = {
   fpsBody: "跟着这份作品走，最好一开始就定。速度写的是每一帧走多少，换了以后整个游戏会快一倍或慢一半，数要自己改。",
 
   record: "录舞台",
+  recordReady: "准备好了，按绿旗开录。",
+  recordCancel: "先不录了",
   recordStop: "停止录制",
   recordNone: "这个浏览器不会录视频。",
   recordFailed: "没有录下来。",
-  recordNoSound: "在录了，但这台设备现在不出声，这一段没有声音。",
+  recordNoSound: "这台设备现在不出声，录出来没有声音。",
   filmTitle: "录好了",
   filmSize: (seconds: string, mb: string, ending: string) => `${seconds} 秒，${mb} MB，${ending}。`,
   filmLeft: "离开了这个页面，只录到那一刻。",
