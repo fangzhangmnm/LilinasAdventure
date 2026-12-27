@@ -1,14 +1,15 @@
-// Blocks side by side: if pressed("a"): moveX(-5); face(270). A statement block can stand to the right of the one before it,
-// on the same line, as well as under it. What runs next is still "the next block".
-// A block with a mouth can hold what is in it in two ways: under its head, as ever, or to the right of its head. To the
-// right of it there is nothing else: all of that is inside. It then has no mouth, and its colour goes round what it holds.
+// Blocks side by side, as short statements share a line in Python: if pressed("a"): moveX(-5); face(270). A plain block can stand
+// to the right of the one before it, on the same line, as well as under it. What runs next is still "the next block".
+// A block with a mouth can hold what is in it in two ways: under its head, as ever, or to the right of its head. What stands there
+// is one line of plain blocks, all of it inside, and there is no mouth then: the colour of the block goes round what it holds.
 // Each mouth of if / else is one or the other by itself. What comes after such a block starts a new line.
-// A line is as tall as its tallest block, all tops level; the next line starts under all of it.
+// So whatever stands to the right of something never goes on downwards, and a block with a mouth always starts a line.
+// A line is as tall as its tallest block, all tops level, and the others are stretched to that, so that there are no holes.
 // Knows Blockly and nothing about sprites or stages, so that it can serve another editor as it is:
 //   letSideBySide(types) once the blocks are defined, and a renderer that is LinesRenderer or extends it. Whoever takes blocks out of a stack or
 //   copies them without Blockly's own hands calls takePlace and standAlone.
-// Saved in extraState: { sameLine: true } on the block that stands to the right of another one, or, first in a mouth, of the head.
-// On the first block of a stack, and right after a block with a mouth, it means nothing.
+// Saved in extraState: { sameLine: true } on the block that stands to the right of another one, or of the head it is in: then all
+// that are in that mouth have it. On the first block of a stack, on a block with a mouth and right after one, it means nothing.
 // Reaches into Blockly where there is no way in from outside (each place is in `inner`, and a missing one stops the page at
 // once): look at them again when Blockly is upgraded. Written against 13.5.1, left to right only.
 // created 2026-12-26 by Claude Code
@@ -19,6 +20,8 @@ type Conn = Blockly.RenderedConnection;
 type Side = "right" | "below";
 interface Candidate { local: Conn; neighbour: Conn; distance: number; side?: Side; /** From here to there, once the hand has moved by `delta`. */ gap?: (delta: Point) => number }
 interface Point { x: number; y: number }
+/** A previewer that can show a place without moving anything: `place` is the left end of the edge where the block would hang, or its top left corner if it goes to the right of something. False: Blockly's way, with an outline that gets room. */
+export interface PointsAt extends Blockly.IConnectionPreviewer { pointAt(place: Point, side: Side): boolean }
 
 const isNext = (c: Conn): boolean => c === c.getSourceBlock().nextConnection;
 const nextOf = (b: Blockly.Block): Block | null => b.getNextBlock() as Block | null;
@@ -36,11 +39,15 @@ function previewOf(c: Conn | null | undefined): Preview | null { for (const p of
 const mouthsOf = (b: Blockly.Block): Blockly.Input[] => b.inputList.filter((i) => i.type === Blockly.inputs.inputTypes.STATEMENT);
 const connOf = (mouth: Blockly.Input): Conn => mouth.connection as Conn;
 const firstIn = (mouth: Blockly.Input): Block | null => connOf(mouth).targetBlock() as Block | null;
+/** One line of plain blocks, or it could be: nothing in this stack has a mouth. */
+function plain(b: Block | null): boolean { for (; b; b = nextOf(b)) if (b.statementInputCount) return false; return true; }
 /** Whether a mouth holds what is in it to the right of its head. */
 function isBeside(mouth: Blockly.Input): boolean {
   const p = previewOf(connOf(mouth));
   if (p) return p.side === "right";
-  return !!firstIn(mouth)?.sameLine;
+  const first = firstIn(mouth);
+  for (let b = first; b; b = nextOf(b)) if (!b.sameLine) return false;
+  return first !== null && plain(first);
 }
 /** The mouth `b` is the first in. */
 const mouthOver = (b: Block): Blockly.Input | null => b.previousConnection?.targetConnection?.getParentInput() ?? null;
@@ -50,7 +57,13 @@ function onSameLine(b: Block): boolean {
   const shown = previewOf(b.previousConnection as Conn | null);
   if (shown && shown.local === b.previousConnection && shown.local.targetConnection === shown.at && isNext(shown.at)) return shown.side === "right";
   const p = b.sameLine ? before(b) : null;
-  return p !== null && !p.statementInputCount;
+  return p !== null && !p.statementInputCount && !b.statementInputCount;
+}
+/** Whether `b` is in the line to the right of a head. */
+function inside(b: Block): boolean {
+  for (let p; b.sameLine && (p = before(b)); ) b = p;
+  const m = mouthOver(b);
+  return m !== null && isBeside(m);
 }
 /** Whether `b` stands to the right of anything: another block, or the head of the one it is in. */
 const toTheRight = (b: Block): boolean => { const m = mouthOver(b); return m ? isBeside(m) : onSameLine(b); };
@@ -72,7 +85,7 @@ function markerAt(c: Conn | null): { side: Side; width: number; height: number }
 }
 const markerAfter = (b: Block): ReturnType<typeof markerAt> => markerAt(b.nextConnection as Conn | null);
 
-interface Line { start: Block; end: Block; width: number; height: number; /** The same, without an outline after the last block. */ own: { width: number; height: number }; endX: number }
+export interface Line { start: Block; end: Block; width: number; height: number; /** The same, without an outline after the last block. */ own: { width: number; height: number }; endX: number }
 /** The line that starts with `start`. */
 function lineFrom(start: Block): Line {
   const top = topOf(start);
@@ -88,7 +101,7 @@ function lineFrom(start: Block): Line {
     b = n;
   }
 }
-function lineOf(b: Block): Line {
+export function lineOf(b: Block): Line {
   for (let p; onSameLine(b) && (p = before(b)); ) b = p;
   return lineFrom(b);
 }
@@ -97,6 +110,9 @@ function lineOf(b: Block): Line {
 const rightOf = (b: Block): Point => ({ x: b.width, y: before(b) && onSameLine(b) ? 0 : topOf(b) });
 const below = (l: Line, height: number): Point => ({ x: -l.endX, y: height - (l.end === l.start ? 0 : topOf(l.start)) });
 
+/** The corner of a block, as its connections know it: they are kept up to date, and asking the page is slow. */
+const cornerOf = (b: Block): Point => { const c = (b.previousConnection ?? b.nextConnection) as Conn; return { x: c.x - c.getOffsetInBlock().x, y: c.y - c.getOffsetInBlock().y }; };
+const plus = (p: Point, q: Point): Point => ({ x: p.x + q.x, y: p.y + q.y });
 const notchX = (b: Block): number => b.workspace.getRenderer().getConstants().NOTCH_OFFSET_LEFT;
 
 /** Puts the connection under `b`, and what hangs on it, in place. */
@@ -124,24 +140,30 @@ function stackSize(b: Block): { width: number; height: number } {
     height += l.height;
     if (m?.side === "below") { width = Math.max(width, m.width); height += m.height; }
     start = nextOf(l.end);
-    if (!start && l.end.nextConnection && !lastBeside(l.start)) height += notchHeight(b);
+    if (!start && l.end.nextConnection) height += notchHeight(b);
   }
   return { width, height };
 }
-/** Whether the line that starts with `start` is the last one of what stands to the right of a head: nothing sticks out under it. */
-function lastBeside(start: Block): boolean {
-  let b = start;
-  for (let p; (p = before(b)); ) b = p;
-  const m = mouthOver(b);
-  return m !== null && isBeside(m) && !nextOf(lineFrom(start).end);
-}
 /** How much room there has to be to the right of the head of `mouth`. */
 function besideSize(mouth: Blockly.Input): { width: number; height: number } {
-  const b = firstIn(mouth), m = markerAt(connOf(mouth)), s = b ? stackSize(b) : { width: 0, height: 0 };
+  const b = firstIn(mouth), m = markerAt(connOf(mouth)), s = b ? lineFrom(b) : { width: 0, height: 0 };
   return { width: s.width + (m?.width ?? 0), height: Math.max(s.height, m?.height ?? 0) };
 }
 
 // ---- how a block is drawn --------------------------------------------------------------------------------
+
+/** Being drawn once more, to fill its line. */
+let filling: { block: Block; height: number } | null = null;
+/** The first block of a line is drawn last, and only now it is known how tall the line is. Those with something taller to their right have seen it; the others come down here. */
+function fill(start: Block): void {
+  const top = topOf(start), { height } = lineFrom(start);
+  for (let b = nextOf(start); b && onSameLine(b); b = nextOf(b)) {
+    if (top + bodyOf(b) >= height - 0.5 || filling) continue;
+    filling = { block: b, height: height - top };
+    try { b.workspace.getRenderer().render(b); } finally { filling = null; }
+    if (b.nextConnection) settle(b);
+  }
+}
 
 /** How much of a block shows under what stands to the right of its head. */
 const RIM = 8;
@@ -151,6 +173,9 @@ export class LinesInfo extends Blockly.zelos.RenderInfo {
   heads = new Map<Conn, Point>();
   /** Rows that hold a mouth to the right of what is written in them, and the room kept there. */
   private beside: Map<Blockly.blockRendering.Row, { mouth: Blockly.Input; room: Blockly.blockRendering.InRowSpacer }> | undefined;
+
+  /** What is in its last mouth hangs under the head, so that the end of it is the end of the block. */
+  get openBelow(): boolean { const last = this.block_.inputList.at(-1); return last?.type === Blockly.inputs.inputTypes.STATEMENT && !isBeside(last); }
 
   /** A straight edge where a notch would be. */
   private flatten(c: Blockly.blockRendering.Connection | null): void {
@@ -163,9 +188,9 @@ export class LinesInfo extends Blockly.zelos.RenderInfo {
   /** Only the first block of a line has a tab: that is what the next line hangs on. */
   protected override populateBottomRow_(): void {
     super.populateBottomRow_();
-    const c = this.bottomRow.connection, b = this.block_, last = b.inputList.at(-1);
-    if (last && last.type === Blockly.inputs.inputTypes.STATEMENT && isBeside(last)) this.bottomRow.minHeight = this.constants_.BOTTOM_ROW_MIN_HEIGHT;
-    if (!c || b.outputConnection || (!onSameLine(b) && lineFrom(b).end.nextConnection && !lastBeside(b))) return;
+    const c = this.bottomRow.connection, b = this.block_;
+    if (b.statementInputCount && !this.openBelow) this.bottomRow.minHeight = this.constants_.BOTTOM_ROW_MIN_HEIGHT;
+    if (!c || b.outputConnection || (!onSameLine(b) && lineFrom(b).end.nextConnection && !inside(b))) return;
     this.flatten(c);
     c.height = 0;
   }
@@ -206,9 +231,21 @@ export class LinesInfo extends Blockly.zelos.RenderInfo {
       this.height += more;
       this.bottomRow.baseline += more;
     }
+    this.stretch();
+  }
+  /** The line is taller than this block: it comes down as far, and leaves no hole under itself. What is written on it stays at the top. */
+  private stretch(): void {
+    const n = nextOf(this.block_), m = markerAfter(this.block_), gap = this.rows[this.rows.length - 2];
+    const right = Math.max(filling?.block === this.block_ ? filling.height : 0, n && onSameLine(n) ? lineFrom(n).height : 0, m?.side === "right" ? m.height : 0);
+    const more = this.startY + right - this.bottomRow.baseline;
+    if (!right || more <= 0 || !gap) return;
+    gap.height += more;
+    this.bottomRow.yPos += more;
+    this.height += more;
+    this.bottomRow.baseline += more;
   }
 }
-class LinesDrawer extends Blockly.zelos.Drawer {
+export class LinesDrawer extends Blockly.zelos.Drawer {
   protected override recordSizeOnBlock_(): void {
     super.recordSizeOnBlock_();
     const { heads } = this.info_ as LinesInfo;
@@ -242,21 +279,7 @@ function setSameLine(b: Block, yes: boolean): void {
 }
 /** A block that hangs on nothing is not to the right of anything. */
 function tidy(b: Block | null | undefined): void { if (b && !b.isDeadOrDying() && !b.previousConnection?.isConnected()) setSameLine(b, false); }
-/** Blocks were put in after which something stood to the right. If they end with a head, the rest of that line is inside it now, for so it reads; if there is no room in it, it starts a line. */
-function makeWay(end: Block, rest: Block): void {
-  if (!end.statementInputCount || !rest.sameLine || nextOf(end) !== rest) return;
-  const mouth = emptyMouth(end);
-  if (!mouth) { setSameLine(rest, false); return; }
-  let last = rest;
-  for (let n; (n = nextOf(last)) && onSameLine(n); ) last = n;
-  const after = nextOf(last);
-  after?.previousConnection?.disconnect();
-  rest.previousConnection?.disconnect();
-  mouth.connect(rest.previousConnection!);
-  if (after) end.nextConnection!.connect(after.previousConnection!);
-}
-
-/** Every block of these types that can come after another one can also stand to the right of it. */
+/** Every plain block of these types that can come after another one can also stand to the right of it. */
 export function letSideBySide(types: Iterable<string>): void {
   for (const type of types) {
     const def = Blockly.Blocks[type] as { init(this: Block): void }, init = def.init;
@@ -300,39 +323,46 @@ function plainSide(c: Conn): Side {
 }
 const emptyMouth = (b: Block): Conn | null => { const m = mouthsOf(b).find((i) => !firstIn(i)); return m ? connOf(m) : null; };
 
+/** Whether the stack that starts with `f` may go to that side of `s`. */
+function fits(s: Conn, f: Conn, side: Side): boolean {
+  const from = s.getSourceBlock() as Block, first = f.getSourceBlock() as Block, within = isNext(s) && inside(from);
+  if (side === "below") return !within;
+  return within || !isNext(s) ? plain(first) : !first.statementInputCount;
+}
+/** The side sidePlaces asks about; otherwise it is the one the connections are on now. */
+let asked: Side | null = null;
+
 /** The places Blockly has no connection at: to the right of the last block of a line, to the right of a head with nothing in it, and to the left of a whole stack. */
 function* sidePlaces(block: Block): Generator<Omit<Candidate, "distance"> & { gap: (delta: Point) => number }> {
   const checker = block.workspace.connectionChecker;
+  const can = (a: Conn, b: Conn): boolean => { asked = "right"; try { return checker.canConnect(a, b, true, Infinity); } finally { asked = null; } };
   const start = block.previousConnection as Conn | null;
-  /** Of the corner of a block, as the connections know it: they are kept up to date, and asking the page is slow. */
-  const corner = (b: Block): Point => { const c = (b.previousConnection ?? b.nextConnection) as Conn; return { x: c.x - c.getOffsetInBlock().x, y: c.y - c.getOffsetInBlock().y }; };
   /** How far `from`, moved by the hand, is from the line between `to` and `wide` to the right of it. */
   const far = (from: Point, to: Point, wide = 0) => (d: Point): number => {
     const x = from.x + d.x - to.x;
     return Math.hypot(x - Math.min(Math.max(x, 0), wide), from.y + d.y - to.y);
   };
-  const add = (p: Point, q: Point): Point => ({ x: p.x + q.x, y: p.y + q.y });
   if (start) {
-    const from = corner(block);
+    const from = cornerOf(block);
     for (const b of block.workspace.getAllBlocks(false) as Block[]) {
       if (b.outputConnection || b.isShadow() || b.isInsertionMarker() || b.isDragging()) continue;
       for (const m of mouthsOf(b)) {
         const c = connOf(m), at = drawn.get(b)?.heads.get(c);
-        if (at && !firstIn(m) && !isBeside(m) && checker.canConnect(start, c, true, Infinity)) yield { local: start, neighbour: c, side: "right", gap: far(from, add(corner(b), at), Math.max(0, b.width - at.x)) };
+        if (at && !firstIn(m) && !isBeside(m) && can(start, c)) yield { local: start, neighbour: c, side: "right", gap: far(from, plus(cornerOf(b), at), Math.max(0, b.width - at.x)) };
       }
       const c = b.nextConnection as Conn | null;
       if (!c || b.statementInputCount || plainSide(c) === "right") continue;
-      if (checker.canConnect(start, c, true, Infinity)) yield { local: start, neighbour: c, side: "right", gap: far(from, add(corner(b), rightOf(b))) };
+      if (can(start, c)) yield { local: start, neighbour: c, side: "right", gap: far(from, plus(cornerOf(b), rightOf(b))) };
     }
   }
   const last = block.lastConnectionInStack(true)?.getSourceBlock() as Block | undefined ?? block;
   const end = last.statementInputCount ? emptyMouth(last) : last.nextConnection as Conn | null, at = end && (last.statementInputCount ? drawn.get(last)?.heads.get(end) : rightOf(last));
   if (end && at) {
-    const from = add(corner(last), at);
+    const from = plus(cornerOf(last), at);
     for (const b of block.workspace.getTopBlocks(false) as Block[]) {
       const c = b.previousConnection as Conn | null;
       if (!c || b.isDragging() || b.isInsertionMarker()) continue;
-      if (checker.canConnect(end, c, true, Infinity)) yield { local: end, neighbour: c, side: "right", gap: far(from, corner(b)) };
+      if (can(end, c)) yield { local: end, neighbour: c, side: "right", gap: far(from, cornerOf(b)) };
     }
   }
 }
@@ -341,6 +371,7 @@ function* sidePlaces(block: Block): Generator<Omit<Candidate, "distance"> & { ga
 const inner = {
   block: Blockly.BlockSvg.prototype as unknown as { getHeightWidth(this: Block): { width: number; height: number }; unplug(this: Block, heal?: boolean): void; toCopyData(this: Block, more?: boolean): { blockState: { extraState?: unknown } } | null },
   conn: Blockly.RenderedConnection.prototype as unknown as { tightenEfficiently(this: Conn): void },
+  checker: Blockly.ConnectionChecker.prototype as unknown as { doDragChecks(this: unknown, a: Conn, b: Conn, distance: number): boolean },
   drag: Blockly.dragging.BlockDragStrategy.prototype as unknown as {
     getClosestCandidate(this: Drag, block: Block, delta: Point): Candidate | null;
     currCandidateIsBetter(this: Drag, now: Candidate, delta: Point, other: Candidate): boolean;
@@ -357,8 +388,8 @@ let changed = false;
 function changeBlockly(): void {
   if (changed) return;
   changed = true;
-  const { block, conn, drag } = inner;
-  for (const [o, names] of [[block, ["getHeightWidth", "unplug", "toCopyData"]], [conn, ["tightenEfficiently"]],
+  const { block, conn, checker, drag } = inner;
+  for (const [o, names] of [[block, ["getHeightWidth", "unplug", "toCopyData"]], [conn, ["tightenEfficiently"]], [checker, ["doDragChecks"]],
     [drag, ["getClosestCandidate", "currCandidateIsBetter", "updateConnectionPreview", "applyConnections", "endDrag", "revertDrag", "getSearchRadius"]]] as const) {
     for (const n of names) if (typeof (o as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
   }
@@ -377,8 +408,8 @@ function changeBlockly(): void {
       return;
     }
     if (!ours(b) || !isNext(this) || b.outputConnection) { tighten.call(this); return; }
-    settle(b);
-    if (!onSameLine(b)) { const { end } = lineFrom(b); if (end !== b && end.nextConnection) settle(end); }
+    if (b.nextConnection) settle(b);
+    if (!onSameLine(b)) { fill(b); const { end } = lineFrom(b); if (end !== b && end.nextConnection) settle(end); }
   };
 
   // Taken out of the middle: what stood to the right of it starts the line if it did.
@@ -405,6 +436,13 @@ function changeBlockly(): void {
     return c;
   };
 
+  const check = checker.doDragChecks;
+  checker.doDragChecks = function (a, b, distance) {
+    if (!check.call(this, a, b, distance)) return false;
+    const s = a.isSuperior() ? a : b, f = s === a ? b : a;
+    return s.type !== Blockly.ConnectionType.NEXT_STATEMENT || !ours(s.getSourceBlock()) || fits(s, f, asked ?? plainSide(s));
+  };
+
   const closest = drag.getClosestCandidate;
   drag.getClosestCandidate = function (b, delta) {
     let best = closest.call(this, b, delta);
@@ -427,15 +465,26 @@ function changeBlockly(): void {
   function watch(d: Drag, p: Previewer): void {
     if (watched.has(p)) return;
     watched.add(p);
-    const show = p.previewConnection.bind(p), hide = p.hidePreview.bind(p);
-    let showing = false, preview: Preview | null = null;
-    const forget = (): void => { if (preview) previews.delete(preview); preview = null; };
+    const show = p.previewConnection.bind(p), replace = p.previewReplacement.bind(p), hide = p.hidePreview.bind(p);
+    let showing = false, now: Preview | null = null;
+    const forget = (): void => { if (now) previews.delete(now); now = null; };
     p.hidePreview = () => { if (!showing) forget(); hide(); };
-    p.previewConnection = (local, at) => {
-      const side = d.connectionCandidate?.side ?? plainSide(at);
-      if (preview && preview.local === local && preview.at === at && preview.side === side) return;
+    /** Whether that is what it shows already, or can show without moving anything. */
+    function shown(local: Conn, at: Conn, side: Side): boolean {
+      if (now && now.local === local && now.at === at && now.side === side) return true;
       p.hidePreview();
-      previews.add(preview = { local, at, side });
+      now = { local, at, side };
+      const b = at.getSourceBlock() as Block;
+      if (side === "below") return at.type === Blockly.ConnectionType.NEXT_STATEMENT && !!(p as Partial<PointsAt>).pointAt?.({ x: at.x, y: at.y }, side);
+      const from = isNext(at) ? rightOf(b) : at.isSuperior() ? drawn.get(b)?.heads.get(at) : { x: 0, y: 0 };
+      return !!from && !!(p as Partial<PointsAt>).pointAt?.(plus(cornerOf(b), from), side);
+    }
+    const sideOf = (at: Conn): Side => d.connectionCandidate?.side ?? plainSide(at);
+    p.previewReplacement = (local, at, old) => { if (!shown(local, at, sideOf(at))) replace(local, at, old); };
+    p.previewConnection = (local, at) => {
+      const side = sideOf(at);
+      if (shown(local, at, side)) return;
+      previews.add(now!);
       const b = at.getSourceBlock() as Block;
       if (side === "right" && at.getParentInput()) b.render(); // its mouth closes: that moves the place
       else if (side === "right" && isNext(at)) { const r = rightOf(b); at.setOffsetInBlock(r.x + notchX(b), r.y); }
@@ -452,15 +501,16 @@ function changeBlockly(): void {
 
   const apply = drag.applyConnections;
   drag.applyConnections = function (c) {
-    const { local, neighbour, side } = c, pushed = neighbour.targetBlock() as Block | null;
+    const { local, neighbour, side } = c, pushed = neighbour.targetBlock() as Block | null, on = local.isSuperior() ? local : neighbour;
+    const first = (on === local ? neighbour : local).getSourceBlock() as Block, within = side === "right" && (!isNext(on) || inside(on.getSourceBlock() as Block));
     apply.call(this, c);
     if (!ours(this.block) || this.block.outputConnection) return;
-    if (side) setSameLine((local.isSuperior() ? neighbour : local).getSourceBlock() as Block, side === "right");
+    if (side) setSameLine(first, side === "right");
+    if (within) for (let b: Block | null = first; b; b = nextOf(b)) setSameLine(b, true); // a stack becomes one line
     tidy(this.block);
     if (!pushed?.previousConnection) return;
     tidy(pushed);
-    const over = before(pushed);
-    if (over) makeWay(over, pushed);
+    if (before(pushed)?.statementInputCount) setSameLine(pushed, false);
   };
   const end = drag.endDrag;
   drag.endDrag = function (e, how) {

@@ -16,12 +16,14 @@
 //       procedures_call with extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id
 //       (a la_text typed straight into one reads like in data_set); argument_reporter_string_number and argument_reporter_boolean with extraState { param: id }.
 //       A call whose definition is not in the same sprite does nothing.
-// 1.10.0 (app 0.2.18) added sameLine: true in the extraState of a statement block: it stands to the right of the one before it, not under it;
-//       of the first one in a mouth: all that is in that mouth stands to the right of the head. What runs is as ever.
-//       On the first block of a stack, and right after a block with a mouth, it means nothing. (1.9.0 is the shapes of costumes, made at the same time.)
+// 1.9.0 (app 0.2.19) added collisionCategories and the shapes of a costume; an older file has no shapes, so its pictures are what can be touched,
+//       and gets the categories a new project starts with. Also sensing_touchingcategory, whose fields MINE and THEIRS are the id of a category, or "any".
+// 1.10.0 (app 0.2.23) added sameLine: true in the extraState of a statement block: it stands to the right of the one before it, not under it;
+//       when all that are in a mouth have it, to the right of the head. What runs is as ever.
+//       On the first block of a stack, on a block with a mouth and right after one, it means nothing.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
-import type { Point, RotationStyle } from "./geometry.ts";
+import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
 import { checkProcedures } from "./procedures.ts";
 import { readTemplate } from "./template.ts";
 
@@ -54,6 +56,8 @@ export interface Costume {
   png: string;
   /** Stage units covered by one pixel of the picture at size 100. */
   unitsPerPixel: number;
+  /** What can be touched, pressed and dragged: convex polygons in pixels of the picture, from its top left, y down. None: the opaque pixels are. */
+  shapes: CollisionShape[];
 }
 export interface Sound {
   id: string;
@@ -91,6 +95,11 @@ export interface Variable {
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
 export interface Message { id: string; name: string }
+/** A name for some of the collision shapes, given by whoever makes the project. It is about collisions and nothing else; no name means anything to the app. */
+export interface CollisionCategory { id: string; name: string }
+export const firstCategories = (): CollisionCategory[] => [{ id: crypto.randomUUID(), name: "普通" }];
+/** In a block that asks about a category: whichever. */
+export const ANY_CATEGORY = "any";
 export const firstMessages = (): Message[] => [{ id: crypto.randomUUID(), name: "消息1" }];
 export const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 export type FramesPerSecond = 30 | 60;
@@ -106,6 +115,8 @@ export interface Project {
   sprites: SpriteState[];
   variables: Variable[];
   messages: Message[];
+  /** At least one. Every shape is in one of them. */
+  collisionCategories: CollisionCategory[];
 }
 
 /** What a menu says when there is nothing to choose. */
@@ -144,6 +155,15 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   if (!m) return fail(`formatVersion ${formatVersion} is not a version`);
   if (Number(m[1]) !== Number(FORMAT_VERSION.split(".")[0])) return fail(`file format ${formatVersion}, this app reads ${FORMAT_VERSION}`);
 
+  const collisionCategories = raw.collisionCategories === undefined ? firstCategories() : arr(raw.collisionCategories, "collisionCategories").map((q, i): CollisionCategory => {
+    if (!isObj(q)) return fail(`collision category ${i + 1} is broken`);
+    return { id: str(q.id, `collision category ${i + 1} id`), name: str(q.name, `collision category ${i + 1} name`) };
+  });
+  if (!collisionCategories.length) fail("there are no collision categories");
+  unique(collisionCategories.map((q) => q.id), "collision categories");
+  if (new Set(collisionCategories.map((q) => q.name.toLowerCase())).size !== collisionCategories.length) fail("two collision categories have the same name");
+  const isCategory = (id: unknown): boolean => collisionCategories.some((q) => q.id === id);
+
   const costumes = arr(raw.costumes, "costumes").map((c, i): Costume => {
     const at = `costume ${i + 1}`;
     if (!isObj(c)) return fail(`${at} is broken`);
@@ -151,7 +171,15 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png)) fail(`${at} is not an embedded PNG`);
     const unitsPerPixel = c.unitsPerPixel === undefined ? 3 : num(c.unitsPerPixel, `${at} unitsPerPixel`);
     if (!(unitsPerPixel > 0)) fail(`${at} unitsPerPixel is not above 0`);
-    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), png, unitsPerPixel };
+    const shapes = (c.shapes === undefined ? [] : arr(c.shapes, `${at} shapes`)).map((q, j): CollisionShape => {
+      const which = `${at} shape ${j + 1}`;
+      if (!isObj(q)) return fail(`${which} is broken`);
+      if (!isCategory(q.category)) fail(`${which} has no category that is in the file`);
+      const points = arr(q.points, `${which} points`).map((r): Point => (isObj(r) ? { x: num(r.x, `${which} x`), y: num(r.y, `${which} y`) } : fail(`${which} has a broken point`)));
+      if (!isConvex(points)) fail(`${which} is not a convex polygon`);
+      return { category: q.category as string, points };
+    });
+    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), png, unitsPerPixel, shapes };
   });
   unique(costumes.map((c) => c.id), "costumes");
   const costumeIds = new Set(costumes.map((c) => c.id));
@@ -213,6 +241,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       if (isObj(b.extraState) && b.extraState.sameLine !== undefined && b.extraState.sameLine !== true) fail(`${at} has a ${b.type} whose sameLine is not true`);
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
+      if (b.type === "sensing_touchingcategory") for (const f of ["MINE", "THEIRS"]) if (b.fields?.[f] !== ANY_CATEGORY && !isCategory(b.fields?.[f])) fail(`${at} uses a collision category that is not in the file`);
       const sound = b.fields?.SOUND;
       if (sound !== undefined && sound !== NOTHING && !soundIds.has(sound as string)) fail(`${at} uses a sound that is not in the file`);
     }
@@ -237,7 +266,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   const cam = raw.camera === undefined ? { x: 0, y: 0 } : raw.camera;
   if (!isObj(cam)) return fail("camera is broken");
   const camera = { x: num(cam.x, "camera x"), y: num(cam.y, "camera y") };
-  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sounds, sprites, variables, messages };
+  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sounds, sprites, variables, messages, collisionCategories };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */

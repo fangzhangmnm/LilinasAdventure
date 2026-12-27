@@ -261,7 +261,7 @@ try {
     await page.keyboard.down("Shift"); await page.mouse.click(700, 500); await page.keyboard.up("Shift");
     await page.keyboard.type("锤子");
     assert.ok((await rows.allTextContents()).some((t) => t.includes("克隆")));
-    await rows.filter({ hasText: "碰到" }).click();
+    await rows.filter({ hasText: "碰到" }).first().click();
     await page.mouse.move(800, 600, { steps: 4 });
     await hand.press({ x: 800, y: 600 });
     tree = await blocks();
@@ -381,6 +381,23 @@ try {
     // a click elsewhere lets go; Delete then has nothing
     await pick("A"); await page.mouse.click(1000, 600); await page.keyboard.press("Delete");
     assert.deepEqual(shape([(await tree())[0].inputs.DO.block]), ["1,4"]);
+
+    // the end of an if and the place after it, side by side without the closing bars, one above the other with them
+    const look = (which) => page.locator(`#barsview [data-view="${which}"]`);
+    for (const which of ["plain", "bars"]) for (const [place, want] of [["B", "inside"], ["I", "after"]]) {
+      await load([{ id: "L", type: "control_repeat", x: 60, y: 60, inputs: { TIMES: num(10), DO: { block: { id: "I", type: "control_if", inputs: { DO: { block: stack(...steps.slice(0, 2)) } } } } } }, { id: "N", type: "looks_show", x: 320, y: 330 }]);
+      const as = JSON.stringify(await tree());
+      await look(which).click(); await page.waitForTimeout(700);
+      assert.equal(JSON.stringify(await tree()), as, "only a way of drawing");
+      const n = await grip("N"), to = await grip(place), last = await grip("B"), bottom = which === "bars" && place === "I" ? to.bottom : last.bottom;
+      await page.mouse.move(n.x, n.y); await page.mouse.down(); await page.mouse.move(to.x, bottom + 10, { steps: 15 });
+      assert.equal(await page.locator(".la-landing").count(), which === "plain" ? 1 : 0);
+      await page.mouse.up(); await page.waitForTimeout(700);
+      assert.equal(await page.locator(".la-landing").count(), 0);
+      const held = (await tree())[0].inputs.DO.block, inside = held.inputs.DO.block.next.block.next?.block.id, after = held.next?.block.id;
+      assert.deepEqual([inside, after], want === "inside" ? ["N", undefined] : [undefined, "N"], `${which}, ${want}`);
+    }
+    await look("plain").click();
 
     // onto the card of the other sprite: a copy there, everything as it was here; its own variables become the other one's own
     const sprites = (await saved()).sprites.map((s) => s.id);
@@ -843,7 +860,7 @@ try {
 
     // a number typed inside: it stays open while the keypad is up, and afterwards
     await hand.press(await middle(path)); await page.waitForTimeout(150);
-    await hand.press(await middle(page.locator(`${WS} .op_divide > .la_number`)));
+    { const r = await page.locator(`${WS} .op_divide > .la_number`).boundingBox(); await hand.press({ x: r.x + 8, y: r.y + r.height / 2 }); } // its middle is under the scroll bar
     await page.waitForTimeout(200);
     if (touch) { await page.waitForSelector("dialog[open]"); await page.locator("dialog input.field").fill("4"); await tap(page.locator("dialog .btn.main")); }
     else { await page.keyboard.type("4"); await page.keyboard.press("Enter"); }
@@ -1143,6 +1160,93 @@ try {
     assert.deepEqual(u.errors, []);
     await u.context.close();
   }
+  // ---- collision shapes, with a finger and with a mouse ----
+  for (const touch of [true, false]) {
+    const u = await open(touch ? { width: 1133, height: 744 } : { width: 1440, height: 860 }, touch), kind = touch ? "touch" : "mouse";
+    const { page, tap, hand, saved } = u;
+    const costume = async (i = 0) => { await page.waitForTimeout(650); return (await saved()).costumes[i]; };
+    const extent = (s) => { const xs = s.points.map((q) => q.x), ys = s.points.map((q) => q.y); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const top = () => page.locator("dialog").last();
+    const grain = () => page.evaluate(() => document.querySelector(".collision-view").getScreenCTM().a);
+    await tap(page.locator(".card", { hasText: "莉莉娜" }));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: `tmp/collision-costumes-${kind}.png` });
+    await tap(page.locator("dialog .costume .btn", { hasText: "碰撞框" }).first());
+    assert.match(await page.locator(".collision-add p").textContent(), /照画来判/);
+    await tap(page.locator(".collision-add button"));
+    const first = extent((await costume()).shapes[0]);
+    assert.ok(first[0] >= 0 && first[2] <= 16 && first[3] <= 16, `tight around her: ${first}`);
+    // the top left corner down, the opposite one stays; the pixels are what it stops at
+    const k = await grain(), corner = await middle(page.locator('.grip[data-corner="0"]'));
+    await hand.drag(corner, { x: corner.x + 2.2 * k, y: corner.y + 9.1 * k });
+    assert.deepEqual(extent((await costume()).shapes[0]), [first[0] + 2, first[1] + 9, first[2], first[3]]);
+    const whole = await middle(page.locator(".collision-view polygon.on"));
+    await hand.drag(whole, { x: whole.x - 1.1 * k, y: whole.y });
+    assert.deepEqual(extent((await costume()).shapes[0]), [first[0] + 1, first[1] + 9, first[2] - 1, first[3]]);
+    // a category of one's own, then a second shape in it from the list
+    await page.locator(".collision-row select").first().selectOption({ label: "新类别…" });
+    await page.locator("dialog.ask .field").fill("脚");
+    await tap(page.locator("dialog.ask .btn.main"));
+    await page.locator(".collision-add select").selectOption({ label: "普通" });
+    let c = await costume(), p = await saved();
+    assert.deepEqual(p.collisionCategories.map((q) => q.name), ["普通", "脚"]);
+    assert.deepEqual(c.shapes.map((q) => p.collisionCategories.find((r) => r.id === q.category).name), ["脚", "普通"]);
+    await page.screenshot({ path: `tmp/collision-sheet-${kind}.png` });
+    await top().locator('.collision-row .btn.danger').last().scrollIntoViewIfNeeded();
+    await tap(top().locator('.collision-row .btn.danger').last());
+    assert.match(await page.locator("#toast").textContent(), /造型「站」还在用碰撞类别「脚」/);
+    await page.screenshot({ path: `tmp/collision-kept-${kind}.png` });
+    await page.locator(".collision-row .btn.danger").nth(1).scrollIntoViewIfNeeded();
+    await tap(page.locator(".collision-row .btn.danger").nth(1));
+    assert.equal((await costume()).shapes.length, 1);
+    await page.locator(".collision .btn", { hasText: "这个角色的造型都用这些框" }).scrollIntoViewIfNeeded();
+    await tap(page.locator(".collision .btn", { hasText: "这个角色的造型都用这些框" }));
+    c = await costume();
+    p = await saved();
+    for (const i of [1, 2, 3]) assert.deepEqual(p.costumes[i].shapes, c.shapes);
+    assert.deepEqual(p.costumes[4].shapes, []);
+    await tap(top().locator(".sheet-row .btn.main"));
+    await tap(page.locator('dialog .costume [title="左右翻过来"]').first());
+    const [x0, , x1] = extent(c.shapes[0]), [m0, , m1] = extent((await costume()).shapes[0]);
+    assert.deepEqual([m0, m1], [16 - x1, 16 - x0]);
+    await tap(top().locator(".sheet-row .btn.main"));
+    // shown on the stage; her feet are what can be dragged now, her head is not
+    await tap(page.locator("#shapes"));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: `tmp/collision-stage-${kind}.png` });
+    const r = await page.locator("#stage").boundingBox(), spot = (x, y) => ({ x: r.x + r.width * (0.5 + x / 480), y: r.y + r.height * (0.5 - y / 360) });
+    await hand.drag(spot(-80, 12), spot(-20, 12));
+    assert.deepEqual(await u.pos("莉莉娜"), [-80, 0]);
+    await hand.drag(spot(-80, -18), spot(-20, -18));
+    assert.equal((await u.pos("莉莉娜"))[0], -20);
+    // the palette: the new block is there, the two that were retired are not; an old project shows and keeps them
+    const palette = () => page.locator(".blocklyFlyout").textContent().then((t) => t.replace(/\s/g, ""));
+    await u.category("侦测");
+    assert.match(await palette(), /我的任意碰到莉莉娜的任意/);
+    await page.screenshot({ path: `tmp/collision-palette-${kind}.png` });
+    assert.doesNotMatch(await palette(), /边缘/);
+    const q = await saved(), id = q.collisionCategories[1].id;
+    q.sprites[0].scripts.blocks = [
+      { type: "motion_bounce", x: 40, y: 40 },
+      { type: "sensing_touching", x: 40, y: 120, fields: { TARGET: "_edge_" } },
+      { type: "sensing_touchingcategory", x: 40, y: 200, fields: { MINE: id, TARGET: q.sprites[1].id, THEIRS: "any" } },
+    ];
+    await u.openText(JSON.stringify(q));
+    if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
+    await page.waitForTimeout(700);
+    const code = (await page.locator(".blocklySvg > .blocklyWorkspace").textContent()).replace(/\s/g, "");
+    assert.match(code, /碰到舞台边缘/);
+    assert.match(code, /我的脚碰到锤子的任意/);
+    await u.take("运动", "motion_move", { x: 700, y: 420 }); // makes it write the scripts again
+    await page.waitForTimeout(700);
+    const kept = (await saved()).sprites[0].scripts.blocks;
+    assert.equal(kept.find((b) => b.type === "sensing_touching").fields.TARGET, "_edge_");
+    assert.equal(kept.find((b) => b.type === "sensing_touchingcategory").fields.MINE, id);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  }
+
   // ---- custom blocks: made, parameters dragged off the definition, called, changed, undone, saved, copied ----
   for (const touch of [true, false]) {
     const u = await open({ width: 1133, height: 744 }, touch);
@@ -1269,6 +1373,8 @@ try {
   for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
     const u = await open({ width: w, height: h }, true);
     await u.page.screenshot({ path: `tmp/${name}.png` });
+    const big = await u.page.locator("#big").boundingBox();
+    assert.ok(big.x + big.width <= w, `${name}: the button that enlarges is on the screen`);
     await u.tap(u.page.locator("#big")); await u.page.waitForTimeout(200);
     await u.page.screenshot({ path: `tmp/${name}-play.png` });
     assert.equal(await u.page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} does not scroll sideways`);

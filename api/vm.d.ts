@@ -21,6 +21,7 @@ export declare const MENU: {
     readonly self: "_self_";
     readonly none: "_none_";
     readonly newMessage: "_new_";
+    readonly newCategory: "_newcategory_";
 };
 /** How a sound is played: volume 0 to 100, pitch in tenths of a semitone, pan from -100 (left) to 100 (right). */
 export interface Tone {
@@ -136,7 +137,7 @@ export declare class Vm {
     private original;
     mask(s: VmSprite): CostumeMask;
     boundsOf(s: VmSprite): Bounds;
-    /** Topmost visible sprite with an opaque pixel here. Later sprites are drawn on top. */
+    /** Topmost visible sprite that is here, by the same rule as touching the pointer. Later sprites are drawn on top. */
     spriteAt(x: number, y: number): VmSprite | null;
     /** Not a place (1 / 0 and the like): stay. */
     place(s: Point, x: number, y: number): void;
@@ -204,5 +205,7 @@ export declare class Vm {
     private warn;
     private notNumber;
     private touching;
+    /** The sprite or any of its clones. */
+    private touchingCategory;
 }
 export {};

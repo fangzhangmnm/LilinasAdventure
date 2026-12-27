@@ -1,7 +1,7 @@
 // What the blocks do, without a browser. created 2026-12-25 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bounds, isBlank, makeMask, overlaps, toStage } from "../src/geometry.ts";
+import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
@@ -94,6 +94,77 @@ test("touching: the other sprite by pixels, the edge, and not when hidden", () =
   const dot = makeMask(4, 4, Uint8Array.from([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), 3);
   assert.equal(overlaps(pose, corner, pose, dot), false);
   assert.equal(overlaps(pose, corner, { ...pose, x: -6 }, dot), true);
+});
+
+const rect = (category, x0, y0, x1, y1) => ({ category, points: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }] });
+const at = (x, y, more = {}) => ({ x, y, direction: 90, size: 100, rotationStyle: "all", ...more });
+const solid = (w, h, k, shapes = []) => makeMask(w, h, new Uint8Array(w * h).fill(1), k, shapes);
+
+test("collision shapes: with any drawn only they count, side by side is apart, and a picture can meet a shape", () => {
+  const feet = solid(16, 16, 3, [rect("body", 5, 12, 11, 16)]); // 18 wide, from 12 to 24 below the middle
+  const step = solid(10, 4, 3); // 30 x 12
+  assert.equal(overlaps(at(0, 0), feet, at(0, 20), step), false, "the head may pass through");
+  assert.equal(overlaps(at(0, 0), feet, at(0, -29), step), true);
+  assert.equal(overlaps(at(0, 0), feet, at(0, -30), step), false, "standing on it is not in it");
+  const framed = solid(10, 4, 3, [rect("body", 0, 0, 10, 4)]);
+  assert.equal(overlaps(at(0, 0), feet, at(0, -30), framed), false);
+  assert.equal(overlaps(at(0, 0), feet, at(0, -29.99), framed), true);
+  assert.equal(overlaps(at(0, 0, { size: 0 }), feet, at(0, 0), framed), false);
+  // corner to corner, turned 45 degrees: the boxes around them overlap, they do not
+  const tile = solid(10, 10, 1, [rect("body", 0, 0, 10, 10)]);
+  assert.equal(overlaps(at(0, 0, { direction: 45 }), tile, at(11, 11), tile), false);
+  assert.equal(overlaps(at(0, 0, { direction: 45 }), tile, at(8, 8), tile), true);
+  // thinner than the distance between two looks at the stage
+  assert.equal(overlaps(at(0, 0), solid(40, 40, 3, [rect("body", 0, 20, 40, 20.1)]), at(0, 0), step), true);
+});
+
+test("a category narrows down which shapes are asked about; without shapes only 'any' finds the picture", () => {
+  const fighter = solid(20, 20, 1, [rect("fist", 15, 0, 20, 5), rect("body", 5, 5, 15, 20)]), plain = solid(20, 20, 1);
+  assert.equal(overlaps(at(0, 0), fighter, at(16, 10), plain), true);
+  assert.equal(overlaps(at(0, 0), fighter, at(16, 10), plain, "fist"), true);
+  assert.equal(overlaps(at(0, 0), fighter, at(16, 10), plain, "body"), false);
+  assert.equal(overlaps(at(0, 0), fighter, at(16, 10), plain, "fist", "body"), false);
+  const vm = make([]);
+  const ask = (MINE, THEIRS) => vm.report("A", block("sensing_touchingcategory", {}, { MINE, TARGET: "B", THEIRS }));
+  masks.set("c1", makeMask(32, 32, full.opaque, 3, [rect("fist", 0, 0, 32, 4), rect("body", 8, 4, 24, 32)]));
+  try {
+    vm.sprite("A").x = 80; // 70 apart: the fists are 96 wide, the bodies 48
+    assert.deepEqual([ask("any", "any"), ask("fist", "fist"), ask("fist", "body"), ask("body", "body"), ask("none", "any")], [true, true, false, false, false]);
+    assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "B" })), true, "touching asks about any");
+    vm.sprite("B").visible = false;
+    assert.equal(ask("any", "any"), false);
+  } finally { masks.set("c1", full); }
+});
+
+test("a tap and touching the pointer give the same answer at every point", () => {
+  const corner = Uint8Array.from({ length: 256 }, (_, i) => (i % 16 < 6 || i > 200 ? 1 : 0));
+  for (const shapes of [[], [rect("a", 2, 9, 7, 16), rect("b", 10, 1, 15, 4)]])
+    for (const more of [{}, { direction: -90 }, { direction: 30, rotationStyle: "all" }, { size: 55 }, { direction: -120, rotationStyle: "all", size: 210 }]) {
+      const m = makeMask(16, 16, corner, 3, shapes);
+      const vm = new Vm({ sprites: [sprite("A", 7, [], { costumeIds: ["m"], costumeId: "m", ...more })], variables: [], messages, sounds, framesPerSecond: 30, camera: { x: 5, y: -3 } }, new Map([["m", m]]));
+      let yes = 0;
+      for (let x = -60; x <= 60; x += 1.5) for (let y = -60; y <= 60; y += 1.5) {
+        vm.mouse.x = x; vm.mouse.y = y;
+        const tapped = vm.spriteAt(vm.pointer.x, vm.pointer.y) !== null;
+        assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "_mouse_" })), tapped);
+        if (tapped) yes++;
+      }
+      assert.ok(yes > 20);
+    }
+});
+
+test("shapes turn round with the picture, go to another costume by their place, and have to be convex", () => {
+  const a = solid(16, 16, 3, [rect("body", 2, 4, 6, 16)]);
+  assert.deepEqual(mirroredShapes(a.shapes, 16)[0].points.map((q) => [q.x, q.y]), [[14, 4], [10, 4], [10, 16], [14, 16]]);
+  const b = solid(64, 32, 1.5), moved = makeMask(64, 32, b.opaque, 1.5, shapesFor(a, b));
+  for (const [x, y] of [[-17, 0], [-7, 0], [-5, 0], [-12, -20], [-12, 20]]) assert.equal(hit(at(0, 0), a, x, y), hit(at(0, 0), moved, x, y), `${x}, ${y}`);
+  const p = (...xy) => xy.map(([x, y]) => ({ x, y }));
+  assert.equal(isConvex(p([0, 0], [4, 0], [0, 3])), true);
+  assert.equal(isConvex(p([0, 0], [0, 3], [4, 0])), true);
+  assert.equal(isConvex(p([0, 0], [4, 0], [1, 1], [0, 4])), false, "a dent");
+  assert.equal(isConvex(p([0, 0], [4, 0], [4, 0], [0, 4])), false, "a corner twice");
+  assert.equal(isConvex(p([0, -10], [6, 8], [-10, -3], [10, -3], [-6, 8])), false, "a star");
+  assert.equal(outline(makeMask(3, 1, Uint8Array.from([1, 1, 0]), 1)).length, 4);
 });
 
 test("every picture looks right: 90 shows it as drawn in every rotation style", () => {
@@ -309,10 +380,11 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   const p = {
     format: FORMAT, formatVersion: FORMAT_VERSION,
     framesPerSecond: 60, camera: { x: 1, y: 2 },
-    costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3 }, { id: "c2", name: "two", png, unitsPerPixel: 0.25 }],
+    costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", png, unitsPerPixel: 0.25, shapes: [] }],
+    collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
     sounds, sprites: [sprite("A", 0, [flag(change(1))]), sprite("B", 0, [])], variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
-  const known = new Set(["event_flag", "event_received", "data_change", "la_number", "la_sound"]);
+  const known = new Set(["event_flag", "event_received", "data_change", "la_number", "la_sound", "sensing_touchingcategory"]);
   const text = writeProject(p);
   assert.deepEqual(parseProject(text, known), JSON.parse(text));
   const refused = (edit, why) => { const q = structuredClone(p); edit(q); assert.throws(() => parseProject(JSON.stringify(q), known), why); };
@@ -331,6 +403,11 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { q.sprites[0].soundIds.push("s3"); }, /same id/);
   refused((q) => { q.sprites[0].volume = 101; }, /between 0 and 100/);
   refused((q) => { q.sounds[0].data = "https://example.com/a.mp3"; }, /not an embedded audio file/);
+  refused((q) => { q.collisionCategories = []; }, /no collision categories/);
+  refused((q) => { q.collisionCategories[1].name = "身体"; }, /same name/);
+  refused((q) => { delete q.costumes[0].shapes[0].category; }, /no category/);
+  refused((q) => { q.costumes[0].shapes[0].points[2] = { x: 1, y: 1 }; }, /not a convex polygon/);
+  refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_touchingcategory", {}, { MINE: "any", TARGET: "B", THEIRS: "gone" })); }, /collision category that is not in the file/);
   const long = structuredClone(p); long.sounds[0].data += "A".repeat(20_000_000); // a song, not squeezed
   assert.equal(parseProject(JSON.stringify(long), known).sounds[0].data.length, long.sounds[0].data.length);
   // a sprite that had no sounds to choose from
@@ -339,11 +416,12 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   // a 1.0 file has none of the newer parts, and its costumes say which way they face
   const old = JSON.parse(text);
   Object.assign(old, { formatVersion: "1.0.0", variables: [{ id: "v1", name: "score", value: 0, shown: true }] });
-  delete old.framesPerSecond; delete old.camera; delete old.messages; delete old.sounds;
+  delete old.framesPerSecond; delete old.camera; delete old.messages; delete old.sounds; delete old.collisionCategories;
   for (const s of old.sprites) { delete s.soundIds; delete s.volume; }
-  for (const c of old.costumes) { delete c.unitsPerPixel; c.faces = "left"; }
+  for (const c of old.costumes) { delete c.unitsPerPixel; delete c.shapes; c.faces = "left"; }
   const read = parseProject(JSON.stringify(old), known);
   assert.deepEqual([read.framesPerSecond, read.camera, read.costumes[1].unitsPerPixel, read.variables[0].spriteId, "faces" in read.costumes[0], read.messages.map((m) => m.name), read.sounds, read.sprites[0].soundIds, read.sprites[0].volume], [30, { x: 0, y: 0 }, 3, null, false, ["消息1"], [], [], 100]);
+  assert.deepEqual([read.collisionCategories.map((q) => q.name), read.costumes.map((c) => c.shapes)], [["普通"], [[], []]]);
   assert.throws(() => parseProject("{", known), /JSON/);
   assert.throws(() => parseProject('{"a":1}', known), /not a Lilina/);
 });

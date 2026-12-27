@@ -19,7 +19,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { type BlockState, type Message, type Project, SUMS, type Sound, type SpriteState, type Variable, indexOf, sameName } from "./project.ts";
+import { ANY_CATEGORY, type BlockState, type Message, type Project, SUMS, type Sound, type SpriteState, type Variable, indexOf, sameName } from "./project.ts";
 import { ARG, CALL, DEFINITION, type Procedure, calledBy, paramOf, paramsOf, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
@@ -40,7 +40,7 @@ export const MAX_SIZE = 1000;
 export interface Warning { spriteId: string; blockId: string; text: string }
 
 /** Fixed words in menus. Everything else in a menu is an id. */
-export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", none: "_none_", newMessage: "_new_" } as const;
+export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;
 
 /** How a sound is played: volume 0 to 100, pitch in tenths of a semitone, pan from -100 (left) to 100 (right). */
 export interface Tone { volume: number; pitch: number; pan: number }
@@ -269,7 +269,7 @@ export class Vm {
   }
   boundsOf(s: VmSprite): Bounds { return bounds(s, this.mask(s)); }
 
-  /** Topmost visible sprite with an opaque pixel here. Later sprites are drawn on top. */
+  /** Topmost visible sprite that is here, by the same rule as touching the pointer. Later sprites are drawn on top. */
   spriteAt(x: number, y: number): VmSprite | null {
     for (let i = this.sprites.length - 1; i >= 0; i--) {
       const s = this.sprites[i]!;
@@ -694,6 +694,7 @@ export class Vm {
       case "looks_size": return s.size;
       case "sound_volume": return s.volume;
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
+      case "sensing_touchingcategory": return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": return this.touching(s, n.fields.TARGET);
       case "sensing_key": {
         const key = String(n.fields.KEY);
@@ -777,7 +778,11 @@ export class Vm {
     if (!s.visible && what !== MENU.edge) return false;
     if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.camera));
     if (what === MENU.mouse) return hit(s, this.mask(s), this.pointer.x, this.pointer.y);
-    // the sprite or any of its clones
-    return this.sprites.some((o) => o.id === what && o !== s && o.visible && overlaps(s, this.mask(s), o, this.mask(o)));
+    return this.touchingCategory(s, what, ANY_CATEGORY, ANY_CATEGORY);
+  }
+  /** The sprite or any of its clones. */
+  private touchingCategory(s: VmSprite, what: unknown, mine: unknown, theirs: unknown): boolean {
+    const only = (category: unknown): string | undefined => (category === ANY_CATEGORY ? undefined : String(category));
+    return s.visible && this.sprites.some((o) => o.id === what && o !== s && o.visible && overlaps(s, this.mask(s), o, this.mask(o), only(mine), only(theirs)));
   }
 }

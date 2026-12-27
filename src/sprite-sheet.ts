@@ -44,10 +44,12 @@ export interface SpriteSheetHooks {
   name: string;
   rename: (name: string) => void;
   /** Its costumes as they are now; `width` and `height` in stage units at size 100. */
-  costumes: () => { costume: Costume; current: boolean; blank: boolean; width: number; height: number }[];
+  costumes: () => { costume: Costume; current: boolean; blank: boolean; width: number; height: number; shapes: number }[];
   use: (id: string) => void;
   turnRound: (id: string) => Promise<void>;
   setUnits: (id: string, units: number) => Promise<void>;
+  /** Open the sheet for its collision shapes. */
+  collision: (id: string, done: () => void) => void;
   removeCostume: (id: string) => void;
   addCostumes: (files: File[]) => Promise<void>;
   /** `seconds` is null when this device cannot play it. */
@@ -90,12 +92,13 @@ export function spriteSheet(h: SpriteSheetHooks): void {
   name.addEventListener("change", rename);
 
   function draw(): void {
-    list.replaceChildren(...h.costumes().map(({ costume: c, current, blank, width, height }) => {
+    list.replaceChildren(...h.costumes().map(({ costume: c, current, blank, width, height, shapes }) => {
       const line = el("div", `costume${current ? " on" : ""}`), about = el("div", "", c.name), tools = el("div", "do");
       const pic = button("", "", () => { h.use(c.id); draw(); }, c.name);
       pic.append(picture(c.png, blank));
       about.append(el("small", "", blank ? T.blankSize : T.stageSize(short(width), short(height))));
       tools.append(
+        button(`btn${shapes ? " has" : ""}`, shapes ? `${T.collision} ${shapes}` : T.collision, () => h.collision(c.id, draw), T.collisionTitle(c.name)),
         button("btn", T.unitsLabel(short(c.unitsPerPixel)), () => void (async () => {
           const text = await ask(T.unitsPerPixel, String(c.unitsPerPixel));
           if (text === null) return;

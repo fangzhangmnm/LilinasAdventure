@@ -19,10 +19,13 @@ export interface SpriteSheetHooks {
         blank: boolean;
         width: number;
         height: number;
+        shapes: number;
     }[];
     use: (id: string) => void;
     turnRound: (id: string) => Promise<void>;
     setUnits: (id: string, units: number) => Promise<void>;
+    /** Open the sheet for its collision shapes. */
+    collision: (id: string, done: () => void) => void;
     removeCostume: (id: string) => void;
     addCostumes: (files: File[]) => Promise<void>;
     /** `seconds` is null when this device cannot play it. */

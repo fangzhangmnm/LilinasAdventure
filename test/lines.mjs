@@ -73,30 +73,35 @@ try {
   };
   const near = (a, z, what, by = 2.5) => assert.ok(Math.abs(a - z) <= by, `${what}: ${a} is not ${z}`);
   const undo = async () => { await page.keyboard.press("Control+z"); await page.waitForTimeout(300); };
-  const shot = (name) => page.screenshot({ path: decodeURIComponent(new URL(`../tmp/lines-${name}.png`, import.meta.url).pathname) });
+
+  for (const look of ["plain", "bars"]) { // without and with the bar that closes a loop
+  const plain = look === "plain", shot = (n) => page.screenshot({ path: decodeURIComponent(new URL(`../tmp/lines-${look}-${n}.png`, import.meta.url).pathname) });
+  await page.locator(`#barsview [data-view="${look}"]`).click(); await page.waitForTimeout(300);
 
   // ---- laid out from a file ----
   await load(
     [40, 40, [[b("hat", "event_flag"), show("h2")],
-      [move("a"), b("i", "control_if", { COND: cond("i"), DO: beside([[move("i1"), face("i2"), show("i3")]]) })],
-      [move("d"), face("e"), loop("l", [[key("m", [[show("m1"), show("m2")]])], [show("m3")]])],
-      [b("n", "control_if", { COND: cond("n"), DO: beside([[loop("o"), ]]) })],
-      [b("p", "control_if", { COND: cond("p"), DO: beside([[move("p1"), b("q", "control_repeat", { TIMES: num(3), DO: beside([[move("q1"), face("q2")], [show("q3")]]) })]]) })],
+      [move("a"), face("a2")], [b("i", "control_if", { COND: cond("i"), DO: beside([[move("i1"), face("i2"), show("i3")]]) })],
+      [move("d"), face("e")], [loop("l", [[key("m", [[show("m1"), show("m2")]])], [b("p", "control_repeat", { TIMES: num(3), DO: beside([[move("p1"), show("p2")]]) })], [show("m3")]])],
       [show("z"), stop("x")]]],
     [640, 40, [[either("f1", beside([[move("f2"), face("f3")]]), beside([[face("f4")]]))], [either("g1", { block: stack([[move("g2")]]) }, beside([[face("g3"), show("g4")]]))],
-      [either("h1", beside([[loop("h3", [[show("h4")]])]]), { block: stack([[face("h5"), show("h6")]]) })], [either("j1", { block: stack([[move("j2")]]) }, { block: stack([[move("j3")]]) })], [either("k1")]]],
+      [either("h1", beside([[show("h3")]]), { block: stack([[face("h5"), show("h6")]]) })], [either("j1", { block: stack([[move("j2")]]) }, { block: stack([[move("j3")]]) })], [either("k1")]]],
   );
   await shot("mixed");
   {
-    const ids = ["a", "i", "i1", "i2", "i3", "d", "e", "l", "n", "p", "q", "q1", "q3", "z", "f1", "f2", "f4", "g1", "g3", "h1", "h3", "h5"];
+    const ids = ["a", "a2", "i", "i1", "i2", "i3", "d", "l", "p", "p1", "p2", "m", "m3", "z", "f1", "f2", "f4", "g1", "g3", "h1", "h3", "h5"];
     const at = Object.fromEntries(await Promise.all(ids.map(async (q) => [q, await box(q)])));
-    near(at.i.left, at.a.right, "side by side"); near(at.i1.top, at.a.top, "level"); near(at.i3.top, at.a.top, "level"); near(at.i3.left, at.i2.right, "side by side");
-    assert.ok(at.i.right > at.i3.right && at.i.bottom > at.i3.bottom, "its colour goes round what it holds");
-    assert.ok(at.d.top >= at.i.bottom - 9 && at.n.top >= at.l.bottom - 9 && at.z.top >= at.p.bottom - 9, "the next line is under the tallest");
-    near(at.q3.left, at.q1.left, "a second line inside, under the first"); assert.ok(at.q.bottom > at.q3.bottom - 6 && at.p.bottom > at.q.bottom);
+    near(at.a2.left, at.a.right, "side by side"); near(at.a2.top, at.a.top, "level"); near(at.i1.top, at.i.top, "level"); near(at.i3.top, at.i.top, "level"); near(at.i3.left, at.i2.right, "side by side");
+    for (const [head, last] of [[at.i, at.i3], [at.p, at.p2]]) assert.ok(head.right > last.right && head.bottom > last.bottom, "its colour goes round what it holds");
+    assert.ok(at.i.top >= at.a.bottom - 9 && at.d.top >= at.i.bottom - 9 && at.p.top >= at.m.bottom - 9 && at.m3.top >= at.p.bottom - 9 && at.z.top >= at.l.bottom - 9, "the next line is under it");
     assert.ok(at.f4.top >= at.f2.bottom && at.f1.bottom > at.f4.bottom && at.g3.right < at.g1.right);
     assert.ok(at.h1.right > at.h3.right && at.h5.top > at.h3.bottom && at.h5.left < at.h3.left);
   }
+  // a tall one (a typeset fraction), on the left and on the right: the others are as tall, no holes
+  const half = (x, y) => ({ block: b(`v${made++}`, "op_divide", { A: x, B: y }) }), tall = () => half(half(num(1), num(2)), num(3));
+  await load([40, 40, [[b("t", "motion_changex", { DX: tall() }), show("u"), stop("w")]]], [40, 300, [[b("i", "control_if", { COND: cond("i"), DO: beside([[show("i1"), b("i2", "motion_changex", { DX: tall() })]]) })], [show("z")]]]);
+  await shot("tall");
+  { const [t, u, w, i, i1, i2, z] = await Promise.all(["t", "u", "w", "i", "i1", "i2", "z"].map(box)); near(u.bottom, t.bottom, "filled", 9); near(w.bottom, t.bottom, "filled", 9); near(i1.bottom, i2.bottom, "filled"); assert.ok(t.bottom - t.top > 50 && i.bottom > i2.bottom && z.top >= i.bottom - 9); }
 
   // ---- by hand: one next to another ----
   await load([40, 40, [[move("a")], [show("z")]]], [40, 400, [[face("b")]]]);
@@ -123,9 +128,15 @@ try {
   await undo(); await is("i(a b c) / z");
   // the first one taken out by itself, and put into the mouth of the next
   await drag("a", { x: 1100, y: 600 }, null, "Control"); await is("i(b c) / z || a");
-  await drag("z", { x: 700, y: 700 }); await is("i(b c) || a || z");
-  await drag("z", { x: (await box("b")).left + 4, y: (await box("b")).bottom + 3 }); await is("i(b c / z) || a"); // a second line inside
-  await undo(); await undo(); await undo(); await is("i(a b c) / z");
+  await undo(); await is("i(a b c) / z");
+  // what is there is one line: nothing goes under it, and nothing with a mouth goes in
+  await load([40, 40, [[key("i")]]], [40, 400, [[move("a")], [face("b"), show("c")]]], [260, 400, [[key("m")]]], [40, 560, [[show("z")]]]);
+  { const i = await box("i"); await drag("m", { x: i.right + 6, y: i.top + 5 }); await is("i || a / b c || m || z"); await undo(); }
+  { const i = await box("i"); await drag("a", { x: i.right + 6, y: i.top + 5 }); await is("i(a b c) || m || z"); } // a stack is laid out on the line
+  { const p = await box("b"); await drag("z", { x: p.left + 4, y: p.bottom + 4 }); await is("i(a b c) || m || z"); await undo(); }
+  { const p = await box("b"); await drag("m", { x: p.left + 4, y: p.top + 4 }); await is("i(a b c) || m || z"); await undo(); }
+  { const p = await box("b"); await drag("z", { x: p.left + 4, y: p.top + 4 }); await is("i(a z b c) || m"); }
+  await undo(); await undo(); await is("i || a / b c || m || z");
   // into the mouth the old way
   await load([40, 40, [[key("i")]]], [40, 400, [[move("a")]]]);
   { const i = await box("i"); await drag("a", { x: i.left + 12, y: i.top + 38 }); } await is("i[a]");
@@ -134,13 +145,12 @@ try {
   { const [i, s] = [await box("i"), await box("a")]; await drag("i", { x: s.left - (i.right - i.left) - 4, y: s.top + 4 }, () => shot("hold-left")); }
   await is("i(a b)"); await undo(); await is("a b || i");
 
-  // ---- a head put into the middle of a line takes the rest of that line; one that is full does not ----
+  // ---- a head always starts a line ----
   await load([40, 40, [[move("a"), face("b"), show("c")], [show("z")]]], [40, 400, [[key("i")]]]);
-  await drag("i", { x: (await box("b")).left + 5, y: (await box("b")).top + 5 }, () => shot("hold-middle")); await is("a i(b c) / z");
+  await drag("i", { x: (await box("b")).left + 5, y: (await box("b")).top + 5 }, () => shot("hold-middle")); await is("a b c / z || i"); await undo();
+  await drag("i", { x: (await box("c")).right + 5, y: (await box("c")).top + 5 }); await is("a b c / z || i"); await undo();
+  await drag("i", { x: (await box("a")).left + 3, y: (await box("a")).bottom }); await is("a b c / i / z");
   await undo(); await is("a b c / z || i");
-  await load([40, 40, [[move("a"), face("b"), show("c")], [show("z")]]], [40, 400, [[key("i", [[show("i1")]])]]]);
-  await drag("i", { x: (await box("b")).left + 5, y: (await box("b")).top + 5 }); await is("a i[i1] / b c / z");
-  await undo(); await is("a b c / z || i[i1]");
 
   // ---- if / else: each by itself ----
   await load([40, 40, [[either("f")], [show("z")]]], [40, 400, [[move("a")]]], [400, 400, [[face("b")]]]);
@@ -178,6 +188,7 @@ try {
   await drag("q", { x: (await box("a")).left - ((await box("q")).right - (await box("q")).left) - 4, y: (await box("a")).top + 5 }); await is("q a b c / z");
   await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600);
   await is("q a b c / z"); near((await box("c")).top, (await box("a")).top, "still level");
+  }
   assert.deepEqual(errors, []);
   console.log("lines ok");
 } finally { await browser.close(); server.close(); }

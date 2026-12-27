@@ -47,10 +47,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .frame { position: fixed; z-index: 100; border: 1.5px solid var(--pick); background: rgba(76, 143, 240, .12); pointer-events: none; }
 .card.drop { border-color: #43a04f; background: #e9f7ea; }
 
-/* Two ways to show the mathematics (math-view.ts). */
-#mathview { position: absolute; right: 12px; top: 10px; display: flex; padding: 3px; gap: 2px; background: #efede5; border: 1px solid var(--line); border-radius: 11px; }
-#mathview button { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--soft); }
-#mathview button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 24, 40, .2); }
+/* Two ways to draw loops and ifs (block-look.ts), two ways to show the mathematics (math-view.ts). */
+#views { position: absolute; right: 12px; top: 10px; display: flex; gap: 8px; }
+#views > div { display: flex; padding: 3px; gap: 2px; background: #efede5; border: 1px solid var(--line); border-radius: 11px; }
+#views button { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--soft); }
+#views button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 24, 40, .2); }
 
 #side { display: flex; flex-direction: column; gap: 10px; padding: 8px 10px calc(10px + var(--sb)); border-left: 1px solid var(--line); min-height: 0; overflow: auto; background: var(--panel); }
 #run { display: flex; align-items: center; gap: 6px; flex: none; }
@@ -58,7 +59,9 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #flag img, #stop img { width: 28px; height: 28px; pointer-events: none; }
 @media (hover: hover) { #flag:hover, #stop:hover { background: #f0eee6; } }
 #flag:active, #stop:active { background: #e8e5da; }
-#fps { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
+#shapes { margin-left: auto; color: var(--soft); }
+#shapes[aria-pressed="true"] { background: #dbe8fd; color: var(--ink); }
+#fps { color: var(--soft); font-variant-numeric: tabular-nums; }
 #stagebox { flex: none; width: 100%; aspect-ratio: 4 / 3; }
 #stage { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; border: 1px solid var(--line); touch-action: none; background: #e6f3fb; }
 
@@ -96,6 +99,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 @media (max-width: 600px) {
   .tool span:not(#version), #hint { display: none; }
   #fps { padding: 0 4px; font-size: 12px; }
+  #views { flex-direction: column; align-items: flex-end; }
   #top { gap: 4px; padding: 0 6px 0 10px; }
   #top h1 { font-size: 14px; }
   #side { padding: 6px; gap: 6px; }
@@ -104,6 +108,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   .card span { font-size: 13px; }
   .card.add { height: 30px; }
   #sprites { grid-template-columns: minmax(0, 1fr); }
+  body:not(.play) #shapes { display: none; } /* no room beside the flag; it is there on the enlarged stage */
   body:not(.play) #pad { display: none; } /* the sprite cards need the room; the keys are there on the enlarged stage */
   #pad button { width: 40px; height: 34px; font-size: 16px; border-radius: 8px; }
   #pad button.space { width: 40px; font-size: 12px; }
@@ -154,6 +159,8 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .costume .do { display: flex; gap: 6px; }
 .costume .btn { padding: 0 10px; min-width: 40px; display: grid; place-items: center; font-size: 14px; }
 .costume .btn svg { width: 18px; height: 18px; }
+@media (max-width: 600px) { .costume:not(.sound) .do { grid-column: 1 / -1; justify-content: flex-end; } }
+.costume .btn.has { background: #dbe8fd; }
 .costume.sound { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .costume.sound > button:first-child { width: 40px; height: 40px; }
 .btn:disabled { opacity: .35; }
@@ -161,6 +168,24 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .pic .blank { display: block; width: 100%; height: 100%; }
 .gallery { display: flex; flex-wrap: wrap; gap: 8px; }
 .gallery .btn { height: auto; display: grid; justify-items: center; gap: 4px; padding: 10px 14px; }
+/* Collision shapes over a picture (collision-sheet.ts) */
+.collision { max-height: calc(100dvh - 24px); overflow: auto; }
+.collision-view { display: block; width: 100%; height: min(46dvh, 340px); border: 1px solid var(--line); border-radius: 12px; background: #e6f3fb; touch-action: none; }
+.collision-view image { image-rendering: pixelated; pointer-events: none; }
+.collision-view .picture-edge { fill: #fff8; stroke: #b9c3cf; pointer-events: none; }
+.collision-view polygon { fill-opacity: .16; cursor: move; }
+.collision-view polygon.on { fill-opacity: .34; }
+.collision-view .handle { fill: #fff; pointer-events: none; }
+.collision-view .grip { fill: transparent; cursor: crosshair; }
+.collision-add { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 64px; margin: 8px 0; }
+.collision-add p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.collision-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 40px 40px; align-items: center; gap: 8px; margin-bottom: 6px; padding: 3px; border-radius: 12px; font-size: 15px; }
+.collision-row.on { background: #eef5ff; }
+.collision-row > select { grid-column: 2 / 4; }
+.collision-row > .btn { padding: 0; display: grid; place-items: center; }
+.collision-row svg { width: 18px; height: 18px; }
+.collision-row .dot { width: 32px; height: 32px; border-radius: 9px; color: #fff; font-size: 14px; font-weight: 600; }
+.collision select.field { font-size: 16px; min-height: 40px; padding: 6px 8px; }
 .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .numpad .btn { height: 50px; font-size: 20px; }
 .numpad .wide { grid-column: span 2; font-size: 15px; }
@@ -170,7 +195,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .bar { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fff8e1; border: 1px solid #ecd88f; border-radius: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 18px rgba(20, 24, 40, .14); }
 .bar span { flex: 1 1 220px; overflow-wrap: anywhere; }
 .bar .btn { min-height: 34px; padding: 0 12px; font-size: 14px; }
-#toast { position: fixed; z-index: 130; left: 50%; bottom: calc(var(--sb) + 20px); transform: translateX(-50%); max-width: calc(100vw - 32px); background: #2f3440; color: #fff; font-size: 14px; line-height: 1.5; padding: 9px 16px; border-radius: 12px; opacity: 0; transition: opacity .15s; pointer-events: none; }
+#toast { position: fixed; z-index: 130; inset: auto auto calc(var(--sb) + 20px) 50%; margin: 0; border: 0; transform: translateX(-50%); max-width: calc(100vw - 32px); background: #2f3440; color: #fff; font-size: 14px; line-height: 1.5; padding: 9px 16px; border-radius: 12px; opacity: 0; transition: opacity .15s; pointer-events: none; }
 #toast.on { opacity: 1; }
 .answer { position: fixed; z-index: 110; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; font-size: 15px; box-shadow: 0 4px 16px rgba(20, 24, 40, .18); pointer-events: none; max-width: 260px; overflow-wrap: anywhere; }
 #fatal { position: fixed; z-index: 200; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); background: #b3261e; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
@@ -187,6 +212,9 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .la-param > text { fill: #fff !important; }
 .la-lost > .blocklyPath { fill: #a9adb8; stroke: #8a8f9c; }
 .la-math { fill: #2f3440; pointer-events: none; }
+.la-menu > image { display: none; }
+.la-corner { fill: #fff; pointer-events: none; }
+.la-landing { fill: #ffe14d; stroke: #2f3440; stroke-width: 1.5px; pointer-events: none; }
 .la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }
 .source { max-height: calc(100dvh - 24px); overflow: auto; margin-top: 12px; }
 /* up here, where the keyboard of a tablet does not cover it */

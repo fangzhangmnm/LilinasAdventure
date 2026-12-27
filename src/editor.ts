@@ -7,7 +7,7 @@ import * as zh from "blockly/msg/zh-hans";
 import { NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
-import { RENDERER, keepShades } from "./block-look.ts";
+import { RENDERER, keepLook, setBars } from "./block-look.ts";
 import { createCarrier } from "./carry.ts";
 import { createMathView } from "./math-view.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
@@ -21,6 +21,8 @@ import { nameIndices } from "./sum-blocks.ts";
 export interface EditorHooks {
   /** Whether nested mathematics starts out as formulas. */
   formulas: boolean;
+  /** Whether a loop or an if starts out with a bar that closes it. */
+  bars: boolean;
   /** Scripts of the open sprite changed. */
   scripts: (scripts: BlocksState) => void;
   /** The "new variable" button. Resolves to a free name, or null. */
@@ -45,6 +47,8 @@ export interface Editor {
   reveal: (blockId: string) => void;
   /** Show nested mathematics as formulas, or leave it as blocks. */
   setFormulas: (on: boolean) => void;
+  /** Close loops and ifs with a bar, as in Scratch, or only move their inside in. */
+  setBars: (on: boolean) => void;
   /** The cards of the other sprites, where blocks can be dropped. */
   setPlaces: (list: PlaceList) => void;
   /** Find a block by typing. */
@@ -75,12 +79,13 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
 
   Blockly.Scrollbar.scrollbarThickness = 12;
   const narrow = Math.min(innerWidth, innerHeight) < 600;
+  setBars(hooks.bars);
   const ws = Blockly.inject(host, {
     toolbox: { ...TOOLBOX, contents: TOOLBOX.contents.filter((c) => !("custom" in c)) } as unknown as Blockly.utils.toolbox.ToolboxDefinition,
     renderer: RENDERER,
     theme: makeTheme(),
     media: "./vendor/blockly-media/",
-    plugins: { flyoutsVerticalToolbox: "ContinuousFlyout", metricsManager: "ContinuousMetrics", toolbox: "ContinuousToolbox" },
+    plugins: { flyoutsVerticalToolbox: "ContinuousFlyout", metricsManager: "ContinuousMetrics", toolbox: "ContinuousToolbox", connectionPreviewer: RENDERER },
     sounds: false,
     trashcan: false,
     comments: false,
@@ -97,7 +102,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   ws.updateToolbox(TOOLBOX as unknown as Blockly.utils.toolbox.ToolboxDefinition);
 
   const carrier = createCarrier(host, ws);
-  keepShades(ws);
+  keepLook(ws);
   const finder = createFinder(host, ws, carrier);
   /** The blocks that were in the scripts when the hand was last empty: a block that is not among them is just being made. */
   let settled: ReadonlySet<string> = new Set();
@@ -224,6 +229,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     setWarned(ids) { warned = ids; paintWarned(); },
     reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(math.front(b).id); },
     setFormulas: math.setFormulas,
+    setBars: (on) => { setBars(on, ws); void math.refresh(); },
     setPlaces,
     find: () => finder.open(),
     undo: () => ws.undo(false),

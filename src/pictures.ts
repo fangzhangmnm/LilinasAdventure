@@ -25,7 +25,7 @@ export async function load(c: Costume): Promise<Picture> {
   const px = paint(image, w, h).getImageData(0, 0, w, h).data;
   const opaque = new Uint8Array(w * h);
   for (let i = 0; i < opaque.length; i++) opaque[i] = px[i * 4 + 3]! >= 128 ? 1 : 0;
-  return { image, mask: makeMask(w, h, opaque, c.unitsPerPixel) };
+  return { image, mask: makeMask(w, h, opaque, c.unitsPerPixel, c.shapes) };
 }
 
 /** The same picture looking the other way. */
@@ -47,7 +47,7 @@ export async function fromFile(file: File): Promise<{ costume: Costume; shrunk: 
     const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k)), long = Math.max(w, h);
     return {
       costume: {
-        id: crypto.randomUUID(), name: file.name.replace(/\.[^.]*$/, "") || "图片", png: paint(img, w, h).canvas.toDataURL("image/png"),
+        id: crypto.randomUUID(), name: file.name.replace(/\.[^.]*$/, "") || "图片", png: paint(img, w, h).canvas.toDataURL("image/png"), shapes: [],
         unitsPerPixel: long <= SMALL ? 3 : Number((LONG_SIDE / long).toFixed(3)),
       },
       shrunk: k < 1,

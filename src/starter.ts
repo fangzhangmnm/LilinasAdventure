@@ -1,6 +1,6 @@
 // A new project: Lilina and the hammer on the stage, no blocks yet. Also makes sprites from the built-in pictures.
 // created 2026-12-25 by Claude Code
-import { FORMAT, FORMAT_VERSION, firstMessages, type Costume, type Project, type Sound, type SpriteState } from "./project.ts";
+import { FORMAT, FORMAT_VERSION, firstCategories, firstMessages, type Costume, type Project, type Sound, type SpriteState } from "./project.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 
@@ -17,7 +17,7 @@ export function freshSprite(name: string, costumeIds: string[], soundIds: string
 
 /** The costume of a sprite without a picture, as in Scratch: one see-through pixel. Nothing can touch it or press it. */
 export const blankCostume = (name: string): Costume => ({
-  id: crypto.randomUUID(), name, unitsPerPixel: 1,
+  id: crypto.randomUUID(), name, unitsPerPixel: 1, shapes: [],
   png: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==",
 });
 
@@ -27,10 +27,10 @@ export function newProject(): Project {
   const ids = (a: { costumes: Costume[] }) => a.costumes.map((c) => c.id);
   return {
     format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 },
-    costumes: [...lilina.costumes, ...hammer.costumes].map((c) => ({ ...c })),
+    costumes: [...lilina.costumes, ...hammer.costumes].map((c) => ({ ...c, shapes: [] })),
     sounds: [...sounds],
     sprites: [freshSprite(lilina.name, ids(lilina), [sounds[0].id], { x: -80 }), freshSprite(hammer.name, ids(hammer), [sounds[1].id], { x: 110, rotationStyle: "all" })],
-    variables: [], messages: firstMessages(),
+    variables: [], messages: firstMessages(), collisionCategories: firstCategories(),
   };
 }
 
