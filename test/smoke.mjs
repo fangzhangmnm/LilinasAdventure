@@ -1673,7 +1673,10 @@ async function open(viewport, touch) {
     const { page, tap, take, onCode, hand } = u, button = page.locator("#film");
     await take("声音", "sound_play", { x: 420, y: 200 });
     const before = await button.boundingBox();
+    await page.evaluate(() => { const o = HTMLCanvasElement.prototype.captureStream; HTMLCanvasElement.prototype.captureStream = function (...a) { window.filmed = this; return o.apply(this, a); }; });
     await tap(button);
+    // with alpha the MP4 of Edge on Windows comes out too light; this browser makes no MP4, so ask the canvas
+    assert.equal(await page.evaluate(() => window.filmed.getContext("2d").getContextAttributes().alpha), false);
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     assert.deepEqual(await button.boundingBox(), before, "the button stays where it is");
     await hand.twice(await onCode("sound_play"));
@@ -1702,9 +1705,14 @@ async function open(viewport, touch) {
       const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer);
       const d = sound.getChannelData(0), loud = [];
       for (let i = 0; i < d.length; i += 4800) if (d.slice(i, i + 4800).some((x) => Math.abs(x) > 0.01)) loud.push(i / 48000);
-      return { w: v.videoWidth, h: v.videoHeight, seconds: sound.duration, loud };
+      const g = Object.assign(document.createElement("canvas"), { width: 960, height: 720 }).getContext("2d");
+      await new Promise((r) => { v.onseeked = r; v.currentTime = 1; });
+      if (v.requestVideoFrameCallback) await Promise.race([new Promise((r) => v.requestVideoFrameCallback(r)), new Promise((r) => setTimeout(r, 500))]);
+      g.drawImage(v, 0, 0);
+      return { w: v.videoWidth, h: v.videoHeight, seconds: sound.duration, loud, sky: [...g.getImageData(480, 700, 1, 1).data].slice(0, 3) };
     }, data);
     assert.deepEqual([seen.w, seen.h], [960, 720]);
+    assert.ok([0xe6, 0xf3, 0xfb].every((x, i) => Math.abs(x - seen.sky[i]) <= 3), `the sky keeps its colour: ${seen.sky}`);
     assert.ok(seen.seconds > 1.5, `${seen.seconds} s`);
     assert.ok(seen.loud.at(-1) - seen.loud[0] > 1, `both sounds are in it: ${seen.loud}`);
     await other.close();

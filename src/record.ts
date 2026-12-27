@@ -28,10 +28,13 @@ export function filmKind(): string | null {
   return KINDS.find((k) => MediaRecorder.isTypeSupported(k)) ?? null;
 }
 
-/** Every drawing on `canvas` is a frame of the film. `sound` is null when this device gives none. */
-export function record(kind: string, sound: MediaStream | null): Recording {
+/** Every drawing on `canvas` is a frame of the film; `draw` makes the first. `sound` is null when this device gives none. */
+export function record(kind: string, sound: MediaStream | null, draw: (canvas: HTMLCanvasElement) => void): Recording {
   const canvas = Object.assign(document.createElement("canvas"), { width: FILM_W, height: FILM_H });
-  canvas.getContext("2d"); // Firefox gives no stream before there is one
+  // Opaque: from a canvas with alpha, Edge on Windows writes full-range colours into an MP4 marked limited-range, and light colours come out white.
+  // Made here because the first call decides, and Firefox gives no stream before there is one.
+  canvas.getContext("2d", { alpha: false });
+  draw(canvas);
   const stream = canvas.captureStream();
   for (const t of sound?.getAudioTracks() ?? []) stream.addTrack(t);
   const recorder = new MediaRecorder(stream, { mimeType: kind, videoBitsPerSecond: VIDEO_BITS, audioBitsPerSecond: AUDIO_BITS });

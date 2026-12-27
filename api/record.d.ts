@@ -12,5 +12,5 @@ export interface Recording {
     done: Promise<Film>;
 }
 export declare function filmKind(): string | null;
-/** Every drawing on `canvas` is a frame of the film. `sound` is null when this device gives none. */
-export declare function record(kind: string, sound: MediaStream | null): Recording;
+/** Every drawing on `canvas` is a frame of the film; `draw` makes the first, or the film would open on black. `sound` is null when this device gives none. */
+export declare function record(kind: string, sound: MediaStream | null, draw: (canvas: HTMLCanvasElement) => void): Recording;

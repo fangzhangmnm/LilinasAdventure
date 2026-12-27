@@ -26,7 +26,9 @@
 
 量过的（无头 Chromium，WebM，VP9 加 Opus）：跳台游戏 20.9 秒，一直在动，1.68 MB，约 4.8 MB 一分钟。舞台几乎不动的 20.5 秒，0.28 MB。程序包多 3.4 KB 左右。
 
-没测到的：iPad 上的 Edge，MP4 那一路（测试用的 Chromium 没有 H.264）。
+- 坑：录制的画布要不透明（`alpha: false`）。带透明的时候，Windows 上的 Edge 把全范围的颜色写进标成有限范围的 MP4，亮的颜色冲白（`#e6f3fb` 变成 `#f9ffff`）。仓主 12-27 看出来的，v0.2.36 修了。
+
+MP4 那一路在 Win Max 的 Edge 159（无头）里录过：H.264 加 AAC，颜色对，总时长写着。没测到的：iPad 上的 Edge。
 
 测试：快档 112 条绿，`npm run smoke -- film` 和 `sizes`、`ipad`、`pc`、`game` 绿，都在交付这一版的提交上。
 

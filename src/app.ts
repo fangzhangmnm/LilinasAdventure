@@ -600,8 +600,7 @@ async function film(): Promise<void> {
   let got: Film;
   try {
     left = false;
-    recording = record(kind, sound?.stream ?? null);
-    stage.drawOn(recording.canvas);
+    recording = record(kind, sound?.stream ?? null, stage.drawOn);
     button.setAttribute("aria-pressed", "true");
     button.title = T.recordStop;
     if (!sound) toast(T.recordNoSound);
