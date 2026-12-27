@@ -12,7 +12,8 @@
 // Custom blocks: a call waits for the blocks under the definition; "stop this script" inside goes back to the call; a call
 // without a definition does nothing. One that "runs without refreshing the screen" goes on within the frame until it has
 // taken WARP_TIME; waiting, gliding and sounds still take their frames. Without it, a call to itself waits for the next frame.
-// "Wait for a message" is not in Scratch: only one sent after the waiting began counts, whoever sends it. A script that had its turn
+// "Wait for a message" is not in Scratch: only one sent after the waiting began counts, whoever sends it. Nor is "broadcast to
+// myself": only the one that sends it hears it, not its clones nor what it was cloned from. A script that had its turn
 // before the sender goes on in the next frame, one after it in the same.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, mod, runOf, series } from "./calc.ts";
@@ -142,6 +143,8 @@ export interface VmSprite extends Pose, Tone {
   clone: boolean;
   /** Values of the variables that belong to this sprite alone. */
   own: Map<string, Value>;
+  /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
+  heard: Map<string, number>;
   costumeIds: string[];
   costumeId: string;
   soundIds: string[];
@@ -201,8 +204,6 @@ export class Vm {
   private readonly playing = new Map<string, Playing>();
   private frame = 0;
   private readonly messages: readonly Message[];
-  /** How many times each message has been sent, by id: for those who wait for the next one. */
-  private readonly sent = new Map<string, number>();
   private readonly sounds: readonly Sound[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
@@ -236,7 +237,7 @@ export class Vm {
 
   addSprite(s: SpriteState): void {
     this.sprites.push({
-      id: s.id, clone: false, own: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
+      id: s.id, clone: false, own: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
       size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     });
     this.setScripts(s.id, s.scripts.blocks);
@@ -323,7 +324,7 @@ export class Vm {
 
   /** A copy with its own pose and values, one layer below. */
   private clone(of: VmSprite, by: VmSprite): void {
-    const c: VmSprite = { ...of, clone: true, bubble: null, own: new Map(of.own), young: by.young ? 2 : 1 };
+    const c: VmSprite = { ...of, clone: true, bubble: null, own: new Map(of.own), heard: new Map(), young: by.young ? 2 : 1 };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.startHats("control_startasclone", [c], true);
   }
@@ -465,16 +466,17 @@ export class Vm {
     switch (n.type) {
       case "event_flag": case "event_key": case "event_click": case "event_received": case "control_startasclone": case DEFINITION: return;
 
-      case "event_broadcast": this.broadcast(t, id); return;
+      case "event_broadcast": this.broadcast(t, id, this.sprites); return;
+      case "event_broadcastself": this.broadcast(t, id, [s]); return;
       case "event_broadcastwait": {
-        const started = this.broadcast(t, id);
+        const started = this.broadcast(t, id, this.sprites);
         while (still() && started.some((q) => !q.dead)) yield;
         return;
       }
 
       case "event_waitreceived": {
-        const message = String(n.fields.MESSAGE), before = this.sent.get(message);
-        while (still() && this.sent.get(message) === before) yield;
+        const message = String(n.fields.MESSAGE), before = s.heard.get(message);
+        while (still() && s.heard.get(message) === before) yield;
         return;
       }
 
@@ -607,14 +609,15 @@ export class Vm {
     yield "call";
   }
 
-  /** To every sprite and clone, the sender too. A name put together by blocks works as well. */
-  private broadcast(t: Thread, id: string): Thread[] {
+  /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
+  private broadcast(t: Thread, id: string, to: readonly VmSprite[]): Thread[] {
     const program = t.program(), child = program?.nodes.get(program.nodes.get(id)?.inputs.MESSAGE ?? "");
     const name = child?.type === "la_message" ? null : String(this.input(t, id, "MESSAGE"));
     const message = name === null ? child!.fields.MESSAGE : this.messages.find((m) => sameName(m.name, name))?.id;
     if (message === undefined) return [];
-    this.sent.set(String(message), (this.sent.get(String(message)) ?? 0) + 1);
-    return this.startHats("event_received", this.sprites, true, (n) => n.fields.MESSAGE === message);
+    const key = String(message);
+    for (const s of to) s.heard.set(key, (s.heard.get(key) ?? 0) + 1);
+    return this.startHats("event_received", to, true, (n) => n.fields.MESSAGE === message);
   }
 
   /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */

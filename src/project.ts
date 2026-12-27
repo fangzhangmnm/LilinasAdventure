@@ -25,6 +25,7 @@
 //       What runs is as ever. The name of an input that is not there, or has no words in front of it, means nothing. A block that has any, or with
 //       such a value in it, has a line of the script to itself: sameLine on it, and on the one after it, means nothing.
 // 1.12.0 (app 0.2.31) added event_waitreceived, whose field MESSAGE is the id of a message: the script goes on when that message is sent next.
+// 1.13.0 (app 0.2.32) added event_broadcastself, with the input MESSAGE of event_broadcast: only the sprite or clone that sends it hears it.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -33,7 +34,7 @@ import { readTemplate } from "./template.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.12.0";
+export const FORMAT_VERSION = "1.13.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {

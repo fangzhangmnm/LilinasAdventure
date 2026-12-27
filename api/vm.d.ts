@@ -74,6 +74,8 @@ export interface VmSprite extends Pose, Tone {
     clone: boolean;
     /** Values of the variables that belong to this sprite alone. */
     own: Map<string, Value>;
+    /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
+    heard: Map<string, number>;
     costumeIds: string[];
     costumeId: string;
     soundIds: string[];
@@ -106,8 +108,6 @@ export declare class Vm {
     private readonly playing;
     private frame;
     private readonly messages;
-    /** How many times each message has been sent, by id: for those who wait for the next one. */
-    private readonly sent;
     private readonly sounds;
     private readonly masks;
     private readonly random;
@@ -186,7 +186,7 @@ export declare class Vm {
     private pause;
     private statement;
     private call;
-    /** To every sprite and clone, the sender too. A name put together by blocks works as well. */
+    /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
     private broadcast;
     /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */
     private soundFor;

@@ -103,6 +103,8 @@ const DEFS: Json[] = [
   def("event_received", "event", "hat", "当接收到 %1", [message]),
   def("event_broadcast", "event", "do", "广播 %1", [value("MESSAGE")]),
   def("event_broadcastwait", "event", "do", "广播 %1 并等待", [value("MESSAGE")]),
+  // for the time being, until messages are gone over with scenes: scene.md, 5
+  def("event_broadcastself", "event", "do", "广播 %1 给自己", [value("MESSAGE")]),
   def("event_waitreceived", "event", "do", "等待广播 %1", [message]),
   { type: "la_message", message0: "%1", args0: [message], output: "String", style: "event_block" },
 
@@ -226,7 +228,7 @@ const DEFS: Json[] = [
     and the names the mathematics has in code. */
 export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   event_flag: "when flag clicked", event_key: "when key pressed", event_click: "when this sprite clicked", event_received: "when I receive",
-  event_broadcast: "broadcast", event_broadcastwait: "broadcast and wait", event_waitreceived: "wait for broadcast, wait until I receive, wait for message",
+  event_broadcast: "broadcast", event_broadcastwait: "broadcast and wait", event_broadcastself: "broadcast to myself, send to self", event_waitreceived: "wait for broadcast, wait until I receive, wait for message",
   motion_move: "move steps", motion_turnright: "turn right", motion_turnleft: "turn left", motion_goto: "go to x y", motion_gototarget: "go to",
   motion_glide: "glide to x y", motion_point: "point in direction", motion_pointtowards: "point towards",
   motion_changex: "change x by", motion_setx: "set x to", motion_changey: "change y by", motion_sety: "set y to",
@@ -330,7 +332,7 @@ export const TOOLBOX = {
     category("事件", "event", [
       b("event_flag"), b("event_key"), b("event_click"),
       b("event_received"), b("event_broadcast", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_broadcastwait", { MESSAGE: { shadow: { type: "la_message" } } }),
-      b("event_waitreceived"),
+      b("event_broadcastself", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_waitreceived"),
     ]),
     category("控制", "control", [
       b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),

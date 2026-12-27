@@ -232,6 +232,21 @@ test("waiting for a message: heard within the frame by those after the sender, i
   clones.greenFlag(); run(clones, 6); assert.equal(said(clones), 2);
 });
 
+test("a message to myself: heard by the one that sends it, not by its clones, its original or others, waiting or not", () => {
+  const add = (n) => change(n), self = () => send("m1", "event_broadcastself");
+  // the original is worth 1, a clone 10; the other sprite 100
+  const mine = () => block("control_if", { COND: block("op_equals", { A: block("motion_x"), B: 0 }), DO: add(1) });
+  const theirs = () => block("control_if", { COND: block("op_equals", { A: block("motion_x"), B: 50 }), DO: add(10) });
+  const others = () => [on("m1", add(100)), flag(hear("m1"), add(100))];
+  const clone = () => block("control_clone", {}, { TARGET: "_self_" }), pause = () => block("control_wait", { SECS: 0.1 });
+  const byOriginal = make([flag(clone(), pause(), self()), stack(block("control_startasclone"), block("motion_setx", { X: 50 }), hear("m1"), add(1000)), on("m1", mine(), theirs())], others(), [v1]);
+  byOriginal.greenFlag(); run(byOriginal, 10); assert.equal(said(byOriginal), 1);
+  const byClone = make([flag(clone(), hear("m1"), add(1000)), stack(block("control_startasclone"), block("motion_setx", { X: 50 }), pause(), self()), on("m1", mine(), theirs())], others(), [v1]);
+  byClone.greenFlag(); run(byClone, 10); assert.equal(said(byClone), 10);
+  const waits = make([flag(hear("m1"), add(1)), flag(pause(), self())], others(), [v1]);
+  waits.greenFlag(); run(waits, 10); assert.equal(said(waits), 1, "another script of the same one was waiting");
+});
+
 test("a message by a name put together by blocks, whatever the case; a name nobody has does nothing", () => {
   const by = (A, B) => block("event_broadcast", { MESSAGE: block("op_join", { A, B }) });
   const vm = make([flag(by("g", "O"), by("no", "ne"), log("s"))], [on("m1", log("B"))], [{ ...v1, value: "" }]);
