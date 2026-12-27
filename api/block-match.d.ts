@@ -1,0 +1,18 @@
+/** What is compared: no spaces, no capitals, full-width letters and signs as the plain ones, and signs as the blocks write them. */
+export declare function plain(text: string): string;
+/** Smaller fits better; null does not fit. All of it, then the beginning, then a piece, then the same letters further apart.
+    Both sides have been through plain(). */
+export declare function fit(typed: string, words: string): number | null;
+export interface Named<R> {
+    /** What is always on the block, and other names for it: any one of these may fit. */
+    names: string[];
+    /** The row for the block as the palette has it. */
+    row: R;
+    /** The block with something else picked in a menu. Offered when the name alone does not fit: "sin", a sprite, a variable. */
+    picks: {
+        name: string;
+        row: R;
+    }[];
+}
+/** The rows that fit, best first; those that fit equally well stay in the order of the palette. Nothing typed: every block once. */
+export declare function search<R>(typed: string, all: Named<R>[]): R[];

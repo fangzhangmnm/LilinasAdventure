@@ -30,6 +30,8 @@ export interface Editor {
     reveal: (blockId: string) => void;
     /** Show nested mathematics as formulas, or leave it as blocks. */
     setFormulas: (on: boolean) => void;
+    /** Find a block by typing. */
+    find: () => void;
     undo: () => void;
     redo: () => void;
     resize: () => void;

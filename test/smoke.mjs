@@ -227,6 +227,77 @@ try {
     await u.context.close();
   }
 
+  // ---- finding a block by typing ----
+  {
+    const u = await open({ width: 1440, height: 860 }, false);
+    const { page, hand, onCode, saved, errors } = u;
+    const input = page.locator(".finder input"), rows = page.locator(".finder-row"), blocks = async () => (await page.waitForTimeout(700), (await saved())?.sprites[0].scripts.blocks ?? []);
+    assert.match(await page.locator("#hint").textContent(), /Tab/);
+    // Tab, letters, Enter: it hangs on the mouse until the next press
+    await page.mouse.move(600, 200);
+    await page.keyboard.press("Tab");
+    await page.waitForSelector(".finder");
+    assert.ok(await rows.count() > 90, "everything is there to begin with");
+    await page.screenshot({ path: "tmp/find-all.png" });
+    await page.keyboard.type("重复");
+    await page.screenshot({ path: "tmp/find.png" });
+    assert.match(await rows.first().textContent(), /重复执行/);
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator(".finder").count(), 0);
+    await page.mouse.move(560, 260, { steps: 5 });
+    await page.screenshot({ path: "tmp/find-carry.png" });
+    await hand.press({ x: 560, y: 260 });
+    const loop = await onCode("control_repeat");
+    assert.ok(loop && Math.abs(loop.left - 560) < 25 && Math.abs(loop.top - 260) < 30, `put down at the mouse: ${JSON.stringify(loop)}`);
+    // straight out of the list, into the loop; a wheel on the way changes nothing
+    await page.mouse.click(700, 500, { button: "middle" });
+    await page.keyboard.type("移动");
+    const r = await rows.first().boundingBox();
+    await hand.drag({ x: r.x + 20, y: r.y + 14 }, { x: loop.left + 24, y: loop.top + 46 });
+    let tree = await blocks();
+    assert.equal(tree.length, 1);
+    assert.equal(tree[0].inputs.DO.block.type, "motion_move");
+    // a click on the row, then a click where it goes; what is picked in the menu comes along, also in the grey block in a slot
+    await page.keyboard.down("Shift"); await page.mouse.click(700, 500); await page.keyboard.up("Shift");
+    await page.keyboard.type("锤子");
+    assert.ok((await rows.allTextContents()).some((t) => t.includes("克隆")));
+    await rows.filter({ hasText: "碰到" }).click();
+    await page.mouse.move(800, 600, { steps: 4 });
+    await hand.press({ x: 800, y: 600 });
+    tree = await blocks();
+    assert.equal(tree.find((b) => b.type === "sensing_touching").fields.TARGET, JSON.parse(JSON.stringify((await saved()).sprites[1].id)));
+    // one undo takes it away again; Escape throws away what hangs on the mouse
+    await page.locator("#undo").click();
+    assert.equal((await blocks()).length, 1);
+    await page.mouse.move(700, 500);
+    await page.keyboard.press("Tab"); await page.keyboard.type("sin"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter");
+    await page.mouse.move(720, 520); await page.keyboard.press("Escape");
+    assert.equal((await blocks()).length, 1);
+    assert.equal(await onCode("op_fn1"), null);
+    // the press that puts it down does nothing else: over the sprite cards the scripts of the other sprite stay closed
+    await page.mouse.move(700, 500);
+    await page.keyboard.press("Tab"); await page.keyboard.type("max"); await page.keyboard.press("Enter");
+    await page.locator(".card", { hasText: "锤子" }).click();
+    assert.equal(await page.locator(".card.on span").textContent(), "莉莉娜");
+    await page.waitForTimeout(200);
+    await page.locator("#undo").click();
+    // a variable, by its name, in every block that has one; no mouse over the scripts: it lands in the window's place
+    await u.category("变量"); await page.locator(".blocklyFlyoutButton", { hasText: "新建变量" }).click(); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+    await page.locator("#stage").hover();
+    await page.keyboard.press("Tab"); await page.keyboard.type("分数");
+    assert.equal(await rows.count(), 5);
+    await page.keyboard.press("Escape"); assert.equal(await input.inputValue(), "");
+    await page.keyboard.type("将分数增加"); await page.keyboard.press("Enter");
+    assert.ok((await blocks()).some((b) => b.type === "data_change"));
+    // Tab is a letter's neighbour, not a key of the game; no window while the stage is enlarged
+    await page.locator("#big").click(); await page.keyboard.press("Tab"); assert.equal(await page.locator(".finder").count(), 0); await page.locator("#big").click();
+    // nothing found, and a press elsewhere closes it
+    await page.keyboard.press("Tab"); await page.keyboard.type("没有这块");
+    assert.equal(await rows.count(), 0); await page.keyboard.press("Enter");
+    await page.mouse.click(600, 700); assert.equal(await page.locator(".finder").count(), 0);
+    assert.deepEqual(errors, []);
+    await u.context.close();
+  }
   // ---- PC, mouse and keyboard ----
   {
     const u = await open({ width: 1440, height: 860 }, false);
@@ -1020,6 +1091,14 @@ try {
     await tap(page.locator("#redo")); await page.waitForTimeout(900);
     assert.deepEqual((await blocks()).length, 3);
     await tap(page.locator("#undo")); await page.waitForTimeout(900);
+    if (!touch) { // found by typing what it says, with its sockets
+      await page.mouse.move(600, 640);
+      await page.keyboard.press("Tab"); await page.keyboard.type("跳吗"); await page.keyboard.press("Enter");
+      await page.mouse.move(620, 650, { steps: 4 }); await hand.press({ x: 620, y: 650 }); await page.waitForTimeout(900);
+      assert.deepEqual((await blocks()).filter((b) => b.type === "procedures_call").map((b) => b.extraState), [hole.extraState, hole.extraState]);
+      await tap(page.locator("#undo")); await page.waitForTimeout(900);
+      assert.deepEqual(await blocks(), full);
+    }
 
     // a definition that is called is not deleted
     await menu("procedures_definition", "删除");

@@ -267,7 +267,7 @@ function openScripts(spriteId: string): void {
   showHint();
 }
 function showHint(): void {
-  $("hint").textContent = current().scripts.blocks.length ? "" : T.hint;
+  $("hint").textContent = current().scripts.blocks.length ? "" : matchMedia("(hover: hover)").matches ? `${T.hint}\n${T.hintFind}` : T.hint;
 }
 
 const cards = new Map<string, { img: HTMLImageElement; pos: HTMLElement; costume: string; text: string }>();
@@ -500,6 +500,7 @@ function listenForKeys(): void {
   window.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Escape" && document.body.classList.contains("play")) { enlarge(false); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
+    if (e.key === "Tab" && !e.shiftKey && !document.body.classList.contains("play")) { e.preventDefault(); if (!e.repeat) editor.find(); return; }
     const key = keyName(e);
     if (!key) return;
     if (key === "space" && e.target instanceof HTMLButtonElement) return; // a focused button is pressed with the space bar
