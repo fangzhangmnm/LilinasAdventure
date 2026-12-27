@@ -105,3 +105,22 @@ scipy 的 `lu_factor` 做 500 阶是 12.6 ms，比 numpy 的 `solve` 快；原�
 装进内存加第一次 import（文件在本机，不含下载）：numpy 0.7 s，scipy 2.6 s，matplotlib 1.8 s。matplotlib 画一张双联图存 PNG，第一次 290 ms，之后 142 ms，`$…$` 公式正常。
 
 **JS 画图库**（gzip，MB，都没跑）：uPlot 0.02；Observable Plot 0.07 加 d3 0.09；Chart.js 0.08；ECharts 0.37；Plotly basic 0.41，全量 1.46。
+
+## 补：xcc 接得住什么（第三轮，Node 24 里跑）
+
+标准由仓主定：「xcc能接住wei和初学者对c的期待就行」。
+
+**Wei 的 C 程序**（一千四百行上下，缩小版）。随机种子固定以后，xcc、页内那份 clang、原生 gcc 三边的数据文件和屏幕输出逐字节一致。原生 9.6 s，clang 11.2 s，xcc 30.4 s；xcc 编译 0.13 s。原样编不过，测试副本改了四处：
+
+1. `main()` 没写返回类型，xcc 不认，改成 `int main()`。
+2. 漏了 `#include <time.h>`，gcc 上碰巧能过。
+3. 1.8 GB 的静态数组，clang 25 秒没编完，xcc 报内存不够；改成运行时 `malloc` 就行。实际能跑多大看设备内存，iPad 没测。
+4. **`long` 在 wasm 上是 4 字节**，64 位 Linux 上是 8 字节。程序的随机数用 `unsigned long` 算，中间值要 45 位。不改也能编能跑，不报错，但随机数是另一串，结果和原生不同（xcc 和 clang 错得一样）。改成 `unsigned long long` 才和原生一致。
+
+**初学者程序** 31 个小例子：`scanf`、`printf` 各种格式、`fgets`、`malloc`、链表、`qsort`、字符串、变长数组、结构体、`union`、位域、变参、文件读写、`math.h`、`assert` 都对。
+
+- 不行的：往回跳的 `goto`；`clock()` 没有；8 MB 的全局数组 5 秒没编完。
+- 栈默认只有 8 KB，递归一万层、局部大数组会崩；给 `--stack-size=8388608` 就好。
+- 编译报错有行号和指示位置。`scanf` 漏写 `&` 不警告。
+
+**出错和溢出的实测**：写空指针不崩，照样写进去再读出来；数组越界几格没有报错，后面那句 `printf` 的输出不见了；除以 0、栈用完会中止并抛错。都伤不到这块内存以外。
