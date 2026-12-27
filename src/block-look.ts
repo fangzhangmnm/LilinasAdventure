@@ -11,8 +11,9 @@ export const RENDERER = "lilina";
 
 /** How far the inside of a loop is moved in (one and two characters), and the notch that holds a block to the next one:
     where it starts and how wide it is. Without bars it stays within the indent, so that those of two layers are not in each
-    other's way, and what is written on a block need not make room for it. */
-const SCRATCH = { indent: 16, notch: 12, notchWidth: 36 }, PLAIN = { indent: 32, notch: 4, notchWidth: 24 };
+    other's way, and what is written on a block need not make room for it. A menu is then as wide as its words, with a small
+    triangle in the corner; the arrow takes `arrow` units, its own 12 among them. */
+const SCRATCH = { indent: 16, notch: 12, notchWidth: 36, arrow: 20 }, PLAIN = { indent: 32, notch: 4, notchWidth: 24, arrow: 0 };
 let bars = false;
 
 /** The last block inside a loop or an if. */
@@ -61,6 +62,16 @@ class Path extends Z.PathObject {
 }
 
 class Drawer extends Z.Drawer {
+  override layoutField_(info: Blockly.blockRendering.Icon | Blockly.blockRendering.Field): void {
+    super.layoutField_(info);
+    const field = (info as Blockly.blockRendering.Field).field, root = field instanceof Blockly.FieldDropdown ? field.getSvgRoot() : null;
+    if (!root) return;
+    root.classList.toggle("la-menu", !bars);
+    root.querySelector(".la-corner")?.remove();
+    if (bars) return;
+    const { width: w, height: h } = info, framed = root.querySelector("rect") !== null;
+    Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "la-corner", d: framed ? `M ${w - 3} ${h - 3} h -6 l 6 -6 z` : `M ${w + 6} ${h / 2 + 8} h -6 l 6 -6 z` }, root); // without a frame it is a round block, all menu
+  }
   override drawStatementInput_(row: Blockly.blockRendering.Row): void {
     if (bars) { super.drawStatementInput_(row); return; }
     const input = row.getLastInput() as Blockly.blockRendering.StatementInput, corner = this.constants_.INSIDE_CORNERS, notch = input.shape as Blockly.blockRendering.Notch;
@@ -87,6 +98,7 @@ class Constants extends Z.ConstantProvider {
     this.STATEMENT_INPUT_PADDING_LEFT = m.indent;
     this.NOTCH_OFFSET_LEFT = m.notch;
     this.NOTCH_WIDTH = m.notchWidth;
+    this.FIELD_DROPDOWN_SVG_ARROW_PADDING = m.arrow - this.FIELD_DROPDOWN_SVG_ARROW_SIZE;
     this.NOTCH = this.makeNotch();
     this.STATEMENT_INPUT_NOTCH_OFFSET = m.notch + this.CORNER_RADIUS;
   }
@@ -107,6 +119,7 @@ export function setBars(on: boolean, ws?: Blockly.WorkspaceSvg): void {
   const palette = ws.getFlyout()?.getWorkspace(); // it keeps its blocks and uses them again
   for (const w of palette ? [ws, palette] : [ws]) {
     (w.getRenderer().getConstants() as Constants).fit();
+    for (const b of w.getAllBlocks(false)) for (const f of b.getFields()) if (f instanceof Blockly.FieldDropdown) f.forceRerender();
     for (const top of w.getTopBlocks(false)) {
       for (const b of top.getDescendants(false)) { b.markDirty(); void b.queueRender(); }
       top.bumpNeighbours = () => {};
