@@ -1,0 +1,98 @@
+// Blocks into a custom block and back: what runs is the same. created 2026-12-27 by Claude Code
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { makeMask } from "../src/geometry.ts";
+import { draftOf, extract, hasStop, inline } from "../src/procedure-rewrite.ts";
+import { checkProcedures, readProcedure } from "../src/procedures.ts";
+import { walkBlocks } from "../src/project.ts";
+import { Vm } from "../src/vm.ts";
+
+const shadow = (v) => ({ shadow: typeof v === "number" ? { type: "la_number", fields: { NUM: v } } : { type: "la_text", fields: { TEXT: v } } });
+const b = (type, inputs = {}, fields = {}, extraState) => ({ type, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === "object" ? ("block" in v ? v : { block: v }) : shadow(v)])) });
+const over = (block, v) => ({ block, ...shadow(v) }); // a block in a socket with something typed behind it
+const stack = (...q) => { for (let i = q.length - 2; i >= 0; i--) q[i].next = { block: q[i + 1] }; return q[0]; };
+const V = { VAR: { id: "v1" } }, get = () => b("data_get", {}, V), set = (VALUE) => b("data_set", { VALUE }, V);
+const dx = (DX) => b("motion_changex", { DX }), dy = (DY) => b("motion_changey", { DY }), stop = () => b("control_stop", {}, { WHAT: "this" });
+const piece = (id) => b("argument_reporter_string_number", {}, {}, { param: id }), flagPiece = (id) => b("argument_reporter_boolean", {}, {}, { param: id });
+const P = { id: "p", warp: false, parts: [{ text: "跳" }, { param: "a", name: "高", kind: "value" }, { param: "c", name: "真", kind: "boolean" }] };
+const def = (p, body) => ({ type: "procedures_definition", extraState: p, ...(body ? { next: { block: body } } : {}) });
+const call = (id, args = {}) => b("procedures_call", Object.fromEntries(Object.entries(args).map(([k, v]) => [`ARG_${k}`, v])), {}, { procedure: id });
+const fresh = (q) => structuredClone(q);
+
+const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
+function run(blocks, ticks = 5) {
+  checkProcedures([...walkBlocks(blocks)]);
+  const sprite = { id: "A", name: "A", costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks: structuredClone(blocks) } };
+  const vm = new Vm({ sprites: [sprite], variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [], sounds: [], framesPerSecond: 30, camera: { x: 0, y: 0 } }, new Map([["c1", mask]]));
+  vm.clock = () => 0;
+  vm.greenFlag();
+  const seen = [];
+  for (let i = 0; i < ticks; i++) { vm.tick(); const s = vm.sprite("A"); seen.push([s.x, s.y, vm.variables.get("v1").value]); }
+  return seen;
+}
+/** The same script, with the call and with the blocks in its place. */
+function same(body, args, p = P) {
+  const c = call("p", args), out = inline(body, p, c, fresh);
+  const before = run([stack(b("event_flag"), structuredClone(c), dx(1000)), def(p, body)]);
+  assert.deepEqual(run([out.body ? stack(b("event_flag"), ...(() => { const all = []; for (let q = out.body; q; q = q.next?.block) all.push(q); return all; })(), dx(1000)) : stack(b("event_flag"), dx(1000))]), before);
+  return out;
+}
+
+test("blocks become a custom block: the same runs, frame by frame", () => {
+  const body = () => stack(dx(3), b("control_repeat", { TIMES: 3, DO: { block: dy(2) } }));
+  const { procedure, from } = draftOf(body(), undefined, "走");
+  const { definition, call: c } = extract(body(), procedure, from);
+  assert.deepEqual(procedure.parts, [{ text: "走" }]);
+  assert.deepEqual(run([stack(b("event_flag"), c, dx(9)), definition]), run([stack(b("event_flag"), body(), ...[]), ].map((q) => { let e = q; while (e.next) e = e.next.block; e.next = { block: dx(9) }; return q; })));
+});
+
+test("out of a definition, the parameters that are used come along under ids of their own; one taken off is not handed on", () => {
+  const body = dy(over(piece("a"), 10)), draft = draftOf(body, P, "x"), [, q] = draft.procedure.parts;
+  assert.equal(draft.procedure.parts.length, 2); assert.equal(q.name, "高"); assert.notEqual(q.param, "a");
+  const { definition, call: c } = extract(body, draft.procedure, draft.from);
+  assert.deepEqual(run([stack(b("event_flag"), call("p", { a: 7 })), def(P, c), definition]).at(-1), [0, 7, 0]);
+  assert.equal(body.inputs.DY.block.extraState.param, "a", "what it was made from is not touched");
+  const less = extract(body, { ...draft.procedure, parts: [{ text: "x" }] }, draft.from);
+  assert.deepEqual(less.call.inputs, {});
+});
+
+test("a parameter gives way to what was typed or put in the call", () => {
+  const typed = same(dy(over(piece("a"), 10)), { a: "25" });
+  assert.deepEqual(typed.body.inputs.DY, { shadow: { type: "la_number", fields: { NUM: 25 } } });
+  assert.deepEqual(typed.again, []);
+  same(set(over(piece("a"), "")), { a: "高高" });
+  same(set(over(b("op_join", { A: over(piece("a"), "x"), B: "!" }), "")), { a: "7/7" });
+  same(dy(over(piece("a"), 10)), { a: "words" });
+  same(dy(over(piece("a"), 10)), {});
+  same(stack(dy(over(piece("a"), 10)), dx(over(piece("a"), 10))), { a: over(b("op_add", { A: 1, B: 2 }), "") });
+});
+
+test("true and false: what was put in, or nothing", () => {
+  const body = () => b("control_ifelse", { COND: { block: flagPiece("c") }, DO: { block: dy(1) }, ELSE: { block: dy(2) } });
+  assert.deepEqual("COND" in same(body(), {}).body.inputs, false);
+  same(body(), { c: b("op_gt", { A: 2, B: 1 }) });
+  same(set(over(flagPiece("c"), "typed behind it")), {});
+});
+
+test("a value that can change is only the same if it is asked for first and once", () => {
+  const args = () => ({ a: over(get(), "") });
+  assert.deepEqual(same(set(over(b("op_add", { A: over(piece("a"), 0), B: 1 }), "")), args()).again, []);
+  assert.deepEqual(inline(stack(set(5), dy(over(piece("a"), 0))), P, call("p", args()), fresh).again, ["高"]);
+  assert.deepEqual(inline(dy(over(b("op_add", { A: over(piece("a"), 0), B: over(piece("a"), 0) }), 0)), P, call("p", args()), fresh).again, ["高"]);
+  assert.deepEqual(inline(b("control_repeat", { TIMES: 2, DO: { block: dy(over(piece("a"), 0)) } }), P, call("p", args()), fresh).again, ["高"]);
+  assert.deepEqual([...inline(dy(1), P, call("p", args()), fresh).used], [], "what nobody asks for is left to be put aside");
+});
+
+test("stop at the very end of a custom block did nothing, and goes; elsewhere it is reported", () => {
+  const out = same(stack(dy(1), stop()), {});
+  assert.equal(hasStop(out.body), false);
+  assert.equal(same(stop(), {}).body, null);
+  assert.equal(same(undefined, {}).body, null);
+  assert.equal(hasStop(inline(stack(b("control_if", { DO: { block: stop() } }), dy(1)), P, call("p"), fresh).body), true);
+});
+
+test("there and back is what it was", () => {
+  const bare = { type: "argument_reporter_string_number", extraState: { param: "a" } };
+  const body = stack(dy(over(piece("a"), 10)), set(over(piece("a"), ""))), draft = draftOf(body, P, "x"), { definition, call: c } = extract(body, draft.procedure, draft.from);
+  assert.deepEqual(inline(definition.next.block, readProcedure(definition), c, fresh).body, structuredClone(stack(dy(over(bare, 10)), set(over(bare, "")))));
+});

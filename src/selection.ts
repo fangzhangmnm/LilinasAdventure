@@ -8,6 +8,7 @@ import { standAlone, takePlace } from "./block-lines.ts";
 import { type Block, type Carrier, DRAG, type Point } from "./carry.ts";
 import { el } from "./dialogs.ts";
 import type { BlockState } from "./project.ts";
+import { canInline, inlineProcedure, makeProcedure, movable } from "./procedure-swap.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
 
@@ -49,6 +50,9 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
       return run;
     });
   }
+
+  /** What is lit, if it is one stack that can become a custom block. */
+  function one(): Run | null { const all = runs(); return all.length === 1 ? movable(all[0]!) : null; }
 
   function save(run: Run): BlockState {
     const state = Blockly.serialization.blocks.save(run[0]!, { addCoordinates: true, saveIds: false }) as BlockState;
@@ -195,6 +199,12 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
   window.addEventListener("keydown", (e) => {
     if (e.isComposing || document.body.classList.contains("play") || document.querySelector("dialog[open]") || carrier.busy()) return;
     if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable=true]")) return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === "KeyG") { // group and ungroup, as with the nodes in Blender
+      const b = (lit.size === 1 ? [...lit][0] : lit.size ? null : Blockly.getSelected()) as Block | null, run = lit.size ? one() : b instanceof Blockly.BlockSvg ? movable(below(b)) : null;
+      e.preventDefault(); e.stopImmediatePropagation(); // not the browser's "find next"
+      if (e.altKey) { if (b instanceof Blockly.BlockSvg && canInline(b)) { clear(); void inlineProcedure(b); } } else if (run) { clear(); void makeProcedure(run); }
+      return;
+    }
     const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey, key = e.key.toLowerCase(), some = lit.size > 0;
     const act = (run: () => void): void => { e.preventDefault(); e.stopImmediatePropagation(); run(); };
     if (ctrl && key === "a") act(() => only((ws.getTopBlocks(true) as Block[]).flatMap(below)));
@@ -226,6 +236,18 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     displayText: (s: Blockly.ContextMenuRegistry.Scope) => (amongLit(s) && lit.size > 1 ? T.deleteLit(lit.size) : (old.displayText as (s: Blockly.ContextMenuRegistry.Scope) => string)(s)),
     callback: (s) => { if (amongLit(s)) remove(); else old.callback(s); },
   }));
+  // what is lit; or, as in duplicating, a block and what is below it
+  const chosen = (s: Blockly.ContextMenuRegistry.Scope): Run | null => (!s.block ? null : amongLit(s) ? one() : movable(below(s.block)));
+  menu.register({
+    id: "la_extract_procedure", weight: 1.5, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.extractProcedure,
+    preconditionFn: (s) => (chosen(s) ? "enabled" : "hidden"),
+    callback: (s) => { const run = chosen(s); if (run) { clear(); void makeProcedure(run); } },
+  });
+  menu.register({
+    id: "la_inline_procedure", weight: 0.5, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.inlineProcedure,
+    preconditionFn: (s) => (canInline(s.block) ? "enabled" : "hidden"),
+    callback: (s) => { if (s.block) { clear(); void inlineProcedure(s.block); } },
+  });
   const keys = Blockly.ShortcutRegistry.registry, name = Blockly.ShortcutItems.names.COPY, copy = keys.getRegistry()[name]!;
   keys.unregister(name);
   keys.register({
