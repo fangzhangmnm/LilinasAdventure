@@ -585,6 +585,7 @@ function frame(now: number): void {
     $("zoom-now").textContent = T.screens(n);
     $<HTMLButtonElement>("zoom-out").disabled = n === MOST_SCREENS;
     $<HTMLButtonElement>("zoom-in").disabled = n === 1;
+    editor.setRunning(vm.runningTops(openSprite));
   }
   // also when nothing moves: the film runs on
   if (recording && stepped) { stage.drawOn(recording.canvas); keepPicture(); }
