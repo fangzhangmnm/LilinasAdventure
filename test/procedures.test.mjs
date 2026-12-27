@@ -5,6 +5,7 @@ import { makeMask } from "../src/geometry.ts";
 import { checkProcedures, renewProcedures } from "../src/procedures.ts";
 import { walkBlocks } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
+import { doodleJump } from "./doodle-jump.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
@@ -172,4 +173,38 @@ test("a file: broken definitions and calls are refused with a reason; a call wit
   assert.throws(check(flag(dx(block("argument_reporter_boolean")))), /which parameter/);
   for (const s of [undefined, { id: "x", warp: 1, parts: [{ text: "a" }] }, { id: "x", warp: false, parts: [] }, { id: "x", warp: false, parts: [{ param: "p", name: "n", kind: "list" }] }, { id: "x", warp: false, parts: [{ param: "p", name: "n", kind: "value" }, { param: "p", name: "m", kind: "value" }] }])
     assert.throws(check({ type: "procedures_definition", extraState: s }), /custom block/);
+});
+
+test("Doodle Jump taken apart into custom blocks plays the same, frame by frame", () => {
+  const play = (p) => {
+    let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : makeMask(16, 16, new Uint8Array(256).fill(1), 3)])), random);
+    const warnings = [], trace = [], lilina = p.sprites[1].id;
+    vm.onWarning = (w) => warnings.push(w.text);
+    vm.greenFlag();
+    for (let i = 0; i < 1200 && vm.running; i++) {
+      const me = vm.sprite(lilina), up = vm.sprites.filter((q) => q.clone && q.y < me.y - 10 && q.y > vm.camera.y - 190).sort((a, b) => b.y - a.y)[0];
+      vm.releaseKeys();
+      if (i < 900 && up && Math.abs(up.x - me.x) > 6) vm.keyDown(up.x > me.x ? "right" : "left"); // then she lets go, and falls
+      vm.tick();
+      trace.push([me.x, me.y, me.direction, vm.camera.y, vm.sprites.length, vm.variables.get("v-score").value].join(" "));
+    }
+    assert.deepEqual(warnings, []);
+    return trace;
+  };
+  const whole = doodleJump(), apart = doodleJump(), scripts = apart.sprites[1].scripts.blocks;
+  const loop = [...walkBlocks(scripts)].find((b) => b.type === "control_forever"), body = [];
+  for (let b = loop.inputs.DO.block; b; b = b.next?.block) body.push(b);
+  assert.equal(body.length, 9);
+  for (const b of body) delete b.next;
+  const parts = { fall: body.slice(0, 2), walk: body.slice(2, 6), land: body.slice(6, 7), look: body.slice(7, 8), lose: body.slice(8) };
+  for (const b of walkBlocks(parts.walk)) if (b.type === "motion_changex") { // how fast is handed in
+    const left = b.inputs.DX.shadow.fields.NUM < 0;
+    b.inputs.DX = { block: left ? block("op_subtract", { A: 0, B: param("fast") }) : param("fast") };
+  }
+  loop.inputs.DO.block = stack(...Object.keys(parts).map((name) => call(name, name === "walk" ? { fast: 6 } : {})));
+  for (const [name, bs] of Object.entries(parts)) scripts.push(define(name, name === "walk" ? { fast: "value" } : {}, ...bs));
+  const a = play(whole), b = play(apart);
+  assert.ok(Number(a.at(-1).split(" ").at(-1)) > 2000 && a.length < 1200, "she climbed, and the fall ended the game");
+  assert.deepEqual(b, a);
 });

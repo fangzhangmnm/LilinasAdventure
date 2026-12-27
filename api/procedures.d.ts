@@ -1,0 +1,37 @@
+import type { BlockState } from "./project.ts";
+export declare const DEFINITION = "procedures_definition";
+export declare const CALL = "procedures_call";
+/** "value": a number or words. "boolean": true or false. */
+export type ParamKind = "value" | "boolean";
+/** The block that gives what a parameter was called with. */
+export declare const PARAM_BLOCK: Readonly<Record<ParamKind, string>>;
+export declare const isParamBlock: (type: string) => boolean;
+/** Sockets of a call are called this and then the id of the parameter. */
+export declare const ARG = "ARG_";
+export interface Param {
+    param: string;
+    name: string;
+    kind: ParamKind;
+}
+export type Part = {
+    text: string;
+} | Param;
+export interface Procedure {
+    id: string;
+    /** What is written on the block, in order. */
+    parts: Part[];
+    /** Run without refreshing the screen: loops inside do not wait for the next frame. */
+    warp: boolean;
+}
+export declare const isParam: (p: Part) => p is Param;
+export declare const paramsOf: (p: Procedure) => Param[];
+/** Which definition a call calls. */
+export declare const calledBy: (b: BlockState) => string;
+/** Which parameter a piece stands for. */
+export declare const paramOf: (b: BlockState) => string;
+/** What a definition block says, or an error with the reason. */
+export declare function readProcedure(b: BlockState): Procedure;
+/** All blocks of one sprite: definitions, calls and pieces that can be read and fit each other. A call whose definition is not here is fine: it does nothing. */
+export declare function checkProcedures(blocks: BlockState[]): void;
+/** For copies, in place: a copied definition is a custom block of its own, and what is copied along with it goes with the new one. */
+export declare function renewProcedures(blocks: BlockState[]): void;

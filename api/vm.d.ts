@@ -1,6 +1,9 @@
 import { type Bounds, type CostumeMask, type Point, type Pose } from "./geometry.ts";
 import { type BlockState, type Project, type SpriteState, type Variable } from "./project.ts";
+import { type Procedure } from "./procedures.ts";
 import { type Value } from "./values.ts";
+/** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
+export declare const WARP_TIME = 500;
 export declare const MIN_SIZE = 5;
 export declare const MAX_SIZE = 1000;
 /** Something went wrong while a block was working out its value; it went on with 0 or "not a number", as Scratch does. */
@@ -46,10 +49,17 @@ interface Node {
     next: string | null;
     /** Of a sum or product and the letters that belong to it. */
     index: string | undefined;
+    /** Of a call: the custom block. Of a piece of a parameter: the parameter. */
+    ref: string;
+}
+/** A custom block and the hat it is defined under. */
+interface Defined extends Procedure {
+    topId: string;
 }
 export interface Program {
     nodes: Map<string, Node>;
     tops: string[];
+    procedures: Map<string, Defined>;
 }
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export declare function flatten(blocks: BlockState[]): Program;
@@ -102,6 +112,10 @@ export declare class Vm {
     /** Told once per block and reason, until the flag, a tap or an edit starts things afresh. */
     onWarning: (w: Warning) => void;
     private readonly warned;
+    /** What the custom block running right now was called with. */
+    private args;
+    /** Milliseconds; only for how long to go on without refreshing the screen. */
+    clock: () => number;
     /** The sums and products being worked out right now, innermost last, and how far each has counted. */
     private readonly counting;
     /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
@@ -153,6 +167,10 @@ export declare class Vm {
     /** Starts every script under a hat like this, and returns them. One that is still going starts over in its old place. */
     private startHats;
     private thread;
+    /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
+    private step;
+    /** Between two rounds of a loop: the next frame, or straight on when the screen is not to be refreshed. */
+    private turn;
     /**
      * One frame. Returns whether any script ran; a short one starts and ends within a single tick.
      * It always ends: a script has one place in the list, so it runs once at most, and of the clones made in a tick only
@@ -164,6 +182,7 @@ export declare class Vm {
     private inside;
     private pause;
     private statement;
+    private call;
     /** To every sprite and clone, the sender too. A name put together by blocks works as well. */
     private broadcast;
     /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */

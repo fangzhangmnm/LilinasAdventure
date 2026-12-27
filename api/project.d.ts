@@ -1,7 +1,7 @@
 import type { Point, RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.7.0";
+export declare const FORMAT_VERSION = "1.8.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;

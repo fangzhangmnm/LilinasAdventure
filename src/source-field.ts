@@ -8,6 +8,18 @@ import { SLOT, slotName } from "./vm.ts";
 /** Filled in by the editor: lets the person change the text. Resolves to null when it stays as it is. */
 export const sheet = { open: async (_source: string): Promise<string | null> => null };
 
+/** Blocks in sockets that go away are put down next to this one first, so that undo finds them in the right order. */
+export function setAside(block: Blockly.BlockSvg, keep: ReadonlySet<string>): void {
+  let row = 0;
+  for (const input of [...block.inputList]) {
+    const child = input.connection?.targetBlock() as Blockly.BlockSvg | null;
+    if (!child || child.isShadow() || keep.has(input.name)) continue;
+    child.unplug();
+    const at = block.getRelativeToSurfaceXY(), from = child.getRelativeToSurfaceXY();
+    child.moveBy(at.x + 24 - from.x, at.y + block.height + 16 + 56 * row++ - from.y);
+  }
+}
+
 class SourceField extends Blockly.Field<string> {
   static override fromJson(options: object): SourceField { return new SourceField((options as { text: string }).text); }
   override SERIALIZABLE = true;
@@ -31,20 +43,11 @@ class SourceField extends Blockly.Field<string> {
   protected override showEditor_(): void {
     void sheet.open(this.getValue()!).then((text) => { if (text !== null && text !== this.getValue() && !this.getSourceBlock()?.isDeadOrDying()) this.change(text); });
   }
-  /** Blocks in sockets that go away are put down next to this one first, so that undo finds them in the right order. */
   private change(text: string): void {
-    const block = this.getSourceBlock() as Blockly.BlockSvg, keep = new Set(readTemplate(text).slots.map((s) => SLOT + s));
     const group = Blockly.Events.getGroup();
     if (!group) Blockly.Events.setGroup(true);
     try {
-      let row = 0;
-      for (const input of [...block.inputList]) {
-        const child = input.connection?.targetBlock() as Blockly.BlockSvg | null;
-        if (!child || child.isShadow() || keep.has(input.name)) continue;
-        child.unplug();
-        const at = block.getRelativeToSurfaceXY(), from = child.getRelativeToSurfaceXY();
-        child.moveBy(at.x + 24 - from.x, at.y + block.height + 16 + 56 * row++ - from.y);
-      }
+      setAside(this.getSourceBlock() as Blockly.BlockSvg, new Set(readTemplate(text).slots.map((s) => SLOT + s)));
       this.setValue(text);
     } finally { if (!group) Blockly.Events.setGroup(false); }
   }

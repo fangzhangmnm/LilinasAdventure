@@ -18,6 +18,19 @@ export const T = {
   variableLabel: (sprite: string, name: string) => `${sprite}: ${name}`,
   variableKept: (name: string, sprite: string) => `「${sprite}」的积木还在用变量「${name}」，没有删。`,
 
+  define: "定义",
+  newProcedure: "制作新的积木",
+  editProcedure: "编辑这块积木",
+  procedureName: "积木名称",
+  addParamValue: "加参数：数字或文字",
+  addParamBoolean: "加参数：真假",
+  addParamText: "加一段文字",
+  paramValue: "数字或文字",
+  paramBoolean: "真假",
+  paramText: "文字",
+  procedureWarp: "运行时不刷新屏幕",
+  procedureKept: "还有积木在用它，没有删。先删掉用它的那些。",
+
   newMessage: "新消息…",
   messageTitle: "消息叫什么？",
 

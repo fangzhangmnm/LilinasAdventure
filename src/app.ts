@@ -8,6 +8,7 @@ import { answer, ask, askWith, bar, choose, el, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type CostumeMask, isBlank } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
+import { learnProcedures } from "./procedure-blocks.ts";
 import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
@@ -55,6 +56,7 @@ async function present(p: Project): Promise<void> {
   forgive();
   project = p; vm = next; masks = nextMasks; buffers = nextBuffers;
   images = new Map([...art].map(([id, a]) => [id, a.image]));
+  for (const s of p.sprites) learnProcedures(s.scripts.blocks);
   openSprite = p.sprites[0]!.id;
   $("fps").textContent = T.fps(p.framesPerSecond);
   unstick();
