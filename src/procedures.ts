@@ -78,7 +78,8 @@ export function renewProcedures(blocks: BlockState[]): void {
   for (const b of blocks) {
     if (isParamBlock(b.type) && fresh.has(paramOf(b))) b.extraState = { param: fresh.get(paramOf(b)) };
     if (b.type !== CALL || !fresh.has(calledBy(b))) continue;
-    b.extraState = { ...(b.extraState as object), procedure: fresh.get(calledBy(b)) };
-    if (b.inputs) b.inputs = Object.fromEntries(Object.entries(b.inputs).map(([k, v]) => [ARG + (fresh.get(k.slice(ARG.length)) ?? k.slice(ARG.length)), v]));
+    const { breaks } = b.extraState as { breaks?: string[] }, to = (k: string): string => ARG + (fresh.get(k.slice(ARG.length)) ?? k.slice(ARG.length));
+    b.extraState = { ...(b.extraState as object), procedure: fresh.get(calledBy(b)), ...(breaks ? { breaks: breaks.map(to) } : {}) };
+    if (b.inputs) b.inputs = Object.fromEntries(Object.entries(b.inputs).map(([k, v]) => [to(k), v]));
   }
 }

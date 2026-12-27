@@ -2,6 +2,7 @@
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
+import { registerFnNames } from "./fn-names.ts";
 import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
 import { ANY_CATEGORY, NOTHING } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
@@ -107,9 +108,9 @@ const DEFS: Json[] = [
   def("motion_move", "motion", "do", "移动 %1 步", [value("STEPS")]),
   def("motion_turnright", "motion", "do", "右转 ↻ %1 度", [value("DEGREES")]),
   def("motion_turnleft", "motion", "do", "左转 ↺ %1 度", [value("DEGREES")]),
-  def("motion_goto", "motion", "do", "移到 x: %1 y: %2", [value("X"), value("Y")]),
+  def("motion_goto", "motion", "do", "移到 %1 x: %2 y: %3", [eol, value("X"), value("Y")]),
   def("motion_gototarget", "motion", "do", "移到 %1", [target(["随机位置", MENU.random], MOUSE)]),
-  def("motion_glide", "motion", "do", "在 %1 秒内滑行到 x: %2 y: %3", [value("SECS"), value("X"), value("Y")]),
+  def("motion_glide", "motion", "do", "在 %1 秒内滑行到 %2 x: %3 y: %4", [value("SECS"), eol, value("X"), value("Y")]),
   def("motion_point", "motion", "do", "面向 %1 方向", [value("DIRECTION")]),
   def("motion_pointtowards", "motion", "do", "面向 %1", [target(MOUSE)]),
   def("motion_changex", "motion", "do", "将 x 坐标增加 %1", [value("DX")]),
@@ -158,7 +159,7 @@ const DEFS: Json[] = [
   def("control_clone", "control", "do", "克隆 %1", [target(["自己", MENU.self])]),
   def("control_deleteclone", "control", "end", "删除此克隆体"),
 
-  def("camera_goto", "camera", "do", "摄像机移到 x: %1 y: %2", [value("X"), value("Y")]),
+  def("camera_goto", "camera", "do", "摄像机移到 %1 x: %2 y: %3", [eol, value("X"), value("Y")]),
   def("camera_follow", "camera", "do", "摄像机跟随 %1", [menu("TARGET", "sprites", [], [["谁也不跟", MENU.none]])]),
   def("camera_x", "camera", "number", "摄像机的 x 坐标"),
   def("camera_y", "camera", "number", "摄像机的 y 坐标"),
@@ -200,11 +201,11 @@ const DEFS: Json[] = [
   def("op_log", "math", "number", "以 %1 为底 %2 的对数", [value("A"), value("B")]),
   def("op_constant", "math", "number", "%1", [choice("FN", [["π", "pi"], ["e", "e"]])]),
   def("op_fn1", "math", "number", "%1 %2", [fns(FN1), value("A")]),
-  def("op_fn2", "math", "number", "%1 %2 , %3", [fns(FN2), value("A"), value("B")]),
-  def("op_fn3", "math", "number", "%1 %2 , %3 , %4", [fns(FN3), value("A"), value("B"), value("C")]),
+  def("op_fn2", "math", "number", "%1 %2 %3 %4", [fns(FN2), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
+  def("op_fn3", "math", "number", "%1 %2 %3 %4 %5", [fns(FN3), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
   def("op_choose", "math", "number", "如果 %1 那么 %2 否则 %3", [value("COND", "Boolean"), value("A"), value("B")]),
-  def("op_sum", "math", "number", "∑ %1 从 %2 到 %3 ，每次加 %4", [tile, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
-  def("op_product", "math", "number", "∏ %1 从 %2 到 %3 ，每次乘 %4", [tile, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
+  def("op_sum", "math", "number", "∑ %1 %2 从 %3 到 %4 每次加 %5", [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
+  def("op_product", "math", "number", "∏ %1 %2 从 %3 到 %4 每次乘 %5", [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_index", "math", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_index" }),
 
   def("data_get", "data", "number", "%1", [variable]),
@@ -245,6 +246,15 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   op_power: "pow, ^, power", op_sqrt: "sqrt, square root", op_root: "root", op_abs: "abs, absolute value", op_floor: "floor", op_ceil: "ceil, ceiling", op_log: "log",
   op_choose: "if then else, choose, ?:, b?a:b, 三元, 条件, ternary", op_sum: "求和, sum", op_product: "求积, product",
   data_set: "set, set variable to", data_change: "change, change variable by", data_show: "show variable", data_hide: "hide variable",
+};
+
+/** Parameters that can start a new line of their block (param-lines.ts): the words in front of each of them are taken hold of.
+    Not the signs of arithmetic, and not the words inside one phrase ("a 除以 b 的余数"). */
+export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
+  motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"],
+  op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"],
+  procedures_call: "all",
 };
 
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));
@@ -371,6 +381,7 @@ export function defineBlocks(): void {
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();
   registerSumBlocks();
+  registerFnNames();
   registerProcedureBlocks();
   Blockly.common.defineBlocksWithJsonArray(DEFS);
 }

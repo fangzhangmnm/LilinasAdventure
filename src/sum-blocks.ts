@@ -66,7 +66,7 @@ export function nameIndices(ws: Blockly.Workspace): void {
 export function freshCopy(states: BlockState[]): BlockState[] {
   const copy = structuredClone(states), all = [...walkBlocks(copy)], fresh = new Map<string, string>();
   for (const b of all) if (Object.hasOwn(SUMS, b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
-  for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { index: id }; }
+  for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { ...(b.extraState as object), index: id }; }
   renewProcedures(all);
   return readyCalls(copy);
 }

@@ -1,10 +1,9 @@
+import type { View } from "./view.ts";
 import { type BlockState, type BlocksState } from "./project.ts";
 import { type PlaceList } from "./sprite-places.ts";
 export interface EditorHooks {
-    /** Whether nested mathematics starts out as formulas. */
-    formulas: boolean;
-    /** Whether a loop or an if starts out with a bar that closes it. */
-    bars: boolean;
+    /** How scripts are drawn to begin with. */
+    view: View;
     /** Scripts of the open sprite changed. */
     scripts: (scripts: BlocksState) => void;
     /** The "new variable" button. Resolves to a free name, or null. */
@@ -33,10 +32,8 @@ export interface Editor {
     setWarned: (ids: ReadonlySet<string>) => void;
     /** Bring a block of the open sprite into view. */
     reveal: (blockId: string) => void;
-    /** Show nested mathematics as formulas, or leave it as blocks. */
-    setFormulas: (on: boolean) => void;
-    /** Close loops and ifs with a bar, as in Scratch, or only move their inside in. */
-    setBars: (on: boolean) => void;
+    /** Draw the scripts another way. Also when the editor has moved on the page. */
+    setView: (view: View) => void;
     /** The cards of the other sprites, where blocks can be dropped. */
     setPlaces: (list: PlaceList) => void;
     /** Find a block by typing. */

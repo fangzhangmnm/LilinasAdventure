@@ -2,7 +2,7 @@
 :root {
   --ink: #2f3440; --soft: #6b7280; --line: #dcd9cf; --paper: #fbfaf6; --panel: #ffffff; --pick: #4c8ff0;
   --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
-  --side: clamp(300px, 37vw, 500px);
+  --z-window: 90; --side: clamp(300px, 37vw, 500px);
   font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink);
 }
 * { box-sizing: border-box; }
@@ -43,15 +43,26 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .finder-block .gate { background: rgba(0, 0, 0, .2); clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%); }
 .finder-block .choice { padding: 0 7px; border-radius: 10px; background: rgba(0, 0, 0, .16); }
 
+.la-compact .finder-block.round { border-radius: 8px; }
+.la-compact .finder-block .slot, .la-compact .finder-block .choice { border-radius: 5px; }
+
 /* Several blocks at once, and where they can go */
 .frame { position: fixed; z-index: 100; border: 1.5px solid var(--pick); background: rgba(76, 143, 240, .12); pointer-events: none; }
 .card.drop { border-color: #43a04f; background: #e9f7ea; }
 
-/* Two ways to draw loops and ifs (block-look.ts), two ways to show the mathematics (math-view.ts). */
-#views { position: absolute; right: 12px; top: 10px; display: flex; gap: 8px; }
-#views > div { display: flex; padding: 3px; gap: 2px; background: #efede5; border: 1px solid var(--line); border-radius: 11px; }
-#views button { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--soft); }
-#views button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 24, 40, .2); }
+/* How scripts are drawn: a button over them, and the window it opens (view-window.ts) */
+#view { position: absolute; right: 12px; top: 10px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px; background: #fff; font-size: 14px; }
+#view[aria-pressed="true"] { background: #dbe8fd; border-color: var(--pick); }
+.view-window { position: fixed; width: 296px; padding: 0 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 32px rgba(20, 24, 40, .24); }
+.view-window header { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-right: -8px; cursor: move; touch-action: none; }
+.view-window h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.view-window .close { width: 40px; height: 40px; font-size: 20px; color: var(--soft); }
+.view-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 8px; font-size: 14px; }
+.view-row + .view-row { margin-top: 8px; }
+.pick { display: flex; padding: 3px; gap: 2px; background: #efede5; border: 1px solid var(--line); border-radius: 11px; }
+.pick button { flex: 1; height: 34px; border-radius: 8px; font-size: 14px; color: var(--soft); white-space: nowrap; }
+.pick button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 24, 40, .2); }
+.pick button:disabled { opacity: .45; cursor: default; }
 
 #side { display: flex; flex-direction: column; gap: 10px; padding: 8px 10px calc(10px + var(--sb)); border-left: 1px solid var(--line); min-height: 0; overflow: auto; background: var(--panel); }
 #run { display: flex; align-items: center; gap: 6px; flex: none; }
@@ -85,6 +96,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .arrows [data-key="up"] { grid-column: 2; }
 .arrows [data-key="left"] { grid-column: 1; }
 
+@media (min-aspect-ratio: 1/1) {
+  .stage-left main { grid-template-columns: var(--side) minmax(0, 1fr); }
+  .stage-left #side { order: -1; border-left: 0; border-right: 1px solid var(--line); }
+}
+
 /* Upright screens: stage on top, blocks below. */
 @media (max-aspect-ratio: 1/1) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -99,7 +115,6 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 @media (max-width: 600px) {
   .tool span:not(#version), #hint { display: none; }
   #fps { padding: 0 4px; font-size: 12px; }
-  #views { flex-direction: column; align-items: flex-end; }
   #top { gap: 4px; padding: 0 6px 0 10px; }
   #top h1 { font-size: 14px; }
   #side { padding: 6px; gap: 6px; }
@@ -207,11 +222,22 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .typesetter .katex-display { margin: 0; text-align: left; }
 .typesetter .cjk_fallback { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: .9em; }
 .la-tile > rect { fill: #268f7f !important; stroke: #1b7164 !important; rx: 16px; ry: 16px; }
+.la-compact .la-tile > rect { rx: 8px; ry: 8px; }
 .la-tile > text { fill: #fff !important; }
 .la-param > path { fill: #c53843; stroke: #ad2f39; }
 .la-param > text { fill: #fff !important; }
+/* the name of a parameter: taken hold of, it moves the parameter to a new line. More of it on the block in hand and under the mouse */
+.la-plate { fill: #000; fill-opacity: .1; cursor: grab; }
+.blocklySelected > .la-name > .la-plate, .la-name:hover > .la-plate { fill-opacity: .26; }
+.la-name > text { pointer-events: none; }
+.la-held { pointer-events: none; opacity: .92; filter: drop-shadow(0 4px 6px rgba(20, 24, 40, .35)); }
+/* what is typed into has the corners of the block it lies on (ENDS in block-look.ts); its letters are 16 units high */
+.la-compact .blocklyWidgetDiv:has(> .blocklyHtmlInput), .la-compact .blocklyHtmlInput { border-radius: .5em !important; }
+.la-bare > .blocklyFieldRect, .la-bare > rect { fill: transparent !important; stroke: none !important; }
+.la-spot { fill: #000; fill-opacity: .2; pointer-events: none; }
+.la-away { opacity: 0; }
 .la-lost > .blocklyPath { fill: #a9adb8; stroke: #8a8f9c; }
-.la-math { fill: #2f3440; pointer-events: none; }
+.la-math { fill: #fff; pointer-events: none; }
 .la-menu > image { display: none; }
 .la-corner { fill: #fff; pointer-events: none; }
 .la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }
@@ -231,6 +257,12 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .procedure .chip.value input { border-radius: 18px; background: #fff; color: var(--ink); }
 .procedure .chip.boolean input { padding: 0 18px; border-radius: 0; background: #fff; color: var(--ink); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%); }
 .procedure .drop { width: 30px; height: 40px; border: 0; background: none; color: #fff; font-size: 20px; }
+/* what a piece is taken hold of by */
+.la-compact .procedure .chip.value input { border-radius: 9px; }
+.la-compact .procedure .chip.boolean input { padding: 0 14px; clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%); }
+.procedure .grip { flex: none; box-sizing: border-box; width: 26px; height: 36px; margin-right: 4px; padding: 9px 6px; border-radius: 6px; background: radial-gradient(circle, rgba(255, 255, 255, .85) 1.3px, transparent 1.7px) 0 0 / 7px 6px content-box, rgba(0, 0, 0, .12); cursor: grab; touch-action: none; }
+.procedure .chip.held { z-index: 1; pointer-events: none; position: fixed; margin: 0; filter: drop-shadow(0 5px 8px rgba(20, 24, 40, .4)); }
+.procedure .spot { display: inline-block; height: 40px; border-radius: 10px; background: rgba(0, 0, 0, .2); }
 .procedure .adders { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
 .procedure .option input { width: 20px; height: 20px; }
 

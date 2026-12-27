@@ -1,0 +1,17 @@
+import * as Blockly from "blockly/core";
+export type Block = Blockly.BlockSvg & {
+    breaks?: string[];
+};
+/** The words in front of a parameter, if it can start a line. */
+export declare function nameOf(input: Blockly.Input): Blockly.FieldLabel | null;
+export declare const startsRow: (input: Blockly.Input) => boolean;
+/** Whether a block, or a value in it, is written on several lines. Such a block has a line of the script to itself. */
+export declare function tall(b: Blockly.Block): boolean;
+/** Draws a whole stack again, now, and pushes no other stack away. */
+export declare function redraw(b: Blockly.BlockSvg): void;
+export declare function setBreaks(b: Block, to: readonly string[]): void;
+export declare function letBreakBefore(table: Readonly<Record<string, readonly string[] | "all">>): void;
+/** After the words of `field` are in their place. */
+export declare function drawPlate(field: Blockly.Field, width: number, height: number): void;
+/** The parameter whose name this is. */
+export declare function namedAt(target: EventTarget | null): Blockly.Input | null;

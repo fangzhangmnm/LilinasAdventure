@@ -6,12 +6,13 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { type Leaf, RULES, blockTex } from "./block-tex.ts";
+import { tall } from "./param-lines.ts";
 import type { BlockState } from "./project.ts";
 import { type Drawing, typeset } from "./typeset.ts";
 
 type Block = Blockly.BlockSvg;
 
-const PAD_X = 10, PAD_Y = 6, LEAST = 32;
+const PAD_X = 4, PAD_Y = 2, LEAST = 32;
 /** The em of the letters, in workspace units. */
 const MATH_SIZE = 18;
 
@@ -21,7 +22,7 @@ class MathField extends Blockly.Field<string> {
   private drawn: SVGGElement | null = null;
   private drawing: Drawing;
   constructor(d: Drawing) { super(Blockly.Field.SKIP_SETUP); this.drawing = d; }
-  protected override initView(): void { this.createBorderRect_(); this.getBorderRect().style.fill = "#fff"; }
+  protected override initView(): void { this.createBorderRect_(); this.getBorderRect().style.fill = "none"; }
   protected override getText_(): string { return ""; }
   show(d: Drawing): void { this.drawing = d; this.forceRerender(); }
   protected override render_(): void {
@@ -32,8 +33,9 @@ class MathField extends Blockly.Field<string> {
     this.fieldGroup_!.append(drawn);
     this.size_ = size;
     this.positionBorderRect_();
-    // a pointed block leaves a field 20 units from its tips; a tall one needs more, or its corners stick out; 6 for some green around them
-    const more = this.getSourceBlock()?.outputConnection?.getCheck()?.includes("Boolean") ? Math.max(0, size.height / 2 - 20 + 6) : 0;
+    // where the tips of a block get longer with its height (block-look.ts: with bars), it leaves a field 20 units from them; a tall one needs more, or its corners stick out; 6 for some green around them
+    const ends = this.getConstants() as Blockly.zelos.ConstantProvider;
+    const more = this.getSourceBlock()?.outputConnection?.getCheck()?.includes("Boolean") ? Math.max(0, (ends.HEXAGONAL!.width as (height: number) => number)(size.height) - 20 + 6) : 0;
     this.getBorderRect().setAttribute("x", String(more));
     drawn.setAttribute("transform", `translate(${more + (size.width - d.width) / 2} ${(size.height - d.height) / 2})`);
     this.size_ = new Blockly.utils.Size(size.width + 2 * more, size.height);
@@ -62,7 +64,8 @@ export interface MathView {
 const isMath = (b: Blockly.Block | null): b is Block => b !== null && Object.hasOwn(RULES, b.type);
 const inputsOf = (b: Block): Block[] => b.inputList.flatMap((i) => (i.connection?.targetBlock() as Block | null | undefined) ?? []);
 const isRoot = (b: Block): boolean => isMath(b) && !(b.outputConnection?.isConnected() && isMath(b.getParent()));
-const isNested = (b: Block): boolean => inputsOf(b).some(isMath);
+/** One that somebody has written on several lines stays that way. */
+const isNested = (b: Block): boolean => inputsOf(b).some(isMath) && !tall(b);
 
 /** What is written on a block and in it, in a row. Blockly's own toString() leaves out which sum comes first. */
 function wordsOn(b: Block): string {

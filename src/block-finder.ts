@@ -6,6 +6,7 @@
 // (For now, until the library of blocks has a register of its own.)
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { fnWords } from "./fn-names.ts";
 import { ALSO_KNOWN } from "./block-defs.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
@@ -41,8 +42,10 @@ function menusOn(b: Blockly.Block, slots: string[] = []): MenuOn[] {
 const at = (b: Blockly.Block, slots: string[]): Blockly.Block | null => slots.reduce<Blockly.Block | null>((q, s) => q?.getInputTargetBlock(s) ?? null, b);
 
 function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, slots: string[] = []): Part[] {
+  const fn = chosen?.pick.field === "FN" && chosen.pick.slots.join() === slots.join() ? chosen.pick.value : null;
   return b.inputList.flatMap((i) => {
-    const parts = i.fieldRow.flatMap((f): Part[] => {
+    const named = fn === null ? null : fnWords(i, fn);
+    const parts = named !== null ? (named ? [{ kind: "word" as const, text: named }] : []) : i.fieldRow.flatMap((f): Part[] => {
       if (f instanceof Blockly.FieldImage) return [{ kind: "image", src: String(f.getValue()) }];
       if (f instanceof Blockly.FieldDropdown) {
         const mine = chosen && chosen.pick.field === f.name && chosen.pick.slots.join() === slots.join();

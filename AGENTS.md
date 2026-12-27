@@ -8,7 +8,7 @@
 - **目标和三层**（仓主 2026-12-26 晚；Claude Fable 5.2 · Claude Code 记）：要让仓主做得出猫猫那一级的游戏（「让我做出猫猫」，[讨论单](ai-docs/workorders/play.md)第 23 刀）。分三层，一层一张工单：[语言](ai-docs/workorders/language.md)、[碰撞、物理和世界引擎](ai-docs/workorders/engine.md)、[编辑手感](ai-docs/workorders/ux.md)。每一层先找人类已有的，尽量不另发明：「我们还是尽量想一下有没有人类能接住我们」。Scratch 里是标准的，规则照 scratch-vm 的源码；Scratch 接不住的（场景、碰撞这些）照哪一家由仓主定，见引擎单。自制积木照 Scratch 做了（v0.2.15）；画造型、背景、图层、特效、列表、倾斜、压感还是先问仓主（讨论单第 30 刀）。
 - **讨论不挡施工**（仓主 2026-12-26 晚）：游戏设计和莉莉娜的边界的讨论都在 [play.md](ai-docs/workorders/play.md)，一次谈一题，谈定的落到上面三张单。
 - **小孩和大人不再分，「大人纪元归 2.x」不算数了**（仓主 2026-12-26 晚）。跑代码（[海上女霸王](ai-docs/workorders/sea-queen.md)）、宫殿、代码块这些是糖：路上的奖励，不排优先，也不算一条线，见[糖](ai-docs/workorders/adult.md)。格式化字符串积木（v0.2.5）照旧。值有哪几种、出错怎么办还没设计：[values-errors.md](ai-docs/workorders/values-errors.md)。
-- **数学积木**（仓主 2026-12-26）：输入只有积木一套，LaTeX 是积木的一种画法。不往积木里加键盘。**LaTeX 先暂时 sunset**（仓主同日晚）：排成公式那一层没做的刀都搁着，程序里已经做了的和编辑区右上角「公式 / 积木」的钮没有动。推公式在小黑屋那边做。工单 = [math-blocks.md](ai-docs/workorders/math-blocks.md)。
+- **数学积木**（仓主 2026-12-26）：输入只有积木一套，LaTeX 是积木的一种画法。不往积木里加键盘。**LaTeX 先暂时 sunset**（仓主同日晚）：排成公式那一层没做的刀都搁着，程序里已经做了的和「视图」窗里「公式 / 积木」那一行还在。推公式在小黑屋那边做。工单 = [math-blocks.md](ai-docs/workorders/math-blocks.md)。
 - **场景**（仓主 2026-12-26 夜，在谈，一题都没定）：场景、父子、生命周期、归属、协程、消息订阅 = [scene.md](ai-docs/workorders/scene.md)；变量、命名空间、模块、插排 = [names.md](ai-docs/workorders/names.md)，还没谈。
 - **引擎替人悄悄加的东西**（仓主 2026-12-26 夜：连照 Scratch 标准的隐含行为也要整改）：普查交了，43 条，一条都还没谈 = [implicit.md](ai-docs/workorders/implicit.md)。
 - **别的工单**：自制积木（做了），还有插头、变量的作用域、数值类型、嵌入语言（还没谈）= [custom-blocks.md](ai-docs/workorders/custom-blocks.md)。在 WeebPaint 里就地改造型 = [paint.md](ai-docs/workorders/paint.md)。已经结了、只留记录的 = [game.md](ai-docs/workorders/game.md)。
@@ -17,7 +17,7 @@
 - **声音**：作品自带音频文件的原样字节，每个声音只归一个角色。`src/vm.ts` 决定什么时候放什么，`src/audio.ts` 出声。自带的几个由 `python3 tools/make-sounds.py` 算出来。跑测试不许出声；好不好听、响不响由仓主的耳朵定。没有录音。
 - **代码从哪看起**：[ai-docs/20261225-pipelines.md](ai-docs/20261225-pipelines.md)（一个动作从手指到画面经过哪些文件）。改流程时同一个提交改这份。`api/` 是生成的签名，`bash scripts/gen-api.sh`。
 - **文件格式** = `src/project.ts`，自己一套版本号，和 app 的版本号无关。文件自带造型的 PNG 和声音，互相引用都用 GUID。读不懂的整份拒开并说明原因，不修补、不转换。
-- **存档**：`localStorage` 一格，键在 `src/ids.ts`。读不出来的存档不覆盖，由人决定。另有一格记这台设备上数学积木怎么显示，不属于作品。没有别的存储，没有网络服务。
+- **存档**：`localStorage` 一格，键在 `src/ids.ts`。读不出来的存档不覆盖，由人决定。另有一格记这台设备上积木怎么看（`src/view.ts`），不属于作品；以后多一样看法就加进这一份和「视图」窗，不另开钮。没有别的存储，没有网络服务。
 - **加一种积木**：`src/block-defs.ts` 写样子、进积木栏、在 `ALSO_KNOWN` 写英文名（打字搜得到），`src/vm.ts` 写做什么，`test/vm.test.mjs` 写一条。数学积木是几个数进、一个数出的，规则写在 `src/calc.ts`，排成公式的样子写在 `src/block-tex.ts` 的 `RULES`。已经发出去的积木类型名和字段名不改名，文件里存着。
 - **数学**：三角、指数这些一律从 `src/exact-math/exact.ts` 拿，不用浏览器的 `Math`，每台机器算出来每一位都一样。那份从三维拷来，不在这里改，见 `scripts/pull-exact-math.sh`。
 - **发版**：改了程序就 `./bump.sh vX.Y.Z-YYYY-MM-DD`（只升补丁号）→ `bash scripts/build.sh` → `npm test`，加上改到的那几段界面测试（`npm run smoke -- 段名`）→ 提交 → 推 `main`（= `/dev/`）→ 后台 `npm run redline`。推 `prod` 要仓主明确说。

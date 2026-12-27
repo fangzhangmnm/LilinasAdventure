@@ -2,6 +2,7 @@
 // Knows nothing of Blockly or the page, so that other apps can use it. A kind of block = one line in RULES.
 // The blocks have no brackets of their own, nesting is the order; the brackets are added here where the line needs them.
 // created 2026-12-26 by Claude Code
+import { FN_NAMES } from "./calc.ts";
 import { isParamBlock } from "./procedures.ts";
 import type { BlockState } from "./project.ts";
 import { readFraction } from "./values.ts";
@@ -58,7 +59,10 @@ const negative = (a: Piece): Piece => ({ ...a, tex: `-${a.tex}`, level: L.produc
 const LATEX_FN = new Set(["sin", "cos", "tan", "arcsin", "arccos", "arctan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "ln", "log", "exp", "min", "max"]);
 const picked = (inputs: string[]): Rule => (put, field) => {
   const fn = field("FN");
-  return call(LATEX_FN.has(fn) ? `\\${fn}` : `\\operatorname{${fn}}`, inputs.map((i) => put(i, inputs.length > 1 ? L.or : 0)));
+  return call(LATEX_FN.has(fn) ? `\\${fn}` : `\\operatorname{${fn}}`, inputs.map((q, i) => {
+    const p = put(q, inputs.length > 1 ? L.or : 0), name = FN_NAMES[fn]?.[i];
+    return name ? { ...p, tex: `${words(`${name}:`)}\\,${p.tex}` } : p;
+  }));
 };
 /** Reaches over what is multiplied (`least`), and ends at the next + or -. */
 const big = (sign: string, least: Level): Rule => (put, field, named) => {
@@ -135,7 +139,7 @@ function words(text: string): string {
   return `\\text{${out.trim() ? out : "~"}}`;
 }
 function named(leaf: Leaf, letter: boolean): Piece {
-  if (letter && /^[A-Za-z]$|^(?=\p{L})\p{Script=Greek}$/u.test(leaf.text)) return atom(`\\textcolor{${leaf.fill}}{${leaf.text}}`);
+  if (letter && /^[A-Za-z]$|^(?=\p{L})\p{Script=Greek}$/u.test(leaf.text)) return atom(`\\textcolor{${leaf.ink}}{${leaf.text}}`);
   return atom(`\\colorbox{${leaf.fill}}{\\textcolor{${leaf.ink}}{${words(leaf.text)}}}`, true);
 }
 

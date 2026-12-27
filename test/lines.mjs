@@ -76,7 +76,7 @@ try {
 
   for (const look of ["plain", "bars"]) { // without and with the bar that closes a loop
   const plain = look === "plain", shot = (n) => page.screenshot({ path: decodeURIComponent(new URL(`../tmp/lines-${look}-${n}.png`, import.meta.url).pathname) });
-  await page.locator(`#barsview [data-view="${look}"]`).click(); await page.waitForTimeout(300);
+  await page.locator("#view").click(); await page.locator(`.pick[data-key="blocks"] [data-value="${plain ? "python" : "scratch"}"]`).click(); await page.locator(".view-window .close").click(); await page.waitForTimeout(300);
 
   // ---- laid out from a file ----
   await load(
@@ -91,17 +91,21 @@ try {
   {
     const ids = ["a", "a2", "i", "i1", "i2", "i3", "d", "l", "p", "p1", "p2", "m", "m3", "z", "f1", "f2", "f4", "g1", "g3", "h1", "h3", "h5"];
     const at = Object.fromEntries(await Promise.all(ids.map(async (q) => [q, await box(q)])));
-    near(at.a2.left, at.a.right, "side by side"); near(at.a2.top, at.a.top, "level"); near(at.i1.top, at.i.top, "level"); near(at.i3.top, at.i.top, "level"); near(at.i3.left, at.i2.right, "side by side");
-    for (const [head, last] of [[at.i, at.i3], [at.p, at.p2]]) assert.ok(head.right > last.right && head.bottom > last.bottom, "its colour goes round what it holds");
+    near(at.a2.left, at.a.right, "side by side"); near(at.a2.top, at.a.top, "level"); near(at.i1.top, at.i.top + 8, "level", 4); near(at.i3.top, at.i1.top, "level"); near(at.i3.left, at.i2.right, "side by side");
+    for (const [head, last] of [[at.i, at.i3], [at.p, at.p2]]) {
+      assert.ok(head.top < last.top - 5, "its colour goes over what it holds");
+      if (plain) { near(head.right, last.right, "and not round it"); near(head.bottom, last.bottom, "and not under it", 9); } // 9: the tab
+      else assert.ok(head.right > last.right && head.bottom > last.bottom, "and round it");
+    }
     assert.ok(at.i.top >= at.a.bottom - 9 && at.d.top >= at.i.bottom - 9 && at.p.top >= at.m.bottom - 9 && at.m3.top >= at.p.bottom - 9 && at.z.top >= at.l.bottom - 9, "the next line is under it");
-    assert.ok(at.f4.top >= at.f2.bottom && at.f1.bottom > at.f4.bottom && at.g3.right < at.g1.right);
-    assert.ok(at.h1.right > at.h3.right && at.h5.top > at.h3.bottom && at.h5.left < at.h3.left);
+    assert.ok(at.f4.top >= at.f2.bottom && at.f1.bottom > at.f4.bottom - 9 && at.g3.right < at.g1.right);
+    assert.ok(at.h1.right > at.h3.right - 1 && at.h5.top > at.h3.bottom && at.h5.left < at.h3.left);
   }
   // a tall one (a typeset fraction), on the left and on the right: the others are as tall, no holes
   const half = (x, y) => ({ block: b(`v${made++}`, "op_divide", { A: x, B: y }) }), tall = () => half(half(num(1), num(2)), num(3));
   await load([40, 40, [[b("t", "motion_changex", { DX: tall() }), show("u"), stop("w")]]], [40, 300, [[b("i", "control_if", { COND: cond("i"), DO: beside([[show("i1"), b("i2", "motion_changex", { DX: tall() })]]) })], [show("z")]]]);
   await shot("tall");
-  { const [t, u, w, i, i1, i2, z] = await Promise.all(["t", "u", "w", "i", "i1", "i2", "z"].map(box)); near(u.bottom, t.bottom, "filled", 9); near(w.bottom, t.bottom, "filled", 9); near(i1.bottom, i2.bottom, "filled"); assert.ok(t.bottom - t.top > 50 && i.bottom > i2.bottom && z.top >= i.bottom - 9); }
+  { const [t, u, w, i, i1, i2, z] = await Promise.all(["t", "u", "w", "i", "i1", "i2", "z"].map(box)); near(u.bottom, t.bottom, "filled", 9); near(w.bottom, t.bottom, "filled", 9); near(i1.bottom, i2.bottom, "filled"); assert.ok(t.bottom - t.top > 45 && i.bottom > i2.bottom - 1 && z.top >= i.bottom - 9); }
 
   // ---- by hand: one next to another ----
   await load([40, 40, [[move("a")], [show("z")]]], [40, 400, [[face("b")]]]);
@@ -121,7 +125,7 @@ try {
   const open = await box("i");
   await drag("a", { x: open.right + 6, y: open.top + 5 }, () => shot("hold-head"));
   await is("i(a b) / z || c"); await shot("head");
-  { const [i, bb, z] = await Promise.all(["i", "b", "z"].map(box)); assert.ok(i.bottom - i.top < open.bottom - open.top && i.right > bb.right && i.bottom > bb.bottom && z.top >= i.bottom - 9); }
+  { const [i, bb, z] = await Promise.all(["i", "b", "z"].map(box)); assert.ok(i.bottom - i.top < open.bottom - open.top && i.right > bb.right - 1 && i.bottom > bb.bottom - 9 && i.top < bb.top - 5 && z.top >= i.bottom - 9); }
   await drag("c", { x: (await box("b")).right + 6, y: (await box("b")).top + 4 }); await is("i(a b c) / z");
   await drag("a", { x: 1100, y: 600 }); await is("i / z || a b c");
   { const i = await box("i"); near(i.bottom - i.top, open.bottom - open.top, "the mouth is back"); }
@@ -156,7 +160,7 @@ try {
   await load([40, 40, [[either("f")], [show("z")]]], [40, 400, [[move("a")]]], [400, 400, [[face("b")]]]);
   const whole = await box("f");
   await drag("b", { x: whole.left + 90, y: whole.bottom - 62 }, () => shot("hold-else")); await is("f:(b) / z || a");
-  await drag("a", { x: (await box("f")).left + 175, y: (await box("f")).top + 4 }); await is("f(a):(b) / z"); await shot("either");
+  await drag("a", { x: (await box("f")).left + 162, y: (await box("f")).top + 4 }); await is("f(a):(b) / z"); await shot("either");
   await drag("b", { x: 1000, y: 700 }); await is("f(a) / z || b");
 
   // ---- the rest of the hand ----
