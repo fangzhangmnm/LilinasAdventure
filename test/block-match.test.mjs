@@ -26,4 +26,18 @@ test("signs as they are typed, capitals, full-width letters, spaces", () => {
   assert.deepEqual(search("＞", ALL), ["gt"]);
   assert.deepEqual(search("Ｃ O s", ALL), ["fn1:cos"]);
 });
+test("pinyin: whole sounds, first letters, the last one cut short; every reading; written like it comes first", () => {
+  assert.deepEqual(search("yidao", ALL), ["goto", "target"]);
+  assert.deepEqual(search("yd", ALL), ["goto", "target", "move", "ge"]);
+  for (const typed of ["chuizi", "cz", "chz", "chuiz"]) assert.deepEqual(search(typed, ALL), ["target:移到锤子"], typed);
+  assert.deepEqual(search("xzuobiao", ALL), ["changex"]);
+  assert.deepEqual(search("dayu", ALL), ["ge", "gt"]);
+  const more = [block("repeat", ["重复执行次", "repeat"]), block("bounce", ["碰到边缘就反弹", "if on edge bounce"]), block("if", ["如果那么", "if", "if then"]), block("mass", ["重量"])];
+  assert.deepEqual(search("chongfu", more), ["repeat"]);
+  assert.deepEqual(search("cf", more), ["repeat"]);
+  assert.deepEqual(search("zhongl", more), ["mass"]);
+  assert.deepEqual(search("Repeat", more), ["repeat"]);
+  assert.deepEqual(search("if", more), ["if", "bounce"]);
+  assert.deepEqual(search("bnce", more), [], "other names do not fit with letters apart");
+});
 test("nothing fits", () => assert.deepEqual(search("没有这块", ALL), []));
