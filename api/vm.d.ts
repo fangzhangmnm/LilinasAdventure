@@ -177,6 +177,9 @@ export declare class Vm {
     /** By hand: a card in the editor. */
     comeOn(id: string): void;
     goOff(id: string): void;
+    /** Into another scene, or right under the app (null). What it was doing stops; whether it is on stage, where it is and its values stay.
+        Its clones stay in the scene they were born in. */
+    moveTo(id: string, sceneId: string | null): void;
     private bringOn;
     /** One sprite only leaves; a scene is over, with all that began in it. */
     private takeOff;

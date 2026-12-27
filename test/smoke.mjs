@@ -2229,6 +2229,17 @@ async function open(viewport, touch) {
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(400);
     assert.deepEqual(await page.locator("#sprites [data-id] > span").allTextContents(), ["app", "莉莉娜", "锤子", "一局", "平台"]);
 
+    // the hammer moves into the scene, and what points at it still does
+    await tap(card("锤子")); await page.waitForTimeout(200);
+    await tap(card("锤子")); await page.waitForTimeout(200);
+    await page.screenshot({ path: `tmp/scene-move-${how}.png` });
+    await page.locator("dialog .which-scene select").selectOption({ label: "一局" });
+    await tap(page.locator("dialog .sheet-row .btn.main"));
+    q = await now();
+    assert.equal(one(q, "锤子").parentId, one(q, "一局").id);
+    assert.deepEqual(await page.locator("#sprites [data-id] > span").allTextContents(), ["app", "莉莉娜", "一局", "锤子", "平台"]);
+    assert.equal(await flagFor(), "重来：一局");
+
     // the platform game with a title: the hammer starts a round
     await openText(writeProject(sceneJump()));
     assert.equal(await page.locator("dialog[open]").count(), 1); await tap(page.locator("dialog .btn.danger")); await page.waitForTimeout(700);

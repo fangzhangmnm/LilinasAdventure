@@ -223,6 +223,8 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .option input { width: 20px; height: 20px; margin: 0; accent-color: var(--pick); }
 .sheet.wide { width: min(520px, calc(100vw - 32px)); }
 .sheet h3 { margin: 16px 0 6px; font-size: 14px; color: var(--soft); font-weight: 600; }
+.which-scene { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 10px; font-size: 14px; color: var(--soft); }
+.which-scene .field { font-size: 16px; padding: 7px 10px; color: var(--ink); }
 .costume { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px; border: 2px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
 .costume.on { border-color: var(--pick); background: #eef5ff; }
 .costume > button:first-child, .pic { width: 52px; height: 52px; }

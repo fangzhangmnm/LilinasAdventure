@@ -586,6 +586,17 @@ function editSprite(s: SpriteState): void {
     name: s.name,
     collision: (id, done) => editCollision(s, costume(id), done),
     rename: (name) => { s.name = name; buildCards(); openScripts(openSprite); changed(); }, // menus on the blocks show the name
+    scenes: s.kind === "sprite" && scenes().length ? {
+      list: [{ id: null, name: T.app }, ...scenes().map((q) => ({ id: q.id, name: q.name }))], now: s.parentId,
+      moveTo(id) {
+        s.parentId = id;
+        vm.moveTo(s.id, id);
+        buildCards();
+        openScripts(openSprite); // the menus, the flag and the stage go by the scene it is in
+        $("sprites").querySelector(`[data-id="${s.id}"]`)!.scrollIntoView({ block: "nearest" });
+        changed();
+      },
+    } : null,
     costumes: () => s.costumeIds.map((id) => {
       const c = costume(id), m = masks.get(id)!;
       return { costume: c, current: vm.sprite(s.id).costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel, shapes: c.shapes.length };

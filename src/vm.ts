@@ -345,6 +345,15 @@ export class Vm {
   /** By hand: a card in the editor. */
   comeOn(id: string): void { this.bringOn(this.sprite(id)); }
   goOff(id: string): void { this.takeOff(this.sprite(id)); }
+  /** Into another scene, or right under the app (null). What it was doing stops; whether it is on stage, where it is and its values stay.
+      Its clones stay in the scene they were born in. */
+  moveTo(id: string, sceneId: string | null): void {
+    const s = this.sprite(id), was = s.onStage;
+    this.takeOff(s);
+    s.onStage = was;
+    s.parent = sceneId === null ? null : this.sprite(sceneId);
+    if (this.follow === id && !this.inPlay(s)) this.follow = null;
+  }
   private bringOn(s: VmSprite): void {
     this.takeOff(s);
     s.onStage = true;

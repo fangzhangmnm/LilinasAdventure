@@ -14,6 +14,15 @@ export interface SpriteSheetHooks {
     kind: SpriteKind;
     name: string;
     rename: (name: string) => void;
+    /** Where it can be, by id (null: right under the app), and where it is; null: there is nothing to choose. */
+    scenes: {
+        list: {
+            id: string | null;
+            name: string;
+        }[];
+        now: string | null;
+        moveTo: (id: string | null) => void;
+    } | null;
     /** Its costumes as they are now; `width` and `height` in stage units at size 100. */
     costumes: () => {
         costume: Costume;

@@ -200,3 +200,16 @@ test("the platform game with a title: two rounds, and nothing of the first is le
   vm.greenFlag(); run(vm, 3); assert.equal(scenes(), "标题"); assert.equal(platforms().length, 0);
   assert.deepEqual(told, []);
 });
+
+test("a sprite moves to another scene: it stops, and keeps its place, its values and whether it is on stage; its clones stay behind", () => {
+  const own = { id: "v", name: "v", value: 7, shown: false, spriteId: "A" };
+  const vm = make([inside("S", "A", [flag(clone("_self_"), forever(dx(1)))], { x: 5 }), sprite("B"), scene("S"), scene("T", [], off)], [own]);
+  vm.greenFlag(); run(vm, 3);
+  const x = vm.sprite("A").x;
+  assert.ok(x > 5);
+  vm.moveTo("A", "T"); run(vm, 5);
+  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").onStage, vm.inPlay(vm.sprite("A")), vm.valueOf(vm.variables.get("v"))], [x, true, false, 7]);
+  assert.deepEqual(vm.sprites.filter((s) => s.clone).map((s) => s.parent.id), ["S"]);
+  vm.comeOn("T"); run(vm, 2); assert.ok(vm.sprite("A").x > x, "it begins with its new scene");
+  vm.moveTo("A", null); assert.equal(vm.inPlay(vm.sprite("A")), true); assert.equal(vm.runningTops("A").size, 0);
+});
