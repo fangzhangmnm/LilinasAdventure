@@ -78,14 +78,14 @@ export const STARTER_ART: { name: string; costumes: Costume[] }[] = [
     "costumes": [
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a31",
-        "name": "史莱姆 扁",
+        "name": "史莱姆 落地",
         "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkElEQVR42mNgGAU0B/+hGCdgwqd5zm1nhjm3nRnwGcKET/PeZ58Y9j77hNcQJnyaGRgYGJyl+BgYGBhwGoLTC8vtTzMwMDAw7H32iSFFdS/RYYBiOzLY++wTQ+RBUwxXMKIbAFXEQMBlcH0s2BQd3KmCVbO9+x2CXmBcbn8aq0J79zsYtmPzAnICwgYYqZ5UAZ2COHamWOZYAAAAAElFTkSuQmCC",
         "unitsPerPixel": 3,
         "shapes": []
       },
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a32",
-        "name": "史莱姆 高",
+        "name": "史莱姆 跳起",
         "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhElEQVR42mNgGPbgPxTjBEz4NM+57cww57YzAz5DmPBp3vvsE8PeZ5/wGsJEqR+Z8NnOwMDA4CzFx8DAwIDTFThdsNz+NAMDAwPD3mefGFJU95IViCgA5iJ0wIjNC5EHTfG5CkUPCy4bD+5UQeHbu98h2guMMP8Tsh2XF5BTIbFqBxAAAGMtLhi2qhvpAAAAAElFTkSuQmCC",
         "unitsPerPixel": 3,
         "shapes": []

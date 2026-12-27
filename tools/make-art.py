@@ -29,8 +29,8 @@ ART = {
     ],
     "平台": [("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a21", "平台", platform)],
     "史莱姆": [
-        ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a31", "史莱姆 扁", slime[0]),
-        ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a32", "史莱姆 高", slime[1]),
+        ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a31", "史莱姆 落地", slime[0]),
+        ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a32", "史莱姆 跳起", slime[1]),
     ],
     "金币": [
         ("4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a41", "金币 正面", coin[0]),
