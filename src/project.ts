@@ -36,15 +36,17 @@
 //       ARG_ and the id of a parameter is what that parameter is in there. What it has in DO runs as if it stood in its place.
 // 1.18.0 (app 0.2.41) added control_interruptible, with the field MESSAGE, the id of a message, and the input DO: when that message is sent while the script is
 //       anywhere in there, in custom blocks it calls too, all of that is given up and the script goes on after this block.
+// 1.18.1 (app 0.2.48) added savedWith, the version of the app that wrote the file. For people to read; nothing is ever decided by it.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
 import { checkProcedures } from "./procedures.ts";
 import { readTemplate } from "./template.ts";
+import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.18.0";
+export const FORMAT_VERSION = "1.18.1";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -171,6 +173,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(formatVersion);
   if (!m) return fail(`formatVersion ${formatVersion} is not a version`);
   if (Number(m[1]) !== Number(FORMAT_VERSION.split(".")[0])) return fail(`file format ${formatVersion}, this app reads ${FORMAT_VERSION}`);
+  if (raw.savedWith !== undefined) str(raw.savedWith, "savedWith"); // not kept: whoever saves it next writes their own
 
   const collisionCategories = raw.collisionCategories === undefined ? firstCategories() : arr(raw.collisionCategories, "collisionCategories").map((q, i): CollisionCategory => {
     if (!isObj(q)) return fail(`collision category ${i + 1} is broken`);
@@ -299,5 +302,5 @@ export function isNewerMinor(formatVersion: string): boolean {
 /** JSON has no Infinity or NaN; blocks read the words "Infinity" and "NaN" exactly like the numbers, so those are written. */
 export function writeProject(p: Project): string {
   const variables = p.variables.map((v) => (typeof v.value === "number" && !Number.isFinite(v.value) ? { ...v, value: String(v.value) } : v));
-  return JSON.stringify({ ...p, format: FORMAT, formatVersion: FORMAT_VERSION, variables });
+  return JSON.stringify({ ...p, format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: APP_VERSION, variables });
 }

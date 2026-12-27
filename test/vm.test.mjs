@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
+import { APP_VERSION } from "../src/version.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
 
@@ -432,7 +433,10 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   };
   const known = new Set(["event_flag", "event_received", "data_change", "la_number", "la_sound", "sensing_touchingcategory"]);
   const text = writeProject(p);
-  assert.deepEqual(parseProject(text, known), JSON.parse(text));
+  const { savedWith, ...rest } = JSON.parse(text);
+  assert.equal(savedWith, APP_VERSION);
+  assert.deepEqual(parseProject(text, known), rest);
+  assert.deepEqual(parseProject(JSON.stringify({ ...rest, savedWith: "v9.9.9" }), known), rest); // whichever app it was, it is read the same way
   const refused = (edit, why) => { const q = structuredClone(p); edit(q); assert.throws(() => parseProject(JSON.stringify(q), known), why); };
   refused((q) => { q.formatVersion = "2.0.0"; }, /format 2\.0\.0/);
   refused((q) => { q.sprites[0].costumeId = "gone"; }, /not in the file/);
