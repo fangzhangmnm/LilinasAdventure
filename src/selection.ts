@@ -1,6 +1,6 @@
 // Several blocks at once. Scratch has nothing like it; the hands do what they do in the Blockly plugin of MIT App Inventor
 // (workspace-multiselect): Shift and a click add a block or take it out, Shift and a drag draw a frame, a click elsewhere
-// lets go. What is lit is what is handled, with everything inside it; what hangs below and is not lit stays.
+// lets go. On empty ground a mouse draws a frame without Shift, as in Blender. What is lit is what is handled, with everything inside it; what hangs below and is not lit stays.
 // Also here: duplicating as in Scratch, where the copy hangs on the mouse and brings along what is below it.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
@@ -120,12 +120,11 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     return null;
   }
 
-  /** From this press until it is let go: `click` if it stayed where it was, else `move` from the first step on. */
-  function follow(start: PointerEvent, click: () => void, move: (e: PointerEvent) => boolean, end: (e: PointerEvent | null) => void): void {
+  /** From this press until it is let go: `click` if it stayed where it was, else `move` from the first step on. `share`: Blockly sees the press as well. */
+  function follow(start: PointerEvent, click: () => void, move: (e: PointerEvent) => boolean, end: (e: PointerEvent | null) => void, share = false): void {
     const all = new AbortController(), on = { capture: true, signal: all.signal };
     let moved = false;
-    start.preventDefault();
-    start.stopPropagation();
+    if (!share) { start.preventDefault(); start.stopPropagation(); }
     const mine = (e: PointerEvent): boolean => e.pointerId === start.pointerId;
     window.addEventListener("pointermove", (e) => {
       if (!mine(e) || (!moved && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) <= DRAG)) return;
@@ -136,10 +135,12 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     window.addEventListener("pointercancel", (e) => { if (mine(e)) { all.abort(); end(null); } }, on);
   }
 
-  function frame(start: PointerEvent): void {
+  /** `more`: Shift. What the frame touches comes on top of what is lit, and a press without a frame is about one block. */
+  function frame(start: PointerEvent, more: boolean): void {
     const box = el("div", "frame"), a = { x: start.clientX, y: start.clientY };
     let r = new DOMRect(a.x, a.y, 0, 0);
     follow(start, () => {
+      if (!more) return; // Blockly has let go of its block already
       const b = blockAt(start);
       if (!b) { ground(a); return; }
       const known = litAt(start);
@@ -153,10 +154,9 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
       box.remove();
       if (!e) return;
       const hit = (ws.getAllBlocks(false) as Block[]).filter((b) => !b.isShadow() && !b.isInsertionMarker() && front(b) === b && touches(r, b));
-      const was = new Set(lit);
-      for (const b of hit) if (was.has(b)) dim(b); else light(b);
+      hit.forEach(light);
       tidy();
-    });
+    }, !more);
   }
   /** A frame inside the mouth of a loop does not touch the loop. */
   function touches(r: DOMRect, b: Block): boolean {
@@ -180,7 +180,10 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     if (e.button === 2 && !known) clear();
     if (e.button !== 0) return;
     Blockly.hideChaff();
-    if (e.shiftKey) frame(e);
+    const bare = e.pointerType === "mouse" && !blockAt(e);
+    ws.options.moveOptions.drag = !bare; // a mouse draws a frame there and moves the scripts with the middle button; a finger moves them
+    if (e.shiftKey) frame(e, true);
+    else if (bare) { clear(); frame(e, false); }
     else if (known) follow(e, () => { clear(); Blockly.getFocusManager().focusNode(blockAt(e) ?? known); }, (now) => { lift(e); now.stopPropagation(); return false; }, () => {});
     else clear();
   }, true);

@@ -410,6 +410,18 @@ async function open(viewport, touch) {
     await page.keyboard.press("Delete");
     let t = await tree();
     assert.deepEqual(shape([t[0].inputs.DO.block]), ["1,4"]);
+    // the left button on empty ground: a frame without Shift, a new one each time, more with Shift; the scripts stay where they are
+    {
+      const a = await grip("A"), d = await grip("D"), lit = () => page.locator(`${WS} .blocklySelected`).count();
+      const pull = async (from, to) => { await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(100); };
+      const row = (g) => [{ x: g.right + 60, y: g.top + 12 }, { x: g.left + 30, y: g.top + 18 }];
+      await pull(...row(a)); assert.equal(await lit(), 1);
+      await pull(...row(d)); assert.equal(await lit(), 1);
+      await page.keyboard.down("Shift"); await pull(...row(a)); await page.keyboard.up("Shift"); assert.equal(await lit(), 2);
+      assert.deepEqual(await grip("A"), a);
+      await page.mouse.click(700, 600); await page.waitForTimeout(100); assert.equal(await lit(), 0);
+      assert.equal(await page.locator(".frame").count(), 0);
+    }
     // a click elsewhere lets go; Delete then has nothing
     await pick("A"); await page.mouse.click(1000, 600); await page.keyboard.press("Delete");
     assert.deepEqual(shape([(await tree())[0].inputs.DO.block]), ["1,4"]);
