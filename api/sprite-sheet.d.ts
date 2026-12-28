@@ -43,10 +43,10 @@ export interface SpriteSheetHooks {
     builtInSounds: readonly Sound[];
     /** Stop what `hear` started. */
     hush: () => void;
-    /** Of a scene: whether the game begins with it, and make it so. */
-    opening?: {
-        first: boolean;
-        set: () => void;
+    /** Of a scene. */
+    colour?: {
+        now: string;
+        set: (colour: string) => void;
     };
     /** Why it cannot be deleted, where that is so. */
     stays?: string;

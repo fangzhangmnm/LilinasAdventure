@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
-import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
+import { FORMAT, FORMAT_VERSION, parseProject, reorder, writeProject } from "../src/project.ts";
+import { nextColour, SCENE_COLOURS } from "../src/scene-colours.ts";
 import { newProject } from "../src/starter.ts";
 import { Vm } from "../src/vm.ts";
 import { sceneJump } from "./scene-jump.mjs";
@@ -26,12 +27,12 @@ const scene = (id, blocks = [], more = {}) => sprite(id, blocks, { kind: "scene"
 const app = (blocks = []) => sprite("Q", blocks, { kind: "app", parentId: null, visible: false });
 const inside = (parentId, id, blocks, more = {}) => sprite(id, blocks, { parentId, ...more });
 const off = { onStage: false };
-/** The game begins with the first scene, unless another one is named. */
-function make(cast, variables = [], openingSceneId = cast.find((s) => s.kind === "scene")?.id ?? "O") {
-  const sprites = cast.some((s) => s.parentId === "O") ? [...cast, scene("O")] : cast;
+/** The game begins with the first scene; one that is named comes to the front. */
+function make(cast, variables = [], first = null) {
+  const sprites = cast.some((s) => s.parentId === "O") ? [...cast, scene("O")] : [...cast].sort((a, b) => (b.id === first) - (a.id === first));
   const voices = [];
   const speaker = { play: () => { const v = { done: false, set() {}, stop() { v.done = true; } }; voices.push(v); return v; } };
-  const vm = new Vm({ sprites, variables, messages: [{ id: "m1", name: "开始" }], messagesShown: true, sounds: [{ id: "s1", name: "啵", data: "" }], framesPerSecond: 30, openingSceneId }, new Map([["c1", mask]]), () => 0.5, speaker);
+  const vm = new Vm({ sprites, variables, messages: [{ id: "m1", name: "开始" }], messagesShown: true, sounds: [{ id: "s1", name: "啵", data: "" }], framesPerSecond: 30 }, new Map([["c1", mask]]), () => 0.5, speaker);
   vm.voices = voices; vm.told = []; vm.onWarning = (w) => vm.told.push(w.text);
   return vm;
 }
@@ -130,13 +131,13 @@ test("the flag of a scene plays that one instead of whichever is; the app goes o
   vm.goOff("B"); vm.stopAll(); assert.equal(on(vm), "AQS", "the red button changes nobody's being on stage"); assert.equal(vm.running, false);
 });
 
-test("the flag of the app is the game from the start: only the opening scene is on, whichever was before, and nothing goes back to zero by itself", () => {
+test("the flag of the app is the game from the start: only the first scene is on, whichever was before, and nothing goes back to zero by itself", () => {
   const n = { id: "v", name: "v", value: 0, shown: false, spriteId: null };
   const vm = make([scene("S", [flag(dy(1))]), inside("S", "A", [flag(forever(dx(1)))]), inside("S", "C", [flag(dx(1))], off), scene("T", [], off), inside("T", "B", [flag(forever(dx(1)))]),
     app([flag(block("data_change", { VALUE: 1 }, { VAR: { id: "v" } }))])], [n], "T");
   vm.greenFlag(); run(vm, 2); assert.equal(on(vm), "ABQT"); assert.deepEqual([at(vm, "A")[0], at(vm, "B")[0]], [0, 2]);
   vm.comeOn("S"); run(vm); assert.equal(on(vm), "ABQST", "two at a time, when someone says so");
-  vm.openingSceneId = "S"; vm.greenFlag(); run(vm, 2);
+  vm.sort(["S", "A", "C", "T", "B", "Q"]); vm.greenFlag(); run(vm, 2);
   assert.equal(on(vm), "ABQS"); assert.equal(at(vm, "A")[0], 3); assert.equal(at(vm, "C")[0], 0, "in the box, and stays there"); assert.equal(vm.variables.get("v").value, 2);
 });
 
@@ -175,13 +176,16 @@ test("the app has the first turn: it can say who begins, whatever was on stage w
 
 test("in the file: every sprite in a scene, one app, at least one scene; anything else is refused with the reason", () => {
   const costumes = [{ id: "c1", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }];
-  const p = { format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, costumes, sounds: [], variables: [], messages: [], openingSceneId: "S", messagesShown: true, collisionCategories: [{ id: "k", name: "k" }],
-    sprites: [inside("S", "A", [change("S"), enter("_scene_"), leave("A"), enter("S")], off), scene("R", [], { camera: { x: 1, y: 2 } }), scene("S", [], { camera: { x: -3, y: 4.5 } }), app()] };
+  const p = { format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, costumes, sounds: [], variables: [], messages: [], messagesShown: true, collisionCategories: [{ id: "k", name: "k" }],
+    sprites: [inside("S", "A", [change("S"), enter("_scene_"), leave("A"), enter("S")], off), scene("R", [], { camera: { x: 1, y: 2 } }), scene("S", [], { camera: { x: -3, y: 4.5 }, colour: "#e8657f" }), app()] };
   const known = new Set(["scene_enter", "scene_leave", "scene_switch"]), read = (q) => parseProject(JSON.stringify(q), known);
   const back = parseProject(writeProject(p), known);
   assert.deepEqual(back.sprites.map((s) => [s.kind, s.parentId, s.onStage]), [["sprite", "S", false], ["scene", null, true], ["scene", null, true], ["app", null, true]]);
-  assert.deepEqual([back.openingSceneId, back.sprites.map((s) => s.camera), "camera" in back], ["S", [undefined, { x: 1, y: 2 }, { x: -3, y: 4.5 }, undefined], false]);
+  assert.deepEqual([back.sprites.map((s) => s.camera), "camera" in back], [[undefined, { x: 1, y: 2 }, { x: -3, y: 4.5 }, undefined], false]);
+  assert.deepEqual(back.sprites.map((s) => s.colour), [undefined, undefined, "#e8657f", undefined]); assert.equal("colour" in back.sprites[1], false, "none is written in for it");
+  assert.equal("openingSceneId" in read({ ...p, openingSceneId: "S" }), false, "the first scene is the opening, whatever an older file says besides");
   const refused = (edit, why) => { const q = structuredClone(p); edit(q); assert.throws(() => read(q), why); };
+  refused((q) => { q.sprites[2].colour = "red"; }, /sprite 3 colour/);
   refused((q) => { q.sprites[0].parentId = null; }, /sprite 1 \(A\) is in no scene/);
   refused((q) => { q.sprites = [q.sprites[3]]; }, /no scenes/);
   refused((q) => { q.sprites.pop(); }, /no app/);
@@ -191,18 +195,30 @@ test("in the file: every sprite in a scene, one app, at least one scene; anythin
   refused((q) => { q.sprites[1].parentId = "S"; }, /inside another/);
   refused((q) => { q.sprites[1].kind = "world"; }, /kind, or one this version does not know/);
   refused((q) => { q.sprites[3].onStage = false; }, /app is not on stage/);
-  for (const id of ["gone", "A", "Q"]) refused((q) => { q.openingSceneId = id; }, /begins with is not in the file/);
-  refused((q) => { q.openingSceneId = null; }, /openingSceneId/);
   refused((q) => { q.sprites[1].camera = { x: 1 }; }, /sprite 2 camera y/); refused((q) => { delete q.sprites[1].camera; }, /sprite 2 camera/);
   refused((q) => { q.sprites[1].kind = "app"; }, /two apps/);
   refused((q) => { q.sprites[0].scripts.blocks[0].fields.TARGET = "A"; }, /not in the file/);
   refused((q) => { q.sprites[0].scripts.blocks[2].fields.TARGET = "gone"; }, /not in the file/);
 });
 
+test("cards that change places: only those of a kind move, and the game begins with the scene that is now first", () => {
+  const list = [inside("S", "A"), inside("T", "B"), inside("S", "C"), inside("S", "D"), scene("S"), scene("T", [], off), app()], ids = () => list.map((s) => s.id).join("");
+  reorder(list, ["D", "A", "C"]); assert.equal(ids(), "DBACSTQ", "B is in another box and stays where it was");
+  const vm = make(list); vm.greenFlag(); assert.equal(vm.sprite("S").onStage, true);
+  reorder(list, ["T", "S"]); assert.equal(ids(), "DBACTSQ"); vm.sort(list.map((s) => s.id)); vm.greenFlag(); assert.deepEqual([vm.sprite("S").onStage, vm.sprite("T").onStage], [false, true]);
+  // who comes later is in front
+  vm.greenFlag("S"); assert.equal(vm.spriteAt(0, 0).id, "C"); reorder(list, ["A", "C", "D"]); vm.sort(list.map((s) => s.id)); assert.equal(vm.spriteAt(0, 0).id, "D");
+});
+
+test("a new scene gets the colour that is worn least", () => {
+  assert.equal(nextColour([]), SCENE_COLOURS[0]); assert.equal(nextColour([SCENE_COLOURS[0], SCENE_COLOURS[2]]), SCENE_COLOURS[1]);
+  assert.equal(nextColour([...SCENE_COLOURS, SCENE_COLOURS[0]]), SCENE_COLOURS[1]);
+});
+
 test("a new project: one scene, which the game begins with, and everyone in it", () => {
   const p = newProject(), scenes = p.sprites.filter((s) => s.kind === "scene");
-  assert.deepEqual([scenes.map((s) => s.id), p.sprites.filter((s) => s.kind === "app").length], [[p.openingSceneId], 1]);
-  const cast = p.sprites.filter((s) => s.kind === "sprite"); assert.ok(cast.length > 0 && cast.every((s) => s.parentId === p.openingSceneId && s.onStage));
+  assert.deepEqual([scenes.map((s) => s.colour), p.sprites.filter((s) => s.kind === "app").length], [[SCENE_COLOURS[0]], 1]);
+  const cast = p.sprites.filter((s) => s.kind === "sprite"); assert.ok(cast.length > 0 && cast.every((s) => s.parentId === scenes[0].id && s.onStage));
   assert.deepEqual(parseProject(writeProject(p), new Set()).sprites, p.sprites);
 });
 

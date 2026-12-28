@@ -8,16 +8,17 @@ import { within } from "./carry.ts";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
 import { answer, ask, askWith, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
-import { type StageView, can, editorState, setStageSize, setStageView, setTab } from "./editor-state.ts";
+import { type StageView, can, editorState, setStageSize, setStageView, setScene } from "./editor-state.ts";
 import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, addInOrder, walkBlocks, writeProject } from "./project.ts";
+import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, addInOrder, reorder, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, record } from "./record.ts";
-import { createSpriteDrag } from "./sprite-drag.ts";
+import { PLAIN, nextColour } from "./scene-colours.ts";
+import { createCardDrag } from "./sprite-drag.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { MOST_SCREENS, createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
@@ -67,8 +68,9 @@ async function present(p: Project): Promise<void> {
   project = p; vm = next; masks = nextMasks; buffers = nextBuffers;
   images = new Map([...art].map(([id, a]) => [id, a.image]));
   for (const s of p.sprites) learnProcedures(s.scripts.blocks);
-  setTab(p.openingSceneId);
-  openSprite = p.sprites.find(isIn(p.openingSceneId))?.id ?? p.openingSceneId;
+  const opening = p.sprites.find((s) => s.kind === "scene")!.id;
+  setScene(opening);
+  openSprite = p.sprites.find(isIn(opening))?.id ?? opening;
   if (!recording) $("fps").textContent = T.fps(p.framesPerSecond);
   unstick();
   buildCards();
@@ -328,8 +330,11 @@ function warn(w: Warning): void {
   ]);
 }
 
+/** One tap on a card does this, whoever it is. The box and the editor's stage go along to the scene of the sprite; the director is in none, and leaves them. */
 function openScripts(spriteId: string): void {
   openSprite = spriteId;
+  const home = sceneOf(current());
+  if (home !== null && home !== editorState().scene) turnTo(home);
   const seen = [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === spriteId);
   editor.open(spriteId, current().scripts, seen.map((v) => ({ id: v.id, name: v.name })), current().kind === "app");
   setPlaces();
@@ -338,11 +343,12 @@ function openScripts(spriteId: string): void {
   repaint = true; // its frame on the stage
   showHint();
 }
-/** Every sprite in the box but the open one, the card in front, and the others beside it. */
+/** Everybody whose card is in sight and gets a copy, and the scenes whose boxes are shut. */
 function setPlaces(): void {
+  const all = (which: string): HTMLElement[] => [...$("cast").querySelectorAll<HTMLElement>(which)];
   editor.setPlaces({
-    holders: [...$("cast").querySelectorAll<HTMLElement>("#sprites [data-id], .tab.front [data-id]")].filter((c) => c.dataset.id !== openSprite).map((element) => ({ id: element.dataset.id!, element })),
-    tabs: [...$("scenes").querySelectorAll<HTMLElement>("[data-tab]:not(.front)")].map((element) => ({ element, turn: () => turnTo(element.dataset.tab || null) })),
+    holders: all("#sprites [data-id], .tab.front, .director").filter((c) => c.dataset.id !== openSprite).map((element) => ({ id: element.dataset.id!, element })),
+    tabs: all("[data-tab]:not(.front)").map((element) => ({ element, turn: () => peek(element.dataset.tab!) })),
   });
 }
 function showHint(): void {
@@ -351,48 +357,44 @@ function showHint(): void {
 
 /** What changes on the cards while scripts run, by sprite and scene; `said`: what is on them now. */
 const cards = new Map<string, { card: HTMLElement; img: HTMLImageElement; state: HTMLElement; pos: HTMLElement; costume: string; said: string }>();
-/** The same on the cards of the scenes and of the director (null), who has only a flag. */
-let flags: { scene: string | null; button: HTMLElement; lit: boolean | null; state: HTMLElement; pos: HTMLElement; said: string }[] = [];
-/** The scene the game begins with. */
-function setOpening(id: string): void { project.openingSceneId = vm.openingSceneId = id; }
+/** The same on the cards of the scenes. */
+let played: { scene: string; state: HTMLElement; lit: boolean | null }[] = [];
+const colourOf = (scene: SpriteState): string => scene.colour ?? PLAIN;
 function unusedName(name: string): string {
   let unique = name;
   for (let i = 2; project.sprites.some((s) => s.name === unique); i++) unique = `${name} ${i}`;
   return unique;
 }
 function addScene(): void {
-  const c = blankCostume(T.blankCostume), s = freshHolder("scene", unusedName(T.newScene), c);
+  const c = blankCostume(T.blankCostume), s = freshHolder("scene", unusedName(T.newScene), c, nextColour(scenes().map(colourOf)));
   s.onStage = false; // another one is played already
   images.set(c.id, Object.assign(new Image(), { src: c.png })); masks.set(c.id, makeMask(1, 1, new Uint8Array(1), c.unitsPerPixel, c.shapes));
   project.costumes.push(c);
   addInOrder(project.sprites, s);
   vm.addSprite(s);
   changed();
-  turnTo(s.id);
   openScripts(s.id);
 }
-/** Brings the card of a scene to the front, or that of the director: its box, and its scene on the editor's stage. The scripts stay, and so does what is played. */
-function turnTo(scene: string | null): void {
-  setTab(scene);
+/** Opens the box of a scene, with the editor's stage. What is played stays. */
+function turnTo(scene: string): void {
+  setScene(scene);
   buildCards();
   $("sprites").scrollTop = 0;
   showFront();
 }
 function showFront(): void { $("scenes").querySelector(".front")!.scrollIntoView({ block: "nearest", inline: "nearest" }); }
-const isPlayed = (scene: string | null): boolean => {
-  return scene !== null ? vm.sprite(scene).onStage : vm.runningTops(app().id).size > 0;
-};
+/** While blocks are in the hand: another box, until they are let go. */
+let peeking = false;
+function peek(scene: string): void {
+  const home = editorState().scene;
+  turnTo(scene);
+  if (peeking) return;
+  peeking = true;
+  const over = new AbortController(), back = (): void => { over.abort(); setTimeout(() => { peeking = false; if (editorState().scene !== home) turnTo(home); }); };
+  for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, back, { capture: true, signal: over.signal });
+}
 /** A green flag: that scene is played, or (null) the game from the start. */
 function playFrom(scene: string | null): void { showStage("game"); unstick(); forgive(); vm.greenFlag(scene); cue = true; repaint = true; }
-function flagButton(scene: string | null, name: string): HTMLButtonElement {
-  const b = el("button", "flag"), img = el("img");
-  img.src = "./assets/flag.svg"; img.alt = ""; img.draggable = false;
-  b.title = scene === null ? T.flagAll : T.flagScene(name);
-  b.setAttribute("aria-label", b.title);
-  b.append(img);
-  b.addEventListener("click", () => { if (!editor.busy()) playFrom(scene); });
-  return b;
-}
 /** Two taps this close (ms) on one card go to where it is on the stage. */
 const TWICE = 400;
 let tapped = { id: "", at: 0 };
@@ -401,64 +403,75 @@ function tapCard(s: SpriteState): void {
   const now = performance.now(), twice = tapped.id === s.id && now - tapped.at < TWICE;
   tapped = { id: twice ? "" : s.id, at: now };
   if (s.id !== openSprite) openScripts(s.id);
-  if (!twice || !vm.sprite(s.id).onStage) return;
+  if (!twice || s.kind !== "sprite" || !vm.sprite(s.id).onStage) return;
   if (editorState().stageView !== "editor") showStage("editor");
   stage.find(vm.sprite(s.id));
 }
-/** The pencil: its name, costumes and sounds. */
-function pencil(s: SpriteState): HTMLButtonElement {
-  const name = nameOf(s), b = el("button", "edit");
-  b.title = T.editThis(name);
-  b.setAttribute("aria-label", b.title);
-  b.append(icon("pencil"));
-  b.addEventListener("click", () => { if (editor.busy()) return; if (s.id !== openSprite) openScripts(s.id); editSprite(s); });
+/** The director's own picture and colour: it is in no scene, and its costume is see-through. */
+const DIRECTOR = { picture: "./assets/director.png", colour: "#4a78b8" };
+function face(src: string): HTMLImageElement { const i = el("img"); i.src = src; i.alt = ""; i.draggable = false; return i; }
+function card(s: SpriteState, cls: string): HTMLButtonElement {
+  const b = el("button", `card${cls}${s.id === openSprite ? " on" : ""}`);
+  b.dataset.id = s.id;
+  b.addEventListener("click", () => tapCard(s));
   return b;
 }
-/** A scene, or the director: a card like that of a sprite, with its flag beside it. Tapped it comes to the front; there, it opens its own blocks. */
-function sceneCard(s: SpriteState): HTMLElement {
-  const scene = s.kind === "scene" ? s.id : null, name = nameOf(s), front = scene === editorState().tab;
-  const t = el("div", `cell tab${scene === null ? " director" : ""}${front ? " front" : ""}`), b = el("button", `card${s.id === openSprite ? " on" : ""}`);
-  const called = el("span", "", name), state = el("i"), pos = el("small"), flag = flagButton(scene, name);
-  t.dataset.tab = scene ?? "";
-  b.dataset.id = s.id;
-  b.setAttribute("role", "tab");
-  b.setAttribute("aria-selected", String(front));
-  b.title = front ? T.openThese(name) : T.turnTo(name);
-  if (scene === null) { const i = el("img"); i.src = "./assets/director.svg"; i.alt = ""; i.draggable = false; b.append(i); }
-  if (scene === project.openingSceneId) { called.prepend(icon("play-from-start")); called.title = T.isOpening(name); }
-  b.append(called, state, pos);
-  b.addEventListener("click", () => { if (editor.busy()) return; if (!front) turnTo(scene); else if (s.id !== openSprite) openScripts(s.id); });
-  flags.push({ scene, button: flag, lit: null, state, pos, said: "" });
-  t.append(b, pencil(s), flag);
-  return t;
+function directorCard(): HTMLElement {
+  const s = app(), b = card(s, " director");
+  b.style.setProperty("--c", DIRECTOR.colour);
+  b.append(face(DIRECTOR.picture), el("span", "", nameOf(s)));
+  return b;
+}
+function sceneCard(s: SpriteState, i: number): HTMLElement {
+  const b = card(s, ` tab${s.id === editorState().scene ? " front" : ""}`), state = el("i");
+  b.dataset.tab = s.id; b.dataset.sort = "";
+  b.style.setProperty("--c", colourOf(s));
+  if (!i) { b.append(icon("play-from-start")); b.title = T.isOpening; }
+  b.append(el("span", "", s.name), state);
+  played.push({ scene: s.id, state, lit: null });
+  return b;
 }
 function spriteCard(s: SpriteState): HTMLElement {
-  const cell = el("div", "cell"), b = el("button", `card${s.id === openSprite ? " on" : ""}`), img = el("img"), state = el("i"), pos = el("small");
-  b.dataset.id = s.id;
-  img.alt = ""; img.draggable = false;
+  const b = card(s, ""), img = face(""), state = el("i"), pos = el("small");
+  b.dataset.sort = "";
   b.append(img, el("span", "", s.name), state, pos);
-  b.addEventListener("click", () => tapCard(s));
   cards.set(s.id, { card: b, img, state, pos, costume: "", said: "" });
-  cell.append(b, pencil(s));
-  return cell;
+  return b;
 }
-/** The scenes, and the box of the one in front. */
+function addCard(label: string, run: () => void): HTMLElement {
+  const b = el("button", "card add");
+  b.append(el("b", "", "＋"), label);
+  b.addEventListener("click", () => { if (!editor.busy()) run(); });
+  return b;
+}
+/** The director and the scenes, and the box of the one that is open. */
 function buildCards(): void {
   cards.clear();
-  flags = [];
-  const { tab } = editorState();
-  const scene = el("button", "add-scene", "＋"), add = el("button", "card add", `＋ ${T.addSprite}`);
-  scene.append(el("span", "", T.newScene)); scene.title = T.addScene; scene.setAttribute("aria-label", T.addScene);
-  scene.addEventListener("click", () => { if (!editor.busy()) addScene(); });
-  add.addEventListener("click", () => addSpriteSheet(STARTER_ART, { builtIn: (i) => void addBuiltIn(i), blank: () => void addSprite(T.blankSprite, [blankCostume(T.blankCostume)]), pictures: (files) => void addFromPictures(files) }));
-  $("scenes").replaceChildren(sceneCard(app()), ...scenes().map(sceneCard), scene);
-  $("sprites").replaceChildren(...(tab === null ? [el("p", "", T.directorHasNoBox)] : [...project.sprites.filter(isIn(tab)).map(spriteCard), add]));
+  played = [];
+  const open = scenes().find((s) => s.id === editorState().scene)!;
+  $("scenes").replaceChildren(directorCard(), ...scenes().map(sceneCard), addCard(T.addScene, addScene));
+  $("folder").style.setProperty("--c", colourOf(open));
+  $("box-name").textContent = open.name;
+  $("flag-scene").title = T.flagScene(open.name);
+  $("sprites").replaceChildren(...project.sprites.filter(isIn(open.id)).map(spriteCard),
+    addCard(T.addSprite, () => addSpriteSheet(STARTER_ART, { builtIn: (i) => void addBuiltIn(i), blank: () => void addSprite(T.blankSprite, [blankCostume(T.blankCostume)]), pictures: (files) => void addFromPictures(files) })));
   setPlaces();
   showWhose();
   repaint = true;
 }
+$("flag-scene").querySelector("span")!.textContent = T.flagSceneShort;
+$("flag-scene").addEventListener("click", () => { if (!editor.busy()) playFrom(editorState().scene); });
+$("edit").textContent = T.edit;
+$("edit").addEventListener("click", () => { if (!editor.busy()) editSprite(current()); });
 /** A mouse wheel slides the row of scenes; a finger does by itself. */
 $("scenes").addEventListener("wheel", (e) => { if (e.deltaX || e.ctrlKey) return; e.preventDefault(); $("scenes").scrollLeft += e.deltaY; }, { passive: false });
+/** The cards are in the order of the project: of the sprites whoever comes later is drawn over the others, of the scenes the first is the opening. */
+function sortCards(order: string[]): void {
+  reorder(project.sprites, order);
+  vm.sort(project.sprites.map((s) => s.id));
+  buildCards();
+  changed();
+}
 /** A sprite's picture as it will stand on the stage, held in the middle. */
 function pictureAt(id: string, at: Point): HTMLElement {
   const s = vm.sprite(id), m = vm.mask(s), k = pixelSize(s, m) * stage.unit(), { mirror, angle } = orientation(s), i = el("img", isBlank(m) ? "standing blank" : "standing");
@@ -467,8 +480,10 @@ function pictureAt(id: string, at: Point): HTMLElement {
   Object.assign(i.style, { width: `${w}px`, height: `${h}px`, left: `${at.x - w / 2}px`, top: `${at.y - h / 2}px`, transform: `rotate(${angle}rad) scaleX(${mirror ? -1 : 1})` });
   return i;
 }
-createSpriteDrag($("sprites"), $("scenes"), {
+createCardDrag($("scenes"), $("scenes"), { busy: () => editor.busy(), sorted: sortCards });
+createCardDrag($("sprites"), $("scenes"), {
   busy: () => editor.busy(),
+  sorted: sortCards,
   tabOf: (id) => project.sprites.find((s) => s.id === id)?.parentId ?? undefined,
   moveTo(id, scene) {
     const s = project.sprites.find((q) => q.id === id);
@@ -494,13 +509,12 @@ createSpriteDrag($("sprites"), $("scenes"), {
   },
 });
 function paintCards(): void {
-  for (const f of flags) {
-    const lit = isPlayed(f.scene);
-    if (f.lit !== lit) { f.lit = lit; f.button.classList.toggle("lit", lit); if (f.scene !== null) f.state.textContent = lit ? T.played : T.notPlayed; }
-    if (f.scene === null) continue;
-    const { x, y } = vm.sprite(f.scene).camera!, said = T.cameraAt(String(Math.round(x)), String(Math.round(y)));
-    if (f.said !== said) { f.said = said; f.pos.textContent = said; }
+  for (const p of played) {
+    const lit = vm.sprite(p.scene).onStage;
+    if (p.lit !== lit) { p.lit = lit; p.state.textContent = lit ? T.played : T.notPlayed; }
   }
+  const worn = $("whose").querySelector<HTMLImageElement>("img.worn");
+  if (worn) { const src = images.get(vm.sprite(openSprite).costumeId)!.src; if (worn.src !== src) worn.src = src; }
   for (const [id, c] of cards) {
     const s = vm.sprite(id), state = !s.onStage ? T.inBox : s.visible ? T.onStage : T.onStageHidden, pos = T.pos(String(Math.round(s.x)), String(Math.round(s.y)));
     if (c.costume !== s.costumeId) { c.costume = s.costumeId; c.img.src = images.get(s.costumeId)!.src; c.img.className = isBlank(vm.mask(s)) ? "blank" : ""; }
@@ -517,10 +531,13 @@ function standsHere(s: VmSprite): boolean {
   if (editorState().stageView === "game") return vm.inPlay(s);
   return s.kind === "sprite" && s.onStage && s.parent!.id === editorState().scene;
 }
-/** Over the scripts: whose they are. That may be someone of another scene than the one in front. */
+/** Over the scripts: whose they are, in the colour of the scene. */
 function showWhose(): void {
-  const s = current();
-  $("whose").replaceChildren(...(s.kind === "sprite" ? [el("b", "", scenes().find((q) => q.id === s.parentId)!.name)] : []), el("span", "", nameOf(s)));
+  const s = current(), scene = scenes().find((q) => q.id === sceneOf(s)), pic = s.kind === "app" ? face(DIRECTOR.picture) : s.kind === "sprite" ? face(images.get(vm.sprite(s.id).costumeId)!.src) : null;
+  if (pic) pic.className = s.kind === "sprite" ? "worn" : "wide";
+  $("strip").style.setProperty("--c", scene ? colourOf(scene) : DIRECTOR.colour);
+  $("edit").title = T.editThis(nameOf(s));
+  $("whose").replaceChildren(...(pic ? [pic] : []), el("b", "", nameOf(s)), ...(s.kind === "sprite" ? [el("span", "", scene!.name)] : []));
 }
 
 // ---- sprites and costumes ----------------------------------------------------------------------------------
@@ -693,7 +710,7 @@ function editSprite(s: SpriteState): void {
         catch { toast(T.soundFailed(f.name)); }
       }
     },
-    ...(s.kind === "scene" ? { opening: { first: s.id === project.openingSceneId, set: () => { setOpening(s.id); buildCards(); changed(); } } } : {}),
+    ...(s.kind === "scene" ? { colour: { now: colourOf(s), set: (c) => { s.colour = c; redraw(); } } } : {}),
     ...(s.kind === "scene" && scenes().length === 1 ? { stays: T.lastScene } : {}),
     async removeSprite() {
       const scene = s.kind === "scene";
@@ -706,12 +723,12 @@ function editSprite(s: SpriteState): void {
       if (scene) vm.goOff(s.id); // with it go the clones that were made in it
       vm.removeSprite(s.id);
       project.sprites.splice(project.sprites.indexOf(s), 1);
-      if (project.openingSceneId === s.id) setOpening(scenes()[0]!.id);
       for (const q of vm.sprites) if (s.costumeIds.includes(q.costumeId)) q.costumeId = q.costumeIds[0]!; // it wore one of these
       for (const id of s.costumeIds) dropCostume(id);
       for (const id of s.soundIds) dropSound(id);
-      openSprite = s.parentId ?? project.sprites[0]!.id; // the scene it was in
-      if (scene && editorState().tab === s.id) turnTo(project.openingSceneId); else buildCards();
+      openSprite = s.parentId ?? scenes()[0]!.id; // the scene it was in
+      setScene(openSprite);
+      buildCards();
       openScripts(openSprite);
       changed();
       return true;
@@ -731,7 +748,7 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
   label: (v) => (v.spriteId === null ? v.name : T.variableLabel(nameOf(project.sprites.find((s) => s.id === v.spriteId)!), v.name)),
   moved: (done) => { repaint = true; if (done) changed(); },
   overBox(s, at) {
-    const over = !s.clone && editorState().tab !== null && at !== null && within($("folder").getBoundingClientRect(), at); // clones have no place in it
+    const over = !s.clone && at !== null && within($("folder").getBoundingClientRect(), at); // clones have no place in it
     $("folder").classList.toggle("into", over);
     return over;
   },

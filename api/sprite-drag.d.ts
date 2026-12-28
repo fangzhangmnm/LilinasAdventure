@@ -1,15 +1,17 @@
 import { type Point } from "./carry.ts";
-export interface SpriteDragHooks {
+export interface CardDragHooks {
     /** Something else has the hand. */
     busy: () => boolean;
-    /** The tab of a sprite: its scene. */
-    tabOf: (sprite: string) => string | undefined;
-    /** Let go over the tab of another scene. */
-    moveTo: (sprite: string, tab: string) => void;
+    /** Let go among the others: the ids of all of them as they are now. */
+    sorted: (order: string[]) => void;
+    /** The rest is for sprites. The scene one is in. */
+    tabOf?: (id: string) => string | undefined;
+    /** Let go over the card of another scene. */
+    moveTo?: (id: string, tab: string) => void;
     /** What it will look like where it is held, middle on `at`; null: it cannot be put down there. */
-    preview: (sprite: string, at: Point) => HTMLElement | null;
+    preview?: (id: string, at: Point) => HTMLElement | null;
     /** Let go anywhere else on the page. */
-    drop: (sprite: string, at: Point) => void;
+    drop?: (id: string, at: Point) => void;
 }
-/** `box` holds the sprites (`.card[data-id]`), `tabs` the tabs (`data-tab`: a scene, or "" for the director, with whom no sprite can be). */
-export declare function createSpriteDrag(box: HTMLElement, tabs: HTMLElement, h: SpriteDragHooks): void;
+/** `box` holds the cards that change places (`[data-sort]`, with `data-id`), `tabs` those of the scenes (`data-tab`). */
+export declare function createCardDrag(box: HTMLElement, tabs: HTMLElement, h: CardDragHooks): void;

@@ -6,7 +6,7 @@ export interface PlaceList {
         id: string;
         element: HTMLElement;
     }[];
-    /** The tabs behind the one in front. */
+    /** The cards of the other scenes. */
     tabs: {
         element: HTMLElement;
         turn: () => void;

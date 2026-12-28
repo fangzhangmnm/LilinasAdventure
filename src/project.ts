@@ -7,7 +7,7 @@
 //   to speak of, and a parentId of null. The app has scripts, a name, sounds and variables, and no place: its x and y mean nothing. The order of the sprites,
 //   back to front, is among those of a kind.
 // Places: every scene has coordinates of its own. x and y of what is in it are places in that scene, and camera, on the scene, is the point of it in the
-//   middle of the stage. openingSceneId is the scene the game begins with. What is in a scene that is not on stage takes no part, and keeps its own onStage.
+//   middle of the stage. The game begins with the first scene in the list. What is in a scene that is not on stage takes no part, and keeps its own onStage.
 // savedWith is the version of the app that wrote the file. For people to read; nothing is ever decided by it.
 //
 // What blocks have besides what Blockly writes for any block:
@@ -42,7 +42,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.20.0";
+export const FORMAT_VERSION = "1.21.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -90,6 +90,8 @@ export interface SpriteState {
   onStage: boolean;
   /** Of a scene, and only there: the point of it in the middle of the stage. */
   camera?: Point;
+  /** Of a scene, and only there: #rrggbb, for whoever makes the project. Scenes saved before there were any have none. */
+  colour?: string;
   /** This sprite's own costumes, in the order "next costume" walks through. */
   costumeIds: string[];
   costumeId: string;
@@ -112,6 +114,11 @@ const RANK: Readonly<Record<SpriteKind, number>> = { sprite: 0, scene: 1, app: 2
 export function addInOrder<S extends { kind: SpriteKind }>(list: S[], s: S): void {
   const i = list.findIndex((q) => RANK[q.kind] > RANK[s.kind]);
   list.splice(i < 0 ? list.length : i, 0, s);
+}
+/** These change places among themselves, into the order given; everybody else stays where they are. */
+export function reorder<S extends { id: string }>(list: S[], order: readonly string[]): void {
+  const places = list.flatMap((s, i) => (order.includes(s.id) ? [i] : [])), sorted = order.map((id) => list.find((s) => s.id === id)!);
+  places.forEach((at, i) => { list[at] = sorted[i]!; });
 }
 export interface Variable {
   id: string;
@@ -136,8 +143,6 @@ export interface Project {
   formatVersion: string;
   /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
   framesPerSecond: FramesPerSecond;
-  /** The scene the game begins with. */
-  openingSceneId: string;
   costumes: Costume[];
   sounds: Sound[];
   sprites: SpriteState[];
@@ -182,6 +187,7 @@ export function* walkBlocks(blocks: BlockState[]): Generator<BlockState> {
   }
 }
 
+const colourOf = (v: unknown, at: string): string => (typeof v === "string" && /^#[0-9a-f]{6}$/.test(v) ? v : fail(`${at} is not a colour`));
 /** Read a project strictly: anything this version cannot read is an error with a reason, nothing is patched up. */
 export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Project {
   let raw: unknown;
@@ -298,7 +304,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     const onStage = bool(s.onStage, `${at} onStage`);
     if (kind === "app" && !onStage) fail("the app is not on stage");
     return {
-      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: point(s.camera, `${at} camera`) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
+      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: point(s.camera, `${at} camera`), ...(s.colour === undefined ? {} : { colour: colourOf(s.colour, `${at} colour`) }) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
       x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };
@@ -307,8 +313,6 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   const apps = sprites.filter((s) => s.kind === "app").length, scenes = sprites.filter((s) => s.kind === "scene");
   if (apps !== 1) fail(apps ? "there are two apps" : "there is no app");
   if (!scenes.length) fail("there are no scenes");
-  const openingSceneId = str(raw.openingSceneId, "openingSceneId");
-  if (!scenes.some((s) => s.id === openingSceneId)) fail("the scene the game begins with is not in the file");
   for (const s of sprites) {
     if (s.parentId !== null && !sprites.some((q) => q.id === s.parentId && q.kind === "scene")) fail(`${s.name} is in a scene that is not in the file`);
     for (const b of walkBlocks(s.scripts.blocks)) {
@@ -326,7 +330,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   const fps = raw.framesPerSecond;
   const framesPerSecond: FramesPerSecond = fps === 30 || fps === 60 ? fps : fail("framesPerSecond is neither 30 nor 60");
   if (raw.camera !== undefined) fail("there is a camera at the top of the file; only a scene has one");
-  return { format: FORMAT, formatVersion, framesPerSecond, openingSceneId, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
+  return { format: FORMAT, formatVersion, framesPerSecond, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */

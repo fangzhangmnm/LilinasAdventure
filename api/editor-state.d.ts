@@ -6,9 +6,7 @@ export interface EditorState {
     readonly stageView: StageView;
     /** Only the game is ever enlarged. */
     readonly stageSize: StageSize;
-    /** The card in front among the scenes: whose box is shown. null: the director's, who has none. Not saved, and it says nothing of what is being played, or whose scripts are open. */
-    readonly tab: string | null;
-    /** The scene the editor's stage shows: the one in front, or while the director is there the one that was before. */
+    /** The scene whose box is open, and which the editor's stage shows. The scripts are its own or of someone in it, or the director's, who is in none. Not saved, and it says nothing of what is being played. */
     readonly scene: string;
 }
 export type EditorAction = 
@@ -28,8 +26,7 @@ export type EditorAction =
  | "leaveLargeStage";
 export declare const editorState: () => EditorState;
 export declare const can: (action: EditorAction) => boolean;
-/** The id of a scene, or null for the director. */
-export declare function setTab(next: string | null): void;
+export declare function setScene(next: string): void;
 /** The game keeps its size; the editor is always small. */
 export declare function setStageView(view: StageView): void;
 /** Enlarged it is the game, and it still is once it is small again. */

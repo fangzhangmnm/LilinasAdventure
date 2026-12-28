@@ -471,7 +471,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   const none = structuredClone(p); none.sprites[0].scripts.blocks.push(block("la_sound", {}, { SOUND: "-" }));
   parseProject(JSON.stringify(none), known);
   // whatever is not there is missed: nothing has a value that is not written
-  for (const k of ["framesPerSecond", "messages", "messagesShown", "sounds", "collisionCategories", "costumes", "variables", "openingSceneId"]) refused((q) => { delete q[k]; }, new RegExp(k));
+  for (const k of ["framesPerSecond", "messages", "messagesShown", "sounds", "collisionCategories", "costumes", "variables"]) refused((q) => { delete q[k]; }, new RegExp(k));
   for (const k of ["soundIds", "volume", "kind", "parentId", "onStage", "visible"]) refused((q) => { delete q.sprites[0][k]; }, new RegExp(`sprite 1 .*${k}`));
   for (const k of ["unitsPerPixel", "shapes"]) refused((q) => { delete q.costumes[1][k]; }, new RegExp(`costume 2 ${k}`));
   refused((q) => { delete q.variables[0].spriteId; }, /variable 1 spriteId/);

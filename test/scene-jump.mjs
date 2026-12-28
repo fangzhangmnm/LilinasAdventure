@@ -25,7 +25,7 @@ export function sceneJump() {
   const to = (type, s) => b(type, {}, { TARGET: s.id });
 
   const p = newProject(), [lilina, hammer, title, app] = p.sprites, art = STARTER_ART.find((a) => a.name === "平台");
-  const [blank, own] = [blankCostume("空"), blankCostume("空")], round = freshHolder("scene", "一局", own);
+  const [blank, own] = [blankCostume("空"), blankCostume("空")], round = freshHolder("scene", "一局", own, "#e8657f");
   title.name = "标题"; // the scene a new project has
   p.costumes.push(...art.costumes.map((c) => ({ ...c })), blank, own);
   const platform = freshSprite("平台", round.id, art.costumes.map((c) => c.id), [], { onStage: false });

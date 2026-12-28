@@ -12,7 +12,7 @@ const STATIC_PRECACHE = [
   "./styles.css",
   "./boot-guard.js",
   "./assets/flag.svg",
-  "./assets/director.svg",
+  "./assets/director.png",
   "./assets/stop.svg",
   "./vendor/blockly-media/sprites.svg",
   "./vendor/blockly-media/delete-icon.svg",

@@ -1,6 +1,7 @@
-// A new project: one scene, the one the game begins with, Lilina and the hammer on stage in it, and the app. No blocks yet. Also makes sprites from the built-in pictures.
+// A new project: one scene, Lilina and the hammer on stage in it, and the app. No blocks yet. Also makes sprites from the built-in pictures.
 // created 2026-12-25 by Claude Code
 import { FORMAT, FORMAT_VERSION, firstCategories, firstMessages, type Costume, type Project, type Sound, type SpriteState } from "./project.ts";
+import { SCENE_COLOURS } from "./scene-colours.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { T } from "./strings.ts";
@@ -18,7 +19,7 @@ function fresh(name: string, costumeIds: string[], soundIds: string[], more: Par
 }
 
 /** A scene, or the app: a sprite without a picture. `costume` is its own see-through one. */
-export const freshHolder = (kind: "scene" | "app", name: string, costume: Costume): SpriteState => fresh(name, [costume.id], [], { kind, ...(kind === "scene" ? { camera: { x: 0, y: 0 } } : {}) });
+export const freshHolder = (kind: "scene" | "app", name: string, costume: Costume, colour = ""): SpriteState => fresh(name, [costume.id], [], { kind, ...(kind === "scene" ? { camera: { x: 0, y: 0 }, colour } : {}) });
 
 /** The costume of a sprite without a picture, as in Scratch: one see-through pixel. Nothing can touch it or press it. */
 export const blankCostume = (name: string): Costume => ({
@@ -29,10 +30,10 @@ export const blankCostume = (name: string): Costume => ({
 export function newProject(): Project {
   const [lilina, hammer] = STARTER_ART as [typeof STARTER_ART[0], typeof STARTER_ART[0]];
   const sounds = [freshSound(), freshSound()] as const, blanks = [blankCostume(T.blankCostume), blankCostume(T.blankCostume)] as const;
-  const scene = freshHolder("scene", T.firstScene, blanks[0]), app = freshHolder("app", T.app, blanks[1]);
+  const scene = freshHolder("scene", T.firstScene, blanks[0], SCENE_COLOURS[0]), app = freshHolder("app", T.app, blanks[1]);
   const ids = (a: { costumes: Costume[] }) => a.costumes.map((c) => c.id);
   return {
-    format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, openingSceneId: scene.id,
+    format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30,
     costumes: [...[...lilina.costumes, ...hammer.costumes].map((c) => ({ ...c, shapes: [] })), ...blanks],
     sounds: [...sounds],
     sprites: [freshSprite(lilina.name, scene.id, ids(lilina), [sounds[0].id], { x: -80 }), freshSprite(hammer.name, scene.id, ids(hammer), [sounds[1].id], { x: 110, rotationStyle: "all" }), scene, app],

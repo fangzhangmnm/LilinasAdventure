@@ -100,8 +100,6 @@ export declare class Vm {
     /** `value` here is for shared variables; a sprite's own ones are in its `own`. */
     readonly variables: Map<string, Variable>;
     framesPerSecond: number;
-    /** The scene the game begins with. */
-    openingSceneId: string;
     /** Where the pointer is on the stage, whatever the cameras look at. */
     readonly mouse: {
         x: number;
@@ -138,7 +136,7 @@ export declare class Vm {
     /** The sums and products being worked out right now, innermost last, and how far each has counted. */
     private readonly counting;
     /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
-    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond" | "openingSceneId">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
@@ -187,6 +185,8 @@ export declare class Vm {
     /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
         With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
     greenFlag(sceneId?: string | null): void;
+    /** The order of the project after its cards changed places. Clones stay behind the one they were made of. */
+    sort(ids: readonly string[]): void;
     /** By hand: a card in the editor. */
     comeOn(id: string): void;
     goOff(id: string): void;

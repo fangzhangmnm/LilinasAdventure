@@ -1,5 +1,5 @@
-// The other sprites in the box and the card of the scene, as places to drop blocks on. As in Scratch: that sprite gets a copy, and what
-// was dragged goes back to where it was. And the tabs: held on one for a moment, the blocks get to the box behind it.
+// The other sprites in the box and the cards of its scene and of the director, as places to drop blocks on. As in Scratch: that sprite gets a copy, and what
+// was dragged goes back to where it was. And the cards of the other scenes: held on one for a moment, the blocks get to its box.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { standAlone } from "./block-lines.ts";
@@ -52,7 +52,7 @@ class Tab extends Place {
 export interface PlaceList {
   /** Whoever gets a copy of what is dropped on `element`. */
   holders: { id: string; element: HTMLElement }[];
-  /** The tabs behind the one in front. */
+  /** The cards of the other scenes. */
   tabs: { element: HTMLElement; turn: () => void }[];
 }
 

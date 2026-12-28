@@ -160,17 +160,19 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.strokeRect(v.left, -v.top, STAGE_W, STAGE_H);
     const since = found ? performance.now() - found.since : Infinity;
     if (found && since < BLINKS * BLINK && hooks.present(found.sprite)) { // a hidden one too
-      drawFrame(vm, found.sprite, px, Math.floor(since / BLINK) % 2 ? 2 : 7);
+      drawFrame(vm, found.sprite, px, Math.floor(since / BLINK) % 2 ? 3 : 7);
       if (found.sprite === s) return;
     }
-    if (s?.visible) drawFrame(vm, s, px, 2);
+    if (s?.visible) drawFrame(vm, s, px, 3);
   }
   function drawFrame(vm: Vm, s: VmSprite, px: number, width: number): void {
+    /** Like that around its card: yellow, with a dark edge. */
+    const ring = (): void => { for (const [w, colour] of [[width + 3, "#2f3440"], [width, "#ffd43b"]] as const) { g.lineWidth = w * px; g.strokeStyle = colour; g.stroke(); } };
     // nothing to see on it: a cross where it is
     const b = isBlank(vm.mask(s)) ? { left: s.x, right: s.x, top: s.y, bottom: s.y } : vm.boundsOf(s), room = (2 + width / 2) * px;
-    g.lineWidth = width * px; g.strokeStyle = "#4c8ff0";
-    if (b.left === b.right) { const r = 8 * px; g.beginPath(); g.moveTo(s.x - r, -s.y); g.lineTo(s.x + r, -s.y); g.moveTo(s.x, -s.y - r); g.lineTo(s.x, -s.y + r); g.stroke(); return; }
-    g.strokeRect(b.left - room, -b.top - room, b.right - b.left + 2 * room, b.top - b.bottom + 2 * room);
+        if (b.left === b.right) { const r = 8 * px; g.beginPath(); g.moveTo(s.x - r, -s.y); g.lineTo(s.x + r, -s.y); g.moveTo(s.x, -s.y - r); g.lineTo(s.x, -s.y + r); ring(); return; }
+    g.beginPath(); g.rect(b.left - room, -b.top - room, b.right - b.left + 2 * room, b.top - b.bottom + 2 * room);
+    ring();
   }
 
   /** From here on 0, 0 is the middle of the costume and it looks right. */

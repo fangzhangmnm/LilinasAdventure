@@ -75,14 +75,14 @@
     </header>
     <div id="bars"></div>
     <main>
-      <section id="code"><div id="blockly"></div><p id="hint"></p><div id="whose"></div><button id="view"></button></section>
+      <section id="code"><div id="blockly"></div><p id="hint"></p><div id="strip"><div id="whose"></div><button id="edit"></button><button id="view"></button></div></section>
       <aside id="side">
         <div id="run">
-          <button id="flag" title="开始" aria-label="开始"><img src="./assets/flag.svg" alt="" /></button>
-          <button id="stop" title="停止" aria-label="停止"><img src="./assets/stop.svg" alt="" /></button>
+          <button id="flag" title="开始" aria-label="开始"><img src="./assets/flag.svg" alt="" /><small>从头开始</small></button>
+          <button id="stop" title="全部停下" aria-label="全部停下"><img src="./assets/stop.svg" alt="" /><small>全部停下</small></button>
           <button class="tool" id="fps" title="一秒几帧"></button>
-          <button class="tool" id="film" title="录舞台" aria-label="录舞台" aria-pressed="false"><svg><use href="#record" /></svg></button>
-          <button class="tool" id="big" title="放大舞台" aria-label="放大舞台"><svg><use href="#maximize-viewport" /></svg></button>
+          <button class="tool" id="film" title="录舞台" aria-label="录舞台" aria-pressed="false"><svg><use href="#record" /></svg><small>录制</small></button>
+          <button class="tool" id="big" title="放大舞台" aria-label="放大舞台"><svg><use href="#maximize-viewport" /></svg><small>放大</small></button>
         </div>
         <div id="stagebox">
           <div id="views">
@@ -95,8 +95,8 @@
           </div>
         </div>
         <div id="cast">
-          <div id="scenes" role="tablist" aria-label="场景"></div>
-          <div id="folder"><div id="sprites"></div></div>
+          <div id="scenes" role="group" aria-label="场景"></div>
+          <div id="folder"><header><b id="box-name"></b><button id="flag-scene"><img src="./assets/flag.svg" alt="" /><span></span></button></header><div id="sprites"></div></div>
         </div>
         <div id="pad" aria-label="按键">
           <button data-key="space" class="space">空格</button>
@@ -111,6 +111,6 @@
     </main>
     </div>
     <div id="toast" role="status"></div>
-    <script type="module" src="./dist/lilinas-adventure-cc8831c92100.mjs"></script>
+    <script type="module" src="./dist/lilinas-adventure-bb6f5f5c3afa.mjs"></script>
   </body>
 </html>

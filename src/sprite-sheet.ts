@@ -2,6 +2,7 @@
 // They only show and ask; app.ts owns what happens. created 2026-12-25 by Claude Code
 import { ask, el, sheet, toast } from "./dialogs.ts";
 import type { Costume, Sound, SpriteKind } from "./project.ts";
+import { SCENE_COLOURS } from "./scene-colours.ts";
 import { pickPictures, pickSounds } from "./storage.ts";
 import { T } from "./strings.ts";
 
@@ -64,8 +65,8 @@ export interface SpriteSheetHooks {
   builtInSounds: readonly Sound[];
   /** Stop what `hear` started. */
   hush: () => void;
-  /** Of a scene: whether the game begins with it, and make it so. */
-  opening?: { first: boolean; set: () => void };
+  /** Of a scene. */
+  colour?: { now: string; set: (colour: string) => void };
   /** Why it cannot be deleted, where that is so. */
   stays?: string;
   /** Resolves to true when it is gone. */
@@ -139,11 +140,14 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     if (h.stays) { remove.disabled = true; body.append(el("p", "", h.stays)); }
     row.append(remove);
   }
-  if (h.opening) {
-    const o = button("btn opener", icon("play-from-start"), () => { h.opening!.set(); done(true); }), said = el("span"), done = (first: boolean): void => { said.textContent = first ? T.isOpening(h.name) : T.setOpening; o.disabled = first; };
-    o.append(said);
-    done(h.opening.first);
-    body.append(o);
+  if (h.colour) {
+    const { now, set } = h.colour, row = el("div", "colours"), all = SCENE_COLOURS.map((c, i) => {
+      const b = button("", "", () => { set(c); for (const q of all) q.setAttribute("aria-pressed", String(q === b)); }, T.colours[i]);
+      b.style.background = c; b.setAttribute("aria-pressed", String(c === now));
+      return b;
+    });
+    row.append(...all);
+    body.append(el("h3", "", T.colour), row);
   }
   row.append(button("btn main", T.ok, () => box.close()));
   box.addEventListener("pointerdown", (e) => { if (e.target === box) box.close(); });

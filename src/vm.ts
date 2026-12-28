@@ -220,8 +220,6 @@ export class Vm {
   /** `value` here is for shared variables; a sprite's own ones are in its `own`. */
   readonly variables = new Map<string, Variable>();
   framesPerSecond: number;
-  /** The scene the game begins with. */
-  openingSceneId: string;
   /** Where the pointer is on the stage, whatever the cameras look at. */
   readonly mouse = { x: 0, y: 0, down: false };
   /** Which sprite a camera goes with, by scene. */
@@ -255,7 +253,7 @@ export class Vm {
   private readonly counting: { index: string | undefined; k: number }[] = [];
 
   /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
-  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond" | "openingSceneId">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
     this.masks = masks;
     this.messages = p.messages;
     this.messagesShown = p.messagesShown;
@@ -263,7 +261,6 @@ export class Vm {
     this.random = random;
     this.speaker = speaker;
     this.framesPerSecond = p.framesPerSecond;
-    this.openingSceneId = p.openingSceneId;
     // what others are in comes first
     for (const holds of [true, false]) for (const s of p.sprites) if (holds === (s.kind === "scene" || s.kind === "app")) this.addSprite(s);
     for (const v of p.variables) this.setVariable({ ...v });
@@ -366,9 +363,12 @@ export class Vm {
     this.sent.clear();
     if (sceneId !== null) { this.playOnly(this.sprite(sceneId)); return; }
     this.stopAll();
-    for (const s of this.sprites) if (s.kind === "scene") s.onStage = s.id === this.openingSceneId;
+    const opening = this.sprites.find((s) => s.kind === "scene"); // the first one
+    for (const s of this.sprites) if (s.kind === "scene") s.onStage = s === opening;
     this.startHats("event_flag", this.present(this.sprites), true);
   }
+  /** The order of the project after its cards changed places. Clones stay behind the one they were made of. */
+  sort(ids: readonly string[]): void { this.sprites.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
   /** By hand: a card in the editor. */
   comeOn(id: string): void { this.bringOn(this.sprite(id)); }
   goOff(id: string): void { this.takeOff(this.sprite(id)); }
