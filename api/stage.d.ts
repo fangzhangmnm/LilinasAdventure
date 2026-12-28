@@ -3,7 +3,7 @@ import type { Variable } from "./project.ts";
 import { type Vm, type VmSprite } from "./vm.ts";
 export interface StageHooks {
     vm: () => Vm;
-    image: (costumeId: string) => CanvasImageSource;
+    image: (costumeId: string) => HTMLImageElement;
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
     can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;

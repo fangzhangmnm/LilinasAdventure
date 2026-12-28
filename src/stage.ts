@@ -1,6 +1,7 @@
 // The stage: draws the VM on a canvas, as the player sees it or as the place where things are put, and turns touches into
 // mouse and click for the project, or into dragging sprites and moving about. Which of the two it is, is asked, not known here.
 // created 2026-12-25 by Claude Code
+import { enlarged } from "./crisp.ts";
 import { type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
 import type { Variable } from "./project.ts";
 import { T } from "./strings.ts";
@@ -8,7 +9,7 @@ import { type Vm, type VmSprite, show } from "./vm.ts";
 
 export interface StageHooks {
   vm: () => Vm;
-  image: (costumeId: string) => CanvasImageSource;
+  image: (costumeId: string) => HTMLImageElement;
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
   can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
@@ -216,9 +217,10 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   function drawSprite(vm: Vm, s: VmSprite): void {
     const m = vm.mask(s), k = pixelSize(s, m);
     g.save();
-    g.imageSmoothingEnabled = k * scale * eye.zoom < 1; // crisp when enlarged, smooth when a fine picture is shrunk
+    const image = hooks.image(s.costumeId), smooth = enlarged(image, k * scale * eye.zoom);
+    g.imageSmoothingEnabled = smooth !== null;
     enter(s);
-    g.drawImage(hooks.image(s.costumeId), (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
+    g.drawImage(smooth ?? image, (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
     g.restore();
   }
 

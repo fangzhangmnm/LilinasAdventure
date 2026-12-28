@@ -52,8 +52,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 /* How scripts are drawn: a button over them, and the window it opens (view-window.ts) */
 #strip { position: absolute; inset: 0 0 auto; height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; background: var(--c); border-bottom: 2px solid var(--d); color: #fff; }
 #whose { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
-#whose img { flex: none; width: 38px; height: 38px; border: 2px solid var(--d); border-radius: 9px; background: #fff; object-fit: contain; image-rendering: pixelated; }
-#whose img.wide { width: 68px; }
+#whose img { flex: none; width: 34px; height: 34px; padding: 2px; border: 2px solid var(--d); border-radius: 9px; background: #fff; object-fit: contain; }
+#whose img.wide { width: 62px; }
 #whose b, #whose span { overflow: hidden; text-overflow: ellipsis; }
 #whose b { font-size: 16px; }
 #whose span { font-size: 13px; }
@@ -115,7 +115,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #scenes { flex: none; display: flex; gap: 8px; overflow: auto hidden; padding: 4px 4px 12px; margin: -4px -4px 0; scroll-padding: 0 4px; scrollbar-width: none; }
 #scenes::-webkit-scrollbar { display: none; }
 .card { position: relative; flex: none; width: var(--s); height: var(--s); min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 3px 0; border: 2px solid var(--d); border-radius: 12px; background: #fff; color: var(--ink); }
-.card img { flex: none; width: calc(var(--s) - 58px); height: calc(var(--s) - 58px); object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.card img { flex: none; width: calc(var(--s) - 58px); height: calc(var(--s) - 58px); object-fit: contain; pointer-events: none; }
 .card span { max-width: 100%; font-size: 14px; line-height: 18px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card i, .card small { font-size: 11.5px; line-height: 14px; font-style: normal; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tab, .director { padding: 0 3px; background: var(--c); color: #fff; }
@@ -152,7 +152,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .colours { display: flex; flex-wrap: wrap; gap: 10px; padding: 3px; }
 .colours button { width: 40px; height: 40px; border-radius: 10px; }
 .colours button[aria-pressed="true"] { box-shadow: 0 0 0 3px #ffd43b, 0 0 0 5px var(--ink); }
-.standing { position: fixed; z-index: 100; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.standing { position: fixed; z-index: 100; object-fit: contain; pointer-events: none; }
 /* only on the enlarged stage, until there is a better place for them */
 #pad { display: none; flex: none; align-items: flex-end; justify-content: space-between; margin-top: auto; padding: 4px 2px; }
 @media (pointer: coarse) { body.play #pad { display: flex; } }
@@ -252,7 +252,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .costume { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px; border: 2px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
 .costume.on { border-color: var(--pick); background: #eef5ff; }
 .costume > button:first-child, .pic { width: 52px; height: 52px; }
-.costume img, .pic img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.costume img, .pic img { width: 100%; height: 100%; object-fit: contain; }
 .costume div { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
 .costume small { display: block; color: var(--soft); font-size: 12px; }
 .costume .do { display: flex; gap: 6px; }

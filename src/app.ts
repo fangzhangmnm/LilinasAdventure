@@ -17,7 +17,7 @@ import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, record } from "./record.ts";
-import { crisp } from "./crisp.ts";
+import { showPicture } from "./crisp.ts";
 import { PLAIN, nextColour } from "./scene-colours.ts";
 import { createCardDrag } from "./sprite-drag.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
@@ -411,7 +411,7 @@ function tapCard(s: SpriteState): void {
 }
 /** The director's own picture and colour: it is in no scene, and its costume is see-through. */
 const DIRECTOR = { picture: "./assets/director.png", colour: "#4a78b8" };
-function face(src: string): HTMLImageElement { const i = el("img"); i.src = src; i.alt = ""; i.draggable = false; return crisp(i); }
+function face(src: string): HTMLImageElement { const i = el("img"); if (src) showPicture(i, src); i.alt = ""; i.draggable = false; return i; }
 function card(s: SpriteState, cls: string): HTMLButtonElement {
   const b = el("button", `card${cls}${s.id === openSprite ? " on" : ""}`);
   b.dataset.id = s.id;
@@ -477,7 +477,7 @@ function sortCards(order: string[]): void {
 /** A sprite's picture as it will stand on the stage, held in the middle. */
 function pictureAt(id: string, at: Point): HTMLElement {
   const s = vm.sprite(id), m = vm.mask(s), k = pixelSize(s, m) * stage.unit(), { mirror, angle } = orientation(s), i = el("img", isBlank(m) ? "standing blank" : "standing");
-  i.src = images.get(s.costumeId)!.src; i.alt = "";
+  showPicture(i, images.get(s.costumeId)!.src); i.alt = "";
   const w = isBlank(m) ? 24 : m.w * k, h = isBlank(m) ? 24 : m.h * k;
   Object.assign(i.style, { width: `${w}px`, height: `${h}px`, left: `${at.x - w / 2}px`, top: `${at.y - h / 2}px`, transform: `rotate(${angle}rad) scaleX(${mirror ? -1 : 1})` });
   return i;
@@ -516,10 +516,10 @@ function paintCards(): void {
     if (p.lit !== lit) { p.lit = lit; p.state.textContent = lit ? T.played : T.notPlayed; }
   }
   const worn = $("whose").querySelector<HTMLImageElement>("img.worn");
-  if (worn) { const src = images.get(vm.sprite(openSprite).costumeId)!.src; if (worn.src !== src) worn.src = src; }
+  if (worn) showPicture(worn, images.get(vm.sprite(openSprite).costumeId)!.src);
   for (const [id, c] of cards) {
     const s = vm.sprite(id), state = !s.onStage ? T.inBox : s.visible ? T.onStage : T.onStageHidden, pos = T.pos(String(Math.round(s.x)), String(Math.round(s.y)));
-    if (c.costume !== s.costumeId) { c.costume = s.costumeId; c.img.src = images.get(s.costumeId)!.src; c.img.className = isBlank(vm.mask(s)) ? "blank" : ""; }
+    if (c.costume !== s.costumeId) { c.costume = s.costumeId; showPicture(c.img, images.get(s.costumeId)!.src); c.img.className = isBlank(vm.mask(s)) ? "blank" : ""; }
     if (c.said === state + pos) continue;
     c.said = state + pos;
     c.card.classList.toggle("out", s.onStage);
