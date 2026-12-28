@@ -1,5 +1,6 @@
 // The platform game with a title and rounds, put together from the app's own blocks: what scenes are for (scene.md, 27).
-// Nothing in it cleans up after a round: leaving the scene does. created 2026-12-27 by Claude Code
+// Nothing in it cleans up after a round: leaving the scene does. Nor does anything look after the title: the game begins with it, and it has
+// a camera of its own, wherever the round has gone. created 2026-12-27 by Claude Code
 // `node test/scene-jump.mjs > jump.json` writes it as a project file the app can open.
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "../src/starter.ts";
 import { STARTER_ART } from "../src/starter-art.ts";
@@ -25,7 +26,7 @@ export function sceneJump() {
 
   const p = newProject(), [lilina, hammer] = p.sprites, art = STARTER_ART.find((a) => a.name === "平台");
   const holder = (kind, name) => { const c = blankCostume("空"); p.costumes.push(c); return freshHolder(kind, name, c); };
-  const app = holder("app", "app"), title = holder("scene", "标题"), round = holder("scene", "一局"), blank = blankCostume("空");
+  const title = holder("scene", "标题"), round = holder("scene", "一局"), blank = blankCostume("空");
   p.costumes.push(...art.costumes.map((c) => ({ ...c })), blank);
   const platform = freshSprite("平台", art.costumes.map((c) => c.id), [], { parentId: round.id, onStage: false });
   const layer = freshSprite("铺台阶的", [blank.id], [], { parentId: round.id });
@@ -35,17 +36,17 @@ export function sceneJump() {
   Object.assign(lilina, { x: 0, y: -100, parentId: round.id, soundIds: [jump.id, over.id] });
   Object.assign(hammer, { x: 0, y: 0, parentId: title.id, soundIds: [] });
   round.onStage = false;
-  p.sprites = [platform, layer, lilina, hammer, title, round, app];
+  p.sprites = [platform, layer, lilina, hammer, title, round];
+  p.openingSceneId = title.id;
   const variable = (name, shown, owner = null) => ({ id: `v-${name}`, name, value: 0, shown, spriteId: owner?.id ?? null });
   const record = variable("记录", true), best = variable("最高层", true), next = variable("下一个", false), speed = variable("速度", false, lilina);
   p.variables = [record, best, next, speed];
 
-  // who is on stage is kept: if it was stopped in the middle of a round, this is what brings the title back
-  app.scripts.blocks = [at(40, 40, [b("event_flag"), to("scene_leave", round), to("scene_enter", title)])];
-  title.scripts.blocks = [at(40, 40, [b("event_flag"), b("camera_goto", { X: 0, Y: 0 })])];
+  // who is on stage is kept, like where they are: a round says at its beginning who waits in the box
+  round.scripts.blocks = [at(40, 40, [b("event_flag"), to("scene_leave", platform), b("camera_goto", { X: 0, Y: 0 })])];
   hammer.scripts.blocks = [at(40, 40, [b("event_click"), to("scene_switch", round)])];
   lilina.scripts.blocks = [at(40, 40, [
-    b("event_flag"), set(best, 0), set(speed, 0), b("motion_goto", { X: 0, Y: -100 }), b("camera_goto", { X: 0, Y: 0 }),
+    b("event_flag"), set(best, 0), set(speed, 0), b("motion_goto", { X: 0, Y: -100 }),
     b("control_forever", { DO: [
       change(speed, -1), b("motion_changey", { DY: get(speed) }),
       when(key("left"), b("motion_point", { DIRECTION: -90 }), b("motion_changex", { DX: -6 })),

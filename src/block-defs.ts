@@ -174,7 +174,7 @@ const DEFS: Json[] = [
   // not in Scratch: scene.md
   def("scene_enter", "scene", "do", "让 %1 上场", [stager]),
   def("scene_leave", "scene", "do", "让 %1 下场", [stager]),
-  def("scene_switch", "scene", "end", "换到 %1", [menu("TARGET", "scenes")]),
+  def("scene_switch", "scene", "end", "现在演的换成 %1", [menu("TARGET", "scenes")]),
 
   def("camera_goto", "camera", "do", "摄像机移到 %1 x: %2 y: %3", [eol, value("X"), value("Y")]),
   def("camera_follow", "camera", "do", "摄像机跟随 %1", [menu("TARGET", "sprites", [], [["谁也不跟", MENU.none]])]),
@@ -257,7 +257,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   control_wait: "wait seconds", control_repeat: "repeat, for, loop", control_forever: "forever, while true, loop", control_if: "if, if then", control_ifelse: "if else, if then else",
   control_waituntil: "wait until", control_repeatuntil: "repeat until, while", control_interruptible: "打断, 直到收到, 异常, interrupt, abort, cancel, until I receive, try, catch", control_stop: "停止这个脚本, 返回, stop, stop this script, exit, return",
   control_startasclone: "when I start as a clone", control_clone: "create clone of, clone", control_deleteclone: "delete this clone",
-  scene_enter: "出现, 进场, enter, come on stage, start scene, load scene", scene_leave: "退场, leave, exit, go off stage, end scene, unload scene", scene_switch: "换场景, 切换场景, 跳转, switch scene, change scene, go to scene",
+  scene_enter: "出现, 进场, enter, come on stage, start scene, load scene", scene_leave: "退场, leave, exit, go off stage, end scene, unload scene", scene_switch: "换到, 换场景, 切换场景, 跳转, switch scene, change scene, go to scene",
   camera_goto: "camera go to x y", camera_follow: "camera follow", camera_x: "camera x", camera_y: "camera y",
   sensing_touching: "touching", sensing_touchingcategory: "touching category", sensing_key: "key pressed", sensing_mousedown: "mouse down", sensing_mousex: "mouse x", sensing_mousey: "mouse y",
   op_add: "加, add, plus", op_subtract: "减, subtract, minus", op_multiply: "乘, multiply, times", op_divide: "除, divide", op_negate: "负, negate, minus", op_degrees: "角度, degrees",

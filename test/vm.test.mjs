@@ -426,7 +426,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   const png = "data:image/png;base64,AAAA";
   const p = {
     format: FORMAT, formatVersion: FORMAT_VERSION,
-    framesPerSecond: 60, camera: { x: 1, y: 2 }, messagesShown: false,
+    framesPerSecond: 60, camera: { x: 1, y: 2 }, openingSceneId: null, messagesShown: false,
     costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", png, unitsPerPixel: 0.25, shapes: [] }],
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
     sounds, sprites: [sprite("A", 0, [flag(change(1))]), sprite("B", 0, [])].map((q) => ({ ...q, kind: "sprite", parentId: null, onStage: true })), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,

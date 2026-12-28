@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.19.0";
+export declare const FORMAT_VERSION = "1.20.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -54,6 +54,8 @@ export interface SpriteState {
     parentId: string | null;
     /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
     onStage: boolean;
+    /** Of a scene, and only there: the point of it in the middle of the stage. */
+    camera?: Point;
     /** This sprite's own costumes, in the order "next costume" walks through. */
     costumeIds: string[];
     costumeId: string;
@@ -104,8 +106,10 @@ export interface Project {
     formatVersion: string;
     /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
     framesPerSecond: FramesPerSecond;
-    /** The point of the world in the middle of the stage. */
+    /** The point in the middle of the stage, for what is right under the app. Every scene has its own. */
     camera: Point;
+    /** The scene the game begins with; null: there are no scenes. */
+    openingSceneId: string | null;
     costumes: Costume[];
     sounds: Sound[];
     sprites: SpriteState[];

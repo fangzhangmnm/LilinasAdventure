@@ -7,6 +7,8 @@ export interface StageHooks {
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
     can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
+    /** The camera of the scene that is being put together. */
+    camera: () => Point;
     /** How strongly this one is drawn, 0 to 1; 0: it is not here, and cannot be picked up. */
     presence: (s: VmSprite) => number;
     /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */

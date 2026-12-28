@@ -16,7 +16,7 @@ export function freshSprite(name: string, costumeIds: string[], soundIds: string
 }
 
 /** A scene, or the app: a sprite without a picture. `costume` is its own see-through one. */
-export const freshHolder = (kind: "scene" | "app", name: string, costume: Costume): SpriteState => freshSprite(name, [costume.id], [], { kind });
+export const freshHolder = (kind: "scene" | "app", name: string, costume: Costume): SpriteState => freshSprite(name, [costume.id], [], { kind, ...(kind === "scene" ? { camera: { x: 0, y: 0 } } : {}) });
 
 /** The costume of a sprite without a picture, as in Scratch: one see-through pixel. Nothing can touch it or press it. */
 export const blankCostume = (name: string): Costume => ({
@@ -29,7 +29,7 @@ export function newProject(): Project {
   const sounds = [freshSound(), freshSound()] as const;
   const ids = (a: { costumes: Costume[] }) => a.costumes.map((c) => c.id);
   return {
-    format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 },
+    format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, openingSceneId: null,
     costumes: [...lilina.costumes, ...hammer.costumes].map((c) => ({ ...c, shapes: [] })),
     sounds: [...sounds],
     sprites: [freshSprite(lilina.name, ids(lilina), [sounds[0].id], { x: -80 }), freshSprite(hammer.name, ids(hammer), [sounds[1].id], { x: 110, rotationStyle: "all" })],

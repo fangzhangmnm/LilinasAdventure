@@ -43,6 +43,10 @@
 //       What is in a scene that is not on stage takes no part either, and keeps its own onStage. The order of the sprites, back to front, is among those of a kind.
 //       Also scene_enter, scene_leave and scene_switch, with the field TARGET: the id of a sprite or scene; in the first two also "_self_", whoever runs it, and
 //       "_scene_", the scene that one is in; in the last one only a scene, or "-", none.
+// 1.20.0 (app 0.2.57) gave every scene coordinates of its own: x and y of what is in it are places in that scene, and camera, on the scene, is the point of it
+//       in the middle of the stage. The camera at the top of the file is that of the app, where everything is that is in no scene. In an older file a scene
+//       has none and gets 0, 0. Also openingSceneId, the scene the game begins with, null when there are no scenes; an older file begins with its first one.
+//       What scene_switch means is now: this scene is played instead of whichever is. In 1.19.0 it took off only the scene of the one that ran it.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -52,7 +56,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.19.0";
+export const FORMAT_VERSION = "1.20.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -98,6 +102,8 @@ export interface SpriteState {
   parentId: string | null;
   /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
   onStage: boolean;
+  /** Of a scene, and only there: the point of it in the middle of the stage. */
+  camera?: Point;
   /** This sprite's own costumes, in the order "next costume" walks through. */
   costumeIds: string[];
   costumeId: string;
@@ -144,8 +150,10 @@ export interface Project {
   formatVersion: string;
   /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
   framesPerSecond: FramesPerSecond;
-  /** The point of the world in the middle of the stage. */
+  /** The point in the middle of the stage, for what is right under the app. Every scene has its own. */
   camera: Point;
+  /** The scene the game begins with; null: there are no scenes. */
+  openingSceneId: string | null;
   costumes: Costume[];
   sounds: Sound[];
   sprites: SpriteState[];
@@ -170,6 +178,7 @@ const str = (v: unknown, at: string): string => (typeof v === "string" ? v : fai
 const num = (v: unknown, at: string): number => (typeof v === "number" && Number.isFinite(v) ? v : fail(`${at} is not a number`));
 const bool = (v: unknown, at: string): boolean => (typeof v === "boolean" ? v : fail(`${at} is not true / false`));
 const arr = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : fail(`${at} is not a list`));
+const point = (v: unknown, at: string): Point => (isObj(v) ? { x: num(v.x, `${at} x`), y: num(v.y, `${at} y`) } : fail(`${at} is broken`));
 const unique = (ids: string[], at: string): void => { if (new Set(ids).size !== ids.length) fail(`${at} has two entries with the same id`); };
 
 export function* walkBlocks(blocks: BlockState[]): Generator<BlockState> {
@@ -300,7 +309,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     const onStage = s.onStage === undefined ? true : bool(s.onStage, `${at} onStage`);
     if (kind === "app" && !onStage) fail("the app is not on stage");
     return {
-      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, costumeIds: own, costumeId, soundIds: heard, volume,
+      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: s.camera === undefined ? { x: 0, y: 0 } : point(s.camera, `${at} camera`) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
       x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };
@@ -308,6 +317,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   if (!sprites.length) fail("there are no sprites");
   unique(sprites.map((s) => s.id), "sprites");
   if (sprites.filter((s) => s.kind === "app").length > 1) fail("there are two apps");
+  const scenes = sprites.filter((s) => s.kind === "scene");
+  const openingSceneId = raw.openingSceneId === undefined ? scenes[0]?.id ?? null : raw.openingSceneId === null ? null : str(raw.openingSceneId, "openingSceneId");
+  if (openingSceneId === null ? scenes.length : !scenes.some((s) => s.id === openingSceneId)) fail("the scene the game begins with is not in the file");
   for (const s of sprites) {
     if (s.parentId !== null && !sprites.some((q) => q.id === s.parentId && q.kind === "scene")) fail(`${s.name} is in a scene that is not in the file`);
     for (const b of walkBlocks(s.scripts.blocks)) {
@@ -324,10 +336,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   }
   const fps = raw.framesPerSecond === undefined ? 30 : raw.framesPerSecond;
   const framesPerSecond: FramesPerSecond = fps === 30 || fps === 60 ? fps : fail("framesPerSecond is neither 30 nor 60");
-  const cam = raw.camera === undefined ? { x: 0, y: 0 } : raw.camera;
-  if (!isObj(cam)) return fail("camera is broken");
-  const camera = { x: num(cam.x, "camera x"), y: num(cam.y, "camera y") };
-  return { format: FORMAT, formatVersion, framesPerSecond, camera, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
+  const camera = raw.camera === undefined ? { x: 0, y: 0 } : point(raw.camera, "camera");
+  return { format: FORMAT, formatVersion, framesPerSecond, camera, openingSceneId, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */

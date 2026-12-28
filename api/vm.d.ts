@@ -78,6 +78,8 @@ export interface VmSprite extends Pose, Tone {
     clone: boolean;
     /** The scene it is in; null: right under the app. */
     parent: VmSprite | null;
+    /** Of a scene: the point of it in the middle of the stage. */
+    camera?: Point;
     /** Its own state; whether it takes part is inPlay(). */
     onStage: boolean;
     /** Values of the variables that belong to this sprite alone. */
@@ -98,14 +100,18 @@ export declare class Vm {
     /** `value` here is for shared variables; a sprite's own ones are in its `own`. */
     readonly variables: Map<string, Variable>;
     framesPerSecond: number;
+    /** The camera of the app, for what is in no scene. */
     readonly camera: Point;
-    /** Where the pointer is on the stage, whatever the camera looks at. */
+    /** The scene the game begins with. */
+    openingSceneId: string | null;
+    /** Where the pointer is on the stage, whatever the cameras look at. */
     readonly mouse: {
         x: number;
         y: number;
         down: boolean;
     };
-    private follow;
+    /** Which sprite a camera goes with, by scene; null: that of the app. */
+    private readonly follows;
     private readonly tapped;
     private clicked;
     private readonly programs;
@@ -134,7 +140,7 @@ export declare class Vm {
     /** The sums and products being worked out right now, innermost last, and how far each has counted. */
     private readonly counting;
     /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
-    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond" | "camera">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond" | "camera" | "openingSceneId">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
@@ -163,16 +169,29 @@ export declare class Vm {
     private present;
     /** The scene this is in, or is; null: it is right under the app, or the app. */
     private sceneOf;
-    /** Topmost visible sprite that is here, by the same rule as touching the pointer. Later sprites are drawn on top. */
+    /** The camera that shows this one: its scene's, or the app's. */
+    cameraOf(s: VmSprite): Point;
+    private together;
+    /** No camera goes with this one any more. */
+    private letGo;
+    /** Topmost visible sprite that is at this place, by the same rule as touching the pointer. Later sprites are drawn on top.
+        A place is only one within one scene: `among` picks out those that are in it. */
     spriteAt(x: number, y: number, among?: (s: VmSprite) => boolean): VmSprite | null;
+    /** The one the pointer is on in the game, each seen through its own camera. */
+    spriteUnderPointer(): VmSprite | null;
+    private topmost;
     /** Not a place (1 / 0 and the like): stay. */
     place(s: Point, x: number, y: number): void;
-    /** The pointer in the world. */
+    /** Where the pointer is for this one. */
+    pointerOf(s: VmSprite): Point;
+    /** Where it is for what is right under the app. */
     get pointer(): Point;
+    private through;
     private face;
     get running(): boolean;
     runningTops(spriteId: string): Set<string>;
-    /** The whole app begins again, as it stands: whoever is not on stage stays off. With the id of a scene only that one, and it comes on stage. */
+    /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
+        With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
     greenFlag(sceneId?: string | null): void;
     /** By hand: a card in the editor. */
     comeOn(id: string): void;
@@ -180,10 +199,12 @@ export declare class Vm {
     /** Into another scene, or right under the app (null). What it was doing stops; whether it is on stage, where it is and its values stay.
         Its clones stay in the scene they were born in. */
     moveTo(id: string, sceneId: string | null): void;
+    /** This scene, and no other. It comes on before the others go off, so that there is no frame without any. */
+    private playOnly;
     private bringOn;
     /** One sprite only leaves; a scene is over, with all that began in it. */
     private takeOff;
-    /** Everything stops, sounds too; clones go; effects are cleared; the camera stays where it is. */
+    /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
     stopAll(): void;
     keyDown(key: string): void;
     keyUp(key: string): void;
@@ -255,7 +276,7 @@ export declare class Vm {
     private warn;
     private notNumber;
     private touching;
-    /** The sprite or any of its clones. */
+    /** The sprite or any of its clones, in the same scene. */
     private touchingCategory;
 }
 export {};
