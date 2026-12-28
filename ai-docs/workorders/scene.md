@@ -474,6 +474,25 @@ app
 
 读法：「广播不带状态」仓主没有同意，带参数的方便要算进去。在谈。
 
+**「广播并等待」替原版 Scratch 补了哪些缺口**（GPT-6（小版本、变体未知）· Codex · 2026-12-28 美东，依据仓主看过 Dino 的工程后要先查清再记账的两点，另一点在[讨论单第 31 刀](play.md#第-31-刀)）。仓主说「那个我们都看不起的广播并等待，在承重图灵完全」。这次重看它承担的工作。昨天说这个名字以后退场，今天没有撤回，也没定替代写法。
+
+**MIT 写下的缘由。** Maloney 等人的[设计论文](https://www.media.mit.edu/publications/the-scratch-programming-language-and-environment/)（2010，[正文 §3.3–3.5](https://www.academia.edu/1095283/The_Scratch_Programming_Language_and_Environment)）说，早期原型有过程。试用者觉得它和广播都是给一串动作起名，团队在公开发布前删去了过程。让角色自己决定怎样响应，也便于单看这个角色就找到行为，搬到另一个作品继续用。论文没有说这么做是为了图灵完备。
+
+**Codex 的推演。** 假定存储可以无限增长，光用变量、条件和循环就能逐步模拟一台机器。把「并等待」拿走，马上难写的是「接下来」这三个字。没有它，可以自己设完成标志。要等一批会变化的角色，就还得弄清这次叫到了谁、谁已结束、回信是哪一次的。Scratch 让发起者在原来的脚本里接着写，接收者各自保管实现。
+
+从 [Dino 的 V2.2.1 无背景音乐版](https://colorlesswing-studio.itch.io/average-routine/devlog/1788355/average-routine-v221-filler-update)内的 `project.json` 静态数到 132 处「广播并等待」，共 46 个消息名。108 处对应的消息在工程里各只有一顶接收帽子。数的是脚本定义，场上同一角色可以有多个分身。
+
+| Dino 怎么用 | 如果只剩普通广播，还得自己管什么 |
+| --- | --- |
+| 攻击 6 连着两次等 `remove own debuff`。由 Effect 自己找一种减益，处理后退出。 | 跨角色调用同一段代码两次。第二次要看到第一次处理后的列表。连发两次普通广播还可能把同一顶帽子重启。 |
+| `remove game` 对应 27 顶帽子。自动开新局的脚本等完这一步再叫 `setup game`。 | 同时叫大家收场，等齐了再开局。加一个也要收场的角色，开局的人不用改名单。没有接收者也能继续。 |
+| 攻击逻辑把编号和两个坐标写进 `clone atk id`，等 `clone atk` 返回。四个角色按编号分段，符合的本体把参数抄到自己身上，克隆自己。 | 谁接这件事由接收者决定。这一路调用可以接着复用三格。另一路同时写仍会冲突。此时还不能断言攻击已经结算。 |
+| 追击表里的一笔要等 `follow up ATK` 的接收脚本退出，再删四格。接收脚本里面又能等 `clone atk`。 | 一层可以等下一层。外层不用知道里面有几步，内层临时借用的数据也要留到用完。 |
+
+**等的是哪一次。** 核了 Scratch 3 的 [broadcastAndWait](https://github.com/scratchfoundation/scratch-vm/blob/develop/src/blocks/scratch3_event.js#L84-L126)、[startHats](https://github.com/scratchfoundation/scratch-vm/blob/develop/src/engine/runtime.js#L1868-L1940) 和 [重启](https://github.com/scratchfoundation/scratch-vm/blob/develop/src/engine/runtime.js#L1711-L1725)。发出时留下本次直接启动的那些线程。接收者自己再用「并等待」，外层自然跟着等。普通广播或[新克隆的启动脚本](https://github.com/scratchfoundation/scratch-vm/blob/develop/src/sprites/rendered-target.js#L156-L167)不会自动加入。若同一接收帽子被再一次广播重启，旧线程被替换，原发起者不等新的一份。与莉莉娜 `a9d46a8` 的 `src/vm.ts` 中 `startHats`、`event_broadcastwait` 相符。这个结论限于两份源码，没实测 Dino 的 TurboWarp 调度。
+
+**换写法时拿来试。** 能不能让原作者只添一个接收者，原来的发起者就会多等它？能不能区分「参数拿走了」「这招结算了」「这招留下的效果消失了」？只记问题。
+
 ## 第 6 刀
 
 从跳台留下来的题（讨论单第 25 刀「保留的问题」）：哪些接收者值得让整局等它，谁有权打断还没完成的等待；仓主想过在启动时就指定协程跟谁活、何时自动停。
