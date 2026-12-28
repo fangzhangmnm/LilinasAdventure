@@ -23,6 +23,8 @@ export interface StageHooks {
     overBox: (s: VmSprite, at: Point | null) => boolean;
     /** It was let go over the box, and is back where it stood before. */
     boxed: (s: VmSprite) => void;
+    /** Whether variables have their readouts at all, on the stage and in the film of it (view.ts). */
+    readouts: () => boolean;
     /** Nothing in the project changed, but the picture or where() did. */
     looked: () => void;
 }

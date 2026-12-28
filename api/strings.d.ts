@@ -18,6 +18,9 @@ export declare const T: {
     viewStage: string;
     viewLeft: string;
     viewRight: string;
+    viewVariables: string;
+    variablesHidden: string;
+    variablesShown: string;
     mathFormulas: string;
     mathBlocks: string;
     hint: string;

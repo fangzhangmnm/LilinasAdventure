@@ -236,9 +236,10 @@ wakeOnPress();
 project = newProject(); // menus need something to look at while Blockly starts
 /** Then editor.setView: the place of the scripts on the page changes and their size does not, so nothing else tells Blockly. */
 function placeStage(view: View): void { document.body.classList.toggle("stage-left", view.stage === "left"); }
-placeStage(readView());
+let look = readView();
+placeStage(look);
 const editor = createEditor($("blockly"), {
-  view: readView(),
+  view: look,
   scripts(scripts) {
     const repoint = pasted.size > 0;
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableId(b) ?? ""); if (id) b.fields!.VAR = { id }; }
@@ -753,6 +754,7 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
     return over;
   },
   boxed(s) { unstick(); forgive(); vm.goOff(s.id); },
+  readouts: () => look.variables === "shown",
   looked: () => { repaint = true; },
 });
 
@@ -974,7 +976,7 @@ $("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttrib
 $("film").addEventListener("click", () => void film());
 $("big").addEventListener("click", () => enlarge(editorState().stageSize === "small"));
 $("view").textContent = T.view;
-createViewWindow($("view"), readView(), (view) => { writeView(view); placeStage(view); editor.setView(view); });
+createViewWindow($("view"), look, (view) => { look = view; writeView(view); placeStage(view); editor.setView(view); repaint = true; });
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());

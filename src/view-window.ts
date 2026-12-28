@@ -37,6 +37,7 @@ export function createViewWindow(button: HTMLElement, start: View, change: (view
   row("math", T.viewMath, [{ value: "formulas", label: T.mathFormulas }, { value: "blocks", label: T.mathBlocks }]);
   const upright = matchMedia("(max-aspect-ratio: 1/1)"); // as in styles.css: the stage is on top then
   row("stage", T.viewStage, [{ value: "left", label: T.viewLeft }, { value: "right", label: T.viewRight }], () => upright.matches);
+  row("variables", T.viewVariables, [{ value: "hidden", label: T.variablesHidden }, { value: "shown", label: T.variablesShown }]);
   upright.addEventListener("change", repaint);
   repaint();
 

@@ -11,9 +11,11 @@ export interface View {
   math: "formulas" | "blocks";
   /** On which side the stage is while the screen is wider than high; otherwise it is on top. */
   stage: "left" | "right";
+  /** The readouts of variables on the stage: none at all, or those the project shows. The project itself is not changed. */
+  variables: "hidden" | "shown";
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<View> = { blocks: "python", indent: 1, math: "formulas", stage: "left" };
+export const USUAL_VIEW: Readonly<View> = { blocks: "python", indent: 1, math: "formulas", stage: "left", variables: "hidden" };
 
 /** What is not there, or is none of the choices, is as usual. */
 export function parseView(text: string | null): View {
@@ -24,5 +26,6 @@ export function parseView(text: string | null): View {
     indent: INDENTS.find((n) => n === v?.indent) ?? USUAL_VIEW.indent,
     math: v?.math === "formulas" || v?.math === "blocks" ? v.math : USUAL_VIEW.math,
     stage: v?.stage === "left" || v?.stage === "right" ? v.stage : USUAL_VIEW.stage,
+    variables: v?.variables === "hidden" || v?.variables === "shown" ? v.variables : USUAL_VIEW.variables,
   };
 }
