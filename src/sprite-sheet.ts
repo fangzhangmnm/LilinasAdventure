@@ -45,8 +45,6 @@ export interface SpriteSheetHooks {
   kind: SpriteKind;
   name: string;
   rename: (name: string) => void;
-  /** Where it can be, by id (null: right under the app), and where it is; null: there is nothing to choose. */
-  scenes: { list: { id: string | null; name: string }[]; now: string | null; moveTo: (id: string | null) => void } | null;
   /** Its costumes as they are now; `width` and `height` in stage units at size 100. */
   costumes: () => { costume: Costume; current: boolean; blank: boolean; width: number; height: number; shapes: number }[];
   use: (id: string) => void;
@@ -128,13 +126,6 @@ export function spriteSheet(h: SpriteSheetHooks): void {
   }
   draw();
   if (h.kind !== "app") body.append(name);
-  if (h.scenes) {
-    const { list: all, now, moveTo } = h.scenes, line = el("label", "which-scene", T.whichScene), pick = el("select", "field");
-    all.forEach((s, i) => pick.append(new Option(s.name, String(i), false, s.id === now)));
-    pick.addEventListener("change", () => moveTo(all[Number(pick.value)]!.id));
-    line.append(pick);
-    body.append(line);
-  }
   if (h.kind === "sprite") body.append(el("h3", "", T.costumes), list,
     button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })));
   body.append(

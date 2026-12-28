@@ -67,6 +67,19 @@ async function open(viewport, touch) {
     async press(p, ms = 40) { await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); await page.waitForTimeout(120); },
   };
   const hand = touch ? finger : mouse;
+  /** Picks something up and puts it down: a finger stays on it for a moment first, or it would scroll. `path` moves it along, `look` is called before letting go. */
+  hand.carry = async (from, path, look = async () => {}) => {
+    const send = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const move = async (to) => {
+      for (let i = 1; i <= 12; i++) { const q = at(from.x + ((to.x - from.x) * i) / 12, from.y + ((to.y - from.y) * i) / 12); if (touch) await send("touchMove", q); else await page.mouse.move(q[0].x, q[0].y); await page.waitForTimeout(12); }
+      from = to;
+    };
+    if (touch) { await send("touchStart", at(from.x, from.y)); await page.waitForTimeout(400); } else { await page.mouse.move(from.x, from.y); await page.mouse.down(); }
+    await path(move);
+    await look();
+    if (touch) await send("touchEnd", []); else await page.mouse.up();
+    await page.waitForTimeout(250);
+  };
   hand.twice = async (p) => { await hand.press(p); await hand.press(p); };
   /** A press with some length to it; Playwright's own tap() has none and Chromium does not always turn it into a click. */
   const tap = async (locator) => {
@@ -2229,16 +2242,56 @@ async function open(viewport, touch) {
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(400);
     assert.deepEqual(await page.locator("#sprites [data-id] > span").allTextContents(), ["app", "莉莉娜", "锤子", "一局", "平台"]);
 
-    // the hammer moves into the scene, and what points at it still does
-    await tap(card("锤子")); await page.waitForTimeout(200);
-    await tap(card("锤子")); await page.waitForTimeout(200);
-    await page.screenshot({ path: `tmp/scene-move-${how}.png` });
-    await page.locator("dialog .which-scene select").selectOption({ label: "一局" });
-    await tap(page.locator("dialog .sheet-row .btn.main"));
+    // the hammer's card is dragged into the scene
+    await tap(card("锤子")); await page.waitForTimeout(700);
+    const middle = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    /** What is out of sight in the list comes by when the card is held at its edge. */
+    const carry = async (name, goal, look) => {
+      await page.locator("#sprites").evaluate((e, n) => { const c = [...e.querySelectorAll(".card[data-id]")].find((q) => q.textContent.includes(n)); e.scrollTop += c.getBoundingClientRect().top - e.getBoundingClientRect().top - 90; }, name);
+      await page.waitForTimeout(600);
+      await hand.carry(await middle(card(name)), async (move) => {
+        const list = await page.locator("#sprites").boundingBox(), top = list.y + (await page.locator(".adders").boundingBox()).height, bottom = list.y + list.height;
+        for (let i = 0; i < 20; i++) {
+          const g = await middle(goal), up = g.y < top + 4, down = g.y > bottom - 4;
+          if (!up && !down) { await move(g); return; }
+          await move({ x: g.x, y: up ? top + 6 : bottom - 6 });
+          await page.waitForTimeout(100);
+        }
+        throw new Error(`${name}: the list does not scroll along`);
+      }, look);
+    };
+    const order = () => page.locator("#sprites [data-id] > span").allTextContents();
+    const lit = () => page.locator(".scene.into .scene-name span").allTextContents();
+    // in its own row nothing happens, and it is not a tap either
+    await carry("锤子", card("莉莉娜"), async () => assert.deepEqual(await lit(), []));
+    assert.deepEqual(await order(), ["app", "莉莉娜", "锤子", "一局", "平台"]);
+    assert.deepEqual([await page.locator("dialog[open]").count(), await page.locator(".held").count(), await page.locator(".card.on span").textContent()], [0, 0, "锤子"]);
+    // given up half way
+    await carry("锤子", row("一局"), async () => { assert.deepEqual(await lit(), ["一局"]); await page.keyboard.press("Escape"); });
+    assert.deepEqual([await order(), await page.locator(".held").count(), await page.locator("dialog[open]").count()], [["app", "莉莉娜", "锤子", "一局", "平台"], 0, 0]);
+    await carry("锤子", row("一局"), () => page.screenshot({ path: `tmp/scene-move-${how}.png` }));
     q = await now();
     assert.equal(one(q, "锤子").parentId, one(q, "一局").id);
     assert.deepEqual(await page.locator("#sprites [data-id] > span").allTextContents(), ["app", "莉莉娜", "一局", "锤子", "平台"]);
     assert.equal(await flagFor(), "重来：一局");
+    // back under the app, dropped on a card of that row; then by way of a card of the scene's
+    await carry("锤子", card("莉莉娜"));
+    assert.equal(one(await now(), "锤子").parentId, null);
+    assert.equal(await flagFor(), "重来：app");
+    await carry("锤子", card("平台"));
+    q = await now();
+    assert.equal(one(q, "锤子").parentId, one(q, "一局").id);
+    assert.equal(await page.locator(".card.on span").textContent(), "锤子");
+    if (touch) { // a finger that does not wait scrolls
+      const list = page.locator("#sprites"), b = await list.boundingBox();
+      await list.evaluate((e) => { e.style.maxHeight = "150px"; e.scrollTop = 0; });
+      const c = await middle(card("莉莉娜"));
+      await hand.drag(c, { x: c.x, y: b.y - 60 });
+      await page.waitForTimeout(700);
+      assert.ok(await list.evaluate((e) => e.scrollTop) > 20);
+      assert.equal(one(await now(), "莉莉娜").parentId, null);
+      await list.evaluate((e) => { e.style.maxHeight = ""; });
+    }
 
     // the platform game with a title: the hammer starts a round
     await openText(writeProject(sceneJump()));

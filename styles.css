@@ -125,6 +125,10 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .scene-name.on { border-color: var(--pick); background: #eef5ff; }
 .scene-name.on svg { visibility: visible; }
 .scene-name.drop { border-color: #43a04f; background: #e9f7ea; }
+/* a card on its way to another scene (sprite-drag.ts) */
+.card.held { position: fixed; z-index: 100; margin: 0; border-color: var(--pick); background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); pointer-events: none; }
+.card.away { opacity: .35; }
+.scene.into .scene-name { border-color: #43a04f; background: #e9f7ea; }
 /* one strip that stays put on top, however many sprites there are */
 .adders { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--panel); }
 .add-scene { border: 2px dashed var(--line); border-radius: 12px; color: var(--soft); font-size: 14px; }
@@ -223,8 +227,6 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .option input { width: 20px; height: 20px; margin: 0; accent-color: var(--pick); }
 .sheet.wide { width: min(520px, calc(100vw - 32px)); }
 .sheet h3 { margin: 16px 0 6px; font-size: 14px; color: var(--soft); font-weight: 600; }
-.which-scene { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 10px; font-size: 14px; color: var(--soft); }
-.which-scene .field { font-size: 16px; padding: 7px 10px; color: var(--ink); }
 .costume { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px; border: 2px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
 .costume.on { border-color: var(--pick); background: #eef5ff; }
 .costume > button:first-child, .pic { width: 52px; height: 52px; }

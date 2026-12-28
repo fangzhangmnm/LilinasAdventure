@@ -16,6 +16,7 @@ import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, record } from "./record.ts";
+import { createSpriteDrag } from "./sprite-drag.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { MOST_SCREENS, createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
@@ -395,7 +396,7 @@ function buildCards(): void {
   const card = (s: SpriteState): HTMLElement => {
     const cell = el("div", "cell"), b = el("button", `card${s.id === openSprite ? " on" : ""}`), img = el("img"), pos = el("small");
     b.dataset.id = s.id;
-    img.alt = "";
+    img.alt = ""; img.draggable = false;
     b.append(img, el("span", "", s.name), pos, icon("pencil"));
     // the first tap opens its scripts, a tap on the open one opens its sheet
     b.addEventListener("click", () => { if (editor.busy()) return; if (s.id === openSprite) editSprite(s); else openScripts(s.id); });
@@ -406,6 +407,7 @@ function buildCards(): void {
   const row = (s: SpriteState | undefined): HTMLElement[] => {
     const head = el("div", "scene"), b = el("button", `scene-name${s && s.id === openSprite ? " on" : ""}`);
     b.dataset.id = s?.id ?? APP;
+    head.dataset.row = s?.kind === "scene" ? s.id : ""; // sprite-drag.ts
     b.append(el("span", "", s?.name ?? T.app), icon("pencil"));
     b.addEventListener("click", () => {
       if (editor.busy()) return;
@@ -423,6 +425,20 @@ function buildCards(): void {
   showFlag();
   repaint = true;
 }
+createSpriteDrag($("sprites"), {
+  busy: () => editor.busy(),
+  rowOf: (id) => project.sprites.find((s) => s.id === id)?.parentId ?? null,
+  moveTo(id, scene) {
+    const s = project.sprites.find((q) => q.id === id);
+    if (!s) return;
+    s.parentId = scene;
+    vm.moveTo(id, scene);
+    buildCards();
+    openScripts(openSprite); // the menus, the flag and the stage go by the scene it is in
+    $("sprites").querySelector(`[data-id="${id}"]`)!.scrollIntoView({ block: "nearest" });
+    changed();
+  },
+});
 function paintCards(): void {
   for (const s of vm.sprites) {
     if (s.clone) continue;
@@ -586,17 +602,6 @@ function editSprite(s: SpriteState): void {
     name: s.name,
     collision: (id, done) => editCollision(s, costume(id), done),
     rename: (name) => { s.name = name; buildCards(); openScripts(openSprite); changed(); }, // menus on the blocks show the name
-    scenes: s.kind === "sprite" && scenes().length ? {
-      list: [{ id: null, name: T.app }, ...scenes().map((q) => ({ id: q.id, name: q.name }))], now: s.parentId,
-      moveTo(id) {
-        s.parentId = id;
-        vm.moveTo(s.id, id);
-        buildCards();
-        openScripts(openSprite); // the menus, the flag and the stage go by the scene it is in
-        $("sprites").querySelector(`[data-id="${s.id}"]`)!.scrollIntoView({ block: "nearest" });
-        changed();
-      },
-    } : null,
     costumes: () => s.costumeIds.map((id) => {
       const c = costume(id), m = masks.get(id)!;
       return { costume: c, current: vm.sprite(s.id).costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel, shapes: c.shapes.length };

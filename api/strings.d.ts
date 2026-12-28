@@ -99,7 +99,6 @@ export declare const T: {
     flagFor: (name: string) => string;
     flagSwap: (name: string) => string;
     flagOnly: string;
-    whichScene: string;
     editScene: string;
     editApp: string;
     deleteScene: string;

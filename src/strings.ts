@@ -105,7 +105,6 @@ export const T = {
   flagFor: (name: string) => `重来：${name}`,
   flagSwap: (name: string) => `绿旗让「${name}」重来。点一下，换成：`,
   flagOnly: "绿旗让整个 app 重来",
-  whichScene: "在哪个场景",
   editScene: "改这个场景",
   editApp: "app",
   deleteScene: "删除场景",
