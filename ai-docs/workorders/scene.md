@@ -1608,4 +1608,4 @@ app：记录
 
 样例：`test/scene-jump.mjs` 换成新帽子和传参，铺台阶的说每块平台在哪、多宽，平台自己不再认得「下一个」。这也接住了第 31 刀留的「铺的人够不着新生的那一只」里给初值的那一半，生出来以后再找到它仍然开着。`test/doodle-jump.mjs` 留着两顶老帽子，当老作品的样本。
 
-收工：`npm test` 175 条过；界面测试 `ipad`、`pc`、`game`、`find`、`copy`、`scene`、`custom`、`params`、`alias`、`spawn`、`text`、`do`、`sizes` 过（v0.2.65 并进来之前）；并进来之后只重跑了 `spawn` 和红线 `ipad`、`pc`，过。整跑没有做。
+收工：`npm test` 175 条过；界面测试 `ipad`、`pc`、`game`、`find`、`copy`、`scene`、`custom`、`params`、`alias`、`spawn`、`text`、`do`、`sizes` 过（v0.2.65 并进来之前）；并进来之后只重跑了 `spawn` 和红线 `ipad`、`pc`，过。推上去以后整跑了一遍，39 段全过。
