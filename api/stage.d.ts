@@ -7,8 +7,8 @@ export interface StageHooks {
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
     can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
-    /** The scene that is being put together; null: what is right under the director. Each is looked at in its own way. */
-    scene: () => string | null;
+    /** The scene that is being put together. Each is looked at in its own way. */
+    scene: () => string;
     /** Its camera. */
     camera: () => Point;
     /** Whether this one is here: drawn, and to be picked up. */

@@ -6,6 +6,7 @@ import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/proje
 import { APP_VERSION } from "../src/version.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
+import { oneScene } from "./one-scene.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
@@ -16,7 +17,9 @@ const sprite = (id, x, blocks, more = {}) => ({ id, name: id, costumeIds: ["c1",
 const messages = [{ id: "m1", name: "Go" }, { id: "m2", name: "停" }];
 const sounds = [{ id: "s1", name: "pop" }, { id: "s2", name: "7" }, { id: "s3", name: "pop" }].map((s) => ({ ...s, data: "data:audio/wav;base64,AAAA" }));
 const masks = new Map([["c1", full], ["c2", full]]);
-const make = (a, b = [], variables = [], random, more = {}, speaker) => new Vm({ sprites: [sprite("A", 0, a), sprite("B", 150, b)], variables, messages, sounds, framesPerSecond: 30, camera: { x: 0, y: 0 }, ...more }, masks, random, speaker);
+const make = (a, b = [], variables = [], random, more = {}, speaker) => new Vm({ ...oneScene(sprite("A", 0, a), sprite("B", 150, b)), variables, messages, sounds, framesPerSecond: 30, ...more }, masks, random, speaker);
+/** Without the scene and the app. */
+const count = (vm) => vm.sprites.filter((s) => s.kind === "sprite").length;
 const run = (vm, ticks) => { for (let i = 0; i < ticks; i++) vm.tick(); };
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 const v1 = { id: "v1", name: "score", value: 0, shown: true, spriteId: null };
@@ -142,11 +145,12 @@ test("a tap and touching the pointer give the same answer at every point", () =>
   for (const shapes of [[], [rect("a", 2, 9, 7, 16), rect("b", 10, 1, 15, 4)]])
     for (const more of [{}, { direction: -90 }, { direction: 30, rotationStyle: "all" }, { size: 55 }, { direction: -120, rotationStyle: "all", size: 210 }]) {
       const m = makeMask(16, 16, corner, 3, shapes);
-      const vm = new Vm({ sprites: [sprite("A", 7, [], { costumeIds: ["m"], costumeId: "m", ...more })], variables: [], messages, sounds, framesPerSecond: 30, camera: { x: 5, y: -3 } }, new Map([["m", m]]));
+      const vm = new Vm({ ...oneScene(sprite("A", 7, [], { costumeIds: ["m"], costumeId: "m", ...more })), variables: [], messages, sounds, framesPerSecond: 30 }, new Map([["m", m]]));
+      vm.place(vm.sprite("S").camera, 5, -3);
       let yes = 0;
       for (let x = -60; x <= 60; x += 1.5) for (let y = -60; y <= 60; y += 1.5) {
         vm.mouse.x = x; vm.mouse.y = y;
-        const tapped = vm.spriteAt(vm.pointer.x, vm.pointer.y) !== null;
+        const p = vm.pointerOf(vm.sprite("A")), tapped = vm.spriteAt(p.x, p.y) !== null;
         assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "_mouse_" })), tapped);
         if (tapped) yes++;
       }
@@ -180,12 +184,12 @@ test("every picture looks right: 90 shows it as drawn in every rotation style", 
 test("a sprite without a picture: nothing touches it, no tap finds it, and it runs, talks and clones like any other", () => {
   const blank = makeMask(1, 1, new Uint8Array(1), 1);
   const s = { ...sprite("M", 0, [flag(block("looks_say", { TEXT: "hi" }), block("control_clone", {}, { TARGET: "_self_" }))]), costumeIds: ["none"], costumeId: "none" };
-  const vm = new Vm({ sprites: [sprite("A", 0, []), s], variables: [], messages, framesPerSecond: 30, camera: { x: 0, y: 0 } }, new Map([...masks, ["none", blank]]));
+  const vm = new Vm({ ...oneScene(sprite("A", 0, []), s), variables: [], messages, framesPerSecond: 30 }, new Map([...masks, ["none", blank]]));
   vm.greenFlag(); vm.tick();
   assert.equal(isBlank(blank), true); assert.equal(isBlank(full), false);
   assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "M" })), false);
   assert.equal(vm.spriteAt(0, 0).id, "A");
-  assert.equal(vm.sprite("M").bubble, "hi"); assert.equal(vm.sprites.length, 3);
+  assert.equal(vm.sprite("M").bubble, "hi"); assert.equal(count(vm), 3);
 });
 
 const on = (MESSAGE, ...bs) => stack(block("event_received", {}, { MESSAGE }), ...bs);
@@ -255,7 +259,7 @@ test("which messages were sent since the flag, how often and whether just now; h
   vm.greenFlag(); vm.tick(); assert.deepEqual(vm.sentMessages(), [go(true), stop(true)], "both in one frame"); run(vm, 9); assert.deepEqual(vm.sentMessages(), [go(false), stop(false)]); assert.equal(vm.state().messagesShown, false);
   vm.greenFlag(); assert.deepEqual(vm.sentMessages(), []); vm.tick(); assert.deepEqual(vm.sentMessages(), [go(true), stop(true)]);
   vm.runLoose("A", block("event_showmessages")); vm.tick(); assert.equal(vm.messagesShown, true);
-  const text = writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, costumes: [], sounds: [], sprites: [], variables: [], messages, messagesShown: false });
+  const text = writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, costumes: [], sounds: [], sprites: [], variables: [], messages, messagesShown: false });
   assert.equal(JSON.parse(text).messagesShown, false);
 });
 
@@ -292,15 +296,15 @@ test("the world goes on past the stage, and the edge is the edge of what the cam
   vm.mouse.x = 10; vm.mouse.y = 20;
   assert.equal(vm.report("A", block("sensing_mousex")), 1010); assert.equal(vm.report("A", block("sensing_mousey")), -880);
   assert.equal(vm.report("A", block("camera_x")), 1000);
-  assert.deepEqual(vm.state().camera, { x: 1000, y: -900 });
+  assert.deepEqual(vm.sprite("S").camera, { x: 1000, y: -900 });
 });
 
 test("a following camera has no lag, and lets go on stop or when it is moved", () => {
   const vm = make([flag(block("camera_follow", {}, { TARGET: "A" }), block("control_forever", { DO: block("motion_changex", { DX: 7 }) }))]);
   vm.greenFlag(); run(vm, 5);
-  assert.equal(vm.camera.x, 35); assert.equal(vm.sprite("A").x, 35);
+  assert.equal(vm.sprite("S").camera.x, 35); assert.equal(vm.sprite("A").x, 35);
   vm.runLoose("B", block("camera_goto", { X: 0, Y: 0 })); vm.tick();
-  assert.equal(vm.camera.x, 0); run(vm, 3); assert.equal(vm.camera.x, 0);
+  assert.equal(vm.sprite("S").camera.x, 0); run(vm, 3); assert.equal(vm.sprite("S").camera.x, 0);
 });
 
 test("clones: same scripts, own pose, own values, gone on stop", () => {
@@ -316,9 +320,9 @@ test("clones: same scripts, own pose, own values, gone on stop", () => {
   // B is in front, so it cloned A before A had set its value: 5
   assert.deepEqual(ys(), [11, 12, 15], "each began in the frame it was made, with the value it was made with");
   assert.equal(vm.sprite("A").y, 0); assert.equal(vm.valueOf(vm.variables.get("o1")), 9);
-  assert.equal(vm.sprites.at(-1).id, "B"); assert.equal(vm.sprites.filter((s) => s.id === "A").at(-1).clone, false, "clones are a layer below");
+  assert.equal(vm.sprites.filter((s) => s.kind === "sprite").at(-1).id, "B"); assert.equal(vm.sprites.filter((s) => s.id === "A").at(-1).clone, false, "clones are a layer below");
   vm.tick(); assert.deepEqual(ys(), [21, 22, 25]);
-  vm.stopAll(); assert.equal(vm.sprites.length, 2);
+  vm.stopAll(); assert.equal(count(vm), 2);
 });
 
 test("touching any clone counts; deleting a clone ends its scripts and never deletes the sprite itself", () => {
@@ -328,15 +332,15 @@ test("touching any clone counts; deleting a clone ends its scripts and never del
   vm.greenFlag(); vm.tick();
   assert.equal(vm.report("A", touch), true);
   run(vm, 3);
-  assert.equal(vm.report("A", touch), false); assert.equal(vm.sprites.length, 2); assert.equal(vm.running, false);
+  assert.equal(vm.report("A", touch), false); assert.equal(count(vm), 2); assert.equal(vm.running, false);
   vm.runLoose("B", block("control_deleteclone")); vm.tick();
-  assert.equal(vm.sprites.length, 2);
+  assert.equal(count(vm), 2);
 });
 
 test("more than 300 clones, and clones that clone themselves still leave every frame finite", () => {
   const vm = make([flag(block("control_repeat", { TIMES: 1000, DO: block("control_clone", {}, { TARGET: "_self_" }) }))]);
   vm.greenFlag(); run(vm, 1001);
-  assert.equal(vm.sprites.length, 1002);
+  assert.equal(count(vm), 1002);
   const mad = make([flag(block("control_clone", {}, { TARGET: "_self_" })), stack(block("control_startasclone"), block("control_clone", {}, { TARGET: "_self_" }), block("control_clone", {}, { TARGET: "_self_" }))]);
   mad.greenFlag();
   // two generations a frame: those made in the last frame, and those made in this one
@@ -364,20 +368,20 @@ test("the frame rate belongs to the project: seconds last as long, per-frame mov
 
 test("sprites come and go while the project is open", () => {
   const vm = make([]);
-  vm.addSprite(sprite("C", 0, [flag(block("motion_changex", { DX: 3 }))]));
+  vm.addSprite({ ...sprite("C", 0, [flag(block("motion_changex", { DX: 3 }))]), kind: "sprite", parentId: "S", onStage: true });
   vm.setVariable({ id: "o2", name: "m", value: 1, shown: true, spriteId: "C" });
   vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("C").x, 3);
   vm.removeSprite("C");
-  assert.equal(vm.sprites.length, 2); assert.equal(vm.variables.size, 0);
+  assert.equal(count(vm), 2); assert.equal(vm.variables.size, 0);
 });
 
 test("Doodle Jump: a simple player gets high up, and falling off the bottom ends it", () => {
   let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const p = doodleJump(), body = new Uint8Array(256).fill(1);
-  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : makeMask(16, 16, body, 3)])), random);
+  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : c.name === "空" ? makeMask(1, 1, new Uint8Array(1), 1) : makeMask(16, 16, body, 3)])), random);
   const lilina = p.sprites[1].id, score = () => vm.variables.get("v-score").value;
   const steer = () => {
-    const me = vm.sprite(lilina), up = vm.sprites.filter((s) => s.clone && s.y < me.y - 10 && s.y > vm.camera.y - 190).sort((a, b) => b.y - a.y)[0];
+    const me = vm.sprite(lilina), up = vm.sprites.filter((s) => s.clone && s.y < me.y - 10 && s.y > vm.cameraOf(me).y - 190).sort((a, b) => b.y - a.y)[0];
     vm.releaseKeys();
     if (up && Math.abs(up.x - me.x) > 6) vm.keyDown(up.x > me.x ? "right" : "left");
   };
@@ -386,8 +390,8 @@ test("Doodle Jump: a simple player gets high up, and falling off the bottom ends
   assert.ok(score() > 2000, `climbed to ${score()}`);
   assert.ok(vm.sprites.length < 20, "platforms below are gone");
   vm.releaseKeys();
-  vm.sprite(lilina).x = 0; vm.sprite(lilina).y = vm.camera.y - 215; vm.sprite(lilina).own.set("v-speed", -10); run(vm, 2);
-  assert.equal(vm.running, false); assert.equal(vm.sprites.length, 2);
+  vm.sprite(lilina).x = 0; vm.sprite(lilina).y = vm.cameraOf(vm.sprite(lilina)).y - 215; vm.sprite(lilina).own.set("v-speed", -10); run(vm, 2);
+  assert.equal(vm.running, false); assert.equal(count(vm), 2);
 });
 
 test("variables are shared, saying and comparing work, division by zero does not stop anything", () => {
@@ -426,10 +430,10 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   const png = "data:image/png;base64,AAAA";
   const p = {
     format: FORMAT, formatVersion: FORMAT_VERSION,
-    framesPerSecond: 60, camera: { x: 1, y: 2 }, openingSceneId: null, messagesShown: false,
+    framesPerSecond: 60, messagesShown: false,
     costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", png, unitsPerPixel: 0.25, shapes: [] }],
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
-    sounds, sprites: [sprite("A", 0, [flag(change(1))]), sprite("B", 0, [])].map((q) => ({ ...q, kind: "sprite", parentId: null, onStage: true })), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
+    sounds, ...oneScene(sprite("A", 0, [flag(change(1))]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
   const known = new Set(["event_flag", "event_received", "data_change", "la_number", "la_sound", "sensing_touchingcategory"]);
   const text = writeProject(p);
@@ -466,15 +470,13 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   // a sprite that had no sounds to choose from
   const none = structuredClone(p); none.sprites[0].scripts.blocks.push(block("la_sound", {}, { SOUND: "-" }));
   parseProject(JSON.stringify(none), known);
-  // a 1.0 file has none of the newer parts, and its costumes say which way they face
-  const old = JSON.parse(text);
-  Object.assign(old, { formatVersion: "1.0.0", variables: [{ id: "v1", name: "score", value: 0, shown: true }] });
-  delete old.framesPerSecond; delete old.camera; delete old.messages; delete old.sounds; delete old.collisionCategories;
-  for (const s of old.sprites) { delete s.soundIds; delete s.volume; }
-  for (const c of old.costumes) { delete c.unitsPerPixel; delete c.shapes; c.faces = "left"; }
-  const read = parseProject(JSON.stringify(old), known);
-  assert.deepEqual([read.framesPerSecond, read.camera, read.costumes[1].unitsPerPixel, read.variables[0].spriteId, "faces" in read.costumes[0], read.messages.map((m) => m.name), read.sounds, read.sprites[0].soundIds, read.sprites[0].volume], [30, { x: 0, y: 0 }, 3, null, false, ["消息1"], [], [], 100]);
-  assert.deepEqual([read.collisionCategories.map((q) => q.name), read.costumes.map((c) => c.shapes)], [["普通"], [[], []]]);
+  // whatever is not there is missed: nothing has a value that is not written
+  for (const k of ["framesPerSecond", "messages", "messagesShown", "sounds", "collisionCategories", "costumes", "variables", "openingSceneId"]) refused((q) => { delete q[k]; }, new RegExp(k));
+  for (const k of ["soundIds", "volume", "kind", "parentId", "onStage", "visible"]) refused((q) => { delete q.sprites[0][k]; }, new RegExp(`sprite 1 .*${k}`));
+  for (const k of ["unitsPerPixel", "shapes"]) refused((q) => { delete q.costumes[1][k]; }, new RegExp(`costume 2 ${k}`));
+  refused((q) => { delete q.variables[0].spriteId; }, /variable 1 spriteId/);
+  // and what the file says of its version, as long as it is this major one, changes nothing
+  for (const formatVersion of ["1.0.0", "1.19.0", "1.99.0"]) assert.deepEqual(parseProject(JSON.stringify({ ...rest, formatVersion }), known), { ...rest, formatVersion });
   assert.throws(() => parseProject("{", known), /JSON/);
   assert.throws(() => parseProject('{"a":1}', known), /not a Lilina/);
 });
@@ -602,7 +604,7 @@ test("a sum without whole ends gives no number; what is no number inside counts 
 });
 test("a file with a sum: its letters need an index each; one whose sum is gone is let in", () => {
   const known = new Set(["op_sum", "op_product", "op_index", "la_number"]);
-  const text = (...blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3 })), sounds, sprites: [sprite("A", 0, blocks), sprite("B", 0, [])], variables: [], messages });
+  const text = (...blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [], messages });
   const s = big("op_sum", "x", 1, 3, letter("x"));
   const lost = letter("gone");
   assert.deepEqual(parseProject(text(s, lost), known).sprites[0].scripts.blocks, [s, lost]);
@@ -611,7 +613,7 @@ test("a file with a sum: its letters need an index each; one whose sum is gone i
 });
 test("a block to the right of another runs like one under it, and the file keeps it there", () => {
   const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_change", "la_number"]);
-  const text = (blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3 })), sounds, sprites: [sprite("A", 0, blocks), sprite("B", 0, [])], variables: [v1], messages });
+  const text = (blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [v1], messages });
   const script = flag(change(1), right(change(2)), change(4));
   const vm = make([flag(...[1, 2].map((n) => block("motion_changex", { DX: n })).map((q, i) => (i ? right(q) : q)), block("motion_changex", { DX: 4 }))]); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").x, 7);
   assert.deepEqual(parseProject(text([script]), known).sprites[0].scripts.blocks, [script]);

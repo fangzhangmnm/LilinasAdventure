@@ -6,6 +6,7 @@ import { checkProcedures, renewProcedures } from "../src/procedures.ts";
 import { walkBlocks } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
+import { oneScene } from "./one-scene.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
@@ -26,7 +27,7 @@ const V = { VAR: { id: "v1" } }, get = () => block("data_get", {}, V), set = (VA
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks) => ({ id, name: id, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
 function make(a, b = []) {
-  const vm = new Vm({ sprites: [sprite("A", a), sprite("B", b)], variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [{ id: "m1", name: "go" }], sounds: [], framesPerSecond: 30, camera: { x: 0, y: 0 } }, new Map([["c1", mask]]));
+  const vm = new Vm({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [{ id: "m1", name: "go" }], sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]));
   vm.heard = []; vm.onWarning = (w) => vm.heard.push(w.text);
   vm.clock = () => 0;
   return vm;
@@ -192,7 +193,7 @@ test("run and exit without a definition says so, and exits all the same", () => 
 test("a clone uses the definitions of the sprite it comes from, on itself", () => {
   const vm = make([flag(block("control_clone", {}, { TARGET: "_self_" })), stack(block("control_startasclone"), call("f", { a: 9 })), define("f", { a: "value" }, dx(param("a")))]);
   vm.greenFlag(); run(vm, 2);
-  assert.deepEqual(vm.sprites.map((s) => [s.clone, s.x]), [[true, 9], [false, 0], [false, 0]]);
+  assert.deepEqual(vm.sprites.filter((s) => s.kind === "sprite").map((s) => [s.clone, s.x]), [[true, 9], [false, 0], [false, 0]]);
 });
 
 test("a call tapped in the palette finds the definition; a definition can be run by itself", () => {
@@ -241,16 +242,16 @@ test("a file: broken definitions and calls are refused with a reason; a call wit
 test("Doodle Jump taken apart into custom blocks plays the same, frame by frame", () => {
   const play = (p) => {
     let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : makeMask(16, 16, new Uint8Array(256).fill(1), 3)])), random);
+    const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : c.name === "空" ? makeMask(1, 1, new Uint8Array(1), 1) : makeMask(16, 16, new Uint8Array(256).fill(1), 3)])), random);
     const warnings = [], trace = [], lilina = p.sprites[1].id;
     vm.onWarning = (w) => warnings.push(w.text);
     vm.greenFlag();
     for (let i = 0; i < 1200 && vm.running; i++) {
-      const me = vm.sprite(lilina), up = vm.sprites.filter((q) => q.clone && q.y < me.y - 10 && q.y > vm.camera.y - 190).sort((a, b) => b.y - a.y)[0];
+      const me = vm.sprite(lilina), up = vm.sprites.filter((q) => q.clone && q.y < me.y - 10 && q.y > vm.cameraOf(me).y - 190).sort((a, b) => b.y - a.y)[0];
       vm.releaseKeys();
       if (i < 900 && up && Math.abs(up.x - me.x) > 6) vm.keyDown(up.x > me.x ? "right" : "left"); // then she lets go, and falls
       vm.tick();
-      trace.push([me.x, me.y, me.direction, vm.camera.y, vm.sprites.length, vm.variables.get("v-score").value].join(" "));
+      trace.push([me.x, me.y, me.direction, vm.cameraOf(me).y, vm.sprites.length, vm.variables.get("v-score").value].join(" "));
     }
     assert.deepEqual(warnings, []);
     return trace;

@@ -4,7 +4,7 @@
 import { registerContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import * as zh from "blockly/msg/zh-hans";
-import { NAMED, NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
+import { DIRECTOR_TOOLBOX, NAMED, NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
@@ -43,7 +43,8 @@ export interface EditorHooks {
   runReporter: (block: BlockState, at: DOMRect) => void;
 }
 export interface Editor {
-  open: (spriteId: string, scripts: BlocksState, variables: { id: string; name: string }[]) => void;
+  /** `director`: the palette goes without what needs a scene. */
+  open: (spriteId: string, scripts: BlocksState, variables: { id: string; name: string }[], director: boolean) => void;
   setRunning: (tops: ReadonlySet<string>) => void;
   /** Blocks that had something to complain about. */
   setWarned: (ids: ReadonlySet<string>) => void;
@@ -106,7 +107,9 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   ws.registerButtonCallback(NEW_VARIABLE, () => void hooks.newVariable().then((name) => { if (name !== null) ws.getVariableMap().createVariable(name); }));
   setUpProcedures(ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
-  ws.updateToolbox(TOOLBOX as unknown as Blockly.utils.toolbox.ToolboxDefinition);
+  let palette: unknown = null;
+  const setPalette = (next: unknown): void => { if (next !== palette) { palette = next; ws.updateToolbox(next as Blockly.utils.toolbox.ToolboxDefinition); } };
+  setPalette(TOOLBOX);
 
   const carrier = createCarrier(host, ws);
   keepLook(ws);
@@ -182,11 +185,11 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     else hooks.runStack(root.id);
   }
 
-  const palette = ws.getFlyout()?.getWorkspace();
-  palette?.addChangeListener((e) => {
+  const inPalette = ws.getFlyout()?.getWorkspace();
+  inPalette?.addChangeListener((e) => {
     if (e.type !== Blockly.Events.CLICK) return;
     const { blockId } = e as Blockly.Events.Click;
-    const root = blockId ? palette.getBlockById(blockId)?.getRootBlock() : null;
+    const root = blockId ? inPalette.getBlockById(blockId)?.getRootBlock() : null;
     if (!root || !second(root)) return;
     if (root.outputConnection) hooks.runReporter(save(root), root.getSvgRoot().getBoundingClientRect());
     else if (root.previousConnection) hooks.runPalette(save(root));
@@ -202,7 +205,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   }
 
   return {
-    open(spriteId, scripts, variables) {
+    open(spriteId, scripts, variables, director) {
       if (current) views.set(current, { x: ws.scrollX, y: ws.scrollY });
       finder.close();
       carrier.giveUp();
@@ -219,6 +222,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();
       settle(scripts);
+      setPalette(director ? DIRECTOR_TOOLBOX : TOOLBOX);
       ws.refreshToolboxSelection();
       current = spriteId;
       const view = views.get(spriteId);

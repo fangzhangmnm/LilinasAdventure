@@ -50,7 +50,7 @@ export interface SpriteState {
     id: string;
     name: string;
     kind: SpriteKind;
-    /** The scene it is in; null: right under the app. */
+    /** The scene a sprite is in. A scene and the app are in nothing: null. */
     parentId: string | null;
     /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
     onStage: boolean;
@@ -106,10 +106,8 @@ export interface Project {
     formatVersion: string;
     /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
     framesPerSecond: FramesPerSecond;
-    /** The point in the middle of the stage, for what is right under the app. Every scene has its own. */
-    camera: Point;
-    /** The scene the game begins with; null: there are no scenes. */
-    openingSceneId: string | null;
+    /** The scene the game begins with. */
+    openingSceneId: string;
     costumes: Costume[];
     sounds: Sound[];
     sprites: SpriteState[];
@@ -124,6 +122,8 @@ export interface Project {
 export declare const NOTHING = "-";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
 export declare const STAGING: Readonly<Record<string, readonly string[]>>;
+/** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
+export declare const needsScene: (type: string) => boolean;
 export declare class ProjectError extends Error {
 }
 export declare function walkBlocks(blocks: BlockState[]): Generator<BlockState>;

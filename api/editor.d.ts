@@ -23,10 +23,11 @@ export interface EditorHooks {
     runReporter: (block: BlockState, at: DOMRect) => void;
 }
 export interface Editor {
+    /** `director`: the palette goes without what needs a scene. */
     open: (spriteId: string, scripts: BlocksState, variables: {
         id: string;
         name: string;
-    }[]) => void;
+    }[], director: boolean) => void;
     setRunning: (tops: ReadonlySet<string>) => void;
     /** Blocks that had something to complain about. */
     setWarned: (ids: ReadonlySet<string>) => void;

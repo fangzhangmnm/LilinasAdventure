@@ -6,6 +6,7 @@ import { draftOf as draftFrom, fromBlocks, fromCall, fromDo, hasExit, toBlocks, 
 import { checkProcedures, paramsOf, readProcedure, renewProcedures } from "../src/procedures.ts";
 import { walkBlocks } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
+import { oneScene } from "./one-scene.mjs";
 
 const shadow = (v) => ({ shadow: typeof v === "number" ? { type: "la_number", fields: { NUM: v } } : { type: "la_text", fields: { TEXT: v } } });
 const b = (type, inputs = {}, fields = {}, extraState) => ({ type, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === "object" ? ("block" in v ? v : { block: v }) : shadow(v)])) });
@@ -25,7 +26,7 @@ const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 function run(blocks, ticks = 5) {
   checkProcedures([...walkBlocks(blocks)]);
   const sprite = { id: "A", name: "A", costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks: structuredClone(blocks) } };
-  const vm = new Vm({ sprites: [sprite], variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [], sounds: [], framesPerSecond: 30, camera: { x: 0, y: 0 } }, new Map([["c1", mask]]));
+  const vm = new Vm({ ...oneScene(sprite), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [], sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]));
   vm.clock = () => 0;
   vm.greenFlag();
   const seen = [];

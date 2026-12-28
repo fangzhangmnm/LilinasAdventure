@@ -93,66 +93,59 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #zoom button:disabled { opacity: .3; cursor: default; }
 #stage { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; border: 1px solid var(--line); touch-action: none; background: #e6f3fb; }
 
-/* The scenes as tabs over a box. One thing, one solid colour with a darker edge and white letters (AGENTS.md); what is raised can be
-   taken or pressed, what is sunk is a place. In front: the tab that is joined to the card below. Played: its flag is lit. */
-#cast { --own: #8c7a5b; --own-edge: #5e503a; --boxed: #4c8ff0; --boxed-edge: #2f66b5; --go: #43a04f;
-  display: flex; flex-direction: column; flex: 1 1 0; min-height: 150px; min-width: 0; }
-#scenes { flex: none; display: flex; align-items: flex-end; gap: 4px; height: 36px; padding: 0 6px; overflow: auto hidden; scrollbar-width: none; }
+/* Everybody has a card of the same size (--w): the scenes, the director first, in one row that slides, and under it the sprites of the one in front.
+   Blue: whose scripts are open. The bar along the bottom: the scene in front. A green flag: it is played. */
+#cast { --w: calc((100cqw - 8px) / 2); container-type: inline-size; display: flex; flex-direction: column; gap: 8px; flex: 1 1 0; min-height: 150px; min-width: 0; }
+@container (min-width: 466px) { #scenes, #sprites { --w: calc((100cqw - 16px) / 3); } }
+@container (max-width: 290px) { #scenes, #sprites { --w: calc(100cqw - 22px); } } /* the next one shows */
+#scenes { flex: none; display: flex; gap: 8px; overflow: auto hidden; scroll-padding-right: 52px; scrollbar-width: none; }
 #scenes::-webkit-scrollbar { display: none; }
-.tab { flex: none; display: flex; align-items: center; height: 30px; padding-right: 3px; border: 2px solid var(--own-edge); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--own); color: #fff; }
-.director { --own: #5b7896; --own-edge: #3b5268; }
-.tab.front { height: 36px; }
-.tab .turn { display: flex; align-items: center; gap: 4px; height: 100%; max-width: 150px; padding: 0 4px 0 10px; font-size: 14px; font-weight: 600; }
-.tab .turn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab .opening { flex: none; width: 16px; height: 16px; }
-.flag { flex: none; display: grid; place-items: center; width: 30px; height: 26px; border-radius: 7px; }
-.flag img { width: 18px; height: 18px; filter: grayscale(1) brightness(1.5); opacity: .75; pointer-events: none; }
-.flag.lit { background: #fff; }
-.flag.lit img { filter: none; opacity: 1; }
-.add-scene { flex: none; height: 28px; padding: 0 12px; border: 2px dashed #bfb8a6; border-bottom: 0; border-radius: 10px 10px 0 0; color: var(--soft); font-size: 14px; white-space: nowrap; }
-#folder { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border: 2px solid var(--own-edge); border-radius: 12px; background: #efeadf; overflow: hidden; }
-#folder:has(> .director) { border-color: #3b5268; background: #e6ebf0; }
-#own { flex: none; display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 3px 6px 3px 3px; background: var(--own); color: #fff; }
-#own .whole { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; height: 40px; padding: 0 7px; border: 2px solid transparent; border-radius: 9px; text-align: left; }
-#own .whole img { grid-row: 1 / 3; width: 28px; height: 28px; }
-#own .whole span { grid-column: 2; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#own .whole small { grid-column: 2; font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-#own .whole.on { border-color: #fff; }
-#own .edit, #own .flag { width: 34px; height: 36px; }
-#own .flag img { width: 22px; height: 22px; }
-.opener { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; height: 32px; padding: 0 8px; border: 2px solid var(--own-edge); border-radius: 8px; font-size: 12px; white-space: nowrap; }
-.opener svg { width: 15px; height: 15px; }
-.opener:disabled { border-color: transparent; cursor: default; }
-.edit { display: grid; place-items: center; width: 32px; height: 30px; border-radius: 8px; }
-.edit svg { width: 15px; height: 15px; }
-#sprites { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); align-content: start; gap: 6px; padding: 6px; overflow: auto; }
 .cell { position: relative; display: grid; min-width: 0; }
-.cell .edit { position: absolute; right: 1px; top: 1px; color: #fff; }
-.cell:has(.out) .edit { color: var(--soft); }
-.card { min-width: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: 18px 15px 15px; column-gap: 8px; align-items: center; height: 60px; padding: 4px 8px; text-align: left; color: #fff; background: var(--boxed); border: 2px solid var(--boxed-edge); border-radius: 11px; }
-.card img { grid-row: 1 / 4; width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
-.card span { font-size: 14px; line-height: 18px; font-weight: 600; padding-right: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card i, .card small { font-size: 12px; line-height: 15px; font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
-/* on the stage: her place is empty, and what is left of her in it is her shape */
-.card.out, .card.add { color: #4d4a42; background: #d9d2c2; border-color: #b9b09b; }
-.director + #sprites .card.out, .director + #sprites .card.add { background: #ccd5de; border-color: #a7b4c1; }
+.tab { flex: none; width: var(--w); grid-template-columns: minmax(0, 1fr) 32px; }
+.card { min-width: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: 18px 15px 15px; align-content: center; column-gap: 8px; align-items: center; height: 56px; padding: 0 7px; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 12px; }
+.card img { grid-column: 1; grid-row: 1 / 4; width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+.card span, .card i, .card small { grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card span { font-size: 15px; line-height: 18px; font-weight: 600; padding-right: 18px; }
+.card i, .card small { font-size: 12px; line-height: 15px; font-style: normal; color: var(--soft); font-variant-numeric: tabular-nums; }
+.tab .card { border-radius: 12px 0 0 12px; padding-bottom: 3px; }
+.tab:not(.director) .card { grid-template-columns: minmax(0, 1fr); }
+.tab:not(.director) .card > * { grid-column: 1; }
+.tab.director .card span { grid-row: 1 / 4; }
+.card span svg { width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; color: #8c7a5b; }
+.tab.front .card, .tab.front .flag { box-shadow: inset 0 -3px 0 #8c7a5b; }
+.tab.front .card { background: #f3f1ea; }
+.flag { display: grid; place-items: center; border: 2px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; background: #f3f1ea; }
+.flag img { width: 20px; height: 20px; filter: grayscale(1); opacity: .45; pointer-events: none; }
+.flag.lit { background: #e9f5ea; }
+.flag.lit img { filter: none; opacity: 1; }
+.cell .edit { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 30px; height: 28px; border-radius: 9px; color: var(--soft); }
+.tab .edit { right: 32px; }
+.cell:has(.on) .edit { color: var(--pick); }
+.edit svg { width: 15px; height: 15px; }
+.add-scene { flex: none; position: sticky; right: 0; z-index: 1; display: grid; place-content: center; justify-items: center; width: 44px; border: 2px dashed var(--line); border-radius: 12px; background: var(--panel); color: var(--soft); font-size: 16px; line-height: 1.2; }
+.add-scene span { font-size: 12px; }
+#folder { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border-radius: 12px; }
+#sprites { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, var(--w)); align-content: start; gap: 8px; overflow: auto; }
+#sprites p { grid-column: 1 / -1; margin: 0; padding: 10px 4px; color: var(--soft); font-size: 14px; }
+/* on the stage: what is left of her in the box is her shape */
+.card.out { background: #f3f1ea; }
 .card.out img:not(.blank) { filter: brightness(0); opacity: .28; }
-.card.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
-.card.add { grid-template: none; place-items: center; font-size: 14px; }
+.card.add { grid-template: none; place-items: center; height: 40px; border-style: dashed; background: var(--panel); color: var(--soft); font-size: 14px; }
+.cell .card.on { border-color: var(--pick); background: #eef5ff; }
 /* what is held would be put down here */
-.card.drop, .tab.into, .tab.drop, #folder #own .whole.drop { box-shadow: 0 0 0 3px var(--go); }
-#folder.into { border-color: #43a04f; box-shadow: 0 0 0 2px #43a04f; }
-.tab.into, .tab.drop { box-shadow: inset 0 0 0 3px #fff; }
+.cell .card.drop, .tab.into .card, .tab.drop .card { border-color: #43a04f; background: #e9f7ea; }
+#folder.into { box-shadow: 0 0 0 3px #43a04f; }
 /* a sprite in the hand (sprite-drag.ts): its card, and over the stage the picture itself */
-.card.held { --boxed: #4c8ff0; position: fixed; z-index: 100; margin: 0; pointer-events: none; }
+.card.held { position: fixed; z-index: 100; margin: 0; border-color: var(--pick); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); pointer-events: none; }
 .card.held[hidden] { display: none; }
-.card.held.clear { opacity: .4; } /* the tabs show through */
+.card.held.clear { opacity: .4; } /* the cards of the scenes show through */
 .card.away { opacity: .35; }
+.btn.opener { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
+.btn.opener svg { width: 16px; height: 16px; }
 .standing { position: fixed; z-index: 100; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 /* whose the scripts are */
 #whose { position: absolute; right: 86px; top: 10px; max-width: min(260px, calc(100% - 100px)); height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 11px; background: #fff; border: 1px solid var(--line); font-size: 14px; white-space: nowrap; pointer-events: none; }
 #whose b { padding: 2px 8px; border-radius: 6px; background: #8c7a5b; color: #fff; font-size: 13px; }
-#whose b.director { background: #5b7896; }
 #whose b, #whose span { overflow: hidden; text-overflow: ellipsis; }
 
 #pad { display: none; flex: none; align-items: flex-end; justify-content: space-between; margin-top: auto; padding: 4px 2px; }
@@ -188,18 +181,16 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   :root { --cards: 200px; }
   #flag, #stop { width: 36px; }
   #side { padding: 6px; gap: 6px; }
-  .card { padding: 3px 6px; grid-template-columns: 28px minmax(0, 1fr); column-gap: 6px; }
+  .card { padding: 0 6px; grid-template-columns: 28px minmax(0, 1fr); column-gap: 6px; }
   .card img { width: 28px; height: 28px; }
-  .card.add { height: 34px; grid-template-columns: 1fr; }
-  #folder { overflow: auto; }
-  #own { flex-wrap: wrap; justify-content: flex-end; }
-  #own .whole { flex-basis: 100%; }
-  #own .edit, #own .flag { width: 28px; }
-  .opener { margin-right: auto; }
-  .opener svg { display: none; }
+  .card span { font-size: 14px; }
+  #cast { gap: 6px; }
+  .tab { grid-template-columns: minmax(0, 1fr) 28px; }
+  .tab .edit { right: 28px; }
+  .add-scene { position: static; }
+  #scenes { scroll-padding-right: 0; }
   #whose { right: 12px; top: 56px; height: 30px; max-width: 114px; padding: 0 6px; font-size: 13px; }
   #whose b { padding: 1px 5px; font-size: 12px; }
-  #sprites { flex: none; overflow: visible; grid-template-columns: minmax(0, 1fr); }
   #views { gap: 1px; }
   #tabs button { padding: 0 6px; font-size: 12px; }
   #views .tool { padding: 0 5px; min-width: 0; font-size: 12px; }

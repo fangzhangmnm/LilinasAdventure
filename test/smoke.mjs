@@ -86,7 +86,8 @@ async function open(viewport, touch) {
     const scrolled = await locator.evaluate((e) => { // the box of sprites is short, the tabs are narrow; what is out of sight is scrolled to first, as a person would
       const l = e.closest("#sprites, #scenes"); if (!l) return false;
       const r = e.getBoundingClientRect(), b = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      if (y - 8 > b.top && y + 8 < b.bottom && x - 8 > b.left && x + 8 < b.right) return false;
+      const over = l.querySelector(".add-scene"), right = over && over !== e ? Math.min(b.right, over.getBoundingClientRect().left) : b.right; // it stays at the end of the row, over the cards
+      if (y - 8 > b.top && y + 8 < b.bottom && x - 8 > b.left && x + 8 < right) return false;
       e.scrollIntoView({ block: "center", inline: "center" }); return true;
     });
     if (scrolled) await page.waitForTimeout(600); // a finger that comes sooner only stops the scrolling
@@ -678,7 +679,7 @@ async function open(viewport, touch) {
     await tap(page.locator(".gallery .btn", { hasText: "平台" }));
     await page.waitForTimeout(700);
     let p = await saved();
-    assert.deepEqual(p.sprites.map((s) => s.name), ["莉莉娜", "锤子", "平台"]);
+    assert.deepEqual(p.sprites.map((s) => s.name), ["莉莉娜", "锤子", "平台", "舞台", "导演"]);
     assert.equal(await page.locator(".card.on span").textContent(), "平台");
 
     await tap(page.locator(".card.add"));
@@ -752,7 +753,7 @@ async function open(viewport, touch) {
     await page.waitForTimeout(800);
     p = await saved();
     assert.equal(await page.locator("dialog[open]").count(), 0);
-    assert.deepEqual([p.sprites.length, p.variables.length, p.costumes.some((c) => c.name === "二")], [3, 0, false]);
+    assert.deepEqual([p.sprites.length, p.variables.length, p.costumes.some((c) => c.name === "二")], [5, 0, false]);
 
     // the frame rate is in the project
     await tap(page.locator("#fps"));
@@ -881,24 +882,20 @@ async function open(viewport, touch) {
     await page.waitForTimeout(300);
     assert.equal(await page.locator("#bar-slow").count(), 0);
 
-    // a file from 0.1.x: opens, and asks before the old pictures are swapped
+    // a file from before: it is not opened, the reason is said, and what is here stays
     const old = await saved();
-    old.formatVersion = "1.0.0"; delete old.framesPerSecond; delete old.camera; delete old.messages; delete old.sounds;
-    for (const s of old.sprites) { s.scripts.blocks = []; delete s.soundIds; delete s.volume; } // there was no broadcasting then
-    for (const c of old.costumes) { c.png = `data:image/png;base64,${wide.toString("base64")}`; delete c.unitsPerPixel; c.faces = "left"; }
-    await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
-    const fresh = await saved();
+    for (const s of old.sprites) if (s.kind === "sprite") s.parentId = null; // everybody on the stage of the project
+    const kept = await saved();
     await openText(JSON.stringify(old));
-    assert.match(await page.locator("dialog[open]").textContent(), /换成新画吗/);
-    await page.screenshot({ path: "tmp/old-art.png" });
+    assert.match(await page.locator("dialog[open]").textContent(), /is in no scene/);
+    await page.screenshot({ path: "tmp/refused.png" });
     await tap(page.locator("dialog .btn.main"));
     await page.waitForTimeout(900);
-    p = await saved();
-    assert.deepEqual(p.costumes.slice(0, fresh.costumes.length), fresh.costumes);
-    assert.deepEqual([p.formatVersion, p.framesPerSecond], ["1.20.0", 30]);
+    assert.deepEqual(await saved(), kept);
 
     // Doodle Jump, opened from a file and played on the screen keys
     await openText(writeProject(doodleJump()));
+    await tap(page.locator("dialog .btn.danger")); await page.waitForTimeout(800); // in place of what was made above
     assert.equal(await page.locator("dialog[open]").count(), 0);
     await page.screenshot({ path: "tmp/jump-blocks.png" });
     const file = await saved();
@@ -1213,6 +1210,7 @@ async function open(viewport, touch) {
     const box = () => page.locator("#stage").boundingBox();
     const at = async (x, y) => { const r = await box(); return { x: r.x + (x / 480 + 0.5) * r.width, y: r.y + (0.5 - y / 360) * r.height }; };
     const on = () => page.locator(".card.on span").first().textContent();
+    const camera = async () => (await saved()).sprites.find((s) => s.kind === "scene").camera;
     const view = () => page.locator('#tabs [aria-pressed="true"]').getAttribute("data-view"), following = () => page.locator("#follow").getAttribute("aria-pressed");
     const near = (a, b, by, what) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= by), `${what}: ${a}, not ${b}`);
     const load = async (change) => { await page.waitForTimeout(650); const p = await saved(); change(p); await u.openText(JSON.stringify(p)); if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700); } };
@@ -1284,7 +1282,7 @@ async function open(viewport, touch) {
     await hand.drag(await at(-200, -120), await at(180, 80)); await page.waitForTimeout(400); eye = [eye[0] - 380 / zoom, eye[1] - 200 / zoom];
     await hand.drag(await w(...await pos("莉莉娜"), eye), await w(-120, 60, eye)); await page.waitForTimeout(500);
     near(await pos("莉莉娜"), [-120, 60], 30, "home");
-    const home = await pos("莉莉娜"); assert.deepEqual(await saved().then((p) => p.camera), { x: 0, y: 0 }, "the camera of the project has not moved");
+    const home = await pos("莉莉娜"); assert.deepEqual(await camera(), { x: 0, y: 0 }, "the camera of the scene has not moved");
     if (touch) { // a second finger on the way: she stays where the first one had her, and is not picked
       const p = await w(...home, eye), send = (type, l) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: l.map((q, id) => ({ ...q, id })) });
       await tap(page.locator(".card", { hasText: "锤子" }));
@@ -1299,7 +1297,7 @@ async function open(viewport, touch) {
     // it goes on following
     await load((p) => { p.sprites[0].x = 0; p.sprites[0].y = 0; p.sprites[0].scripts.blocks = [{ type: "camera_goto", id: "go", x: 40, y: 60, inputs: { X: number(700), Y: number(0) } }]; });
     await hand.twice(await u.onCode("camera_goto")); await page.waitForTimeout(700);
-    assert.equal(await view(), "editor", "blocks run by hand do not change the view"); assert.equal((await saved()).camera.x, 700);
+    assert.equal(await view(), "editor", "blocks run by hand do not change the view"); assert.equal((await camera()).x, 700);
     const [hx, hy] = await pos("锤子"); await hand.drag(await at(-200, 0), await at(-150, 0)); // empty ground there: this moves the view off the camera
     assert.deepEqual(await pos("锤子"), [hx, hy]); assert.equal(await following(), "false");
     assert.deepEqual(u.errors, []);
@@ -2148,10 +2146,11 @@ async function open(viewport, touch) {
     const { page, tap, take, onCode, saved, openText, hand, pos, stageView } = u, how = touch ? "touch" : "mouse";
     const now = async () => { await page.waitForTimeout(700); return saved(); };
     const one = (q, name) => q.sprites.find((s) => s.name === name);
-    const tab = (name) => page.locator(".tab").filter({ has: page.getByText(name, { exact: true }) }), turn = (name) => tap(tab(name).locator(".turn")), card = (name) => page.locator(".card", { hasText: name });
-    const tabs = () => page.locator(".tab .turn span").allTextContents(), box = () => page.locator("#sprites .card[data-id] > span").allTextContents();
-    const front = () => page.locator(".tab.front .turn span").textContent(), whose = () => page.locator("#whose > *").allTextContents();
-    const state = (name) => card(name).locator("i").textContent(), lit = () => page.locator(".tab:has(.flag.lit) .turn span").allTextContents(), opening = () => page.locator(".tab:has(.opening) .turn span").allTextContents();
+    const tab = (name) => page.locator(".tab").filter({ has: page.getByText(name, { exact: true }) }), turn = (name) => tap(tab(name).locator(".card")), card = (name) => page.locator(".card", { hasText: name });
+    const tabs = () => page.locator(".tab .card span").allTextContents(), box = () => page.locator("#sprites .card[data-id] > span").allTextContents();
+    const front = () => page.locator(".tab.front .card span").textContent(), whose = () => page.locator("#whose > *").allTextContents();
+    const state = (name) => card(name).locator("i").textContent(), lit = () => page.locator(".tab:has(.flag.lit) .card span").allTextContents(), opening = () => page.locator(".tab .card span:has(svg)").allTextContents();
+    const ok = () => tap(page.locator("dialog .sheet-row .btn.main"));
     const view = () => page.locator('#tabs [aria-pressed="true"]').getAttribute("data-view"), said = () => page.locator("#toast").textContent();
     const middle = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
     const at = async (x, y) => { const r = await page.locator("#stage").boundingBox(); return { x: r.x + (x / 480 + 0.5) * r.width, y: r.y + (0.5 - y / 360) * r.height }; };
@@ -2165,31 +2164,52 @@ async function open(viewport, touch) {
     };
     const load = async (q) => { await openText(JSON.stringify(q)); if (await page.locator("dialog[open]").count()) { await tap(page.locator("dialog .btn.danger")); await page.waitForTimeout(700); } };
 
-    // the director's tab is there from the start; looking at it is not yet writing for it
-    assert.deepEqual([await tabs(), await front(), await box(), await whose()], [["导演"], "导演", ["莉莉娜", "锤子"], ["导演", "莉莉娜"]]);
+    // a new project is one scene with everybody in it, and it plays; the only scene stays
+    assert.deepEqual([await tabs(), await front(), await box(), await whose(), await opening()], [["导演", "舞台"], "舞台", ["莉莉娜", "锤子"], ["舞台", "莉莉娜"], ["舞台"]]);
+    await tap(page.locator("#flag")); await page.waitForTimeout(200);
+    assert.deepEqual([await lit(), await view()], [["舞台"], "game"]);
+    await tap(page.locator("#stop")); await stageView("editor");
+    await tap(tab("舞台").locator(".edit"));
+    assert.equal(await page.locator("dialog .costume:not(.sound)").count(), 0);
+    assert.ok(await page.locator("dialog .btn.danger", { hasText: "删除场景" }).isDisabled());
+    assert.match(await page.locator("dialog").textContent(), /只剩这一个场景/);
+    await ok();
+    // the cards of the scenes are as large as those of the sprites
+    const size = async (l) => { const r = await l.boundingBox(); return [Math.round(r.width), Math.round(r.height)]; };
+    const [one1, one2] = [await size(tab("舞台")), await size(page.locator("#sprites .cell").first())];
+    assert.ok(Math.abs(one1[0] - one2[0]) <= 1 && Math.abs(one1[1] - one2[1]) <= 1, `${one1} and ${one2}`);
+
     await tap(page.locator(".add-scene"));
     let q = await now();
     assert.equal(one(q, "场景").kind, "scene");
-    assert.deepEqual([await tabs(), await front(), await box(), await whose()], [["导演", "场景"], "场景", [], ["场景"]]);
-    assert.deepEqual([q.openingSceneId, await opening()], [one(q, "场景").id, ["场景"]], "the game begins with the only one");
+    assert.deepEqual([await tabs(), await front(), await box(), await whose()], [["导演", "舞台", "场景"], "场景", [], ["场景"]]);
+    assert.deepEqual([q.openingSceneId, await opening()], [one(q, "舞台").id, ["舞台"]], "the game still begins with the first one");
     await tap(page.locator(".card.add"));
     await tap(page.locator(".gallery .btn", { hasText: "平台" }));
     q = await now();
     const scene = one(q, "场景").id;
     assert.equal(one(q, "平台").parentId, scene, "it goes into the box in front");
     assert.deepEqual([await box(), await whose()], [["平台"], ["场景", "平台"]]);
-    assert.ok(await drawn(0, 0)); assert.ok(!(await drawn(110, 0)), "nothing of the director's on this scene's stage");
+    assert.ok(await drawn(0, 0)); assert.ok(!(await drawn(110, 0)), "nothing of the other scene's on this one's stage");
     await page.screenshot({ path: `tmp/scene-${how}.png` });
 
-    // a tab brings its box and its stage; the scripts stay, and what is played stays
-    await turn("导演");
-    assert.deepEqual([await box(), await whose(), await lit(), await page.locator(".card.on").count()], [["莉莉娜", "锤子"], ["场景", "平台"], ["场景"], 0]);
+    // a card brings its box and its stage; the scripts stay, and what is played stays. Tapped again it opens its own scripts
+    await turn("舞台");
+    assert.deepEqual([await box(), await whose(), await lit(), await page.locator(".card.on").count()], [["莉莉娜", "锤子"], ["场景", "平台"], ["舞台"], 0]);
     assert.ok(await drawn(110, 0), "the hammer");
     assert.deepEqual((await now()).sprites, q.sprites);
-    await turn("场景");
+    await turn("舞台"); assert.deepEqual([await whose(), await page.locator(".tab.front .card.on").count()], [["舞台"], 1]);
+    // the director has no box, and its stage is that of the scene before
+    await turn("导演");
+    assert.deepEqual([await front(), await page.locator("#sprites .cell, #sprites .card").count(), await page.locator("#sprites").textContent()], ["导演", 0, "角色都住在场景里。"]);
+    assert.ok(await drawn(110, 0), "still the hammer");
+    await hand.drag(await at(110, 0), await middle(page.locator("#sprites"))); assert.equal(one(await now(), "锤子").onStage, true, "there is no box to put it in");
+    await turn("场景"); await tap(card("平台"));
+    q = await now();
+    assert.equal(one(q, "锤子").onStage, true);
 
     // off the stage into the box, where she keeps her place; out of the box to where she is let go
-    await hand.drag(await at(0, 0), await middle(page.locator("#own .whole")));
+    await hand.drag(await at(0, 0), await middle(card("平台")));
     assert.equal(await state("平台"), "在箱子里");
     q = await now();
     assert.deepEqual([one(q, "平台").onStage, one(q, "平台").x, one(q, "平台").y], [false, 0, 0]);
@@ -2207,7 +2227,8 @@ async function open(viewport, touch) {
 
     // tapped twice: the stage goes to where she is. Once: only her scripts
     q = await now(); one(q, "平台").x = 1500; one(q, "平台").y = -700; await load(q);
-    assert.equal(await front(), "场景", "the one that the game begins with");
+    assert.equal(await front(), "舞台", "the one that the game begins with");
+    await turn("场景");
     await stageView("game");
     await tap(card("平台")); await page.waitForTimeout(500); assert.equal(await view(), "game");
     await hand.twice(await middle(card("平台")));
@@ -2215,21 +2236,22 @@ async function open(viewport, touch) {
     assert.deepEqual([await view(), await page.locator("#follow").getAttribute("aria-pressed"), await page.locator("dialog[open]").count()], ["editor", "false", 0]);
     await page.waitForTimeout(900); assert.ok(await drawn(0, 0), "in the middle");
     // each scene is looked at in its own way
-    await turn("导演"); assert.equal(await page.locator("#follow").getAttribute("aria-pressed"), "true");
+    await turn("舞台"); assert.equal(await page.locator("#follow").getAttribute("aria-pressed"), "true");
     await turn("场景"); assert.equal(await page.locator("#follow").getAttribute("aria-pressed"), "false");
     await tap(page.locator("#follow"));
 
     // the blocks: bring the scene on by its name, from the director's own scripts
-    await turn("导演");
-    await tap(page.locator("#own .whole"));
+    await turn("导演"); await turn("导演");
     q = await now();
     assert.equal(q.sprites.filter((s) => s.kind === "app").length, 1); assert.deepEqual(await whose(), ["导演"]);
+    const palette = (await page.locator(".blocklyToolboxCategory").allTextContents()).map((t) => t.trim());
+    assert.deepEqual([palette.some((t) => /运动|外观|摄像机/.test(t)), palette.includes("场景"), palette.includes("控制")], [false, true, true], "it has no place, no looks and no camera");
     await take("场景", "scene_enter", { x: 520, y: 200 });
     await page.screenshot({ path: `tmp/scene-blocks-${how}.png` });
     await tap(page.locator(".blocklySvg > .blocklyWorkspace .scene_enter .blocklyDropdownRect, .blocklySvg > .blocklyWorkspace .scene_enter .blocklyDropdownField").first());
     await page.waitForTimeout(300);
-    assert.deepEqual((await page.locator(".blocklyMenuItem").allTextContents()).map((t) => t.trim()), ["自己", "我所在的场景", "莉莉娜", "锤子", "场景"]);
-    await tap(page.locator(".blocklyMenuItem").nth(4));
+    assert.deepEqual((await page.locator(".blocklyMenuItem").allTextContents()).map((t) => t.trim()), ["自己", "我所在的场景", "舞台", "场景"], "nobody is in a scene with it");
+    await tap(page.locator(".blocklyMenuItem").last());
     q = await now();
     assert.equal(q.sprites.find((s) => s.kind === "app").scripts.blocks[0].fields.TARGET, scene);
     await turn("场景"); await tap(card("平台"));
@@ -2239,63 +2261,64 @@ async function open(viewport, touch) {
 
     // the flags: a scene's plays that one and leaves the director alone, the director's is the whole game
     const start = (id) => ({ type: "event_flag", id: `f${id}`, x: 60, y: 60, next: { block: { type: "data_change", id, fields: { VAR: { id } }, inputs: { VALUE: { shadow: { type: "la_number", fields: { NUM: 1 } } } } } } });
-    await tap(page.locator(".add-scene"));
-    assert.deepEqual([await tabs(), await front(), await opening()], [["导演", "场景", "场景 2"], "场景 2", ["场景"]]);
     q = await now();
     q.variables = ["director", "one", "two"].map((id) => ({ id, name: id, value: 0, shown: true, spriteId: null }));
-    q.sprites.find((s) => s.kind === "app").scripts.blocks = [start("director")]; one(q, "场景").scripts.blocks = [start("one")]; one(q, "场景 2").scripts.blocks = [start("two")];
+    q.sprites.find((s) => s.kind === "app").scripts.blocks = [start("director")]; one(q, "舞台").scripts.blocks = [start("one")]; one(q, "场景").scripts.blocks = [start("two")];
     await load(q);
     const counts = async () => (await now()).variables.map((v) => v.value);
-    await tap(tab("场景 2").locator(".flag"));
-    assert.deepEqual([await counts(), await lit(), await front(), await view()], [[0, 0, 1], ["场景 2"], "场景", "game"]);
-    assert.match(await page.locator("#own small").textContent(), /^没在演/);
-    await tap(page.locator("#own .flag"));
-    assert.deepEqual([await counts(), await lit()], [[0, 1, 1], ["场景"]]);
+    await tap(tab("场景").locator(".flag"));
+    assert.deepEqual([await counts(), await lit(), await front(), await view()], [[0, 0, 1], ["场景"], "舞台", "game"]);
+    assert.deepEqual([await state("舞台"), await state("场景")].map((t) => /^没/.test(t)), [true, false]);
+    await tap(tab("舞台").locator(".flag"));
+    assert.deepEqual([await counts(), await lit()], [[0, 1, 1], ["舞台"]]);
     await tap(page.locator("#flag"));
-    assert.deepEqual([await counts(), await lit()], [[1, 2, 1], ["场景"]], "from the opening on");
+    assert.deepEqual([await counts(), await lit()], [[1, 2, 1], ["舞台"]], "from the opening on");
     // the opening is moved, and kept
-    await turn("场景 2"); await tap(page.locator(".opener"));
-    assert.deepEqual([await opening(), await page.locator(".opener").textContent(), await page.locator(".opener").isDisabled()], [["场景 2"], "开场", true]);
+    await tap(tab("场景").locator(".edit")); await tap(page.locator("dialog .opener"));
+    assert.ok(await page.locator("dialog .opener").isDisabled()); await ok(); await page.waitForTimeout(200);
+    assert.deepEqual(await opening(), ["场景"]);
     await tap(page.locator("#flag"));
-    assert.deepEqual([await counts(), await lit()], [[2, 2, 2], ["场景 2"]]);
+    assert.deepEqual([await counts(), await lit()], [[2, 2, 2], ["场景"]]);
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(400);
-    assert.deepEqual([await opening(), await front(), (await saved()).openingSceneId], [["场景 2"], "场景 2", one(await saved(), "场景 2").id]);
+    assert.deepEqual([await opening(), await front(), (await saved()).openingSceneId], [["场景"], "场景", scene]);
 
-    // a scene with someone in it stays; empty, and with no block for it, it goes, and the opening is the other one's again
-    await turn("场景"); await tap(page.locator("#own .edit")); await page.waitForTimeout(200);
-    assert.equal(await page.locator("dialog .costume:not(.sound)").count(), 0);
+    // a scene with someone in it stays; empty, and with no block for it, it goes, and the opening is another one's again
+    await tap(tab("场景").locator(".edit")); await page.waitForTimeout(200);
     await tap(page.locator("dialog .btn.danger", { hasText: "删除场景" }));
     assert.match(await said(), /还有角色/);
     await page.locator("dialog .field").fill("一局");
-    await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(200);
-    assert.deepEqual(await tabs(), ["导演", "一局", "场景 2"]);
-    await turn("场景 2"); await tap(page.locator("#own .edit")); await page.waitForTimeout(200);
+    await ok(); await page.waitForTimeout(200);
+    assert.deepEqual(await tabs(), ["导演", "舞台", "一局"]);
+    await tap(page.locator(".add-scene")); assert.equal(await front(), "场景");
+    await tap(tab("场景").locator(".edit")); await page.waitForTimeout(200); await tap(page.locator("dialog .opener"));
     await tap(page.locator("dialog .btn.danger", { hasText: "删除场景" })); await page.waitForTimeout(150);
     await tap(page.locator("dialog .btn.danger", { hasText: "删除场景" }).last()); await page.waitForTimeout(300);
-    assert.deepEqual([await tabs(), await front(), await opening()], [["导演", "一局"], "一局", ["一局"]]);
+    assert.deepEqual([await tabs(), await front(), await opening()], [["导演", "舞台", "一局"], "舞台", ["舞台"]]);
 
     // onto a tab: she belongs there from now on. Her own tab is no news
-    await turn("导演"); await tap(card("锤子")); await page.waitForTimeout(500);
-    const into = () => page.locator(".tab.into .turn span").allTextContents();
-    await carry("锤子", await middle(tab("导演").locator(".turn")), async () => assert.deepEqual(await into(), []));
+    await tap(card("锤子")); await page.waitForTimeout(500);
+    const into = () => page.locator(".tab.into .card span").allTextContents();
+    await carry("锤子", await middle(tab("舞台").locator(".card")), async () => assert.deepEqual(await into(), []));
+    // nor is the director's a place for anybody
+    await carry("锤子", await middle(tab("导演").locator(".card")), async () => assert.deepEqual(await into(), []));
     assert.deepEqual([await box(), await page.locator("dialog[open]").count()], [["莉莉娜", "锤子"], 0]);
-    await carry("锤子", await middle(tab("一局").locator(".turn")), async () => { assert.deepEqual(await into(), ["一局"]); await page.screenshot({ path: `tmp/scene-move-${how}.png` }); });
+    await carry("锤子", await middle(tab("一局").locator(".card")), async () => { assert.deepEqual(await into(), ["一局"]); await page.screenshot({ path: `tmp/scene-move-${how}.png` }); });
     q = await now();
     assert.equal(one(q, "锤子").parentId, scene);
     assert.match(await said(), /锤子.*一局/);
-    assert.deepEqual([await front(), await box(), await whose()], ["导演", ["莉莉娜"], ["一局", "锤子"]]);
+    assert.deepEqual([await front(), await box(), await whose()], ["舞台", ["莉莉娜"], ["一局", "锤子"]]);
 
     // blocks held on a tab: its box comes to the front, and someone in it gets a copy
     await tap(card("莉莉娜")); await take("外观", "looks_hide", { x: 520, y: 300 }); await page.waitForTimeout(700);
     const g = await onCode("looks_hide");
-    await hand.carry({ x: g.x, y: g.y }, async (move) => { await move(await middle(tab("一局").locator(".turn"))); await page.waitForTimeout(700); assert.equal(await front(), "一局"); await move(await middle(card("锤子"))); },
+    await hand.carry({ x: g.x, y: g.y }, async (move) => { await move(await middle(tab("一局").locator(".card"))); await page.waitForTimeout(700); assert.equal(await front(), "一局"); await move(await middle(card("锤子"))); },
       async () => { assert.equal(await page.locator(".card.drop").count(), 1); await page.screenshot({ path: `tmp/scene-give-${how}.png` }); });
     q = await now();
-    assert.deepEqual([one(q, "锤子").scripts.blocks.map((b) => b.type), one(q, "莉莉娜").scripts.blocks.map((b) => b.type), await whose()], [["looks_hide"], ["looks_hide"], ["导演", "莉莉娜"]]);
+    assert.deepEqual([one(q, "锤子").scripts.blocks.map((b) => b.type), one(q, "莉莉娜").scripts.blocks.map((b) => b.type), await whose()], [["looks_hide"], ["looks_hide"], ["舞台", "莉莉娜"]]);
     // let go on the tab itself: nothing is given, and here it is back in its place
-    await hand.carry({ x: g.x, y: g.y }, async (move) => move(await middle(tab("导演").locator(".turn"))));
+    await hand.carry({ x: g.x, y: g.y }, async (move) => move(await middle(tab("舞台").locator(".card"))));
     q = await now();
-    assert.deepEqual([q.sprites.map((s) => s.scripts.blocks.length).reduce((a, b) => a + b), Math.round((await onCode("looks_hide")).x)], [5, Math.round(g.x)]);
+    assert.deepEqual([q.sprites.map((s) => s.scripts.blocks.length).reduce((a, b) => a + b), Math.round((await onCode("looks_hide")).x)], [6, Math.round(g.x)]);
     if (touch) { // a finger that does not wait scrolls
       await turn("一局");
       const list = page.locator("#sprites"); await list.evaluate((e) => { e.scrollTop = 0; });

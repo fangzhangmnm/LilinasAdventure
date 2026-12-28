@@ -9,6 +9,7 @@ import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/proje
 import { TemplateError, fill, readMarks, readTemplate, withHole } from "../src/template.ts";
 import { readFraction } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
+import { oneScene } from "./one-scene.mjs";
 
 test("templates: names, nameless holes, braces", () => {
   const say = (t, v = {}) => fill(readTemplate(t), (s) => v[s]);
@@ -30,9 +31,9 @@ let made = 0;
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const words = (t, slots = {}) => block("op_format", Object.fromEntries(Object.entries(slots).map(([k, v]) => [`SLOT_${k}`, v])), { TEMPLATE: t });
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
-const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, camera: { x: 0, y: 0 }, messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "gold", value: 7, shown: true, spriteId: null }],
-  costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3 }],
-  sprites: [{ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } }] });
+const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "gold", value: 7, shown: true, spriteId: null }],
+  costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }],
+  ...oneScene({ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } }) });
 const make = (blocks = [], random) => { const vm = new Vm(project(blocks), new Map([["c", mask]]), random); vm.said = []; vm.onWarning = (w) => vm.said.push(w); return vm; };
 const op = (type, x, FN) => block(`op_${type}`, Object.fromEntries(x.map((q, i) => ["ABC"[i], q])), FN ? { FN } : {});
 const gold = () => block("data_get", {}, { VAR: { id: "v" } });

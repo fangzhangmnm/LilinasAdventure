@@ -9,10 +9,10 @@ const classes = new Set();
 globalThis.document = { body: { classList: { toggle: (name, on) => void (on ? classes.add(name) : classes.delete(name)) } } };
 const ACTIONS = ["playPointer", "dragSprite", "pickSprite", "moveEye", "findBlocks", "blockKeys", "leaveLargeStage"];
 const may = () => ACTIONS.filter((a) => can(a));
-const is = (stageView, stageSize, ...on) => { assert.deepEqual(editorState(), { stageView, stageSize, tab: null }); assert.deepEqual([...classes], on, "the classes for styles.css come from the state"); };
+const is = (stageView, stageSize, ...on) => { assert.deepEqual(editorState(), { stageView, stageSize, tab: null, scene: "" }); assert.deepEqual([...classes], on, "the classes for styles.css come from the state"); };
 
 test("what may be done in the editor, in the game, and in the enlarged game", () => {
-  assert.deepEqual(editorState(), { stageView: "editor", stageSize: "small", tab: null });
+  assert.deepEqual(editorState(), { stageView: "editor", stageSize: "small", tab: null, scene: "" });
   setStageView("editor"); is("editor", "small", "editing");
   assert.deepEqual(may(), ["dragSprite", "pickSprite", "moveEye", "findBlocks", "blockKeys"]);
   setStageView("game"); is("game", "small");
@@ -29,10 +29,10 @@ test("only the game is enlarged, and it stays the game when it is small again", 
   setStageSize("large"); setStageView("editor"); is("editor", "small", "editing");
 });
 
-test("the tab in front is one more thing, and changes nothing of the others", () => {
+test("the scene in front is one more thing, and changes nothing of the others; the stage keeps it while the director is in front", () => {
   const { stageView, stageSize } = editorState(), before = may();
-  setTab("a scene"); assert.deepEqual(editorState(), { stageView, stageSize, tab: "a scene" }); assert.deepEqual(may(), before);
-  setTab(null); is(stageView, stageSize, "editing");
+  setTab("a scene"); assert.deepEqual(editorState(), { stageView, stageSize, tab: "a scene", scene: "a scene" }); assert.deepEqual(may(), before);
+  setTab(null); assert.deepEqual(editorState(), { stageView, stageSize, tab: null, scene: "a scene" });
 });
 
 test("only editor-state.ts reads or writes the classes of the body that it makes", () => {

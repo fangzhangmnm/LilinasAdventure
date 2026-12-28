@@ -1,52 +1,38 @@
 // The project = everything a person makes here. This is also the file format (JSON), so it stands on its own:
 // costumes are embedded as PNG and sounds as the audio file they came from, everything that is referred to has a GUID, and numbers are plain stage units.
-// 1.1.0 (app 0.2.0) added unitsPerPixel, framesPerSecond, camera and spriteId; a 1.0 file has none of them and always
-// meant 3, 30, the middle, and "every sprite". 1.1.0 also dropped `faces`: every costume is drawn looking right.
-// 1.2.0 (app 0.2.2) added messages; an older file has none and gets what a new project starts with.
-// 1.3.0 (app 0.2.3) added sounds, soundIds and volume; an older file has no sounds, and 100 was how loud everything was.
-// 1.4.0 (app 0.2.5) added op_format (field TEMPLATE); its inputs are SLOT_ and a name from the text.
-//       NUM of la_number may also be a fraction as it was typed: "7/7".
-//       A la_text typed straight into data_set, op_gt, op_lt or op_equals reads the same way: it is the number 1, not words.
-// 1.5.0 (app 0.2.9) added the mathematics: op_power, op_sqrt, op_root, op_abs, op_floor, op_ceil, op_negate, op_degrees, op_ge, op_le, op_ne,
-//       op_choose, and op_fn1, op_fn2, op_fn3, whose field FN is the name of a function in calc.ts.
-// 1.6.0 (app 0.2.10) added op_sum and op_product, whose field INDEX is the letter that counts, and op_index, that letter in use.
-//       All three have extraState { index: id }; an op_index means the innermost sum or product around it with the same id.
-// 1.7.0 (app 0.2.11) added op_log and op_constant, and more names for FN: cot, sec, csc; min, max, hypot of three numbers.
-// 1.8.0 added custom blocks: procedures_definition with extraState { id, parts, warp }, where parts are { text } or { param: id, name, kind: "value" | "boolean" };
-//       procedures_call with extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id
-//       (a la_text typed straight into one reads like in data_set); argument_reporter_string_number and argument_reporter_boolean with extraState { param: id }.
-//       A call whose definition is not in the same sprite does nothing.
-// 1.9.0 (app 0.2.19) added collisionCategories and the shapes of a costume; an older file has no shapes, so its pictures are what can be touched,
-//       and gets the categories a new project starts with. Also sensing_touchingcategory, whose fields MINE and THEIRS are the id of a category, or "any".
-// 1.10.0 (app 0.2.24) added sameLine: true in the extraState of a statement block: it stands to the right of the one before it, not under it;
-//       when all that are in a mouth have it, to the right of the head. What runs is as ever.
-//       On the first block of a stack, on a block with a mouth and right after one, it means nothing.
-// 1.11.0 (app 0.2.28) added breaks: [names of inputs] in the extraState of a block with several parameters: each of these starts a new line of the block.
-//       What runs is as ever. The name of an input that is not there, or has no words in front of it, means nothing. A block that has any, or with
-//       such a value in it, has a line of the script to itself: sameLine on it, and on the one after it, means nothing.
-// 1.12.0 (app 0.2.31) added event_waitreceived, whose field MESSAGE is the id of a message: the script goes on when that message is sent next.
-// 1.13.0 (app 0.2.32) added event_broadcastself, with the input MESSAGE of event_broadcast: only the sprite or clone that sends it hears it.
-// 1.14.0 (app 0.2.34) added messagesShown, whether the messages that are sent are written on the stage, like variables; an older file gets what a new project
-//       starts with, true. Also event_showmessages and event_hidemessages.
-// 1.15.0 (app 0.2.37) added alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words
-//       of whoever made it. Only for reading; what runs is as ever.
-// 1.16.0 (app 0.2.39) added procedures_tailcall, with the extraState and inputs of a procedures_call and nothing under it: the custom block runs in the
-//       place of the one it stands in, or of the script, which is over with that.
-// 1.17.0 (app 0.2.40) added procedures_do, with extraState { parts } like those of a definition, but there may be none; the blocks are in its input DO, and
-//       ARG_ and the id of a parameter is what that parameter is in there. What it has in DO runs as if it stood in its place.
-// 1.18.0 (app 0.2.41) added control_interruptible, with the field MESSAGE, the id of a message, and the input DO: when that message is sent while the script is
-//       anywhere in there, in custom blocks it calls too, all of that is given up and the script goes on after this block.
-// 1.18.1 (app 0.2.48) added savedWith, the version of the app that wrote the file. For people to read; nothing is ever decided by it.
-// 1.19.0 (app 0.2.53) added to every sprite: kind, "sprite", "scene" or "app"; parentId, the scene it is in, or null: right under the app; onStage, whether it
-//       takes part. In an older file everything is a sprite under the app and on stage. A scene is a sprite that others are in, and the app the one
-//       around all of it, at most one of these in a file; both have scripts, a name and sounds like any other, and a parentId of null.
-//       What is in a scene that is not on stage takes no part either, and keeps its own onStage. The order of the sprites, back to front, is among those of a kind.
-//       Also scene_enter, scene_leave and scene_switch, with the field TARGET: the id of a sprite or scene; in the first two also "_self_", whoever runs it, and
-//       "_scene_", the scene that one is in; in the last one only a scene, or "-", none.
-// 1.20.0 (app 0.2.57) gave every scene coordinates of its own: x and y of what is in it are places in that scene, and camera, on the scene, is the point of it
-//       in the middle of the stage. The camera at the top of the file is that of the app, where everything is that is in no scene. In an older file a scene
-//       has none and gets 0, 0. Also openingSceneId, the scene the game begins with, null when there are no scenes; an older file begins with its first one.
-//       What scene_switch means is now: this scene is played instead of whichever is. In 1.19.0 it took off only the scene of the one that ran it.
+// Everything named in the interfaces below is in the file. What is missing, or written in another way, is refused with a reason: nothing is filled in,
+// converted, or read by the version it says it is. (Owner, 2026-12-27: not worth being backward compatible yet. scene.md, 30.)
+//
+// Who is in it: one app, at least one scene, and sprites, every one of them in a scene. All three are written as a sprite. A scene and the app have no picture
+//   to speak of, and a parentId of null. The app has scripts, a name, sounds and variables, and no place: its x and y mean nothing. The order of the sprites,
+//   back to front, is among those of a kind.
+// Places: every scene has coordinates of its own. x and y of what is in it are places in that scene, and camera, on the scene, is the point of it in the
+//   middle of the stage. openingSceneId is the scene the game begins with. What is in a scene that is not on stage takes no part, and keeps its own onStage.
+// savedWith is the version of the app that wrote the file. For people to read; nothing is ever decided by it.
+//
+// What blocks have besides what Blockly writes for any block:
+//   la_number: NUM may also be a fraction as it was typed, "7/7". A la_text typed straight into data_set, a comparison or an argument of a custom block reads
+//     the same way: it is the number 1, not words.
+//   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
+//   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
+//   op_sum, op_product: field INDEX, the letter that counts; op_index is that letter in use. All three have extraState { index: id }; an op_index means the
+//     innermost sum or product around it with the same id.
+//   procedures_definition: extraState { id, parts, warp }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
+//   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
+//     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
+//   procedures_do: extraState { parts }, there may be none; the blocks are in its input DO, and ARG_ and the id of a parameter is what that parameter is in there.
+//   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
+//   event_waitreceived, control_interruptible: field MESSAGE, the id of a message. The latter gives up what is in its input DO when that message is sent.
+//   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
+//   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
+//   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
+//     that one is in; in the last one only a scene, or "-", none. It has that scene played instead of whichever is.
+// Only for reading; what runs is the same with and without:
+//   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
+//     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
+//   breaks: [names of inputs] in the extraState of a block with several parameters: each of these starts a new line of the block. The name of an input that is
+//     not there, or has no words in front of it, means nothing. A block that has any, or with such a value in it, has a line of the script to itself.
+//   alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words of whoever made it.
 // created 2026-12-25 by Claude Code
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
@@ -98,7 +84,7 @@ export interface SpriteState {
   id: string;
   name: string;
   kind: SpriteKind;
-  /** The scene it is in; null: right under the app. */
+  /** The scene a sprite is in. A scene and the app are in nothing: null. */
   parentId: string | null;
   /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
   onStage: boolean;
@@ -150,10 +136,8 @@ export interface Project {
   formatVersion: string;
   /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
   framesPerSecond: FramesPerSecond;
-  /** The point in the middle of the stage, for what is right under the app. Every scene has its own. */
-  camera: Point;
-  /** The scene the game begins with; null: there are no scenes. */
-  openingSceneId: string | null;
+  /** The scene the game begins with. */
+  openingSceneId: string;
   costumes: Costume[];
   sounds: Sound[];
   sprites: SpriteState[];
@@ -169,6 +153,10 @@ export interface Project {
 export const NOTHING = "-";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
 export const STAGING: Readonly<Record<string, readonly string[]>> = { scene_enter: ["_self_", "_scene_"], scene_leave: ["_self_", "_scene_"], scene_switch: [NOTHING] };
+
+/** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
+export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "control_startasclone", "control_clone", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_mousex", "sensing_mousey"]);
 
 export class ProjectError extends Error {}
 
@@ -205,7 +193,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   if (Number(m[1]) !== Number(FORMAT_VERSION.split(".")[0])) return fail(`file format ${formatVersion}, this app reads ${FORMAT_VERSION}`);
   if (raw.savedWith !== undefined) str(raw.savedWith, "savedWith"); // not kept: whoever saves it next writes their own
 
-  const collisionCategories = raw.collisionCategories === undefined ? firstCategories() : arr(raw.collisionCategories, "collisionCategories").map((q, i): CollisionCategory => {
+  const collisionCategories = arr(raw.collisionCategories, "collisionCategories").map((q, i): CollisionCategory => {
     if (!isObj(q)) return fail(`collision category ${i + 1} is broken`);
     return { id: str(q.id, `collision category ${i + 1} id`), name: str(q.name, `collision category ${i + 1} name`) };
   });
@@ -219,9 +207,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     if (!isObj(c)) return fail(`${at} is broken`);
     const png = str(c.png, `${at} png`);
     if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png)) fail(`${at} is not an embedded PNG`);
-    const unitsPerPixel = c.unitsPerPixel === undefined ? 3 : num(c.unitsPerPixel, `${at} unitsPerPixel`);
+    const unitsPerPixel = num(c.unitsPerPixel, `${at} unitsPerPixel`);
     if (!(unitsPerPixel > 0)) fail(`${at} unitsPerPixel is not above 0`);
-    const shapes = (c.shapes === undefined ? [] : arr(c.shapes, `${at} shapes`)).map((q, j): CollisionShape => {
+    const shapes = arr(c.shapes, `${at} shapes`).map((q, j): CollisionShape => {
       const which = `${at} shape ${j + 1}`;
       if (!isObj(q)) return fail(`${which} is broken`);
       if (!isCategory(q.category)) fail(`${which} has no category that is in the file`);
@@ -234,7 +222,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   unique(costumes.map((c) => c.id), "costumes");
   const costumeIds = new Set(costumes.map((c) => c.id));
 
-  const sounds = (raw.sounds === undefined ? [] : arr(raw.sounds, "sounds")).map((c, i): Sound => {
+  const sounds = arr(raw.sounds, "sounds").map((c, i): Sound => {
     const at = `sound ${i + 1}`;
     if (!isObj(c)) return fail(`${at} is broken`);
     const data = str(c.data, `${at} data`);
@@ -249,17 +237,17 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     if (!isObj(v)) return fail(`${at} is broken`);
     const value = v.value;
     if (typeof value !== "number" && typeof value !== "string" && typeof value !== "boolean") return fail(`${at} has no value`);
-    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === undefined || v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`) };
+    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`) };
   });
   unique(variables.map((v) => v.id), "variables");
 
-  const messages = raw.messages === undefined ? firstMessages() : arr(raw.messages, "messages").map((q, i): Message => {
+  const messages = arr(raw.messages, "messages").map((q, i): Message => {
     if (!isObj(q)) return fail(`message ${i + 1} is broken`);
     return { id: str(q.id, `message ${i + 1} id`), name: str(q.name, `message ${i + 1} name`) };
   });
   unique(messages.map((q) => q.id), "messages");
   if (new Set(messages.map((q) => q.name.toLowerCase())).size !== messages.length) fail("two messages have the same name");
-  const messagesShown = raw.messagesShown === undefined ? true : bool(raw.messagesShown, "messagesShown");
+  const messagesShown = bool(raw.messagesShown, "messagesShown");
 
   const sprites = arr(raw.sprites, "sprites").map((s, i): SpriteState => {
     const at = `sprite ${i + 1}`;
@@ -268,9 +256,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     const costumeId = str(s.costumeId, `${at} costumeId`);
     if (!own.length) fail(`${at} has no costumes`);
     for (const c of [...own, costumeId]) if (!costumeIds.has(c)) fail(`${at} uses a costume that is not in the file`);
-    const heard = (s.soundIds === undefined ? [] : arr(s.soundIds, `${at} soundIds`)).map((c) => str(c, `${at} sound id`));
+    const heard = arr(s.soundIds, `${at} soundIds`).map((c) => str(c, `${at} sound id`));
     if (heard.some((c) => !soundIds.has(c))) fail(`${at} has a sound that is not in the file`);
-    const volume = s.volume === undefined ? 100 : num(s.volume, `${at} volume`);
+    const volume = num(s.volume, `${at} volume`);
     if (volume < 0 || volume > 100) fail(`${at} volume is not between 0 and 100`);
     const rs = s.rotationStyle;
     const rotationStyle = rs === "left-right" || rs === "all" || rs === "none" ? rs : fail(`${at} rotationStyle is unknown`);
@@ -302,24 +290,25 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     }
     try { checkProcedures([...walkBlocks(blocks)]); } catch (e) { fail(`${at}: ${(e as Error).message}`); }
     const size = num(s.size, `${at} size`);
-    const kind = s.kind === undefined ? "sprite" : s.kind;
-    if (kind !== "sprite" && kind !== "scene" && kind !== "app") return fail(`${at} is of a kind this version does not know`);
-    const parentId = s.parentId === undefined || s.parentId === null ? null : str(s.parentId, `${at} parentId`);
+    const { kind } = s;
+    if (kind !== "sprite" && kind !== "scene" && kind !== "app") return fail(`${at} has no kind, or one this version does not know`);
+    const parentId = s.parentId === null ? null : str(s.parentId, `${at} parentId`);
+    if (kind === "sprite" && parentId === null) fail(`${at} (${String(s.name)}) is in no scene: its parentId is null`);
     if (kind !== "sprite" && parentId !== null) fail(`${at} is a ${kind} inside another, which this version does not know`);
-    const onStage = s.onStage === undefined ? true : bool(s.onStage, `${at} onStage`);
+    const onStage = bool(s.onStage, `${at} onStage`);
     if (kind === "app" && !onStage) fail("the app is not on stage");
     return {
-      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: s.camera === undefined ? { x: 0, y: 0 } : point(s.camera, `${at} camera`) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
+      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: point(s.camera, `${at} camera`) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
       x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };
   });
-  if (!sprites.length) fail("there are no sprites");
   unique(sprites.map((s) => s.id), "sprites");
-  if (sprites.filter((s) => s.kind === "app").length > 1) fail("there are two apps");
-  const scenes = sprites.filter((s) => s.kind === "scene");
-  const openingSceneId = raw.openingSceneId === undefined ? scenes[0]?.id ?? null : raw.openingSceneId === null ? null : str(raw.openingSceneId, "openingSceneId");
-  if (openingSceneId === null ? scenes.length : !scenes.some((s) => s.id === openingSceneId)) fail("the scene the game begins with is not in the file");
+  const apps = sprites.filter((s) => s.kind === "app").length, scenes = sprites.filter((s) => s.kind === "scene");
+  if (apps !== 1) fail(apps ? "there are two apps" : "there is no app");
+  if (!scenes.length) fail("there are no scenes");
+  const openingSceneId = str(raw.openingSceneId, "openingSceneId");
+  if (!scenes.some((s) => s.id === openingSceneId)) fail("the scene the game begins with is not in the file");
   for (const s of sprites) {
     if (s.parentId !== null && !sprites.some((q) => q.id === s.parentId && q.kind === "scene")) fail(`${s.name} is in a scene that is not in the file`);
     for (const b of walkBlocks(s.scripts.blocks)) {
@@ -334,10 +323,10 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
     if (new Set(names).size !== names.length) fail(`${s.name} has two variables with the same name`);
   }
-  const fps = raw.framesPerSecond === undefined ? 30 : raw.framesPerSecond;
+  const fps = raw.framesPerSecond;
   const framesPerSecond: FramesPerSecond = fps === 30 || fps === 60 ? fps : fail("framesPerSecond is neither 30 nor 60");
-  const camera = raw.camera === undefined ? { x: 0, y: 0 } : point(raw.camera, "camera");
-  return { format: FORMAT, formatVersion, framesPerSecond, camera, openingSceneId, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
+  if (raw.camera !== undefined) fail("there is a camera at the top of the file; only a scene has one");
+  return { format: FORMAT, formatVersion, framesPerSecond, openingSceneId, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */

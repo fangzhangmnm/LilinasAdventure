@@ -90,6 +90,8 @@ export declare const T: {
     addSprite: string;
     addScene: string;
     newScene: string;
+    firstScene: string;
+    directorHasNoBox: string;
     app: string;
     inBox: string;
     onStage: string;
@@ -97,11 +99,10 @@ export declare const T: {
     played: string;
     notPlayed: string;
     cameraAt: (x: string, y: string) => string;
-    opening: string;
     setOpening: string;
-    setOpeningTo: (name: string) => string;
     isOpening: (name: string) => string;
     openThese: (name: string) => string;
+    turnTo: (name: string) => string;
     editThis: (name: string) => string;
     moved: (name: string, to: string) => string;
     putInEditor: string;
@@ -112,6 +113,7 @@ export declare const T: {
     editApp: string;
     deleteScene: string;
     deleteSceneBody: string;
+    lastScene: string;
     sceneNotEmpty: (name: string) => string;
     blankSprite: string;
     blankCostume: string;
@@ -197,10 +199,6 @@ export declare const T: {
     filmDrop: string;
     filmDone: string;
     filmFailed: string;
-    oldArtTitle: string;
-    oldArtBody: string;
-    oldArtSwap: string;
-    oldArtKeep: string;
     slow: (seconds: string, clones: number) => string;
     slowStop: string;
     slowGo: string;
@@ -252,6 +250,8 @@ export declare const T: {
     warnParamOutside: string;
     warnTooDeep: string;
     warnAppStays: string;
+    warnNoPlace: string;
+    warnNoPlaceValue: string;
     warnElsewhere: string;
     warnNoScene: string;
     warnNoClone: string;

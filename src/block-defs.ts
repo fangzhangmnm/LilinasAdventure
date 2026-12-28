@@ -4,7 +4,7 @@ import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, NOTHING } from "./project.ts";
+import { ANY_CATEGORY, NOTHING, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
@@ -385,6 +385,14 @@ export const TOOLBOX = {
     { kind: "category", name: "变量", categorystyle: "data_category", custom: VARIABLE_CATEGORY },
     { kind: "category", name: "自制积木", categorystyle: "custom_category", custom: PROCEDURE_CATEGORY },
   ],
+};
+
+/** The director is in no scene: only what works without a place, looks and clones. */
+export const DIRECTOR_TOOLBOX = {
+  ...TOOLBOX,
+  contents: TOOLBOX.contents
+    .map((c) => ("contents" in c ? { ...c, contents: (c.contents as Json[]).filter((q) => !needsScene(String(q.type))) } : c))
+    .filter((c) => !("contents" in c) || (c.contents as Json[]).length > 0),
 };
 
 export function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {

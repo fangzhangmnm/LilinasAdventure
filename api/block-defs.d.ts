@@ -31,6 +31,11 @@ export declare const TOOLBOX: {
     kind: string;
     contents: Json[];
 };
+/** The director is in no scene: only what works without a place, looks and clones. */
+export declare const DIRECTOR_TOOLBOX: {
+    contents: Json[];
+    kind: string;
+};
 export declare function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition;
 export declare function defineBlocks(): void;
 export {};

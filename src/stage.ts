@@ -12,8 +12,8 @@ export interface StageHooks {
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
   can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
-  /** The scene that is being put together; null: what is right under the director. Each is looked at in its own way. */
-  scene: () => string | null;
+  /** The scene that is being put together. Each is looked at in its own way. */
+  scene: () => string;
   /** Its camera. */
   camera: () => Point;
   /** Whether this one is here: drawn, and to be picked up. */
@@ -77,7 +77,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   /** Pixels of the canvas for one unit of the stage, and for one CSS pixel. */
   let scale = 1, dense = 1;
   /** By scene. None: it follows the camera of the scene. */
-  const eyes = new Map<string | null, Eye>();
+  const eyes = new Map<string, Eye>();
   /** Whose frame blinks, and since when. */
   let found: { sprite: VmSprite; since: number } | null = null;
   const through = (camera: Point): Eye => ({ x: camera.x, y: camera.y, zoom: 1 });
@@ -124,7 +124,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.fillStyle = "#e6f3fb";
     g.fillRect(0, 0, STAGE_W, STAGE_H);
     if (marks) drawGrid();
-    const here = vm.sprites.filter((s) => s.visible && present(s));
+    const here = vm.sprites.filter((s) => s.visible && s.kind !== "app" && present(s)); // the app is nowhere
     for (const s of here) { lookAt(s); drawSprite(vm, s); }
     if (marks?.shapeColour) for (const s of here) { lookAt(s); drawShapes(vm, s, marks.shapeColour); }
     for (const s of here) if (s.bubble !== null) { lookAt(s); drawBubble(vm, s, s.bubble); }

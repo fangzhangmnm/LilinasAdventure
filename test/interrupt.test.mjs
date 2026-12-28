@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
 import { Vm } from "../src/vm.ts";
+import { oneScene } from "./one-scene.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
@@ -18,7 +19,7 @@ const forever = (...bs) => block("control_forever", { DO: stack(...bs) }), repea
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks) => ({ id, name: id, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
 function make(a, b = []) {
-  const vm = new Vm({ sprites: [sprite("A", a), sprite("B", b)], variables: [], messages: [{ id: "hit", name: "受击" }, { id: "end", name: "结束" }], sounds: [], framesPerSecond: 30, camera: { x: 0, y: 0 } }, new Map([["c1", mask]]));
+  const vm = new Vm({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [], messages: [{ id: "hit", name: "受击" }, { id: "end", name: "结束" }], sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]));
   vm.heard = []; vm.onWarning = (w) => vm.heard.push(w.text);
   vm.clock = () => 0;
   vm.greenFlag();

@@ -19,15 +19,15 @@ export function doodleJump() {
   const get = (v) => b("data_get", {}, VAR(v)), set = (v, VALUE) => b("data_set", { VALUE }, VAR(v)), change = (v, VALUE) => b("data_change", { VALUE }, VAR(v));
   const key = (KEY) => b("sensing_key", {}, { KEY });
 
-  const p = newProject(), lilina = p.sprites[0];
+  const p = newProject(), lilina = p.sprites[0], holders = p.sprites.filter((s) => s.kind !== "sprite"); // one scene, where both of them are, and the app
   const [art] = STARTER_ART.filter((a) => a.name === "平台");
-  const platform = freshSprite("平台", art.costumes.map((c) => c.id), []);
+  const platform = freshSprite("平台", lilina.parentId, art.costumes.map((c) => c.id), []);
   const [jump, over] = ["跳", "输了"].map((name) => freshSound(STARTER_SOUNDS.findIndex((q) => q.name === name)));
   p.sounds = [jump, over];
   lilina.soundIds = [jump.id, over.id];
   const play = (q, how = "sound_play") => b(how, { SOUND: b("la_sound", {}, { SOUND: q.id }) });
-  p.costumes = [...STARTER_ART[0].costumes, ...art.costumes].map((c) => ({ ...c }));
-  p.sprites = [platform, lilina];
+  p.costumes = [...[...STARTER_ART[0].costumes, ...art.costumes].map((c) => ({ ...c })), ...p.costumes.filter((c) => holders.some((s) => s.costumeId === c.id))];
+  p.sprites = [platform, lilina, ...holders];
   Object.assign(lilina, { x: 0, y: -100 });
   Object.assign(platform, { x: 0, y: -150 });
   const speed = { id: "v-speed", name: "速度", value: 0, shown: false, spriteId: lilina.id };

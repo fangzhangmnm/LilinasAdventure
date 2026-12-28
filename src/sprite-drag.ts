@@ -11,21 +11,21 @@ const EDGE = 28, STEP = 6;
 export interface SpriteDragHooks {
   /** Something else has the hand. */
   busy: () => boolean;
-  /** The tab of a sprite: its scene, or null right under the director. */
-  tabOf: (sprite: string) => string | null;
-  /** Let go over the tab of another scene, or of the director (null). */
-  moveTo: (sprite: string, tab: string | null) => void;
+  /** The tab of a sprite: its scene. */
+  tabOf: (sprite: string) => string | undefined;
+  /** Let go over the tab of another scene. */
+  moveTo: (sprite: string, tab: string) => void;
   /** What it will look like where it is held, middle on `at`; null: it cannot be put down there. */
   preview: (sprite: string, at: Point) => HTMLElement | null;
   /** Let go anywhere else on the page. */
   drop: (sprite: string, at: Point) => void;
 }
 
-/** `box` holds the sprites (`.card[data-id]`), `tabs` the tabs (`data-tab`: a scene, or "" for the director). */
+/** `box` holds the sprites (`.card[data-id]`), `tabs` the tabs (`data-tab`: a scene, or "" for the director, with whom no sprite can be). */
 export function createSpriteDrag(box: HTMLElement, tabs: HTMLElement, h: SpriteDragHooks): void {
   let cancel: (() => void) | null = null, holding = false;
   const tabAt = (p: Point): HTMLElement | undefined =>
-    (within(tabs.getBoundingClientRect(), p) ? [...tabs.querySelectorAll<HTMLElement>("[data-tab]")].find((q) => within(q.getBoundingClientRect(), p)) : undefined);
+    (within(tabs.getBoundingClientRect(), p) ? [...tabs.querySelectorAll<HTMLElement>("[data-tab]:not([data-tab=''])")].find((q) => within(q.getBoundingClientRect(), p)) : undefined);
 
   box.addEventListener("dragstart", (e) => e.preventDefault()); // the browser's own dragging of pictures
   box.addEventListener("touchmove", (e) => { if (holding && e.cancelable) e.preventDefault(); }, { passive: false }); // or the box scrolls away under it
@@ -40,7 +40,7 @@ export function createSpriteDrag(box: HTMLElement, tabs: HTMLElement, h: SpriteD
 
     const show = (): void => {
       ghost!.style.transform = `translate(${at.x - from.x}px, ${at.y - from.y}px)`;
-      const tab = moved ? tabAt(at) : undefined, next = tab && (tab.dataset.tab || null) !== h.tabOf(sprite) ? tab : undefined;
+      const tab = moved ? tabAt(at) : undefined, next = tab && tab.dataset.tab !== h.tabOf(sprite) ? tab : undefined;
       if (next !== over) { over?.classList.remove("into"); next?.classList.add("into"); over = next; }
       look?.remove();
       look = moved ? h.preview(sprite, at) : null;
@@ -98,7 +98,7 @@ export function createSpriteDrag(box: HTMLElement, tabs: HTMLElement, h: SpriteD
       end();
       if (!moved) return;
       noClick();
-      if (to) h.moveTo(sprite, to.dataset.tab || null); else h.drop(sprite, at);
+      if (to) h.moveTo(sprite, to.dataset.tab!); else h.drop(sprite, at);
     }, on);
     window.addEventListener("pointercancel", end, on);
     window.addEventListener("pointerdown", () => { if (ghost) noClick(); end(); }, on); // a second finger

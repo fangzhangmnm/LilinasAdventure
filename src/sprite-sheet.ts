@@ -64,6 +64,10 @@ export interface SpriteSheetHooks {
   builtInSounds: readonly Sound[];
   /** Stop what `hear` started. */
   hush: () => void;
+  /** Of a scene: whether the game begins with it, and make it so. */
+  opening?: { first: boolean; set: () => void };
+  /** Why it cannot be deleted, where that is so. */
+  stays?: string;
   /** Resolves to true when it is gone. */
   removeSprite: () => Promise<boolean>;
 }
@@ -130,7 +134,17 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })));
   body.append(
     el("h3", "", T.sounds), heard, button("btn", T.addSound, () => addSoundSheet(h, draw)));
-  if (h.kind !== "app") row.append(button("btn danger", h.kind === "scene" ? T.deleteScene : T.deleteSprite, () => void h.removeSprite().then((gone) => { if (gone) box.close(); })));
+  if (h.kind !== "app") {
+    const remove = button("btn danger", h.kind === "scene" ? T.deleteScene : T.deleteSprite, () => void h.removeSprite().then((gone) => { if (gone) box.close(); }));
+    if (h.stays) { remove.disabled = true; body.append(el("p", "", h.stays)); }
+    row.append(remove);
+  }
+  if (h.opening) {
+    const o = button("btn opener", icon("play-from-start"), () => { h.opening!.set(); done(true); }), said = el("span"), done = (first: boolean): void => { said.textContent = first ? T.isOpening(h.name) : T.setOpening; o.disabled = first; };
+    o.append(said);
+    done(h.opening.first);
+    body.append(o);
+  }
   row.append(button("btn main", T.ok, () => box.close()));
   box.addEventListener("pointerdown", (e) => { if (e.target === box) box.close(); });
   box.addEventListener("close", () => { rename(); h.hush(); });

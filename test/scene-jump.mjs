@@ -24,20 +24,19 @@ export function sceneJump() {
   const key = (KEY) => b("sensing_key", {}, { KEY }), when = (COND, ...DO) => b("control_if", { COND, DO });
   const to = (type, s) => b(type, {}, { TARGET: s.id });
 
-  const p = newProject(), [lilina, hammer] = p.sprites, art = STARTER_ART.find((a) => a.name === "平台");
-  const holder = (kind, name) => { const c = blankCostume("空"); p.costumes.push(c); return freshHolder(kind, name, c); };
-  const title = holder("scene", "标题"), round = holder("scene", "一局"), blank = blankCostume("空");
-  p.costumes.push(...art.costumes.map((c) => ({ ...c })), blank);
-  const platform = freshSprite("平台", art.costumes.map((c) => c.id), [], { parentId: round.id, onStage: false });
-  const layer = freshSprite("铺台阶的", [blank.id], [], { parentId: round.id });
+  const p = newProject(), [lilina, hammer, title, app] = p.sprites, art = STARTER_ART.find((a) => a.name === "平台");
+  const [blank, own] = [blankCostume("空"), blankCostume("空")], round = freshHolder("scene", "一局", own);
+  title.name = "标题"; // the scene a new project has
+  p.costumes.push(...art.costumes.map((c) => ({ ...c })), blank, own);
+  const platform = freshSprite("平台", round.id, art.costumes.map((c) => c.id), [], { onStage: false });
+  const layer = freshSprite("铺台阶的", round.id, [blank.id], []);
   const [jump, over] = ["跳", "输了"].map((name) => freshSound(STARTER_SOUNDS.findIndex((q) => q.name === name)));
   p.sounds = [jump, over];
   const play = (q, how = "sound_play") => b(how, { SOUND: b("la_sound", {}, { SOUND: q.id }) });
   Object.assign(lilina, { x: 0, y: -100, parentId: round.id, soundIds: [jump.id, over.id] });
-  Object.assign(hammer, { x: 0, y: 0, parentId: title.id, soundIds: [] });
+  Object.assign(hammer, { x: 0, y: 0, soundIds: [] });
   round.onStage = false;
-  p.sprites = [platform, layer, lilina, hammer, title, round];
-  p.openingSceneId = title.id;
+  p.sprites = [platform, layer, lilina, hammer, title, round, app];
   const variable = (name, shown, owner = null) => ({ id: `v-${name}`, name, value: 0, shown, spriteId: owner?.id ?? null });
   const record = variable("记录", true), best = variable("最高层", true), next = variable("下一个", false), speed = variable("速度", false, lilina);
   p.variables = [record, best, next, speed];
