@@ -3,16 +3,16 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { can, editorState, setStageSize, setStageView } from "../src/editor-state.ts";
+import { can, editorState, setStageSize, setStageView, setTab } from "../src/editor-state.ts";
 
 const classes = new Set();
 globalThis.document = { body: { classList: { toggle: (name, on) => void (on ? classes.add(name) : classes.delete(name)) } } };
 const ACTIONS = ["playPointer", "dragSprite", "pickSprite", "moveEye", "findBlocks", "blockKeys", "leaveLargeStage"];
 const may = () => ACTIONS.filter((a) => can(a));
-const is = (stageView, stageSize, ...on) => { assert.deepEqual(editorState(), { stageView, stageSize }); assert.deepEqual([...classes], on, "the classes for styles.css come from the state"); };
+const is = (stageView, stageSize, ...on) => { assert.deepEqual(editorState(), { stageView, stageSize, tab: null }); assert.deepEqual([...classes], on, "the classes for styles.css come from the state"); };
 
 test("what may be done in the editor, in the game, and in the enlarged game", () => {
-  assert.deepEqual(editorState(), { stageView: "editor", stageSize: "small" });
+  assert.deepEqual(editorState(), { stageView: "editor", stageSize: "small", tab: null });
   setStageView("editor"); is("editor", "small", "editing");
   assert.deepEqual(may(), ["dragSprite", "pickSprite", "moveEye", "findBlocks", "blockKeys"]);
   setStageView("game"); is("game", "small");
@@ -27,6 +27,12 @@ test("only the game is enlarged, and it stays the game when it is small again", 
   setStageView("game"); is("game", "large", "play"); // the green flag
   setStageSize("small"); is("game", "small");
   setStageSize("large"); setStageView("editor"); is("editor", "small", "editing");
+});
+
+test("the tab in front is one more thing, and changes nothing of the others", () => {
+  const { stageView, stageSize } = editorState(), before = may();
+  setTab("a scene"); assert.deepEqual(editorState(), { stageView, stageSize, tab: "a scene" }); assert.deepEqual(may(), before);
+  setTab(null); is(stageView, stageSize, "editing");
 });
 
 test("only editor-state.ts reads or writes the classes of the body that it makes", () => {

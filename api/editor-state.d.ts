@@ -6,6 +6,8 @@ export interface EditorState {
     readonly stageView: StageView;
     /** Only the game is ever enlarged. */
     readonly stageSize: StageSize;
+    /** The tab in front: whose box is shown, and which scene the editor's stage shows. null: the director's. Not saved, and it says nothing of what is being played, or whose scripts are open. */
+    readonly tab: string | null;
 }
 export type EditorAction = 
 /** The project gets the pointer on the stage: where it is, that it is down, which sprite was clicked. */
@@ -24,6 +26,8 @@ export type EditorAction =
  | "leaveLargeStage";
 export declare const editorState: () => EditorState;
 export declare const can: (action: EditorAction) => boolean;
+/** The id of a scene, or null for the director. */
+export declare function setTab(scene: string | null): void;
 /** The game keeps its size; the editor is always small. */
 export declare function setStageView(view: StageView): void;
 /** Enlarged it is the game, and it still is once it is small again. */

@@ -12,16 +12,22 @@ export interface StageHooks {
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
   can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
-  /** The camera of the scene that is being put together. */
+  /** The scene that is being put together; null: what is right under the director. Each is looked at in its own way. */
+  scene: () => string | null;
+  /** Its camera. */
   camera: () => Point;
-  /** How strongly this one is drawn, 0 to 1; 0: it is not here, and cannot be picked up. */
-  presence: (s: VmSprite) => number;
+  /** Whether this one is here: drawn, and to be picked up. */
+  present: (s: VmSprite) => boolean;
   /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */
   marks: () => Marks | null;
   /** The pointer was let go of the sprite (or the clone of it) it went down on, dragged or not. */
   picked: (spriteId: string) => void;
   /** A sprite was moved by hand; `done` on release. */
   moved: (done: boolean) => void;
+  /** The sprite in hand is there on the page (null: it is in no hand any more). true: that is over its box. */
+  overBox: (s: VmSprite, at: Point | null) => boolean;
+  /** It was let go over the box, and is back where it stood before. */
+  boxed: (s: VmSprite) => void;
   /** Nothing in the project changed, but the picture or where() did. */
   looked: () => void;
 }
@@ -36,8 +42,16 @@ export interface Stage {
   /** The same picture on another canvas, at that canvas's own size. */
   drawOn: (other: HTMLCanvasElement) => void;
   resize: () => void;
-  /** Look where the project's camera looks, and go on doing so until the view is moved by hand. */
+  /** Look where the camera of the scene looks, and go on doing so until the view is moved by hand. */
   follow: () => void;
+  /** The same for every scene: another project is here. */
+  forget: () => void;
+  /** Put this one in the middle of the view, and let its frame blink. */
+  find: (s: VmSprite) => void;
+  /** Where in the world that place on the page is, while things are put in place; null: it is not on the stage. */
+  at: (client: Point) => Point | null;
+  /** CSS pixels for one unit of the world, while things are put in place. */
+  unit: () => number;
   following: () => boolean;
   /** How many screens are looked at, across: 1, 2, 3 or 4. */
   screens: () => number;
@@ -55,15 +69,19 @@ const TAP_SLOP = 5;
 export const MOST_SCREENS = 4;
 /** Units between the lines of the fine grid, and how many CSS pixels apart they must be to be drawn. It divides a screen both ways. */
 const FINE = 60, FINE_ROOM = 12;
+/** How long (ms) the frame of the one that was looked for is wide, or thin, and how many times. */
+const BLINK = 130, BLINKS = 6;
 
 export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage {
   let g = canvas.getContext("2d")!;
   /** Pixels of the canvas for one unit of the stage, and for one CSS pixel. */
   let scale = 1, dense = 1;
-  /** null: it follows the project's camera. */
-  let own: Eye | null = null;
+  /** By scene. None: it follows the camera of the scene. */
+  const eyes = new Map<string | null, Eye>();
+  /** Whose frame blinks, and since when. */
+  let found: { sprite: VmSprite; since: number } | null = null;
   const through = (camera: Point): Eye => ({ x: camera.x, y: camera.y, zoom: 1 });
-  const editorEye = (): Eye => own ?? through(hooks.camera());
+  const editorEye = (): Eye => eyes.get(hooks.scene()) ?? through(hooks.camera());
   /** Of the picture being drawn. */
   let eye: Eye = { x: 0, y: 0, zoom: 1 };
 
@@ -80,7 +98,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
 
   function draw(): void {
     const marks = hooks.marks();
-    paint(marks ? editorEye() : null, marks, hooks.presence);
+    paint(marks ? editorEye() : null, marks, hooks.present);
   }
   /** What the player sees, whatever is on the screen here. */
   function drawOn(other: HTMLCanvasElement): void {
@@ -90,9 +108,9 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   }
 
   /** For the player: only what is in play. */
-  const vmHas = (s: VmSprite): number => Number(hooks.vm().inPlay(s));
+  const vmHas = (s: VmSprite): boolean => hooks.vm().inPlay(s);
   /** `from`: what is looked at, all through this one eye; null: the game, where each is seen through its own camera. */
-  function paint(from: Eye | null, marks: Marks | null, presence: (s: VmSprite) => number): void {
+  function paint(from: Eye | null, marks: Marks | null, present: (s: VmSprite) => boolean): void {
     const vm = hooks.vm();
     /** From here on the units are those of the scene, with y down. */
     const look = (next: Eye): void => {
@@ -106,8 +124,8 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.fillStyle = "#e6f3fb";
     g.fillRect(0, 0, STAGE_W, STAGE_H);
     if (marks) drawGrid();
-    const here = vm.sprites.filter((s) => s.visible && presence(s) > 0);
-    for (const s of here) { lookAt(s); drawSprite(vm, s, presence(s)); }
+    const here = vm.sprites.filter((s) => s.visible && present(s));
+    for (const s of here) { lookAt(s); drawSprite(vm, s); }
     if (marks?.shapeColour) for (const s of here) { lookAt(s); drawShapes(vm, s, marks.shapeColour); }
     for (const s of here) if (s.bubble !== null) { lookAt(s); drawBubble(vm, s, s.bubble); }
     if (marks && from) { look(from); drawFrames(vm, marks.sprite); }
@@ -140,10 +158,17 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     const px = dense / (scale * eye.zoom), v = view(hooks.camera());
     g.lineWidth = 3 * px; g.strokeStyle = "#f07f2e";
     g.strokeRect(v.left, -v.top, STAGE_W, STAGE_H);
-    if (!s?.visible) return;
+    const since = found ? performance.now() - found.since : Infinity;
+    if (found && since < BLINKS * BLINK && hooks.present(found.sprite)) { // a hidden one too
+      drawFrame(vm, found.sprite, px, Math.floor(since / BLINK) % 2 ? 2 : 7);
+      if (found.sprite === s) return;
+    }
+    if (s?.visible) drawFrame(vm, s, px, 2);
+  }
+  function drawFrame(vm: Vm, s: VmSprite, px: number, width: number): void {
     // nothing to see on it: a cross where it is
-    const b = isBlank(vm.mask(s)) ? { left: s.x, right: s.x, top: s.y, bottom: s.y } : vm.boundsOf(s), room = 3 * px;
-    g.lineWidth = 2 * px; g.strokeStyle = "#4c8ff0";
+    const b = isBlank(vm.mask(s)) ? { left: s.x, right: s.x, top: s.y, bottom: s.y } : vm.boundsOf(s), room = (2 + width / 2) * px;
+    g.lineWidth = width * px; g.strokeStyle = "#4c8ff0";
     if (b.left === b.right) { const r = 8 * px; g.beginPath(); g.moveTo(s.x - r, -s.y); g.lineTo(s.x + r, -s.y); g.moveTo(s.x, -s.y - r); g.lineTo(s.x, -s.y + r); g.stroke(); return; }
     g.strokeRect(b.left - room, -b.top - room, b.right - b.left + 2 * room, b.top - b.bottom + 2 * room);
   }
@@ -184,10 +209,9 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.restore();
   }
 
-  function drawSprite(vm: Vm, s: VmSprite, alpha: number): void {
+  function drawSprite(vm: Vm, s: VmSprite): void {
     const m = vm.mask(s), k = pixelSize(s, m);
     g.save();
-    g.globalAlpha = alpha;
     g.imageSmoothingEnabled = k * scale * eye.zoom < 1; // crisp when enlarged, smooth when a fine picture is shrunk
     enter(s);
     g.drawImage(hooks.image(s.costumeId), (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
@@ -252,13 +276,13 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   /** What was under `from` is now under `to`. */
   function moveEye(from: Point, to: Point): void {
     const { x, y, zoom } = editorEye(), a = away(from), b = away(to);
-    own = { x: x + (a.x - b.x) / zoom, y: y + (a.y - b.y) / zoom, zoom };
+    eyes.set(hooks.scene(), { x: x + (a.x - b.x) / zoom, y: y + (a.y - b.y) / zoom, zoom });
     hooks.looked();
   }
 
   /** The pointer the project holds for its mouse button. What a press is, is settled when it begins. */
   let playing: number | null = null;
-  let drag: { pointer: number; type: string; sprite: VmSprite; dx: number; dy: number; from: Point; last: Point; moved: boolean } | null = null;
+  let drag: { pointer: number; type: string; sprite: VmSprite; dx: number; dy: number; start: Point; from: Point; last: Point; moved: boolean } | null = null;
   /** The pointer, or the two fingers, that move the view, and where they were last. */
   const grips = new Map<number, Point>();
   let gripType = "", panning = false;
@@ -285,15 +309,15 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     }
     if (drag || grips.size) { // a second finger: from now on the two of them move the view
       if (e.pointerType !== "touch" || (drag?.type ?? gripType) !== "touch" || grips.size > 1 || !hooks.can("moveEye")) return;
-      if (drag) { grips.set(drag.pointer, drag.last); gripType = "touch"; if (drag.moved) hooks.moved(true); drag = null; }
+      if (drag) { grips.set(drag.pointer, drag.last); gripType = "touch"; if (drag.moved) { hooks.overBox(drag.sprite, null); hooks.moved(true); } drag = null; }
       panning = true;
     }
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     hover = local(e);
     hooks.looked();
-    const p = world(hover), s = grips.size || (mouse && e.button === 1) ? null : vm.spriteAt(p.x, p.y, (q) => hooks.presence(q) > 0);
-    if (s && hooks.can("dragSprite")) drag = { pointer: e.pointerId, type: e.pointerType, sprite: s, dx: s.x - p.x, dy: s.y - p.y, from: at, last: at, moved: false };
+    const p = world(hover), s = grips.size || (mouse && e.button === 1) ? null : vm.spriteAt(p.x, p.y, hooks.present);
+    if (s && hooks.can("dragSprite")) drag = { pointer: e.pointerId, type: e.pointerType, sprite: s, dx: s.x - p.x, dy: s.y - p.y, start: { x: s.x, y: s.y }, from: at, last: at, moved: false };
     else if (hooks.can("moveEye")) { grips.set(e.pointerId, at); gripType = e.pointerType; }
   });
   canvas.addEventListener("pointermove", (e) => {
@@ -306,6 +330,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
       drag.moved = true;
       const p = world(hover!);
       hooks.vm().place(drag.sprite, Math.round(p.x + drag.dx), Math.round(p.y + drag.dy));
+      hooks.overBox(drag.sprite, at);
       hooks.moved(false);
       return;
     }
@@ -320,9 +345,14 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     if (playing === e.pointerId) { playing = null; hooks.vm().mouseUp(); return; }
     if (grips.delete(e.pointerId)) { panning &&= grips.size > 0; return; }
     if (drag?.pointer !== e.pointerId) return;
-    const { sprite, moved } = drag;
+    const { sprite, moved, start, last } = drag;
     drag = null;
-    if (moved) hooks.moved(true);
+    if (moved) {
+      const over = hooks.overBox(sprite, last);
+      hooks.overBox(sprite, null);
+      if (over && e.type === "pointerup") { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite); }
+      hooks.moved(true);
+    }
     if (e.type === "pointerup") hooks.picked(sprite.id);
   };
   canvas.addEventListener("pointerup", release);
@@ -332,9 +362,20 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   /** The middle stays where it is. */
   function setScreens(n: number): void {
     if (n < 1 || n > MOST_SCREENS) return;
-    own = { ...editorEye(), zoom: 1 / n };
+    eyes.set(hooks.scene(), { ...editorEye(), zoom: 1 / n });
     hooks.looked();
   }
 
-  return { draw, drawOn, resize, follow: () => { own = null; hooks.looked(); }, following: () => own === null, screens, setScreens, where: () => (hover ? world(hover) : null) };
+  function find(s: VmSprite): void {
+    eyes.set(hooks.scene(), { x: s.x, y: s.y, zoom: editorEye().zoom });
+    found = { sprite: s, since: performance.now() };
+    for (let i = 0; i <= BLINKS; i++) setTimeout(hooks.looked, i * BLINK + 5);
+  }
+  function at(client: Point): Point | null {
+    const p = away(client);
+    return Math.abs(p.x) <= STAGE_W / 2 && Math.abs(p.y) <= STAGE_H / 2 ? world(p) : null;
+  }
+
+  return { draw, drawOn, resize, find, at, unit: () => (canvas.clientWidth / STAGE_W) * editorEye().zoom,
+    follow: () => { eyes.delete(hooks.scene()); hooks.looked(); }, forget: () => { eyes.clear(); found = null; hooks.looked(); }, following: () => !eyes.has(hooks.scene()), screens, setScreens, where: () => (hover ? world(hover) : null) };
 }

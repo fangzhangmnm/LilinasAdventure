@@ -7,16 +7,22 @@ export interface StageHooks {
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
     can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
-    /** The camera of the scene that is being put together. */
+    /** The scene that is being put together; null: what is right under the director. Each is looked at in its own way. */
+    scene: () => string | null;
+    /** Its camera. */
     camera: () => Point;
-    /** How strongly this one is drawn, 0 to 1; 0: it is not here, and cannot be picked up. */
-    presence: (s: VmSprite) => number;
+    /** Whether this one is here: drawn, and to be picked up. */
+    present: (s: VmSprite) => boolean;
     /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */
     marks: () => Marks | null;
     /** The pointer was let go of the sprite (or the clone of it) it went down on, dragged or not. */
     picked: (spriteId: string) => void;
     /** A sprite was moved by hand; `done` on release. */
     moved: (done: boolean) => void;
+    /** The sprite in hand is there on the page (null: it is in no hand any more). true: that is over its box. */
+    overBox: (s: VmSprite, at: Point | null) => boolean;
+    /** It was let go over the box, and is back where it stood before. */
+    boxed: (s: VmSprite) => void;
     /** Nothing in the project changed, but the picture or where() did. */
     looked: () => void;
 }
@@ -31,8 +37,16 @@ export interface Stage {
     /** The same picture on another canvas, at that canvas's own size. */
     drawOn: (other: HTMLCanvasElement) => void;
     resize: () => void;
-    /** Look where the project's camera looks, and go on doing so until the view is moved by hand. */
+    /** Look where the camera of the scene looks, and go on doing so until the view is moved by hand. */
     follow: () => void;
+    /** The same for every scene: another project is here. */
+    forget: () => void;
+    /** Put this one in the middle of the view, and let its frame blink. */
+    find: (s: VmSprite) => void;
+    /** Where in the world that place on the page is, while things are put in place; null: it is not on the stage. */
+    at: (client: Point) => Point | null;
+    /** CSS pixels for one unit of the world, while things are put in place. */
+    unit: () => number;
     following: () => boolean;
     /** How many screens are looked at, across: 1, 2, 3 or 4. */
     screens: () => number;

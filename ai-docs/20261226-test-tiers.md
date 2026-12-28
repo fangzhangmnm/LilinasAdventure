@@ -51,7 +51,7 @@
 | 积木变成自制积木、拆开（`procedure-swap.ts`、`procedure-rewrite.ts`） | `swap` |
 | 参数断行、函数的参数名、形参排序（`param-lines.ts`、`param-drag.ts`、`fn-names.ts`、`procedure-sheet.ts`） | `params` |
 | 积木接在右边（`block-lines.ts`） | 单独一份 `npm run lines`，两档画法各一遍，约 2 分钟；动了拖动、复制、画法也跑它 |
-| 场景：分排的卡片、拖卡片换场景、在场和下场、三块积木、绿旗旁边的钮（`sprite-drag.ts`、`app.ts`、`stage.ts`、`block-defs.ts`） | `scene` |
+| 场景：tab 和箱子、拖上台拖回箱子、搬到别的场景、旗和开场、三块积木、积木拖过 tab（`sprite-drag.ts`、`sprite-places.ts`、`app.ts`、`stage.ts`、`block-defs.ts`） | `scene` |
 | 录舞台（`record.ts`，`reel.ts`，`gif.ts`，`audio.ts` 的出声线路，`stage.ts`） | `film` |
 | 版面、各种屏幕大小 | `sizes` |
 

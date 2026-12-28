@@ -51,7 +51,7 @@ export interface Editor {
   reveal: (blockId: string) => void;
   /** Draw the scripts another way. Also when the editor has moved on the page. */
   setView: (view: View) => void;
-  /** The cards of the other sprites, where blocks can be dropped. */
+  /** Where else blocks can be dropped: the other sprites, and the tabs. */
   setPlaces: (list: PlaceList) => void;
   /** Find a block by typing. */
   find: () => void;

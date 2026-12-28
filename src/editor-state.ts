@@ -10,6 +10,8 @@ export interface EditorState {
   readonly stageView: StageView;
   /** Only the game is ever enlarged. */
   readonly stageSize: StageSize;
+  /** The tab in front: whose box is shown, and which scene the editor's stage shows. null: the director's. Not saved, and it says nothing of what is being played, or whose scripts are open. */
+  readonly tab: string | null;
 }
 export type EditorAction =
   /** The project gets the pointer on the stage: where it is, that it is down, which sprite was clicked. */
@@ -38,15 +40,17 @@ const MAY: Readonly<Record<EditorAction, Readonly<Record<Standing, boolean>>>> =
   leaveLargeStage: { editor: false, game: false, large: true },
 };
 
-let standing: Standing = "editor";
+let standing: Standing = "editor", tab: string | null = null;
 function stand(next: Standing): void {
   standing = next;
   document.body.classList.toggle("play", next === "large");
   document.body.classList.toggle("editing", next === "editor");
 }
 
-export const editorState = (): EditorState => ({ stageView: standing === "editor" ? "editor" : "game", stageSize: standing === "large" ? "large" : "small" });
+export const editorState = (): EditorState => ({ stageView: standing === "editor" ? "editor" : "game", stageSize: standing === "large" ? "large" : "small", tab });
 export const can = (action: EditorAction): boolean => MAY[action][standing];
+/** The id of a scene, or null for the director. */
+export function setTab(scene: string | null): void { tab = scene; }
 /** The game keeps its size; the editor is always small. */
 export function setStageView(view: StageView): void { stand(view === "editor" ? "editor" : standing === "large" ? "large" : "game"); }
 /** Enlarged it is the game, and it still is once it is small again. */
