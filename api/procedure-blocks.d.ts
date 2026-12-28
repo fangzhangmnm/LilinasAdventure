@@ -1,5 +1,5 @@
 import * as Blockly from "blockly/core";
-import { type Part, type Procedure } from "./procedures.ts";
+import { type Param, type Part, type Procedure } from "./procedures.ts";
 import { type BlockState } from "./project.ts";
 export declare const PROCEDURE_CATEGORY = "LA_PROCEDURES";
 export declare const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
@@ -25,6 +25,18 @@ export declare function learnProcedures(blocks: BlockState[]): void;
 /** Blocks about to be put on the workspace: calls that carry more than their definition has are told so, for Blockly refuses a socket that is not there. */
 export declare function readyCalls<B extends BlockState>(blocks: B[]): B[];
 export declare const callsOf: (ws: Blockly.Workspace, id: string) => Call[];
+/** What follows from a definition is not a step of its own in the undo list. */
+export declare function quietly(run: () => void): void;
+/** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. `blank`: what there is to type into, where that is not plain text. */
+export interface Slot {
+    name: string;
+    label: string;
+    param?: Param;
+    tile?: boolean;
+    blank?: Blockly.serialization.blocks.State;
+}
+/** A socket that stays keeps what is in it. `ours`: which sockets of the block are laid here at all. */
+export declare function lay(b: Holder, want: Slot[], ours?: (name: string) => boolean): void;
 /** After blocks came, went or changed. Returns whether the palette has to offer something else. */
 export declare function syncProcedures(ws: Blockly.WorkspaceSvg): boolean;
 /** The page for a "do": its name and what it knows by name. Null when nothing is to change. */

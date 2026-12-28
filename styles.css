@@ -332,6 +332,7 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-spot { fill: #000; fill-opacity: .2; pointer-events: none; }
 .la-away { opacity: 0; }
 .la-lost > .blocklyPath { fill: #a9adb8; stroke: #8a8f9c; }
+.la-unset > text { fill: #9aa0ad !important; }
 .la-math { fill: #fff; pointer-events: none; }
 .la-menu > image { display: none; }
 .la-corner { fill: #fff; pointer-events: none; }

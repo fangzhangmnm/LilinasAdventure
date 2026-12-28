@@ -206,7 +206,7 @@ export declare class Vm {
     mouseDown(): void;
     mouseUp(): void;
     clickSprite(s: VmSprite): void;
-    /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. */
+    /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
     private clone;
     private remove;
     /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
@@ -216,7 +216,7 @@ export declare class Vm {
     /** What a reporter block says right now. */
     report(spriteId: string, block: BlockState): Value;
     private fireKey;
-    /** Starts every script under a hat like this, and returns them. One that is still going starts over in its old place. */
+    /** Starts every script under a hat like these, and returns them. One that is still going starts over in its old place. */
     private startHats;
     private thread;
     /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
@@ -240,6 +240,8 @@ export declare class Vm {
     private callee;
     /** What stands in the sockets for these parameters. */
     private handed;
+    /** What a block that makes a new one of `of` says its variables begin with. */
+    private given;
     /** The custom block goes on top; this one goes on when that is over. */
     private call;
     /**

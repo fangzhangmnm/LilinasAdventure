@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.22.0";
+export declare const FORMAT_VERSION = "1.23.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -90,6 +90,8 @@ export interface Variable {
     shown: boolean;
     /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
     spriteId: string | null;
+    /** Whoever makes a new one of that sprite can say what this begins with. Only a sprite's own can have it; not there: it cannot be said. */
+    atBirth?: true;
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
 export interface Message {
@@ -126,6 +128,13 @@ export interface Project {
 export declare const NOTHING = "-";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
 export declare const STAGING: Readonly<Record<string, readonly string[]>>;
+/** The blocks that make a new one of a sprite, and their sockets for the variables of that sprite: this and the id of the variable. */
+export declare const isSpawn: (type: string) => boolean;
+export declare const GIVE = "GIVE_";
+/** What stands in such a socket to be typed into. Nothing typed: as the original has it. */
+export declare const BIRTH_VALUE = "la_birthvalue";
+/** The variables, by id, that a block like that gives a value to. */
+export declare const givenBy: (b: BlockState) => string[];
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export declare const needsScene: (type: string) => boolean;
 export declare class ProjectError extends Error {

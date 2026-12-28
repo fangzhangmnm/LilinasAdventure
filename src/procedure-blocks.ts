@@ -58,7 +58,7 @@ const dos = (ws: Blockly.Workspace): Do[] => (ws.getBlocksByType(DO, false) as D
 const allCalls = (ws: Blockly.Workspace): Call[] => [CALL, TAIL_CALL].flatMap((t) => ws.getBlocksByType(t, false) as Call[]);
 export const callsOf = (ws: Blockly.Workspace, id: string): Call[] => allCalls(ws).filter((b) => b.calls === id);
 /** What follows from a definition is not a step of its own in the undo list. */
-function quietly(run: () => void): void {
+export function quietly(run: () => void): void {
   Blockly.Events.disable();
   try { run(); } finally { Blockly.Events.enable(); }
 }
@@ -108,25 +108,25 @@ function drawDefinition(b: Definition): void {
   for (const p of b.procedure!.parts) line.appendField(isParam(p) ? new ParamField(p) : new Blockly.FieldLabel(p.text));
 }
 
-/** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. */
-interface Slot { name: string; label: string; param?: Param; tile?: boolean }
+/** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. `blank`: what there is to type into, where that is not plain text. */
+export interface Slot { name: string; label: string; param?: Param; tile?: boolean; blank?: Blockly.serialization.blocks.State }
 
-/** A socket that stays keeps what is in it. */
-function lay(b: Holder, want: Slot[]): void {
+/** A socket that stays keeps what is in it. `ours`: which sockets of the block are laid here at all. */
+export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => name !== MOUTH): void {
   const typed = (b.typed ??= new Map());
-  for (const i of b.inputList.filter((q) => q.name !== MOUTH && !want.some((w) => w.name === q.name))) {
+  for (const i of b.inputList.filter((q) => ours(q.name) && !want.some((w) => w.name === q.name))) {
     const shadow = i.connection?.getShadowState(true);
     if (shadow) typed.set(i.name, shadow);
     b.removeInput(i.name, true);
   }
-  for (const { name, label, param, tile } of want) {
+  for (const { name, label, param, tile, blank } of want) {
     const there = b.getInput(name), input = there ?? (name === END || name === HEAD ? b.appendDummyInput(name) : b.appendValueInput(name));
     for (const f of [LABEL, TILE, IS]) if (input.fieldRow.some((q) => q.name === f + name)) input.removeField(f + name);
     let at = 0;
     if (label) at = input.insertFieldAt(at, new Blockly.FieldLabel(label), LABEL + name);
     if (tile) { at = input.insertFieldAt(at, new ParamField(param!), TILE + name); input.insertFieldAt(at, new Blockly.FieldLabel("="), IS + name); }
     if (!there && param?.kind === "boolean") input.setCheck("Boolean");
-    if (!there && param?.kind === "value") input.connection!.setShadowState(typed.get(name) ?? { type: "la_text", fields: { TEXT: "" } });
+    if (!there && (blank || param?.kind === "value")) input.connection!.setShadowState(typed.get(name) ?? blank ?? { type: "la_text", fields: { TEXT: "" } });
     b.moveInputBefore(name, null);
   }
 }

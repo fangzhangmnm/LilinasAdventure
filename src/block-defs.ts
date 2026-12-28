@@ -4,8 +4,9 @@ import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, NOTHING, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, NOTHING, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
+import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
 import { readFraction } from "./values.ts";
@@ -52,9 +53,14 @@ class MenuField extends Blockly.FieldDropdown {
     if (this.held && value !== undefined && value !== this.held.value) { this.held.value = value; this.getOptions(false); }
     return super.doClassValidation_(value) ?? null;
   }
+  /** Of a block whose sockets go by what is picked. */
+  protected override doValueUpdate_(value: string): void {
+    super.doValueUpdate_(value);
+    (this.getSourceBlock() as (Blockly.Block & { reshape?: () => void }) | null)?.reshape?.();
+  }
   protected override onItemSelected_(menu: Blockly.Menu, item: Blockly.MenuItem): void {
     const make = { [MENU.newMessage]: menus.newMessage, [MENU.newCategory]: menus.newCategory }[String(item.getValue())];
-    if (!make) { super.onItemSelected_(menu, item); return; }
+    if (!make) { changeTarget(this.getSourceBlock(), String(item.getValue()), () => super.onItemSelected_(menu, item)); return; }
     void make().then((id) => {
       if (id !== null && !this.getSourceBlock()?.isDeadOrDying()) this.setValue(id);
     });
@@ -103,7 +109,13 @@ const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
   { type: "la_text", message0: "%1", args0: [{ type: "field_input", name: "TEXT", text: "" }], output: "String", style: "value_block" },
 
+  // what stands in the socket for a variable given at birth: spawn-blocks.ts
+  { type: BIRTH_VALUE, message0: "%1", args0: [{ type: "la_birth", name: "TEXT", text: "" }], output: "String", style: "value_block" },
+
+  def("event_onstage", "event", "hat", "%1 当我上场时", [flag]),
+  // these two are not in the palette since 0.2.66: the one above is both. Projects that have them go on as before
   def("event_flag", "event", "hat", "%1 当场景开始时", [flag]),
+  def("control_startasclone", "control", "hat", "当作为克隆体启动时"),
   def("event_key", "event", "hat", "当按下 %1 键", [choice("KEY", KEYS)]),
   def("event_click", "event", "hat", "当角色被点击"),
   def("event_received", "event", "hat", "当接收到 %1", [message]),
@@ -167,10 +179,9 @@ const DEFS: Json[] = [
   def("control_repeatuntil", "control", "do", "重复执行直到 %1 %2 %3", [value("COND", "Boolean"), eol, body("DO")]),
   def("control_stop", "control", "end", "%1", [choice("WHAT", [["停止全部脚本", "all"], ["退出", "this"]])]),
 
-  def("control_startasclone", "control", "hat", "当作为克隆体启动时"),
-  def("control_clone", "control", "do", "生成 %1 在我的位置", [target(["自己", MENU.self])]),
-  def("control_clonerelative", "control", "do", "生成 %1 相对我的位置 %2 x: %3 y: %4", [target(["自己", MENU.self]), eol, value("X"), value("Y")]),
-  def("control_cloneabsolute", "control", "do", "生成 %1 绝对坐标 %2 x: %3 y: %4", [target(["自己", MENU.self]), eol, value("X"), value("Y")]),
+  def("control_clone", "control", "do", "生成 %1 在我的位置", [target(["自己", MENU.self])], { mutator: "la_spawn" }),
+  def("control_clonerelative", "control", "do", "生成 %1 相对我的位置 %2 x: %3 y: %4", [target(["自己", MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
+  def("control_cloneabsolute", "control", "do", "生成 %1 绝对坐标 %2 x: %3 y: %4", [target(["自己", MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
   def("control_deleteclone", "control", "end", "删除此克隆体"),
 
   // not in Scratch: scene.md
@@ -245,6 +256,7 @@ const DEFS: Json[] = [
 /** Other names to find a block by when typing (block-finder.ts), separated by commas: for blocks with nothing but signs on them,
     and the names the mathematics has in code. */
 export const ALSO_KNOWN: Readonly<Record<string, string>> = {
+  event_onstage: "当绿旗被点击, 当场景开始时, 当作为克隆体启动时, 当我出生时, when flag clicked, when scene starts, when I start as a clone, when I come on stage, start, on start",
   event_flag: "当绿旗被点击, when flag clicked, when scene starts", event_key: "when key pressed", event_click: "when this sprite clicked", event_received: "when I receive",
   event_broadcast: "broadcast", event_broadcastwait: "broadcast and wait", event_broadcastself: "broadcast to myself, send to self", event_waitreceived: "wait for broadcast, wait until I receive, wait for message", event_showmessages: "show broadcasts, show messages", event_hidemessages: "hide broadcasts, hide messages",
   motion_move: "move steps", motion_turnright: "turn right", motion_turnleft: "turn left", motion_goto: "go to x y", motion_gototarget: "go to",
@@ -275,7 +287,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
 /** Parameters that can start a new line of their block (param-lines.ts): the words in front of each of them are taken hold of.
     Not the signs of arithmetic, and not the words inside one phrase ("a 除以 b 的余数"). */
 export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
-  motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], control_clonerelative: ["X", "Y"], control_cloneabsolute: ["X", "Y"],
+  motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
   op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"],
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
@@ -352,7 +364,7 @@ export const TOOLBOX = {
       b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"),
     ]),
     category("事件", "event", [
-      b("event_flag"), b("event_key"), b("event_click"),
+      b("event_onstage"), b("event_key"), b("event_click"),
       b("event_received"), b("event_broadcast", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_broadcastwait", { MESSAGE: { shadow: { type: "la_message" } } }),
       b("event_broadcastself", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_waitreceived"),
       b("event_showmessages"), b("event_hidemessages"),
@@ -360,7 +372,7 @@ export const TOOLBOX = {
     category("控制", "control", [
       b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),
       b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_interruptible"), b("control_stop", undefined, { WHAT: "this" }), b("control_stop", undefined, { WHAT: "all" }),
-      b("control_startasclone"), b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
+      b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
     ]),
     category("场景", "scene", [b("scene_enter"), b("scene_leave"), b("scene_switch")]),
     category("摄像机", "camera", [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_follow"), b("camera_x"), b("camera_y")]),
@@ -419,5 +431,6 @@ export function defineBlocks(): void {
   registerSumBlocks();
   registerFnNames();
   registerProcedureBlocks();
+  registerSpawnBlocks();
   Blockly.common.defineBlocksWithJsonArray(DEFS);
 }

@@ -213,12 +213,12 @@ async function open(viewport, touch) {
     assert.ok(m, "loop on the workspace");
     const move = await onCode("motion_move");
     await hand.drag(move, { x: m.left + 12 + (move.x - move.left), y: m.top + 34 + (move.y - move.top) });
-    await take("事件", "event_flag", { x: m.left, y: m.top - 40 });
+    await take("事件", "event_onstage", { x: m.left, y: m.top - 40 });
     await page.waitForTimeout(700);
     let p = await saved();
     let tree = p.sprites[0].scripts.blocks;
     assert.equal(tree.length, 1, "everything is one stack");
-    assert.equal(tree[0].type, "event_flag");
+    assert.equal(tree[0].type, "event_onstage");
     assert.equal(tree[0].next.block.type, "control_repeat");
     assert.equal(tree[0].next.block.inputs.DO.block.type, "motion_move");
     await tap(page.locator("#flag"));
@@ -868,8 +868,8 @@ async function open(viewport, touch) {
 
     // clones without end: the page asks instead of freezing
     await tap(page.locator(".card", { hasText: "平台" }));
-    await take("控制", "control_startasclone", { x: 420, y: 500 });
-    const top = await onCode("control_startasclone");
+    await take("事件", "event_onstage", { x: 420, y: 500 });
+    const top = await onCode("event_onstage");
     for (const _ of [1, 2]) await take("控制", "control_clone", { x: top.left, y: top.bottom - 5 });
     await page.waitForTimeout(600);
     const tree = (await saved()).sprites[2].scripts.blocks;
@@ -2136,6 +2136,60 @@ async function open(viewport, touch) {
     await menu("改别名"); await say(""); assert.equal((await hat()).extraState, undefined); assert.equal(await words(), null);
     assert.deepEqual(u.errors, []);
     await u.context.close();
+  });
+
+  // ---- what a new one is given at birth: said at the sprite, filled in on the block that makes one ----
+  both("spawn", async (touch) => {
+    const { page, hand, tap, edit, take, saved, openText, errors, context } = await open({ width: 1440, height: 900 }, touch), how = touch ? "touch" : "mouse";
+    const WS = ".blocklySvg > .blocklyWorkspace", p = newProject(), [lilina, hammer] = p.sprites;
+    const v = (id, name, s, more = {}) => ({ id, name, value: 0, shown: false, spriteId: s?.id ?? null, ...more });
+    p.variables = [v("L", "层", lilina), v("W", "宽", lilina), v("S", "速度", hammer, { atBirth: true }), v("A", "大家的", null)];
+    lilina.scripts.blocks = [{ id: "F", type: "event_onstage", x: 40, y: 60, next: { block: { id: "C", type: "control_clone", fields: { TARGET: "_self_" } } } }];
+    const load = async (q) => { await openText(typeof q === "string" ? q : writeProject(q)); if (await page.locator("dialog[open] .btn.danger").count()) { await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700); } };
+    const now = async () => { await page.waitForTimeout(800); return saved(); }, block = async (id = "C", s = 0) => [...walkBlocks((await now()).sprites[s].scripts.blocks)].find((b) => b.id === id);
+    const words = (id = "C") => page.evaluate(([w, q]) => [...document.querySelectorAll(`${w} [data-id="${q}"] > g > text`)].map((t) => t.textContent.trim()), [WS, id]);
+    const socket = () => page.locator(`${WS} [data-id="C"] > .la_birthvalue`), middle = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const pick = async (name) => { await hand.press(await middle(page.locator(`${WS} [data-id="C"] > .blocklyDropdownField`).first())); await page.waitForTimeout(300); await tap(page.locator(".blocklyMenuItem", { hasText: name })); await page.waitForTimeout(400); };
+    const type = async (text) => { await hand.press(await middle(socket().first())); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/spawn-type-${how}.png` });
+      if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill(text); await tap(page.locator("dialog .btn.main")); } else { await page.keyboard.type(text); await page.keyboard.press("Enter"); } await page.waitForTimeout(250); };
+    const tick = async (name) => { await tap(page.locator("dialog .option", { hasText: name })); await page.waitForTimeout(300); }, ticked = () => page.locator("dialog .option input").evaluateAll((l) => l.map((i) => i.checked));
+    const done = async () => { await page.locator("dialog .sheet-row .btn.main").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(300); };
+
+    // nothing is said yet: the block is as it was, and its own variables are offered in the window of the sprite, the shared one not
+    await load(p); assert.equal(await socket().count(), 0);
+    await edit("莉莉娜"); assert.deepEqual([await page.locator("dialog .option").allTextContents(), await ticked()], [["层", "宽"], [false, false]]);
+    await page.locator("dialog .option").first().scrollIntoViewIfNeeded(); await tick("层"); await page.screenshot({ path: `tmp/spawn-sheet-${how}.png` }); await done();
+    assert.deepEqual((await now()).variables.map((q) => q.atBirth), [true, undefined, true, undefined]);
+    assert.equal(await socket().count(), 1); assert.ok((await words()).includes("层")); assert.match(await socket().textContent(), /照原型/);
+    // typed, undone, and typed again
+    await type("3"); assert.equal((await block()).inputs.GIVE_L.shadow.fields.TEXT, "3");
+    await tap(page.locator("#undo")); assert.equal((await block()).inputs.GIVE_L.shadow.fields.TEXT, "");
+    await tap(page.locator("#redo")); assert.equal((await block()).inputs.GIVE_L.shadow.fields.TEXT, "3");
+    await page.screenshot({ path: `tmp/spawn-${how}.png` });
+    // while it is filled in it cannot be taken back
+    await edit("莉莉娜"); await page.locator("dialog .option").first().scrollIntoViewIfNeeded(); await tick("层"); assert.match(await page.locator("#toast").textContent(), /还填着「层」/); assert.deepEqual(await ticked(), [true, false]); await done();
+    // somebody else is picked: other variables, and what was typed is there again when undone
+    await pick("锤子"); let b = await block(); assert.deepEqual([b.fields.TARGET, Object.keys(b.inputs).sort()], [hammer.id, ["GIVE_S"]]); assert.ok((await words()).includes("速度"));
+    await tap(page.locator("#undo")); b = await block(); assert.deepEqual([b.fields.TARGET, b.inputs.GIVE_L.shadow.fields.TEXT, b.inputs.GIVE_S], ["_self_", "3", undefined]);
+    // a block in the socket is put down next to it, not lost, and undo puts it back
+    { const r = await socket().boundingBox(); await take("运算", "op_random", { x: r.x + 4, y: r.y + 2 }); }
+    b = await block(); assert.equal(b.inputs.GIVE_L.block?.type, "op_random"); const filled = b.inputs;
+    await pick("锤子"); let q = await now(); assert.deepEqual(q.sprites[0].scripts.blocks.map((t) => t.type).sort(), ["event_onstage", "op_random"]);
+    await tap(page.locator("#undo")); assert.deepEqual((await block()).inputs, filled); assert.equal((await now()).sprites[0].scripts.blocks.length, 1);
+    // stored, opened and loaded again it is the same, and there is nothing in the file about how it looks
+    assert.equal((await block()).extraState, undefined);
+    const kept = (await now()).sprites[0].scripts; await load(JSON.stringify(await saved())); assert.deepEqual((await now()).sprites[0].scripts.blocks[0].next.block.inputs.GIVE_L.block, filled.GIVE_L.block);
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(500); assert.ok((await words()).includes("层")); assert.equal(kept.blocks.length, 1);
+    // given to another sprite, "myself" is that one: it gets a variable of the same name that can be given as well
+    { const r = await page.locator(`${WS} [data-id="F"] > .blocklyPath`).boundingBox(); const card = page.locator("#sprites .card", { hasText: "锤子" }); await hand.carry({ x: r.x + 6, y: r.y + 30 }, async (move) => move(await middle(card))); }
+    q = await now(); const own = q.variables.find((t) => t.name === "层" && t.spriteId === hammer.id), theirs = [...walkBlocks(q.sprites[1].scripts.blocks)].find((t) => t.type === "control_clone");
+    assert.ok(own?.atBirth, "declared there too"); assert.equal(theirs.inputs[`GIVE_${own.id}`].block.type, "op_random"); assert.equal(theirs.inputs.GIVE_L, undefined); assert.equal(q.sprites[0].scripts.blocks.length, 1);
+    await tap(page.locator("#sprites .card", { hasText: "锤子" })); await page.waitForTimeout(400); assert.equal(await page.locator(`${WS} .la-lost`).count(), 0);
+    // the palette: one hat for coming on stage, the two from before not; its block that makes one has the sockets of who is open
+    await page.locator(".blocklyToolboxCategory", { hasText: "事件" }).click(); await page.waitForTimeout(500);
+    assert.deepEqual(await page.evaluate(() => ["event_onstage", "event_flag", "control_startasclone"].map((t) => document.querySelectorAll(`.blocklyFlyout .${t}`).length)), [1, 0, 0]);
+    assert.deepEqual(errors, []);
+    await context.close();
   });
 
   // ---- other screens: nothing sticks out ----

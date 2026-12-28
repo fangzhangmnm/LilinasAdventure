@@ -259,6 +259,12 @@ export declare const T: {
     warnElsewhere: string;
     warnNoScene: string;
     warnNoClone: string;
+    warnNotAtBirth: (name?: string) => string;
+    asOriginal: string;
+    births: string;
+    birthsBody: string;
+    noBirths: string;
+    birthKept: (name: string, sprite: string) => string;
     sumFrom: string;
     sumTo: string;
     sumEach: string;

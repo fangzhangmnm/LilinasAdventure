@@ -17,6 +17,10 @@ export function sheet(title: string): { box: HTMLDialogElement; body: HTMLDivEle
   box.append(body, row);
   document.body.append(box);
   box.addEventListener("close", () => box.remove());
+  // the click that ends the tap that opened this lands on whatever is under the finger by now: a button in here was not pressed by it
+  let pressed = false;
+  box.addEventListener("pointerdown", () => { pressed = true; }, true);
+  box.addEventListener("click", (e) => { if (!pressed && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);
   return { box, body, row };
 }
 

@@ -43,6 +43,14 @@ export interface SpriteSheetHooks {
     builtInSounds: readonly Sound[];
     /** Stop what `hear` started. */
     hush: () => void;
+    /** Of a sprite: its own variables, and which of them can be given to a new one of it. */
+    births?: () => {
+        id: string;
+        name: string;
+        on: boolean;
+    }[];
+    /** Returns whether it is so now. */
+    setBirth?: (id: string, on: boolean) => boolean;
     /** Of a scene. */
     colour?: {
         now: string;

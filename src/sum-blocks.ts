@@ -7,6 +7,7 @@ import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { renewProcedures } from "./procedures.ts";
 import { type BlockState, INDEX_BLOCK, SUMS, indexOf, walkBlocks } from "./project.ts";
+import { readySpawns } from "./spawn-blocks.ts";
 
 const LETTERS = ["i", "j", "k", "l", "m", "n", "p", "q", "r", "s", "t"];
 /** What a piece says when the block it came from is gone. */
@@ -68,7 +69,7 @@ export function freshCopy(states: BlockState[]): BlockState[] {
   for (const b of all) if (Object.hasOwn(SUMS, b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { ...(b.extraState as object), index: id }; }
   renewProcedures(all);
-  return readyCalls(copy);
+  return readySpawns(readyCalls(copy));
 }
 class Paster extends Blockly.clipboard.BlockPaster {
   override paste(data: Blockly.clipboard.BlockCopyData, ws: Blockly.WorkspaceSvg, at?: Blockly.utils.Coordinate): Blockly.BlockSvg | null {

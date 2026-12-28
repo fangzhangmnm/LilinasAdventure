@@ -66,6 +66,10 @@ export interface SpriteSheetHooks {
   builtInSounds: readonly Sound[];
   /** Stop what `hear` started. */
   hush: () => void;
+  /** Of a sprite: its own variables, and which of them can be given to a new one of it. */
+  births?: () => { id: string; name: string; on: boolean }[];
+  /** Returns whether it is so now. */
+  setBirth?: (id: string, on: boolean) => boolean;
   /** Of a scene. */
   colour?: { now: string; set: (colour: string) => void };
   /** Why it cannot be deleted, where that is so. */
@@ -136,6 +140,16 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })));
   body.append(
     el("h3", "", T.sounds), heard, button("btn", T.addSound, () => addSoundSheet(h, draw)));
+  if (h.births) {
+    const all = h.births();
+    body.append(el("h3", "", T.births), ...all.map(({ id, name, on }) => {
+      const line = el("label", "option"), box = el("input");
+      box.type = "checkbox"; box.checked = on;
+      box.addEventListener("change", () => { if (!h.setBirth!(id, box.checked)) box.checked = !box.checked; });
+      line.append(box, name);
+      return line;
+    }), el("p", "", all.length ? T.birthsBody : T.noBirths));
+  }
   if (h.kind !== "app") {
     const remove = button("btn danger", h.kind === "scene" ? T.deleteScene : T.deleteSprite, () => void h.removeSprite().then((gone) => { if (gone) box.close(); }));
     if (h.stays) { remove.disabled = true; body.append(el("p", "", h.stays)); }

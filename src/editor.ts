@@ -22,6 +22,7 @@ import { letVariablesIntoText } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
 import { middleButtonPans } from "./pan.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
+import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { nameIndices } from "./sum-blocks.ts";
 
 export interface EditorHooks {
@@ -158,6 +159,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       if (!hooks.variables(list)) { ws.undo(false); }
       ws.refreshToolboxSelection();
     }
+    syncSpawns(ws); // after the variables are known
     schedule();
   });
 
@@ -215,9 +217,10 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       try {
         ws.clear();
         math.forget();
-        Blockly.serialization.workspaces.load({ blocks: { ...scripts, blocks: readyCalls(scripts.blocks) }, variables }, ws, { recordUndo: false });
+        Blockly.serialization.workspaces.load({ blocks: { ...scripts, blocks: readySpawns(readyCalls(scripts.blocks)) }, variables }, ws, { recordUndo: false });
         nameIndices(ws);
         syncProcedures(ws);
+        syncSpawns(ws);
         foldNames(ws);
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();

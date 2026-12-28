@@ -26,7 +26,14 @@
 //   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
 //   control_clone, control_clonerelative, control_cloneabsolute: field TARGET, the id of a sprite, or "_self_". The new one is born in the scene of whoever runs
 //     the block: where that one is, that far from it (inputs X and Y, along the axes of the scene, whichever way it faces), or at X and Y of the scene.
-//     All else it has is as TARGET has it at that moment.
+//     All else it has is as TARGET has it at that moment, but for the variables it is given a value for: input GIVE_ and the id of one of TARGET's own variables
+//     that says atBirth. What is in there is worked out by whoever runs the block, all of it before the new one is there, and that is there before any script of it
+//     begins. A la_birthvalue is typed into like the la_text in data_set; with nothing typed in it, as without the input, the variable is as TARGET has it.
+//     For any other variable the input does nothing.
+//   event_onstage: a hat. Runs when the one it belongs to comes on stage: with its scene, called on by a block or by hand (again as well, it then begins again),
+//     or just made by one of the three above.
+//   event_flag, control_startasclone: hats that are not offered any more. The first runs when event_onstage does, but not in one that was just made; the second
+//     only in one that was just made. They mean what they always did, and are not read as event_onstage.
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
 //   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
 //     that one is in; in the last one only a scene, or "-", none. It has that scene played instead of whichever is.
@@ -45,7 +52,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.22.0";
+export const FORMAT_VERSION = "1.23.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -130,6 +137,8 @@ export interface Variable {
   shown: boolean;
   /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
   spriteId: string | null;
+  /** Whoever makes a new one of that sprite can say what this begins with. Only a sprite's own can have it; not there: it cannot be said. */
+  atBirth?: true;
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
 export interface Message { id: string; name: string }
@@ -161,6 +170,15 @@ export interface Project {
 export const NOTHING = "-";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
 export const STAGING: Readonly<Record<string, readonly string[]>> = { scene_enter: ["_self_", "_scene_"], scene_leave: ["_self_", "_scene_"], scene_switch: [NOTHING] };
+
+/** The blocks that make a new one of a sprite, and their sockets for the variables of that sprite: this and the id of the variable. */
+export const isSpawn = (type: string): boolean => type === "control_clone" || type === "control_clonerelative" || type === "control_cloneabsolute";
+export const GIVE = "GIVE_";
+/** What stands in such a socket to be typed into. Nothing typed: as the original has it. */
+export const BIRTH_VALUE = "la_birthvalue";
+/** The variables, by id, that a block like that gives a value to. */
+export const givenBy = (b: BlockState): string[] => (isSpawn(b.type) ? Object.entries(b.inputs ?? {}).flatMap(([name, { block, shadow }]) =>
+  (name.startsWith(GIVE) && (block ?? (shadow && !(shadow.type === BIRTH_VALUE && shadow.fields?.TEXT === ""))) ? [name.slice(GIVE.length)] : [])) : []);
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
@@ -246,7 +264,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     if (!isObj(v)) return fail(`${at} is broken`);
     const value = v.value;
     if (typeof value !== "number" && typeof value !== "string" && typeof value !== "boolean") return fail(`${at} has no value`);
-    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`) };
+    if (v.atBirth !== undefined && v.atBirth !== true) fail(`${at} atBirth is not true`);
+    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.atBirth ? { atBirth: true } : {}) };
   });
   unique(variables.map((v) => v.id), "variables");
 
@@ -326,6 +345,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   }
   unique(sprites.flatMap((s) => s.soundIds), "the sprites' sounds");
   for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
+  for (const v of variables) if (v.atBirth && !sprites.some((s) => s.id === v.spriteId && s.kind === "sprite")) fail(`variable ${v.name} is said at birth, but is not a sprite's own`);
   for (const s of sprites) {
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
     if (new Set(names).size !== names.length) fail(`${s.name} has two variables with the same name`);

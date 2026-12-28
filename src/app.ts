@@ -12,7 +12,7 @@ import { type StageView, can, editorState, setStageSize, setStageView, setScene 
 import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { type BlockState, type Costume, type FramesPerSecond, NOTHING, type Project, type Sound, type SpriteState, isNewerMinor, parseProject, sameName, addInOrder, reorder, walkBlocks, writeProject } from "./project.ts";
+import { type BlockState, type Costume, type FramesPerSecond, GIVE, NOTHING, type Project, type Sound, type SpriteState, type Variable, givenBy, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
@@ -29,9 +29,10 @@ import { fileName, onOtherTab, pickFile, readSlot, readView, saveFile, writeSlot
 import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
 import { T } from "./strings.ts";
+import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { APP_VERSION } from "./version.ts";
-import { type Speaker, Vm, type VmSprite, type Voice, type Warning, show } from "./vm.ts";
+import { MENU, type Speaker, Vm, type VmSprite, type Voice, type Warning, show } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 
@@ -153,9 +154,39 @@ const userOf = (match: (b: BlockState) => boolean, except = ""): SpriteState | u
 /** Two variables that one sprite can see cannot have the same name. */
 const nameTaken = (name: string, spriteId: string | null, except = ""): boolean =>
   [...vm.variables.values()].some((v) => v.id !== except && v.name === name && (spriteId === null || v.spriteId === null || v.spriteId === spriteId));
-/** Whose the next new variable is; and whose the deleted ones were, in case a deletion is undone. */
+/** Whose the next new variable is; and what the deleted ones were, in case a deletion is undone. */
 let nextOwner: string | null = null;
-const owners = new Map<string, string | null>();
+const owners = new Map<string, Pick<Variable, "spriteId" | "atBirth">>();
+/** A sprite's own variable of this name. It gets one when it has none. */
+function ownCalled(name: string, spriteId: string): Variable {
+  const own = [...vm.variables.values()].find((q) => q.spriteId === spriteId && q.name === name);
+  if (own) return own;
+  const v: Variable = { id: crypto.randomUUID(), name, value: 0, shown: true, spriteId };
+  vm.setVariable(v);
+  return vm.variables.get(v.id)!;
+}
+/** Blocks that came to this sprite from another one. Where they make a new one of "myself" that is another sprite now, so what is filled in goes to
+    its own variables of the same names, which can then be given at birth here as well. Returns whether there was anything. */
+function ownBirths(blocks: BlockState[], spriteId: string): boolean {
+  let some = false;
+  if (project.sprites.find((s) => s.id === spriteId)?.kind !== "sprite") return some;
+  for (const b of walkBlocks(blocks)) if (isSpawn(b.type) && b.fields?.TARGET === MENU.self) {
+    const to = new Map<string, string>();
+    for (const id of givenBy(b)) {
+      const v = vm.variables.get(id);
+      if (!v || v.spriteId === null || v.spriteId === spriteId) continue;
+      const own = ownCalled(v.name, spriteId);
+      own.atBirth = true;
+      to.set(GIVE + id, GIVE + own.id);
+    }
+    if (!to.size) continue;
+    some = true;
+    const now = (name: string): string => to.get(name) ?? name, x = b.extraState as { breaks?: string[] } | undefined;
+    b.inputs = Object.fromEntries(Object.entries(b.inputs!).map(([name, q]) => [now(name), q]));
+    if (x?.breaks) b.extraState = { ...x, breaks: x.breaks.map(now) };
+  }
+  return some;
+}
 /** Blocks pasted from another sprite that use that sprite's own variable: this sprite gets one of its own instead. */
 const pasted = new Map<string, string>();
 
@@ -179,6 +210,8 @@ const withHeld = (list: SpriteState[], held: string): [string, string][] => {
   return [...list, ...(other ? [other] : [])].map((s) => [longName(s), s.id]);
 };
 menus.sprites = () => project.sprites.filter((s) => s.kind === "sprite").map((s) => [longName(s), s.id]);
+births.of = (target) => [...(vm?.variables.values() ?? [])].filter((v) => v.atBirth && v.spriteId === (target === MENU.self ? openSprite : target));
+births.nameOf = (id) => vm?.variables.get(id)?.name;
 menus.stagers = (held) => withHeld([...project.sprites.filter((s) => s.kind === "sprite" && s.parentId === openScene()), ...scenes()], held);
 menus.scenes = (held) => [...withHeld(scenes(), held), ...(held === NOTHING ? [[NOTHING, NOTHING] as [string, string]] : [])];
 menus.costumes = () => {
@@ -242,7 +275,7 @@ placeStage(look);
 const editor = createEditor($("blockly"), {
   view: look,
   scripts(scripts) {
-    const repoint = pasted.size > 0;
+    const foreign = ownBirths(scripts.blocks, openSprite), repoint = foreign || pasted.size > 0;
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableId(b) ?? ""); if (id) b.fields!.VAR = { id }; }
     pasted.clear();
     current().scripts = scripts;
@@ -266,10 +299,10 @@ const editor = createEditor($("blockly"), {
     for (const v of seen) {
       const name = names.get(v.id);
       if (name !== undefined && name !== v.name && nameTaken(name, v.spriteId, v.id)) { toast(T.variableTaken(name)); return false; }
-      const user = name === undefined ? userOf((b) => variableId(b) === v.id, openSprite) : undefined;
+      const user = name === undefined ? userOf((b) => variableId(b) === v.id, openSprite) ?? userOf((b) => givenBy(b).includes(v.id)) : undefined;
       if (user) { toast(T.variableKept(v.name, nameOf(user))); return false; }
     }
-    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, v.spriteId); vm.variables.delete(v.id); }
+    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}) }); vm.variables.delete(v.id); }
     for (const [id, name] of names) {
       const v = vm.variables.get(id);
       if (v && seen.includes(v)) v.name = name;
@@ -278,7 +311,7 @@ const editor = createEditor($("blockly"), {
         pasted.set(id, crypto.randomUUID());
         vm.setVariable({ id: pasted.get(id)!, name, value: 0, shown: true, spriteId: openSprite });
       } else {
-        vm.setVariable({ id, name, value: 0, shown: true, spriteId: owners.has(id) ? owners.get(id)! : nextOwner });
+        vm.setVariable({ id, name, value: 0, shown: true, ...(owners.get(id) ?? { spriteId: nextOwner }) });
         nextOwner = null;
       }
     }
@@ -295,11 +328,10 @@ const editor = createEditor($("blockly"), {
       b.id = crypto.randomUUID();
       const v = vm.variables.get(variableId(b) ?? "");
       if (!v || v.spriteId !== openSprite) continue;
-      const own = [...vm.variables.values()].find((q) => q.spriteId === to && q.name === v.name);
-      const id = own?.id ?? crypto.randomUUID();
-      if (!own) vm.setVariable({ id, name: v.name, value: 0, shown: true, spriteId: to });
-      b.fields!.VAR = { id };
+      b.fields!.VAR = { id: ownCalled(v.name, to).id };
     }
+    ownBirths([copy!], to);
+    for (const b of walkBlocks([copy!])) if (isSpawn(b.type) && b.extraState) { const { more: _, ...kept } = b.extraState as { more?: string[] }; if (Object.keys(kept).length) b.extraState = kept; else delete b.extraState; } // follows from what is in it
     while (s.scripts.blocks.some((b) => Math.abs((b.x ?? 0) - (copy!.x ?? 0)) < 20 && Math.abs((b.y ?? 0) - (copy!.y ?? 0)) < 20)) { copy!.x = (copy!.x ?? 0) + 40; copy!.y = (copy!.y ?? 0) + 40; }
     s.scripts = { ...s.scripts, blocks: [...s.scripts.blocks, copy!] };
     vm.setScripts(to, s.scripts.blocks);
@@ -720,6 +752,17 @@ function editSprite(s: SpriteState): void {
         catch { toast(T.soundFailed(f.name)); }
       }
     },
+    ...(s.kind === "sprite" ? {
+      births: () => [...vm.variables.values()].filter((v) => v.spriteId === s.id).map((v) => ({ id: v.id, name: v.name, on: !!v.atBirth })),
+      setBirth(id, on) {
+        const v = vm.variables.get(id)!, user = on ? undefined : userOf((b) => givenBy(b).includes(id));
+        if (user) { toast(T.birthKept(v.name, nameOf(user))); return false; }
+        if (on) v.atBirth = true; else delete v.atBirth;
+        openScripts(openSprite); // the blocks that make one of it have a socket more, or less
+        changed();
+        return true;
+      },
+    } : {}),
     ...(s.kind === "scene" ? { colour: { now: colourOf(s), set: (c) => { s.colour = c; redraw(); } } } : {}),
     ...(s.kind === "scene" && scenes().length === 1 ? { stays: T.lastScene } : {}),
     async removeSprite() {

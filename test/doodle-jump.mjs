@@ -1,5 +1,5 @@
 // Doodle Jump, put together from the app's own blocks: proof that the blocks are enough. The well-trodden Scratch way:
-// gravity on a speed variable, platforms as clones, a camera that only goes up. created 2026-12-25 by Claude Code
+// gravity on a speed variable, platforms as clones, a camera that only goes up. It keeps the two hats that are no longer in the palette, the flag and "when I start as a clone": projects that have them run as they did. created 2026-12-25 by Claude Code
 // `node test/doodle-jump.mjs > jump.json` writes it as a project file the app can open.
 import { freshSound, freshSprite, newProject } from "../src/starter.ts";
 import { STARTER_ART } from "../src/starter-art.ts";

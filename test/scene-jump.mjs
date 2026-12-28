@@ -1,11 +1,12 @@
 // The platform game with a title and rounds, put together from the app's own blocks: what scenes are for (scene.md, 27).
 // Nothing in it cleans up after a round: leaving the scene does. Nor does anything look after the title: the game begins with it, and it has
-// a camera of its own, wherever the round has gone. created 2026-12-27 by Claude Code
+// a camera of its own, wherever the round has gone. Whoever lays the platforms says where each of them is and how wide: a platform knows
+// nothing of the ones before it. created 2026-12-27 by Claude Code
 // `node test/scene-jump.mjs > jump.json` writes it as a project file the app can open.
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "../src/starter.ts";
 import { STARTER_ART } from "../src/starter-art.ts";
 import { STARTER_SOUNDS } from "../src/starter-sounds.ts";
-import { writeProject } from "../src/project.ts";
+import { GIVE, writeProject } from "../src/project.ts";
 
 /** The first platform is under her feet; each one after it is somewhat higher. */
 const FIRST = -150, LAYER = 70;
@@ -38,14 +39,14 @@ export function sceneJump() {
   round.onStage = false;
   p.sprites = [platform, layer, lilina, hammer, title, round, app];
   const variable = (name, shown, owner = null) => ({ id: `v-${name}`, name, value: 0, shown, spriteId: owner?.id ?? null });
-  const record = variable("记录", true), best = variable("最高层", true), next = variable("下一个", false), speed = variable("速度", false, lilina);
-  p.variables = [record, best, next, speed];
+  const record = variable("记录", true), best = variable("最高层", true), next = variable("下一个", false), speed = variable("速度", false, lilina), width = { ...variable("宽", false, platform), value: 100, atBirth: true };
+  p.variables = [record, best, next, speed, width];
 
   // who is on stage is kept, like where they are: a round says at its beginning who waits in the box
-  round.scripts.blocks = [at(40, 40, [b("event_flag"), to("scene_leave", platform), b("camera_goto", { X: 0, Y: 0 })])];
+  round.scripts.blocks = [at(40, 40, [b("event_onstage"), to("scene_leave", platform), b("camera_goto", { X: 0, Y: 0 })])];
   hammer.scripts.blocks = [at(40, 40, [b("event_click"), to("scene_switch", round)])];
   lilina.scripts.blocks = [at(40, 40, [
-    b("event_flag"), set(best, 0), set(speed, 0), b("motion_goto", { X: 0, Y: -100 }),
+    b("event_onstage"), set(best, 0), set(speed, 0), b("motion_goto", { X: 0, Y: -100 }),
     b("control_forever", { DO: [
       change(speed, -1), b("motion_changey", { DY: get(speed) }),
       when(key("left"), b("motion_point", { DIRECTION: -90 }), b("motion_changex", { DX: -6 })),
@@ -61,13 +62,14 @@ export function sceneJump() {
     ] }),
   ])];
   layer.scripts.blocks = [at(40, 40, [
-    b("event_flag"), set(next, FIRST),
-    b("control_forever", { DO: [b("control_waituntil", { COND: op("op_lt", get(next), op("op_add", b("camera_y"), 220)) }), to("control_clone", platform)] }),
+    b("event_onstage"), b("control_cloneabsolute", { X: 0, Y: FIRST }, { TARGET: platform.id }), set(next, FIRST),
+    b("control_forever", { DO: [
+      change(next, op("op_random", 50, 90)), b("control_waituntil", { COND: op("op_lt", get(next), op("op_add", b("camera_y"), 220)) }),
+      b("control_cloneabsolute", { X: op("op_random", -200, 200), Y: get(next), [GIVE + width.id]: op("op_random", 75, 100) }, { TARGET: platform.id }),
+    ] }),
   ])];
   platform.scripts.blocks = [at(40, 40, [
-    b("control_startasclone"),
-    b("motion_goto", { X: b("op_choose", { COND: op("op_equals", get(next), FIRST), A: 0, B: op("op_random", -200, 200) }), Y: get(next) }),
-    change(next, op("op_random", 50, 90)),
+    b("event_onstage"), b("looks_setsize", { SIZE: get(width) }),
     b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("control_deleteclone"),
   ])];
   return p;

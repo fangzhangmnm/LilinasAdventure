@@ -4,7 +4,9 @@
 // Rules (as in Scratch unless noted): every loop goes round once per tick; the flag, clicks and messages restart a script,
 // a key press does not restart one that is still running; the sprite in front starts first; what a script starts
 // (a message, a clone) still runs in the same tick; the flag does not reset positions.
-// Clones share the scripts of the sprite they come from and have their own pose and their own values of its variables.
+// "When I come on stage" is one hat for all of that: the flag, being called on, and being made. The two it came from, one for each, still run as they did.
+// Clones share the scripts of the sprite they come from and have their own pose and their own values of its variables. These are as the original has them,
+// but for those the block that makes one says; they are all there before anything of it runs.
 // Sounds: a sprite and its clones share one player for each sound, so starting it again, or from another clone, cuts it off;
 // volume and effects belong to the one who plays; "until done" ends with the clone, a started sound plays on.
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
@@ -32,7 +34,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, type BlockState, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, needsScene, sameName } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, needsScene, sameName } from "./project.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
@@ -56,6 +58,9 @@ export interface Warning { spriteId: string; blockId: string; text: string }
 
 /** Fixed words in menus. Everything else in a menu is an id. */
 export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;
+
+/** Coming on stage, whichever way; and the two hats from before, one for being there when the flag is pressed or being called on, one for being made. */
+const ON_STAGE = "event_onstage", CALLED = [ON_STAGE, "event_flag"], MADE = [ON_STAGE, "control_startasclone"];
 
 /** How a sound is played: volume 0 to 100, pitch in tenths of a semitone, pan from -100 (left) to 100 (right). */
 export interface Tone { volume: number; pitch: number; pan: number }
@@ -135,7 +140,7 @@ export function toBool(v: Value): boolean {
 /** 7/7 typed into a slot that takes numbers and words alike is a way to write the number 1. Words that a block hands over stay words. */
 function typedFraction(program: Program, id: string): number | null {
   const n = program.nodes.get(id);
-  return n?.type === "la_text" ? readFraction(String(n.fields.TEXT ?? ""))?.value ?? null : null;
+  return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readFraction(String(n.fields.TEXT ?? ""))?.value ?? null : null;
 }
 /** For bubbles and variable readouts: long fractions are cut for display only. */
 export function show(v: Value): string {
@@ -366,7 +371,7 @@ export class Vm {
     this.stopAll();
     const opening = this.sprites.find((s) => s.kind === "scene"); // the first one
     for (const s of this.sprites) if (s.kind === "scene") s.onStage = s === opening;
-    this.startHats("event_flag", this.present(this.sprites), true);
+    this.startHats(CALLED, this.present(this.sprites), true);
   }
   /** The order of the project after its cards changed places. Clones stay behind the one they were made of. */
   sort(ids: readonly string[]): void { this.sprites.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
@@ -391,7 +396,7 @@ export class Vm {
   private bringOn(s: VmSprite): void {
     this.takeOff(s);
     s.onStage = true;
-    this.startHats("event_flag", this.present(s.kind === "scene" ? this.sprites.filter((q) => this.sceneOf(q) === s) : [s]), true);
+    this.startHats(CALLED, this.present(s.kind === "scene" ? this.sprites.filter((q) => this.sceneOf(q) === s) : [s]), true);
   }
   /** One sprite only leaves; a scene is over, with all that began in it. */
   private takeOff(s: VmSprite): void {
@@ -426,13 +431,13 @@ export class Vm {
   releaseKeys(): void { this.held.clear(); this.tapped.clear(); }
   mouseDown(): void { this.mouse.down = true; this.clicked = true; }
   mouseUp(): void { this.mouse.down = false; }
-  clickSprite(s: VmSprite): void { this.startHats("event_click", this.present([s]), true); }
+  clickSprite(s: VmSprite): void { this.startHats(["event_click"], this.present([s]), true); }
 
-  /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. */
-  private clone(of: VmSprite, by: VmSprite, x: number, y: number): void {
-    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map(of.own), heard: new Map(), young: by.young ? 2 : 1 };
+  /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
+  private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
+    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), heard: new Map(), young: by.young ? 2 : 1 };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
-    this.startHats("control_startasclone", [c], true);
+    this.startHats(MADE, [c], true);
   }
   private remove(s: VmSprite): void {
     const i = this.sprites.indexOf(s);
@@ -463,13 +468,13 @@ export class Vm {
   }
 
   private fireKey(key: string): void {
-    this.startHats("event_key", this.present(this.sprites), false, (n) => n.fields.KEY === key || n.fields.KEY === MENU.any);
+    this.startHats(["event_key"], this.present(this.sprites), false, (n) => n.fields.KEY === key || n.fields.KEY === MENU.any);
   }
-  /** Starts every script under a hat like this, and returns them. One that is still going starts over in its old place. */
-  private startHats(type: string, sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true): Thread[] {
+  /** Starts every script under a hat like these, and returns them. One that is still going starts over in its old place. */
+  private startHats(types: readonly string[], sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true): Thread[] {
     const place = new Map<VmSprite, Map<string, number>>();
     // a clone was just born: nothing of it can be there yet
-    if (type !== "control_startasclone") this.threads.forEach((t, i) => {
+    if (types !== MADE) this.threads.forEach((t, i) => {
       if (t.loose) return;
       const tops = place.get(t.sprite);
       if (tops) tops.set(t.topId, i); else place.set(t.sprite, new Map([[t.topId, i]]));
@@ -480,7 +485,7 @@ export class Vm {
       if (!program) continue;
       for (const top of program.tops) {
         const n = program.nodes.get(top);
-        if (!n || n.type !== type || !match(n)) continue;
+        if (!n || !types.includes(n.type) || !match(n)) continue;
         const i = place.get(s)?.get(top), old = i === undefined ? undefined : this.threads[i];
         if (old && !old.dead && !restart) continue;
         const t = this.thread(s, top, () => this.programs.get(s.id), false);
@@ -585,7 +590,7 @@ export class Vm {
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
 
     switch (n.type) {
-      case "event_flag": case "event_key": case "event_click": case "event_received": case "control_startasclone": case DEFINITION: return;
+      case ON_STAGE: case "event_flag": case "event_key": case "event_click": case "event_received": case "control_startasclone": case DEFINITION: return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
       case "event_broadcastself": this.broadcast(t, id, [s]); yield "sent"; return;
@@ -689,7 +694,7 @@ export class Vm {
         const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
         if (of && of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else if (of) {
           const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
-          this.clone(of, s, from.x + by.x, from.y + by.y);
+          this.clone(of, s, from.x + by.x, from.y + by.y, this.given(t, id, n, of));
         }
         return;
       }
@@ -762,6 +767,18 @@ export class Vm {
     return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? false : ""]);
   }
 
+  /** What a block that makes a new one of `of` says its variables begin with. */
+  private given(t: Thread, id: string, n: Node, of: VmSprite): [string, Value][] {
+    const out: [string, Value][] = [];
+    for (const [name, child] of Object.entries(n.inputs)) {
+      const q = name.startsWith(GIVE) ? t.program()?.nodes.get(child) : undefined;
+      if (!q || (q.type === BIRTH_VALUE && q.fields.TEXT === "")) continue;
+      const v = this.variables.get(name.slice(GIVE.length));
+      if (v?.atBirth && v.spriteId === of.id) out.push([v.id, this.input(t, id, name, true)]); else this.warn(t.sprite, id, name, T.warnNotAtBirth(v?.name));
+    }
+    return out;
+  }
+
   /** The custom block goes on top; this one goes on when that is over. */
   private *call(t: Thread, id: string, n: Node): Script {
     const to = this.callee(t, id, n);
@@ -810,7 +827,7 @@ export class Vm {
     this.sent.set(key, { times: (was?.times ?? 0) + 1, frame: this.frame });
     const there = this.present(to);
     for (const s of there) s.heard.set(key, (s.heard.get(key) ?? 0) + 1);
-    return this.startHats("event_received", there, true, (n) => n.fields.MESSAGE === message);
+    return this.startHats(["event_received"], there, true, (n) => n.fields.MESSAGE === message);
   }
 
   /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */
@@ -898,7 +915,7 @@ export class Vm {
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
     switch (n.type) {
       case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && readFraction(v)?.value) || toNumber(v); }
-      case "la_text": return String(n.fields.TEXT ?? "");
+      case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
