@@ -329,7 +329,7 @@ async function open(viewport, touch) {
     // a click on the row, then a click where it goes; what is picked in the menu comes along, also in the grey block in a slot
     await page.keyboard.down("Shift"); await page.mouse.click(700, 500); await page.keyboard.up("Shift");
     await page.keyboard.type("锤子");
-    assert.ok((await rows.allTextContents()).some((t) => t.includes("克隆")));
+    assert.ok((await rows.allTextContents()).some((t) => t.includes("生成")));
     await rows.filter({ hasText: "碰到" }).first().click();
     await page.mouse.move(800, 600, { steps: 4 });
     await hand.press({ x: 800, y: 600 });

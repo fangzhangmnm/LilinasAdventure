@@ -268,7 +268,7 @@ export const T = {
   warnNoPlaceValue: "导演不在场景里，没有位置和样子，这块当 0 算。",
   warnElsewhere: "选的角色在另一个场景里。每个场景有自己的坐标，两边对不上，什么都没做。",
   warnNoScene: "没有选换到哪个场景，什么都没换。",
-  warnNoClone: "场景和导演现在不能克隆。",
+  warnNoClone: "场景和导演现在不能生成。",
   sumFrom: "从哪个数开始",
   sumTo: "到哪个数为止",
   sumEach: "每次要算的",

@@ -18,7 +18,8 @@
 // Scenes, not in Scratch: every sprite is in a scene, and takes part, "in play", when it is on stage and its scene is too. Out of play its
 // scripts are over, nothing starts them, and it is not drawn, touched or pressed; its values stay, and so does being on stage or not. Coming on stage starts
 // the scripts under its flag, and those of everyone on stage in it; whoever is there already begins again. A scene that goes off is over: the clones born
-// in it are gone and its sounds stop. A clone is born where the one that made it is, and on stage, wherever its original is.
+// in it are gone and its sounds stop. A clone is born in the scene of the one that made it, and on stage, wherever its original is:
+// at the place of the one that made it, not of its original as in Scratch, or as far from there, or at the coordinates, as the block says.
 // Every scene has coordinates and a camera of its own. x and y only mean something together with the scene: what is in one never touches what is in
 // another, does not go to it and does not turn to it. The pointer, the edge and a random place are those of one's own camera. A camera stays where it is
 // while its scene is off. The app is in no scene and has none of this: blocks about places, looks, cameras and clones do nothing in its scripts, and say so.
@@ -427,9 +428,9 @@ export class Vm {
   mouseUp(): void { this.mouse.down = false; }
   clickSprite(s: VmSprite): void { this.startHats("event_click", this.present([s]), true); }
 
-  /** A copy with its own pose and values, one layer below. */
-  private clone(of: VmSprite, by: VmSprite): void {
-    const c: VmSprite = { ...of, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map(of.own), heard: new Map(), young: by.young ? 2 : 1 };
+  /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. */
+  private clone(of: VmSprite, by: VmSprite, x: number, y: number): void {
+    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map(of.own), heard: new Map(), young: by.young ? 2 : 1 };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.startHats("control_startasclone", [c], true);
   }
@@ -684,9 +685,12 @@ export class Vm {
         return;
       case "control_if": if (toBool(val("COND"))) yield* this.inside(t, id, "DO"); return;
       case "control_ifelse": return yield* this.inside(t, id, toBool(val("COND")) ? "DO" : "ELSE");
-      case "control_clone": {
+      case "control_clone": case "control_clonerelative": case "control_cloneabsolute": {
         const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
-        if (of && of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else if (of) this.clone(of, s);
+        if (of && of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else if (of) {
+          const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
+          this.clone(of, s, from.x + by.x, from.y + by.y);
+        }
         return;
       }
       case "control_deleteclone":

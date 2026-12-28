@@ -206,7 +206,7 @@ export declare class Vm {
     mouseDown(): void;
     mouseUp(): void;
     clickSprite(s: VmSprite): void;
-    /** A copy with its own pose and values, one layer below. */
+    /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. */
     private clone;
     private remove;
     /** Double-tapping a stack in the editor: start it, or stop it if it is running. */

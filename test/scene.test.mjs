@@ -104,6 +104,20 @@ test("an original that is off can be cloned: messages reach the clones and not i
   const no = make([scene("S", [flag(clone("_self_"))])]); no.greenFlag(); run(no); assert.equal(no.sprites.length, 1); assert.equal(no.told.length, 1);
 });
 
+test("a clone is born where the one that makes it is, that far from it, or at the coordinates; the rest is as its original has it", () => {
+  const near = (TARGET, X, Y) => block("control_clonerelative", { X, Y }, { TARGET }), there = (TARGET, X, Y) => block("control_cloneabsolute", { X, Y }, { TARGET });
+  const own = { id: "v", name: "层", spriteId: "P", value: 7, show: false };
+  const makes = [clone("P"), near("P", 10, -20), there("P", 10, -20), clone("_self_"), near("_self_", 5, 5)];
+  const vm = make([inside("T", "P", [], { x: 300, y: 300, direction: 45, size: 50, onStage: false }), inside("S", "A", [flag(dx(1), ...makes, dx(50))], { x: 100, y: 40, direction: 0 }), scene("S"), scene("T")], [own], "S");
+  vm.greenFlag(); run(vm);
+  const born = (id) => vm.sprites.filter((s) => s.clone && s.id === id).map((s) => `${s.x},${s.y}`).sort();
+  assert.deepEqual(born("P"), ["10,-20", "101,40", "111,20"]); assert.deepEqual(born("A"), ["101,40", "106,45"]);
+  for (const c of vm.sprites.filter((s) => s.clone && s.id === "P")) assert.deepEqual([c.direction, c.size, c.own.get("v"), c.parent.id], [45, 50, 7, "S"]);
+  assert.deepEqual([at(vm, "P"), at(vm, "A")], [[300, 300], [151, 40]]);
+  const by = make([inside("S", "P", [], { x: 9, y: 9 }), scene("S", [flag(clone("P"), near("P", 3, 4))])]); by.greenFlag(); run(by);
+  assert.deepEqual(by.sprites.filter((s) => s.clone).map((s) => [s.x, s.y]).sort(), [[0, 0], [3, 4]], "a scene makes them at its own place");
+});
+
 test("changing scenes: the next one is on before this one is off, and both within one frame", () => {
   const vm = make([scene("S"), inside("S", "A", [flag(wait(0.1), change("T"), dx(100)), flag(forever(dy(1)))]), scene("T", [], off), inside("T", "B", [flag(forever(dx(1)))])]);
   vm.greenFlag(); run(vm, 3); assert.equal(on(vm), "ABS"); assert.equal(at(vm, "B")[0], 0);

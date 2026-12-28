@@ -168,7 +168,9 @@ const DEFS: Json[] = [
   def("control_stop", "control", "end", "%1", [choice("WHAT", [["停止全部脚本", "all"], ["退出", "this"]])]),
 
   def("control_startasclone", "control", "hat", "当作为克隆体启动时"),
-  def("control_clone", "control", "do", "克隆 %1", [target(["自己", MENU.self])]),
+  def("control_clone", "control", "do", "生成 %1 在我的位置", [target(["自己", MENU.self])]),
+  def("control_clonerelative", "control", "do", "生成 %1 相对我的位置 %2 x: %3 y: %4", [target(["自己", MENU.self]), eol, value("X"), value("Y")]),
+  def("control_cloneabsolute", "control", "do", "生成 %1 绝对坐标 %2 x: %3 y: %4", [target(["自己", MENU.self]), eol, value("X"), value("Y")]),
   def("control_deleteclone", "control", "end", "删除此克隆体"),
 
   // not in Scratch: scene.md
@@ -256,7 +258,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
   sound_changevolume: "change volume by", sound_setvolume: "set volume to", sound_volume: "volume",
   control_wait: "wait seconds", control_repeat: "repeat, for, loop", control_forever: "forever, while true, loop", control_if: "if, if then", control_ifelse: "if else, if then else",
   control_waituntil: "wait until", control_repeatuntil: "repeat until, while", control_interruptible: "打断, 直到收到, 异常, interrupt, abort, cancel, until I receive, try, catch", control_stop: "停止这个脚本, 返回, stop, stop this script, exit, return",
-  control_startasclone: "when I start as a clone", control_clone: "create clone of, clone", control_deleteclone: "delete this clone",
+  control_startasclone: "when I start as a clone", control_clone: "克隆, create clone of, clone, spawn", control_clonerelative: "克隆, clone, spawn relative, spawn at offset", control_cloneabsolute: "克隆, clone, spawn absolute, spawn at x y", control_deleteclone: "delete this clone",
   scene_enter: "出现, 进场, enter, come on stage, start scene, load scene", scene_leave: "退场, leave, exit, go off stage, end scene, unload scene", scene_switch: "换到, 换场景, 切换场景, 跳转, switch scene, change scene, go to scene",
   camera_goto: "camera go to x y", camera_follow: "camera follow", camera_x: "camera x", camera_y: "camera y",
   sensing_touching: "touching", sensing_touchingcategory: "touching category", sensing_key: "key pressed", sensing_mousedown: "mouse down", sensing_mousex: "mouse x", sensing_mousey: "mouse y",
@@ -273,7 +275,7 @@ export const ALSO_KNOWN: Readonly<Record<string, string>> = {
 /** Parameters that can start a new line of their block (param-lines.ts): the words in front of each of them are taken hold of.
     Not the signs of arithmetic, and not the words inside one phrase ("a 除以 b 的余数"). */
 export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
-  motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"],
+  motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], control_clonerelative: ["X", "Y"], control_cloneabsolute: ["X", "Y"],
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
   op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"],
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
@@ -358,7 +360,7 @@ export const TOOLBOX = {
     category("控制", "control", [
       b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),
       b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_interruptible"), b("control_stop", undefined, { WHAT: "this" }), b("control_stop", undefined, { WHAT: "all" }),
-      b("control_startasclone"), b("control_clone"), b("control_deleteclone"),
+      b("control_startasclone"), b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
     ]),
     category("场景", "scene", [b("scene_enter"), b("scene_leave"), b("scene_switch")]),
     category("摄像机", "camera", [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_follow"), b("camera_x"), b("camera_y")]),

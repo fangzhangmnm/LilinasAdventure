@@ -24,6 +24,9 @@
 //   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
 //   event_waitreceived, control_interruptible: field MESSAGE, the id of a message. The latter gives up what is in its input DO when that message is sent.
 //   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
+//   control_clone, control_clonerelative, control_cloneabsolute: field TARGET, the id of a sprite, or "_self_". The new one is born in the scene of whoever runs
+//     the block: where that one is, that far from it (inputs X and Y, along the axes of the scene, whichever way it faces), or at X and Y of the scene.
+//     All else it has is as TARGET has it at that moment.
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
 //   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
 //     that one is in; in the last one only a scene, or "-", none. It has that scene played instead of whichever is.
@@ -42,7 +45,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.21.0";
+export const FORMAT_VERSION = "1.22.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -161,7 +164,7 @@ export const STAGING: Readonly<Record<string, readonly string[]>> = { scene_ente
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "control_startasclone", "control_clone", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_mousex", "sensing_mousey"]);
 
 export class ProjectError extends Error {}
 
