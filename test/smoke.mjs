@@ -2147,7 +2147,7 @@ async function open(viewport, touch) {
     const one = (q, name) => q.sprites.find((s) => s.name === name);
     const tab = (name) => page.locator(".tab").filter({ has: page.getByText(name, { exact: true }) }), turn = (name) => tap(tab(name)), card = (name) => page.locator(".card", { hasText: name });
     const tabs = () => page.locator(".tab span").allTextContents(), box = () => page.locator("#sprites .card[data-id] > span").allTextContents();
-    const front = () => page.locator(".tab.front span").textContent(), whose = () => page.locator("#whose > :not(img)").allTextContents();
+    const front = () => page.locator(".tab.front span").textContent(), whose = () => page.locator("#whose > :not(img, button)").allTextContents();
     const state = (name) => card(name).locator("i").textContent(), lit = () => page.locator(".tab").evaluateAll((l) => l.filter((e) => !/^没/.test(e.querySelector("i").textContent)).map((e) => e.querySelector("span").textContent)), opening = () => page.locator(".tab:has(svg) span").allTextContents();
     const editScene = async (name) => { if (!(await page.locator(".tab.on", { hasText: name }).count())) await turn(name); await tap(page.locator("#edit")); await page.waitForTimeout(200); }, director = page.locator(".director"), addScene = page.locator("#scenes .add");
     const colour = (l) => l.evaluate((e) => getComputedStyle(e).getPropertyValue("--c"));
@@ -2167,6 +2167,8 @@ async function open(viewport, touch) {
 
     // a new project is one scene with everybody in it, and it plays; the only scene stays
     assert.deepEqual([await tabs(), await front(), await box(), await whose(), await opening()], [["舞台"], "舞台", ["莉莉娜", "锤子"], ["莉莉娜", "舞台"], ["舞台"]]);
+    await tap(page.locator("#whose button")); await page.locator("dialog input").fill("小莉"); await ok(); assert.deepEqual([await box(), await whose()], [["小莉", "锤子"], ["小莉", "舞台"]]);
+    await tap(page.locator("#whose button")); await page.locator("dialog input").fill("莉莉娜"); await ok(); assert.deepEqual(await box(), ["莉莉娜", "锤子"]);
     await tap(page.locator("#flag")); await page.waitForTimeout(200);
     assert.deepEqual([await lit(), await view()], [["舞台"], "game"]);
     await tap(page.locator("#stop")); await stageView("editor");

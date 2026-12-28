@@ -17,6 +17,7 @@ import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, record } from "./record.ts";
+import { crisp } from "./crisp.ts";
 import { PLAIN, nextColour } from "./scene-colours.ts";
 import { createCardDrag } from "./sprite-drag.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
@@ -410,7 +411,7 @@ function tapCard(s: SpriteState): void {
 }
 /** The director's own picture and colour: it is in no scene, and its costume is see-through. */
 const DIRECTOR = { picture: "./assets/director.png", colour: "#4a78b8" };
-function face(src: string): HTMLImageElement { const i = el("img"); i.src = src; i.alt = ""; i.draggable = false; return i; }
+function face(src: string): HTMLImageElement { const i = el("img"); i.src = src; i.alt = ""; i.draggable = false; return crisp(i); }
 function card(s: SpriteState, cls: string): HTMLButtonElement {
   const b = el("button", `card${cls}${s.id === openSprite ? " on" : ""}`);
   b.dataset.id = s.id;
@@ -538,7 +539,10 @@ function showWhose(): void {
   if (pic) pic.className = s.kind === "sprite" ? "worn" : "wide";
   $("strip").style.setProperty("--c", scene ? colourOf(scene) : DIRECTOR.colour);
   $("edit").title = T.editThis(nameOf(s));
-  $("whose").replaceChildren(...(pic ? [pic] : []), el("b", "", nameOf(s)), ...(s.kind === "sprite" ? [el("span", "", scene!.name)] : []));
+  const pencil = el("button");
+  pencil.append(icon("pencil")); pencil.title = T.rename; pencil.setAttribute("aria-label", T.rename);
+  pencil.addEventListener("click", () => { if (!editor.busy()) void askName(s); });
+  $("whose").replaceChildren(...(pic ? [pic] : []), el("b", "", nameOf(s)), ...(s.kind === "sprite" ? [el("span", "", scene!.name)] : []), ...(s.kind === "app" ? [] : [pencil])); // the director keeps the name
 }
 
 // ---- sprites and costumes ----------------------------------------------------------------------------------
@@ -657,6 +661,11 @@ async function hear(s: Sound): Promise<void> {
   if (b && trial === mine) mine.voice = play(b, { volume: 100, pitch: 0, pan: 0 });
 }
 
+function rename(s: SpriteState, name: string): void { s.name = name; buildCards(); openScripts(openSprite); changed(); } // menus on the blocks show the name
+async function askName(s: SpriteState): Promise<void> {
+  const name = (await ask(T.renameThis(s.name), s.name))?.trim();
+  if (name && name !== s.name) rename(s, name);
+}
 function editSprite(s: SpriteState): void {
   const costume = (id: string): Costume => project.costumes.find((c) => c.id === id)!;
   const redraw = (): void => { buildCards(); changed(); };
@@ -664,7 +673,7 @@ function editSprite(s: SpriteState): void {
     kind: s.kind,
     name: s.name,
     collision: (id, done) => editCollision(s, costume(id), done),
-    rename: (name) => { s.name = name; buildCards(); openScripts(openSprite); changed(); }, // menus on the blocks show the name
+    rename: (name) => rename(s, name),
     costumes: () => s.costumeIds.map((id) => {
       const c = costume(id), m = masks.get(id)!;
       return { costume: c, current: vm.sprite(s.id).costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel, shapes: c.shapes.length };

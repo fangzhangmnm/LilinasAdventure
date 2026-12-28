@@ -1,5 +1,6 @@
 // The sheets behind the sprite cards: add a sprite, and change one (name, costumes, sounds, delete).
 // They only show and ask; app.ts owns what happens. created 2026-12-25 by Claude Code
+import { crisp } from "./crisp.ts";
 import { ask, el, sheet, toast } from "./dialogs.ts";
 import type { Costume, Sound, SpriteKind } from "./project.ts";
 import { SCENE_COLOURS } from "./scene-colours.ts";
@@ -20,7 +21,7 @@ function button(cls: string, label: string | SVGSVGElement, run: () => void, tit
   b.addEventListener("click", run);
   return b;
 }
-function picture(png: string, blank = false): HTMLImageElement { const i = el("img", blank ? "blank" : ""); i.src = png; i.alt = ""; return i; }
+function picture(png: string, blank = false): HTMLImageElement { const i = el("img", blank ? "blank" : ""); i.src = png; i.alt = ""; return crisp(i); }
 
 /** The file chooser has to open from the tap itself, so the pictures are picked in here. */
 export function addSpriteSheet(builtIn: readonly { name: string; costumes: Costume[] }[], add: { builtIn: (index: number) => void; blank: () => void; pictures: (files: File[]) => void }): void {

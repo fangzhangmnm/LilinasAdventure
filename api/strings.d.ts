@@ -147,6 +147,7 @@ export declare const T: {
     fromFiles: string;
     hear: string;
     rename: string;
+    renameThis: (name: string) => string;
     soundTitle: string;
     soundTaken: (name: string) => string;
     soundOf: (sprite: string, name: string) => string;

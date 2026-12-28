@@ -52,12 +52,14 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 /* How scripts are drawn: a button over them, and the window it opens (view-window.ts) */
 #strip { position: absolute; inset: 0 0 auto; height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; background: var(--c); border-bottom: 2px solid var(--d); color: #fff; }
 #whose { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
-#whose img { flex: none; width: 34px; height: 34px; padding: 2px; border: 2px solid var(--d); border-radius: 9px; background: #fff; object-fit: contain; image-rendering: pixelated; }
-#whose img.wide { width: 62px; }
+#whose img { flex: none; width: 38px; height: 38px; border: 2px solid var(--d); border-radius: 9px; background: #fff; object-fit: contain; image-rendering: pixelated; }
+#whose img.wide { width: 68px; }
 #whose b, #whose span { overflow: hidden; text-overflow: ellipsis; }
 #whose b { font-size: 16px; }
 #whose span { font-size: 13px; }
 #strip button { flex: none; height: 32px; padding: 0 14px; border: 2px solid var(--d); border-radius: 9px; background: #fff; color: var(--ink); font-size: 14px; }
+#strip #whose button { display: grid; place-items: center; width: 32px; padding: 0; }
+#whose svg { width: 15px; height: 15px; }
 #strip #view[aria-pressed="true"] { background: #ffd43b; }
 .view-window { position: fixed; width: 296px; padding: 0 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 32px rgba(20, 24, 40, .24); }
 .view-window header { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-right: -8px; cursor: move; touch-action: none; }
