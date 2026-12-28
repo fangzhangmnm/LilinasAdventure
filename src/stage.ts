@@ -29,8 +29,8 @@ export interface StageHooks {
   overBox: (s: VmSprite, at: Point | null) => boolean;
   /** It was let go over the box, and is back where it stood before. */
   boxed: (s: VmSprite) => void;
-  /** Whether variables have their readouts at all, on the stage and in the film of it (view.ts). */
-  readouts: () => boolean;
+  /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
+  readouts: (of: "variables" | "messages") => boolean;
   /** Nothing in the project changed, but the picture or where() did. */
   looked: () => void;
 }
@@ -134,9 +134,9 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     if (marks && from) { look(from); drawFrames(vm, marks.sprite); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
-    if (hooks.readouts()) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), show(vm.valueOf(v)).slice(0, 24), y);
+    if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), show(vm.valueOf(v)).slice(0, 24), y);
     y = 6;
-    if (vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? "#f07f2e" : "#a9adb8");
+    if (hooks.readouts("messages") && vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? "#f07f2e" : "#a9adb8");
   }
 
   /** A big cell is a screen, and one of them is the screen the camera sees at 0, 0. */

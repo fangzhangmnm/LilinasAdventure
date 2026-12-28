@@ -763,7 +763,7 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
     return over;
   },
   boxed(s) { unstick(); forgive(); vm.goOff(s.id); },
-  readouts: () => look.variables === "shown",
+  readouts: (of) => look[of] === "shown",
   looked: () => { repaint = true; },
 });
 

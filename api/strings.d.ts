@@ -19,8 +19,9 @@ export declare const T: {
     viewLeft: string;
     viewRight: string;
     viewVariables: string;
-    variablesHidden: string;
-    variablesShown: string;
+    viewMessages: string;
+    readoutsHidden: string;
+    readoutsShown: string;
     mathFormulas: string;
     mathBlocks: string;
     hint: string;

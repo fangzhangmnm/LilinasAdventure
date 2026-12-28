@@ -26,7 +26,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 一次动好几块 | `selection.ts`：按着 Shift 点 = 加一块或去掉一块，鼠标左键或者笔在空地上拖 = 拉框，重新选；手指、笔长按亮着的 = 出菜单，管所有亮着的；按着 Shift 从哪里开始拖都是拉框，加到已经选的上面；点页面上别的地方就放开。亮着的连同嵌在里面的一起动，下面没亮的留下、接回去。拖 = `carry.ts` 给每一叠一个 `Dragger`；Delete、Ctrl+C / X / V / A 也认亮着的。撤销一步。拖到一半按 Esc，先放回去，再把拆开的那一步撤掉。只动工作区，之后照「拖、改、删积木」那一行 |
 | 积木拖到别的角色的卡上 | `sprite-places.ts`：箱子里每个别的角色的卡、开着箱子的那张场景卡、导演的卡，都是 Blockly 的一个拖放目标 → `app.ts give()`：换新 id，只归本角色的变量换成那边同名的那个（没有就新建，从 0 开始）→ 加进那边的脚本。拖的那一份回原位；刚从积木栏拿的和刚复制的没有原位，就没了。这一步不在编辑器的撤销里 |
 | 点公式，拖着积木停在公式上 | `math-view.ts`：那一条变回积木；放下或点别处以后收回去。不经过 `project` |
-| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。五行：积木、缩进、数学、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量（`stage.ts` 每次画之前问 `readouts()`，缺省不显示；录舞台也照它；作品里每个变量的 `shown` 不动），合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
+| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。六行：积木、缩进、数学、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量、广播（两样读数，`stage.ts` 每次画之前问 `readouts()`，缺省都不显示；录舞台也照它；作品里的 `shown`、`messagesShown` 不动），合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
 | 「视图」窗里换积木或缩进 | `block-look.ts setLook()`：换尺寸，工作区和积木栏的积木全部重画，不进作品、不进撤销 |
 | 「视图」窗里换数学 | `math-view.ts setFormulas()`：「积木」= 全部展开，下面「收起和展开」那一套停掉；「公式」= 全部收起，手里那块也收。选了哪一档记在这台设备上（`ids.ts` 的 `MATH_VIEW_KEY`），不进作品 |
 | 点积木 | 单击只选中（嵌在里面的也能单独选），500 毫秒内在差不多同一个地方（24 像素内）、同一叠上再点一下才跑：积木区 = 整叠，积木栏 = 那一块，报数的 = 冒出答案。Scratch 是单击就跑，仓主 2026-12-26 改成双击 |

@@ -9,6 +9,8 @@ export interface View {
     stage: "left" | "right";
     /** The readouts of variables on the stage: none at all, or those the project shows. The project itself is not changed. */
     variables: "hidden" | "shown";
+    /** The same for the messages that were sent. */
+    messages: "hidden" | "shown";
 }
 export declare const INDENTS: readonly number[];
 export declare const USUAL_VIEW: Readonly<View>;

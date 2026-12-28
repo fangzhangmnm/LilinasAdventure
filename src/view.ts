@@ -13,9 +13,11 @@ export interface View {
   stage: "left" | "right";
   /** The readouts of variables on the stage: none at all, or those the project shows. The project itself is not changed. */
   variables: "hidden" | "shown";
+  /** The same for the messages that were sent. */
+  messages: "hidden" | "shown";
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<View> = { blocks: "python", indent: 1, math: "formulas", stage: "left", variables: "hidden" };
+export const USUAL_VIEW: Readonly<View> = { blocks: "python", indent: 1, math: "formulas", stage: "left", variables: "hidden", messages: "hidden" };
 
 /** What is not there, or is none of the choices, is as usual. */
 export function parseView(text: string | null): View {
@@ -27,5 +29,6 @@ export function parseView(text: string | null): View {
     math: v?.math === "formulas" || v?.math === "blocks" ? v.math : USUAL_VIEW.math,
     stage: v?.stage === "left" || v?.stage === "right" ? v.stage : USUAL_VIEW.stage,
     variables: v?.variables === "hidden" || v?.variables === "shown" ? v.variables : USUAL_VIEW.variables,
+    messages: v?.messages === "hidden" || v?.messages === "shown" ? v.messages : USUAL_VIEW.messages,
   };
 }
