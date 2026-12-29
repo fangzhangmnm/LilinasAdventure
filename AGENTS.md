@@ -30,6 +30,6 @@
 - **两种语言**：给人看的字全在 `src/words/`，一种语言一张表（`zh.ts`、`en.ts`），别处不写死字，一律从 `src/strings.ts` 拿 `T`；只有它知道有几种语言、现在是哪一种。两张表的格子一样，少写一句编译就过不去。选的语言是「视图」窗的一行，记在这台设备上；没选过跟浏览器。作品里的名字是作品的内容，不跟着语言变。
 - **加一种积木**：`src/block-defs.ts` 写样子、进积木栏，字写在 `src/words/` 两张表的 `blocks`，打字搜得到的别的叫法写在 `also`，`src/vm.ts` 写做什么，`test/vm.test.mjs` 写一条。数学积木是几个数进、一个数出的，规则写在 `src/calc.ts`，排成公式的样子写在 `src/block-tex.ts` 的 `RULES`。已经发出去的积木类型名和字段名不改名，文件里存着。
 - **数学**：三角、指数这些一律从 `src/exact-math/exact.ts` 拿，不用浏览器的 `Math`，每台机器算出来每一位都一样。那份从三维拷来，不在这里改，见 `scripts/pull-exact-math.sh`。
-- **发版**：改了程序就 `./bump.sh vX.Y.Z-YYYY-MM-DD`（只升补丁号）→ `bash scripts/build.sh` → `npm test`，加上改到的那几段界面测试（`npm run smoke -- 段名`）→ 提交 → 推 `main`（= `/dev/`）→ 后台 `npm run redline`。推 `prod` 要仓主明确说。
-- **测试分档**：整份 `npm run smoke` 不挡推送，没有人等它；合 main、改版本号、改文档之后不重跑界面测试；同一份代码不跑第二遍。哪一档什么时候跑、改了哪里跑哪几段 = [ai-docs/20261226-test-tiers.md](ai-docs/20261226-test-tiers.md)。
+- **发版**：改了程序就 `./bump.sh vX.Y.Z-YYYY-MM-DD`（只升补丁号）→ `npm run test:changed -- 段名`（构建、单元测试，加上点名的那几段界面测试；不带段名时它列出对照表点到了哪几段，挑这次真的动到的；末尾那一行抄进工单）→ 提交 → 推 `main`（= `/dev/`）→ 后台 `npm run redline`。推 `prod` 要仓主明确说。
+- **测试分档**：整份 `npm run smoke` 不挡推送，没有人等它，推之前不起它，起了也不停下来等；合 main、改版本号、改文档之后不重跑界面测试；同一份代码不跑第二遍。哪一档什么时候跑、改了哪里跑哪几段 = [ai-docs/20261226-test-tiers.md](ai-docs/20261226-test-tiers.md)。
 - 依赖全在仓里（`vendor-pkgs/`、`vendor/`），不连 CDN；CSP 写在 `index.html`。不用系统弹窗，走 `src/dialogs.ts`。

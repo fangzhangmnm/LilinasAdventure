@@ -24,42 +24,55 @@
 5. 并行时红的，脚本自己单独再跑一次，还红才算红；单跑绿的会点名说出来。
 6. 不砍测试、不放宽断言来换时间。收工时写一行：跑了哪一档、哪几段、在哪个提交上。
 
-## 改了哪里跑哪几段
+## 一条命令：`npm run test:changed`
 
-`npm run smoke -- --list` 列出全部名字。
+> Claude Code · 2026-12-29。仓主当天：「为什么测试了这么久，这个做完只会看一下catsup做一下测试分级制度」（「只会」这边读成「之后」）。起因：做变量板第 1 刀时，推之前起了整跑，还停下来等了它五分钟。照三维 `ai-docs/20261110-test-tiers.md` 第四节的做法补的工具。
 
-| 改到 | 跑 |
+- `npm run test:changed`：看 `origin/main` 没有的提交加上没提交的改动。跑快档，然后按对照表列出这些文件点到了哪几段、各因为哪个文件。只改了文档和生成的文件就说「不跑测试」。
+- `npm run test:changed -- board find`：快档加这几段。表是按文件粗分的，一个公共的文件会点到好几段，挑这次真的动到的跑。`--all` 是表里点到的全跑，`--dry` 只说不跑，`--since=提交` 从那个提交算起。
+- 改到 `src/project.ts`、`src/storage.ts` 的，红线两段不用点名，自己加进去。
+- 末尾打一行「收工写这一行」：跑了什么、表里提到没跑的是哪几段、推完以后后台该跑什么。抄进工单。
+- 整跑从来不从这条命令跑。它只在末尾说一句推完以后要不要后台跑。
+
+**对照表只有一份 = `test/parts-map.json`**，脚本和人都读它：哪个文件归哪几段、哪些是公共层、哪些文件没有界面测试管、底账。`test/tiers.test.mjs` 守着：表里的段名都存在，仓里每个文件都在表里恰好一处，每一段都有文件点到它。新加文件不登记，这条测试就红。
+
+## 每一段管什么
+
+`npm run smoke -- --list` 列出全部名字。哪个文件点到哪一段看对照表，这里只说每一段在查什么。
+
+| 段 | 查什么 |
 |---|---|
-| 开机、载入（`boot-guard.js`、`pwa-shell.ts`） | `early` |
-| 手指拖积木、数字键盘、舞台放大 | `ipad` |
-| 存档、开文件、键盘事件、变量 | `pc` |
-| 打字搜积木（`block-finder.ts`、`block-match.ts`、`carry.ts`） | `find` |
-| 复制、框选、拖给别的角色（`selection.ts`、`drag-piece.ts`、`sprite-places.ts`） | `copy` |
-| 笔框选、长按选中的（`selection.ts`） | `pen` |
-| 角色、造型、声音、消息、克隆、帧率、跳台游戏（`sprite-sheet.ts`、`stage.ts`、`audio.ts`、`vm.ts`） | `game` |
-| 数学积木收成公式（`math-view.ts`、`block-tex.ts`、`typeset.ts`） | `math` |
-| 求和（`sum-blocks.ts`） | `sum` |
-| 单击、双击、点舞台上的角色 | `tap` |
-| 舞台的两个视图、鼠标归谁、平移缩放（`editor-state.ts`、`stage.ts`） | `stage` |
-| 格式化字符串、积木栏里的数学（`template.ts`、`source-field.ts`、`source-sheet.ts`） | `text` |
-| 碰撞框（`collision-sheet.ts`、`geometry.ts`） | `collision` |
-| 自制积木（`procedure*.ts`） | `custom` |
-| 执行并退出（`procedures_tailcall`） | `exit` |
-| 「做」和几种写法互转 | `do` |
-| 可以被…打断（`control_interruptible`） | `interrupt` |
-| 帽子的别名（`hat-alias.ts`） | `alias` |
-| 生成时传参（`spawn-blocks.ts`、`sprite-sheet.ts` 里打勾的那一节） | `spawn` |
-| 变量板、带槽的赋值积木、变量名的小积木块、点舞台上的克隆体看它的值（`board-blocks.ts`，`app.ts` 里看哪一只的那一节，`block-defs.ts` 的变量类） | `board` |
-| 积木变成自制积木、拆开（`procedure-swap.ts`、`procedure-rewrite.ts`） | `swap` |
-| 参数断行、函数的参数名、形参排序（`param-lines.ts`、`param-drag.ts`、`fn-names.ts`、`procedure-sheet.ts`） | `params` |
-| 积木接在右边（`block-lines.ts`） | 单独一份 `npm run lines`，两档画法各一遍，约 2 分钟；动了拖动、复制、画法也跑它 |
-| 场景：tab 和箱子、拖上台拖回箱子、搬到别的场景、旗和开场、三块积木、积木拖过 tab（`sprite-drag.ts`、`sprite-places.ts`、`app.ts`、`stage.ts`、`block-defs.ts`） | `scene` |
-| 录舞台（`record.ts`，`reel.ts`，`gif.ts`，`audio.ts` 的出声线路，`stage.ts`） | `film` |
-| 版面、各种屏幕大小 | `sizes` |
-| 语言、界面上的字（`src/words/`、`strings.ts`、`page-text.ts`、`index.html`） | `english`；只改措辞不用跑，`npm test` 就够 |
+| `early` | 开机、载入：页面还没准备好时乱点不出事 |
+| `ipad` | 手指拖积木、数字键盘、舞台放大；红线 |
+| `pc` | 存档、开文件、键盘事件、变量；红线 |
+| `find` | 打字搜积木 |
+| `copy`、`pen` | 复制、框选、拖给别的角色；笔框选、长按选中的 |
+| `game` | 角色、造型、声音、消息、克隆、帧率、跳台游戏 |
+| `math`、`sum` | 数学积木收成公式；求和 |
+| `tap`、`stage` | 单击、双击、点舞台上的角色；舞台的两个视图、鼠标归谁、平移缩放 |
+| `text` | 格式化字符串、变量进字里 |
+| `collision` | 碰撞框 |
+| `custom`、`exit`、`do`、`swap`、`params` | 自制积木；执行并退出；「做」和几种写法互转；积木变成自制积木、拆开；参数断行和形参排序 |
+| `interrupt`、`alias`、`spawn` | 可以被…打断；帽子的别名；生成时传参 |
+| `board` | 变量板、带槽的赋值积木、变量名的小积木块、点舞台上的克隆体看它的值 |
+| `scene` | 场景：tab 和箱子、拖上台拖回箱子、搬到别的场景、旗和开场 |
+| `film` | 录舞台 |
+| `english` | 语言、界面上的字；只改措辞不用跑，`npm test` 就够 |
+| `sizes` | 版面、各种屏幕大小 |
+| `lines` | 积木接在右边，单独一份 `npm run lines`，两档画法各一遍，约 2 分钟；动了拖动、复制、画法也跑它 |
 
 解释器和文件格式的规则先写在单元测试里（`test/*.test.mjs`），界面测试只管手到画面这一段。
 
+## 底账
+
+在 `test/parts-map.json` 的 `ledger` 里，一段一行。两种：`flaky` = 没毛病也会红，红了先单独重跑一次再查；`known-red` = 已知是红的，`test:changed` 不跑它、每次都说出来。现在（2026-12-29）：
+
+- `math`、`text`、`copy`：整跑时和别的段一起红，十个浏览器同时起，重新载入页面撞上 Playwright 的 30 秒。单跑绿。
+- `game`：「播放声音直到播完」按真的钟算，机器忙的时候红。单跑绿。
+- `lines`：**已知红，没有人修**。按住 Shift 选两块一起拖走，第一块没有单独放下，接到了下面那一叠上。在 v0.2.70 之前的提交上就红（拿 `6d282a7` 干净构建跑过），不是变量板带来的。哪一版开始红的没有查。
+
+整跑量的数（2026-12-29，42 段）：8 分钟，其中一半花在上面那五段并行红了以后的单独重跑上。四档表里「约 72 秒」是 12-26 只有二十几段时量的。
+
 ## 加一段
 
-`test/smoke.mjs` 里一段一个 `part("名字", …)`；手指和鼠标各跑一遍的用 `both("名字", …)`。每段用自己的浏览器，不靠别的段留下的状态。新的功能新开一段，不往 `game`、`copy` 这种已经一分钟的里面加；名字加进上面那张表。跑的程序是 `test/parts.mjs`。
+`test/smoke.mjs` 里一段一个 `part("名字", …)`；手指和鼠标各跑一遍的用 `both("名字", …)`。每段用自己的浏览器，不靠别的段留下的状态。新的功能新开一段，不往 `game`、`copy` 这种已经一分钟的里面加；名字加进上面那张表，管它的文件在 `test/parts-map.json` 里写上。跑的程序是 `test/parts.mjs`。

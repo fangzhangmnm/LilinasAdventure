@@ -5,6 +5,7 @@
   "comment": "Blockly is vendored as tgz files in vendor-pkgs/ and bundled by esbuild; the deployed site has no node_modules. TypeScript is the only thing npm fetches. .npmrc skips the jsdom peer of Blockly (only needed to run Blockly in node).",
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "test:changed": "node test/changed.mjs",
     "build": "bash scripts/build.sh",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "api": "bash scripts/gen-api.sh",
