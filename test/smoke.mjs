@@ -2052,17 +2052,19 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.deepEqual(await board(), ["战斗", "血量", "6"]);
     assert.equal(String((await now()).variables.find((q) => q.id === "H").value), "6");
     await page.screenshot({ path: `tmp/board-edited-${how}.png` });
-    // the foot of a board: the block that names a variable, plugged in there, moves the variable to this board and is gone; one step
-    const foot = async (id = "B") => { const r = await page.locator(`${WS} [data-id="${id}"] > g > text`, { hasText: "放上来" }).boundingBox(); return { x: r.x + r.width + 8, y: r.y - 4 }; };
+    // a name let go on another board: the variable is there now, in that line, and nothing is left of the block; one step
+    const line = async (id, i) => { const r = await page.locator(`${WS} [data-id="${id}"] > .la-cell`).nth(i).boundingBox(); return { x: r.x + r.width / 2, top: r.y + 2, foot: r.y + r.height - 2 }; };
+    const into = async () => { const q = await line("B", (await cells("B")).length - 1); return { x: q.x + 10, y: q.foot + 6 }; };
     const cells = async (id) => { const b = (await blocks()).find((q) => q.id === id); return b && (b.extraState?.cells ?? []); };
-    const into = async () => { const q = await foot(); return { x: q.x + 16, y: q.y + 13 }; };
     await hand.drag(await middle(tile("速度", "E")), await into()); await page.screenshot({ path: `tmp/board-taken-${how}.png` });
     assert.deepEqual(await board(), ["战斗", "血量", "6", "速度", "3"]);
-    assert.deepEqual([await cells("B"), await cells("E"), (await blocks()).length], [["H", "S"], [], 4], "nothing is left of the block that was plugged in");
+    assert.deepEqual([await cells("B"), await cells("E"), (await blocks()).length], [["H", "S"], [], 4], "nothing is left of the block that was let go");
     await tap(page.locator("#undo")); assert.deepEqual([await cells("B"), await cells("E")], [["H"], ["S"]], "one step");
     await tap(page.locator("#redo")); assert.deepEqual([await cells("B"), await cells("E")], [["H", "S"], []]);
     // a shared one does not go on a board
-    await take("变量", "data_get", await foot()); got = await blocks();
+    { const q = await line("B", 0); await hand.drag(await middle(tile("速度")), { x: q.x, y: q.top - 4 }); } assert.deepEqual(await cells("B"), ["S", "H"], "another line of the same board");
+    await tap(page.locator("#undo")); assert.deepEqual(await cells("B"), ["H", "S"]);
+    await take("变量", "data_get", await into()); got = await blocks();
     assert.deepEqual([await cells("B"), got.length, got.at(-1).fields.VAR.id], [["H", "S"], 5, "G"]);
     // a board with variables on it is not deleted, an empty one is; what is deleted and then its board come back in their places
     const title = (id) => middle(page.locator(`${WS} [data-id="${id}"] > .la-alias, ${WS} [data-id="${id}"] .la-alias`).first());

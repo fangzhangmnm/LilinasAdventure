@@ -322,6 +322,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .la-press > rect { fill: #fff; fill-opacity: .92; stroke: #b35715; }
 .la-press > text { fill: #b35715 !important; font-weight: 700; }
 .la-value, .la-press { cursor: pointer; }
+.la-taking > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
 .widening, .widening * { cursor: ew-resize !important; }
 /* the right edge of the palette, to take hold of (palette.ts) */
 .palette-edge { position: absolute; z-index: 35; top: 0; bottom: 0; width: 14px; margin-left: -5px; cursor: ew-resize; touch-action: none; }

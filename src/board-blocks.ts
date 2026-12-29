@@ -4,7 +4,7 @@
 // on a board, and a board that still has variables is not deleted.
 // Dragging a name off a board gives the small block that names the variable. That block reads it where a value goes, and says which variable is meant in
 // the socket of "set", "change", "show" and "hide", where nothing else fits. It has no menu to pick another from: it is taken off a board or out of the
-// palette as what it is, and renaming and deleting are in the menu of the block, as in Scratch, and on the board. Plugged into the foot of a board it puts
+// palette as what it is, and renaming and deleting are in the menu of the block, as in Scratch, and on the board. Let go over a board it puts
 // its variable on that board, and is gone.
 // Saved with the block: its title, and extraState { cells: [ids] }. Whose it is and the values are looked up each time it is painted.
 // created 2026-12-29 by Claude Code
@@ -13,7 +13,7 @@ import { SHOULDER, compact, outlineOf } from "./block-look.ts";
 import { ask, choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, NAME_BLOCK, cellsOf, isCellBlock, takesCell } from "./project.ts";
+import { BOARD, type BlockState, NAME_BLOCK, cellsOf, isCellBlock } from "./project.ts";
 import { T } from "./strings.ts";
 
 /** Filled in by the app. */
@@ -37,9 +37,8 @@ export type Board = Blockly.BlockSvg & {
   laid?: string | undefined;
 };
 const HEAD = "HEAD", ROW = "ROW_", ADD = "ADD", TITLE = "TITLE", WHOSE = "WHOSE";
-/** Checks of the two sockets that only a block that names a variable fits into: the one on a block that does something to it, and the foot of a board. */
+/** Check of the socket that only a block that names a variable fits into: the one on a block that does something to it. */
 export const NAMES = "la_cell";
-const TAKES = "la_board";
 const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Svg, Size } = Blockly.utils;
 
 export const boardsOf = (ws: Blockly.Workspace): Board[] => (ws.getBlocksByType(BOARD, false) as Board[]).filter((b) => !b.isInsertionMarker());
@@ -174,7 +173,7 @@ class BoardDrag extends Blockly.dragging.BlockDragStrategy {
 
 function build(b: Board): void {
   b.appendEndRowInput(HEAD).appendField(new TitleField("", "la-alias"), TITLE).appendField(new Blockly.FieldLabel(""), WHOSE);
-  b.appendValueInput(ADD).setCheck(TAKES).appendField(new Press("＋", (q) => void add(q))).appendField(T.boardTake);
+  b.appendDummyInput(ADD).appendField(new Press("＋", (q) => void add(q)));
 }
 
 /** A line for each variable that is this sprite's own. Only when the names or their order have changed. */
@@ -245,21 +244,33 @@ async function cellMenu(b: Board, variable: string): Promise<void> {
   if (a === "delete") Blockly.Variables.deleteVariable(ws, v);
 }
 
-/** A block that names a variable was plugged into the foot of a board: the variable is on this board now and on no other, and the block has done its work.
-    Part of the same step as the plugging. */
-function taken(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
-  if (e.type !== Blockly.Events.BLOCK_MOVE || !e.recordUndo) return;
-  const m = e as Blockly.Events.BlockMove;
-  if (m.newInputName !== ADD || !m.newParentId || !m.blockId) return;
-  const b = ws.getBlockById(m.newParentId) as Board | null, piece = ws.getBlockById(m.blockId);
-  if (b?.type !== BOARD || !piece || piece.getParent() !== b) return;
-  const variable = named(piece);
-  step(() => {
-    for (const other of boardsOf(ws)) if (other !== b && other.cells?.includes(variable)) change(other, without(other, variable));
-    change(b, [...without(b, variable), variable]);
-    piece.dispose(false);
-  }, m.group);
+/** The block in the hand that names a variable, and the board under its middle that could keep that variable: one of this sprite's own. */
+function held(ws: Blockly.WorkspaceSvg, piece: Blockly.BlockSvg | null): { board: Board; variable: string; y: number } | null {
+  if (piece?.type !== NAME_BLOCK || piece.getParent() || !boards.own().has(named(piece))) return null;
+  const at = (b: Blockly.BlockSvg): Blockly.utils.Rect => { const { x, y } = b.getRelativeToSurfaceXY(), z = b.getHeightWidth(); return new Blockly.utils.Rect(y, y + z.height, x, x + z.width); };
+  const r = at(piece), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, board = boardsOf(ws).find((b) => at(b).contains(x, y));
+  return board ? { board, variable: named(piece), y: y - at(board).top } : null;
 }
+/** A block that names a variable was let go over a board: the variable is on that board now and on no other, in the line it was let go at, and the block has
+    done its work. Part of the same step as the drag. */
+function dropOn(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
+  if (e.type !== Blockly.Events.BLOCK_DRAG || (e as Blockly.Events.BlockDrag).isStart) return;
+  aim(ws, null);
+  const piece = ws.getBlockById((e as Blockly.Events.BlockDrag).blockId ?? "") as Blockly.BlockSvg | null, over = held(ws, piece);
+  if (!piece || !over) return;
+  const { board, variable, y } = over, rest = without(board, variable);
+  const lower = cellsOn(board).filter((id) => id !== variable).find((id) => { const f = board.getInput(ROW + id)?.fieldRow[0]?.getSvgRoot(); return f && Blockly.utils.svgMath.getRelativeXY(f).y + LINE / 2 > y; });
+  step(() => {
+    for (const other of boardsOf(ws)) if (other !== board && other.cells?.includes(variable)) change(other, without(other, variable));
+    const place = lower === undefined ? rest.length : rest.indexOf(lower);
+    change(board, [...rest.slice(0, place), variable, ...rest.slice(place)]);
+    piece.dispose(false);
+  }, e.group);
+}
+/** How high the name of a variable is. */
+const LINE = 32;
+/** The board that would take what is in the hand is lit. */
+function aim(ws: Blockly.WorkspaceSvg, board: Board | null): void { for (const b of boardsOf(ws)) b.getSvgRoot().classList.toggle("la-taking", b === board); }
 
 /** A board with variables on it stays: they would be on none. Whichever way it was deleted, it comes back. */
 function keepIfUsed(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
@@ -308,7 +319,9 @@ function letBoardsWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
 
 /** Once per workspace. */
 export function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
-  letBoardsWiden(host, ws); ws.addChangeListener((e) => { taken(ws, e); keepIfUsed(ws, e); }); }
+  letBoardsWiden(host, ws); ws.addChangeListener((e) => { dropOn(ws, e); keepIfUsed(ws, e); });
+  document.addEventListener("pointermove", () => { if (ws.isDragging()) aim(ws, held(ws, ws.getTopBlocks(false).find((b) => b.isDragging()) ?? null)?.board ?? null); });
+}
 
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables are on the board it was copied from. */
 export function emptyBoards(blocks: BlockState[]): void { for (const b of blocks) if (b.type === BOARD) { const { width } = (b.extraState ?? {}) as { width?: number }; if (width) b.extraState = { width }; else delete b.extraState; } }
@@ -320,16 +333,14 @@ export function registerBoardBlocks(): void {
     loadExtraState(this: Board, s: { cells?: string[]; width?: number }) { this.cells = [...(s.cells ?? [])]; lay(this); setWidth(this, s.width); },
   }, function (this: Board) { this.cells = []; build(this); this.setDragStrategy(new BoardDrag(this)); });
 
-  // only a block that names a variable fits into these two sockets, and that block fits wherever a value goes
+  // only a block that names a variable fits into this socket, and that block fits wherever a value goes
   const checker = Blockly.ConnectionChecker.prototype as unknown as { doTypeChecks(this: unknown, a: Blockly.Connection, b: Blockly.Connection): boolean };
   const types = checker.doTypeChecks;
   checker.doTypeChecks = function (a, b) {
-    const socket = [a, b].find((c) => c.getCheck()?.some((q) => q === NAMES || q === TAKES));
+    const socket = [a, b].find((c) => c.getCheck()?.includes(NAMES));
     if (!socket) return types.call(this, a, b);
     const other = socket === a ? b : a, block = other.getSourceBlock();
-    if (other !== block.outputConnection || !isCellBlock(block.type)) return false;
-    if (takesCell(socket.getSourceBlock().type)) return true;
-    return boards.own().has(named(block)) && !cellsOn(socket.getSourceBlock() as Board).includes(named(block)); // a shared one stays in the palette
+    return other === block.outputConnection && isCellBlock(block.type);
   };
 
   const menu = Blockly.ContextMenuRegistry.registry, model = (b: Blockly.Block | undefined) => (b?.type === NAME_BLOCK ? scriptsOf(b).getVariableMap().getVariableById(named(b)) : null);
