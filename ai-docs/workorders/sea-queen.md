@@ -23,6 +23,7 @@
 | 10 | todo | - | 接 adventure 域名 |
 | 11 | later | - | 作品跨设备同步 |
 | 12 | discuss | - | 把源码中的一次局部改动当作实验输入 |
+| 13 | later | - | 用浏览器串口或 USB 连接开发板和玩具机械手 |
 <!-- /pwa-workorder -->
 
 ## 第 3 刀
@@ -61,3 +62,9 @@
 **Codex 建议用来比较的情形**　一个字面值只对应这一扇窗，或一行生成整排窗。相同名字在注释、资源和另一个调用中重复。已有脚本变过，旧补丁已经找不到原位置。怎样让人看见实际命中范围，决定是否继续？
 
 **待议**　区分预览差异、在副本上运行、写回原件的权限与后果。批量试验能否从同一基线各取一份，留下源版本、改动、每次输入与输出的对应关系？哪些情况适合用已有参数，哪些适合改文本，哪些需要读懂语法？本题不改变客户端现有前置，也没有授权接入机器或改写实验原件。
+
+## 第 13 刀
+
+> GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。[仓主原话](../talk/20261229-sound-switch.md#收束)。实体硬件控制归海上女霸王，留作远期设想，与屏幕声控案例分开。没有指定设备或派工。
+
+Windows 的 Chrome 和 Edge 可以在 HTTPS 页面由用户选设备授权。系统认作 COM 口的开发板可用 [Web Serial](https://developer.chrome.com/docs/capabilities/serial)，开放自定义 USB 接口的设备可考虑 [WebUSB](https://developer.chrome.com/docs/capabilities/usb)，要看系统驱动和设备协议。iPad Safari 目前两者均不支持，见 MDN 的 [Serial](https://github.com/mdn/browser-compat-data/blob/main/api/Serial.json) 和 [USB](https://github.com/mdn/browser-compat-data/blob/main/api/USB.json) 兼容数据。仅核对文档，未实机测试。
