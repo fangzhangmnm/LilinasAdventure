@@ -60,7 +60,7 @@ export const pickFile = async (): Promise<File | null> => (await pick(".json,app
 export const pickPictures = (): Promise<File[]> => pick("image/*", true);
 export const pickSounds = (): Promise<File[]> => pick("audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac", true);
 
-export function fileName(ending = "json", now = new Date()): string {
+export function fileName(stem: string, ending = "json", now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
-  return `lilinas-adventure-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.${ending}`;
+  return `${stem}-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.${ending}`;
 }

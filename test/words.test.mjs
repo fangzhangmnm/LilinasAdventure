@@ -29,6 +29,14 @@ test("nothing is left in the other language", () => {
   for (const [at, text] of wordsOf(en)) assert.doesNotMatch(text, /undefined|「|」|、|（|）|。/, at);
 });
 
+test("the app is called by its name in that language, on a home screen too", async () => {
+  for (const [at, text] of wordsOf(zh)) if (at !== "manifest") assert.doesNotMatch(text, /Lilina|Adventure/i, at);
+  for (const w of [zh, en]) {
+    const m = JSON.parse(await readFile(new URL(`../${w.manifest}`, import.meta.url), "utf8"));
+    assert.deepEqual([m.name, m.lang], [w.appName, w.code]);
+  }
+});
+
 test("lists are as long, and the sample has its slot", () => {
   assert.equal(en.colours.length, zh.colours.length);
   assert.deepEqual(Object.entries(en.fnParams).map(([k, v]) => [k, v.length]), Object.entries(zh.fnParams).map(([k, v]) => [k, v.length]));

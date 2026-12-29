@@ -5,6 +5,7 @@ import { T } from "./strings.ts";
 export function writePage(): void {
   const word = (key: string): string => String(key.split(".").reduce<unknown>((w, k) => (w as Record<string, unknown>)[k], T));
   document.documentElement.lang = T.code;
+  document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!.href = T.manifest;
   for (const e of document.querySelectorAll<HTMLElement>("[data-text]")) e.textContent = word(e.dataset.text!);
   for (const e of document.querySelectorAll<HTMLElement>("[data-title]")) {
     e.setAttribute("aria-label", word(e.dataset.title!));

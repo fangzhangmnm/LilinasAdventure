@@ -9,4 +9,4 @@ export declare function saveFile(name: string, data: string | Blob): Promise<"sa
 export declare const pickFile: () => Promise<File | null>;
 export declare const pickPictures: () => Promise<File[]>;
 export declare const pickSounds: () => Promise<File[]>;
-export declare function fileName(ending?: string, now?: Date): string;
+export declare function fileName(stem: string, ending?: string, now?: Date): string;

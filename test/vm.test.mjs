@@ -478,7 +478,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   // and what the file says of its version, as long as it is this major one, changes nothing
   for (const formatVersion of ["1.0.0", "1.19.0", "1.99.0"]) assert.deepEqual(parseProject(JSON.stringify({ ...rest, formatVersion }), known), { ...rest, formatVersion });
   assert.throws(() => parseProject("{", known), /JSON/);
-  assert.throws(() => parseProject('{"a":1}', known), /not a Lilina/);
+  assert.throws(() => parseProject('{"a":1}', known), /不是「莉莉娜的大冒险」的作品/);
 });
 
 test("infinite and undefined numbers do not spoil a sprite or a file", () => {

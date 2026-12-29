@@ -43,15 +43,16 @@ jobs:
         run: |
           mkdir -p site/dev
           compose() {   # $1 = source tree, $2 = target directory
-            for f in index.html manifest.webmanifest service-worker.js styles.css boot-guard.js icon.svg icon-192.png icon-512.png; do
+            for f in index.html service-worker.js styles.css boot-guard.js icon.svg icon-192.png icon-512.png; do
               cp -p "$1/$f" "$2/" || { echo "$1 is missing $f" >&2; return 1; }
             done
+            cp -p "$1"/*.webmanifest "$2/" || return 1   # one for each language
             for d in assets vendor dist; do cp -r "$1/$d" "$2/"; done
           }
           if [ -f prod-tree/index.html ] && [ -d prod-tree/dist ]; then
             compose prod-tree site
           else
-            printf '%s\n' "<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Lilina's Adventure</title>" \
+            printf '%s\n' "<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>莉莉娜的大冒险</title>" \
               "<body style=\"font-family:system-ui,sans-serif;margin:2em;line-height:1.6\">正式版还没上线。<a href=\"./dev/\">去开发版 →</a></body></html>" > site/index.html
           fi
           compose main-tree site/dev

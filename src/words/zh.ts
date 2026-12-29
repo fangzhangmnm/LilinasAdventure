@@ -11,6 +11,14 @@ export const zh = {
   /** Between two sentences, or two pieces of one. */
   gap: "",
 
+  /** What the app is called: on the page, in the title, in "about". */
+  appName: "莉莉娜的大冒险",
+  /** What the name of a saved file begins with. */
+  fileStem: "莉莉娜的大冒险",
+  /** What it is called on a home screen (a page cannot say that itself). */
+  manifest: "./manifest.webmanifest",
+  notOurs: "这不是「莉莉娜的大冒险」的作品",
+
   ok: "好",
   cancel: "取消",
   close: "关闭",

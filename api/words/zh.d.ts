@@ -5,6 +5,13 @@ export declare const zh: {
     code: string;
     /** Between two sentences, or two pieces of one. */
     gap: string;
+    /** What the app is called: on the page, in the title, in "about". */
+    appName: string;
+    /** What the name of a saved file begins with. */
+    fileStem: string;
+    /** What it is called on a home screen (a page cannot say that itself). */
+    manifest: string;
+    notOurs: string;
     ok: string;
     cancel: string;
     close: string;

@@ -164,7 +164,8 @@ async function open(viewport, touch, locale = "zh-CN") {
   part("ipad", async () => {
     const u = await open({ width: 1133, height: 744 }, true);
     const { page, hand, tap, take, onCode, pos, saved } = u;
-    assert.equal(await page.title(), "Lilina's Adventure");
+    assert.equal(await page.title(), "莉莉娜的大冒险");
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /Lilina|Adventure/i);
     assert.deepEqual(await pos("莉莉娜"), [-80, 0]);
 
     // one block, double-tapped: she moves
@@ -635,7 +636,7 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // a file, out and in again
     const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
-    assert.match(download.suggestedFilename(), /^lilinas-adventure-\d{8}-\d{4}\.json$/);
+    assert.match(download.suggestedFilename(), /^莉莉娜的大冒险-\d{8}-\d{4}\.json$/);
     const text = await readFile(await download.path(), "utf8");
     await page.locator("#new").click();
     await page.locator("dialog .btn.danger").click();
@@ -2449,7 +2450,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.mouse.click(5, 5);
     assert.ok(await box.isVisible(), "only a button puts the film away");
     const [d] = await Promise.all([page.waitForEvent("download"), tap(box.locator(".btn.main"))]);
-    assert.match(d.suggestedFilename(), /^lilinas-adventure-\d{8}-\d{4}\.(mp4|webm)$/);
+    assert.match(d.suggestedFilename(), /^莉莉娜的大冒险-\d{8}-\d{4}\.(mp4|webm)$/);
     const path = `tmp/film.${d.suggestedFilename().split(".").pop()}`;
     await d.saveAs(path);
     assert.ok(await box.isVisible(), "the other one can still be saved");
@@ -2530,6 +2531,7 @@ async function open(viewport, touch, locale = "zh-CN") {
         assert.deepEqual(all.filter((q) => other.test(q)), [], `${name}: ${where}`);
       };
       assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+      assert.equal(await page.title(), "Lilina's Adventure");
       await left("page");
       await page.screenshot({ path: `tmp/english-${name}.png` });
       await tap(page.locator("#edit")); await page.waitForTimeout(300); await left("sprite");

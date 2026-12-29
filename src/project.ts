@@ -214,7 +214,7 @@ const colourOf = (v: unknown, at: string): string => (typeof v === "string" && /
 export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Project {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return fail("not a JSON file"); }
-  if (!isObj(raw) || raw.format !== FORMAT) return fail("not a Lilina's Adventure project");
+  if (!isObj(raw) || raw.format !== FORMAT) return fail(T.notOurs);
   const formatVersion = str(raw.formatVersion, "formatVersion");
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(formatVersion);
   if (!m) return fail(`formatVersion ${formatVersion} is not a version`);

@@ -115,7 +115,7 @@ function changed(): void { if (!saveTimer) saveTimer = window.setTimeout(saveNow
 function flush(): void { if (saveTimer || vm.running) saveNow(); }
 
 async function saveToFile(): Promise<boolean> {
-  const name = fileName();
+  const name = fileName(T.fileStem);
   const r = await saveFile(name, writeProject(snapshot()));
   if (r === "saved") toast(T.saved(name));
   if (r === "failed") toast(T.saveFileFailed);
@@ -942,9 +942,9 @@ function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
     if (r === "saved") { toast(T.saved(name)); drop.textContent = T.filmDone; drop.classList.remove("danger"); }
     if (r === "failed") toast(T.filmFailed);
   })());
-  saves(save, () => f.blob, fileName(f.ending));
+  saves(save, () => f.blob, fileName(T.fileStem, f.ending));
   let gif: Blob;
-  saves(asGif, () => gif, fileName("gif"));
+  saves(asGif, () => gif, fileName(T.fileStem, "gif"));
   asGif.disabled = true;
   box.addEventListener("keydown", (e) => { if (e.key === "Escape") e.preventDefault(); });
   box.addEventListener("cancel", (e) => e.preventDefault());
@@ -1061,7 +1061,7 @@ $("about").addEventListener("click", () => void (async () => {
   link.target = "_blank"; link.rel = "noopener";
   const src = el("p");
   src.append(link);
-  const a = await choose<"update" | "reset">(`Lilina's Adventure ${APP_VERSION}`, [el("p", "", T.aboutBody), el("p", "", T.credits), src], [
+  const a = await choose<"update" | "reset">(`${T.appName} ${APP_VERSION}`, [el("p", "", T.aboutBody), el("p", "", T.credits), src], [
     { label: T.checkUpdate, value: "update" }, { label: T.resetShell, value: "reset" },
   ]);
   if (a === "reset") await pwa.forceReset();
@@ -1085,7 +1085,7 @@ async function start(): Promise<void> {
       first = newProject();
       await present(first);
       bar("slot", T.badSave((e as Error).message), [
-        { label: T.badSaveExport, run: () => void saveFile(fileName(), saved), keep: true },
+        { label: T.badSaveExport, run: () => void saveFile(fileName(T.fileStem), saved), keep: true },
         { label: T.badSaveDrop, run: () => { paused = null; saveNow(); } },
       ]);
     }

@@ -10,6 +10,11 @@ export const en: Words = {
   code: "en",
   gap: " ",
 
+  appName: "Lilina's Adventure",
+  fileStem: "lilinas-adventure",
+  manifest: "./manifest.en.webmanifest",
+  notOurs: "This is not a Lilina's Adventure project",
+
   ok: "OK",
   cancel: "Cancel",
   close: "Close",
