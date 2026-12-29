@@ -40,11 +40,13 @@ Scratch 标准的自制积木（2026-12-26 对过 scratch-vm `develop` 分支的
 
 ## 第 1 刀
 
+> GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。这刀已完成。下文的「只加不改」「旧作品照样打开」和当时入口的命名约定只记当时做法。后续改动见[幼年期的作品](../20261229-project-map.md#幼年期的作品)。
+
 不碰界面，node 里测得出。动的是解释器和作品格式，所以切成两刀：先文件和解释器，再接编辑器。
 
 - 读 `src/vm.ts` 的 `flatten()` 和脚本怎么一拍一拍跑，把上一节的规矩逐条写成单测，再做到通过。另外两条也要测：克隆体用的是本体的定义；定义里面有「等待」「广播并等待」时，调用它的那条脚本跟着等。
 - 莉莉娜已经有「一帧算了超过 1 秒停下来问人」。它和「不刷新屏幕」的时间上限怎么合在一起，施工时写清楚。试案：照 scratch-vm 的上限让出，原来 1 秒那一条不动。
-- 积木的类型名和字段名发出去以后不能改（[AGENTS.md](../../AGENTS.md)「加一种积木」）。试案：照 Scratch 的名字，`procedures_definition`、`procedures_call`、`argument_reporter_string_number`、`argument_reporter_boolean`。
+- 积木的类型名和字段名发出去以后不能改（当时的 `AGENTS.md`「加一种积木」）。试案：照 Scratch 的名字，`procedures_definition`、`procedures_call`、`argument_reporter_string_number`、`argument_reporter_boolean`。
 - 定义上有几个参数、各叫什么、哪几段是文字，存在积木自己身上，不靠名字去别处查。参数的身份用铸出来就不变的 id，名字只是显示（家族规矩：文件里条目的身份用 GUID）。Scratch 运行时是按名字找参数的；这一处照哪边，施工前问仓主。
 - 作品格式升一个小号，只加不改，旧作品照样打开（`src/project.ts`）。
 - `src/block-defs.ts` 的 `KNOWN_BLOCKS` 认得这几种积木，这一刀不放进积木栏。
