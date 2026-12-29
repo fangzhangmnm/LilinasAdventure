@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。独立课堂试验，全部读数由下面的公式合成。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>轻轻哼一声 · 声音开关实验</title>
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#f6f6ef,#161d21);--surface:light-dark(#fff,#1d282c);--ink:light-dark(#17323b,#e8f4f2);--quiet:light-dark(#50656a,#b2c8c9);--line:light-dark(#d4dfdd,#405258);--sea:light-dark(#006e68,#70dfcb);--blue:light-dark(#325dae,#90baff);--warn:light-dark(#b33716,#ff9c73);--soft:color-mix(in srgb,var(--sea) 8%,var(--surface))}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,"Microsoft Yahei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:auto;padding:24px clamp(12px,3vw,32px)}header,.line,.out,.controls,.legend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,30px);letter-spacing:.02em;line-height:1.45;margin:3px 0 6px}header p,.legend,footer,.fine{color:var(--quiet);font-size:13px}
+.kicker{color:var(--sea);letter-spacing:.08em;font-weight:750;font-size:13px}
+.switch{display:flex;background:var(--surface);padding:4px;border:1px solid var(--line);border-radius:13px}
+button{font:inherit;background:none;color:inherit;border:none;padding:8px 16px;border-radius:9px;font-weight:600}button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.controls{margin:18px 0 10px;gap:14px 30px}label{flex:1 1 270px;font-weight:650}output{color:var(--sea)}input{width:100%;margin:5px 0 0;height:25px;accent-color:var(--sea)}.controls label+label output{color:var(--blue)}label+label input{accent-color:var(--blue)}
+.board{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--soft);border-bottom:1px solid var(--line)}
+.method{padding:14px 20px}.method+.method{border-left:1px solid var(--line)}
+h2{font-size:16px;font-weight:650;color:var(--sea)}.method+.method h2{color:var(--blue)}.out{margin-top:6px;justify-content:flex-start;gap:5px 22px}.out span{white-space:nowrap;font-size:14px}.out b{font-size:23px;line-height:1.2}
+.legend{padding:10px 20px 4px;gap:5px}.legend i{display:inline-block;width:24px;border-top:2px dashed var(--warn);vertical-align:middle;margin-right:6px}
+table{border-collapse:collapse;width:100%;text-align:left;table-layout:fixed}th{padding:6px 0;color:var(--quiet);font-weight:500;font-size:13px}
+td{border-top:1px solid var(--line);padding:7px 0;vertical-align:middle}td:first-child,th:first-child{width:20%;padding-left:20px}td:nth-last-child(-n+2),th:nth-last-child(-n+2){width:14%;text-align:center}td:nth-child(2),th:nth-child(2){width:12%;text-align:center}td:nth-child(3){padding:0 8px}th:nth-child(3){padding:0 8px}
+td:first-child small{color:var(--quiet);display:inline-block;margin-right:.7em}td:nth-child(2){font-size:13px;color:var(--quiet)}
+svg{width:100%;height:46px;display:block}.good{color:var(--sea);font-weight:580}.bad{color:var(--warn);font-weight:700}.bad,.good,.still{white-space:nowrap}.still{color:var(--quiet)}.still::before{content:'— ';font-size:80%}
+.question{border-top:1px solid var(--line);background:var(--soft);padding:12px 20px;font-weight:600}
+details{padding:13px 2px 0;color:var(--quiet);font-size:14px}summary{color:var(--ink);font-weight:600;padding:4px 0}details p{margin-top:5px}
+footer{margin-top:13px;line-height:1.7}button,summary{cursor:pointer}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(max-width:680px){main{padding:14px 10px}.method{padding:10px}.legend{padding:10px 10px 4px}.out{gap:6px 12px}.out b{font-size:20px}.out span{font-size:13px}.controls{gap:5px;margin-top:12px}.line,td{font-size:14px}th,td:nth-child(2){font-size:12px}td:first-child,th:first-child{padding-left:8px;width:21%}td:first-child small{display:none}td:nth-last-child(-n+2),th:nth-last-child(-n+2){width:14%}.question{font-size:14px;padding:12px 10px}td:nth-child(3),th:nth-child(3){padding:0 3px}.still::before{display:none}h2{font-size:14px}.detail{display:none}}
+@media(max-width:400px){.line,td{font-size:13px}td:nth-child(2),th:nth-child(2){width:14%}.out span{font-size:12px}.out{gap:4px 10px}.method{padding:10px 8px}.board{border-radius:12px}th:first-child,td:first-child{padding-left:5px;width:20%}h2{font-size:13px}.legend{font-size:12px}}
+@media(pointer:coarse){button,summary{min-height:44px}input{height:36px}}
+</style>
+<main id="hum-lab">
+<header>
+  <div><div class="kicker">莉莉娜　/　声音实验　01</div>
+  <h1>小车能听出是我在哼吗？</h1>
+  <p>6 段模拟读数，每段 1 秒。每次只判断小车该不该走一格。</p></div>
+  <div class="switch" role="group" aria-label="麦克风位置的两种假设">
+   <button type="button" id="desk" aria-pressed="true">麦克风在桌上</button><button type="button" id="near" aria-pressed="false">靠近嘴边</button>
+  </div>
+</header>
+<section class="controls">
+  <label><span class="line"><span>两组共用的音量门槛</span><output for="vol" id="vout">24 / 100</output></span><input type="range" min="1" max="100" step="1" value="24" id="vol"></label>
+  <label><span class="line"><span>B 组要连续听够多久？</span><output for="len" id="lout">200 毫秒</output></span><input type="range" min="20" max="600" step="20" value="200" id="len"></label>
+</section>
+<section class="board" aria-label="两套规则逐段重算">
+ <div class="summary" aria-live="polite">
+  <div class="method"><h2>A　音量一够就动</h2><div class="out" id="a"></div></div>
+  <div class="method"><h2>B　持续够久才动</h2><div class="out" id="b"></div></div>
+ </div>
+ <div class="legend"><span><i></i>音量门槛　<span class="detail">每小格 20 毫秒　</span>深色为连续达标最长的一段</span><span id="hint"></span></div>
+ <table aria-label="模拟音量和每段动作判定">
+  <thead><tr><th>声音</th><th>想让车</th><th>音量随时间变化<span class="detail">　0 → 1 秒</span></th><th>A 组</th><th>B 组</th></tr></thead>
+  <tbody id="runs"></tbody>
+ </table>
+ <div class="question" id="question"></div>
+</section>
+<details>
+ <summary>怎么算一次误动？为什么换个位置会变？</summary>
+ <p>每段从静止开始。想让车停，车却走了一格，记一次误动。想让车走，车却没走，记一次漏掉。每段最多动一次。两套规则都只能看见图里的音量数字。</p>
+ <p>每段有 50 个数。A 组只要有一个数达到门槛就动。B 组只数连续达标的格子，中途跌破门槛就从头数。持续时间调到 20 毫秒，两组应该完全一样。</p>
+ <p>桌上模式故意给「我再哼」和「同桌哼」一模一样的读数。嘴边模式假设自己的发声部分变为原来的 1.4 倍，其他声音降到 0.24 倍，保留同一层背景起伏。这是实验假设，真实教室需要实测。音量是相对数值，没有按分贝校准。</p>
+</details>
+<footer>独立的课堂模拟 · 不使用麦克风，不联网，不控制设备。模拟结果不能用于判断载人轮椅的安全性。<br>GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</footer>
+</main>
+<script>
+(()=>{
+ const root=document.getElementById('hum-lab'),el=id=>root.querySelector('#'+id)
+ const trials=[['轻轻哼',1,28,26],['合上书',0,85,4],['短短哼',1,58,7],['拖椅子',0,74,14],['我再哼',1,46,27],['同桌哼',0,46,27]]
+ const vol=el('vol'),len=el('len')
+ let near=false
+ function samples(k) {
+   const [,want,amp,count]=trials[k],phase=k===5?4:k
+   const gain=near?(want?1.4:.24):1
+   return Array.from({length:50},(_,j)=>{
+     const t=j-9,bed=4+(j*19+phase*7)%5
+     if(t<0||t>=count)return bed
+     let pulse=.88+.06*Math.cos(t*1.2+phase)+.06*Math.sin(3*t)
+     if(k===1)pulse=1-.17*t
+     if(k===3)pulse=.6+.34*Math.abs(Math.sin(1.5*t))
+     return Math.min(100,Math.round(bed+amp*gain*pulse))
+   })
+ }
+ function longest(values,level){
+   let run=0,best=0,start=0
+   values.forEach((v,j)=>{run=v>=level?run+1:0;if(run>best){best=run;start=j+1-run}})
+   return {best,start}
+ }
+ function signal(values,level,{best,start}){
+   const alt='最高音量 '+Math.max(...values)+'，连续达标最长 '+best*20+' 毫秒'
+   let bars=values.map((v,j)=>'<rect x="'+j*10+'" y="'+(100-v)+'" width="8.6" height="'+v+'" fill="var(--sea)" opacity="'+(j>=start&&j<start+best?1:.28)+'"/>').join('')
+   return '<svg viewBox="0 -3 500 106" preserveAspectRatio="none" role="img" aria-label="'+alt+'"><title>'+alt+'</title>'+bars+'<path d="M0 '+(100-level)+'h500" stroke="var(--warn)" stroke-width="1.3" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></svg>'
+ }
+ function result(want,did,stats){
+   const ok=Boolean(want)===did
+   if(!ok)stats[did?0:1]++
+   return '<td class="'+(ok?(did?'good':'still'):'bad')+'">'+(ok?(did?'走':'停'):(did?'误动':'漏掉'))+'</td>'
+ }
+ function render(){
+   const level=Number(vol.value),hold=Number(len.value),a=[0,0],b=[0,0]
+   el('desk').setAttribute('aria-pressed',String(!near));el('near').setAttribute('aria-pressed',String(near))
+   el('vout').textContent=level+' / 100'; el('lout').textContent=hold+' 毫秒'
+   el('hint').textContent=near?'假设近处声增强、远处声减弱':'同桌和我一样近'
+   el('runs').innerHTML=trials.map(([name,want],k)=>{
+     const vals=samples(k),seq=longest(vals,level)
+     return '<tr><td><small>0'+(k+1)+'</small>'+name+'</td><td>'+(want?'走':'停')+'</td><td>'+signal(vals,level,seq)+'</td>'+result(want,seq.best>0,a)+result(want,seq.best*20>=hold,b)+'</tr>'
+   }).join('')
+   function score(s){return '<span>误动 <b>'+s[0]+'</b> / 3</span><span>漏掉 <b>'+s[1]+'</b> / 3</span>'}
+   el('a').innerHTML=score(a);el('b').innerHTML=score(b)
+   el('question').textContent=near?(b[0]+b[1]===0?'这六段全对了。保持参数不变，换回桌上还能全对吗？':'换了位置，能让 B 组认出三次指令，又忽略三次干扰吗？'):'看最后两行。两段音量完全相同，调哪个参数才能让车只听我的？'
+ }
+ for(const c of [vol,len])c.addEventListener('input',render)
+ el('desk').onclick=()=>{near=false;render()};el('near').onclick=()=>{near=true;render()}
+ render()
+})()
+</script>
+</html>
