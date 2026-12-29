@@ -20,9 +20,10 @@ const both = (name, body) => { for (const touch of [true, false]) part(`${name}-
 const launch = launcher(() => chromium.launch({ args: ["--mute-audio"] }));
 const HARMLESS = /\[category\]\[flyoutinflater\]/; // Blockly looks for an inflater for the variables heading, then carries on
 
-async function open(viewport, touch) {
+/** `locale`: what the browser says its person reads; the words follow it until one is chosen. */
+async function open(viewport, touch, locale = "zh-CN") {
   const browser = await launch();
-  const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2, acceptDownloads: true,
+  const context = await browser.newContext({ locale, viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2, acceptDownloads: true,
     ...(touch ? { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" } : {}) }); // how an iPad introduces itself
   const page = await context.newPage();
   await page.addInitScript(() => { // the spots in these tests are for a stage on the right
@@ -2510,6 +2511,71 @@ async function open(viewport, touch) {
     assert.equal(await button.getAttribute("aria-pressed"), "false");
     assert.deepEqual(u.errors, []);
     await u.context.close();
+  });
+
+  part("english", async () => {
+    const other = /\p{Script=Han}|[「」，。（）]/u, KEY = "lilinas-adventure-7c1e5b0f42a94d63";
+    for (const [name, w, h, touch] of [["pc", 1440, 860, false], ["ipad", 1133, 744, true], ["phone", 390, 844, true]]) {
+      const u = await open({ width: w, height: h }, touch, "en-US"), { page, tap, errors } = u;
+      /** All that can be read on the page, seen or read aloud, but for the names of the languages. */
+      const left = async (where) => {
+        const all = await page.evaluate(() => {
+          const out = [], skip = (e) => e.closest('script, style, .pick[data-key="language"]');
+          const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          for (let n; (n = walk.nextNode());) if (n.textContent.trim() && !skip(n.parentElement)) out.push(n.textContent);
+          for (const e of document.querySelectorAll("[title], [aria-label], [placeholder], [alt]")) if (!skip(e)) for (const a of ["title", "aria-label", "placeholder", "alt"]) out.push(e.getAttribute(a) ?? "");
+          return out;
+        });
+        assert.ok(all.length > 50);
+        assert.deepEqual(all.filter((q) => other.test(q)), [], `${name}: ${where}`);
+      };
+      assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+      await left("page");
+      await page.screenshot({ path: `tmp/english-${name}.png` });
+      await tap(page.locator("#edit")); await page.waitForTimeout(300); await left("sprite");
+      await page.screenshot({ path: `tmp/english-${name}-sprite.png` });
+      await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+      await tap(page.locator("#about")); await page.waitForTimeout(200); await left("about");
+      await page.screenshot({ path: `tmp/english-${name}-about.png` });
+      await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+      if (name === "pc") {
+        for (const c of ["Motion", "Control", "Sensing", "Operators", "Math", "My Blocks"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
+        await page.mouse.move(700, 300); await page.keyboard.press("Tab"); await page.waitForSelector(".finder"); await left("finder");
+        await page.screenshot({ path: "tmp/english-find.png" });
+        await page.keyboard.type("重复"); // by the words of the other language as well
+        assert.match(await page.locator(".finder-row").first().textContent(), /^repeat/);
+        await page.locator(".finder input").fill("move st"); await page.keyboard.press("Tab");
+        assert.equal(await page.locator(".finder input").inputValue(), "move steps");
+        await page.keyboard.press("Enter"); await u.hand.press({ x: 700, y: 300 }); await page.waitForTimeout(700);
+        const before = await u.saved();
+        assert.equal(before.sprites[0].name, "Lilina");
+        const pick = (l) => tap(page.locator(`.pick[data-key="language"] [data-value="${l}"]`));
+        // while nothing is autosaved it asks first; "not now" leaves the page alone
+        await tap(page.locator("#view")); await page.waitForTimeout(100);
+        await page.screenshot({ path: "tmp/english-view.png" });
+        await page.evaluate((k) => window.dispatchEvent(new StorageEvent("storage", { key: `${k}:project`, newValue: "{}" })), KEY);
+        await page.waitForSelector("#bar-slot"); await page.waitForTimeout(200);
+        await pick("zh"); await page.waitForSelector("dialog[open]"); await left("asked");
+        await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+        assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+        await pick("en");
+        await tap(page.locator("#bar-slot .btn", { hasText: "Keep" }));
+        // now it goes at once, and the project is the same to the letter
+        await pick("zh"); await page.waitForFunction(() => document.documentElement.lang === "zh-CN" && !document.getElementById("app").inert);
+        await page.waitForTimeout(700);
+        assert.match(await page.locator(".blocklyBlockCanvas .motion_move").first().textContent(), /移动.*步/);
+        
+        assert.deepEqual(await u.saved(), before);
+        await page.reload(); await page.waitForSelector("#app:not([inert])");
+        assert.equal(await page.evaluate(() => document.documentElement.lang), "zh-CN", "it is remembered");
+        await page.screenshot({ path: "tmp/english-back.png" });
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} does not scroll sideways`);
+      const cut = await page.locator("#run button small, #tabs button, #strip button").evaluateAll((l) => l.filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+      assert.deepEqual(cut, [], `${name}: whole words`);
+      assert.deepEqual(errors, []);
+      await u.context.close();
+    }
   });
 
   part("sizes", async () => {

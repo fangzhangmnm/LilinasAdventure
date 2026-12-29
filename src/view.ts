@@ -2,7 +2,10 @@
 // by it = editor.ts for the scripts, app.ts and styles.css for the stage.
 // Something new to choose about the looks goes in here and gets a row in that window, not a button of its own over the scripts.
 // created 2026-12-26 by Claude Code
+export type Language = "zh" | "en";
 export interface View {
+  /** Of everything the app says, the blocks as well. Nothing in a project changes with it. Holds from the next loading of the page on. */
+  language: Language;
   /** Loops and ifs closed with a bar, as in Scratch, or only their inside moved in, as in Python. */
   blocks: "scratch" | "python";
   /** How far that inside is moved in without the bar, in characters. */
@@ -17,13 +20,17 @@ export interface View {
   messages: "hidden" | "shown";
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<View> = { blocks: "python", indent: 1, math: "formulas", stage: "left", variables: "hidden", messages: "hidden" };
+export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, math: "formulas", stage: "left", variables: "hidden", messages: "hidden" };
+
+/** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
+const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
 
 /** What is not there, or is none of the choices, is as usual. */
 export function parseView(text: string | null): View {
   type Said = Partial<Record<keyof View, unknown>> | null;
   const v = ((): Said => { try { return JSON.parse(text ?? "null") as Said; } catch { return null; } })();
   return {
+    language: v?.language === "zh" || v?.language === "en" ? v.language : usualLanguage(),
     blocks: v?.blocks === "scratch" || v?.blocks === "python" ? v.blocks : USUAL_VIEW.blocks,
     indent: INDENTS.find((n) => n === v?.indent) ?? USUAL_VIEW.indent,
     math: v?.math === "formulas" || v?.math === "blocks" ? v.math : USUAL_VIEW.math,

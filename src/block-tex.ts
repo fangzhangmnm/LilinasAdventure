@@ -2,7 +2,7 @@
 // Knows nothing of Blockly or the page, so that other apps can use it. A kind of block = one line in RULES.
 // The blocks have no brackets of their own, nesting is the order; the brackets are added here where the line needs them.
 // created 2026-12-26 by Claude Code
-import { FN_NAMES } from "./calc.ts";
+import { T } from "./strings.ts";
 import { isParamBlock } from "./procedures.ts";
 import type { BlockState } from "./project.ts";
 import { readFraction } from "./values.ts";
@@ -60,7 +60,7 @@ const LATEX_FN = new Set(["sin", "cos", "tan", "arcsin", "arccos", "arctan", "co
 const picked = (inputs: string[]): Rule => (put, field) => {
   const fn = field("FN");
   return call(LATEX_FN.has(fn) ? `\\${fn}` : `\\operatorname{${fn}}`, inputs.map((q, i) => {
-    const p = put(q, inputs.length > 1 ? L.or : 0), name = FN_NAMES[fn]?.[i];
+    const p = put(q, inputs.length > 1 ? L.or : 0), name = T.fnParams[fn]?.[i];
     return name ? { ...p, tex: `${words(`${name}:`)}\\,${p.tex}` } : p;
   }));
 };
@@ -71,7 +71,7 @@ const big = (sign: string, least: Level): Rule => (put, field, named) => {
 };
 /** if - then - otherwise. When the otherwise is one of these again, its rows follow and it is one list. */
 function cases(value: Piece, when: Piece, otherwise: Piece): Piece {
-  const rows: Piece["rows"] = [[value.tex, when.tex], ...(otherwise.rows ?? [[otherwise.tex, "\\text{否则}"] as [string, string]])];
+  const rows: Piece["rows"] = [[value.tex, when.tex], ...(otherwise.rows ?? [[otherwise.tex, words(T.otherwise)] as [string, string]])];
   return { ...whole(`\\begin{cases} ${rows.map((row) => row.join(" & ")).join(" \\\\ ")} \\end{cases}`, true), level: L.cases, rows };
 }
 export const RULES: Readonly<Record<string, Rule>> = {

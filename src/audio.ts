@@ -1,6 +1,7 @@
 // Sound that can be heard: from an audio file inside the project to Web Audio. What is played when is decided in vm.ts.
 // Nothing here goes over the network, and there is no microphone. created 2026-12-25 by Claude Code
 import type { Sound } from "./project.ts";
+import { T } from "./strings.ts";
 import type { Tone, Voice } from "./vm.ts";
 
 /** Seconds: a sound that is cut off fades this long, and changes of volume take about as long, so that neither clicks. */
@@ -100,6 +101,6 @@ export async function fromAudioFile(file: File): Promise<{ sound: Sound; buffer:
     r.onerror = () => reject(r.error ?? new Error("the file cannot be read"));
     r.readAsDataURL(file);
   });
-  const sound = { id: crypto.randomUUID(), name: stem || "声音", data: `data:${type};base64,${url.slice(url.indexOf(",") + 1)}` };
+  const sound = { id: crypto.randomUUID(), name: stem || T.starter.sound, data: `data:${type};base64,${url.slice(url.indexOf(",") + 1)}` };
   return { sound, buffer: await decode(sound) };
 }

@@ -28,13 +28,15 @@ import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "
 import { fileName, onOtherTab, pickFile, readSlot, readView, saveFile, writeSlot, writeView } from "./storage.ts";
 import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
-import { T } from "./strings.ts";
+import { writePage } from "./page-text.ts";
+import { LANGUAGE, T } from "./strings.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Speaker, Vm, type VmSprite, type Voice, type Warning, show } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
+writePage();
 
 let project: Project;
 let vm: Vm;
@@ -100,12 +102,14 @@ const hasBlocks = (): boolean => project.sprites.some((s) => s.scripts.blocks.le
 
 // ---- saving ----------------------------------------------------------------------------------------------
 
-function saveNow(): void {
+/** Returns whether what is on screen is in the slot now. */
+function saveNow(): boolean {
   clearTimeout(saveTimer);
   saveTimer = 0;
-  if (paused) return;
-  if (writeSlot(writeProject(snapshot()))) document.getElementById("bar-autosave")?.remove();
-  else if (!document.getElementById("bar-autosave")) bar("autosave", T.autosaveFailed, [{ label: T.saveFirst, run: () => void saveToFile(), keep: true }]);
+  if (paused) return false;
+  if (writeSlot(writeProject(snapshot()))) { document.getElementById("bar-autosave")?.remove(); return true; }
+  if (!document.getElementById("bar-autosave")) bar("autosave", T.autosaveFailed, [{ label: T.saveFirst, run: () => void saveToFile(), keep: true }]);
+  return false;
 }
 function changed(): void { if (!saveTimer) saveTimer = window.setTimeout(saveNow, 500); }
 function flush(): void { if (saveTimer || vm.running) saveNow(); }
@@ -116,6 +120,11 @@ async function saveToFile(): Promise<boolean> {
   if (r === "saved") toast(T.saved(name));
   if (r === "failed") toast(T.saveFileFailed);
   return r === "saved";
+}
+/** The words are picked while the page loads. Not without asking when that would lose what is on screen. */
+async function reloadWithWords(): Promise<void> {
+  const a = saveNow() ? "go" : await choose<"file" | "go">(T.languageTitle, T.languageBody, [{ label: T.saveFirst, value: "file" }, { label: T.reload, value: "go", kind: "danger" }]);
+  if (a === "file" ? await saveToFile() : a === "go") location.reload();
 }
 /** Before the project on screen is swapped for another one. */
 async function mayReplace(title: string): Promise<boolean> {
@@ -358,7 +367,7 @@ function warn(w: Warning): void {
   const first = complaints[0]!, s = project.sprites.find((q) => q.id === first.spriteId);
   if (!s) return;
   const there = [...walkBlocks(s.scripts.blocks)].some((b) => b.id === first.blockId); // or it was tapped in the palette
-  bar("warn", T.warn(nameOf(s), first.text) + (complaints.length > 1 ? T.warnMore(complaints.length - 1) : ""), [
+  bar("warn", [T.warn(nameOf(s), first.text), ...(complaints.length > 1 ? [T.warnMore(complaints.length - 1)] : [])].join(T.gap), [
     ...(there ? [{ label: T.warnShow, keep: true, run: () => { enlarge(false); if (openSprite !== s.id) openScripts(s.id); editor.reveal(first.blockId); } }] : []),
     { label: T.warnOk, run: () => {} },
   ]);
@@ -651,7 +660,7 @@ function editCollision(s: SpriteState, c: Costume, done: () => void): void {
     },
     useForAll: others.length ? async () => {
       const had = others.filter((q) => q.shapes.length);
-      if (had.length && !(await choose(T.useForAllTitle, T.useForAllBody(had.map((q) => `「${q.name}」`).join("")), [{ label: T.cancel, value: false }, { label: T.useForAllGo, value: true, kind: "danger" }]))) return;
+      if (had.length && !(await choose(T.useForAllTitle, T.useForAllBody(had.map((q) => q.name)), [{ label: T.cancel, value: false }, { label: T.useForAllGo, value: true, kind: "danger" }]))) return;
       for (const q of others) setShapes(q, shapesFor(masks.get(c.id)!, masks.get(q.id)!));
       toast(T.usedForAll(others.length));
       changed(); done();
@@ -895,7 +904,7 @@ async function film(): Promise<void> {
   ready = { kind, sound }; cue = false;
   showFilm("mixed", T.recordCancel);
   const say = [...(vm.running ? [] : [T.recordReady]), ...(sound ? [] : [T.recordNoSound])];
-  if (say.length) toast(say.join(""));
+  if (say.length) toast(say.join(T.gap));
 }
 async function roll({ kind, sound }: NonNullable<typeof ready>): Promise<void> {
   ready = null; left = false;
@@ -948,7 +957,7 @@ function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
       const whole = f.seconds * 1000, length = Math.min(whole, MOST * 1000, pictures.stoppedAt ?? Infinity), fps = whole < LONG * 1000 ? RATE : SLOW_RATE;
       const bytes = await toGif(pictures.read, { width: GIF_W, height: GIF_H, fps, length, signal: giveUp.signal, progress: (p) => { about.textContent = T.gifMaking(Math.round(p * 100)); } });
       gif = new Blob([bytes], { type: "image/gif" });
-      about.textContent = T.gifSize(size(gif), GIF_W, GIF_H, fps) + (length < whole ? T.gifCut(Math.floor(length / 1000)) : "");
+      about.textContent = [T.gifSize(size(gif), GIF_W, GIF_H, fps), ...(length < whole ? [T.gifCut(Math.floor(length / 1000))] : [])].join(T.gap);
       asGif.disabled = false;
     } catch (e) { if (!giveUp.signal.aborted) { console.warn("gif", e); about.textContent = T.gifFailed; } }
   })();
@@ -1010,8 +1019,6 @@ $("follow").title = T.followTitle;
 $("follow").addEventListener("click", () => stage.follow());
 $("zoom-out").addEventListener("click", () => stage.setScreens(stage.screens() + 1));
 $("zoom-in").addEventListener("click", () => stage.setScreens(stage.screens() - 1));
-$("flag").title = T.flagAll;
-$("flag").setAttribute("aria-label", T.flagAll);
 $("flag").addEventListener("click", () => playFrom(null));
 $("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint = true; });
 $("fps").addEventListener("click", () => void (async () => {
@@ -1028,7 +1035,11 @@ $("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttrib
 $("film").addEventListener("click", () => void film());
 $("big").addEventListener("click", () => enlarge(editorState().stageSize === "small"));
 $("view").textContent = T.view;
-createViewWindow($("view"), look, (view) => { look = view; writeView(view); placeStage(view); editor.setView(view); repaint = true; });
+createViewWindow($("view"), look, (view) => {
+  const words = view.language !== look.language && view.language !== LANGUAGE; // chosen just now, and not what the page says already
+  look = view; writeView(view); placeStage(view); editor.setView(view); repaint = true;
+  if (words) void reloadWithWords();
+});
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());
@@ -1073,7 +1084,7 @@ async function start(): Promise<void> {
       paused = "bad-save";
       first = newProject();
       await present(first);
-      bar("slot", `${T.badSave}（${(e as Error).message}）`, [
+      bar("slot", T.badSave((e as Error).message), [
         { label: T.badSaveExport, run: () => void saveFile(fileName(), saved), keep: true },
         { label: T.badSaveDrop, run: () => { paused = null; saveNow(); } },
       ]);

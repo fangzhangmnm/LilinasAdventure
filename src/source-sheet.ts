@@ -25,7 +25,7 @@ export function editSource(source: string): Promise<string | null> {
       input.rows = Math.min(8, Math.max(2, input.value.split("\n").length));
       try {
         const { slots } = readTemplate(input.value);
-        note.textContent = slots.length ? T.templateSlots(slots.map(slotName).join("、")) : T.noSlots;
+        note.textContent = slots.length ? T.templateSlots(slots.map(slotName)) : T.noSlots;
       } catch (e) { note.textContent = wrong = (e as Error).message; }
       note.classList.toggle("wrong", wrong !== "");
       yes.disabled = wrong !== "";

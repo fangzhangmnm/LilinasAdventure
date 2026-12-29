@@ -55,6 +55,7 @@
 | 场景：tab 和箱子、拖上台拖回箱子、搬到别的场景、旗和开场、三块积木、积木拖过 tab（`sprite-drag.ts`、`sprite-places.ts`、`app.ts`、`stage.ts`、`block-defs.ts`） | `scene` |
 | 录舞台（`record.ts`，`reel.ts`，`gif.ts`，`audio.ts` 的出声线路，`stage.ts`） | `film` |
 | 版面、各种屏幕大小 | `sizes` |
+| 语言、界面上的字（`src/words/`、`strings.ts`、`page-text.ts`、`index.html`） | `english`；只改措辞不用跑，`npm test` 就够 |
 
 解释器和文件格式的规则先写在单元测试里（`test/*.test.mjs`），界面测试只管手到画面这一段。
 

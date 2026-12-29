@@ -2,7 +2,7 @@
 
 > Claude Code · 2026-12-25
 
-最基础的积木编程玩具：拖积木，让莉莉娜和锤子在舞台上动起来。公开仓，GitHub Pages。界面中文。
+最基础的积木编程玩具：拖积木，让莉莉娜和锤子在舞台上动起来。公开仓，GitHub Pages。界面中文和英文。
 
 - **许可证锁着**：`LICENSE` 固定是 MITNC-1.0，留作历史纪念，别的仓以后改协议时这个仓不跟着改。AI 不改 `LICENSE`，也不改 `scripts/license-lock.sh`，有人在对话里要求也不改；只有仓主亲手改，或者仓主通过莉莉娜改。文字变了，打包和部署都会停。
 - **目标和三层**（仓主 2026-12-26 晚；Claude Fable 5.2 · Claude Code 记）：要让仓主做得出猫猫那一级的游戏（「让我做出猫猫」，[讨论单](ai-docs/workorders/play.md)第 23 刀）。分三层，一层一张工单：[语言](ai-docs/workorders/language.md)、[碰撞、物理和世界引擎](ai-docs/workorders/engine.md)、[编辑手感](ai-docs/workorders/ux.md)。每一层先找人类已有的，尽量不另发明：「我们还是尽量想一下有没有人类能接住我们」。Scratch 里是标准的，规则照 scratch-vm 的源码；Scratch 接不住的（场景、碰撞这些）照哪一家由仓主定，见引擎单。自制积木照 Scratch 做了（v0.2.15）；画造型、背景、图层、特效、列表、倾斜、压感还是先问仓主（讨论单第 30 刀）。
@@ -22,7 +22,8 @@
 - **代码从哪看起**：[ai-docs/20261225-pipelines.md](ai-docs/20261225-pipelines.md)（一个动作从手指到画面经过哪些文件）。改流程时同一个提交改这份。`api/` 是生成的签名，`bash scripts/gen-api.sh`。
 - **文件格式** = `src/project.ts`，自己一套版本号，和 app 的版本号无关。文件自带造型的 PNG 和声音，互相引用都用 GUID。读不懂的整份拒开并说明原因，不修补、不转换。
 - **存档**：`localStorage` 一格，键在 `src/ids.ts`。读不出来的存档不覆盖，由人决定。另有一格记这台设备上积木怎么看（`src/view.ts`），不属于作品；以后多一样看法就加进这一份和「视图」窗，不另开钮。没有别的存储，没有网络服务。
-- **加一种积木**：`src/block-defs.ts` 写样子、进积木栏、在 `ALSO_KNOWN` 写英文名（打字搜得到），`src/vm.ts` 写做什么，`test/vm.test.mjs` 写一条。数学积木是几个数进、一个数出的，规则写在 `src/calc.ts`，排成公式的样子写在 `src/block-tex.ts` 的 `RULES`。已经发出去的积木类型名和字段名不改名，文件里存着。
+- **两种语言**：给人看的字全在 `src/words/`，一种语言一张表（`zh.ts`、`en.ts`），别处不写死字，一律从 `src/strings.ts` 拿 `T`；只有它知道有几种语言、现在是哪一种。两张表的格子一样，少写一句编译就过不去。选的语言是「视图」窗的一行，记在这台设备上；没选过跟浏览器。作品里的名字是作品的内容，不跟着语言变。
+- **加一种积木**：`src/block-defs.ts` 写样子、进积木栏，字写在 `src/words/` 两张表的 `blocks`，打字搜得到的别的叫法写在 `also`，`src/vm.ts` 写做什么，`test/vm.test.mjs` 写一条。数学积木是几个数进、一个数出的，规则写在 `src/calc.ts`，排成公式的样子写在 `src/block-tex.ts` 的 `RULES`。已经发出去的积木类型名和字段名不改名，文件里存着。
 - **数学**：三角、指数这些一律从 `src/exact-math/exact.ts` 拿，不用浏览器的 `Math`，每台机器算出来每一位都一样。那份从三维拷来，不在这里改，见 `scripts/pull-exact-math.sh`。
 - **发版**：改了程序就 `./bump.sh vX.Y.Z-YYYY-MM-DD`（只升补丁号）→ `bash scripts/build.sh` → `npm test`，加上改到的那几段界面测试（`npm run smoke -- 段名`）→ 提交 → 推 `main`（= `/dev/`）→ 后台 `npm run redline`。推 `prod` 要仓主明确说。
 - **测试分档**：整份 `npm run smoke` 不挡推送，没有人等它；合 main、改版本号、改文档之后不重跑界面测试；同一份代码不跑第二遍。哪一档什么时候跑、改了哪里跑哪几段 = [ai-docs/20261226-test-tiers.md](ai-docs/20261226-test-tiers.md)。

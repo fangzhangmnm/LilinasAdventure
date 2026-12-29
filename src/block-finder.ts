@@ -2,22 +2,21 @@
 // next press puts it down, or is dragged straight out of the list. After "Insert blocks by name" of Scratch Addons, by what
 // it does; none of its code.
 // What can be found is what is in the palette right now, read off the palette itself. A new kind of block that shows up
-// there can be found without being listed here; other names for it go into ALSO_KNOWN in block-defs.ts.
+// there can be found without being listed here; other names for it go into `also` in words/.
 // (For now, until the library of blocks has a register of its own.)
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { fnWords } from "./fn-names.ts";
-import { ALSO_KNOWN } from "./block-defs.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
 import { el } from "./dialogs.ts";
-import { T } from "./strings.ts";
+import { T, otherNames } from "./strings.ts";
 import { MENU } from "./vm.ts";
 
 
 /** One menu on a block or on the grey block in one of its slots, and what to pick in it. */
 interface Pick { slots: string[]; field: string; value: string }
-interface Row { block: Block; pick: Pick | null; parts: Part[]; note: string }
+interface Row { block: Block; pick: Pick | null; parts: Part[]; note: string[] }
 type Part = { kind: "word" | "slot" | "gate" | "choice"; text: string } | { kind: "image"; src: string };
 
 const WIDTH = 340, HEIGHT = 380;
@@ -61,20 +60,20 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
   });
 }
 
-const words = (parts: Part[], kinds: string[]): string => parts.map((p) => (p.kind !== "image" && kinds.includes(p.kind) ? p.text : "")).join("");
+const words = (parts: Part[], kinds: string[]): string => parts.map((p) => (p.kind !== "image" && kinds.includes(p.kind) ? p.text : "")).filter(Boolean).join(T.gap);
 
 /** Everything in the palette, from top to bottom. */
 function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
   const seen = new Set<string>();
   const once = (key: unknown[]): boolean => { const k = JSON.stringify(key); return !seen.has(k) && !!seen.add(k); };
   return palette.getTopBlocks(true).map((block) => {
-    const parts = partsOf(block, null), menus = menusOn(block), note = ALSO_KNOWN[block.type] ?? "";
+    const parts = partsOf(block, null), menus = menusOn(block), other = otherNames(block.type), note = other.shown;
     const picks = menus.flatMap((m) => m.options.flatMap(([text, value]) => {
       const pick: Pick = { slots: m.slots, field: m.field, value }, p = partsOf(block, { pick, text });
       // each variable has a block of its own in the palette, and every one of those has all of them in its menu
       return once([block.type, words(p, ["word", "choice"]), value]) ? [{ name: words(p, ["word", "choice"]), row: { block, pick, parts: p, note } }] : [];
     }));
-    return { names: [words(parts, ["word"]), ...note.split(", ")], row: { block, pick: null, parts, note }, picks };
+    return { names: [words(parts, ["word"]), ...other.all], row: { block, pick: null, parts, note }, picks };
   });
 }
 
@@ -133,7 +132,7 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       for (const p of row.parts) {
         if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else b.append(el("span", p.kind, p.text));
       }
-      e.append(b, el("small", "", row.note));
+      e.append(b, el("small", "", row.note.join(", ")));
       e.addEventListener("pointermove", () => { if (i !== picked) mark(i, false); });
       e.addEventListener("pointerdown", (ev) => {
         ev.preventDefault(); // the letters keep the focus
@@ -151,7 +150,7 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       if (e.isComposing || e.keyCode === 229) return; // that Enter belongs to the input method
       const row = rows[picked];
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (rows.length) mark((picked + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length, true); }
-      else if (e.key === "Tab") { if (row) { input.value = words(row.parts, ["word", "choice"]) || row.note.split(", ")[0]!; show(); } }
+      else if (e.key === "Tab") { if (row) { input.value = words(row.parts, ["word", "choice"]) || row.note[0]!; show(); } }
       else if (e.key === "Escape") { if (input.value) { input.value = ""; show(); } else close(); }
       else if (e.key === "Enter") {
         if (!row) return;

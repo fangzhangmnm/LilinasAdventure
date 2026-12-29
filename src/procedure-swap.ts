@@ -26,7 +26,7 @@ function together<R>(run: () => R): R {
 }
 const isSlow = (b: BlockState): boolean => isCall(b.type) || /^control_(repeat|forever)/.test(b.type);
 /** What came out different. Stays until it is read. */
-function tell(what: string[]): void { document.getElementById("bar-swap")?.remove(); if (what.length) bar("swap", what.join(""), [{ label: T.warnOk, run: () => {} }]); }
+function tell(what: string[]): void { document.getElementById("bar-swap")?.remove(); if (what.length) bar("swap", what.join(T.gap), [{ label: T.warnOk, run: () => {} }]); }
 
 /** Nothing of this script runs after `b`: then it is all the same whether an exit in it ends only the custom block. */
 function isLast(b: Blockly.Block): boolean {
@@ -143,7 +143,7 @@ export async function makeMessage(run: Block[]): Promise<void> {
   if (loop) told.push(T.messageAgain);
   if (goesOn && s.body && hasExit(s.body)) told.push(T.messageStops);
   if (isHeld(last)) told.push(T.messageFree);
-  if (lost.length) told.push(T.messageParams(lost.map((q) => q.name).join("」「")));
+  if (lost.length) told.push(T.messageParams(lost.map((q) => q.name)));
   if (under?.warp && s.body && [...walkBlocks([s.body])].some(isSlow)) told.push(T.inlineWarp);
   if (menus.messageInUse(message)) told.push(T.messageShared);
   together(() => put(run, send, hat));
@@ -168,7 +168,7 @@ export const canInline = (b: Blockly.Block | null | undefined): boolean => canOp
 /** What was in the sockets and is of no use any more is put aside. */
 function open(c: Block, s: Inlined, told: Set<string>): void {
   const { body, used, again } = s;
-  if (again.length) told.add(T.inlineAgain(again.join("」「")));
+  if (again.length) told.add(T.inlineAgain(again));
   setAside(c, new Set([MOUTH, ...used]));
   if (body) {
     standAlone(body);

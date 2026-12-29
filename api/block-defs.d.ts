@@ -17,9 +17,6 @@ export declare const menus: {
     newCategory: () => Promise<string | null>;
 };
 type Json = Record<string, unknown>;
-/** Other names to find a block by when typing (block-finder.ts), separated by commas: for blocks with nothing but signs on them,
-    and the names the mathematics has in code. */
-export declare const ALSO_KNOWN: Readonly<Record<string, string>>;
 /** Parameters that can start a new line of their block (param-lines.ts): the words in front of each of them are taken hold of.
     Not the signs of arithmetic, and not the words inside one phrase ("a 除以 b 的余数"). */
 export declare const NAMED: Readonly<Record<string, readonly string[] | "all">>;

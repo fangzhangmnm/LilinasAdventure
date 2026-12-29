@@ -3,7 +3,7 @@
 // created 2026-12-26 by Claude Code
 import { registerFloatingWindow } from "@internal/workbench-elements";
 import { el } from "./dialogs.ts";
-import { T } from "./strings.ts";
+import { LANGUAGES, T } from "./strings.ts";
 import { INDENTS, type View } from "./view.ts";
 
 /** `button` opens and closes it. `change` gets the whole record each time. */
@@ -39,6 +39,7 @@ export function createViewWindow(button: HTMLElement, start: View, change: (view
   row("stage", T.viewStage, [{ value: "left", label: T.viewLeft }, { value: "right", label: T.viewRight }], () => upright.matches);
   row("variables", T.viewVariables, [{ value: "hidden", label: T.readoutsHidden }, { value: "shown", label: T.readoutsShown }]);
   row("messages", T.viewMessages, [{ value: "hidden", label: T.readoutsHidden }, { value: "shown", label: T.readoutsShown }]);
+  row("language", T.viewLanguage, LANGUAGES);
   upright.addEventListener("change", repaint);
   repaint();
 

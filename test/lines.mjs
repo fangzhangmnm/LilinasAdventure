@@ -29,7 +29,7 @@ function stack(lines) {
 }
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ locale: "zh-CN", viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/flyoutinflater/.test(m.text())) errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.stack));

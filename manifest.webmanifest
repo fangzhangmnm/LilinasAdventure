@@ -1,7 +1,7 @@
 {
   "name": "Lilina's Adventure",
   "short_name": "Lilina",
-  "description": "把积木拼起来，让莉莉娜动起来。",
+  "description": "把积木拼起来，让莉莉娜动起来。 Snap blocks together and make Lilina move.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

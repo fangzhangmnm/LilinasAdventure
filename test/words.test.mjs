@@ -1,0 +1,50 @@
+// What the compiler cannot see in the tables of words. That nothing is missing in one of them it does see. created 2026-12-28 by Claude Code
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { otherNames } from "../src/strings.ts";
+import { en } from "../src/words/en.ts";
+import { zh } from "../src/words/zh.ts";
+
+const han = /\p{Script=Han}/u;
+/** Every word of a table with where it is; what is a function is called with something plain. */
+function* wordsOf(w, at = "") {
+  for (const [k, v] of Object.entries(w)) {
+    if (typeof v === "string") yield [at + k, v];
+    else if (typeof v === "function") yield [at + k, /^(messageParams|inlineAgain|useForAllBody|templateSlots)$/.test(k) ? v(["a", "b"]) : v(1, 2, 3, 4)];
+    else yield* wordsOf(v, `${at}${k}.`);
+  }
+}
+
+test("a block has the same places in every language, each once", () => {
+  const places = (m) => (m.match(/%\d/g) ?? []).sort();
+  for (const [type, m] of Object.entries(zh.blocks)) {
+    assert.deepEqual(places(en.blocks[type]), places(m), type);
+    assert.deepEqual(places(m), places(m).map((_, i) => `%${i + 1}`), type);
+  }
+});
+
+test("nothing is left in the other language", () => {
+  for (const [at, text] of wordsOf(en)) assert.doesNotMatch(text, han, at);
+  for (const [at, text] of wordsOf(en)) assert.doesNotMatch(text, /undefined|「|」|、|（|）|。/, at);
+});
+
+test("lists are as long, and the sample has its slot", () => {
+  assert.equal(en.colours.length, zh.colours.length);
+  assert.deepEqual(Object.entries(en.fnParams).map(([k, v]) => [k, v.length]), Object.entries(zh.fnParams).map(([k, v]) => [k, v.length]));
+  for (const w of [zh, en]) assert.ok(w.samples.template.includes(`{${w.samples.slot}}`));
+});
+
+test("every word the page asks for is there, and none is written on it", async () => {
+  const html = (await readFile(new URL("../index.html", import.meta.url), "utf8")).split("<!-- ICON-SPRITE:END -->")[1];
+  const keys = [...html.matchAll(/data-(?:text|title)="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length > 20);
+  for (const w of [zh, en]) for (const k of keys) assert.equal(typeof k.split(".").reduce((q, p) => q?.[p], w), "string", k);
+  assert.doesNotMatch(html, han);
+});
+
+test("a block is found by its names in every language; those shown are its own and the English ones", () => {
+  assert.deepEqual(otherNames("motion_move"), { shown: ["move steps"], all: ["move steps", "移动 步"] });
+  assert.ok(otherNames("control_clone").shown.includes("克隆") && otherNames("control_clone").shown.includes("clone"));
+  assert.deepEqual(otherNames("op_equals"), { shown: ["等于", "equals"], all: ["等于", "equals"] });
+});

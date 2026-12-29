@@ -3,6 +3,7 @@
 // created 2026-12-25 by Claude Code
 import { registerContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
+import * as en from "blockly/msg/en";
 import * as zh from "blockly/msg/zh-hans";
 import { DIRECTOR_TOOLBOX, NAMED, NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
 import { createFinder } from "./block-finder.ts";
@@ -11,6 +12,7 @@ import { createParamDrag } from "./param-drag.ts";
 import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
 import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
+import { LANGUAGE } from "./strings.ts";
 import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { createMathView } from "./math-view.ts";
@@ -73,7 +75,7 @@ const DOUBLE_TAP = 500, NEAR = 24;
 const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.indent });
 
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
-  Blockly.setLocale(zh as unknown as { [key: string]: string });
+  Blockly.setLocale({ zh, en }[LANGUAGE] as unknown as { [key: string]: string });
   defineBlocks();
   letHatsHaveAliases();
   letBreakBefore(NAMED);

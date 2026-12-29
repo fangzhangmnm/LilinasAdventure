@@ -56,8 +56,6 @@ export declare const FN3: {
     max: (a: number, b: number, c: number) => number;
     hypot: (x: number, y: number, z: number) => number;
 };
-/** What each of them is called, where they do different things: which is which cannot be seen from the order. In min, max and hypot the order says nothing. */
-export declare const FN_NAMES: Readonly<Record<string, readonly string[] | undefined>>;
 /** Blocks that work a number out of numbers: which inputs, in order, and how. A field FN picks one of several. */
 type Run = (...x: number[]) => number;
 export interface Calc {

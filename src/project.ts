@@ -47,6 +47,7 @@
 import { calcOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
 import { checkProcedures } from "./procedures.ts";
+import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
 import { APP_VERSION } from "./version.ts";
 
@@ -144,10 +145,10 @@ export interface Variable {
 export interface Message { id: string; name: string }
 /** A name for some of the collision shapes, given by whoever makes the project. It is about collisions and nothing else; no name means anything to the app. */
 export interface CollisionCategory { id: string; name: string }
-export const firstCategories = (): CollisionCategory[] => [{ id: crypto.randomUUID(), name: "普通" }];
+export const firstCategories = (): CollisionCategory[] => [{ id: crypto.randomUUID(), name: T.starter.category }];
 /** In a block that asks about a category: whichever. */
 export const ANY_CATEGORY = "any";
-export const firstMessages = (): Message[] => [{ id: crypto.randomUUID(), name: "消息1" }];
+export const firstMessages = (): Message[] => [{ id: crypto.randomUUID(), name: T.starter.message }];
 export const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 export type FramesPerSecond = 30 | 60;
 export interface Project {

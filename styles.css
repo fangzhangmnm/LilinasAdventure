@@ -61,11 +61,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #strip #whose button { display: grid; place-items: center; width: 32px; padding: 0; }
 #whose svg { width: 15px; height: 15px; }
 #strip #view[aria-pressed="true"] { background: #ffd43b; }
-.view-window { position: fixed; width: 296px; padding: 0 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 32px rgba(20, 24, 40, .24); }
+.view-window { position: fixed; width: 324px; padding: 0 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 32px rgba(20, 24, 40, .24); }
 .view-window header { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-right: -8px; cursor: move; touch-action: none; }
 .view-window h2 { margin: 0; font-size: 15px; font-weight: 650; }
 .view-window .close { width: 40px; height: 40px; font-size: 20px; color: var(--soft); }
-.view-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 8px; font-size: 14px; }
+.view-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); align-items: center; column-gap: 8px; font-size: 14px; }
 .view-row + .view-row { margin-top: 8px; }
 .pick { display: flex; padding: 3px; gap: 2px; background: #efede5; border: 1px solid var(--line); border-radius: 11px; }
 .pick button { flex: 1; height: 34px; border-radius: 8px; font-size: 14px; color: var(--soft); white-space: nowrap; }

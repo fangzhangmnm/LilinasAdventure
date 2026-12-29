@@ -20,13 +20,14 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 动作 | 走哪条 |
 | --- | --- |
 | 拖、改、删积木，撤销 | Blockly 事件 → `editor.report()`（拖着的时候等放手）→ 整份脚本换进 `project` 和 vm → 半秒后自动存 |
-| 打字找积木 | Tab、按着 Shift 点空地、空地上的右键菜单（手指是长按） → `block-finder.ts`：现读积木栏里的每一块（文字、槽、菜单里的每一项），`block-match.ts` 排先后（字面对得上的在前，拼音在后；拼音 = `pinyin.ts` 加一张「字 → 读音」的表，全拼、首字母、最后一个字没打完都行，多音字几个读音都认）→ 选中的那块由 Blockly 的 `Dragger` 从积木栏复制一份，挂在鼠标上，再按一下放下；从列表里直接拖出来也行。右键或 Esc 扔掉。挂着的时候 `ws.isDragging()` 算在拖。没有鼠标就放在小窗的位置。积木栏里有的就搜得到，英文名和别名写在 `block-defs.ts` 的 `ALSO_KNOWN`，逗号隔开 |
+| 打字找积木 | Tab、按着 Shift 点空地、空地上的右键菜单（手指是长按） → `block-finder.ts`：现读积木栏里的每一块（文字、槽、菜单里的每一项），`block-match.ts` 排先后（字面对得上的在前，拼音在后；拼音 = `pinyin.ts` 加一张「字 → 读音」的表，全拼、首字母、最后一个字没打完都行，多音字几个读音都认）→ 选中的那块由 Blockly 的 `Dragger` 从积木栏复制一份，挂在鼠标上，再按一下放下；从列表里直接拖出来也行。右键或 Esc 扔掉。挂着的时候 `ws.isDragging()` 算在拖。没有鼠标就放在小窗的位置。积木栏里有的就搜得到，英文名和别名写在 `block-defs.ts` 的 `src/words/` 里的 `also`，逗号隔开 |
 | 移动画布 | 滚轮、手指在空地上拖（Blockly 自带）；按住鼠标中键拖，压在积木上也一样（`pan.ts`）。手里挂着积木时中键不动作 |
 | 复制一块积木 | 右键「复制」、Ctrl+C：连下面的一起（`selection.ts`，照 Scratch）。右键复制的由 `carry.ts` 挂在鼠标上，再按一下放下，和打字找到的积木走同一条；手指点的放在旁边。按着 Ctrl 拖 = 只拿走这一块，Blockly 自带 |
 | 一次动好几块 | `selection.ts`：按着 Shift 点 = 加一块或去掉一块，鼠标左键或者笔在空地上拖 = 拉框，重新选；手指、笔长按亮着的 = 出菜单，管所有亮着的；按着 Shift 从哪里开始拖都是拉框，加到已经选的上面；点页面上别的地方就放开。亮着的连同嵌在里面的一起动，下面没亮的留下、接回去。拖 = `carry.ts` 给每一叠一个 `Dragger`；Delete、Ctrl+C / X / V / A 也认亮着的。撤销一步。拖到一半按 Esc，先放回去，再把拆开的那一步撤掉。只动工作区，之后照「拖、改、删积木」那一行 |
 | 积木拖到别的角色的卡上 | `sprite-places.ts`：箱子里每个别的角色的卡、开着箱子的那张场景卡、导演的卡，都是 Blockly 的一个拖放目标 → `app.ts give()`：换新 id，只归本角色的变量换成那边同名的那个（没有就新建，从 0 开始）→ 加进那边的脚本。拖的那一份回原位；刚从积木栏拿的和刚复制的没有原位，就没了。这一步不在编辑器的撤销里 |
 | 点公式，拖着积木停在公式上 | `math-view.ts`：那一条变回积木；放下或点别处以后收回去。不经过 `project` |
-| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。六行：积木、缩进、数学、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量、广播（两样读数，`stage.ts` 每次画之前问 `readouts()`，缺省都不显示；录舞台也照它；作品里的 `shown`、`messagesShown` 不动），合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
+| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。七行：积木、缩进、数学、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量、广播（两样读数，`stage.ts` 每次画之前问 `readouts()`，缺省都不显示；录舞台也照它；作品里的 `shown`、`messagesShown` 不动）、语言，合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
+| 「视图」窗里换语言 | 记进 `View.language` → `app.ts reloadWithWords()`：先存作品，再刷新页面；没有自动保存时先问。刷新以后 `strings.ts` 读一次 `View.language`（没选过跟浏览器），从 `words/` 挑一张表给出 `T`；`page-text.ts writePage()` 照 `index.html` 上的 `data-text`、`data-title` 填字，`editor.ts` 换 Blockly 自带的那一份字。作品一个字不动：积木存的是类型名 |
 | 「视图」窗里换积木或缩进 | `block-look.ts setLook()`：换尺寸，工作区和积木栏的积木全部重画，不进作品、不进撤销 |
 | 「视图」窗里换数学 | `math-view.ts setFormulas()`：「积木」= 全部展开，下面「收起和展开」那一套停掉；「公式」= 全部收起，手里那块也收。选了哪一档记在这台设备上（`ids.ts` 的 `MATH_VIEW_KEY`），不进作品 |
 | 点积木 | 单击只选中（嵌在里面的也能单独选），500 毫秒内在差不多同一个地方（24 像素内）、同一叠上再点一下才跑：积木区 = 整叠，积木栏 = 那一块，报数的 = 冒出答案。Scratch 是单击就跑，仓主 2026-12-26 改成双击 |
@@ -89,7 +90,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 **参数断行**（`param-lines.ts` 管状态和样子，`param-drag.ts` 管手，[工单](workorders/ux.md)第 17 刀）：正本是积木 `extraState` 里的 `breaks`，一串输入的名字。哪些积木的哪些参数能断 = `block-defs.ts` 的 `NAMED`，还要前面有字。
 - 排：`block-lines.ts` 问 `startsRow()` 要不要换行，`adjustXPosition_()` 把名字和槽对成一列。断了行的积木（或者里面有断行的值）不和别的站一行：`low()`。
 - 拖：在名字上按下，`param-drag.ts` 比 Blockly 早一步接手 → 两个落点各排一次、量好位置 → 手离哪一行近就排成哪样，加一块灰影 → 放手 `setBreaks()`，一个 `mutation` 事件；`ownLine()` 把站在它右边的那块放到下一行，同一步撤销。每换一次落点重画那一整叠。
-- 函数换了以后参数名跟着换：`fn-names.ts`，名字写在 `calc.ts` 的 `FN_NAMES`，公式和搜积木也从那里拿。
+- 函数换了以后参数名跟着换：`fn-names.ts`，名字写在 `src/words/` 两张表的 `fnParams`，公式和搜积木也从那里拿。
 - 自制积木形参的顺序在 `procedure-sheet.ts` 里拖，走「改自制积木」那一条。
 
 **生成积木上的变量**（`spawn-blocks.ts`）：正本是变量自己的 `atBirth`，在角色的「编辑」窗里打勾（`app.ts setBirth()`）→ 重开脚本。三种生成积木按菜单里选的是谁，在后面长出插口 `GIVE_<变量的 id>`（`reshape()`，铺插口和调用块共用 `procedure-blocks.ts lay()`）；换了菜单、变量改名或增删、撤销之后 `syncSpawns()` 再对一遍，规模随这个角色脚本里的生成积木涨。插口里默认是 `la_birthvalue`，空着 = 照原型。

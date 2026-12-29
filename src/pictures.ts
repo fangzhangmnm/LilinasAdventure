@@ -2,6 +2,7 @@
 // created 2026-12-25 by Claude Code
 import { type CostumeMask, STAGE_H, STAGE_W, makeMask } from "./geometry.ts";
 import type { Costume } from "./project.ts";
+import { T } from "./strings.ts";
 
 export interface Picture { image: HTMLImageElement; mask: CostumeMask }
 
@@ -47,7 +48,7 @@ export async function fromFile(file: File): Promise<{ costume: Costume; shrunk: 
     const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k)), long = Math.max(w, h);
     return {
       costume: {
-        id: crypto.randomUUID(), name: file.name.replace(/\.[^.]*$/, "") || "图片", png: paint(img, w, h).canvas.toDataURL("image/png"), shapes: [],
+        id: crypto.randomUUID(), name: file.name.replace(/\.[^.]*$/, "") || T.starter.picture, png: paint(img, w, h).canvas.toDataURL("image/png"), shapes: [],
         unitsPerPixel: long <= SMALL ? 3 : Number((LONG_SIDE / long).toFixed(3)),
       },
       shrunk: k < 1,

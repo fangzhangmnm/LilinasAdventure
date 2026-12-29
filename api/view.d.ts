@@ -1,4 +1,7 @@
+export type Language = "zh" | "en";
 export interface View {
+    /** Of everything the app says, the blocks as well. Nothing in a project changes with it. Holds from the next loading of the page on. */
+    language: Language;
     /** Loops and ifs closed with a bar, as in Scratch, or only their inside moved in, as in Python. */
     blocks: "scratch" | "python";
     /** How far that inside is moved in without the bar, in characters. */
@@ -13,6 +16,6 @@ export interface View {
     messages: "hidden" | "shown";
 }
 export declare const INDENTS: readonly number[];
-export declare const USUAL_VIEW: Readonly<View>;
+export declare const USUAL_VIEW: Readonly<Omit<View, "language">>;
 /** What is not there, or is none of the choices, is as usual. */
 export declare function parseView(text: string | null): View;
