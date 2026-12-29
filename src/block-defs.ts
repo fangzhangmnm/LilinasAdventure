@@ -3,7 +3,7 @@
 import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
 import { registerFnNames } from "./fn-names.ts";
-import { NAMES, onBoards, registerBoardBlocks } from "./board-blocks.ts";
+import { NAMES, boards, registerBoardBlocks } from "./board-blocks.ts";
 import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
 import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, NAME_BLOCK, NOTHING, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
@@ -83,8 +83,7 @@ const body = (name: string): Json => ({ type: "input_statement", name });
 const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
 const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = [], retired: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail, retired }); // retired: no longer offered, still shown where a block has it
-const variable: Json = { type: "field_variable", name: "VAR", variable: T.viewVariables };
-/** On the block that names a variable: no menu. And the socket such a block goes into, to say which variable is meant (board-blocks.ts). */
+/** The variable on the block that names one: no menu. And the socket such a block goes into, to say which variable is meant (board-blocks.ts). */
 const name: Json = { type: "la_name", name: "VAR", variable: T.viewVariables };
 const cell: Json = { type: "input_value", name: CELL, check: NAMES };
 
@@ -247,11 +246,6 @@ const DEFS: Json[] = [
   def("data_changecell", "data", "do", T.blocks.data_changecell, [cell, value("VALUE")]),
   def("data_showcell", "data", "do", T.blocks.data_showcell, [cell]),
   def("data_hidecell", "data", "do", T.blocks.data_hidecell, [cell]),
-  // these four pick the variable from a menu, and are not in the palette since 0.2.70: the four above take it as a block. Projects that have them go on as before
-  def("data_set", "data", "do", T.blocks.data_set, [variable, value("VALUE")]),
-  def("data_change", "data", "do", T.blocks.data_change, [variable, value("VALUE")]),
-  def("data_show", "data", "do", T.blocks.data_show, [variable]),
-  def("data_hide", "data", "do", T.blocks.data_hide, [variable]),
   // what is on it comes from the variables it keeps: board-blocks.ts
   { type: BOARD, message0: "", args0: [], inputsInline: true, style: "data_block", mutator: "la_board" },
 
@@ -389,13 +383,13 @@ export const DIRECTOR_TOOLBOX = {
     .filter((c) => !("contents" in c) || (c.contents as Json[]).length > 0),
 };
 
-/** A board to take, the variables that are on no board of these scripts, and what is done to a variable. Those on a board are taken from there. */
+/** A board to take, the shared variables, and what is done to a variable. The sprite's own ones are taken from its boards. */
 export function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
-  const kept = onBoards(ws);
+  const own = boards.own();
   return [
-    { kind: "button", text: T.newVariable, callbackkey: NEW_VARIABLE },
     b(BOARD),
-    ...ws.getVariableMap().getAllVariables().filter((v) => !kept.has(v.getId())).map((v) => b(NAME_BLOCK, undefined, { VAR: { id: v.getId() } })),
+    { kind: "button", text: T.newVariable, callbackkey: NEW_VARIABLE },
+    ...ws.getVariableMap().getAllVariables().filter((v) => !own.has(v.getId())).map((v) => b(NAME_BLOCK, undefined, { VAR: { id: v.getId() } })),
     b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }), b("data_showcell"), b("data_hidecell"),
   ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }

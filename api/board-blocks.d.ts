@@ -25,14 +25,10 @@ export declare const NAMES = "la_cell";
 export declare const boardsOf: (ws: Blockly.Workspace) => Board[];
 /** The variables on a board, in order. */
 export declare const cellsOn: (b: Board) => string[];
-/** The variables that are on a board of these scripts. The others are in the palette. */
-export declare const onBoards: (ws: Blockly.Workspace) => Set<string>;
 /** The block that names this variable. */
 export declare const nameBlock: (variable: string) => BlockState;
-/** Every frame in which something may have changed: whose they are, and what each is. Not while a block is in the hand. The one in the palette is only there to be taken. */
+/** After blocks or variables came, went or changed, and every frame in which something may have: whose they are, and what each is. Not while a block is in the hand. The one in the palette is only there to be taken. */
 export declare function paintBoards(ws: Blockly.WorkspaceSvg): void;
-/** After blocks or variables came, went or changed. Returns whether the palette has other variables to offer now. */
-export declare function syncBoards(ws: Blockly.WorkspaceSvg): boolean;
 /** Once per workspace. */
 export declare function setUpBoards(ws: Blockly.WorkspaceSvg): void;
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables are on the board it was copied from. */

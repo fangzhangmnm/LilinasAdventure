@@ -24,7 +24,7 @@ const run = (vm, ticks) => { for (let i = 0; i < ticks; i++) vm.tick(); };
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 const v1 = { id: "v1", name: "score", value: 0, shown: true, spriteId: null };
 const get = () => block("data_get", {}, { VAR: { id: "v1" } });
-const change = (n) => block("data_change", { VALUE: n }, { VAR: { id: "v1" } });
+const change = (n) => block("data_changecell", { CELL: block("data_get", {}, { VAR: { id: "v1" } }), VALUE: n });
 
 test("directions: 90 is right, 0 is up, turning right is clockwise", () => {
   const vm = make([flag(block("motion_move", { STEPS: 10 }), block("motion_turnleft", { DEGREES: 90 }), block("motion_move", { STEPS: 20 }))]);
@@ -194,7 +194,7 @@ test("a sprite without a picture: nothing touches it, no tap finds it, and it ru
 
 const on = (MESSAGE, ...bs) => stack(block("event_received", {}, { MESSAGE }), ...bs);
 const send = (id, type = "event_broadcast") => block(type, { MESSAGE: block("la_message", {}, { MESSAGE: id }) });
-const log = (mark) => block("data_set", { VALUE: block("op_join", { A: get(), B: mark }) }, { VAR: { id: "v1" } });
+const log = (mark) => block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "v1" } }), VALUE: block("op_join", { A: get(), B: mark }) });
 const said = (vm) => vm.variables.get("v1").value;
 
 test("a message starts its scripts in the same frame, the sprite in front first, and is not heard by others", () => {
@@ -309,7 +309,7 @@ test("a following camera has no lag, and lets go on stop or when it is moved", (
 
 test("clones: same scripts, own pose, own values, gone on stop", () => {
   const own = { id: "o1", name: "n", value: 5, shown: true, spriteId: "A" };
-  const set = (VALUE) => block("data_set", { VALUE }, { VAR: { id: "o1" } }), read = () => block("data_get", {}, { VAR: { id: "o1" } });
+  const set = (VALUE) => block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "o1" } }), VALUE }), read = () => block("data_get", {}, { VAR: { id: "o1" } });
   const vm = make([
     flag(set(1), block("control_clone", {}, { TARGET: "_self_" }), set(2), block("control_clone", {}, { TARGET: "_self_" }), set(9)),
     stack(block("control_startasclone"), block("motion_sety", { Y: read() }), block("control_forever", { DO: block("motion_changey", { DY: 10 }) })),
@@ -433,9 +433,9 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
     framesPerSecond: 60, messagesShown: false,
     costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", png, unitsPerPixel: 0.25, shapes: [] }],
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
-    sounds, ...oneScene(sprite("A", 0, [flag(change(1))]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
+    sounds, ...oneScene(sprite("A", 0, [flag(change(1)), { type: "data_board", id: "B", extraState: { cells: ["v2"] } }]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
-  const known = new Set(["event_flag", "event_received", "data_change", "la_number", "la_sound", "sensing_touchingcategory"]);
+  const known = new Set(["event_flag", "event_received", "data_board", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory"]);
   const text = writeProject(p);
   const { savedWith, ...rest } = JSON.parse(text);
   assert.equal(savedWith, APP_VERSION);
@@ -485,7 +485,7 @@ test("infinite and undefined numbers do not spoil a sprite or a file", () => {
   const endless = () => block("op_divide", { A: 1, B: 0 }), nothing = () => block("op_divide", { A: 0, B: 0 });
   const vm = make([flag(
     block("motion_point", { DIRECTION: 0 }), block("motion_move", { STEPS: endless() }), block("motion_turnright", { DEGREES: endless() }),
-    block("motion_goto", { X: nothing(), Y: endless() }), block("looks_setsize", { SIZE: endless() }), block("data_set", { VALUE: endless() }, { VAR: { id: "v1" } }))], [], [v1]);
+    block("motion_goto", { X: nothing(), Y: endless() }), block("looks_setsize", { SIZE: endless() }), block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "v1" } }), VALUE: endless() }))], [], [v1]);
   vm.greenFlag(); vm.tick();
   const { x, y, direction, size } = vm.sprite("A");
   for (const n of [x, y, direction, size]) assert.ok(Number.isFinite(n));
@@ -612,7 +612,7 @@ test("a file with a sum: its letters need an index each; one whose sum is gone i
   assert.throws(() => parseProject(text({ ...s, fields: { INDEX: " " } }), known), /without a letter/);
 });
 test("a block to the right of another runs like one under it, and the file keeps it there", () => {
-  const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_change", "la_number"]);
+  const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_changecell", "data_get", "la_number"]);
   const text = (blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [v1], messages });
   const script = flag(change(1), right(change(2)), change(4));
   const vm = make([flag(...[1, 2].map((n) => block("motion_changex", { DX: n })).map((q, i) => (i ? right(q) : q)), block("motion_changex", { DX: 4 }))]); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").x, 7);

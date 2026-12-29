@@ -22,7 +22,7 @@ const flagged = (name) => block("argument_reporter_boolean", {}, {}, { param: `P
 const dx = (DX) => block("motion_changex", { DX }), dy = (DY) => block("motion_changey", { DY });
 const stop = (WHAT = "this") => block("control_stop", {}, { WHAT });
 const repeat = (TIMES, DO) => block("control_repeat", { TIMES, DO });
-const V = { VAR: { id: "v1" } }, get = () => block("data_get", {}, V), set = (VALUE) => block("data_set", { VALUE }, V), change = (VALUE) => block("data_change", { VALUE }, V);
+const V = { VAR: { id: "v1" } }, get = () => block("data_get", {}, V), set = (VALUE) => block("data_setcell", { CELL: get(), VALUE }), change = (VALUE) => block("data_changecell", { CELL: get(), VALUE });
 
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks) => ({ id, name: id, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });

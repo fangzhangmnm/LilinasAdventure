@@ -11,7 +11,7 @@
 // savedWith is the version of the app that wrote the file. For people to read; nothing is ever decided by it.
 //
 // What blocks have besides what Blockly writes for any block:
-//   la_number: NUM may also be a fraction as it was typed, "7/7". A la_text typed straight into data_set, a comparison or an argument of a custom block reads
+//   la_number: NUM may also be a fraction as it was typed, "7/7". A la_text typed straight into data_setcell, a comparison or an argument of a custom block reads
 //     the same way: it is the number 1, not words.
 //   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
@@ -28,7 +28,7 @@
 //     the block: where that one is, that far from it (inputs X and Y, along the axes of the scene, whichever way it faces), or at X and Y of the scene.
 //     All else it has is as TARGET has it at that moment, but for the variables it is given a value for: input GIVE_ and the id of one of TARGET's own variables
 //     that says atBirth. What is in there is worked out by whoever runs the block, all of it before the new one is there, and that is there before any script of it
-//     begins. A la_birthvalue is typed into like the la_text in data_set; with nothing typed in it, as without the input, the variable is as TARGET has it.
+//     begins. A la_birthvalue is typed into like the la_text in data_setcell; with nothing typed in it, as without the input, the variable is as TARGET has it.
 //     For any other variable the input does nothing.
 //   event_onstage: a hat. Runs when the one it belongs to comes on stage: with its scene, called on by a block or by hand (again as well, it then begins again),
 //     or just made by one of the three above.
@@ -37,14 +37,13 @@
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
 //   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
 //     that one is in; in the last one only a scene, or "-", none. It has that scene played instead of whichever is.
-//   data_setcell, data_changecell, data_showcell, data_hidecell: what data_set, data_change, data_show and data_hide do, to the variable that the block in their
-//     input CELL names. Only a data_get can be in there, as a block and not as a shadow; it is not asked for a value. With nothing in there they do nothing.
-//     The four with a menu are not offered any more; they mean what they always did, and are not read as these.
+//   data_get: field VAR { id }, a variable that is shared or the sprite's own. Where a value goes it is what that variable is.
+//   data_setcell, data_changecell, data_showcell, data_hidecell: make the variable that the block in their input CELL names VALUE, or that much more, or show or
+//     hide its readout. Only a data_get can be in CELL, as a block and not as a shadow; it is not asked for a value. With nothing in there they do nothing.
+//   data_board: a board that some of the variables of the sprite whose scripts it stands in are kept on. Every variable that belongs to one sprite is on exactly
+//     one board, in the scripts of that sprite; a shared one is on none. field TITLE: what the group is called, which may be nothing, and may be what another
+//     board is called. extraState { cells: [ids of variables] }, in the order they stand on it; without extraState it is empty. It has no inputs.
 // Only for reading; what runs is the same with and without:
-//   data_board: a board that some of the variables of the sprite whose scripts it stands in are kept on, for whoever makes the project to keep them in groups.
-//     field TITLE: what the group is called, which may be nothing, and may be what another board is called. extraState { cells: [ids of variables] }, in the
-//     order they stand on it; without extraState it is empty. Every one of them belongs to that sprite alone, and is on no other board. A variable need not
-//     be on any. It has no inputs.
 //   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
 //     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
 //   breaks: [names of inputs] in the extraState of a block with several parameters: each of these starts a new line of the block. The name of an input that is
@@ -380,6 +379,12 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     const kept = [...walkBlocks(s.scripts.blocks)].flatMap(cellsOf);
     if (kept.some((id) => !variables.some((v) => v.id === id && v.spriteId === s.id))) fail(`${s.name} has a board with a variable that is not its own`);
     if (new Set(kept).size !== kept.length) fail(`${s.name} has a variable on two boards`);
+    const loose = variables.find((v) => v.spriteId === s.id && !kept.includes(v.id));
+    if (loose) fail(`${s.name} has a variable that is on no board: ${loose.name}`);
+    for (const b of walkBlocks(s.scripts.blocks)) if (isCellBlock(b.type)) {
+      const id = (b.fields?.VAR as { id?: unknown } | undefined)?.id;
+      if (!variables.some((v) => v.id === id && (v.spriteId === null || v.spriteId === s.id))) fail(`${s.name} has a block that names a variable it does not have`);
+    }
   }
   const fps = raw.framesPerSecond;
   const framesPerSecond: FramesPerSecond = fps === 30 || fps === 60 ? fps : fail("framesPerSecond is neither 30 nor 60");

@@ -27,8 +27,8 @@
 // while its scene is off. The app is in no scene and has none of this: blocks about places, looks, cameras and clones do nothing in its scripts, and say so.
 // The flag of a scene has that one played instead of whichever is, and so does "switch"; the app goes on. The flag of the app is the game from the start:
 // everything stops, the app begins, and the opening scene is played.
-// Variables with a socket (not in Scratch): "set", "change", "show" and "hide" take the variable as a block that names it, in their input CELL, and do to it what
-// the ones with a menu do. The block in there is not asked for its value. With nothing in the socket they do nothing, and say so.
+// Variables: "set", "change", "show" and "hide" take the variable as a block that names it, in their input CELL (Scratch has a menu there).
+// The block in there is not asked for its value. With nothing in the socket they do nothing, and say so.
 // By hand: valueIn() and setValueIn() read and write what one sprite or clone has, that one alone. Clones are counted as they are made, so that the editor can
 // say which one it looks at; scripts cannot ask for that number.
 // created 2026-12-25 by Claude Code
@@ -762,10 +762,6 @@ export class Vm {
         return;
       }
 
-      case "data_set": return this.write(s, n, this.input(t, id, "VALUE", true));
-      case "data_change": return this.write(s, n, toNumber(this.read(s, n)) + number("VALUE"));
-      case "data_show": { const v = this.variables.get(this.varId(n)); if (v) v.shown = true; return; }
-      case "data_hide": { const v = this.variables.get(this.varId(n)); if (v) v.shown = false; return; }
       case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, c, this.input(t, id, "VALUE", true)); return; }
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, c, toNumber(this.read(s, c)) + number("VALUE")); return; }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }

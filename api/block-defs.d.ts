@@ -33,7 +33,7 @@ export declare const DIRECTOR_TOOLBOX: {
     contents: Json[];
     kind: string;
 };
-/** A board to take, the variables that are on no board of these scripts, and what is done to a variable. Those on a board are taken from there. */
+/** A board to take, the shared variables, and what is done to a variable. The sprite's own ones are taken from its boards. */
 export declare function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition;
 export declare function defineBlocks(): void;
 export {};

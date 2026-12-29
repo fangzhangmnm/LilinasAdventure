@@ -1,6 +1,6 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.59；变量板那几行和那一节 as-of v0.2.70（2026-12-29）
+> Claude Code · 2026-12-25 · as-of v0.2.59；变量板那几行和那一节 as-of v0.2.71（2026-12-29）
 
 ```
 手指 / 鼠标 / 键盘
@@ -49,9 +49,9 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 给帽子起别名 | 帽子的菜单「起个别名」/「改别名」→ `hat-alias.ts`：问一行字 → 写在帽子原来的字上面，存在 `extraState.alias`。空着 = 拿掉。只给人看，解释器不读 |
 | 拆开一块自制积木 | 调用或定义的菜单「拆开这块自制积木」、Ctrl+Alt+G → `inlineProcedure()`：数定义外面有几处在用；多于一处就问「只拆这一处」还是全拆；只有一处直接拆 → `fromCall()`，再 `toBlocks()`：参数换成调用里填的 → 放回原处。全拆完删定义，只拆一处留着。一步撤销。跑起来会和原来不一样的地方（退出、参数里会变的值、不刷新屏幕）弹一条说出来。拆的是「执行…并退出」时，后面还有东西就补一块「退出」 |
 | 删自制积木的定义 | 删得掉就删。定义外面还有调用在用：撤销这一步，说一声（照 Scratch）。从哪条路删的都一样，`keepIfCalled()` 看的是删除事件 |
-| 新建、改名、删变量 | 积木栏的「新建变量」先问名字和归谁（`app.ts newVariable()`）；板上的「＋」只问名字，归打开着的角色（`boards.name()`）→ Blockly 的变量表 → `app.ts variables()`；别的角色还在用的变量不让删，编辑器撤销那一步。编辑器里只放这个角色看得见的变量。改名、删除的入口是板上的名字和变量名小积木块的右键菜单，两处都叫 Blockly 自己的 `Variables.renameVariable` / `deleteVariable` |
+| 新建、改名、删变量 | 全局的在积木栏「新建全局变量」（`app.ts newVariable()`），只归一个角色的只在板上按「＋」（`boards.name()`），都只问名字→ Blockly 的变量表 → `app.ts variables()`；别的角色还在用的变量不让删，编辑器撤销那一步。编辑器里只放这个角色看得见的变量。改名、删除的入口是板上的名字和变量名小积木块的右键菜单，两处都叫 Blockly 自己的 `Variables.renameVariable` / `deleteVariable` |
 | 从板上拖名字 | `board-blocks.ts BoardDrag.getTargetBlock()`：按下的地方在名字上 → `drag-piece.ts pieceOver()` 在名字上新放一块 `data_get`，接着拖的是它，板子不动。和自制积木定义上的参数片同一套 |
-| 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_set` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
+| 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
 | 变量名小积木块插进板子底下 | 落点检查（`board-blocks.ts` 接在 `ConnectionChecker.doTypeChecks` 上）：只收 `data_get`，变量要是这只角色自己的、还不在这块板上 → 接上以后 `taken()` 在同一个撤销步里：别的板去掉它，这块板加上它，那块小积木块删掉 |
 | 板上的值跟着变 | `app.ts frame()` 里有东西变了 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.own()`（这只角色自己的变量，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`frame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
@@ -98,10 +98,12 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 - 函数换了以后参数名跟着换：`fn-names.ts`，名字写在 `src/words/` 两张表的 `fnParams`，公式和搜积木也从那里拿。
 - 自制积木形参的顺序在 `procedure-sheet.ts` 里拖，走「改自制积木」那一条。
 
-**变量板**（`board-blocks.ts`，[工单](workorders/variable-board.md)第 1 刀）：一块板是一组变量，给人整理用，解释器不读它。正本是板子积木的 `extraState.cells`（变量的 id，按先后）和字段 `TITLE`。一个变量最多在一块板上；不在板上的列在积木栏里（`block-defs.ts variableCategory()` 问 `onBoards()`）。
+**变量板**（`board-blocks.ts`，[工单](workorders/variable-board.md)第 1 刀）：一块板是一组变量，给人整理用，解释器不读它。正本是板子积木的 `extraState.cells`（变量的 id，按先后）和字段 `TITLE`。只归一个角色的变量恰好在一块板上，读文件时也查（`project.ts`）；积木栏里只列全局的（`block-defs.ts variableCategory()` 问 `boards.own()`）。
 - 画：行是照 `cells` 里这只角色自己的变量长出来的（`lay()`），名字或先后变了才重排。已经不是这只角色的变量的 id 不画、不存，留在内存里，撤销删除变量时它回到原来的位置。归谁、看的是哪一只、值，都是每次现问。
-- 改板上有什么（新建、拿下来、插上去）= 一个 `mutation` 事件，`change()`。删变量不动板子。
-- 复制的板是空的（`sum-blocks.ts freshCopy()` → `emptyBoards()`）；拖给别的角色时 `app.ts give()` 给那边同名的变量，放在这块板上，那边已经在板上的除外。
+- 改板上有什么（新建、插上去）= 一个 `mutation` 事件，`change()`。删变量不动板子，它的 id 留在撤销记录里，撤销回来还在原处。
+- 板上还有变量就删不掉：`keepIfUsed()` 看删除事件，撤销那一步、说一声，和还有调用的自制积木同一个办法。
+- 复制的板是空的（`sum-blocks.ts freshCopy()` → `emptyBoards()`）；拖给别的角色时 `app.ts give()` 给那边同名的变量，放在这块板上，那边已经有的除外。
+- 用着变量的积木拖给、粘贴给别的角色，那边还没有同名变量时，变量带着板过去（`app.ts putOnBoard()`）：那边有同标题的板就放上去，没有就在脚本上方多一块同标题的。
 - 带槽的四块（`data_setcell` 这一类）：槽 `CELL` 的检查也在 `doTypeChecks` 里，只收 `data_get`。解释器 `vm.ts cell()` 取槽里那块的变量 id，不问它的值。
 - 变量名的小积木块 `data_get` 的字段是 `NameOnly`：还是 Blockly 的变量字段，所以改名、找引用、撤销都照旧，只是点不开、没有箭头。
 - 打字搜积木：板上的变量由 `block-finder.ts readBoards()` 给出，选中时现做一块 `data_get` 挂在鼠标上。

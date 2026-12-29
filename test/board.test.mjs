@@ -47,7 +47,7 @@ test("each has its own: the sprite 10, its clones 7 and 4; changed by hand one a
   vm.setValueIn(a, hp, 10); vm.greenFlag(); run(vm); assert.deepEqual(clones(vm, "A").map((c) => c.born).sort(), [1, 2], "and they are counted from 1 again");
 });
 
-test("a variable in a socket: set, change, show and hide do to it what the blocks with a menu do, each in whoever runs them", () => {
+test("set, change, show and hide do it to the variable in their socket, each in whoever runs them", () => {
   const vm = make([sprite("A", [onstage(when(equals(name("hp"), text("10")), clone(7))), key("a", set("hp", text("3")), add("hp", 2), add("all", 1), show("hp")), key("b", hide("hp"))])], [own("hp", "A", 10, { atBirth: true }), own("all", null, 0)]);
   vm.greenFlag(); run(vm);
   const hp = vm.variables.get("hp"), all = vm.variables.get("all"), a = vm.sprite("A"), [c] = clones(vm, "A");
@@ -70,7 +70,7 @@ test("a board on its own runs nothing", () => {
   assert.equal(vm.valueOf(vm.variables.get("hp")), 10); assert.deepEqual(vm.told, []);
 });
 
-test("boards and sockets in a file: kept as written, and what is not a sprite's own, on two boards, or no name in a socket, is refused", () => {
+test("boards and sockets in a file: kept as written, and what is not a sprite's own, on two boards, or on none, no name in a socket, and the name of a variable that is not there, is refused", () => {
   const p = newProject(), [a, b] = p.sprites, file = (change) => { const q = structuredClone(p); change(q, q.sprites[0].scripts.blocks); return writeProject(q); };
   p.variables = [own("hp", a.id, 10), own("mp", a.id, 2), own("theirs", b.id), own("all", null)];
   a.scripts.blocks = [
@@ -78,6 +78,7 @@ test("boards and sockets in a file: kept as written, and what is not a sprite's 
     { type: "data_setcell", id: "s", x: 300, y: 10, inputs: { CELL: { block: { type: "data_get", id: "n", fields: { VAR: { id: "hp" } } } }, VALUE: { shadow: { type: "la_text", id: "t", fields: { TEXT: "1" } } } } },
     { type: "data_changecell", id: "c", x: 300, y: 100, inputs: { VALUE: { shadow: { type: "la_number", id: "u", fields: { NUM: 1 } } } } },
   ];
+  b.scripts.blocks = [{ type: "data_board", id: "T", extraState: { cells: ["theirs"] } }];
   const back = parseProject(writeProject(p), new Set(["data_board", "data_setcell", "data_changecell", "data_get", "la_text", "la_number"]));
   assert.deepEqual(back.sprites[0].scripts.blocks, a.scripts.blocks, "two boards may be called the same, one may be empty, and a socket too");
   const known = new Set(["data_board", "data_setcell", "data_changecell", "data_get", "la_text", "la_number", "motion_x"]), refused = (change, why) => assert.throws(() => parseProject(file(change), known), why);
@@ -85,6 +86,9 @@ test("boards and sockets in a file: kept as written, and what is not a sprite's 
   refused((q, blocks) => { blocks[0].extraState.cells = ["hp", "all"]; }, /not its own/);
   refused((q, blocks) => { blocks[0].extraState.cells = ["hp", "gone"]; }, /not its own/);
   refused((q, blocks) => { blocks[1].extraState = { cells: ["mp"] }; }, /on two boards/);
+  refused((q, blocks) => { blocks[0].extraState.cells = ["hp"]; }, /on no board: mp/);
+  for (const id of ["gone", "theirs"]) refused((q, blocks) => { blocks[2].inputs.CELL.block.fields.VAR.id = id; }, /names a variable it does not have/);
+  refused((q, blocks) => { blocks.push({ type: "data_set", id: "o", fields: { VAR: { id: "hp" } } }); }, /data_set/);
   refused((q, blocks) => { blocks[0].extraState = { cells: "hp" }; }, /cells/);
   refused((q, blocks) => { blocks[0].inputs = { ADD: { block: { type: "data_get", id: "z", fields: { VAR: { id: "mp" } } } } }; }, /plugged into/);
   refused((q, blocks) => { blocks[2].inputs.CELL = { block: { type: "motion_x", id: "z" } }; }, /does not name a variable/);

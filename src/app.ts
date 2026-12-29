@@ -7,7 +7,7 @@ import { boards } from "./board-blocks.ts";
 import * as Blockly from "blockly/core";
 import { within } from "./carry.ts";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
-import { answer, ask, askWith, bar, choose, el, sheet, toast } from "./dialogs.ts";
+import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setStageSize, setStageView, setScene } from "./editor-state.ts";
 import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
@@ -171,17 +171,32 @@ const nameTaken = (name: string, spriteId: string | null, except = ""): boolean 
 /** Whose the next new variable is; and what the deleted ones were, in case a deletion is undone. */
 let nextOwner: string | null = null;
 const owners = new Map<string, Pick<Variable, "spriteId" | "atBirth">>();
-/** A sprite's own variable of this name. It gets one when it has none. */
-function ownCalled(name: string, spriteId: string): Variable {
-  const own = [...vm.variables.values()].find((q) => q.spriteId === spriteId && q.name === name);
-  if (own) return own;
+const ownNamed = (name: string, spriteId: string): Variable | undefined => [...vm.variables.values()].find((q) => q.spriteId === spriteId && q.name === name);
+function makeOwn(name: string, spriteId: string): Variable {
   const v: Variable = { id: crypto.randomUUID(), name, value: 0, shown: true, spriteId };
   vm.setVariable(v);
-  return vm.variables.get(v.id)!;
+  return v;
+}
+/** A variable that came to a sprite with blocks from another one comes with its board: it goes on one of the same title in these scripts, or on a new one above them.
+    `like`: the variable it came from. */
+function putOnBoard(id: string, like: string, scripts: BlockState[]): void {
+  const title = String(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]).find((b) => cellsOf(b).includes(like))?.fields?.TITLE ?? "");
+  const there = scripts.find((b) => b.type === BOARD && String(b.fields?.TITLE ?? "") === title);
+  if (there) { there.extraState = { cells: [...cellsOf(there), id] }; return; }
+  const least = (of: (b: BlockState) => number | undefined): number => Math.min(...scripts.map((b) => of(b) ?? 0));
+  scripts.push({ type: BOARD, id: crypto.randomUUID(), x: scripts.length ? least((b) => b.x) : 40, y: scripts.length ? least((b) => b.y) - 220 : 40, fields: { TITLE: title }, extraState: { cells: [id] } });
+}
+/** The sprite's own variable of the same name as this one of another sprite. It gets one when it has none. */
+function ownLike(v: Variable, spriteId: string, scripts: BlockState[]): Variable {
+  const own = ownNamed(v.name, spriteId);
+  if (own) return own;
+  const made = makeOwn(v.name, spriteId);
+  putOnBoard(made.id, v.id, scripts);
+  return made;
 }
 /** Blocks that came to this sprite from another one. Where they make a new one of "myself" that is another sprite now, so what is filled in goes to
-    its own variables of the same names, which can then be given at birth here as well. Returns whether there was anything. */
-function ownBirths(blocks: BlockState[], spriteId: string): boolean {
+    its own variables of the same names, which can then be given at birth here as well. `scripts`: those of this sprite. Returns whether there was anything. */
+function ownBirths(blocks: BlockState[], spriteId: string, scripts: BlockState[]): boolean {
   let some = false;
   if (project.sprites.find((s) => s.id === spriteId)?.kind !== "sprite") return some;
   for (const b of walkBlocks(blocks)) if (isSpawn(b.type) && b.fields?.TARGET === MENU.self) {
@@ -189,7 +204,7 @@ function ownBirths(blocks: BlockState[], spriteId: string): boolean {
     for (const id of givenBy(b)) {
       const v = vm.variables.get(id);
       if (!v || v.spriteId === null || v.spriteId === spriteId) continue;
-      const own = ownCalled(v.name, spriteId);
+      const own = ownLike(v, spriteId, scripts);
       own.atBirth = true;
       to.set(GIVE + id, GIVE + own.id);
     }
@@ -320,8 +335,9 @@ placeStage(look);
 const editor = createEditor($("blockly"), {
   view: look,
   scripts(scripts) {
-    const foreign = ownBirths(scripts.blocks, openSprite), repoint = foreign || pasted.size > 0;
+    const foreign = ownBirths([...scripts.blocks], openSprite, scripts.blocks), repoint = foreign || pasted.size > 0;
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableId(b) ?? ""); if (id) b.fields!.VAR = { id }; }
+    for (const [from, id] of pasted) putOnBoard(id, from, scripts.blocks);
     pasted.clear();
     current().scripts = scripts;
     vm.setScripts(openSprite, scripts.blocks);
@@ -331,11 +347,10 @@ const editor = createEditor($("blockly"), {
     changed();
   },
   async newVariable() {
-    const a = await askWith<string | null>(T.variableTitle, "", [{ label: T.variableShared, value: null }, { label: T.variableOwn(nameOf(current())), value: openSprite }]);
-    const name = a?.text.trim();
-    if (!a || !name) return null;
-    if (nameTaken(name, a.value)) { toast(T.variableTaken(name)); return null; }
-    nextOwner = a.value;
+    const name = (await ask(T.variableTitle, ""))?.trim();
+    if (!name) return null;
+    if (nameTaken(name, null)) { toast(T.variableTaken(name)); return null; }
+    nextOwner = null;
     return name;
   },
   variables(list) {
@@ -365,23 +380,22 @@ const editor = createEditor($("blockly"), {
     return true;
   },
   /** Another sprite gets a copy. Variables of this sprite's own become its own ones of the same name, as in Scratch. A board goes with what is on it:
-      those of the other sprite are on the copy, but for the ones it keeps on a board already. */
+      the other sprite gets variables of the same names on it, but for those it has already. */
   give(to, block) {
     const s = project.sprites.find((q) => q.id === to);
     if (!s) return;
     const [copy] = freshCopy([block]);
     if (block.type === BOARD) {
-      const there = new Set([...walkBlocks(s.scripts.blocks)].flatMap(cellsOf));
-      const cells = cellsOf(block).flatMap((id) => { const v = vm.variables.get(id), own = v && ownCalled(v.name, to); return own && !there.has(own.id) ? [own.id] : []; });
+      const cells = cellsOf(block).flatMap((id) => { const v = vm.variables.get(id); return v && !ownNamed(v.name, to) ? [makeOwn(v.name, to).id] : []; });
       if (cells.length) copy!.extraState = { cells };
     }
     for (const b of walkBlocks([copy!])) {
       b.id = crypto.randomUUID();
       const v = vm.variables.get(variableId(b) ?? "");
       if (!v || v.spriteId !== openSprite) continue;
-      b.fields!.VAR = { id: ownCalled(v.name, to).id };
+      b.fields!.VAR = { id: ownLike(v, to, s.scripts.blocks).id };
     }
-    ownBirths([copy!], to);
+    ownBirths([copy!], to, s.scripts.blocks);
     for (const b of walkBlocks([copy!])) if (isSpawn(b.type) && b.extraState) { const { more: _, ...kept } = b.extraState as { more?: string[] }; if (Object.keys(kept).length) b.extraState = kept; else delete b.extraState; } // follows from what is in it
     while (s.scripts.blocks.some((b) => Math.abs((b.x ?? 0) - (copy!.x ?? 0)) < 20 && Math.abs((b.y ?? 0) - (copy!.y ?? 0)) < 20)) { copy!.x = (copy!.x ?? 0) + 40; copy!.y = (copy!.y ?? 0) + 40; }
     s.scripts = { ...s.scripts, blocks: [...s.scripts.blocks, copy!] };

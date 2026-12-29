@@ -89,7 +89,7 @@ test("a scene goes off: everything in it ends, waiting or not, clones and sounds
 
 test("in a scene that is off nothing is heard; what is on in it begins when the scene does, the scene first", () => {
   const n = { id: "v", name: "v", value: 0, shown: false, spriteId: null };
-  const get = () => block("data_get", {}, { VAR: { id: "v" } }), set = (VALUE) => block("data_set", { VALUE }, { VAR: { id: "v" } });
+  const get = () => block("data_get", {}, { VAR: { id: "v" } }), set = (VALUE) => block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE });
   const vm = make([scene("S", [flag(set(4))], off), inside("S", "A", [flag(block("motion_sety", { Y: get() })), received(dx(1))]), scene("T"), inside("T", "B", [flag(send())])], [n], "T");
   vm.greenFlag(); run(vm, 3); assert.deepEqual(at(vm, "A"), [0, 0]); assert.equal(vm.inPlay(vm.sprite("A")), false);
   vm.goOff("A"); vm.comeOn("A"); run(vm); assert.deepEqual([at(vm, "A"), vm.sprite("A").onStage], [[0, 0], true], "called on in a scene that is off: it is ready, and does not begin");
@@ -130,7 +130,7 @@ test("changing scenes: the next one is on before this one is off, and both withi
 test("changing to the scene one is in begins it again; the director can say it as well, and goes on", () => {
   const vm = make([scene("S"), inside("S", "A", [flag(dx(1), clone("_self_"), wait(0.1), change("S")), born(forever(dy(1)))])]);
   vm.greenFlag(); run(vm, 3); assert.equal(vm.sprites.length, 3); run(vm, 2); assert.equal(vm.sprites.filter((s) => s.clone).length, 1); assert.equal(at(vm, "A")[0], 2); assert.equal(on(vm), "AS");
-  const all = make([app([flag(change("S")), flag(forever(block("data_change", { VALUE: 1 }, { VAR: { id: "v" } })))]), scene("T"), inside("T", "B", [flag(forever(dx(1)))]), scene("S", [], off), inside("S", "A", [flag(dx(1))])], [{ id: "v", name: "v", value: 0, shown: false, spriteId: "Q" }]);
+  const all = make([app([flag(change("S")), flag(forever(block("data_changecell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: 1 })))]), scene("T"), inside("T", "B", [flag(forever(dx(1)))]), scene("S", [], off), inside("S", "A", [flag(dx(1))])], [{ id: "v", name: "v", value: 0, shown: false, spriteId: "Q" }]);
   all.greenFlag(); run(all, 3); assert.equal(on(all), "ABQS"); assert.deepEqual([at(all, "A"), all.valueOf(all.variables.get("v"))], [[1, 0], 3]); assert.ok(at(all, "B")[0] <= 1, "T is over"); assert.deepEqual(all.told, []);
   const none = make([scene("S"), inside("S", "A", [flag(change("-"))])]); none.greenFlag(); run(none); assert.equal(on(none), "AS"); assert.equal(none.told.length, 1);
 });
@@ -138,7 +138,7 @@ test("changing to the scene one is in begins it again; the director can say it a
 test("the flag of a scene plays that one instead of whichever is; the app goes on, and keeps its values", () => {
   const n = { id: "v", name: "v", value: 0, shown: false, spriteId: "Q" };
   const vm = make([scene("S", [], off), inside("S", "A", [flag(forever(dx(1)))]), scene("T"), inside("T", "B", [flag(forever(dx(1)))]),
-    app([flag(forever(block("data_change", { VALUE: 1 }, { VAR: { id: "v" } })))])], [n], "T");
+    app([flag(forever(block("data_changecell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: 1 })))])], [n], "T");
   vm.greenFlag(); run(vm, 2); vm.greenFlag("S"); run(vm, 2);
   assert.deepEqual([at(vm, "A")[0], at(vm, "B")[0], vm.valueOf(vm.variables.get("v"))], [2, 2, 4], "neither begun again nor stopped"); assert.equal(on(vm), "ABQS");
   vm.greenFlag("S"); run(vm); assert.equal(at(vm, "A")[0], 3); assert.equal(vm.runningTops("A").size, 1, "it is there already: it begins again");
@@ -148,7 +148,7 @@ test("the flag of a scene plays that one instead of whichever is; the app goes o
 test("the flag of the app is the game from the start: only the first scene is on, whichever was before, and nothing goes back to zero by itself", () => {
   const n = { id: "v", name: "v", value: 0, shown: false, spriteId: null };
   const vm = make([scene("S", [flag(dy(1))]), inside("S", "A", [flag(forever(dx(1)))]), inside("S", "C", [flag(dx(1))], off), scene("T", [], off), inside("T", "B", [flag(forever(dx(1)))]),
-    app([flag(block("data_change", { VALUE: 1 }, { VAR: { id: "v" } }))])], [n], "T");
+    app([flag(block("data_changecell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: 1 }))])], [n], "T");
   vm.greenFlag(); run(vm, 2); assert.equal(on(vm), "ABQT"); assert.deepEqual([at(vm, "A")[0], at(vm, "B")[0]], [0, 2]);
   vm.comeOn("S"); run(vm); assert.equal(on(vm), "ABQST", "two at a time, when someone says so");
   vm.sort(["S", "A", "C", "T", "B", "Q"]); vm.greenFlag(); run(vm, 2);
@@ -237,7 +237,7 @@ test("a new project: one scene, which the game begins with, and everyone in it",
 });
 
 test("the director has no place, no looks, no camera and no clones: such blocks do nothing and say so, once; the rest of the script goes on", () => {
-  const n = { id: "v", name: "v", value: 0, shown: false, spriteId: null }, add = () => block("data_change", { VALUE: 1 }, { VAR: { id: "v" } });
+  const n = { id: "v", name: "v", value: 0, shown: false, spriteId: null }, add = () => block("data_changecell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: 1 });
   const vm = make([scene("S"), inside("S", "A", [received(dx(1))], { x: 30 }), app([flag(dx(5), block("looks_hide"), block("camera_goto", { X: 9, Y: 9 }), block("camera_follow", {}, { TARGET: "A" }), clone("A"), clone("_self_"), send(), add())])], [n]);
   vm.greenFlag(); run(vm, 2);
   assert.deepEqual([at(vm, "Q"), vm.sprite("S").camera, vm.sprites.length, at(vm, "A")[0], vm.variables.get("v").value], [[0, 0], { x: 0, y: 0 }, 3, 31, 1]); assert.equal(vm.told.length, 6);

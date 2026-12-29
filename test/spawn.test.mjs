@@ -11,7 +11,7 @@ const num = (NUM) => block("la_number", {}, { NUM }), typed = (TEXT) => block(BI
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? num(v) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const onstage = (...bs) => stack(block("event_onstage"), ...bs), flag = (...bs) => stack(block("event_flag"), ...bs), born = (...bs) => stack(block("control_startasclone"), ...bs);
-const VAR = (id) => ({ VAR: { id } }), get = (id) => block("data_get", {}, VAR(id)), set = (id, VALUE) => block("data_set", { VALUE }, VAR(id)), add = (id, VALUE) => block("data_change", { VALUE }, VAR(id));
+const VAR = (id) => ({ VAR: { id } }), get = (id) => block("data_get", {}, VAR(id)), set = (id, VALUE) => block("data_setcell", { CELL: get(id), VALUE }), add = (id, VALUE) => block("data_changecell", { CELL: get(id), VALUE });
 const give = (values) => Object.fromEntries(Object.entries(values).map(([id, v]) => [GIVE + id, v]));
 const clone = (TARGET, values = {}) => block("control_clone", give(values), { TARGET });
 const when = (COND, ...DO) => block("control_if", { COND, DO: stack(...DO) }), lt = (A, B) => block("op_lt", { A, B }), plus = (A, B) => block("op_add", { A, B });
@@ -64,7 +64,7 @@ test("by value, worked out by the one that makes it; one generation says to the 
   swap.greenFlag(); run(swap, 5); assert.deepEqual(clones(swap, "A").map((c) => [c.own.get("a"), c.own.get("b")]), [[2, 1]]);
 });
 
-test("nothing typed is as the original; typed text is read like the text in data_set; an empty text can be given as a block", () => {
+test("nothing typed is as the original; typed text is read like the text in data_setcell; an empty text can be given as a block", () => {
   const given = (v) => { const vm = make([sprite("A", [], { onStage: false }), sprite("B", [onstage(clone("A", { a: v }))])], [own("a", "A", "原来")]); vm.greenFlag(); run(vm, 2); assert.deepEqual(vm.told, []); return clones(vm, "A")[0].own.get("a"); };
   assert.equal(given(typed("")), "原来"); assert.equal(given(typed("7/7")), 1); assert.equal(given(typed("红")), "红"); assert.equal(given(text("")), "");
   const same = (() => { const vm = make([sprite("A", [onstage(set("a", text("12")))])], [own("a", "A")]); vm.greenFlag(); run(vm, 2); return value(vm, "a"); })();
@@ -81,10 +81,10 @@ test("a variable that is not said at birth, is somebody else's or is gone gets n
 });
 
 test("in the file: said at the variable, only of a sprite's own; what is given comes back as it was", () => {
-  const p = newProject(), [a] = p.sprites, scene = p.sprites.find((s) => s.kind === "scene"), known = new Set(["event_onstage", "control_clone", BIRTH_VALUE]);
+  const p = newProject(), [a] = p.sprites, scene = p.sprites.find((s) => s.kind === "scene"), known = new Set(["event_onstage", "control_clone", "data_board", BIRTH_VALUE]);
   const v = { id: "v", name: "层", value: 1, shown: false, spriteId: a.id, atBirth: true }, hat = block("event_onstage");
   const make = { type: "control_clone", id: "c", fields: { TARGET: "_self_" }, inputs: { [`${GIVE}v`]: { shadow: { type: BIRTH_VALUE, id: "t", fields: { TEXT: "2" } } } } };
-  p.variables = [v]; a.scripts.blocks = [stack(hat, make)];
+  p.variables = [v]; a.scripts.blocks = [stack(hat, make), { type: "data_board", id: "B", extraState: { cells: ["v"] } }];
   const back = parseProject(writeProject(p), known);
   assert.equal(back.formatVersion, FORMAT_VERSION); assert.deepEqual(back.variables, [v]); assert.deepEqual(back.sprites[0].scripts, a.scripts);
   assert.equal(new Vm(back, new Map(), () => 0.5, { play: () => ({ done: true, set() {}, stop() {} }) }).state().variables[0].atBirth, true, "it is saved from there");

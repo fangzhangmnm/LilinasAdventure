@@ -12,7 +12,7 @@ const shadow = (v) => ({ shadow: typeof v === "number" ? { type: "la_number", fi
 const b = (type, inputs = {}, fields = {}, extraState) => ({ type, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === "object" ? ("block" in v ? v : { block: v }) : shadow(v)])) });
 const over = (block, v) => ({ block, ...shadow(v) }); // a block in a socket with something typed behind it
 const stack = (...q) => { for (let i = q.length - 2; i >= 0; i--) q[i].next = { block: q[i + 1] }; return q[0]; };
-const V = { VAR: { id: "v1" } }, get = () => b("data_get", {}, V), set = (VALUE) => b("data_set", { VALUE }, V);
+const V = { VAR: { id: "v1" } }, get = () => b("data_get", {}, V), set = (VALUE) => b("data_setcell", { CELL: get(), VALUE });
 const dx = (DX) => b("motion_changex", { DX }), dy = (DY) => b("motion_changey", { DY }), stop = () => b("control_stop", {}, { WHAT: "this" });
 const piece = (id) => b("argument_reporter_string_number", {}, {}, { param: id }), flagPiece = (id) => b("argument_reporter_boolean", {}, {}, { param: id });
 const P = { id: "p", warp: false, parts: [{ text: "跳" }, { param: "a", name: "高", kind: "value" }, { param: "c", name: "真", kind: "boolean" }] };

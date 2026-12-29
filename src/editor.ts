@@ -6,7 +6,7 @@ import * as Blockly from "blockly/core";
 import * as en from "blockly/msg/en";
 import * as zh from "blockly/msg/zh-hans";
 import { DIRECTOR_TOOLBOX, NAMED, NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
-import { paintBoards, setUpBoards, syncBoards } from "./board-blocks.ts";
+import { paintBoards, setUpBoards } from "./board-blocks.ts";
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
@@ -166,7 +166,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       ws.refreshToolboxSelection();
     }
     syncSpawns(ws); // after the variables are known
-    if (syncBoards(ws)) ws.refreshToolboxSelection();
+    paintBoards(ws);
     schedule();
   });
 
@@ -228,7 +228,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
         nameIndices(ws);
         syncProcedures(ws);
         syncSpawns(ws);
-        syncBoards(ws);
+        paintBoards(ws);
         foldNames(ws);
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();

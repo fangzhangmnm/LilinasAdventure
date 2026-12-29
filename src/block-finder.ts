@@ -3,11 +3,11 @@
 // it does; none of its code.
 // What can be found is what is in the palette right now, read off the palette itself. A new kind of block that shows up
 // there can be found without being listed here; other names for it go into `also` in words/.
-// (For now, until the library of blocks has a register of its own.) The variables that stand on a board are not in the palette: they are found on
+// (For now, until the library of blocks has a register of its own.) A sprite's own variables are not in the palette: they are found on
 // their boards, and what is picked is the block that names one.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
-import { boardsOf, cellsOn, nameBlock, onBoards } from "./board-blocks.ts";
+import { boards, boardsOf, cellsOn, nameBlock } from "./board-blocks.ts";
 import { fnWords } from "./fn-names.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
@@ -66,8 +66,8 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
 
 const words = (parts: Part[], kinds: string[]): string => parts.map((p) => (p.kind !== "image" && kinds.includes(p.kind) ? p.text : "")).filter(Boolean).join(T.gap);
 
-/** Everything in the palette, from top to bottom. `kept`: the variables that are on a board, which are not offered from here. */
-function readPalette(palette: Blockly.WorkspaceSvg, kept: ReadonlySet<string>): Named<Row>[] {
+/** Everything in the palette, from top to bottom. `own`: the variables of this sprite, which are on its boards and not offered from here. */
+function readPalette(palette: Blockly.WorkspaceSvg, own: { has: (id: string) => boolean }): Named<Row>[] {
   const seen = new Set<string>();
   const once = (key: unknown[]): boolean => { const k = JSON.stringify(key); return !seen.has(k) && !!seen.add(k); };
   return palette.getTopBlocks(true).map((block) => {
@@ -76,7 +76,7 @@ function readPalette(palette: Blockly.WorkspaceSvg, kept: ReadonlySet<string>): 
     const picks = menus.flatMap((m) => m.options.flatMap(([text, value]) => {
       const pick: Pick = { slots: m.slots, field: m.field, value }, p = partsOf(block, { pick, text });
       // each variable has a block of its own in the palette, and every one of those has all of them in its menu
-      return !(m.field === "VAR" && kept.has(value)) && once([block.type, words(p, ["word", "choice"]), value]) ? [{ name: words(p, ["word", "choice"]), row: { ...look, pick, parts: p } }] : [];
+      return !(m.field === "VAR" && own.has(value)) && once([block.type, words(p, ["word", "choice"]), value]) ? [{ name: words(p, ["word", "choice"]), row: { ...look, pick, parts: p } }] : [];
     }));
     return { names: [words(parts, ["word"]), ...other.all], row: { ...look, pick: null, parts }, picks };
   });
@@ -126,7 +126,7 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
     const palette = ws.getFlyout()?.getWorkspace();
     if (!palette) return;
     Blockly.hideChaff();
-    const all = [...readBoards(ws), ...readPalette(palette, onBoards(ws))];
+    const all = [...readBoards(ws), ...readPalette(palette, boards.own())];
     const mine = (box = el("div", "finder")), input = el("input", "field"), list = el("div", "finder-list");
     input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.placeholder = T.findBlock;
     input.setAttribute("aria-label", T.findBlock);

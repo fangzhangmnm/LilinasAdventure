@@ -1,6 +1,6 @@
 # 莉莉娜项目地图
 
-> GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。按仓主本轮要求从原入口 `a3cc440` 整理。只查手头那一项。工单记决定和进度，下面的代码说明对应 v0.2.70。
+> GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。按仓主本轮要求从原入口 `a3cc440` 整理。只查手头那一项。工单记决定和进度，下面的代码说明对应 v0.2.71。
 
 ## 设计从哪里接
 
@@ -8,7 +8,7 @@
 
 | 要做什么 | 查哪里 |
 | --- | --- |
-| 实例状态、常量、显式导入 | [变量板原单开头的当前设计](workorders/variable-board.md)和[看过开发版后的澄清](talk/20261229-variable-board.md#看过开发版以后)。第 1 刀「做了」是交付记录。用词、重名和删非空板仍待谈。[数值平衡](workorders/balance.md)另列。 |
+| 实例状态、常量、显式导入 | [变量板原单开头的当前设计](workorders/variable-board.md)和[看过开发版后的澄清](talk/20261229-variable-board.md#看过开发版以后)。第 1 刀「做了」是交付记录。用词见原单，重名仍待谈。[数值平衡](workorders/balance.md)另列。 |
 | 列表、函数、传值、作用域 | [值和错误第 1 刀](workorders/values-errors.md#第-1-刀)已定列表能整体传入。[自制积木](workorders/custom-blocks.md)、[插排和返回值](workorders/ports.md)、[名字、作用域和接线](workorders/names.md)各查原单。 |
 | 场景、导演、生成、并发 | [场景](workorders/scene.md)、[协程和中断](workorders/coroutines.md)。[第 33 刀](workorders/scene.md#L1622)仓主要求避免静默合并引起递归生成。保留两顶老帽子是当时的实现选择。 |
 | 数学和公式 | [数学积木](workorders/math-blocks.md)只用积木输入。公式排版退役见[导出第 14 刀](workorders/export-html.md#第-14-刀)。推公式归小黑屋。 |

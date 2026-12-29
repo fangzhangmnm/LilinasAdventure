@@ -98,7 +98,7 @@ test("a number typed as a fraction", () => {
   for (const bad of ["1/0", "1/", "/2", "1/2/3", "1/-2", "a/b", "1"]) assert.equal(readFraction(bad), null, bad);
 });
 test("a fraction typed where numbers and words both fit is a number; words stay words", () => {
-  const set = (v) => { const vm = make([{ ...block("event_flag"), next: { block: block("data_set", { VALUE: v }, { VAR: { id: "v" } }) } }]); vm.greenFlag(); vm.tick(); return vm.report("A", gold()); };
+  const set = (v) => { const vm = make([{ ...block("event_flag"), next: { block: block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: v }) } }]); vm.greenFlag(); vm.tick(); return vm.report("A", gold()); };
   assert.equal(set("7/7"), 1); assert.equal(set("-1/10"), -0.1); assert.equal(set("0/5"), 0);
   assert.equal(set("3"), "3"); assert.equal(set("1/0"), "1/0"); assert.equal(set(block("op_join", { A: "7/", B: "7" })), "7/7");
   const vm = make();

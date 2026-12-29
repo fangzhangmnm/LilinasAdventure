@@ -75,7 +75,10 @@ export function freshCopy(states: BlockState[]): BlockState[] {
 }
 class Paster extends Blockly.clipboard.BlockPaster {
   override paste(data: Blockly.clipboard.BlockCopyData, ws: Blockly.WorkspaceSvg, at?: Blockly.utils.Coordinate): Blockly.BlockSvg | null {
-    const pasted = super.paste({ ...data, blockState: freshCopy([data.blockState as BlockState])[0] as Blockly.serialization.blocks.State }, ws, at);
+    const [copy] = freshCopy([data.blockState as BlockState]);
+    // Blockly makes the variables that are not here yet without telling anybody: made before it, the project hears of them
+    for (const b of walkBlocks([copy!])) { const v = b.fields?.VAR as { id: string; name?: string; type?: string } | undefined; if (v) Blockly.Variables.getOrCreateVariablePackage(ws, v.id, v.name, v.type ?? ""); }
+    const pasted = super.paste({ ...data, blockState: copy as Blockly.serialization.blocks.State }, ws, at);
     nameIndices(ws);
     return pasted;
   }

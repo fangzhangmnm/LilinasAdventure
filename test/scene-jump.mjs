@@ -20,7 +20,7 @@ export function sceneJump() {
   const at = (x, y, list) => Object.assign(chain(list), { x, y });
   const op = (type, A, B) => b(type, { A, B });
   const VAR = (v) => ({ VAR: { id: v.id } });
-  const get = (v) => b("data_get", {}, VAR(v)), set = (v, VALUE) => b("data_set", { VALUE }, VAR(v)), change = (v, VALUE) => b("data_change", { VALUE }, VAR(v));
+  const get = (v) => b("data_get", {}, VAR(v)), set = (v, VALUE) => b("data_setcell", { CELL: get(v), VALUE }), change = (v, VALUE) => b("data_changecell", { CELL: get(v), VALUE });
   const max = (A, B) => b("op_fn2", { A, B }, { FN: "max" });
   const key = (KEY) => b("sensing_key", {}, { KEY }), when = (COND, ...DO) => b("control_if", { COND, DO });
   const to = (type, s) => b(type, {}, { TARGET: s.id });
@@ -72,6 +72,10 @@ export function sceneJump() {
     b("event_onstage"), b("looks_setsize", { SIZE: get(width) }),
     b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("control_deleteclone"),
   ])];
+  for (const s of p.sprites) { // everyone's own variables are on a board
+    const cells = p.variables.filter((v) => v.spriteId === s.id).map((v) => v.id);
+    if (cells.length) s.scripts.blocks.push({ type: "data_board", id: `d${made++}`, x: 700, y: 40, fields: { TITLE: "" }, extraState: { cells } });
+  }
   return p;
 }
 if (process.argv[1]?.endsWith("scene-jump.mjs")) process.stdout.write(writeProject(sceneJump()));
