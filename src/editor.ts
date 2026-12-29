@@ -16,7 +16,6 @@ import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
 import { LANGUAGE } from "./strings.ts";
 import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
-import { createMathView } from "./math-view.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, type BlocksState, walkBlocks } from "./project.ts";
 import { createSelection } from "./selection.ts";
@@ -170,11 +169,8 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     schedule();
   });
 
-  const math = createMathView(ws, hooks.view.math === "formulas", paintWarned);
-  const selection = createSelection(ws, carrier, (at) => finder.open(at), math.front);
+  const selection = createSelection(ws, carrier, (at) => finder.open(at));
   createParamDrag(ws, selection.holds);
-  const undo = ws.undo.bind(ws);
-  ws.undo = (redo) => math.asBlocks(() => undo(redo)); // the shortcut keys come through here too
 
   let down = { x: 0, y: 0, at: 0 };
   host.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, at: e.timeStamp }; }, true);
@@ -187,7 +183,6 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   }
 
   function tap(block: Blockly.BlockSvg): void {
-    if (math.tap(block)) { last = null; return; }
     const root = block.getRootBlock();
     if (root.type === BOARD || !second(root)) return; // a board is not a script
     if (root.outputConnection) hooks.runReporter(save(root), root.getSvgRoot().getBoundingClientRect());
@@ -209,8 +204,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   }
 
   function paintWarned(): void {
-    const marked = new Set(ws.getAllBlocks(false).filter((b) => warned.has(b.id)).map((b) => math.front(b)));
-    for (const b of ws.getAllBlocks(false)) b.getSvgRoot().classList.toggle("la-warned", marked.has(b));
+    for (const b of ws.getAllBlocks(false)) b.getSvgRoot().classList.toggle("la-warned", warned.has(b.id));
   }
 
   return {
@@ -223,7 +217,6 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       Blockly.Events.disable();
       try {
         ws.clear();
-        math.forget();
         Blockly.serialization.workspaces.load({ blocks: { ...scripts, blocks: readySpawns(readyCalls(scripts.blocks)) }, variables }, ws, { recordUndo: false });
         nameIndices(ws);
         syncProcedures(ws);
@@ -240,10 +233,6 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       if (view) ws.scroll(view.x, view.y);
       else if (scripts.blocks.length) ws.scrollCenter();
       Blockly.renderManagement.triggerQueuedRenders(); // now, before the blocks can push each other away: they are where the file says
-      const x = ws.scrollX, y = ws.scrollY;
-      void math.refresh().then(() => { // the formulas are smaller than their blocks: centre again, unless someone has moved on
-        if (!view && scripts.blocks.length && current === spriteId && ws.scrollX === x && ws.scrollY === y && !ws.isDragging()) ws.scrollCenter();
-      });
       paintRunning();
       paintWarned();
     },
@@ -253,8 +242,8 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       paintRunning();
     },
     setWarned(ids) { warned = ids; paintWarned(); },
-    reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(math.front(b).id); },
-    setView: (view) => { Blockly.svgResize(ws); setLook(lookOf(view), ws); math.setFormulas(view.math === "formulas"); void math.refresh(); },
+    reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(b.id); },
+    setView: (view) => { Blockly.svgResize(ws); setLook(lookOf(view), ws); },
     setPlaces,
     find: () => finder.open(),
     undo: () => ws.undo(false),

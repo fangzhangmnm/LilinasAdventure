@@ -27,7 +27,6 @@ export const en: Words = {
   viewPython: "Python style",
   viewIndent: "Indent",
   viewCharacters: (n) => count(n, "char"),
-  viewMath: "Math",
   stageEditor: "Editor",
   stageGame: "Game",
   follow: "Follow",
@@ -41,8 +40,6 @@ export const en: Words = {
   viewMessages: "Messages",
   readoutsHidden: "Hide",
   readoutsShown: "Show",
-  mathFormulas: "Formulas",
-  mathBlocks: "Blocks",
   hint: "Drag blocks here from the left. Double-click a block to run it.",
   deleteLit: (n) => `Delete ${count(n, "selected block")}`,
   given: (name) => `Copied to “${name}”.`,
@@ -274,7 +271,7 @@ export const en: Words = {
   resetDone: (v) => `Cache cleared and restarted. This is ${v}`,
   aboutBody: "Snap blocks together and make Lilina move. Projects are stored on this device only; you can also save them to a file and take them along.",
   source: "Source code",
-  credits: "The block editor is Blockly (Apache-2.0), formulas are set by KaTeX (MIT), GIFs are made by gifenc (MIT). Not affiliated with the Scratch Foundation.",
+  credits: "The block editor is Blockly (Apache-2.0), GIFs are made by gifenc (MIT). Not affiliated with the Scratch Foundation.",
   backspace: "Delete",
   letters: "Letters",
 
@@ -349,7 +346,6 @@ export const en: Words = {
   fnParams: {
     clamp: ["value", "min", "max"], lerp: ["from", "to", "by"], smoothstep: ["from", "to", "value"], step: ["edge", "value"], atan2: ["y", "x"],
   },
-  otherwise: "otherwise",
 
   starter: {
     lilina: "Lilina", stand: "stand", walk1: "walk 1", walk2: "walk 2", walk3: "walk 3",

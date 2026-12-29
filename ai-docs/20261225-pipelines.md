@@ -1,6 +1,6 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.59；变量板那几行和那一节 as-of v0.2.71（2026-12-29）
+> Claude Code · 2026-12-25 · as-of v0.2.59；变量板那几行和那一节 as-of v0.2.72（2026-12-29）
 
 ```
 手指 / 鼠标 / 键盘
@@ -25,11 +25,9 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 复制一块积木 | 右键「复制」、Ctrl+C：连下面的一起（`selection.ts`，照 Scratch）。右键复制的由 `carry.ts` 挂在鼠标上，再按一下放下，和打字找到的积木走同一条；手指点的放在旁边。按着 Ctrl 拖 = 只拿走这一块，Blockly 自带 |
 | 一次动好几块 | `selection.ts`：按着 Shift 点 = 加一块或去掉一块，鼠标左键或者笔在空地上拖 = 拉框，重新选；手指、笔长按亮着的 = 出菜单，管所有亮着的；按着 Shift 从哪里开始拖都是拉框，加到已经选的上面；点页面上别的地方就放开。亮着的连同嵌在里面的一起动，下面没亮的留下、接回去。拖 = `carry.ts` 给每一叠一个 `Dragger`；Delete、Ctrl+C / X / V / A 也认亮着的。撤销一步。拖到一半按 Esc，先放回去，再把拆开的那一步撤掉。只动工作区，之后照「拖、改、删积木」那一行 |
 | 积木拖到别的角色的卡上 | `sprite-places.ts`：箱子里每个别的角色的卡、开着箱子的那张场景卡、导演的卡，都是 Blockly 的一个拖放目标 → `app.ts give()`：换新 id，只归本角色的变量换成那边同名的那个（没有就新建，从 0 开始）→ 加进那边的脚本。拖的那一份回原位；刚从积木栏拿的和刚复制的没有原位，就没了。这一步不在编辑器的撤销里 |
-| 点公式，拖着积木停在公式上 | `math-view.ts`：那一条变回积木；放下或点别处以后收回去。不经过 `project` |
-| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。七行：积木、缩进、数学、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量、广播（两样读数，`stage.ts` 每次画之前问 `readouts()`，缺省都不显示；录舞台也照它；作品里的 `shown`、`messagesShown` 不动）、语言，合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
+| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。六行：积木、缩进、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量、广播（两样读数，`stage.ts` 每次画之前问 `readouts()`，缺省都不显示；录舞台也照它；作品里的 `shown`、`messagesShown` 不动）、语言，合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
 | 「视图」窗里换语言 | 记进 `View.language` → `app.ts reloadWithWords()`：先存作品，再刷新页面；没有自动保存时先问。刷新以后 `strings.ts` 读一次 `View.language`（没选过跟浏览器），从 `words/` 挑一张表给出 `T`；`page-text.ts writePage()` 照 `index.html` 上的 `data-text`、`data-title` 填字，`editor.ts` 换 Blockly 自带的那一份字。作品一个字不动：积木存的是类型名 |
 | 「视图」窗里换积木或缩进 | `block-look.ts setLook()`：换尺寸，工作区和积木栏的积木全部重画，不进作品、不进撤销 |
-| 「视图」窗里换数学 | `math-view.ts setFormulas()`：「积木」= 全部展开，下面「收起和展开」那一套停掉；「公式」= 全部收起，手里那块也收。选了哪一档记在这台设备上（`ids.ts` 的 `MATH_VIEW_KEY`），不进作品 |
 | 点积木 | 单击只选中（嵌在里面的也能单独选），500 毫秒内在差不多同一个地方（24 像素内）、同一叠上再点一下才跑：积木区 = 整叠，积木栏 = 那一块，报数的 = 冒出答案。Scratch 是单击就跑，仓主 2026-12-26 改成双击 |
 | 换角色 | 点一下任何一张卡（角色、场景、导演），或者在编辑器视图里点、拖舞台上的角色（克隆体算本体；游戏视图里不换，问的是下面那张表）→ `app.ts openScripts()`：她在的那一场的箱子跟着打开 → `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始。导演用另一份积木栏（`DIRECTOR_TOOLBOX`） |
 | 换舞台的视图 | 舞台上沿的两个页签；按哪一面旗都到游戏视图；换作品、双击在台上的角色的卡到编辑器视图 → `app.ts showStage()` → `editor-state.ts setStageView()` → `stageChanged()`：页签、`stage.resize()`。双击积木、按停止不换。不存 |
@@ -95,10 +93,11 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 **参数断行**（`param-lines.ts` 管状态和样子，`param-drag.ts` 管手，[工单](workorders/ux.md)第 17 刀）：正本是积木 `extraState` 里的 `breaks`，一串输入的名字。哪些积木的哪些参数能断 = `block-defs.ts` 的 `NAMED`，还要前面有字。
 - 排：`block-lines.ts` 问 `startsRow()` 要不要换行，`adjustXPosition_()` 把名字和槽对成一列。断了行的积木（或者里面有断行的值）不和别的站一行：`low()`。
 - 拖：在名字上按下，`param-drag.ts` 比 Blockly 早一步接手 → 两个落点各排一次、量好位置 → 手离哪一行近就排成哪样，加一块灰影 → 放手 `setBreaks()`，一个 `mutation` 事件；`ownLine()` 把站在它右边的那块放到下一行，同一步撤销。每换一次落点重画那一整叠。
-- 函数换了以后参数名跟着换：`fn-names.ts`，名字写在 `src/words/` 两张表的 `fnParams`，公式和搜积木也从那里拿。
+- 函数换了以后参数名跟着换：`fn-names.ts`，名字写在 `src/words/` 两张表的 `fnParams`，搜积木也从那里拿。
 - 自制积木形参的顺序在 `procedure-sheet.ts` 里拖，走「改自制积木」那一条。
 
 **变量板**（`board-blocks.ts`，[工单](workorders/variable-board.md)第 1 刀）：一块板是一组变量，给人整理用，解释器不读它。正本是板子积木的 `extraState.cells`（变量的 id，按先后）和字段 `TITLE`。只归一个角色的变量恰好在一块板上，读文件时也查（`project.ts`）；积木栏里只列全局的（`block-defs.ts variableCategory()` 问 `boards.own()`）。
+- 顶上那块名牌（两边露肩）在 `block-look.ts` 的 `Drawer.drawTop_()`，尺寸是 `SHOULDER`。标题是字段 `TITLE`，改名在右键菜单。
 - 画：行是照 `cells` 里这只角色自己的变量长出来的（`lay()`），名字或先后变了才重排。已经不是这只角色的变量的 id 不画、不存，留在内存里，撤销删除变量时它回到原来的位置。归谁、看的是哪一只、值，都是每次现问。
 - 改板上有什么（新建、插上去）= 一个 `mutation` 事件，`change()`。删变量不动板子，它的 id 留在撤销记录里，撤销回来还在原处。
 - 板上还有变量就删不掉：`keepIfUsed()` 看删除事件，撤销那一步、说一声，和还有调用的自制积木同一个办法。
@@ -113,16 +112,6 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 - 装进工作区之前 `readySpawns()`：插口里有东西、但变量不能填了的，插口照样留着，积木变灰，跑到时出提示。
 - 还有生成积木填着的变量，不能取消打勾，也不能删。
 - 「生成自己」贴给或拖给别的角色：填了的换成那边同名的变量，没有就新建，并且在那边也打上勾（`app.ts ownBirths()`）。
-
-**积木排成公式**：`block-tex.ts` 把一棵积木写成一条 LaTeX，每段标着是哪块积木，括号照先后级加。每次现算，不存。加一种数学积木 = `RULES` 里加一行。KaTeX 只信任它用的那一条 `\htmlData`。`typeset.ts` 第一次用到时才取 KaTeX，在屏幕外排好，再把每个字的位置抄成 SVG；取不到就一直是积木。
-
-**收起和展开**（`math-view.ts`，[工单](workorders/math-blocks.md)第 2 刀）：Blockly 每来一批事件，等它画完，`refresh()` 把工作区里的积木看一遍 → 里面套着数学积木、又没在手里的那些根 → `block-tex.ts` 写成 LaTeX → `typeset.ts` 排好（排过的有缓存）→ 藏起根里的槽，加一格公式。只动画面，不发事件，所以作品、撤销、存盘都不知道。
-- 在手里 = 工作区里最后选中的那一块。去积木栏拿东西、按撤销、在数字键盘上打字都不算离开，选别的积木或者点空地才算。正拖着的时候不收。
-- 点一下公式就展开；拖着能塞进槽的积木在上面停 0.3 秒也展开。
-- 收着的时候里面的槽够不着：不吸附，也不推开旁边的积木。收起和展开那一次重画也不推。
-- 撤销和重做先全部展开、做完再收回去（`asBlocks()`），藏着的积木不会被 Blockly 改到一半。
-- warning 圈的那一块藏着时，圈在根上。
-- 用到 Blockly 标着内部用的四个口，名单在文件头上，升 Blockly 时核。
 
 **刚打开**：图片和声音要先读完才有 `vm`。在那之前整页不收输入：`#app` 在 `index.html` 里带着 `inert`，`start()` 把作品放上来以后才拿掉，键盘也从那时才开始听。
 
@@ -170,4 +159,4 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 
 **先收起来的**（仓主 2026-12-26「舞台边缘 碰到边缘就反弹 先sunset」）：`碰到边缘就反弹` 不在积木栏，`碰到` 的菜单里没有「舞台边缘」。解释器还认得，有它们的作品照旧跑、照旧显示，按画的外沿算，不看框。
 
-随内容变多而变贵的：每批事件把当前角色的数学积木都写一遍 LaTeX；求和、求积按上下限之间的个数；每次改动存整份作品，造型的图和声音也在里面；画和点按克隆体的个数；`碰到` 另一个角色，有一边没放框时按两者重叠的面积取样；克隆体多了，每只都要问一遍。
+随内容变多而变贵的：求和、求积按上下限之间的个数；每次改动存整份作品，造型的图和声音也在里面；画和点按克隆体的个数；`碰到` 另一个角色，有一边没放框时按两者重叠的面积取样；克隆体多了，每只都要问一遍。

@@ -6,8 +6,6 @@ export interface View {
     blocks: "scratch" | "python";
     /** How far that inside is moved in without the bar, in characters. */
     indent: number;
-    /** Nested mathematics as formulas, or as the blocks it is made of. */
-    math: "formulas" | "blocks";
     /** On which side the stage is while the screen is wider than high; otherwise it is on top. */
     stage: "left" | "right";
     /** The readouts of variables on the stage: none at all, or those the project shows. The project itself is not changed. */

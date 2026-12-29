@@ -7,6 +7,7 @@
 import * as Blockly from "blockly/core";
 import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
+import { BOARD } from "./project.ts";
 
 const Z = Blockly.zelos;
 export const RENDERER = "lilina";
@@ -43,6 +44,10 @@ const FINGER = 16;
 /** How much black goes into the darker layers. The owner chose it among 6, 10, 14 and 20 %. */
 const SHADE = 0.06;
 
+/** Of the head of a board: how far the shoulders reach in and down, and how round they are. The owner had three shapes to choose from (GPT-6.3 Astra, 2026-12-29); this is the first. */
+const SHOULDER = { in: 16, down: 18, corner: 4 };
+const isBoard = (b: Blockly.Block): boolean => b.type === BOARD;
+
 class Info extends LinesInfo {
   protected override get closed(): boolean { return bars; }
   protected override finalizeVerticalAlignment_(): void {
@@ -61,9 +66,15 @@ class Info extends LinesInfo {
     const { connectedBlock: held, shape } = elem as Blockly.blockRendering.InlineInput, inner = held ? (held.pathObject as Blockly.zelos.PathObject).outputShapeType : (shape as { type: number }).type;
     return cap - (inner === out.shape.type ? same : other);
   }
+  /** What is written on the head of a board stands between its shoulders. */
+  protected override addElemSpacing_(): void {
+    super.addElemSpacing_();
+    const head = isBoard(this.block_) ? this.inputRows[0]?.elements : undefined;
+    if (head) for (const e of [head[0], head[head.length - 1]]) if (e && Blockly.blockRendering.Types.isSpacer(e)) e.width += SHOULDER.in;
+  }
   protected override finalizeOutputConnection_(): void {
     const row = this.inputRows[0];
-    // Taller things (a typeset formula) keep the height they need.
+    // Taller things keep the height they need.
     if (this.outputConnection && !this.hasStatementInput && this.inputRows.length === 1 && row && row.height <= HEIGHT && !this.block_.isShadow()) {
       const spare = HEIGHT - this.rows.reduce((h, r) => h + r.height, 0);
       this.topRow.height += spare / 2;
@@ -93,6 +104,17 @@ class Path extends Z.PathObject {
 }
 
 class Drawer extends LinesDrawer {
+  /** A board is no script and must not look like one: over its shoulders stands a plate with its name, as wide as the board, where an event has a bow at its left end. */
+  protected override drawTop_(): void {
+    if (!isBoard(this.block_)) { super.drawTop_(); return; }
+    const { topRow, startY } = this.info_, { in: x, down: y, corner: r } = SHOULDER, right = topRow.xPos + topRow.width;
+    this.positionPreviousConnection_();
+    this.outlinePath_ += `M ${topRow.xPos} ${startY + y + r} q 0 ${-r} ${r} ${-r} H ${topRow.xPos + x} v ${-(y - 6)} q 0 -6 6 -6 H ${right - x - 6} q 6 0 6 6 v ${y - 6} H ${right - r} q ${r} 0 ${r} ${r} `;
+  }
+  /** The right side of a board begins at the shoulder. */
+  protected override drawRightSideRow_(row: Blockly.blockRendering.Row): void {
+    if (!isBoard(this.block_) || row.yPos + row.height > this.info_.startY + SHOULDER.down + SHOULDER.corner) super.drawRightSideRow_(row);
+  }
   override layoutField_(info: Blockly.blockRendering.Icon | Blockly.blockRendering.Field): void {
     super.layoutField_(info);
     if (Blockly.blockRendering.Types.isField(info)) drawPlate((info as Blockly.blockRendering.Field).field, info.width, info.height);

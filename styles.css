@@ -307,10 +307,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: #fff; stroke: #d9d5c8; }
 .blocklyFlyoutButton .blocklyText { fill: var(--ink) !important; }
 
-/* Blocks that show a formula, blocks that are written on */
-.typesetter { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; width: max-content; contain: layout; }
-.typesetter .katex-display { margin: 0; text-align: left; }
-.typesetter .cjk_fallback { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: .9em; }
+/* Blocks that are written on */
 .la-tile > rect { fill: #268f7f !important; stroke: #1b7164 !important; rx: 16px; ry: 16px; }
 .la-compact .la-tile > rect { rx: 8px; ry: 8px; }
 .la-tile > text { fill: #fff !important; }
@@ -348,7 +345,6 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-away { opacity: 0; }
 .la-lost > .blocklyPath { fill: #a9adb8; stroke: #8a8f9c; }
 .la-unset > text { fill: #9aa0ad !important; }
-.la-math { fill: #fff; pointer-events: none; }
 .la-menu > image { display: none; }
 .la-corner { fill: #fff; pointer-events: none; }
 .la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }

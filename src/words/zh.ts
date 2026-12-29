@@ -31,7 +31,6 @@ export const zh = {
   viewPython: "Python 风格",
   viewIndent: "缩进",
   viewCharacters: (n: number) => `${n} 个字`,
-  viewMath: "数学",
   stageEditor: "编辑器",
   stageGame: "游戏",
   follow: "跟上",
@@ -45,8 +44,6 @@ export const zh = {
   viewMessages: "广播",
   readoutsHidden: "不显示",
   readoutsShown: "显示",
-  mathFormulas: "公式",
-  mathBlocks: "积木",
   hint: "把左边的积木拖到这里。双击积木，它就会跑。",
   deleteLit: (n: number) => `删除选中的 ${n} 块`,
   given: (name: string) => `给了「${name}」一份。`,
@@ -279,7 +276,7 @@ export const zh = {
   resetDone: (v: string) => `已清缓存重启，现在是 ${v}`,
   aboutBody: "把积木拼起来，让莉莉娜动起来。作品只存在这台设备上，也可以存成文件带走。",
   source: "源代码",
-  credits: "积木编辑器用的是 Blockly（Apache-2.0），公式的排版用的是 KaTeX（MIT），GIF 用的是 gifenc（MIT）。和 Scratch 基金会没有关系。",
+  credits: "积木编辑器用的是 Blockly（Apache-2.0），GIF 用的是 gifenc（MIT）。和 Scratch 基金会没有关系。",
   backspace: "退格",
   letters: "打字",
 
@@ -356,8 +353,6 @@ export const zh = {
   fnParams: {
     clamp: ["值", "最小", "最大"], lerp: ["从", "到", "比例"], smoothstep: ["起点", "终点", "值"], step: ["门槛", "值"], atan2: ["y", "x"],
   } as Readonly<Record<string, readonly string[] | undefined>>,
-  /** The last row of a formula with cases. */
-  otherwise: "否则",
 
   /** What things are called when they are made. */
   starter: {

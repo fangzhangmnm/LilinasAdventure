@@ -17,7 +17,6 @@
     "src/block-lines.ts": ["lines"],
     "src/block-look.ts": ["lines"],
     "src/block-match.ts": ["find"],
-    "src/block-tex.ts": ["math"],
     "src/board-blocks.ts": ["board"],
     "src/carry.ts": ["find", "copy"],
     "src/collision-sheet.ts": ["collision"],
@@ -30,7 +29,6 @@
     "src/geometry.ts": ["collision"],
     "src/gif.ts": ["film"],
     "src/hat-alias.ts": ["alias"],
-    "src/math-view.ts": ["math"],
     "src/page-text.ts": ["english"],
     "src/pan.ts": ["stage"],
     "src/param-drag.ts": ["params"],
@@ -59,7 +57,6 @@
     "src/strings.ts": ["english"],
     "src/sum-blocks.ts": ["sum", "copy"],
     "src/template.ts": ["text"],
-    "src/typeset.ts": ["math"],
     "src/view-window.ts": ["english"],
     "src/view.ts": ["english"],
     "src/vm.ts": ["game", "interrupt"]
@@ -67,7 +64,6 @@
   "noBrowser": ["src/calc.ts", "src/exact-math/", "src/ids.ts", "src/pinyin.ts", "src/pinyin-table.ts", "src/starter.ts", "src/starter-art.ts", "src/starter-sounds.ts", "src/values.ts", "src/words/", "test/", "tools/", "scripts/", "assets/", "bump.sh", "package.json", "package-lock.json", "tsconfig.json", "icon.svg", "icon-192.png", "icon-512.png"],
   "generated": ["src/version.ts", "api/", "dist/", "ai-docs/", "AGENTS.md", "CLAUDE.md", "README.md", "LICENSE", "private/", "tmp/", ".claude/", ".gitignore", ".npmrc", ".github/"],
   "ledger": {
-    "math": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
     "text": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
     "copy": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
     "game": { "state": "flaky", "note": "「播放声音直到播完」按真的钟算，机器忙的时候红，单跑绿（2026-12-29）" },

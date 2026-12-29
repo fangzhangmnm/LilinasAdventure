@@ -1,6 +1,6 @@
 # 莉莉娜项目地图
 
-> GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。按仓主本轮要求从原入口 `a3cc440` 整理。只查手头那一项。工单记决定和进度，下面的代码说明对应 v0.2.71。
+> GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。按仓主本轮要求从原入口 `a3cc440` 整理。只查手头那一项。工单记决定和进度，下面的代码说明对应 v0.2.72。
 
 ## 设计从哪里接
 
@@ -11,7 +11,7 @@
 | 实例状态、常量、显式导入 | [变量板原单开头的当前设计](workorders/variable-board.md)和[看过开发版后的澄清](talk/20261229-variable-board.md#看过开发版以后)。第 1 刀「做了」是交付记录。用词见原单，重名仍待谈。[数值平衡](workorders/balance.md)另列。 |
 | 列表、函数、传值、作用域 | [值和错误第 1 刀](workorders/values-errors.md#第-1-刀)已定列表能整体传入。[自制积木](workorders/custom-blocks.md)、[插排和返回值](workorders/ports.md)、[名字、作用域和接线](workorders/names.md)各查原单。 |
 | 场景、导演、生成、并发 | [场景](workorders/scene.md)、[协程和中断](workorders/coroutines.md)。[第 33 刀](workorders/scene.md#L1622)仓主要求避免静默合并引起递归生成。保留两顶老帽子是当时的实现选择。 |
-| 数学和公式 | [数学积木](workorders/math-blocks.md)只用积木输入。公式排版退役见[导出第 14 刀](workorders/export-html.md#第-14-刀)。推公式归小黑屋。 |
+| 数学和公式 | [数学积木](workorders/math-blocks.md)只用积木输入。公式排版 v0.2.72 退役了，见[导出第 14 刀](workorders/export-html.md#第-14-刀)。推公式归小黑屋。 |
 | 编辑、显示和画造型 | [界面风格](workorders/ux.md#第-29-刀)管卡片、钮、窗等，仓主的作品不在此列。[画造型](workorders/paint.md)、[调试和可见性](workorders/visibility.md)、[隐含行为普查](workorders/implicit.md)。画造型、背景、图层、特效、倾斜和压感见[待仓主定的边界](workorders/play.md#第-30-刀)。 |
 | 导出与保存 | [导出 HTML](workorders/export-html.md)区分播放器与留下一版可用的编辑器。后者和作品分开保存的具体办法还在谈。[视频和 GIF](workorders/social-share.md)、[时间机器与部分持久化](workorders/time-machine.md)另列。 |
 | 其他方向 | [机器学习](workorders/ml.md)、[海上女霸王](workorders/sea-queen.md)、[糖](workorders/adult.md)。小孩与大人二分及 2.x 的旧计划已撤回。[早期游戏单](workorders/game.md)留作历史。 |
@@ -34,7 +34,7 @@
 | 改动 | 落点 |
 | --- | --- |
 | 加积木 | [定义和积木栏](../src/block-defs.ts)、[中英文](../src/words/)的 `blocks` 和搜索别名 `also`、[解释器](../src/vm.ts)、[单元测试](../test/vm.test.mjs)。 |
-| 数学 | [运算](../src/calc.ts)、[现有公式画法](../src/block-tex.ts)的 `RULES`。三角、指数等用[精确数学](../src/exact-math/exact.ts)，从三维[同步](../scripts/pull-exact-math.sh)，不在本仓改。 |
+| 数学 | [运算](../src/calc.ts)。三角、指数等用[精确数学](../src/exact-math/exact.ts)，从三维[同步](../scripts/pull-exact-math.sh)，不在本仓改。 |
 | 舞台与素材 | 舞台 480 × 360，造型自带像素比例。一拍一帧，作品选 30 或 60 帧，不补间，克隆不设上限。每张画朝右，方向 90。改 `assets/` 的画后用 `python3 tools/make-art.py`，朝左的在导入时翻面。 |
 | 声音 | 每个声音归一个角色。解释器定时，[播放器](../src/audio.ts)出声。自带音由 `tools/make-sounds.py` 生成。测试静音，听感归仓主。录舞台时取播放声音，不开麦克风。 |
 | 界面 | 文案用 [T](../src/strings.ts)，中英文两张表同步。语言和设备看法进「视图」，不翻译作品里的名字。用[应用对话框](../src/dialogs.ts)。依赖在 `vendor-pkgs/` 和 `vendor/`，不连 CDN，CSP 见 [index.html](../index.html)。 |

@@ -27,8 +27,8 @@ export interface Selection {
   holds: (e: PointerEvent) => boolean;
 }
 
-/** `ground`: Shift and a click on empty ground. `front`: what stands in front of a block that is hidden in a formula. */
-export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, ground: (at: Point) => void, front: (b: Block) => Block): Selection {
+/** `ground`: Shift and a click on empty ground. */
+export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, ground: (at: Point) => void): Selection {
   const lit = new Set<Block>();
   /** What Ctrl+C took, if it was a selection; otherwise Blockly has it. */
   let copied: BlockState[] | null = null;
@@ -127,7 +127,7 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     const id = e.target instanceof Element ? e.target.closest("[data-id]")?.getAttribute("data-id") : null;
     let b = id ? ws.getBlockById(id) : null;
     while (b?.isShadow()) b = b.getParent() as Block | null;
-    return b && front(b as Block);
+    return b as Block | null;
   }
   function litAt(e: Event): Block | null {
     for (let b: Blockly.Block | null = blockAt(e); b; b = b.getSurroundParent()) if (lit.has(b as Block)) return b as Block;
@@ -171,7 +171,7 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     }, (e) => {
       box.remove();
       if (!e) return;
-      const hit = (ws.getAllBlocks(false) as Block[]).filter((b) => !b.isShadow() && !b.isInsertionMarker() && front(b) === b && touches(r, b));
+      const hit = (ws.getAllBlocks(false) as Block[]).filter((b) => !b.isShadow() && !b.isInsertionMarker() && touches(r, b));
       hit.forEach(light);
       tidy();
     }, !more);

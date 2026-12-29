@@ -101,12 +101,6 @@ try {
     assert.ok(at.f4.top >= at.f2.bottom && at.f1.bottom > at.f4.bottom - 9 && at.g3.right < at.g1.right);
     assert.ok(at.h1.right > at.h3.right - 1 && at.h5.top > at.h3.bottom && at.h5.left < at.h3.left);
   }
-  // a tall one (a typeset fraction), on the left and on the right: the others are as tall, no holes
-  const half = (x, y) => ({ block: b(`v${made++}`, "op_divide", { A: x, B: y }) }), tall = () => half(half(num(1), num(2)), num(3));
-  await load([40, 40, [[b("t", "motion_changex", { DX: tall() }), show("u"), stop("w")]]], [40, 300, [[b("i", "control_if", { COND: cond("i"), DO: beside([[show("i1"), b("i2", "motion_changex", { DX: tall() })]]) })], [show("z")]]]);
-  await shot("tall");
-  { const [t, u, w, i, i1, i2, z] = await Promise.all(["t", "u", "w", "i", "i1", "i2", "z"].map(box)); near(u.bottom, t.bottom, "filled", 9); near(w.bottom, t.bottom, "filled", 9); near(i1.bottom, i2.bottom, "filled"); assert.ok(t.bottom - t.top > 45 && i.bottom > i2.bottom - 1 && z.top >= i.bottom - 9); }
-
   // ---- by hand: one next to another ----
   await load([40, 40, [[move("a")], [show("z")]]], [40, 400, [[face("b")]]]);
   let a = await box("a");

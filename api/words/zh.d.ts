@@ -24,7 +24,6 @@ export declare const zh: {
     viewPython: string;
     viewIndent: string;
     viewCharacters: (n: number) => string;
-    viewMath: string;
     stageEditor: string;
     stageGame: string;
     follow: string;
@@ -38,8 +37,6 @@ export declare const zh: {
     viewMessages: string;
     readoutsHidden: string;
     readoutsShown: string;
-    mathFormulas: string;
-    mathBlocks: string;
     hint: string;
     deleteLit: (n: number) => string;
     given: (name: string) => string;
@@ -330,8 +327,6 @@ export declare const zh: {
     greenFlag: string;
     /** What the parameters of a function are called, where they do different things: which is which cannot be seen from the order. In min, max and hypot the order says nothing. */
     fnParams: Readonly<Record<string, readonly string[] | undefined>>;
-    /** The last row of a formula with cases. */
-    otherwise: string;
     /** What things are called when they are made. */
     starter: {
         lilina: string;
