@@ -123,6 +123,8 @@ export declare const zh: {
     colour: string;
     colours: string[];
     moved: (name: string, to: string) => string;
+    bin: string;
+    binHow: string;
     putInEditor: string;
     inScene: (scene: string, name: string) => string;
     flagSceneShort: string;

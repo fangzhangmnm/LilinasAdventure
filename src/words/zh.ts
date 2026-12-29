@@ -134,6 +134,8 @@ export const zh = {
   colour: "颜色",
   colours: ["青绿", "珊瑚红", "紫", "草绿", "橙", "天蓝", "莓红", "灰"],
   moved: (name: string, to: string) => `「${name}」搬到「${to}」了。`,
+  bin: "垃圾桶：把角色拖进来就是删除，会先问一句",
+  binHow: "把角色拖进垃圾桶就是删除，会先问一句。",
   putInEditor: "舞台换到「编辑器」，才能把角色放上去。",
   inScene: (scene: string, name: string) => `${scene}: ${name}`,
   flagSceneShort: "演这一场",

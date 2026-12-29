@@ -2273,8 +2273,14 @@ async function open(viewport, touch, locale = "zh-CN") {
     q = await now();
     assert.equal(one(q, "锤子").onStage, true);
 
-    // off the stage into the box, where she keeps her place; out of the box to where she is let go
-    await hand.drag(await at(0, 0), await middle(card("平台")));
+    // off the stage into the box, where she keeps her place; out of the box to where she is let go. On the way the picture leaves the stage with the hand
+    const outside = page.locator(".outside .standing"), goal = await middle(card("平台"));
+    await hand.carry(await at(0, 0), async (move) => move(goal), async () => {
+      await page.waitForTimeout(150);
+      const m = await middle(outside); assert.ok(Math.hypot(m.x - goal.x, m.y - goal.y) < 4, `with the hand: ${m.x}, ${m.y}, not ${goal.x}, ${goal.y}`);
+      await page.screenshot({ path: `tmp/scene-out-${how}.png` });
+    });
+    assert.equal(await outside.count(), 0);
     assert.equal(await state("平台"), "在箱子里");
     q = await now();
     assert.deepEqual([one(q, "平台").onStage, one(q, "平台").x, one(q, "平台").y], [false, 0, 0]);
@@ -2359,6 +2365,21 @@ async function open(viewport, touch, locale = "zh-CN") {
     await tap(page.locator("dialog .btn.danger", { hasText: "删除场景" }).last()); await page.waitForTimeout(300);
     assert.deepEqual([await tabs(), await front(), await opening()], [["一局", "舞台"], "一局", ["一局"]]);
 
+    // the bin: a press only says what it is for; from the box or from the stage it asks, and she is as she was if the answer is no
+    await turn("舞台"); const bin = page.locator("#bin"), danger = page.locator("dialog .btn.danger");
+    await tap(bin); assert.match(await said(), /垃圾桶/); assert.equal(await page.locator("dialog[open]").count(), 0);
+    await tap(page.locator("#sprites .add")); await tap(page.locator(".gallery .btn", { hasText: "平台" })); await page.waitForTimeout(300);
+    const [thrown] = (await box()).slice(-1), before = (await now()).sprites;
+    await tap(card("莉莉娜")); await stageView("editor");
+    await carry(thrown, await middle(bin), async () => { assert.equal(await page.locator("#bin.into").count(), 1); await page.screenshot({ path: `tmp/scene-bin-${how}.png` }); });
+    assert.match(await page.locator("dialog").textContent(), new RegExp(thrown)); assert.equal(await page.locator("#bin.into").count(), 0);
+    await tap(page.locator("dialog .btn", { hasText: "取消" })); assert.deepEqual((await now()).sprites, before);
+    await hand.carry(await at(0, 0), async (move) => move(await middle(bin)), async () => { await page.waitForTimeout(150); assert.deepEqual([await page.locator("#bin.into").count(), await page.locator("#folder.into").count()], [1, 0]); });
+    await tap(page.locator("dialog .btn", { hasText: "取消" })); assert.deepEqual((await now()).sprites, before, "back where it stood");
+    await tap(card("莉莉娜")); await carry(thrown, await middle(bin)); await tap(danger); await page.waitForTimeout(300);
+    assert.deepEqual([await box(), await whose()], [["莉莉娜", "锤子"], ["莉莉娜", "舞台"]], "who was chosen still is");
+    // let go past the edge, where nothing is: she stays at the edge
+    await hand.drag(await at(110, 0), { x: (await at(110, 0)).x, y: 3 }); assert.equal(one(await now(), "锤子").onStage, true); assert.ok((await pos("锤子"))[1] <= 190, "within reach");
     // the cards in the box change places as well, which is also who is drawn over whom; given up it is as it was
     await turn("舞台");
     await hand.carry(await middle(card("锤子")), async (move) => move(await middle(card("莉莉娜"))), () => page.keyboard.press("Escape")); assert.deepEqual(await box(), ["莉莉娜", "锤子"]);

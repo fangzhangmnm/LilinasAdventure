@@ -1,6 +1,6 @@
 // Dragging a card: among the others like it, which make room, so that they change places. A sprite also goes onto the stage, where
-// it then stands, or onto the card of another scene, which it then belongs to. A mouse drags at once; a finger or a pen scrolls,
-// so it has to stay on the card for a moment first.
+// it then stands, onto the card of another scene, which it then belongs to, or into the bin. A mouse drags at once; a finger or a
+// pen scrolls, so it has to stay on the card for a moment first.
 // created 2026-12-27 by Claude Code
 import { DRAG, within, type Point } from "./carry.ts";
 
@@ -20,6 +20,8 @@ export interface CardDragHooks {
   moveTo?: (id: string, tab: string) => void;
   /** What it will look like where it is held, middle on `at`; null: it cannot be put down there. */
   preview?: (id: string, at: Point) => HTMLElement | null;
+  /** Where it is thrown away. */
+  bin?: { element: HTMLElement; drop: (id: string) => void };
   /** Let go anywhere else on the page. */
   drop?: (id: string, at: Point) => void;
 }
@@ -54,15 +56,18 @@ export function createCardDrag(box: HTMLElement, tabs: HTMLElement, h: CardDragH
       arrange(next);
     };
 
+    const overBin = (): boolean => !!h.bin && within(h.bin.element.getBoundingClientRect(), at);
     const show = (): void => {
       ghost!.style.transform = `translate(${at.x - from.x}px, ${at.y - from.y}px)`;
       const tab = moved ? tabAt(at) : undefined, next = tab && tab.dataset.tab !== h.tabOf!(id) ? tab : undefined;
       if (next !== over) { over?.classList.remove("into"); next?.classList.add("into"); over = next; }
+      const binned = moved && overBin();
+      h.bin?.element.classList.toggle("into", binned);
       look?.remove();
       look = moved ? h.preview?.(id, at) ?? null : null;
       if (look) document.body.append(look);
       ghost!.hidden = !!look;
-      ghost!.classList.toggle("clear", !!h.moveTo && within(tabs.getBoundingClientRect(), at));
+      ghost!.classList.toggle("clear", binned || (!!h.moveTo && within(tabs.getBoundingClientRect(), at)));
       if (moved) makeRoom();
     };
     const scroll = (): void => {
@@ -94,7 +99,7 @@ export function createCardDrag(box: HTMLElement, tabs: HTMLElement, h: CardDragH
     const end = (): void => {
       clearTimeout(timer); cancelAnimationFrame(frame);
       all.abort();
-      ghost?.remove(); look?.remove(); over?.classList.remove("into"); card.classList.remove("away");
+      ghost?.remove(); look?.remove(); over?.classList.remove("into"); h.bin?.element.classList.remove("into"); card.classList.remove("away");
       for (const c of were) c.style.order = "";
       cancel = null; holding = false;
     };
@@ -122,7 +127,7 @@ export function createCardDrag(box: HTMLElement, tabs: HTMLElement, h: CardDragH
       end();
       if (!moved) return;
       noClick();
-      if (to) h.moveTo!(id, to.dataset.tab!); else if (now.some((c, i) => c !== were[i])) h.sorted(now.map((c) => c.dataset.id!)); else h.drop?.(id, at);
+      if (to) h.moveTo!(id, to.dataset.tab!); else if (overBin()) h.bin!.drop(id); else if (now.some((c, i) => c !== were[i])) h.sorted(now.map((c) => c.dataset.id!)); else h.drop?.(id, at);
     }, on);
     window.addEventListener("pointercancel", end, on);
     window.addEventListener("pointerdown", () => { if (ghost) noClick(); end(); }, on); // a second finger

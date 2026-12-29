@@ -25,10 +25,10 @@ export interface StageHooks {
   picked: (spriteId: string) => void;
   /** A sprite was moved by hand; `done` on release. */
   moved: (done: boolean) => void;
-  /** The sprite in hand is there on the page (null: it is in no hand any more). true: that is over its box. */
+  /** The sprite is in the hand, which is there on the page (null: it is in no hand any more). true: that is over its box. */
   overBox: (s: VmSprite, at: Point | null) => boolean;
-  /** It was let go over the box, and is back where it stood before. */
-  boxed: (s: VmSprite) => void;
+  /** It was let go there, over the box, and is back where it stood before. */
+  boxed: (s: VmSprite, at: Point) => void;
   /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
   readouts: (of: "variables" | "messages") => boolean;
   /** Nothing in the project changed, but the picture or where() did. */
@@ -53,6 +53,8 @@ export interface Stage {
   find: (s: VmSprite) => void;
   /** Where in the world that place on the page is, while things are put in place; null: it is not on the stage. */
   at: (client: Point) => Point | null;
+  /** Where on the page that place in the world is, on the stage or past its edge. */
+  onPage: (p: Point) => Point;
   /** CSS pixels for one unit of the world, while things are put in place. */
   unit: () => number;
   following: () => boolean;
@@ -268,8 +270,9 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   // ---- pointer ---------------------------------------------------------------------------------------
 
   /** On the stage, from its middle, y up; at its edge when the pointer is past it. */
-  const local = (e: PointerEvent): Point => {
-    const p = away({ x: e.clientX, y: e.clientY }), clamp = (v: number, m: number) => Math.min(m, Math.max(-m, v));
+  const local = (e: PointerEvent): Point => inside({ x: e.clientX, y: e.clientY });
+  const inside = (client: Point): Point => {
+    const p = away(client), clamp = (v: number, m: number) => Math.min(m, Math.max(-m, v));
     return { x: clamp(p.x, STAGE_W / 2), y: clamp(p.y, STAGE_H / 2) };
   };
   const away = (client: Point): Point => {
@@ -285,6 +288,9 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     eyes.set(hooks.scene(), { x: x + (a.x - b.x) / zoom, y: y + (a.y - b.y) / zoom, zoom });
     hooks.looked();
   }
+
+  /** The sprite in the hand goes where the hand is, there on the stage. */
+  const bring = (d: { sprite: VmSprite; dx: number; dy: number }, to: Point): void => { const p = world(to); hooks.vm().place(d.sprite, Math.round(p.x + d.dx), Math.round(p.y + d.dy)); };
 
   /** The pointer the project holds for its mouse button. What a press is, is settled when it begins. */
   let playing: number | null = null;
@@ -315,7 +321,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     }
     if (drag || grips.size) { // a second finger: from now on the two of them move the view
       if (e.pointerType !== "touch" || (drag?.type ?? gripType) !== "touch" || grips.size > 1 || !hooks.can("moveEye")) return;
-      if (drag) { grips.set(drag.pointer, drag.last); gripType = "touch"; if (drag.moved) { hooks.overBox(drag.sprite, null); hooks.moved(true); } drag = null; }
+      if (drag) { grips.set(drag.pointer, drag.last); gripType = "touch"; if (drag.moved) { bring(drag, inside(drag.last)); hooks.overBox(drag.sprite, null); hooks.moved(true); } drag = null; }
       panning = true;
     }
     e.preventDefault();
@@ -334,8 +340,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
       drag.last = at;
       if (!drag.moved && Math.hypot(at.x - drag.from.x, at.y - drag.from.y) < TAP_SLOP) return;
       drag.moved = true;
-      const p = world(hover!);
-      hooks.vm().place(drag.sprite, Math.round(p.x + drag.dx), Math.round(p.y + drag.dy));
+      bring(drag, away(at)); // also past the edge: only let go there does it stay on the stage
       hooks.overBox(drag.sprite, at);
       hooks.moved(false);
       return;
@@ -351,12 +356,12 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     if (playing === e.pointerId) { playing = null; hooks.vm().mouseUp(); return; }
     if (grips.delete(e.pointerId)) { panning &&= grips.size > 0; return; }
     if (drag?.pointer !== e.pointerId) return;
-    const { sprite, moved, start, last } = drag;
+    const held = drag, { sprite, moved, start, last } = held;
     drag = null;
     if (moved) {
       const over = hooks.overBox(sprite, last);
       hooks.overBox(sprite, null);
-      if (over && e.type === "pointerup") { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite); }
+      if (over && e.type === "pointerup") { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite, last); } else bring(held, inside(last));
       hooks.moved(true);
     }
     if (e.type === "pointerup") hooks.picked(sprite.id);
@@ -382,6 +387,11 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     return Math.abs(p.x) <= STAGE_W / 2 && Math.abs(p.y) <= STAGE_H / 2 ? world(p) : null;
   }
 
-  return { draw, drawOn, resize, find, at, unit: () => (canvas.clientWidth / STAGE_W) * editorEye().zoom,
+  function onPage(p: Point): Point {
+    const r = canvas.getBoundingClientRect(), { x, y, zoom } = editorEye();
+    return { x: r.left + (((p.x - x) * zoom) / STAGE_W + 0.5) * r.width, y: r.top + (0.5 - ((p.y - y) * zoom) / STAGE_H) * r.height };
+  }
+
+  return { draw, drawOn, resize, find, at, onPage, unit: () => (canvas.clientWidth / STAGE_W) * editorEye().zoom,
     follow: () => { eyes.delete(hooks.scene()); hooks.looked(); }, forget: () => { eyes.clear(); found = null; hooks.looked(); }, following: () => !eyes.has(hooks.scene()), screens, setScreens, where: () => (hover ? world(hover) : null) };
 }

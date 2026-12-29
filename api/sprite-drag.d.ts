@@ -10,6 +10,11 @@ export interface CardDragHooks {
     moveTo?: (id: string, tab: string) => void;
     /** What it will look like where it is held, middle on `at`; null: it cannot be put down there. */
     preview?: (id: string, at: Point) => HTMLElement | null;
+    /** Where it is thrown away. */
+    bin?: {
+        element: HTMLElement;
+        drop: (id: string) => void;
+    };
     /** Let go anywhere else on the page. */
     drop?: (id: string, at: Point) => void;
 }

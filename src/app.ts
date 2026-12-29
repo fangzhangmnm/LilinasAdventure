@@ -516,13 +516,28 @@ function sortCards(order: string[]): void {
   changed();
 }
 /** A sprite's picture as it will stand on the stage, held in the middle. */
-function pictureAt(id: string, at: Point): HTMLElement {
-  const s = vm.sprite(id), m = vm.mask(s), k = pixelSize(s, m) * stage.unit(), { mirror, angle } = orientation(s), i = el("img", isBlank(m) ? "standing blank" : "standing");
+function pictureAt(s: VmSprite, at: Point): HTMLElement {
+  const m = vm.mask(s), k = pixelSize(s, m) * stage.unit(), { mirror, angle } = orientation(s), i = el("img", isBlank(m) ? "standing blank" : "standing");
   showPicture(i, images.get(s.costumeId)!.src); i.alt = "";
   const w = isBlank(m) ? 24 : m.w * k, h = isBlank(m) ? 24 : m.h * k;
   Object.assign(i.style, { width: `${w}px`, height: `${h}px`, left: `${at.x - w / 2}px`, top: `${at.y - h / 2}px`, transform: `rotate(${angle}rad) scaleX(${mirror ? -1 : 1})` });
   return i;
 }
+/** What sticks out of the stage of the one that is dragged on it: the stage itself draws only what is on it. */
+let sticksOut: HTMLElement | null = null;
+function showOutside(s: VmSprite | null): void {
+  sticksOut?.remove();
+  sticksOut = null;
+  if (!s) return;
+  const r = $("stage").getBoundingClientRect();
+  sticksOut = el("div", "outside");
+  sticksOut.style.clipPath = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0Z M${r.left} ${r.top}H${r.right}V${r.bottom}H${r.left}Z")`;
+  sticksOut.append(pictureAt(s, stage.onPage(s)));
+  document.body.append(sticksOut);
+}
+const overBin = (at: Point): boolean => within($("bin").getBoundingClientRect(), at);
+const throwAway = (id: string): void => void removeSprite(project.sprites.find((s) => s.id === id)!);
+$("bin").addEventListener("click", () => toast(T.binHow));
 createCardDrag($("scenes"), $("scenes"), { busy: () => editor.busy(), sorted: sortCards });
 createCardDrag($("sprites"), $("scenes"), {
   busy: () => editor.busy(),
@@ -538,7 +553,8 @@ createCardDrag($("sprites"), $("scenes"), {
     toast(T.moved(s.name, scenes().find((q) => q.id === scene)!.name));
     changed();
   },
-  preview: (id, at) => (can("dragSprite") && stage.at(at) ? pictureAt(id, at) : null),
+  preview: (id, at) => (can("dragSprite") && stage.at(at) ? pictureAt(vm.sprite(id), at) : null),
+  bin: { element: $("bin"), drop: throwAway },
   drop(id, at) {
     if (!within($("stage").getBoundingClientRect(), at)) return;
     const where = can("dragSprite") ? stage.at(at) : null;
@@ -707,6 +723,27 @@ async function askName(s: SpriteState): Promise<void> {
   const name = (await ask(T.renameThis(s.name), s.name))?.trim();
   if (name && name !== s.name) rename(s, name);
 }
+/** Asked first: nothing brings it back. false: it is still here. */
+async function removeSprite(s: SpriteState): Promise<boolean> {
+  const scene = s.kind === "scene";
+  if (scene && project.sprites.some(isIn(s.id))) { toast(T.sceneNotEmpty(s.name)); return false; }
+  const user = userOf((b) => b.fields?.TARGET === s.id || s.costumeIds.includes(String(b.fields?.COSTUME)) || s.soundIds.includes(String(b.fields?.SOUND)), s.id);
+  if (user) { toast(T.spriteKept(s.name, nameOf(user))); return false; }
+  if (!scene && project.sprites.filter((q) => q.kind === "sprite").length === 1) { toast(T.lastSprite); return false; }
+  const sure = await choose(T.deleteSpriteTitle(s.name), scene ? T.deleteSceneBody : T.deleteSpriteBody, [{ label: T.cancel, value: false }, { label: scene ? T.deleteScene : T.deleteSprite, value: true, kind: "danger" }]);
+  if (!sure) return false;
+  if (scene) vm.goOff(s.id); // with it go the clones that were made in it
+  vm.removeSprite(s.id);
+  project.sprites.splice(project.sprites.indexOf(s), 1);
+  for (const q of vm.sprites) if (s.costumeIds.includes(q.costumeId)) q.costumeId = q.costumeIds[0]!; // it wore one of these
+  for (const id of s.costumeIds) dropCostume(id);
+  for (const id of s.soundIds) dropSound(id);
+  if (openSprite === s.id) { openSprite = s.parentId ?? scenes()[0]!.id; setScene(openSprite); } // the scene it was in
+  buildCards();
+  openScripts(openSprite);
+  changed();
+  return true;
+}
 function editSprite(s: SpriteState): void {
   const costume = (id: string): Costume => project.costumes.find((c) => c.id === id)!;
   const redraw = (): void => { buildCards(); changed(); };
@@ -774,27 +811,7 @@ function editSprite(s: SpriteState): void {
     } : {}),
     ...(s.kind === "scene" ? { colour: { now: colourOf(s), set: (c) => { s.colour = c; redraw(); } } } : {}),
     ...(s.kind === "scene" && scenes().length === 1 ? { stays: T.lastScene } : {}),
-    async removeSprite() {
-      const scene = s.kind === "scene";
-      if (scene && project.sprites.some(isIn(s.id))) { toast(T.sceneNotEmpty(s.name)); return false; }
-      const user = userOf((b) => b.fields?.TARGET === s.id || s.costumeIds.includes(String(b.fields?.COSTUME)) || s.soundIds.includes(String(b.fields?.SOUND)), s.id);
-      if (user) { toast(T.spriteKept(s.name, nameOf(user))); return false; }
-      if (!scene && project.sprites.filter((q) => q.kind === "sprite").length === 1) { toast(T.lastSprite); return false; }
-      const sure = await choose(T.deleteSpriteTitle(s.name), scene ? T.deleteSceneBody : T.deleteSpriteBody, [{ label: T.cancel, value: false }, { label: scene ? T.deleteScene : T.deleteSprite, value: true, kind: "danger" }]);
-      if (!sure) return false;
-      if (scene) vm.goOff(s.id); // with it go the clones that were made in it
-      vm.removeSprite(s.id);
-      project.sprites.splice(project.sprites.indexOf(s), 1);
-      for (const q of vm.sprites) if (s.costumeIds.includes(q.costumeId)) q.costumeId = q.costumeIds[0]!; // it wore one of these
-      for (const id of s.costumeIds) dropCostume(id);
-      for (const id of s.soundIds) dropSound(id);
-      openSprite = s.parentId ?? scenes()[0]!.id; // the scene it was in
-      setScene(openSprite);
-      buildCards();
-      openScripts(openSprite);
-      changed();
-      return true;
-    },
+    removeSprite: () => removeSprite(s),
   });
 }
 
@@ -811,10 +828,13 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
   moved: (done) => { repaint = true; if (done) changed(); },
   overBox(s, at) {
     const over = !s.clone && at !== null && within($("folder").getBoundingClientRect(), at); // clones have no place in it
-    $("folder").classList.toggle("into", over);
+    const binned = over && overBin(at);
+    $("folder").classList.toggle("into", over && !binned);
+    $("bin").classList.toggle("into", binned);
+    showOutside(at && s);
     return over;
   },
-  boxed(s) { unstick(); forgive(); vm.goOff(s.id); },
+  boxed(s, at) { if (overBin(at)) { throwAway(s.id); return; } unstick(); forgive(); vm.goOff(s.id); },
   readouts: (of) => look[of] === "shown",
   looked: () => { repaint = true; },
 });

@@ -130,6 +130,8 @@ export const en: Words = {
   colour: "Color",
   colours: ["teal", "coral", "purple", "green", "orange", "sky blue", "magenta", "gray"],
   moved: (name, to) => `“${name}” moved to “${to}”.`,
+  bin: "Bin: drag a sprite here to delete it. It asks first",
+  binHow: "Drag a sprite into the bin to delete it. It asks first.",
   putInEditor: "Switch the stage to “Editor” to put a sprite on it.",
   inScene: (scene, name) => `${scene}: ${name}`,
   flagSceneShort: "Play scene",

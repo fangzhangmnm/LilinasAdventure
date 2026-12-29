@@ -19,10 +19,10 @@ export interface StageHooks {
     picked: (spriteId: string) => void;
     /** A sprite was moved by hand; `done` on release. */
     moved: (done: boolean) => void;
-    /** The sprite in hand is there on the page (null: it is in no hand any more). true: that is over its box. */
+    /** The sprite is in the hand, which is there on the page (null: it is in no hand any more). true: that is over its box. */
     overBox: (s: VmSprite, at: Point | null) => boolean;
-    /** It was let go over the box, and is back where it stood before. */
-    boxed: (s: VmSprite) => void;
+    /** It was let go there, over the box, and is back where it stood before. */
+    boxed: (s: VmSprite, at: Point) => void;
     /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
     readouts: (of: "variables" | "messages") => boolean;
     /** Nothing in the project changed, but the picture or where() did. */
@@ -47,6 +47,8 @@ export interface Stage {
     find: (s: VmSprite) => void;
     /** Where in the world that place on the page is, while things are put in place; null: it is not on the stage. */
     at: (client: Point) => Point | null;
+    /** Where on the page that place in the world is, on the stage or past its edge. */
+    onPage: (p: Point) => Point;
     /** CSS pixels for one unit of the world, while things are put in place. */
     unit: () => number;
     following: () => boolean;
