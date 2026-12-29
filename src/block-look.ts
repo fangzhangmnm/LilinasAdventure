@@ -7,7 +7,7 @@
 import * as Blockly from "blockly/core";
 import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
-import { BOARD } from "./project.ts";
+import { isBoard as boardType } from "./project.ts";
 
 const Z = Blockly.zelos;
 export const RENDERER = "lilina";
@@ -46,7 +46,7 @@ const SHADE = 0.06;
 
 /** Of the head of a board: how far the shoulders reach in and down, and how round they are. The owner had three shapes to choose from (GPT-6.3 Astra, 2026-12-29); this is the first. */
 export const SHOULDER = { in: 16, down: 18, corner: 4 };
-const isBoard = (b: Blockly.Block): boolean => b.type === BOARD;
+const isBoard = (b: Blockly.Block): boolean => boardType(b.type);
 
 class Info extends LinesInfo {
   protected override get closed(): boolean { return bars; }

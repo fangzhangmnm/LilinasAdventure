@@ -6,15 +6,15 @@
 import * as Blockly from "blockly/core";
 import { pressedOn } from "./drag-piece.ts";
 import { isParamBlock } from "./procedures.ts";
-import { INDEX_BLOCK } from "./project.ts";
+import { CONSTANT_BLOCK, INDEX_BLOCK, NAME_BLOCK } from "./project.ts";
 import { readMarks, readTemplate, withHole } from "./template.ts";
 import { SLOT, slotName } from "./vm.ts";
 
 /** Filled in by the editor: lets the person change the text. Resolves to null when it stays as it is. */
 export const sheet = { open: async (_source: string): Promise<string | null> => null };
 
-/** Blocks that are only a name: a variable, a parameter, the letter of a sum. */
-export const isName = (b: Blockly.Block): boolean => b.type === "data_get" || b.type === INDEX_BLOCK || isParamBlock(b.type);
+/** Blocks that are only a name: a variable, a constant, a parameter, the letter of a sum. */
+export const isName = (b: Blockly.Block): boolean => b.type === NAME_BLOCK || b.type === CONSTANT_BLOCK || b.type === INDEX_BLOCK || isParamBlock(b.type);
 const nameOn = (b: Blockly.Block): string => [...b.getFields()].map((f) => f.getText()).join(" ");
 
 /** Blocks that are not drawn, because they are shown in the text. */

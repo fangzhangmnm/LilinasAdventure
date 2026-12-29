@@ -1,6 +1,6 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.59；变量板那几行和那一节 as-of v0.2.72（2026-12-29）
+> Claude Code · 2026-12-25 · as-of v0.2.59；变量板那几行和那一节 as-of v0.2.74（2026-12-29）
 
 ```
 手指 / 鼠标 / 键盘
@@ -54,6 +54,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 板上的值跟着变 | `app.ts frame()` 里有东西变了 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.own()`（这只角色自己的变量，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
 | 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。装不下的横着滚：底下的滚动条、触控板、Shift 加滚轮；点分类回到左端。点两下变回平常的宽度 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |
+| 常量板：新建、改数、改名、删 | 和变量板同一套（`board-blocks.ts`，`forConstants()` 分叉）。新建 = Blockly 变量表里类型为 `constant` 的一项 → `app.ts variables()` 记成 `constant: true`。改数 = `boards.edit()` 只收数，写进 `Variable.value`，各只实例都读这一格。改名、删走 `rename()`、`remove()`：在用就不删，移到第一处 |
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`frame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
 | 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（超过 480 × 360 格的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
@@ -108,6 +109,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 - 带槽的四块（`data_setcell` 这一类）：槽 `CELL` 的检查也在 `doTypeChecks` 里，只收 `data_get`。解释器 `vm.ts cell()` 取槽里那块的变量 id，不问它的值。
 - 变量名的小积木块 `data_get` 的字段是 `NameOnly`：还是 Blockly 的变量字段，所以改名、找引用、撤销都照旧，只是点不开、没有箭头。
 - 打字搜积木：板上的变量由 `block-finder.ts readBoards()` 给出，选中时现做一块 `data_get` 挂在鼠标上。
+- 常量板 `data_constantboard`、读数积木 `data_constant` 是另外两种积木，槽 `CELL` 只收 `data_get`，常量因此接不进去；`vm.ts cell()` 再拦一次。常量的值不进实例的 `own`（`isOne()`）。拖给、粘贴给别的角色时 `app.ts makeOwn()` 把数一起抄过去，名字被别的占了就加数字。
 
 **生成积木上的变量**（`spawn-blocks.ts`）：正本是变量自己的 `atBirth`，在角色的「编辑」窗里打勾（`app.ts setBirth()`）→ 重开脚本。三种生成积木按菜单里选的是谁，在后面长出插口 `GIVE_<变量的 id>`（`reshape()`，铺插口和调用块共用 `procedure-blocks.ts lay()`）；换了菜单、变量改名或增删、撤销之后 `syncSpawns()` 再对一遍，规模随这个角色脚本里的生成积木涨。插口里默认是 `la_birthvalue`，空着 = 照原型。
 - 换菜单里的人（`changeTarget()`）：新的人没有的插口里如果有积木，先放到旁边，同一步撤销。打的字记在 `typed` 里，换回来还在。

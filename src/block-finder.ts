@@ -81,11 +81,11 @@ function readPalette(palette: Blockly.WorkspaceSvg, own: { has: (id: string) => 
     return { names: [words(parts, ["word"]), ...other.all], row: { ...look, pick: null, parts }, picks };
   });
 }
-/** The variables on the boards of these scripts, each as the block that names it. */
+/** The variables and constants on the boards of these scripts, each as the block that names it. */
 function readBoards(ws: Blockly.WorkspaceSvg): Named<Row>[] {
   return boardsOf(ws).flatMap((b) => cellsOn(b).map((id) => {
     const text = ws.getVariableMap().getVariableById(id)?.getName() ?? "";
-    return { names: [text], row: { block: null, piece: nameBlock(id), colour: b.getColour(), round: true, pick: null, parts: [{ kind: "choice" as const, text }], note: [] }, picks: [] };
+    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), round: true, pick: null, parts: [{ kind: "choice" as const, text }], note: [] }, picks: [] };
   }));
 }
 

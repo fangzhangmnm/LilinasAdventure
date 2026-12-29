@@ -95,3 +95,49 @@ test("boards and sockets in a file: kept as written, and what is not a sprite's 
   refused((q, blocks) => { blocks[2].inputs.CELL = { block: { type: "motion_x", id: "z" } }; }, /does not name a variable/);
   refused((q, blocks) => { blocks[2].inputs.CELL = { shadow: { type: "data_get", id: "z", fields: { VAR: { id: "hp" } } } }; }, /does not name a variable/);
 });
+
+// ---- constants (2026-12-29, Claude Code) ----
+const constant = (id, spriteId, value) => ({ id, name: id, value, shown: false, spriteId, constant: true });
+const reads = (id) => block("data_constant", {}, { VAR: { id } });
+
+test("a constant is one number for the sprite and its clones, read anew each time; what was set from it stays as it was set", () => {
+  const vm = make([sprite("A", [onstage(when(equals(name("hp"), text("10")), clone(7), clone(4))), key("a", when(equals(name("hp"), text("7")), set("hp", reads("base"))))])], [own("hp", "A", 10, { atBirth: true }), constant("base", "A", 10)]);
+  vm.greenFlag(); run(vm);
+  const hp = vm.variables.get("hp"), base = vm.variables.get("base"), a = vm.sprite("A"), [seven, four] = clones(vm, "A").sort((p, q) => p.born - q.born);
+  const now = () => [[seven, base], [four, base], [seven, hp], [four, hp]].map(([s, v]) => Number(vm.valueIn(s, v)));
+  vm.setValueIn(four, base, 12); assert.deepEqual(now(), [12, 12, 7, 4]); assert.equal(vm.valueIn(a, base), 12);
+  vm.keyDown("a"); run(vm); vm.keyUp("a"); assert.deepEqual(now(), [12, 12, 12, 4]);
+  vm.setValueIn(a, base, 15); assert.deepEqual(now(), [15, 15, 12, 4]);
+  assert.equal(vm.state().variables.find((v) => v.id === "base").value, 15, "and that is what is saved");
+  vm.stopAll(); vm.greenFlag(); run(vm); assert.equal(vm.valueOf(base), 15, "a new game does not put it back");
+  assert.deepEqual(vm.told, []);
+});
+
+test("no script changes a constant, whatever names it", () => {
+  const vm = make([sprite("A", [key("a", set("base", text("3")), add("base", 2), show("base"))])], [constant("base", "A", 10)]), base = vm.variables.get("base");
+  vm.keyDown("a"); run(vm);
+  assert.deepEqual([base.value, base.shown], [10, false]); assert.equal(vm.told.length, 3); assert.match(vm.told[0], /常量/);
+});
+
+test("constants in a file: kept as written; not a number, shared, shown, on a board of variables, on none, or named by the wrong block, is refused", () => {
+  const p = newProject(), [a, b] = p.sprites, known = new Set(["data_board", "data_constantboard", "data_get", "data_constant", "data_setcell"]);
+  p.variables = [own("hp", a.id, 7), constant("base", a.id, 10), { ...constant("theirs", b.id, 3), name: "base" }];
+  a.scripts.blocks = [
+    { type: "data_board", id: "B", extraState: { cells: ["hp"] } }, { type: "data_constantboard", id: "C", fields: { TITLE: "" }, extraState: { cells: ["base"] } },
+    { type: "data_setcell", id: "s", inputs: { CELL: { block: { type: "data_get", id: "n", fields: { VAR: { id: "hp" } } } }, VALUE: { block: { type: "data_constant", id: "r", fields: { VAR: { id: "base" } } } } } },
+  ];
+  b.scripts.blocks = [{ type: "data_constantboard", id: "T", extraState: { cells: ["theirs"] } }];
+  const back = parseProject(writeProject(p), known);
+  assert.deepEqual([back.variables, back.sprites[0].scripts.blocks], [p.variables, a.scripts.blocks]);
+  const refused = (change, why) => { const q = structuredClone(p); change(q, q.sprites[0].scripts.blocks); assert.throws(() => parseProject(writeProject(q), known), why); };
+  refused((q) => { q.variables[1].value = "10"; }, /not a number/);
+  refused((q) => { q.variables[1].shown = true; }, /shared, shown/);
+  refused((q) => { q.variables[1].spriteId = null; }, /shared, shown/);
+  refused((q) => { q.variables[1].atBirth = true; }, /shared, shown/);
+  refused((q) => { q.variables[1].constant = "yes"; }, /constant is not true/);
+  refused((q, blocks) => { blocks[0].extraState.cells = ["hp", "base"]; delete blocks[1].extraState; }, /constant on a board of variables/);
+  refused((q, blocks) => { delete blocks[1].extraState; }, /on no board: base/);
+  refused((q, blocks) => { blocks[2].inputs.CELL.block.fields.VAR.id = "base"; }, /names a variable it does not have/);
+  refused((q, blocks) => { blocks[2].inputs.CELL.block = blocks[2].inputs.VALUE.block; }, /does not name a variable/);
+  refused((q, blocks) => { blocks[2].inputs.VALUE.block.fields.VAR.id = "theirs"; }, /names a variable it does not have/);
+});

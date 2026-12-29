@@ -27,6 +27,7 @@
 // while its scene is off. The app is in no scene and has none of this: blocks about places, looks, cameras and clones do nothing in its scripts, and say so.
 // The flag of a scene has that one played instead of whichever is, and so does "switch"; the app goes on. The flag of the app is the game from the start:
 // everything stops, the app begins, and the opening scene is played.
+// Constants: one number for a sprite and all its clones, kept in variables like a shared one. Nothing in a script changes them.
 // Variables: "set", "change", "show" and "hide" take the variable as a block that names it, in their input CELL (Scratch has a menu there).
 // The block in there is not asked for its value. With nothing in the socket they do nothing, and say so.
 // By hand: valueIn() and setValueIn() read and write what one sprite or clone has, that one alone. Clones are counted as they are made, so that the editor can
@@ -38,7 +39,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName } from "./project.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
@@ -146,6 +147,8 @@ function typedFraction(program: Program, id: string): number | null {
   const n = program.nodes.get(id);
   return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readFraction(String(n.fields.TEXT ?? ""))?.value ?? null : null;
 }
+/** There is one value of it, not one in each clone. */
+const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
 /** For bubbles and variable readouts: long fractions are cut for display only. */
 export function show(v: Value): string {
   if (typeof v !== "number") return String(v);
@@ -229,7 +232,7 @@ const NO_ARGS: ReadonlyMap<string, Value> = new Map();
 export class Vm {
   /** Sprites and their clones, bottom layer first; then the scenes, then the app. */
   readonly sprites: VmSprite[] = [];
-  /** `value` here is for shared variables; a sprite's own ones are in its `own`. */
+  /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
   readonly variables = new Map<string, Variable>();
   framesPerSecond: number;
   /** Where the pointer is on the stage, whatever the cameras look at. */
@@ -300,7 +303,7 @@ export class Vm {
   }
   setVariable(v: Variable): void {
     this.variables.set(v.id, v);
-    for (const s of this.sprites) if (s.id === v.spriteId) s.own.set(v.id, v.value);
+    for (const s of this.sprites) if (s.id === v.spriteId && !v.constant) s.own.set(v.id, v.value);
   }
   /** For saving: poses and values as they are now. */
   state(): { messagesShown: boolean; variables: Variable[] } {
@@ -311,11 +314,11 @@ export class Vm {
     return [...this.sent].map(([id, s]) => ({ name: this.messages.find((m) => m.id === id)?.name ?? id, times: s.times, lit: this.frame - s.frame < MESSAGE_LIT * this.framesPerSecond }));
   }
   /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */
-  valueOf(v: Variable): Value { return v.spriteId === null ? v.value : this.sprite(v.spriteId).own.get(v.id) ?? 0; }
+  valueOf(v: Variable): Value { return isOne(v) ? v.value : this.sprite(v.spriteId!).own.get(v.id) ?? 0; }
   /** What this one has for it: a clone has its own of what belongs to its sprite. Scripts read the same way. */
-  valueIn(s: VmSprite, v: Variable): Value { return v.spriteId === null ? v.value : s.own.get(v.id) ?? 0; }
-  /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. */
-  setValueIn(s: VmSprite, v: Variable, value: Value): void { if (v.spriteId === null) v.value = value; else s.own.set(v.id, value); }
+  valueIn(s: VmSprite, v: Variable): Value { return isOne(v) ? v.value : s.own.get(v.id) ?? 0; }
+  /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
+  setValueIn(s: VmSprite, v: Variable, value: Value): void { if (isOne(v)) v.value = value; else s.own.set(v.id, value); }
   /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
   has(s: VmSprite): boolean { return this.sprites.includes(s); }
 
@@ -882,8 +885,9 @@ export class Vm {
   /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
   private cell(t: Thread, id: string, n: Node): Node | undefined {
     const c = t.program()?.nodes.get(n.inputs[CELL] ?? "");
-    if (c && isCellBlock(c.type)) return c;
-    this.warn(t.sprite, id, "cell", T.warnNoCell);
+    const constant = c && this.variables.get(this.varId(c))?.constant;
+    if (c && isCellBlock(c.type) && !constant) return c;
+    this.warn(t.sprite, id, "cell", constant ? T.warnConstant : T.warnNoCell);
     return undefined;
   }
   private varId(n: Node): string { return String((n.fields.VAR as { id?: string } | undefined)?.id ?? ""); }
@@ -992,7 +996,7 @@ export class Vm {
         this.warn(s, id, "outside", T.warnOutside);
         return 0;
       }
-      case "data_get": return this.read(s, n);
+      case "data_get": case CONSTANT_BLOCK: return this.read(s, n);
       case "argument_reporter_string_number": case "argument_reporter_boolean": {
         const v = this.args.get(n.ref);
         if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);

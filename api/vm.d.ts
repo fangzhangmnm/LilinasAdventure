@@ -99,7 +99,7 @@ export interface VmSprite extends Pose, Tone {
 export declare class Vm {
     /** Sprites and their clones, bottom layer first; then the scenes, then the app. */
     readonly sprites: VmSprite[];
-    /** `value` here is for shared variables; a sprite's own ones are in its `own`. */
+    /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
     readonly variables: Map<string, Variable>;
     framesPerSecond: number;
     /** Where the pointer is on the stage, whatever the cameras look at. */
@@ -160,7 +160,7 @@ export declare class Vm {
     valueOf(v: Variable): Value;
     /** What this one has for it: a clone has its own of what belongs to its sprite. Scripts read the same way. */
     valueIn(s: VmSprite, v: Variable): Value;
-    /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. */
+    /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
     setValueIn(s: VmSprite, v: Variable, value: Value): void;
     /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
     has(s: VmSprite): boolean;

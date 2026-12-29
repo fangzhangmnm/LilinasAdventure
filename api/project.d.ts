@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.25.0";
+export declare const FORMAT_VERSION = "1.26.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -92,6 +92,9 @@ export interface Variable {
     spriteId: string | null;
     /** Whoever makes a new one of that sprite can say what this begins with. Only a sprite's own can have it; not there: it cannot be said. */
     atBirth?: true;
+    /** A constant: a number that belongs to one kind of sprite. It is the same for the sprite and all its clones, whoever makes the project changes it on its board,
+        and scripts only read it. It has no readout (shown is false) and is not said at birth. */
+    constant?: true;
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
 export interface Message {
@@ -137,7 +140,11 @@ export declare const BIRTH_VALUE = "la_birthvalue";
 export declare const givenBy: (b: BlockState) => string[];
 /** The board that some of a sprite's own variables are kept on, and what is written on it. */
 export declare const BOARD = "data_board";
-/** The variables on a board, by id, in order. */
+/** The same for its constants. And the block that names one of these: another than NAME_BLOCK, so that it does not fit where something is changed. */
+export declare const CONSTANT_BOARD = "data_constantboard";
+export declare const CONSTANT_BLOCK = "data_constant";
+export declare const isBoard: (type: string) => boolean;
+/** The variables or constants on a board, by id, in order. */
 export declare const cellsOf: (b: BlockState) => string[];
 /** The blocks that do something to a variable which a block in this input names, and the block that names one. */
 export declare const CELL = "CELL";

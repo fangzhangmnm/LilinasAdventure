@@ -17,7 +17,7 @@ import { LANGUAGE, T } from "./strings.ts";
 import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, type BlocksState, walkBlocks } from "./project.ts";
+import { type BlockState, type BlocksState, isBoard, walkBlocks } from "./project.ts";
 import { createSelection } from "./selection.ts";
 import { foldNames, sheet } from "./source-field.ts";
 import { letVariablesIntoText } from "./source-drop.ts";
@@ -28,6 +28,8 @@ import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { nameIndices } from "./sum-blocks.ts";
 
+/** A variable as Blockly has it. type: CONSTANT (board-blocks.ts), or nothing. */
+export interface Listed { id: string; name: string; type: string }
 export interface EditorHooks {
   /** How scripts are drawn to begin with. */
   view: View;
@@ -38,7 +40,7 @@ export interface EditorHooks {
   /** The "new variable" button. Resolves to a free name, or null. */
   newVariable: () => Promise<string | null>;
   /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
-  variables: (list: { id: string; name: string }[]) => boolean;
+  variables: (list: Listed[]) => boolean;
   /** Blocks were dropped on the card of another sprite. */
   give: (spriteId: string, block: BlockState) => void;
   /** A stack was double-tapped. One tap only selects. */
@@ -50,7 +52,7 @@ export interface EditorHooks {
 }
 export interface Editor {
   /** `director`: the palette goes without what needs a scene. */
-  open: (spriteId: string, scripts: BlocksState, variables: { id: string; name: string }[], director: boolean) => void;
+  open: (spriteId: string, scripts: BlocksState, variables: Listed[], director: boolean) => void;
   setRunning: (tops: ReadonlySet<string>) => void;
   /** Blocks that had something to complain about. */
   setWarned: (ids: ReadonlySet<string>) => void;
@@ -165,7 +167,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     if (syncProcedures(ws)) ws.refreshToolboxSelection();
     foldNames(ws);
     if (e.type === Blockly.Events.VAR_CREATE || e.type === Blockly.Events.VAR_DELETE || e.type === Blockly.Events.VAR_RENAME) {
-      const list = ws.getVariableMap().getAllVariables().map((v) => ({ id: v.getId(), name: v.getName() }));
+      const list = ws.getVariableMap().getAllVariables().map((v) => ({ id: v.getId(), name: v.getName(), type: v.getType() }));
       if (!hooks.variables(list)) { ws.undo(false); }
       ws.refreshToolboxSelection();
     }
@@ -189,7 +191,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
 
   function tap(block: Blockly.BlockSvg): void {
     const root = block.getRootBlock();
-    if (root.type === BOARD || !second(root)) return; // a board is not a script
+    if (isBoard(root.type) || !second(root)) return; // a board is not a script
     if (root.outputConnection) hooks.runReporter(save(root), root.getSvgRoot().getBoundingClientRect());
     else hooks.runStack(root.id);
   }
