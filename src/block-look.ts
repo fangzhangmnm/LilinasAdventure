@@ -96,7 +96,7 @@ class Drawer extends LinesDrawer {
   override layoutField_(info: Blockly.blockRendering.Icon | Blockly.blockRendering.Field): void {
     super.layoutField_(info);
     if (Blockly.blockRendering.Types.isField(info)) drawPlate((info as Blockly.blockRendering.Field).field, info.width, info.height);
-    const field = (info as Blockly.blockRendering.Field).field, root = field instanceof Blockly.FieldDropdown ? field.getSvgRoot() : null;
+    const field = (info as Blockly.blockRendering.Field).field, root = field instanceof Blockly.FieldDropdown && field.isClickable() ? field.getSvgRoot() : null; // one that only names something has no menu
     if (!root) return;
     root.classList.toggle("la-menu", !bars);
     root.classList.remove("la-bare");

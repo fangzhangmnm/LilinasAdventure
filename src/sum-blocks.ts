@@ -3,6 +3,7 @@
 // follows when the letter changes. Saved in extraState: { index: id }, on the sum and on its pieces.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { emptyBoards } from "./board-blocks.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { renewProcedures } from "./procedures.ts";
@@ -61,7 +62,7 @@ export function nameIndices(ws: Blockly.Workspace): void {
   } finally { Blockly.Events.enable(); }
 }
 
-/** A copy counts for itself: its sums, and its custom blocks, get ids of their own, and the pieces in it go with them.
+/** A copy counts for itself: its sums, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
     Every copy, to this sprite or another one, comes through here before it is put on a workspace. What is copied
     together goes in together: a call then belongs to the definition that was copied with it. */
 export function freshCopy(states: BlockState[]): BlockState[] {
@@ -69,6 +70,7 @@ export function freshCopy(states: BlockState[]): BlockState[] {
   for (const b of all) if (Object.hasOwn(SUMS, b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { ...(b.extraState as object), index: id }; }
   renewProcedures(all);
+  emptyBoards(copy);
   return readySpawns(readyCalls(copy));
 }
 class Paster extends Blockly.clipboard.BlockPaster {

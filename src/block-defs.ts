@@ -3,8 +3,9 @@
 import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
 import { registerFnNames } from "./fn-names.ts";
+import { NAMES, onBoards, registerBoardBlocks } from "./board-blocks.ts";
 import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, NOTHING, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, NAME_BLOCK, NOTHING, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
@@ -83,6 +84,9 @@ const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
 const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = [], retired: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail, retired }); // retired: no longer offered, still shown where a block has it
 const variable: Json = { type: "field_variable", name: "VAR", variable: T.viewVariables };
+/** On the block that names a variable: no menu. And the socket such a block goes into, to say which variable is meant (board-blocks.ts). */
+const name: Json = { type: "la_name", name: "VAR", variable: T.viewVariables };
+const cell: Json = { type: "input_value", name: CELL, check: NAMES };
 
 type Kind = "hat" | "do" | "end" | "number" | "boolean";
 function def(type: string, category: string, kind: Kind, message: string, args: Json[] = [], more: Json = {}): Json {
@@ -238,11 +242,18 @@ const DEFS: Json[] = [
   def("op_product", "math", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_index", "math", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_index" }),
 
-  def("data_get", "data", "number", "%1", [variable]),
+  def(NAME_BLOCK, "data", "number", "%1", [name]),
+  def("data_setcell", "data", "do", T.blocks.data_setcell, [cell, value("VALUE")]),
+  def("data_changecell", "data", "do", T.blocks.data_changecell, [cell, value("VALUE")]),
+  def("data_showcell", "data", "do", T.blocks.data_showcell, [cell]),
+  def("data_hidecell", "data", "do", T.blocks.data_hidecell, [cell]),
+  // these four pick the variable from a menu, and are not in the palette since 0.2.70: the four above take it as a block. Projects that have them go on as before
   def("data_set", "data", "do", T.blocks.data_set, [variable, value("VALUE")]),
   def("data_change", "data", "do", T.blocks.data_change, [variable, value("VALUE")]),
   def("data_show", "data", "do", T.blocks.data_show, [variable]),
   def("data_hide", "data", "do", T.blocks.data_hide, [variable]),
+  // what is on it comes from the variables it keeps: board-blocks.ts
+  { type: BOARD, message0: "", args0: [], inputsInline: true, style: "data_block", mutator: "la_board" },
 
   // the words on these come from the definition: procedure-blocks.ts
   def("procedures_definition", "custom", "hat", "", [], { mutator: "la_definition" }),
@@ -378,16 +389,15 @@ export const DIRECTOR_TOOLBOX = {
     .filter((c) => !("contents" in c) || (c.contents as Json[]).length > 0),
 };
 
+/** A board to take, the variables that are on no board of these scripts, and what is done to a variable. Those on a board are taken from there. */
 export function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
-  const items: Json[] = [{ kind: "button", text: T.newVariable, callbackkey: NEW_VARIABLE }];
-  const all = ws.getVariableMap().getAllVariables();
-  const first = all[0];
-  if (first) {
-    const VAR = { VAR: { id: first.getId() } };
-    for (const v of all) items.push(b("data_get", undefined, { VAR: { id: v.getId() } }));
-    items.push(b("data_set", { VALUE: t("0") }, VAR), b("data_change", { VALUE: n(1) }, VAR), b("data_show", undefined, VAR), b("data_hide", undefined, VAR));
-  }
-  return items as unknown as Blockly.utils.toolbox.FlyoutDefinition;
+  const kept = onBoards(ws);
+  return [
+    { kind: "button", text: T.newVariable, callbackkey: NEW_VARIABLE },
+    b(BOARD),
+    ...ws.getVariableMap().getAllVariables().filter((v) => !kept.has(v.getId())).map((v) => b(NAME_BLOCK, undefined, { VAR: { id: v.getId() } })),
+    b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }), b("data_showcell"), b("data_hidecell"),
+  ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }
 
 let defined = false;
@@ -401,5 +411,6 @@ export function defineBlocks(): void {
   registerFnNames();
   registerProcedureBlocks();
   registerSpawnBlocks();
+  registerBoardBlocks();
   Blockly.common.defineBlocksWithJsonArray(DEFS);
 }

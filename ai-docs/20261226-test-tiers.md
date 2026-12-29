@@ -49,6 +49,7 @@
 | 可以被…打断（`control_interruptible`） | `interrupt` |
 | 帽子的别名（`hat-alias.ts`） | `alias` |
 | 生成时传参（`spawn-blocks.ts`、`sprite-sheet.ts` 里打勾的那一节） | `spawn` |
+| 变量板、带槽的赋值积木、变量名的小积木块、点舞台上的克隆体看它的值（`board-blocks.ts`，`app.ts` 里看哪一只的那一节，`block-defs.ts` 的变量类） | `board` |
 | 积木变成自制积木、拆开（`procedure-swap.ts`、`procedure-rewrite.ts`） | `swap` |
 | 参数断行、函数的参数名、形参排序（`param-lines.ts`、`param-drag.ts`、`fn-names.ts`、`procedure-sheet.ts`） | `params` |
 | 积木接在右边（`block-lines.ts`） | 单独一份 `npm run lines`，两档画法各一遍，约 2 分钟；动了拖动、复制、画法也跑它 |

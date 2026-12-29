@@ -352,14 +352,14 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.equal(await page.locator(".card.on span").textContent(), "莉莉娜");
     await page.waitForTimeout(200);
     await page.locator("#undo").click();
-    // a variable, by its name, in every block that has one; no mouse over the scripts: it lands in the window's place
+    // a variable, by its name: the block that names it, and no other, since nothing has a menu of variables; no mouse over the scripts: it lands in the window's place
     await u.category("变量"); await page.locator(".blocklyFlyoutButton", { hasText: "新建变量" }).click(); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
     await page.locator("#stage").hover();
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
-    assert.equal(await rows.count(), 5);
+    assert.equal(await rows.count(), 1);
     await page.keyboard.press("Escape"); assert.equal(await input.inputValue(), "");
-    await page.keyboard.type("将分数增加"); await page.keyboard.press("Enter");
-    assert.ok((await blocks()).some((b) => b.type === "data_change"));
+    await page.keyboard.type("赋值"); await page.keyboard.press("Enter");
+    assert.ok((await blocks()).some((b) => b.type === "data_setcell"));
     // Tab is a letter's neighbour, not a key of the game; no window while the stage is enlarged
     await page.locator("#big").click(); await page.keyboard.press("Tab"); assert.equal(await page.locator(".finder").count(), 0); await page.locator("#big").click();
     // nothing found, and a press elsewhere closes it
@@ -616,22 +616,22 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.keyboard.type("分数");
     await page.keyboard.press("Enter");
     await page.waitForTimeout(500);
-    await take("变量", "data_change", { x: 520, y: 420 });
-    await hand.twice(await onCode("data_change"));
+    await take("变量", "data_changecell", { x: 520, y: 420 });
+    { const r = await page.locator(".blocklySvg > .blocklyWorkspace .data_changecell > g > text", { hasText: "将" }).boundingBox(); await take("变量", "data_get", { x: r.x + r.width + 8, y: r.y - 4 }); } // its name goes into the socket
+    await hand.twice(await onCode("data_changecell"));
     await page.waitForTimeout(700);
     assert.equal((await saved()).variables[0].value, 1);
     await page.locator(".card", { hasText: "锤子" }).click();
-    await take("变量", "data_set", { x: 520, y: 300 });
-    const v = await onCode("data_set");
-    const vf = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownField, .blocklySvg > .blocklyWorkspace .blocklyDropdownText").first().boundingBox();
-    assert.ok(v && vf);
-    await hand.press({ x: vf.x + vf.width / 2, y: vf.y + vf.height / 2 });
+    await take("变量", "data_get", { x: 520, y: 300 });
+    const v = await onCode("data_get");
+    assert.ok(v);
+    await page.mouse.click(v.x + 4, v.y, { button: "right" }); // the block that names it has no menu to pick from: renaming and deleting are in the menu of the block
     await page.locator(".blocklyMenuItem", { hasText: "删除变量" }).click();
     await page.waitForTimeout(600);
     if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.main").click(); await page.waitForTimeout(600); }
     assert.match(await page.locator("#toast").textContent(), /莉莉娜.*分数/);
     assert.equal((await saved()).variables.length, 1);
-    assert.ok(await onCode("data_set"), "the block came back");
+    assert.ok(await onCode("data_get"), "the block came back");
     await page.screenshot({ path: "tmp/pc.png" });
 
     // a file, out and in again
@@ -741,10 +741,10 @@ async function open(viewport, touch, locale = "zh-CN") {
     await tap(page.locator("dialog .btn.main"));
     await page.waitForTimeout(700);
     assert.equal((await saved()).variables[0].spriteId, p.sprites[3].id);
-    assert.ok(await u.grip("data_set", ".blocklyFlyout"));
+    assert.ok(await u.grip("data_get", ".blocklyFlyout"));
     await tap(page.locator(".card", { hasText: "平台" }));
     await u.category("变量");
-    assert.equal(await u.grip("data_set", ".blocklyFlyout"), null, "another sprite does not see it");
+    assert.equal(await u.grip("data_get", ".blocklyFlyout"), null, "another sprite does not see it");
     await tap(page.locator(".card", { hasText: "大旗" }));
     await page.waitForTimeout(400);
     await u.edit("大旗");
@@ -2190,6 +2190,139 @@ async function open(viewport, touch, locale = "zh-CN") {
     // the palette: one hat for coming on stage, the two from before not; its block that makes one has the sockets of who is open
     await page.locator(".blocklyToolboxCategory", { hasText: "事件" }).click(); await page.waitForTimeout(500);
     assert.deepEqual(await page.evaluate(() => ["event_onstage", "event_flag", "control_startasclone"].map((t) => document.querySelectorAll(`.blocklyFlyout .${t}`).length)), [1, 0, 0]);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  // ---- boards of variables: what one sprite or clone has, seen, changed and taken to the scripts ----
+  both("board", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText, errors, context, stageView } = u, how = touch ? "touch" : "mouse";
+    const WS = ".blocklySvg > .blocklyWorkspace", p = newProject(), [lilina] = p.sprites;
+    const v = (id, name, s, value = 0) => ({ id, name, value, shown: false, spriteId: s?.id ?? null });
+    p.variables = [v("H", "血量", lilina, 10), v("S", "速度", lilina, 3), v("G", "分数", null, 0)];
+    lilina.scripts.blocks = [{ id: "B", type: "data_board", x: 60, y: 60, fields: { TITLE: "战斗" }, extraState: { cells: ["H"] } }];
+    const load = async (q) => { await openText(typeof q === "string" ? q : writeProject(q)); if (await page.locator("dialog[open] .btn.danger").count()) { await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700); } };
+    const now = async () => { await page.waitForTimeout(800); return saved(); }, blocks = async (s = 0) => (await now()).sprites[s].scripts.blocks;
+    const middle = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    /** What the board says: its title and whose it is, then name and value of each line. */
+    const board = (id = "B") => page.evaluate(([w, q]) => [...document.querySelectorAll(`${w} [data-id="${q}"] > g > text`)].map((t) => t.textContent.replace(/\u00a0/g, " ").trim()).filter((t) => t !== "＋" && t !== "放上来"), [WS, id]);
+    const tile = (name, id = "B") => page.locator(`${WS} [data-id="${id}"] > .la-cell`, { hasText: name }), value = (i, id = "B") => page.locator(`${WS} [data-id="${id}"] > .la-value`).nth(i);
+    const type = async (text) => { await page.locator("dialog input").fill(text); await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(300); };
+    const palette = async () => { await page.locator(".blocklyToolboxCategory", { hasText: "变量" }).click(); await page.waitForTimeout(700); return page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .data_get")].map((b) => b.textContent.trim())); };
+
+    // a board says what it is called, whose its variables are, and what each is; the others of the sprite, and the shared ones, are in the palette
+    await load(p);
+    assert.deepEqual(await board(), ["战斗", "莉莉娜 · 原型", "血量", "10"]);
+    assert.deepEqual(await palette(), ["速度", "分数"]);
+    await page.screenshot({ path: `tmp/board-${how}.png` });
+    // a name dragged off the board is the block that names the variable: twice, two blocks for the same one, and no number in them
+    for (const to of [{ x: 700, y: 420 }, { x: 700, y: 480 }]) await hand.drag(await middle(tile("血量")), to);
+    let got = await blocks();
+    assert.deepEqual(got.map((b) => [b.type, b.fields?.VAR?.id]), [["data_board", undefined], ["data_get", "H"], ["data_get", "H"]]);
+    assert.deepEqual(await board(), ["战斗", "莉莉娜 · 原型", "血量", "10"], "the board is as it was");
+    // tapped, a value is asked for; what is typed is what the sprite has, and what is saved
+    await hand.press(await middle(value(0))); await page.waitForTimeout(300);
+    assert.equal(await page.locator("dialog input").inputValue(), "10");
+    await type("6");
+    assert.deepEqual(await board(), ["战斗", "莉莉娜 · 原型", "血量", "6"]);
+    assert.equal(String((await now()).variables.find((q) => q.id === "H").value), "6");
+    await page.screenshot({ path: `tmp/board-edited-${how}.png` });
+    // the foot of a board: the block that names a variable, plugged in there, puts the variable on the board and is gone; the palette does not list it any more
+    const foot = async (id = "B") => { const r = await page.locator(`${WS} [data-id="${id}"] > g > text`, { hasText: "放上来" }).boundingBox(); return { x: r.x + r.width + 8, y: r.y - 4 }; };
+    await take("变量", "data_get", await foot()); await page.screenshot({ path: `tmp/board-taken-${how}.png` });
+    assert.deepEqual(await board(), ["战斗", "莉莉娜 · 原型", "血量", "6", "速度", "3"]);
+    got = await blocks(); assert.deepEqual([got[0].extraState, got.length], [{ cells: ["H", "S"] }, 3], "nothing is left of the block that was plugged in");
+    assert.deepEqual(await palette(), ["分数"]);
+    await tap(page.locator("#undo")); assert.deepEqual([(await blocks())[0].extraState, await palette()], [{ cells: ["H"] }, ["速度", "分数"]], "one step");
+    await tap(page.locator("#redo")); assert.deepEqual([(await blocks())[0].extraState, await palette()], [{ cells: ["H", "S"] }, ["分数"]]);
+    // a shared one does not go on a board
+    await take("变量", "data_get", await foot()); got = await blocks();
+    assert.deepEqual([got[0].extraState, got.length, got.at(-1).fields.VAR.id], [{ cells: ["H", "S"] }, 4, "G"]);
+    // the plus: a new variable of this sprite, on this board
+    await hand.press(await middle(page.locator(`${WS} [data-id="B"] > .la-press`))); await page.waitForTimeout(300); await type("护甲");
+    let file = await now(); const armour = file.variables.find((q) => q.name === "护甲");
+    assert.deepEqual([armour.spriteId, file.sprites[0].scripts.blocks[0].extraState.cells], [lilina.id, ["H", "S", armour.id]]);
+    assert.deepEqual(await board(), ["战斗", "莉莉娜 · 原型", "血量", "6", "速度", "3", "护甲", "0"]);
+    // a name that is tapped: renamed, and deleted, which undo takes back with its place on the board
+    const cell = async (name, what) => { await hand.press(await middle(tile(name))); await page.waitForTimeout(300); await tap(page.locator("dialog .btn", { hasText: what })); await page.waitForTimeout(400); };
+    await cell("护甲", "改名"); await type("盔甲"); assert.deepEqual((await board()).slice(-2), ["盔甲", "0"]); assert.equal((await now()).variables.find((q) => q.id === armour.id).name, "盔甲");
+    await cell("盔甲", "删除变量"); assert.deepEqual([(await board()).slice(-2), (await now()).variables.some((q) => q.id === armour.id)], [["速度", "3"], false]);
+    await tap(page.locator("#undo")); assert.deepEqual([(await board()).slice(-2), (await now()).variables.find((q) => q.id === armour.id)?.spriteId], [["盔甲", "0"], lilina.id]);
+    // taken off the board, it is in the palette again, and still the sprite's own
+    await cell("速度", "从板上拿下来");
+    assert.deepEqual([(await blocks())[0].extraState.cells, await palette()], [["H", armour.id], ["速度", "分数"]]);
+    assert.equal((await now()).variables.find((q) => q.id === "S").spriteId, lilina.id);
+    // "set" has a socket and no menu: only a name fits, and it says which variable
+    await take("变量", "data_setcell", { x: 640, y: 600 });
+    const socket = async () => { const r = await page.locator(`${WS} .data_setcell > g > text`, { hasText: "将" }).boundingBox(); return { x: r.x + r.width + 8, y: r.y - 4 }; };
+    await take("运动", "motion_x", await socket());
+    const set = async () => (await blocks()).find((b) => b.type === "data_setcell");
+    assert.equal((await set()).inputs.CELL, undefined, "a value that is no name does not go in");
+    await hand.drag(await middle(tile("血量")), await (async () => { const q = await socket(); return { x: q.x + 14, y: q.y + 12 }; })());
+    assert.deepEqual((await set()).inputs.CELL, { block: { type: "data_get", id: (await set()).inputs.CELL.block.id, fields: { VAR: { id: "H" } } } });
+    await page.screenshot({ path: `tmp/board-set-${how}.png` });
+    await hand.twice(await u.grip("data_setcell", WS)); await page.waitForTimeout(400);
+    assert.deepEqual((await board()).slice(2, 4), ["血量", "0"], "run, it sets the variable in its socket");
+
+    // ---- clones: each has its own, and the board shows the one that was tapped on the stage ----
+    const q = newProject(), [she, hammer] = q.sprites, number = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } });
+    const spawn = (x, y, hp, next) => ({ type: "control_cloneabsolute", fields: { TARGET: "_self_" }, inputs: { X: number(x), Y: number(y), GIVE_H: { shadow: { type: "la_birthvalue", fields: { TEXT: String(hp) } } } }, ...(next ? { next: { block: next } } : {}) });
+    q.variables = [{ ...v("H", "血量", she, 10), atBirth: true }];
+    she.scripts.blocks = [
+      { type: "data_board", id: "B", x: 60, y: 320, extraState: { cells: ["H"] } },
+      { type: "event_onstage", x: 60, y: 40, next: { block: { type: "control_if", inputs: { COND: { block: { type: "op_equals", inputs: { A: { block: { type: "data_get", fields: { VAR: { id: "H" } } } }, B: words("10") } } }, DO: { block: spawn(0, 120, 7, spawn(150, 120, 4)) } } } } },
+    ];
+    await load(q);
+    await tap(page.locator("#flag")); await page.waitForTimeout(500); await stageView("editor"); await page.waitForTimeout(300);
+    const st = await page.locator("#stage").boundingBox(), at = ([x, y]) => ({ x: st.x + (x / 480 + 0.5) * st.width, y: st.y + (0.5 - y / 360) * st.height });
+    const one = at([0, 120]), two = at([150, 120]), hp = async () => (await board()).slice(1);
+    assert.deepEqual(await hp(), ["莉莉娜 · 原型", "血量", "10"]);
+    await hand.press(one); await page.waitForTimeout(300); assert.deepEqual(await hp(), ["莉莉娜 · 克隆体 1", "血量", "7"]);
+    await page.screenshot({ path: `tmp/board-clone-${how}.png` });
+    // the block that names it, tapped twice, answers for the same one
+    await hand.drag(await middle(tile("血量")), { x: 760, y: 700 }); await hand.twice(await u.grip("data_get", `${WS} > .blocklyBlockCanvas >`)); await page.waitForTimeout(200);
+    assert.equal(await page.locator(".answer").textContent(), "7");
+    await hand.press(two); await page.waitForTimeout(300); assert.deepEqual(await hp(), ["莉莉娜 · 克隆体 2", "血量", "4"]);
+    // what is typed goes to the one that is looked at, and to no other
+    await hand.press(one); await page.waitForTimeout(300); await hand.press(await middle(value(0))); await page.waitForTimeout(300); await type("6");
+    assert.deepEqual(await hp(), ["莉莉娜 · 克隆体 1", "血量", "6"]);
+    await hand.press(two); await page.waitForTimeout(300); assert.deepEqual(await hp(), ["莉莉娜 · 克隆体 2", "血量", "4"]);
+    await tap(page.locator("#sprites .card", { hasText: "莉莉娜" })); await page.waitForTimeout(300); assert.deepEqual(await hp(), ["莉莉娜 · 原型", "血量", "10"], "her card is the sprite itself");
+    await hand.press(await middle(value(0))); await page.waitForTimeout(300); await type("12");
+    await hand.press(one); await page.waitForTimeout(300); assert.deepEqual(await hp(), ["莉莉娜 · 克隆体 1", "血量", "6"], "those that are born keep what they have");
+    assert.equal(String((await now()).variables[0].value), "12", "only the sprite itself is saved");
+    // the one that is looked at goes while a value is being typed for it: it is said, and what is typed goes nowhere
+    await hand.press(await middle(value(0))); await page.waitForTimeout(300);
+    await page.locator("#stop").evaluate((e) => e.click()); await page.waitForTimeout(300);
+    assert.match(await page.locator("#toast").textContent(), /克隆体不在了/);
+    await type("99");
+    assert.match(await page.locator("#toast").textContent(), /没有改/); assert.deepEqual(await hp(), ["莉莉娜 · 原型", "血量", "12"]);
+    assert.equal(String((await now()).variables[0].value), "12");
+
+    // ---- kept: loaded again the board is as it was; found by typing; a copy is empty; given away, it comes with variables of the same names; deleted, its variables are in the palette ----
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600);
+    assert.deepEqual(await board(), ["变量板", "莉莉娜 · 原型", "血量", "12"]);
+    await page.mouse.move(st.x + 20, st.y + 20); await page.keyboard.press("Tab"); await page.locator(".finder input").fill("血量"); await page.waitForTimeout(200);
+    assert.match(await page.locator(".finder-row").first().textContent(), /血量/); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+    assert.equal((await blocks()).filter((b) => b.type === "data_get" && b.fields.VAR.id === "H").length, 2, "what was found is one more block that names it");
+    const label = () => middle(page.locator(`${WS} [data-id="B"] > g > text`, { hasText: "莉莉娜" }));
+    await hand.press(await label()); for (const key of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${key}`);
+    let all = (await blocks()).filter((b) => b.type === "data_board");
+    assert.deepEqual(all.map((b) => b.extraState), [{ cells: ["H"] }, undefined], "a variable is on one board");
+    await hand.carry(await label(), async (move) => move(await middle(page.locator("#sprites .card", { hasText: "锤子" }))));
+    file = await now(); const theirs = file.variables.find((t) => t.spriteId === hammer.id);
+    assert.deepEqual([theirs?.name, file.sprites[1].scripts.blocks.map((b) => [b.type, b.extraState])], ["血量", [["data_board", { cells: [theirs.id] }]]]);
+    assert.deepEqual(await palette(), []);
+    await hand.press(await label()); await page.keyboard.press("Delete");
+    all = (await blocks()).filter((b) => b.type === "data_board"); assert.equal(all.length, 1, "the empty copy is left");
+    assert.deepEqual([await palette(), (await now()).variables.some((t) => t.id === "H")], [["血量"], true], "the variable is still there");
+
+    // ---- from before: "set" with a menu is not offered, and runs as it did ----
+    assert.equal(await page.locator(".blocklyFlyout .data_set").count(), 0);
+    const old = newProject(); old.variables = [v("H", "血量", old.sprites[0], 10)];
+    old.sprites[0].scripts.blocks = [{ type: "data_set", id: "O", x: 60, y: 60, fields: { VAR: { id: "H" } }, inputs: { VALUE: words("5") } }];
+    await load(old); await hand.twice(await u.grip("data_set", WS)); await page.waitForTimeout(400);
+    assert.equal(String((await now()).variables[0].value), "5");
     assert.deepEqual(errors, []);
     await context.close();
   });

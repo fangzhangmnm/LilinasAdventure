@@ -93,6 +93,8 @@ export interface VmSprite extends Pose, Tone {
     bubble: string | null;
     /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
     young: 0 | 1 | 2;
+    /** Of a clone: the how-manieth it is of all that were made since everything last stopped, from 1. Only for telling them apart by eye. */
+    born?: number;
 }
 export declare class Vm {
     /** Sprites and their clones, bottom layer first; then the scenes, then the app. */
@@ -135,6 +137,8 @@ export declare class Vm {
     clock: () => number;
     /** The sums and products being worked out right now, innermost last, and how far each has counted. */
     private readonly counting;
+    /** Clones made since everything last stopped. */
+    private made;
     /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
     constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
@@ -154,6 +158,12 @@ export declare class Vm {
     }[];
     /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */
     valueOf(v: Variable): Value;
+    /** What this one has for it: a clone has its own of what belongs to its sprite. Scripts read the same way. */
+    valueIn(s: VmSprite, v: Variable): Value;
+    /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. */
+    setValueIn(s: VmSprite, v: Variable, value: Value): void;
+    /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
+    has(s: VmSprite): boolean;
     /** The sprite itself, never a clone. */
     sprite(id: string): VmSprite;
     private original;
@@ -213,8 +223,8 @@ export declare class Vm {
     toggleStack(spriteId: string, topId: string): void;
     /** Double-tapping a block in the palette: run that one block. */
     runLoose(spriteId: string, block: BlockState): void;
-    /** What a reporter block says right now. */
-    report(spriteId: string, block: BlockState): Value;
+    /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
+    report(spriteId: string, block: BlockState, asked?: VmSprite): Value;
     private fireKey;
     /** Starts every script under a hat like these, and returns them. One that is still going starts over in its old place. */
     private startHats;
@@ -261,6 +271,8 @@ export declare class Vm {
     private hush;
     private read;
     private write;
+    /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
+    private cell;
     private varId;
     private resize;
     private target;

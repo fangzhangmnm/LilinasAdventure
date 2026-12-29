@@ -15,8 +15,8 @@ export interface StageHooks {
     present: (s: VmSprite) => boolean;
     /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */
     marks: () => Marks | null;
-    /** The pointer was let go of the sprite (or the clone of it) it went down on, dragged or not. */
-    picked: (spriteId: string) => void;
+    /** The pointer was let go of the sprite, or the clone of one, it went down on, dragged or not. */
+    picked: (sprite: VmSprite) => void;
     /** A sprite was moved by hand; `done` on release. */
     moved: (done: boolean) => void;
     /** The sprite is in the hand, which is there on the page (null: it is in no hand any more). true: that is over its box. */
@@ -29,7 +29,7 @@ export interface StageHooks {
     looked: () => void;
 }
 export interface Marks {
-    /** The sprite whose scripts are open; null: they are those of a scene or of the app. */
+    /** The sprite whose scripts are open, or the clone of it that is looked at; null: they are those of a scene or of the app. */
     sprite: VmSprite | null;
     /** The colour of a collision category while collision shapes are shown, else null. */
     shapeColour: ((category: string) => string) | null;

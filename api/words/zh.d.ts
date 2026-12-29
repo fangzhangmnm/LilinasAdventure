@@ -54,6 +54,17 @@ export declare const zh: {
     variableTaken: (name: string) => string;
     variableLabel: (sprite: string, name: string) => string;
     variableKept: (name: string, sprite: string) => string;
+    renameVariable: string;
+    deleteVariable: string;
+    boardUntitled: string;
+    boardTake: string;
+    boardOriginal: (sprite: string) => string;
+    boardClone: (sprite: string, n: number) => string;
+    boardCellBody: string;
+    boardOff: string;
+    boardValueTitle: (name: string) => string;
+    boardGone: (name: string) => string;
+    boardLeft: (sprite: string) => string;
     define: string;
     tailCallBefore: string;
     tailCallAfter: string;
@@ -277,6 +288,7 @@ export declare const zh: {
     warnNoScene: string;
     warnNoClone: string;
     warnNotAtBirth: (name?: string) => string;
+    warnNoCell: string;
     asOriginal: string;
     births: string;
     birthsBody: string;
@@ -456,6 +468,10 @@ export declare const zh: {
         data_change: string;
         data_show: string;
         data_hide: string;
+        data_setcell: string;
+        data_changecell: string;
+        data_showcell: string;
+        data_hidecell: string;
     };
     /** What can be picked on a block. */
     menu: {

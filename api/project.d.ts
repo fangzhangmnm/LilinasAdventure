@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.23.0";
+export declare const FORMAT_VERSION = "1.24.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -135,6 +135,15 @@ export declare const GIVE = "GIVE_";
 export declare const BIRTH_VALUE = "la_birthvalue";
 /** The variables, by id, that a block like that gives a value to. */
 export declare const givenBy: (b: BlockState) => string[];
+/** The board that some of a sprite's own variables are kept on, and what is written on it. */
+export declare const BOARD = "data_board";
+/** The variables on a board, by id, in order. */
+export declare const cellsOf: (b: BlockState) => string[];
+/** The blocks that do something to a variable which a block in this input names, and the block that names one. */
+export declare const CELL = "CELL";
+export declare const NAME_BLOCK = "data_get";
+export declare const isCellBlock: (type: string) => boolean;
+export declare const takesCell: (type: string) => boolean;
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export declare const needsScene: (type: string) => boolean;
 export declare class ProjectError extends Error {

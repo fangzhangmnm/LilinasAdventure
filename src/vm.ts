@@ -27,6 +27,10 @@
 // while its scene is off. The app is in no scene and has none of this: blocks about places, looks, cameras and clones do nothing in its scripts, and say so.
 // The flag of a scene has that one played instead of whichever is, and so does "switch"; the app goes on. The flag of the app is the game from the start:
 // everything stops, the app begins, and the opening scene is played.
+// Variables with a socket (not in Scratch): "set", "change", "show" and "hide" take the variable as a block that names it, in their input CELL, and do to it what
+// the ones with a menu do. The block in there is not asked for its value. With nothing in the socket they do nothing, and say so.
+// By hand: valueIn() and setValueIn() read and write what one sprite or clone has, that one alone. Clones are counted as they are made, so that the editor can
+// say which one it looks at; scripts cannot ask for that number.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, mod, runOf, series } from "./calc.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
@@ -34,7 +38,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, needsScene, sameName } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName } from "./project.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
@@ -179,6 +183,8 @@ export interface VmSprite extends Pose, Tone {
   bubble: string | null;
   /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
   young: 0 | 1 | 2;
+  /** Of a clone: the how-manieth it is of all that were made since everything last stopped, from 1. Only for telling them apart by eye. */
+  born?: number;
 }
 
 /** What a script says when it lets go: nothing = until the next frame; "return" = done here;
@@ -257,6 +263,8 @@ export class Vm {
   clock: () => number = () => performance.now();
   /** The sums and products being worked out right now, innermost last, and how far each has counted. */
   private readonly counting: { index: string | undefined; k: number }[] = [];
+  /** Clones made since everything last stopped. */
+  private made = 0;
 
   /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
   constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
@@ -304,6 +312,12 @@ export class Vm {
   }
   /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */
   valueOf(v: Variable): Value { return v.spriteId === null ? v.value : this.sprite(v.spriteId).own.get(v.id) ?? 0; }
+  /** What this one has for it: a clone has its own of what belongs to its sprite. Scripts read the same way. */
+  valueIn(s: VmSprite, v: Variable): Value { return v.spriteId === null ? v.value : s.own.get(v.id) ?? 0; }
+  /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. */
+  setValueIn(s: VmSprite, v: Variable, value: Value): void { if (v.spriteId === null) v.value = value; else s.own.set(v.id, value); }
+  /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
+  has(s: VmSprite): boolean { return this.sprites.includes(s); }
 
   /** The sprite itself, never a clone. */
   sprite(id: string): VmSprite {
@@ -420,6 +434,7 @@ export class Vm {
     for (const s of stay) { s.bubble = null; s.pitch = s.pan = 0; }
     this.hush();
     this.sprites.splice(0, this.sprites.length, ...stay);
+    this.made = 0;
   }
   keyDown(key: string): void {
     if (this.held.has(key)) return;
@@ -435,7 +450,7 @@ export class Vm {
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
-    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), heard: new Map(), young: by.young ? 2 : 1 };
+    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.startHats(MADE, [c], true);
   }
@@ -459,12 +474,12 @@ export class Vm {
     const program = flatten([block]);
     this.threads.push(this.thread(this.sprite(spriteId), program.tops[0]!, () => program, true));
   }
-  /** What a reporter block says right now. */
-  report(spriteId: string, block: BlockState): Value {
+  /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
+  report(spriteId: string, block: BlockState, asked: VmSprite = this.sprite(spriteId)): Value {
     this.warned.clear();
     const program = flatten([block]);
     this.args = NO_ARGS;
-    return this.value(this.sprite(spriteId), program, program.tops[0]!);
+    return this.value(asked, program, program.tops[0]!);
   }
 
   private fireKey(key: string): void {
@@ -751,7 +766,10 @@ export class Vm {
       case "data_change": return this.write(s, n, toNumber(this.read(s, n)) + number("VALUE"));
       case "data_show": { const v = this.variables.get(this.varId(n)); if (v) v.shown = true; return; }
       case "data_hide": { const v = this.variables.get(this.varId(n)); if (v) v.shown = false; return; }
-      default: return; // a loose reporter: nothing to do
+      case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, c, this.input(t, id, "VALUE", true)); return; }
+      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, c, toNumber(this.read(s, c)) + number("VALUE")); return; }
+      case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
+      default: return; // a loose reporter, or a board: nothing to do
     }
   }
 
@@ -859,11 +877,18 @@ export class Vm {
 
   private read(s: VmSprite, n: Node): Value {
     const v = this.variables.get(this.varId(n));
-    return !v ? 0 : v.spriteId === null ? v.value : s.own.get(v.id) ?? 0;
+    return v ? this.valueIn(s, v) : 0;
   }
   private write(s: VmSprite, n: Node, value: Value): void {
     const v = this.variables.get(this.varId(n));
-    if (v && v.spriteId === null) v.value = value; else if (v) s.own.set(v.id, value);
+    if (v) this.setValueIn(s, v, value);
+  }
+  /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
+  private cell(t: Thread, id: string, n: Node): Node | undefined {
+    const c = t.program()?.nodes.get(n.inputs[CELL] ?? "");
+    if (c && isCellBlock(c.type)) return c;
+    this.warn(t.sprite, id, "cell", T.warnNoCell);
+    return undefined;
   }
   private varId(n: Node): string { return String((n.fields.VAR as { id?: string } | undefined)?.id ?? ""); }
 

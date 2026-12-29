@@ -3,20 +3,24 @@
 // it does; none of its code.
 // What can be found is what is in the palette right now, read off the palette itself. A new kind of block that shows up
 // there can be found without being listed here; other names for it go into `also` in words/.
-// (For now, until the library of blocks has a register of its own.)
+// (For now, until the library of blocks has a register of its own.) The variables that stand on a board are not in the palette: they are found on
+// their boards, and what is picked is the block that names one.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { boardsOf, cellsOn, nameBlock, onBoards } from "./board-blocks.ts";
 import { fnWords } from "./fn-names.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
 import { el } from "./dialogs.ts";
+import type { BlockState } from "./project.ts";
 import { T, otherNames } from "./strings.ts";
 import { MENU } from "./vm.ts";
 
 
 /** One menu on a block or on the grey block in one of its slots, and what to pick in it. */
 interface Pick { slots: string[]; field: string; value: string }
-interface Row { block: Block; pick: Pick | null; parts: Part[]; note: string[] }
+/** `block`: the one in the palette that is copied. `piece`: there is none, this is made instead. */
+interface Row { block: Block | null; piece: BlockState | null; colour: string; round: boolean; pick: Pick | null; parts: Part[]; note: string[] }
 type Part = { kind: "word" | "slot" | "gate" | "choice"; text: string } | { kind: "image"; src: string };
 
 const WIDTH = 340, HEIGHT = 380;
@@ -62,19 +66,27 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
 
 const words = (parts: Part[], kinds: string[]): string => parts.map((p) => (p.kind !== "image" && kinds.includes(p.kind) ? p.text : "")).filter(Boolean).join(T.gap);
 
-/** Everything in the palette, from top to bottom. */
-function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
+/** Everything in the palette, from top to bottom. `kept`: the variables that are on a board, which are not offered from here. */
+function readPalette(palette: Blockly.WorkspaceSvg, kept: ReadonlySet<string>): Named<Row>[] {
   const seen = new Set<string>();
   const once = (key: unknown[]): boolean => { const k = JSON.stringify(key); return !seen.has(k) && !!seen.add(k); };
   return palette.getTopBlocks(true).map((block) => {
     const parts = partsOf(block, null), menus = menusOn(block), other = otherNames(block.type), note = other.shown;
+    const look = { block, piece: null, colour: block.getColour(), round: !!block.outputConnection, note };
     const picks = menus.flatMap((m) => m.options.flatMap(([text, value]) => {
       const pick: Pick = { slots: m.slots, field: m.field, value }, p = partsOf(block, { pick, text });
       // each variable has a block of its own in the palette, and every one of those has all of them in its menu
-      return once([block.type, words(p, ["word", "choice"]), value]) ? [{ name: words(p, ["word", "choice"]), row: { block, pick, parts: p, note } }] : [];
+      return !(m.field === "VAR" && kept.has(value)) && once([block.type, words(p, ["word", "choice"]), value]) ? [{ name: words(p, ["word", "choice"]), row: { ...look, pick, parts: p } }] : [];
     }));
-    return { names: [words(parts, ["word"]), ...other.all], row: { block, pick: null, parts, note }, picks };
+    return { names: [words(parts, ["word"]), ...other.all], row: { ...look, pick: null, parts }, picks };
   });
+}
+/** The variables on the boards of these scripts, each as the block that names it. */
+function readBoards(ws: Blockly.WorkspaceSvg): Named<Row>[] {
+  return boardsOf(ws).flatMap((b) => cellsOn(b).map((id) => {
+    const text = ws.getVariableMap().getVariableById(id)?.getName() ?? "";
+    return { names: [text], row: { block: null, piece: nameBlock(id), colour: b.getColour(), round: true, pick: null, parts: [{ kind: "choice" as const, text }], note: [] }, picks: [] };
+  }));
 }
 
 // ---- the window -------------------------------------------------------------
@@ -90,11 +102,21 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
 
   /** What was picked in the menu of a row. */
   const set = (row: Row) => ([block]: Block[]): void => { const p = row.pick; if (p && block) at(block, p.slots)?.setFieldValue(p.value, p.field); };
+  /** The block of a row to pick up: the one in the palette, or one made for it in the scripts, in a step of the undo list that the caller closes or hands on. */
+  const blockOf = (row: Row): Block | null => {
+    if (row.block) return row.block.isDeadOrDying() ? null : row.block;
+    Blockly.Events.setGroup(true);
+    return Blockly.serialization.blocks.append(row.piece!, ws, { recordUndo: true }) as Block;
+  };
   const carry = (row: Row, start: PointerEvent, pressed: boolean): void => {
-    if (!row.block.isDeadOrDying()) carrier.carry([row.block], start, { jump: true, pressed, clickHolds: true, started: set(row) });
+    const block = blockOf(row);
+    if (block) carrier.carry([block], start, { jump: true, pressed, clickHolds: true, started: set(row), prepared: !row.block });
   };
   /** There is no mouse to hang it on: it goes down where the window was. */
-  const put = (row: Row, where: Point): void => { if (!row.block.isDeadOrDying()) carrier.put(row.block, where, set(row)); };
+  const put = (row: Row, where: Point): void => {
+    const block = blockOf(row);
+    if (block) try { carrier.put(block, where, set(row)); } finally { if (!row.block) Blockly.Events.setGroup(false); }
+  };
 
   function close(): void { const b = box; box = null; b?.remove(); } // removing it blurs it, which closes it
 
@@ -104,7 +126,7 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
     const palette = ws.getFlyout()?.getWorkspace();
     if (!palette) return;
     Blockly.hideChaff();
-    const all = readPalette(palette);
+    const all = [...readBoards(ws), ...readPalette(palette, onBoards(ws))];
     const mine = (box = el("div", "finder")), input = el("input", "field"), list = el("div", "finder-list");
     input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.placeholder = T.findBlock;
     input.setAttribute("aria-label", T.findBlock);
@@ -127,8 +149,8 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       mark(0, false);
     };
     function line(row: Row, i: number): HTMLElement {
-      const e = el("div", "finder-row"), b = el("span", `finder-block${row.block.outputConnection ? " round" : ""}`);
-      b.style.background = row.block.getColour();
+      const e = el("div", "finder-row"), b = el("span", `finder-block${row.round ? " round" : ""}`);
+      b.style.background = row.colour;
       for (const p of row.parts) {
         if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else b.append(el("span", p.kind, p.text));
       }

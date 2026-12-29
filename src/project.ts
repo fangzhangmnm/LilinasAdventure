@@ -37,7 +37,14 @@
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
 //   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
 //     that one is in; in the last one only a scene, or "-", none. It has that scene played instead of whichever is.
+//   data_setcell, data_changecell, data_showcell, data_hidecell: what data_set, data_change, data_show and data_hide do, to the variable that the block in their
+//     input CELL names. Only a data_get can be in there, as a block and not as a shadow; it is not asked for a value. With nothing in there they do nothing.
+//     The four with a menu are not offered any more; they mean what they always did, and are not read as these.
 // Only for reading; what runs is the same with and without:
+//   data_board: a board that some of the variables of the sprite whose scripts it stands in are kept on, for whoever makes the project to keep them in groups.
+//     field TITLE: what the group is called, which may be nothing, and may be what another board is called. extraState { cells: [ids of variables] }, in the
+//     order they stand on it; without extraState it is empty. Every one of them belongs to that sprite alone, and is on no other board. A variable need not
+//     be on any. It has no inputs.
 //   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
 //     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
 //   breaks: [names of inputs] in the extraState of a block with several parameters: each of these starts a new line of the block. The name of an input that is
@@ -53,7 +60,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.23.0";
+export const FORMAT_VERSION = "1.24.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -180,6 +187,16 @@ export const BIRTH_VALUE = "la_birthvalue";
 /** The variables, by id, that a block like that gives a value to. */
 export const givenBy = (b: BlockState): string[] => (isSpawn(b.type) ? Object.entries(b.inputs ?? {}).flatMap(([name, { block, shadow }]) =>
   (name.startsWith(GIVE) && (block ?? (shadow && !(shadow.type === BIRTH_VALUE && shadow.fields?.TEXT === ""))) ? [name.slice(GIVE.length)] : [])) : []);
+
+/** The board that some of a sprite's own variables are kept on, and what is written on it. */
+export const BOARD = "data_board";
+/** The variables on a board, by id, in order. */
+export const cellsOf = (b: BlockState): string[] => (b.type === BOARD ? ((b.extraState as { cells?: string[] } | undefined)?.cells ?? []) : []);
+/** The blocks that do something to a variable which a block in this input names, and the block that names one. */
+export const CELL = "CELL";
+export const NAME_BLOCK = "data_get";
+export const isCellBlock = (type: string): boolean => type === NAME_BLOCK;
+export const takesCell = (type: string): boolean => type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell";
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
@@ -316,6 +333,16 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       if (b.type === "sensing_touchingcategory") for (const f of ["MINE", "THEIRS"]) if (b.fields?.[f] !== ANY_CATEGORY && !isCategory(b.fields?.[f])) fail(`${at} uses a collision category that is not in the file`);
       const sound = b.fields?.SOUND;
       if (sound !== undefined && sound !== NOTHING && !soundIds.has(sound as string)) fail(`${at} uses a sound that is not in the file`);
+      if (takesCell(b.type)) {
+        const named = b.inputs?.[CELL];
+        if (named && !(named.block && !named.shadow && isCellBlock(named.block.type))) fail(`${at} has a ${b.type} with something in its socket that does not name a variable`);
+      }
+      if (b.type === BOARD) {
+        if (b.fields?.TITLE !== undefined && typeof b.fields.TITLE !== "string") fail(`${at} has a board whose title is not text`);
+        if (Object.keys(b.inputs ?? {}).length) fail(`${at} has a board with something plugged into it`);
+        const cells = b.extraState === undefined ? [] : isObj(b.extraState) ? b.extraState.cells : null;
+        if (!(Array.isArray(cells) && cells.every((q) => typeof q === "string"))) fail(`${at} has a board whose cells are not ids of variables`);
+      }
     }
     try { checkProcedures([...walkBlocks(blocks)]); } catch (e) { fail(`${at}: ${(e as Error).message}`); }
     const size = num(s.size, `${at} size`);
@@ -350,6 +377,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   for (const s of sprites) {
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
     if (new Set(names).size !== names.length) fail(`${s.name} has two variables with the same name`);
+    const kept = [...walkBlocks(s.scripts.blocks)].flatMap(cellsOf);
+    if (kept.some((id) => !variables.some((v) => v.id === id && v.spriteId === s.id))) fail(`${s.name} has a board with a variable that is not its own`);
+    if (new Set(kept).size !== kept.length) fail(`${s.name} has a variable on two boards`);
   }
   const fps = raw.framesPerSecond;
   const framesPerSecond: FramesPerSecond = fps === 30 || fps === 60 ? fps : fail("framesPerSecond is neither 30 nor 60");

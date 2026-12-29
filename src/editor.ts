@@ -6,6 +6,7 @@ import * as Blockly from "blockly/core";
 import * as en from "blockly/msg/en";
 import * as zh from "blockly/msg/zh-hans";
 import { DIRECTOR_TOOLBOX, NAMED, NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
+import { paintBoards, setUpBoards, syncBoards } from "./board-blocks.ts";
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
@@ -17,7 +18,7 @@ import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { createMathView } from "./math-view.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
-import { type BlockState, type BlocksState, walkBlocks } from "./project.ts";
+import { BOARD, type BlockState, type BlocksState, walkBlocks } from "./project.ts";
 import { createSelection } from "./selection.ts";
 import { foldNames, sheet } from "./source-field.ts";
 import { letVariablesIntoText } from "./source-drop.ts";
@@ -66,6 +67,8 @@ export interface Editor {
   refreshPalette: () => void;
   /** True while a block or the workspace is being dragged. */
   busy: () => boolean;
+  /** The boards show whose variables they are and what each is right now. */
+  paintBoards: () => void;
 }
 
 /** Two taps within this long (ms) and this near (px) are a double tap. Not "on the same block": the edges of nested blocks
@@ -109,6 +112,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   ws.registerToolboxCategoryCallback(VARIABLE_CATEGORY, variableCategory);
   ws.registerButtonCallback(NEW_VARIABLE, () => void hooks.newVariable().then((name) => { if (name !== null) ws.getVariableMap().createVariable(name); }));
   setUpProcedures(ws);
+  setUpBoards(ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   let palette: unknown = null;
   const setPalette = (next: unknown): void => { if (next !== palette) { palette = next; ws.updateToolbox(next as Blockly.utils.toolbox.ToolboxDefinition); } };
@@ -162,6 +166,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       ws.refreshToolboxSelection();
     }
     syncSpawns(ws); // after the variables are known
+    if (syncBoards(ws)) ws.refreshToolboxSelection();
     schedule();
   });
 
@@ -184,7 +189,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   function tap(block: Blockly.BlockSvg): void {
     if (math.tap(block)) { last = null; return; }
     const root = block.getRootBlock();
-    if (!second(root)) return;
+    if (root.type === BOARD || !second(root)) return; // a board is not a script
     if (root.outputConnection) hooks.runReporter(save(root), root.getSvgRoot().getBoundingClientRect());
     else hooks.runStack(root.id);
   }
@@ -223,6 +228,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
         nameIndices(ws);
         syncProcedures(ws);
         syncSpawns(ws);
+        syncBoards(ws);
         foldNames(ws);
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();
@@ -256,5 +262,6 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     resize: () => Blockly.svgResize(ws),
     refreshPalette: () => ws.refreshToolboxSelection(),
     busy: () => ws.isDragging(),
+    paintBoards: () => paintBoards(ws),
   };
 }

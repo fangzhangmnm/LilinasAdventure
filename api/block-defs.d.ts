@@ -33,6 +33,7 @@ export declare const DIRECTOR_TOOLBOX: {
     contents: Json[];
     kind: string;
 };
+/** A board to take, the variables that are on no board of these scripts, and what is done to a variable. Those on a board are taken from there. */
 export declare function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition;
 export declare function defineBlocks(): void;
 export {};

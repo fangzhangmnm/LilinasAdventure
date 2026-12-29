@@ -1,0 +1,292 @@
+// A board: a block on which some of the variables of the sprite whose scripts are open stand together, a line for each: its name, and what it is right now in
+// the one of them that is looked at. It is a group for whoever makes the project, like a #region and not like an object: the variables are that sprite's own
+// with or without it, scripts run the same, and deleting a board lets its variables go back to the palette. There may be several; a variable is on one at most.
+// Dragging a name off a board gives the small block that names the variable. That block reads it where a value goes, and says which variable is meant in
+// the socket of "set", "change", "show" and "hide", where nothing else fits. It has no menu to pick another from: it is taken off a board or out of the
+// palette as what it is, and renaming and deleting are in the menu of the block, as in Scratch, and on the board. Plugged into the foot of a board it puts
+// its variable on that board, and is gone.
+// Saved with the block: its title, and extraState { cells: [ids] }. Whose it is and the values are looked up each time it is painted.
+// created 2026-12-29 by Claude Code
+import * as Blockly from "blockly/core";
+import { compact, outlineOf } from "./block-look.ts";
+import { choose } from "./dialogs.ts";
+import { pieceOver, pressedOn } from "./drag-piece.ts";
+import { quietly } from "./procedure-blocks.ts";
+import { BOARD, type BlockState, NAME_BLOCK, isCellBlock, takesCell } from "./project.ts";
+import { T } from "./strings.ts";
+
+/** Filled in by the app. */
+export const boards = {
+  /** The variables that belong to whoever's scripts are open and to nobody else, by id: the name, and what the one that is looked at has for it right now, in words. */
+  own: (): ReadonlyMap<string, { name: string; value: string }> => new Map(),
+  /** Whose they are, and which one of them is looked at. */
+  whose: (): string => "",
+  /** A value was tapped: ask for another. */
+  edit: (_variable: string): void => {},
+  /** The plus was tapped. Resolves to a name that is free, or null. The variable made next is that sprite's own. */
+  name: async (): Promise<string | null> => null,
+};
+
+export type Board = Blockly.BlockSvg & {
+  /** In order. One that is no variable of this sprite (any more) is not shown and not saved; it is kept for when deleting it is undone. */
+  cells?: string[];
+  /** What the lines were last made for. */
+  laid?: string | undefined;
+};
+const HEAD = "HEAD", ROW = "ROW_", ADD = "ADD", TITLE = "TITLE", WHOSE = "WHOSE";
+/** Checks of the two sockets that only a block that names a variable fits into: the one on a block that does something to it, and the foot of a board. */
+export const NAMES = "la_cell";
+const TAKES = "la_board";
+const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Svg, Size } = Blockly.utils;
+
+export const boardsOf = (ws: Blockly.Workspace): Board[] => (ws.getBlocksByType(BOARD, false) as Board[]).filter((b) => !b.isInsertionMarker());
+/** The variables on a board, in order. */
+export const cellsOn = (b: Board): string[] => { const own = boards.own(); return (b.cells ?? []).filter((id) => own.has(id)); };
+const live = cellsOn;
+/** The variables that are on a board of these scripts. The others are in the palette. */
+export const onBoards = (ws: Blockly.Workspace): Set<string> => new Set(boardsOf(ws).flatMap(live));
+/** The block that names this variable. */
+export const nameBlock = (variable: string): BlockState => ({ type: NAME_BLOCK, fields: { VAR: { id: variable } } });
+const named = (b: Blockly.Block): string => String(b.getFieldValue("VAR"));
+/** The scripts a block of the palette is for. */
+const scriptsOf = (b: Blockly.Block): Blockly.WorkspaceSvg => (b.workspace as Blockly.WorkspaceSvg).targetWorkspace ?? (b.workspace as Blockly.WorkspaceSvg);
+
+// ---- what stands on a board -------------------------------------------------------------------------------
+
+abstract class Plate extends Blockly.Field<string> {
+  override EDITABLE = false;
+  override SERIALIZABLE = false;
+  constructor(text: string) { super(Blockly.Field.SKIP_SETUP); this.setValue(text); }
+  protected words(): number { return this.textElement_ ? getTextWidth(this.textElement_) : 0; }
+  protected board(): Board { return this.getSourceBlock() as Board; }
+  /** In the palette a board is only there to be taken. */
+  override isClickableInFlyout(): boolean { return false; }
+}
+
+/** The name of a variable. It looks like the block that comes off it when it is dragged; tapped, it asks what to do with the variable. */
+class NameTile extends Plate {
+  private outline: SVGPathElement | null = null;
+  readonly variable: string;
+  constructor(variable: string, name: string) { super(name); this.variable = variable; }
+  protected override initView(): void {
+    this.outline = createSvgElement(Svg.PATH, {}, this.fieldGroup_);
+    this.createTextElement_();
+    this.textContent_!.nodeValue = this.getValue(); // now: the others on the board ask how wide this one is
+    this.fieldGroup_!.classList.add("la-cell");
+  }
+  /** All on a board are as wide as the widest, so that what they are stands in a column. */
+  protected override updateSize_(): void {
+    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words();
+    const widest = Math.max(text, ...[...this.board().getFields()].map((f) => (f instanceof NameTile ? f.words() : 0)));
+    const w = compact() ? Math.max(32, widest + 20) : Math.max(40, widest + 28);
+    this.size_ = new Size(w, h);
+    this.positionTextElement_((w - text) / 2, text);
+    this.outline?.setAttribute("d", outlineOf([], this, w, h));
+  }
+  protected override showEditor_(): void { void cellMenu(this.board(), this.variable); }
+}
+
+/** What a variable is right now. Tapped, it asks for something else. */
+class ValueBox extends Plate {
+  private box: SVGRectElement | null = null;
+  readonly variable: string;
+  constructor(variable: string, text: string) { super(text); this.variable = variable; }
+  protected override initView(): void {
+    this.box = createSvgElement(Svg.RECT, {}, this.fieldGroup_);
+    this.createTextElement_();
+    this.fieldGroup_!.classList.add("la-value");
+  }
+  protected override updateSize_(): void {
+    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words(), w = Math.max(44, text + 18), r = compact() ? 6 : h / 2;
+    this.size_ = new Size(w, h);
+    this.positionTextElement_((w - text) / 2, text);
+    for (const [k, v] of Object.entries({ width: w, height: h, rx: r, ry: r })) this.box?.setAttribute(k, String(v));
+  }
+  show(text: string): void { if (text !== this.getValue()) this.setValue(text); }
+  protected override showEditor_(): void { boards.edit(this.variable); }
+}
+
+/** Words on a block that are a button. */
+class Press extends Plate {
+  private box: SVGRectElement | null = null;
+  private readonly run: (b: Board) => void;
+  constructor(text: string, run: (b: Board) => void) { super(text); this.run = run; }
+  protected override initView(): void {
+    this.box = createSvgElement(Svg.RECT, {}, this.fieldGroup_);
+    this.createTextElement_();
+    this.fieldGroup_!.classList.add("la-press");
+  }
+  protected override updateSize_(): void {
+    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words(), w = Math.max(h, text + 14);
+    this.size_ = new Size(w, h);
+    this.positionTextElement_((w - text) / 2, text);
+    for (const [k, v] of Object.entries({ width: w, height: h, rx: 6, ry: 6 })) this.box?.setAttribute(k, String(v));
+  }
+  protected override showEditor_(): void { this.run(this.board()); }
+}
+
+/** What a board is called. While it is called nothing, words say what it is. */
+class TitleField extends Blockly.FieldTextInput {
+  protected override getDisplayText_(): string { return this.getValue() ? super.getDisplayText_() : T.boardUntitled; }
+  protected override render_(): void {
+    super.render_();
+    this.fieldGroup_?.classList.toggle("la-unset", !this.getValue());
+  }
+  override isClickableInFlyout(): boolean { return false; }
+}
+
+/** The variable a block names. Not a menu: nothing happens when it is tapped, and it has no arrow. */
+class NameOnly extends Blockly.FieldVariable {
+  protected override createSVGArrow_(): void {}
+  protected override createTextArrow_(): void {}
+  override isClickable(): boolean { return false; }
+}
+
+class BoardDrag extends Blockly.dragging.BlockDragStrategy {
+  protected override getTargetBlock(): Blockly.BlockSvg {
+    if (!this.block.isInFlyout) for (const f of this.block.getFields()) {
+      const tile = f instanceof NameTile ? f.getSvgRoot() : null;
+      if (!pressedOn(tile)) continue;
+      const piece = pieceOver(tile, this.block.workspace, nameBlock((f as NameTile).variable));
+      piece.render();
+      return piece;
+    }
+    return super.getTargetBlock();
+  }
+}
+
+// ---- drawing ----------------------------------------------------------------------------------------------
+
+function build(b: Board): void {
+  b.appendEndRowInput(HEAD).appendField(new TitleField(""), TITLE).appendField(new Blockly.FieldLabel(""), WHOSE);
+  b.appendValueInput(ADD).setCheck(TAKES).appendField(new Press("＋", (q) => void add(q))).appendField(T.boardTake);
+}
+
+/** A line for each variable that is this sprite's own. Only when the names or their order have changed. */
+function lay(b: Board): void {
+  const own = boards.own(), rows = live(b), now = JSON.stringify(rows.map((id) => [id, own.get(id)!.name]));
+  if (now === b.laid) return;
+  b.laid = now;
+  quietly(() => {
+    for (const i of [...b.inputList]) if (i.name.startsWith(ROW)) b.removeInput(i.name, true);
+    for (const id of rows) {
+      const v = own.get(id)!;
+      b.appendEndRowInput(ROW + id).appendField(new NameTile(id, v.name)).appendField(new ValueBox(id, v.value));
+      b.moveInputBefore(ROW + id, ADD);
+    }
+  });
+}
+
+/** Every frame in which something may have changed: whose they are, and what each is. Not while a block is in the hand. The one in the palette is only there to be taken. */
+export function paintBoards(ws: Blockly.WorkspaceSvg): void {
+  if (ws.isDragging()) return;
+  const own = boards.own(), whose = boards.whose();
+  for (const b of boardsOf(ws)) {
+    lay(b);
+    quietly(() => {
+      if (b.getFieldValue(WHOSE) !== whose) b.setFieldValue(whose, WHOSE);
+      for (const f of b.getFields()) if (f instanceof ValueBox) f.show(own.get(f.variable)?.value ?? "");
+    });
+  }
+}
+
+const kept = new WeakMap<Blockly.Workspace, string>();
+/** After blocks or variables came, went or changed. Returns whether the palette has other variables to offer now. */
+export function syncBoards(ws: Blockly.WorkspaceSvg): boolean {
+  for (const b of boardsOf(ws)) lay(b);
+  const now = JSON.stringify([...onBoards(ws)].sort()), was = kept.get(ws);
+  kept.set(ws, now);
+  return was !== now;
+}
+
+// ---- changing what is on a board ---------------------------------------------------------------------------
+
+const written = (cells: readonly string[]): string => (cells.length ? JSON.stringify({ cells }) : "");
+/** One step of the undo list, or part of the one that is being made. */
+function step(run: () => void, group = Blockly.Events.getGroup()): void {
+  const was = Blockly.Events.getGroup();
+  Blockly.Events.setGroup(group || true);
+  try { run(); } finally { Blockly.Events.setGroup(was); }
+}
+function change(b: Board, cells: string[]): void {
+  const before = written(live(b)), after = written(cells);
+  if (before === after) return;
+  b.cells = cells;
+  lay(b);
+  Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, before, after));
+}
+const without = (b: Board, variable: string): string[] => live(b).filter((id) => id !== variable);
+
+/** A new variable of this sprite's own, on this board. */
+async function add(b: Board): Promise<void> {
+  if (b.isInFlyout) return;
+  const name = await boards.name();
+  if (name === null || b.isDeadOrDying()) return;
+  step(() => change(b, [...live(b), b.workspace.getVariableMap().createVariable(name).getId()]));
+}
+
+async function cellMenu(b: Board, variable: string): Promise<void> {
+  const ws = b.workspace, v = ws.getVariableMap().getVariableById(variable);
+  if (!v || b.isInFlyout) return;
+  const a = await choose<"rename" | "off" | "delete">(v.getName(), T.boardCellBody, [
+    { label: T.rename, value: "rename" }, { label: T.boardOff, value: "off" }, { label: T.deleteVariable, value: "delete", kind: "danger" },
+  ]);
+  if (b.isDeadOrDying()) return;
+  if (a === "rename") Blockly.Variables.renameVariable(ws, v);
+  if (a === "off") step(() => change(b, without(b, variable)));
+  if (a === "delete") Blockly.Variables.deleteVariable(ws, v);
+}
+
+/** A block that names a variable was plugged into the foot of a board: the variable is on this board now and on no other, and the block has done its work.
+    Part of the same step as the plugging. */
+function taken(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
+  if (e.type !== Blockly.Events.BLOCK_MOVE || !e.recordUndo) return;
+  const m = e as Blockly.Events.BlockMove;
+  if (m.newInputName !== ADD || !m.newParentId || !m.blockId) return;
+  const b = ws.getBlockById(m.newParentId) as Board | null, piece = ws.getBlockById(m.blockId);
+  if (b?.type !== BOARD || !piece || piece.getParent() !== b) return;
+  const variable = named(piece);
+  step(() => {
+    for (const other of boardsOf(ws)) if (other !== b && live(other).includes(variable)) change(other, without(other, variable));
+    change(b, [...without(b, variable), variable]);
+    piece.dispose(false);
+  }, m.group);
+}
+
+/** Once per workspace. */
+export function setUpBoards(ws: Blockly.WorkspaceSvg): void { ws.addChangeListener((e) => taken(ws, e)); }
+
+/** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables are on the board it was copied from. */
+export function emptyBoards(blocks: BlockState[]): void { for (const b of blocks) if (b.type === BOARD) delete b.extraState; }
+
+export function registerBoardBlocks(): void {
+  Blockly.fieldRegistry.register("la_name", NameOnly as unknown as Blockly.fieldRegistry.RegistrableField);
+  Blockly.Extensions.registerMutator("la_board", {
+    saveExtraState(this: Board) { const cells = live(this); return cells.length ? { cells } : null; },
+    loadExtraState(this: Board, s: { cells?: string[] }) { this.cells = [...(s.cells ?? [])]; lay(this); },
+  }, function (this: Board) { this.cells = []; build(this); this.setDragStrategy(new BoardDrag(this)); });
+
+  // only a block that names a variable fits into these two sockets, and that block fits wherever a value goes
+  const checker = Blockly.ConnectionChecker.prototype as unknown as { doTypeChecks(this: unknown, a: Blockly.Connection, b: Blockly.Connection): boolean };
+  const types = checker.doTypeChecks;
+  checker.doTypeChecks = function (a, b) {
+    const socket = [a, b].find((c) => c.getCheck()?.some((q) => q === NAMES || q === TAKES));
+    if (!socket) return types.call(this, a, b);
+    const other = socket === a ? b : a, block = other.getSourceBlock();
+    if (other !== block.outputConnection || !isCellBlock(block.type)) return false;
+    if (takesCell(socket.getSourceBlock().type)) return true;
+    return boards.own().has(named(block)) && !live(socket.getSourceBlock() as Board).includes(named(block)); // a shared one stays in the palette
+  };
+
+  const menu = Blockly.ContextMenuRegistry.registry, model = (b: Blockly.Block | undefined) => (b?.type === NAME_BLOCK ? scriptsOf(b).getVariableMap().getVariableById(named(b)) : null);
+  if (!menu.getItem("la_rename_variable")) menu.register({
+    id: "la_rename_variable", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.renameVariable,
+    preconditionFn: (scope) => (model(scope.block) ? "enabled" : "hidden"),
+    callback: (scope) => { const v = model(scope.block); if (v) Blockly.Variables.renameVariable(scriptsOf(scope.block!), v); },
+  });
+  if (!menu.getItem("la_delete_variable")) menu.register({
+    id: "la_delete_variable", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.deleteVariable,
+    preconditionFn: (scope) => (model(scope.block) ? "enabled" : "hidden"),
+    callback: (scope) => { const v = model(scope.block); if (v) Blockly.Variables.deleteVariable(scriptsOf(scope.block!), v, scope.block); },
+  });
+}

@@ -3,6 +3,7 @@
 // created 2026-12-25 by Claude Code
 import { decode, fromAudioFile, listenIn, play, wakeOnPress } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
+import { boards } from "./board-blocks.ts";
 import * as Blockly from "blockly/core";
 import { within } from "./carry.ts";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
@@ -12,7 +13,7 @@ import { type StageView, can, editorState, setStageSize, setStageView, setScene 
 import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { type BlockState, type Costume, type FramesPerSecond, GIVE, NOTHING, type Project, type Sound, type SpriteState, type Variable, givenBy, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, type Costume, type FramesPerSecond, GIVE, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
@@ -32,6 +33,7 @@ import { writePage } from "./page-text.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
+import { readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Speaker, Vm, type VmSprite, type Voice, type Warning, show } from "./vm.ts";
 
@@ -46,6 +48,8 @@ let masks = new Map<string, CostumeMask>(); // the VM reads this same map
 let buffers = new Map<string, AudioBuffer | null>();
 const speaker: Speaker = { play: (id, tone) => { const b = buffers.get(id); return b ? play(b, tone) : null; } };
 let openSprite = "";
+/** The clone of the open sprite that was tapped on the stage: the boards show what that one has. null: the sprite itself. */
+let watched: VmSprite | null = null;
 /** Why autosave is off right now, if it is. */
 let paused: "bad-save" | "other-tab" | null = null;
 let saveTimer = 0;
@@ -69,6 +73,7 @@ async function present(p: Project): Promise<void> {
   vm?.stopAll(); // what the old one was playing
   next.onWarning = warn;
   forgive();
+  watched = null;
   project = p; vm = next; masks = nextMasks; buffers = nextBuffers;
   images = new Map([...art].map(([id, a]) => [id, a.image]));
   for (const s of p.sprites) learnProcedures(s.scripts.blocks);
@@ -199,6 +204,37 @@ function ownBirths(blocks: BlockState[], spriteId: string): boolean {
 /** Blocks pasted from another sprite that use that sprite's own variable: this sprite gets one of its own instead. */
 const pasted = new Map<string, string>();
 
+// ---- the boards: what the one that is looked at has ---------------------------------------------------------
+
+/** The one of the open sprite whose values are shown: itself, or the clone of it that was tapped. */
+const looked = (): VmSprite => (watched && watched.id === openSprite && vm.has(watched) ? watched : vm.sprite(openSprite));
+/** A tap on a card is the sprite itself; a tap on the stage is whichever was under it. */
+function watch(at: VmSprite | null): void { watched = at?.clone ? at : null; repaint = true; }
+const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
+boards.own = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(show(vm.valueIn(looked(), v))) }]) : []);
+boards.whose = () => {
+  const s = vm && project.sprites.find((q) => q.id === openSprite), one = s && looked();
+  return !s || !one ? "" : s.kind !== "sprite" ? nameOf(s) : one.clone ? T.boardClone(nameOf(s), one.born ?? 0) : T.boardOriginal(nameOf(s));
+};
+boards.name = async () => {
+  const name = (await ask(T.variableTitle, ""))?.trim();
+  if (!name) return null;
+  if (nameTaken(name, openSprite)) { toast(T.variableTaken(name)); return null; }
+  nextOwner = openSprite;
+  return name;
+};
+/** What is typed goes to the one that was looked at when the value was tapped, as "set" would put it there, and to nobody else: not when that one is gone by then. */
+boards.edit = (id) => void (async () => {
+  const v = vm.variables.get(id), one = looked(), game = vm;
+  if (!v) return;
+  const text = await ask(T.boardValueTitle(v.name), String(vm.valueIn(one, v)));
+  if (text === null) return;
+  if (game !== vm || !vm.has(one) || vm.variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
+  vm.setValueIn(one, v, readFraction(text)?.value ?? text);
+  repaint = true;
+  changed();
+})();
+
 const app = (): SpriteState => project.sprites.find((s) => s.kind === "app")!;
 const scenes = (): SpriteState[] => project.sprites.filter((s) => s.kind === "scene");
 /** The scene this is, or is in; null: it is the app. */
@@ -328,11 +364,17 @@ const editor = createEditor($("blockly"), {
     changed();
     return true;
   },
-  /** Another sprite gets a copy. Variables of this sprite's own become its own ones of the same name, as in Scratch. */
+  /** Another sprite gets a copy. Variables of this sprite's own become its own ones of the same name, as in Scratch. A board goes with what is on it:
+      those of the other sprite are on the copy, but for the ones it keeps on a board already. */
   give(to, block) {
     const s = project.sprites.find((q) => q.id === to);
     if (!s) return;
     const [copy] = freshCopy([block]);
+    if (block.type === BOARD) {
+      const there = new Set([...walkBlocks(s.scripts.blocks)].flatMap(cellsOf));
+      const cells = cellsOf(block).flatMap((id) => { const v = vm.variables.get(id), own = v && ownCalled(v.name, to); return own && !there.has(own.id) ? [own.id] : []; });
+      if (cells.length) copy!.extraState = { cells };
+    }
     for (const b of walkBlocks([copy!])) {
       b.id = crypto.randomUUID();
       const v = vm.variables.get(variableId(b) ?? "");
@@ -350,7 +392,7 @@ const editor = createEditor($("blockly"), {
   },
   runStack: (top) => { forgive(); vm.toggleStack(openSprite, top); repaint = true; },
   runPalette: (block) => { forgive(); vm.runLoose(openSprite, block); },
-  runReporter: (block, at) => { forgive(); answer(show(vm.report(openSprite, block)), at); },
+  runReporter: (block, at) => { forgive(); answer(show(vm.report(openSprite, block, looked())), at); }, // as the boards: of the one that is looked at
 });
 
 /** What blocks complained about since things last started. The scripts go on all the same. */
@@ -375,6 +417,7 @@ function warn(w: Warning): void {
 
 /** One tap on a card does this, whoever it is. The box and the editor's stage go along to the scene of the sprite; the director is in none, and leaves them. */
 function openScripts(spriteId: string): void {
+  if (watched?.id !== spriteId) watched = null;
   openSprite = spriteId;
   const home = sceneOf(current());
   if (home !== null && home !== editorState().scene) turnTo(home);
@@ -446,6 +489,7 @@ function tapCard(s: SpriteState): void {
   const now = performance.now(), twice = tapped.id === s.id && now - tapped.at < TWICE;
   tapped = { id: twice ? "" : s.id, at: now };
   if (s.id !== openSprite) openScripts(s.id);
+  watch(null);
   if (!twice || s.kind !== "sprite" || !vm.sprite(s.id).onStage) return;
   if (editorState().stageView !== "editor") showStage("editor");
   stage.find(vm.sprite(s.id));
@@ -822,8 +866,8 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
   scene: () => editorState().scene,
   camera,
   present: standsHere,
-  marks: () => (editorState().stageView === "game" ? null : { sprite: standsHere(vm.sprite(openSprite)) ? vm.sprite(openSprite) : null, shapeColour: $("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null }),
-  picked: (id) => { if (can("pickSprite") && id !== openSprite && !editor.busy()) openScripts(id); },
+  marks: () => (editorState().stageView === "game" ? null : { sprite: standsHere(looked()) ? looked() : null, shapeColour: $("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null }),
+  picked: (s) => { if (!can("pickSprite") || editor.busy()) return; if (s.id !== openSprite) openScripts(s.id); watch(s); },
   label: (v) => (v.spriteId === null ? v.name : T.variableLabel(nameOf(project.sprites.find((s) => s.id === v.spriteId)!), v.name)),
   moved: (done) => { repaint = true; if (done) changed(); },
   overBox(s, at) {
@@ -856,10 +900,12 @@ function frame(now: number): void {
   while (owed >= step - 2) { stepped = true; ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
   const lit = vm.messagesShown && vm.sentMessages().some((m) => m.lit), wentOut = glowing && !lit; // nothing may be running any more by then
   glowing = lit;
+  if (watched && !vm.has(watched)) { watched = null; repaint = true; toast(T.boardLeft(nameOf(current()))); } // said, and nothing typed for it goes to another
   if (ran || repaint || wentOut) {
     repaint = false;
     stage.draw();
     paintCards();
+    editor.paintBoards();
     const at = stage.where();
     $("where").textContent = at ? T.pos(String(Math.round(at.x)), String(Math.round(at.y))) : "";
     $("follow").setAttribute("aria-pressed", String(stage.following()));

@@ -46,5 +46,7 @@ export interface Editor {
     refreshPalette: () => void;
     /** True while a block or the workspace is being dragged. */
     busy: () => boolean;
+    /** The boards show whose variables they are and what each is right now. */
+    paintBoards: () => void;
 }
 export declare function createEditor(host: HTMLElement, hooks: EditorHooks): Editor;
