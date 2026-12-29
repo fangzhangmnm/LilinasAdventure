@@ -4,6 +4,8 @@ import { type PlaceList } from "./sprite-places.ts";
 export interface EditorHooks {
     /** How scripts are drawn to begin with. */
     view: View;
+    /** The palette was made this wide (CSS pixels) by hand; null: as usual again. */
+    palette: (width: number | null) => void;
     /** Scripts of the open sprite changed. */
     scripts: (scripts: BlocksState) => void;
     /** The "new variable" button. Resolves to a free name, or null. */

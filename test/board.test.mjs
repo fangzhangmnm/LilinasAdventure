@@ -90,6 +90,7 @@ test("boards and sockets in a file: kept as written, and what is not a sprite's 
   for (const id of ["gone", "theirs"]) refused((q, blocks) => { blocks[2].inputs.CELL.block.fields.VAR.id = id; }, /names a variable it does not have/);
   refused((q, blocks) => { blocks.push({ type: "data_set", id: "o", fields: { VAR: { id: "hp" } } }); }, /data_set/);
   refused((q, blocks) => { blocks[0].extraState = { cells: "hp" }; }, /cells/);
+  refused((q, blocks) => { blocks[0].extraState.width = 0; }, /width/);
   refused((q, blocks) => { blocks[0].inputs = { ADD: { block: { type: "data_get", id: "z", fields: { VAR: { id: "mp" } } } } }; }, /plugged into/);
   refused((q, blocks) => { blocks[2].inputs.CELL = { block: { type: "motion_x", id: "z" } }; }, /does not name a variable/);
   refused((q, blocks) => { blocks[2].inputs.CELL = { shadow: { type: "data_get", id: "z", fields: { VAR: { id: "hp" } } } }; }, /does not name a variable/);

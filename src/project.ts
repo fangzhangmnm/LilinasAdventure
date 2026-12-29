@@ -44,6 +44,7 @@
 //     one board, in the scripts of that sprite; a shared one is on none. field TITLE: what the group is called, which may be nothing, and may be what another
 //     board is called. extraState { cells: [ids of variables] }, in the order they stand on it; without extraState it is empty. It has no inputs.
 // Only for reading; what runs is the same with and without:
+//   width: a number above 0 in the extraState of a data_board: at least this wide, in units of the workspace. Not there: as wide as what is on it.
 //   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
 //     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
 //   breaks: [names of inputs] in the extraState of a block with several parameters: each of these starts a new line of the block. The name of an input that is
@@ -59,7 +60,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.24.0";
+export const FORMAT_VERSION = "1.25.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -339,7 +340,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       if (b.type === BOARD) {
         if (b.fields?.TITLE !== undefined && typeof b.fields.TITLE !== "string") fail(`${at} has a board whose title is not text`);
         if (Object.keys(b.inputs ?? {}).length) fail(`${at} has a board with something plugged into it`);
-        const cells = b.extraState === undefined ? [] : isObj(b.extraState) ? b.extraState.cells : null;
+        const { cells = [], width = 1 } = b.extraState === undefined ? {} : isObj(b.extraState) ? b.extraState : { cells: null };
+        if (!(typeof width === "number" && width > 0)) fail(`${at} has a board whose width is not a number above 0`);
         if (!(Array.isArray(cells) && cells.every((q) => typeof q === "string"))) fail(`${at} has a board whose cells are not ids of variables`);
       }
     }

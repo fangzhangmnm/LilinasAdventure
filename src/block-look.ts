@@ -45,7 +45,7 @@ const FINGER = 16;
 const SHADE = 0.06;
 
 /** Of the head of a board: how far the shoulders reach in and down, and how round they are. The owner had three shapes to choose from (GPT-6.3 Astra, 2026-12-29); this is the first. */
-const SHOULDER = { in: 16, down: 18, corner: 4 };
+export const SHOULDER = { in: 16, down: 18, corner: 4 };
 const isBoard = (b: Blockly.Block): boolean => b.type === BOARD;
 
 class Info extends LinesInfo {
@@ -71,6 +71,9 @@ class Info extends LinesInfo {
     super.addElemSpacing_();
     const head = isBoard(this.block_) ? this.inputRows[0]?.elements : undefined;
     if (head) for (const e of [head[0], head[head.length - 1]]) if (e && Blockly.blockRendering.Types.isSpacer(e)) e.width += SHOULDER.in;
+    const { asked } = this.block_ as { asked?: number }, last = head?.[head.length - 1]; // of a board: how wide it was made by hand
+    const short = asked && head ? asked - head.reduce((w, e) => w + e.width, 0) : 0;
+    if (last && short > 0) last.width += short;
   }
   protected override finalizeOutputConnection_(): void {
     const row = this.inputRows[0];
@@ -110,6 +113,13 @@ class Drawer extends LinesDrawer {
     const { topRow, startY } = this.info_, { in: x, down: y, corner: r } = SHOULDER, right = topRow.xPos + topRow.width;
     this.positionPreviousConnection_();
     this.outlinePath_ += `M ${topRow.xPos} ${startY + y + r} q 0 ${-r} ${r} ${-r} H ${topRow.xPos + x} v ${-(y - 6)} q 0 -6 6 -6 H ${right - x - 6} q 6 0 6 6 v ${y - 6} H ${right - r} q ${r} 0 ${r} ${r} `;
+  }
+  /** Two short lines at the right edge of a board: there it is taken hold of to make it wider. */
+  override drawLeft_(): void {
+    super.drawLeft_();
+    if (!isBoard(this.block_) || this.block_.isInFlyout) return;
+    const { width, startY } = this.info_, top = startY + SHOULDER.down + 5; // beside the title, where nothing else ever is
+    this.outlinePath_ += ` M ${width - 7} ${top} v 12 M ${width - 4} ${top} v 12`;
   }
   /** The right side of a board begins at the shoulder. */
   protected override drawRightSideRow_(row: Blockly.blockRendering.Row): void {

@@ -9,7 +9,7 @@
 // Saved with the block: its title, and extraState { cells: [ids] }. Whose it is and the values are looked up each time it is painted.
 // created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
-import { compact, outlineOf } from "./block-look.ts";
+import { SHOULDER, compact, outlineOf } from "./block-look.ts";
 import { ask, choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { quietly } from "./procedure-blocks.ts";
@@ -31,6 +31,8 @@ export const boards = {
 export type Board = Blockly.BlockSvg & {
   /** In order. One that is no variable of this sprite (any more) is not shown and not saved; it is kept for when deleting it is undone. */
   cells?: string[];
+  /** Made at least this wide by hand, in units of the workspace. */
+  asked?: number | undefined;
   /** What the lines were last made for. */
   laid?: string | undefined;
 };
@@ -125,7 +127,27 @@ class Press extends Plate {
 
 /** What a board is called, written on its head like the words on a hat. While it is called nothing, it says what it is. Changed in the menu of the block. */
 class TitleField extends Blockly.FieldLabelSerializable {
-  protected override getDisplayText_(): string { return this.getValue() ? super.getDisplayText_() : T.boardUntitled; }
+  protected override getDisplayText_(): string {
+    const text = this.getValue() ? super.getDisplayText_() : T.boardUntitled, b = this.getSourceBlock() as Board | null, room = b?.asked && this.textElement_ ? roomForTitle(b) : Infinity;
+    if (this.wide(text) <= room) return text;
+    let n = text.length - 1;
+    while (n > 1 && this.wide(`${text.slice(0, n)}…`) > room) n--;
+    return `${text.slice(0, n).trimEnd()}…`;
+  }
+  private wide(text: string): number { return this.textElement_ ? measure(this.textElement_, text) : 0; }
+}
+const pens = new WeakMap<Element, CanvasRenderingContext2D>();
+/** Of words that are not on the block yet. */
+function measure(like: SVGTextElement, text: string): number {
+  let pen = pens.get(like);
+  if (!pen) { pen = document.createElement("canvas").getContext("2d")!; const s = getComputedStyle(like); pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; pens.set(like, pen); }
+  return pen.measureText(text).width;
+}
+/** What the title of a board of this width can take: a board is never narrower than its lines. */
+function roomForTitle(b: Board): number {
+  const lines = b.inputList.filter((i) => i.name.startsWith(ROW)).map((i) => i.fieldRow.reduce((w, f) => w + f.getSize().width + 8, 8));
+  const whose = b.getFieldValue(WHOSE) ? b.getField(WHOSE)!.getSize().width + 8 : 0;
+  return Math.max(b.asked!, ...lines) - 2 * (8 + SHOULDER.in) - whose - 4;
 }
 
 /** The variable a block names. Not a menu: nothing happens when it is tapped, and it has no arrow. */
@@ -186,7 +208,8 @@ export function paintBoards(ws: Blockly.WorkspaceSvg): void {
 
 // ---- changing what is on a board ---------------------------------------------------------------------------
 
-const written = (cells: readonly string[]): string => (cells.length ? JSON.stringify({ cells }) : "");
+const stateOf = (cells: readonly string[], width?: number): { cells?: string[]; width?: number } | null => (cells.length || width ? { ...(cells.length ? { cells: [...cells] } : {}), ...(width ? { width } : {}) } : null);
+const written = (cells: readonly string[], width?: number): string => { const s = stateOf(cells, width); return s ? JSON.stringify(s) : ""; };
 /** One step of the undo list, or part of the one that is being made. */
 function step(run: () => void, group = Blockly.Events.getGroup()): void {
   const was = Blockly.Events.getGroup();
@@ -194,7 +217,7 @@ function step(run: () => void, group = Blockly.Events.getGroup()): void {
   try { run(); } finally { Blockly.Events.setGroup(was); }
 }
 function change(b: Board, cells: string[]): void {
-  const before = written(b.cells ?? []), after = written(cells);
+  const before = written(b.cells ?? [], b.asked), after = written(cells, b.asked);
   if (before === after) return;
   b.cells = cells;
   lay(b);
@@ -246,17 +269,55 @@ function keepIfUsed(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void 
   setTimeout(() => { ws.undo(false); toast(T.boardKept); }); // the rest of the deletion is still on its way to the undo list
 }
 
+function setWidth(b: Board, width: number | undefined): void {
+  if (b.asked === width) return;
+  b.asked = width;
+  b.getField(TITLE)?.forceRerender();
+  if (b.rendered) void b.queueRender();
+}
+/** The right edge of a board is taken hold of: a finger may be this far (px) inside of it, a mouse nearer. */
+const EDGE = { touch: 16, mouse: 9 };
+function letBoardsWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
+  const at = (e: PointerEvent): Board | null => {
+    const root = e.target instanceof Element && e.target.closest(".blocklyFlyout") === null ? e.target.closest(`.${BOARD}`) : null, b = root ? (ws.getBlockById(root.getAttribute("data-id") ?? "") as Board | null) : null;
+    if (!b || !(e.target as Element).classList.contains("blocklyPath")) return null; // not on what stands on it
+    const { right } = b.pathObject.svgPath.getBoundingClientRect(), reach = e.pointerType === "mouse" ? EDGE.mouse : EDGE.touch;
+    return e.clientX > right - reach ? b : null;
+  };
+  host.addEventListener("pointermove", (e) => { if (!e.buttons) host.classList.toggle("widening", !ws.isDragging() && at(e) !== null); });
+  host.addEventListener("pointerdown", (e) => {
+    const b = e.button || ws.isDragging() ? null : at(e);
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation(); // Blockly would drag the board
+    Blockly.hideChaff();
+    const was = b.asked, from = b.getHeightWidth().width, over = new AbortController(), on = { capture: true, signal: over.signal };
+    host.classList.add("widening");
+    window.addEventListener("pointermove", (m) => { if (m.pointerId === e.pointerId) { m.stopPropagation(); setWidth(b, Math.max(1, Math.round(from + (m.clientX - e.clientX) / ws.scale))); } }, on);
+    const end = (m: PointerEvent): void => {
+      if (m.pointerId !== e.pointerId) return;
+      over.abort(); host.classList.remove("widening");
+      if (b.isDeadOrDying() || b.asked === was) return;
+      Blockly.renderManagement.triggerQueuedRenders(ws);
+      setWidth(b, Math.round(b.getHeightWidth().width)); // as far as it went
+      step(() => Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, written(b.cells ?? [], was), written(b.cells ?? [], b.asked))));
+    };
+    window.addEventListener("pointerup", end, on);
+    window.addEventListener("pointercancel", end, on);
+  }, true);
+}
+
 /** Once per workspace. */
-export function setUpBoards(ws: Blockly.WorkspaceSvg): void { ws.addChangeListener((e) => { taken(ws, e); keepIfUsed(ws, e); }); }
+export function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
+  letBoardsWiden(host, ws); ws.addChangeListener((e) => { taken(ws, e); keepIfUsed(ws, e); }); }
 
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables are on the board it was copied from. */
-export function emptyBoards(blocks: BlockState[]): void { for (const b of blocks) if (b.type === BOARD) delete b.extraState; }
+export function emptyBoards(blocks: BlockState[]): void { for (const b of blocks) if (b.type === BOARD) { const { width } = (b.extraState ?? {}) as { width?: number }; if (width) b.extraState = { width }; else delete b.extraState; } }
 
 export function registerBoardBlocks(): void {
   Blockly.fieldRegistry.register("la_name", NameOnly as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.Extensions.registerMutator("la_board", {
-    saveExtraState(this: Board, full?: boolean) { const cells = full ? this.cells ?? [] : cellsOn(this); return cells.length ? { cells } : null; }, // full: for the undo list
-    loadExtraState(this: Board, s: { cells?: string[] }) { this.cells = [...(s.cells ?? [])]; lay(this); },
+    saveExtraState(this: Board, full?: boolean) { return stateOf(full ? this.cells ?? [] : cellsOn(this), this.asked); }, // full: for the undo list
+    loadExtraState(this: Board, s: { cells?: string[]; width?: number }) { this.cells = [...(s.cells ?? [])]; lay(this); setWidth(this, s.width); },
   }, function (this: Board) { this.cells = []; build(this); this.setDragStrategy(new BoardDrag(this)); });
 
   // only a block that names a variable fits into these two sockets, and that block fits wherever a value goes

@@ -16,9 +16,11 @@ export interface View {
   variables: "hidden" | "shown";
   /** The same for the messages that were sent. */
   messages: "hidden" | "shown";
+  /** How wide the palette is, in CSS pixels; null: as usual. Set at its edge and not in the window. */
+  palette: number | null;
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, stage: "left", variables: "hidden", messages: "hidden" };
+export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, stage: "left", variables: "hidden", messages: "hidden", palette: null };
 
 /** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
 const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
@@ -34,5 +36,6 @@ export function parseView(text: string | null): View {
     stage: v?.stage === "left" || v?.stage === "right" ? v.stage : USUAL_VIEW.stage,
     variables: v?.variables === "hidden" || v?.variables === "shown" ? v.variables : USUAL_VIEW.variables,
     messages: v?.messages === "hidden" || v?.messages === "shown" ? v.messages : USUAL_VIEW.messages,
+    palette: typeof v?.palette === "number" && v.palette > 0 ? v.palette : USUAL_VIEW.palette,
   };
 }

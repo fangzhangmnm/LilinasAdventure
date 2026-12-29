@@ -17,6 +17,8 @@ export declare const boards: {
 export type Board = Blockly.BlockSvg & {
     /** In order. One that is no variable of this sprite (any more) is not shown and not saved; it is kept for when deleting it is undone. */
     cells?: string[];
+    /** Made at least this wide by hand, in units of the workspace. */
+    asked?: number | undefined;
     /** What the lines were last made for. */
     laid?: string | undefined;
 };
@@ -30,7 +32,7 @@ export declare const nameBlock: (variable: string) => BlockState;
 /** After blocks or variables came, went or changed, and every frame in which something may have: whose they are, and what each is. Not while a block is in the hand. The one in the palette is only there to be taken. */
 export declare function paintBoards(ws: Blockly.WorkspaceSvg): void;
 /** Once per workspace. */
-export declare function setUpBoards(ws: Blockly.WorkspaceSvg): void;
+export declare function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void;
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables are on the board it was copied from. */
 export declare function emptyBoards(blocks: BlockState[]): void;
 export declare function registerBoardBlocks(): void;

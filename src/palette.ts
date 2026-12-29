@@ -1,0 +1,82 @@
+// The palette of blocks: as wide as the person wants it, not as wide as its widest block. What does not fit is scrolled to sideways: the scrollbar under
+// it, a trackpad, or Shift and the wheel. Its right edge is taken hold of; how wide it is is remembered on this device (view.ts), not in the project.
+// created 2026-12-29 by Claude Opus 5.6 · Claude Code
+import { ContinuousFlyout } from "@blockly/continuous-toolbox";
+import * as Blockly from "blockly/core";
+import { el } from "./dialogs.ts";
+
+export const PALETTE = "LilinaPalette";
+/** CSS pixels. To begin with most blocks fit; the least still shows what a block is. */
+const USUAL = 190, LEAST = 90;
+/** What is left for the scripts, whatever is asked for. */
+const SCRIPTS = 160;
+
+let wanted = USUAL;
+class Palette extends ContinuousFlyout {
+  override init(target: Blockly.WorkspaceSvg): void {
+    super.init(target);
+    const inside = this.getWorkspace();
+    inside.scrollbar?.dispose(); // that one only goes up and down
+    inside.scrollbar = new Blockly.ScrollbarPair(inside, true, true, "blocklyFlyoutScrollbar", this.SCROLLBAR_MARGIN);
+    inside.scrollbar.setContainerVisible(false);
+  }
+  protected override setMetrics_(ratio: { x: number; y: number }): void {
+    if (this.isVisible() && typeof ratio.x === "number") {
+      const m = this.workspace_.getMetricsManager(), all = m.getScrollMetrics(), view = m.getViewMetrics();
+      this.workspace_.scrollX = -(all.left + (all.width - view.width) * ratio.x);
+    }
+    super.setMetrics_(ratio);
+  }
+  protected override wheel_(e: WheelEvent): void {
+    const { x, y } = Blockly.browserEvents.getScrollDeltaPixels(e), aside = e.shiftKey && !x ? y : x;
+    if (Math.abs(aside) <= (e.shiftKey ? 0 : Math.abs(y))) { super.wheel_(e); return; }
+    const m = this.workspace_.getMetricsManager();
+    this.workspace_.scrollbar?.setX(m.getViewMetrics().left - m.getScrollMetrics().left + aside);
+    e.preventDefault(); e.stopPropagation();
+  }
+  protected override reflowInternal_(): void {
+    this.workspace_.scale = this.getFlyoutScale();
+    const widest = Math.max(0, ...this.getContents().map((c) => c.getElement().getBoundingRectangle().getWidth()));
+    const whole = (widest + this.MARGIN * 1.5 + this.tabWidth_) * this.workspace_.scale + Blockly.Scrollbar.scrollbarThickness;
+    const most = this.targetWorkspace.getCachedParentSvgSize().width - (this.targetWorkspace.getToolbox()?.getWidth() ?? 0) - SCRIPTS;
+    const width = Math.round(Math.max(LEAST, Math.min(whole, wanted, most)));
+    if (this.getWidth() !== width) {
+      this.width_ = width;
+      this.position();
+      this.targetWorkspace.resizeContents();
+      this.targetWorkspace.recordDragTargets();
+    }
+    edge();
+  }
+  /** From its left end again. */
+  override scrollToCategory(category: Blockly.ISelectableToolboxItem): void { this.workspace_.scrollbar?.setX(0); super.scrollToCategory(category); }
+  again(): void { this.reflowInternal_(); }
+}
+let edge = (): void => {};
+
+/** Before the workspace is made. `width`: null, as usual. */
+export function registerPalette(width: number | null): void {
+  wanted = width ?? USUAL;
+  Blockly.registry.register(Blockly.registry.Type.FLYOUTS_VERTICAL_TOOLBOX, PALETTE, Palette, true);
+}
+/** The edge to take hold of. Twice on it: as wide as usual again. `changed` is told once, on letting go. */
+export function letPaletteWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg, label: string, changed: (width: number | null) => void): void {
+  const flyout = ws.getFlyout() as Palette, grip = el("div", "palette-edge");
+  grip.title = label;
+  host.append(grip);
+  edge = () => { grip.style.left = `${flyout.getX() + flyout.getWidth()}px`; };
+  const set = (w: number): void => { wanted = w; flyout.again(); Blockly.svgResize(ws); };
+  grip.addEventListener("pointerdown", (e) => {
+    if (e.button || ws.isDragging()) return;
+    e.preventDefault(); e.stopPropagation();
+    Blockly.hideChaff();
+    grip.setPointerCapture(e.pointerId); grip.classList.add("held");
+    const from = e.clientX - flyout.getWidth(), over = new AbortController();
+    let moved = false;
+    grip.addEventListener("pointermove", (m) => { if (!moved && Math.abs(m.clientX - e.clientX) < 3) return; moved = true; set(m.clientX - from); }, { signal: over.signal });
+    const end = (): void => { over.abort(); grip.classList.remove("held"); if (moved) { wanted = flyout.getWidth(); changed(wanted); } };
+    for (const k of ["pointerup", "pointercancel"] as const) grip.addEventListener(k, end, { signal: over.signal });
+  });
+  grip.addEventListener("dblclick", () => { set(USUAL); changed(null); });
+  edge();
+}

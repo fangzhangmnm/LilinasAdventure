@@ -1,0 +1,6 @@
+import * as Blockly from "blockly/core";
+export declare const PALETTE = "LilinaPalette";
+/** Before the workspace is made. `width`: null, as usual. */
+export declare function registerPalette(width: number | null): void;
+/** The edge to take hold of. Twice on it: as wide as usual again. `changed` is told once, on letting go. */
+export declare function letPaletteWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg, label: string, changed: (width: number | null) => void): void;

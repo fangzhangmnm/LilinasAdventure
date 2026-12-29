@@ -30,6 +30,7 @@
     "src/gif.ts": ["film"],
     "src/hat-alias.ts": ["alias"],
     "src/page-text.ts": ["english"],
+    "src/palette.ts": ["palette"],
     "src/pan.ts": ["stage"],
     "src/param-drag.ts": ["params"],
     "src/param-lines.ts": ["params"],

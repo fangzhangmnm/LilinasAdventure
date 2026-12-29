@@ -13,7 +13,7 @@ import { createParamDrag } from "./param-drag.ts";
 import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
 import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
-import { LANGUAGE } from "./strings.ts";
+import { LANGUAGE, T } from "./strings.ts";
 import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
@@ -23,6 +23,7 @@ import { foldNames, sheet } from "./source-field.ts";
 import { letVariablesIntoText } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
 import { middleButtonPans } from "./pan.ts";
+import { PALETTE, letPaletteWiden, registerPalette } from "./palette.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { nameIndices } from "./sum-blocks.ts";
@@ -30,6 +31,8 @@ import { nameIndices } from "./sum-blocks.ts";
 export interface EditorHooks {
   /** How scripts are drawn to begin with. */
   view: View;
+  /** The palette was made this wide (CSS pixels) by hand; null: as usual again. */
+  palette: (width: number | null) => void;
   /** Scripts of the open sprite changed. */
   scripts: (scripts: BlocksState) => void;
   /** The "new variable" button. Resolves to a free name, or null. */
@@ -89,6 +92,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.ShortcutRegistry.registry.reset();
   for (const register of [items.registerEscape, items.registerDelete, items.registerCopy, items.registerCut, items.registerPaste, items.registerUndo, items.registerRedo]) register();
   registerContinuousToolbox();
+  registerPalette(hooks.view.palette);
 
   Blockly.Scrollbar.scrollbarThickness = 12;
   const narrow = Math.min(innerWidth, innerHeight) < 600;
@@ -98,7 +102,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     renderer: RENDERER,
     theme: makeTheme(),
     media: "./vendor/blockly-media/",
-    plugins: { flyoutsVerticalToolbox: "ContinuousFlyout", metricsManager: "ContinuousMetrics", toolbox: "ContinuousToolbox", connectionPreviewer: RENDERER },
+    plugins: { flyoutsVerticalToolbox: PALETTE, metricsManager: "ContinuousMetrics", toolbox: "ContinuousToolbox", connectionPreviewer: RENDERER },
     sounds: false,
     trashcan: false,
     comments: false,
@@ -111,11 +115,12 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   ws.registerToolboxCategoryCallback(VARIABLE_CATEGORY, variableCategory);
   ws.registerButtonCallback(NEW_VARIABLE, () => void hooks.newVariable().then((name) => { if (name !== null) ws.getVariableMap().createVariable(name); }));
   setUpProcedures(ws);
-  setUpBoards(ws);
+  setUpBoards(host, ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   let palette: unknown = null;
   const setPalette = (next: unknown): void => { if (next !== palette) { palette = next; ws.updateToolbox(next as Blockly.utils.toolbox.ToolboxDefinition); } };
   setPalette(TOOLBOX);
+  letPaletteWiden(host, ws, T.paletteEdge, hooks.palette);
 
   const carrier = createCarrier(host, ws);
   keepLook(ws);

@@ -52,6 +52,8 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
 | 变量名小积木块插进板子底下 | 落点检查（`board-blocks.ts` 接在 `ConnectionChecker.doTypeChecks` 上）：只收 `data_get`，变量要是这只角色自己的、还不在这块板上 → 接上以后 `taken()` 在同一个撤销步里：别的板去掉它，这块板加上它，那块小积木块删掉 |
 | 板上的值跟着变 | `app.ts frame()` 里有东西变了 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.own()`（这只角色自己的变量，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
+| 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。装不下的横着滚：底下的滚动条、触控板、Shift 加滚轮；点分类回到左端。点两下变回平常的宽度 |
+| 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`frame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
 | 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（超过 480 × 360 格的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |

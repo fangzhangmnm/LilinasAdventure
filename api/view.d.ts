@@ -12,6 +12,8 @@ export interface View {
     variables: "hidden" | "shown";
     /** The same for the messages that were sent. */
     messages: "hidden" | "shown";
+    /** How wide the palette is, in CSS pixels; null: as usual. Set at its edge and not in the window. */
+    palette: number | null;
 }
 export declare const INDENTS: readonly number[];
 export declare const USUAL_VIEW: Readonly<Omit<View, "language">>;

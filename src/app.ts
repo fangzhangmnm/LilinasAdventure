@@ -182,7 +182,7 @@ function makeOwn(name: string, spriteId: string): Variable {
 function putOnBoard(id: string, like: string, scripts: BlockState[]): void {
   const title = String(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]).find((b) => cellsOf(b).includes(like))?.fields?.TITLE ?? "");
   const there = scripts.find((b) => b.type === BOARD && String(b.fields?.TITLE ?? "") === title);
-  if (there) { there.extraState = { cells: [...cellsOf(there), id] }; return; }
+  if (there) { there.extraState = { ...(there.extraState as object | undefined), cells: [...cellsOf(there), id] }; return; }
   const least = (of: (b: BlockState) => number | undefined): number => Math.min(...scripts.map((b) => of(b) ?? 0));
   scripts.push({ type: BOARD, id: crypto.randomUUID(), x: scripts.length ? least((b) => b.x) : 40, y: scripts.length ? least((b) => b.y) - 220 : 40, fields: { TITLE: title }, extraState: { cells: [id] } });
 }
@@ -229,7 +229,7 @@ const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)
 boards.own = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(show(vm.valueIn(looked(), v))) }]) : []);
 boards.whose = () => {
   const s = vm && project.sprites.find((q) => q.id === openSprite), one = s && looked();
-  return !s || !one ? "" : s.kind !== "sprite" ? nameOf(s) : one.clone ? T.boardClone(nameOf(s), one.born ?? 0) : T.boardOriginal(nameOf(s));
+  return !s || !one ? "" : s.kind !== "sprite" ? nameOf(s) : one.clone ? T.boardClone(one.born ?? 0) : "";
 };
 boards.name = async () => {
   const name = (await ask(T.variableTitle, ""))?.trim();
@@ -334,6 +334,7 @@ let look = readView();
 placeStage(look);
 const editor = createEditor($("blockly"), {
   view: look,
+  palette(width) { look = { ...look, palette: width }; writeView(look); },
   scripts(scripts) {
     const foreign = ownBirths([...scripts.blocks], openSprite, scripts.blocks), repoint = foreign || pasted.size > 0;
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableId(b) ?? ""); if (id) b.fields!.VAR = { id }; }
@@ -1115,7 +1116,8 @@ $("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttrib
 $("film").addEventListener("click", () => void film());
 $("big").addEventListener("click", () => enlarge(editorState().stageSize === "small"));
 $("view").textContent = T.view;
-createViewWindow($("view"), look, (view) => {
+createViewWindow($("view"), look, (chosen) => {
+  const view = { ...chosen, palette: look.palette }; // that one is not chosen there
   const words = view.language !== look.language && view.language !== LANGUAGE; // chosen just now, and not what the page says already
   look = view; writeView(view); placeStage(view); editor.setView(view); repaint = true;
   if (words) void reloadWithWords();

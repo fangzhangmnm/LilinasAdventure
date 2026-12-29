@@ -7,6 +7,12 @@ export interface Look {
 }
 /** Without bars the ends of values are short as well, and there is less room around what is written. */
 export declare const compact: () => boolean;
+/** Of the head of a board: how far the shoulders reach in and down, and how round they are. The owner had three shapes to choose from (GPT-6.3 Astra, 2026-12-29); this is the first. */
+export declare const SHOULDER: {
+    in: number;
+    down: number;
+    corner: number;
+};
 /** The outline of a value of this kind, for what only looks like a block. */
 export declare function outlineOf(checks: readonly string[], field: Blockly.Field, w: number, h: number): string;
 /** With or without the bar that closes a loop or an if, and how far its inside is moved in. Before the workspace is made: how it starts. No block moves away for it. */

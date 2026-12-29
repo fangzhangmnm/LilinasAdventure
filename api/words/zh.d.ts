@@ -52,11 +52,11 @@ export declare const zh: {
     renameVariable: string;
     deleteVariable: string;
     boardUntitled: string;
+    paletteEdge: string;
     boardRename: string;
     boardRenameTitle: string;
     boardTake: string;
-    boardOriginal: (sprite: string) => string;
-    boardClone: (sprite: string, n: number) => string;
+    boardClone: (n: number) => string;
     boardCellBody: string;
     boardKept: string;
     boardValueTitle: (name: string) => string;
