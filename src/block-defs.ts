@@ -3,9 +3,9 @@
 import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
 import { registerFnNames } from "./fn-names.ts";
-import { NAMES, boards, registerBoardBlocks } from "./board-blocks.ts";
+import { CONSTANT, NAMES, boards, registerBoardBlocks } from "./board-blocks.ts";
 import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, NAME_BLOCK, NOTHING, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, NAME_BLOCK, NOTHING, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
@@ -84,7 +84,8 @@ const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
 const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = [], retired: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail, retired }); // retired: no longer offered, still shown where a block has it
 /** The variable on the block that names one: no menu. And the socket such a block goes into, to say which variable is meant (board-blocks.ts). */
-const name: Json = { type: "la_name", name: "VAR", variable: T.viewVariables };
+const name: Json = { type: "la_name", name: "VAR", variable: T.viewVariables, variableTypes: [""], defaultType: "" };
+const constant: Json = { ...name, variableTypes: [CONSTANT], defaultType: CONSTANT };
 const cell: Json = { type: "input_value", name: CELL, check: NAMES };
 
 type Kind = "hat" | "do" | "end" | "number" | "boolean";
@@ -242,12 +243,14 @@ const DEFS: Json[] = [
   def("op_index", "math", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_index" }),
 
   def(NAME_BLOCK, "data", "number", "%1", [name]),
+  def(CONSTANT_BLOCK, "constant", "number", "%1", [constant]),
   def("data_setcell", "data", "do", T.blocks.data_setcell, [cell, value("VALUE")]),
   def("data_changecell", "data", "do", T.blocks.data_changecell, [cell, value("VALUE")]),
   def("data_showcell", "data", "do", T.blocks.data_showcell, [cell]),
   def("data_hidecell", "data", "do", T.blocks.data_hidecell, [cell]),
   // what is on it comes from the variables it keeps: board-blocks.ts
   { type: BOARD, message0: "", args0: [], inputsInline: true, style: "data_block", mutator: "la_board" },
+  { type: CONSTANT_BOARD, message0: "", args0: [], inputsInline: true, style: "constant_block", mutator: "la_board" },
 
   // the words on these come from the definition: procedure-blocks.ts
   def("procedures_definition", "custom", "hat", "", [], { mutator: "la_definition" }),
@@ -281,6 +284,7 @@ const COLOURS: Record<string, [string, string, string]> = {
   operator: ["#4fb45c", "#43a04f", "#33803d"],
   math: ["#2fa593", "#268f7f", "#1b7164"],
   data: ["#f07f2e", "#d96f22", "#b35715"],
+  constant: ["#64748b", "#566579", "#414d5e"],
   custom: ["#e8505b", "#d43f4a", "#ad2f39"],
   value: ["#ffffff", "#e8e8e8", "#c9ccd3"],
 };
@@ -383,11 +387,11 @@ export const DIRECTOR_TOOLBOX = {
     .filter((c) => !("contents" in c) || (c.contents as Json[]).length > 0),
 };
 
-/** A board to take, the shared variables, and what is done to a variable. The sprite's own ones are taken from its boards. */
+/** A board of each kind to take, the shared variables, and what is done to a variable. The sprite's own ones are taken from its boards. */
 export function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
   const own = boards.own();
   return [
-    b(BOARD),
+    b(BOARD), b(CONSTANT_BOARD),
     { kind: "button", text: T.newVariable, callbackkey: NEW_VARIABLE },
     ...ws.getVariableMap().getAllVariables().filter((v) => !own.has(v.getId())).map((v) => b(NAME_BLOCK, undefined, { VAR: { id: v.getId() } })),
     b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }), b("data_showcell"), b("data_hidecell"),

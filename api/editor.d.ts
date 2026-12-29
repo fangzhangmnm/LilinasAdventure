@@ -1,6 +1,12 @@
 import type { View } from "./view.ts";
 import { type BlockState, type BlocksState } from "./project.ts";
 import { type PlaceList } from "./sprite-places.ts";
+/** A variable as Blockly has it. type: CONSTANT (board-blocks.ts), or nothing. */
+export interface Listed {
+    id: string;
+    name: string;
+    type: string;
+}
 export interface EditorHooks {
     /** How scripts are drawn to begin with. */
     view: View;
@@ -11,10 +17,7 @@ export interface EditorHooks {
     /** The "new variable" button. Resolves to a free name, or null. */
     newVariable: () => Promise<string | null>;
     /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
-    variables: (list: {
-        id: string;
-        name: string;
-    }[]) => boolean;
+    variables: (list: Listed[]) => boolean;
     /** Blocks were dropped on the card of another sprite. */
     give: (spriteId: string, block: BlockState) => void;
     /** A stack was double-tapped. One tap only selects. */
@@ -26,10 +29,7 @@ export interface EditorHooks {
 }
 export interface Editor {
     /** `director`: the palette goes without what needs a scene. */
-    open: (spriteId: string, scripts: BlocksState, variables: {
-        id: string;
-        name: string;
-    }[], director: boolean) => void;
+    open: (spriteId: string, scripts: BlocksState, variables: Listed[], director: boolean) => void;
     setRunning: (tops: ReadonlySet<string>) => void;
     /** Blocks that had something to complain about. */
     setWarned: (ids: ReadonlySet<string>) => void;

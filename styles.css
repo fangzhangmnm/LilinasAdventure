@@ -321,6 +321,9 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .la-value > text { fill: var(--ink) !important; }
 .la-press > rect { fill: #fff; fill-opacity: .92; stroke: #b35715; }
 .la-press > text { fill: #b35715 !important; font-weight: 700; }
+.data_constantboard > .la-cell > path { fill: #566579; stroke: #414d5e; }
+.data_constantboard > .la-value > rect, .data_constantboard > .la-press > rect { stroke: #414d5e; }
+.data_constantboard > .la-press > text { fill: #414d5e !important; }
 .la-value, .la-press { cursor: pointer; }
 .widening, .widening * { cursor: ew-resize !important; }
 /* the right edge of the palette, to take hold of (palette.ts) */

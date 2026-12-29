@@ -3,7 +3,7 @@
 // created 2026-12-25 by Claude Code
 import { decode, fromAudioFile, listenIn, play, wakeOnPress } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
-import { boards } from "./board-blocks.ts";
+import { CONSTANT, boards } from "./board-blocks.ts";
 import * as Blockly from "blockly/core";
 import { within } from "./carry.ts";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
@@ -13,7 +13,7 @@ import { type StageView, can, editorState, setStageSize, setStageView, setScene 
 import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, type Costume, type FramesPerSecond, GIVE, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
@@ -33,7 +33,7 @@ import { writePage } from "./page-text.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
-import { readFraction } from "./values.ts";
+import { readFraction, readNumber } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Speaker, Vm, type VmSprite, type Voice, type Warning, show } from "./vm.ts";
 
@@ -165,32 +165,37 @@ const userOf = (match: (b: BlockState) => boolean, except = ""): SpriteState | u
   if (s.id !== except) for (const b of walkBlocks(s.scripts.blocks)) if (match(b)) return true;
   return false;
 });
-/** Two variables that one sprite can see cannot have the same name. */
-const nameTaken = (name: string, spriteId: string | null, except = ""): boolean =>
-  [...vm.variables.values()].some((v) => v.id !== except && v.name === name && (spriteId === null || v.spriteId === null || v.spriteId === spriteId));
+/** Two variables or constants that one sprite can see cannot have the same name. The one that has it. */
+const nameTaken = (name: string, spriteId: string | null, except = ""): Variable | undefined =>
+  [...vm.variables.values()].find((v) => v.id !== except && v.name === name && (spriteId === null || v.spriteId === null || v.spriteId === spriteId));
 /** Whose the next new variable is; and what the deleted ones were, in case a deletion is undone. */
 let nextOwner: string | null = null;
-const owners = new Map<string, Pick<Variable, "spriteId" | "atBirth">>();
-const ownNamed = (name: string, spriteId: string): Variable | undefined => [...vm.variables.values()].find((q) => q.spriteId === spriteId && q.name === name);
-function makeOwn(name: string, spriteId: string): Variable {
-  const v: Variable = { id: crypto.randomUUID(), name, value: 0, shown: true, spriteId };
+const owners = new Map<string, Pick<Variable, "spriteId"> & Partial<Variable>>();
+const sayTaken = (by: Variable): void => toast(by.constant ? T.constantTaken(by.name) : T.variableTaken(by.name));
+/** The one that this sprite has of the same name and kind. */
+const ownNamed = (like: Variable, spriteId: string): Variable | undefined => [...vm.variables.values()].find((q) => q.spriteId === spriteId && q.name === like.name && q.constant === like.constant);
+/** One like it for this sprite. A constant comes with its number; the name has a number after it when the sprite has something else of that name. */
+function makeOwn(like: Variable, spriteId: string): Variable {
+  let { name } = like;
+  for (let n = 2; nameTaken(name, spriteId); n++) name = `${like.name}${n}`;
+  const v: Variable = { id: crypto.randomUUID(), name, spriteId, ...(like.constant ? { value: like.value, shown: false, constant: true } : { value: 0, shown: true }) };
   vm.setVariable(v);
   return v;
 }
 /** A variable that came to a sprite with blocks from another one comes with its board: it goes on one of the same title in these scripts, or on a new one above them.
     `like`: the variable it came from. */
 function putOnBoard(id: string, like: string, scripts: BlockState[]): void {
-  const title = String(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]).find((b) => cellsOf(b).includes(like))?.fields?.TITLE ?? "");
-  const there = scripts.find((b) => b.type === BOARD && String(b.fields?.TITLE ?? "") === title);
+  const type = vm.variables.get(id)?.constant ? CONSTANT_BOARD : BOARD, title = String(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]).find((b) => cellsOf(b).includes(like))?.fields?.TITLE ?? "");
+  const there = scripts.find((b) => b.type === type && String(b.fields?.TITLE ?? "") === title);
   if (there) { there.extraState = { ...(there.extraState as object | undefined), cells: [...cellsOf(there), id] }; return; }
   const least = (of: (b: BlockState) => number | undefined): number => Math.min(...scripts.map((b) => of(b) ?? 0));
-  scripts.push({ type: BOARD, id: crypto.randomUUID(), x: scripts.length ? least((b) => b.x) : 40, y: scripts.length ? least((b) => b.y) - 220 : 40, fields: { TITLE: title }, extraState: { cells: [id] } });
+  scripts.push({ type, id: crypto.randomUUID(), x: scripts.length ? least((b) => b.x) : 40, y: scripts.length ? least((b) => b.y) - 220 : 40, fields: { TITLE: title }, extraState: { cells: [id] } });
 }
 /** The sprite's own variable of the same name as this one of another sprite. It gets one when it has none. */
 function ownLike(v: Variable, spriteId: string, scripts: BlockState[]): Variable {
-  const own = ownNamed(v.name, spriteId);
+  const own = ownNamed(v, spriteId);
   if (own) return own;
-  const made = makeOwn(v.name, spriteId);
+  const made = makeOwn(v, spriteId);
   putOnBoard(made.id, v.id, scripts);
   return made;
 }
@@ -226,22 +231,39 @@ const looked = (): VmSprite => (watched && watched.id === openSprite && vm.has(w
 /** A tap on a card is the sprite itself; a tap on the stage is whichever was under it. */
 function watch(at: VmSprite | null): void { watched = at?.clone ? at : null; repaint = true; }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
-boards.own = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(show(vm.valueIn(looked(), v))) }]) : []);
+boards.own = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(show(vm.valueIn(looked(), v))), constant: !!v.constant }]) : []);
 boards.whose = () => {
   const s = vm && project.sprites.find((q) => q.id === openSprite), one = s && looked();
   return !s || !one ? "" : s.kind !== "sprite" ? nameOf(s) : one.clone ? T.boardClone(one.born ?? 0) : "";
 };
-boards.name = async () => {
-  const name = (await ask(T.variableTitle, ""))?.trim();
+boards.name = async (constant) => {
+  const name = (await ask(constant ? T.constantTitle : T.variableTitle, ""))?.trim();
   if (!name) return null;
-  if (nameTaken(name, openSprite)) { toast(T.variableTaken(name)); return null; }
+  const by = nameTaken(name, openSprite);
+  if (by) { sayTaken(by); return null; }
   nextOwner = openSprite;
+  return name;
+};
+boards.rename = async (id) => {
+  const v = vm.variables.get(id), name = v && (await ask(T.constantRenameTitle(v.name), v.name))?.trim();
+  if (!name || name === v.name) return null;
+  const by = nameTaken(name, v.spriteId, id);
+  if (by) { sayTaken(by); return null; }
   return name;
 };
 /** What is typed goes to the one that was looked at when the value was tapped, as "set" would put it there, and to nobody else: not when that one is gone by then. */
 boards.edit = (id) => void (async () => {
   const v = vm.variables.get(id), one = looked(), game = vm;
   if (!v) return;
+  if (v.constant) { // one for all of them: whichever is looked at, and whether that one is still there, does not matter
+    const text = await ask(T.constantValueTitle(v.name), String(v.value)), n = text === null ? null : readFraction(text)?.value ?? readNumber(text.trim());
+    if (text === null || game !== vm || vm.variables.get(id) !== v) return;
+    if (n === null || !Number.isFinite(n)) { toast(T.constantNumber(v.name)); return; }
+    v.value = n;
+    repaint = true;
+    changed();
+    return;
+  }
   const text = await ask(T.boardValueTitle(v.name), String(vm.valueIn(one, v)));
   if (text === null) return;
   if (game !== vm || !vm.has(one) || vm.variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
@@ -350,27 +372,32 @@ const editor = createEditor($("blockly"), {
   async newVariable() {
     const name = (await ask(T.variableTitle, ""))?.trim();
     if (!name) return null;
-    if (nameTaken(name, null)) { toast(T.variableTaken(name)); return null; }
+    const by = nameTaken(name, null);
+    if (by) { sayTaken(by); return null; }
     nextOwner = null;
     return name;
   },
   variables(list) {
-    const names = new Map(list.map((v) => [v.id, v.name]));
+    const names = new Map(list.map((v) => [v.id, v.name])), constants = new Set(list.filter((v) => v.type === CONSTANT).map((v) => v.id));
     const seen = [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite);
     for (const v of seen) {
       const name = names.get(v.id);
-      if (name !== undefined && name !== v.name && nameTaken(name, v.spriteId, v.id)) { toast(T.variableTaken(name)); return false; }
+      const by = name !== undefined && name !== v.name ? nameTaken(name, v.spriteId, v.id) : undefined;
+      if (by) { sayTaken(by); return false; }
       const user = name === undefined ? userOf((b) => variableId(b) === v.id, openSprite) ?? userOf((b) => givenBy(b).includes(v.id)) : undefined;
       if (user) { toast(T.variableKept(v.name, nameOf(user))); return false; }
     }
-    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}) }); vm.variables.delete(v.id); }
+    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true, shown: false, value: v.value } : {}) }); vm.variables.delete(v.id); }
     for (const [id, name] of names) {
       const v = vm.variables.get(id);
       if (v && seen.includes(v)) v.name = name;
       else if (v) {
         if (pasted.has(id)) continue;
-        pasted.set(id, crypto.randomUUID());
-        vm.setVariable({ id: pasted.get(id)!, name, value: 0, shown: true, spriteId: openSprite });
+        pasted.set(id, makeOwn(v, openSprite).id);
+      } else if (constants.has(id) && !owners.has(id)) {
+        if (nextOwner === null) pasted.set(id, id); // not from the plus on a board: pasted from another project, and it needs a board
+        vm.setVariable({ id, name, value: 0, shown: false, spriteId: openSprite, constant: true });
+        nextOwner = null;
       } else {
         vm.setVariable({ id, name, value: 0, shown: true, ...(owners.get(id) ?? { spriteId: nextOwner }) });
         nextOwner = null;
@@ -386,9 +413,9 @@ const editor = createEditor($("blockly"), {
     const s = project.sprites.find((q) => q.id === to);
     if (!s) return;
     const [copy] = freshCopy([block]);
-    if (block.type === BOARD) {
-      const cells = cellsOf(block).flatMap((id) => { const v = vm.variables.get(id); return v && !ownNamed(v.name, to) ? [makeOwn(v.name, to).id] : []; });
-      if (cells.length) copy!.extraState = { cells };
+    if (isBoard(block.type)) {
+      const cells = cellsOf(block).flatMap((id) => { const v = vm.variables.get(id); return v && !ownNamed(v, to) ? [makeOwn(v, to).id] : []; });
+      if (cells.length) copy!.extraState = { ...(copy!.extraState as object | undefined), cells };
     }
     for (const b of walkBlocks([copy!])) {
       b.id = crypto.randomUUID();
@@ -437,7 +464,7 @@ function openScripts(spriteId: string): void {
   const home = sceneOf(current());
   if (home !== null && home !== editorState().scene) turnTo(home);
   const seen = [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === spriteId);
-  editor.open(spriteId, current().scripts, seen.map((v) => ({ id: v.id, name: v.name })), current().kind === "app");
+  editor.open(spriteId, current().scripts, seen.map((v) => ({ id: v.id, name: v.name, type: v.constant ? CONSTANT : "" })), current().kind === "app");
   setPlaces();
   for (const c of $("cast").querySelectorAll<HTMLElement>("[data-id]")) c.classList.toggle("on", c.dataset.id === spriteId);
   showWhose();
@@ -858,7 +885,7 @@ function editSprite(s: SpriteState): void {
       }
     },
     ...(s.kind === "sprite" ? {
-      births: () => [...vm.variables.values()].filter((v) => v.spriteId === s.id).map((v) => ({ id: v.id, name: v.name, on: !!v.atBirth })),
+      births: () => [...vm.variables.values()].filter((v) => v.spriteId === s.id && !v.constant).map((v) => ({ id: v.id, name: v.name, on: !!v.atBirth })),
       setBirth(id, on) {
         const v = vm.variables.get(id)!, user = on ? undefined : userOf((b) => givenBy(b).includes(id));
         if (user) { toast(T.birthKept(v.name, nameOf(user))); return false; }

@@ -7,25 +7,31 @@
 // palette as what it is, and renaming and deleting are in the menu of the block, as in Scratch, and on the board. Plugged into the foot of a board it puts
 // its variable on that board, and is gone.
 // Saved with the block: its title, and extraState { cells: [ids] }. Whose it is and the values are looked up each time it is painted.
+// A board of constants is the same with another colour: a constant is one number for the sprite and all its clones, so there it does not matter which one is looked at.
+// What names a constant is another block, which goes wherever a value goes and into no socket that says what is changed.
 // created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
 import { SHOULDER, compact, outlineOf } from "./block-look.ts";
 import { ask, choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, NAME_BLOCK, cellsOf, isCellBlock, takesCell } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BLOCK, CONSTANT_BOARD, NAME_BLOCK, cellsOf, isBoard, isCellBlock, takesCell } from "./project.ts";
 import { T } from "./strings.ts";
 
+/** What Blockly calls the type of a constant. A variable has none. */
+export const CONSTANT = "constant";
 /** Filled in by the app. */
 export const boards = {
-  /** The variables that belong to whoever's scripts are open and to nobody else, by id: the name, and what the one that is looked at has for it right now, in words. */
-  own: (): ReadonlyMap<string, { name: string; value: string }> => new Map(),
+  /** The variables and constants that belong to whoever's scripts are open and to nobody else, by id: the name, and what the one that is looked at has for it right now, in words. */
+  own: (): ReadonlyMap<string, { name: string; value: string; constant: boolean }> => new Map(),
   /** Whose they are, and which one of them is looked at. */
   whose: (): string => "",
   /** A value was tapped: ask for another. */
   edit: (_variable: string): void => {},
   /** The plus was tapped. Resolves to a name that is free, or null. The variable made next is that sprite's own. */
-  name: async (): Promise<string | null> => null,
+  name: async (_constant: boolean): Promise<string | null> => null,
+  /** Another name for a constant. Resolves to one that is free, or null. */
+  rename: async (_constant: string): Promise<string | null> => null,
 };
 
 export type Board = Blockly.BlockSvg & {
@@ -42,11 +48,12 @@ export const NAMES = "la_cell";
 const TAKES = "la_board";
 const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Svg, Size } = Blockly.utils;
 
-export const boardsOf = (ws: Blockly.Workspace): Board[] => (ws.getBlocksByType(BOARD, false) as Board[]).filter((b) => !b.isInsertionMarker());
-/** The variables on a board, in order. */
-export const cellsOn = (b: Board): string[] => { const own = boards.own(); return (b.cells ?? []).filter((id) => own.has(id)); };
-/** The block that names this variable. */
-export const nameBlock = (variable: string): BlockState => ({ type: NAME_BLOCK, fields: { VAR: { id: variable } } });
+export const boardsOf = (ws: Blockly.Workspace): Board[] => ([BOARD, CONSTANT_BOARD].flatMap((t) => ws.getBlocksByType(t, false)) as Board[]).filter((b) => !b.isInsertionMarker());
+const forConstants = (b: Blockly.Block): boolean => b.type === CONSTANT_BOARD;
+/** The variables on a board, or the constants, in order. */
+export const cellsOn = (b: Board): string[] => { const own = boards.own(); return (b.cells ?? []).filter((id) => own.get(id)?.constant === forConstants(b)); };
+/** What names this one, which is on a board of that type. */
+export const nameBlock = (variable: string, board: string): BlockState => ({ type: board === CONSTANT_BOARD ? CONSTANT_BLOCK : NAME_BLOCK, fields: { VAR: { id: variable } } });
 const named = (b: Blockly.Block): string => String(b.getFieldValue("VAR"));
 /** The scripts a block of the palette is for. */
 const scriptsOf = (b: Blockly.Block): Blockly.WorkspaceSvg => (b.workspace as Blockly.WorkspaceSvg).targetWorkspace ?? (b.workspace as Blockly.WorkspaceSvg);
@@ -125,10 +132,11 @@ class Press extends Plate {
   protected override showEditor_(): void { this.run(this.board()); }
 }
 
+const untitled = (b: Blockly.Block): string => (forConstants(b) ? T.constantBoardUntitled : T.boardUntitled);
 /** What a board is called, written on its head like the words on a hat. While it is called nothing, it says what it is. Changed in the menu of the block. */
 class TitleField extends Blockly.FieldLabelSerializable {
   protected override getDisplayText_(): string {
-    const text = this.getValue() ? super.getDisplayText_() : T.boardUntitled, b = this.getSourceBlock() as Board | null, room = b?.asked && this.textElement_ ? roomForTitle(b) : Infinity;
+    const text = this.getValue() ? super.getDisplayText_() : untitled(this.getSourceBlock()!), b = this.getSourceBlock() as Board | null, room = b?.asked && this.textElement_ ? roomForTitle(b) : Infinity;
     if (this.wide(text) <= room) return text;
     let n = text.length - 1;
     while (n > 1 && this.wide(`${text.slice(0, n)}…`) > room) n--;
@@ -162,7 +170,7 @@ class BoardDrag extends Blockly.dragging.BlockDragStrategy {
     if (!this.block.isInFlyout) for (const f of this.block.getFields()) {
       const tile = f instanceof NameTile ? f.getSvgRoot() : null;
       if (!pressedOn(tile)) continue;
-      const piece = pieceOver(tile, this.block.workspace, nameBlock((f as NameTile).variable));
+      const piece = pieceOver(tile, this.block.workspace, nameBlock((f as NameTile).variable, this.block.type));
       piece.render();
       return piece;
     }
@@ -199,7 +207,8 @@ export function paintBoards(ws: Blockly.WorkspaceSvg): void {
   for (const b of boardsOf(ws)) {
     lay(b);
     quietly(() => {
-      if (b.getFieldValue(WHOSE) !== whose) b.setFieldValue(whose, WHOSE);
+      const of = forConstants(b) ? "" : whose;
+      if (b.getFieldValue(WHOSE) !== of) b.setFieldValue(of, WHOSE);
       for (const f of b.getFields()) if (f instanceof ValueBox) f.show(own.get(f.variable)?.value ?? "");
     });
   }
@@ -226,23 +235,39 @@ function change(b: Board, cells: string[]): void {
 /** Those that were deleted are among them, in case that is undone. */
 const without = (b: Board, variable: string): string[] => (b.cells ?? []).filter((id) => id !== variable);
 
-/** A new variable of this sprite's own, on this board. */
+/** A new variable or constant of this sprite's own, on this board. */
 async function add(b: Board): Promise<void> {
   if (b.isInFlyout) return;
-  const name = await boards.name();
+  const name = await boards.name(forConstants(b));
   if (name === null || b.isDeadOrDying()) return;
-  step(() => change(b, [...(b.cells ?? []), b.workspace.getVariableMap().createVariable(name).getId()]));
+  step(() => change(b, [...(b.cells ?? []), b.workspace.getVariableMap().createVariable(name, forConstants(b) ? CONSTANT : "").getId()]));
+}
+
+type Model = Blockly.IVariableModel<Blockly.IVariableState>;
+/** Blockly's own words are about variables; and it deletes the blocks that use one along with it, but a constant that is used stays, and it is shown where. */
+async function rename(ws: Blockly.WorkspaceSvg, v: Model): Promise<void> {
+  if (v.getType() !== CONSTANT) { Blockly.Variables.renameVariable(ws, v); return; }
+  const name = await boards.rename(v.getId());
+  if (name !== null && ws.getVariableMap().getVariableById(v.getId()) === v) step(() => ws.getVariableMap().renameVariable(v, name));
+}
+function remove(ws: Blockly.WorkspaceSvg, v: Model, from?: Blockly.BlockSvg): void {
+  if (v.getType() !== CONSTANT) { Blockly.Variables.deleteVariable(ws, v, from); return; }
+  const uses = (ws.getBlocksByType(CONSTANT_BLOCK, true) as Blockly.BlockSvg[]).filter((b) => named(b) === v.getId());
+  if (!uses.length) { step(() => ws.getVariableMap().deleteVariable(v)); return; }
+  toast(T.constantKept(v.getName(), uses.length));
+  ws.centerOnBlock(uses[0]!.id);
+  Blockly.getFocusManager().focusNode(uses[0]!);
 }
 
 async function cellMenu(b: Board, variable: string): Promise<void> {
   const ws = b.workspace, v = ws.getVariableMap().getVariableById(variable);
   if (!v || b.isInFlyout) return;
-  const a = await choose<"rename" | "delete">(v.getName(), T.boardCellBody, [
-    { label: T.rename, value: "rename" }, { label: T.deleteVariable, value: "delete", kind: "danger" },
+  const a = await choose<"rename" | "delete">(v.getName(), forConstants(b) ? T.constantBody : T.boardCellBody, [
+    { label: T.rename, value: "rename" }, { label: forConstants(b) ? T.deleteConstant : T.deleteVariable, value: "delete", kind: "danger" },
   ]);
   if (b.isDeadOrDying()) return;
-  if (a === "rename") Blockly.Variables.renameVariable(ws, v);
-  if (a === "delete") Blockly.Variables.deleteVariable(ws, v);
+  if (a === "rename") void rename(ws, v);
+  if (a === "delete") remove(ws, v);
 }
 
 /** A block that names a variable was plugged into the foot of a board: the variable is on this board now and on no other, and the block has done its work.
@@ -252,7 +277,7 @@ function taken(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
   const m = e as Blockly.Events.BlockMove;
   if (m.newInputName !== ADD || !m.newParentId || !m.blockId) return;
   const b = ws.getBlockById(m.newParentId) as Board | null, piece = ws.getBlockById(m.blockId);
-  if (b?.type !== BOARD || !piece || piece.getParent() !== b) return;
+  if (!b || !isBoard(b.type) || !piece || piece.getParent() !== b) return;
   const variable = named(piece);
   step(() => {
     for (const other of boardsOf(ws)) if (other !== b && other.cells?.includes(variable)) change(other, without(other, variable));
@@ -266,7 +291,7 @@ function keepIfUsed(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void 
   if (e.type !== Blockly.Events.BLOCK_DELETE || !e.recordUndo) return;
   const own = boards.own(), was = (e as Blockly.Events.BlockDelete).oldJson as BlockState | undefined;
   if (!was || !cellsOf(was).some((id) => own.has(id))) return;
-  setTimeout(() => { ws.undo(false); toast(T.boardKept); }); // the rest of the deletion is still on its way to the undo list
+  setTimeout(() => { ws.undo(false); toast(was.type === CONSTANT_BOARD ? T.constantBoardKept : T.boardKept); }); // the rest of the deletion is still on its way to the undo list
 }
 
 function setWidth(b: Board, width: number | undefined): void {
@@ -279,7 +304,7 @@ function setWidth(b: Board, width: number | undefined): void {
 const EDGE = { touch: 16, mouse: 9 };
 function letBoardsWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
   const at = (e: PointerEvent): Board | null => {
-    const root = e.target instanceof Element && e.target.closest(".blocklyFlyout") === null ? e.target.closest(`.${BOARD}`) : null, b = root ? (ws.getBlockById(root.getAttribute("data-id") ?? "") as Board | null) : null;
+    const root = e.target instanceof Element && e.target.closest(".blocklyFlyout") === null ? e.target.closest(`.${BOARD}, .${CONSTANT_BOARD}`) : null, b = root ? (ws.getBlockById(root.getAttribute("data-id") ?? "") as Board | null) : null;
     if (!b || !(e.target as Element).classList.contains("blocklyPath")) return null; // not on what stands on it
     const { right } = b.pathObject.svgPath.getBoundingClientRect(), reach = e.pointerType === "mouse" ? EDGE.mouse : EDGE.touch;
     return e.clientX > right - reach ? b : null;
@@ -311,7 +336,7 @@ export function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
   letBoardsWiden(host, ws); ws.addChangeListener((e) => { taken(ws, e); keepIfUsed(ws, e); }); }
 
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables are on the board it was copied from. */
-export function emptyBoards(blocks: BlockState[]): void { for (const b of blocks) if (b.type === BOARD) { const { width } = (b.extraState ?? {}) as { width?: number }; if (width) b.extraState = { width }; else delete b.extraState; } }
+export function emptyBoards(blocks: BlockState[]): void { for (const b of blocks) if (isBoard(b.type)) { const { width } = (b.extraState ?? {}) as { width?: number }; if (width) b.extraState = { width }; else delete b.extraState; } }
 
 export function registerBoardBlocks(): void {
   Blockly.fieldRegistry.register("la_name", NameOnly as unknown as Blockly.fieldRegistry.RegistrableField);
@@ -320,35 +345,35 @@ export function registerBoardBlocks(): void {
     loadExtraState(this: Board, s: { cells?: string[]; width?: number }) { this.cells = [...(s.cells ?? [])]; lay(this); setWidth(this, s.width); },
   }, function (this: Board) { this.cells = []; build(this); this.setDragStrategy(new BoardDrag(this)); });
 
-  // only a block that names a variable fits into these two sockets, and that block fits wherever a value goes
+  // only a block that names a variable fits into these two sockets, and that block fits wherever a value goes. One that names a constant fits onto a board of constants
   const checker = Blockly.ConnectionChecker.prototype as unknown as { doTypeChecks(this: unknown, a: Blockly.Connection, b: Blockly.Connection): boolean };
   const types = checker.doTypeChecks;
   checker.doTypeChecks = function (a, b) {
     const socket = [a, b].find((c) => c.getCheck()?.some((q) => q === NAMES || q === TAKES));
     if (!socket) return types.call(this, a, b);
-    const other = socket === a ? b : a, block = other.getSourceBlock();
-    if (other !== block.outputConnection || !isCellBlock(block.type)) return false;
-    if (takesCell(socket.getSourceBlock().type)) return true;
-    return boards.own().has(named(block)) && !cellsOn(socket.getSourceBlock() as Board).includes(named(block)); // a shared one stays in the palette
+    const other = socket === a ? b : a, block = other.getSourceBlock(), at = socket.getSourceBlock();
+    if (other !== block.outputConnection || !(at.type === CONSTANT_BOARD ? block.type === CONSTANT_BLOCK : isCellBlock(block.type))) return false;
+    if (takesCell(at.type)) return true;
+    return boards.own().has(named(block)) && !cellsOn(at as Board).includes(named(block)); // a shared one stays in the palette
   };
 
-  const menu = Blockly.ContextMenuRegistry.registry, model = (b: Blockly.Block | undefined) => (b?.type === NAME_BLOCK ? scriptsOf(b).getVariableMap().getVariableById(named(b)) : null);
+  const menu = Blockly.ContextMenuRegistry.registry, model = (b: Blockly.Block | undefined) => (b?.type === NAME_BLOCK || b?.type === CONSTANT_BLOCK ? scriptsOf(b).getVariableMap().getVariableById(named(b)) : null);
   if (!menu.getItem("la_rename_board")) menu.register({
     id: "la_rename_board", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.boardRename,
-    preconditionFn: (scope) => (scope.block?.type === BOARD && !scope.block.isInFlyout ? "enabled" : "hidden"),
+    preconditionFn: (scope) => (scope.block && isBoard(scope.block.type) && !scope.block.isInFlyout ? "enabled" : "hidden"),
     callback: (scope) => {
       const b = scope.block!;
-      void ask(T.boardRenameTitle, String(b.getFieldValue(TITLE) ?? "")).then((text) => { if (text !== null && !b.isDeadOrDying()) b.setFieldValue(text.trim(), TITLE); });
+      void ask(T.boardRenameTitle(untitled(b)), String(b.getFieldValue(TITLE) ?? "")).then((text) => { if (text !== null && !b.isDeadOrDying()) b.setFieldValue(text.trim(), TITLE); });
     },
   });
   if (!menu.getItem("la_rename_variable")) menu.register({
-    id: "la_rename_variable", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.renameVariable,
+    id: "la_rename_variable", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: (scope) => (scope.block?.type === CONSTANT_BLOCK ? T.renameConstant : T.renameVariable),
     preconditionFn: (scope) => (model(scope.block) ? "enabled" : "hidden"),
-    callback: (scope) => { const v = model(scope.block); if (v) Blockly.Variables.renameVariable(scriptsOf(scope.block!), v); },
+    callback: (scope) => { const v = model(scope.block); if (v) void rename(scriptsOf(scope.block!), v); },
   });
   if (!menu.getItem("la_delete_variable")) menu.register({
     id: "la_delete_variable", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.deleteVariable,
-    preconditionFn: (scope) => (model(scope.block) ? "enabled" : "hidden"),
-    callback: (scope) => { const v = model(scope.block); if (v) Blockly.Variables.deleteVariable(scriptsOf(scope.block!), v, scope.block); },
+    preconditionFn: (scope) => (scope.block?.type === NAME_BLOCK && model(scope.block) ? "enabled" : "hidden"), // a constant that has a block is used: it is deleted on its board
+    callback: (scope) => { const v = model(scope.block); if (v) remove(scriptsOf(scope.block!), v, scope.block); },
   });
 }
