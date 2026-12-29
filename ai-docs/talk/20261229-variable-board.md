@@ -165,3 +165,9 @@ Codex 试案，未定。角色自己的板叫「状态板」，板上一项试�
 > 不行，太通用词了，记录之类的语义？笔记？note？想一下孩子世界里的对应物
 
 上一轮叫法未获采用。Codex 试案，未定。想象教室墙上的天气记录板，标题「今天的天气」留着，内容随时擦掉重写。按孩子平时用的东西，试「便签」「小纸条」「记录卡」。板上改内容，拖走名字仍然读同一张。英文 Note 与音乐的音符可能重名。
+
+仓主提出板子的名字
+
+> 对，unreal的大人也在用这个词，黑板或者白板
+
+[Unreal 行为树指南](https://dev.epicgames.com/documentation/en-us/unreal-engine/behavior-tree-in-unreal-engine---user-guide)称板为 Blackboard，按 Key 取值。Codex 倾向「黑板」，每只角色有自己的小黑板，板上「记一项」，积木直接用名字。仓主尚未选定。这个类比只谈用词。
