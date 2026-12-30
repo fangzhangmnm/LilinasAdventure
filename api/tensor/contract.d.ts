@@ -12,10 +12,10 @@ export declare function contract(terms: readonly Term[], answer: readonly Leg[])
 /** Rows of a times columns of b, over the last two axes; the axes in front of these stretch as everywhere. A single axis is a vector: a row on the left, a
     column on the right, and gone from the answer. As @ in NumPy. */
 export declare function matmul(a: Value, b: Value): Value;
-/** a₁b₁ + a₂b₂ + … along the last axis, with nothing conjugated. */
-export declare function dot(a: Value, b: Value): Value;
-/** ⟨a|b⟩: as `dot`, with the left one conjugated. */
-export declare const inner: (a: Value, b: Value) => Value;
+/** a₀b₀ + a₁b₁ + … along the last axis, with nothing conjugated. The name is that of BLAS. */
+export declare function dotu(a: Value, b: Value): Value;
+/** ⟨a|b⟩ along the last axis: the left one is conjugated, as in Julia, so that a with itself is its length squared. Of real ones the same as `dotu`. */
+export declare const dot: (a: Value, b: Value) => Value;
 /** At right angles to both, by the right-hand rule: x × y = z. Along the last axis, which is 3 long; those in front stretch, so a whole field of vectors goes
     with one. */
 export declare function cross(a: Value, b: Value): Value;

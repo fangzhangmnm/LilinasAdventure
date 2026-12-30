@@ -6,7 +6,7 @@ import * as C from "./complex.ts";
 import { type Shape, ShapeError, commonShape, sizeOf } from "./layout.ts";
 import { Complex, type Real, type Value, copied, full, identity, im, isComplex, packedReal, re, reshape, shapeOf, slice, stack, stretch, transpose } from "./tensor.ts";
 import { abs, add, conj, max, mul, sub, sum } from "./elementwise.ts";
-import { cross, dot, matmul } from "./contract.ts";
+import { cross, dotu, matmul } from "./contract.ts";
 
 /** How many rows and columns it has. */
 function side(x: Value): number {
@@ -59,7 +59,7 @@ export function det(a: Value): Value {
   const n = side(a), front = shapeOf(a).slice(0, -2), row = (i: number): Value => slice(a, [...Array<null>(front.length).fill(null), i]), of = (i: number, j: number): Value => slice(row(i), [...Array<null>(front.length).fill(null), j]);
   if (n === 1) return of(0, 0);
   if (n === 2) return sub(mul(of(0, 0), of(1, 1)), mul(of(0, 1), of(1, 0)));
-  if (n === 3) return dot(row(0), cross(row(1), row(2)));
+  if (n === 3) return dotu(row(0), cross(row(1), row(2)));
   const [x, y] = [copied(re(a)), copied(im(a))], count = sizeOf(front), none = new Float64Array(0), out = [new Float64Array(count), new Float64Array(count)] as const;
   for (let i = 0; i < count; i++) [out[0][i], out[1][i]] = eliminate(x, y, i * n * n, n, none, none, 0, 0) as [number, number];
   return value(...out, front, isComplex(a));

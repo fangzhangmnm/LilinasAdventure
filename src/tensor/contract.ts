@@ -117,15 +117,15 @@ export function matmul(a: Value, b: Value): Value {
   const front = commonShape([p.slice(0, -2), q.slice(0, -2)]);
   return contract([legged(a, front, row ? ["sum"] : ["row", "sum"]), legged(b, front, column ? ["sum"] : ["sum", "column"])], [...legsOf(front), ...(row ? [] : ["row"]), ...(column ? [] : ["column"])]);
 }
-/** a₁b₁ + a₂b₂ + … along the last axis, with nothing conjugated. */
-export function dot(a: Value, b: Value): Value {
+/** a₀b₀ + a₁b₁ + … along the last axis, with nothing conjugated. The name is that of BLAS. */
+export function dotu(a: Value, b: Value): Value {
   atLeast(1, "A dot product", a, b);
   const [p, q] = [shapeOf(a), shapeOf(b)], front = commonShape([p.slice(0, -1), q.slice(0, -1)]);
   sameLength(a, p.length - 1, b, q.length - 1);
   return contract([legged(a, front, ["sum"]), legged(b, front, ["sum"])], legsOf(front));
 }
-/** ⟨a|b⟩: as `dot`, with the left one conjugated. */
-export const inner = (a: Value, b: Value): Value => dot(conj(a), b);
+/** ⟨a|b⟩ along the last axis: the left one is conjugated, as in Julia, so that a with itself is its length squared. Of real ones the same as `dotu`. */
+export const dot = (a: Value, b: Value): Value => dotu(conj(a), b);
 const component = (x: Value, i: number): Value => slice(x, [...Array<null>(shapeOf(x).length - 1).fill(null), i]);
 function components(count: number, ...xs: readonly Value[]): void {
   xs.forEach((x, operand) => { const shape = shapeOf(x), axis = shape.length - 1, length = shape[axis]!; if (length !== count) throw new ShapeError(`This cross product is of vectors with ${count} components, and [${shape}] has ${length}`, [{ operand, axis, length }]); });

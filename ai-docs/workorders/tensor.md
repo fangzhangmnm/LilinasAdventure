@@ -28,7 +28,7 @@
 - 造和看：`nested`、`fromFlat`、`tabulate`、`full`、`identity`、`complex`；`at`、`rows`、`flat`、`shapeOf`、`isEqual`、`isApprox`。
 - 换形状：`slice`、`permute`、`transpose`、`reshape`、`stretch`、`concat`、`stack`、`replaced`。
 - 逐项：四则、`pow`、`neg`、`conj`、`abs`、`arg`、`exp`、`log`、`sqrt`、三角、双曲，`map` 收任何实函数。沿轴：`sum`、`mean`、`max`、`min`、`norm`、`reduce`。
-- 乘积：`contract` 是整张张量网络，腿用名字相连，每次先合剩下最少的那一对。`matmul`、`dot`（不共轭）、`inner`（左边共轭）、`cross`（三维）、`cross2`（二维，得一个数）、`outer`、`kron`、`trace`、`normalize`。
+- 乘积：`contract` 是整张张量网络，腿用名字相连，每次先合剩下最少的那一对。`matmul`、`dot`（左边取共轭，照 Julia）、`dotu`（不取，BLAS 的名字）、`cross`（三维）、`cross2`（二维，得一个数）、`outer`、`kron`、`trace`、`normalize`。
 - 方阵：`det`、`inverse`、`solve`、`adjoint`、`expm`。末两轴是矩阵，前面的轴是一批，各算各的。
 
 **错在哪一类**
@@ -53,4 +53,5 @@
 > 二维叉乘 重要
 
 - **已定。** 张量的下标从 0 起。列表从几开始由仓主和 GPT 另谈。点乘取不取共轭要在积木上写明。二维叉乘要有，库里已加 `cross2`：a₀b₁ − a₁b₀，x 朝右、y 朝上时，正数表示 b 在 a 的左边。
-- **没定。** 点乘默认取不取。Julia 和 MATLAB 的 `dot` 取左边的共轭，NumPy 的 `dot` 和 Mathematica 的 `Dot` 不取。Claude Code 建议照 Julia。
+- **点乘照 Julia。** 仓主同日「对，现阶段我倾向于和julia对齐」：默认取左边的共轭。MATLAB 相同，NumPy 的 `dot` 和 Mathematica 的 `Dot` 不取。不取的那种库里留着，叫 `dotu`。
+- **没定。** 积木上怎么写明取了共轭：写成 ⟨a|b⟩，或者在左边的槽上标「共轭」。

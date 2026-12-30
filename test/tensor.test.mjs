@@ -113,7 +113,7 @@ test("products of matrices and vectors", () => {
   assert.deepEqual(shapeOf(r), [5, 4, 2, 2]); near(T.slice(r, [3, 2]), T.matmul(T.slice(p, [3, 0]), T.slice(q, [2])));
   assert.deepEqual(rows(T.outer(nested([1, 2]), nested([3, 4]))), [[3, 4], [6, 8]]);
   same(T.kron(Z, X), nested([[0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, -1], [0, 0, -1, 0]])); same(T.matmul(T.kron(X, Y), T.kron(Y, X)), T.kron(Z, Z));
-  assert.equal(T.isEqual(T.dot(nested([i, 1]), nested([i, 1])), 0), true); same(T.inner(nested([i, 1]), nested([i, 1])), 2);
+  assert.equal(T.isEqual(T.dotu(nested([i, 1]), nested([i, 1])), 0), true); same(T.dot(nested([i, 1]), nested([i, 1])), 2); same(T.dot(nested([i, 0]), nested([1, 0])), complex(0, -1)); // the left one
   assert.deepEqual(rows(T.trace(T.stack([a, a, a].map((x) => T.slice(x, [null, { from: 0, count: 2 }])), 0))), [6, 6, 6]);
 });
 test("vectors in space", () => {
@@ -140,7 +140,7 @@ test("vectors in the plane: which side it is on", () => {
 });
 test("determinants, inverses, equations", () => {
   assert.deepEqual([T.det(nested([[1, 2], [3, 4]])), T.det(nested([[1, 2, 3], [4, 5, 6], [7, 8, 9]])), T.det(nested([[5]])), T.det(nested([[2, 0, 1], [1, 3, 2], [1, 1, 1]]))], [-2, 0, 5, 0]);
-  same(T.det(Y), -1);
+  same(T.det(Y), -1); same(T.det(nested([[i, 0, 0], [0, 1, 0], [0, 0, 1]])), i);
   for (const n of [1, 2, 3, 4, 7]) for (const c of [false, true]) {
     const a = some([n, n], c), b = some([n, n], c), v = some([n]);
     near(T.matmul(a, T.inverse(a)), c ? T.mul(complex(1, 0), T.identity(n)) : T.identity(n), 1e-11); near(T.matmul(a, T.solve(a, v)), c ? T.mul(complex(1, 0), v) : v, 1e-11);
