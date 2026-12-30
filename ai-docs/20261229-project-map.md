@@ -15,13 +15,14 @@
 | 场景、导演、生成、并发 | [场景](workorders/scene.md)、[协程和中断](workorders/coroutines.md)。[第 33 刀](workorders/scene.md#L1622)仓主要求避免静默合并引起递归生成。保留两顶老帽子是当时的实现选择。 |
 | 数学和公式 | [数学积木](workorders/math-blocks.md)只用积木输入。公式排版 v0.2.72 退役了，见[导出第 14 刀](workorders/export-html.md#第-14-刀)。推公式归小黑屋。[数学仓鼠](talk/20261229-math.md)查曲线严选、张量、矩阵指数与 γ 表象试算。 |
 | 编辑、显示和画造型 | [手指和笔的优先级](workorders/ux.md)见触屏试用反馈。[界面风格](workorders/ux.md#第-29-刀)管卡片、钮、窗等，仓主的作品不在此列。[画造型](workorders/paint.md)、[调试和可见性](workorders/visibility.md)、[隐含行为普查](workorders/implicit.md)。画造型、背景、图层、特效、倾斜和压感见[待仓主定的边界](workorders/play.md#第-30-刀)。 |
+| 老作品进新版 | [老作品单](workorders/old-works.md)：施工时不顾虑，做完追加一行，转换另开会话写。[来由](talk/20261230-old-works.md)。 |
 | 导出与保存 | [导出 HTML](workorders/export-html.md)区分播放器与留下一版可用的编辑器。后者是灾难备份，一个 HTML，不带作品。[视频和 GIF](workorders/social-share.md)、[时间机器与部分持久化](workorders/time-machine.md)另列。 |
 | 科学计算原型 | [神经网络与声音处理两个用例](workorders/ml.md#科学计算测试案例)，[虚拟仪器的时间问题](talk/20261229-sound-switch.md#虚拟仪器和内部状态)。 |
 | 外部设备与其他方向 | [海上女霸王](workorders/sea-queen.md)含[串口与 USB](workorders/sea-queen.md#第-13-刀)。另见[糖](workorders/adult.md)和[早期游戏单](workorders/game.md)。小孩与大人二分及 2.x 的旧计划已撤回。 |
 
 ## 作品约定
 
-> 原题「幼年期的作品」。仓主 2026-12-30 撤回「幼年期」这个说法，[原话](talk/20261229-variable-board.md#撤回幼年期这个说法)。以后会有稳定的大版本，现在没有，都按下面几条做。Claude Code 记。
+> 原题「幼年期的作品」。仓主 2026-12-30 撤回「幼年期」这个说法，[原话](talk/20261229-variable-board.md#撤回幼年期这个说法)。以后会有稳定的大版本，现在没有，都按下面几条做。12-30 仓主另定：不认识的积木变灰，不再整份拒开；便宜、能扔的转换可以有。两样都还没做，做法见[老作品单](workorders/old-works.md)，下面和它不一致的以那张单为准。Claude Code 记。
 
 仓主要求把以前的写法当作从未存在过。见[本轮问答与考古](talk/20261229-variable-board.md#幼年期的拒开与另存)、[数学积木第 8 刀](workorders/math-blocks.md#第-8-刀)、[场景第 30 刀](workorders/scene.md#第-30-刀)。家族根 `ai-docs/20261229-prototype-persistence.md` 给出通用做法。本仓按下面几处接。
 
