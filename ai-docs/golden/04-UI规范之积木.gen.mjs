@@ -1,5 +1,5 @@
-// 画「积木上的控件」规范页。底色取程序的 STANDS，控件的画法取 src/control-looks.ts，和程序是同一份。
-// 运行：node ai-docs/golden/04-积木上的控件.gen.mjs。Claude Code · 2026-12-29（美东）
+// 画「UI规范之积木」规范页。底色取程序的 STANDS，控件的画法取 src/control-looks.ts，和程序是同一份。
+// 运行：node ai-docs/golden/04-UI规范之积木.gen.mjs。Claude Code · 2026-12-29（美东）
 import { writeFileSync } from 'node:fs';
 import { STANDS } from '../../src/shelves.ts';
 import { zh } from '../../src/words/zh.ts';
@@ -32,7 +32,7 @@ const block=(x,y,w,c,heads)=>{
  d+=`H${x+4}q-4 0 -4 -4Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(c,.78)}"/>`,mids,at]};
 const chip=(x,m,s,c=L)=>{const w=width(s,16)+20;return rect(x,m-19,w,38,4,c,dark(c,.78))+t(x+w/2,m+5.5,s,{size:16,fill:'#fff',weight:700,anchor:'middle'})};
 let o='<defs><linearGradient id="rainbow"><stop offset="0" stop-color="#ff5fa2"/><stop offset=".35" stop-color="#c77dff"/><stop offset=".7" stop-color="#5b8def"/><stop offset="1" stop-color="#2bb8a3"/></linearGradient></defs>'+rect(0,0,W,TALL,0,'#fbfaf6');
-o+=t(48,64,'积木上的控件',{size:32,weight:700})+t(48,96,'凸的能拿走，凹的能往里放，白的能改，白边的字和加减号点了会做事。',{size:18,fill:'#6b6a64'});
+o+=t(48,64,'UI规范之积木',{size:32,weight:700})+t(48,96,'凸的能拿走，凹的能往里放，白的能改，白边的字和加减号点了会做事。',{size:18,fill:'#6b6a64'});
 o+=t(W-48,64,'Claude Code 的方案 · 2026-12-29',{size:14,fill:'#8a8981',anchor:'end'});
 const LX=48,A=300,B=640;
 o+=t(LX,142,'样子',{size:15,fill:'#8a8981',weight:700})+t(A,142,'是什么',{size:15,fill:'#8a8981',weight:700})+t(B,142,'怎么画，点了会怎样',{size:15,fill:'#8a8981',weight:700});
@@ -172,4 +172,4 @@ o+=`<path d="M900 ${y-12}V${y+368}" stroke="#d3cfc2"/>`+t(KX,y+44,'外来的：�
 [[valueOf(SCI,'算术平均'),variable('外来',SCI,'泡利 y'),'科学计算算外来的，十一个展位一种颜色，不带图标'],[order(VEND,'点亮小灯',true,leaf),variable('外来',VEND,'温度',(x,y)=>[leaf(x,y+9),18]),'指令和变量可以带自家的图标，也可以不带'],[order('url(#rainbow)','撒星星',true),variable('外来','url(#rainbow)','魔力'),'有白圈就不怕撞色，彩虹也行。同一家套在一起，只描最外面一圈']].forEach(([a,b,why],i)=>{const m=y+84+i*54;const [g,w]=a(KX,m);o+=g+at(b,KX+w+10,m)+t(KX+262,m+6,why,{size:16})});
 {const m=y+262;o+=`<path d="M${KX} ${m-38}H1712" stroke="#dcd8cc"/>`+t(KX,m,'2D 和 3D 都是接上来的引擎：同色，各带图标',{size:18,weight:700});const flat=(x,m)=>`<rect x="${x+1.5}" y="${m-7}" width="15" height="14" rx="1.5" fill="none" stroke="#fff" stroke-width="1.9"/>`;let x=KX;for(const p of [order(SC.动作,'移动 10 步',false,flat),order(SC.动作,'移动 10 步',false,cube),order(SC.控制,'等 1 秒')]){const [g,w]=p(x,m+38);o+=g;x+=w+12}o+=t(x+6,m+48,'语言自己的不带图标',{size:16});}
 o+=t(KX,y+362,'没定：运算用什么绿；输入和声音两个引擎共用，要不要图标。',{size:16,fill:'#8a5a14'});
-writeFileSync(new URL('./04-积木上的控件.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${TALL}" width="${W}" height="${TALL}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>积木上的控件</title>\n${o}\n</svg>\n`);
+writeFileSync(new URL('./04-UI规范之积木.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${TALL}" width="${W}" height="${TALL}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>UI规范之积木</title>\n${o}\n</svg>\n`);

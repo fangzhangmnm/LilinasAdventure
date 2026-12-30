@@ -1,5 +1,5 @@
 // What stands on a block and is no block itself, by what one can do with it. The one place that says how each looks; controls.ts draws it, and so does the page
-// ai-docs/golden/04-积木上的控件.svg. All colours come out of the colour they stand on. created 2026-12-29 by Claude Code
+// ai-docs/golden/04-UI规范之积木.svg. All colours come out of the colour they stand on. created 2026-12-29 by Claude Code
 /** value: can be changed, white. piece: comes off when it is dragged, so it stands out: lighter, and with a rim under it. press: does something, and says so in words. sign: a + or a − alone, which adds a line or takes its own away; no ring round it, ⊕ is something else. absent: not there yet. */
 export type Kind = "value" | "piece" | "press" | "sign" | "absent";
 export interface Look { face: string; faceOpacity: number; edge: string; edgeOpacity: number; dash: string; rim: string | null }

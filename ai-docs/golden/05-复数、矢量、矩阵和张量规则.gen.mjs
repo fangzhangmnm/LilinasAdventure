@@ -175,7 +175,7 @@ const questions=[
 ];
 questions.forEach((r,i)=>row(right,1228+i*33,[146,633],r,33,i%2?sand:'white',ochre));
 edge('M22 1410H1598',ink,1.5);
-txt(22,1439,'参照  03 边界情况  ·  04 积木上的控件  ·  值与错误第 1 至 3 刀      设计共识不表示解释器已实现。',16,mid);
+txt(22,1439,'参照  03 边界情况  ·  04 UI规范之积木  ·  值与错误第 1 至 3 刀      设计共识不表示解释器已实现。',16,mid);
 txt(1598,1439,author,15,mid,500,'end',530);
 const svg=out.join('\n')+'\n</svg>\n';
 if(process.argv.includes('--check'))assert.ok(readFileSync(target,'utf8')===svg,'请检查规则后重新生成第 05 页');

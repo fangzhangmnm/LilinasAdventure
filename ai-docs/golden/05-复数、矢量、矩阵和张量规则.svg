@@ -276,6 +276,6 @@
 <text x="833" y="1383" data-width="125" font-size="18" fill="#924708" font-weight="700" text-anchor="start">一个符号</text>
 <text x="979" y="1383" data-width="612" font-size="18" fill="#192e43" font-weight="500" text-anchor="start">下标写方括号还是放右下角？起点也未定。</text>
 <path d="M22 1410H1598" fill="none" stroke="#192e43" stroke-width="1.5" stroke-linejoin="round"/>
-<text x="22" y="1439" data-width="1586" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">参照  03 边界情况  ·  04 积木上的控件  ·  值与错误第 1 至 3 刀      设计共识不表示解释器已实现。</text>
+<text x="22" y="1439" data-width="1586" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">参照  03 边界情况  ·  04 UI规范之积木  ·  值与错误第 1 至 3 刀      设计共识不表示解释器已实现。</text>
 <text x="1598" y="1439" data-width="530" font-size="15" fill="#40566b" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）</text>
 </svg>
