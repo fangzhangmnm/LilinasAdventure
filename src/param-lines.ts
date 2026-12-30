@@ -6,6 +6,7 @@
 // Saved in extraState: { breaks: [names of inputs] }. The name of an input that is not there, or has no words, means nothing.
 // created 2026-12-27 by Claude Code
 import * as Blockly from "blockly/core";
+import { GRIP } from "./control-looks.ts";
 import { roundedBox } from "./controls.ts";
 
 export type Block = Blockly.BlockSvg & { breaks?: string[] };
@@ -69,12 +70,12 @@ export function letBreakBefore(table: Readonly<Record<string, readonly string[] 
   }
 }
 
-// ---- the plate behind a name: what can be taken hold of --------------------------------------------------
+// ---- the grip in front of a name, and the plate behind both: what can be taken hold of --------------------------------------------------
 
-/** How far it reaches past the words, how high it is, and how narrow it may get: a comma has to be hit by a finger. */
-const REACH = 5, HEIGHT = 26, LEAST = 20;
+/** How far the plate reaches past the words, and to the left past the grip; how high it is, and how narrow it may get: a comma has to be hit by a finger. The grip lies in the room there is between two parameters anyway: nothing moves for it. */
+const GRIP_AT = -4.5, BEFORE = 10, REACH = 5, HEIGHT = 26, LEAST = 20;
 const plates = new WeakMap<Element, Blockly.Input>();
-/** After the words of `field` are in their place. They are words and look like it: nothing comes off here, so it does not stand out as a piece does. */
+/** After the words of `field` are in their place. They are words and look like it: nothing comes off here, so it does not stand out as a piece does. When the grip is seen is up to styles.css. */
 export function drawPlate(field: Blockly.Field, width: number, height: number): void {
   if (!isWord(field)) return;
   const root = field.getSvgRoot(), b = field.getSourceBlock() as Blockly.BlockSvg | null, input = field.getParentInput();
@@ -82,10 +83,12 @@ export function drawPlate(field: Blockly.Field, width: number, height: number): 
   const yes = !b.isInFlyout && !b.isInsertionMarker() && input !== null && nameOf(input) === field;
   root.classList.toggle("la-name", yes);
   const there = root.querySelector(":scope > .la-plate");
-  if (!yes) { there?.remove(); return; }
-  const w = Math.max(LEAST, width + 2 * REACH), plate = there ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "la-plate" });
-  plate.setAttribute("d", roundedBox((width - w) / 2, (height - HEIGHT) / 2, w, HEIGHT, 6));
+  if (!yes) { there?.remove(); root.querySelector(":scope > .la-grip")?.remove(); return; }
+  const w = Math.max(LEAST, width + BEFORE + REACH), plate = there ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "la-plate" });
+  plate.setAttribute("d", roundedBox(-BEFORE, (height - HEIGHT) / 2, w, HEIGHT, 6));
   if (!there) root.prepend(plate);
+  const grip = root.querySelector(":scope > .la-grip") ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "la-grip", d: GRIP }, root);
+  grip.setAttribute("transform", `translate(${GRIP_AT} ${height / 2})`);
   plates.set(plate, input!);
 }
 /** The parameter whose name this is. */

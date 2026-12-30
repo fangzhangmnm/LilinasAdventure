@@ -1,4 +1,5 @@
 // GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）
+// 2026-12-30（美东）· GPT-6（小版本、变体未知）· Codex 更新类型约束和错误暂议。
 // 设计页。现状的例子直接读标量实现，张量算例只校验图内推导。单独生成，不进手册 HTML。
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -8,8 +9,8 @@ import { series, root } from '../../src/calc.ts';
 
 const target = new URL('./05-复数、矢量、矩阵和张量规则.svg', import.meta.url);
 const title = '复数、矢量、矩阵和张量规则';
-const author = 'GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）';
-const W=1620, H=1454, left=22, right=819, half=779, full=1576;
+const author = 'GPT-6（小版本、变体未知）· Codex · 2026-12-30（美东）';
+const W=1620, H=1506, left=22, right=819, half=779, full=1576;
 const ink='#192e43', mid='#40566b', teal='#08685e', blue='#215b99', plum='#713c88', ochre='#924708';
 const paper='#fafbf9', light='#edf3f7', ice='#e6f0fd', mint='#dbf2eb', lilac='#f0eaf8', sand='#fff0dc';
 const out=[];
@@ -136,10 +137,12 @@ row(right,816,[139,640],['编译','允许编译器安全复用内存。一次定
 row(right,852,[139,640],['反向传播','还要用的前向值，必须保留或能正确重算。'],36,light,teal);
 row(right,888,[139,640],['高阶导数','试 f(x) = x³。先求导再代 x = 1，一至三阶应得 3、6、6。'],36,'white',ochre);
 
-panel(left,942,full,228,'静态检查能保证什么    把确定冲突、尚未知道和没有填完分开','试案 · 未定',blue);
+strip(left,938,full,'已定    字面量和哑变量尽量推断类型。函数输入和输出都要声明类型。状态有稳定的类型约束。张量强类型，和一般列表分开。',mint,teal,19);
+add('<g transform="translate(0 52)">');
+panel(left,942,full,228,'静态检查能保证什么    把确定冲突、尚未知道和没有填完分开','暂议 · 见第 8 刀',blue);
 const checkRows=[
  ['已知可行','[2, 3] × [3, 4] 做矩阵乘法','内轴同长，推得 [2, 4]','这项无需再检查'],
- ['已知冲突','[2, 3] × [4, 2] 做矩阵乘法','3 与 4 不相等','指出冲突，不能拿 0 冒充结果'],
+ ['已知冲突','[2, 3] × [4, 2] 做矩阵乘法','3 与 4 不相等','编辑时阻止这条错误连接'],
  ['取决于数据','[m, k] × [j, n]，k 和 j 独立','只知道输出应为 [m, n]','先核 k = j，成立才计算'],
  ['下标','长度为 n，位置由运行时给出','整数性与在界内是两个条件','只检查尚未证明的条件'],
  ['没写完','空条件与不合法的形状','一个是空缺，一个是矛盾','空条件按假并提醒，形状错误如何处理待定']
@@ -168,15 +171,16 @@ examples.forEach((r,i)=>row(left,1228+i*33,[323,456],r,33,i%2?light:'white',ink)
 panel(right,1186,half,208,'下一轮需要决定的五件事','未定',ochre);
 const questions=[
  ['一个数','零维结果如何既像普通数，又保留求导依赖？'],
- ['一个变量','同一格先存实数再存复数，谁保证读者仍能用？'],
+ ['一个变量','实矩阵换了形状还能赋回吗？哪些轴长要固定？'],
  ['一张表','整数是否单列为类型？哪些运算保证精确？'],
- ['一次失败','算不出下一代时，还能否写回世界状态？'],
+ ['一次失败','出错时停到哪一层？整代更新怎样一起提交？'],
  ['一个符号','下标写方括号还是放右下角？起点也未定。']
 ];
 questions.forEach((r,i)=>row(right,1228+i*33,[146,633],r,33,i%2?sand:'white',ochre));
 edge('M22 1410H1598',ink,1.5);
-txt(22,1439,'参照  03 边界情况  ·  04 UI规范之积木  ·  值与错误第 1 至 3 刀      设计共识不表示解释器已实现。',16,mid);
+txt(22,1439,'参照  03 边界情况  ·  04 UI规范之积木  ·  值和错误第 1、3、8 刀      设计共识不表示解释器已实现。',16,mid);
 txt(1598,1439,author,15,mid,500,'end',530);
+add('</g>');
 const svg=out.join('\n')+'\n</svg>\n';
 if(process.argv.includes('--check'))assert.ok(readFileSync(target,'utf8')===svg,'请检查规则后重新生成第 05 页');
 else writeFileSync(target,svg);

@@ -32,7 +32,7 @@ export declare const LETTERED: readonly string[];
 export declare const hasLetter: (type: string) => boolean;
 export declare const INDEX_BLOCK = "op_index";
 /** What is in it is written as in a textbook; its lines "where x = …" have an input and a field each, called these and the id of the line. */
-export declare const FORMULA = "op_formula", WHERE = "WHERE_", WHERE_NAME = "NAME_";
+export declare const FORMULA = "op_textbook", WHERE = "WHERE_", WHERE_NAME = "NAME_";
 export declare const linesOf: (b: BlockState) => readonly string[];
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export declare const indexOf: (b: BlockState) => string | undefined;

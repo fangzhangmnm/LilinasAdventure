@@ -509,7 +509,7 @@ export declare const zh: {
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
     formulaWhere: string;
     blocks: {
-        op_formula: string;
+        op_textbook: string;
         event_onstage: string;
         event_flag: string;
         control_startasclone: string;

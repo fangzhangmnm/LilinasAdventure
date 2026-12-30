@@ -20,6 +20,8 @@ export declare const RING: {
 };
 /** A padlock, 14 wide and 18 high: this cannot be changed. */
 export declare const LOCK = "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";
+/** Three dots one above the other, about their middle: taken hold of there, a thing changes its place and does not come off. What comes off stands out instead. */
+export declare const GRIP: string;
 /** What an empty socket for a question has in it, about its middle. */
 export declare const TICK = "m -6 0 l 4.2 4.6 l 7.8 -9.6";
 /** `share` of `into` in `colour`, both #rrggbb. */

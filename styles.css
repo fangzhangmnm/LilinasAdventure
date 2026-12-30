@@ -360,8 +360,10 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .blocklyToolbox { overflow-x: hidden !important; scrollbar-width: thin; }
 /* the name of a parameter: taken hold of, it moves the parameter to a new line. More of it on the block in hand and under the mouse */
 .la-plate { fill: #000; fill-opacity: 0; cursor: grab; }
-.blocklySelected > .la-name > .la-plate { fill-opacity: .16; }
-@media (hover: hover) { .la-name:hover > .la-plate { fill-opacity: .16; } }
+/* always there, but faint; to have it only on a block that is lit or under the mouse, the first of these is 0 */
+.la-grip { fill: #fff; fill-opacity: .5; pointer-events: none; }
+.blocklySelected > .la-name > .la-grip { fill-opacity: .95; }
+@media (hover: hover) { .la-name:hover > .la-grip { fill-opacity: .95; } }
 .la-alias { font-weight: 700 !important; }
 .la-name > text { pointer-events: none; }
 .la-held { pointer-events: none; opacity: .92; filter: drop-shadow(0 4px 6px rgba(20, 24, 40, .35)); }
