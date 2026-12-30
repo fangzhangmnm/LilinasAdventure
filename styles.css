@@ -326,13 +326,14 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .la-control > text, .la-tile > text { fill: #fff !important; }
 .la-tile > .blocklyFieldRect { fill: none !important; stroke: none !important; }
 .la-control.la-value > text { fill: var(--ink) !important; }
-.la-press > text, .la-minus > text { font-weight: 700; }
-@media (hover: hover) { .la-press:hover > .la-face, .la-minus:hover > .la-face { fill-opacity: .2; } }
-.la-press:active > .la-face, .la-minus:active > .la-face { fill-opacity: .32; }
+.la-press > text, .la-sign > text { font-weight: 700; }
+.la-sign > text { font-size: 20px; }
+@media (hover: hover) { .la-press:hover > .la-face, .la-sign:hover > .la-face { fill-opacity: .2; } }
+.la-press:active > .la-face, .la-sign:active > .la-face { fill-opacity: .32; }
 .la-piece, .la-tile { cursor: grab; }
 /* what is wired to the import that is pointed at */
 .la-used > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
-.la-value, .la-press, .la-minus, .la-absent { cursor: pointer; }
+.la-value, .la-press, .la-sign, .la-absent { cursor: pointer; }
 .la-taking > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
 .widening, .widening * { cursor: ew-resize !important; }
 /* the right edge of the palette, to take hold of (palette.ts) */

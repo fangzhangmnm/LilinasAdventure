@@ -89,6 +89,7 @@ class NameTile extends Control {
   private alone(): number { return super.wide(); }
 }
 const button = (text: string, run: (b: Board) => void, variable?: string): Control => new Control("press", text, run as (b: Blockly.BlockSvg) => void, variable);
+const plus = (run: (b: Board) => void): Control => new Control("sign", "＋", run as (b: Blockly.BlockSvg) => void);
 
 const untitled = (b: Blockly.Block): string => ({ own: T.boardUntitled, constant: T.constantBoardUntitled, shared: T.importBoardUntitled })[kindOn(b)];
 /** What a board is called, written on its head like the words on a hat. While it is called nothing, it says what it is. Changed in the menu of the block. */
@@ -148,7 +149,7 @@ class BoardDrag extends Blockly.dragging.BlockDragStrategy {
 
 function build(b: Board): void {
   b.appendEndRowInput(HEAD).appendField(new TitleField("", "la-alias"), TITLE).appendField(new Blockly.FieldLabel(""), WHOSE);
-  const last = b.appendDummyInput(ADD).appendField(button("＋", (q) => void add(q)));
+  const last = b.appendDummyInput(ADD).appendField(plus((q) => void add(q)));
   if (b.type === IMPORT_BOARD && !b.isInFlyout) last.appendField(button("", fold), OTHERS);
 }
 /** Boards of imports that do not list what is not imported, by id. Only for looking, and only for now: not saved. */

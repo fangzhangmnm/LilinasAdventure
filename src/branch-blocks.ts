@@ -42,8 +42,8 @@ function draw(b: Branching): void {
     b.removeInput(i.name);
   }
   const mouth = (name: string): void => { if (!b.getInput(name)) b.appendStatementInput(name); b.moveInputBefore(name, null); };
-  const minus = (without: () => Branches): Control => new Control("minus", "−", () => change(b, without()));
-  b.appendEndRowInput(HEAD).appendField(new Control("press", "＋", (_, f) => grow(b, f)));
+  const minus = (without: () => Branches): Control => new Control("sign", "−", () => change(b, without()));
+  b.appendEndRowInput(HEAD).appendField(new Control("sign", "＋", (_, f) => grow(b, f)));
   if (want.has("DO")) mouth("DO");
   for (const id of casesOf(shape)) {
     if (!b.getInput(CASE + id)) {

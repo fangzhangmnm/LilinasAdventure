@@ -378,7 +378,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.waitForTimeout(200);
     await page.locator("#undo").click();
     // a variable, by its name: the block that names it, and no other, since nothing has a menu of variables; no mouse over the scripts: it lands in the window's place
-    await take("值与状态", "data_importboard", { x: 520, y: 480 }); { const r = await page.locator(".blocklySvg > .blocklyWorkspace .data_importboard > .la-press").first().boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); }
+    await take("值与状态", "data_importboard", { x: 520, y: 480 }); { const r = await page.locator(".blocklySvg > .blocklyWorkspace .data_importboard > .la-sign").first().boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); }
     await page.waitForTimeout(300); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
     await page.locator("#stage").hover();
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
@@ -703,7 +703,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     // a variable, shared by both sprites, that cannot be deleted from under the other one
     const imported = page.locator(".blocklySvg > .blocklyWorkspace .data_importboard"), middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
     await take("值与状态", "data_importboard", { x: 800, y: 200 });
-    await hand.press(await middle(imported.locator("> .la-press").first())); await page.waitForTimeout(300);
+    await hand.press(await middle(imported.locator("> .la-sign").first())); await page.waitForTimeout(300);
     await page.keyboard.type("分数");
     await page.keyboard.press("Enter");
     await page.waitForTimeout(500);
@@ -827,7 +827,7 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // a variable of its own, made on a board; the others do not see it, and it goes with the sprite
     await take("值与状态", "data_board", { x: 480, y: 760 });
-    await tap(page.locator(".blocklySvg > .blocklyWorkspace .data_board > .la-press"));
+    await tap(page.locator(".blocklySvg > .blocklyWorkspace .data_board > .la-sign"));
     await page.waitForTimeout(300); await page.keyboard.type("速度");
     await page.screenshot({ path: "tmp/variable.png" });
     await tap(page.locator("dialog .btn.main"));
@@ -2287,7 +2287,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await pull(60); assert.ok(Math.abs(await wide() - usual - 60) < 4); assert.ok(await asked() > 0);
     await page.screenshot({ path: `tmp/board-wide-${how}.png` });
     await tap(page.locator("#undo")); assert.equal(await asked(), undefined); assert.ok(Math.abs(await wide() - usual) < 1);
-    const plus = async (id, name) => { await hand.press(await middle(page.locator(`${WS} [data-id="${id}"] > .la-press`))); await page.waitForTimeout(300); await type(name); };
+    const plus = async (id, name) => { await hand.press(await middle(page.locator(`${WS} [data-id="${id}"] > .la-sign`))); await page.waitForTimeout(300); await type(name); };
     const cell = async (name, what, id) => { await hand.press(await middle(tile(name, id))); await page.waitForTimeout(300); await tap(page.locator("dialog .btn", { hasText: what })); await page.waitForTimeout(400); };
     await plus("E", "体力"); const [stamina] = await cells("E"); await cell("体力", "删除变量", "E"); await away("E"); assert.equal(await cells("E"), undefined);
     await tap(page.locator("#undo")); await tap(page.locator("#undo")); assert.deepEqual(await cells("E"), [stamina]);
@@ -2446,7 +2446,7 @@ async function open(viewport, touch, locale = "zh-CN") {
       await tap(page.locator("#undo")); assert.deepEqual(await blocks(at), [], "one step");
     }
     // a new one, with the plus; it is not found by typing where it is not imported, and a board with imports is not deleted
-    await card("史莱姆"); await hand.press(await middle(board.locator("> .la-press", { hasText: "＋" }))); await page.waitForTimeout(300); await type("金币");
+    await card("史莱姆"); await hand.press(await middle(board.locator("> .la-sign", { hasText: "＋" }))); await page.waitForTimeout(300); await type("金币");
     const coin = (await now()).variables.find((q) => q.name === "金币"); assert.equal(coin.spriteId, null); assert.deepEqual(await declared(), ["D", coin.id]);
     await tap(page.locator("#undo")); assert.ok(!(await now()).variables.some((q) => q.id === coin.id)); await tap(page.locator("#redo")); assert.deepEqual(await declared(), ["D", coin.id]);
     const find = async (text) => { const s = await page.locator("#stage").boundingBox(); await page.mouse.move(s.x + 20, s.y + 20); await page.keyboard.press("Tab"); await page.locator(".finder input").fill(text); await page.waitForTimeout(200); const l = await page.locator(".finder-row").allTextContents(); await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); return l; };
@@ -2499,7 +2499,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     // a board out of the palette, and a constant on it with the plus
     await take("值与状态", "data_constantboard", { x: 700, y: 220 }); // clear of the scripts
     const C = (await blocks()).find((b) => b.type === "data_constantboard").id, on = (what, id = C) => page.locator(`${WS} [data-id="${id}"] > ${what}`);
-    const values = (id) => on(".la-value", id).allTextContents(), make = async (name) => { await hand.press(await middle(on(".la-press"))); await page.waitForTimeout(300); await type(name); };
+    const values = (id) => on(".la-value", id).allTextContents(), make = async (name) => { await hand.press(await middle(on(".la-sign"))); await page.waitForTimeout(300); await type(name); };
     const edit = async (text) => { await hand.press(await middle(on(".la-value").first())); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/constants-edit-${how}.png` }); await type(text); };
     await make("当前血量"); assert.match(await said(), /已经有叫「当前血量」的变量/); assert.deepEqual(await values(), []);
     await make("基础血量"); await edit("10");

@@ -1,5 +1,5 @@
-/** value: can be changed, white. piece: comes off when it is dragged, so it stands out: lighter, and with a rim under it. press: does something. minus: takes its own line away. absent: not there yet. */
-export type Kind = "value" | "piece" | "press" | "minus" | "absent";
+/** value: can be changed, white. piece: comes off when it is dragged, so it stands out: lighter, and with a rim under it. press: does something, and says so in words. sign: a + or a − alone, which adds a line or takes its own away; no ring round it, ⊕ is something else. absent: not there yet. */
+export type Kind = "value" | "piece" | "press" | "sign" | "absent";
 export interface Look {
     face: string;
     faceOpacity: number;

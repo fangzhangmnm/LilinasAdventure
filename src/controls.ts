@@ -43,7 +43,7 @@ export class Control extends Blockly.Field<string> {
     return [...this.getText()].length > 1 ? text + 16 : PRESS_HIGH;
   }
   protected outline(w: number, h: number): string {
-    if (this.kind === "press" || this.kind === "minus") return roundedBox(0, (h - PRESS_HIGH) / 2, w, PRESS_HIGH, PRESS_HIGH / 2);
+    if (this.kind === "press" || this.kind === "sign") return roundedBox(0, (h - PRESS_HIGH) / 2, w, PRESS_HIGH, this.kind === "sign" ? 6 : PRESS_HIGH / 2);
     return roundedBox(0, 0, w, h, compact() ? (this.kind === "value" ? 6 : 8) : h / 2);
   }
   protected override initView(): void {
