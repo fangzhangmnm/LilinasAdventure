@@ -67,6 +67,7 @@
     "src/split.ts": ["sizes"],
     "src/pack.ts": [],
     "src/tidy.ts": ["palette"],
+    "src/stand-looks.ts": ["palette"],
     "src/stage-sheet.ts": ["game"],
     "src/source-drop.ts": ["text"],
     "src/source-field.ts": ["text"],

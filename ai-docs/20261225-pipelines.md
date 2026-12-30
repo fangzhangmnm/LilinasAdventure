@@ -57,7 +57,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
 | 变量名小积木块丢在板上 | 拖着时 `held()` 看手里那块的中间落在哪块板上，亮边（`aim()`）→ 松手 `dropOn()` 在同一个撤销步里：别的板去掉它，这块板按松手的高度放进那一行，小积木块删掉 |
 | 板上的值跟着变 | `app.ts afterFrame()` 里画过新的一帧 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
-| 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。装不下的横着滚：底下的滚动条、触控板、Shift 加滚轮；点分类回到左端。点两下变回平常的宽度。拖的手法在 `drag-edge.ts`，和下一行共用 |
+| 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。拉过了最窄或最宽，边还跟着手再走一点，越拉越沉，松手弹回（`letPaletteWiden()` 的 `pull()` / `spring()`，弹的时候只改宽度，不重排积木）。装不下的横着滚：在空处拖、触控板、Shift 加滚轮，没有滚动条；点分类回到左端。点两下变回平常的宽度。拖的手法在 `drag-edge.ts`，和下一行共用 |
 | 拖积木区和舞台之间的分界 | `split.ts letSplitMove()` → 改 `#app` 上的一个比例（横屏 `--beside`、竖屏 `--above`），最窄多少在 `styles.css` → 舞台重新量大小，积木区和积木栏跟着变 → 松手记进 `View.beside` / `View.above`（这台设备，横竖各记各的）。点两下回到平常的样子 |
 | 积木区占满全屏、退回 | 积木区顶上那条最右边的钮 → `app.ts showWhole()` → `editor-state.ts setScriptsSize()`：`body` 上的类 `scripts`，版面在 `styles.css`。全屏时撤销和重做挪到那一条上。不进作品 |
 | 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`vm.stage` 跟着换 → `stage.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |

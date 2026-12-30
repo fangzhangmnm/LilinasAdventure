@@ -626,6 +626,9 @@ export const zh = {
   units: { in: "英寸", cm: "厘米", ft: "英尺", m: "米", yd: "码", mile: "英里", km: "千米", nmi: "海里", pc: "秒差距", acre: "英亩", m2: "平方米", gal_us: "加仑（美）", l: "升", gal_uk: "加仑（英）", oz: "盎司", g: "克", lb: "磅", kg: "千克", atm: "标准大气压", pa: "帕", mmhg: "毫米汞柱", kgf_cm2: "千克力/平方厘米", psi: "psi", kpa: "千帕", kgf_m: "千克力·米", j: "焦", cal15: "卡（15℃）", hp: "马力（英制）", kw: "千瓦", km_h: "千米/时", m_s: "米/秒", f: "华氏度", c: "摄氏度" } satisfies Record<UnitName, string>,
   suppliers: { basic: "基本语言", objects: "面向对象与协程", stage: "二维舞台", science: "科学计算", embedded: "嵌入式" },
   stands: { control: "控制", state: "变量", logic: "运算", words: "文字", custom: "自制积木", life: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", camera: "镜头", sound: "声音", sensing: "侦测", arithmetic: "算术", functions: "函数", higher: "高等数学", probability: "概率统计", nature: "理化生", graphics: "图形学", information: "信息科学", embedded: "还没有展位" },
+  /** On the narrow buttons of the palette, where the whole name has no room. */
+  shortStands: {} as Partial<Record<string, string>>,
+  shortSuppliers: {} as Partial<Record<string, string>>,
   soon: {
     askPlayer: "询问玩家：打字，返回答案",
     choices: "选项 choices：每项下面接积木",

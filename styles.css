@@ -263,12 +263,14 @@ body.scripts #code { grid-row: 1; }
 
 /* Blockly */
 .blocklySvg { background-color: var(--paper); }
-.blocklyToolbox { padding: 6px 0; border-right: 1px solid var(--line); width: 80px; }
-:lang(en) .blocklyToolbox { width: 96px; }
-.blocklyToolboxCategory { border-radius: 8px; }
-.supplier { margin: 8px 3px 2px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; color: var(--ink); overflow-wrap: anywhere; }
+.blocklyToolbox { padding: 4px 0; border-right: 1px solid var(--line); width: 46px; }
+.blocklyToolboxCategory { border-radius: 8px; padding: 2px 0 !important; margin: 0 1px 1px !important; }
+.supplier { margin: 6px 1px 2px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--ink); }
 .supplier:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-.blocklyToolboxCategoryLabel { font-size: 12px; white-space: normal; text-align: center; line-height: 1.25; }
+.blocklyToolboxCategoryLabel { font-size: 11px; white-space: normal; text-align: center; text-wrap: balance; line-height: 1.15; }
+:lang(en) .blocklyToolboxCategoryLabel { font-size: 10.5px; }
+.categoryBubble { display: grid; place-items: center; border: 0 !important; width: 30px !important; height: 30px !important; }
+.categoryBubble svg { width: 25px; height: 25px; }
 .blocklyToolboxSelected { background-color: #eef0f5 !important; }
 .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ink) !important; }
 .blocklyFlyoutLabelText { font-weight: 650 !important; font-size: 15px !important; }
@@ -400,7 +402,10 @@ body.scripts #code { grid-row: 1; }
 .palette-edge::after { content: ""; position: absolute; left: 4px; top: calc(50% - 22px); width: 5px; height: 44px; border-radius: 3px; background: #c5c8d0; }
 .palette-edge.held::after { background: var(--pick); }
 @media (hover: hover) { .palette-edge:hover::after { background: var(--pick); } }
-.blocklyToolbox { overflow-x: hidden !important; scrollbar-width: thin; }
+/* no bars on the palette: a finger, a wheel or a trackpad moves it, and they took room from the blocks */
+.blocklyToolbox { overflow-x: hidden !important; scrollbar-width: none; }
+.blocklyToolbox::-webkit-scrollbar { display: none; }
+.blocklyFlyoutScrollbar { display: none; }
 /* the name of a parameter: taken hold of, it moves the parameter to a new line. More of it on the block in hand and under the mouse */
 .la-plate { fill: #000; fill-opacity: 0; cursor: grab; }
 /* always there, but faint; to have it only on a block that is lit or under the mouse, the first of these is 0 */

@@ -406,7 +406,7 @@ const stand = ({ key, contents }: Shelf, keep: (q: Item) => boolean): object => 
   kind: "category", name: T.stands[key], categorystyle: `${key}_category`, ...(contents.some((q) => q.kind === "own") ? { custom: OWN_CATEGORY } : { contents: contents.filter(keep).filter((q, i, all) => q.kind !== "label" || (all[i + 1] ?? q).kind !== "label") }),
 });
 const toolbox = (keep: (q: Item) => boolean): { kind: string; contents: object[] } => ({
-  kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => [{ kind: SUPPLIER_NAME, name: T.suppliers[s.key] }, ...s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }).map((q) => stand(q, keep))]),
+  kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => [{ kind: SUPPLIER_NAME, name: T.suppliers[s.key], short: T.shortSuppliers[s.key] }, ...s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }).map((q) => stand(q, keep))]),
 });
 /** The blocks a person made are not a list that stays. */
 export const TOOLBOX = toolbox(() => true);

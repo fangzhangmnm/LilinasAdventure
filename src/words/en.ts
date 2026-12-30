@@ -605,6 +605,8 @@ export const en: Words = {
   units: { in: "in", cm: "cm", ft: "ft", m: "m", yd: "yd", mile: "mi", km: "km", nmi: "nautical mile", pc: "parsec", acre: "acre", m2: "m²", gal_us: "gallon (US)", l: "L", gal_uk: "gallon (UK)", oz: "oz", g: "g", lb: "lb", kg: "kg", atm: "atm", pa: "Pa", mmhg: "mmHg", kgf_cm2: "kgf/cm²", psi: "psi", kpa: "kPa", kgf_m: "kgf·m", j: "J", cal15: "cal (15 °C)", hp: "hp", kw: "kW", km_h: "km/h", m_s: "m/s", f: "°F", c: "°C" },
   suppliers: { basic: "Basic language", objects: "Objects and coroutines", stage: "2D stage", science: "Scientific computing", embedded: "Embedded" },
   stands: { control: "Control", state: "Variables", logic: "Operators", words: "Text", custom: "My blocks", life: "Life cycle", message: "Coroutines and messages", talk: "Dialogue", motion: "Motion", looks: "Looks", camera: "Camera", sound: "Sound", sensing: "Sensing", arithmetic: "Arithmetic", functions: "Functions", higher: "Higher mathematics", probability: "Probability and statistics", nature: "Natural sciences", graphics: "Computer graphics", information: "Information science", embedded: "No stands yet" },
+  shortStands: { state: "Vars", logic: "Ops", custom: "My blocks", life: "Life", message: "Msgs", talk: "Talk", sensing: "Sense", arithmetic: "Arith", functions: "Func", higher: "Higher", probability: "Stats", nature: "Nature", graphics: "CG", information: "Info", embedded: "None yet" },
+  shortSuppliers: { basic: "Basic", objects: "Objects", stage: "2D stage", science: "Science", embedded: "Chips" },
   soon: {
     askPlayer: "ask the player: typed, gives the answer",
     choices: "choices: blocks under each of them",

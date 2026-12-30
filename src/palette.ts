@@ -1,12 +1,14 @@
 // The palette of blocks: as wide as the person wants it, not as wide as its widest block. What does not fit is scrolled to sideways: the scrollbar under
 // it, a trackpad, or Shift and the wheel. Its right edge is taken hold of; how wide it is is remembered on this device (view.ts), not in the project.
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code
-import { ContinuousFlyout, ContinuousToolbox } from "@blockly/continuous-toolbox";
+import { ContinuousCategory, ContinuousFlyout, ContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { letEdgeMove } from "./drag-edge.ts";
 import { IF } from "./project.ts";
-import { ABREAST } from "./shelves.ts";
+import { ABREAST, type Stand } from "./shelves.ts";
+import { pictureOf } from "./stand-looks.ts";
+import { T } from "./strings.ts";
 import { inPalette, keyOfBlock } from "./swap-field.ts";
 import { WAY, groupOf, typeOf, wayOf } from "./swap-groups.ts";
 
@@ -33,6 +35,9 @@ const picked = new Map<readonly string[], string>();
 const behind = (e: unknown): boolean => e instanceof Blockly.BlockSvg && e.getSvgRoot().classList.contains(BEHIND);
 
 let wanted = USUAL;
+/** How far the hand is past the widest or the narrowest it can be, CSS pixels; 0 when nobody holds the edge. The edge gives way, less and less, and never more than GIVE. */
+let past = 0;
+const GIVE = 70, stretched = (d: number): number => Math.sign(d) * GIVE * (1 - 1 / (Math.abs(d) / (GIVE * 1.8) + 1));
 class Palette extends ContinuousFlyout {
   override init(target: Blockly.WorkspaceSvg): void {
     super.init(target);
@@ -71,16 +76,19 @@ class Palette extends ContinuousFlyout {
   protected override reflowInternal_(): void {
     this.workspace_.scale = this.getFlyoutScale();
     const widest = Math.max(0, ...this.getContents().filter((c) => !behind(c.getElement())).map((c) => c.getElement().getBoundingRectangle().right)) - this.MARGIN - this.tabWidth_;
-    this.whole = (widest + this.MARGIN * 1.5 + this.tabWidth_) * this.workspace_.scale + Blockly.Scrollbar.scrollbarThickness;
+    this.whole = (widest + this.MARGIN * 1.5 + this.tabWidth_) * this.workspace_.scale;
     this.fit();
     edge();
   }
   /** As wide as all that is in it, in CSS pixels. */
   private whole = 0;
+  /** How wide it is when nobody pulls at it. */
+  rest = USUAL;
   /** As wide as is wanted and as there is room for. true: that is another width than before. */
   fit(): boolean {
     const most = this.targetWorkspace.getCachedParentSvgSize().width - (this.targetWorkspace.getToolbox()?.getWidth() ?? 0) - SCRIPTS;
-    const width = Math.round(Math.max(LEAST, Math.min(this.whole, wanted, most)));
+    this.rest = Math.round(Math.max(LEAST, Math.min(this.whole, wanted, most)));
+    const width = Math.round(this.rest + stretched(past));
     if (this.getWidth() === width) return false;
     this.width_ = width;
     this.position();
@@ -163,11 +171,23 @@ class ShelfList extends ContinuousToolbox {
   }
 }
 
+/** A button: the picture of the stand on its colour, and its name, which is shorter here if it has to be. */
+class StandButton extends ContinuousCategory {
+  private get stand(): Stand { return (this.toolboxItemDef_ as { categorystyle: string }).categorystyle.replace(/_category$/, "") as Stand; }
+  override createIconDom_(): Element {
+    const icon = super.createIconDom_();
+    icon.innerHTML = pictureOf(this.stand, this.colour_);
+    return icon;
+  }
+  override createLabelDom_(name: string): Element { return super.createLabelDom_(T.shortStands[this.stand] ?? name); }
+  protected override createDom_(): HTMLDivElement { const div = super.createDom_(); div.title = this.name_; return div; }
+}
+
 /** Over the names of its stands: whose they are. */
 class SupplierName extends Blockly.ToolboxItem {
   private readonly div = el("div", "supplier");
   get supplier(): string { return String((this.toolboxItemDef_ as { name?: string }).name); }
-  override init(): void { this.div.id = this.getId(); this.div.textContent = this.supplier; }
+  override init(): void { this.div.id = this.getId(); this.div.textContent = (this.toolboxItemDef_ as { short?: string }).short ?? this.supplier; }
   override getDiv(): Element { return this.div; }
   override dispose(): void { this.div.remove(); }
 }
@@ -198,6 +218,7 @@ export function registerPalette(width: number | null): void {
   Blockly.registry.register(Blockly.registry.Type.FLYOUTS_VERTICAL_TOOLBOX, PALETTE, Palette, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX, SHELF_LIST, ShelfList, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, SUPPLIER_NAME, SupplierName, true);
+  Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, Blockly.ToolboxCategory.registrationName, StandButton, true);
 }
 /** The edge to take hold of. Twice on it: as wide as usual again. `changed` is told once, on letting go. */
 export function letPaletteWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg, label: string, changed: (width: number | null) => void): void {
@@ -205,15 +226,27 @@ export function letPaletteWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg, lab
   grip.title = label;
   host.append(grip);
   edge = () => { grip.style.left = `${flyout.getX() + flyout.getWidth()}px`; };
-  const set = (w: number): void => { wanted = w; flyout.again(); Blockly.svgResize(ws); };
+  let back = 0;
+  const show = (): void => { flyout.again(); Blockly.svgResize(ws); };
+  const set = (w: number): void => { cancelAnimationFrame(back); wanted = Math.max(LEAST, w); past = 0; show(); };
+  const settle = (): void => { if (flyout.fit()) Blockly.svgResize(ws); edge(); };
+  /** The edge goes on with the hand a little when it can go no further, and springs back when it is let go. */
+  const pull = (w: number): void => { set(w); past = w - flyout.rest; settle(); };
+  const spring = (from: number, since = performance.now()): void => {
+    const t = Math.min(1, (performance.now() - since) / 220);
+    past = t < 1 ? from * (1 - t) ** 3 : 0;
+    settle();
+    if (past) back = requestAnimationFrame(() => spring(from, since));
+  };
   letEdgeMove(grip, {
     hold(e) {
       if (ws.isDragging()) return null;
       Blockly.hideChaff();
+      cancelAnimationFrame(back); past = 0;
       const from = e.clientX - flyout.getWidth();
-      return (at) => set(at.clientX - from);
+      return (at) => pull(at.clientX - from);
     },
-    done: () => { wanted = flyout.getWidth(); changed(wanted); },
+    done: () => { wanted = flyout.rest; changed(wanted); spring(past); },
     usual: () => { set(USUAL); changed(null); },
   });
   edge();
