@@ -40,6 +40,8 @@ import {
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type SwitchShape } from "./project.ts";
+import { derivative, fromBase, integral, solve } from "./numeric.ts";
+import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
@@ -166,6 +168,12 @@ function compare(a: Value, b: Value): number {
   return na === nb ? 0 : na - nb;
 }
 
+/** One of these by its name, or else by its number, round and round. */
+function named(own: readonly string[], all: readonly { id: string; name: string }[], what: Value): string | undefined {
+  const name = String(what), count = parseInt(name, 10);
+  return own.find((o) => all.some((q) => q.id === o && q.name === name)) ?? own[(((count - 1) % own.length) + own.length) % own.length];
+}
+
 export interface VmSprite extends Pose, Tone {
   /** The sprite it is, or was cloned from. */
   id: string;
@@ -243,6 +251,9 @@ export class Vm {
   private readonly follows = new Map<VmSprite, string>();
   private readonly tapped = new Set<string>();
   private clicked = false;
+  private pads: PadState = { held: new Set(), sticks: {} };
+  /** Pressed since the last tick, held or not. */
+  private readonly padTapped = new Set<string>();
   private readonly programs = new Map<string, Program>();
   private readonly held = new Map<string, number>();
   /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
@@ -256,6 +267,7 @@ export class Vm {
   /** By id, in the order they were first sent since the flag: how many times, to anyone, and in which frame last. */
   private readonly sent = new Map<string, { times: number; frame: number }>();
   private readonly sounds: readonly Sound[];
+  private readonly costumes: readonly { id: string; name: string }[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
   private readonly speaker: Speaker;
@@ -271,12 +283,13 @@ export class Vm {
   /** Clones made since everything last stopped. */
   private made = 0;
 
-  /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
-  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond">, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
+  /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes">>, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
     this.masks = masks;
     this.messages = p.messages;
     this.messagesShown = p.messagesShown;
     this.sounds = p.sounds;
+    this.costumes = p.costumes ?? [];
     this.random = random;
     this.speaker = speaker;
     this.framesPerSecond = p.framesPerSecond;
@@ -372,6 +385,7 @@ export class Vm {
   place(s: Point, x: number, y: number): void { if (Number.isFinite(x) && Number.isFinite(y)) { s.x = x; s.y = y; } }
   /** Where the pointer is for this one. */
   pointerOf(s: VmSprite): Point { const { x, y } = this.cameraOf(s); return { x: this.mouse.x + x, y: this.mouse.y + y }; }
+  private lookAt(s: VmSprite, x: number, y: number): void { if (x !== s.x || y !== s.y) this.face(s, 90 - (atan2(y - s.y, x - s.x) * 180) / Math.PI); }
   private face(s: VmSprite, direction: number): void { if (Number.isFinite(direction)) s.direction = wrapDirection(direction); }
 
   // ---- starting and stopping -------------------------------------------------------------------------
@@ -451,7 +465,15 @@ export class Vm {
   releaseKeys(): void { this.held.clear(); this.tapped.clear(); }
   mouseDown(): void { this.mouse.down = true; this.clicked = true; }
   mouseUp(): void { this.mouse.down = false; }
-  clickSprite(s: VmSprite): void { this.startHats(["event_click"], this.present([s]), true); }
+  clickSprite(s: VmSprite, button = "left"): void {
+    this.startHats(["event_click", "event_clickbutton"], this.present([s]), true, (n) => (n.type === "event_click" ? button === "left" : n.fields.BUTTON === button));
+  }
+  /** What the gamepads say now. */
+  padIs(now: PadState): void {
+    const fresh = [...now.held].filter((b) => !this.pads.held.has(b));
+    this.pads = now;
+    for (const b of fresh) { this.padTapped.add(b); this.startHats(["event_pad"], this.present(this.sprites), false, (n) => n.fields.BUTTON === b || n.fields.BUTTON === MENU.any); }
+  }
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
@@ -577,6 +599,7 @@ export class Vm {
     for (const s of this.sprites) s.young = 0;
     for (const [scene, id] of this.follows) { const leader = this.original(id); if (leader) this.place(scene.camera!, leader.x, leader.y); }
     this.tapped.clear();
+    this.padTapped.clear();
     this.clicked = false;
     return ran;
   }
@@ -610,7 +633,7 @@ export class Vm {
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
 
     switch (n.type) {
-      case ON_STAGE: case "event_flag": case "event_key": case "event_click": case "event_received": case "control_startasclone": case DEFINITION: return;
+      case ON_STAGE: case "event_flag": case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case "control_startasclone": case DEFINITION: return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
       case "event_broadcastself": this.broadcast(t, id, [s]); yield "sent"; return;
@@ -638,9 +661,10 @@ export class Vm {
       case "motion_point": return this.face(s, number("DIRECTION"));
       case "motion_pointtowards": {
         const p = this.target(s, id, n.fields.TARGET);
-        if (p && (p.x !== s.x || p.y !== s.y)) s.direction = wrapDirection(90 - (atan2(p.y - s.y, p.x - s.x) * 180) / Math.PI);
+        if (p) this.lookAt(s, p.x, p.y);
         return;
       }
+      case "motion_pointxy": return this.lookAt(s, number("X"), number("Y"));
       case "motion_goto": return move(number("X"), number("Y"));
       case "motion_gototarget": { const p = this.target(s, id, n.fields.TARGET); if (p) move(p.x, p.y); return; }
       case "motion_glide": {
@@ -664,7 +688,14 @@ export class Vm {
         try { yield* this.pause(secs); } finally { if (s.bubble === mine) s.bubble = null; }
         return;
       }
+      case "looks_sayuntilclick": {
+        const v = val("TEXT"), mine = v === "" ? null : show(v);
+        s.bubble = mine;
+        try { do yield; while (still() && !this.clicked); } finally { if (s.bubble === mine) s.bubble = null; } // not the press that began it
+        return;
+      }
       case "looks_costume": if (this.masks.has(String(n.fields.COSTUME))) s.costumeId = String(n.fields.COSTUME); return;
+      case "looks_costumeby": { const c = named(s.costumeIds, this.costumes, val("COSTUME")); if (c !== undefined) s.costumeId = c; return; }
       case "looks_nextcostume": s.costumeId = s.costumeIds[(s.costumeIds.indexOf(s.costumeId) + 1) % s.costumeIds.length]!; return;
       case "looks_changesize": this.resize(s, s.size + number("DELTA")); return;
       case "looks_setsize": this.resize(s, number("SIZE")); return;
@@ -677,6 +708,7 @@ export class Vm {
         while (p && still() && this.playing.get(p.key) === p && !p.voice.done) yield;
         return;
       }
+      case "sound_stop": this.playing.get(`${s.id} ${this.soundFor(t, id)}`)?.voice.stop(); return;
       case "sound_stopall": return this.hush();
       case "sound_changeeffect": case "sound_seteffect": {
         const [what, most] = n.fields.EFFECT === "pan" ? ["pan", MAX_PAN] as const : ["pitch", MAX_PITCH] as const;
@@ -769,6 +801,12 @@ export class Vm {
       }
 
       case "camera_goto": this.follows.delete(this.sceneOf(s)!); this.place(this.cameraOf(s), number("X"), number("Y")); return;
+      case "camera_gototarget": {
+        const who = this.original(n.fields.TARGET);
+        if (who && !this.together(who, s)) this.warn(s, id, "elsewhere", T.warnElsewhere);
+        else if (who) { this.follows.delete(this.sceneOf(s)!); this.place(this.cameraOf(s), who.x, who.y); }
+        return;
+      }
       case "camera_follow": {
         const who = this.original(n.fields.TARGET);
         if (!who) this.follows.delete(this.sceneOf(s)!);
@@ -863,8 +901,7 @@ export class Vm {
   private soundFor(t: Thread, id: string): string | undefined {
     const program = t.program(), child = program?.nodes.get(program.nodes.get(id)?.inputs.SOUND ?? "");
     if (child?.type === "la_sound") return this.sounds.find((q) => q.id === child.fields.SOUND)?.id;
-    const own = t.sprite.soundIds, name = String(this.input(t, id, "SOUND")), count = parseInt(name, 10);
-    return own.find((o) => this.sounds.some((q) => q.id === o && q.name === name)) ?? own[(((count - 1) % own.length) + own.length) % own.length];
+    return named(t.sprite.soundIds, this.sounds, this.input(t, id, "SOUND"));
   }
   private startSound(t: Thread, id: string, until: boolean): Playing | undefined {
     const by = t.sprite, sound = this.soundFor(t, id);
@@ -961,10 +998,16 @@ export class Vm {
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
       case "sensing_touchingcategory": return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": return this.touching(s, n.fields.TARGET);
+      case "sensing_touchingxy": return s.visible && this.inPlay(s) && hit(s, this.mask(s), number("X"), number("Y"));
       case "sensing_key": {
         const key = String(n.fields.KEY);
         return key === MENU.any ? this.held.size + this.tapped.size > 0 : this.held.has(key) || this.tapped.has(key);
       }
+      case "sensing_pad": {
+        const button = String(n.fields.BUTTON);
+        return button === MENU.any ? this.pads.held.size + this.padTapped.size > 0 : this.pads.held.has(button) || this.padTapped.has(button);
+      }
+      case "sensing_axis": return this.pads.sticks[String(n.fields.AXIS)] ?? 0;
       case "sensing_mousedown": return this.mouse.down || this.clicked;
       case "sensing_mousex": return this.pointerOf(s).x;
       case "sensing_mousey": return this.pointerOf(s).y;
@@ -981,6 +1024,7 @@ export class Vm {
         const fraction = (v: Value): boolean => String(v).includes(".");
         return fraction(va) || fraction(vb) ? lo + this.random() * (hi - lo) : lo + Math.floor(this.random() * (hi - lo + 1));
       }
+      case "op_random01": return this.random();
       case "op_gt": return compare(either("A"), either("B")) > 0;
       case "op_lt": return compare(either("A"), either("B")) < 0;
       case "op_equals": return compare(either("A"), either("B")) === 0;
@@ -991,15 +1035,27 @@ export class Vm {
       case "op_and": return toBool(val("A")) && toBool(val("B"));
       case "op_or": return toBool(val("A")) || toBool(val("B"));
       case "op_not": return !toBool(val("A"));
+      case "op_gate": {
+        const a = toBool(val("A")), b = toBool(val("B")), gate = n.fields.GATE;
+        return gate === "xor" ? a !== b : gate === "xnor" ? a === b : gate === "nand" ? !(a && b) : !(a || b);
+      }
+      case "op_length": return [...String(val("A"))].length;
+      case "op_part": {
+        const all = [...String(val("A"))], many = clamp(Math.round(number("B")), 0, all.length);
+        return (n.fields.SIDE === "last" ? all.slice(all.length - many) : all.slice(0, many)).join("");
+      }
+      case "op_substring": return [...String(val("A"))].slice(Math.max(0, Math.round(number("B")) - 1), Math.max(0, Math.round(number("C")))).join("");
+      case "op_frombase": { const y = fromBase(String(val("A")), Number(n.fields.FN)); if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult); return y; }
       case "op_join": return String(val("A")) + String(val("B"));
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
-      case "op_sum": case "op_product": {
+      case "op_sum": case "op_product": case "op_integral": case "op_derivative": case "op_solve": {
         const asNumber = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
-        const from = asNumber("FROM", T.sumFrom), to = asNumber("TO", T.sumTo), at = { index: n.index, k: 0 };
+        const range = n.type === "op_derivative" || n.type === "op_solve" ? null : [asNumber("FROM", T.sumFrom), asNumber("TO", T.sumTo)] as const, where = range ? 0 : asNumber("AT", T.atPoint), at = { index: n.index, k: 0 };
+        const each = (k: number): number => { at.k = k; return asNumber("EACH", T.sumEach); };
         this.counting.push(at); // the ends were worked out before: the letter means nothing there
         try {
-          const y = series(SUMS[n.type]!, from, to, (k) => { at.k = k; return asNumber("EACH", T.sumEach); });
-          if (y === null) this.warn(s, id, "result", T.warnBounds); else if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult);
+          const y = range ? (n.type === "op_integral" ? integral(each, ...range) : series(SUMS[n.type]!, ...range, each)) : (n.type === "op_solve" ? solve : derivative)(each, where);
+          if (y === null) this.warn(s, id, "result", T.warnBounds); else if (Number.isNaN(y)) this.warn(s, id, "result", n.type === "op_solve" ? T.warnNoRoot : T.warnBlockNoResult);
           return y ?? NaN;
         } finally { this.counting.pop(); }
       }
@@ -1018,7 +1074,7 @@ export class Vm {
     }
   }
   /** Unlike + - × ÷, which are Scratch's, these say so when something is no number. */
-  private calculated(s: VmSprite, id: string, c: Calc, fn: unknown, val: (name: string) => Value): number {
+  private calculated(s: VmSprite, id: string, c: Calc, fn: unknown, val: (name: string) => Value): Value {
     const run = runOf(c, fn);
     if (!run) throw new Error(`no function ${String(fn)}`);
     const y = run(...inputsOf(c, fn).map((name, i) => {

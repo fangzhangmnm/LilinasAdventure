@@ -11,6 +11,7 @@ import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setStageSize, setStageView, setScene } from "./editor-state.ts";
 import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
+import { readPads } from "./pad.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, variableOf, walkBlocks, writeProject } from "./project.ts";
@@ -784,7 +785,7 @@ function editCollision(s: SpriteState, c: Costume, done: () => void): void {
 }
 
 function dropCostume(id: string): void {
-  project.costumes = project.costumes.filter((c) => c.id !== id);
+  project.costumes.splice(project.costumes.findIndex((c) => c.id === id), 1); // the VM reads this same list
   images.delete(id);
   masks.delete(id);
 }
@@ -952,6 +953,7 @@ function frame(now: number): void {
   last = now;
   let ran = false, stepped = false;
   if (stuck) owed = 0;
+  else if (!document.querySelector("dialog[open]")) vm.padIs(readPads());
   while (owed >= step - 2) { stepped = true; ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
   const lit = vm.messagesShown && vm.sentMessages().some((m) => m.lit), wentOut = glowing && !lit; // nothing may be running any more by then
   glowing = lit;

@@ -1,4 +1,4 @@
-// Σ and Π, and the letter that counts in them. The letter on the block is a tile: dragged, it gives a piece to put into
+// Σ, Π, ∫, d/dx and finding where something is 0, and the letter that counts in them. The letter on the block is a tile: dragged, it gives a piece to put into
 // what is added up; tapped, it can be changed. A piece knows the block it came from by an id, not by the letter, so it
 // follows when the letter changes. Saved in extraState: { index: id }, on the sum and on its pieces.
 // created 2026-12-26 by Claude Code
@@ -7,14 +7,14 @@ import { emptyBoards } from "./board-blocks.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { renewProcedures } from "./procedures.ts";
-import { type BlockState, INDEX_BLOCK, SUMS, indexOf, walkBlocks } from "./project.ts";
+import { type BlockState, INDEX_BLOCK, SUMS, hasLetter, indexOf, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
 
-const LETTERS = ["i", "j", "k", "l", "m", "n", "p", "q", "r", "s", "t"];
+const NUMBERS = ["x", "y", "z", "u", "v", "w"], LETTERS = ["i", "j", "k", "l", "m", "n", "p", "q", "r", "s", "t"];
 /** What a piece says when the block it came from is gone. */
 const LOST = "?";
 type Indexed = Blockly.BlockSvg & { index?: string };
-const isSum = (b: Blockly.Block): boolean => Object.hasOwn(SUMS, b.type);
+const isSum = (b: Blockly.Block): boolean => hasLetter(b.type);
 const letterOf = (b: Blockly.Block): string => String(b.getFieldValue("INDEX"));
 
 const TILE_LEAST = 40, TILE_PAD = 12;
@@ -35,7 +35,7 @@ class SumDrag extends Blockly.dragging.BlockDragStrategy {
     if (sum.isInFlyout) {
       const made = super.getTargetBlock() as Indexed; // its place in the undo list is the drag's
       const used = new Set(made.workspace.getAllBlocks(false).filter((b) => b !== made && isSum(b)).map(letterOf));
-      const free = LETTERS.find((q) => !used.has(q));
+      const free = (Object.hasOwn(SUMS, made.type) ? LETTERS : NUMBERS).find((q) => !used.has(q));
       if (free) made.setFieldValue(free, "INDEX");
       return made;
     }
@@ -67,7 +67,7 @@ export function nameIndices(ws: Blockly.Workspace): void {
     together goes in together: a call then belongs to the definition that was copied with it. */
 export function freshCopy(states: BlockState[]): BlockState[] {
   const copy = structuredClone(states), all = [...walkBlocks(copy)], fresh = new Map<string, string>();
-  for (const b of all) if (Object.hasOwn(SUMS, b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
+  for (const b of all) if (hasLetter(b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { ...(b.extraState as object), index: id }; }
   renewProcedures(all);
   emptyBoards(copy);

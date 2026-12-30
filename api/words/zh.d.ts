@@ -326,6 +326,8 @@ export declare const zh: {
     sumFrom: string;
     sumTo: string;
     sumEach: string;
+    atPoint: string;
+    warnNoRoot: string;
     nthSlot: (n: number) => string;
     warnBounds: string;
     template: {
@@ -359,6 +361,9 @@ export declare const zh: {
     greenFlag: string;
     /** What the parameters of a function are called, where they do different things: which is which cannot be seen from the order. In min, max and hypot the order says nothing. */
     fnParams: Readonly<Record<string, readonly string[] | undefined>>;
+    /** The two sines say on the block what they take. */
+    sinRadians: string;
+    sinDegrees: string;
     /** Response curves (CURVES in calc.ts): their names in the menu, and what stands in front of each input, in the order it has there. */
     curves: {
         step: {
@@ -579,9 +584,45 @@ export declare const zh: {
         data_changecell: string;
         data_showcell: string;
         data_hidecell: string;
+        event_clickbutton: string;
+        event_pad: string;
+        motion_pointxy: string;
+        looks_sayuntilclick: string;
+        looks_costumeby: string;
+        sound_stop: string;
+        camera_gototarget: string;
+        sensing_touchingxy: string;
+        sensing_pad: string;
+        sensing_axis: string;
+        op_random01: string;
+        op_length: string;
+        op_part: string;
+        op_substring: string;
+        op_quotient: string;
+        op_roundto: string;
+        op_todms: string;
+        op_tobase: string;
+        op_frombase: string;
+        op_fromradians: string;
+        op_polar: string;
+        op_choosing: string;
+        op_normal: string;
+        op_integral: string;
+        op_derivative: string;
+        op_solve: string;
     };
     /** What can be picked on a block. */
     menu: {
+        leftButton: string;
+        middleButton: string;
+        rightButton: string;
+        firstPart: string;
+        lastPart: string;
+        permutations: string;
+        combinations: string;
+        normalP: string;
+        normalQ: string;
+        normalR: string;
         space: string;
         any: string;
         myself: string;
@@ -599,6 +640,97 @@ export declare const zh: {
         edge: string;
     };
     /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */
+    /** The sticks of a gamepad. */
+    axes: {
+        leftx: string;
+        lefty: string;
+        rightx: string;
+        righty: string;
+    };
+    bases: {
+        "2": string;
+        "8": string;
+        "16": string;
+    };
+    bitwise: (gate: string) => string;
+    /** quantities.ts */
+    physical: {
+        light_speed: string;
+        vacuum_permittivity: string;
+        vacuum_permeability: string;
+        vacuum_impedance: string;
+        gravitational: string;
+        standard_gravity: string;
+        standard_atmosphere: string;
+        planck: string;
+        reduced_planck: string;
+        elementary_charge: string;
+        fine_structure: string;
+        rydberg: string;
+        flux_quantum: string;
+        conductance_quantum: string;
+        avogadro: string;
+        boltzmann: string;
+        gas: string;
+        faraday: string;
+        molar_volume: string;
+        celsius_zero: string;
+        stefan_boltzmann: string;
+        first_radiation: string;
+        second_radiation: string;
+        electron_mass: string;
+        proton_mass: string;
+        neutron_mass: string;
+        muon_mass: string;
+        atomic_mass: string;
+        bohr_radius: string;
+        electron_radius: string;
+        electron_compton: string;
+        proton_compton: string;
+        neutron_compton: string;
+        bohr_magneton: string;
+        nuclear_magneton: string;
+        electron_moment: string;
+        proton_moment: string;
+        neutron_moment: string;
+        muon_moment: string;
+        proton_gyromagnetic: string;
+    };
+    units: {
+        in: string;
+        cm: string;
+        ft: string;
+        m: string;
+        yd: string;
+        mile: string;
+        km: string;
+        nmi: string;
+        pc: string;
+        acre: string;
+        m2: string;
+        gal_us: string;
+        l: string;
+        gal_uk: string;
+        oz: string;
+        g: string;
+        lb: string;
+        kg: string;
+        atm: string;
+        pa: string;
+        mmhg: string;
+        kgf_cm2: string;
+        psi: string;
+        kpa: string;
+        kgf_m: string;
+        j: string;
+        cal15: string;
+        hp: string;
+        kw: string;
+        km_h: string;
+        m_s: string;
+        f: string;
+        c: string;
+    };
     suppliers: {
         basic: string;
         objects: string;
@@ -637,48 +769,19 @@ export declare const zh: {
     soon: {
         forI: string;
         forEach: string;
-        quotient: string;
-        gates: string;
-        substring: string;
-        sayUntilClick: string;
         dialogBox: string;
         textScreen: string;
         dialogLook: string;
-        pointAt: string;
-        costumeBy: string;
-        touchAt: string;
-        cameraTo: string;
-        padHat: string;
-        clickWith: string;
-        padState: string;
-        stopOne: string;
         fractionBar: string;
-        percent: string;
-        roundTo: string;
-        gcd: string;
-        sexagesimal: string;
-        bases: string;
-        moreConstants: string;
         equations: string;
-        gradians: string;
-        polar: string;
-        factorial: string;
-        choosing: string;
         complexNumber: string;
         complexParts: string;
-        integral: string;
-        derivative: string;
-        solve: string;
         table: string;
         sequence: string;
         oneVariable: string;
         regression: string;
-        normal: string;
         vector: string;
         matrix: string;
-        physicalConstants: string;
-        units: string;
-        randomFraction: string;
         cryptography: string;
         special: string;
         tensors: string;

@@ -2,7 +2,8 @@
  *  Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted,
  *  provided that this notice is preserved. */
 import * as M from "./exact-math/exact.ts";
-export declare const DEGREE: number;
+import { besselJ, erfc, gamma, gcd } from "./numeric.ts";
+export declare const DEGREE: number, GRADIAN: number;
 /** Rounds down, so the result has the sign of b; as in Scratch, Python and GLSL. */
 export declare const mod: (a: number, b: number) => number;
 export declare const clamp: (x: number, lo: number, hi: number) => number;
@@ -12,13 +13,19 @@ export declare function root(x: number, n: number): number;
 /** What `each` gives for every whole number from `from` to `to`, all added or all multiplied; nothing in between is 0 or 1. Null when an end is no whole number. */
 export declare function series(add: boolean, from: number, to: number, each: (k: number) => number): number | null;
 export declare const logBase: (b: number, x: number) => number;
+/** The sine of so many degrees. Whole turns are taken off first, so that 180 gives 0. */
+declare function sind(x: number): number;
 /** The functions with a block, by how many numbers they take. The names are written in files. */
 export declare const CONSTANTS: {
     pi: () => number;
     e: () => number;
+    phi: () => number;
+    sqrt2: () => number;
+    euler_gamma: () => number;
 };
 export declare const FN1: {
     sin: typeof M.sin;
+    sind: typeof sind;
     cos: typeof M.cos;
     tan: typeof M.tan;
     arcsin: typeof M.asin;
@@ -40,6 +47,9 @@ export declare const FN1: {
     fract: (x: number) => number;
     round: (x: number) => number;
     trunc: (x: number) => number;
+    gamma: typeof gamma;
+    erf: (x: number) => number;
+    erfc: typeof erfc;
 };
 export declare const FN2: {
     min: (a: number, b: number) => number;
@@ -47,6 +57,10 @@ export declare const FN2: {
     atan2: typeof M.atan2;
     hypot: (x: number, y: number) => number;
     step: (edge: number, x: number) => 0 | 1;
+    gcd: typeof gcd;
+    lcm: (a: number, b: number) => number;
+    beta: (a: number, b: number) => number;
+    besselj: typeof besselJ;
 };
 export declare const FN3: {
     clamp: (x: number, lo: number, hi: number) => number;
@@ -160,8 +174,8 @@ export type CurveName = keyof typeof CURVES;
 export declare const CURVE_BLOCK = "op_curve";
 export declare const isCurve: (name: unknown) => name is CurveName;
 export declare const curvesOf: (field: string) => CurveName[];
-/** Blocks that work a number out of numbers: which inputs, in order, and how. A field FN picks one of several. */
-type Run = (...x: number[]) => number;
+/** Blocks that work a number out of numbers, or words that write one: which inputs, in order, and how. A field FN picks one of several. */
+type Run = (...x: number[]) => number | string;
 export interface Calc {
     inputs?: readonly string[];
     run?: Run;

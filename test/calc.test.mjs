@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
-import { CALCS, CURVES } from "../src/calc.ts";
+import { CALCS, CURVES, FN1 } from "../src/calc.ts";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { TemplateError, fill, readMarks, readTemplate, withHole } from "../src/template.ts";
@@ -148,4 +148,9 @@ test("a variable put into a text: a hole with its name, where it was let go", ()
 test("a text on several lines, and where its characters stand in what was written", () => {
   assert.equal(make().report("A", words("第一行\n{a}\n", { a: 3 })), "第一行\n3\n");
   assert.deepEqual(readMarks("{{a{b:.1f}\n").map((m) => [m.from, m.to, m.char ?? m.slot]), [[0, 2, "{"], [2, 3, "a"], [3, 10, "b"], [10, 11, "\n"]]);
+});
+
+test("the sine of degrees: 0 at every half turn, 1 at a quarter", () => {
+  assert.deepEqual([0, 90, 180, 270, 360, -90, 720].map((d) => FN1.sind(d) + 0), [0, 1, 0, -1, 0, -1, 0]);
+  assert.ok(Math.abs(FN1.sind(30) - 0.5) < 1e-15);
 });

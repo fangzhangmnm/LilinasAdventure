@@ -1,0 +1,42 @@
+// Numbers that take more than a line to work out, against known values. created 2026-12-29 by Claude Code
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { BITS, NORMAL, besselJ, beta, bitNot, combinations, derivative, erf, erfc, factorial, fromBase, fromDms, gamma, gcd, integral, lcm, permutations, quotient, roundTo, solve, toBase, toDms } from "../src/numeric.ts";
+import { mod } from "../src/calc.ts";
+import { CONVERSIONS, PHYSICAL } from "../src/quantities.ts";
+
+const near = (a, b, off = 1e-13) => assert.ok(Math.abs(a - b) <= off * Math.max(Math.abs(b), Number.MIN_VALUE) || a === b, `${a} is not ${b}`);
+
+test("whole numbers", () => {
+  for (const [a, b] of [[7, 2], [-7, 2], [7, -2], [-7, -2], [1, 0.1], [6, 3], [0, 5]]) near(quotient(a, b) * b + mod(a, b), a, 1e-12);
+  assert.deepEqual([quotient(-7, 2), quotient(1, 0.1), quotient(1, 0)], [-4, 9, NaN]);
+  assert.deepEqual([gcd(12, 18), gcd(-12, 18), gcd(0, 0), lcm(4, 6), lcm(0, 6), gcd(1.5, 3)], [6, 6, 0, 12, 0, NaN]);
+  assert.deepEqual([roundTo(1.005, 2), roundTo(1234, -2), roundTo(1e-9, 3), roundTo(-2.5, 0), roundTo(1.5, 0.5)], [1.01, 1200, 0, -2, NaN]);
+  assert.deepEqual([factorial(5, 1), factorial(7, 2), factorial(0, 1), factorial(171, 1), factorial(-1, 1), factorial(2.5, 1)], [120, 105, 1, Infinity, NaN, NaN]);
+  assert.deepEqual([permutations(5, 2), combinations(5, 2), combinations(52, 5), combinations(3, 4), combinations(1e9, 5e8)], [20, 10, 2598960, 0, Infinity]);
+});
+test("other bases and bits", () => {
+  assert.deepEqual([toBase(255, 16), toBase(-5, 2), toBase(1.5, 2)], ["FF", "-101", NaN]);
+  assert.deepEqual([fromBase(" ff ", 16), fromBase("-101", 2), fromBase("9", 8), fromBase("", 2)], [255, -5, NaN, NaN]);
+  assert.deepEqual([BITS.and(12, 10), BITS.or(12, 10), BITS.xor(12, 10), BITS.xnor(12, 10), bitNot(0), BITS.and(2 ** 40 + 1, 2 ** 40)], [8, 14, 6, -7, -1, 2 ** 40]);
+  assert.deepEqual([fromDms(1, 30, 36), fromDms(-1, 30, 0), toDms(1.51), toDms(-0.5), toDms(59.9999999)], [1.51, -1.5, "1°30′36″", "-0°30′0″", "60°0′0″"]);
+});
+test("special functions", () => {
+  near(erf(0.5), 0.5204998778130465); near(erf(-1), -0.8427007929497149); near(erf(2.5), 0.9995930479825550); near(erfc(3), 2.209049699858544e-5); near(erfc(10), 2.088487583762545e-45, 1e-12);
+  near(NORMAL.P(1), 0.8413447460685429); near(NORMAL.Q(-1), 0.3413447460685429); near(NORMAL.R(2), 0.02275013194817921, 1e-12);
+  near(gamma(0.5), Math.sqrt(Math.PI)); near(gamma(-0.5), -2 * Math.sqrt(Math.PI)); near(gamma(4.5), 11.631728396567448); { let y = Math.sqrt(Math.PI); for (let k = 0.5; k < 170; k++) y *= k; near(gamma(170.5), y, 1e-12); } assert.equal(gamma(5), 24); assert.ok(Number.isNaN(gamma(-2)));
+  near(beta(2, 3), 1 / 12); near(beta(100, 100), 2.2087606931994366e-61, 1e-10);
+  near(besselJ(0, 1), 0.7651976865579666); near(besselJ(3, 5), 0.3648312306136670, 1e-12); near(besselJ(1, 0) + 1, 1); assert.ok(Number.isNaN(besselJ(0.5, 1)));
+});
+test("of an expression", () => {
+  near(integral((x) => x * x, 0, 3), 9); near(integral((x) => Math.exp(x) * Math.sin(x), 0, Math.PI), (Math.exp(Math.PI) + 1) / 2); near(integral((x) => 1 / Math.sqrt(x), 0, 1), 2, 1e-9); near(integral((x) => x, 1, 0), -0.5); near(integral(Math.abs, -1, 2), 2.5, 1e-9);
+  assert.ok(Number.isNaN(integral((x) => 1 / x, 0, 1))); assert.ok(Number.isNaN(integral((x) => x, 0, Infinity)));
+  near(derivative(Math.sin, 1), Math.cos(1), 1e-11); near(derivative((x) => x ** 3, 100), 30000, 1e-10);
+  near(solve((x) => x * x - 2, 1), Math.SQRT2); near(solve((x) => Math.cos(x) - x, 1), 0.7390851332151607, 1e-12); near(solve((x) => (x - 1) ** 2, 3), 1, 1e-5); assert.ok(Number.isNaN(solve((x) => x * x + 1, 1)));
+});
+test("quantities: forty of each, there and back, and what is worked out agrees with the published digits", () => {
+  assert.equal(Object.keys(PHYSICAL).length, 40); assert.equal(Object.keys(CONVERSIONS).length, 40);
+  for (const { from, to, run } of Object.values(CONVERSIONS)) near(CONVERSIONS[`${to}-${from}`].run(run(7)), 7);
+  assert.equal(CONVERSIONS["f-c"].run(212), 100); near(CONVERSIONS["km_h-m_s"].run(36), 10);
+  for (const [k, v] of Object.entries({ reduced_planck: 1.054571817e-34, flux_quantum: 2.067833848e-15, conductance_quantum: 7.748091729e-5, gas: 8.314462618, faraday: 96485.33212, molar_volume: 22.71095464e-3, stefan_boltzmann: 5.670374419e-8, first_radiation: 3.741771852e-16, second_radiation: 1.438776877e-2 })) near(PHYSICAL[k][0], v, 1e-9);
+});

@@ -612,6 +612,47 @@ test("a sum without whole ends gives no number; what is no number inside counts 
   for (const [from, to] of [[1, 2.5], [0.5, 3], [1, op("divide", 1, 0)]]) { const [y, told] = heard(big("op_sum", "x", from, to, 1)); assert.ok(Number.isNaN(y)); assert.equal(told.length, 1); assert.match(told[0].text, /上下限不是整数/); }
   const [y, told] = heard(big("op_sum", "x", 1, 5, "abc")); assert.equal(y, 0); assert.equal(told.length, 1); assert.match(told[0].text, /每次要算的/);
 });
+const through = (type, index, AT, EACH) => ({ ...block(type, { AT, EACH }, { INDEX: "x" }), extraState: { index } });
+test("integral, slope and root of what is in EACH; a letter is what it is there; one that has none says so", () => {
+  const square = () => op("multiply", letter("x"), letter("x"));
+  near(heard(big("op_integral", "x", 0, 3, square()))[0], 9); near(heard(through("op_derivative", "x", 3, square()))[0], 6); near(heard(through("op_solve", "x", 1, op("subtract", square(), 2)))[0], Math.SQRT2);
+  near(heard(big("op_integral", "x", 0, 1, big("op_integral", "y", 0, letter("x"), letter("y"))))[0], 1 / 6);
+  const [y, told] = heard(through("op_solve", "x", 1, op("add", square(), 1))); assert.ok(Number.isNaN(y)); assert.equal(told.length, 1); assert.match(told[0].text, /初值/);
+  assert.match(heard(big("op_integral", "x", -1, 1, op("divide", 1, letter("x"))))[1][0].text, /算不出数/);
+});
+test("words by the letter, gates, bases", () => {
+  const say = (type, inputs, fields) => heard(block(type, inputs, fields))[0];
+  assert.deepEqual([say("op_length", { A: "你好😀" }), say("op_part", { A: "你好😀", B: 1 }, { SIDE: "last" }), say("op_part", { A: "abc", B: 9 }, { SIDE: "first" }), say("op_part", { A: "abc", B: 0 }, { SIDE: "last" }), say("op_substring", { A: "abcde", B: 2, C: 4 }), say("op_substring", { A: "abc", B: 3, C: 1 }), say("op_substring", { A: "abc", B: -5, C: 1 })], [3, "😀", "abc", "", "bcd", "", "a"]);
+  const yes = () => block("op_equals", { A: 1, B: 1 }), no = () => block("op_equals", { A: 1, B: 2 });
+  const gate = (GATE) => [[no, no], [no, yes], [yes, no], [yes, yes]].map(([a, b]) => Number(say("op_gate", { A: a(), B: b() }, { GATE }))).join("");
+  assert.deepEqual(["xor", "nand", "nor", "xnor"].map(gate), ["0110", "1110", "1000", "1001"]);
+  assert.deepEqual([say("op_tobase", { A: 255 }, { FN: "16" }), say("op_frombase", { A: "-FF" }, { FN: "16" }), say("op_quotient", { A: -7, B: 2 }), say("op_physical", {}, { FN: "light_speed" })], ["FF", -255, -4, 299792458]);
+  assert.match(heard(block("op_frombase", { A: "9" }, { FN: "8" }))[1][0].text, /算不出数/);
+});
+test("saying until the next press, not the one that began it", () => {
+  const vm = make([stack(block("event_click"), block("looks_sayuntilclick", { TEXT: "hi" }), block("motion_setx", { X: 9 }))]), a = vm.sprite("A");
+  vm.mouseDown(); vm.clickSprite(a); run(vm, 5); assert.equal(a.bubble, "hi"); assert.equal(a.x, 0);
+  vm.mouseUp(); vm.mouseDown(); vm.tick(); assert.equal(a.bubble, null); assert.equal(a.x, 9);
+});
+test("costume by name or number, facing and touching a place, the camera to a sprite, one sound stopped", () => {
+  const costumes = [{ id: "c1", name: "one" }, { id: "c2", name: "two" }];
+  const wear = (COSTUME) => { const vm = make([flag(block("looks_costumeby", { COSTUME }))], [], [], undefined, { costumes }); vm.greenFlag(); vm.tick(); return vm.sprite("A").costumeId; };
+  assert.deepEqual([wear("two"), wear(2), wear(3), wear(0), wear("nobody")], ["c2", "c2", "c1", "c2", "c1"]);
+  const vm = make([flag(block("motion_pointxy", { X: 10, Y: 10 }), block("camera_gototarget", {}, { TARGET: "B" }))]); vm.greenFlag(); vm.tick();
+  near(vm.sprite("A").direction, 45); assert.equal(vm.cameraOf(vm.sprite("A")).x, 150);
+  assert.deepEqual([40, 60].map((X) => vm.report("A", block("sensing_touchingxy", { X, Y: 0 }))), [true, false]);
+  const [loud, played] = withSound([flag(playIt(sound("s1")), playIt(sound("s2")), block("sound_stop", { SOUND: sound("s1") }))]); loud.greenFlag(); run(loud, 2);
+  assert.deepEqual(played.map((v) => [v.id, v.stopped]), [["s1", true], ["s2", false]]);
+});
+test("each button of the mouse, and a gamepad: once when pressed, held for as long as it is", () => {
+  const add = (type, BUTTON, DX) => stack(block(type, {}, BUTTON ? { BUTTON } : {}), block("motion_changex", { DX }));
+  const vm = make([add("event_click", null, 1), add("event_clickbutton", "left", 10), add("event_clickbutton", "right", 100)]), a = vm.sprite("A");
+  vm.clickSprite(a); vm.tick(); assert.equal(a.x, 11); vm.clickSprite(a, "right"); vm.tick(); assert.equal(a.x, 111);
+  const pad = make([add("event_pad", "a", 1), add("event_pad", "any", 10)]), b = pad.sprite("A"), is = (...held) => pad.padIs({ held: new Set(held), sticks: { leftx: 0.5 } }), down = () => pad.report("A", block("sensing_pad", {}, { BUTTON: "a" }));
+  is("a"); pad.tick(); is("a"); pad.tick(); assert.equal(b.x, 11); assert.equal(down(), true); is("b"); pad.tick(); assert.equal(b.x, 21); assert.equal(down(), false);
+  is("a"); is(); assert.equal(down(), true, "shorter than a frame"); pad.tick(); assert.equal(down(), false);
+  assert.equal(pad.report("A", block("sensing_axis", {}, { AXIS: "leftx" })), 0.5);
+});
 test("a file with a sum: its letters need an index each; one whose sum is gone is let in", () => {
   const known = new Set(["op_sum", "op_product", "op_index", "la_number"]);
   const text = (...blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [], messages });

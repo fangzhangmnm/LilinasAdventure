@@ -6,8 +6,10 @@
  *  Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted,
  *  provided that this notice is preserved. */
 import * as M from "./exact-math/exact.ts";
+import { BITS, NORMAL, besselJ, beta, bitNot, combinations, erf, erfc, factorial, fromDms, gamma, gcd, lcm, permutations, quotient, roundTo, toBase, toDms } from "./numeric.ts";
+import { CONVERSIONS, PHYSICAL } from "./quantities.ts";
 
-export const DEGREE = Math.PI / 180;
+export const DEGREE = Math.PI / 180, GRADIAN = Math.PI / 200;
 /** Rounds down, so the result has the sign of b; as in Scratch, Python and GLSL. */
 export const mod = (a: number, b: number): number => { const r = a % b; return r !== 0 && r < 0 !== b < 0 ? r + b : r; };
 export const clamp = (x: number, lo: number, hi: number): number => Math.min(Math.max(x, lo), hi);
@@ -28,18 +30,23 @@ export function series(add: boolean, from: number, to: number, each: (k: number)
 }
 export const logBase = (b: number, x: number): number => (b === 2 ? M.log2(x) : b === 10 ? M.log10(x) : M.log(x) / M.log(b));
 
+/** The sine of so many degrees. Whole turns are taken off first, so that 180 gives 0. */
+function sind(x: number): number { const r = mod(x, 360); return M.sin((r > 270 ? r - 360 : r > 90 ? 180 - r : r) * DEGREE); }
+
 /** The functions with a block, by how many numbers they take. The names are written in files. */
-export const CONSTANTS = { pi: () => Math.PI, e: () => Math.E } satisfies Record<string, () => number>;
+export const CONSTANTS = { pi: () => Math.PI, e: () => Math.E, phi: () => (1 + Math.sqrt(5)) / 2, sqrt2: () => Math.SQRT2, euler_gamma: () => 0.5772156649015329 } satisfies Record<string, () => number>;
 export const FN1 = {
-  sin: M.sin, cos: M.cos, tan: M.tan, arcsin: M.asin, arccos: M.acos, arctan: M.atan,
+  sin: M.sin, sind, cos: M.cos, tan: M.tan, arcsin: M.asin, arccos: M.acos, arctan: M.atan,
   cot: (x: number) => 1 / M.tan(x), sec: (x: number) => 1 / M.cos(x), csc: (x: number) => 1 / M.sin(x),
   sinh: M.sinh, cosh: M.cosh, tanh: M.tanh, asinh: M.asinh, acosh: M.acosh, atanh: M.atanh,
   ln: M.log, log: M.log10, exp: M.exp,
   sign: Math.sign, fract: (x: number) => x - Math.floor(x), round: Math.round, trunc: Math.trunc,
+  gamma, erf, erfc,
 } satisfies Record<string, (x: number) => number>;
 export const FN2 = {
   min: (a: number, b: number) => Math.min(a, b), max: (a: number, b: number) => Math.max(a, b),
   atan2: M.atan2, hypot: (x: number, y: number) => M.hypot(x, y), step: (edge: number, x: number) => (x < edge ? 0 : 1),
+  gcd, lcm, beta, besselj: besselJ,
 } satisfies Record<string, (a: number, b: number) => number>;
 export const FN3 = {
   clamp, lerp: (a: number, b: number, t: number) => a + (b - a) * t,
@@ -51,8 +58,8 @@ export const FN3 = {
 /** Which functions of a block can be put in each other's place in its menu: by what they are for. After ai-docs/golden/registry.mjs. A function in none
     of these still works where a block has it (round: op_round is the one that is offered). */
 export const FN_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>> = {
-  op_fn1: [["trunc", "fract"], ["sign"], ["exp", "ln", "log"], ["sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan"], ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"]],
-  op_fn2: [["min", "max"], ["atan2", "hypot"], ["step"]],
+  op_fn1: [["trunc", "fract"], ["sign"], ["exp", "ln", "log"], ["sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan"], ["sind"], ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"], ["gamma", "erf", "erfc"]],
+  op_fn2: [["min", "max"], ["atan2", "hypot"], ["step"], ["gcd", "lcm"], ["beta"], ["besselj"]],
   op_fn3: [["clamp", "min", "max"], ["hypot"], ["lerp", "smoothstep"]],
 };
 
@@ -90,8 +97,8 @@ export const CURVE_BLOCK = "op_curve";
 export const isCurve = (name: unknown): name is CurveName => Object.hasOwn(CURVES, String(name));
 export const curvesOf = (field: string): CurveName[] => (Object.keys(CURVES) as CurveName[]).filter((k) => CURVES[k].field === field);
 
-/** Blocks that work a number out of numbers: which inputs, in order, and how. A field FN picks one of several. */
-type Run = (...x: number[]) => number;
+/** Blocks that work a number out of numbers, or words that write one: which inputs, in order, and how. A field FN picks one of several. */
+type Run = (...x: number[]) => number | string;
 export interface Calc { /** Undefined: it goes by the function, see inputsOf. */ inputs?: readonly string[]; run?: Run; fns?: Readonly<Record<string, Run>> }
 const A = ["A"], AB = ["A", "B"], ABC = ["A", "B", "C"];
 export const CALCS: Readonly<Record<string, Calc>> = {
@@ -104,6 +111,22 @@ export const CALCS: Readonly<Record<string, Calc>> = {
   op_negate: { inputs: A, run: ((x: number) => -x) as Run },
   op_degrees: { inputs: A, run: ((x: number) => x * DEGREE) as Run },
   op_log: { inputs: AB, run: logBase as Run },
+  op_quotient: { inputs: AB, run: quotient as Run },
+  op_percent: { inputs: A, run: ((x: number) => x / 100) as Run },
+  op_roundto: { inputs: AB, run: roundTo as Run },
+  op_dms: { inputs: ABC, run: fromDms as Run },
+  op_todms: { inputs: A, run: toDms as Run },
+  op_tobase: { inputs: A, fns: Object.fromEntries([2, 8, 16].map((n) => [String(n), (x: number) => toBase(x, n)])) as Record<string, Run> },
+  op_bits: { inputs: AB, fns: BITS as Record<string, Run> },
+  op_bitnot: { inputs: A, run: bitNot as Run },
+  op_gradians: { inputs: A, run: ((x: number) => x * GRADIAN) as Run },
+  op_fromradians: { inputs: A, fns: { degrees: (x: number) => x / DEGREE, gradians: (x: number) => x / GRADIAN } as Record<string, Run> },
+  op_polar: { inputs: AB, fns: { x: (r: number, a: number) => r * M.cos(a), y: (r: number, a: number) => r * M.sin(a) } as Record<string, Run> },
+  op_factorial: { inputs: A, fns: { single: (n: number) => factorial(n, 1), double: (n: number) => factorial(n, 2) } as Record<string, Run> },
+  op_choosing: { inputs: AB, fns: { permutations, combinations } as Record<string, Run> },
+  op_normal: { inputs: A, fns: NORMAL as Record<string, Run> },
+  op_physical: { inputs: [], fns: Object.fromEntries(Object.entries(PHYSICAL).map(([k, [v]]) => [k, () => v])) },
+  op_unit: { inputs: A, fns: Object.fromEntries(Object.entries(CONVERSIONS).map(([k, q]) => [k, q.run])) as Record<string, Run> },
   op_constant: { inputs: [], fns: CONSTANTS as Record<string, Run> },
   op_fn1: { inputs: A, fns: FN1 as Record<string, Run> },
   op_fn2: { inputs: AB, fns: FN2 as Record<string, Run> },

@@ -18,6 +18,18 @@
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
 //   op_sum, op_product: field INDEX, the letter that counts; op_index is that letter in use. All three have extraState { index: id }; an op_index means the
 //     innermost sum or product around it with the same id.
+//   op_integral (inputs FROM, TO, EACH), op_derivative (AT, EACH), op_solve (AT, where it begins to look; EACH, what is to be 0): INDEX and extraState as on a sum.
+//   op_quotient, op_percent, op_roundto, op_dms, op_todms, op_bitnot, op_gradians: inputs A, B, C, as many as it takes; what they do is in calc.ts.
+//   op_tobase, op_bits, op_fromradians, op_polar, op_factorial, op_choosing, op_normal, op_physical, op_unit: the same, with a field FN, a name in calc.ts;
+//     those of op_physical and op_unit are in quantities.ts. op_frombase: field FN, "2", "8" or "16", and input A, text.
+//   op_gate: field GATE, "xor", "nand", "nor" or "xnor". op_length, op_part (field SIDE, "first" or "last"; B, how many), op_substring (from B to C, both
+//     included): of the text A, counted in code points, the first being 1.
+//   op_random01: from 0 up to but not 1.
+//   looks_sayuntilclick: until the next press on the stage, anywhere. looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
+//     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
+//   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
+//   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
+//   event_pad, sensing_pad, sensing_axis: fields BUTTON (or "any") and AXIS, names in pad.ts.
 //   procedures_definition: extraState { id, parts, warp }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
 //   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
 //     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
@@ -72,7 +84,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.30.0";
+export const FORMAT_VERSION = "1.31.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -91,6 +103,9 @@ export interface BlockState {
 }
 /** Blocks with a letter that counts from FROM to TO in what is in EACH. True: added up, false: multiplied. */
 export const SUMS: Readonly<Record<string, boolean>> = { op_sum: true, op_product: false };
+/** The same letter and the same EACH, but it goes through numbers that need not be whole, picked as the working out asks for them. */
+const THROUGH: ReadonlySet<string> = new Set(["op_integral", "op_derivative", "op_solve"]);
+export const hasLetter = (type: string): boolean => Object.hasOwn(SUMS, type) || THROUGH.has(type);
 export const INDEX_BLOCK = "op_index";
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export const indexOf = (b: BlockState): string | undefined => (b.extraState as { index?: string } | undefined)?.index;
@@ -229,7 +244,7 @@ export const takesCell = (type: string): boolean => type === "data_setcell" || t
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", "sensing_mousex", "sensing_mousey"]);
 
 export class ProjectError extends Error {}
 
@@ -354,7 +369,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       if (calc && !runOf(calc, b.fields?.FN)) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
       const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k));
       if (odd) fail(`${at} has a ${b.type} ${String(b.fields?.FN ?? "")} with an input it does not take: ${odd}`);
-      const sum = Object.hasOwn(SUMS, b.type);
+      const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
         if (sum && !str(b.fields?.INDEX, `${at} ${b.type} letter`).trim()) fail(`${at} has a ${b.type} without a letter`);

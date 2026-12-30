@@ -1,0 +1,158 @@
+// Numbers that take more than a line to work out: whole numbers, special functions, and what is done to an expression that is asked again and again
+// (its integral, its slope, where it is 0). Numbers in, one number out; NaN: there is none. Built on exact-math: the same bits on every machine.
+// created 2026-12-29 by Claude Code
+import * as M from "./exact-math/exact.ts";
+
+const whole = (...x: number[]): boolean => x.every((v) => Number.isSafeInteger(v));
+
+/** How many times b goes into a, rounded down: with mod it makes a whole again, a = b × quotient + mod. */
+export function quotient(a: number, b: number): number {
+  const r = a % b, down = r !== 0 && r < 0 !== b < 0;
+  return Math.round((a - r) / b) - (down ? 1 : 0);
+}
+export function gcd(a: number, b: number): number {
+  if (!whole(a, b)) return NaN;
+  let x = Math.abs(a), y = Math.abs(b);
+  while (y) [x, y] = [y, x % y];
+  return x;
+}
+export const lcm = (a: number, b: number): number => { const g = gcd(a, b); return g ? Math.abs((a / g) * b) : g; };
+/** Half goes up, as with op_round. By way of the digits as they are written: 1.005 to two places is 1.01. */
+export function roundTo(x: number, places: number): number {
+  if (!whole(places)) return NaN;
+  if (!Number.isFinite(x)) return x;
+  const shift = (v: number, by: number): number => { const [m, e = "0"] = String(v).split("e"); return Number(`${m}e${Number(e) + by}`); };
+  const up = shift(x, places);
+  return Number.isFinite(up) ? shift(Math.round(up), -places) : x;
+}
+/** n × (n − by) × (n − 2 by) … down to what is left above 0. */
+export function factorial(n: number, by: number): number {
+  if (!whole(n) || n < 0) return NaN;
+  let all = 1;
+  for (let k = n; k > 1 && all < Infinity; k -= by) all *= k;
+  return all;
+}
+export function permutations(n: number, r: number): number {
+  if (!whole(n, r) || n < 0 || r < 0) return NaN;
+  if (r > n) return 0;
+  let all = 1;
+  for (let i = 0; i < r && all < Infinity; i++) all *= n - i;
+  return all;
+}
+export function combinations(n: number, r: number): number {
+  if (!whole(n, r) || n < 0 || r < 0) return NaN;
+  if (r > n) return 0;
+  const least = Math.min(r, n - r);
+  let all = 1;
+  for (let i = 1; i <= least && all < Infinity; i++) all = (all * (n - least + i)) / i;
+  return all;
+}
+
+/** Bit by bit, on whole numbers of any size: a negative one goes on with 1s to the left without end. */
+const bits = (run: (a: bigint, b: bigint) => bigint) => (a: number, b: number): number => (whole(a, b) ? Number(run(BigInt(a), BigInt(b))) : NaN);
+export const BITS = { and: bits((a, b) => a & b), or: bits((a, b) => a | b), xor: bits((a, b) => a ^ b), xnor: bits((a, b) => ~(a ^ b)) };
+export const bitNot = (a: number): number => (whole(a) ? -a - 1 : NaN);
+/** A minus sign for a negative one, not its bits. */
+export const toBase = (x: number, base: number): string | number => (whole(x) ? x.toString(base).toUpperCase() : NaN);
+export function fromBase(text: string, base: number): number {
+  const t = text.trim().toLowerCase(), digits = "0123456789abcdef".slice(0, base);
+  return new RegExp(`^-?[${digits}]+$`).test(t) ? parseInt(t, base) : NaN;
+}
+/** Degrees, minutes and seconds; a minus sign on the degrees is for all three. */
+export const fromDms = (d: number, m: number, s: number): number => (d < 0 || Object.is(d, -0) ? -1 : 1) * (Math.abs(d) + m / 60 + s / 3600);
+/** To a hundredth of a second. */
+export function toDms(x: number): string | number {
+  if (!Number.isFinite(x)) return NaN;
+  const all = Math.round(Math.abs(x) * 360000), s = all % 6000, m = Math.floor(all / 6000) % 60;
+  return `${x < 0 && all ? "-" : ""}${Math.floor(all / 360000)}°${m}′${s / 100}″`;
+}
+
+// ---- special functions -------------------------------------------------------------------------------
+
+/** All terms have one sign, so nothing is lost. */
+function erfSeries(x: number): number {
+  let term = x, all = x;
+  for (let n = 1; Math.abs(term) > Math.abs(all) * 1e-17; n++) { term *= (2 * x * x) / (2 * n + 1); all += term; }
+  return (2 / Math.sqrt(Math.PI)) * M.exp(-x * x) * all;
+}
+export const erf = (x: number): number => (x === 0 || Number.isNaN(x) ? x : Math.abs(x) < 2 ? erfSeries(x) : x > 0 ? 1 - erfc(x) : erfc(-x) - 1);
+export function erfc(x: number): number {
+  if (Number.isNaN(x)) return x;
+  if (x < 2) return 1 - erf(x);
+  if (x > 27.5) return 0;
+  let tail = x; // a continued fraction, from far enough down
+  for (let k = 120; k > 0; k--) tail = x + k / 2 / tail;
+  return M.exp(-x * x) / Math.sqrt(Math.PI) / tail;
+}
+/** The area under the standard normal curve: up to t, between 0 and t, from t on. */
+export const NORMAL = {
+  P: (t: number) => erfc(-t / Math.SQRT2) / 2, Q: (t: number) => Math.abs(erf(t / Math.SQRT2)) / 2, R: (t: number) => erfc(t / Math.SQRT2) / 2,
+};
+
+const LANCZOS = [676.5203681218851, -1259.1392167224028, 771.3234287776531, -176.6150291621406, 12.507343278686905, -0.13857109526572012, 9.984369578019572e-6, 1.5056327351493116e-7];
+/** For x of 0.5 and more: Γ(x) is power^… taken apart, so that the logarithm can be had as well. */
+const lanczos = (x: number): { sum: number; t: number } => ({ sum: LANCZOS.reduce((all, c, i) => all + c / (x + i), 0.9999999999998099) * Math.sqrt(2 * Math.PI), t: x + 6.5 });
+const lnGamma = (x: number): number => { const { sum, t } = lanczos(x); return M.log(sum) + (x - 0.5) * M.log(t) - t; };
+export function gamma(x: number): number {
+  if (x === Infinity) return x;
+  if (Number.isInteger(x)) return x > 0 ? factorial(x - 1, 1) : NaN;
+  if (x < 0.5) return Math.PI / (M.sin(Math.PI * x) * gamma(1 - x));
+  const { sum, t } = lanczos(x), half = M.pow(t, (x - 0.5) / 2); // in two halves: it would be too large before it is made small again
+  return half * M.exp(-t) * half * sum;
+}
+export const beta = (a: number, b: number): number => (a >= 0.5 && b >= 0.5 && a + b > 100 ? M.exp(lnGamma(a) + lnGamma(b) - lnGamma(a + b)) : (gamma(a) * gamma(b)) / gamma(a + b));
+/** The Bessel function of the first kind Jn(x), for a whole n: Bessel's own integral, which adding up at even steps gives to the last digits. */
+export function besselJ(n: number, x: number): number {
+  if (!whole(n) || !Number.isFinite(x) || Math.abs(n) > 10000 || Math.abs(x) > 10000) return NaN;
+  const steps = Math.ceil(Math.abs(n) + Math.abs(x)) + 40;
+  let all = 0;
+  for (let i = 0; i < steps; i++) { const a = (Math.PI * (i + 0.5)) / steps; all += M.cos(n * a - x * M.sin(a)); }
+  return all / steps;
+}
+
+// ---- of an expression --------------------------------------------------------------------------------
+
+type F = (x: number) => number;
+const NODES = [0.9914553711208126, 0.9491079123427585, 0.8648644233597691, 0.7415311855993945, 0.5860872354676911, 0.4058451513773972, 0.20778495500789848];
+const WEIGHTS = [0.022935322010529224, 0.06309209262997856, 0.10479001032225019, 0.14065325971552592, 0.1690047266392679, 0.19035057806478542, 0.20443294007529889], MIDDLE = 0.20948214108472782;
+const COARSE = [0, 0.1294849661688697, 0, 0.27970539148927664, 0, 0.3818300505051189, 0], COARSE_MIDDLE = 0.4179591836734694;
+/** One stretch with 15 points, and how far the 7 points among them are from it (Gauss and Kronrod). */
+function stretch(f: F, a: number, b: number): { a: number; b: number; y: number; off: number } {
+  const c = (a + b) / 2, h = (b - a) / 2, m = f(c);
+  let fine = m * MIDDLE, coarse = m * COARSE_MIDDLE;
+  NODES.forEach((x, i) => { const y = f(c - h * x) + f(c + h * x); fine += y * WEIGHTS[i]!; coarse += y * COARSE[i]!; });
+  return { a, b, y: fine * h, off: Math.abs((fine - coarse) * h) };
+}
+/** The worst stretch is halved until all of them together are close enough. The ends themselves are never asked. */
+const MOST_STRETCHES = 150, CLOSE = 1e-10, CLOSE_ENOUGH = 1e-6;
+export function integral(f: F, from: number, to: number): number {
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return NaN;
+  if (from === to) return 0;
+  const parts = [stretch(f, from, to)];
+  for (;;) {
+    const y = parts.reduce((n, p) => n + p.y, 0), off = parts.reduce((n, p) => n + p.off, 0);
+    if (!Number.isFinite(y)) return NaN;
+    if (off <= CLOSE * Math.max(1, Math.abs(y))) return y;
+    if (parts.length >= MOST_STRETCHES) return off <= CLOSE_ENOUGH * Math.max(1, Math.abs(y)) ? y : NaN;
+    const [worst] = parts.splice(parts.reduce((w, p, i) => (p.off > parts[w]!.off ? i : w), 0), 1), c = (worst!.a + worst!.b) / 2;
+    parts.push(stretch(f, worst!.a, c), stretch(f, c, worst!.b));
+  }
+}
+/** From two points on each side. */
+export function derivative(f: F, x: number): number {
+  const h = 2 ** -10 * Math.max(1, Math.abs(x));
+  return (8 * (f(x + h) - f(x - h)) - (f(x + 2 * h) - f(x - 2 * h))) / (12 * h);
+}
+/** One x where f is 0, by Newton's way from `start`. There may be others. */
+export function solve(f: F, start: number): number {
+  let x = start;
+  for (let i = 0; i < 100; i++) {
+    const y = f(x);
+    if (Math.abs(y) < 1e-14) return x;
+    const step = y / derivative(f, x);
+    if (!Number.isFinite(step)) return NaN;
+    x -= step;
+    if (Math.abs(step) <= 1e-13 * Math.max(1, Math.abs(x))) return x;
+  }
+  return Math.abs(f(x)) < 1e-10 ? x : NaN;
+}

@@ -2,6 +2,8 @@
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
 import { CURVES, CURVE_BLOCK, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
+import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
+import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks } from "./board-blocks.ts";
@@ -17,10 +19,12 @@ import { T } from "./strings.ts";
 import { readFraction } from "./values.ts";
 import { MENU } from "./vm.ts";
 
+/** What a function is called on its block, where that is not its name in files. A logarithm always says its base there. */
+const FN_LABELS: Readonly<Record<string, string>> = { sin: T.sinRadians, sind: T.sinDegrees, log: "log10", gamma: "Γ", beta: "Β", besselj: "Bessel J" };
 /** The functions that stand in one menu with this one. One that is not offered is there where a block has it. */
 const likeIt = (type: string, held: string): [string, string][] => {
   const groups = FN_GROUPS[type]!, own = groups.find((g) => g.includes(held));
-  return [...(own ?? groups[0]!), ...(own || !held ? [] : [held])].map((k) => [k, k]);
+  return [...(own ?? groups[0]!), ...(own || !held ? [] : [held])].map((k) => [FN_LABELS[k] ?? k, k]);
 };
 /** Menus that depend on what is picked in them, or on the project; app.ts fills the latter in. `held` is what the block says now. */
 export const menus = {
@@ -48,6 +52,10 @@ export const menus = {
 const KEYS: [string, string][] = [
   [T.menu.space, "space"], ["↑", "up"], ["↓", "down"], ["←", "left"], ["→", "right"], [T.menu.any, MENU.any],
   ..."abcdefghijklmnopqrstuvwxyz0123456789".split("").map((k): [string, string] => [k, k]),
+];
+
+const PAD: [string, string][] = [
+  ...PAD_BUTTONS.map((k): [string, string] => [{ up: "↑", down: "↓", left: "←", right: "→" }[k as string] ?? k.toUpperCase(), k]), [T.menu.any, MENU.any],
 ];
 
 class MenuField extends Blockly.FieldDropdown {
@@ -129,7 +137,8 @@ const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
 const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
 const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 
-const tile: Json = { type: "la_tile", name: "INDEX", text: "i" };
+const tile: Json = { type: "la_tile", name: "INDEX", text: "i" }, through: Json = { ...tile, text: "x" };
+const BASES = (["2", "8", "16"] as const).map((k): [string, string] => [T.bases[k], k]);
 
 const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
@@ -144,6 +153,8 @@ const DEFS: Json[] = [
   def("control_startasclone", "life", "hat", T.blocks.control_startasclone),
   def("event_key", "input", "hat", T.blocks.event_key, [choice("KEY", KEYS)]),
   def("event_click", "input", "hat", T.blocks.event_click),
+  def("event_clickbutton", "input", "hat", T.blocks.event_clickbutton, [choice("BUTTON", [[T.menu.leftButton, "left"], [T.menu.middleButton, "middle"], [T.menu.rightButton, "right"]])]),
+  def("event_pad", "input", "hat", T.blocks.event_pad, [choice("BUTTON", PAD)]),
   def("event_received", "message", "hat", T.blocks.event_received, [message]),
   def("event_broadcast", "message", "do", T.blocks.event_broadcast, [value("MESSAGE")]),
   def("event_broadcastwait", "message", "do", T.blocks.event_broadcastwait, [value("MESSAGE")]),
@@ -163,6 +174,7 @@ const DEFS: Json[] = [
   def("motion_glide", "motion", "do", T.blocks.motion_glide, [value("SECS"), eol, value("X"), value("Y")]),
   def("motion_point", "motion", "do", T.blocks.motion_point, [value("DIRECTION")]),
   def("motion_pointtowards", "motion", "do", T.blocks.motion_pointtowards, [target(MOUSE)]),
+  def("motion_pointxy", "motion", "do", T.blocks.motion_pointxy, [eol, value("X"), value("Y")]),
   def("motion_changex", "motion", "do", T.blocks.motion_changex, [value("DX")]),
   def("motion_setx", "motion", "do", T.blocks.motion_setx, [value("X")]),
   def("motion_changey", "motion", "do", T.blocks.motion_changey, [value("DY")]),
@@ -176,8 +188,10 @@ const DEFS: Json[] = [
 
   def("looks_sayfor", "talk", "do", T.blocks.looks_sayfor, [value("TEXT"), value("SECS")]),
   def("looks_say", "talk", "do", T.blocks.looks_say, [value("TEXT")]),
+  def("looks_sayuntilclick", "talk", "do", T.blocks.looks_sayuntilclick, [value("TEXT")]),
   def("looks_costume", "looks", "do", T.blocks.looks_costume, [menu("COSTUME", "costumes")]),
   def("looks_nextcostume", "looks", "do", T.blocks.looks_nextcostume),
+  def("looks_costumeby", "looks", "do", T.blocks.looks_costumeby, [value("COSTUME")]),
   def("looks_changesize", "motion", "do", T.blocks.looks_changesize, [value("DELTA")]),
   def("looks_setsize", "motion", "do", T.blocks.looks_setsize, [value("SIZE")]),
   def("looks_show", "looks", "do", T.blocks.looks_show),
@@ -187,6 +201,7 @@ const DEFS: Json[] = [
 
   def("sound_playuntildone", "sound", "do", T.blocks.sound_playuntildone, [value("SOUND")]),
   def("sound_play", "sound", "do", T.blocks.sound_play, [value("SOUND")]),
+  def("sound_stop", "sound", "do", T.blocks.sound_stop, [value("SOUND")]),
   def("sound_stopall", "sound", "do", T.blocks.sound_stopall),
   def("sound_changeeffect", "sound", "do", T.blocks.sound_changeeffect, [effect, value("VALUE")]),
   def("sound_seteffect", "sound", "do", T.blocks.sound_seteffect, [effect, value("VALUE")]),
@@ -222,22 +237,28 @@ const DEFS: Json[] = [
   def("scene_switch", "life", "end", T.blocks.scene_switch, [menu("TARGET", "scenes")]),
 
   def("camera_goto", "camera", "do", T.blocks.camera_goto, [eol, value("X"), value("Y")]),
+  def("camera_gototarget", "camera", "do", T.blocks.camera_gototarget, [target()]),
   def("camera_follow", "camera", "do", T.blocks.camera_follow, [menu("TARGET", "sprites", [], [[T.menu.nobody, MENU.none]])]),
   def("camera_x", "camera", "number", T.blocks.camera_x),
   def("camera_y", "camera", "number", T.blocks.camera_y),
 
   def("sensing_touching", "touch", "boolean", T.blocks.sensing_touching, [menu("TARGET", "sprites", [MOUSE], [], [[T.menu.edge, MENU.edge]])]),
   def("sensing_touchingcategory", "touch", "boolean", T.blocks.sensing_touchingcategory, [collisionCategory("MINE"), target(), collisionCategory("THEIRS")]),
+  def("sensing_touchingxy", "touch", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
   def("sensing_key", "input", "boolean", T.blocks.sensing_key, [choice("KEY", KEYS)]),
   def("sensing_mousedown", "input", "boolean", T.blocks.sensing_mousedown),
   def("sensing_mousex", "input", "number", T.blocks.sensing_mousex),
   def("sensing_mousey", "input", "number", T.blocks.sensing_mousey),
+
+  def("sensing_pad", "input", "boolean", T.blocks.sensing_pad, [choice("BUTTON", PAD)]),
+  def("sensing_axis", "input", "number", T.blocks.sensing_axis, [choice("AXIS", PAD_AXES.map((k) => [T.axes[k], k]))]),
 
   def("op_add", "logic", "number", "%1 + %2", [value("A"), value("B")]),
   def("op_subtract", "logic", "number", "%1 - %2", [value("A"), value("B")]),
   def("op_multiply", "logic", "number", "%1 × %2", [value("A"), value("B")]),
   def("op_divide", "logic", "number", "%1 ÷ %2", [value("A"), value("B")]),
   def("op_random", "logic", "number", T.blocks.op_random, [value("A"), value("B")]),
+  def("op_random01", "random", "number", T.blocks.op_random01),
   def("op_gt", "logic", "boolean", "%1 > %2", [value("A"), value("B")]),
   def("op_lt", "logic", "boolean", "%1 < %2", [value("A"), value("B")]),
   def("op_equals", "logic", "boolean", "%1 = %2", [value("A"), value("B")]),
@@ -247,9 +268,14 @@ const DEFS: Json[] = [
   def("op_and", "logic", "boolean", T.blocks.op_and, [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_or", "logic", "boolean", T.blocks.op_or, [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_not", "logic", "boolean", T.blocks.op_not, [value("A", "Boolean")]),
+  def("op_gate", "logic", "boolean", "%1 %2 %3", [value("A", "Boolean"), choice("GATE", ["xor", "nand", "nor", "xnor"].map((k) => [k, k])), value("B", "Boolean")]),
+  def("op_length", "words", "number", T.blocks.op_length, [value("A")]),
+  def("op_part", "words", "number", T.blocks.op_part, [value("A"), choice("SIDE", [[T.menu.firstPart, "first"], [T.menu.lastPart, "last"]]), value("B")]),
+  def("op_substring", "words", "number", T.blocks.op_substring, [value("A"), value("B"), value("C")]),
   def("op_join", "words", "number", T.blocks.op_join, [value("A"), value("B")]),
   def("op_format", "words", "number", T.blocks.op_format, [{ type: "la_source", name: "TEMPLATE", text: T.samples.template }], { extensions: ["la_slots"] }),
   def("op_mod", "logic", "number", T.blocks.op_mod, [value("A"), value("B")]),
+  def("op_quotient", "logic", "number", T.blocks.op_quotient, [value("A"), value("B")]),
   def("op_round", "logic", "number", T.blocks.op_round, [value("A")]),
 
   def("op_power", "logic", "number", T.blocks.op_power, [value("A"), value("B")]),
@@ -260,8 +286,24 @@ const DEFS: Json[] = [
   def("op_ceil", "logic", "number", T.blocks.op_ceil, [value("A")]),
   def("op_negate", "arithmetic", "number", "- %1", [value("A")]),
   def("op_degrees", "trigonometry", "number", "%1 °", [value("A")]),
+  def("op_percent", "arithmetic", "number", "%1 %%", [value("A")]),
+  def("op_roundto", "arithmetic", "number", T.blocks.op_roundto, [value("A"), value("B")]),
+  def("op_dms", "arithmetic", "number", "%1 ° %2 ′ %3 ″", [value("A"), value("B"), value("C")]),
+  def("op_todms", "arithmetic", "number", T.blocks.op_todms, [value("A")]),
+  def("op_tobase", "arithmetic", "number", T.blocks.op_tobase, [value("A"), choice("FN", BASES)]),
+  def("op_frombase", "arithmetic", "number", T.blocks.op_frombase, [choice("FN", BASES), value("A")]),
+  def("op_bits", "arithmetic", "number", "%1 %2 %3", [value("A"), choice("FN", ["and", "or", "xor", "xnor"].map((k) => [T.bitwise(k), k])), value("B")]),
+  def("op_bitnot", "arithmetic", "number", "%1 %2", [{ type: "field_label", text: T.bitwise("not") }, value("A")]),
+  def("op_gradians", "trigonometry", "number", "%1 gon", [value("A")]),
+  def("op_fromradians", "trigonometry", "number", T.blocks.op_fromradians, [value("A"), choice("FN", [["°", "degrees"], ["gon", "gradians"]])]),
+  def("op_polar", "trigonometry", "number", T.blocks.op_polar, [value("A"), value("B"), choice("FN", [["x", "x"], ["y", "y"]])]),
+  def("op_factorial", "counting", "number", "%1 %2", [value("A"), choice("FN", [["!", "single"], ["!!", "double"]])]),
+  def("op_choosing", "counting", "number", T.blocks.op_choosing, [value("A"), value("B"), choice("FN", [[T.menu.permutations, "permutations"], [T.menu.combinations, "combinations"]])]),
+  def("op_normal", "statistics", "number", T.blocks.op_normal, [choice("FN", [[T.menu.normalP, "P"], [T.menu.normalQ, "Q"], [T.menu.normalR, "R"]]), value("A")]),
+  def("op_physical", "nature", "number", "%1", [choice("FN", (Object.keys(PHYSICAL) as PhysicalName[]).map((k) => [`${T.physical[k]} ${PHYSICAL[k].slice(1).filter(Boolean).join(" ")}`, k]))]),
+  def("op_unit", "nature", "number", "%1 %2", [value("A"), choice("FN", Object.entries(CONVERSIONS).map(([k, q]) => [`${T.units[q.from]} → ${T.units[q.to]}`, k]))]),
   def("op_log", "algebra", "number", T.blocks.op_log, [value("A"), value("B")]),
-  def("op_constant", "algebra", "number", "%1", [choice("FN", [["π", "pi"], ["e", "e"]])]),
+  def("op_constant", "algebra", "number", "%1", [choice("FN", [["π", "pi"], ["e", "e"], ["φ", "phi"], ["√2", "sqrt2"], ["γ", "euler_gamma"]])]),
   def("op_fn1", "logic", "number", "%1 %2", [menu("FN", "fn1"), value("A")]),
   def("op_fn2", "logic", "number", "%1 %2 %3 %4", [menu("FN", "fn2"), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
   def("op_fn3", "logic", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
@@ -269,6 +311,9 @@ const DEFS: Json[] = [
   def("op_choose", "logic", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "calculus", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "calculus", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
+  def("op_integral", "calculus", "number", T.blocks.op_integral, [through, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
+  def("op_derivative", "calculus", "number", T.blocks.op_derivative, [through, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
+  def("op_solve", "calculus", "number", T.blocks.op_solve, [through, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
   def("op_index", "calculus", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_index" }),
 
   def(NAME_BLOCK, "state", "number", "%1", [name]),
@@ -294,9 +339,9 @@ const DEFS: Json[] = [
 /** Parameters that can start a new line of their block (param-lines.ts): the words in front of each of them are taken hold of.
     Not the signs of arithmetic, and not the words inside one phrase ("a 除以 b 的余数"). */
 export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
-  motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
+  motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], [CURVE_BLOCK]: "all",
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all",
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 

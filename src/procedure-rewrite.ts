@@ -4,7 +4,7 @@
 // What runs should be the same before and after; where that cannot be, the result says so and the page tells the person.
 // created 2026-12-27 by Claude Code
 import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
-import { type BlockState, SUMS, SWITCH, walkBlocks } from "./project.ts";
+import { type BlockState, SWITCH, hasLetter, walkBlocks } from "./project.ts";
 import { readFraction, readNumber } from "./values.ts";
 
 type Socket = { block?: BlockState; shadow?: BlockState };
@@ -125,13 +125,13 @@ export interface Inlined {
 }
 
 /** Gives the same whenever it is asked, as long as the custom block around it runs. */
-const steady = (arg: BlockState): boolean => [...walkBlocks([arg])].every((b) => /^(la|op|argument)_/.test(b.type) && b.type !== "op_random");
+const steady = (arg: BlockState): boolean => [...walkBlocks([arg])].every((b) => /^(la|op|argument)_/.test(b.type) && b.type !== "op_random" && b.type !== "op_random01");
 /** Asked for once, before anything in the body has been done. */
 function asksOnceFirst(first: BlockState, param: string): boolean {
   if (["control_waituntil", "control_while", "control_dountil", "control_repeatuntil"].includes(first.type)) return false;
   const heads = socketsOf(first).filter(([name]) => (first.type === SWITCH ? name === "VALUE" : name !== "DO" && name !== "ELSE")).flatMap(([, s]) => (s.block ? [s.block] : []));
   const all = [...walkBlocks(heads)];
-  return !all.some((b) => Object.hasOwn(SUMS, b.type)) && all.some((b) => isParamBlock(b.type) && paramOf(b) === param);
+  return !all.some((b) => hasLetter(b.type)) && all.some((b) => isParamBlock(b.type) && paramOf(b) === param);
 }
 
 /** What stands in a socket of the body instead of the parameter. A la_text typed into a call reads "7/7" as a number, and other sockets do not. */

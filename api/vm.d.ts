@@ -1,5 +1,6 @@
 import { type Bounds, type CostumeMask, type Point, type Pose } from "./geometry.ts";
 import { type BlockState, type Project, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
+import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Value } from "./values.ts";
 /** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
@@ -114,6 +115,9 @@ export declare class Vm {
     private readonly follows;
     private readonly tapped;
     private clicked;
+    private pads;
+    /** Pressed since the last tick, held or not. */
+    private readonly padTapped;
     private readonly programs;
     private readonly held;
     /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
@@ -127,6 +131,7 @@ export declare class Vm {
     /** By id, in the order they were first sent since the flag: how many times, to anyone, and in which frame last. */
     private readonly sent;
     private readonly sounds;
+    private readonly costumes;
     private readonly masks;
     private readonly random;
     private readonly speaker;
@@ -141,8 +146,8 @@ export declare class Vm {
     private readonly counting;
     /** Clones made since everything last stopped. */
     private made;
-    /** `p.messages`, `p.sounds` and `masks` are read as they are at the time; the app adds to them. */
-    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond">, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
+    /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes">>, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
@@ -191,6 +196,7 @@ export declare class Vm {
     place(s: Point, x: number, y: number): void;
     /** Where the pointer is for this one. */
     pointerOf(s: VmSprite): Point;
+    private lookAt;
     private face;
     get running(): boolean;
     runningTops(spriteId: string): Set<string>;
@@ -217,7 +223,9 @@ export declare class Vm {
     releaseKeys(): void;
     mouseDown(): void;
     mouseUp(): void;
-    clickSprite(s: VmSprite): void;
+    clickSprite(s: VmSprite, button?: string): void;
+    /** What the gamepads say now. */
+    padIs(now: PadState): void;
     /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
     private clone;
     private remove;

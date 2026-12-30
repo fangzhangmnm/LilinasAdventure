@@ -270,7 +270,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   // ---- pointer ---------------------------------------------------------------------------------------
 
   /** On the stage, from its middle, y up; at its edge when the pointer is past it. */
-  const local = (e: PointerEvent): Point => inside({ x: e.clientX, y: e.clientY });
+  const local = (e: MouseEvent): Point => inside({ x: e.clientX, y: e.clientY });
   const inside = (client: Point): Point => {
     const p = away(client), clamp = (v: number, m: number) => Math.min(m, Math.max(-m, v));
     return { x: clamp(p.x, STAGE_W / 2), y: clamp(p.y, STAGE_H / 2) };
@@ -280,7 +280,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     return { x: ((client.x - r.left) / r.width - 0.5) * STAGE_W, y: (0.5 - (client.y - r.top) / r.height) * STAGE_H };
   };
   const world = (p: Point): Point => { const { x, y, zoom } = editorEye(); return { x: x + p.x / zoom, y: y + p.y / zoom }; };
-  const tellGame = (e: PointerEvent): void => { const p = local(e), { mouse } = hooks.vm(); mouse.x = p.x; mouse.y = p.y; };
+  const tellGame = (e: MouseEvent): void => { const p = local(e), { mouse } = hooks.vm(); mouse.x = p.x; mouse.y = p.y; };
 
   /** What was under `from` is now under `to`. */
   function moveEye(from: Point, to: Point): void {
@@ -305,6 +305,15 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
   const grasp = (): Point => { const l = [...grips.values()]; return { x: l.reduce((n, q) => n + q.x, 0) / l.length, y: l.reduce((n, q) => n + q.y, 0) / l.length }; };
 
   canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && hooks.can("moveEye")) e.preventDefault(); }); // the browser would scroll by itself
+  // the other buttons of the mouse in the game. Not by pointerdown: that is not said again while one button is held
+  canvas.addEventListener("mousedown", (e) => {
+    if (!hooks.can("playPointer") || (e.button !== 1 && e.button !== 2)) return;
+    e.preventDefault();
+    tellGame(e);
+    const vm = hooks.vm(), s = vm.spriteUnderPointer();
+    if (s) vm.clickSprite(s, e.button === 1 ? "middle" : "right");
+  });
+  canvas.addEventListener("contextmenu", (e) => { if (hooks.can("playPointer")) e.preventDefault(); });
   canvas.addEventListener("pointerdown", (e) => {
     const at = { x: e.clientX, y: e.clientY }, vm = hooks.vm(), mouse = e.pointerType === "mouse";
     if (playing !== null || (mouse && e.button > 1)) return;

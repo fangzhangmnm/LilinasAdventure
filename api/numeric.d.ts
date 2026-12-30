@@ -1,0 +1,43 @@
+/** How many times b goes into a, rounded down: with mod it makes a whole again, a = b × quotient + mod. */
+export declare function quotient(a: number, b: number): number;
+export declare function gcd(a: number, b: number): number;
+export declare const lcm: (a: number, b: number) => number;
+/** Half goes up, as with op_round. By way of the digits as they are written: 1.005 to two places is 1.01. */
+export declare function roundTo(x: number, places: number): number;
+/** n × (n − by) × (n − 2 by) … down to what is left above 0. */
+export declare function factorial(n: number, by: number): number;
+export declare function permutations(n: number, r: number): number;
+export declare function combinations(n: number, r: number): number;
+export declare const BITS: {
+    and: (a: number, b: number) => number;
+    or: (a: number, b: number) => number;
+    xor: (a: number, b: number) => number;
+    xnor: (a: number, b: number) => number;
+};
+export declare const bitNot: (a: number) => number;
+/** A minus sign for a negative one, not its bits. */
+export declare const toBase: (x: number, base: number) => string | number;
+export declare function fromBase(text: string, base: number): number;
+/** Degrees, minutes and seconds; a minus sign on the degrees is for all three. */
+export declare const fromDms: (d: number, m: number, s: number) => number;
+/** To a hundredth of a second. */
+export declare function toDms(x: number): string | number;
+export declare const erf: (x: number) => number;
+export declare function erfc(x: number): number;
+/** The area under the standard normal curve: up to t, between 0 and t, from t on. */
+export declare const NORMAL: {
+    P: (t: number) => number;
+    Q: (t: number) => number;
+    R: (t: number) => number;
+};
+export declare function gamma(x: number): number;
+export declare const beta: (a: number, b: number) => number;
+/** The Bessel function of the first kind Jn(x), for a whole n: Bessel's own integral, which adding up at even steps gives to the last digits. */
+export declare function besselJ(n: number, x: number): number;
+type F = (x: number) => number;
+export declare function integral(f: F, from: number, to: number): number;
+/** From two points on each side. */
+export declare function derivative(f: F, x: number): number;
+/** One x where f is 0, by Newton's way from `start`. There may be others. */
+export declare function solve(f: F, start: number): number;
+export {};

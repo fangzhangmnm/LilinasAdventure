@@ -8,7 +8,7 @@ import { T } from "./strings.ts";
 
 type Hat = Blockly.BlockSvg & { alias?: string };
 const ROW = "ALIAS";
-const HATS: readonly string[] = ["event_onstage", "event_flag", "event_key", "event_click", "event_received", "control_startasclone"];
+const HATS: readonly string[] = ["event_onstage", "event_flag", "event_key", "event_click", "event_clickbutton", "event_pad", "event_received", "control_startasclone"];
 
 /** Undo, redo and files come through here as well. */
 function put(b: Hat, alias: string): void {

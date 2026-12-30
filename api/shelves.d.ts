@@ -20,13 +20,6 @@ export interface Supplier {
 }
 /** Whose colour is whose. */
 export declare const STANDS: {
-    readonly control: "#f29c27";
-    readonly state: "#f07f2e";
-    readonly logic: "#4fb45c";
-    readonly words: "#2fa593";
-    readonly custom: "#e8505b";
-    readonly life: "#7a6fd8";
-    readonly message: "#e3ae0b";
     readonly talk: "#35ab8e";
     readonly motion: "#4c8ff0";
     readonly looks: "#9270e6";
@@ -34,6 +27,13 @@ export declare const STANDS: {
     readonly camera: "#e0608a";
     readonly input: "#4aa8cf";
     readonly sound: "#cc62c8";
+    readonly control: "#f29c27";
+    readonly state: "#f07f2e";
+    readonly logic: "#4fb45c";
+    readonly words: "#2fa593";
+    readonly custom: "#e8505b";
+    readonly life: "#7a6fd8";
+    readonly message: "#e3ae0b";
     readonly arithmetic: "#7b8897";
     readonly algebra: "#8b8474";
     readonly trigonometry: "#6c8d89";
