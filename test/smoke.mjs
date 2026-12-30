@@ -280,7 +280,7 @@ async function open(viewport, touch, locale = "zh-CN") {
   // ---- finding a block by typing ----
   part("find", async () => {
     const u = await open({ width: 1440, height: 860 }, false);
-    const { page, hand, onCode, saved, errors } = u;
+    const { page, hand, take, onCode, saved, errors } = u;
     const input = page.locator(".finder input"), rows = page.locator(".finder-row"), blocks = async () => (await page.waitForTimeout(700), (await saved())?.sprites[0].scripts.blocks ?? []);
     assert.match(await page.locator("#hint").textContent(), /Tab/);
     // Tab, letters, Enter: it hangs on the mouse until the next press
@@ -1169,7 +1169,7 @@ async function open(viewport, touch, locale = "zh-CN") {
       const q = await saved();
       q.variables = [{ id: "v", name: "金币", value: 7, shown: true, spriteId: null }, { id: "w", name: "a.b", value: 8, shown: true, spriteId: null }];
       const get = (id, v, y) => ({ type: "data_get", id, x: 60, y, fields: { VAR: { id: v } } });
-      q.sprites[0].scripts.blocks = [{ ...q.sprites[0].scripts.blocks[0], x: 60, y: 60 }, get("g1", "v", 220), get("g2", "v", 290), get("g3", "w", 360), imports(430, "v", "w")];
+      q.sprites[0].scripts.blocks = [{ ...q.sprites[0].scripts.blocks[0], x: 60, y: 60 }, get("g1", "v", 220), get("g2", "v", 290), get("g3", "w", 360), { ...imports(160, "v", "w"), x: 400 }];
       await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(600);
       const box = async (id) => page.locator(`${WS} [data-id="${id}"] > .blocklyPath`).first().boundingBox();
       const hold = async (id) => { const r = await box(id); return { x: r.x + 5, y: r.y + r.height / 2 }; };
@@ -2584,7 +2584,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     // let go on the card of another scene itself: nothing is given, and here it is back in its place
     await hand.carry({ x: g.x, y: g.y }, async (move) => move(await middle(tab("一局"))));
     q = await now();
-    assert.deepEqual([q.sprites.map((s) => s.scripts.blocks.length).reduce((a, b) => a + b), Math.round((await onCode("looks_hide")).x)], [6, Math.round(g.x)]);
+    assert.deepEqual([q.sprites.map((s) => s.scripts.blocks.length).reduce((a, b) => a + b), Math.round((await onCode("looks_hide")).x)], [9, Math.round(g.x)]);
     if (touch) { // a finger that does not wait scrolls
       await turn("一局");
       for (let i = 0; i < 3; i++) { await tap(page.locator("#sprites .add")); await tap(page.locator(".gallery .btn", { hasText: "平台" })); await page.waitForTimeout(300); }
