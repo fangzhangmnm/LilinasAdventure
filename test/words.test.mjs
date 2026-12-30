@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { otherNames } from "../src/strings.ts";
+import { CURVES } from "../src/calc.ts";
 import { en } from "../src/words/en.ts";
 import { zh } from "../src/words/zh.ts";
 
@@ -55,4 +56,8 @@ test("a block is found by its names in every language; those shown are its own a
   assert.deepEqual(otherNames("motion_move"), { shown: ["move steps"], all: ["move steps", "移动 步"] });
   assert.ok(otherNames("control_clone").shown.includes("克隆") && otherNames("control_clone").shown.includes("clone"));
   assert.deepEqual(otherNames("op_equals"), { shown: ["等于", "equals"], all: ["等于", "equals"] });
+});
+test("every curve has a name, and words in front of each of its inputs", () => {
+  for (const w of [zh, en]) assert.deepEqual(Object.entries(w.curves).map(([k, c]) => [k, c.inputs.length]), Object.entries(CURVES).map(([k, c]) => [k, c.inputs.length]));
+  assert.ok(otherNames("op_curve:relu").all.includes("ReLU 神经元")); assert.ok(otherNames("op_curve:hill").all.includes("Hill activation"));
 });

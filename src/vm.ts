@@ -33,7 +33,7 @@
 // By hand: valueIn() and setValueIn() read and write what one sprite or clone has, that one alone. Clones are counted as they are made, so that the editor can
 // say which one it looks at; scripts cannot ask for that number.
 // created 2026-12-25 by Claude Code
-import { type Calc, calcOf, mod, runOf, series } from "./calc.ts";
+import { type Calc, calcOf, inputsOf, mod, runOf, series } from "./calc.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
@@ -1009,7 +1009,7 @@ export class Vm {
   private calculated(s: VmSprite, id: string, c: Calc, fn: unknown, val: (name: string) => Value): number {
     const run = runOf(c, fn);
     if (!run) throw new Error(`no function ${String(fn)}`);
-    const y = run(...c.inputs.map((name, i) => {
+    const y = run(...inputsOf(c, fn).map((name, i) => {
       const v = val(name), x = readNumber(v);
       if (x === null) this.notNumber(s, id, T.nthSlot(i + 1), v);
       return x ?? 0;

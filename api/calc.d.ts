@@ -56,10 +56,114 @@ export declare const FN3: {
     max: (a: number, b: number, c: number) => number;
     hypot: (x: number, y: number, z: number) => number;
 };
+/** Which functions of a block can be put in each other's place in its menu: by what they are for. After ai-docs/golden/registry.mjs. A function in none
+    of these still works where a block has it (round: op_round is the one that is offered). */
+export declare const FN_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>>;
+/** Response curves: one number in, one out, and up to two parameters. An input goes by what it is and not by its place, so that another curve gets only what
+    means the same to it; the number is what it begins with. Two sciences that have the same formula have a curve each. The names are written in files.
+    What each is and where it is from: ai-docs/golden/registry.mjs and README.md. */
+export declare const CURVES: {
+    step: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    relu: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    sigmoid: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    tanh: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    softplus: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    silu: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    /** Not the one with the normal distribution in it, but the usual formula close to it. The exact one would have a name of its own. */
+    gelu_tanh: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    /** Times a second. The current is in units of the threshold current, the times in ms. */
+    lif_rate: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    hill: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    michaelis_menten: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    call_payoff: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    discount: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    spring: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    resonance: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    maxwell: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    weibull: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    holling2: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+    logistic_growth: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
+};
+export type CurveName = keyof typeof CURVES;
+export declare const CURVE_BLOCK = "op_curve";
+export declare const isCurve: (name: unknown) => name is CurveName;
+export declare const curvesOf: (field: string) => CurveName[];
 /** Blocks that work a number out of numbers: which inputs, in order, and how. A field FN picks one of several. */
 type Run = (...x: number[]) => number;
 export interface Calc {
-    inputs: readonly string[];
+    inputs?: readonly string[];
     run?: Run;
     fns?: Readonly<Record<string, Run>>;
 }
@@ -67,4 +171,6 @@ export declare const CALCS: Readonly<Record<string, Calc>>;
 export declare const calcOf: (type: string) => Calc | undefined;
 /** How this one works it out; undefined when it names a function that is not there. */
 export declare const runOf: (c: Calc, fn: unknown) => Run | undefined;
+/** Its inputs, in the order in which they are handed over. */
+export declare const inputsOf: (c: Calc, fn: unknown) => readonly string[];
 export {};

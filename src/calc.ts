@@ -48,9 +48,51 @@ export const FN3 = {
   hypot: (x: number, y: number, z: number) => M.hypot(x, y, z),
 } satisfies Record<string, (a: number, b: number, c: number) => number>;
 
+/** Which functions of a block can be put in each other's place in its menu: by what they are for. After ai-docs/golden/registry.mjs. A function in none
+    of these still works where a block has it (round: op_round is the one that is offered). */
+export const FN_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>> = {
+  op_fn1: [["trunc", "fract"], ["sign"], ["exp", "ln", "log"], ["sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan"], ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"]],
+  op_fn2: [["min", "max"], ["atan2", "hypot"], ["step"]],
+  op_fn3: [["clamp", "min", "max"], ["hypot"], ["lerp", "smoothstep"]],
+};
+
+const sigmoid = (x: number): number => 1 / (1 + M.exp(-x));
+/** x for x above 0, `slope` times x below; never -0. */
+const ramp = (x: number, slope: number): number => (x >= 0 ? x : slope * x + 0);
+const curve = (field: string, run: (x: number, p: number, q: number) => number, ...inputs: [string, number][]) => ({ field, run: run as Run, inputs });
+/** Response curves: one number in, one out, and up to two parameters. An input goes by what it is and not by its place, so that another curve gets only what
+    means the same to it; the number is what it begins with. Two sciences that have the same formula have a curve each. The names are written in files.
+    What each is and where it is from: ai-docs/golden/registry.mjs and README.md. */
+export const CURVES = {
+  step: curve("neuron", (x, at) => (x >= at ? 1 : 0), ["x", 1], ["threshold", 0]),
+  relu: curve("neuron", ramp, ["x", 1], ["slope", 0]),
+  sigmoid: curve("neuron", (x, b) => sigmoid(b * x), ["x", 1], ["steepness", 1]),
+  tanh: curve("neuron", (x) => M.tanh(x), ["x", 1]),
+  softplus: curve("neuron", (x, b) => Math.max(x, 0) + M.log1p(M.exp(-Math.abs(b * x))) / b, ["x", 1], ["sharpness", 1]),
+  silu: curve("neuron", (x, b) => x * sigmoid(b * x), ["x", 1], ["steepness", 1]),
+  /** Not the one with the normal distribution in it, but the usual formula close to it. The exact one would have a name of its own. */
+  gelu_tanh: curve("neuron", (x) => 0.5 * x * (1 + M.tanh(Math.sqrt(2 / Math.PI) * (x + 0.044715 * x * x * x))), ["x", 1]),
+  /** Times a second. The current is in units of the threshold current, the times in ms. */
+  lif_rate: curve("physiology", (i, tau, rest) => (i <= 1 ? 0 : 1000 / (rest + tau * M.log1p(1 / (i - 1)))), ["current", 2], ["timeConstant", 20], ["refractory", 2]),
+  hill: curve("biochemistry", (c, half, n) => 1 / (1 + M.pow(half / c, n)), ["concentration", 2], ["halfResponse", 2], ["hillCoefficient", 2]),
+  michaelis_menten: curve("biochemistry", (s, most, half) => (most * s) / (half + s), ["substrate", 2], ["maxRate", 2], ["halfRate", 2]),
+  call_payoff: curve("finance", (s, k) => Math.max(s - k, 0), ["price", 2], ["strike", 4]),
+  discount: curve("finance", (t, r) => M.exp(-r * t), ["years", 2], ["rate", 0.1]),
+  spring: curve("mechanics", (x, k) => 0 - k * x, ["displacement", 1], ["stiffness", 2]),
+  resonance: curve("mechanics", (r, z) => 1 / M.hypot(1 - r * r, 2 * z * r), ["frequencyRatio", 1], ["dampingRatio", 0.2]),
+  maxwell: curve("materials", (t, tau) => M.exp(-t / tau), ["time", 2], ["relaxationTime", 2]),
+  weibull: curve("materials", (s, scale, shape) => (s <= 0 ? 0 : 0 - M.expm1(-M.pow(s / scale, shape))), ["stress", 2], ["scale", 4], ["shape", 4]),
+  holling2: curve("ecology", (n, a, h) => (a * n) / (1 + a * h * n), ["prey", 2], ["searchRate", 1], ["handlingTime", 0.5]),
+  logistic_growth: curve("ecology", (n, r, k) => r * n * (1 - n / k), ["population", 2], ["growthRate", 1], ["capacity", 8]),
+};
+export type CurveName = keyof typeof CURVES;
+export const CURVE_BLOCK = "op_curve";
+export const isCurve = (name: unknown): name is CurveName => Object.hasOwn(CURVES, String(name));
+export const curvesOf = (field: string): CurveName[] => (Object.keys(CURVES) as CurveName[]).filter((k) => CURVES[k].field === field);
+
 /** Blocks that work a number out of numbers: which inputs, in order, and how. A field FN picks one of several. */
 type Run = (...x: number[]) => number;
-export interface Calc { inputs: readonly string[]; run?: Run; fns?: Readonly<Record<string, Run>> }
+export interface Calc { /** Undefined: it goes by the function, see inputsOf. */ inputs?: readonly string[]; run?: Run; fns?: Readonly<Record<string, Run>> }
 const A = ["A"], AB = ["A", "B"], ABC = ["A", "B", "C"];
 export const CALCS: Readonly<Record<string, Calc>> = {
   op_power: { inputs: AB, run: power as Run },
@@ -66,7 +108,10 @@ export const CALCS: Readonly<Record<string, Calc>> = {
   op_fn1: { inputs: A, fns: FN1 as Record<string, Run> },
   op_fn2: { inputs: AB, fns: FN2 as Record<string, Run> },
   op_fn3: { inputs: ABC, fns: FN3 as Record<string, Run> },
+  [CURVE_BLOCK]: { fns: Object.fromEntries(Object.entries(CURVES).map(([k, c]) => [k, c.run])) },
 };
 export const calcOf = (type: string): Calc | undefined => (Object.hasOwn(CALCS, type) ? CALCS[type] : undefined);
 /** How this one works it out; undefined when it names a function that is not there. */
 export const runOf = (c: Calc, fn: unknown): Run | undefined => c.run ?? (Object.hasOwn(c.fns!, String(fn)) ? c.fns![String(fn)] : undefined);
+/** Its inputs, in the order in which they are handed over. */
+export const inputsOf = (c: Calc, fn: unknown): readonly string[] => c.inputs ?? (isCurve(fn) ? CURVES[fn].inputs.map(([name]) => name) : []);

@@ -65,7 +65,7 @@ const state=()=>({j:0,values:{},wire:'',tail:false,park:false,elsePark:false});
 const states=groups.map(state), history=[];
 states[groups.findIndex(g=>g.name==='幂与根')].j=1;
 let current=0,levels=[],expanded=new Set([0]),query='',preset='全库';
-const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','plan:curve:ReLU','plan:curve:LIF','plan:curve:Hill','plan:tensor:1','plan:tensor:2','plan:tensor:3','event_broadcast','looks_say'];
+const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','op_curve:relu','op_curve:lif_rate','op_curve:hill','plan:tensor:1','plan:tensor:2','plan:tensor:3','event_broadcast','looks_say'];
 const sampleNames=['循环','foreach','根号','分数','方向与长度','神经激活','放电频率','Hill','γ 矩阵','矩阵指数','看中间值','广播','说话'];
 function remember(){
  history.push([current,structuredClone(states[current])]);
@@ -110,7 +110,7 @@ function paintShelf(){
   let rows=[];
   if(query){
    rows=entries.filter(e=>e.pkg===p && [name,groups[e.i].name,e.label,e.alias,e.code,mathSections.find(([,ns])=>ns.includes(groups[e.i].name))?.[0]||''].some(k=>norm(k).includes(norm(query))))
-    .map(e=>[e.i,e.j,e.label,(e.fn||e.lab)?'试算':e.code.startsWith('plan:')?'试案':'']);
+    .map(e=>[e.i,e.j,e.label,e.lab?'试算':e.code.startsWith('plan:')?'试案':'']);
    if(!rows.length)return;
   }else if(levels[p]===2){
    if(p===2){for(const [section,items] of mathSections)for(const title of items)rows.push([groups.findIndex(g=>g.name===title),null,title,title==='四则运算'?'共用':'⌄',section])}
@@ -249,7 +249,7 @@ function paintExample(){
   if(s.lost&&!s.values['步数'])root.append(el('p',s.lost+' 的来源已消失。移动的步数槽留空，其余积木保留。','hint'))
  }
  $('explain').textContent=(local.length?'试案。把移动步数的「手填」改成接入 '+local.join(' 或 ')+'，再改成「一直重复」。局部名字只在本循环体内有来源。':item.hint||g.note);
- $('info').textContent=(item.fn||item.lab)?'手册试算 · 尚未接入编辑器':(item.code.startsWith('plan:')?'循环语法试案 · __VERSION__ 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
+ $('info').textContent=item.lab?'手册试算 · 尚未接入编辑器':(item.code.startsWith('plan:')?'循环语法试案 · __VERSION__ 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
  $('why').textContent=cfg[0]+'  ·  '+cfg[2];$('desc').textContent=cfg[3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'')
 }
 function render(){paintShelf();paintExample()}

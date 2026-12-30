@@ -12,11 +12,12 @@ export const LANGUAGE: Language = readView().language;
 export const T: Words = TABLES[LANGUAGE];
 export const LANGUAGES = (Object.keys(TABLES) as Language[]).map((value) => ({ value, label: TABLES[value].languageName }));
 
+const CURVE = "op_curve:";
 /** What the words on a block say, without the places between them. */
-const label = (w: Words, type: string): string => ((w.blocks as Record<string, string | undefined>)[type] ?? "").replace(/%[\d%]|[?:]/g, " ").replace(/\s+/g, " ").trim();
+const label = (w: Words, type: string): string => (type.startsWith(CURVE) ? (w.curves as Record<string, { name: string } | undefined>)[type.slice(CURVE.length)]?.name : undefined) ?? ((w.blocks as Record<string, string | undefined>)[type] ?? "").replace(/%[\d%]|[?:]/g, " ").replace(/\s+/g, " ").trim();
 const aliases = (w: Words, type: string): string[] => w.also[type]?.split(", ") ?? [];
 const each = (names: string[]): string[] => [...new Set(names.filter(Boolean))];
-/** What else to find a block by. `shown` is there to be read: the other names in this language, and the English ones, for that is what code calls them. `all`: in every language. */
+/** What else to find a block by, or one thing in a menu of it: "op_curve:relu". `shown` is there to be read: the other names in this language, and the English ones, for that is what code calls them. `all`: in every language. */
 export function otherNames(type: string): { shown: string[]; all: string[] } {
   const shown = each([...aliases(T, type), ...(T === en ? [] : [label(en, type), ...aliases(en, type)])]);
   return { shown, all: each([...shown, ...Object.values(TABLES).flatMap((w) => [label(w, type), ...aliases(w, type)])]) };

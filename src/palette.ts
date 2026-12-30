@@ -15,6 +15,7 @@ let wanted = USUAL;
 class Palette extends ContinuousFlyout {
   override init(target: Blockly.WorkspaceSvg): void {
     super.init(target);
+    this.setRecyclingEnabled(false); // it keeps one block of a type and knows it by the type alone: here the same type is there more than once, with other things on it
     const inside = this.getWorkspace();
     inside.scrollbar?.dispose(); // that one only goes up and down
     inside.scrollbar = new Blockly.ScrollbarPair(inside, true, true, "blocklyFlyoutScrollbar", this.SCROLLBAR_MARGIN);

@@ -8,6 +8,7 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { boardsOf, cellsOn, nameBlock } from "./board-blocks.ts";
+import { CURVES, CURVE_BLOCK, isCurve } from "./calc.ts";
 import { fnWords } from "./fn-names.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
@@ -46,6 +47,7 @@ const at = (b: Blockly.Block, slots: string[]): Blockly.Block | null => slots.re
 
 function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, slots: string[] = []): Part[] {
   const fn = chosen?.pick.field === "FN" && chosen.pick.slots.join() === slots.join() ? chosen.pick.value : null;
+  if (b.type === CURVE_BLOCK && isCurve(fn)) return [{ kind: "choice", text: chosen!.text }, ...CURVES[fn].inputs.flatMap(([, start], i): Part[] => [{ kind: "word", text: T.curves[fn].inputs[i]! }, { kind: "slot", text: String(start) }])];
   return b.inputList.flatMap((i) => {
     const named = fn === null ? null : fnWords(i, fn);
     const parts = named !== null ? (named ? [{ kind: "word" as const, text: named }] : []) : i.fieldRow.flatMap((f): Part[] => {
@@ -66,18 +68,21 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
 
 const words = (parts: Part[], kinds: string[]): string => parts.map((p) => (p.kind !== "image" && kinds.includes(p.kind) ? p.text : "")).filter(Boolean).join(T.gap);
 
-/** Everything in the palette, from top to bottom. */
+/** Everything in the palette, from top to bottom; what is in several parts of it, once. */
 function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
   const seen = new Set<string>();
   const once = (key: unknown[]): boolean => { const k = JSON.stringify(key); return !seen.has(k) && !!seen.add(k); };
-  return palette.getTopBlocks(true).map((block) => {
-    const parts = partsOf(block, null), menus = menusOn(block), other = otherNames(block.type), note = other.shown;
+  return palette.getTopBlocks(true).flatMap((block) => {
+    const parts = partsOf(block, null);
+    if (!once(["block", block.type, parts])) return [];
+    const menus = menusOn(block), other = otherNames(block.type), note = other.shown;
     const look = { block, piece: null, colour: block.getColour(), round: !!block.outputConnection, note };
     const picks = menus.flatMap((m) => m.options.flatMap(([text, value]) => {
       const pick: Pick = { slots: m.slots, field: m.field, value }, p = partsOf(block, { pick, text });
-      return once([block.type, words(p, ["word", "choice"]), value]) ? [{ name: words(p, ["word", "choice"]), row: { ...look, pick, parts: p } }] : [];
+      const called = m.slots.length ? { shown: [], all: [] } : otherNames(`${block.type}:${value}`);
+      return once([block.type, words(p, ["word", "choice"]), value]) ? [{ names: [words(p, ["word", "choice"]), ...called.all], row: { ...look, pick, parts: p, note: called.shown.length ? called.shown : note } }] : [];
     }));
-    return { names: [words(parts, ["word"]), ...other.all], row: { ...look, pick: null, parts }, picks };
+    return [{ names: [words(parts, ["word"]), ...other.all], row: { ...look, pick: null, parts }, picks }];
   });
 }
 /** The variables and constants on the boards of these scripts, each as the block that names it. */

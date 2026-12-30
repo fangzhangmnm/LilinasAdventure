@@ -1,20 +1,31 @@
-// The blocks: words, shapes, colours, and the palette. What they do is in vm.ts.
+// The blocks: words, shapes and colours. What they do is in vm.ts, which of them are in the palette and where in shelves.ts.
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
-import { FN1, FN2, FN3 } from "./calc.ts";
+import { CURVES, CURVE_BLOCK, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
+import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks } from "./board-blocks.ts";
-import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
+import { registerProcedureBlocks } from "./procedure-blocks.ts";
 import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, NOTHING, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
+import { SHELVES } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
 import { readFraction } from "./values.ts";
-import { MENU, SLOT } from "./vm.ts";
+import { MENU } from "./vm.ts";
 
-/** Menus that depend on the project; app.ts fills these in. `held` is what the block says now. */
+/** The functions that stand in one menu with this one. One that is not offered is there where a block has it. */
+const likeIt = (type: string, held: string): [string, string][] => {
+  const groups = FN_GROUPS[type]!, own = groups.find((g) => g.includes(held));
+  return [...(own ?? groups[0]!), ...(own || !held ? [] : [held])].map((k) => [k, k]);
+};
+/** Menus that depend on what is picked in them, or on the project; app.ts fills the latter in. `held` is what the block says now. */
 export const menus = {
+  fn1: (held: string): [string, string][] => likeIt("op_fn1", held),
+  fn2: (held: string): [string, string][] => likeIt("op_fn2", held),
+  fn3: (held: string): [string, string][] => likeIt("op_fn3", held),
+  curves: (held: string): [string, string][] => curvesOf(CURVES[isCurve(held) ? held : "relu"].field).map((k) => [T.curves[k].name, k]),
   sprites: (): [string, string][] => [],
   /** Who can be told to come on stage or leave it, by name: those in the same scene, and every scene. */
   stagers: (_held: string): [string, string][] => [],
@@ -38,7 +49,7 @@ const KEYS: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][] };
+    const o = options as { menu: "fn1" | "fn2" | "fn3" | "curves" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][] };
     const held = { value: "" };
     const field = new MenuField(() => {
       const list = [...(o.fixed ?? []), ...menus[o.menu](held.value), ...(o.retired ?? []).filter(([, v]) => v === held.value), ...(o.tail ?? [])];
@@ -61,7 +72,11 @@ class MenuField extends Blockly.FieldDropdown {
   }
   protected override onItemSelected_(menu: Blockly.Menu, item: Blockly.MenuItem): void {
     const make = { [MENU.newMessage]: menus.newMessage, [MENU.newCategory]: menus.newCategory }[String(item.getValue())];
-    if (!make) { changeTarget(this.getSourceBlock(), String(item.getValue()), () => super.onItemSelected_(menu, item)); return; }
+    if (!make) {
+      const block = this.getSourceBlock(), to = String(item.getValue()), pick = (): void => super.onItemSelected_(menu, item);
+      (block?.type === CURVE_BLOCK ? changeCurve : changeTarget)(block, to, pick);
+      return;
+    }
     void make().then((id) => {
       if (id !== null && !this.getSourceBlock()?.isDeadOrDying()) this.setValue(id);
     });
@@ -103,7 +118,6 @@ const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites",
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
 const collisionCategory = (name: string): Json => menu(name, "categories", [[T.menu.any, ANY_CATEGORY]], [[T.newCategory, MENU.newCategory]]);
 const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
-const fns = (table: object): Json => choice("FN", Object.keys(table).map((k): [string, string] => [k, k]));
 const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
 const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 
@@ -234,9 +248,10 @@ const DEFS: Json[] = [
   def("op_degrees", "math", "number", "%1 °", [value("A")]),
   def("op_log", "math", "number", T.blocks.op_log, [value("A"), value("B")]),
   def("op_constant", "math", "number", "%1", [choice("FN", [["π", "pi"], ["e", "e"]])]),
-  def("op_fn1", "math", "number", "%1 %2", [fns(FN1), value("A")]),
-  def("op_fn2", "math", "number", "%1 %2 %3 %4", [fns(FN2), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
-  def("op_fn3", "math", "number", "%1 %2 %3 %4 %5", [fns(FN3), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
+  def("op_fn1", "math", "number", "%1 %2", [menu("FN", "fn1"), value("A")]),
+  def("op_fn2", "math", "number", "%1 %2 %3 %4", [menu("FN", "fn2"), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
+  def("op_fn3", "math", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
+  def(CURVE_BLOCK, "math", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
   def("op_choose", "math", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "math", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "math", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
@@ -267,7 +282,7 @@ const DEFS: Json[] = [
 export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"],
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], [CURVE_BLOCK]: "all",
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 
@@ -314,87 +329,19 @@ export function makeTheme(): Blockly.Theme {
 
 // ---- palette ------------------------------------------------------------------------------------------
 
-const n = (v: number): Json => ({ shadow: { type: "la_number", fields: { NUM: v } } });
-const t = (v: string): Json => ({ shadow: { type: "la_text", fields: { TEXT: v } } });
-const b = (type: string, inputs?: Record<string, Json>, fields?: Json): Json => ({ kind: "block", type, ...(inputs ? { inputs } : {}), ...(fields ? { fields } : {}) });
-const category = (name: string, key: string, contents: Json[]): Json => ({ kind: "category", name, categorystyle: `${key}_category`, contents });
+export const CALL_CATEGORY = "LA_CALLS";
 
-export const VARIABLE_CATEGORY = "LA_VARIABLES";
-
+/** The calls are not a list that stays: the blocks a person made are among them. */
 export const TOOLBOX = {
   kind: "categoryToolbox",
-  contents: [
-    category(T.palette.motion, "motion", [
-      b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
-      b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }), b("motion_glide", { SECS: n(1), X: n(0), Y: n(0) }),
-      b("motion_point", { DIRECTION: n(90) }), b("motion_pointtowards"),
-      b("motion_changex", { DX: n(10) }), b("motion_setx", { X: n(0) }), b("motion_changey", { DY: n(10) }), b("motion_sety", { Y: n(0) }),
-      b("motion_rotationstyle"), b("motion_x"), b("motion_y"), b("motion_direction"),
-    ]),
-    category(T.palette.looks, "looks", [
-      b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_say", { TEXT: t(T.samples.hello) }),
-      b("looks_costume"), b("looks_nextcostume"),
-      b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }),
-      b("looks_show"), b("looks_hide"), b("looks_costumenumber"), b("looks_size"),
-    ]),
-    category(T.palette.sound, "sound", [
-      b("sound_playuntildone", { SOUND: { shadow: { type: "la_sound" } } }), b("sound_play", { SOUND: { shadow: { type: "la_sound" } } }), b("sound_stopall"),
-      b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
-      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"),
-    ]),
-    category(T.palette.event, "event", [
-      b("event_onstage"), b("event_key"), b("event_click"),
-      b("event_received"), b("event_broadcast", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_broadcastwait", { MESSAGE: { shadow: { type: "la_message" } } }),
-      b("event_broadcastself", { MESSAGE: { shadow: { type: "la_message" } } }), b("event_waitreceived"),
-      b("event_showmessages"), b("event_hidemessages"),
-    ]),
-    category(T.palette.control, "control", [
-      b("control_wait", { SECS: n(1) }), b("control_repeat", { TIMES: n(10) }), b("control_forever"),
-      b("control_if"), b("control_ifelse"), b("control_waituntil"), b("control_repeatuntil"), b("control_interruptible"), b("control_stop", undefined, { WHAT: "this" }), b("control_stop", undefined, { WHAT: "all" }),
-      b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
-    ]),
-    category(T.palette.scene, "scene", [b("scene_enter"), b("scene_leave"), b("scene_switch")]),
-    category(T.palette.camera, "camera", [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_follow"), b("camera_x"), b("camera_y")]),
-    category(T.palette.sensing, "sensing", [
-      b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"),
-    ]),
-    category(T.palette.operator, "operator", [
-      b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) }),
-      b("op_random", { A: n(1), B: n(10) }),
-      b("op_gt", { A: t(""), B: t("50") }), b("op_lt", { A: t(""), B: t("50") }), b("op_equals", { A: t(""), B: t("50") }),
-      b("op_ge", { A: t(""), B: t("50") }), b("op_le", { A: t(""), B: t("50") }), b("op_ne", { A: t(""), B: t("50") }),
-      b("op_and"), b("op_or"), b("op_not"),
-      b("op_join", { A: t(T.samples.joinA), B: t(T.samples.joinB) }), b("op_mod", { A: n(10), B: n(3) }), b("op_round", { A: n(0) }),
-      b("op_format", { [SLOT + T.samples.slot]: t(T.starter.lilina) }),
-    ]),
-    category(T.palette.math, "math", [
-      b("op_power", { A: n(3), B: n(2) }), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }),
-      b("op_abs", { A: n(-1) }), b("op_floor", { A: n(1.5) }), b("op_ceil", { A: n(1.5) }), b("op_negate", { A: n(1) }),
-      b("op_fn1", { A: n(0) }), b("op_degrees", { A: n(90) }), b("op_constant"), b("op_log", { A: n(2), B: n(8) }),
-      b("op_fn2", { A: n(1), B: n(2) }), b("op_fn3", { A: n(120), B: n(0), C: n(100) }),
-      b("op_choose", { A: n(1), B: n(0) }),
-      b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }),
-    ]),
-    { kind: "category", name: T.palette.data, categorystyle: "data_category", custom: VARIABLE_CATEGORY },
-    { kind: "category", name: T.palette.custom, categorystyle: "custom_category", custom: PROCEDURE_CATEGORY },
-  ],
+  contents: SHELVES.map(({ key, look, contents }) => ({ kind: "category", name: T.palette[key], categorystyle: `${look}_category`, ...(key === "call" ? { custom: CALL_CATEGORY } : { contents }) })),
 };
 
 /** The director is in no scene: only what works without a place, looks and clones. */
 export const DIRECTOR_TOOLBOX = {
   ...TOOLBOX,
-  contents: TOOLBOX.contents
-    .map((c) => ("contents" in c ? { ...c, contents: (c.contents as Json[]).filter((q) => !needsScene(String(q.type))) } : c))
-    .filter((c) => !("contents" in c) || (c.contents as Json[]).length > 0),
+  contents: TOOLBOX.contents.map((c) => ("contents" in c ? { ...c, contents: c.contents.filter((q) => !needsScene(q.type ?? "")) } : c)),
 };
-
-/** A board of each kind to take, and what is done to a variable. The variables themselves are taken from the boards, the shared ones too: there they are imported first. */
-export function variableCategory(): Blockly.utils.toolbox.FlyoutDefinition {
-  return [
-    b(BOARD), b(CONSTANT_BOARD), b(IMPORT_BOARD),
-    b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }), b("data_showcell"), b("data_hidecell"),
-  ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
-}
 
 let defined = false;
 export function defineBlocks(): void {
@@ -405,6 +352,7 @@ export function defineBlocks(): void {
   registerSourceBlocks();
   registerSumBlocks();
   registerFnNames();
+  registerCurveBlocks();
   registerProcedureBlocks();
   registerSpawnBlocks();
   registerBoardBlocks();

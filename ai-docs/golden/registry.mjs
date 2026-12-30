@@ -4,7 +4,7 @@
 const packages = [
  ['基本控制','#985007','语言','决定先做哪句、哪一段会运行，以及局部名字的有效范围。循环何时让出执行权，还要和运行时约定。'],
  ['值与状态','#965093','语言','基本运算和读写状态可以跨宿主。变量板和常量板负责编辑。每个角色或克隆各有几份值，由宿主的实例规则决定。'],
- ['数学','#087663','可移植库','按数学含义找函数，选好再给出对应的输入。求和、求积还要借用语言绑定下标。曲线与矩阵是手册试算。参数可调，曲线只有一个主输入。'],
+ ['数学','#087663','可移植库','按数学含义找函数，选好再给出对应的输入。求和、求积还要借用语言绑定下标。一元响应曲线只有一个主输入，参数可调。矩阵是手册试算。'],
  ['调用与消息','#6848a8','语言与运行时','例程、协程、广播和点名可以从这里找。普通调用与尾调用随作品出现，点名还在讨论。时钟、随机源、消息投递和任务调度要与宿主约定。'],
  ['二维舞台','#2164af','宿主','莉莉娜提供角色、造型、舞台、生成和碰撞。换一个引擎时分别核对坐标系、对象寿命和碰撞规则。'],
  ['输入','#07748c','宿主','按键和指针来自设备。指针在场景里的坐标还需要坐标变换。按下的瞬间和此刻按着要分开。'],
@@ -98,14 +98,16 @@ const mathSections=[
  ['数值方法',['插值与阶跃']],
  ['有限序列',['求和与求积']]
 ];
+// 样稿里的名字对应程序里的名字（src/calc.ts 的 CURVES）。Claude Opus 5.6 · Claude Code · 2026-12-29，曲线接进编辑器时加。
+const curveIds={"Step": "step", "ReLU": "relu", "Sigmoid": "sigmoid", "Tanh": "tanh", "Softplus": "softplus", "SiLU": "silu", "GELU": "gelu_tanh", "LIF": "lif_rate", "Hill": "hill", "Michaelis": "michaelis_menten", "Call": "call_payoff", "Discount": "discount", "Spring": "spring", "Resonance": "resonance", "Relax": "maxwell", "Weibull": "weibull", "Holling": "holling2", "Growth": "logistic_growth"};
 // [name, display, input [meaning,min,max,initial,step], parameters, equation, interpretation, search terms]
 function curves(name,table){
  mathSections.at(-1)[1].push(name);
  groups.push({pkg:2,name,note:'',items:table.map(([fn,label,x,params,formula,hint,alias=''])=>({
-  code:'plan:curve:'+fn,fn,label,x,params,formula,hint,args:'',alias:name+' '+fn+' '+alias+(name==='神经激活'?' 神经元 '+label+'神经元 机器学习 ML activation':'')
+  code:'op_curve:'+curveIds[fn],fn,label,x,params,formula,hint,args:'',alias:name+' '+fn+' '+alias+(name==='神经激活'?' 神经元 '+label+'神经元 机器学习 ML activation':'')
  }))})
 }
-mathSections.push(['一元响应曲线 · 手册试算',[]]);
+mathSections.push(['一元响应曲线',[]]);
 const signed=['输入 x',-5,5,1,.01], positive=label=>[label,0,10,2,.01];
 curves('神经激活',[
  ['Step','阶跃',signed,[['阈值 θ',-3,3,0,.1]],'x ≥ θ 时为 1，否则为 0','观察恰好等于阈值的那一点。','阈值 binary step'],
@@ -114,7 +116,7 @@ curves('神经激活',[
  ['Tanh','tanh',signed,[],'tanh(x) = 2 sigmoid(2x) − 1','正负对称，零点不偏移。也能从双曲函数找到。','双曲正切'],
  ['Softplus','Softplus',signed,[['锐度 β',.2,10,1,.1]],'ln(1 + exp(βx)) / β','调大 β，弯道越来越像 ReLU 的折角。斜率是 sigmoid(βx)。'],
  ['SiLU','SiLU / Swish',signed,[['陡度 β',0,5,1,.1]],'x · sigmoid(βx)','β = 1 是 SiLU。试负半轴，看看开关怎样由输入本身控制。','Swish'],
- ['GELU','GELU',signed,[],'x · Φ(x)    Φ 为标准正态累积分布函数','与 SiLU 对照。手册采用 tanh 近似，正式算子应区分精确式与近似式。']
+ ['GELU','GELU（tanh 近似）',signed,[],'x · Φ(x)    Φ 为标准正态累积分布函数','与 SiLU 对照。手册采用 tanh 近似，正式算子应区分精确式与近似式。']
 ]);
 curves('神经生理',[
  ['LIF','LIF 放电频率',['相对电流 x',0,5,2,.01],[['膜时间常数 ms',5,40,20,1],['不应期 ms',1,10,2,.5]],'x ≤ 1 时为 0，否则为 1000 / (tᵣ + τ ln(x/(x−1))) Hz','恒定电流除以阈电流，复位到静息电位。纵轴是长时间平均每秒放电数。不应期限制最高频率。简化模型，未拟合人脑数据。','人脑 神经元 神经科学 频率 f-I 积分发放 脉冲']
@@ -157,14 +159,14 @@ loops.push({code:'plan:for',label:'下标 i · 试案',args:'从 [起点=1] 到 
 const names={'plan:for':['i'],'plan:each':['item'],'plan:kv':['k','v']};
 // 发现清单按“可能没有想到的做法”选取。每条用同一操作的 id 指回原登记项。
 const discovery={
- 'plan:curve:ReLU':'负数能不能直接归零？',
- 'plan:curve:Sigmoid':'怎样把一个数压到 0 和 1 之间？',
- 'plan:curve:LIF':'电流加倍，每秒放电数也翻倍吗？',
- 'plan:curve:Hill':'蛋白质的响应能有多像开关？',
- 'plan:curve:Holling':'猎物再多，为什么也吃不快？',
- 'plan:curve:Resonance':'为何有些频率会摇得特别厉害？',
- 'plan:curve:Weibull':'同一批材料为什么有的先断？',
- 'plan:curve:Call':'期权的折角跟 ReLU 有什么关系？',
+ 'op_curve:relu':'负数能不能直接归零？',
+ 'op_curve:sigmoid':'怎样把一个数压到 0 和 1 之间？',
+ 'op_curve:lif_rate':'电流加倍，每秒放电数也翻倍吗？',
+ 'op_curve:hill':'蛋白质的响应能有多像开关？',
+ 'op_curve:holling2':'猎物再多，为什么也吃不快？',
+ 'op_curve:resonance':'为何有些频率会摇得特别厉害？',
+ 'op_curve:weibull':'同一批材料为什么有的先断？',
+ 'op_curve:call_payoff':'期权的折角跟 ReLU 有什么关系？',
  'plan:tensor:3':'不拆开算式，能单看里面这块吗？',
  'plan:tensor:2':'零矩阵取指数会得到什么？',
  event_received:'几段脚本怎样一起开始？',

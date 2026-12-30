@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
-import { CALCS } from "../src/calc.ts";
+import { CALCS, CURVES } from "../src/calc.ts";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { TemplateError, fill, readMarks, readTemplate, withHole } from "../src/template.ts";
@@ -90,6 +90,24 @@ test("a file with a function that is not there is refused", () => {
   assert.deepEqual(open(op("fn1", [1], "sin")).sprites[0].scripts.blocks[0].fields, { FN: "sin" }); open(op("power", [1, 2]));
   for (const f of ["foo", "constructor", undefined]) assert.throws(() => open(op("fn1", [1], f)), /function/);
   assert.throws(() => open(op("fn2", [1, 2], "sin")), /sin/);
+});
+const curve = (FN, inputs) => block("op_curve", inputs, { FN });
+test("response curves: worked out by the names of the inputs, whatever their order", () => {
+  const vm = make(), is = (FN, inputs, want) => { const got = vm.report("A", curve(FN, inputs)); assert.ok(Object.is(got, want) || Math.abs(got - want) < 1e-12, `${FN}: ${got}, not ${want}`); };
+  is("relu", { x: -2, slope: 0 }, 0); is("relu", { slope: 0.1, x: -2 }, -0.2); is("relu", { x: 3, slope: 0.1 }, 3);
+  is("step", { x: 2, threshold: 2 }, 1); is("sigmoid", { x: 0, steepness: 4 }, 0.5); is("tanh", { x: 0.7 }, Math.tanh(0.7)); is("softplus", { x: 0, sharpness: 1 }, Math.LN2); is("silu", { x: 0, steepness: 1 }, 0);
+  assert.ok(Math.abs(vm.report("A", curve("gelu_tanh", { x: 1 })) - 0.8411919906) < 1e-9); // what PyTorch has for approximate="tanh"
+  is("lif_rate", { current: 1, timeConstant: 20, refractory: 2 }, 0); is("lif_rate", { current: 2, timeConstant: 20, refractory: 2 }, 1000 / (2 + 20 * Math.LN2));
+  is("hill", { concentration: 0, halfResponse: 2, hillCoefficient: 2 }, 0); is("hill", { concentration: 2, halfResponse: 2, hillCoefficient: 5 }, 0.5); is("michaelis_menten", { substrate: 2, maxRate: 6, halfRate: 2 }, 3);
+  is("call_payoff", { price: 7, strike: 4 }, 3); is("discount", { years: 2, rate: 0 }, 1); is("spring", { displacement: 0, stiffness: 2 }, 0); is("spring", { displacement: 3, stiffness: 2 }, -6);
+  is("resonance", { frequencyRatio: 1, dampingRatio: 0.2 }, 2.5); is("maxwell", { time: 0, relaxationTime: 2 }, 1); is("weibull", { stress: 4, scale: 4, shape: 7 }, 1 - Math.exp(-1)); is("weibull", { stress: -1, scale: 4, shape: 1.5 }, 0);
+  is("holling2", { prey: 2, searchRate: 1, handlingTime: 0.5 }, 1); is("holling2", { prey: 2, searchRate: 3, handlingTime: 0 }, 6); is("logistic_growth", { population: 8, growthRate: 1, capacity: 8 }, 0);
+  assert.deepEqual(vm.said, []);
+});
+test("a file with a curve that is not there, or with an input the curve does not take, is refused", () => {
+  const known = new Set([...Object.keys(CALCS), "la_number"]), open = (b) => parseProject(writeProject(project([b])), known);
+  for (const [k, c] of Object.entries(CURVES)) open(curve(k, Object.fromEntries(c.inputs)));
+  assert.throws(() => open(curve("nothing", {})), /function/); assert.throws(() => open(curve("relu", { x: 1, steepness: 1 })), /steepness/);
 });
 test("a number typed as a fraction", () => {
   const vm = make(), n = (NUM) => vm.report("A", block("la_number", {}, { NUM }));

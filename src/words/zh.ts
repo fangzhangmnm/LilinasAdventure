@@ -1,6 +1,8 @@
 // Every word the app says, in Chinese: the one place for it. What there is to say is decided here; en.ts has to say the same (its type is Words).
 // Names in a new project (starter) are only what it begins with: from then on they belong to the project, and no language changes them.
 // created 2026-12-28 by Claude Code, out of strings.ts and block-defs.ts
+import type { CurveName } from "../calc.ts";
+
 const quoted = (names: string[]): string => names.map((n) => `「${n}」`).join("");
 
 export const zh = {
@@ -337,7 +339,7 @@ export const zh = {
   asOriginal: "照原型",
   births: "生成时能填的变量",
   birthsBody: "打了勾的，生成它的积木上多一个空。空着不填就照抄原型。",
-  noBirths: "这个角色还没有自己的变量。积木栏的「变量」里新建一个，选只归这个角色，再回到这里打勾。",
+  noBirths: "这个角色还没有自己的变量。积木栏的「值与状态」里拿一块变量板，新建一个，再回到这里打勾。",
   birthKept: (name: string, sprite: string) => `「${sprite}」的生成积木还填着「${name}」，先把那个空清掉，再取消。`,
   sumFrom: "从哪个数开始",
   sumTo: "到哪个数为止",
@@ -381,6 +383,28 @@ export const zh = {
   fnParams: {
     clamp: ["值", "最小", "最大"], lerp: ["从", "到", "比例"], smoothstep: ["起点", "终点", "值"], step: ["门槛", "值"], atan2: ["y", "x"],
   } as Readonly<Record<string, readonly string[] | undefined>>,
+
+  /** Response curves (CURVES in calc.ts): their names in the menu, and what stands in front of each input, in the order it has there. */
+  curves: {
+    step: { name: "阶跃", inputs: ["x", "阈值"] },
+    relu: { name: "ReLU", inputs: ["x", "负侧斜率"] },
+    sigmoid: { name: "Sigmoid", inputs: ["x", "陡度"] },
+    tanh: { name: "tanh", inputs: ["x"] },
+    softplus: { name: "Softplus", inputs: ["x", "锐度"] },
+    silu: { name: "SiLU / Swish", inputs: ["x", "陡度"] },
+    gelu_tanh: { name: "GELU（tanh 近似）", inputs: ["x"] },
+    lif_rate: { name: "LIF 放电频率", inputs: ["相对电流", "膜时间常数 ms", "不应期 ms"] },
+    hill: { name: "Hill 激活", inputs: ["浓度", "半响应", "希尔系数"] },
+    michaelis_menten: { name: "米氏酶速率", inputs: ["底物浓度", "极限速率", "半速浓度"] },
+    call_payoff: { name: "看涨期权到期支付", inputs: ["到期价格", "行权价"] },
+    discount: { name: "连续贴现", inputs: ["年数", "年利率"] },
+    spring: { name: "弹簧回复力", inputs: ["位移", "刚度"] },
+    resonance: { name: "受迫振动放大率", inputs: ["频率比", "阻尼比"] },
+    maxwell: { name: "Maxwell 应力松弛", inputs: ["时间", "松弛时间"] },
+    weibull: { name: "Weibull 断裂概率", inputs: ["应力", "尺度", "形状"] },
+    holling2: { name: "Holling II 捕食率", inputs: ["猎物密度", "搜寻率", "处理时间"] },
+    logistic_growth: { name: "种群净增长率", inputs: ["种群数量", "内禀增长率", "环境容量"] },
+  } satisfies Record<CurveName, { name: string; inputs: string[] }>,
 
   /** What things are called when they are made. */
   starter: {
@@ -496,9 +520,30 @@ export const zh = {
   /** What can be picked on a block. */
   menu: { space: "空格", any: "任意", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "退出", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The parts of the palette. */
-  palette: { motion: "运动", looks: "外观", sound: "声音", event: "事件", control: "控制", scene: "场景", camera: "摄像机", sensing: "侦测", operator: "运算", math: "数学", data: "变量", custom: "自制积木" },
+  palette: { core: "基本控制", value: "值与状态", math: "数学", call: "调用与消息", stage: "二维舞台", input: "输入", sound: "声音", watch: "观察" },
+  /** The headings within the mathematics. */
+  sections: { numbers: "数与运算", algebra: "代数", constants: "常数与单位", trigonometry: "三角与双曲", vectors: "几何与向量", numerics: "数值方法", series: "有限序列", neuron: "神经激活", physiology: "神经生理", biochemistry: "生物化学", finance: "金融", mechanics: "机械", materials: "材料", ecology: "生态" },
   /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
   also: {
+    // of one thing in a menu: the block, a colon, what is picked
+    "op_curve:step": "阶跃神经元, 二值神经元",
+    "op_curve:relu": "ReLU 神经元, 激活函数, 整流, 机器学习",
+    "op_curve:sigmoid": "Sigmoid 神经元, 激活函数, 逻辑函数, 机器学习",
+    "op_curve:tanh": "tanh 神经元, 激活函数, 双曲正切",
+    "op_curve:softplus": "Softplus 神经元, 激活函数",
+    "op_curve:silu": "SiLU 神经元, Swish 神经元, 激活函数",
+    "op_curve:gelu_tanh": "GELU 神经元, 激活函数",
+    "op_curve:lif_rate": "人脑, 神经元, 脉冲, 积分发放",
+    "op_curve:hill": "希尔, 协同, 配体, 蛋白质",
+    "op_curve:michaelis_menten": "米曼, 酶动力学, 蛋白质",
+    "op_curve:call_payoff": "欧式期权",
+    "op_curve:discount": "现值, 折现",
+    "op_curve:spring": "胡克",
+    "op_curve:resonance": "共振, 振子",
+    "op_curve:maxwell": "黏弹性, 聚合物",
+    "op_curve:weibull": "威布尔, 陶瓷, 脆性",
+    "op_curve:holling2": "功能反应, 捕食",
+    "op_curve:logistic_growth": "逻辑斯蒂",
     event_onstage: "当绿旗被点击, 当场景开始时, 当作为克隆体启动时, 当我出生时",
     event_flag: "当绿旗被点击",
     control_interruptible: "打断, 直到收到, 异常",

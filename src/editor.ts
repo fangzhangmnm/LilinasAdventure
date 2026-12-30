@@ -5,7 +5,7 @@ import { registerContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import * as en from "blockly/msg/en";
 import * as zh from "blockly/msg/zh-hans";
-import { DIRECTOR_TOOLBOX, NAMED, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
+import { CALL_CATEGORY, DIRECTOR_TOOLBOX, NAMED, TOOLBOX, defineBlocks, makeTheme } from "./block-defs.ts";
 import { boards, importHere, importsOn, missingImports, paintBoards, setUpBoards } from "./board-blocks.ts";
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
@@ -16,7 +16,7 @@ import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
-import { readyCalls, setUpProcedures, syncProcedures } from "./procedure-blocks.ts";
+import { readyCalls, setUpProcedures, syncProcedures, withOwnBlocks } from "./procedure-blocks.ts";
 import { type BlockState, type BlocksState, isBoard, walkBlocks } from "./project.ts";
 import { createSelection } from "./selection.ts";
 import { foldNames, sheet } from "./source-field.ts";
@@ -26,6 +26,7 @@ import { middleButtonPans } from "./pan.ts";
 import { PALETTE, letPaletteWiden, registerPalette } from "./palette.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
+import { SHELVES } from "./shelves.ts";
 import { nameIndices } from "./sum-blocks.ts";
 
 /** A variable as Blockly has it. type: CONSTANT (board-blocks.ts), or nothing. */
@@ -114,7 +115,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     move: { scrollbars: true, drag: true, wheel: true },
     zoom: { controls: true, wheel: false, pinch: true, startScale: narrow ? 0.55 : 0.7, minScale: 0.35, maxScale: 1.6, scaleSpeed: 1.15 },
   });
-  ws.registerToolboxCategoryCallback(VARIABLE_CATEGORY, variableCategory);
+  ws.registerToolboxCategoryCallback(CALL_CATEGORY, (w) => withOwnBlocks(w, SHELVES.find((q) => q.key === "call")!.contents));
   setUpProcedures(ws);
   setUpBoards(host, ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.

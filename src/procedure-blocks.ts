@@ -13,7 +13,6 @@ import { type BlockState, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 
-export const PROCEDURE_CATEGORY = "LA_PROCEDURES";
 export const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 /** What stands where a definition or a parameter is missing. */
 const LOST = "?";
@@ -249,17 +248,17 @@ function keepIfCalled(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): voi
   });
 }
 
-function procedureCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
-  return [
-    { kind: "block", type: DO },
+/** What there is to take: after "do", a button to make one, and those that are made. */
+export function withOwnBlocks(ws: Blockly.WorkspaceSvg, others: readonly { type?: string }[]): Blockly.utils.toolbox.FlyoutDefinition {
+  const own = [
     { kind: "button", text: T.newProcedure, callbackkey: NEW_PROCEDURE },
     ...definitions(ws).flatMap((d) => [CALL, TAIL_CALL].map((type) => ({ kind: "block", type, extraState: { procedure: d.procedure!.id } }))),
-  ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
+  ];
+  return others.flatMap((q) => (q.type === DO ? [q, ...own] : [q])) as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }
 
 /** Once per workspace, before its palette is filled. */
 export function setUpProcedures(ws: Blockly.WorkspaceSvg): void {
-  ws.registerToolboxCategoryCallback(PROCEDURE_CATEGORY, procedureCategory);
   ws.registerButtonCallback(NEW_PROCEDURE, () => void make(ws));
   ws.addChangeListener((e) => keepIfCalled(ws, e));
 }

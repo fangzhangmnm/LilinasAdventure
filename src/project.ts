@@ -15,6 +15,7 @@
 //     the same way: it is the number 1, not words.
 //   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
+//   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
 //   op_sum, op_product: field INDEX, the letter that counts; op_index is that letter in use. All three have extraState { index: id }; an op_index means the
 //     innermost sum or product around it with the same id.
 //   procedures_definition: extraState { id, parts, warp }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
@@ -56,7 +57,7 @@
 //     not there, or has no words in front of it, means nothing. A block that has any, or with such a value in it, has a line of the script to itself.
 //   alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words of whoever made it.
 // created 2026-12-25 by Claude Code
-import { calcOf, runOf } from "./calc.ts";
+import { calcOf, inputsOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
 import { checkProcedures } from "./procedures.ts";
 import { T } from "./strings.ts";
@@ -65,7 +66,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.27.0";
+export const FORMAT_VERSION = "1.28.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -341,6 +342,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       }
       const calc = calcOf(b.type);
       if (calc && !runOf(calc, b.fields?.FN)) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
+      const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k));
+      if (odd) fail(`${at} has a ${b.type} ${String(b.fields?.FN ?? "")} with an input it does not take: ${odd}`);
       const sum = Object.hasOwn(SUMS, b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);

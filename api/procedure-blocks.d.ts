@@ -1,7 +1,6 @@
 import * as Blockly from "blockly/core";
 import { type Param, type Part, type Procedure } from "./procedures.ts";
 import { type BlockState } from "./project.ts";
-export declare const PROCEDURE_CATEGORY = "LA_PROCEDURES";
 export declare const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 export type Definition = Blockly.BlockSvg & {
     procedure?: Procedure;
@@ -43,6 +42,10 @@ export declare function syncProcedures(ws: Blockly.WorkspaceSvg): boolean;
 export declare const askDo: (title: string, parts: Part[]) => Promise<Part[] | null>;
 /** The definition behind the block the menu was opened on; from the palette too. */
 export declare function definitionOf(b: Blockly.Block | undefined): Definition | undefined;
+/** What there is to take: after "do", a button to make one, and those that are made. */
+export declare function withOwnBlocks(ws: Blockly.WorkspaceSvg, others: readonly {
+    type?: string;
+}[]): Blockly.utils.toolbox.FlyoutDefinition;
 /** Once per workspace, before its palette is filled. */
 export declare function setUpProcedures(ws: Blockly.WorkspaceSvg): void;
 export declare function registerProcedureBlocks(): void;

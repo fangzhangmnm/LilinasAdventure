@@ -359,6 +359,81 @@ export declare const zh: {
     greenFlag: string;
     /** What the parameters of a function are called, where they do different things: which is which cannot be seen from the order. In min, max and hypot the order says nothing. */
     fnParams: Readonly<Record<string, readonly string[] | undefined>>;
+    /** Response curves (CURVES in calc.ts): their names in the menu, and what stands in front of each input, in the order it has there. */
+    curves: {
+        step: {
+            name: string;
+            inputs: string[];
+        };
+        relu: {
+            name: string;
+            inputs: string[];
+        };
+        sigmoid: {
+            name: string;
+            inputs: string[];
+        };
+        tanh: {
+            name: string;
+            inputs: string[];
+        };
+        softplus: {
+            name: string;
+            inputs: string[];
+        };
+        silu: {
+            name: string;
+            inputs: string[];
+        };
+        gelu_tanh: {
+            name: string;
+            inputs: string[];
+        };
+        lif_rate: {
+            name: string;
+            inputs: string[];
+        };
+        hill: {
+            name: string;
+            inputs: string[];
+        };
+        michaelis_menten: {
+            name: string;
+            inputs: string[];
+        };
+        call_payoff: {
+            name: string;
+            inputs: string[];
+        };
+        discount: {
+            name: string;
+            inputs: string[];
+        };
+        spring: {
+            name: string;
+            inputs: string[];
+        };
+        resonance: {
+            name: string;
+            inputs: string[];
+        };
+        maxwell: {
+            name: string;
+            inputs: string[];
+        };
+        weibull: {
+            name: string;
+            inputs: string[];
+        };
+        holling2: {
+            name: string;
+            inputs: string[];
+        };
+        logistic_growth: {
+            name: string;
+            inputs: string[];
+        };
+    };
     /** What things are called when they are made. */
     starter: {
         lilina: string;
@@ -516,18 +591,31 @@ export declare const zh: {
     };
     /** The parts of the palette. */
     palette: {
-        motion: string;
-        looks: string;
-        sound: string;
-        event: string;
-        control: string;
-        scene: string;
-        camera: string;
-        sensing: string;
-        operator: string;
+        core: string;
+        value: string;
         math: string;
-        data: string;
-        custom: string;
+        call: string;
+        stage: string;
+        input: string;
+        sound: string;
+        watch: string;
+    };
+    /** The headings within the mathematics. */
+    sections: {
+        numbers: string;
+        algebra: string;
+        constants: string;
+        trigonometry: string;
+        vectors: string;
+        numerics: string;
+        series: string;
+        neuron: string;
+        physiology: string;
+        biochemistry: string;
+        finance: string;
+        mechanics: string;
+        materials: string;
+        ecology: string;
     };
     /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
     also: Readonly<Record<string, string | undefined>>;

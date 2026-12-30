@@ -2,8 +2,8 @@
 <title>积木列表</title><desc>按普通角色统计。作品里新建的变量和调用另计。激活函数也可搜「××神经元」。Swish 与 SiLU 共用一项。</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 手册.gen.mjs -->
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
-<text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">点一行试用。↗ 同一组也在别处。当前 114 个固定位置归成 65 组，另有 18 条一元曲线和矩阵试算。</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.76    ·    01 / 02</text>
+<text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">点一行试用。↗ 同一组也在别处。当前 139 个固定位置归成 65 组，另有 18 条一元响应曲线。矩阵是手册试算。</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.77    ·    01 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="516" height="33" rx="4" fill="#985007" stroke="none"/>
 <text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">基本控制</text>
@@ -275,59 +275,60 @@
 <path d="M 682 697 L 682 726" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
 <rect x="552" y="726" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
-<text x="563" y="744" font-size="16" fill="#087663" font-weight="700" text-anchor="start">一元响应曲线 · 手册试算</text>
+<text x="563" y="744" font-size="16" fill="#087663" font-weight="700" text-anchor="start">一元响应曲线</text>
 <g data-demo="65,0" aria-label="试一试神经激活">
-<rect x="552" y="751" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="751" width="516" height="73" rx="0" fill="white" stroke="none"/>
 <text x="562" y="771" font-size="16" fill="#087663" font-weight="700" text-anchor="start">神经激活</text>
 <text x="693" y="771" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">阶跃  ·  ReLU  ·  Sigmoid  ·  tanh</text>
-<text x="693" y="793" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softplus  ·  SiLU / Swish  ·  GELU</text>
-<path d="M 682 751 L 682 802" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="693" y="793" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softplus  ·  SiLU / Swish</text>
+<text x="693" y="815" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">GELU（tanh 近似）</text>
+<path d="M 682 751 L 682 824" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
 <g data-demo="66,0" aria-label="试一试神经生理">
-<rect x="552" y="802" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<text x="562" y="822" font-size="16" fill="#087663" font-weight="700" text-anchor="start">神经生理</text>
-<text x="693" y="822" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">LIF 放电频率</text>
-<path d="M 682 802 L 682 831" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="552" y="824" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="844" font-size="16" fill="#087663" font-weight="700" text-anchor="start">神经生理</text>
+<text x="693" y="844" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">LIF 放电频率</text>
+<path d="M 682 824 L 682 853" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
 <g data-demo="67,0" aria-label="试一试生物化学">
-<rect x="552" y="831" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<text x="562" y="851" font-size="16" fill="#087663" font-weight="700" text-anchor="start">生物化学</text>
-<text x="693" y="851" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Hill 激活  ·  米氏酶速率</text>
-<path d="M 682 831 L 682 860" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="552" y="853" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="873" font-size="16" fill="#087663" font-weight="700" text-anchor="start">生物化学</text>
+<text x="693" y="873" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Hill 激活  ·  米氏酶速率</text>
+<path d="M 682 853 L 682 882" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
 <g data-demo="68,0" aria-label="试一试金融">
-<rect x="552" y="860" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<text x="562" y="880" font-size="16" fill="#087663" font-weight="700" text-anchor="start">金融</text>
-<text x="693" y="880" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">看涨期权到期支付  ·  连续贴现</text>
-<path d="M 682 860 L 682 889" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="552" y="882" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="902" font-size="16" fill="#087663" font-weight="700" text-anchor="start">金融</text>
+<text x="693" y="902" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">看涨期权到期支付  ·  连续贴现</text>
+<path d="M 682 882 L 682 911" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
 <g data-demo="69,0" aria-label="试一试机械">
-<rect x="552" y="889" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<text x="562" y="909" font-size="16" fill="#087663" font-weight="700" text-anchor="start">机械</text>
-<text x="693" y="909" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">弹簧回复力  ·  受迫振动放大率</text>
-<path d="M 682 889 L 682 918" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="552" y="911" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="931" font-size="16" fill="#087663" font-weight="700" text-anchor="start">机械</text>
+<text x="693" y="931" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">弹簧回复力  ·  受迫振动放大率</text>
+<path d="M 682 911 L 682 940" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
 <g data-demo="70,0" aria-label="试一试材料">
-<rect x="552" y="918" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<text x="562" y="938" font-size="16" fill="#087663" font-weight="700" text-anchor="start">材料</text>
-<text x="693" y="938" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Maxwell 应力松弛  ·  Weibull 断裂概率</text>
-<path d="M 682 918 L 682 947" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="552" y="940" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="960" font-size="16" fill="#087663" font-weight="700" text-anchor="start">材料</text>
+<text x="693" y="960" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Maxwell 应力松弛  ·  Weibull 断裂概率</text>
+<path d="M 682 940 L 682 969" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
 <g data-demo="71,0" aria-label="试一试生态">
-<rect x="552" y="947" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<text x="562" y="967" font-size="16" fill="#087663" font-weight="700" text-anchor="start">生态</text>
-<text x="693" y="967" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Holling II 捕食率  ·  种群净增长率</text>
-<path d="M 682 947 L 682 976" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="552" y="969" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="989" font-size="16" fill="#087663" font-weight="700" text-anchor="start">生态</text>
+<text x="693" y="989" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Holling II 捕食率  ·  种群净增长率</text>
+<path d="M 682 969 L 682 998" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
-<rect x="552" y="976" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
-<text x="563" y="994" font-size="16" fill="#087663" font-weight="700" text-anchor="start">张量 · 手册试算</text>
+<rect x="552" y="998" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="1016" font-size="16" fill="#087663" font-weight="700" text-anchor="start">张量 · 手册试算</text>
 <g data-demo="72,0" aria-label="试一试矩阵与表象">
-<rect x="552" y="1001" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<text x="562" y="1021" font-size="16" fill="#087663" font-weight="700" text-anchor="start">矩阵与表象</text>
-<text x="693" y="1021" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">泡利矩阵  ·  γ 矩阵  ·  矩阵指数  ·  看中间值</text>
-<path d="M 682 1001 L 682 1030" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="552" y="1023" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="1043" font-size="16" fill="#087663" font-weight="700" text-anchor="start">矩阵与表象</text>
+<text x="693" y="1043" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">泡利矩阵  ·  γ 矩阵  ·  矩阵指数  ·  看中间值</text>
+<path d="M 682 1023 L 682 1052" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
-<rect x="552" y="68" width="516" height="962" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="552" y="68" width="516" height="984" rx="4" fill="none" stroke="#c7d3dc"/>
 <rect x="1082" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
 <text x="1093" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
 <text x="1587" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">宿主</text>

@@ -10,7 +10,7 @@ export interface Named<R> {
     row: R;
     /** The block with something else picked in a menu. Offered when the name alone does not fit: "sin", a sprite, a variable. */
     picks: {
-        name: string;
+        names: string[];
         row: R;
     }[];
 }

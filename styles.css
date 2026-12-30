@@ -231,12 +231,13 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 
 /* Blockly */
 .blocklySvg { background-color: var(--paper); }
-.blocklyToolbox { padding: 6px 0; border-right: 1px solid var(--line); width: 58px; }
+.blocklyToolbox { padding: 6px 0; border-right: 1px solid var(--line); width: 70px; }
 .blocklyToolboxCategory { border-radius: 8px; }
-.blocklyToolboxCategoryLabel { font-size: 12px; }
+.blocklyToolboxCategoryLabel { font-size: 12px; white-space: normal; text-align: center; line-height: 1.25; }
 .blocklyToolboxSelected { background-color: #eef0f5 !important; }
 .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ink) !important; }
 .blocklyFlyoutLabelText { font-weight: 650 !important; font-size: 17px !important; }
+.la-section .blocklyFlyoutLabelText, .la-section.blocklyFlyoutLabel .blocklyFlyoutLabelText { font-weight: 550 !important; font-size: 13px !important; opacity: .75; }
 .la-running .blocklyPath { stroke: #ffe14d; stroke-width: 3px; }
 
 /* Dialogs, notices */

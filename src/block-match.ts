@@ -32,7 +32,7 @@ export interface Named<R> {
   /** The row for the block as the palette has it. */
   row: R;
   /** The block with something else picked in a menu. Offered when the name alone does not fit: "sin", a sprite, a variable. */
-  picks: { name: string; row: R }[];
+  picks: { names: string[]; row: R }[];
 }
 
 /** The rows that fit, best first; those that fit equally well stay in the order of the palette. Nothing typed: every block once. */
@@ -47,7 +47,7 @@ export function search<R>(typed: string, all: Named<R>[]): R[] {
   for (const b of all) {
     const rank = best(b.names);
     if (rank !== null) { found.push({ row: b.row, rank }); continue; }
-    for (const p of b.picks) { const r = best([p.name]); if (r !== null) found.push({ row: p.row, rank: r }); }
+    for (const p of b.picks) { const r = best(p.names); if (r !== null) found.push({ row: p.row, rank: r }); }
   }
   return found.sort((a, b) => a.rank - b.rank).map((f) => f.row);
 }

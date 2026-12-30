@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { search } from "../src/block-match.ts";
 
-const block = (row, names, picks = []) => ({ row, names, picks: picks.map((name) => ({ name, row: `${row}:${name}` })) });
+const block = (row, names, picks = []) => ({ row, names, picks: picks.map((name) => ({ names: [name], row: `${row}:${name}` })) });
 const ALL = [
   block("goto", ["移到x:y:"]), block("target", ["移到"], ["移到随机位置", "移到锤子"]), block("changex", ["将x坐标增加"]),
   block("move", ["移动步"]), block("ge", ["≥", "大于等于"]), block("gt", [">", "大于"]), block("fn1", [""], ["sin", "cos", "asin"]),

@@ -1,7 +1,8 @@
 // GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。node ai-docs/golden/手册.gen.mjs [--check]
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {FN1,FN2,FN3,CONSTANTS} from '../../src/calc.ts';
+import {FN1,FN2,FN3,CONSTANTS,CURVES,FN_GROUPS,curvesOf} from '../../src/calc.ts';
+import {SHELVES} from '../../src/shelves.ts';
 import {APP_VERSION} from '../../src/version.ts';
 import * as registry from './registry.mjs';
 
@@ -15,29 +16,24 @@ const write=(name,data)=>{
  else writeFileSync(file,data);
 };
 
-// Verify fixed placements without loading the browser-only Blockly bundle.
-// Global names, buttons and calls constructed from a particular project are excluded.
-const source=read('../../src/block-defs.ts');
-const slice=(s,a,b)=>{assert(s.includes(a)&&s.includes(b));return s.split(a)[1].split(b)[0]};
-const constants=read('../../src/project.ts')+'\n'+read('../../src/procedures.ts');
-const codeFor=name=>name.startsWith('"')?JSON.parse(name):constants.match(new RegExp('export const '+name+' = "([^"]+)"'))[1];
-const ordinary=slice(source,'export const TOOLBOX =','export const DIRECTOR_TOOLBOX');
-const boards=source.split('export function variableCategory(')[1].split('\n}')[0];
-const procedures=slice(read('../../src/procedure-blocks.ts'),'function procedureCategory(','function setUpProcedures');
-const inPalette=[...ordinary.matchAll(/\bb\("([^"]+)"/g)].map(m=>m[1]);
-const data=[...boards.matchAll(/\bb\(("[^"]+"|[A-Z_]+)\s*[,)]/g)].map(m=>m[1]).filter(t=>t!=='NAME_BLOCK').map(codeFor);
-const custom=[...procedures.matchAll(/kind: "block", type: ([A-Z_]+)\s*}/g)].map(m=>codeFor(m[1]));
-assert(data.length>0&&custom.length>0&&inPalette.length>0);
-const sourceCodes=[...inPalette,...data,...custom];
-const menus={op_fn1:FN1,op_fn2:FN2,op_fn3:FN3,op_constant:CONSTANTS};
-const options=sourceCodes.flatMap(type=>{
- if(type==='control_stop')return [];
- if(!menus[type])return [type];
- return Object.keys(menus[type]).filter(k=>type!=='op_fn1'||k!=='round').map(k=>type+':'+k)
-});
-options.push(...Array.from(ordinary.matchAll(/b\("control_stop", undefined, \{ WHAT: "([^"]+)" \}/g),m=>'control_stop:'+m[1]));
+// 应用的积木栏（src/shelves.ts）和这份注册表逐包对账。Claude Opus 5.6 · Claude Code · 2026-12-29 改：原来从源码里截文字数入口，现在直接读同一份清单。
+// 作品里新建的积木、调用和「制作新的积木」按钮不在清单里。
+const menuOf=(type,fn)=>type==='op_constant'?Object.keys(CONSTANTS):type==='op_curve'?curvesOf(CURVES[fn].field):FN_GROUPS[type]?.find(g=>g.includes(fn));
+const codesOf=q=>{
+ if(q.type==='control_stop')return [q.type+':'+q.fields.WHAT];
+ return menuOf(q.type,q.fields?.FN)?.map(k=>q.type+':'+k)??[q.type]
+};
+const sourceCodes=SHELVES.flatMap(s=>s.contents.filter(q=>q.kind==='block'));
 const codes=groups.flatMap(g=>g.items.map(item=>item.code)).filter(id=>!id.startsWith('plan:'));
-assert.deepEqual(codes.slice().sort(),options.sort(),'固定入口或函数菜单变了，请核对 registry.mjs');
+assert.equal(SHELVES.length,packages.length);
+const sorted=list=>[...new Set(list)].sort();
+SHELVES.forEach((shelf,p)=>{
+ const here=groups.filter(g=>g.pkg===p||cross[p]?.includes(g.name)).flatMap(g=>g.items.map(e=>e.code)).filter(id=>!id.startsWith('plan:'));
+ assert.deepEqual(sorted(shelf.contents.filter(q=>q.kind==='block').flatMap(codesOf)),sorted(here),packages[p][0]+'：积木栏和注册表不一样，请核对 src/shelves.ts 和 registry.mjs');
+});
+// 函数表里有的，积木栏都拿得到。round 走单独的四舍五入。
+for(const [type,table] of Object.entries({op_fn1:FN1,op_fn2:FN2,op_fn3:FN3,op_curve:CURVES,op_constant:CONSTANTS}))
+ for(const k of Object.keys(table))assert(codes.includes(type+':'+k)||type+':'+k==='op_fn1:round',type+':'+k);
 assert.equal(new Set(codes).size,codes.length);
 assert.equal(new Set(groups.map(g=>g.name)).size,groups.length);
 for(const id of picks)assert(groups.some(g=>g.items.some(e=>e.code===id)),id);
@@ -127,7 +123,7 @@ function catalog(pkg,x,y){
  }
  box(x,top,C,y-top,'none',4,'#c7d3dc');return y+10
 }
-begin('积木列表','点一行试用。↗ 同一组也在别处。当前 '+sourceCodes.length+' 个固定位置归成 '+groups.filter(g=>!g.items[0].fn&&!g.items[0].lab).length+' 组，另有 '+responses.length+' 条一元曲线和矩阵试算。');
+begin('积木列表','点一行试用。↗ 同一组也在别处。当前 '+sourceCodes.length+' 个固定位置归成 '+groups.filter(g=>!g.items[0].fn&&!g.items[0].lab).length+' 组，另有 '+responses.length+' 条一元响应曲线。矩阵是手册试算。');
 const bottoms=[[0,1,3,7],[2],[4,5,6]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
 const common=[
  ['神经激活','ReLU(x)','max(x, 0)'],
@@ -188,7 +184,7 @@ text(x2+385,r+64,'→',26,ink,700,'middle');r+=103;
 r=table(x2,r,col,'函数与参数   /   换写法时保留输入',amber,[
  ['角色对应','同样两个槽，atan2 先 y 后 x，hypot 常写成先 x 后 y。','用 atan2(y, x) → hypot(x, y) → atan2(y, x) 检查接线有没有交换。'],
  ['槽数变化','min、max、hypot 各有两数和三数版本。增加一个槽时保留原来两个。','少一个槽时，旧输入仍有来源。移到旁边和断开失效的来源是两种操作。'],
- ['按用途查找','幂、根号、分数用积木本身表达层次。试验区可直接改分子、分母和根次。','激活与 sin 同属数学。每条曲线有一个主输入，参数在曲线旁调。']
+ ['按用途查找','幂、根号、分数用积木本身表达层次。试验区可直接改分子、分母和根次。','激活与 sin 同属数学。每条曲线有一个主输入，参数各有名字和自己的槽。']
 ]);
 let y=Math.max(l,r);
 y=table(M,y,W-2*M,'积木商城   /   同一件事可以从几个地方找到',ink,[
@@ -204,4 +200,4 @@ const html=read('手册.template.html')
  .replace('<!--PAGES-->',()=>pages.join(''))
  .replace('<!doctype html>','<!doctype html>\n<!-- 由手册.gen.mjs 生成，请修改模板或注册表。 -->');
 write('手册.html',html);
-console.log(version,sourceCodes.length,'个固定入口',codes.length,'个示例',positions,'个试排位置，另有',responses.length,'条曲线试算。',check?'生成物一致':'已生成 2 页 SVG 和独立 HTML');
+console.log(version,sourceCodes.length,'个固定入口',codes.length,'个示例',positions,'个试排位置，另有',responses.length,'条一元响应曲线。',check?'生成物一致':'已生成 2 页 SVG 和独立 HTML');

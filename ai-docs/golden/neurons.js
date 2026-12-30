@@ -29,7 +29,7 @@ function neurons(root,g,s,item){
  card.append(title,el('div',item.formula,'equation'),canvas);
  const controls=[item.x,...item.params].map((spec,i)=>slider(card,s,i?item.fn+i:'x:'+spec.slice(0,3).join(),spec,draw));
  const twin={LIF:'ReLU',Michaelis:'Holling',Holling:'Michaelis',ReLU:'Call',Call:'ReLU',Relax:'Discount',Discount:'Relax'}[item.fn];
- if(twin){const e=entry('plan:curve:'+twin);card.append(btn('对照另一门学科 · '+e.label,()=>openGroup(e.i,e.j),'thin'))}
+ if(twin){const e=entry(groups.flatMap(q=>q.items).find(q=>q.fn===twin).code);card.append(btn('对照另一门学科 · '+e.label,()=>openGroup(e.i,e.j),'thin'))}
  canvas.width=900;canvas.height=356;root.append(card);draw();
  function draw(){
   const [x,...p]=controls.map(f=>f()),f=t=>curves[item.fn](t,...p),[,lo,hi]=item.x;
