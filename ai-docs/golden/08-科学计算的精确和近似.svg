@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 150" width="1620" height="150" role="img" aria-labelledby="title desc" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title id="title">科学计算的精确和近似</title><desc id="desc">哪些计算给出精确的结果，哪些是近似的。目前只有页头，正文没做。</desc>
+<!-- Claude Code · 2026-12-30（美东） · 修改同名 .gen.mjs 后重新生成 -->
+<rect x="0" y="0" width="1620" height="150" fill="#fafbf9" rx="0"/>
+<text x="22" y="43" font-size="33" fill="#192e43" font-weight="700" text-anchor="start">科学计算的精确和近似</text>
+<text x="611" y="41" font-size="19" fill="#40566b" font-weight="600" text-anchor="start">莉莉娜    /    科学计算</text>
+<rect x="1070" y="19" width="122" height="27" fill="#dbf2eb" rx="3"/>
+<text x="1131" y="39" font-size="16" fill="#08685e" font-weight="700" text-anchor="middle">精确</text>
+<rect x="1204" y="19" width="122" height="27" fill="#e6f0fd" rx="3"/>
+<text x="1265" y="39" font-size="16" fill="#215b99" font-weight="700" text-anchor="middle">近似</text>
+<rect x="1338" y="19" width="122" height="27" fill="#fff0dc" rx="3"/>
+<text x="1399" y="39" font-size="16" fill="#924708" font-weight="700" text-anchor="middle">未定</text>
+<text x="1598" y="43" font-size="30" fill="#215b99" font-weight="700" text-anchor="end">08</text>
+<path d="M22 61H1598" fill="none" stroke="#192e43" stroke-width="2"/>
+<rect x="22" y="77" width="1576" height="36" fill="#edf3f7" rx="0"/>
+<text x="36" y="102" font-size="18" fill="#40566b" font-weight="600" text-anchor="start">只有页头，正文没做。留到以后一口气审查。</text>
+<text x="22" y="138" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">参照  03 边界情况  ·  05 复数、矢量、矩阵和张量规则  ·  张量单第 5 刀</text>
+<text x="1598" y="138" font-size="15" fill="#40566b" font-weight="500" text-anchor="end">Claude Code · 2026-12-30（美东）</text>
+</svg>
