@@ -1,0 +1,176 @@
+// The tensors (src/tensor): the examples of the drawing ai-docs/golden/05, known answers, and random cases against the plain definition written out.
+// created 2026-12-30 by Claude Code
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as T from "../src/tensor/index.ts";
+const { complex, nested, rows, shapeOf } = T;
+
+const i = complex(0, 1), X = nested([[0, 1], [1, 0]]), Y = nested([[0, complex(0, -1)], [i, 0]]), Z = nested([[1, 0], [0, -1]]), I = T.identity(2);
+const same = (a, b, what) => assert.ok(T.isEqual(a, b), `${what ?? ""} ${JSON.stringify(rows(a))} is not ${JSON.stringify(rows(b))}`);
+const near = (a, b, off = 1e-13) => assert.ok(T.isApprox(a, b, off), `${JSON.stringify(rows(a))} is not near ${JSON.stringify(rows(b))}`);
+const wrong = (f, ...lengths) => assert.throws(f, (e) => { assert.ok(e instanceof T.ShapeError, String(e)); if (lengths.length) assert.deepEqual(e.axes.map((a) => [a.operand, a.axis, a.length]), lengths); return true; });
+/** The same on every run. */
+let seed = 1;
+const random = () => { seed = (seed * 48271) % 2147483647; return (seed / 2147483647) * 4 - 2; };
+const some = (shape, isComplex) => T.tabulate(shape, () => (isComplex ? complex(random(), random()) : random()));
+const plus = (a, b) => T.add(a, b), times = (a, b) => T.mul(a, b);
+
+test("nothing is left of a tensor without axes but a number", () => {
+  const a = nested([[1, 2, 3], [4, 5, 6]]);
+  assert.equal(T.at(a, [1, 2]), 6);
+  assert.equal(T.sum(a), 21);
+  assert.equal(T.contract([{ value: nested([1, 2]), legs: ["i"] }, { value: nested([3, 4]), legs: ["i"] }], []), 11);
+  assert.equal(T.add(1, 2), 3);
+  assert.equal(nested(7), 7);
+  assert.deepEqual([shapeOf(1), shapeOf(nested([1])), shapeOf(nested([[1]]))], [[], [1], [1, 1]]);
+  assert.equal(T.isEqual(1, nested([1])), false);
+  assert.deepEqual([T.at(Y, [1, 0]).re, T.at(Y, [1, 0]).im], [0, 1]);
+  assert.equal(T.isEqual(T.at(Z, [0, 0]), complex(1, 0)), true);
+});
+test("real and complex together", () => {
+  same(T.add(I, Y), nested([[1, complex(0, -1)], [i, 1]]));
+  same(I, nested([[1, 0], [0, 1]])); assert.equal(T.isComplex(I), false);
+  same(T.matmul(Y, Y), I); same(T.matmul(X, Y), T.mul(i, Z)); same(T.sub(T.matmul(X, Y), T.matmul(Y, X)), T.mul(complex(0, 2), Z));
+  same(T.adjoint(Y), Y); same(T.transpose(Y), T.neg(Y)); assert.equal(T.isEqual(T.trace(Y), 0), true);
+  // It goes by the kind of value, not by what stands in it.
+  assert.ok(Number.isNaN(T.sqrt(-1))); same(T.sqrt(complex(-1, 0)), i); assert.equal(T.isComplex(T.sub(i, i)), true);
+  same(T.sum(nested([i, 1])), complex(1, 1));
+  assert.equal(T.isEqual(T.mul(Infinity, complex(1, 0)).re, Infinity), true);
+});
+test("functions of complex numbers", () => {
+  for (const z of [complex(0.3, 0.7), complex(-1.2, 0.4), complex(2, -3), complex(-0.5, -0.1)]) {
+    near(T.mul(T.sqrt(z), T.sqrt(z)), z); near(T.exp(T.log(z)), z); near(T.mul(T.div(1, z), z), complex(1, 0));
+    near(T.exp(z), T.add(T.cosh(z), T.sinh(z))); near(T.exp(T.mul(i, z)), T.add(T.cos(z), T.mul(i, T.sin(z))));
+    near(T.tan(z), T.div(T.sin(z), T.cos(z))); near(T.tanh(z), T.div(T.sinh(z), T.cosh(z)));
+    near(T.pow(z, 3), T.mul(z, T.mul(z, z))); near(T.pow(z, -2), T.div(1, T.mul(z, z))); near(T.pow(z, 0.5), T.sqrt(z));
+    near(z, T.mul(T.abs(z), T.exp(T.mul(i, T.arg(z)))));
+  }
+  same(T.pow(i, 2), -1); same(T.pow(complex(0, 0), 0), 1); same(T.tanh(complex(500, 1)), complex(1, 0));
+  near(T.pow(i, i), complex(Math.exp(-Math.PI / 2), 0));
+});
+test("a view is a value: what it was taken from and it never change each other", () => {
+  const a = nested([[1, 2, 3], [4, 5, 6]]), t = T.transpose(a);
+  assert.deepEqual(rows(t), [[1, 4], [2, 5], [3, 6]]);
+  const b = T.replaced(a, [0, { from: 1, count: 2 }], 9);
+  assert.deepEqual([rows(a), rows(b), rows(t)], [[[1, 2, 3], [4, 5, 6]], [[1, 9, 9], [4, 5, 6]], [[1, 4], [2, 5], [3, 6]]]);
+  same(T.replaced(a, [0, 0], i), nested([[i, 2, 3], [4, 5, 6]])); assert.equal(T.isComplex(a), false);
+  assert.throws(() => { "use strict"; a.shape[0] = 5; }); assert.throws(() => { "use strict"; a.shape = []; });
+});
+test("parts, other shapes, put together", () => {
+  const a = T.tabulate([2, 3, 4], (z, y, x) => 100 * z + 10 * y + x);
+  assert.deepEqual(rows(T.slice(a, [1, null, 2])), [102, 112, 122]);
+  assert.deepEqual(rows(T.slice(a, [1, { from: 2, count: 1 }, { from: 3, count: 2, step: -2 }])), [[123, 121]]);
+  assert.deepEqual(shapeOf(T.slice(a, [{ from: 9, count: 0 }])), [0, 3, 4]);
+  assert.equal(T.at(T.permute(a, [2, 0, 1]), [3, 1, 2]), 123);
+  assert.deepEqual(rows(T.reshape(T.transpose(nested([[1, 2, 3], [4, 5, 6]])), [2, 3])), [[1, 4, 2], [5, 3, 6]]);
+  const parts = [0, 1, 2].map((y) => T.slice(a, [null, y]));
+  same(T.stack(parts, 1), a); same(T.concat([T.slice(a, [null, { from: 0, count: 1 }]), T.slice(a, [null, { from: 1, count: 2 }])], 1), a);
+  assert.deepEqual(rows(T.concat([nested([1]), nested([i])], 0)).map((x) => [x.re, x.im]), [[1, 0], [0, 1]]);
+  assert.deepEqual(rows(T.full([2, 2], 7)), [[7, 7], [7, 7]]); same(T.fromFlat([2, 3, 4], T.flat(a)), a);
+});
+test("stretching, and adding up along axes", () => {
+  const a = nested([[1, 2, 3], [4, 5, 6]]);
+  assert.deepEqual(rows(T.add(a, nested([10, 20, 30]))), [[11, 22, 33], [14, 25, 36]]);
+  assert.deepEqual(rows(T.mul(a, nested([[1], [2]]))), [[1, 2, 3], [8, 10, 12]]);
+  assert.deepEqual([rows(T.sum(a, 0)), rows(T.mean(a, 1)), T.max(a), rows(T.min(a, 0)), T.mean(a)], [[5, 7, 9], [2, 5], 6, [1, 2, 3], 3.5]);
+  assert.deepEqual(rows(T.sum(T.tabulate([2, 3, 4], (z, y, x) => 100 * z + 10 * y + x), [0, 2])), [412, 492, 572]);
+  assert.deepEqual(rows(T.map((x, y, z) => x * y + z, a, 2, nested([1, 0, 1]))), [[3, 4, 7], [9, 10, 13]]);
+  assert.deepEqual(rows(T.add(T.full([0, 3], 1), a.shape.length)), []); assert.equal(T.sum(T.full([0], 1)), 0);
+});
+test("a network is the plain sum over all its legs", () => {
+  const plain = (terms, answer, long) => {
+    const legs = [...new Set(terms.flatMap((t) => t.legs))], others = legs.filter((l) => !answer.includes(l));
+    return T.tabulate(answer.map((l) => long[l]), (...out) => {
+      let all = complex(0, 0);
+      T.tabulate(others.map((l) => long[l]), (...rest) => {
+        const at = (l) => (answer.includes(l) ? out[answer.indexOf(l)] : rest[others.indexOf(l)]);
+        const x = terms.map((t) => T.at(t.value, t.legs.map(at))).reduce(times, 1);
+        all = plus(all, x); return 0;
+      });
+      return all;
+    });
+  };
+  const long = { a: 2, b: 3, c: 4, d: 2, e: 3 };
+  const cases = [["ab bc", "ac"], ["ab bc", "ca"], ["ab bc cd", "da"], ["abc abd", "abcd"], ["ab ab", ""], ["ab ab", "ab"], ["a b", "ba"], ["ad da", "d"], ["aab b", "a"], ["ab bc bd", "acd"], ["abc", "b"], ["abc bce ed da", ""], ["ab c", "a"], ["ab ab ab", "b"], ["aa", ""], ["ab  ", "ba"]];
+  for (const [left, right] of cases) for (const mixed of [false, true]) {
+    const terms = left.split(" ").map((legs, k) => ({ value: some([...legs].map((l) => long[l]), mixed && k % 2 === 0), legs: [...legs] }));
+    if (mixed) near(T.contract(terms, [...right]), plain(terms, [...right], long)); else near(T.contract(terms, [...right]), T.re(plain(terms, [...right], long)));
+  }
+  assert.equal(T.contract([], []), 1);
+  const one = { value: nested([1, 2, 3]), legs: ["i"] }; assert.equal(T.contract([one, one], []), 14);
+});
+test("a long chain is put together two at a time", () => {
+  // Over all legs at once this would be 2 to the 59th terms.
+  const m = nested([[1, 1], [1, 0]]), chain = Array.from({ length: 60 }, (_, k) => ({ value: m, legs: [k, k + 1] }));
+  assert.deepEqual(rows(T.contract(chain, [0, 60])), [[2504730781961, 1548008755920], [1548008755920, 956722026041]]);
+});
+test("products of matrices and vectors", () => {
+  const a = nested([[1, 2, 3], [4, 5, 6]]), v = nested([1, 0, -1]);
+  assert.deepEqual([rows(T.matmul(a, v)), rows(T.matmul(nested([1, 1]), a)), T.matmul(v, v), rows(T.matmul(a, T.transpose(a)))], [[-2, -2], [5, 7, 9], 2, [[14, 32], [32, 77]]]);
+  // So many samples, a weight, something added and a curve: [batch, in] @ [in, out] + [out].
+  assert.deepEqual(shapeOf(T.tanh(T.add(T.matmul(some([5, 3]), some([3, 4])), some([4])))), [5, 4]);
+  const p = some([5, 1, 2, 3], true), q = some([4, 3, 2]), r = T.matmul(p, q);
+  assert.deepEqual(shapeOf(r), [5, 4, 2, 2]); near(T.slice(r, [3, 2]), T.matmul(T.slice(p, [3, 0]), T.slice(q, [2])));
+  assert.deepEqual(rows(T.outer(nested([1, 2]), nested([3, 4]))), [[3, 4], [6, 8]]);
+  same(T.kron(Z, X), nested([[0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, -1], [0, 0, -1, 0]])); same(T.matmul(T.kron(X, Y), T.kron(Y, X)), T.kron(Z, Z));
+  assert.equal(T.isEqual(T.dot(nested([i, 1]), nested([i, 1])), 0), true); same(T.inner(nested([i, 1]), nested([i, 1])), 2);
+  assert.deepEqual(rows(T.trace(T.stack([a, a, a].map((x) => T.slice(x, [null, { from: 0, count: 2 }])), 0))), [6, 6, 6]);
+});
+test("vectors in space", () => {
+  const [x, y, z] = rows(T.identity(3)).map(nested);
+  same(T.cross(x, y), z); same(T.cross(y, z), x); same(T.cross(z, x), y); same(T.cross(y, x), T.neg(z));
+  assert.deepEqual(rows(T.cross(nested([1, 2, 3]), nested([4, 5, 6]))), [-3, 6, -3]);
+  const [a, b, c] = [some([3]), some([3]), some([3])];
+  near(T.cross(a, T.cross(b, c)), T.sub(T.mul(b, T.dot(a, c)), T.mul(c, T.dot(a, b)))); near(T.dot(a, T.cross(b, c)), T.det(T.stack([a, b, c], 0)));
+  assert.ok(Math.abs(T.dot(a, T.cross(a, b))) < 1e-14);
+  // Every normal of a picture against one light, at once.
+  const normals = T.normalize(some([4, 5, 3])), light = T.normalize(nested([1, 2, 3])), lit = T.dot(normals, light);
+  assert.deepEqual([shapeOf(lit), shapeOf(T.cross(normals, light))], [[4, 5], [4, 5, 3]]); near(T.norm(normals, 2), T.full([4, 5], 1));
+  near(T.slice(T.cross(normals, light), [2, 3]), T.cross(T.slice(normals, [2, 3]), light)); near(T.at(lit, [2, 3]), T.dot(T.slice(normals, [2, 3]), light));
+  assert.equal(T.norm(nested([1, 2, 2])), 3); assert.ok(rows(T.normalize(nested([0, 0]))).every(Number.isNaN));
+  same(T.cross(nested([i, 0, 0]), y), T.mul(i, z));
+});
+test("determinants, inverses, equations", () => {
+  assert.deepEqual([T.det(nested([[1, 2], [3, 4]])), T.det(nested([[1, 2, 3], [4, 5, 6], [7, 8, 9]])), T.det(nested([[5]])), T.det(nested([[2, 0, 1], [1, 3, 2], [1, 1, 1]]))], [-2, 0, 5, 0]);
+  same(T.det(Y), -1);
+  for (const n of [1, 2, 3, 4, 7]) for (const c of [false, true]) {
+    const a = some([n, n], c), b = some([n, n], c), v = some([n]);
+    near(T.matmul(a, T.inverse(a)), c ? T.mul(complex(1, 0), T.identity(n)) : T.identity(n), 1e-11); near(T.matmul(a, T.solve(a, v)), c ? T.mul(complex(1, 0), v) : v, 1e-11);
+    near(T.det(T.matmul(a, b)), T.mul(T.det(a), T.det(b)), 1e-11);
+  }
+  const many = some([3, 1, 4, 4]), right = some([2, 4, 2]), x = T.solve(many, right);
+  assert.deepEqual(shapeOf(x), [3, 2, 4, 2]); same(T.slice(x, [1, 1]), T.solve(T.slice(many, [1, 0]), T.slice(right, [1]))); same(T.at(T.det(many), [2, 0]), T.det(T.slice(many, [2, 0])));
+  for (const a of [[[1, 2], [2, 4]], [[1, 2, 3], [4, 5, 6], [7, 8, 9]], [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 1, 0]]]) assert.ok(T.flat(T.inverse(nested(a))).every(Number.isNaN));
+  // Only the one that has none.
+  const pair = T.inverse(T.stack([I, T.full([2, 2], 1)], 0)); same(T.slice(pair, [0]), I); assert.ok(T.flat(T.slice(pair, [1])).every(Number.isNaN));
+  same(T.solve(nested([[0, 1], [1, 0]]), nested([3, 4])), nested([4, 3]));
+});
+test("the two exponentials", () => {
+  const nothing = T.full([2, 2], 0);
+  same(T.exp(nothing), T.full([2, 2], 1)); same(T.expm(nothing), I);
+  near(T.expm(nested([[0, 1], [0, 0]])), nested([[1, 1], [0, 1]])); // cannot be diagonalized
+  for (const t of [0.1, 1, 3, 50]) {
+    near(T.expm(nested([[0, -t], [t, 0]])), nested([[Math.cos(t), -Math.sin(t)], [Math.sin(t), Math.cos(t)]]), 1e-12);
+    const u = T.expm(T.mul(complex(0, -t), Y)); near(u, T.sub(T.mul(Math.cos(t), I), T.mul(complex(0, Math.sin(t)), Y)), 1e-12); near(T.matmul(u, T.adjoint(u)), T.mul(complex(1, 0), I), 1e-12);
+  }
+  near(T.expm(nested([[1, 0], [0, -20]])), nested([[Math.E, 0], [0, Math.exp(-20)]]), 1e-12);
+  const a = some([4, 4], true); near(T.det(T.expm(a)), T.exp(T.trace(a)), 1e-11);
+  // One more or fewer beside it changes nothing.
+  const two = T.stack([nested([[1, 2], [3, 4]]), nested([[100, 0], [0, 1]])], 0); same(T.slice(T.expm(two), [0]), T.expm(nested([[1, 2], [3, 4]])));
+});
+test("shapes that do not fit: which axes", () => {
+  const a = T.full([2, 3], 1);
+  wrong(() => T.add(a, T.full([4], 1)), [0, 1, 3], [1, 0, 4]); wrong(() => T.matmul(a, T.full([4, 2], 1)), [0, 1, 3], [1, 0, 4]);
+  wrong(() => T.matmul(T.full([5, 2, 3], 1), T.full([6, 3, 2], 1)), [0, 0, 5], [1, 0, 6]); wrong(() => T.cross(T.full([3], 1), T.full([7, 2], 1)), [1, 1, 2]);
+  wrong(() => T.contract([{ value: a, legs: ["i", "j"] }, { value: a, legs: ["j", "k"] }], []), [0, 1, 3], [1, 0, 2]); wrong(() => T.det(a), [0, 0, 2], [0, 1, 3]);
+  wrong(() => T.solve(I, T.full([3], 1)), [0, 0, 2], [1, 0, 3]); wrong(() => T.at(a, [0, 3]), [0, 1, 3]); wrong(() => T.stack([a, T.full([2, 4], 1)], 0));
+  for (const f of [() => T.at(a, [0]), () => T.at(a, [0, -1]), () => T.at(a, [0, 0.5]), () => T.reshape(a, [4]), () => T.permute(a, [0, 0]), () => T.fromFlat([2], [1]), () => nested([[1], [1, 2]]), () => nested([[1], 2]), () => nested([1, [2]]), () => T.sum(a, 2), () => T.matmul(2, a), () => T.normalize(3), () => T.full([-1], 0), () => T.contract([{ value: 1, legs: [] }], ["i"])]) wrong(f);
+});
+test("a world in cells: the next one is reckoned from the last, which is still there", () => {
+  const n = 6, glider = T.tabulate([n, n], (r, c) => (["0,1", "1,2", "2,0", "2,1", "2,2"].includes(`${r},${c}`) ? 1 : 0));
+  const shifted = (w, axis, by) => { const part = (from, count) => T.slice(w, axis ? [null, { from, count }] : [{ from, count }]); return by > 0 ? T.concat([part(n - by, by), part(0, n - by)], axis) : T.concat([part(-by, n + by), part(0, -by)], axis); };
+  const next = (w) => { const row = [-1, 0, 1].map((d) => shifted(w, 0, d)).reduce(T.add), all = [-1, 0, 1].map((d) => shifted(row, 1, d)).reduce(T.add); return T.map((round, alive) => Number(round === 3 || (round === 4 && alive === 1)), all, w); };
+  let world = glider;
+  for (let k = 0; k < 4; k++) world = next(world);
+  same(world, shifted(shifted(glider, 0, 1), 1, 1)); assert.equal(T.sum(glider), 5);
+});
