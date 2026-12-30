@@ -9,7 +9,7 @@ import { placeBeside } from "./procedure-swap.ts";
 import { SHELVES } from "./shelves.ts";
 import { setAside } from "./source-field.ts";
 import { T, calledElse } from "./strings.ts";
-import { freshCopy } from "./sum-blocks.ts";
+import { copier } from "./sum-blocks.ts";
 import { WAY, carryOver, groupOf, grouped, keyOf, typeOf, wayOf } from "./swap-groups.ts";
 
 type Json = Record<string, unknown>;
@@ -88,7 +88,7 @@ export function swapTo(b: Blockly.BlockSvg | null, key: string): void {
   try {
     const ws = b.workspace, map = carryOver(was, inputsOf(b.type), key, inputsOf(type), isValue), alike = defs.get(type)!.mutator !== undefined && defs.get(type)!.mutator === defs.get(b.type)!.mutator;
     const more = b.inputList.map((i) => i.name).filter((q) => q && !inputsOf(b.type).includes(q)); // sockets its mutator gave it
-    const branches = isBranching(b.type) && isBranching(type) ? rewriteBranches(Blockly.serialization.blocks.save(b, { addNextBlocks: false, saveIds: true }) as BlockState, type, (q) => freshCopy([q])[0]!) : null;
+    const branches = isBranching(b.type) && isBranching(type) ? rewriteBranches(Blockly.serialization.blocks.save(b, { addNextBlocks: false, saveIds: true }) as BlockState, type, copier(ws)) : null;
     setAside(b, branches ? new Set(b.inputList.map((i) => i.name).filter((q) => !branches.aside.includes(q))) : new Set([...map.keys(), ...(alike ? more : [])]));
     const old = Blockly.serialization.blocks.save(b, { addNextBlocks: false, saveIds: true })!, start = fresh(key), at = b.getRelativeToSurfaceXY();
     const inputs = start.inputs;

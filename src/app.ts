@@ -9,6 +9,7 @@ import * as Blockly from "blockly/core";
 import { within } from "./carry.ts";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
 import { createDiagnostics } from "./diagnostics.ts";
+import { ANIMALS } from "./dummy-looks.ts";
 import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setStageSize, setStageView, setScene } from "./editor-state.ts";
@@ -16,7 +17,7 @@ import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, is
 import { readPads } from "./pad.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, variableOf, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
@@ -379,6 +380,7 @@ const editor = createEditor($("blockly"), {
     current().scripts = scripts;
     vm.setScripts(openSprite, scripts.blocks);
     diagnostics.clear();
+    suggestName(scripts.blocks);
     if (repoint) setTimeout(() => openScripts(openSprite));
     showHint();
     changed();
@@ -420,7 +422,7 @@ const editor = createEditor($("blockly"), {
   async give(to, block) {
     const s = project.sprites.find((q) => q.id === to);
     if (!s) return;
-    const [copy] = freshCopy([block]), had = importsOf(s.scripts.blocks);
+    const [copy] = freshCopy([block], numbersIn(s.scripts.blocks)), had = importsOf(s.scripts.blocks);
     const need = [...new Set([...walkBlocks([copy!])].flatMap((b) => (b.type === NAME_BLOCK ? [variableOf(b)!] : [])))].filter((id) => boards.shared(id) && !had.has(id));
     if (need.length) {
       const names = need.map((id) => vm.variables.get(id)!.name);
@@ -455,7 +457,15 @@ const editor = createEditor($("blockly"), {
 });
 
 /** What is wrong in the scripts since things last started; they go on all the same. The block says it, or the director where it is out of sight. */
-const diagnostics = createDiagnostics((all) => { editor.setWarned(new Set(all.map((d) => d.where))); announcer.hear(all); });
+const diagnostics = createDiagnostics((all) => { editor.setWarned(new Set(all.filter((d) => d.severity !== "hint").map((d) => d.where))); announcer.hear(all); });
+/** With more nameless ones than there are animals two of them look the same. Said once for each that comes after that. */
+const suggested = new Set<string>();
+function suggestName(blocks: BlockState[]): void {
+  const nameless = [...walkBlocks(blocks)].filter((b) => numberOf(b) !== undefined), last = nameless.sort((a, b) => numberOf(b)! - numberOf(a)!)[0];
+  if (nameless.length <= ANIMALS.length || !last?.id || suggested.has(last.id)) return;
+  suggested.add(last.id);
+  diagnostics.add({ severity: "hint", who: openSprite, where: last.id, why: "nameless", text: T.nameIt });
+}
 const wrongBlock = (d: { who: string; where: string }): BlockState | undefined => [...walkBlocks(project.sprites.find((s) => s.id === d.who)?.scripts.blocks ?? [])].find((b) => b.id === d.where); // none: it was tapped in the palette
 const announcer = createAnnouncer({
   block(d) { const root = d.who === openSprite ? editor.drawn(d.where) : null; return root && inSight(root, root.querySelector(":scope > .blocklyPath") ?? root); },

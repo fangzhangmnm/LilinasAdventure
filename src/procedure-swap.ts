@@ -13,7 +13,7 @@ import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, i
 import { type BlockState, isBranching, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
-import { freshCopy } from "./sum-blocks.ts";
+import { copier } from "./sum-blocks.ts";
 
 type Block = Blockly.BlockSvg & { sameLine?: boolean };
 const GAP = 40;
@@ -177,7 +177,6 @@ function open(c: Block, s: Inlined, told: Set<string>): void {
   }
   if (replace([c], body).loose) told.add(T.inlineLoose);
 }
-const copy = (q: BlockState): BlockState => freshCopy([q])[0]!;
 function openCall(c: Call & Block, d: Definition, p: Procedure, told: Set<string>, asDo: boolean): void {
   const under = d.getNextBlock() as Block | null, last = isLast(c), held = isHeld(c), exits = c.type === TAIL_CALL;
   const s = fromCall(under ? save(under, true) : undefined, p, save(c, false), last && (exits || !held));
@@ -185,11 +184,12 @@ function openCall(c: Call & Block, d: Definition, p: Procedure, told: Set<string
   if (held && exits) told.add(T.nowHeld); else if (held && s.body && hasTailCall(s.body)) told.add(T.nowFree);
   const slow = s.body && [...walkBlocks([s.body])].some(isSlow), root = c.getRootBlock();
   if (p.warp && slow && !(root.type === DEFINITION && (root as Definition).procedure?.warp)) told.add(T.inlineWarp);
+  const copy = copier(c.workspace);
   open(c, asDo ? { body: copy(toDo(s)), used: new Set(Object.keys(s.given)), again: [] } : toBlocks(s, copy), told);
 }
 function openDo(b: Block): void {
   const told = new Set<string>(), ws = b.workspace;
-  together(() => { open(b, toBlocks(fromDo(save(b, false)), copy), told); Blockly.getFocusManager().focusTree(ws); });
+  together(() => { open(b, toBlocks(fromDo(save(b, false)), copier(ws)), told); Blockly.getFocusManager().focusTree(ws); });
   tell([...told]);
 }
 

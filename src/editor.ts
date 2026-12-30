@@ -27,7 +27,7 @@ import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette }
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { SOON } from "./shelves.ts";
-import { nameIndices } from "./sum-blocks.ts";
+import { nameDummies } from "./dummies.ts";
 
 /** A variable as Blockly has it. type: CONSTANT (board-blocks.ts), or nothing. */
 export interface Listed { id: string; name: string; type: string }
@@ -180,7 +180,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     }
     if (e.isUiEvent) return;
     if (e.type === Blockly.Events.BLOCK_CREATE) came = e.group;
-    nameIndices(ws);
+    nameDummies(ws);
     if (syncProcedures(ws)) refreshPalette(ws);
     foldNames(ws);
     if (e.type === Blockly.Events.VAR_CREATE || e.type === Blockly.Events.VAR_DELETE || e.type === Blockly.Events.VAR_RENAME) {
@@ -248,7 +248,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       try {
         ws.clear();
         Blockly.serialization.workspaces.load({ blocks: { ...scripts, blocks: readySpawns(readyCalls(scripts.blocks)) }, variables }, ws, { recordUndo: false });
-        nameIndices(ws);
+        nameDummies(ws);
         syncProcedures(ws);
         syncSpawns(ws);
         paintBoards(ws);

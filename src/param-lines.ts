@@ -6,7 +6,7 @@
 // Saved in extraState: { breaks: [names of inputs] }. The name of an input that is not there, or has no words, means nothing.
 // created 2026-12-27 by Claude Code
 import * as Blockly from "blockly/core";
-import { paint, roundedBox, unpaint } from "./controls.ts";
+import { roundedBox } from "./controls.ts";
 
 export type Block = Blockly.BlockSvg & { breaks?: string[] };
 const VALUE = Blockly.inputs.inputTypes.VALUE;
@@ -74,16 +74,18 @@ export function letBreakBefore(table: Readonly<Record<string, readonly string[] 
 /** How far it reaches past the words, how high it is, and how narrow it may get: a comma has to be hit by a finger. */
 const REACH = 5, HEIGHT = 26, LEAST = 20;
 const plates = new WeakMap<Element, Blockly.Input>();
-/** After the words of `field` are in their place. */
+/** After the words of `field` are in their place. They are words and look like it: nothing comes off here, so it does not stand out as a piece does. */
 export function drawPlate(field: Blockly.Field, width: number, height: number): void {
   if (!isWord(field)) return;
   const root = field.getSvgRoot(), b = field.getSourceBlock() as Blockly.BlockSvg | null, input = field.getParentInput();
   if (!root || !b) return;
   const yes = !b.isInFlyout && !b.isInsertionMarker() && input !== null && nameOf(input) === field;
   root.classList.toggle("la-name", yes);
-  if (!yes) { unpaint(root); return; }
-  const w = Math.max(LEAST, width + 2 * REACH), plate = paint(root, roundedBox((width - w) / 2, (height - HEIGHT) / 2, w, HEIGHT, 6), "piece", b.getColour());
-  plate.classList.add("la-plate");
+  const there = root.querySelector(":scope > .la-plate");
+  if (!yes) { there?.remove(); return; }
+  const w = Math.max(LEAST, width + 2 * REACH), plate = there ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "la-plate" });
+  plate.setAttribute("d", roundedBox((width - w) / 2, (height - HEIGHT) / 2, w, HEIGHT, 6));
+  if (!there) root.prepend(plate);
   plates.set(plate, input!);
 }
 /** The parameter whose name this is. */

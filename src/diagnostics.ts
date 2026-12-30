@@ -4,8 +4,8 @@
 // Only what the blocks of the one who makes the project do wrong. What goes wrong in this app itself does not belong in here.
 // created 2026-12-29 by Claude Code
 
-/** An error is worse than a warning. What else follows from one is up to the one that adds it. */
-export type Severity = "error" | "warning";
+/** An error is worse than a warning, and a hint is about nothing that is wrong. What else follows from one is up to the one that adds it. */
+export type Severity = "error" | "warning" | "hint";
 /** `who` and `where`: ids. `why`: a word for the reason, the same every time. `text`: for people, and may differ from one time to the next. */
 export interface Diagnostic { severity: Severity; who: string; where: string; why: string; text: string }
 

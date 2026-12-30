@@ -13,8 +13,9 @@ import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD,
 import { registerSourceBlocks } from "./source-field.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
 import { ORIGINS } from "./origins.ts";
-import { type Item, STANDS, SUPPLIERS, type Shelf, standOfFn } from "./shelves.ts";
+import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfFn } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
+import { registerDummies } from "./dummies.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
@@ -145,7 +146,9 @@ const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
 const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
 const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 
-const tile: Json = { type: "la_tile", name: "INDEX", text: "i" }, through: Json = { ...tile, text: "x" };
+const tile: Json = { type: "la_tile", name: "INDEX", text: "" };
+/** A dummy variable that was taken off the block that gives it: dummies.ts. */
+const dummy: Json = { type: "la_dummy", name: "NAME" };
 const BASES = (["2", "8", "16"] as const).map((k): [string, string] => [T.bases[k], k]);
 
 const DEFS: Json[] = [
@@ -326,10 +329,10 @@ const DEFS: Json[] = [
   def("op_choose", "logic", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "calculus", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "calculus", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
-  def("op_integral", "calculus", "number", T.blocks.op_integral, [through, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
-  def("op_derivative", "calculus", "number", T.blocks.op_derivative, [through, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
-  def("op_solve", "calculus", "number", T.blocks.op_solve, [through, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
-  def("op_index", "calculus", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_index" }),
+  def("op_integral", "calculus", "number", T.blocks.op_integral, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
+  def("op_derivative", "calculus", "number", T.blocks.op_derivative, [tile, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
+  def("op_solve", "calculus", "number", T.blocks.op_solve, [tile, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
+  def("op_index", "calculus", "number", "%1", [dummy], { mutator: "la_index", style: "calculus_dummy" }),
 
   def(NAME_BLOCK, "state", "number", "%1", [name]),
   def(CONSTANT_BLOCK, "constant", "number", "%1", [constant]),
@@ -347,8 +350,8 @@ const DEFS: Json[] = [
   def("procedures_call", "custom", "do", "", [], { mutator: "la_call" }),
   def("procedures_tailcall", "custom", "end", "", [], { mutator: "la_call" }),
   def("procedures_do", "control", "do", "", [], { mutator: "la_do" }),
-  def("argument_reporter_string_number", "custom", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
-  def("argument_reporter_boolean", "custom", "boolean", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_param" }),
+  def("argument_reporter_string_number", "custom", "number", "%1", [dummy], { mutator: "la_param", style: "custom_dummy" }),
+  def("argument_reporter_boolean", "custom", "boolean", "%1", [dummy], { mutator: "la_param", style: "custom_dummy" }),
 ];
 
 /** Parameters that can start a new line of their block (param-lines.ts): the words in front of each of them are taken hold of.
@@ -371,7 +374,8 @@ export function makeTheme(): Blockly.Theme {
   const categoryStyles: Record<string, Blockly.Theme.CategoryStyle> = {};
   for (const [name, colour] of Object.entries(COLOURS)) {
     const darker = (by: number): string => Blockly.utils.colour.blend("#000000", colour, by)!;
-    const look = { colourPrimary: colour, colourSecondary: darker(0.1), colourTertiary: darker(name === "value" ? 0.2 : 0.26) };
+    const look = { colourPrimary: colour, colourSecondary: darker(0.1), colourTertiary: darker(name === "value" ? 0.2 : 0.26) }, dummy = originOf(`${name}_dummy`)?.colour;
+    if (dummy) blockStyles[`${name}_dummy`] = { ...look, colourPrimary: dummy, hat: "" };
     blockStyles[`${name}_block`] = { ...look, hat: "" };
     blockStyles[`${name}_hat`] = { ...look, hat: "cap" };
     categoryStyles[`${name}_category`] = { colour };
@@ -411,6 +415,7 @@ export function defineBlocks(): void {
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();
+  registerDummies();
   registerSumBlocks();
   registerFnNames();
   registerCurveBlocks();

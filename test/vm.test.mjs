@@ -673,7 +673,11 @@ test("a file with a sum: its letters need an index each; one whose sum is gone i
   const lost = letter("gone");
   assert.deepEqual(parseProject(text(s, lost), known).sprites[0].scripts.blocks, [s, lost]);
   assert.throws(() => parseProject(text({ ...s, extraState: undefined }), known), /without an index/); assert.throws(() => parseProject(text(block("op_index")), known), /without an index/);
-  assert.throws(() => parseProject(text({ ...s, fields: { INDEX: " " } }), known), /without a letter/);
+  assert.throws(() => parseProject(text({ ...s, fields: { INDEX: " " } }), known), /spaces round its name/);
+  const nameless = (number) => text({ ...s, fields: { INDEX: "" }, extraState: { ...s.extraState, number } });
+  assert.equal(parseProject(nameless(13), known).sprites[0].scripts.blocks[0].extraState.number, 13);
+  for (const n of [undefined, 0, 1.5, "1"]) assert.throws(() => parseProject(nameless(n), known), /either a name or a number/);
+  assert.throws(() => parseProject(text({ ...s, extraState: { ...s.extraState, number: 1 } }), known), /either a name or a number/);
 });
 test("a block to the right of another runs like one under it, and the file keeps it there", () => {
   const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_changecell", "data_get", "la_number", "data_importboard"]);

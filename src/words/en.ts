@@ -332,6 +332,8 @@ export const en: Words = {
   warnDigits: (got, base) => `“${got}” is not a number in base ${base}, so there is no result.`,
   warnNaN: "This block got NaN: something before it came to no number. It counts as 0.",
   warnBlockNoResult: "This block has no result right now, such as 0 divided by 0, the square root or the logarithm of a negative number, or something beyond what it can work out.",
+  animals: ["bear", "cat", "bunny", "duck", "frog", "fish", "snail", "elephant", "pig", "turtle", "whale", "crab"],
+  nameIt: "How about giving it a name?",
   warnOutside: "This index is not inside the sum or product it belongs to. It counts as 0.",
   warnNoDefinition: "This custom block has no definition in this sprite. It did nothing.",
   warnParamOutside: "This parameter is not inside the definition or the “do” it belongs to. It counts as 0.",

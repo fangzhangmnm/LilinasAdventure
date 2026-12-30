@@ -16,7 +16,8 @@
 //   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
-//   op_sum, op_product: field INDEX, the letter that counts; op_index is that letter in use. All three have extraState { index: id }; an op_index means the
+//   op_sum, op_product: field INDEX, the name of what counts, which may be empty: then extraState has a number as well, a whole one from 1, and it is shown as an animal,
+//     by dummy-looks.ts; with a name there is no number. op_index is what counts in use. All three have extraState { index: id }; an op_index means the
 //     innermost sum or product around it with the same id.
 //   op_integral (inputs FROM, TO, EACH), op_derivative (AT, EACH), op_solve (AT, where it begins to look; EACH, what is to be 0): INDEX and extraState as on a sum.
 //   op_quotient, op_percent, op_roundto, op_dms, op_todms, op_bitnot, op_gradians: inputs A, B, C, as many as it takes; what they do is in calc.ts.
@@ -90,7 +91,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.37.0";
+export const FORMAT_VERSION = "1.38.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -112,10 +113,14 @@ export interface BlockState {
 export const SUMS: Readonly<Record<string, boolean>> = { op_sum: true, op_product: false };
 /** The same letter and the same EACH, but it goes through numbers that need not be whole, picked as the working out asks for them. */
 const THROUGH: ReadonlySet<string> = new Set(["op_integral", "op_derivative", "op_solve"]);
-export const hasLetter = (type: string): boolean => Object.hasOwn(SUMS, type) || THROUGH.has(type);
+export const LETTERED: readonly string[] = [...Object.keys(SUMS), ...THROUGH];
+export const hasLetter = (type: string): boolean => LETTERED.includes(type);
 export const INDEX_BLOCK = "op_index";
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export const indexOf = (b: BlockState): string | undefined => (b.extraState as { index?: string } | undefined)?.index;
+/** The number of one that has no name. */
+export const numberOf = (b: BlockState): number | undefined => (hasLetter(b.type) ? (b.extraState as { number?: number } | undefined)?.number : undefined);
+export const numbersIn = (blocks: BlockState[]): Set<number> => new Set([...walkBlocks(blocks)].flatMap((b) => numberOf(b) ?? []));
 export interface BlocksState { languageVersion: number; blocks: BlockState[] }
 
 export interface Costume {
@@ -379,7 +384,11 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
-        if (sum && !str(b.fields?.INDEX, `${at} ${b.type} letter`).trim()) fail(`${at} has a ${b.type} without a letter`);
+        if (sum) {
+          const name = str(b.fields?.INDEX, `${at} ${b.type} name`), { number } = b.extraState as { number?: unknown };
+          if (name !== name.trim()) fail(`${at} has a ${b.type} with spaces round its name`);
+          if (name ? number !== undefined : !(Number.isInteger(number) && (number as number) > 0)) fail(`${at} has a ${b.type} that needs either a name or a number from 1`);
+        }
       }
       if (isObj(b.extraState) && b.extraState.sameLine !== undefined && b.extraState.sameLine !== true) fail(`${at} has a ${b.type} whose sameLine is not true`);
       const alias = isObj(b.extraState) ? b.extraState.alias : undefined;
