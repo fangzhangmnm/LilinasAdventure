@@ -607,6 +607,7 @@ export declare const zh: {
         op_polar: string;
         op_choosing: string;
         op_normal: string;
+        op_realharmonic: string;
         op_integral: string;
         op_derivative: string;
         op_solve: string;
@@ -767,6 +768,7 @@ export declare const zh: {
         embedded: string;
     };
     soon: {
+        complexHarmonic: string;
         forI: string;
         forEach: string;
         dialogBox: string;
@@ -783,7 +785,6 @@ export declare const zh: {
         vector: string;
         matrix: string;
         cryptography: string;
-        special: string;
         tensors: string;
         embedded: string;
     };

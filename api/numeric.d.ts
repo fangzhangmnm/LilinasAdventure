@@ -34,6 +34,9 @@ export declare function gamma(x: number): number;
 export declare const beta: (a: number, b: number) => number;
 /** The Bessel function of the first kind Jn(x), for a whole n: Bessel's own integral, which adding up at even steps gives to the last digits. */
 export declare function besselJ(n: number, x: number): number;
+/** The real spherical harmonic: with cos mφ for m above 0 and sin |m|φ below, normalized to 1 over the sphere, without the sign (-1)^m, as in computer graphics.
+    θ from the z axis, φ around it, radians. Up from l = |m|, by a recurrence between normalized ones, so that nothing gets too large on the way. */
+export declare function realHarmonic(l: number, m: number, theta: number, phi: number): number;
 type F = (x: number) => number;
 export declare function integral(f: F, from: number, to: number): number;
 /** From two points on each side. */

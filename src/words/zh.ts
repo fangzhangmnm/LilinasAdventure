@@ -531,7 +531,7 @@ export const zh = {
     event_clickbutton: "当角色被 %1 点击",
     event_pad: "当按下手柄 %1",
     motion_pointxy: "面向 %1 x: %2 y: %3",
-    looks_sayuntilclick: "说 %1 等鼠标点破",
+    looks_sayuntilclick: "说 %1 直到泡泡被点击",
     looks_costumeby: "换成第 %1 个造型（或造型名）",
     sound_stop: "停止声音 %1",
     camera_gototarget: "摄像机移到 %1",
@@ -551,6 +551,7 @@ export const zh = {
     op_polar: "极坐标 r: %1 θ: %2 的 %3",
     op_choosing: "从 %1 个里取 %2 个的 %3",
     op_normal: "标准正态分布 %1 %2 的概率",
+    op_realharmonic: "实球谐 Y %1 l %2 m %3 θ 弧度 %4 φ 弧度 %5",
     op_integral: "∫ %1 %2 从 %3 到 %4 积分 %5",
     op_derivative: "d/d %1 %2 在 %3 处，求导 %4",
     op_solve: "解出 %1 %2 从 %3 附近找，使 0 = %4",
@@ -568,6 +569,7 @@ export const zh = {
   suppliers: { basic: "基本语言", objects: "面向对象与协程", stage: "二维舞台", science: "科学计算", embedded: "嵌入式" },
   stands: { control: "控制结构", state: "值与状态", logic: "运算与条件", words: "文字", custom: "自制积木", life: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", touch: "碰撞", camera: "镜头", input: "输入", sound: "声音", arithmetic: "算术", algebra: "代数", trigonometry: "三角与坐标", counting: "排列组合", complex: "复数", calculus: "微积分", statistics: "统计学", matrices: "矢量和矩阵", nature: "理化生", random: "随机数与密码学", beyond: "991 之外", embedded: "还没有展位" },
   soon: {
+    complexHarmonic: "复球谐 Yₗᵐ",
     forI: "for i 从…到…，可加步长",
     forEach: "foreach：逐个取列表里的",
     dialogBox: "ADV：底部对话框",
@@ -583,7 +585,6 @@ export const zh = {
     vector: "向量：点乘 / 叉乘 / 长度",
     matrix: "矩阵：乘 / 行列式 / 转置 / 逆",
     cryptography: "种子 / hash / base64 / RSA",
-    special: "球谐函数",
     tensors: "张量和缩并",
     embedded: "还没谈",
   },
@@ -591,6 +592,7 @@ export const zh = {
   sections: { neuron: "神经激活", physiology: "神经生理", biochemistry: "生物化学", finance: "金融", mechanics: "机械", materials: "材料", ecology: "生态" },
   /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
   also: {
+    op_realharmonic: "球谐函数, 球面谐波, 原子轨道, 环境光照, SH",
     "op_fn1:sin": "正弦, rad",
     "op_fn1:sind": "正弦, deg",
     "op_fn1:gamma": "伽马函数, gamma, 阶乘",

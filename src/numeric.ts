@@ -110,6 +110,21 @@ export function besselJ(n: number, x: number): number {
   return all / steps;
 }
 
+/** The real spherical harmonic: with cos mφ for m above 0 and sin |m|φ below, normalized to 1 over the sphere, without the sign (-1)^m, as in computer graphics.
+    θ from the z axis, φ around it, radians. Up from l = |m|, by a recurrence between normalized ones, so that nothing gets too large on the way. */
+export function realHarmonic(l: number, m: number, theta: number, phi: number): number {
+  const k = Math.abs(m);
+  if (!whole(l, m) || l < k || l > 10000) return NaN;
+  const c = M.cos(theta), s = M.sin(theta);
+  let last = 0, p = Math.sqrt(1 / (4 * Math.PI));
+  for (let i = 1; i <= k; i++) p *= Math.sqrt((2 * i + 1) / (2 * i)) * s;
+  for (let i = k + 1; i <= l; i++) {
+    const a = Math.sqrt((4 * i * i - 1) / (i * i - k * k)), b = Math.sqrt(((i - 1) ** 2 - k * k) / (4 * (i - 1) ** 2 - 1));
+    [last, p] = [p, a * (c * p - b * last)];
+  }
+  return m === 0 ? p : Math.SQRT2 * p * (m > 0 ? M.cos(k * phi) : M.sin(k * phi));
+}
+
 // ---- of an expression --------------------------------------------------------------------------------
 
 type F = (x: number) => number;

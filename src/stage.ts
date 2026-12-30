@@ -132,6 +132,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     const here = vm.sprites.filter((s) => s.visible && s.kind !== "app" && present(s)); // the app is nowhere
     for (const s of here) { lookAt(s); drawSprite(vm, s); }
     if (marks?.shapeColour) for (const s of here) { lookAt(s); drawShapes(vm, s, marks.shapeColour); }
+    bubbles.length = 0;
     for (const s of here) if (s.bubble !== null) { lookAt(s); drawBubble(vm, s, s.bubble); }
     if (marks && from) { look(from); drawFrames(vm, marks.sprite); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
@@ -237,6 +238,8 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     }
     return lines.length > 6 ? [...lines.slice(0, 5), "…"] : lines;
   }
+  /** Where the bubbles were drawn last, the one in front at the end. In units of the world, y down. */
+  const bubbles: { sprite: VmSprite; eye: Eye; x: number; y: number; w: number; h: number }[] = [];
   function drawBubble(vm: Vm, s: VmSprite, text: string): void {
     g.font = `15px ${FONT}`;
     const lines = wrap(text, 150), lh = 20, pad = 10;
@@ -247,6 +250,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     const x = x0 + Math.min(W - w - 4, Math.max(4, (right ? anchor : anchor - w) - x0));
     const y = y0 + Math.min(H - h - 14, Math.max(4, -b.top - h - 4 - y0));
     const tip = Math.min(x + w - 18, Math.max(x + 18, right ? x + 18 : x + w - 18));
+    bubbles.push({ sprite: s, eye, x, y, w, h });
     g.beginPath();
     g.roundRect(x, y, w, h, 12);
     g.moveTo(tip - 7, y + h); g.lineTo(right ? tip - 9 : tip + 9, y + h + 10); g.lineTo(tip + 7, y + h);
@@ -324,6 +328,8 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
       playing = e.pointerId;
       tellGame(e);
       vm.mouseDown();
+      const p = local(e), over = [...bubbles].reverse().find((q) => { const x = q.eye.x + p.x / q.eye.zoom - q.x, y = -q.eye.y - p.y / q.eye.zoom - q.y; return x >= 0 && x <= q.w && y >= 0 && y <= q.h; });
+      if (over && vm.clickBubble(over.sprite)) return;
       const s = vm.spriteUnderPointer();
       if (s) vm.clickSprite(s);
       return;

@@ -94,6 +94,8 @@ export interface VmSprite extends Pose, Tone {
     soundIds: string[];
     visible: boolean;
     bubble: string | null;
+    /** What its bubble says when a press on that is waited for. */
+    bursts?: string | null;
     /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
     young: 0 | 1 | 2;
     /** Of a clone: the how-manieth it is of all that were made since everything last stopped, from 1. Only for telling them apart by eye. */
@@ -223,6 +225,8 @@ export declare class Vm {
     releaseKeys(): void;
     mouseDown(): void;
     mouseUp(): void;
+    /** A press on its bubble. Whether that was waited for; when it was not, the press is for what is behind it. */
+    clickBubble(s: VmSprite): boolean;
     clickSprite(s: VmSprite, button?: string): void;
     /** What the gamepads say now. */
     padIs(now: PadState): void;

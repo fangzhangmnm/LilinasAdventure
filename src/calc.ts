@@ -6,7 +6,7 @@
  *  Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted,
  *  provided that this notice is preserved. */
 import * as M from "./exact-math/exact.ts";
-import { BITS, NORMAL, besselJ, beta, bitNot, combinations, erf, erfc, factorial, fromDms, gamma, gcd, lcm, permutations, quotient, roundTo, toBase, toDms } from "./numeric.ts";
+import { BITS, NORMAL, besselJ, beta, bitNot, combinations, erf, erfc, factorial, fromDms, gamma, gcd, lcm, permutations, quotient, realHarmonic, roundTo, toBase, toDms } from "./numeric.ts";
 import { CONVERSIONS, PHYSICAL } from "./quantities.ts";
 
 export const DEGREE = Math.PI / 180, GRADIAN = Math.PI / 200;
@@ -100,7 +100,7 @@ export const curvesOf = (field: string): CurveName[] => (Object.keys(CURVES) as 
 /** Blocks that work a number out of numbers, or words that write one: which inputs, in order, and how. A field FN picks one of several. */
 type Run = (...x: number[]) => number | string;
 export interface Calc { /** Undefined: it goes by the function, see inputsOf. */ inputs?: readonly string[]; run?: Run; fns?: Readonly<Record<string, Run>> }
-const A = ["A"], AB = ["A", "B"], ABC = ["A", "B", "C"];
+const A = ["A"], AB = ["A", "B"], ABC = ["A", "B", "C"], ABCD = [...ABC, "D"];
 export const CALCS: Readonly<Record<string, Calc>> = {
   op_power: { inputs: AB, run: power as Run },
   op_sqrt: { inputs: A, run: Math.sqrt as Run },
@@ -125,6 +125,7 @@ export const CALCS: Readonly<Record<string, Calc>> = {
   op_factorial: { inputs: A, fns: { single: (n: number) => factorial(n, 1), double: (n: number) => factorial(n, 2) } as Record<string, Run> },
   op_choosing: { inputs: AB, fns: { permutations, combinations } as Record<string, Run> },
   op_normal: { inputs: A, fns: NORMAL as Record<string, Run> },
+  op_realharmonic: { inputs: ABCD, run: realHarmonic as Run },
   op_physical: { inputs: [], fns: Object.fromEntries(Object.entries(PHYSICAL).map(([k, [v]]) => [k, () => v])) },
   op_unit: { inputs: A, fns: Object.fromEntries(Object.entries(CONVERSIONS).map(([k, q]) => [k, q.run])) as Record<string, Run> },
   op_constant: { inputs: [], fns: CONSTANTS as Record<string, Run> },

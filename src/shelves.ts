@@ -128,7 +128,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b("op_polar", { A: n(5), B: n(1) }),
     ] },
     { key: "counting", contents: [b("op_factorial", { A: n(5) }), b("op_choosing", { A: n(5), B: n(2) })] },
-    { key: "complex", contents: [soon("complexNumber"), soon("complexParts")] },
+    { key: "complex", contents: [soon("complexNumber"), soon("complexParts"), soon("complexHarmonic")] },
     { key: "calculus", contents: [
       b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
       b("op_integral", { FROM: n(0), TO: n(1), EACH: n(1) }), b("op_derivative", { AT: n(1), EACH: n(1) }), b("op_solve", { AT: n(1), EACH: n(0) }), soon("table"), soon("sequence"),
@@ -141,7 +141,7 @@ export const SUPPLIERS: readonly Supplier[] = [
         .flatMap((field) => [heading(S[field]), curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)]),
     ] },
     { key: "random", contents: [random, b("op_random01"), soon("cryptography")] },
-    { key: "beyond", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), soon("special"), soon("tensors")] },
+    { key: "beyond", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), soon("tensors")] },
   ] },
   { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },
 ];

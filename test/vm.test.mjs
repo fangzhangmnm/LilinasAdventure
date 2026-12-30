@@ -629,10 +629,13 @@ test("words by the letter, gates, bases", () => {
   assert.deepEqual([say("op_tobase", { A: 255 }, { FN: "16" }), say("op_frombase", { A: "-FF" }, { FN: "16" }), say("op_quotient", { A: -7, B: 2 }), say("op_physical", {}, { FN: "light_speed" })], ["FF", -255, -4, 299792458]);
   assert.match(heard(block("op_frombase", { A: "9" }, { FN: "8" }))[1][0].text, /算不出数/);
 });
-test("saying until the next press, not the one that began it", () => {
+test("saying until the bubble is pressed, and nothing else", () => {
   const vm = make([stack(block("event_click"), block("looks_sayuntilclick", { TEXT: "hi" }), block("motion_setx", { X: 9 }))]), a = vm.sprite("A");
   vm.mouseDown(); vm.clickSprite(a); run(vm, 5); assert.equal(a.bubble, "hi"); assert.equal(a.x, 0);
-  vm.mouseUp(); vm.mouseDown(); vm.tick(); assert.equal(a.bubble, null); assert.equal(a.x, 9);
+  vm.mouseUp(); vm.mouseDown(); vm.tick(); assert.equal(a.bubble, "hi", "a press elsewhere");
+  assert.equal(vm.clickBubble(a), true); vm.tick(); assert.equal(a.bubble, null); assert.equal(a.x, 9); assert.equal(vm.clickBubble(a), false);
+  const w = make([flag(block("looks_say", { TEXT: "hi" }))]); w.greenFlag(); w.tick(); assert.equal(w.clickBubble(w.sprite("A")), false, "nobody waits for it");
+  const none = make([flag(block("looks_sayuntilclick", { TEXT: "" }), block("motion_setx", { X: 9 }))]); none.greenFlag(); run(none, 2); assert.equal(none.sprite("A").x, 9);
 });
 test("costume by name or number, facing and touching a place, the camera to a sprite, one sound stopped", () => {
   const costumes = [{ id: "c1", name: "one" }, { id: "c2", name: "two" }];

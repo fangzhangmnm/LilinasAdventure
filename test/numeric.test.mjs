@@ -1,7 +1,7 @@
 // Numbers that take more than a line to work out, against known values. created 2026-12-29 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BITS, NORMAL, besselJ, beta, bitNot, combinations, derivative, erf, erfc, factorial, fromBase, fromDms, gamma, gcd, integral, lcm, permutations, quotient, roundTo, solve, toBase, toDms } from "../src/numeric.ts";
+import { BITS, NORMAL, besselJ, beta, bitNot, combinations, derivative, erf, erfc, factorial, fromBase, fromDms, gamma, gcd, integral, lcm, permutations, quotient, realHarmonic, roundTo, solve, toBase, toDms } from "../src/numeric.ts";
 import { mod } from "../src/calc.ts";
 import { CONVERSIONS, PHYSICAL } from "../src/quantities.ts";
 
@@ -27,6 +27,14 @@ test("special functions", () => {
   near(gamma(0.5), Math.sqrt(Math.PI)); near(gamma(-0.5), -2 * Math.sqrt(Math.PI)); near(gamma(4.5), 11.631728396567448); { let y = Math.sqrt(Math.PI); for (let k = 0.5; k < 170; k++) y *= k; near(gamma(170.5), y, 1e-12); } assert.equal(gamma(5), 24); assert.ok(Number.isNaN(gamma(-2)));
   near(beta(2, 3), 1 / 12); near(beta(100, 100), 2.2087606931994366e-61, 1e-10);
   near(besselJ(0, 1), 0.7651976865579666); near(besselJ(3, 5), 0.3648312306136670, 1e-12); near(besselJ(1, 0) + 1, 1); assert.ok(Number.isNaN(besselJ(0.5, 1)));
+});
+test("real spherical harmonics: the ones of graphics, and each has 1 over the sphere and 0 with another", () => {
+  const Y = realHarmonic, th = 0.7, ph = 0.4, x = Math.sin(th) * Math.cos(ph), y = Math.sin(th) * Math.sin(ph), z = Math.cos(th);
+  near(Y(0, 0, th, ph), 0.28209479177387814); near(Y(1, -1, th, ph), 0.4886025119029199 * y); near(Y(1, 0, th, ph), 0.4886025119029199 * z); near(Y(1, 1, th, ph), 0.4886025119029199 * x);
+  near(Y(2, -2, th, ph), 1.0925484305920792 * x * y); near(Y(2, 0, th, ph), 0.31539156525252005 * (3 * z * z - 1), 1e-12); near(Y(2, 2, th, ph), 0.5462742152960396 * (x * x - y * y), 1e-12);
+  const over = (f) => integral((t) => { let all = 0; for (let i = 0; i < 32; i++) all += f(t, (i * Math.PI) / 16); return (all * Math.PI) / 16 * Math.sin(t); }, 0, Math.PI);
+  near(over((t, p) => Y(7, -3, t, p) ** 2), 1, 1e-10); assert.ok(Math.abs(over((t, p) => Y(7, 3, t, p) * Y(5, 3, t, p))) < 1e-10);
+  assert.ok([Y(1, 2, 0, 0), Y(1.5, 0, 0, 0), Y(-1, 0, 0, 0)].every(Number.isNaN)); assert.ok(Number.isFinite(Y(500, 300, 1, 1)));
 });
 test("of an expression", () => {
   near(integral((x) => x * x, 0, 3), 9); near(integral((x) => Math.exp(x) * Math.sin(x), 0, Math.PI), (Math.exp(Math.PI) + 1) / 2); near(integral((x) => 1 / Math.sqrt(x), 0, 1), 2, 1e-9); near(integral((x) => x, 1, 0), -0.5); near(integral(Math.abs, -1, 2), 2.5, 1e-9);

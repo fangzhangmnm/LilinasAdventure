@@ -22,6 +22,7 @@
 //   op_quotient, op_percent, op_roundto, op_dms, op_todms, op_bitnot, op_gradians: inputs A, B, C, as many as it takes; what they do is in calc.ts.
 //   op_tobase, op_bits, op_fromradians, op_polar, op_factorial, op_choosing, op_normal, op_physical, op_unit: the same, with a field FN, a name in calc.ts;
 //     those of op_physical and op_unit are in quantities.ts. op_frombase: field FN, "2", "8" or "16", and input A, text.
+//   op_realharmonic: inputs A (l), B (m), C (θ), D (φ), radians; which convention is in numeric.ts.
 //   op_gate: field GATE, "xor", "nand", "nor" or "xnor". op_length, op_part (field SIDE, "first" or "last"; B, how many), op_substring (from B to C, both
 //     included): of the text A, counted in code points, the first being 1.
 //   op_random01: from 0 up to but not 1.
@@ -84,7 +85,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.31.0";
+export const FORMAT_VERSION = "1.32.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

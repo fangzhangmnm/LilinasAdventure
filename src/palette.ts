@@ -11,6 +11,10 @@ export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER
 const USUAL = 190, LEAST = 90;
 /** What is left for the scripts, whatever is asked for. */
 const SCRIPTS = 160;
+/** On the label that says whose the stands under it are. And the room over the name of a stand, over the line between two suppliers, under that line. */
+const OWNER = "la-supplier", OVER_STAND = 26, OVER_LINE = 30, UNDER_LINE = 12;
+const labelled = (item: Blockly.FlyoutItem): Blockly.FlyoutButton | null => { const e = item.getElement(); return e instanceof Blockly.FlyoutButton && e.isLabel() ? e : null; };
+const isOwner = (label: Blockly.FlyoutButton): boolean => label.getFocusableElement().classList.contains(OWNER);
 
 let wanted = USUAL;
 class Palette extends ContinuousFlyout {
@@ -21,6 +25,18 @@ class Palette extends ContinuousFlyout {
     inside.scrollbar?.dispose(); // that one only goes up and down
     inside.scrollbar = new Blockly.ScrollbarPair(inside, true, true, "blocklyFlyoutScrollbar", this.SCROLLBAR_MARGIN);
     inside.scrollbar.setContainerVisible(false);
+    // the first stand of a supplier begins where the name of the supplier does
+    const self = this as unknown as { recordScrollPositions: () => void; scrollPositions: Map<string, number> }, plugin = self.recordScrollPositions.bind(this);
+    self.recordScrollPositions = () => {
+      plugin();
+      let owner: number | null = null;
+      for (const item of this.getContents()) {
+        const label = labelled(item);
+        if (!label) continue;
+        if (isOwner(label)) owner = Math.max(0, label.getPosition().y - UNDER_LINE);
+        else if (owner !== null && this.toolboxItemIsLabel(item)) { self.scrollPositions.set(label.getButtonText(), owner); owner = null; }
+      }
+    };
   }
   protected override setMetrics_(ratio: { x: number; y: number }): void {
     if (this.isVisible() && typeof ratio.x === "number") {
@@ -50,16 +66,24 @@ class Palette extends ContinuousFlyout {
     }
     edge();
   }
-  /** Small ones that belong together stand side by side, as many as there is room for. */
+  /** Small ones that belong together stand side by side, as many as there is room for. Room over the name of a stand, and a line between two suppliers. */
   protected override layout_(contents: Blockly.FlyoutItem[]): void {
     this.workspace_.scale = this.getFlyoutScale();
     const start = this.MARGIN + this.tabWidth_, room = (wanted - 8) / this.workspace_.scale; // the bar on the right is that thin
-    let x = start, y = this.MARGIN, tall = 0, row: readonly string[] | undefined;
+    let x = start, y = this.MARGIN, tall = 0, row: readonly string[] | undefined, bottom = 0, named = true;
     for (const item of contents) {
       const e = item.getElement(), r = e.getBoundingRectangle(), gap = item.getType() === "sep";
       const mine = e instanceof Blockly.BlockSvg ? ABREAST.find((q) => q.includes(e.type)) : undefined;
       if (gap && row) { tall = Math.max(tall, r.getHeight()); continue; } // the gap under the last one: only taken when the row is over
       if (row && (mine !== row || x + r.getWidth() > room)) { y += tall; x = start; tall = 0; }
+      const label = labelled(item), owner = !!label && isOwner(label);
+      if (owner) {
+        if (bottom) y = Math.max(y, bottom + OVER_LINE) + UNDER_LINE;
+        const group = label.getFocusableElement();
+        group.querySelector("line")?.remove();
+        if (bottom) Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.LINE, { x1: -start, x2: 4000, y1: -UNDER_LINE, y2: -UNDER_LINE }, group);
+      } else if (label && !named && this.toolboxItemIsLabel(item)) y = Math.max(y, bottom + OVER_STAND);
+      if (!gap) { named = owner; bottom = y + r.getHeight(); }
       e.moveBy(x - r.left, y - r.top);
       if (mine) { x += r.getWidth() + 6; tall = Math.max(tall, r.getHeight() + this.GAP_Y); } else y += r.getHeight();
       row = mine;
@@ -73,6 +97,10 @@ let edge = (): void => {};
 
 /** The names on the left. The palette never closes, so one of them is always the one it shows: pressing that one goes back to where it begins. */
 class ShelfList extends ContinuousToolbox {
+  /** The names of the suppliers are in the palette as well. The plugin calls this without `this`. */
+  protected override convertToolboxItemToFlyoutItems(item: Blockly.IToolboxItem): Blockly.utils.toolbox.FlyoutItemInfoArray {
+    return item instanceof SupplierName ? [{ kind: "label", text: item.supplier, "web-class": OWNER } as Blockly.utils.toolbox.FlyoutItemInfo] : super.convertToolboxItemToFlyoutItems(item);
+  }
   override clearSelection(): void { /* the plugin's own would leave none, and the first one after the next block taken out */ }
   protected override onClick_(e: PointerEvent): void {
     const before = this.getSelectedItem();
@@ -85,7 +113,8 @@ class ShelfList extends ContinuousToolbox {
 /** Over the names of its stands: whose they are. */
 class SupplierName extends Blockly.ToolboxItem {
   private readonly div = el("div", "supplier");
-  override init(): void { this.div.id = this.getId(); this.div.textContent = String((this.toolboxItemDef_ as { name?: string }).name); }
+  get supplier(): string { return String((this.toolboxItemDef_ as { name?: string }).name); }
+  override init(): void { this.div.id = this.getId(); this.div.textContent = this.supplier; }
   override getDiv(): Element { return this.div; }
   override dispose(): void { this.div.remove(); }
 }

@@ -194,6 +194,8 @@ export interface VmSprite extends Pose, Tone {
   soundIds: string[];
   visible: boolean;
   bubble: string | null;
+  /** What its bubble says when a press on that is waited for. */
+  bursts?: string | null;
   /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
   young: 0 | 1 | 2;
   /** Of a clone: the how-manieth it is of all that were made since everything last stopped, from 1. Only for telling them apart by eye. */
@@ -465,6 +467,12 @@ export class Vm {
   releaseKeys(): void { this.held.clear(); this.tapped.clear(); }
   mouseDown(): void { this.mouse.down = true; this.clicked = true; }
   mouseUp(): void { this.mouse.down = false; }
+  /** A press on its bubble. Whether that was waited for; when it was not, the press is for what is behind it. */
+  clickBubble(s: VmSprite): boolean {
+    if (s.bubble === null || s.bursts !== s.bubble) return false;
+    s.bubble = s.bursts = null;
+    return true;
+  }
   clickSprite(s: VmSprite, button = "left"): void {
     this.startHats(["event_click", "event_clickbutton"], this.present([s]), true, (n) => (n.type === "event_click" ? button === "left" : n.fields.BUTTON === button));
   }
@@ -690,8 +698,8 @@ export class Vm {
       }
       case "looks_sayuntilclick": {
         const v = val("TEXT"), mine = v === "" ? null : show(v);
-        s.bubble = mine;
-        try { do yield; while (still() && !this.clicked); } finally { if (s.bubble === mine) s.bubble = null; } // not the press that began it
+        s.bubble = s.bursts = mine;
+        try { do yield; while (still() && mine !== null && s.bubble === mine); } finally { if (s.bubble === mine) s.bubble = null; } // over as well when it says something else by now
         return;
       }
       case "looks_costume": if (this.masks.has(String(n.fields.COSTUME))) s.costumeId = String(n.fields.COSTUME); return;

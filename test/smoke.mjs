@@ -363,7 +363,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
     assert.equal(await rows.count(), 1);
     await page.keyboard.press("Escape"); assert.equal(await input.inputValue(), "");
-    await page.keyboard.type("赋值"); await page.keyboard.press("Enter");
+    await page.keyboard.type("赋值"); await page.keyboard.press("Enter"); await page.waitForTimeout(500);
     assert.ok((await blocks()).some((b) => b.type === "data_setcell"));
     // Tab is a letter's neighbour, not a key of the game; no window while the stage is enlarged
     await page.locator("#big").click(); await page.keyboard.press("Tab"); assert.equal(await page.locator(".finder").count(), 0); await page.locator("#big").click();
@@ -535,7 +535,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.deepEqual(plain(await tree()), before);
     assert.deepEqual((await tree(1)).length, 3);
     assert.equal((await saved()).variables.length, 3);
-    await page.locator(".blocklyToolboxCategory", { hasText: "二维舞台" }).click(); await page.waitForTimeout(600);
+    await page.locator(".blocklyToolboxCategory", { hasText: "动作" }).click(); await page.waitForTimeout(600);
     await hand.drag(await u.grip("motion_move", ".blocklyFlyout"), await card());
     assert.deepEqual(plain(await tree()), before);
     there = await tree(1); assert.equal(there.length, 4);
@@ -1373,7 +1373,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await hand.twice({ x: at.right - 16, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
     await take("运算与条件", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
     await take("运算与条件", "op_choose", { x: 420, y: 280 }); assert.equal(await say("op_choose"), "0");
-    await take("三角与坐标", "op_fn1", { x: 420, y: 360 }, 4); // the one with sin
+    await take("三角与坐标", "op_fn1", { x: 420, y: 360 }, 5); // the one with sin
     await tap(page.locator(`${WS} .op_fn1 .blocklyDropdownField, ${WS} .op_fn1 .blocklyDropdownText`).first()); await page.waitForTimeout(400);
     await page.screenshot({ path: `tmp/math-${touch ? "touch" : "mouse"}.png` });
     await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: /^cos$/ })); await page.waitForTimeout(900);
