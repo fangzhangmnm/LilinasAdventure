@@ -6,6 +6,12 @@ export type Value = number | string | boolean;
 
 /** What it says when it is said, or put into text. */
 export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : String(v));
+/** Where in a text another one begins, in letters (code points), the first being 1; 0: nowhere. Capitals matter, and nothing at all is at the very beginning: as in Python. */
+export const findText = (text: string, what: string): number => { const at = text.indexOf(what); return at < 0 ? 0 : [...text.slice(0, at)].length + 1; };
+/** How many times it is in there, none of them overlapping, and the text with something else in all those places. By letters where there is nothing to look for, as Python does. */
+const between = (text: string, what: string): string[] => (what === "" ? ["", ...text, ""] : text.split(what));
+export const countText = (text: string, what: string): number => between(text, what).length - 1;
+export const replaceText = (text: string, what: string, by: string): string => between(text, what).join(by);
 
 /** The number this stands for, or null when it is no number at all but words. NaN is what a calculation came to, and stays that. */
 export function readNumber(v: Value): number | null {

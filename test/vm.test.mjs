@@ -622,6 +622,13 @@ test("integral, slope and root of what is in EACH; a letter is what it is there;
   const [y, told] = heard(through("op_solve", "x", 1, op("add", square(), 1))); assert.ok(Number.isNaN(y)); assert.equal(told.length, 1); assert.match(told[0].text, /初值/);
   assert.match(heard(big("op_integral", "x", -1, 1, op("divide", 1, letter("x"))))[1][0].text, /算不出数/);
 });
+test("text looked for in a text, counted, replaced; capitals matter; an empty one as in Python", () => {
+  const say = (type, inputs, fields) => heard(block(type, inputs, fields))[0], has = (A, B, HOW) => say("op_has", { A, B }, { HOW });
+  assert.deepEqual([has("苹果派", "果", "in"), has("苹果派", "果", "start"), has("苹果派", "苹", "start"), has("苹果派", "派", "end"), has("Abc", "a", "in"), has("abc", "", "in")].map(String), ["true", "false", "true", "true", "false", "true"]);
+  assert.deepEqual([say("op_find", { A: "😀苹果", B: "苹果" }), say("op_find", { A: "abc", B: "z" }), say("op_find", { A: "abc", B: "" }), say("op_count", { A: "aaaa", B: "aa" }), say("op_count", { A: "abc", B: "z" }), say("op_count", { A: "a😀", B: "" })], [2, 0, 1, 2, 0, 3]);
+  assert.deepEqual([say("op_replace", { A: "a.b.c", B: ".", C: "$&" }), say("op_replace", { A: "a😀", B: "", C: "-" }), say("op_find", { A: 12.5, B: 5 })], ["a$&b$&c", "-a-😀-", 4]);
+  assert.deepEqual(["upper", "lower", "strip"].map((HOW) => say("op_recase", { A: " Abc " }, { HOW })), [" ABC ", " abc ", "Abc"]);
+});
 test("words by the letter, gates, bases", () => {
   const say = (type, inputs, fields) => heard(block(type, inputs, fields))[0];
   assert.deepEqual([say("op_length", { A: "你好😀" }), say("op_part", { A: "你好😀", B: 1 }, { SIDE: "last" }), say("op_part", { A: "abc", B: 9 }, { SIDE: "first" }), say("op_part", { A: "abc", B: 0 }, { SIDE: "last" }), say("op_substring", { A: "abcde", B: 2, C: 4 }), say("op_substring", { A: "abc", B: 3, C: 1 }), say("op_substring", { A: "abc", B: -5, C: 1 })], [3, "😀", "abc", "", "bcd", "", "a"]);

@@ -45,7 +45,7 @@ import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
-import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf, countText, findText, replaceText } from "./values.ts";
 import type { Warning } from "./warnings.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
@@ -1044,6 +1044,14 @@ export class Vm {
         return (n.fields.SIDE === "last" ? all.slice(all.length - many) : all.slice(0, many)).join("");
       }
       case "op_substring": return [...textOf(val("A"))].slice(Math.max(0, Math.round(number("B")) - 1), Math.max(0, Math.round(number("C")))).join("");
+      case "op_has": {
+        const text = textOf(val("A")), what = textOf(val("B")), how = n.fields.HOW;
+        return how === "start" ? text.startsWith(what) : how === "end" ? text.endsWith(what) : text.includes(what);
+      }
+      case "op_find": return findText(textOf(val("A")), textOf(val("B")));
+      case "op_count": return countText(textOf(val("A")), textOf(val("B")));
+      case "op_replace": return replaceText(textOf(val("A")), textOf(val("B")), textOf(val("C")));
+      case "op_recase": { const text = textOf(val("A")), how = n.fields.HOW; return how === "upper" ? text.toUpperCase() : how === "lower" ? text.toLowerCase() : text.trim(); }
       case "op_frombase": { const y = fromBase(String(val("A")), Number(n.fields.FN)); if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult); return y; }
       case "op_join": return textOf(val("A")) + textOf(val("B"));
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));

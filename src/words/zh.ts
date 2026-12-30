@@ -430,7 +430,7 @@ export const zh = {
   /** On the lines of an if and a switch, and in the menu of their plus. */
   elseIf: "否则如果", switchCase: "是", otherwise: "否则", addCase: "是……",
   /** What is filled in on the blocks in the palette. The template has the slot in it. */
-  samples: { hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字" },
+  samples: { pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字" },
 
   /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
   blocks: {
@@ -546,6 +546,11 @@ export const zh = {
     op_length: "%1 有几个字",
     op_part: "%1 的 %2 %3 个字",
     op_substring: "%1 的第 %2 到第 %3 个字",
+    op_has: "%1 %2 %3 ?",
+    op_find: "%1 里 %2 在第几个字",
+    op_count: "%1 里有几个 %2",
+    op_replace: "把 %1 里的 %2 都换成 %3",
+    op_recase: "%1 %2",
     op_quotient: "%1 除以 %2 的商",
     op_roundto: "%1 四舍五入到 %2 位小数",
     op_todms: "%1 度写成度分秒",
@@ -561,11 +566,11 @@ export const zh = {
     op_solve: "解出 %1 %2 从 %3 附近找，使 0 = %4",
   },
   /** Which of its words opens the list of the blocks that can take its place: the first, if not said here. Those in the list whose own words are not enough; and a sprite, in there. */
-  swapWord: { op_mod: 1, op_quotient: 1, op_randomint: 2, op_randomreal: 2, control_clone: 1, control_clonerelative: 1, control_cloneabsolute: 1, data_setcell: 1, data_changecell: 1, sound_changeeffect: 1, sound_seteffect: 1, op_part: 1 } as Readonly<Record<string, number | undefined>>,
+  swapWord: { op_mod: 1, op_quotient: 1, op_randomint: 2, op_randomreal: 2, control_clone: 1, control_clonerelative: 1, control_cloneabsolute: 1, data_setcell: 1, data_changecell: 1, sound_changeeffect: 1, sound_seteffect: 1, op_part: 1, op_find: 1 } as Readonly<Record<string, number | undefined>>,
   swapNames: { "op_fn3:min": "min（三个数）", "op_fn3:max": "max（三个数）", "op_fn3:hypot": "hypot（三个数）" } as Readonly<Record<string, string | undefined>>,
   swapWho: "角色",
   /** What can be picked on a block. */
-  menu: { leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
+  menu: { contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */
   /** The sticks of a gamepad. */
   axes: { leftx: "左摇杆 x", lefty: "左摇杆 y", rightx: "右摇杆 x", righty: "右摇杆 y" },
@@ -577,6 +582,11 @@ export const zh = {
   suppliers: { basic: "基本语言", objects: "面向对象与协程", stage: "二维舞台", science: "科学计算", embedded: "嵌入式" },
   stands: { control: "控制结构", state: "值与状态", logic: "运算与条件", words: "文字", custom: "自制积木", life: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", touch: "碰撞", camera: "镜头", input: "输入", sound: "声音", arithmetic: "算术", algebra: "代数", trigonometry: "三角与坐标", counting: "排列组合", complex: "复数", calculus: "微积分", statistics: "统计学", matrices: "矢量和矩阵", nature: "理化生", random: "随机数与密码学", beyond: "991 之外", embedded: "还没有展位" },
   soon: {
+    askPlayer: "询问玩家 / 选项（choices）",
+    textLists: "拆成列表 / 把列表连起来（split / join）",
+    ofOther: "……的……：别的角色的坐标和变量",
+    warps: "角色变形：鱼眼 / 漩涡 / 像素化 / 马赛克",
+    transitions: "转场 gallery：整个画面",
     complexHarmonic: "复球谐 Yₗᵐ",
     forI: "for i 从…到…，可加步长",
     forEach: "foreach：逐个取列表里的",
@@ -622,6 +632,11 @@ export const zh = {
     op_length: "长度, 字数",
     op_part: "截取, 开头, 结尾, head, tail",
     op_substring: "截取, 子串, substr",
+    op_has: "in, contains, startswith, endswith, 前缀, 后缀",
+    op_find: "find, index, 查找, 位置",
+    op_count: "count, 数一数, 出现几次",
+    op_replace: "replace, 替换",
+    op_recase: "upper, lower, strip, trim, 空格",
     op_randomreal: "随机数, 均匀分布",
     op_percent: "百分号, 百分之",
     op_dms: "度分秒, 六十进制",

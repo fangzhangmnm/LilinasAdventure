@@ -481,6 +481,9 @@ export declare const zh: {
     addCase: string;
     /** What is filled in on the blocks in the palette. The template has the slot in it. */
     samples: {
+        pie: string;
+        apple: string;
+        pear: string;
         hello: string;
         joinA: string;
         joinB: string;
@@ -601,6 +604,11 @@ export declare const zh: {
         op_length: string;
         op_part: string;
         op_substring: string;
+        op_has: string;
+        op_find: string;
+        op_count: string;
+        op_replace: string;
+        op_recase: string;
         op_quotient: string;
         op_roundto: string;
         op_todms: string;
@@ -621,6 +629,12 @@ export declare const zh: {
     swapWho: string;
     /** What can be picked on a block. */
     menu: {
+        contains: string;
+        startsWith: string;
+        endsWith: string;
+        upper: string;
+        lower: string;
+        strip: string;
         leftButton: string;
         middleButton: string;
         rightButton: string;
@@ -775,6 +789,11 @@ export declare const zh: {
         embedded: string;
     };
     soon: {
+        askPlayer: string;
+        textLists: string;
+        ofOther: string;
+        warps: string;
+        transitions: string;
         complexHarmonic: string;
         forI: string;
         forEach: string;

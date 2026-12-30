@@ -56,7 +56,7 @@ const S = T.sections;
 export const SUPPLIERS: readonly Supplier[] = [
   { key: "stage", stands: [
     { key: "talk", contents: [
-      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), soon("dialogBox"), soon("textScreen"), soon("dialogLook"),
+      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), soon("dialogBox"), soon("textScreen"), soon("dialogLook"), soon("askPlayer"),
     ] },
     { key: "motion", contents: [
       b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
@@ -66,7 +66,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }), b("motion_rotationstyle"),
       b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"),
     ] },
-    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber")] },
+    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), soon("warps"), soon("transitions")] },
     { key: "touch", contents: [b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) })] },
     { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
     // the two hats are only here for the time being
@@ -98,6 +98,8 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "words", contents: [
       b("op_join", { A: t(T.samples.joinA), B: t(T.samples.joinB) }), b("op_format", { [SLOT + T.samples.slot]: t(T.starter.lilina) }), b("op_length", { A: t(T.samples.hello) }), b("op_part", { A: t(T.samples.hello), B: n(1) }), b("op_substring", { A: t(T.samples.hello), B: n(1), C: n(2) }),
+      b("op_has", { A: t(T.samples.pie), B: t(T.samples.apple) }), b("op_find", { A: t(T.samples.pie), B: t(T.samples.apple) }), b("op_count", { A: t(T.samples.pie), B: t(T.samples.apple) }),
+      b("op_replace", { A: t(T.samples.pie), B: t(T.samples.apple), C: t(T.samples.pear) }), b("op_recase", { A: t("Hello") }), soon("textLists"),
     ] },
     { key: "custom", contents: [{ kind: "own" }] },
   ] },
@@ -105,7 +107,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "life", contents: [
       b("event_onstage"),
       b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
-      b("scene_enter"), b("scene_leave"), b("scene_switch"),
+      b("scene_enter"), b("scene_leave"), b("scene_switch"), soon("ofOther"),
     ] },
     { key: "message", contents: [
       b("control_wait", { SECS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),

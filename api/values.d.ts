@@ -1,6 +1,10 @@
 export type Value = number | string | boolean;
 /** What it says when it is said, or put into text. */
 export declare const textOf: (v: Value) => string;
+/** Where in a text another one begins, in letters (code points), the first being 1; 0: nowhere. Capitals matter, and nothing at all is at the very beginning: as in Python. */
+export declare const findText: (text: string, what: string) => number;
+export declare const countText: (text: string, what: string) => number;
+export declare const replaceText: (text: string, what: string, by: string) => string;
 /** The number this stands for, or null when it is no number at all but words. NaN is what a calculation came to, and stays that. */
 export declare function readNumber(v: Value): number | null;
 /** A number may be typed as a fraction, 7/7 or -1/10: it stays on the block as typed. Null when this is not one. */

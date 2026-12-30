@@ -24,7 +24,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["data_setcell", "data_changecell"], ["data_showcell", "data_hidecell"],
   ["op_mod", "op_quotient"], ["op_and", "op_or", "op_gate:xor", "op_gate:nand", "op_gate:nor", "op_gate:xnor"],
   ["op_round", "op_floor", "op_ceil", "op_fn1:trunc", "op_fn1:fract"], ["op_fn2:min", "op_fn2:max", "op_fn3:min", "op_fn3:max", "op_fn3:clamp"], ["op_abs", "op_fn1:sign"],
-  ["op_randomint", "op_randomreal"], ["op_part", "op_substring"],
+  ["op_randomint", "op_randomreal"], ["op_part", "op_substring"], ["op_find", "op_count"],
   ["control_clone", "control_clonerelative", "control_cloneabsolute"], ["scene_enter", "scene_leave"],
   ["control_wait", "control_waituntil", "event_waitreceived"], ["event_broadcast", "event_broadcastwait", "event_broadcastself"], ["event_showmessages", "event_hidemessages"],
   ["op_dms", "op_todms"], ["op_tobase", "op_frombase"], ["op_bits:and", "op_bits:or", "op_bits:xor", "op_bits:xnor", "op_bitnot"],
