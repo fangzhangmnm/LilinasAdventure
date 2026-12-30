@@ -45,7 +45,7 @@ import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
-import { type Value, isEqual, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import type { Warning } from "./warnings.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
@@ -151,18 +151,6 @@ function typed(program: Program, id: string): Value | null {
 }
 /** There is one value of it, not one in each clone. */
 const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
-/** Which goes first. NaN when one of them is: then none does. Whether they are equal is isEqual. */
-function compare(a: Value, b: Value): number {
-  if (Number.isNaN(a) || Number.isNaN(b)) return NaN;
-  const blank = (v: Value) => typeof v === "string" && v.trim() === "";
-  const na = Number(a), nb = Number(b);
-  if (blank(a) || blank(b) || Number.isNaN(na) || Number.isNaN(nb)) {
-    const sa = textOf(a).toLowerCase(), sb = textOf(b).toLowerCase();
-    return sa < sb ? -1 : sa > sb ? 1 : 0;
-  }
-  return na === nb ? 0 : na - nb;
-}
-
 /** One of these by its name, or else by its number, round and round. */
 function named(own: readonly string[], all: readonly { id: string; name: string }[], what: Value): string | undefined {
   const name = textOf(what), count = parseInt(name, 10);
@@ -830,7 +818,7 @@ export class Vm {
   }
   /** What stands in the sockets for these parameters. */
   private handed(t: Thread, id: string, n: Node, params: readonly Param[]): [string, Value][] {
-    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? false : ""]);
+    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? toBool(this.sorry(t.sprite, id)) : ""]);
   }
 
   /** What a block that makes a new one of `of` says its variables begin with. */
@@ -975,17 +963,23 @@ export class Vm {
   private input(t: Thread, id: string, name: string, literal = false): Value {
     const program = t.program();
     const child = program?.nodes.get(id)?.inputs[name];
-    if (!program || !child) return "";
+    if (!program) return "";
+    if (!child) return this.sorry(t.sprite, id);
     return (literal ? typed(program, child) : null) ?? this.value(t.sprite, program, child);
   }
 
   private value(s: VmSprite, program: Program, id: string): Value {
     const n = program.nodes.get(id);
     if (!n) return "";
-    const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : ""; };
+    const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : this.sorry(s, id); };
     const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typed(program, c) : null) ?? val(name); };
     const number = (name: string): number => toNumber(val(name));
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]));
+    const ordered = (holds: (c: number) => boolean): boolean => {
+      const c = order(either("A"), either("B"));
+      if (c === null) this.warn(s, id, "order", T.warnNoOrder);
+      return c !== null && holds(c);
+    };
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
     switch (n.type) {
       case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && readFraction(v)?.value) || toNumber(v); }
@@ -1026,11 +1020,11 @@ export class Vm {
         return NaN;
       }
       case "op_randomreal": return reckon((a, b) => a + this.random() * (b - a), "A", "B");
-      case "op_gt": return compare(either("A"), either("B")) > 0;
-      case "op_lt": return compare(either("A"), either("B")) < 0;
+      case "op_gt": return ordered((c) => c > 0);
+      case "op_lt": return ordered((c) => c < 0);
       case "op_equals": return isEqual(either("A"), either("B"));
-      case "op_ge": return compare(either("A"), either("B")) >= 0;
-      case "op_le": return compare(either("A"), either("B")) <= 0;
+      case "op_ge": return ordered((c) => c >= 0);
+      case "op_le": return ordered((c) => c <= 0);
       case "op_ne": return !isEqual(either("A"), either("B"));
       case "op_approx": return reckon((a, b) => Number(isApprox(a, b)), "A", "B") === 1;
       case "op_choose": return either(toBool(val("COND")) ? "A" : "B"); // the other one is not worked out
@@ -1090,6 +1084,11 @@ export class Vm {
   }
   private warn(s: VmSprite, blockId: string, why: string, text: string): void {
     this.onWarning({ who: s.id, where: blockId, why, text });
+  }
+  /** Nothing stands in a slot that was read: the program is not finished there. It goes on as if with no. */
+  private sorry(s: VmSprite, blockId: string): Value {
+    this.warn(s, blockId, "sorry", T.warnSorry);
+    return "";
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = String(got);

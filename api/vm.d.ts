@@ -290,6 +290,8 @@ export declare class Vm {
     /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
     private reckon;
     private warn;
+    /** Nothing stands in a slot that was read: the program is not finished there. It goes on as if with no. */
+    private sorry;
     private notNumber;
     private touching;
     /** The sprite or any of its clones, in the same scene. */

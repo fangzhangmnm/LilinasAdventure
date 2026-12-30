@@ -303,6 +303,8 @@ export declare const zh: {
     warnOk: string;
     warnWords: (slot: string, got: string) => string;
     warnBlank: (slot: string) => string;
+    warnSorry: string;
+    warnNoOrder: string;
     warnNaN: string;
     warnBlockNoResult: string;
     warnOutside: string;

@@ -12,7 +12,7 @@
 //
 // What blocks have besides what Blockly writes for any block:
 //   la_number: NUM may also be a fraction as it was typed, "7/7". A la_text typed straight into data_setcell, a comparison, op_choose or an argument of a custom block is
-//     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. How: values.ts.
+//     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. What is equal and what goes first: values.ts.
 //   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
@@ -86,7 +86,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.34.0";
+export const FORMAT_VERSION = "1.35.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

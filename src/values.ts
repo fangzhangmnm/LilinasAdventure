@@ -29,3 +29,12 @@ export const readTyped = (typed: string): Value => readFraction(typed)?.value ??
 
 /** As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. */
 export const isEqual = (a: Value, b: Value): boolean => (typeof a === "string" || typeof b === "string" ? a === b : Number(a) === Number(b));
+
+/** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not: those cannot be put in order. */
+export function order(a: Value, b: Value): number | null {
+  if (typeof a !== "string" && typeof b !== "string") { const x = Number(a), y = Number(b); return x === y ? 0 : x < y ? -1 : x > y ? 1 : NaN; }
+  if (typeof a !== "string" || typeof b !== "string") return null;
+  const p = [...a], q = [...b], i = p.findIndex((c, k) => c !== q[k]);
+  return i < 0 ? p.length - q.length : i >= q.length ? 1 : p[i]!.codePointAt(0)! - q[i]!.codePointAt(0)!;
+}

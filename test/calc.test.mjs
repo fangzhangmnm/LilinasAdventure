@@ -73,18 +73,28 @@ test("constants, logarithms of any base, three numbers", () => {
 });
 test("they say so when something is no number, once, and go on", () => {
   const vm = make(), said = (b, value, ...texts) => { vm.said.length = 0; assert.ok(Object.is(vm.report("A", b), value)); assert.deepEqual(vm.said.map((w) => w.where), texts.map(() => b.id)); texts.forEach((t, i) => assert.match(vm.said[i].text, t)); };
-  said(op("abs", ["abc"]), 0, /第 1 个槽 接到的是文字“abc”/); said(op("fn2", [3], "max"), 3, /第 2 个槽 接到的是空的/); said(op("sqrt", [-1]), NaN, /算不出数/); said(op("fn1", [-1], "ln"), NaN, /算不出数/);
+  said(op("abs", ["abc"]), 0, /第 1 个槽 接到的是文字“abc”/); said(op("fn2", [3, ""], "max"), 3, /第 2 个槽 接到的是空的/); said(op("sqrt", [-1]), NaN, /算不出数/); said(op("fn1", [-1], "ln"), NaN, /算不出数/);
   said(op("abs", [" -3 "]), 3); said(op("abs", [block("op_gt", { A: 2, B: 1 })]), 1); said(op("fn1", [0], "ln"), -Infinity);
 });
-test("at least, at most, not equal; words too, as with > < =", () => {
+test("at least, at most, not equal; words by code point, as in Julia", () => {
   const vm = make(), all = (A, B) => ["ge", "le", "ne"].map((t) => vm.report("A", op(t, [A, B])));
-  assert.deepEqual(all(1, 2), [false, true, true]); assert.deepEqual(all("7/7", 1), [true, true, false]); assert.deepEqual(all("b", "A"), [true, false, true]); assert.deepEqual(all("Go", "go"), [true, true, true]);
+  assert.deepEqual(all(1, 2), [false, true, true]); assert.deepEqual(all("7/7", 1), [true, true, false]); assert.deepEqual(all("b", "A"), [true, false, true]); assert.deepEqual(all("Go", "go"), [false, true, true]);
+  const words = (s) => op("join", [s, ""]), before = (A, B) => { vm.said.length = 0; return [vm.report("A", op("lt", [A, B])), vm.report("A", op("gt", [A, B])), vm.said.length]; };
+  assert.deepEqual(before(words("10"), words("9")), [true, false, 0]); assert.deepEqual(before(9, 10), [true, false, 0]); assert.deepEqual(before("Banana", "apple"), [true, false, 0]);
+  assert.deepEqual(before("ab", "abc"), [true, false, 0]); assert.deepEqual(before("", "a"), [true, false, 0]); assert.deepEqual(before("\uffee", "😀"), [true, false, 0]);
+  assert.deepEqual(before(words("50"), 60), [false, false, 2]); assert.match(vm.said[0].text, /比不出大小/); assert.deepEqual(before("", 0), [false, false, 2]);
+  assert.deepEqual(all(words("50"), 50), [false, false, true]); vm.said.length = 0; assert.deepEqual(all(op("divide", [0, 0]), 5), [false, false, true]);
+});
+test("an empty slot is work not done yet: it runs as no, and says so where it is read", () => {
+  const vm = make(), yes = block("op_gt", { A: 2, B: 1 }), said = (b) => { vm.said.length = 0; return [vm.report("A", b), ...vm.said.map((w) => w.why)]; };
+  assert.deepEqual(said(block("op_not")), [true, "sorry"]); assert.deepEqual(said(block("op_and", { A: yes })), [false, "sorry"]);
+  assert.deepEqual(said(block("op_or", { A: yes })), [true]); assert.deepEqual(said(op("join", ["", "a"])), ["a"]);
 });
 test("if - then - otherwise hands over whatever is there, and works out one side only", () => {
   let calls = 0; const vm = make([], () => { calls++; return 0; }), pick = (COND, A, B) => vm.report("A", block("op_choose", { COND, A, B })), chance = () => block("op_randomint", { A: 1, B: 2 });
   const yes = block("op_gt", { A: 2, B: 1 }), no = block("op_lt", { A: 2, B: 1 });
   assert.equal(pick(yes, 5, chance()), 5); assert.equal(calls, 0); assert.equal(pick(no, 5, chance()), 1); assert.equal(calls, 1); assert.equal(pick(yes, "左", 1), "左");
-  assert.equal(vm.report("A", block("op_choose", { A: 5, B: 6 })), 6); assert.deepEqual(vm.said, []);
+  assert.equal(vm.report("A", block("op_choose", { A: 5, B: 6 })), 6); assert.deepEqual(vm.said.map((w) => w.why), ["sorry"]);
 });
 test("a file with a function that is not there is refused", () => {
   const known = new Set([...Object.keys(CALCS), "la_number"]), open = (b) => parseProject(writeProject(project([b])), known);

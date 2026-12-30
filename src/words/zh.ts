@@ -322,6 +322,8 @@ export const zh = {
   warnOk: "知道了",
   warnWords: (slot: string, got: string) => `${slot} 接到的是文字“${got}”，不是数，当 0 算。`,
   warnBlank: (slot: string) => `${slot} 接到的是空的，当 0 算。`,
+  warnSorry: "这块积木还有空没填，先当「假」算。",
+  warnNoOrder: "一边是数，一边是文字，比不出大小，当不成立算。",
   warnNaN: "这块积木接到的数是 NaN，前面没有算出数来。当 0 算。",
   warnBlockNoResult: "这块积木现在算不出数，比如 0 除以 0、负数开平方、负数取对数。",
   warnOutside: "这片下标不在它那块求和、求积里面，当 0 算。",
