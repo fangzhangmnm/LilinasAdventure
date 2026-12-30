@@ -24,6 +24,7 @@ const run = (vm, ticks) => { for (let i = 0; i < ticks; i++) vm.tick(); };
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 const v1 = { id: "v1", name: "score", value: 0, shown: true, spriteId: null };
 const get = () => block("data_get", {}, { VAR: { id: "v1" } });
+const imported = { type: "data_importboard", id: "I", extraState: { cells: ["v1"] } };
 const change = (n) => block("data_changecell", { CELL: block("data_get", {}, { VAR: { id: "v1" } }), VALUE: n });
 
 test("directions: 90 is right, 0 is up, turning right is clockwise", () => {
@@ -433,9 +434,9 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
     framesPerSecond: 60, messagesShown: false,
     costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", png, unitsPerPixel: 0.25, shapes: [] }],
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
-    sounds, ...oneScene(sprite("A", 0, [flag(change(1)), { type: "data_board", id: "B", extraState: { cells: ["v2"] } }]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
+    sounds, ...oneScene(sprite("A", 0, [flag(change(1)), { type: "data_board", id: "B", extraState: { cells: ["v2"] } }, imported]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
-  const known = new Set(["event_flag", "event_received", "data_board", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory"]);
+  const known = new Set(["event_flag", "event_received", "data_board", "data_importboard", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory"]);
   const text = writeProject(p);
   const { savedWith, ...rest } = JSON.parse(text);
   assert.equal(savedWith, APP_VERSION);
@@ -612,16 +613,16 @@ test("a file with a sum: its letters need an index each; one whose sum is gone i
   assert.throws(() => parseProject(text({ ...s, fields: { INDEX: " " } }), known), /without a letter/);
 });
 test("a block to the right of another runs like one under it, and the file keeps it there", () => {
-  const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_changecell", "data_get", "la_number"]);
-  const text = (blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [v1], messages });
+  const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_changecell", "data_get", "la_number", "data_importboard"]);
+  const text = (own) => { const blocks = [...own, imported]; return writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [v1], messages }); };
   const script = flag(change(1), right(change(2)), change(4));
   const vm = make([flag(...[1, 2].map((n) => block("motion_changex", { DX: n })).map((q, i) => (i ? right(q) : q)), block("motion_changex", { DX: 4 }))]); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").x, 7);
-  assert.deepEqual(parseProject(text([script]), known).sprites[0].scripts.blocks, [script]);
+  assert.deepEqual(parseProject(text([script]), known).sprites[0].scripts.blocks, [script, imported]);
   assert.throws(() => parseProject(text([flag({ ...change(1), extraState: { sameLine: 1 } })]), known), /sameLine is not true/);
   // a block written on several lines: the same, and the file says before which parameters
   const go = { ...block("motion_goto", { X: 3, Y: 4 }), extraState: { breaks: ["Y"] } }, some = new Set([...known, "motion_goto"]);
   const lines = flag(go), two = make([lines]); two.greenFlag(); two.tick(); assert.deepEqual([two.sprite("A").x, two.sprite("A").y], [3, 4]);
-  assert.deepEqual(parseProject(text([lines]), some).sprites[0].scripts.blocks, [lines]);
+  assert.deepEqual(parseProject(text([lines]), some).sprites[0].scripts.blocks, [lines, imported]);
   for (const breaks of ["Y", [], [1], ["Y", "Y"]]) assert.throws(() => parseProject(text([flag({ ...go, extraState: { breaks } })]), some), /breaks are not names/);
   // to the right of a head = in its mouth
   const x = (n) => block("motion_changex", { DX: n }), loop = { ...block("control_repeat", { TIMES: 2 }) };

@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.26.0";
+export declare const FORMAT_VERSION = "1.27.0";
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
@@ -143,9 +143,15 @@ export declare const BOARD = "data_board";
 /** The same for its constants. And the block that names one of these: another than NAME_BLOCK, so that it does not fit where something is changed. */
 export declare const CONSTANT_BOARD = "data_constantboard";
 export declare const CONSTANT_BLOCK = "data_constant";
+/** The same for the shared variables that these scripts import. They are named by a NAME_BLOCK. */
+export declare const IMPORT_BOARD = "data_importboard";
 export declare const isBoard: (type: string) => boolean;
 /** The variables or constants on a board, by id, in order. */
 export declare const cellsOf: (b: BlockState) => string[];
+/** The shared variables that these scripts import, by id. Read off what was declared, not off what is used. */
+export declare const importsOf: (blocks: BlockState[]) => Set<string>;
+/** The variable or constant that a block names. */
+export declare const variableOf: (b: BlockState) => string | undefined;
 /** The blocks that do something to a variable which a block in this input names, and the block that names one. */
 export declare const CELL = "CELL";
 export declare const NAME_BLOCK = "data_get";

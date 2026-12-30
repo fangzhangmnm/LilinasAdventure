@@ -324,6 +324,14 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .data_constantboard > .la-cell > path { fill: #566579; stroke: #414d5e; }
 .data_constantboard > .la-value > rect, .data_constantboard > .la-press > rect { stroke: #414d5e; }
 .data_constantboard > .la-press > text { fill: #414d5e !important; }
+.data_importboard > .la-cell > path { fill: #8c4520; stroke: #6b3315; }
+.data_importboard > .la-value > rect, .data_importboard > .la-press > rect { stroke: #6b3315; }
+.data_importboard > .la-press > text { fill: #6b3315 !important; }
+/* a shared variable that is not imported: nothing comes off it */
+.la-cell.la-out { cursor: pointer; }
+.la-cell.la-out > path { fill: #fff; fill-opacity: .14; stroke: #fff; stroke-opacity: .7; stroke-dasharray: 5 4; }
+/* what is wired to the import that is pointed at */
+.la-used > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
 .la-value, .la-press { cursor: pointer; }
 .la-taking > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
 .widening, .widening * { cursor: ew-resize !important; }

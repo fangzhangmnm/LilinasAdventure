@@ -23,7 +23,6 @@ export declare const NAMED: Readonly<Record<string, readonly string[] | "all">>;
 export declare const KNOWN_BLOCKS: ReadonlySet<string>;
 export declare function makeTheme(): Blockly.Theme;
 export declare const VARIABLE_CATEGORY = "LA_VARIABLES";
-export declare const NEW_VARIABLE = "LA_NEW_VARIABLE";
 export declare const TOOLBOX: {
     kind: string;
     contents: Json[];
@@ -33,7 +32,7 @@ export declare const DIRECTOR_TOOLBOX: {
     contents: Json[];
     kind: string;
 };
-/** A board of each kind to take, the shared variables, and what is done to a variable. The sprite's own ones are taken from its boards. */
-export declare function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition;
+/** A board of each kind to take, and what is done to a variable. The variables themselves are taken from the boards, the shared ones too: there they are imported first. */
+export declare function variableCategory(): Blockly.utils.toolbox.FlyoutDefinition;
 export declare function defineBlocks(): void;
 export {};

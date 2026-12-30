@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
-import { GIVE, parseProject, writeProject } from "../src/project.ts";
+import { GIVE, importsOf, parseProject, writeProject } from "../src/project.ts";
 import { newProject } from "../src/starter.ts";
 import { Vm } from "../src/vm.ts";
 
@@ -140,4 +140,31 @@ test("constants in a file: kept as written; not a number, shared, shown, on a bo
   refused((q, blocks) => { blocks[2].inputs.CELL.block.fields.VAR.id = "base"; }, /names a variable it does not have/);
   refused((q, blocks) => { blocks[2].inputs.CELL.block = blocks[2].inputs.VALUE.block; }, /does not name a variable/);
   refused((q, blocks) => { blocks[2].inputs.VALUE.block.fields.VAR.id = "theirs"; }, /names a variable it does not have/);
+});
+
+// ---- shared variables are imported (2026-12-29, Claude Code) ----
+test("imports in a file: kept with nothing wired to them; a shared variable that is used and not imported, one imported twice, one that is not there or not shared, is refused", () => {
+  const p = newProject(), [a, b] = p.sprites, director = p.sprites.find((s) => s.kind === "app"), known = new Set(["data_board", "data_importboard", "data_get", "data_setcell", "la_number"]);
+  const board = (id, ...cells) => ({ type: "data_importboard", id, fields: { TITLE: "" }, extraState: { cells } });
+  p.variables = [own("combo", null), own("score", null, 3), own("volume", null), own("hp", a.id, 7)];
+  a.scripts.blocks = [board("I", "score", "combo"), { type: "data_board", id: "B", extraState: { cells: ["hp"] } }, { type: "data_get", id: "n", fields: { VAR: { id: "score" } } }];
+  b.scripts.blocks = [board("J", "combo")]; director.scripts.blocks = [board("K", "volume")];
+  const back = parseProject(writeProject(p), known);
+  assert.deepEqual(back.sprites.map((s) => s.scripts.blocks), p.sprites.map((s) => s.scripts.blocks));
+  assert.deepEqual(back.sprites.filter((s) => importsOf(s.scripts.blocks).has("combo")).map((s) => s.id), [a.id, b.id], "who depends on it is read off the boards, and no block uses it");
+  const refused = (change, why) => { const q = structuredClone(p); change(q, q.sprites[0].scripts.blocks); assert.throws(() => parseProject(writeProject(q), known), why); };
+  refused((q, blocks) => { blocks[2].fields.VAR.id = "volume"; }, /volume.*没有导入/);
+  refused((q, blocks) => { blocks.splice(0, 1); }, /score.*没有导入/);
+  refused((q, blocks) => { blocks.push(board("L", "combo")); }, /twice/);
+  refused((q, blocks) => { blocks[0].extraState.cells.push("gone"); }, /not a shared one/);
+  refused((q, blocks) => { blocks[0].extraState.cells.push("hp"); }, /not a shared one/);
+  refused((q) => { q.variables.shift(); }, /not a shared one/);
+  refused((q, blocks) => { blocks[1].extraState.cells.push("score"); }, /not its own/);
+});
+
+test("an import runs nothing, and all who import a variable have the same one", () => {
+  const board = { type: "data_importboard", id: "I", extraState: { cells: ["n"] } };
+  const vm = make([sprite("A", [board, key("a", add("n", 2))]), sprite("B", [board, key("b", add("n", 5))])], [own("n", null, 1)]);
+  vm.toggleStack("A", "I"); vm.keyDown("a"); vm.keyDown("b"); run(vm);
+  assert.equal(vm.valueOf(vm.variables.get("n")), 8); assert.deepEqual(vm.told, []);
 });

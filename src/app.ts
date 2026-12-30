@@ -3,7 +3,7 @@
 // created 2026-12-25 by Claude Code
 import { decode, fromAudioFile, listenIn, play, wakeOnPress } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
-import { CONSTANT, boards } from "./board-blocks.ts";
+import { CONSTANT, type Kind, boards } from "./board-blocks.ts";
 import * as Blockly from "blockly/core";
 import { within } from "./carry.ts";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
@@ -13,7 +13,7 @@ import { type StageView, can, editorState, setStageSize, setStageView, setScene 
 import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
@@ -159,7 +159,6 @@ async function take(p: Project): Promise<void> {
 // ---- parts -----------------------------------------------------------------------------------------------
 
 const current = (): SpriteState => project.sprites.find((s) => s.id === openSprite)!;
-const variableId = (b: BlockState): string | undefined => (b.fields?.VAR as { id?: string } | undefined)?.id;
 /** The first sprite with a block like this. Things that blocks still point at are not deleted. */
 const userOf = (match: (b: BlockState) => boolean, except = ""): SpriteState | undefined => project.sprites.find((s) => {
   if (s.id !== except) for (const b of walkBlocks(s.scripts.blocks)) if (match(b)) return true;
@@ -186,10 +185,13 @@ function makeOwn(like: Variable, spriteId: string): Variable {
     `like`: the variable it came from. */
 function putOnBoard(id: string, like: string, scripts: BlockState[]): void {
   const type = vm.variables.get(id)?.constant ? CONSTANT_BOARD : BOARD, title = String(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]).find((b) => cellsOf(b).includes(like))?.fields?.TITLE ?? "");
-  const there = scripts.find((b) => b.type === type && String(b.fields?.TITLE ?? "") === title);
-  if (there) { there.extraState = { ...(there.extraState as object | undefined), cells: [...cellsOf(there), id] }; return; }
+  putThere(scripts, scripts.find((b) => b.type === type && String(b.fields?.TITLE ?? "") === title), type, title, [id]);
+}
+/** On this board, or on a new one above these scripts. */
+function putThere(scripts: BlockState[], board: BlockState | undefined, type: string, title: string, cells: string[]): void {
+  if (board) { board.extraState = { ...(board.extraState as object | undefined), cells: [...cellsOf(board), ...cells] }; return; }
   const least = (of: (b: BlockState) => number | undefined): number => Math.min(...scripts.map((b) => of(b) ?? 0));
-  scripts.push({ type, id: crypto.randomUUID(), x: scripts.length ? least((b) => b.x) : 40, y: scripts.length ? least((b) => b.y) - 220 : 40, fields: { TITLE: title }, extraState: { cells: [id] } });
+  scripts.push({ type, id: crypto.randomUUID(), x: scripts.length ? least((b) => b.x) : 40, y: scripts.length ? least((b) => b.y) - 220 : 40, fields: { TITLE: title }, extraState: { cells } });
 }
 /** The sprite's own variable of the same name as this one of another sprite. It gets one when it has none. */
 function ownLike(v: Variable, spriteId: string, scripts: BlockState[]): Variable {
@@ -231,17 +233,25 @@ const looked = (): VmSprite => (watched && watched.id === openSprite && vm.has(w
 /** A tap on a card is the sprite itself; a tap on the stage is whichever was under it. */
 function watch(at: VmSprite | null): void { watched = at?.clone ? at : null; repaint = true; }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
-boards.own = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(show(vm.valueIn(looked(), v))), constant: !!v.constant }]) : []);
+const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
+boards.all = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(show(vm.valueIn(looked(), v))), kind: kindOf(v) }]) : []);
+boards.shared = (id) => vm?.variables.get(id)?.spriteId === null;
+/** Whose scripts import it. What the open one imports is asked of the editor: the project hears of changes there a moment later. */
+const importers = (id: string): SpriteState[] => project.sprites.filter((s) => (s.id === openSprite ? editor.imports() : importsOf(s.scripts.blocks)).has(id));
+boards.importers = (id) => importers(id).map(nameOf);
+const mayImport = async (names: string[], s: SpriteState): Promise<boolean> =>
+  (await choose<boolean>(T.mayImportTitle, T.mayImport(names, nameOf(s)), [{ label: T.cancel, value: false }, { label: T.importAndKeep, value: true, kind: "main" }])) === true;
+boards.mayImport = (names) => mayImport(names, current());
 boards.whose = () => {
   const s = vm && project.sprites.find((q) => q.id === openSprite), one = s && looked();
   return !s || !one ? "" : s.kind !== "sprite" ? nameOf(s) : one.clone ? T.boardClone(one.born ?? 0) : "";
 };
-boards.name = async (constant) => {
-  const name = (await ask(constant ? T.constantTitle : T.variableTitle, ""))?.trim();
+boards.name = async (kind) => {
+  const name = (await ask({ own: T.variableTitle, constant: T.constantTitle, shared: T.sharedTitle }[kind], ""))?.trim(), owner = kind === "shared" ? null : openSprite;
   if (!name) return null;
-  const by = nameTaken(name, openSprite);
+  const by = nameTaken(name, owner);
   if (by) { sayTaken(by); return null; }
-  nextOwner = openSprite;
+  nextOwner = owner;
   return name;
 };
 boards.rename = async (id) => {
@@ -266,7 +276,7 @@ boards.edit = (id) => void (async () => {
   }
   const text = await ask(T.boardValueTitle(v.name), String(vm.valueIn(one, v)));
   if (text === null) return;
-  if (game !== vm || !vm.has(one) || vm.variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
+  if (game !== vm || (v.spriteId !== null && !vm.has(one)) || vm.variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
   vm.setValueIn(one, v, readFraction(text)?.value ?? text);
   repaint = true;
   changed();
@@ -359,7 +369,7 @@ const editor = createEditor($("blockly"), {
   palette(width) { look = { ...look, palette: width }; writeView(look); },
   scripts(scripts) {
     const foreign = ownBirths([...scripts.blocks], openSprite, scripts.blocks), repoint = foreign || pasted.size > 0;
-    if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableId(b) ?? ""); if (id) b.fields!.VAR = { id }; }
+    if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableOf(b) ?? ""); if (id) b.fields!.VAR = { id }; }
     for (const [from, id] of pasted) putOnBoard(id, from, scripts.blocks);
     pasted.clear();
     current().scripts = scripts;
@@ -369,14 +379,6 @@ const editor = createEditor($("blockly"), {
     showHint();
     changed();
   },
-  async newVariable() {
-    const name = (await ask(T.variableTitle, ""))?.trim();
-    if (!name) return null;
-    const by = nameTaken(name, null);
-    if (by) { sayTaken(by); return null; }
-    nextOwner = null;
-    return name;
-  },
   variables(list) {
     const names = new Map(list.map((v) => [v.id, v.name])), constants = new Set(list.filter((v) => v.type === CONSTANT).map((v) => v.id));
     const seen = [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite);
@@ -384,7 +386,9 @@ const editor = createEditor($("blockly"), {
       const name = names.get(v.id);
       const by = name !== undefined && name !== v.name ? nameTaken(name, v.spriteId, v.id) : undefined;
       if (by) { sayTaken(by); return false; }
-      const user = name === undefined ? userOf((b) => variableId(b) === v.id, openSprite) ?? userOf((b) => givenBy(b).includes(v.id)) : undefined;
+      const who = name === undefined && v.spriteId === null ? importers(v.id) : [];
+      if (who.length) { toast(T.sharedKept(who.map(nameOf), v.name)); return false; }
+      const user = name === undefined ? userOf((b) => variableOf(b) === v.id, openSprite) ?? userOf((b) => givenBy(b).includes(v.id)) : undefined;
       if (user) { toast(T.variableKept(v.name, nameOf(user))); return false; }
     }
     for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true, shown: false, value: v.value } : {}) }); vm.variables.delete(v.id); }
@@ -407,19 +411,28 @@ const editor = createEditor($("blockly"), {
     changed();
     return true;
   },
-  /** Another sprite gets a copy. Variables of this sprite's own become its own ones of the same name, as in Scratch. A board goes with what is on it:
+  /** Another sprite gets a copy. Shared variables in it have to be imported there: when they are not, it is asked. Variables of this sprite's own become its own ones of the same name, as in Scratch. A board goes with what is on it:
       the other sprite gets variables of the same names on it, but for those it has already. */
-  give(to, block) {
+  async give(to, block) {
     const s = project.sprites.find((q) => q.id === to);
     if (!s) return;
-    const [copy] = freshCopy([block]);
-    if (isBoard(block.type)) {
+    const [copy] = freshCopy([block]), had = importsOf(s.scripts.blocks);
+    const need = [...new Set([...walkBlocks([copy!])].flatMap((b) => (b.type === NAME_BLOCK ? [variableOf(b)!] : [])))].filter((id) => boards.shared(id) && !had.has(id));
+    if (need.length) {
+      const names = need.map((id) => vm.variables.get(id)!.name);
+      if (!(await mayImport(names, s)) || !project.sprites.includes(s)) return;
+      putThere(s.scripts.blocks, s.scripts.blocks.find((b) => b.type === IMPORT_BOARD), IMPORT_BOARD, "", need);
+    }
+    if (block.type === IMPORT_BOARD) { // the board itself says what is imported: the other one imports the same
+      const cells = cellsOf(block).filter((id) => !had.has(id));
+      if (cells.length) copy!.extraState = { ...(copy!.extraState as object | undefined), cells };
+    } else if (isBoard(block.type)) {
       const cells = cellsOf(block).flatMap((id) => { const v = vm.variables.get(id); return v && !ownNamed(v, to) ? [makeOwn(v, to).id] : []; });
       if (cells.length) copy!.extraState = { ...(copy!.extraState as object | undefined), cells };
     }
     for (const b of walkBlocks([copy!])) {
       b.id = crypto.randomUUID();
-      const v = vm.variables.get(variableId(b) ?? "");
+      const v = vm.variables.get(variableOf(b) ?? "");
       if (!v || v.spriteId !== openSprite) continue;
       b.fields!.VAR = { id: ownLike(v, to, s.scripts.blocks).id };
     }

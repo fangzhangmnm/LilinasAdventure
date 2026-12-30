@@ -3,9 +3,9 @@
 import * as Blockly from "blockly/core";
 import { FN1, FN2, FN3 } from "./calc.ts";
 import { registerFnNames } from "./fn-names.ts";
-import { CONSTANT, NAMES, boards, registerBoardBlocks } from "./board-blocks.ts";
+import { CONSTANT, NAMES, registerBoardBlocks } from "./board-blocks.ts";
 import { PROCEDURE_CATEGORY, registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, NAME_BLOCK, NOTHING, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, NOTHING, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
@@ -251,6 +251,7 @@ const DEFS: Json[] = [
   // what is on it comes from the variables it keeps: board-blocks.ts
   { type: BOARD, message0: "", args0: [], inputsInline: true, style: "data_block", mutator: "la_board" },
   { type: CONSTANT_BOARD, message0: "", args0: [], inputsInline: true, style: "constant_block", mutator: "la_board" },
+  { type: IMPORT_BOARD, message0: "", args0: [], inputsInline: true, style: "shared_block", mutator: "la_board" },
 
   // the words on these come from the definition: procedure-blocks.ts
   def("procedures_definition", "custom", "hat", "", [], { mutator: "la_definition" }),
@@ -284,6 +285,7 @@ const COLOURS: Record<string, [string, string, string]> = {
   operator: ["#4fb45c", "#43a04f", "#33803d"],
   math: ["#2fa593", "#268f7f", "#1b7164"],
   data: ["#f07f2e", "#d96f22", "#b35715"],
+  shared: ["#a4552a", "#8c4520", "#6b3315"], // also the names of shared variables: board-blocks.ts
   constant: ["#64748b", "#566579", "#414d5e"],
   custom: ["#e8505b", "#d43f4a", "#ad2f39"],
   value: ["#ffffff", "#e8e8e8", "#c9ccd3"],
@@ -318,7 +320,6 @@ const b = (type: string, inputs?: Record<string, Json>, fields?: Json): Json => 
 const category = (name: string, key: string, contents: Json[]): Json => ({ kind: "category", name, categorystyle: `${key}_category`, contents });
 
 export const VARIABLE_CATEGORY = "LA_VARIABLES";
-export const NEW_VARIABLE = "LA_NEW_VARIABLE";
 
 export const TOOLBOX = {
   kind: "categoryToolbox",
@@ -387,13 +388,10 @@ export const DIRECTOR_TOOLBOX = {
     .filter((c) => !("contents" in c) || (c.contents as Json[]).length > 0),
 };
 
-/** A board of each kind to take, the shared variables, and what is done to a variable. The sprite's own ones are taken from its boards. */
-export function variableCategory(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
-  const own = boards.own();
+/** A board of each kind to take, and what is done to a variable. The variables themselves are taken from the boards, the shared ones too: there they are imported first. */
+export function variableCategory(): Blockly.utils.toolbox.FlyoutDefinition {
   return [
-    b(BOARD), b(CONSTANT_BOARD),
-    { kind: "button", text: T.newVariable, callbackkey: NEW_VARIABLE },
-    ...ws.getVariableMap().getAllVariables().filter((v) => !own.has(v.getId())).map((v) => b(NAME_BLOCK, undefined, { VAR: { id: v.getId() } })),
+    b(BOARD), b(CONSTANT_BOARD), b(IMPORT_BOARD),
     b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }), b("data_showcell"), b("data_hidecell"),
   ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }

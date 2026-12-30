@@ -2,20 +2,27 @@ import * as Blockly from "blockly/core";
 import { type BlockState } from "./project.ts";
 /** What Blockly calls the type of a constant. A variable has none. */
 export declare const CONSTANT = "constant";
+/** What can be on a board: a sprite's own variable, its own constant, or a variable that is shared. */
+export type Kind = "own" | "constant" | "shared";
 /** Filled in by the app. */
 export declare const boards: {
-    /** The variables and constants that belong to whoever's scripts are open and to nobody else, by id: the name, and what the one that is looked at has for it right now, in words. */
-    own: () => ReadonlyMap<string, {
+    /** What the scripts that are open could name, by id: what belongs to that sprite, and all that is shared, imported or not. The name, and what the one that is looked at has for it right now, in words. */
+    all: () => ReadonlyMap<string, {
         name: string;
         value: string;
-        constant: boolean;
+        kind: Kind;
     }>;
+    shared: (_variable: string) => boolean;
+    /** Whose scripts import this one, by name, those that are open among them. */
+    importers: (_variable: string) => string[];
+    /** Blocks came that use shared variables of these names which are not imported here. Whether to import them; if not, the blocks go again. */
+    mayImport: (_names: string[]) => Promise<boolean>;
     /** Whose they are, and which one of them is looked at. */
     whose: () => string;
     /** A value was tapped: ask for another. */
     edit: (_variable: string) => void;
-    /** The plus was tapped. Resolves to a name that is free, or null. The variable made next is that sprite's own. */
-    name: (_constant: boolean) => Promise<string | null>;
+    /** The plus was tapped. Resolves to a name that is free, or null. The variable made next is of this kind. */
+    name: (_kind: Kind) => Promise<string | null>;
     /** Another name for a constant. Resolves to one that is free, or null. */
     rename: (_constant: string) => Promise<string | null>;
 };
@@ -32,12 +39,18 @@ export declare const NAMES = "la_cell";
 export declare const boardsOf: (ws: Blockly.Workspace) => Board[];
 /** The variables on a board, or the constants, in order. */
 export declare const cellsOn: (b: Board) => string[];
+/** The shared variables that these scripts import, as they stand right now. */
+export declare const importsOn: (ws: Blockly.Workspace) => Set<string>;
 /** What names this one, which is on a board of that type. */
 export declare const nameBlock: (variable: string, board: string) => BlockState;
 /** After blocks or variables came, went or changed, and every frame in which something may have: whose they are, and what each is. Not while a block is in the hand. The one in the palette is only there to be taken. */
 export declare function paintBoards(ws: Blockly.WorkspaceSvg): void;
+/** Blocks that use shared variables which these scripts do not import: that happens when they come from other scripts or another project. Those variables. */
+export declare function missingImports(ws: Blockly.Workspace): string[];
+/** Imports them, on the board there is or on a new one above the scripts: part of the step in which those blocks came. */
+export declare function importHere(ws: Blockly.WorkspaceSvg, variables: string[], group: string): void;
 /** Once per workspace. */
 export declare function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void;
-/** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables are on the board it was copied from. */
+/** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables, or its imports, are on the board it was copied from. */
 export declare function emptyBoards(blocks: BlockState[]): void;
 export declare function registerBoardBlocks(): void;

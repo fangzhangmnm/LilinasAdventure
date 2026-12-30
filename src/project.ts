@@ -37,16 +37,19 @@
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
 //   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
 //     that one is in; in the last one only a scene, or "-", none. It has that scene played instead of whichever is.
-//   data_get: field VAR { id }, a variable that is shared or the sprite's own. Where a value goes it is what that variable is.
+//   data_get: field VAR { id }, a shared variable that is imported or one of the sprite's own. Where a value goes it is what that variable is.
 //   data_constant: field VAR { id }, one of the sprite's own constants. Where a value goes it is that number. It says which one, but not to a block that changes
 //     something: nothing in a script changes a constant.
 //   data_setcell, data_changecell, data_showcell, data_hidecell: make the variable that the block in their input CELL names VALUE, or that much more, or show or
 //     hide its readout. Only a data_get can be in CELL, as a block and not as a shadow; it is not asked for a value. With nothing in there they do nothing.
 //   data_board: a board that some of the variables of the sprite whose scripts it stands in are kept on. Every variable that belongs to one sprite is on exactly
-//     one board, in the scripts of that sprite; a shared one is on none. data_constantboard is the same for its constants, and neither has any of the other on it. field TITLE: what the group is called, which may be nothing, and may be what another
+//     one board, in the scripts of that sprite. data_constantboard is the same for its constants, and neither has any of the other on it. field TITLE: what the group is called, which may be nothing, and may be what another
 //     board is called. extraState { cells: [ids of variables] }, in the order they stand on it; without extraState it is empty. It has no inputs.
+//   data_importboard: the same for shared variables: those on it are imported by the scripts it stands in. That is said here and nowhere else, whether any block uses
+//     them or not: blocks of these scripts name no shared variable that is not imported, and one that is imported and not used is in order. A shared variable is on
+//     at most one such board of the same scripts, and on those of any number of sprites; it is the same one, with one value, for all of them.
 // Only for reading; what runs is the same with and without:
-//   width: a number above 0 in the extraState of a data_board or data_constantboard: at least this wide, in units of the workspace. Not there: as wide as what is on it.
+//   width: a number above 0 in the extraState of a board, of any of the three kinds: at least this wide, in units of the workspace. Not there: as wide as what is on it.
 //   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
 //     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
 //   breaks: [names of inputs] in the extraState of a block with several parameters: each of these starts a new line of the block. The name of an input that is
@@ -62,7 +65,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.26.0";
+export const FORMAT_VERSION = "1.27.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -198,9 +201,15 @@ export const BOARD = "data_board";
 /** The same for its constants. And the block that names one of these: another than NAME_BLOCK, so that it does not fit where something is changed. */
 export const CONSTANT_BOARD = "data_constantboard";
 export const CONSTANT_BLOCK = "data_constant";
-export const isBoard = (type: string): boolean => type === BOARD || type === CONSTANT_BOARD;
+/** The same for the shared variables that these scripts import. They are named by a NAME_BLOCK. */
+export const IMPORT_BOARD = "data_importboard";
+export const isBoard = (type: string): boolean => type === BOARD || type === CONSTANT_BOARD || type === IMPORT_BOARD;
 /** The variables or constants on a board, by id, in order. */
 export const cellsOf = (b: BlockState): string[] => (isBoard(b.type) ? ((b.extraState as { cells?: string[] } | undefined)?.cells ?? []) : []);
+/** The shared variables that these scripts import, by id. Read off what was declared, not off what is used. */
+export const importsOf = (blocks: BlockState[]): Set<string> => new Set([...walkBlocks(blocks)].flatMap((b) => (b.type === IMPORT_BOARD ? cellsOf(b) : [])));
+/** The variable or constant that a block names. */
+export const variableOf = (b: BlockState): string | undefined => (b.fields?.VAR as { id?: string } | undefined)?.id;
 /** The blocks that do something to a variable which a block in this input names, and the block that names one. */
 export const CELL = "CELL";
 export const NAME_BLOCK = "data_get";
@@ -392,15 +401,18 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
   for (const s of sprites) {
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
     if (new Set(names).size !== names.length) fail(`${s.name} has two variables with the same name`);
-    const kept = [...walkBlocks(s.scripts.blocks)].flatMap(cellsOf);
-    for (const b of walkBlocks(s.scripts.blocks)) for (const id of cellsOf(b)) if (variables.some((v) => v.id === id && !!v.constant !== (b.type === CONSTANT_BOARD))) fail(`${s.name} has a constant on a board of variables, or a variable on one of constants`);
+    const kept = [...walkBlocks(s.scripts.blocks)].flatMap((b) => (b.type === IMPORT_BOARD ? [] : cellsOf(b))), taken = [...walkBlocks(s.scripts.blocks)].flatMap((b) => (b.type === IMPORT_BOARD ? cellsOf(b) : []));
+    for (const id of taken) if (!variables.some((v) => v.id === id && v.spriteId === null)) fail(`${s.name} imports a variable that is not a shared one of this file`);
+    if (new Set(taken).size !== taken.length) fail(`${s.name} imports the same variable twice`);
+    for (const b of walkBlocks(s.scripts.blocks)) if (b.type !== IMPORT_BOARD) for (const id of cellsOf(b)) if (variables.some((v) => v.id === id && !!v.constant !== (b.type === CONSTANT_BOARD))) fail(`${s.name} has a constant on a board of variables, or a variable on one of constants`);
     if (kept.some((id) => !variables.some((v) => v.id === id && v.spriteId === s.id))) fail(`${s.name} has a board with a variable that is not its own`);
     if (new Set(kept).size !== kept.length) fail(`${s.name} has a variable on two boards`);
     const loose = variables.find((v) => v.spriteId === s.id && !kept.includes(v.id));
     if (loose) fail(`${s.name} has a variable that is on no board: ${loose.name}`);
     for (const b of walkBlocks(s.scripts.blocks)) if (isCellBlock(b.type) || b.type === CONSTANT_BLOCK) {
-      const id = (b.fields?.VAR as { id?: unknown } | undefined)?.id;
-      if (!variables.some((v) => v.id === id && !!v.constant === (b.type === CONSTANT_BLOCK) && (v.spriteId === null || v.spriteId === s.id))) fail(`${s.name} has a block that names a variable it does not have`);
+      const id = variableOf(b), v = variables.find((q) => q.id === id && !!q.constant === (b.type === CONSTANT_BLOCK) && (q.spriteId === null || q.spriteId === s.id));
+      if (!v) return fail(`${s.name} has a block that names a variable it does not have`);
+      if (v.spriteId === null && !taken.includes(v.id)) fail(T.notImported(s.kind === "app" ? T.app : s.name, v.name));
     }
   }
   const fps = raw.framesPerSecond;

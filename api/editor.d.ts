@@ -14,8 +14,6 @@ export interface EditorHooks {
     palette: (width: number | null) => void;
     /** Scripts of the open sprite changed. */
     scripts: (scripts: BlocksState) => void;
-    /** The "new variable" button. Resolves to a free name, or null. */
-    newVariable: () => Promise<string | null>;
     /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
     variables: (list: Listed[]) => boolean;
     /** Blocks were dropped on the card of another sprite. */
@@ -48,6 +46,8 @@ export interface Editor {
     refreshPalette: () => void;
     /** True while a block or the workspace is being dragged. */
     busy: () => boolean;
+    /** The shared variables that the open scripts import, as they stand right now. */
+    imports: () => ReadonlySet<string>;
     /** The boards show whose variables they are and what each is right now. */
     paintBoards: () => void;
 }

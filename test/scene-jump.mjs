@@ -75,6 +75,8 @@ export function sceneJump() {
   for (const s of p.sprites) { // everyone's own variables are on a board
     const cells = p.variables.filter((v) => v.spriteId === s.id).map((v) => v.id);
     if (cells.length) s.scripts.blocks.push({ type: "data_board", id: `d${made++}`, x: 700, y: 40, fields: { TITLE: "" }, extraState: { cells } });
+    const used = JSON.stringify(s.scripts.blocks), shared = p.variables.filter((v) => v.spriteId === null && used.includes(`"${v.id}"`)).map((v) => v.id); // and the shared ones that are used are imported
+    if (shared.length) s.scripts.blocks.push({ type: "data_importboard", id: `d${made++}`, x: 700, y: 260, fields: { TITLE: "" }, extraState: { cells: shared } });
   }
   return p;
 }

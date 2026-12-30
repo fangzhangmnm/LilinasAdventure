@@ -5,8 +5,8 @@ import { registerContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import * as en from "blockly/msg/en";
 import * as zh from "blockly/msg/zh-hans";
-import { DIRECTOR_TOOLBOX, NAMED, NEW_VARIABLE, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
-import { paintBoards, setUpBoards } from "./board-blocks.ts";
+import { DIRECTOR_TOOLBOX, NAMED, TOOLBOX, VARIABLE_CATEGORY, defineBlocks, makeTheme, variableCategory } from "./block-defs.ts";
+import { boards, importHere, importsOn, missingImports, paintBoards, setUpBoards } from "./board-blocks.ts";
 import { createFinder } from "./block-finder.ts";
 import { letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
@@ -37,8 +37,6 @@ export interface EditorHooks {
   palette: (width: number | null) => void;
   /** Scripts of the open sprite changed. */
   scripts: (scripts: BlocksState) => void;
-  /** The "new variable" button. Resolves to a free name, or null. */
-  newVariable: () => Promise<string | null>;
   /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
   variables: (list: Listed[]) => boolean;
   /** Blocks were dropped on the card of another sprite. */
@@ -71,6 +69,8 @@ export interface Editor {
   refreshPalette: () => void;
   /** True while a block or the workspace is being dragged. */
   busy: () => boolean;
+  /** The shared variables that the open scripts import, as they stand right now. */
+  imports: () => ReadonlySet<string>;
   /** The boards show whose variables they are and what each is right now. */
   paintBoards: () => void;
 }
@@ -115,7 +115,6 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     zoom: { controls: true, wheel: false, pinch: true, startScale: narrow ? 0.55 : 0.7, minScale: 0.35, maxScale: 1.6, scaleSpeed: 1.15 },
   });
   ws.registerToolboxCategoryCallback(VARIABLE_CATEGORY, variableCategory);
-  ws.registerButtonCallback(NEW_VARIABLE, () => void hooks.newVariable().then((name) => { if (name !== null) ws.getVariableMap().createVariable(name); }));
   setUpProcedures(ws);
   setUpBoards(host, ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
@@ -140,9 +139,21 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
 
   const save = (b: Blockly.Block): BlockState => Blockly.serialization.blocks.save(b, { addCoordinates: false }) as BlockState;
 
+  /** The step of the undo list in which blocks last came; and whether it is being asked right now if what these use is to be imported. Until that is said the project keeps the scripts it had. */
+  let came = "", asking = false;
+  async function settleImports(need: string[]): Promise<void> {
+    asking = true;
+    const names = need.map((id) => ws.getVariableMap().getVariableById(id)?.getName() ?? "");
+    try { if (await boards.mayImport(names)) importHere(ws, need, came); else ws.undo(false); }
+    finally { asking = false; schedule(); }
+  }
+
   function report(): void {
     scheduled = false;
+    if (asking) return;
     if (ws.isDragging()) { schedule(60); return; }
+    const need = missingImports(ws);
+    if (need.length) { void settleImports(need); return; }
     const state = Blockly.serialization.workspaces.save(ws) as { blocks?: BlocksState };
     settle(state.blocks);
     hooks.scripts(state.blocks ?? { languageVersion: 0, blocks: [] });
@@ -163,12 +174,19 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       return;
     }
     if (e.isUiEvent) return;
+    if (e.type === Blockly.Events.BLOCK_CREATE) came = e.group;
     nameIndices(ws);
     if (syncProcedures(ws)) ws.refreshToolboxSelection();
     foldNames(ws);
     if (e.type === Blockly.Events.VAR_CREATE || e.type === Blockly.Events.VAR_DELETE || e.type === Blockly.Events.VAR_RENAME) {
       const list = ws.getVariableMap().getAllVariables().map((v) => ({ id: v.getId(), name: v.getName(), type: v.getType() }));
-      if (!hooks.variables(list)) { ws.undo(false); }
+      if (!hooks.variables(list)) {
+        const gone = e as Blockly.Events.VarDelete;
+        if (e.type === Blockly.Events.VAR_DELETE && !e.recordUndo) { // it went because making it was undone, and others need it by now: it stays, and the steps before that one too
+          Blockly.Events.disable();
+          try { ws.getVariableMap().createVariable(gone.varName!, gone.varType ?? "", gone.varId); } finally { Blockly.Events.enable(); }
+        } else ws.undo(false);
+      }
       ws.refreshToolboxSelection();
     }
     syncSpawns(ws); // after the variables are known
@@ -258,6 +276,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     resize: () => Blockly.svgResize(ws),
     refreshPalette: () => ws.refreshToolboxSelection(),
     busy: () => ws.isDragging(),
+    imports: () => importsOn(ws),
     paintBoards: () => paintBoards(ws),
   };
 }

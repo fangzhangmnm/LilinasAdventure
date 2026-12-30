@@ -76,11 +76,16 @@ export function freshCopy(states: BlockState[]): BlockState[] {
 class Paster extends Blockly.clipboard.BlockPaster {
   override paste(data: Blockly.clipboard.BlockCopyData, ws: Blockly.WorkspaceSvg, at?: Blockly.utils.Coordinate): Blockly.BlockSvg | null {
     const [copy] = freshCopy([data.blockState as BlockState]);
-    // Blockly makes the variables that are not here yet without telling anybody: made before it, the project hears of them
-    for (const b of walkBlocks([copy!])) { const v = b.fields?.VAR as { id: string; name?: string; type?: string } | undefined; if (v) Blockly.Variables.getOrCreateVariablePackage(ws, v.id, v.name, v.type ?? ""); }
-    const pasted = super.paste({ ...data, blockState: copy as Blockly.serialization.blocks.State }, ws, at);
-    nameIndices(ws);
-    return pasted;
+    // one step of the undo list, with its variables and what is imported for it; Blockly gives a paste no group
+    const group = Blockly.Events.getGroup();
+    if (!group) Blockly.Events.setGroup(true);
+    try {
+      // Blockly makes the variables that are not here yet without telling anybody: made before it, the project hears of them
+      for (const b of walkBlocks([copy!])) { const v = b.fields?.VAR as { id: string; name?: string; type?: string } | undefined; if (v) Blockly.Variables.getOrCreateVariablePackage(ws, v.id, v.name, v.type ?? ""); }
+      const pasted = super.paste({ ...data, blockState: copy as Blockly.serialization.blocks.State }, ws, at);
+      nameIndices(ws);
+      return pasted;
+    } finally { if (!group) Blockly.Events.setGroup(false); }
   }
 }
 

@@ -107,8 +107,8 @@ test("a fraction typed where numbers and words both fit is a number; words stay 
   assert.equal(vm.report("A", block("op_join", { A: "7/7", B: "" })), "7/7");
 });
 test("templates are saved as they are written; a file with one that cannot be read is refused", () => {
-  const known = new Set(["op_format", "la_number", "la_text", "data_get"]);
-  const p = project([words("{a}{}", { a: gold(), "#1": "x" })]);
+  const known = new Set(["op_format", "la_number", "la_text", "data_get", "data_importboard"]);
+  const p = project([words("{a}{}", { a: gold(), "#1": "x" }), { type: "data_importboard", id: "I", extraState: { cells: ["v"] } }]);
   assert.deepEqual(parseProject(writeProject(p), known).sprites[0].scripts, p.sprites[0].scripts);
   assert.throws(() => parseProject(writeProject(project([words("{a")])), known), /\{a/);
   assert.throws(() => parseProject(writeProject(project([block("op_format")])), known));

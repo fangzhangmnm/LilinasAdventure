@@ -9,27 +9,40 @@
 // Saved with the block: its title, and extraState { cells: [ids] }. Whose it is and the values are looked up each time it is painted.
 // A board of constants is the same with another colour: a constant is one number for the sprite and all its clones, so there it does not matter which one is looked at.
 // What names a constant is another block, which goes wherever a value goes and into no socket that says what is changed.
+// A board of imports is the same for shared variables, which belong to nobody: those on it are the ones that whoever makes the project wants in these scripts, used
+// or not. Being on it is the import; there is no other record of it, and what is used is counted from the blocks and changes nothing here. It lists the shared ones
+// that are not imported as well, can make a new one, and says of each on it how the blocks here use it. Taken off it only when no block here uses it; and a
+// shared variable is deleted only when no scripts import it.
 // created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
 import { SHOULDER, compact, outlineOf } from "./block-look.ts";
 import { ask, choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, CONSTANT_BLOCK, CONSTANT_BOARD, NAME_BLOCK, cellsOf, isBoard, isCellBlock } from "./project.ts";
+import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, cellsOf, isBoard, isCellBlock } from "./project.ts";
 import { T } from "./strings.ts";
 
 /** What Blockly calls the type of a constant. A variable has none. */
 export const CONSTANT = "constant";
+/** What can be on a board: a sprite's own variable, its own constant, or a variable that is shared. */
+export type Kind = "own" | "constant" | "shared";
+const KINDS: Readonly<Record<string, Kind>> = { [BOARD]: "own", [CONSTANT_BOARD]: "constant", [IMPORT_BOARD]: "shared" };
+const kindOn = (b: Blockly.Block): Kind => KINDS[b.type]!;
 /** Filled in by the app. */
 export const boards = {
-  /** The variables and constants that belong to whoever's scripts are open and to nobody else, by id: the name, and what the one that is looked at has for it right now, in words. */
-  own: (): ReadonlyMap<string, { name: string; value: string; constant: boolean }> => new Map(),
+  /** What the scripts that are open could name, by id: what belongs to that sprite, and all that is shared, imported or not. The name, and what the one that is looked at has for it right now, in words. */
+  all: (): ReadonlyMap<string, { name: string; value: string; kind: Kind }> => new Map(),
+  shared: (_variable: string): boolean => false,
+  /** Whose scripts import this one, by name, those that are open among them. */
+  importers: (_variable: string): string[] => [],
+  /** Blocks came that use shared variables of these names which are not imported here. Whether to import them; if not, the blocks go again. */
+  mayImport: async (_names: string[]): Promise<boolean> => false,
   /** Whose they are, and which one of them is looked at. */
   whose: (): string => "",
   /** A value was tapped: ask for another. */
   edit: (_variable: string): void => {},
-  /** The plus was tapped. Resolves to a name that is free, or null. The variable made next is that sprite's own. */
-  name: async (_constant: boolean): Promise<string | null> => null,
+  /** The plus was tapped. Resolves to a name that is free, or null. The variable made next is of this kind. */
+  name: async (_kind: Kind): Promise<string | null> => null,
   /** Another name for a constant. Resolves to one that is free, or null. */
   rename: async (_constant: string): Promise<string | null> => null,
 };
@@ -42,15 +55,19 @@ export type Board = Blockly.BlockSvg & {
   /** What the lines were last made for. */
   laid?: string | undefined;
 };
-const HEAD = "HEAD", ROW = "ROW_", ADD = "ADD", TITLE = "TITLE", WHOSE = "WHOSE";
+/** On what stands on a board for a variable: which one. */
+const OF = "data-variable";
+const HEAD = "HEAD", ROW = "ROW_", OUT = "OUT_", ADD = "ADD", OTHERS = "OTHERS", TITLE = "TITLE", WHOSE = "WHOSE";
 /** Check of the socket that only a block that names a variable fits into: the one on a block that does something to it. */
 export const NAMES = "la_cell";
 const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Svg, Size } = Blockly.utils;
 
-export const boardsOf = (ws: Blockly.Workspace): Board[] => ([BOARD, CONSTANT_BOARD].flatMap((t) => ws.getBlocksByType(t, false)) as Board[]).filter((b) => !b.isInsertionMarker());
+export const boardsOf = (ws: Blockly.Workspace): Board[] => (Object.keys(KINDS).flatMap((t) => ws.getBlocksByType(t, false)) as Board[]).filter((b) => !b.isInsertionMarker());
 const forConstants = (b: Blockly.Block): boolean => b.type === CONSTANT_BOARD;
 /** The variables on a board, or the constants, in order. */
-export const cellsOn = (b: Board): string[] => { const own = boards.own(); return (b.cells ?? []).filter((id) => own.get(id)?.constant === forConstants(b)); };
+export const cellsOn = (b: Board): string[] => { const all = boards.all(); return (b.cells ?? []).filter((id) => all.get(id)?.kind === kindOn(b)); };
+/** The shared variables that these scripts import, as they stand right now. */
+export const importsOn = (ws: Blockly.Workspace): Set<string> => new Set(boardsOf(ws).flatMap((b) => (b.type === IMPORT_BOARD ? cellsOn(b) : [])));
 /** What names this one, which is on a board of that type. */
 export const nameBlock = (variable: string, board: string): BlockState => ({ type: board === CONSTANT_BOARD ? CONSTANT_BLOCK : NAME_BLOCK, fields: { VAR: { id: variable } } });
 const named = (b: Blockly.Block): string => String(b.getFieldValue("VAR"));
@@ -73,12 +90,16 @@ abstract class Plate extends Blockly.Field<string> {
 class NameTile extends Plate {
   private outline: SVGPathElement | null = null;
   readonly variable: string;
-  constructor(variable: string, name: string) { super(name); this.variable = variable; }
+  /** Of a shared one that is not imported: nothing comes off it. */
+  readonly out: boolean;
+  constructor(variable: string, name: string, out = false) { super(name); this.variable = variable; this.out = out; }
   protected override initView(): void {
     this.outline = createSvgElement(Svg.PATH, {}, this.fieldGroup_);
     this.createTextElement_();
     this.textContent_!.nodeValue = this.getValue(); // now: the others on the board ask how wide this one is
     this.fieldGroup_!.classList.add("la-cell");
+    this.fieldGroup_!.classList.toggle("la-out", this.out);
+    this.fieldGroup_!.setAttribute(OF, this.variable);
   }
   /** All on a board are as wide as the widest, so that what they are stands in a column. */
   protected override updateSize_(): void {
@@ -101,6 +122,7 @@ class ValueBox extends Plate {
     this.box = createSvgElement(Svg.RECT, {}, this.fieldGroup_);
     this.createTextElement_();
     this.fieldGroup_!.classList.add("la-value");
+    this.fieldGroup_!.setAttribute(OF, this.variable);
   }
   protected override updateSize_(): void {
     const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words(), w = Math.max(44, text + 18), r = compact() ? 6 : h / 2;
@@ -114,13 +136,17 @@ class ValueBox extends Plate {
 
 /** Words on a block that are a button. */
 class Press extends Plate {
+  /** The variable it is about, if there is one. */
+  readonly variable: string | undefined;
   private box: SVGRectElement | null = null;
   private readonly run: (b: Board) => void;
-  constructor(text: string, run: (b: Board) => void) { super(text); this.run = run; }
+  constructor(text: string, run: (b: Board) => void, variable?: string) { super(text); this.run = run; this.variable = variable; }
+  show(text: string): void { if (text !== this.getValue()) this.setValue(text); }
   protected override initView(): void {
     this.box = createSvgElement(Svg.RECT, {}, this.fieldGroup_);
     this.createTextElement_();
     this.fieldGroup_!.classList.add("la-press");
+    if (this.variable) this.fieldGroup_!.setAttribute(OF, this.variable);
   }
   protected override updateSize_(): void {
     const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words(), w = Math.max(h, text + 14);
@@ -131,7 +157,7 @@ class Press extends Plate {
   protected override showEditor_(): void { this.run(this.board()); }
 }
 
-const untitled = (b: Blockly.Block): string => (forConstants(b) ? T.constantBoardUntitled : T.boardUntitled);
+const untitled = (b: Blockly.Block): string => ({ own: T.boardUntitled, constant: T.constantBoardUntitled, shared: T.importBoardUntitled })[kindOn(b)];
 /** What a board is called, written on its head like the words on a hat. While it is called nothing, it says what it is. Changed in the menu of the block. */
 class TitleField extends Blockly.FieldLabelSerializable {
   protected override getDisplayText_(): string {
@@ -152,7 +178,7 @@ function measure(like: SVGTextElement, text: string): number {
 }
 /** What the title of a board of this width can take: a board is never narrower than its lines. */
 function roomForTitle(b: Board): number {
-  const lines = b.inputList.filter((i) => i.name.startsWith(ROW)).map((i) => i.fieldRow.reduce((w, f) => w + f.getSize().width + 8, 8));
+  const lines = b.inputList.filter((i) => i.name.startsWith(ROW) || i.name.startsWith(OUT) || i.name === ADD).map((i) => i.fieldRow.reduce((w, f) => w + f.getSize().width + 8, 8));
   const whose = b.getFieldValue(WHOSE) ? b.getField(WHOSE)!.getSize().width + 8 : 0;
   return Math.max(b.asked!, ...lines) - 2 * (8 + SHOULDER.in) - whose - 4;
 }
@@ -162,12 +188,20 @@ class NameOnly extends Blockly.FieldVariable {
   protected override createSVGArrow_(): void {}
   protected override createTextArrow_(): void {}
   override isClickable(): boolean { return false; }
+  /** What is shared has another colour than what is the sprite's own. */
+  protected override doValueUpdate_(id: string): void {
+    super.doValueUpdate_(id);
+    const b = this.getSourceBlock();
+    if (b?.type !== NAME_BLOCK) return;
+    const style = boards.shared(id) ? "shared_block" : "data_block";
+    if (b.getStyleName() !== style) b.setStyle(style);
+  }
 }
 
 class BoardDrag extends Blockly.dragging.BlockDragStrategy {
   protected override getTargetBlock(): Blockly.BlockSvg {
     if (!this.block.isInFlyout) for (const f of this.block.getFields()) {
-      const tile = f instanceof NameTile ? f.getSvgRoot() : null;
+      const tile = f instanceof NameTile && !f.out ? f.getSvgRoot() : null;
       if (!pressedOn(tile)) continue;
       const piece = pieceOver(tile, this.block.workspace, nameBlock((f as NameTile).variable, this.block.type));
       piece.render();
@@ -181,38 +215,95 @@ class BoardDrag extends Blockly.dragging.BlockDragStrategy {
 
 function build(b: Board): void {
   b.appendEndRowInput(HEAD).appendField(new TitleField("", "la-alias"), TITLE).appendField(new Blockly.FieldLabel(""), WHOSE);
-  b.appendDummyInput(ADD).appendField(new Press("＋", (q) => void add(q)));
+  const last = b.appendDummyInput(ADD).appendField(new Press("＋", (q) => void add(q)));
+  if (b.type === IMPORT_BOARD && !b.isInFlyout) last.appendField(new Press("", fold), OTHERS);
 }
+/** Boards of imports that do not list what is not imported, by id. Only for looking, and only for now: not saved. */
+const folded = new Set<string>();
+function fold(b: Board): void { if (!folded.delete(b.id)) folded.add(b.id); paintBoards(b.workspace); }
 
-/** A line for each variable that is this sprite's own. Only when the names or their order have changed. */
+/** The shared variables that these scripts do not import. */
+const notImported = (ws: Blockly.Workspace): string[] => { const here = importsOn(ws); return [...boards.all()].flatMap(([id, v]) => (v.kind === "shared" && !here.has(id) ? [id] : [])); };
+
+/** A line for each variable that is on it; on a board of imports one for each that could be as well. Only when the names or their order have changed. */
 function lay(b: Board): void {
-  const own = boards.own(), rows = cellsOn(b), now = JSON.stringify(rows.map((id) => [id, own.get(id)!.name]));
+  const all = boards.all(), rows = cellsOn(b), imports = b.type === IMPORT_BOARD && !b.isInFlyout, others = imports ? notImported(b.workspace) : [], shown = folded.has(b.id) ? [] : others;
+  if (imports) quietly(() => { (b.getField(OTHERS) as Press).show(T.notImportedCount(others.length, shown.length === others.length)); });
+  const now = JSON.stringify([rows, shown].map((ids) => ids.map((id) => [id, all.get(id)!.name])));
   if (now === b.laid) return;
   b.laid = now;
   quietly(() => {
-    for (const i of [...b.inputList]) if (i.name.startsWith(ROW)) b.removeInput(i.name, true);
+    for (const i of [...b.inputList]) if (i.name.startsWith(ROW) || i.name.startsWith(OUT)) b.removeInput(i.name, true);
     for (const id of rows) {
-      const v = own.get(id)!;
-      b.appendEndRowInput(ROW + id).appendField(new NameTile(id, v.name)).appendField(new ValueBox(id, v.value));
+      const v = all.get(id)!, line = b.appendEndRowInput(ROW + id).appendField(new NameTile(id, v.name)).appendField(new ValueBox(id, v.value));
+      if (imports) line.appendField(new Press(useOf(b.workspace, id), (q) => seek(q, id), id));
       b.moveInputBefore(ROW + id, ADD);
     }
+    for (const id of shown) b.appendEndRowInput(OUT + id).appendField(new NameTile(id, all.get(id)!.name, true)).appendField(new Press(T.importIt, (q) => step(() => change(q, [...without(q, id), id]))));
   });
 }
 
 /** After blocks or variables came, went or changed, and every frame in which something may have: whose they are, and what each is. Not while a block is in the hand. The one in the palette is only there to be taken. */
 export function paintBoards(ws: Blockly.WorkspaceSvg): void {
   if (ws.isDragging()) return;
-  const own = boards.own(), whose = boards.whose();
+  const all = boards.all(), whose = boards.whose();
   for (const b of boardsOf(ws)) {
     lay(b);
     quietly(() => {
-      const of = forConstants(b) ? "" : whose;
+      const of = { own: whose, constant: "", shared: T.importedCount(cellsOn(b).length) }[kindOn(b)];
       if (b.getFieldValue(WHOSE) !== of) b.setFieldValue(of, WHOSE);
-      for (const f of b.getFields()) if (f instanceof ValueBox) f.show(own.get(f.variable)?.value ?? "");
+      for (const f of b.getFields()) if (f instanceof ValueBox) f.show(all.get(f.variable)?.value ?? ""); else if (f instanceof Press && f.variable) f.show(useOf(ws, f.variable));
     });
   }
 }
 
+// ---- where a shared variable is used in these scripts --------------------------------------------------------
+
+/** The blocks here that name it, from top to bottom. Not what they call, and not whether they ever run. */
+const usesOf = (ws: Blockly.WorkspaceSvg, variable: string): Blockly.BlockSvg[] => (ws.getBlocksByType(NAME_BLOCK, false) as Blockly.BlockSvg[]).filter((b) => named(b) === variable && !b.isInsertionMarker())
+  .sort((a, b) => a.getRelativeToSurfaceXY().y - b.getRelativeToSurfaceXY().y);
+/** What is done with it, and in how many places, in words. One that lies about by itself counts: it reads. */
+function useOf(ws: Blockly.WorkspaceSvg, variable: string): string {
+  const uses = usesOf(ws, variable), how = { read: false, write: false, show: false };
+  for (const b of uses) {
+    const into = b.outputConnection?.targetConnection, type = into?.getParentInput()?.name === CELL ? into.getSourceBlock().type : "";
+    if (type === "data_showcell" || type === "data_hidecell") how.show = true;
+    else { if (type !== "data_setcell") how.read = true; if (type) how.write = true; }
+  }
+  return T.importUse(how, uses.length);
+}
+/** What is wired to the variable itself: the block that the name is in, or the name where it is in none. */
+const userOf = (b: Blockly.BlockSvg): Blockly.BlockSvg => b.getParent() ?? b;
+let lit: Blockly.BlockSvg[] = [], pinned = false, last = { variable: "", at: -1 };
+function light(blocks: Blockly.BlockSvg[], pin = false): void {
+  for (const b of lit) b.getSvgRoot()?.classList.remove("la-used");
+  lit = blocks; pinned = pin;
+  for (const b of lit) b.getSvgRoot().classList.add("la-used");
+}
+/** Tapped: all of its uses are lit until something else is pressed, and one of them is in sight; tapped again, the next one. */
+function seek(b: Board, variable: string): void {
+  const ws = b.workspace, uses = usesOf(ws, variable);
+  if (!uses.length) { toast(T.importUnused(ws.getVariableMap().getVariableById(variable)?.getName() ?? "")); return; }
+  last = { variable, at: last.variable === variable ? (last.at + 1) % uses.length : 0 };
+  light(uses.map(userOf), true);
+  bring(ws, userOf(uses[last.at]!));
+}
+/** Only when it is not in sight, and no further than that takes: the board that was pressed is to stay where it can be pressed again. */
+function bring(ws: Blockly.WorkspaceSvg, b: Blockly.BlockSvg): void {
+  const v = ws.getMetricsManager().getViewMetrics(true), at = b.getRelativeToSurfaceXY(), { width, height } = b.getHeightWidth(), room = 24;
+  const off = (from: number, size: number, start: number, length: number): number => (from < start + room ? start + room - from : Math.min(0, Math.max(start + length - room - from - size, start + room - from)));
+  const x = off(at.x, width, v.left, v.width), y = off(at.y, height, v.top, v.height);
+  if (x || y) ws.scroll(ws.scrollX + x * ws.scale, ws.scrollY + y * ws.scale);
+}
+/** Under the mouse, a line of a board of imports lights what is wired to it. */
+function letImportsLight(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
+  host.addEventListener("pointerover", (e) => {
+    if (pinned || e.pointerType !== "mouse" || ws.isDragging()) return;
+    const cell = e.target instanceof Element && !e.target.closest(".blocklyFlyout") ? e.target.closest(`.${IMPORT_BOARD} > [${OF}]:not(.la-out)`) : null;
+    if (cell || lit.length) light(cell ? usesOf(ws, cell.getAttribute(OF)!).map(userOf) : []);
+  });
+  window.addEventListener("pointerdown", () => { if (lit.length) light([]); }, true);
+}
 
 // ---- changing what is on a board ---------------------------------------------------------------------------
 
@@ -237,12 +328,37 @@ const without = (b: Board, variable: string): string[] => (b.cells ?? []).filter
 /** A new variable or constant of this sprite's own, on this board. */
 async function add(b: Board): Promise<void> {
   if (b.isInFlyout) return;
-  const name = await boards.name(forConstants(b));
+  const name = await boards.name(kindOn(b));
   if (name === null || b.isDeadOrDying()) return;
   step(() => change(b, [...(b.cells ?? []), b.workspace.getVariableMap().createVariable(name, forConstants(b) ? CONSTANT : "").getId()]));
 }
 
 type Model = Blockly.IVariableModel<Blockly.IVariableState>;
+/** Blocks that use shared variables which these scripts do not import: that happens when they come from other scripts or another project. Those variables. */
+export function missingImports(ws: Blockly.Workspace): string[] {
+  const used = new Set(ws.getBlocksByType(NAME_BLOCK, false).filter((b) => !b.isInsertionMarker()).map(named)), here = importsOn(ws);
+  return [...used].filter((id) => boards.shared(id) && !here.has(id));
+}
+/** Imports them, on the board there is or on a new one above the scripts: part of the step in which those blocks came. */
+export function importHere(ws: Blockly.WorkspaceSvg, variables: string[], group: string): void {
+  step(() => {
+    let board = boardsOf(ws).find((b) => b.type === IMPORT_BOARD);
+    if (!board) {
+      const { left, top } = ws.getBlocksBoundingBox(), others = notImported(ws).length - variables.length, lines = 1 + variables.length + Math.max(1, others);
+      board = Blockly.serialization.blocks.append({ type: IMPORT_BOARD, x: left, y: top - 44 * lines - 24 }, ws, { recordUndo: true }) as Board;
+    }
+    change(board, [...(board.cells ?? []).filter((id) => !variables.includes(id)), ...variables]);
+  }, group);
+}
+/** These scripts do not import it any more. Not while a block here uses it. */
+function dropImport(b: Board, v: Model): void {
+  const uses = usesOf(b.workspace, v.getId());
+  if (!uses.length) { step(() => change(b, without(b, v.getId()))); return; }
+  toast(T.importKept(v.getName(), uses.length));
+  light(uses.map(userOf), true);
+  bring(b.workspace, userOf(uses[0]!));
+}
+
 /** Blockly's own words are about variables; and it deletes the blocks that use one along with it, but a constant that is used stays, and it is shown where. */
 async function rename(ws: Blockly.WorkspaceSvg, v: Model): Promise<void> {
   if (v.getType() !== CONSTANT) { Blockly.Variables.renameVariable(ws, v); return; }
@@ -250,6 +366,11 @@ async function rename(ws: Blockly.WorkspaceSvg, v: Model): Promise<void> {
   if (name !== null && ws.getVariableMap().getVariableById(v.getId()) === v) step(() => ws.getVariableMap().renameVariable(v, name));
 }
 function remove(ws: Blockly.WorkspaceSvg, v: Model, from?: Blockly.BlockSvg): void {
+  if (boards.shared(v.getId())) { // and so no block anywhere uses it when it goes: every one that does is in scripts that import it
+    const who = boards.importers(v.getId());
+    if (who.length) toast(T.sharedKept(who, v.getName())); else step(() => ws.getVariableMap().deleteVariable(v));
+    return;
+  }
   if (v.getType() !== CONSTANT) { Blockly.Variables.deleteVariable(ws, v, from); return; }
   const uses = (ws.getBlocksByType(CONSTANT_BLOCK, true) as Blockly.BlockSvg[]).filter((b) => named(b) === v.getId());
   if (!uses.length) { step(() => ws.getVariableMap().deleteVariable(v)); return; }
@@ -261,6 +382,7 @@ function remove(ws: Blockly.WorkspaceSvg, v: Model, from?: Blockly.BlockSvg): vo
 async function cellMenu(b: Board, variable: string): Promise<void> {
   const ws = b.workspace, v = ws.getVariableMap().getVariableById(variable);
   if (!v || b.isInFlyout) return;
+  if (b.type === IMPORT_BOARD) { await sharedMenu(b, v); return; }
   const a = await choose<"rename" | "delete">(v.getName(), forConstants(b) ? T.constantBody : T.boardCellBody, [
     { label: T.rename, value: "rename" }, { label: forConstants(b) ? T.deleteConstant : T.deleteVariable, value: "delete", kind: "danger" },
   ]);
@@ -269,11 +391,26 @@ async function cellMenu(b: Board, variable: string): Promise<void> {
   if (a === "delete") remove(ws, v);
 }
 
-/** The block in the hand that names a variable, and the board under its middle that could keep it: a constant on a board of constants, a variable on one of variables. */
+/** Three things that are not the same: whether these scripts import it, what it is called for everybody, and whether there is such a variable at all. */
+async function sharedMenu(b: Board, v: Model): Promise<void> {
+  const ws = b.workspace, id = v.getId(), here = cellsOn(b).includes(id);
+  const a = await choose<"import" | "drop" | "rename" | "delete">(v.getName(), here ? T.importBody(useOf(ws, id)) : T.notImportedBody, [
+    here ? { label: T.dropImport, value: "drop" } : { label: T.importIt, value: "import", kind: "main" },
+    { label: T.rename, value: "rename" }, { label: T.deleteShared, value: "delete", kind: "danger" },
+  ]);
+  if (b.isDeadOrDying() || ws.getVariableMap().getVariableById(id) !== v) return;
+  if (a === "import") step(() => change(b, [...without(b, id), id]));
+  if (a === "drop") dropImport(b, v);
+  if (a === "rename") void rename(ws, v);
+  if (a === "delete") remove(ws, v);
+}
+
+/** The block in the hand that names a variable, and the board under its middle that could keep it: each kind on a board of its own. */
 function held(ws: Blockly.WorkspaceSvg, piece: Blockly.BlockSvg | null): { board: Board; variable: string; y: number } | null {
-  if (!piece || (piece.type !== NAME_BLOCK && piece.type !== CONSTANT_BLOCK) || piece.getParent() || !boards.own().has(named(piece))) return null;
+  const kind = piece && (piece.type === NAME_BLOCK || piece.type === CONSTANT_BLOCK) && !piece.getParent() ? boards.all().get(named(piece))?.kind : undefined;
+  if (!piece || !kind) return null;
   const at = (b: Blockly.BlockSvg): Blockly.utils.Rect => { const { x, y } = b.getRelativeToSurfaceXY(), z = b.getHeightWidth(); return new Blockly.utils.Rect(y, y + z.height, x, x + z.width); };
-  const r = at(piece), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, board = boardsOf(ws).find((b) => forConstants(b) === (piece.type === CONSTANT_BLOCK) && at(b).contains(x, y));
+  const r = at(piece), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, board = boardsOf(ws).find((b) => kindOn(b) === kind && at(b).contains(x, y));
   return board ? { board, variable: named(piece), y: y - at(board).top } : null;
 }
 /** A block that names a variable was let go over a board: the variable is on that board now and on no other, in the line it was let go at, and the block has
@@ -300,9 +437,9 @@ function aim(ws: Blockly.WorkspaceSvg, board: Board | null): void { for (const b
 /** A board with variables on it stays: they would be on none. Whichever way it was deleted, it comes back. */
 function keepIfUsed(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
   if (e.type !== Blockly.Events.BLOCK_DELETE || !e.recordUndo) return;
-  const own = boards.own(), was = (e as Blockly.Events.BlockDelete).oldJson as BlockState | undefined;
-  if (!was || !cellsOf(was).some((id) => own.has(id))) return;
-  setTimeout(() => { ws.undo(false); toast(was.type === CONSTANT_BOARD ? T.constantBoardKept : T.boardKept); }); // the rest of the deletion is still on its way to the undo list
+  const all = boards.all(), was = (e as Blockly.Events.BlockDelete).oldJson as BlockState | undefined;
+  if (!was || !cellsOf(was).some((id) => all.has(id))) return;
+  setTimeout(() => { ws.undo(false); toast({ own: T.boardKept, constant: T.constantBoardKept, shared: T.importBoardKept }[KINDS[was.type]!]); }); // the rest of the deletion is still on its way to the undo list
 }
 
 function setWidth(b: Board, width: number | undefined): void {
@@ -315,7 +452,7 @@ function setWidth(b: Board, width: number | undefined): void {
 const EDGE = { touch: 16, mouse: 9 };
 function letBoardsWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
   const at = (e: PointerEvent): Board | null => {
-    const root = e.target instanceof Element && e.target.closest(".blocklyFlyout") === null ? e.target.closest(`.${BOARD}, .${CONSTANT_BOARD}`) : null, b = root ? (ws.getBlockById(root.getAttribute("data-id") ?? "") as Board | null) : null;
+    const root = e.target instanceof Element && e.target.closest(".blocklyFlyout") === null ? e.target.closest(Object.keys(KINDS).map((t) => `.${t}`).join()) : null, b = root ? (ws.getBlockById(root.getAttribute("data-id") ?? "") as Board | null) : null;
     if (!b || !(e.target as Element).classList.contains("blocklyPath")) return null; // not on what stands on it
     const { right } = b.pathObject.svgPath.getBoundingClientRect(), reach = e.pointerType === "mouse" ? EDGE.mouse : EDGE.touch;
     return e.clientX > right - reach ? b : null;
@@ -344,11 +481,11 @@ function letBoardsWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
 
 /** Once per workspace. */
 export function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
-  letBoardsWiden(host, ws); ws.addChangeListener((e) => { dropOn(ws, e); keepIfUsed(ws, e); });
+  letBoardsWiden(host, ws); letImportsLight(host, ws); ws.addChangeListener((e) => { dropOn(ws, e); keepIfUsed(ws, e); });
   document.addEventListener("pointermove", () => { if (ws.isDragging()) aim(ws, held(ws, ws.getTopBlocks(false).find((b) => b.isDragging()) ?? null)?.board ?? null); });
 }
 
-/** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables are on the board it was copied from. */
+/** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables, or its imports, are on the board it was copied from. */
 export function emptyBoards(blocks: BlockState[]): void { for (const b of blocks) if (isBoard(b.type)) { const { width } = (b.extraState ?? {}) as { width?: number }; if (width) b.extraState = { width }; else delete b.extraState; } }
 
 export function registerBoardBlocks(): void {
