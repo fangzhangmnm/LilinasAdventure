@@ -5,7 +5,7 @@ import { ORIGINS } from '../../src/origins.ts';
 import { STANDS } from '../../src/shelves.ts';
 import { ANIMALS, SPOTS } from '../../src/dummy-looks.ts';
 import { zh } from '../../src/words/zh.ts';
-import { LOCK, PRESS_HIGH, RIM_HIGH, RING, TICK, lookOf, teeth } from '../../src/control-looks.ts';
+import { GRIP, LOCK, PRESS_HIGH, RIM_HIGH, RING, TICK, lookOf, teeth } from '../../src/control-looks.ts';
 const W=1760,H=1130,TALL=2756,C=STANDS.control,V=STANDS.state,I=STANDS.input,L=STANDS.looks,R=STANDS.custom;
 const dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -23,6 +23,7 @@ const control=(kind,colour,s,{h=32,r=8,pad=20,ink='#fff'}={})=>(x,m)=>{const q=l
 const button={h:PRESS_HIGH,r:PRESS_HIGH/2,pad:16};
 const sign=s=>(x,m)=>[t(x+12,m+7,s,{size:20,fill:'#fff',weight:700,anchor:'middle'}),24],plus=sign('＋'),minus=sign('−'),press=s=>control('press',C,s,button);
 const name=(c,s)=>control('piece',c,s),plate=s=>control('piece',R,s,{h:26,r:6,pad:10}),value=s=>control('value',V,s,{r:6,pad:18,ink:'#33373d'}),absent=s=>control('absent',STANDS.state,s);
+const dots=(x,m)=>[`<path d="${GRIP}" transform="translate(${x+4} ${m})" fill="#fff" fill-opacity=".5"/>`,4];
 const row=(x,m,parts,gap=8)=>{let out='';for(const p of parts){const [g,w]=p(x,m);out+=g;x+=w+gap}return [out,x-gap]};
 const NOTCH='h10c2 0 3 1 4 2l4 4c1 1 2 2 4 2h12c2 0 3-1 4-2l4-4c1-1 2-2 4-2';
 /** 一块积木，heads 是各支的头，under 是头下面那张嘴里的高度（0 = 内容在右边，不留嘴）。 */
@@ -44,7 +45,7 @@ const kinds=[
  ['填',V,[value('10')],'板上现在的值','白底，边是积木的深色。','点了改成别的值。'],
  ['挑',I,[word('按下'),menu(I,'空格'),word('键？')],'下拉','和积木同色，深边，右下角一个小三角。','点了从几样里挑一样。'],
  ['拿',V,[name(V,'血量')],'能拖下来的名字','凸起来：比积木亮，深边，底下露一条厚边。','拖走得到一块「血量」，原处还在。'],
- ['拿',R,[word('跳'),plate('高度')],'参数的名字','同上，也是凸的，矮一点。','拖它，这个参数另起一行。'],
+ ['拿',R,[word('跳'),dots,word('高度')],'参数的名字','字是平的，前面三个点。抓点、抓字都行。','往下拖，另起一行。能增减的，拖到积木栏上就删掉。'],
  ['点',C,[press('改名')],'按钮','不填色，细白边，白字。画 24 高，能按到的是 32 高。','点了立刻做事。鼠标移上去微微变亮。'],
  ['点',C,[plus,minus],'加减','只有一个符号，不画圈也不画边。','加一行，或拿掉这一行，里面的积木放到旁边。'],
  ['没',null,'foreach 逐个取','还没做，或还没导入','灰底虚线边。','积木栏里的点不动。板上还没导入的，点了去导入。'],

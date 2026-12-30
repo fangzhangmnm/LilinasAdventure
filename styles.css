@@ -367,6 +367,10 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .la-alias { font-weight: 700 !important; }
 .la-name > text { pointer-events: none; }
 .la-held { pointer-events: none; opacity: .92; filter: drop-shadow(0 4px 6px rgba(20, 24, 40, .35)); }
+/* over the palette, where it is thrown away */
+.la-held.la-lose { opacity: .5; }
+.la-bin .blocklyFlyoutBackground { fill: color-mix(in srgb, #d64545 14%, #fff) !important; fill-opacity: 1 !important; }
+.la-bin .blocklyToolbox { background: color-mix(in srgb, #d64545 14%, #fff) !important; }
 /* what is typed into has the corners of the block it lies on (ENDS in block-look.ts); its letters are 16 units high */
 .la-compact .blocklyWidgetDiv:has(> .blocklyHtmlInput), .la-compact .blocklyHtmlInput { border-radius: .5em !important; }
 .la-bare > .blocklyFieldRect, .la-bare > rect { fill: transparent !important; stroke: none !important; }

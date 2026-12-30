@@ -1,7 +1,13 @@
 import * as Blockly from "blockly/core";
+/** `lose`: the block can do without this parameter, and lets go of it with the value in it. */
 export type Block = Blockly.BlockSvg & {
     breaks?: string[];
+    lose?: (input: string) => void;
 };
+/** The words in front of a parameter that have the grip somewhere else than in front of them: so far from their left end. */
+export interface Gripped {
+    gripAt?: number;
+}
 /** The words in front of a parameter, if it can start a line. */
 export declare function nameOf(input: Blockly.Input): Blockly.Field | null;
 export declare const startsRow: (input: Blockly.Input) => boolean;

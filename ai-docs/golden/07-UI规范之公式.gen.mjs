@@ -65,11 +65,12 @@ o+=t(R,512,'按符号就是按那一层。拖是拿起来，点是出下拉。�
 {const m=782,x=R+8,b=round(row(v('a'),op('+'),n('1')));o+=paper(b,x,m)+zone(x,m-14,9,28)+zone(x+b[0]-9,m-14,9,28)+t(R+170,m-6,'括号：括号里那一整块',{size:17})+t(R+170,m+18,'＋ 也一样，拿起整个加法',{size:15,fill:grey});}
 o+=t(R,848,'平时不画下拉的小三角。鼠标在符号上，或者选中了那一层，才出来。',{size:17})+t(R,876,'拖在手上时保持原来的样子，放下才变。',{size:17});
 // 其中
-o+=head(R,940,'「其中」和外框');
+o+=head(R,940,'名字和外框');
 {const m=988,tile=q=>{const w=Math.max(26,wide(q,0)+16);return [w,13,16,(x,y)=>`<rect x="${x}" y="${y-13+2.5}" width="${w}" height="26" rx="13" fill="${mixed(.44)}"/><rect x="${x}" y="${y-13}" width="${w}" height="26" rx="13" fill="${lookOf('dummy',C).face}" stroke="${lookOf('dummy',C).edge}"/>`+v(q)[3](x+(w-v(q)[0])/2,y)]},grip=[17,6,6,(x,y)=>`<path d="${GRIP}" transform="translate(${x+6} ${y})" fill="#fff" fill-opacity=".5"/>`],word=(q,box)=>{const w=q.length*16+(box?16:4);return [w,12,12,(x,y)=>(box?`<rect x="${x}" y="${y-12}" width="${w}" height="24" rx="12" fill="none" stroke="#fff" stroke-opacity=".75"/>`:'')+t(x+w/2,y+5.5,q,{size:16,fill:'#fff',weight:700,anchor:'middle'})]};
-o+=paper(row(word('公式'),power(v('a'),n('2',1)),v('b'),[8,0,0,()=>''],word('其中',true),grip,tile('a'),op('='),n('3'),grip,word('，'),tile('b'),op('='),n('5')),R+8,m);}
-o+=t(R,1036,'「其中」是按钮，点一下加一个名字。这里不放 ＋ −，会读成算式里的加减。',{size:17})+t(R,1062,'名字是凸的，能拖进公式。点它改名，删空就拿掉这一条。',{size:17})+t(R,1088,'平时都排在一行里。拖三个点往下，从这一条起另起一行，拖回来又并排。',{size:17});
-o+=t(R,1118,'积木规范里有名字的哑变量带一个点，公式里靠近 LaTeX 优先，不带。',{size:15,fill:grey});
+const press=q=>{const w=wide(q,0)+18;return [w+6,12,12,(x,y)=>`<rect x="${x+6}" y="${y-12}" width="${w}" height="24" rx="12" fill="none" stroke="#fff" stroke-opacity=".75"/>`+v('x')[3](x+14,y)+op('=')[3](x+14+v('x')[0],y)]};
+o+=paper(row(word('公式'),power(v('a'),n('2',1)),v('b'),word('，'),grip,tile('a'),op('='),n('3'),word('，'),grip,tile('b'),op('='),n('5'),press('x =')),R+8,m);}
+o+=t(R,1036,'最后的「x =」是按钮，点一下加一个名字。不用 ＋，会读成算式里的加。',{size:17})+t(R,1062,'名字是凸的，能拖进公式。点它改名，空着就还叫原来的。三个点贴着自己管的名字。',{size:17})+t(R,1088,'平时都排在一行。抓三个点往下拖，另起一行。拖到积木栏上松手，这一条就删掉。',{size:17});
+o+=t(R,1118,'积木规范里有名字的哑变量带一个点，公式里靠近 LaTeX 优先，不带。删掉以后，公式里还在用的显示「?」，撤销就回来。',{size:15,fill:grey});
 const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif">${o}</svg>\n`;
 if(process.argv.includes('--check'))assert.ok(readFileSync(target,'utf8')===svg,'请重新生成第 07 页');else writeFileSync(target,svg);
 console.log('UI规范之公式',process.argv.includes('--check')?'一致':'已生成',W+'×'+H);

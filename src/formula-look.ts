@@ -252,8 +252,8 @@ function finish(info: Info, height: number, axis: number): void {
   axes.set((info as unknown as { block_: Blockly.BlockSvg }).block_, axis);
 }
 
-/** What stands on a formula stands close: between two things, around the sign of a name and its value, in front of a word that can be taken hold of. */
-const NEAR = 5, EQUALS = 3, HELD = 11, RIM = 4;
+/** What stands on a formula stands close: between two things, around the sign of a name and its value, in front of the comma before a name. */
+const NEAR = 5, EQUALS = 3, COMMA = 1, RIM = 4;
 function narrow(info: Info): void {
   const isEquals = (e: Blockly.blockRendering.Measurable): boolean => Types.isField(e) && (e as Word).field.getText() === "=";
   const heads = (e: Blockly.blockRendering.Measurable): boolean => { if (!Types.isField(e)) return false; const { field } = e as Word, on = field.getParentInput(); return !!on?.connection && on.fieldRow[0] === field; };
@@ -262,8 +262,7 @@ function narrow(info: Info): void {
     let x = info.startX + RIM, before: Blockly.blockRendering.Measurable | null = null;
     for (const e of r.elements) {
       if (!Types.isInlineInput(e) && !Types.isField(e)) continue;
-      if (!before && heads(e)) x += 5; // its grip hangs out in front of it
-      if (before) x += isEquals(e) || isEquals(before) ? EQUALS : heads(e) ? HELD : NEAR;
+      if (before) x += isEquals(e) || isEquals(before) ? EQUALS : heads(e) ? COMMA : NEAR;
       e.xPos = x; x += e.width; before = e;
     }
     w = Math.max(w, x);

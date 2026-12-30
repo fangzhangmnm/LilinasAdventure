@@ -1240,18 +1240,23 @@ async function open(viewport, touch, locale = "zh-CN") {
     // the small three over the root: it can be typed into
     { const r = await box(on(".op_root > .la_number.la-paper").last()); assert.equal(await on(".la-paper > .blocklyPathSelected").evaluateAll((l) => l.filter((q) => getComputedStyle(q).fill !== "none").length), 0, "what is picked has a line around it and is not covered"); await hand.press({ x: r.x, y: r.top + 3 }); await page.waitForTimeout(300); assert.equal(await page.locator(touch ? "dialog[open] input" : ".blocklyHtmlInput").count(), 1); await page.keyboard.press("Escape"); await page.waitForTimeout(200); }
 
-    // a name of its own: the word adds one, on the same line; dragged into the formula it is a piece; left empty it goes away, undo brings it back
+    // a name of its own: the button adds one, on the same line; dragged into the formula it is a piece
     const where = on(".op_textbook > .la-press"), ids = async () => { [f, more] = await blocks(); return f.extraState?.where ?? []; }, tile = (i) => on(".op_textbook > .la-tile").nth(i);
     await tap(where); const [id] = await ids(); assert.equal(f.fields[`NAME_${id}`], "x");
     await hand.drag(await box(tile(0)), await box(on(".op_divide > .la_number").last())); await ids();
     assert.equal(more, undefined); assert.deepEqual([f.inputs.BODY.block.inputs.B.block.type, f.inputs.BODY.block.inputs.B.block.extraState], ["op_index", { index: id }]); assert.deepEqual(await on(".op_index text").allTextContents(), ["x"]);
     await tap(where); const second = (await ids())[1]; assert.equal(f.fields[`NAME_${second}`], "y", "a name nobody else has");
-    assert.ok(Math.abs((await box(tile(0))).y - (await box(tile(1))).y) < 2, "side by side"); await page.screenshot({ path: `tmp/formula-where-${name}.png` });
+    assert.ok(Math.abs((await box(tile(0))).y - (await box(tile(1))).y) < 2, "side by side"); assert.equal(await where.textContent(), "z =");
+    { const g = await box(on(".op_textbook > .la-name > .la-grip").last()), [one, two] = [await box(tile(0)), await box(tile(1))]; assert.ok(two.left - g.left < 14 && g.left > one.left + one.width + 20, "the grip stands by the name it moves"); } await page.screenshot({ path: `tmp/formula-where-${name}.png` });
     { const g = await box(on(".op_textbook > .la-name > .la-grip").last()); await hand.drag(g, { x: g.x - 60, y: g.y + 60 }); }
     await ids(); assert.deepEqual(f.extraState, { where: [id, second], breaks: [`WHERE_${second}`] }); assert.ok((await box(tile(1))).y > (await box(tile(0))).y + 20, "on a line of its own");
+    // left empty, a name stays what it was
     await hand.press(await box(tile(0))); await page.waitForTimeout(300);
     if (touch) { await page.locator("dialog[open] input").fill(""); await page.locator("dialog[open] input").press("Enter"); } else { await page.locator(".blocklyHtmlInput").fill(""); await page.keyboard.press("Enter"); }
-    await page.waitForTimeout(500); assert.deepEqual(await ids(), [second]); assert.deepEqual(await on(".op_index text").allTextContents(), ["?"]);
+    await page.waitForTimeout(500); assert.deepEqual(await ids(), [id, second]); assert.equal(f.fields[`NAME_${id}`], "x");
+    // by its grip onto the palette: thrown away, and what used it says so; undo brings it back
+    { const grip = await box(on(".op_textbook > .la-name > .la-grip").first()), bin = await box(page.locator(".blocklyToolbox")); await hand.drag(grip, { x: bin.x, y: bin.y }); }
+    assert.equal(await page.locator(".la-bin, .la-held").count(), 0); assert.deepEqual(await ids(), [second]); assert.equal(more, undefined); assert.deepEqual(await on(".op_index text").allTextContents(), ["?"]);
     await tap(page.locator("#undo")); assert.deepEqual(await ids(), [id, second]); assert.equal(f.fields[`NAME_${id}`], "x"); assert.deepEqual(await on(".op_index text").allTextContents(), ["x"]);
 
     // a copy has names of its own; it all comes back from storage

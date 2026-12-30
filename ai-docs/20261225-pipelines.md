@@ -97,7 +97,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 
 **求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认。没名字时 `extraState.number` 存编号：新放一块、去掉名字、复制时，取这个角色里没用着的最小一个（`freeNumber()`）。没名字的超过动物的只数，`app.ts suggestName()` 让柚月提一句。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。 积分、导数、求根是同一套下标，取样和收敛在 `numeric.ts`，积分最多取 150 段，每段 15 点。
 
-**公式**（`op_textbook`）：一个槽 `BODY`，值就是里面那块的值。后面可以有几条「其中 x = …」，每条的 id 按次序存在 `extraState.where`，名字是字段 `NAME_` 加 id，值是输入 `WHERE_` 加 id。点「其中」加一条、名字删空拿掉一条，都走 `formula-blocks.ts change()`。平时都在一行，拖三个点换行，走「参数断行」那一条，存在 `extraState.breaks`。名字那片是哑变量，拖出来的也是 `op_index`，和求和走同一条（`dummies.ts`、`sum-blocks.ts TileDrag`）；`freshCopy()` 给每一条换新 id，`breaks` 里的名字一起换。执行：`vm.ts` 按次序每条算一次，放进 `counting`，再算 `BODY`，出来就拿掉。
+**公式**（`op_textbook`）：一个槽 `BODY`，值就是里面那块的值。后面可以有几条「x = …」，每条的 id 按次序存在 `extraState.where`，名字是字段 `NAME_` 加 id，值是输入 `WHERE_` 加 id。点最后的按钮加一条，走 `formula-blocks.ts change()`。平时都在一行，拖三个点换行，走「参数断行」那一条，存在 `extraState.breaks`；拖到积木栏上松手，`param-drag.ts` 叫积木自己的 `lose()`，那一条连值一起删，是一步撤销。名字那片是哑变量，拖出来的也是 `op_index`，和求和走同一条（`dummies.ts`、`sum-blocks.ts TileDrag`）；`freshCopy()` 给每一条换新 id，`breaks` 里的名字一起换。执行：`vm.ts` 按次序每条算一次，放进 `counting`，再算 `BODY`，出来就拿掉。
 
 **公式里的画法**：`block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts onPaper()` 说在公式里 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
 
