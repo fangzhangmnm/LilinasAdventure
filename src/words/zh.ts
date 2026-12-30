@@ -449,7 +449,7 @@ export const zh = {
   samples: { pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字" },
 
   /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
-  formulaWhere: "其中",
+  formulaWhere: "其中", formulaAnd: "，",
   blocks: {
     op_textbook: "公式 %1",
     event_onstage: "%1 当我上场时",

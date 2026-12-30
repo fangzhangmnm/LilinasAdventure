@@ -1,11 +1,13 @@
 // The formula: a block with one socket, and what is in it is written as in a textbook (formula-look.ts). It gives the value of what is in it, no more.
-// Under it there can be lines "where x = …": a name for a value, which means something in this formula and nowhere else. The name is a tile, as the letter of a sum is: dragged, it
-// gives a piece to use, tapped, it can be changed. The plus on the first line adds such a line, and each of them has a minus that takes it away.
+// After it there can be "where x = …": a name for a value, which means something in this formula and nowhere else. The name is a tile, as the letter of a sum is: dragged, it
+// gives a piece to use, tapped, it can be changed, and left empty its line goes away. The word "where" is a button and adds one: a plus would be read as part of the formula. They all stand on the
+// line of the formula; dragged down by the grip in front of it, one starts a new line, as any parameter does (param-lines.ts).
 // Saved in extraState: see project.ts. created 2026-12-30 by Claude Code
 import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
-import { Control } from "./controls.ts";
+import { Control, paint, roundedBox } from "./controls.ts";
 import { DummyInput, type Giver } from "./dummies.ts";
+import { startsRow } from "./param-lines.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { WHERE, WHERE_NAME } from "./project.ts";
 import { setAside } from "./source-field.ts";
@@ -19,12 +21,45 @@ type Formula = Blockly.BlockSvg & Giver & {
   typed: Map<string, Blockly.serialization.blocks.State>;
   called: Map<string, string>;
 };
-const HEAD = "HEAD", LESS = "LESS_", ZERO: Blockly.serialization.blocks.State = { type: "la_number", fields: { NUM: 0 } };
+const HEAD = "HEAD", ZERO: Blockly.serialization.blocks.State = { type: "la_number", fields: { NUM: 0 } };
 /** The name on a line: there always is one. */
 class NameField extends DummyInput {
   protected override colour(): string { return (this.getSourceBlock() as Blockly.BlockSvg).getColour(); }
   protected override unnamed(): void {}
-  protected override doClassValidation_(text?: unknown): string { return super.doClassValidation_(text) || (this.getValue() ?? NAMES[0]!); }
+  private emptied = false;
+  /** There always is a name; what was typed last says whether the line is wanted. */
+  protected override doClassValidation_(text?: unknown): string { const to = super.doClassValidation_(text); this.emptied = !to; return to || (this.getValue() ?? NAMES[0]!); }
+  override onFinishEditing_(): void {
+    const b = this.getSourceBlock() as Formula | null;
+    if (this.emptied && b) setTimeout(() => change(b, b.where.filter((id) => WHERE_NAME + id !== this.name))); // after the editor has closed
+    this.emptied = false;
+  }
+  override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-where"); }
+  /** Narrow, for several stand side by side; written as it is in the formula. */
+  protected override updateSize_(): void {
+    if (!this.fieldGroup_ || !this.textElement_) return;
+    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, words = Blockly.utils.dom.getTextWidth(this.textElement_), w = Math.max(HIGH, words + 16);
+    paint(this.fieldGroup_, roundedBox(0, (h - HIGH) / 2, w, HIGH, HIGH / 2), "dummy", this.colour());
+    this.size_ = new Blockly.utils.Size(w, h);
+    this.positionTextElement_((w - words) / 2, words);
+    this.positionBorderRect_();
+  }
+}
+/** The tile of a name. */
+const HIGH = 26;
+/** In front of a name, to take hold of its line: a comma where it goes on on the same line, else only the grip. */
+class LineWord extends Blockly.FieldLabel {
+  constructor() { super(T.formulaAnd); }
+  protected override getDisplayText_(): string {
+    const input = this.getParentInput(), b = this.getSourceBlock() as Formula | null;
+    return !b || !input || input.name === WHERE + b.where[0] || startsRow(input) ? "" : T.formulaAnd;
+  }
+  /** It depends on where it stands, so it is looked at each time. */
+  override getSize(): Blockly.utils.Size {
+    this.isDirty_ = true;
+    const s = super.getSize();
+    return this.getDisplayText_() ? s : this.size_ = new Blockly.utils.Size(6, s.height);
+  }
 }
 const NAMES = ["x", "y", "z", "u", "v", "w"];
 /** The first that none of its lines has. */
@@ -42,14 +77,13 @@ function draw(b: Formula): void {
     }
     b.removeInput(i.name);
   }
-  b.appendEndRowInput(HEAD).appendField(new Control("sign", "＋", () => { const id = crypto.randomUUID(); b.called.set(id, freeName(b)); change(b, [...b.where, id]); }));
+  b.appendDummyInput(HEAD).appendField(new Control("press", T.formulaWhere, () => { const id = crypto.randomUUID(); b.called.set(id, freeName(b)); change(b, [...b.where, id]); }));
   for (const id of b.where) {
     if (!b.getInput(WHERE + id)) {
-      b.appendValueInput(WHERE + id).appendField(T.formulaWhere).appendField(new NameField(b.called.get(id) ?? NAMES[0]!) as Blockly.Field, WHERE_NAME + id).appendField("=")
+      b.appendValueInput(WHERE + id).appendField(new LineWord()).appendField(new NameField(b.called.get(id) ?? NAMES[0]!) as Blockly.Field, WHERE_NAME + id).appendField("=")
         .connection!.setShadowState(b.typed.get(id) ?? ZERO);
     }
     b.moveInputBefore(WHERE + id, null);
-    b.appendEndRowInput(LESS + id).appendField(new Control("sign", "−", () => change(b, b.where.filter((q) => q !== id))));
   }
 }
 function change(b: Formula, to: readonly string[]): void {

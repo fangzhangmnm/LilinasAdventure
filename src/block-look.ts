@@ -7,10 +7,11 @@
 import * as Blockly from "blockly/core";
 import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
 import { RING, TICK, teeth } from "./control-looks.ts";
-import { type Signs, misdrawn, onPaper, typeset } from "./formula-look.ts";
+import { type Signs, dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
 import { refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { isBoard as boardType } from "./project.ts";
+import { ORIGINS } from "./origins.ts";
 import { originOf } from "./shelves.ts";
 
 const Z = Blockly.zelos, { createSvgElement } = Blockly.utils.dom, { Svg } = Blockly.utils;
@@ -52,13 +53,17 @@ const SHADE = 0.06;
 export const SHOULDER = { in: 16, down: 18, corner: 4 };
 const isBoard = (b: Blockly.Block): boolean => boardType(b.type);
 
+/** What is in a formula is written on one paper, whatever it is of its own (styles.css). */
+document.documentElement.style.setProperty("--formula", ORIGINS.science.colour);
+
 class Info extends LinesInfo {
   /** In a formula: written as in a textbook (formula-look.ts), and always with short ends. */
   private readonly paper = onPaper(this.block_);
   signs: Signs | null = null;
   override measure(): void {
+    dress(this.block_);
     super.measure();
-    if (this.paper) this.signs = typeset(this, this.block_.type);
+    if (this.paper) this.signs = typeset(this, this.block_);
   }
   protected override get closed(): boolean { return bars; }
   protected override get clearsNotch(): boolean { return bars; }
@@ -136,7 +141,14 @@ class Path extends Z.PathObject {
     if (!s) return;
     this.signs = createSvgElement(Svg.G, { class: "la-signs" }, this.svgRoot);
     createSvgElement(Svg.PATH, { d: s.lines }, this.signs);
-    for (const { text, x, y } of s.letters) createSvgElement(Svg.TEXT, { x, y }, this.signs).textContent = text;
+    for (const { text, x, y, small } of s.letters) createSvgElement(Svg.TEXT, { x, y, class: small ? "la-script" : "" }, this.signs).textContent = text;
+  }
+  private room: SVGRectElement | null = null;
+  /** More room to take hold of a small one, mostly above it, where nothing else is. */
+  reach(size: { width: number; height: number } | null): void {
+    if (!size) { this.room?.remove(); this.room = null; return; }
+    if (!this.room) this.svgRoot.prepend(this.room = createSvgElement(Svg.RECT, { class: "la-hit", x: -3, y: -7 }));
+    this.room.setAttribute("width", String(size.width + 8)); this.room.setAttribute("height", String(size.height + 9));
   }
   /** Where the empty sockets for questions have their middle. */
   tick(at: readonly { x: number; y: number }[]): void {
@@ -159,6 +171,7 @@ class Path extends Z.PathObject {
   }
   override applyColour(block: Blockly.BlockSvg): void {
     super.applyColour(block);
+    if (!block.getRootBlock().isDragging()) { this.svgRoot.classList.toggle("la-inner", shaded(block)); this.svgRoot.classList.toggle("la-flat", flat(block)); }
     if (layer(block) % 2) this.svgPath.setAttribute("fill", Blockly.utils.colour.blend("#000000", block.getColour(), SHADE) ?? block.getColour());
     this.frame(block);
   }
@@ -173,7 +186,7 @@ class Drawer extends LinesDrawer {
   override draw(): void {
     super.draw();
     const path = this.block_.pathObject as Path;
-    path.tick(this.asks); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
+    path.tick(this.asks); path.reach(!this.info_.isInsertionMarker && tiny(this.block_) ? this.info_ : null); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
   }
   /** A board is no script and must not look like one: over its shoulders stands a plate with its name, as wide as the board, where an event has a bow at its left end. */
   protected override drawTop_(): void {
@@ -197,11 +210,16 @@ class Drawer extends LinesDrawer {
     super.layoutField_(info);
     const { signs } = this.info_ as Info, of = Blockly.blockRendering.Types.isField(info) ? (info as Blockly.blockRendering.Field).field : null, on = of?.getSvgRoot();
     if (on) {
-      const arrow = signs?.arrow === of;
+      const arrow = signs?.arrow?.field === of ? signs!.arrow : null;
       on.classList.toggle("la-silent", !!signs?.silent.has(of!));
-      on.classList.toggle("la-arrow", arrow);
+      on.classList.toggle("la-arrow", !!arrow);
       on.querySelector(":scope > .la-more")?.remove();
-      if (arrow) { const { height: h } = info, more = createSvgElement(Svg.G, { class: "la-more" }, on); createSvgElement(Svg.RECT, { class: "la-hit", width: 14, height: h }, more); createSvgElement(Svg.PATH, { d: `M 2 ${h / 2 - 3} h 10 l -5 6 z` }, more); }
+      if (arrow) {
+        const mid = info.height / 2, more = createSvgElement(Svg.G, { class: "la-more" }, on);
+        createSvgElement(Svg.RECT, { class: "la-hit", y: mid - arrow.up, width: arrow.w, height: arrow.up + arrow.down }, more);
+        if (arrow.front) this.block_.getSvgRoot().append(on);
+        createSvgElement(Svg.PATH, { d: `M ${arrow.w} ${mid + arrow.down} h -6 l 6 -6 z` }, more);
+      }
     }
     if (Blockly.blockRendering.Types.isField(info)) drawPlate((info as Blockly.blockRendering.Field).field, info.width, info.height);
     const field = (info as Blockly.blockRendering.Field).field, root = field instanceof Blockly.FieldDropdown && field.isClickable() ? field.getSvgRoot() : null; // one that only names something has no menu
@@ -247,7 +265,7 @@ class Constants extends Z.ConstantProvider {
   override shapeFor(c: Blockly.RenderedConnection): ReturnType<Blockly.zelos.ConstantProvider["shapeFor"]> {
     if (c.type !== Blockly.ConnectionType.INPUT_VALUE && c.type !== Blockly.ConnectionType.OUTPUT_VALUE) return super.shapeFor(c);
     const origin = c.type === Blockly.ConnectionType.OUTPUT_VALUE ? originOf(c.getSourceBlock().getStyleName()) : undefined;
-    return origin?.stamp ? this.stamped : origin?.pill ? this.pill : bars && onPaper(c.getSourceBlock()) ? this.short : this.ROUNDED!;
+    return onPaper(c.getSourceBlock()) ? this.short : origin?.stamp ? this.stamped : origin?.pill ? this.pill : this.ROUNDED!;
   }
   private capped<T>(cap: number, make: () => T): T {
     const was = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;

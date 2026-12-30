@@ -412,10 +412,26 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .procedure .option input { width: 20px; height: 20px; }
 
 #blockly.panning, #blockly.panning * { cursor: grabbing !important; }
-/* what is written between the sockets of a block in a formula, instead of its words: formula-look.ts */
+/* in a formula everything is print on one paper: formula-look.ts. The outline of a value is only seen under the mouse and when it is picked */
 .la-signs { pointer-events: none; }
-.la-signs > path { fill: none; stroke: #fff; stroke-width: 2.4px; stroke-linecap: round; stroke-linejoin: round; }
-.la-signs > text { fill: #fff; font: 18px Georgia, "Times New Roman", serif; dominant-baseline: central; }
+.la-signs > path { fill: none; stroke: #fff; stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round; }
+.la-signs > text { fill: #fff; dominant-baseline: central; }
+.la-signs > text, .la-paper > g > .blocklyText { font: 22px "STIX Two Text", "Times New Roman", Times, serif !important; }
+.la-where > .blocklyText { font: italic 20px "STIX Two Text", "Times New Roman", Times, serif !important; }
+.la-signs > text.la-script, .la-paper > .la-script > .blocklyText { font-size: 15px !important; }
+.la-paper > .la-slanted > .blocklyText { font-style: italic !important; }
+.la-paper > g > .blocklyText { fill: #fff !important; }
+.la-paper > .blocklyPath:not(.blocklyPathSelected) { fill: var(--formula) !important; stroke: transparent; }
+.la-paper:is(.la_number, .la_text, .op_index, .la-flat) > .blocklyPath:not(.blocklyPathSelected) { fill: transparent !important; }
+.la-paper.la-inner > .blocklyPath:not(.blocklyPathSelected) { fill: color-mix(in srgb, var(--formula), #000 11%) !important; }
+.la-paper > .blocklyOutlinePath { fill: #fff; fill-opacity: .16; }
+.la-paper > g > rect, .la-paper > g > .la-face { fill: transparent !important; stroke: none !important; }
+.la-paper > g > .la-rim, .la-paper > g > .la-corner, .la-paper > g > .la-grip { display: none; }
+.la-paper > g > .la-plate { pointer-events: none; }
 .la-silent > :not(.la-more) { display: none; }
 .la-silent:not(.la-arrow) { pointer-events: none; }
-.la-more > path { fill: #fff; fill-opacity: .8; }
+.la-more > path { fill: #fff; fill-opacity: 0; pointer-events: none; }
+.la-more:hover > path, .blocklySelected > .la-arrow > .la-more > path { fill-opacity: .8; }
+@media (hover: hover) { .la-paper > .blocklyPath:not(.blocklyPathSelected):hover, .la-paper:has(> g:hover:not(.la-paper)) > .blocklyPath:not(.blocklyPathSelected) { stroke: rgba(255, 255, 255, .55); } }
+.la-paper.la-lost > .blocklyPath:not(.blocklyPathSelected) { fill: #a9adb8 !important; }
+.la-paper.la-warned > .blocklyPath:not(.blocklyPathSelected) { stroke: #d6372c; }

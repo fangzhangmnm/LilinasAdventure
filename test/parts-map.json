@@ -33,6 +33,7 @@
     "src/editor.ts": ["tap"],
     "src/formula-blocks.ts": ["formula"],
     "src/formula-look.ts": ["formula"],
+    "src/formula-rules.ts": ["formula"],
     "src/fn-names.ts": ["params"],
     "src/geometry.ts": ["collision"],
     "src/gif.ts": ["film"],
