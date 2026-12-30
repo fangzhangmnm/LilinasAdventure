@@ -72,8 +72,6 @@ export interface Program {
 export declare function flatten(blocks: BlockState[]): Program;
 export declare function toNumber(v: Value): number;
 export declare function toBool(v: Value): boolean;
-/** For bubbles and variable readouts: long fractions are cut for display only. */
-export declare function show(v: Value): string;
 export interface VmSprite extends Pose, Tone {
     /** The sprite it is, or was cloned from. */
     id: string;
@@ -293,8 +291,9 @@ export declare class Vm {
     private bounce;
     private input;
     private value;
-    /** Unlike + - × ÷, which are Scratch's, these say so when something is no number. */
     private calculated;
+    /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
+    private reckon;
     private warn;
     private notNumber;
     private touching;

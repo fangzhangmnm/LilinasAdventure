@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.32.0";
+export declare const FORMAT_VERSION = "1.33.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface SwitchShape {

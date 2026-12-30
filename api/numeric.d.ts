@@ -38,9 +38,12 @@ export declare function besselJ(n: number, x: number): number;
     θ from the z axis, φ around it, radians. Up from l = |m|, by a recurrence between normalized ones, so that nothing gets too large on the way. */
 export declare function realHarmonic(l: number, m: number, theta: number, phi: number): number;
 type F = (x: number) => number;
-export declare function integral(f: F, from: number, to: number): number;
-/** From two points on each side. */
+export declare function integral(f: F, from: number, to: number, unsure?: () => void): number;
+/** From two points on each side: first very near for the size of x, then farther out, as long as that only takes away noise. */
 export declare function derivative(f: F, x: number): number;
-/** One x where f is 0, by Newton's way from `start`. There may be others. */
+/** One x where f is 0, by Newton's way from `start`. There may be others. Close enough is measured by the size of x. */
 export declare function solve(f: F, start: number): number;
+/** Whether they are the same but for the last half of their digits: Julia's isapprox, with what it starts from. Measured by the larger of the two alone,
+    so that a very small number is not taken for 0. */
+export declare const isApprox: (a: number, b: number) => boolean;
 export {};

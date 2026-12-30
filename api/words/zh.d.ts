@@ -303,7 +303,7 @@ export declare const zh: {
     warnOk: string;
     warnWords: (slot: string, got: string) => string;
     warnBlank: (slot: string) => string;
-    warnNaN: (slot: string) => string;
+    warnNaN: string;
     warnBlockNoResult: string;
     warnOutside: string;
     warnNoDefinition: string;
@@ -329,6 +329,8 @@ export declare const zh: {
     atPoint: string;
     warnNoRoot: string;
     nthSlot: (n: number) => string;
+    warnNotWhole: string;
+    warnUnsure: string;
     warnBounds: string;
     template: {
         stray: string;
@@ -562,7 +564,8 @@ export declare const zh: {
         sensing_mousedown: string;
         sensing_mousex: string;
         sensing_mousey: string;
-        op_random: string;
+        op_randomint: string;
+        op_randomreal: string;
         op_and: string;
         op_or: string;
         op_not: string;
@@ -594,7 +597,6 @@ export declare const zh: {
         sensing_touchingxy: string;
         sensing_pad: string;
         sensing_axis: string;
-        op_random01: string;
         op_length: string;
         op_part: string;
         op_substring: string;
