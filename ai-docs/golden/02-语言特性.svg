@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 828" width="1620" height="828" role="img" aria-label="语言特性" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title>语言特性</title><desc>按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 手册.gen.mjs -->
+<rect width="100%" height="100%" fill="#fbfbf8"/>
+<text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">语言特性</text>
+<text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">基本控制、值、消息和作用域放在一起读。下方区分仓主决定、当前实现和手册试验。</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.75    ·    02 / 02</text>
+<path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
+<rect x="22" y="68" width="781" height="35" rx="4" fill="#215da4" stroke="none"/>
+<text x="34" y="92" font-size="19" fill="white" font-weight="700" text-anchor="start">语言核心   /   写下什么，按什么顺序做</text>
+<rect x="22" y="103" width="781" height="37" rx="0" fill="white" stroke="none"/>
+<text x="34" y="127" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">顺序与分支</text>
+<text x="179" y="127" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按次序执行。条件分支选一段做。算式里的选择只算被选中的一边。</text>
+<path d="M 165 103 L 165 140" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 140 L 803 140" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="140" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="164" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">循环</text>
+<text x="179" y="164" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">次数在入口读取并四舍五入。「直到」在每圈开始前检查，真就停止。</text>
+<text x="179" y="188" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「一直重复」没有后接口。循环体中途等待时，外层不会重新检查条件。</text>
+<path d="M 165 140 L 165 201" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 201 L 803 201" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="201" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="34" y="225" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">例程与局部</text>
+<text x="179" y="225" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">自制积木接收参数，「做」可以声明局部名字。调用和返回有自己的边界。</text>
+<text x="179" y="249" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「执行并退出」把当前位置交给被调用者。退出和停止所有脚本作用范围不同。</text>
+<path d="M 165 201 L 165 262" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 262 L 803 262" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="262" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="286" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">协程与消息</text>
+<text x="179" y="286" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">广播可同时唤起多段脚本。「并等待」等这批接收脚本。给自己只通知本实例。</text>
+<text x="179" y="310" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">等待广播从此刻等下一次消息。允许打断的区域能在内部等待时被中止。</text>
+<path d="M 165 262 L 165 323" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 323 L 803 323" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="323" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="34" y="347" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">值与状态</text>
+<text x="179" y="347" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">数、文字和真假可以接到输入槽。变量存状态，读值时取当时的内容。</text>
+<text x="179" y="371" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">列表已定为一等值。仓主要逐项遍历 foreach，相关积木还在试验。</text>
+<path d="M 165 323 L 165 384" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 384 L 803 384" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="397" width="781" height="35" rx="4" fill="#067165" stroke="none"/>
+<text x="34" y="421" font-size="19" fill="white" font-weight="700" text-anchor="start">运行时与周边   /   换宿主要重新核对什么</text>
+<rect x="22" y="432" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="34" y="456" font-size="17" fill="#067165" font-weight="700" text-anchor="start">执行与时间</text>
+<text x="179" y="456" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">VM 管调用、任务、消息和每一拍。循环通常让到下一帧，不刷新屏幕时有例外。</text>
+<text x="179" y="480" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">等待、随机源和事件的时机要有约定。当前 VM 也直接操作角色与镜头。</text>
+<path d="M 165 432 L 165 493" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 493 L 803 493" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="493" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="517" font-size="17" fill="#067165" font-weight="700" text-anchor="start">可移植计算</text>
+<text x="179" y="517" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">sin、开方、插值等只依赖输入。求和与求积还需要语言绑定下标。</text>
+<text x="179" y="541" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">例如 鼠标 x → sin(x) → 说出结果。只有中间这一步不依赖舞台。</text>
+<path d="M 165 493 L 165 554" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 554 L 803 554" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="554" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="34" y="578" font-size="17" fill="#067165" font-weight="700" text-anchor="start">宿主能力</text>
+<text x="179" y="578" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">坐标、碰撞、角色、场景、按键、声音。导演没有自己的场景。</text>
+<text x="179" y="602" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">图形里的相邻片元差分要有画面上下文。Softmax 要有一组分数。</text>
+<path d="M 165 554 L 165 615" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 615 L 803 615" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="615" width="781" height="37" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="639" font-size="17" fill="#067165" font-weight="700" text-anchor="start">编辑和观察</text>
+<text x="179" y="639" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">积木商城负责找与拿。变量板负责查看和改值。舞台读数用来观察运行状态。</text>
+<path d="M 165 615 L 165 652" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 652 L 803 652" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="68" width="781" height="35" rx="4" fill="#6f358c" stroke="none"/>
+<text x="829" y="92" font-size="19" fill="white" font-weight="700" text-anchor="start">接线与作用域   /   一条全语言规则</text>
+<rect x="817" y="103" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="829" y="127" font-size="17" fill="#6f358c" font-weight="700" text-anchor="start">来源决定身份</text>
+<text x="974" y="127" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">读数按来源标识识别。显示名相同也不能顺手接到另一格。</text>
+<text x="974" y="151" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">求和与求积的下标只在每一项内有效，自己的上下限读不到它。</text>
+<path d="M 960 103 L 960 164" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 164 L 1598 164" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="164" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="829" y="188" font-size="17" fill="#6f358c" font-weight="700" text-anchor="start">失去来源</text>
+<text x="974" y="188" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">仓主已定，失去来源的线自动断开，接收槽留空。其余接线保留。</text>
+<text x="974" y="212" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">能否删除来源是另一个决定。空槽如何运行也要单独确定。</text>
+<path d="M 960 164 L 960 225" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 225 L 1598 225" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="225" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="829" y="249" font-size="17" fill="#6f358c" font-weight="700" text-anchor="start">程序现状</text>
+<text x="974" y="249" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">参数或求和下标越界时，解释器仍可能提示后取 0。自动断线还未全面实现。</text>
+<text x="974" y="273" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">foreach 的 item、for 的 i、逐对遍历的 k 和 v，建议只在各自循环体内可用。</text>
+<path d="M 960 225 L 960 286" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 286 L 1598 286" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="299" width="781" height="90" rx="5" fill="#f3eefa" stroke="none"/>
+<text x="829" y="323" font-size="17" fill="#6f358c" font-weight="700" text-anchor="start">移出循环体时，只断开失效的那根线</text>
+<rect x="830" y="333" width="331" height="44" rx="7" fill="#067165" stroke="none"/>
+<text x="844" y="362" font-size="17" fill="white" font-weight="650" text-anchor="start">移动</text>
+<rect x="911" y="339" width="82" height="32" rx="7" fill="white" stroke="none"/>
+<text x="952" y="361" font-size="17" fill="#215da4" font-weight="700" text-anchor="middle">item</text>
+<text x="1020" y="362" font-size="18" fill="white" font-weight="650" text-anchor="start">×     2      步</text>
+<rect x="1246" y="333" width="331" height="44" rx="7" fill="#067165" stroke="none"/>
+<text x="1260" y="362" font-size="17" fill="white" font-weight="650" text-anchor="start">移动</text>
+<rect x="1327" y="339" width="82" height="32" rx="7" fill="white" stroke="none"/>
+<text x="1368" y="361" font-size="17" fill="#98520b" font-weight="700" text-anchor="middle">空槽</text>
+<text x="1436" y="362" font-size="18" fill="white" font-weight="650" text-anchor="start">×     2      步</text>
+<text x="1202" y="363" font-size="26" fill="#192b40" font-weight="700" text-anchor="middle">→</text>
+<rect x="817" y="402" width="781" height="35" rx="4" fill="#98520b" stroke="none"/>
+<text x="829" y="426" font-size="19" fill="white" font-weight="700" text-anchor="start">函数与参数   /   换写法时保留输入</text>
+<rect x="817" y="437" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="829" y="461" font-size="17" fill="#98520b" font-weight="700" text-anchor="start">角色对应</text>
+<text x="974" y="461" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">同样两个槽，atan2 先 y 后 x，hypot 常写成先 x 后 y。</text>
+<text x="974" y="485" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">用 atan2(y, x) → hypot(x, y) → atan2(y, x) 检查接线有没有交换。</text>
+<path d="M 960 437 L 960 498" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 498 L 1598 498" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="498" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="829" y="522" font-size="17" fill="#98520b" font-weight="700" text-anchor="start">槽数变化</text>
+<text x="974" y="522" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">min、max、hypot 各有两数和三数版本。增加一个槽时保留原来两个。</text>
+<text x="974" y="546" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">少一个槽时，旧输入仍有来源。移到旁边和断开失效的来源是两种操作。</text>
+<path d="M 960 498 L 960 559" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 559 L 1598 559" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="559" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="829" y="583" font-size="17" fill="#98520b" font-weight="700" text-anchor="start">按用途查找</text>
+<text x="974" y="583" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">幂、根号、分数用积木本身表达层次。试验区可直接改分子、分母和根次。</text>
+<text x="974" y="607" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「神经元」演示激活一步。标量、成对门控、按组归一化需要不同的输入。</text>
+<path d="M 960 559 L 960 620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 620 L 1598 620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="665" width="1576" height="35" rx="4" fill="#192b40" stroke="none"/>
+<text x="34" y="689" font-size="19" fill="white" font-weight="700" text-anchor="start">积木商城   /   同一件事可以从几个地方找到</text>
+<rect x="22" y="700" width="1576" height="37" rx="0" fill="white" stroke="none"/>
+<text x="34" y="724" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">归并与切换</text>
+<text x="179" y="724" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按用途选函数，选好再长出槽。下拉改循环保留循环体。四则运算可以出现在值与状态、数学、二维舞台，引用同一个定义。</text>
+<path d="M 165 700 L 165 737" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 737 L 1598 737" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="737" width="1576" height="37" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="761" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">发现</text>
+<text x="179" y="761" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">让从未听过「广播」的人看到几段脚本可以一起开始。各包独立选择陈列，搜索查全库。是否看见一个入口不改变作品的依赖。</text>
+<path d="M 165 737 L 165 774" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 774 L 1598 774" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 789 L 1598 789" fill="none" stroke="#192b40" stroke-width="1"/>
+<text x="22" y="814" font-size="15" fill="#44576a" font-weight="500" text-anchor="start">按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts</text>
+<text x="1598" y="814" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
+</svg>

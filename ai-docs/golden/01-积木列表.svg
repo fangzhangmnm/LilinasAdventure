@@ -1,0 +1,559 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1207" width="1620" height="1207" role="img" aria-label="积木列表" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title>积木列表</title><desc>按普通角色统计。作品里新建的变量和调用另计。激活函数也可搜「××神经元」。Swish 与 SiLU 共用一项。</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 手册.gen.mjs -->
+<rect width="100%" height="100%" fill="#fbfbf8"/>
+<text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
+<text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">点一行试用。↗ 同一组也在别处。当前 113 个固定位置归成 64 组，另列机器学习试算。</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.75    ·    01 / 02</text>
+<path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
+<rect x="22" y="68" width="516" height="33" rx="4" fill="#985007" stroke="none"/>
+<text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">基本控制</text>
+<text x="527" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">语言</text>
+<g data-demo="0,0" aria-label="试一试循环">
+<rect x="22" y="101" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="121" font-size="16" fill="#985007" font-weight="700" text-anchor="start">循环</text>
+<text x="163" y="121" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">重复 N 次 / 一直 / 直到条件成立</text>
+<path d="M 152 101 L 152 130" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="1,0" aria-label="试一试分支">
+<rect x="22" y="130" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="150" font-size="16" fill="#985007" font-weight="700" text-anchor="start">分支</text>
+<text x="163" y="150" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果 / 如果…否则</text>
+<path d="M 152 130 L 152 159" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="2,0" aria-label="试一试按条件取值">
+<rect x="22" y="159" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="179" font-size="16" fill="#985007" font-weight="700" text-anchor="start">按条件取值</text>
+<text x="163" y="179" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">满足条件取 A，否则取 B</text>
+<path d="M 152 159 L 152 188" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="3,0" aria-label="试一试做一段">
+<rect x="22" y="188" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="208" font-size="16" fill="#985007" font-weight="700" text-anchor="start">做一段</text>
+<text x="163" y="208" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">自制积木与局部名字</text>
+<path d="M 152 188 L 152 217" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="4,0" aria-label="试一试退出">
+<rect x="22" y="217" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="237" font-size="16" fill="#985007" font-weight="700" text-anchor="start">退出</text>
+<text x="163" y="237" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">离开当前调用或脚本</text>
+<path d="M 152 217 L 152 246" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="5,0" aria-label="试一试停止全部脚本">
+<rect x="22" y="246" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="266" font-size="16" fill="#985007" font-weight="700" text-anchor="start">停止全部脚本</text>
+<text x="163" y="266" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">停止所有脚本</text>
+<path d="M 152 246 L 152 275" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="22" y="68" width="516" height="207" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="22" y="285" width="516" height="33" rx="4" fill="#965093" stroke="none"/>
+<text x="33" y="308" font-size="19" fill="white" font-weight="700" text-anchor="start">值与状态</text>
+<text x="527" y="307" font-size="15" fill="white" font-weight="550" text-anchor="end">语言</text>
+<g data-demo="6,0" aria-label="试一试变量板">
+<rect x="22" y="318" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="338" font-size="16" fill="#965093" font-weight="700" text-anchor="start">变量板</text>
+<text x="163" y="338" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">实例各有一份</text>
+<path d="M 152 318 L 152 347" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="7,0" aria-label="试一试常量板">
+<rect x="22" y="347" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="367" font-size="16" fill="#965093" font-weight="700" text-anchor="start">常量板</text>
+<text x="163" y="367" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">同种角色共享，脚本只读</text>
+<path d="M 152 347 L 152 376" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="8,0" aria-label="试一试改变量">
+<rect x="22" y="376" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="396" font-size="16" fill="#965093" font-weight="700" text-anchor="start">改变量</text>
+<text x="163" y="396" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">设为 / 增加</text>
+<path d="M 152 376 L 152 405" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="9,0" aria-label="试一试四则运算">
+<rect x="22" y="405" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="425" font-size="16" fill="#965093" font-weight="700" text-anchor="start">四则运算</text>
+<text x="163" y="425" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">＋  ·  −  ·  ×  ·  ÷</text>
+<path d="M 152 405 L 152 434" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="10,0" aria-label="试一试比较">
+<rect x="22" y="434" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="454" font-size="16" fill="#965093" font-weight="700" text-anchor="start">比较</text>
+<text x="163" y="454" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">&gt;  ·  &lt;  ·  =  ·  ≥  ·  ≤  ·  ≠</text>
+<path d="M 152 434 L 152 463" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="11,0" aria-label="试一试组合条件">
+<rect x="22" y="463" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="483" font-size="16" fill="#965093" font-weight="700" text-anchor="start">组合条件</text>
+<text x="163" y="483" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">与 / 或</text>
+<path d="M 152 463 L 152 492" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="12,0" aria-label="试一试条件取反">
+<rect x="22" y="492" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="512" font-size="16" fill="#965093" font-weight="700" text-anchor="start">条件取反</text>
+<text x="163" y="512" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">非</text>
+<path d="M 152 492 L 152 521" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="13,0" aria-label="试一试连接文字">
+<rect x="22" y="521" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="541" font-size="16" fill="#965093" font-weight="700" text-anchor="start">连接文字</text>
+<text x="163" y="541" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">拼接两段文字</text>
+<path d="M 152 521 L 152 550" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="14,0" aria-label="试一试文字模板">
+<rect x="22" y="550" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="570" font-size="16" fill="#965093" font-weight="700" text-anchor="start">文字模板</text>
+<text x="163" y="570" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按槽填入值</text>
+<path d="M 152 550 L 152 579" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="22" y="285" width="516" height="294" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="22" y="589" width="516" height="33" rx="4" fill="#6848a8" stroke="none"/>
+<text x="33" y="612" font-size="19" fill="white" font-weight="700" text-anchor="start">调用与消息</text>
+<text x="527" y="611" font-size="15" fill="white" font-weight="550" text-anchor="end">语言与运行时</text>
+<g data-demo="3,0" aria-label="试一试做一段">
+<rect x="22" y="622" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="642" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">↗ 做一段</text>
+<text x="163" y="642" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">自制积木与局部名字</text>
+<path d="M 152 622 L 152 651" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="4,0" aria-label="试一试退出">
+<rect x="22" y="651" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="671" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">↗ 退出</text>
+<text x="163" y="671" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">离开当前调用或脚本</text>
+<path d="M 152 651 L 152 680" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="28,0" aria-label="试一试等待">
+<rect x="22" y="680" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="700" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">等待</text>
+<text x="163" y="700" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">等秒数 / 条件 / 下一次广播</text>
+<path d="M 152 680 L 152 709" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="29,0" aria-label="试一试收到消息时">
+<rect x="22" y="709" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="729" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">收到消息时</text>
+<text x="163" y="729" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">启动一段接收脚本</text>
+<path d="M 152 709 L 152 738" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="30,0" aria-label="试一试广播">
+<rect x="22" y="738" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="758" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">广播</text>
+<text x="163" y="758" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">发送 / 并等待 / 只给自己</text>
+<path d="M 152 738 L 152 767" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="31,0" aria-label="试一试允许打断">
+<rect x="22" y="767" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="787" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">允许打断</text>
+<text x="163" y="787" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">收到指定广播就放弃这一段</text>
+<path d="M 152 767 L 152 796" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="32,0" aria-label="试一试随机数">
+<rect x="22" y="796" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="816" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">随机数</text>
+<text x="163" y="816" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">两端之间取数</text>
+<path d="M 152 796 L 152 825" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="22" y="589" width="516" height="236" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="22" y="835" width="516" height="33" rx="4" fill="#486175" stroke="none"/>
+<text x="33" y="858" font-size="19" fill="white" font-weight="700" text-anchor="start">观察</text>
+<text x="527" y="857" font-size="15" fill="white" font-weight="550" text-anchor="end">工具</text>
+<g data-demo="62,0" aria-label="试一试变量读数">
+<rect x="22" y="868" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="888" font-size="16" fill="#486175" font-weight="700" text-anchor="start">变量读数</text>
+<text x="163" y="888" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示变量  ·  隐藏变量</text>
+<path d="M 152 868 L 152 897" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="63,0" aria-label="试一试广播读数">
+<rect x="22" y="897" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="917" font-size="16" fill="#486175" font-weight="700" text-anchor="start">广播读数</text>
+<text x="163" y="917" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示广播  ·  隐藏广播</text>
+<path d="M 152 897 L 152 926" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="22" y="835" width="516" height="91" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="552" y="68" width="516" height="33" rx="4" fill="#087663" stroke="none"/>
+<text x="563" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">数学</text>
+<text x="1057" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">7 个子区</text>
+<rect x="552" y="101" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="119" font-size="16" fill="#087663" font-weight="700" text-anchor="start">数与运算</text>
+<g data-demo="9,0" aria-label="试一试四则运算">
+<rect x="552" y="126" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="146" font-size="16" fill="#087663" font-weight="700" text-anchor="start">↗ 四则运算</text>
+<text x="693" y="146" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">＋  ·  −  ·  ×  ·  ÷</text>
+<path d="M 682 126 L 682 155" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="15,0" aria-label="试一试取整与拆数">
+<rect x="552" y="155" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="175" font-size="16" fill="#087663" font-weight="700" text-anchor="start">取整与拆数</text>
+<text x="693" y="175" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">round / floor / ceil / trunc / fract</text>
+<path d="M 682 155 L 682 184" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="16,0" aria-label="试一试符号与绝对值">
+<rect x="552" y="184" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="204" font-size="16" fill="#087663" font-weight="700" text-anchor="start">符号与绝对值</text>
+<text x="693" y="204" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">取负 / abs / sign</text>
+<path d="M 682 184 L 682 213" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="17,0" aria-label="试一试余数">
+<rect x="552" y="213" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="233" font-size="16" fill="#087663" font-weight="700" text-anchor="start">余数</text>
+<text x="693" y="233" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">mod</text>
+<path d="M 682 213 L 682 242" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="18,0" aria-label="试一试大小与范围">
+<rect x="552" y="242" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="262" font-size="16" fill="#087663" font-weight="700" text-anchor="start">大小与范围</text>
+<text x="693" y="262" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">min、max（两数或三数） / clamp</text>
+<path d="M 682 242 L 682 271" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="271" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="289" font-size="16" fill="#087663" font-weight="700" text-anchor="start">代数</text>
+<g data-demo="19,1" aria-label="试一试幂与根">
+<rect x="552" y="296" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="316" font-size="16" fill="#087663" font-weight="700" text-anchor="start">幂与根</text>
+<text x="693" y="316" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">幂 / 平方根 / n 次根</text>
+<path d="M 682 296 L 682 325" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="20,0" aria-label="试一试指数与对数">
+<rect x="552" y="325" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="345" font-size="16" fill="#087663" font-weight="700" text-anchor="start">指数与对数</text>
+<text x="693" y="345" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">exp / ln / log₁₀ / 指定底数</text>
+<path d="M 682 325 L 682 354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="354" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="372" font-size="16" fill="#087663" font-weight="700" text-anchor="start">常数与单位</text>
+<g data-demo="26,0" aria-label="试一试数学常数">
+<rect x="552" y="379" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="399" font-size="16" fill="#087663" font-weight="700" text-anchor="start">数学常数</text>
+<text x="693" y="399" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">π  ·  e</text>
+<path d="M 682 379 L 682 408" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="25,0" aria-label="试一试角度换算">
+<rect x="552" y="408" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="428" font-size="16" fill="#087663" font-weight="700" text-anchor="start">角度换算</text>
+<text x="693" y="428" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角度 → 弧度</text>
+<path d="M 682 408 L 682 437" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="437" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="455" font-size="16" fill="#087663" font-weight="700" text-anchor="start">三角与双曲</text>
+<g data-demo="21,0" aria-label="试一试三角函数">
+<rect x="552" y="462" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="482" font-size="16" fill="#087663" font-weight="700" text-anchor="start">三角函数</text>
+<text x="693" y="482" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">sin  ·  cos  ·  tan  ·  cot  ·  sec  ·  csc</text>
+<text x="693" y="504" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">arcsin  ·  arccos  ·  arctan</text>
+<path d="M 682 462 L 682 513" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="24,0" aria-label="试一试双曲函数">
+<rect x="552" y="513" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<text x="562" y="533" font-size="16" fill="#087663" font-weight="700" text-anchor="start">双曲函数</text>
+<text x="693" y="533" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">sinh  ·  cosh  ·  tanh  ·  asinh  ·  acosh</text>
+<text x="693" y="555" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">atanh</text>
+<path d="M 682 513 L 682 564" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="564" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="582" font-size="16" fill="#087663" font-weight="700" text-anchor="start">几何与向量</text>
+<g data-demo="22,0" aria-label="试一试方向与长度">
+<rect x="552" y="589" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="609" font-size="16" fill="#087663" font-weight="700" text-anchor="start">方向与长度</text>
+<text x="693" y="609" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">atan2 / hypot（平面或空间）</text>
+<path d="M 682 589 L 682 618" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="618" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="636" font-size="16" fill="#087663" font-weight="700" text-anchor="start">数值方法</text>
+<g data-demo="23,0" aria-label="试一试插值与阶跃">
+<rect x="552" y="643" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="663" font-size="16" fill="#087663" font-weight="700" text-anchor="start">插值与阶跃</text>
+<text x="693" y="663" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">lerp（mix）/ step / smoothstep</text>
+<path d="M 682 643 L 682 672" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="672" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="690" font-size="16" fill="#087663" font-weight="700" text-anchor="start">有限序列</text>
+<g data-demo="27,0" aria-label="试一试求和与求积">
+<rect x="552" y="697" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="717" font-size="16" fill="#087663" font-weight="700" text-anchor="start">求和与求积</text>
+<text x="693" y="717" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Σ、Π · 可拖出下标</text>
+<path d="M 682 697 L 682 726" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="68" width="516" height="658" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="552" y="736" width="516" height="33" rx="4" fill="#78369a" stroke="none"/>
+<text x="563" y="759" font-size="19" fill="white" font-weight="700" text-anchor="start">机器学习  ·  激活函数</text>
+<text x="1057" y="758" font-size="15" fill="white" font-weight="550" text-anchor="end">38 种  /  仅手册试算</text>
+<g data-demo="64,0" aria-label="试一试整流">
+<rect x="552" y="769" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<text x="562" y="789" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">整流</text>
+<text x="693" y="789" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ReLU  ·  ReLU6  ·  LeakyReLU  ·  PReLU</text>
+<text x="693" y="811" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">RReLU</text>
+<path d="M 682 769 L 682 820" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="65,0" aria-label="试一试指数整流">
+<rect x="552" y="820" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="840" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">指数整流</text>
+<text x="693" y="840" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ELU  ·  CELU  ·  SELU</text>
+<path d="M 682 820 L 682 849" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="66,0" aria-label="试一试平滑开关">
+<rect x="552" y="849" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="869" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">平滑开关</text>
+<text x="693" y="869" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">GELU  ·  SiLU  ·  Mish  ·  Hardswish</text>
+<path d="M 682 849 L 682 878" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="67,0" aria-label="试一试压缩范围">
+<rect x="552" y="878" width="516" height="73" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="898" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">压缩范围</text>
+<text x="693" y="898" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Sigmoid  ·  LogSigmoid  ·  Hardsigmoid</text>
+<text x="693" y="920" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">SparseSigmoid  ·  Tanh  ·  Hardtanh</text>
+<text x="693" y="942" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softsign</text>
+<path d="M 682 878 L 682 951" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="68,0" aria-label="试一试正值输出">
+<rect x="552" y="951" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<text x="562" y="971" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">正值输出</text>
+<text x="693" y="971" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softplus  ·  SparsePlus  ·  Squareplus</text>
+<text x="693" y="993" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Exponential</text>
+<path d="M 682 951 L 682 1002" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="69,0" aria-label="试一试阈值与收缩">
+<rect x="552" y="1002" width="516" height="73" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="1022" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">阈值与收缩</text>
+<text x="693" y="1022" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Linear  ·  Step  ·  Threshold</text>
+<text x="693" y="1044" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Hardshrink  ·  Softshrink</text>
+<text x="693" y="1066" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Tanhshrink</text>
+<path d="M 682 1002 L 682 1075" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="70,0" aria-label="试一试门控">
+<rect x="552" y="1075" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="1095" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">门控</text>
+<text x="693" y="1095" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">GLU  ·  ReGLU  ·  GEGLU  ·  SwiGLU</text>
+<path d="M 682 1075 L 682 1104" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="71,0" aria-label="试一试整组归一化">
+<rect x="552" y="1104" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="1124" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">整组归一化</text>
+<text x="693" y="1124" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softmax  ·  Softmin  ·  LogSoftmax</text>
+<text x="693" y="1146" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softmax2d  ·  Sparsemax</text>
+<path d="M 682 1104 L 682 1155" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="736" width="516" height="419" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="1082" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
+<text x="1093" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
+<text x="1587" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">宿主</text>
+<g data-demo="9,0" aria-label="试一试四则运算">
+<rect x="1082" y="101" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="121" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">↗ 四则运算</text>
+<text x="1223" y="121" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">＋  ·  −  ·  ×  ·  ÷</text>
+<path d="M 1212 101 L 1212 130" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="33,0" aria-label="试一试上场时">
+<rect x="1082" y="130" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="150" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">上场时</text>
+<text x="1223" y="150" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角色或场景上场</text>
+<path d="M 1212 130 L 1212 159" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="34,0" aria-label="试一试说话">
+<rect x="1082" y="159" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="179" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">说话</text>
+<text x="1223" y="179" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">说 / 说 N 秒</text>
+<path d="M 1212 159 L 1212 188" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="35,0" aria-label="试一试移动">
+<rect x="1082" y="188" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="208" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">移动</text>
+<text x="1223" y="208" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">沿当前方向走 N 步</text>
+<path d="M 1212 188 L 1212 217" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="36,0" aria-label="试一试转向">
+<rect x="1082" y="217" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="237" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">转向</text>
+<text x="1223" y="237" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">左转 / 右转</text>
+<path d="M 1212 217 L 1212 246" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="37,0" aria-label="试一试移到">
+<rect x="1082" y="246" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="266" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">移到</text>
+<text x="1223" y="266" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">移到目标  ·  移到坐标  ·  滑行到</text>
+<path d="M 1212 246 L 1212 275" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="38,0" aria-label="试一试面向">
+<rect x="1082" y="275" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="295" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">面向</text>
+<text x="1223" y="295" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角度 / 目标</text>
+<path d="M 1212 275 L 1212 304" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="39,0" aria-label="试一试改坐标">
+<rect x="1082" y="304" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="324" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">改坐标</text>
+<text x="1223" y="324" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x 或 y，设为或增加</text>
+<path d="M 1212 304 L 1212 333" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="40,0" aria-label="试一试旋转方式">
+<rect x="1082" y="333" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="353" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">旋转方式</text>
+<text x="1223" y="353" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">左右翻转 / 自由旋转 / 不旋转</text>
+<path d="M 1212 333 L 1212 362" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="41,0" aria-label="试一试读角色属性">
+<rect x="1082" y="362" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="382" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">读角色属性</text>
+<text x="1223" y="382" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x 坐标  ·  y 坐标  ·  方向  ·  大小</text>
+<text x="1223" y="404" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">造型编号</text>
+<path d="M 1212 362 L 1212 413" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="42,0" aria-label="试一试显示与隐藏">
+<rect x="1082" y="413" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="433" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">显示与隐藏</text>
+<text x="1223" y="433" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示角色  ·  隐藏角色</text>
+<path d="M 1212 413 L 1212 442" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="43,0" aria-label="试一试切换造型">
+<rect x="1082" y="442" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="462" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">切换造型</text>
+<text x="1223" y="462" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">指定造型 / 下一个</text>
+<path d="M 1212 442 L 1212 471" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="44,0" aria-label="试一试改大小">
+<rect x="1082" y="471" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="491" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">改大小</text>
+<text x="1223" y="491" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">大小增加  ·  大小设为</text>
+<path d="M 1212 471 L 1212 500" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="45,0" aria-label="试一试碰撞">
+<rect x="1082" y="500" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="520" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">碰撞</text>
+<text x="1223" y="520" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">碰到目标 / 指定双方类别</text>
+<path d="M 1212 500 L 1212 529" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="46,0" aria-label="试一试生成">
+<rect x="1082" y="529" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="549" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">生成</text>
+<text x="1223" y="549" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">我的位置 / 相对位置 / 绝对位置</text>
+<path d="M 1212 529 L 1212 558" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="47,0" aria-label="试一试删除此克隆体">
+<rect x="1082" y="558" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="578" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">删除此克隆体</text>
+<text x="1223" y="578" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">移除正在运行的克隆体</text>
+<path d="M 1212 558 L 1212 587" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="48,0" aria-label="试一试上场与下场">
+<rect x="1082" y="587" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="607" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">上场与下场</text>
+<text x="1223" y="607" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">上场 / 下场</text>
+<path d="M 1212 587 L 1212 616" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="49,0" aria-label="试一试切换场景">
+<rect x="1082" y="616" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="636" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">切换场景</text>
+<text x="1223" y="636" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">切换正在演出的场景</text>
+<path d="M 1212 616 L 1212 645" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="50,0" aria-label="试一试移动摄像机">
+<rect x="1082" y="645" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="665" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">移动摄像机</text>
+<text x="1223" y="665" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">摄像机移到  ·  摄像机跟随</text>
+<path d="M 1212 645 L 1212 674" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="51,0" aria-label="试一试读摄像机坐标">
+<rect x="1082" y="674" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="694" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">读摄像机坐标</text>
+<text x="1223" y="694" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">摄像机 x 坐标  ·  摄像机 y 坐标</text>
+<path d="M 1212 674 L 1212 703" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="1082" y="68" width="516" height="635" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="1082" y="713" width="516" height="33" rx="4" fill="#07748c" stroke="none"/>
+<text x="1093" y="736" font-size="19" fill="white" font-weight="700" text-anchor="start">输入</text>
+<text x="1587" y="735" font-size="15" fill="white" font-weight="550" text-anchor="end">宿主</text>
+<g data-demo="52,0" aria-label="试一试按键时">
+<rect x="1082" y="746" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="766" font-size="16" fill="#07748c" font-weight="700" text-anchor="start">按键时</text>
+<text x="1223" y="766" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按键事件</text>
+<path d="M 1212 746 L 1212 775" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="53,0" aria-label="试一试点击角色时">
+<rect x="1082" y="775" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="795" font-size="16" fill="#07748c" font-weight="700" text-anchor="start">点击角色时</text>
+<text x="1223" y="795" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角色点击事件</text>
+<path d="M 1212 775 L 1212 804" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="54,0" aria-label="试一试检查按键">
+<rect x="1082" y="804" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="824" font-size="16" fill="#07748c" font-weight="700" text-anchor="start">检查按键</text>
+<text x="1223" y="824" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按着键吗  ·  按着鼠标吗</text>
+<path d="M 1212 804 L 1212 833" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="55,0" aria-label="试一试指针坐标">
+<rect x="1082" y="833" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="853" font-size="16" fill="#07748c" font-weight="700" text-anchor="start">指针坐标</text>
+<text x="1223" y="853" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">鼠标 x 坐标  ·  鼠标 y 坐标</text>
+<path d="M 1212 833 L 1212 862" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="1082" y="713" width="516" height="149" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="1082" y="872" width="516" height="33" rx="4" fill="#a23964" stroke="none"/>
+<text x="1093" y="895" font-size="19" fill="white" font-weight="700" text-anchor="start">声音</text>
+<text x="1587" y="894" font-size="15" fill="white" font-weight="550" text-anchor="end">宿主</text>
+<g data-demo="56,0" aria-label="试一试播放">
+<rect x="1082" y="905" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="925" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">播放</text>
+<text x="1223" y="925" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">立即继续 / 等待播完</text>
+<path d="M 1212 905 L 1212 934" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="57,0" aria-label="试一试停止所有声音">
+<rect x="1082" y="934" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="954" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">停止所有声音</text>
+<text x="1223" y="954" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">停止播放</text>
+<path d="M 1212 934 L 1212 963" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="58,0" aria-label="试一试音效">
+<rect x="1082" y="963" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="983" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">音效</text>
+<text x="1223" y="983" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">音调或左右平衡，增加或设为</text>
+<path d="M 1212 963 L 1212 992" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="59,0" aria-label="试一试清除音效">
+<rect x="1082" y="992" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="1012" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">清除音效</text>
+<text x="1223" y="1012" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">重置音效</text>
+<path d="M 1212 992 L 1212 1021" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="60,0" aria-label="试一试音量">
+<rect x="1082" y="1021" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="1041" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">音量</text>
+<text x="1223" y="1041" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">音量增加  ·  音量设为</text>
+<path d="M 1212 1021 L 1212 1050" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="61,0" aria-label="试一试读音量">
+<rect x="1082" y="1050" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="1070" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">读音量</text>
+<text x="1223" y="1070" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">当前音量</text>
+<path d="M 1212 1050 L 1212 1079" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="1082" y="872" width="516" height="207" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="22" y="936" width="516" height="33" rx="4" fill="#215da4" stroke="none"/>
+<text x="33" y="959" font-size="18" fill="white" font-weight="700" text-anchor="start">跨包对照   /   同一个算式</text>
+<g data-demo="64,0" aria-label="ReLU(x)">
+<rect x="22" y="969" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="989" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">ReLU(x)</text>
+<text x="228" y="989" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="989" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">max(x, 0)</text>
+</g>
+<g data-demo="67,5" aria-label="Hardtanh(x)">
+<rect x="22" y="998" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="1018" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">Hardtanh(x)</text>
+<text x="228" y="1018" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="1018" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">clamp(x, −1, 1)</text>
+</g>
+<g data-demo="69,1" aria-label="Step(x)">
+<rect x="22" y="1027" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="1047" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">Step(x)</text>
+<text x="228" y="1047" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="1047" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">step(0, x)</text>
+</g>
+<g data-demo="23,0" aria-label="线性插值 lerp">
+<rect x="22" y="1056" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="1076" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">线性插值 lerp</text>
+<text x="228" y="1076" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="1076" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">mix(a, b, t)</text>
+</g>
+<g data-demo="22,1" aria-label="平面长度 hypot">
+<rect x="22" y="1085" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="1105" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">平面长度 hypot</text>
+<text x="228" y="1105" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="1105" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">length(vec2(x, y))</text>
+</g>
+<path d="M 22 1168 L 1598 1168" fill="none" stroke="#192b40" stroke-width="1"/>
+<text x="22" y="1193" font-size="15" fill="#44576a" font-weight="500" text-anchor="start">按普通角色统计。作品里新建的变量和调用另计。激活函数也可搜「××神经元」。Swish 与 SiLU 共用一项。</text>
+<text x="1598" y="1193" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
+</svg>

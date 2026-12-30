@@ -88,6 +88,83 @@ group(6,'音量','设为和增加都写回动作名。',['sound_changevolume|音
 group(6,'读音量','取值和修改分开。',['sound_volume|音量']);
 group(7,'变量读数','显示和隐藏同一变量的舞台读数。',['data_showcell|显示变量|[变量=分数]','data_hidecell|隐藏变量|[变量=分数]']);
 group(7,'广播读数','舞台上的广播观察工具。',['event_showmessages|显示广播','event_hidemessages|隐藏广播']);
+// 手册中的激活函数。按同类计算共用一个菜单。别名进入搜索，数学库已有的函数标明对应项。
+// 对照 PyTorch nn、Keras activations 与 GLU 变体，范围和参数见 README。
+packages.push(['机器学习','#78369a','激活函数试验','用「神经元」找激活函数。示例只算激活这一步，输入已经是加权和，权重、偏置与训练另计。']);
+const mathSections=[
+ ['数与运算',['四则运算','取整与拆数','符号与绝对值','余数','大小与范围']],
+ ['代数',['幂与根','指数与对数']],
+ ['常数与单位',['数学常数','角度换算']],
+ ['三角与双曲',['三角函数','双曲函数']],
+ ['几何与向量',['方向与长度']],
+ ['数值方法',['插值与阶跃']],
+ ['有限序列',['求和与求积']]
+];
+function activationGroup(name,mode,table){
+ groups.push({pkg:8,name,mode,note:'',items:table.map(([fn,hint,alias='',uses])=>({
+  code:'plan:ml:'+fn,label:fn+' 神经元',fn,hint,args:'',alias:'ml 激活函数 '+alias,...(uses?{uses}:{})
+ }))});
+}
+activationGroup('整流','scalar',[
+ ['ReLU','负数归零，正数保留。和 max(x, 0) 一样。'],
+ ['ReLU6','把输出夹在 0 和 6 之间。'],
+ ['LeakyReLU','负半轴保留 1% 的斜率。','leaky_relu'],
+ ['PReLU','负半轴的斜率可学习，这里固定为 0.25。'],
+ ['RReLU','训练时随机选负斜率。这里展示推理时两端 1/8 和 1/3 的均值。']
+]);
+activationGroup('指数整流','scalar',[
+ ['ELU','负半轴向 −1 靠近。示例取 α = 1。'],
+ ['CELU','零点两边的斜率连续。示例取 α = 2。'],
+ ['SELU','指数整流后再缩放，正半轴的斜率约为 1.051。']
+]);
+activationGroup('平滑开关','scalar',[
+ ['GELU','用标准正态分布的累积概率为输入加权。图中用数值近似。'],
+ ['SiLU','把 x 乘以 Sigmoid(x)。也叫 Swish。','Swish'],
+ ['Mish','把 x 乘以 Tanh(Softplus(x))。'],
+ ['Hardswish','用折线近似开关，再乘以输入。','HardSiLU HardSwish hard_silu hard_swish']
+]);
+activationGroup('压缩范围','scalar',[
+ ['Sigmoid','把一个数压到 0 和 1 之间。','logistic'],
+ ['LogSigmoid','直接算 Sigmoid 的自然对数。','log_sigmoid'],
+ ['Hardsigmoid','从 −3 到 3 线性升高，两端封顶。','hard_sigmoid'],
+ ['SparseSigmoid','从 −1 到 1 线性升高，两端封顶。','sparse_sigmoid'],
+ ['Tanh','以 0 为中心，输出在 −1 和 1 之间。','双曲正切','op_fn1:tanh'],
+ ['Hardtanh','用 clamp(x, −1, 1) 可以得到同一条曲线。','hard_tanh'],
+ ['Softsign','输入除以 1 加上输入的绝对值。','soft_sign']
+]);
+activationGroup('正值输出','scalar',[
+ ['Softplus','平滑地从接近 0 过渡到接近 x。示例取 β = 1。'],
+ ['SparsePlus','小于等于 −1 时为零，大于等于 1 时原样通过，中间用抛物线连接。','sparse_plus'],
+ ['Squareplus','用平方根平滑整流，示例取 b = 4。','square_plus'],
+ ['Exponential','计算 e 的 x 次方。','exp 指数','op_fn1:exp']
+]);
+activationGroup('阈值与收缩','scalar',[
+ ['Linear','原样返回输入，可以与其他函数对照。','identity 恒等'],
+ ['Step','达到 0 就输出 1，否则输出 0。对应 step(0, x)。','binary step 阶跃','op_fn2:step'],
+ ['Threshold','大于 1 时保留输入，其他情况输出 0。'],
+ ['Hardshrink','绝对值不超过 0.5 时归零，其余保留。','hard_shrink'],
+ ['Softshrink','向 0 缩短 0.5，到 0 为止。','soft_shrink'],
+ ['Tanhshrink','从 x 中减去 Tanh(x)。','tanh_shrink']
+]);
+activationGroup('门控','gate',[
+ ['GLU','值乘以 Sigmoid(门)。用两个输入展示分成两半后的单个位置。'],
+ ['ReGLU','值乘以 ReLU(门)。'],
+ ['GEGLU','值乘以 GELU(门)。'],
+ ['SwiGLU','值乘以 SiLU(门)，示例取 β = 1。']
+]);
+activationGroup('整组归一化','vector',[
+ ['Softmax','整组一起换算成比例，总和为 1。分数越大，占比越大。'],
+ ['Softmin','整组比例和为 1。分数越小，占比越大。'],
+ ['LogSoftmax','对每个 Softmax 比例取自然对数。显示的是对数。','log_softmax'],
+ ['Softmax2d','固定图像中的一个像素，只比较这个位置的三个通道。'],
+ ['Sparsemax','把这组数投影到概率单纯形。部分分量可以恰好等于零。']
+]);
+// 搜索另一门语言里的名字也能找到同一项。以下是对应算式或特例。
+const related={
+ 'op_fn3:lerp':'GLSL mix','op_fn3:clamp':'GLSL clamp','op_fn2:step':'GLSL step','op_fn3:smoothstep':'GLSL smoothstep',
+ 'op_fn2:hypot':'GLSL length','op_fn3:hypot':'GLSL length','op_fn2:max':'GLSL max','op_fn1:fract':'GLSL fract'
+};
+for(const g of groups)for(const e of g.items)if(related[e.code])e.alias+=' '+related[e.code];
 // Additional variants are explicitly outside the count of existing blocks.
 const loops=groups[0].items;
 loops.push({code:'plan:for',label:'下标 i · 试案',args:'从 [起点=1] 到 [终点=10]',alias:'for i'},
@@ -96,6 +173,10 @@ loops.push({code:'plan:for',label:'下标 i · 试案',args:'从 [起点=1] 到 
 const names={'plan:for':['i'],'plan:each':['item'],'plan:kv':['k','v']};
 // 发现清单按“可能没有想到的做法”选取。每条用同一操作的 id 指回原登记项。
 const discovery={
+ 'plan:ml:ReLU':'负数能不能直接归零？',
+ 'plan:ml:Sigmoid':'怎样把一个数压到 0 和 1 之间？',
+ 'plan:ml:Softmax':'怎样让几个选项分完 100%？',
+ 'plan:ml:GLU':'用一个数控制另一个数能通过多少',
  event_received:'几段脚本怎样一起开始？',
  event_broadcast:'让所有接收者开工，自己继续',
  event_broadcastwait:'等这一批接收脚本结束再往下走',
@@ -123,7 +204,7 @@ const discovery={
  data_showcell:'不打断脚本也能看数值'
 };
 const picks=Object.keys(discovery);
-const presets={'全库':'22222222','发现':'11111111','搭网络':'22211001'};
+const presets={'全库':'222222222','发现':'111111111','搭网络':'222110012'};
 // Cross-list an existing group, preserving the same example and identity.
 const cross={2:['四则运算'],3:['做一段','退出'],4:['四则运算']};
-export {packages,groups,names,discovery,picks,presets,cross};
+export {packages,groups,names,discovery,picks,presets,cross,mathSections};

@@ -15,237 +15,703 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 @media(max-width:790px){main{grid-template-columns:224px minmax(0,1fr)}article{padding:14px}.work,.pad{padding:15px}header{padding:12px}.block{font-size:14px}.item{font-size:13px}#bar{padding:10px 9px}#shelf{padding-inline:7px}}
 @media(max-width:640px){header{padding:9px 12px}header .small{display:none}main{display:flex;height:auto;flex-direction:column}aside{height:42dvh;min-height:260px;max-height:390px}#bar{display:grid;grid-template-columns:1fr 1fr;gap:6px}#bar .line{grid-column:1/-1}#presets{margin:0}#presets button{font-size:13px}#pkgNote,.panelNote{display:none}.work{min-height:165px}article{overflow:visible;padding:12px}#try{margin-bottom:10px}#try button{font-size:13px}#find{font-size:14px;min-width:0}.package{gap:14px}.block input{max-width:120px}.preview h2{font-size:17px}.pad,.work{padding:12px}.line{gap:6px}}
 .mathbox{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-bottom:14px}.mathbox select{font-size:14px}.mathShape{display:flex;align-items:center;gap:6px;padding:13px 16px;background:#087663;border:2px solid #075545;color:white;border-radius:21px;width:max-content;font-size:21px;font-weight:600}.mathShape input{font:600 18px/1.2 system-ui;color:#164439;text-align:center;border-radius:12px;min-height:40px;max-width:none;padding:4px 5px;border-color:#06584a}.rad{display:flex;align-items:stretch;position:relative;margin:8px 2px 2px}.rad>svg{position:absolute;left:0;top:0;width:29px;height:100%;overflow:visible}.overbar{border-top:3px solid white;padding:9px 4px 2px 6px;margin-left:28px;display:flex;align-items:center}.fraction{display:grid;grid-template-columns:1fr;text-align:center;align-items:center;justify-items:center;gap:6px}.fraction:before{content:"";height:2.5px;width:100%;background:white;grid-row:2}.powers{display:flex;align-items:center;gap:6px;padding:0 4px}.mathShape sup{font-size:17px;align-self:flex-start;margin:-6px 1px 0 -4px}.mathShape .index{align-self:flex-start;margin-top:-7px;margin-right:-16px;z-index:1}.mathShape .index input,.mathShape .exp input{min-height:32px;height:32px;font-size:15px;width:38px!important}.mathShape .exp{align-self:flex-start}.mathShape .base{margin-top:17px}.mathShape input:focus{outline:3px solid #ffc972}.mathbox label{font-size:14px;color:var(--dim)}.topic{font-size:12px;color:var(--dim);font-weight:550;padding:7px 3px 4px}.line .mathbox{gap:5px}.mathShape .rad input{min-height:36px}.mathShape .index input{min-height:32px}.block .muted{font-weight:500;font-size:13px}
-[hidden]{display:none!important}#maps{margin:12px auto;width:min(100%,1440px);overflow:auto}#maps svg{display:block;width:100%;height:auto;min-width:880px}nav button{font-size:13px;border:none;background:#edf2f6;padding:5px 12px}nav button[aria-pressed=true]{background:var(--ink);color:white}
+[hidden]{display:none!important}#maps{margin:12px auto;width:min(100%,1640px);overflow:auto}#maps svg{display:block;width:100%;height:auto;min-width:1024px}nav button{font-size:13px;border:none;background:#edf2f6;padding:5px 12px}nav button[aria-pressed=true]{background:var(--ink);color:white}
 @media(max-width:640px){header h1{display:none}#pages{width:100%;justify-content:space-between;gap:3px}#pages button{padding:4px 7px}}
 @media print{header,main{display:none!important}#maps,#maps svg[hidden],#maps[hidden]{display:block!important;width:100%;margin:0;overflow:visible;min-width:0}#maps svg{break-after:page}#maps svg:last-child{break-after:auto}@page{size:landscape;margin:7mm}}
+.neural{width:min(490px,calc(100vw - 410px));min-width:290px}.neuron{color:white;background:#78369a;min-height:42px}.neural canvas{display:block;width:100%;height:auto;margin:8px 0;background:white;border:1px solid var(--rule);border-radius:9px}.neural label{display:flex;align-items:center;gap:8px;min-height:34px;font-size:14px}.neural input{flex:1;min-width:64px;accent-color:#78369a;padding:0}.neural output{min-width:46px;text-align:right}.neural .reading{color:#68338e;font-weight:700;font-variant-numeric:tabular-nums;line-height:2}.adjust{margin-top:8px}.sectionTitle{font-size:13px;font-weight:700;color:#076f60;border-bottom:1px solid #a2cbbf;margin:12px 0 4px;padding-bottom:3px}#maps svg [data-demo]{cursor:pointer}#maps svg [data-demo]:hover text,#maps svg [data-demo]:focus text{fill:#144ad0;text-decoration:underline}
+@media(max-width:640px){.neural{width:calc(100vw - 56px);min-width:260px}}
 </style>
-<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>语言总图</button><button>接线规则</button><button>积木索引</button><button>试积木</button></nav><div class="small">v0.2.75 · 独立样稿，不改作品</div></header>
-<div id="maps" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" role="img" aria-label="语言核心与周边" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-<title>语言核心与周边</title><desc>把一段程序搬到别的宿主。哪些规则跟着它走，哪些能力要由新环境提供？</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 由手册.gen.mjs 生成 -->
-<rect x="0" y="0" width="1440" height="900" rx="0" fill="#f4f7fa" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="48" y="47" font-size="18" fill="#225cb0" font-weight="700" text-anchor="start">莉莉娜   /   语言与积木   ·   v0.2.75</text>
-<text x="1392" y="47" font-size="20" fill="#476174" font-weight="700" text-anchor="end">01    /    03</text>
-<text x="48" y="104" font-size="40" fill="#19324a" font-weight="800" text-anchor="start">语言核心与周边</text>
-<text x="48" y="145" font-size="22" fill="#476174" font-weight="500" text-anchor="start">把一段程序搬到别的宿主。哪些规则跟着它走，哪些能力要由新环境提供？</text>
-<rect x="48" y="176" width="1344" height="244" rx="17" fill="#e2edf7" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<rect x="68" y="195" width="125" height="36" rx="9" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="130.5" y="220" font-size="18" fill="white" font-weight="700" text-anchor="middle">语言核心</text>
-<text x="216" y="220" font-size="22" fill="#19324a" font-weight="700" text-anchor="start">换掉舞台，仍要读得懂同一段程序</text>
-<rect x="68" y="249" width="420" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
-<rect x="84" y="269" width="6" height="70" rx="3" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="108" y="292" font-size="24" fill="#225cb0" font-weight="700" text-anchor="start">基本控制</text>
-<text x="108" y="331" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">顺序、分支、循环、退出</text>
-<rect x="510" y="249" width="420" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
-<rect x="526" y="269" width="6" height="70" rx="3" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="550" y="292" font-size="24" fill="#225cb0" font-weight="700" text-anchor="start">名字、值与作用域</text>
-<text x="550" y="331" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">表达式、赋值、参数和局部名字</text>
-<rect x="952" y="249" width="420" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
-<rect x="968" y="269" width="6" height="70" rx="3" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="992" y="292" font-size="24" fill="#225cb0" font-weight="700" text-anchor="start">例程、协程与消息</text>
-<text x="992" y="331" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">调用、广播、等待、打断</text>
-<text x="68" y="396" font-size="19" fill="#225cb0" font-weight="650" text-anchor="start">各主题共用接线规则。失去来源的线自动断开，接收槽留空。第 2 页对照规则与当前实现。</text>
-<path d="M 720 420 L 720 450" fill="none" stroke="#88a6bf" stroke-width="3"/>
-<rect x="48" y="450" width="1344" height="104" rx="17" fill="#233f5b" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="74" y="491" font-size="25" fill="white" font-weight="700" text-anchor="start">运行时</text>
-<text x="74" y="526" font-size="18" fill="#bddcfb" font-weight="500" text-anchor="start">vm.ts</text>
-<text x="245" y="490" font-size="22" fill="white" font-weight="500" text-anchor="start">执行脚本、保存调用栈、安排下一拍、投递消息。时钟和随机源需要明确约定。</text>
-<text x="245" y="526" font-size="18" fill="#d6e6f2" font-weight="500" text-anchor="start">当前同一个 VM 还操作角色、镜头和碰撞。这里按职责读，代码尚未拆成这些包。</text>
-<path d="M 258 554 L 258 584" fill="none" stroke="#88a6bf" stroke-width="3"/>
-<path d="M 720 554 L 720 584" fill="none" stroke="#88a6bf" stroke-width="3"/>
-<path d="M 1182 554 L 1182 584" fill="none" stroke="#88a6bf" stroke-width="3"/>
-<rect x="48" y="584" width="428" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
-<rect x="64" y="604" width="6" height="70" rx="3" fill="#067766" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="88" y="627" font-size="24" fill="#067766" font-weight="700" text-anchor="start">可移植的计算</text>
-<text x="88" y="666" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">根号、三角、插值、求和与求积</text>
-<rect x="506" y="584" width="428" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
-<rect x="522" y="604" width="6" height="70" rx="3" fill="#99500a" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="546" y="627" font-size="24" fill="#99500a" font-weight="700" text-anchor="start">宿主提供的世界</text>
-<text x="546" y="666" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">角色、坐标、碰撞、输入、声音</text>
-<rect x="964" y="584" width="428" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
-<rect x="980" y="604" width="6" height="70" rx="3" fill="#7041a0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="1004" y="627" font-size="24" fill="#7041a0" font-weight="700" text-anchor="start">编辑与观察</text>
-<text x="1004" y="666" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">积木商城、变量板、读数、搜索</text>
-<rect x="48" y="723" width="1344" height="88" rx="14" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="71" y="760" font-size="20" fill="#225cb0" font-weight="700" text-anchor="start">读一条线</text>
-<text x="240" y="760" font-size="24" fill="#19324a" font-weight="700" text-anchor="start">鼠标 x     →     sin ( x )     →     说出结果</text>
-<text x="240" y="793" font-size="19" fill="#476174" font-weight="500" text-anchor="start">指针位置和说话泡泡依赖舞台。中间计算只用传进来的数。四则运算可以出现在多个主题里。</text>
-<path d="M 48 838 L 1392 838" fill="none" stroke="#d5dfe7" stroke-width="3"/>
-<text x="48" y="874" font-size="16" fill="#476174" font-weight="500" text-anchor="start">职责图  ·  src/vm.ts、calc.ts、project.ts、block-defs.ts  /  语言单与接线通则</text>
-<text x="1392" y="874" font-size="15" fill="#476174" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
+<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>积木列表</button><button>语言特性</button><button>试积木</button></nav><div class="small">v0.2.75 · 独立样稿，不改作品</div></header>
+<div id="maps" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1207" width="1620" height="1207" role="img" aria-label="积木列表" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title>积木列表</title><desc>按普通角色统计。作品里新建的变量和调用另计。激活函数也可搜「××神经元」。Swish 与 SiLU 共用一项。</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 手册.gen.mjs -->
+<rect width="100%" height="100%" fill="#fbfbf8"/>
+<text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
+<text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">点一行试用。↗ 同一组也在别处。当前 113 个固定位置归成 64 组，另列机器学习试算。</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.75    ·    01 / 02</text>
+<path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
+<rect x="22" y="68" width="516" height="33" rx="4" fill="#985007" stroke="none"/>
+<text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">基本控制</text>
+<text x="527" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">语言</text>
+<g data-demo="0,0" aria-label="试一试循环">
+<rect x="22" y="101" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="121" font-size="16" fill="#985007" font-weight="700" text-anchor="start">循环</text>
+<text x="163" y="121" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">重复 N 次 / 一直 / 直到条件成立</text>
+<path d="M 152 101 L 152 130" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="1,0" aria-label="试一试分支">
+<rect x="22" y="130" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="150" font-size="16" fill="#985007" font-weight="700" text-anchor="start">分支</text>
+<text x="163" y="150" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果 / 如果…否则</text>
+<path d="M 152 130 L 152 159" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="2,0" aria-label="试一试按条件取值">
+<rect x="22" y="159" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="179" font-size="16" fill="#985007" font-weight="700" text-anchor="start">按条件取值</text>
+<text x="163" y="179" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">满足条件取 A，否则取 B</text>
+<path d="M 152 159 L 152 188" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="3,0" aria-label="试一试做一段">
+<rect x="22" y="188" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="208" font-size="16" fill="#985007" font-weight="700" text-anchor="start">做一段</text>
+<text x="163" y="208" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">自制积木与局部名字</text>
+<path d="M 152 188 L 152 217" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="4,0" aria-label="试一试退出">
+<rect x="22" y="217" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="237" font-size="16" fill="#985007" font-weight="700" text-anchor="start">退出</text>
+<text x="163" y="237" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">离开当前调用或脚本</text>
+<path d="M 152 217 L 152 246" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="5,0" aria-label="试一试停止全部脚本">
+<rect x="22" y="246" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="266" font-size="16" fill="#985007" font-weight="700" text-anchor="start">停止全部脚本</text>
+<text x="163" y="266" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">停止所有脚本</text>
+<path d="M 152 246 L 152 275" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="22" y="68" width="516" height="207" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="22" y="285" width="516" height="33" rx="4" fill="#965093" stroke="none"/>
+<text x="33" y="308" font-size="19" fill="white" font-weight="700" text-anchor="start">值与状态</text>
+<text x="527" y="307" font-size="15" fill="white" font-weight="550" text-anchor="end">语言</text>
+<g data-demo="6,0" aria-label="试一试变量板">
+<rect x="22" y="318" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="338" font-size="16" fill="#965093" font-weight="700" text-anchor="start">变量板</text>
+<text x="163" y="338" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">实例各有一份</text>
+<path d="M 152 318 L 152 347" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="7,0" aria-label="试一试常量板">
+<rect x="22" y="347" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="367" font-size="16" fill="#965093" font-weight="700" text-anchor="start">常量板</text>
+<text x="163" y="367" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">同种角色共享，脚本只读</text>
+<path d="M 152 347 L 152 376" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="8,0" aria-label="试一试改变量">
+<rect x="22" y="376" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="396" font-size="16" fill="#965093" font-weight="700" text-anchor="start">改变量</text>
+<text x="163" y="396" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">设为 / 增加</text>
+<path d="M 152 376 L 152 405" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="9,0" aria-label="试一试四则运算">
+<rect x="22" y="405" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="425" font-size="16" fill="#965093" font-weight="700" text-anchor="start">四则运算</text>
+<text x="163" y="425" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">＋  ·  −  ·  ×  ·  ÷</text>
+<path d="M 152 405 L 152 434" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="10,0" aria-label="试一试比较">
+<rect x="22" y="434" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="454" font-size="16" fill="#965093" font-weight="700" text-anchor="start">比较</text>
+<text x="163" y="454" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">&gt;  ·  &lt;  ·  =  ·  ≥  ·  ≤  ·  ≠</text>
+<path d="M 152 434 L 152 463" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="11,0" aria-label="试一试组合条件">
+<rect x="22" y="463" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="483" font-size="16" fill="#965093" font-weight="700" text-anchor="start">组合条件</text>
+<text x="163" y="483" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">与 / 或</text>
+<path d="M 152 463 L 152 492" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="12,0" aria-label="试一试条件取反">
+<rect x="22" y="492" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="512" font-size="16" fill="#965093" font-weight="700" text-anchor="start">条件取反</text>
+<text x="163" y="512" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">非</text>
+<path d="M 152 492 L 152 521" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="13,0" aria-label="试一试连接文字">
+<rect x="22" y="521" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="541" font-size="16" fill="#965093" font-weight="700" text-anchor="start">连接文字</text>
+<text x="163" y="541" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">拼接两段文字</text>
+<path d="M 152 521 L 152 550" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="14,0" aria-label="试一试文字模板">
+<rect x="22" y="550" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="570" font-size="16" fill="#965093" font-weight="700" text-anchor="start">文字模板</text>
+<text x="163" y="570" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按槽填入值</text>
+<path d="M 152 550 L 152 579" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="22" y="285" width="516" height="294" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="22" y="589" width="516" height="33" rx="4" fill="#6848a8" stroke="none"/>
+<text x="33" y="612" font-size="19" fill="white" font-weight="700" text-anchor="start">调用与消息</text>
+<text x="527" y="611" font-size="15" fill="white" font-weight="550" text-anchor="end">语言与运行时</text>
+<g data-demo="3,0" aria-label="试一试做一段">
+<rect x="22" y="622" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="642" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">↗ 做一段</text>
+<text x="163" y="642" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">自制积木与局部名字</text>
+<path d="M 152 622 L 152 651" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="4,0" aria-label="试一试退出">
+<rect x="22" y="651" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="671" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">↗ 退出</text>
+<text x="163" y="671" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">离开当前调用或脚本</text>
+<path d="M 152 651 L 152 680" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="28,0" aria-label="试一试等待">
+<rect x="22" y="680" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="700" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">等待</text>
+<text x="163" y="700" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">等秒数 / 条件 / 下一次广播</text>
+<path d="M 152 680 L 152 709" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="29,0" aria-label="试一试收到消息时">
+<rect x="22" y="709" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="729" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">收到消息时</text>
+<text x="163" y="729" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">启动一段接收脚本</text>
+<path d="M 152 709 L 152 738" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="30,0" aria-label="试一试广播">
+<rect x="22" y="738" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="758" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">广播</text>
+<text x="163" y="758" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">发送 / 并等待 / 只给自己</text>
+<path d="M 152 738 L 152 767" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="31,0" aria-label="试一试允许打断">
+<rect x="22" y="767" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="787" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">允许打断</text>
+<text x="163" y="787" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">收到指定广播就放弃这一段</text>
+<path d="M 152 767 L 152 796" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="32,0" aria-label="试一试随机数">
+<rect x="22" y="796" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="816" font-size="16" fill="#6848a8" font-weight="700" text-anchor="start">随机数</text>
+<text x="163" y="816" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">两端之间取数</text>
+<path d="M 152 796 L 152 825" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="22" y="589" width="516" height="236" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="22" y="835" width="516" height="33" rx="4" fill="#486175" stroke="none"/>
+<text x="33" y="858" font-size="19" fill="white" font-weight="700" text-anchor="start">观察</text>
+<text x="527" y="857" font-size="15" fill="white" font-weight="550" text-anchor="end">工具</text>
+<g data-demo="62,0" aria-label="试一试变量读数">
+<rect x="22" y="868" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="888" font-size="16" fill="#486175" font-weight="700" text-anchor="start">变量读数</text>
+<text x="163" y="888" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示变量  ·  隐藏变量</text>
+<path d="M 152 868 L 152 897" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="63,0" aria-label="试一试广播读数">
+<rect x="22" y="897" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="917" font-size="16" fill="#486175" font-weight="700" text-anchor="start">广播读数</text>
+<text x="163" y="917" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示广播  ·  隐藏广播</text>
+<path d="M 152 897 L 152 926" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="22" y="835" width="516" height="91" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="552" y="68" width="516" height="33" rx="4" fill="#087663" stroke="none"/>
+<text x="563" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">数学</text>
+<text x="1057" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">7 个子区</text>
+<rect x="552" y="101" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="119" font-size="16" fill="#087663" font-weight="700" text-anchor="start">数与运算</text>
+<g data-demo="9,0" aria-label="试一试四则运算">
+<rect x="552" y="126" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="146" font-size="16" fill="#087663" font-weight="700" text-anchor="start">↗ 四则运算</text>
+<text x="693" y="146" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">＋  ·  −  ·  ×  ·  ÷</text>
+<path d="M 682 126 L 682 155" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="15,0" aria-label="试一试取整与拆数">
+<rect x="552" y="155" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="175" font-size="16" fill="#087663" font-weight="700" text-anchor="start">取整与拆数</text>
+<text x="693" y="175" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">round / floor / ceil / trunc / fract</text>
+<path d="M 682 155 L 682 184" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="16,0" aria-label="试一试符号与绝对值">
+<rect x="552" y="184" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="204" font-size="16" fill="#087663" font-weight="700" text-anchor="start">符号与绝对值</text>
+<text x="693" y="204" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">取负 / abs / sign</text>
+<path d="M 682 184 L 682 213" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="17,0" aria-label="试一试余数">
+<rect x="552" y="213" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="233" font-size="16" fill="#087663" font-weight="700" text-anchor="start">余数</text>
+<text x="693" y="233" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">mod</text>
+<path d="M 682 213 L 682 242" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="18,0" aria-label="试一试大小与范围">
+<rect x="552" y="242" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="262" font-size="16" fill="#087663" font-weight="700" text-anchor="start">大小与范围</text>
+<text x="693" y="262" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">min、max（两数或三数） / clamp</text>
+<path d="M 682 242 L 682 271" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="271" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="289" font-size="16" fill="#087663" font-weight="700" text-anchor="start">代数</text>
+<g data-demo="19,1" aria-label="试一试幂与根">
+<rect x="552" y="296" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="316" font-size="16" fill="#087663" font-weight="700" text-anchor="start">幂与根</text>
+<text x="693" y="316" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">幂 / 平方根 / n 次根</text>
+<path d="M 682 296 L 682 325" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="20,0" aria-label="试一试指数与对数">
+<rect x="552" y="325" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="345" font-size="16" fill="#087663" font-weight="700" text-anchor="start">指数与对数</text>
+<text x="693" y="345" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">exp / ln / log₁₀ / 指定底数</text>
+<path d="M 682 325 L 682 354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="354" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="372" font-size="16" fill="#087663" font-weight="700" text-anchor="start">常数与单位</text>
+<g data-demo="26,0" aria-label="试一试数学常数">
+<rect x="552" y="379" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="399" font-size="16" fill="#087663" font-weight="700" text-anchor="start">数学常数</text>
+<text x="693" y="399" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">π  ·  e</text>
+<path d="M 682 379 L 682 408" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="25,0" aria-label="试一试角度换算">
+<rect x="552" y="408" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="428" font-size="16" fill="#087663" font-weight="700" text-anchor="start">角度换算</text>
+<text x="693" y="428" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角度 → 弧度</text>
+<path d="M 682 408 L 682 437" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="437" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="455" font-size="16" fill="#087663" font-weight="700" text-anchor="start">三角与双曲</text>
+<g data-demo="21,0" aria-label="试一试三角函数">
+<rect x="552" y="462" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="482" font-size="16" fill="#087663" font-weight="700" text-anchor="start">三角函数</text>
+<text x="693" y="482" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">sin  ·  cos  ·  tan  ·  cot  ·  sec  ·  csc</text>
+<text x="693" y="504" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">arcsin  ·  arccos  ·  arctan</text>
+<path d="M 682 462 L 682 513" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="24,0" aria-label="试一试双曲函数">
+<rect x="552" y="513" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<text x="562" y="533" font-size="16" fill="#087663" font-weight="700" text-anchor="start">双曲函数</text>
+<text x="693" y="533" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">sinh  ·  cosh  ·  tanh  ·  asinh  ·  acosh</text>
+<text x="693" y="555" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">atanh</text>
+<path d="M 682 513 L 682 564" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="564" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="582" font-size="16" fill="#087663" font-weight="700" text-anchor="start">几何与向量</text>
+<g data-demo="22,0" aria-label="试一试方向与长度">
+<rect x="552" y="589" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="609" font-size="16" fill="#087663" font-weight="700" text-anchor="start">方向与长度</text>
+<text x="693" y="609" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">atan2 / hypot（平面或空间）</text>
+<path d="M 682 589 L 682 618" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="618" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="636" font-size="16" fill="#087663" font-weight="700" text-anchor="start">数值方法</text>
+<g data-demo="23,0" aria-label="试一试插值与阶跃">
+<rect x="552" y="643" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="663" font-size="16" fill="#087663" font-weight="700" text-anchor="start">插值与阶跃</text>
+<text x="693" y="663" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">lerp（mix）/ step / smoothstep</text>
+<path d="M 682 643 L 682 672" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="672" width="516" height="25" rx="0" fill="#e0f0eb" stroke="none"/>
+<text x="563" y="690" font-size="16" fill="#087663" font-weight="700" text-anchor="start">有限序列</text>
+<g data-demo="27,0" aria-label="试一试求和与求积">
+<rect x="552" y="697" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="717" font-size="16" fill="#087663" font-weight="700" text-anchor="start">求和与求积</text>
+<text x="693" y="717" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Σ、Π · 可拖出下标</text>
+<path d="M 682 697 L 682 726" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="68" width="516" height="658" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="552" y="736" width="516" height="33" rx="4" fill="#78369a" stroke="none"/>
+<text x="563" y="759" font-size="19" fill="white" font-weight="700" text-anchor="start">机器学习  ·  激活函数</text>
+<text x="1057" y="758" font-size="15" fill="white" font-weight="550" text-anchor="end">38 种  /  仅手册试算</text>
+<g data-demo="64,0" aria-label="试一试整流">
+<rect x="552" y="769" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<text x="562" y="789" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">整流</text>
+<text x="693" y="789" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ReLU  ·  ReLU6  ·  LeakyReLU  ·  PReLU</text>
+<text x="693" y="811" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">RReLU</text>
+<path d="M 682 769 L 682 820" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="65,0" aria-label="试一试指数整流">
+<rect x="552" y="820" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="840" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">指数整流</text>
+<text x="693" y="840" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ELU  ·  CELU  ·  SELU</text>
+<path d="M 682 820 L 682 849" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="66,0" aria-label="试一试平滑开关">
+<rect x="552" y="849" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="869" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">平滑开关</text>
+<text x="693" y="869" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">GELU  ·  SiLU  ·  Mish  ·  Hardswish</text>
+<path d="M 682 849 L 682 878" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="67,0" aria-label="试一试压缩范围">
+<rect x="552" y="878" width="516" height="73" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="898" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">压缩范围</text>
+<text x="693" y="898" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Sigmoid  ·  LogSigmoid  ·  Hardsigmoid</text>
+<text x="693" y="920" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">SparseSigmoid  ·  Tanh  ·  Hardtanh</text>
+<text x="693" y="942" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softsign</text>
+<path d="M 682 878 L 682 951" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="68,0" aria-label="试一试正值输出">
+<rect x="552" y="951" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<text x="562" y="971" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">正值输出</text>
+<text x="693" y="971" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softplus  ·  SparsePlus  ·  Squareplus</text>
+<text x="693" y="993" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Exponential</text>
+<path d="M 682 951 L 682 1002" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="69,0" aria-label="试一试阈值与收缩">
+<rect x="552" y="1002" width="516" height="73" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="1022" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">阈值与收缩</text>
+<text x="693" y="1022" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Linear  ·  Step  ·  Threshold</text>
+<text x="693" y="1044" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Hardshrink  ·  Softshrink</text>
+<text x="693" y="1066" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Tanhshrink</text>
+<path d="M 682 1002 L 682 1075" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="70,0" aria-label="试一试门控">
+<rect x="552" y="1075" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="562" y="1095" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">门控</text>
+<text x="693" y="1095" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">GLU  ·  ReGLU  ·  GEGLU  ·  SwiGLU</text>
+<path d="M 682 1075 L 682 1104" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="71,0" aria-label="试一试整组归一化">
+<rect x="552" y="1104" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="562" y="1124" font-size="16" fill="#78369a" font-weight="700" text-anchor="start">整组归一化</text>
+<text x="693" y="1124" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softmax  ·  Softmin  ·  LogSoftmax</text>
+<text x="693" y="1146" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Softmax2d  ·  Sparsemax</text>
+<path d="M 682 1104 L 682 1155" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="552" y="736" width="516" height="419" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="1082" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
+<text x="1093" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
+<text x="1587" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">宿主</text>
+<g data-demo="9,0" aria-label="试一试四则运算">
+<rect x="1082" y="101" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="121" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">↗ 四则运算</text>
+<text x="1223" y="121" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">＋  ·  −  ·  ×  ·  ÷</text>
+<path d="M 1212 101 L 1212 130" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="33,0" aria-label="试一试上场时">
+<rect x="1082" y="130" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="150" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">上场时</text>
+<text x="1223" y="150" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角色或场景上场</text>
+<path d="M 1212 130 L 1212 159" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="34,0" aria-label="试一试说话">
+<rect x="1082" y="159" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="179" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">说话</text>
+<text x="1223" y="179" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">说 / 说 N 秒</text>
+<path d="M 1212 159 L 1212 188" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="35,0" aria-label="试一试移动">
+<rect x="1082" y="188" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="208" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">移动</text>
+<text x="1223" y="208" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">沿当前方向走 N 步</text>
+<path d="M 1212 188 L 1212 217" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="36,0" aria-label="试一试转向">
+<rect x="1082" y="217" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="237" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">转向</text>
+<text x="1223" y="237" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">左转 / 右转</text>
+<path d="M 1212 217 L 1212 246" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="37,0" aria-label="试一试移到">
+<rect x="1082" y="246" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="266" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">移到</text>
+<text x="1223" y="266" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">移到目标  ·  移到坐标  ·  滑行到</text>
+<path d="M 1212 246 L 1212 275" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="38,0" aria-label="试一试面向">
+<rect x="1082" y="275" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="295" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">面向</text>
+<text x="1223" y="295" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角度 / 目标</text>
+<path d="M 1212 275 L 1212 304" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="39,0" aria-label="试一试改坐标">
+<rect x="1082" y="304" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="324" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">改坐标</text>
+<text x="1223" y="324" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x 或 y，设为或增加</text>
+<path d="M 1212 304 L 1212 333" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="40,0" aria-label="试一试旋转方式">
+<rect x="1082" y="333" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="353" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">旋转方式</text>
+<text x="1223" y="353" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">左右翻转 / 自由旋转 / 不旋转</text>
+<path d="M 1212 333 L 1212 362" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="41,0" aria-label="试一试读角色属性">
+<rect x="1082" y="362" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="382" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">读角色属性</text>
+<text x="1223" y="382" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x 坐标  ·  y 坐标  ·  方向  ·  大小</text>
+<text x="1223" y="404" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">造型编号</text>
+<path d="M 1212 362 L 1212 413" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="42,0" aria-label="试一试显示与隐藏">
+<rect x="1082" y="413" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="433" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">显示与隐藏</text>
+<text x="1223" y="433" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示角色  ·  隐藏角色</text>
+<path d="M 1212 413 L 1212 442" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="43,0" aria-label="试一试切换造型">
+<rect x="1082" y="442" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="462" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">切换造型</text>
+<text x="1223" y="462" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">指定造型 / 下一个</text>
+<path d="M 1212 442 L 1212 471" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="44,0" aria-label="试一试改大小">
+<rect x="1082" y="471" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="491" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">改大小</text>
+<text x="1223" y="491" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">大小增加  ·  大小设为</text>
+<path d="M 1212 471 L 1212 500" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="45,0" aria-label="试一试碰撞">
+<rect x="1082" y="500" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="520" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">碰撞</text>
+<text x="1223" y="520" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">碰到目标 / 指定双方类别</text>
+<path d="M 1212 500 L 1212 529" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="46,0" aria-label="试一试生成">
+<rect x="1082" y="529" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="549" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">生成</text>
+<text x="1223" y="549" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">我的位置 / 相对位置 / 绝对位置</text>
+<path d="M 1212 529 L 1212 558" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="47,0" aria-label="试一试删除此克隆体">
+<rect x="1082" y="558" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="578" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">删除此克隆体</text>
+<text x="1223" y="578" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">移除正在运行的克隆体</text>
+<path d="M 1212 558 L 1212 587" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="48,0" aria-label="试一试上场与下场">
+<rect x="1082" y="587" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="607" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">上场与下场</text>
+<text x="1223" y="607" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">上场 / 下场</text>
+<path d="M 1212 587 L 1212 616" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="49,0" aria-label="试一试切换场景">
+<rect x="1082" y="616" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="636" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">切换场景</text>
+<text x="1223" y="636" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">切换正在演出的场景</text>
+<path d="M 1212 616 L 1212 645" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="50,0" aria-label="试一试移动摄像机">
+<rect x="1082" y="645" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="665" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">移动摄像机</text>
+<text x="1223" y="665" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">摄像机移到  ·  摄像机跟随</text>
+<path d="M 1212 645 L 1212 674" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="51,0" aria-label="试一试读摄像机坐标">
+<rect x="1082" y="674" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="694" font-size="16" fill="#2164af" font-weight="700" text-anchor="start">读摄像机坐标</text>
+<text x="1223" y="694" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">摄像机 x 坐标  ·  摄像机 y 坐标</text>
+<path d="M 1212 674 L 1212 703" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="1082" y="68" width="516" height="635" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="1082" y="713" width="516" height="33" rx="4" fill="#07748c" stroke="none"/>
+<text x="1093" y="736" font-size="19" fill="white" font-weight="700" text-anchor="start">输入</text>
+<text x="1587" y="735" font-size="15" fill="white" font-weight="550" text-anchor="end">宿主</text>
+<g data-demo="52,0" aria-label="试一试按键时">
+<rect x="1082" y="746" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="766" font-size="16" fill="#07748c" font-weight="700" text-anchor="start">按键时</text>
+<text x="1223" y="766" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按键事件</text>
+<path d="M 1212 746 L 1212 775" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="53,0" aria-label="试一试点击角色时">
+<rect x="1082" y="775" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="795" font-size="16" fill="#07748c" font-weight="700" text-anchor="start">点击角色时</text>
+<text x="1223" y="795" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角色点击事件</text>
+<path d="M 1212 775 L 1212 804" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="54,0" aria-label="试一试检查按键">
+<rect x="1082" y="804" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="824" font-size="16" fill="#07748c" font-weight="700" text-anchor="start">检查按键</text>
+<text x="1223" y="824" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按着键吗  ·  按着鼠标吗</text>
+<path d="M 1212 804 L 1212 833" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="55,0" aria-label="试一试指针坐标">
+<rect x="1082" y="833" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="853" font-size="16" fill="#07748c" font-weight="700" text-anchor="start">指针坐标</text>
+<text x="1223" y="853" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">鼠标 x 坐标  ·  鼠标 y 坐标</text>
+<path d="M 1212 833 L 1212 862" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="1082" y="713" width="516" height="149" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="1082" y="872" width="516" height="33" rx="4" fill="#a23964" stroke="none"/>
+<text x="1093" y="895" font-size="19" fill="white" font-weight="700" text-anchor="start">声音</text>
+<text x="1587" y="894" font-size="15" fill="white" font-weight="550" text-anchor="end">宿主</text>
+<g data-demo="56,0" aria-label="试一试播放">
+<rect x="1082" y="905" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="925" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">播放</text>
+<text x="1223" y="925" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">立即继续 / 等待播完</text>
+<path d="M 1212 905 L 1212 934" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="57,0" aria-label="试一试停止所有声音">
+<rect x="1082" y="934" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="954" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">停止所有声音</text>
+<text x="1223" y="954" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">停止播放</text>
+<path d="M 1212 934 L 1212 963" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="58,0" aria-label="试一试音效">
+<rect x="1082" y="963" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="983" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">音效</text>
+<text x="1223" y="983" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">音调或左右平衡，增加或设为</text>
+<path d="M 1212 963 L 1212 992" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="59,0" aria-label="试一试清除音效">
+<rect x="1082" y="992" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="1012" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">清除音效</text>
+<text x="1223" y="1012" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">重置音效</text>
+<path d="M 1212 992 L 1212 1021" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="60,0" aria-label="试一试音量">
+<rect x="1082" y="1021" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="1041" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">音量</text>
+<text x="1223" y="1041" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">音量增加  ·  音量设为</text>
+<path d="M 1212 1021 L 1212 1050" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<g data-demo="61,0" aria-label="试一试读音量">
+<rect x="1082" y="1050" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="1070" font-size="16" fill="#a23964" font-weight="700" text-anchor="start">读音量</text>
+<text x="1223" y="1070" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">当前音量</text>
+<path d="M 1212 1050 L 1212 1079" fill="none" stroke="#d2dce3" stroke-width="1"/>
+</g>
+<rect x="1082" y="872" width="516" height="207" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="22" y="936" width="516" height="33" rx="4" fill="#215da4" stroke="none"/>
+<text x="33" y="959" font-size="18" fill="white" font-weight="700" text-anchor="start">跨包对照   /   同一个算式</text>
+<g data-demo="64,0" aria-label="ReLU(x)">
+<rect x="22" y="969" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="989" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">ReLU(x)</text>
+<text x="228" y="989" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="989" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">max(x, 0)</text>
+</g>
+<g data-demo="67,5" aria-label="Hardtanh(x)">
+<rect x="22" y="998" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="1018" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">Hardtanh(x)</text>
+<text x="228" y="1018" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="1018" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">clamp(x, −1, 1)</text>
+</g>
+<g data-demo="69,1" aria-label="Step(x)">
+<rect x="22" y="1027" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="1047" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">Step(x)</text>
+<text x="228" y="1047" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="1047" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">step(0, x)</text>
+</g>
+<g data-demo="23,0" aria-label="线性插值 lerp">
+<rect x="22" y="1056" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="32" y="1076" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">线性插值 lerp</text>
+<text x="228" y="1076" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="1076" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">mix(a, b, t)</text>
+</g>
+<g data-demo="22,1" aria-label="平面长度 hypot">
+<rect x="22" y="1085" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="32" y="1105" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">平面长度 hypot</text>
+<text x="228" y="1105" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="273" y="1105" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">length(vec2(x, y))</text>
+</g>
+<path d="M 22 1168 L 1598 1168" fill="none" stroke="#192b40" stroke-width="1"/>
+<text x="22" y="1193" font-size="15" fill="#44576a" font-weight="500" text-anchor="start">按普通角色统计。作品里新建的变量和调用另计。激活函数也可搜「××神经元」。Swish 与 SiLU 共用一项。</text>
+<text x="1598" y="1193" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
 </svg>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" role="img" aria-label="接线与作用域" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-<title>接线与作用域</title><desc>全语言的编辑规则     一根线失去来源，就把这根线断开，原来的输入槽留空。</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 由手册.gen.mjs 生成 -->
-<rect x="0" y="0" width="1440" height="900" rx="0" fill="#f4f7fa" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="48" y="47" font-size="18" fill="#225cb0" font-weight="700" text-anchor="start">莉莉娜   /   语言与积木   ·   v0.2.75</text>
-<text x="1392" y="47" font-size="20" fill="#476174" font-weight="700" text-anchor="end">02    /    03</text>
-<text x="48" y="104" font-size="40" fill="#19324a" font-weight="800" text-anchor="start">接线与作用域</text>
-<text x="48" y="145" font-size="22" fill="#476174" font-weight="500" text-anchor="start">全语言的编辑规则     一根线失去来源，就把这根线断开，原来的输入槽留空。</text>
-<rect x="48" y="178" width="654" height="353" rx="18" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="73" y="202" width="105" height="36" rx="9" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="125.5" y="227" font-size="18" fill="white" font-weight="700" text-anchor="middle">编辑前</text>
-<text x="197" y="228" font-size="22" fill="#19324a" font-weight="700" text-anchor="start">使用这一段定义的局部值</text>
-<rect x="74" y="263" width="602" height="218" rx="15" fill="#eef5ff" stroke="#85a6cb" stroke-width="2" stroke-dasharray="9 5"/>
-<text x="97" y="302" font-size="19" fill="#225cb0" font-weight="650" text-anchor="start">局部名字</text>
-<rect x="201" y="276" width="75" height="36" rx="9" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="238.5" y="301" font-size="18" fill="white" font-weight="700" text-anchor="middle">步长</text>
-<rect x="92" y="339" width="544" height="63" rx="13" fill="#067766" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="114" y="380" font-size="22" fill="white" font-weight="700" text-anchor="start">移动</text>
-<text x="603" y="380" font-size="22" fill="white" font-weight="700" text-anchor="end">步</text>
-<rect x="280" y="350" width="111" height="41" rx="12" fill="#dbeeff" stroke="#dbeeff" stroke-width="2" stroke-dasharray="none"/>
-<path d="M 238 312 v 9 q 0 6 8 6 h 81 q 8 0 8 8 v 15" stroke="#225cb0" stroke-width="4" fill="none"/>
-<text x="335" y="378" font-size="19" fill="#225cb0" font-weight="700" text-anchor="middle">步长</text>
-<text x="422" y="378" font-size="22" fill="white" font-weight="700" text-anchor="middle">×</text>
-<rect x="458" y="350" width="94" height="41" rx="12" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="505" y="378" font-size="20" fill="#067766" font-weight="750" text-anchor="middle">2</text>
-<text x="96" y="449" font-size="20" fill="#19324a" font-weight="650" text-anchor="start">只看名字会漏掉这根线的来源。</text>
-<text x="74" y="508" font-size="17" fill="#476174" font-weight="500" text-anchor="start">例子里的“步长”由外层提供。</text>
-<rect x="738" y="178" width="654" height="353" rx="18" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="763" y="202" width="105" height="36" rx="9" fill="#b54822" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="815.5" y="227" font-size="18" fill="white" font-weight="700" text-anchor="middle">编辑后</text>
-<text x="887" y="228" font-size="22" fill="#19324a" font-weight="700" text-anchor="start">这段代码被移出原作用域</text>
-<text x="786" y="301" font-size="19" fill="#476174" font-weight="500" text-anchor="start">留在外面的同名变量</text>
-<rect x="996" y="276" width="75" height="36" rx="9" fill="#677e93" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="1033.5" y="301" font-size="18" fill="white" font-weight="700" text-anchor="middle">步长</text>
-<rect x="782" y="339" width="544" height="63" rx="13" fill="#067766" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="804" y="380" font-size="22" fill="white" font-weight="700" text-anchor="start">移动</text>
-<text x="1293" y="380" font-size="22" fill="white" font-weight="700" text-anchor="end">步</text>
-<rect x="970" y="350" width="111" height="41" rx="12" fill="#fff1e2" stroke="#ffba66" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="1025" y="378" font-size="19" fill="#b54822" font-weight="700" text-anchor="middle">空槽</text>
-<text x="1112" y="378" font-size="22" fill="white" font-weight="700" text-anchor="middle">×</text>
-<rect x="1148" y="350" width="94" height="41" rx="12" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="1195" y="378" font-size="20" fill="#067766" font-weight="750" text-anchor="middle">2</text>
-<text x="786" y="449" font-size="20" fill="#b54822" font-weight="650" text-anchor="start">保留乘法和 2，不自动接同名的步长。</text>
-<text x="764" y="508" font-size="17" fill="#476174" font-weight="500" text-anchor="start">图解的是编辑结果。空槽运行时的值另议。</text>
-<rect x="48" y="557" width="152" height="36" rx="9" fill="#067766" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="124" y="582" font-size="18" fill="white" font-weight="700" text-anchor="middle">当前程序</text>
-<text x="222" y="583" font-size="22" fill="#19324a" font-weight="700" text-anchor="start">已经按来源标识找参数和求和下标，尚未普遍实现自动断线。</text>
-<rect x="48" y="619" width="660" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
-<rect x="64" y="639" width="6" height="70" rx="3" fill="#067766" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="88" y="662" font-size="24" fill="#067766" font-weight="700" text-anchor="start">参数和下标越界</text>
-<text x="88" y="701" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">现有解释器找不到对应参数或下标时提示并取 0。</text>
-<rect x="732" y="619" width="660" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
-<rect x="748" y="639" width="6" height="70" rx="3" fill="#067766" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="772" y="662" font-size="24" fill="#067766" font-weight="700" text-anchor="start">名字相同，来源可以不同</text>
-<text x="772" y="701" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">求和下标按标识找所属表达式，改显示字母不换线。</text>
-<rect x="48" y="750" width="1344" height="65" rx="12" fill="#fff2df" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="72" y="791" font-size="20" fill="#99500a" font-weight="750" text-anchor="start">区分三件事</text>
-<text x="240" y="791" font-size="21" fill="#19324a" font-weight="500" text-anchor="start">能否删除来源、来源失效后怎样断线、空槽如何运行。此处只规定第二件。</text>
-<path d="M 48 838 L 1392 838" fill="none" stroke="#d5dfe7" stroke-width="3"/>
-<text x="48" y="874" font-size="16" fill="#476174" font-weight="500" text-anchor="start">语言单  /  src/sum-blocks.ts、procedures.ts、vm.ts  ·  上图为规则示意，下面为版本实况</text>
-<text x="1392" y="874" font-size="15" fill="#476174" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
-</svg>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" role="img" aria-label="积木商城索引" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-<title>积木商城索引</title><desc>按用途重排已有积木。113 个固定位置归入 64 组，计入跨主题复用后陈列在 68 个位置。分组供试用。</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 由手册.gen.mjs 生成 -->
-<rect x="0" y="0" width="1440" height="900" rx="0" fill="#f4f7fa" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="48" y="47" font-size="18" fill="#225cb0" font-weight="700" text-anchor="start">莉莉娜   /   语言与积木   ·   v0.2.75</text>
-<text x="1392" y="47" font-size="20" fill="#476174" font-weight="700" text-anchor="end">03    /    03</text>
-<text x="48" y="104" font-size="40" fill="#19324a" font-weight="800" text-anchor="start">积木商城索引</text>
-<text x="48" y="145" font-size="22" fill="#476174" font-weight="500" text-anchor="start">按用途重排已有积木。113 个固定位置归入 64 组，计入跨主题复用后陈列在 68 个位置。分组供试用。</text>
-<rect x="48" y="178" width="428" height="153" rx="15" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="65" y="194" width="140" height="36" rx="9" fill="#985007" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="135" y="219" font-size="18" fill="white" font-weight="700" text-anchor="middle">基本控制</text>
-<text x="459" y="220" font-size="17" fill="#476174" font-weight="600" text-anchor="end">6 组</text>
-<text x="66" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">循环</text>
-<text x="125" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">分支</text>
-<text x="184" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">按条件取值</text>
-<text x="300" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">做一段</text>
-<text x="378" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">退出</text>
-<text x="66" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">停止全部脚本</text>
-<rect x="48" y="348" width="428" height="190" rx="15" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="65" y="364" width="140" height="36" rx="9" fill="#965093" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="135" y="389" font-size="18" fill="white" font-weight="700" text-anchor="middle">值与状态</text>
-<text x="459" y="390" font-size="17" fill="#476174" font-weight="600" text-anchor="end">9 组</text>
-<text x="66" y="434" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">变量板</text>
-<text x="144" y="434" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">常量板</text>
-<text x="222" y="434" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">改变量</text>
-<text x="300" y="434" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">四则运算</text>
-<text x="397" y="434" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">比较</text>
-<text x="66" y="467" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">组合条件</text>
-<text x="163" y="467" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">条件取反</text>
-<text x="260" y="467" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">连接文字</text>
-<text x="357" y="467" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">文字模板</text>
-<rect x="48" y="555" width="428" height="183" rx="15" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="65" y="571" width="140" height="36" rx="9" fill="#6848a8" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="135" y="596" font-size="18" fill="white" font-weight="700" text-anchor="middle">调用与消息</text>
-<text x="459" y="597" font-size="17" fill="#476174" font-weight="600" text-anchor="end">5 组  +  2 共用</text>
-<text x="66" y="641" font-size="18" fill="#6848a8" font-weight="700" text-anchor="start">↗ 做一段</text>
-<text x="182" y="641" font-size="18" fill="#6848a8" font-weight="700" text-anchor="start">↗ 退出</text>
-<text x="279" y="641" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">等待</text>
-<text x="338" y="641" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">收到消息时</text>
-<text x="66" y="674" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">广播</text>
-<text x="125" y="674" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">允许打断</text>
-<text x="222" y="674" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">随机数</text>
-<rect x="506" y="178" width="428" height="342" rx="15" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="523" y="194" width="140" height="36" rx="9" fill="#2164af" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="593" y="219" font-size="18" fill="white" font-weight="700" text-anchor="middle">二维舞台</text>
-<text x="917" y="220" font-size="17" fill="#476174" font-weight="600" text-anchor="end">19 组  +  1 共用</text>
-<text x="524" y="264" font-size="18" fill="#2164af" font-weight="700" text-anchor="start">↗ 四则运算</text>
-<text x="659" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">上场时</text>
-<text x="737" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">说话</text>
-<text x="796" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">移动</text>
-<text x="855" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">转向</text>
-<text x="524" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">移到</text>
-<text x="583" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">面向</text>
-<text x="642" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">改坐标</text>
-<text x="720" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">旋转方式</text>
-<text x="817" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">读角色属性</text>
-<text x="524" y="330" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">显示与隐藏</text>
-<text x="640" y="330" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">切换造型</text>
-<text x="737" y="330" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">改大小</text>
-<text x="815" y="330" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">碰撞</text>
-<text x="874" y="330" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">生成</text>
-<text x="524" y="363" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">删除此克隆体</text>
-<text x="659" y="363" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">上场与下场</text>
-<text x="775" y="363" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">切换场景</text>
-<text x="524" y="396" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">移动摄像机</text>
-<text x="640" y="396" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">读摄像机坐标</text>
-<rect x="506" y="537" width="428" height="201" rx="15" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="523" y="553" width="140" height="36" rx="9" fill="#07748c" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="593" y="578" font-size="18" fill="white" font-weight="700" text-anchor="middle">输入</text>
-<text x="917" y="579" font-size="17" fill="#476174" font-weight="600" text-anchor="end">4 组</text>
-<text x="524" y="623" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">按键时</text>
-<text x="602" y="623" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">点击角色时</text>
-<text x="718" y="623" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">检查按键</text>
-<text x="815" y="623" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">指针坐标</text>
-<rect x="964" y="178" width="428" height="233" rx="15" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="981" y="194" width="140" height="36" rx="9" fill="#087663" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="1051" y="219" font-size="18" fill="white" font-weight="700" text-anchor="middle">数学</text>
-<text x="1375" y="220" font-size="17" fill="#476174" font-weight="600" text-anchor="end">13 组  +  1 共用</text>
-<text x="982" y="264" font-size="18" fill="#087663" font-weight="700" text-anchor="start">↗ 四则运算</text>
-<text x="1117" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">取整与拆数</text>
-<text x="1233" y="264" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">符号与绝对值</text>
-<text x="982" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">余数</text>
-<text x="1041" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">大小与范围</text>
-<text x="1157" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">幂与根</text>
-<text x="1235" y="297" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">指数与对数</text>
-<text x="982" y="330" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">三角函数</text>
-<text x="1079" y="330" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">方向与长度</text>
-<text x="1195" y="330" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">插值与阶跃</text>
-<text x="982" y="363" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">双曲函数</text>
-<text x="1079" y="363" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">角度换算</text>
-<text x="1176" y="363" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">数学常数</text>
-<text x="1273" y="363" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">求和与求积</text>
-<rect x="964" y="428" width="428" height="155" rx="15" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="981" y="444" width="140" height="36" rx="9" fill="#a23964" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="1051" y="469" font-size="18" fill="white" font-weight="700" text-anchor="middle">声音</text>
-<text x="1375" y="470" font-size="17" fill="#476174" font-weight="600" text-anchor="end">6 组</text>
-<text x="982" y="514" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">播放</text>
-<text x="1041" y="514" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">停止所有声音</text>
-<text x="1176" y="514" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">音效</text>
-<text x="1235" y="514" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">清除音效</text>
-<text x="1332" y="514" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">音量</text>
-<text x="982" y="547" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">读音量</text>
-<rect x="964" y="600" width="428" height="138" rx="15" fill="white" stroke="#d8e1e8" stroke-width="2" stroke-dasharray="none"/>
-<rect x="981" y="616" width="140" height="36" rx="9" fill="#486175" stroke="none" stroke-width="2" stroke-dasharray="none"/>
-<text x="1051" y="641" font-size="18" fill="white" font-weight="700" text-anchor="middle">观察</text>
-<text x="1375" y="642" font-size="17" fill="#476174" font-weight="600" text-anchor="end">2 组</text>
-<text x="982" y="686" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">变量读数</text>
-<text x="1079" y="686" font-size="18" fill="#19324a" font-weight="500" text-anchor="start">广播读数</text>
-<text x="48" y="777" font-size="20" fill="#225cb0" font-weight="650" text-anchor="start">↗  同一组积木，多处可找。「发现」专门展示可能想不到去搜的做法。例如一个广播可以同时唤起多段脚本。</text>
-<text x="48" y="810" font-size="18" fill="#476174" font-weight="500" text-anchor="start">按普通角色统计。新建按钮、作品里的全局变量、普通调用和尾调用另计。试案中的遍历语法未算入现有能力。</text>
-<path d="M 48 838 L 1392 838" fill="none" stroke="#d5dfe7" stroke-width="3"/>
-<text x="48" y="874" font-size="16" fill="#476174" font-weight="500" text-anchor="start">手册的主题索引  ·  registry.mjs  /  核对 src/block-defs.ts、procedure-blocks.ts、calc.ts</text>
-<text x="1392" y="874" font-size="15" fill="#476174" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 828" width="1620" height="828" role="img" aria-label="语言特性" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title>语言特性</title><desc>按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 手册.gen.mjs -->
+<rect width="100%" height="100%" fill="#fbfbf8"/>
+<text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">语言特性</text>
+<text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">基本控制、值、消息和作用域放在一起读。下方区分仓主决定、当前实现和手册试验。</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.75    ·    02 / 02</text>
+<path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
+<rect x="22" y="68" width="781" height="35" rx="4" fill="#215da4" stroke="none"/>
+<text x="34" y="92" font-size="19" fill="white" font-weight="700" text-anchor="start">语言核心   /   写下什么，按什么顺序做</text>
+<rect x="22" y="103" width="781" height="37" rx="0" fill="white" stroke="none"/>
+<text x="34" y="127" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">顺序与分支</text>
+<text x="179" y="127" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按次序执行。条件分支选一段做。算式里的选择只算被选中的一边。</text>
+<path d="M 165 103 L 165 140" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 140 L 803 140" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="140" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="164" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">循环</text>
+<text x="179" y="164" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">次数在入口读取并四舍五入。「直到」在每圈开始前检查，真就停止。</text>
+<text x="179" y="188" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「一直重复」没有后接口。循环体中途等待时，外层不会重新检查条件。</text>
+<path d="M 165 140 L 165 201" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 201 L 803 201" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="201" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="34" y="225" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">例程与局部</text>
+<text x="179" y="225" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">自制积木接收参数，「做」可以声明局部名字。调用和返回有自己的边界。</text>
+<text x="179" y="249" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「执行并退出」把当前位置交给被调用者。退出和停止所有脚本作用范围不同。</text>
+<path d="M 165 201 L 165 262" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 262 L 803 262" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="262" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="286" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">协程与消息</text>
+<text x="179" y="286" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">广播可同时唤起多段脚本。「并等待」等这批接收脚本。给自己只通知本实例。</text>
+<text x="179" y="310" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">等待广播从此刻等下一次消息。允许打断的区域能在内部等待时被中止。</text>
+<path d="M 165 262 L 165 323" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 323 L 803 323" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="323" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="34" y="347" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">值与状态</text>
+<text x="179" y="347" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">数、文字和真假可以接到输入槽。变量存状态，读值时取当时的内容。</text>
+<text x="179" y="371" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">列表已定为一等值。仓主要逐项遍历 foreach，相关积木还在试验。</text>
+<path d="M 165 323 L 165 384" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 384 L 803 384" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="397" width="781" height="35" rx="4" fill="#067165" stroke="none"/>
+<text x="34" y="421" font-size="19" fill="white" font-weight="700" text-anchor="start">运行时与周边   /   换宿主要重新核对什么</text>
+<rect x="22" y="432" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="34" y="456" font-size="17" fill="#067165" font-weight="700" text-anchor="start">执行与时间</text>
+<text x="179" y="456" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">VM 管调用、任务、消息和每一拍。循环通常让到下一帧，不刷新屏幕时有例外。</text>
+<text x="179" y="480" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">等待、随机源和事件的时机要有约定。当前 VM 也直接操作角色与镜头。</text>
+<path d="M 165 432 L 165 493" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 493 L 803 493" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="493" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="517" font-size="17" fill="#067165" font-weight="700" text-anchor="start">可移植计算</text>
+<text x="179" y="517" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">sin、开方、插值等只依赖输入。求和与求积还需要语言绑定下标。</text>
+<text x="179" y="541" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">例如 鼠标 x → sin(x) → 说出结果。只有中间这一步不依赖舞台。</text>
+<path d="M 165 493 L 165 554" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 554 L 803 554" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="554" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="34" y="578" font-size="17" fill="#067165" font-weight="700" text-anchor="start">宿主能力</text>
+<text x="179" y="578" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">坐标、碰撞、角色、场景、按键、声音。导演没有自己的场景。</text>
+<text x="179" y="602" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">图形里的相邻片元差分要有画面上下文。Softmax 要有一组分数。</text>
+<path d="M 165 554 L 165 615" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 615 L 803 615" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="615" width="781" height="37" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="639" font-size="17" fill="#067165" font-weight="700" text-anchor="start">编辑和观察</text>
+<text x="179" y="639" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">积木商城负责找与拿。变量板负责查看和改值。舞台读数用来观察运行状态。</text>
+<path d="M 165 615 L 165 652" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 652 L 803 652" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="68" width="781" height="35" rx="4" fill="#6f358c" stroke="none"/>
+<text x="829" y="92" font-size="19" fill="white" font-weight="700" text-anchor="start">接线与作用域   /   一条全语言规则</text>
+<rect x="817" y="103" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="829" y="127" font-size="17" fill="#6f358c" font-weight="700" text-anchor="start">来源决定身份</text>
+<text x="974" y="127" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">读数按来源标识识别。显示名相同也不能顺手接到另一格。</text>
+<text x="974" y="151" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">求和与求积的下标只在每一项内有效，自己的上下限读不到它。</text>
+<path d="M 960 103 L 960 164" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 164 L 1598 164" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="164" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="829" y="188" font-size="17" fill="#6f358c" font-weight="700" text-anchor="start">失去来源</text>
+<text x="974" y="188" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">仓主已定，失去来源的线自动断开，接收槽留空。其余接线保留。</text>
+<text x="974" y="212" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">能否删除来源是另一个决定。空槽如何运行也要单独确定。</text>
+<path d="M 960 164 L 960 225" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 225 L 1598 225" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="225" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="829" y="249" font-size="17" fill="#6f358c" font-weight="700" text-anchor="start">程序现状</text>
+<text x="974" y="249" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">参数或求和下标越界时，解释器仍可能提示后取 0。自动断线还未全面实现。</text>
+<text x="974" y="273" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">foreach 的 item、for 的 i、逐对遍历的 k 和 v，建议只在各自循环体内可用。</text>
+<path d="M 960 225 L 960 286" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 286 L 1598 286" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="299" width="781" height="90" rx="5" fill="#f3eefa" stroke="none"/>
+<text x="829" y="323" font-size="17" fill="#6f358c" font-weight="700" text-anchor="start">移出循环体时，只断开失效的那根线</text>
+<rect x="830" y="333" width="331" height="44" rx="7" fill="#067165" stroke="none"/>
+<text x="844" y="362" font-size="17" fill="white" font-weight="650" text-anchor="start">移动</text>
+<rect x="911" y="339" width="82" height="32" rx="7" fill="white" stroke="none"/>
+<text x="952" y="361" font-size="17" fill="#215da4" font-weight="700" text-anchor="middle">item</text>
+<text x="1020" y="362" font-size="18" fill="white" font-weight="650" text-anchor="start">×     2      步</text>
+<rect x="1246" y="333" width="331" height="44" rx="7" fill="#067165" stroke="none"/>
+<text x="1260" y="362" font-size="17" fill="white" font-weight="650" text-anchor="start">移动</text>
+<rect x="1327" y="339" width="82" height="32" rx="7" fill="white" stroke="none"/>
+<text x="1368" y="361" font-size="17" fill="#98520b" font-weight="700" text-anchor="middle">空槽</text>
+<text x="1436" y="362" font-size="18" fill="white" font-weight="650" text-anchor="start">×     2      步</text>
+<text x="1202" y="363" font-size="26" fill="#192b40" font-weight="700" text-anchor="middle">→</text>
+<rect x="817" y="402" width="781" height="35" rx="4" fill="#98520b" stroke="none"/>
+<text x="829" y="426" font-size="19" fill="white" font-weight="700" text-anchor="start">函数与参数   /   换写法时保留输入</text>
+<rect x="817" y="437" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="829" y="461" font-size="17" fill="#98520b" font-weight="700" text-anchor="start">角色对应</text>
+<text x="974" y="461" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">同样两个槽，atan2 先 y 后 x，hypot 常写成先 x 后 y。</text>
+<text x="974" y="485" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">用 atan2(y, x) → hypot(x, y) → atan2(y, x) 检查接线有没有交换。</text>
+<path d="M 960 437 L 960 498" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 498 L 1598 498" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="498" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="829" y="522" font-size="17" fill="#98520b" font-weight="700" text-anchor="start">槽数变化</text>
+<text x="974" y="522" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">min、max、hypot 各有两数和三数版本。增加一个槽时保留原来两个。</text>
+<text x="974" y="546" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">少一个槽时，旧输入仍有来源。移到旁边和断开失效的来源是两种操作。</text>
+<path d="M 960 498 L 960 559" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 559 L 1598 559" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="817" y="559" width="781" height="61" rx="0" fill="white" stroke="none"/>
+<text x="829" y="583" font-size="17" fill="#98520b" font-weight="700" text-anchor="start">按用途查找</text>
+<text x="974" y="583" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">幂、根号、分数用积木本身表达层次。试验区可直接改分子、分母和根次。</text>
+<text x="974" y="607" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「神经元」演示激活一步。标量、成对门控、按组归一化需要不同的输入。</text>
+<path d="M 960 559 L 960 620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 817 620 L 1598 620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="665" width="1576" height="35" rx="4" fill="#192b40" stroke="none"/>
+<text x="34" y="689" font-size="19" fill="white" font-weight="700" text-anchor="start">积木商城   /   同一件事可以从几个地方找到</text>
+<rect x="22" y="700" width="1576" height="37" rx="0" fill="white" stroke="none"/>
+<text x="34" y="724" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">归并与切换</text>
+<text x="179" y="724" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按用途选函数，选好再长出槽。下拉改循环保留循环体。四则运算可以出现在值与状态、数学、二维舞台，引用同一个定义。</text>
+<path d="M 165 700 L 165 737" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 737 L 1598 737" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="22" y="737" width="1576" height="37" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="761" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">发现</text>
+<text x="179" y="761" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">让从未听过「广播」的人看到几段脚本可以一起开始。各包独立选择陈列，搜索查全库。是否看见一个入口不改变作品的依赖。</text>
+<path d="M 165 737 L 165 774" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 774 L 1598 774" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 789 L 1598 789" fill="none" stroke="#192b40" stroke-width="1"/>
+<text x="22" y="814" font-size="15" fill="#44576a" font-weight="500" text-anchor="start">按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts</text>
+<text x="1598" y="814" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
 </svg>
 </div>
 <main>
@@ -267,18 +733,19 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 <div class="pad"><p id="explain"></p><p id="info"></p></div>
 </div>
 <div class="under"><h3 id="why"></h3><p id="desc"></p></div>
-<div class="under"><h3>怎么试</h3><p>先改积木里的数，再用块面下拉换一种写法。切换左栏预设只改陈列。点「发现」看几段脚本怎样互相通知。四则运算可从值与状态、数学、二维舞台三处找到。选别的入口会打开另一份独立例子，回来时原来的输入还在。这里只试交互，槽里的字不会求值。打印此页可得到前三张图。</p></div>
+<div class="under"><h3>怎么试</h3><p>先改积木里的数，再用块面下拉换一种写法。切换左栏预设只改陈列。点「发现」看几段脚本怎样互相通知。四则运算可从值与状态、数学、二维舞台三处找到。选别的入口会打开另一份独立例子，回来时原来的输入还在。机器学习可以拖滑杆试算，其他块只演示换法。打印此页可得到两张图。</p></div>
 </article>
 </main>
 <script>
 'use strict';
 const cross={"2":["四则运算"],"3":["做一段","退出"],"4":["四则运算"]};
-const discovery={"event_received":"几段脚本怎样一起开始？","event_broadcast":"让所有接收者开工，自己继续","event_broadcastwait":"等这一批接收脚本结束再往下走","event_waitreceived":"在半路等下一次消息","control_interruptible":"正在等待时也能打断吗？","control_forever":"重复做下去","control_repeatuntil":"何时停？让循环每圈自己看","control_ifelse":"两种情况分别怎么办？","procedures_do":"这一小段能有自己的名字吗？","data_board":"两只史莱姆各剩多少血？","data_constantboard":"只调一次，让所有克隆都读到","op_choose":"算式中也可以有条件","op_fn3:clamp":"把数限制在一个范围","op_sum":"不写循环也能累加一串数","op_fn3:lerp":"两个值之间走到一半","op_sqrt":"根号里面还能再放分数","looks_say":"让角色说出刚算出的数","looks_sayfor":"显示一会儿，再继续","event_onstage":"谁来启动这段程序？","control_clone":"同一个角色怎么同时出现两只？","event_click":"点一下角色就能开始","sensing_key":"按住和按下有什么区别？","sound_playuntildone":"最后一个音结束再继续","event_showmessages":"看看谁在发消息","data_showcell":"不打断脚本也能看数值"};
-const groups=[{"pkg":0,"name":"循环","note":"每次进循环前检查「直到」。次数只在进入时读取一次并四舍五入。一直重复没有后接口。选项变了，里面的两句和手调的数字照旧。","items":[{"code":"control_forever","label":"一直重复","args":"","alias":"forever loop while true 无条件"},{"code":"control_repeat","label":"重复指定次数","args":"[次数=10] 次","alias":"for repeat loop"},{"code":"control_repeatuntil","label":"重复直到","args":"[条件=x 坐标 > 100]","alias":"until while loop 条件"},{"code":"plan:for","label":"下标 i · 试案","args":"从 [起点=1] 到 [终点=10]","alias":"for i"},{"code":"plan:each","label":"逐项 · 试案","args":"[列表=步数表]","alias":"foreach item 遍历"},{"code":"plan:kv","label":"逐对 · 试案","args":"[字典=价格表]","alias":"foreach key value k v 键值"}]},{"pkg":0,"name":"分支","note":"加一支时保留原来那一支。撤去「否则」时，如果已有内容，先把它留在旁边。","items":[{"code":"control_if","label":"如果","args":"[条件=血量 \u003c 1]","alias":"if"},{"code":"control_ifelse","label":"如果 · 否则","args":"[条件=血量 \u003c 1]","alias":"if else"}]},{"pkg":0,"name":"按条件取值","note":"只有被选中的输入才会求值。它可以放进算式里，和执行两段程序的分支分开。","items":[{"code":"op_choose","label":"如果","args":"[条件=x > 0] 就取 [真值=x] 否则取 [假值=0]","alias":"choose"}]},{"pkg":0,"name":"做一段","note":"这段程序能有自己的名字和局部变量。已经定义的自制积木、普通调用和尾调用随作品出现。","items":[{"code":"procedures_do","label":"做","args":"[段名=更新位置]","alias":"do 局部"}]},{"pkg":0,"name":"退出","note":"退出只离开当前调用或脚本。停止全部会影响别的脚本，单独陈列。","items":[{"code":"control_stop:this","label":"退出","args":"","alias":"return exit"}]},{"pkg":0,"name":"停止全部脚本","note":"与退出共用底层类型，作用范围相差很大。建议保留单独入口。","items":[{"code":"control_stop:all","label":"停止全部脚本","args":"","alias":"stop all"}]},{"pkg":1,"name":"变量板","note":"当前实例自己的状态。换克隆会看到各自的值。","items":[{"code":"data_board","label":"变量板","args":"","alias":"variable"}]},{"pkg":1,"name":"常量板","note":"同种角色共享，作者可调，脚本只读。","items":[{"code":"data_constantboard","label":"常量板","args":"","alias":"constant"}]},{"pkg":1,"name":"改变量","note":"两个动作可复用同一个目标和数值。保留变量小积木，切换的是动作。","items":[{"code":"data_setcell","label":"设为","args":"[数=10]","alias":"set"},{"code":"data_changecell","label":"增加","args":"[数=10]","alias":"change"}]},{"pkg":1,"name":"四则运算","note":"保留左右两棵算式，换符号。","items":[{"code":"op_add","label":"＋","args":"","alias":"+ 加 add"},{"code":"op_subtract","label":"−","args":"","alias":"- 减 subtract"},{"code":"op_multiply","label":"×","args":"","alias":"* 乘 multiply"},{"code":"op_divide","label":"÷","args":"","alias":"/ 除 divide"}]},{"pkg":1,"name":"比较","note":"比较共用两个输入，外形始终表示真假。","items":[{"code":"op_gt","label":">","args":"","alias":"大于"},{"code":"op_lt","label":"\u003c","args":"","alias":"小于"},{"code":"op_equals","label":"=","args":"","alias":"等于"},{"code":"op_ge","label":"≥","args":"","alias":"大于等于"},{"code":"op_le","label":"≤","args":"","alias":"小于等于"},{"code":"op_ne","label":"≠","args":"","alias":"不等于"}]},{"pkg":1,"name":"组合条件","note":"与、或都会按需检查右边的条件，左边已经决定结果就跳过右边。","items":[{"code":"op_and","label":"与","args":"","alias":"and"},{"code":"op_or","label":"或","args":"","alias":"or"}]},{"pkg":1,"name":"条件取反","note":"只有一个条件。","items":[{"code":"op_not","label":"不成立","args":"[条件=已经落地]","alias":"not"}]},{"pkg":1,"name":"连接文字","note":"拼接两段文字。","items":[{"code":"op_join","label":"连接","args":"[前=得分] 和 [后=20]","alias":"join"}]},{"pkg":1,"name":"文字模板","note":"模板里的名字决定有哪些输入。","items":[{"code":"op_format","label":"文字","args":"[模板=得分 {分数}]","alias":"format"}]},{"pkg":2,"name":"取整与拆数","note":"round 和现有的四舍五入都走 Math.round。目录给同一个入口，旧名字仍能搜到。","items":[{"code":"op_round","label":"四舍五入","args":"[数=2.7]","alias":"round"},{"code":"op_floor","label":"向下取整","args":"[数=2.7]","alias":"floor"},{"code":"op_ceil","label":"向上取整","args":"[数=2.7]","alias":"ceil"},{"code":"op_fn1:trunc","label":"截去小数","args":"[数=2.7]","alias":""},{"code":"op_fn1:fract","label":"小数部分","args":"[数=2.7]","alias":""}]},{"pkg":2,"name":"符号与绝对值","note":"负号、绝对值、取符号都作用在同一个数上。","items":[{"code":"op_negate","label":"取负","args":"[数=-3]","alias":""},{"code":"op_abs","label":"绝对值","args":"[数=-3]","alias":"abs"},{"code":"op_fn1:sign","label":"符号","args":"[数=-3]","alias":""}]},{"pkg":2,"name":"余数","note":"与除法相关，但单独列出除数和被除数。","items":[{"code":"op_mod","label":"余数","args":"[数=13] 除以 [除数=5]","alias":"mod"}]},{"pkg":2,"name":"大小与范围","note":"输入的意义要保留。最小和最大可选两个或三个数，clamp 的上下限另有名字。","items":[{"code":"op_fn2:min","label":"min · 两数","args":"[数=5] [第二=8]","alias":""},{"code":"op_fn3:min","label":"min · 三数","args":"[数=5] [第二=8] [第三=12]","alias":""},{"code":"op_fn2:max","label":"max · 两数","args":"[数=5] [第二=8]","alias":""},{"code":"op_fn3:max","label":"max · 三数","args":"[数=5] [第二=8] [第三=12]","alias":""},{"code":"op_fn3:clamp","label":"clamp","args":"[数=5] 限在 [下限=0] 到 [上限=10]","alias":"限制"}]},{"pkg":2,"name":"幂与根","note":"同一个数可以求幂或开方。指数和根次分别保留。","items":[{"code":"op_power","label":"乘方","args":"[数=9] 的 [指数=2] 次方","alias":"power"},{"code":"op_sqrt","label":"平方根","args":"[数=9]","alias":"sqrt"},{"code":"op_root","label":"开方","args":"[数=9] 的 [根次=3] 次方根","alias":"root"}]},{"pkg":2,"name":"指数与对数","note":"按底数和含义选。选择任意底后才出现底数。","items":[{"code":"op_fn1:exp","label":"exp","args":"[数=8]","alias":""},{"code":"op_fn1:ln","label":"ln","args":"[数=8]","alias":""},{"code":"op_fn1:log","label":"log₁₀","args":"[数=8]","alias":""},{"code":"op_log","label":"指定底数","args":"以 [底数=2] 为底，取 [数=8] 的对数","alias":""}]},{"pkg":2,"name":"三角函数","note":"普通三角函数以弧度为输入。反三角函数返回角。atan2 用两个坐标，归到方向与长度。","items":[{"code":"op_fn1:sin","label":"sin","args":"[弧度=1]","alias":""},{"code":"op_fn1:cos","label":"cos","args":"[弧度=1]","alias":""},{"code":"op_fn1:tan","label":"tan","args":"[弧度=1]","alias":""},{"code":"op_fn1:cot","label":"cot","args":"[弧度=1]","alias":""},{"code":"op_fn1:sec","label":"sec","args":"[弧度=1]","alias":""},{"code":"op_fn1:csc","label":"csc","args":"[弧度=1]","alias":""},{"code":"op_fn1:arcsin","label":"arcsin","args":"[比值=0.5]","alias":""},{"code":"op_fn1:arccos","label":"arccos","args":"[比值=0.5]","alias":""},{"code":"op_fn1:arctan","label":"arctan","args":"[比值=0.5]","alias":""}]},{"pkg":2,"name":"方向与长度","note":"保留 x、y 的实际含义。atan2 先写 y 再写 x，hypot 先写 x 再写 y。换成三维长度再出现 z。","items":[{"code":"op_fn2:atan2","label":"atan2","args":"y [y=4] x [x=3]","alias":""},{"code":"op_fn2:hypot","label":"hypot · 平面","args":"x [x=3] y [y=4]","alias":""},{"code":"op_fn3:hypot","label":"hypot · 空间","args":"x [x=3] y [y=4] z [z=12]","alias":""}]},{"pkg":2,"name":"插值与阶跃","note":"插值读起点、终点和比例。阶跃读边界与采样位置，不能只按槽的顺序搬值。","items":[{"code":"op_fn3:lerp","label":"lerp","args":"从 [起点=2] 到 [终点=8] 比例 [比例=0.5]","alias":""},{"code":"op_fn2:step","label":"step","args":"边界 [边界=0] 位置 [位置=0.5]","alias":""},{"code":"op_fn3:smoothstep","label":"smoothstep","args":"从 [左界=0] 到 [右界=1] 位置 [位置=0.5]","alias":""}]},{"pkg":2,"name":"双曲函数","note":"双曲和反双曲函数可以独立成组。","items":[{"code":"op_fn1:sinh","label":"sinh","args":"[数=0.5]","alias":""},{"code":"op_fn1:cosh","label":"cosh","args":"[数=0.5]","alias":""},{"code":"op_fn1:tanh","label":"tanh","args":"[数=0.5]","alias":""},{"code":"op_fn1:asinh","label":"asinh","args":"[数=0.5]","alias":""},{"code":"op_fn1:acosh","label":"acosh","args":"[数=0.5]","alias":""},{"code":"op_fn1:atanh","label":"atanh","args":"[数=0.5]","alias":""}]},{"pkg":2,"name":"角度换算","note":"输入角度，得到弧度。","items":[{"code":"op_degrees","label":"度转弧度","args":"[度=90] °","alias":"degrees"}]},{"pkg":2,"name":"数学常数","note":"圆周率和自然常数。","items":[{"code":"op_constant:pi","label":"π","args":"","alias":"pi"},{"code":"op_constant:e","label":"e","args":"","alias":""}]},{"pkg":2,"name":"求和与求积","note":"每一项都能读到同一个下标。一次求出一个值，中间不逐圈让出一帧。放在数学包，保留表达式和下标绑定。","items":[{"code":"op_sum","label":"∑ 求和","args":"i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]","alias":"sum"},{"code":"op_product","label":"∏ 求积","args":"i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]","alias":"product"}]},{"pkg":3,"name":"等待","note":"时间、条件和消息都让当前脚本停一下。等待消息等下一次投递，和循环体被消息打断是两件事。","items":[{"code":"control_wait","label":"等待","args":"[时长=1] 秒","alias":"wait"},{"code":"control_waituntil","label":"等待条件","args":"[条件=已经落地]","alias":"wait until"},{"code":"event_waitreceived","label":"等待广播","args":"[消息=开局]","alias":"wait receive"}]},{"pkg":3,"name":"收到消息时","note":"新脚本的入口。和脚本中途等消息分开。","items":[{"code":"event_received","label":"当接收到","args":"[消息=开局]","alias":""}]},{"pkg":3,"name":"广播","note":"同一条消息能唤起多段接收脚本。下拉试「广播」「广播并等待」和「广播给自己」，看接收者和下一句各有什么变化。","items":[{"code":"event_broadcast","label":"广播","args":"[消息=开局]","alias":""},{"code":"event_broadcastwait","label":"广播并等待","args":"[消息=开局]","alias":""},{"code":"event_broadcastself","label":"广播给自己","args":"[消息=开局]","alias":""}]},{"pkg":3,"name":"允许打断","note":"这段程序在里面等着的时候也可能被广播打断。「重复直到」只能到循环头再看条件。","items":[{"code":"control_interruptible","label":"可以被打断","args":"收到 [消息=结束] 时","alias":""}]},{"pkg":3,"name":"随机数","note":"两次输入相同也可能得出不同结果。换宿主要约定随机源。","items":[{"code":"op_random","label":"取随机数","args":"从 [下界=1] 到 [上界=10]","alias":"random"}]},{"pkg":4,"name":"上场时","note":"当角色或场景上场时开始一段脚本。","items":[{"code":"event_onstage","label":"当我上场时","args":"","alias":"绿旗"}]},{"pkg":4,"name":"说话","note":"选时长后显示秒数。说完再继续的行为要能从块面读出来。","items":[{"code":"looks_say","label":"说","args":"[文字=你好！]","alias":"泡泡 say"},{"code":"looks_sayfor","label":"说一会儿","args":"[文字=你好！] [时长=2] 秒","alias":"泡泡"}]},{"pkg":4,"name":"移动","note":"沿当前方向走一段距离。","items":[{"code":"motion_move","label":"移动","args":"[步数=10] 步","alias":""}]},{"pkg":4,"name":"转向","note":"同一个角度换左右方向。","items":[{"code":"motion_turnright","label":"右转","args":"[角度=15] 度","alias":""},{"code":"motion_turnleft","label":"左转","args":"[角度=15] 度","alias":""}]},{"pkg":4,"name":"移到","note":"先选去某个目标还是给坐标。滑行另有时长。","items":[{"code":"motion_gototarget","label":"移到目标","args":"[目标=鼠标指针]","alias":""},{"code":"motion_goto","label":"移到坐标","args":"x [x=0] y [y=0]","alias":""},{"code":"motion_glide","label":"滑行到","args":"x [x=0] y [y=0] 用 [时长=1] 秒","alias":""}]},{"pkg":4,"name":"面向","note":"指定方向和指定目标需要不同输入。","items":[{"code":"motion_point","label":"面向角度","args":"[角度=90] 度","alias":""},{"code":"motion_pointtowards","label":"面向目标","args":"[目标=鼠标指针]","alias":""}]},{"pkg":4,"name":"改坐标","note":"选择轴和动作，保留位移或坐标的输入。","items":[{"code":"motion_changex","label":"x 增加","args":"[数=10]","alias":""},{"code":"motion_changey","label":"y 增加","args":"[数=10]","alias":""},{"code":"motion_setx","label":"x 设为","args":"[数=10]","alias":""},{"code":"motion_sety","label":"y 设为","args":"[数=10]","alias":""}]},{"pkg":4,"name":"旋转方式","note":"控制画面如何随方向旋转。","items":[{"code":"motion_rotationstyle","label":"旋转方式","args":"[方式=左右翻转]","alias":""}]},{"pkg":4,"name":"读角色属性","note":"读这只角色的状态，保留具体属性名。","items":[{"code":"motion_x","label":"x 坐标","args":"","alias":""},{"code":"motion_y","label":"y 坐标","args":"","alias":""},{"code":"motion_direction","label":"方向","args":"","alias":""},{"code":"looks_size","label":"大小","args":"","alias":""},{"code":"looks_costumenumber","label":"造型编号","args":"","alias":""}]},{"pkg":4,"name":"显示与隐藏","note":"操作的是角色。","items":[{"code":"looks_show","label":"显示角色","args":"","alias":""},{"code":"looks_hide","label":"隐藏角色","args":"","alias":""}]},{"pkg":4,"name":"切换造型","note":"指定造型与按顺序切换。","items":[{"code":"looks_costume","label":"换成造型","args":"[造型=走路]","alias":""},{"code":"looks_nextcostume","label":"下一个造型","args":"","alias":""}]},{"pkg":4,"name":"改大小","note":"相对和绝对数值要明写。","items":[{"code":"looks_changesize","label":"大小增加","args":"[数=10]","alias":""},{"code":"looks_setsize","label":"大小设为","args":"[数=10] %","alias":""}]},{"pkg":4,"name":"碰撞","note":"选分类碰撞后露出双方的碰撞类别。","items":[{"code":"sensing_touching","label":"碰到","args":"[目标=史莱姆] ?","alias":""},{"code":"sensing_touchingcategory","label":"按类别碰撞","args":"我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?","alias":""}]},{"pkg":4,"name":"生成","note":"目标和出生参数保留，位置规则要显式。相对偏移和绝对坐标分开存放。","items":[{"code":"control_clone","label":"在我这里生成","args":"[角色=史莱姆]","alias":""},{"code":"control_clonerelative","label":"相对位置生成","args":"[角色=史莱姆] Δx [dx=10] Δy [dy=0]","alias":""},{"code":"control_cloneabsolute","label":"绝对位置生成","args":"[角色=史莱姆] x [x=0] y [y=0]","alias":""}]},{"pkg":4,"name":"删除此克隆体","note":"删除正在运行的克隆体，单列。","items":[{"code":"control_deleteclone","label":"删除此克隆体","args":"","alias":""}]},{"pkg":4,"name":"上场与下场","note":"变更场上对象。","items":[{"code":"scene_enter","label":"让它上场","args":"[目标=史莱姆]","alias":""},{"code":"scene_leave","label":"让它下场","args":"[目标=史莱姆]","alias":""}]},{"pkg":4,"name":"切换场景","note":"更换当前演出的场景。","items":[{"code":"scene_switch","label":"换场","args":"[场景=森林]","alias":""}]},{"pkg":4,"name":"移动摄像机","note":"移到固定位置或跟随目标。","items":[{"code":"camera_goto","label":"摄像机移到","args":"x [x=0] y [y=0]","alias":""},{"code":"camera_follow","label":"摄像机跟随","args":"[角色=莉莉娜]","alias":""}]},{"pkg":4,"name":"读摄像机坐标","note":"读摄像机的位置。","items":[{"code":"camera_x","label":"摄像机 x 坐标","args":"","alias":""},{"code":"camera_y","label":"摄像机 y 坐标","args":"","alias":""}]},{"pkg":5,"name":"按键时","note":"按键触发一次脚本。","items":[{"code":"event_key","label":"当按下","args":"[按键=空格] 键","alias":""}]},{"pkg":5,"name":"点击角色时","note":"角色点击需要舞台做命中检测。","items":[{"code":"event_click","label":"当角色被点击","args":"","alias":""}]},{"pkg":5,"name":"检查按键","note":"读此刻的输入状态，和启动脚本的事件帽分开。","items":[{"code":"sensing_key","label":"按着键吗","args":"[按键=空格]","alias":""},{"code":"sensing_mousedown","label":"按着鼠标吗","args":"","alias":""}]},{"pkg":5,"name":"指针坐标","note":"指针在场景中的位置。","items":[{"code":"sensing_mousex","label":"鼠标 x 坐标","args":"","alias":""},{"code":"sensing_mousey","label":"鼠标 y 坐标","args":"","alias":""}]},{"pkg":6,"name":"播放","note":"是否等待播完要写回积木。","items":[{"code":"sound_play","label":"播放声音","args":"[声音=铃声]","alias":""},{"code":"sound_playuntildone","label":"播放并等待播完","args":"[声音=铃声]","alias":""}]},{"pkg":6,"name":"停止所有声音","note":"作用于全部声音，单列。","items":[{"code":"sound_stopall","label":"停止所有声音","args":"","alias":""}]},{"pkg":6,"name":"音效","note":"保留音效种类和值。","items":[{"code":"sound_changeeffect","label":"音效增加","args":"[效果=音调] [数=10]","alias":""},{"code":"sound_seteffect","label":"音效设为","args":"[效果=音调] [数=10]","alias":""}]},{"pkg":6,"name":"清除音效","note":"清空效果。","items":[{"code":"sound_cleareffects","label":"清除音效","args":"","alias":""}]},{"pkg":6,"name":"音量","note":"设为和增加都写回动作名。","items":[{"code":"sound_changevolume","label":"音量增加","args":"[数=10]","alias":""},{"code":"sound_setvolume","label":"音量设为","args":"[数=10] %","alias":""}]},{"pkg":6,"name":"读音量","note":"取值和修改分开。","items":[{"code":"sound_volume","label":"音量","args":"","alias":""}]},{"pkg":7,"name":"变量读数","note":"显示和隐藏同一变量的舞台读数。","items":[{"code":"data_showcell","label":"显示变量","args":"[变量=分数]","alias":""},{"code":"data_hidecell","label":"隐藏变量","args":"[变量=分数]","alias":""}]},{"pkg":7,"name":"广播读数","note":"舞台上的广播观察工具。","items":[{"code":"event_showmessages","label":"显示广播","args":"","alias":""},{"code":"event_hidemessages","label":"隐藏广播","args":"","alias":""}]}];
+const discovery={"plan:ml:ReLU":"负数能不能直接归零？","plan:ml:Sigmoid":"怎样把一个数压到 0 和 1 之间？","plan:ml:Softmax":"怎样让几个选项分完 100%？","plan:ml:GLU":"用一个数控制另一个数能通过多少","event_received":"几段脚本怎样一起开始？","event_broadcast":"让所有接收者开工，自己继续","event_broadcastwait":"等这一批接收脚本结束再往下走","event_waitreceived":"在半路等下一次消息","control_interruptible":"正在等待时也能打断吗？","control_forever":"重复做下去","control_repeatuntil":"何时停？让循环每圈自己看","control_ifelse":"两种情况分别怎么办？","procedures_do":"这一小段能有自己的名字吗？","data_board":"两只史莱姆各剩多少血？","data_constantboard":"只调一次，让所有克隆都读到","op_choose":"算式中也可以有条件","op_fn3:clamp":"把数限制在一个范围","op_sum":"不写循环也能累加一串数","op_fn3:lerp":"两个值之间走到一半","op_sqrt":"根号里面还能再放分数","looks_say":"让角色说出刚算出的数","looks_sayfor":"显示一会儿，再继续","event_onstage":"谁来启动这段程序？","control_clone":"同一个角色怎么同时出现两只？","event_click":"点一下角色就能开始","sensing_key":"按住和按下有什么区别？","sound_playuntildone":"最后一个音结束再继续","event_showmessages":"看看谁在发消息","data_showcell":"不打断脚本也能看数值"};
+const groups=[{"pkg":0,"name":"循环","note":"每次进循环前检查「直到」。次数只在进入时读取一次并四舍五入。一直重复没有后接口。选项变了，里面的两句和手调的数字照旧。","items":[{"code":"control_forever","label":"一直重复","args":"","alias":"forever loop while true 无条件"},{"code":"control_repeat","label":"重复指定次数","args":"[次数=10] 次","alias":"for repeat loop"},{"code":"control_repeatuntil","label":"重复直到","args":"[条件=x 坐标 > 100]","alias":"until while loop 条件"},{"code":"plan:for","label":"下标 i · 试案","args":"从 [起点=1] 到 [终点=10]","alias":"for i"},{"code":"plan:each","label":"逐项 · 试案","args":"[列表=步数表]","alias":"foreach item 遍历"},{"code":"plan:kv","label":"逐对 · 试案","args":"[字典=价格表]","alias":"foreach key value k v 键值"}]},{"pkg":0,"name":"分支","note":"加一支时保留原来那一支。撤去「否则」时，如果已有内容，先把它留在旁边。","items":[{"code":"control_if","label":"如果","args":"[条件=血量 \u003c 1]","alias":"if"},{"code":"control_ifelse","label":"如果 · 否则","args":"[条件=血量 \u003c 1]","alias":"if else"}]},{"pkg":0,"name":"按条件取值","note":"只有被选中的输入才会求值。它可以放进算式里，和执行两段程序的分支分开。","items":[{"code":"op_choose","label":"如果","args":"[条件=x > 0] 就取 [真值=x] 否则取 [假值=0]","alias":"choose"}]},{"pkg":0,"name":"做一段","note":"这段程序能有自己的名字和局部变量。已经定义的自制积木、普通调用和尾调用随作品出现。","items":[{"code":"procedures_do","label":"做","args":"[段名=更新位置]","alias":"do 局部"}]},{"pkg":0,"name":"退出","note":"退出只离开当前调用或脚本。停止全部会影响别的脚本，单独陈列。","items":[{"code":"control_stop:this","label":"退出","args":"","alias":"return exit"}]},{"pkg":0,"name":"停止全部脚本","note":"与退出共用底层类型，作用范围相差很大。建议保留单独入口。","items":[{"code":"control_stop:all","label":"停止全部脚本","args":"","alias":"stop all"}]},{"pkg":1,"name":"变量板","note":"当前实例自己的状态。换克隆会看到各自的值。","items":[{"code":"data_board","label":"变量板","args":"","alias":"variable"}]},{"pkg":1,"name":"常量板","note":"同种角色共享，作者可调，脚本只读。","items":[{"code":"data_constantboard","label":"常量板","args":"","alias":"constant"}]},{"pkg":1,"name":"改变量","note":"两个动作可复用同一个目标和数值。保留变量小积木，切换的是动作。","items":[{"code":"data_setcell","label":"设为","args":"[数=10]","alias":"set"},{"code":"data_changecell","label":"增加","args":"[数=10]","alias":"change"}]},{"pkg":1,"name":"四则运算","note":"保留左右两棵算式，换符号。","items":[{"code":"op_add","label":"＋","args":"","alias":"+ 加 add"},{"code":"op_subtract","label":"−","args":"","alias":"- 减 subtract"},{"code":"op_multiply","label":"×","args":"","alias":"* 乘 multiply"},{"code":"op_divide","label":"÷","args":"","alias":"/ 除 divide"}]},{"pkg":1,"name":"比较","note":"比较共用两个输入，外形始终表示真假。","items":[{"code":"op_gt","label":">","args":"","alias":"大于"},{"code":"op_lt","label":"\u003c","args":"","alias":"小于"},{"code":"op_equals","label":"=","args":"","alias":"等于"},{"code":"op_ge","label":"≥","args":"","alias":"大于等于"},{"code":"op_le","label":"≤","args":"","alias":"小于等于"},{"code":"op_ne","label":"≠","args":"","alias":"不等于"}]},{"pkg":1,"name":"组合条件","note":"与、或都会按需检查右边的条件，左边已经决定结果就跳过右边。","items":[{"code":"op_and","label":"与","args":"","alias":"and"},{"code":"op_or","label":"或","args":"","alias":"or"}]},{"pkg":1,"name":"条件取反","note":"只有一个条件。","items":[{"code":"op_not","label":"不成立","args":"[条件=已经落地]","alias":"not"}]},{"pkg":1,"name":"连接文字","note":"拼接两段文字。","items":[{"code":"op_join","label":"连接","args":"[前=得分] 和 [后=20]","alias":"join"}]},{"pkg":1,"name":"文字模板","note":"模板里的名字决定有哪些输入。","items":[{"code":"op_format","label":"文字","args":"[模板=得分 {分数}]","alias":"format"}]},{"pkg":2,"name":"取整与拆数","note":"round 和现有的四舍五入都走 Math.round。目录给同一个入口，旧名字仍能搜到。","items":[{"code":"op_round","label":"四舍五入","args":"[数=2.7]","alias":"round"},{"code":"op_floor","label":"向下取整","args":"[数=2.7]","alias":"floor"},{"code":"op_ceil","label":"向上取整","args":"[数=2.7]","alias":"ceil"},{"code":"op_fn1:trunc","label":"截去小数","args":"[数=2.7]","alias":""},{"code":"op_fn1:fract","label":"小数部分","args":"[数=2.7]","alias":" GLSL fract"}]},{"pkg":2,"name":"符号与绝对值","note":"负号、绝对值、取符号都作用在同一个数上。","items":[{"code":"op_negate","label":"取负","args":"[数=-3]","alias":""},{"code":"op_abs","label":"绝对值","args":"[数=-3]","alias":"abs"},{"code":"op_fn1:sign","label":"符号","args":"[数=-3]","alias":""}]},{"pkg":2,"name":"余数","note":"与除法相关，但单独列出除数和被除数。","items":[{"code":"op_mod","label":"余数","args":"[数=13] 除以 [除数=5]","alias":"mod"}]},{"pkg":2,"name":"大小与范围","note":"输入的意义要保留。最小和最大可选两个或三个数，clamp 的上下限另有名字。","items":[{"code":"op_fn2:min","label":"min · 两数","args":"[数=5] [第二=8]","alias":""},{"code":"op_fn3:min","label":"min · 三数","args":"[数=5] [第二=8] [第三=12]","alias":""},{"code":"op_fn2:max","label":"max · 两数","args":"[数=5] [第二=8]","alias":" GLSL max"},{"code":"op_fn3:max","label":"max · 三数","args":"[数=5] [第二=8] [第三=12]","alias":""},{"code":"op_fn3:clamp","label":"clamp","args":"[数=5] 限在 [下限=0] 到 [上限=10]","alias":"限制 GLSL clamp"}]},{"pkg":2,"name":"幂与根","note":"同一个数可以求幂或开方。指数和根次分别保留。","items":[{"code":"op_power","label":"乘方","args":"[数=9] 的 [指数=2] 次方","alias":"power"},{"code":"op_sqrt","label":"平方根","args":"[数=9]","alias":"sqrt"},{"code":"op_root","label":"开方","args":"[数=9] 的 [根次=3] 次方根","alias":"root"}]},{"pkg":2,"name":"指数与对数","note":"按底数和含义选。选择任意底后才出现底数。","items":[{"code":"op_fn1:exp","label":"exp","args":"[数=8]","alias":""},{"code":"op_fn1:ln","label":"ln","args":"[数=8]","alias":""},{"code":"op_fn1:log","label":"log₁₀","args":"[数=8]","alias":""},{"code":"op_log","label":"指定底数","args":"以 [底数=2] 为底，取 [数=8] 的对数","alias":""}]},{"pkg":2,"name":"三角函数","note":"普通三角函数以弧度为输入。反三角函数返回角。atan2 用两个坐标，归到方向与长度。","items":[{"code":"op_fn1:sin","label":"sin","args":"[弧度=1]","alias":""},{"code":"op_fn1:cos","label":"cos","args":"[弧度=1]","alias":""},{"code":"op_fn1:tan","label":"tan","args":"[弧度=1]","alias":""},{"code":"op_fn1:cot","label":"cot","args":"[弧度=1]","alias":""},{"code":"op_fn1:sec","label":"sec","args":"[弧度=1]","alias":""},{"code":"op_fn1:csc","label":"csc","args":"[弧度=1]","alias":""},{"code":"op_fn1:arcsin","label":"arcsin","args":"[比值=0.5]","alias":""},{"code":"op_fn1:arccos","label":"arccos","args":"[比值=0.5]","alias":""},{"code":"op_fn1:arctan","label":"arctan","args":"[比值=0.5]","alias":""}]},{"pkg":2,"name":"方向与长度","note":"保留 x、y 的实际含义。atan2 先写 y 再写 x，hypot 先写 x 再写 y。换成三维长度再出现 z。","items":[{"code":"op_fn2:atan2","label":"atan2","args":"y [y=4] x [x=3]","alias":""},{"code":"op_fn2:hypot","label":"hypot · 平面","args":"x [x=3] y [y=4]","alias":" GLSL length"},{"code":"op_fn3:hypot","label":"hypot · 空间","args":"x [x=3] y [y=4] z [z=12]","alias":" GLSL length"}]},{"pkg":2,"name":"插值与阶跃","note":"插值读起点、终点和比例。阶跃读边界与采样位置，不能只按槽的顺序搬值。","items":[{"code":"op_fn3:lerp","label":"lerp","args":"从 [起点=2] 到 [终点=8] 比例 [比例=0.5]","alias":" GLSL mix"},{"code":"op_fn2:step","label":"step","args":"边界 [边界=0] 位置 [位置=0.5]","alias":" GLSL step"},{"code":"op_fn3:smoothstep","label":"smoothstep","args":"从 [左界=0] 到 [右界=1] 位置 [位置=0.5]","alias":" GLSL smoothstep"}]},{"pkg":2,"name":"双曲函数","note":"双曲和反双曲函数可以独立成组。","items":[{"code":"op_fn1:sinh","label":"sinh","args":"[数=0.5]","alias":""},{"code":"op_fn1:cosh","label":"cosh","args":"[数=0.5]","alias":""},{"code":"op_fn1:tanh","label":"tanh","args":"[数=0.5]","alias":""},{"code":"op_fn1:asinh","label":"asinh","args":"[数=0.5]","alias":""},{"code":"op_fn1:acosh","label":"acosh","args":"[数=0.5]","alias":""},{"code":"op_fn1:atanh","label":"atanh","args":"[数=0.5]","alias":""}]},{"pkg":2,"name":"角度换算","note":"输入角度，得到弧度。","items":[{"code":"op_degrees","label":"度转弧度","args":"[度=90] °","alias":"degrees"}]},{"pkg":2,"name":"数学常数","note":"圆周率和自然常数。","items":[{"code":"op_constant:pi","label":"π","args":"","alias":"pi"},{"code":"op_constant:e","label":"e","args":"","alias":""}]},{"pkg":2,"name":"求和与求积","note":"每一项都能读到同一个下标。一次求出一个值，中间不逐圈让出一帧。放在数学包，保留表达式和下标绑定。","items":[{"code":"op_sum","label":"∑ 求和","args":"i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]","alias":"sum"},{"code":"op_product","label":"∏ 求积","args":"i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]","alias":"product"}]},{"pkg":3,"name":"等待","note":"时间、条件和消息都让当前脚本停一下。等待消息等下一次投递，和循环体被消息打断是两件事。","items":[{"code":"control_wait","label":"等待","args":"[时长=1] 秒","alias":"wait"},{"code":"control_waituntil","label":"等待条件","args":"[条件=已经落地]","alias":"wait until"},{"code":"event_waitreceived","label":"等待广播","args":"[消息=开局]","alias":"wait receive"}]},{"pkg":3,"name":"收到消息时","note":"新脚本的入口。和脚本中途等消息分开。","items":[{"code":"event_received","label":"当接收到","args":"[消息=开局]","alias":""}]},{"pkg":3,"name":"广播","note":"同一条消息能唤起多段接收脚本。下拉试「广播」「广播并等待」和「广播给自己」，看接收者和下一句各有什么变化。","items":[{"code":"event_broadcast","label":"广播","args":"[消息=开局]","alias":""},{"code":"event_broadcastwait","label":"广播并等待","args":"[消息=开局]","alias":""},{"code":"event_broadcastself","label":"广播给自己","args":"[消息=开局]","alias":""}]},{"pkg":3,"name":"允许打断","note":"这段程序在里面等着的时候也可能被广播打断。「重复直到」只能到循环头再看条件。","items":[{"code":"control_interruptible","label":"可以被打断","args":"收到 [消息=结束] 时","alias":""}]},{"pkg":3,"name":"随机数","note":"两次输入相同也可能得出不同结果。换宿主要约定随机源。","items":[{"code":"op_random","label":"取随机数","args":"从 [下界=1] 到 [上界=10]","alias":"random"}]},{"pkg":4,"name":"上场时","note":"当角色或场景上场时开始一段脚本。","items":[{"code":"event_onstage","label":"当我上场时","args":"","alias":"绿旗"}]},{"pkg":4,"name":"说话","note":"选时长后显示秒数。说完再继续的行为要能从块面读出来。","items":[{"code":"looks_say","label":"说","args":"[文字=你好！]","alias":"泡泡 say"},{"code":"looks_sayfor","label":"说一会儿","args":"[文字=你好！] [时长=2] 秒","alias":"泡泡"}]},{"pkg":4,"name":"移动","note":"沿当前方向走一段距离。","items":[{"code":"motion_move","label":"移动","args":"[步数=10] 步","alias":""}]},{"pkg":4,"name":"转向","note":"同一个角度换左右方向。","items":[{"code":"motion_turnright","label":"右转","args":"[角度=15] 度","alias":""},{"code":"motion_turnleft","label":"左转","args":"[角度=15] 度","alias":""}]},{"pkg":4,"name":"移到","note":"先选去某个目标还是给坐标。滑行另有时长。","items":[{"code":"motion_gototarget","label":"移到目标","args":"[目标=鼠标指针]","alias":""},{"code":"motion_goto","label":"移到坐标","args":"x [x=0] y [y=0]","alias":""},{"code":"motion_glide","label":"滑行到","args":"x [x=0] y [y=0] 用 [时长=1] 秒","alias":""}]},{"pkg":4,"name":"面向","note":"指定方向和指定目标需要不同输入。","items":[{"code":"motion_point","label":"面向角度","args":"[角度=90] 度","alias":""},{"code":"motion_pointtowards","label":"面向目标","args":"[目标=鼠标指针]","alias":""}]},{"pkg":4,"name":"改坐标","note":"选择轴和动作，保留位移或坐标的输入。","items":[{"code":"motion_changex","label":"x 增加","args":"[数=10]","alias":""},{"code":"motion_changey","label":"y 增加","args":"[数=10]","alias":""},{"code":"motion_setx","label":"x 设为","args":"[数=10]","alias":""},{"code":"motion_sety","label":"y 设为","args":"[数=10]","alias":""}]},{"pkg":4,"name":"旋转方式","note":"控制画面如何随方向旋转。","items":[{"code":"motion_rotationstyle","label":"旋转方式","args":"[方式=左右翻转]","alias":""}]},{"pkg":4,"name":"读角色属性","note":"读这只角色的状态，保留具体属性名。","items":[{"code":"motion_x","label":"x 坐标","args":"","alias":""},{"code":"motion_y","label":"y 坐标","args":"","alias":""},{"code":"motion_direction","label":"方向","args":"","alias":""},{"code":"looks_size","label":"大小","args":"","alias":""},{"code":"looks_costumenumber","label":"造型编号","args":"","alias":""}]},{"pkg":4,"name":"显示与隐藏","note":"操作的是角色。","items":[{"code":"looks_show","label":"显示角色","args":"","alias":""},{"code":"looks_hide","label":"隐藏角色","args":"","alias":""}]},{"pkg":4,"name":"切换造型","note":"指定造型与按顺序切换。","items":[{"code":"looks_costume","label":"换成造型","args":"[造型=走路]","alias":""},{"code":"looks_nextcostume","label":"下一个造型","args":"","alias":""}]},{"pkg":4,"name":"改大小","note":"相对和绝对数值要明写。","items":[{"code":"looks_changesize","label":"大小增加","args":"[数=10]","alias":""},{"code":"looks_setsize","label":"大小设为","args":"[数=10] %","alias":""}]},{"pkg":4,"name":"碰撞","note":"选分类碰撞后露出双方的碰撞类别。","items":[{"code":"sensing_touching","label":"碰到","args":"[目标=史莱姆] ?","alias":""},{"code":"sensing_touchingcategory","label":"按类别碰撞","args":"我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?","alias":""}]},{"pkg":4,"name":"生成","note":"目标和出生参数保留，位置规则要显式。相对偏移和绝对坐标分开存放。","items":[{"code":"control_clone","label":"在我这里生成","args":"[角色=史莱姆]","alias":""},{"code":"control_clonerelative","label":"相对位置生成","args":"[角色=史莱姆] Δx [dx=10] Δy [dy=0]","alias":""},{"code":"control_cloneabsolute","label":"绝对位置生成","args":"[角色=史莱姆] x [x=0] y [y=0]","alias":""}]},{"pkg":4,"name":"删除此克隆体","note":"删除正在运行的克隆体，单列。","items":[{"code":"control_deleteclone","label":"删除此克隆体","args":"","alias":""}]},{"pkg":4,"name":"上场与下场","note":"变更场上对象。","items":[{"code":"scene_enter","label":"让它上场","args":"[目标=史莱姆]","alias":""},{"code":"scene_leave","label":"让它下场","args":"[目标=史莱姆]","alias":""}]},{"pkg":4,"name":"切换场景","note":"更换当前演出的场景。","items":[{"code":"scene_switch","label":"换场","args":"[场景=森林]","alias":""}]},{"pkg":4,"name":"移动摄像机","note":"移到固定位置或跟随目标。","items":[{"code":"camera_goto","label":"摄像机移到","args":"x [x=0] y [y=0]","alias":""},{"code":"camera_follow","label":"摄像机跟随","args":"[角色=莉莉娜]","alias":""}]},{"pkg":4,"name":"读摄像机坐标","note":"读摄像机的位置。","items":[{"code":"camera_x","label":"摄像机 x 坐标","args":"","alias":""},{"code":"camera_y","label":"摄像机 y 坐标","args":"","alias":""}]},{"pkg":5,"name":"按键时","note":"按键触发一次脚本。","items":[{"code":"event_key","label":"当按下","args":"[按键=空格] 键","alias":""}]},{"pkg":5,"name":"点击角色时","note":"角色点击需要舞台做命中检测。","items":[{"code":"event_click","label":"当角色被点击","args":"","alias":""}]},{"pkg":5,"name":"检查按键","note":"读此刻的输入状态，和启动脚本的事件帽分开。","items":[{"code":"sensing_key","label":"按着键吗","args":"[按键=空格]","alias":""},{"code":"sensing_mousedown","label":"按着鼠标吗","args":"","alias":""}]},{"pkg":5,"name":"指针坐标","note":"指针在场景中的位置。","items":[{"code":"sensing_mousex","label":"鼠标 x 坐标","args":"","alias":""},{"code":"sensing_mousey","label":"鼠标 y 坐标","args":"","alias":""}]},{"pkg":6,"name":"播放","note":"是否等待播完要写回积木。","items":[{"code":"sound_play","label":"播放声音","args":"[声音=铃声]","alias":""},{"code":"sound_playuntildone","label":"播放并等待播完","args":"[声音=铃声]","alias":""}]},{"pkg":6,"name":"停止所有声音","note":"作用于全部声音，单列。","items":[{"code":"sound_stopall","label":"停止所有声音","args":"","alias":""}]},{"pkg":6,"name":"音效","note":"保留音效种类和值。","items":[{"code":"sound_changeeffect","label":"音效增加","args":"[效果=音调] [数=10]","alias":""},{"code":"sound_seteffect","label":"音效设为","args":"[效果=音调] [数=10]","alias":""}]},{"pkg":6,"name":"清除音效","note":"清空效果。","items":[{"code":"sound_cleareffects","label":"清除音效","args":"","alias":""}]},{"pkg":6,"name":"音量","note":"设为和增加都写回动作名。","items":[{"code":"sound_changevolume","label":"音量增加","args":"[数=10]","alias":""},{"code":"sound_setvolume","label":"音量设为","args":"[数=10] %","alias":""}]},{"pkg":6,"name":"读音量","note":"取值和修改分开。","items":[{"code":"sound_volume","label":"音量","args":"","alias":""}]},{"pkg":7,"name":"变量读数","note":"显示和隐藏同一变量的舞台读数。","items":[{"code":"data_showcell","label":"显示变量","args":"[变量=分数]","alias":""},{"code":"data_hidecell","label":"隐藏变量","args":"[变量=分数]","alias":""}]},{"pkg":7,"name":"广播读数","note":"舞台上的广播观察工具。","items":[{"code":"event_showmessages","label":"显示广播","args":"","alias":""},{"code":"event_hidemessages","label":"隐藏广播","args":"","alias":""}]},{"pkg":8,"name":"整流","mode":"scalar","note":"","items":[{"code":"plan:ml:ReLU","label":"ReLU 神经元","fn":"ReLU","hint":"负数归零，正数保留。和 max(x, 0) 一样。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:ReLU6","label":"ReLU6 神经元","fn":"ReLU6","hint":"把输出夹在 0 和 6 之间。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:LeakyReLU","label":"LeakyReLU 神经元","fn":"LeakyReLU","hint":"负半轴保留 1% 的斜率。","args":"","alias":"ml 激活函数 leaky_relu"},{"code":"plan:ml:PReLU","label":"PReLU 神经元","fn":"PReLU","hint":"负半轴的斜率可学习，这里固定为 0.25。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:RReLU","label":"RReLU 神经元","fn":"RReLU","hint":"训练时随机选负斜率。这里展示推理时两端 1/8 和 1/3 的均值。","args":"","alias":"ml 激活函数 "}]},{"pkg":8,"name":"指数整流","mode":"scalar","note":"","items":[{"code":"plan:ml:ELU","label":"ELU 神经元","fn":"ELU","hint":"负半轴向 −1 靠近。示例取 α = 1。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:CELU","label":"CELU 神经元","fn":"CELU","hint":"零点两边的斜率连续。示例取 α = 2。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:SELU","label":"SELU 神经元","fn":"SELU","hint":"指数整流后再缩放，正半轴的斜率约为 1.051。","args":"","alias":"ml 激活函数 "}]},{"pkg":8,"name":"平滑开关","mode":"scalar","note":"","items":[{"code":"plan:ml:GELU","label":"GELU 神经元","fn":"GELU","hint":"用标准正态分布的累积概率为输入加权。图中用数值近似。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:SiLU","label":"SiLU 神经元","fn":"SiLU","hint":"把 x 乘以 Sigmoid(x)。也叫 Swish。","args":"","alias":"ml 激活函数 Swish"},{"code":"plan:ml:Mish","label":"Mish 神经元","fn":"Mish","hint":"把 x 乘以 Tanh(Softplus(x))。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:Hardswish","label":"Hardswish 神经元","fn":"Hardswish","hint":"用折线近似开关，再乘以输入。","args":"","alias":"ml 激活函数 HardSiLU HardSwish hard_silu hard_swish"}]},{"pkg":8,"name":"压缩范围","mode":"scalar","note":"","items":[{"code":"plan:ml:Sigmoid","label":"Sigmoid 神经元","fn":"Sigmoid","hint":"把一个数压到 0 和 1 之间。","args":"","alias":"ml 激活函数 logistic"},{"code":"plan:ml:LogSigmoid","label":"LogSigmoid 神经元","fn":"LogSigmoid","hint":"直接算 Sigmoid 的自然对数。","args":"","alias":"ml 激活函数 log_sigmoid"},{"code":"plan:ml:Hardsigmoid","label":"Hardsigmoid 神经元","fn":"Hardsigmoid","hint":"从 −3 到 3 线性升高，两端封顶。","args":"","alias":"ml 激活函数 hard_sigmoid"},{"code":"plan:ml:SparseSigmoid","label":"SparseSigmoid 神经元","fn":"SparseSigmoid","hint":"从 −1 到 1 线性升高，两端封顶。","args":"","alias":"ml 激活函数 sparse_sigmoid"},{"code":"plan:ml:Tanh","label":"Tanh 神经元","fn":"Tanh","hint":"以 0 为中心，输出在 −1 和 1 之间。","args":"","alias":"ml 激活函数 双曲正切","uses":"op_fn1:tanh"},{"code":"plan:ml:Hardtanh","label":"Hardtanh 神经元","fn":"Hardtanh","hint":"用 clamp(x, −1, 1) 可以得到同一条曲线。","args":"","alias":"ml 激活函数 hard_tanh"},{"code":"plan:ml:Softsign","label":"Softsign 神经元","fn":"Softsign","hint":"输入除以 1 加上输入的绝对值。","args":"","alias":"ml 激活函数 soft_sign"}]},{"pkg":8,"name":"正值输出","mode":"scalar","note":"","items":[{"code":"plan:ml:Softplus","label":"Softplus 神经元","fn":"Softplus","hint":"平滑地从接近 0 过渡到接近 x。示例取 β = 1。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:SparsePlus","label":"SparsePlus 神经元","fn":"SparsePlus","hint":"小于等于 −1 时为零，大于等于 1 时原样通过，中间用抛物线连接。","args":"","alias":"ml 激活函数 sparse_plus"},{"code":"plan:ml:Squareplus","label":"Squareplus 神经元","fn":"Squareplus","hint":"用平方根平滑整流，示例取 b = 4。","args":"","alias":"ml 激活函数 square_plus"},{"code":"plan:ml:Exponential","label":"Exponential 神经元","fn":"Exponential","hint":"计算 e 的 x 次方。","args":"","alias":"ml 激活函数 exp 指数","uses":"op_fn1:exp"}]},{"pkg":8,"name":"阈值与收缩","mode":"scalar","note":"","items":[{"code":"plan:ml:Linear","label":"Linear 神经元","fn":"Linear","hint":"原样返回输入，可以与其他函数对照。","args":"","alias":"ml 激活函数 identity 恒等"},{"code":"plan:ml:Step","label":"Step 神经元","fn":"Step","hint":"达到 0 就输出 1，否则输出 0。对应 step(0, x)。","args":"","alias":"ml 激活函数 binary step 阶跃","uses":"op_fn2:step"},{"code":"plan:ml:Threshold","label":"Threshold 神经元","fn":"Threshold","hint":"大于 1 时保留输入，其他情况输出 0。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:Hardshrink","label":"Hardshrink 神经元","fn":"Hardshrink","hint":"绝对值不超过 0.5 时归零，其余保留。","args":"","alias":"ml 激活函数 hard_shrink"},{"code":"plan:ml:Softshrink","label":"Softshrink 神经元","fn":"Softshrink","hint":"向 0 缩短 0.5，到 0 为止。","args":"","alias":"ml 激活函数 soft_shrink"},{"code":"plan:ml:Tanhshrink","label":"Tanhshrink 神经元","fn":"Tanhshrink","hint":"从 x 中减去 Tanh(x)。","args":"","alias":"ml 激活函数 tanh_shrink"}]},{"pkg":8,"name":"门控","mode":"gate","note":"","items":[{"code":"plan:ml:GLU","label":"GLU 神经元","fn":"GLU","hint":"值乘以 Sigmoid(门)。用两个输入展示分成两半后的单个位置。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:ReGLU","label":"ReGLU 神经元","fn":"ReGLU","hint":"值乘以 ReLU(门)。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:GEGLU","label":"GEGLU 神经元","fn":"GEGLU","hint":"值乘以 GELU(门)。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:SwiGLU","label":"SwiGLU 神经元","fn":"SwiGLU","hint":"值乘以 SiLU(门)，示例取 β = 1。","args":"","alias":"ml 激活函数 "}]},{"pkg":8,"name":"整组归一化","mode":"vector","note":"","items":[{"code":"plan:ml:Softmax","label":"Softmax 神经元","fn":"Softmax","hint":"整组一起换算成比例，总和为 1。分数越大，占比越大。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:Softmin","label":"Softmin 神经元","fn":"Softmin","hint":"整组比例和为 1。分数越小，占比越大。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:LogSoftmax","label":"LogSoftmax 神经元","fn":"LogSoftmax","hint":"对每个 Softmax 比例取自然对数。显示的是对数。","args":"","alias":"ml 激活函数 log_softmax"},{"code":"plan:ml:Softmax2d","label":"Softmax2d 神经元","fn":"Softmax2d","hint":"固定图像中的一个像素，只比较这个位置的三个通道。","args":"","alias":"ml 激活函数 "},{"code":"plan:ml:Sparsemax","label":"Sparsemax 神经元","fn":"Sparsemax","hint":"把这组数投影到概率单纯形。部分分量可以恰好等于零。","args":"","alias":"ml 激活函数 "}]}];
+const mathSections=[["数与运算",["四则运算","取整与拆数","符号与绝对值","余数","大小与范围"]],["代数",["幂与根","指数与对数"]],["常数与单位",["数学常数","角度换算"]],["三角与双曲",["三角函数","双曲函数"]],["几何与向量",["方向与长度"]],["数值方法",["插值与阶跃"]],["有限序列",["求和与求积"]]];
 const names={"plan:for":["i"],"plan:each":["item"],"plan:kv":["k","v"]};
-const packages=[["基本控制","#985007","语言","决定先做哪句、哪一段会运行，以及局部名字的有效范围。循环何时让出执行权，还要和运行时约定。"],["值与状态","#965093","语言","基本运算和读写状态可以跨宿主。变量板和常量板负责编辑。每个角色或克隆各有几份值，由宿主的实例规则决定。"],["数学","#087663","可移植库","按数学含义找函数，选好再给出对应的输入。求和、求积还要借用语言绑定下标。这里没有把尚未实现的张量和训练算子算进去。"],["调用与消息","#6848a8","语言与运行时","例程、协程、广播和点名可以从这里找。普通调用与尾调用随作品出现，点名还在讨论。时钟、随机源、消息投递和任务调度要与宿主约定。"],["二维舞台","#2164af","宿主","莉莉娜提供角色、造型、舞台、生成和碰撞。换一个引擎时分别核对坐标系、对象寿命和碰撞规则。"],["输入","#07748c","宿主","按键和指针来自设备。指针在场景里的坐标还需要坐标变换。按下的瞬间和此刻按着要分开。"],["声音","#a23964","宿主","播放和调音需要声音服务。“等待播完”还涉及脚本何时继续。"],["观察","#486175","工具","显示或隐藏变量和广播的读数。这里的可见性属于舞台上的观察工具，和左栏陈列互不影响。"]];
-const picks=["event_received","event_broadcast","event_broadcastwait","event_waitreceived","control_interruptible","control_forever","control_repeatuntil","control_ifelse","procedures_do","data_board","data_constantboard","op_choose","op_fn3:clamp","op_sum","op_fn3:lerp","op_sqrt","looks_say","looks_sayfor","event_onstage","control_clone","event_click","sensing_key","sound_playuntildone","event_showmessages","data_showcell"];
-const presets={"全库":"22222222","发现":"11111111","搭网络":"22211001"};
+const packages=[["基本控制","#985007","语言","决定先做哪句、哪一段会运行，以及局部名字的有效范围。循环何时让出执行权，还要和运行时约定。"],["值与状态","#965093","语言","基本运算和读写状态可以跨宿主。变量板和常量板负责编辑。每个角色或克隆各有几份值，由宿主的实例规则决定。"],["数学","#087663","可移植库","按数学含义找函数，选好再给出对应的输入。求和、求积还要借用语言绑定下标。这里没有把尚未实现的张量和训练算子算进去。"],["调用与消息","#6848a8","语言与运行时","例程、协程、广播和点名可以从这里找。普通调用与尾调用随作品出现，点名还在讨论。时钟、随机源、消息投递和任务调度要与宿主约定。"],["二维舞台","#2164af","宿主","莉莉娜提供角色、造型、舞台、生成和碰撞。换一个引擎时分别核对坐标系、对象寿命和碰撞规则。"],["输入","#07748c","宿主","按键和指针来自设备。指针在场景里的坐标还需要坐标变换。按下的瞬间和此刻按着要分开。"],["声音","#a23964","宿主","播放和调音需要声音服务。“等待播完”还涉及脚本何时继续。"],["观察","#486175","工具","显示或隐藏变量和广播的读数。这里的可见性属于舞台上的观察工具，和左栏陈列互不影响。"],["机器学习","#78369a","激活函数试验","用「神经元」找激活函数。示例只算激活这一步，输入已经是加权和，权重、偏置与训练另计。"]];
+const picks=["plan:ml:ReLU","plan:ml:Sigmoid","plan:ml:Softmax","plan:ml:GLU","event_received","event_broadcast","event_broadcastwait","event_waitreceived","control_interruptible","control_forever","control_repeatuntil","control_ifelse","procedures_do","data_board","data_constantboard","op_choose","op_fn3:clamp","op_sum","op_fn3:lerp","op_sqrt","looks_say","looks_sayfor","event_onstage","control_clone","event_click","sensing_key","sound_playuntildone","event_showmessages","data_showcell"];
+const presets={"全库":"222222222","发现":"111111111","搭网络":"222110012"};
 const $=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
@@ -292,8 +759,8 @@ const state=()=>({j:0,values:{},wire:'',tail:false,park:false,elsePark:false});
 const states=groups.map(state), history=[];
 states[groups.findIndex(g=>g.name==='幂与根')].j=1;
 let current=0,levels=[],expanded=new Set([0]),query='',preset='全库';
-const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','control_clone','event_broadcast','looks_say'];
-const sampleNames=['循环','foreach','根号','分数','方向与长度','生成','广播','说话'];
+const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','plan:ml:ReLU','plan:ml:Softmax','event_broadcast','looks_say'];
+const sampleNames=['循环','foreach','根号','分数','方向与长度','神经元','Softmax','广播','说话'];
 function remember(){
  history.push([current,structuredClone(states[current])]);
  if(history.length>100)history.shift();$('undo').disabled=false;
@@ -319,28 +786,32 @@ function openGroup(i,j){
 }
 function applyPreset(name){
  levels=presets[name].split('').map(Number);
- expanded=new Set(name==='搭网络'?[2,4]:name==='发现'?[3,4]:[0]);
+ expanded=new Set(name==='搭网络'?[8,2,4]:name==='发现'?[3,4]:[0]);
  query='';$('find').value='';$('shelf').scrollTop=0;paintShelf()
 }
 function paintShelf(){
  const old=$('shelf').scrollTop;
+ const norm=s=>s.toLowerCase().replace(/[ _-]/g,'');
  preset=Object.keys(presets).find(k=>presets[k]===levels.join(''))||'自定';
  $('presets').replaceChildren(...Object.keys(presets).map(k=>{const b=btn(k,()=>applyPreset(k));b.setAttribute('aria-pressed',String(k===preset));return b}));
- $('pkgNote').textContent=query?'搜索包含已收起的包':preset==='搭网络'?'数学全开 · 舞台发现 · 声音收起':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每包分别设置':'点包名展开，点右边选多少';
+ $('pkgNote').textContent=query?'搜索包含已收起的包':preset==='搭网络'?'激活与数学全开 · 舞台发现':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每包分别设置':'点包名展开，点右边选多少';
  $('desc').textContent=packages[groups[current].pkg][3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'');
  const shelf=$('shelf');shelf.replaceChildren();let count=0;
- const order=preset==='发现'?[3,0,1,2,4,5,6,7]:packages.map((_,p)=>p);
+ const order=preset==='发现'?[3,8,0,1,2,4,5,6,7]:preset==='搭网络'?[8,2,4,0,1,3,5,6,7]:packages.map((_,p)=>p);
  order.forEach(p=>{
   const [name,color]=packages[p];
   const wrap=el('section');wrap.style.setProperty('--c',color);
   let rows=[];
   if(query){
-   rows=entries.filter(e=>e.pkg===p && [name,groups[e.i].name,e.label,e.alias,e.code].join(' ').toLowerCase().includes(query))
-    .map(e=>[e.i,e.j,e.label,e.code.startsWith('plan:')?'试案':'']);
+   rows=entries.filter(e=>e.pkg===p && [name,groups[e.i].name,e.label,e.alias,e.code,mathSections.find(([,ns])=>ns.includes(groups[e.i].name))?.[0]||''].some(k=>norm(k).includes(norm(query))))
+    .map(e=>[e.i,e.j,e.label,e.fn?'试算':e.code.startsWith('plan:')?'试案':'']);
    if(!rows.length)return;
   }else if(levels[p]===2){
+   if(p===2){for(const [section,items] of mathSections)for(const title of items)rows.push([groups.findIndex(g=>g.name===title),null,title,title==='四则运算'?'共用':'⌄',section])}
+   else {
    for(const n of (cross[p]||[]))rows.push([groups.findIndex(g=>g.name===n),null,n,'共用']);
    groups.forEach((g,i)=>{if(g.pkg===p)rows.push([i,null,g.name,g.items.length>1?'⌄':''])})
+   }
   }else if(levels[p]===1){
    rows=picks.map(entry).filter(e=>e.pkg===p).map(e=>[e.i,e.j,['改变量','比较','四则运算'].includes(groups[e.i].name)?groups[e.i].name+' · '+e.label:e.label,''])
   }
@@ -352,12 +823,12 @@ function paintShelf(){
   fold.setAttribute('aria-expanded',String(opened));fold.append(el('span',rows.length+' '+(opened?'▾':'▸')));line.append(fold);
   if(!query)line.append(choices([[2,'全部'],[1,'发现'],[0,'收起']],levels[p],name+'陈列',v=>{levels[p]=Number(v);if(levels[p])expanded.add(p);else expanded.delete(p);paintShelf()}));
   wrap.append(line);
-  if(opened)for(const [i,j,label,more] of rows){
+  if(opened)for(const [i,j,label,more,section] of rows){
    if(!query&&levels[p]===1)wrap.append(el('div',discovery[groups[i].items[j].code],'topic'));
    if(!query&&levels[p]===2&&p===3&&label==='做一段')wrap.append(el('div','例程与协程 · 点名待议','topic'));
    if(!query&&levels[p]===2&&p===3&&label==='等待')wrap.append(el('div','等待、广播与打断','topic'));
    if(!query&&levels[p]===2&&p===3&&label==='随机数')wrap.append(el('div','运行时服务','topic'));
-   if(!query&&levels[p]===2&&p===2&&['四则运算','幂与根','插值与阶跃','求和与求积'].includes(label))wrap.append(el('div',({'四则运算':'常用计算','幂与根':'代数与几何','插值与阶跃':'数值函数','求和与求积':'有限序列'})[label],'topic'));
+   if(section&&mathSections.some(([name,rows])=>name===section&&rows[0]===label))wrap.append(el('div',section,'sectionTitle'));
    const b=btn(label,()=>openGroup(i,j),'item');if(more)b.append(el('span',more));b.setAttribute('aria-current',String(i===current&&(j===null||states[i].j===j)));wrap.append(b)
   }
   shelf.append(wrap)
@@ -414,6 +885,89 @@ function showMath(root,g,s,item){
  }
  root.append(box,math)
 }
+// GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。离线手册小试验。标量、门控和向量分别处理。
+const clamp01=x=>Math.min(1,Math.max(0,x));
+const sigmoid=x=>1/(1+Math.exp(-x));
+const softplus=x=>Math.max(x,0)+Math.log1p(Math.exp(-Math.abs(x)));
+const leaky=(x,a)=>x>=0?x:a*x;
+const gelu=x=>0.5*x*(1+Math.tanh(Math.sqrt(2/Math.PI)*(x+0.044715*x*x*x)));
+const scalar={
+ ReLU:x=>Math.max(0,x),ReLU6:x=>Math.min(6,Math.max(0,x)),
+ LeakyReLU:x=>leaky(x,0.01),PReLU:x=>leaky(x,0.25),RReLU:x=>leaky(x,(1/8+1/3)/2),
+ ELU:x=>x>0?x:Math.expm1(x),CELU:x=>x>0?x:2*Math.expm1(x/2),
+ SELU:x=>1.0507009873554805*(x>0?x:1.6732632423543772*Math.expm1(x)),
+ GELU:gelu,SiLU:x=>x*sigmoid(x),Mish:x=>x*Math.tanh(softplus(x)),Hardswish:x=>x*clamp01((x+3)/6),
+ Sigmoid:sigmoid,LogSigmoid:x=>-softplus(-x),Hardsigmoid:x=>clamp01((x+3)/6),SparseSigmoid:x=>clamp01((x+1)/2),
+ Tanh:Math.tanh,Hardtanh:x=>Math.max(-1,Math.min(1,x)),Softsign:x=>x/(1+Math.abs(x)),
+ Softplus:softplus,SparsePlus:x=>x<=-1?0:x>=1?x:(x+1)**2/4,Squareplus:x=>(x+Math.hypot(x,2))/2,Exponential:Math.exp,
+ Linear:x=>x,Step:x=>x>=0?1:0,Threshold:x=>x>1?x:0,
+ Hardshrink:x=>Math.abs(x)>.5?x:0,Softshrink:x=>Math.sign(x)*Math.max(Math.abs(x)-.5,0),Tanhshrink:x=>x-Math.tanh(x)
+};
+const gates={GLU:sigmoid,ReGLU:scalar.ReLU,GEGLU:gelu,SwiGLU:scalar.SiLU};
+function activate(fn,xs){
+ if(Object.hasOwn(scalar,fn))return [scalar[fn](xs[0])];
+ if(Object.hasOwn(gates,fn))return [xs[0]*gates[fn](xs[1])];
+ if(fn==='Sparsemax'){
+  let sum=0,tau=0;
+  xs.slice().sort((a,b)=>b-a).forEach((x,i)=>{sum+=x;if(1+(i+1)*x>sum)tau=(sum-1)/(i+1)});
+  return xs.map(x=>Math.max(0,x-tau));
+ }
+ if(!['Softmax','LogSoftmax','Softmin','Softmax2d'].includes(fn))throw Error('未登记的激活函数 '+fn);
+ const raw=fn==='Softmin'?xs.map(x=>-x):xs;
+ const peak=Math.max(...raw),shift=raw.map(x=>x-peak);
+ const norm=Math.log(shift.reduce((sum,x)=>sum+Math.exp(x),0));
+ return shift.map(x=>fn==='LogSoftmax'?x-norm:Math.exp(x-norm));
+}
+function neurons(root,g,s,item){
+ const fn=item.fn,vector=g.mode==='vector',gate=g.mode==='gate',ink=packages[g.pkg][1];
+ const panel=el('div',null,'neural'),row=el('div',null,'line');
+ const subset=groups.filter(t=>t.pkg===8);
+ row.append(choices(subset.map(t=>[groups.indexOf(t),t.name]),current,'激活分组',v=>openGroup(+v)));
+ const select=choices(g.items.map((it,j)=>[j,it.label]),s.j,'激活函数',j=>change(+j));
+ select.className='neuron';row.append(select);panel.append(row);
+ const controls=el('div',null,'adjust'),graph=el('canvas'),readout=el('div',null,'reading');
+ graph.width=960;graph.height=350;graph.setAttribute('role','img');readout.setAttribute('aria-live','polite');
+ const labels=vector?(fn==='Softmax2d'?['通道 1','通道 2','通道 3']:['分数 1','分数 2','分数 3']):gate?['值','门']:['输入 x'];
+ const xs=s.inputs??=(vector?[1,2,3]:gate?[2,1]:[-1]);
+ const fmt=x=>Number(x.toFixed(5)).toString();
+ function draw(){
+  const ys=activate(fn,xs);
+  const msg='输出  '+ys.map(fmt).join('   /   ');
+  readout.textContent=msg;graph.setAttribute('aria-label',item.label+'，输入 '+xs.join('、')+'，'+msg);
+  const c=graph.getContext('2d');c.clearRect(0,0,960,350);c.save();c.scale(2,2);
+  c.font='13px system-ui';c.textBaseline='middle';c.lineWidth=1;
+  if(vector){
+   const scale=Math.max(1,...ys.map(Math.abs));
+   ys.forEach((y,i)=>{
+    const h=21+53*i;c.fillStyle='#334962';c.fillText(labels[i],12,h+8);
+    c.fillStyle='#e5e9f1';c.fillRect(72,h,307,16);c.fillStyle=ink;
+    const w=Math.abs(y)/scale*307;c.fillRect(y<0?379-w:72,h,w,16);c.fillText(fmt(y),389,h+8)
+   });
+  }else{
+   const fnAt=x=>activate(fn,gate?[xs[0],x]:[x])[0],a=gate?xs[1]:xs[0];
+   const samples=Array.from({length:321},(_,i)=>fnAt(i/20-8));
+   const hi=Math.max(1,...samples),lo=Math.min(0,...samples);
+   const X=x=>263+x*24.5,Y=y=>144-(y-lo)*126/(hi-lo);
+   c.strokeStyle='#cbd4df';c.beginPath();
+   for(const x of [-8,-4,0,4,8]){c.moveTo(X(x),13);c.lineTo(X(x),147);c.fillStyle='#40536a';c.fillText(String(x),X(x)-6,162)}
+   for(const y of new Set([hi,0,lo])){c.moveTo(67,Y(y));c.lineTo(459,Y(y));c.fillText(String(+y.toPrecision(4)),5,Y(y))}
+   c.stroke();c.beginPath();c.strokeStyle=ink;c.lineWidth=2.5;
+   samples.forEach((y,i)=>{
+    const x=i/20-8,skip=(fn==='Step'&&x===0)||(fn==='Threshold'&&i===181)||(fn==='Hardshrink'&&(i===150||i===171));
+    if(!i||skip)c.moveTo(X(x),Y(y));else c.lineTo(X(x),Y(y))
+   });c.stroke();c.beginPath();c.fillStyle='#d26419';c.arc(X(a),Y(ys[0]),5,0,Math.PI*2);c.fill();
+  }
+  c.restore()
+ }
+ labels.forEach((name,i)=>{
+  const label=el('label',name),v=el('input'),y=el('output',xs[i]);v.type='range';v.min=-8;v.max=8;v.step=.05;v.value=xs[i];v.setAttribute('aria-label',name);
+  v.onpointerdown=()=>remember();v.onkeydown=e=>{if(!e.repeat)remember()};
+  v.oninput=()=>{xs[i]=Number(v.value);y.textContent=v.value;draw()};label.append(v,y);controls.append(label)
+ });
+ panel.append(controls,graph,readout,el('p',vector?(fn==='LogSoftmax'?'条形从右往左显示对数的大小。':'改变一项输入，观察整组输出。'):gate?'横轴为门的输入。拖动「值」改变整条曲线。':'横轴是输入，橙点对应当前输出。','small'));
+ root.append(panel);draw()
+}
+
 function paintExample(){
  const g=groups[current],s=states[current],item=g.items[s.j],cfg=packages[g.pkg],loop=current===0,local=names[item.code]||[];
  const root=$('script');root.replaceChildren();root.style.setProperty('--c',cfg[1]);
@@ -451,7 +1005,7 @@ function paintExample(){
    command.querySelector('input').addEventListener('input',e=>root.querySelectorAll('.msg').forEach(node=>node.textContent=e.target.value||'空'));
   }
   root.append(el('div',synced?'甲、乙本轮接收脚本都结束后，发送者才说「发完了」。其中一段一直重复，发送者就一直等。':!send?'多段脚本都可以接同一个消息，发送者不必逐个点名。':s.j===2?'只有发送者自己能收到这条消息。':'发送者不等甲、乙结束就继续。试试上方「广播并等待」。','hint'))
- }else if(!math)root.append(command);
+ }else if(item.fn)neurons(root,g,s,item);else if(!math)root.append(command);
  if(loop||['分支','允许打断','做一段'].includes(g.name)){
   const inside=el('div',null,'inside'),a=block(4);a.append('移动');
   if(s.wire)a.append(el('strong',s.wire));else a.append(input('步数','10'));
@@ -470,18 +1024,25 @@ function paintExample(){
   if(loop&&s.j!==0&&!s.tail&&!s.park)root.append(btn('＋ 后面接一句「说」',()=>{remember();s.tail=true;render()},'thin single'));
   if(s.lost&&!s.values['步数'])root.append(el('p',s.lost+' 的来源已消失。移动的步数槽留空，其余积木保留。','hint'))
  }
- $('explain').textContent=(local.length?'试案。把移动步数的「手填」改成接入 '+local.join(' 或 ')+'，再改成「一直重复」。局部名字只在本循环体内有来源。':g.note);
- $('info').textContent=(item.code.startsWith('plan:')?'循环语法试案 · v0.2.75 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
+ $('explain').textContent=(local.length?'试案。把移动步数的「手填」改成接入 '+local.join(' 或 ')+'，再改成「一直重复」。局部名字只在本循环体内有来源。':item.hint||g.note);
+ $('info').textContent=item.fn?'手册试算 · '+(item.uses?'复用数学里的 '+item.uses.split(':').at(-1)+' 算式':'尚未接入编辑器'):(item.code.startsWith('plan:')?'循环语法试案 · v0.2.75 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
  $('why').textContent=cfg[0]+'  ·  '+cfg[2];$('desc').textContent=cfg[3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'')
 }
 function render(){paintShelf();paintExample()}
 function showPage(i){
  const maps=$('maps'),pages=[...$('pages').children];
- document.querySelector('main').hidden=i!==3;maps.hidden=i===3;
+ document.querySelector('main').hidden=i!==2;maps.hidden=i===2;
  [...maps.children].forEach((svg,n)=>svg.toggleAttribute('hidden',i!==n));
  pages.forEach((b,n)=>{b.setAttribute('aria-pressed',String(i===n));b.onclick=()=>showPage(n)});
  maps.scrollLeft=0;
 }
-applyPreset('全库');render();showPage(3)
+for(const row of document.querySelectorAll('#maps [data-demo]')){
+ const visit=()=>{const [i,j]=row.dataset.demo.split(',').map(Number);showPage(2);
+  const p=groups[i].pkg;query='';$('find').value='';expanded=new Set([p]);levels[p]=2;openGroup(i,j);
+  $('shelf').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})};
+ row.setAttribute("tabindex","0");row.setAttribute("role","button");row.onclick=visit;
+ row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();visit()}};
+}
+applyPreset('全库');render();showPage(0)
 </script>
 </html>

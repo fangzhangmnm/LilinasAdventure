@@ -14,11 +14,13 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 @media(max-width:790px){main{grid-template-columns:224px minmax(0,1fr)}article{padding:14px}.work,.pad{padding:15px}header{padding:12px}.block{font-size:14px}.item{font-size:13px}#bar{padding:10px 9px}#shelf{padding-inline:7px}}
 @media(max-width:640px){header{padding:9px 12px}header .small{display:none}main{display:flex;height:auto;flex-direction:column}aside{height:42dvh;min-height:260px;max-height:390px}#bar{display:grid;grid-template-columns:1fr 1fr;gap:6px}#bar .line{grid-column:1/-1}#presets{margin:0}#presets button{font-size:13px}#pkgNote,.panelNote{display:none}.work{min-height:165px}article{overflow:visible;padding:12px}#try{margin-bottom:10px}#try button{font-size:13px}#find{font-size:14px;min-width:0}.package{gap:14px}.block input{max-width:120px}.preview h2{font-size:17px}.pad,.work{padding:12px}.line{gap:6px}}
 .mathbox{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-bottom:14px}.mathbox select{font-size:14px}.mathShape{display:flex;align-items:center;gap:6px;padding:13px 16px;background:#087663;border:2px solid #075545;color:white;border-radius:21px;width:max-content;font-size:21px;font-weight:600}.mathShape input{font:600 18px/1.2 system-ui;color:#164439;text-align:center;border-radius:12px;min-height:40px;max-width:none;padding:4px 5px;border-color:#06584a}.rad{display:flex;align-items:stretch;position:relative;margin:8px 2px 2px}.rad>svg{position:absolute;left:0;top:0;width:29px;height:100%;overflow:visible}.overbar{border-top:3px solid white;padding:9px 4px 2px 6px;margin-left:28px;display:flex;align-items:center}.fraction{display:grid;grid-template-columns:1fr;text-align:center;align-items:center;justify-items:center;gap:6px}.fraction:before{content:"";height:2.5px;width:100%;background:white;grid-row:2}.powers{display:flex;align-items:center;gap:6px;padding:0 4px}.mathShape sup{font-size:17px;align-self:flex-start;margin:-6px 1px 0 -4px}.mathShape .index{align-self:flex-start;margin-top:-7px;margin-right:-16px;z-index:1}.mathShape .index input,.mathShape .exp input{min-height:32px;height:32px;font-size:15px;width:38px!important}.mathShape .exp{align-self:flex-start}.mathShape .base{margin-top:17px}.mathShape input:focus{outline:3px solid #ffc972}.mathbox label{font-size:14px;color:var(--dim)}.topic{font-size:12px;color:var(--dim);font-weight:550;padding:7px 3px 4px}.line .mathbox{gap:5px}.mathShape .rad input{min-height:36px}.mathShape .index input{min-height:32px}.block .muted{font-weight:500;font-size:13px}
-[hidden]{display:none!important}#maps{margin:12px auto;width:min(100%,1440px);overflow:auto}#maps svg{display:block;width:100%;height:auto;min-width:880px}nav button{font-size:13px;border:none;background:#edf2f6;padding:5px 12px}nav button[aria-pressed=true]{background:var(--ink);color:white}
+[hidden]{display:none!important}#maps{margin:12px auto;width:min(100%,1640px);overflow:auto}#maps svg{display:block;width:100%;height:auto;min-width:1024px}nav button{font-size:13px;border:none;background:#edf2f6;padding:5px 12px}nav button[aria-pressed=true]{background:var(--ink);color:white}
 @media(max-width:640px){header h1{display:none}#pages{width:100%;justify-content:space-between;gap:3px}#pages button{padding:4px 7px}}
 @media print{header,main{display:none!important}#maps,#maps svg[hidden],#maps[hidden]{display:block!important;width:100%;margin:0;overflow:visible;min-width:0}#maps svg{break-after:page}#maps svg:last-child{break-after:auto}@page{size:landscape;margin:7mm}}
+.neural{width:min(490px,calc(100vw - 410px));min-width:290px}.neuron{color:white;background:#78369a;min-height:42px}.neural canvas{display:block;width:100%;height:auto;margin:8px 0;background:white;border:1px solid var(--rule);border-radius:9px}.neural label{display:flex;align-items:center;gap:8px;min-height:34px;font-size:14px}.neural input{flex:1;min-width:64px;accent-color:#78369a;padding:0}.neural output{min-width:46px;text-align:right}.neural .reading{color:#68338e;font-weight:700;font-variant-numeric:tabular-nums;line-height:2}.adjust{margin-top:8px}.sectionTitle{font-size:13px;font-weight:700;color:#076f60;border-bottom:1px solid #a2cbbf;margin:12px 0 4px;padding-bottom:3px}#maps svg [data-demo]{cursor:pointer}#maps svg [data-demo]:hover text,#maps svg [data-demo]:focus text{fill:#144ad0;text-decoration:underline}
+@media(max-width:640px){.neural{width:calc(100vw - 56px);min-width:260px}}
 </style>
-<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>语言总图</button><button>接线规则</button><button>积木索引</button><button>试积木</button></nav><div class="small">__VERSION__ · 独立样稿，不改作品</div></header>
+<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>积木列表</button><button>语言特性</button><button>试积木</button></nav><div class="small">__VERSION__ · 独立样稿，不改作品</div></header>
 <div id="maps" hidden><!--PAGES--></div>
 <main>
 <aside>
@@ -39,7 +41,7 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 <div class="pad"><p id="explain"></p><p id="info"></p></div>
 </div>
 <div class="under"><h3 id="why"></h3><p id="desc"></p></div>
-<div class="under"><h3>怎么试</h3><p>先改积木里的数，再用块面下拉换一种写法。切换左栏预设只改陈列。点「发现」看几段脚本怎样互相通知。四则运算可从值与状态、数学、二维舞台三处找到。选别的入口会打开另一份独立例子，回来时原来的输入还在。这里只试交互，槽里的字不会求值。打印此页可得到前三张图。</p></div>
+<div class="under"><h3>怎么试</h3><p>先改积木里的数，再用块面下拉换一种写法。切换左栏预设只改陈列。点「发现」看几段脚本怎样互相通知。四则运算可从值与状态、数学、二维舞台三处找到。选别的入口会打开另一份独立例子，回来时原来的输入还在。机器学习可以拖滑杆试算，其他块只演示换法。打印此页可得到两张图。</p></div>
 </article>
 </main>
 <script>
@@ -58,8 +60,8 @@ const state=()=>({j:0,values:{},wire:'',tail:false,park:false,elsePark:false});
 const states=groups.map(state), history=[];
 states[groups.findIndex(g=>g.name==='幂与根')].j=1;
 let current=0,levels=[],expanded=new Set([0]),query='',preset='全库';
-const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','control_clone','event_broadcast','looks_say'];
-const sampleNames=['循环','foreach','根号','分数','方向与长度','生成','广播','说话'];
+const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','plan:ml:ReLU','plan:ml:Softmax','event_broadcast','looks_say'];
+const sampleNames=['循环','foreach','根号','分数','方向与长度','神经元','Softmax','广播','说话'];
 function remember(){
  history.push([current,structuredClone(states[current])]);
  if(history.length>100)history.shift();$('undo').disabled=false;
@@ -85,28 +87,32 @@ function openGroup(i,j){
 }
 function applyPreset(name){
  levels=presets[name].split('').map(Number);
- expanded=new Set(name==='搭网络'?[2,4]:name==='发现'?[3,4]:[0]);
+ expanded=new Set(name==='搭网络'?[8,2,4]:name==='发现'?[3,4]:[0]);
  query='';$('find').value='';$('shelf').scrollTop=0;paintShelf()
 }
 function paintShelf(){
  const old=$('shelf').scrollTop;
+ const norm=s=>s.toLowerCase().replace(/[ _-]/g,'');
  preset=Object.keys(presets).find(k=>presets[k]===levels.join(''))||'自定';
  $('presets').replaceChildren(...Object.keys(presets).map(k=>{const b=btn(k,()=>applyPreset(k));b.setAttribute('aria-pressed',String(k===preset));return b}));
- $('pkgNote').textContent=query?'搜索包含已收起的包':preset==='搭网络'?'数学全开 · 舞台发现 · 声音收起':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每包分别设置':'点包名展开，点右边选多少';
+ $('pkgNote').textContent=query?'搜索包含已收起的包':preset==='搭网络'?'激活与数学全开 · 舞台发现':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每包分别设置':'点包名展开，点右边选多少';
  $('desc').textContent=packages[groups[current].pkg][3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'');
  const shelf=$('shelf');shelf.replaceChildren();let count=0;
- const order=preset==='发现'?[3,0,1,2,4,5,6,7]:packages.map((_,p)=>p);
+ const order=preset==='发现'?[3,8,0,1,2,4,5,6,7]:preset==='搭网络'?[8,2,4,0,1,3,5,6,7]:packages.map((_,p)=>p);
  order.forEach(p=>{
   const [name,color]=packages[p];
   const wrap=el('section');wrap.style.setProperty('--c',color);
   let rows=[];
   if(query){
-   rows=entries.filter(e=>e.pkg===p && [name,groups[e.i].name,e.label,e.alias,e.code].join(' ').toLowerCase().includes(query))
-    .map(e=>[e.i,e.j,e.label,e.code.startsWith('plan:')?'试案':'']);
+   rows=entries.filter(e=>e.pkg===p && [name,groups[e.i].name,e.label,e.alias,e.code,mathSections.find(([,ns])=>ns.includes(groups[e.i].name))?.[0]||''].some(k=>norm(k).includes(norm(query))))
+    .map(e=>[e.i,e.j,e.label,e.fn?'试算':e.code.startsWith('plan:')?'试案':'']);
    if(!rows.length)return;
   }else if(levels[p]===2){
+   if(p===2){for(const [section,items] of mathSections)for(const title of items)rows.push([groups.findIndex(g=>g.name===title),null,title,title==='四则运算'?'共用':'⌄',section])}
+   else {
    for(const n of (cross[p]||[]))rows.push([groups.findIndex(g=>g.name===n),null,n,'共用']);
    groups.forEach((g,i)=>{if(g.pkg===p)rows.push([i,null,g.name,g.items.length>1?'⌄':''])})
+   }
   }else if(levels[p]===1){
    rows=picks.map(entry).filter(e=>e.pkg===p).map(e=>[e.i,e.j,['改变量','比较','四则运算'].includes(groups[e.i].name)?groups[e.i].name+' · '+e.label:e.label,''])
   }
@@ -118,12 +124,12 @@ function paintShelf(){
   fold.setAttribute('aria-expanded',String(opened));fold.append(el('span',rows.length+' '+(opened?'▾':'▸')));line.append(fold);
   if(!query)line.append(choices([[2,'全部'],[1,'发现'],[0,'收起']],levels[p],name+'陈列',v=>{levels[p]=Number(v);if(levels[p])expanded.add(p);else expanded.delete(p);paintShelf()}));
   wrap.append(line);
-  if(opened)for(const [i,j,label,more] of rows){
+  if(opened)for(const [i,j,label,more,section] of rows){
    if(!query&&levels[p]===1)wrap.append(el('div',discovery[groups[i].items[j].code],'topic'));
    if(!query&&levels[p]===2&&p===3&&label==='做一段')wrap.append(el('div','例程与协程 · 点名待议','topic'));
    if(!query&&levels[p]===2&&p===3&&label==='等待')wrap.append(el('div','等待、广播与打断','topic'));
    if(!query&&levels[p]===2&&p===3&&label==='随机数')wrap.append(el('div','运行时服务','topic'));
-   if(!query&&levels[p]===2&&p===2&&['四则运算','幂与根','插值与阶跃','求和与求积'].includes(label))wrap.append(el('div',({'四则运算':'常用计算','幂与根':'代数与几何','插值与阶跃':'数值函数','求和与求积':'有限序列'})[label],'topic'));
+   if(section&&mathSections.some(([name,rows])=>name===section&&rows[0]===label))wrap.append(el('div',section,'sectionTitle'));
    const b=btn(label,()=>openGroup(i,j),'item');if(more)b.append(el('span',more));b.setAttribute('aria-current',String(i===current&&(j===null||states[i].j===j)));wrap.append(b)
   }
   shelf.append(wrap)
@@ -180,6 +186,7 @@ function showMath(root,g,s,item){
  }
  root.append(box,math)
 }
+/*NEURONS*/
 function paintExample(){
  const g=groups[current],s=states[current],item=g.items[s.j],cfg=packages[g.pkg],loop=current===0,local=names[item.code]||[];
  const root=$('script');root.replaceChildren();root.style.setProperty('--c',cfg[1]);
@@ -217,7 +224,7 @@ function paintExample(){
    command.querySelector('input').addEventListener('input',e=>root.querySelectorAll('.msg').forEach(node=>node.textContent=e.target.value||'空'));
   }
   root.append(el('div',synced?'甲、乙本轮接收脚本都结束后，发送者才说「发完了」。其中一段一直重复，发送者就一直等。':!send?'多段脚本都可以接同一个消息，发送者不必逐个点名。':s.j===2?'只有发送者自己能收到这条消息。':'发送者不等甲、乙结束就继续。试试上方「广播并等待」。','hint'))
- }else if(!math)root.append(command);
+ }else if(item.fn)neurons(root,g,s,item);else if(!math)root.append(command);
  if(loop||['分支','允许打断','做一段'].includes(g.name)){
   const inside=el('div',null,'inside'),a=block(4);a.append('移动');
   if(s.wire)a.append(el('strong',s.wire));else a.append(input('步数','10'));
@@ -236,18 +243,25 @@ function paintExample(){
   if(loop&&s.j!==0&&!s.tail&&!s.park)root.append(btn('＋ 后面接一句「说」',()=>{remember();s.tail=true;render()},'thin single'));
   if(s.lost&&!s.values['步数'])root.append(el('p',s.lost+' 的来源已消失。移动的步数槽留空，其余积木保留。','hint'))
  }
- $('explain').textContent=(local.length?'试案。把移动步数的「手填」改成接入 '+local.join(' 或 ')+'，再改成「一直重复」。局部名字只在本循环体内有来源。':g.note);
- $('info').textContent=(item.code.startsWith('plan:')?'循环语法试案 · v0.2.75 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
+ $('explain').textContent=(local.length?'试案。把移动步数的「手填」改成接入 '+local.join(' 或 ')+'，再改成「一直重复」。局部名字只在本循环体内有来源。':item.hint||g.note);
+ $('info').textContent=item.fn?'手册试算 · '+(item.uses?'复用数学里的 '+item.uses.split(':').at(-1)+' 算式':'尚未接入编辑器'):(item.code.startsWith('plan:')?'循环语法试案 · v0.2.75 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
  $('why').textContent=cfg[0]+'  ·  '+cfg[2];$('desc').textContent=cfg[3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'')
 }
 function render(){paintShelf();paintExample()}
 function showPage(i){
  const maps=$('maps'),pages=[...$('pages').children];
- document.querySelector('main').hidden=i!==3;maps.hidden=i===3;
+ document.querySelector('main').hidden=i!==2;maps.hidden=i===2;
  [...maps.children].forEach((svg,n)=>svg.toggleAttribute('hidden',i!==n));
  pages.forEach((b,n)=>{b.setAttribute('aria-pressed',String(i===n));b.onclick=()=>showPage(n)});
  maps.scrollLeft=0;
 }
-applyPreset('全库');render();showPage(3)
+for(const row of document.querySelectorAll('#maps [data-demo]')){
+ const visit=()=>{const [i,j]=row.dataset.demo.split(',').map(Number);showPage(2);
+  const p=groups[i].pkg;query='';$('find').value='';expanded=new Set([p]);levels[p]=2;openGroup(i,j);
+  $('shelf').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})};
+ row.setAttribute("tabindex","0");row.setAttribute("role","button");row.onclick=visit;
+ row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();visit()}};
+}
+applyPreset('全库');render();showPage(0)
 </script>
 </html>
