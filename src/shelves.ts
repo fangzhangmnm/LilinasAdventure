@@ -62,7 +62,7 @@ const S = T.sections;
 export const SUPPLIERS: readonly Supplier[] = [
   { key: "stage", stands: [
     { key: "talk", contents: [
-      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), soon("dialogBox"), soon("textScreen"), soon("dialogLook"), soon("askPlayer"),
+      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), soon("dialogBox"), soon("textScreen"), soon("dialogLook"), soon("askPlayer"), soon("choices"), soon("thought"),
     ] },
     { key: "motion", contents: [
       b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
@@ -70,9 +70,9 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("motion_point", { DIRECTION: n(90) }), b("motion_pointtowards"), b("motion_pointxy", { X: n(0), Y: n(0) }),
       b("motion_changex", { DX: n(10) }), b("motion_changey", { DY: n(10) }), b("motion_setx", { X: n(0) }), b("motion_sety", { Y: n(0) }),
       b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }), b("motion_rotationstyle"),
-      b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"),
+      b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"), soon("distance"),
     ] },
-    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), soon("warps"), soon("transitions")] },
+    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), soon("ghost"), soon("brightness"), soon("pen"), soon("warps"), soon("transitions")] },
     { key: "touch", contents: [b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) })] },
     { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
     // the two hats are only here for the time being
@@ -83,7 +83,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "sound", contents: [
       play("sound_play"), play("sound_playuntildone"), play("sound_stop"),
       b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
-      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"),
+      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), soon("soundLoop"), soon("soundPitch"), soon("vibration"),
     ] },
   ] },
   { key: "basic", stands: [
@@ -95,7 +95,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "state", contents: [
       b(BOARD), b(IMPORT_BOARD), b(CONSTANT_BOARD),
       b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }),
-      b("data_showcell"), b("data_hidecell"),
+      b("data_showcell"), b("data_hidecell"), soon("lists"),
     ] },
     { key: "logic", contents: [
       ...arithmetic, power(3, 2), mod, quotient,
@@ -118,7 +118,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "message", contents: [
       b("control_wait", { SECS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
       b("event_received"), broadcast("event_broadcast"), broadcast("event_broadcastwait"), broadcast("event_broadcastself"),
-      b("event_showmessages"), b("event_hidemessages"),
+      b("event_showmessages"), b("event_hidemessages"), soon("timer"), soon("stopOthers"),
     ] },
   ] },
   { key: "science", stands: [

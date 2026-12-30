@@ -790,6 +790,18 @@ export declare const zh: {
     };
     soon: {
         askPlayer: string;
+        choices: string;
+        thought: string;
+        distance: string;
+        ghost: string;
+        brightness: string;
+        pen: string;
+        soundLoop: string;
+        soundPitch: string;
+        vibration: string;
+        lists: string;
+        timer: string;
+        stopOthers: string;
         textLists: string;
         ofOther: string;
         warps: string;
