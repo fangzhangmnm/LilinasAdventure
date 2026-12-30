@@ -267,6 +267,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await page.waitForTimeout(1000); // by now the new files are over the old ones
       assert.match(await page.evaluate(() => document.querySelector("script[type=module]").src), new RegExp(program), "still this version");
       assert.match(await bar.innerText(), /有新版本/);
+      const other = await page.context().newPage(); // a second tab gets the new version and keeps that, while this one is still open
+      await other.goto(site.siteUrl);
+      await other.waitForFunction((n) => document.querySelector("script[type=module]")?.src.endsWith(n), next);
+      for (let i = 0; !(await files(u)).some((p) => p.includes("-next.mjs/LICENSE")); i++) { assert.ok(i < 60, "the new one is kept too"); await page.waitForTimeout(400); }
+      await page.waitForTimeout(500);
+      await other.close();
+      await page.bringToFront();
       const downloads = [];
       page.on("download", (d) => downloads.push(d));
       await tap(bar.locator(".btn").first());

@@ -51,6 +51,8 @@ async function fromSite(): Promise<Files> {
 // The kept ones: a set of this version for when the site has moved on. dev and prod share the cache, not the addresses in it.
 const shelf = (): string => new URL("./kept/", location.href).href;
 const place = (path: string): string => new URL(path, `${shelf()}${program().split("/").pop()!}/`).href;
+/** Every open page holds the name of its version, so that a page of another version does not take its files away. The browser lets go of it when the page is gone. */
+if (!inside && typeof caches !== "undefined") void navigator.locks.request(place("./"), { mode: "shared" }, () => new Promise(() => {}));
 
 async function fromShelf(): Promise<Files | null> {
   if (typeof caches === "undefined") return null;
@@ -63,13 +65,13 @@ async function fromShelf(): Promise<Files | null> {
   return files;
 }
 
-/** Puts this version on the shelf if it is not there, and takes the others off. */
+/** Puts this version on the shelf if it is not there, and takes off those that no open page runs. */
 export async function keepOwnFiles(): Promise<void> {
-  if (inside || typeof caches === "undefined" || await fromShelf()) return;
-  const files = await fromSite(), cache = await caches.open(KEPT_CACHE);
-  await Promise.all([...files].map(([path, file]) => cache.put(place(path), new Response(file))));
-  const mine = place("./");
-  for (const { url } of await cache.keys()) if (url.startsWith(shelf()) && !url.startsWith(mine)) await cache.delete(url);
+  if (inside || typeof caches === "undefined") return;
+  const cache = await caches.open(KEPT_CACHE);
+  if (!await fromShelf()) await Promise.all([...await fromSite()].map(([path, file]) => cache.put(place(path), new Response(file))));
+  const open = ((await navigator.locks.query()).held ?? []).map((lock) => lock.name!);
+  for (const { url } of await cache.keys()) if (url.startsWith(shelf()) && !open.some((name) => url.startsWith(name))) await cache.delete(url);
 }
 
 /** All of them, the program too, and of this very version. */
