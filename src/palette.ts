@@ -4,6 +4,7 @@
 import { ContinuousFlyout, ContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
+import { IF } from "./project.ts";
 import { ABREAST } from "./shelves.ts";
 import { inPalette, keyOfBlock } from "./swap-field.ts";
 import { WAY, groupOf, typeOf, wayOf } from "./swap-groups.ts";
@@ -22,7 +23,8 @@ const isOwner = (label: Blockly.FlyoutButton): boolean => label.getFocusableElem
 const BEHIND = "la-behind";
 /** The group a block is shown as one with. Those that stand side by side are not. */
 function groupOfItem(e: unknown): readonly string[] | undefined {
-  const group = e instanceof Blockly.BlockSvg ? groupOf(keyOfBlock(e)) : undefined;
+  if (!(e instanceof Blockly.BlockSvg) || (e.type === IF && e.saveExtraState?.())) return undefined; // the one with an "else" is there to be found: it is not another kind
+  const group = groupOf(keyOfBlock(e));
   return group && !ABREAST.includes(group) ? group : undefined;
 }
 /** The one of each group that was picked last, for as long as the page is open. */
@@ -165,13 +167,14 @@ class SupplierName extends Blockly.ToolboxItem {
 
 export function refreshPalette(ws: Blockly.WorkspaceSvg): void { (ws.getToolbox() as ShelfList | null)?.refresh(); }
 inPalette.show = (b, key) => {
-  const group = groupOfItem(b);
+  const group = groupOf(key);
   if (!group) return;
   picked.set(group, key);
   setTimeout(() => { // after the list has given the focus back
     if (b.isDeadOrDying()) return;
     (b.workspace.targetWorkspace!.getFlyout() as Palette).again();
-    const here = b.getRelativeToSurfaceXY(), front = (b.workspace as Blockly.WorkspaceSvg).getTopBlocks(false).find((q) => !behind(q) && Blockly.utils.Coordinate.equals(q.getRelativeToSurfaceXY(), here));
+    const near = (q: Blockly.BlockSvg): number => Blockly.utils.Coordinate.distance(q.getRelativeToSurfaceXY(), b.getRelativeToSurfaceXY()); // it can be in several stands
+    const front = (b.workspace as Blockly.WorkspaceSvg).getTopBlocks(false).filter((q) => !behind(q) && keyOfBlock(q) === key).sort((p, q) => near(p) - near(q))[0];
     if (front) Blockly.getFocusManager().focusNode(front);
   });
 };

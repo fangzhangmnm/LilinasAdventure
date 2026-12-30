@@ -7,12 +7,12 @@
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
 import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, CONSTANT_BOARD, IMPORT_BOARD, SWITCH } from "./project.ts";
+import { BOARD, CONSTANT_BOARD, IF, IMPORT_BOARD, SWITCH } from "./project.ts";
 import { T } from "./strings.ts";
 import { SLOT } from "./vm.ts";
 
 type Json = Record<string, unknown>;
-export interface Item { kind: "block" | "label" | "button" | "own"; type?: string; inputs?: Record<string, Json>; fields?: Json; text?: string; callbackkey?: string; "web-class"?: string }
+export interface Item { kind: "block" | "label" | "button" | "own"; type?: string; inputs?: Record<string, Json>; fields?: Json; extraState?: Json; text?: string; callbackkey?: string; "web-class"?: string }
 export type Stand = keyof typeof STANDS;
 export interface Shelf { key: Stand; contents: Item[] }
 export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
@@ -82,7 +82,7 @@ export const SUPPLIERS: readonly Supplier[] = [
   ] },
   { key: "basic", stands: [
     { key: "control", contents: [
-      b("control_if"), b("control_ifelse"), b(SWITCH, { VALUE: t("") }),
+      b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },
       b("control_forever"), b("control_repeat", { TIMES: n(10) }), b("control_while"), b("control_dountil"), soon("forI"), soon("forEach"),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),
     ] },

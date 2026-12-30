@@ -21,6 +21,7 @@ const write=(name,data)=>{
 // 作品里新建的积木、调用和「制作新的积木」按钮不在清单里。
 const menuOf=(type,fn)=>type==='op_constant'?Object.keys(CONSTANTS):type==='op_curve'?curvesOf(CURVES[fn].field):FN_GROUPS[type]?.find(g=>g.includes(fn));
 const codesOf=q=>{
+ if(q.type==='control_if')return [q.type+(q.extraState?.default?':else':'')];
  if(q.type==='control_stop')return [q.type+':'+q.fields.WHAT];
  return menuOf(q.type,q.fields?.FN)?.map(k=>q.type+':'+k)??[q.type]
 };

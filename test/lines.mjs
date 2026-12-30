@@ -170,7 +170,7 @@ try {
   await tap("a", "Shift"); await tap("b", "Shift"); await drag("a", { x: 1100, y: 600 }); await is("a b || c / z x || i"); // c starts the line now
   await undo(); await is("a b c / z x || i");
   await page.keyboard.press("Escape"); await tap("b", "Shift"); await tap("z", "Shift");
-  await drag("b", { x: 1000, y: 650 }); await is("a c / x || b || i || z"); // two that hang by themselves, both at once
+  await drag("b", { x: 1350, y: 200 }); await is("a c / x || b || i || z"); // two that hang by themselves, both at once
   await undo(); await is("a b c / z x || i");
   await page.keyboard.press("Escape"); await tap("b"); await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
   { const s = (await saved()).sprites[0].scripts.blocks.map(words); assert.equal(s.length, 3); assert.ok(s.every((w) => !w.startsWith("!"))); const top = (await saved()).sprites[0].scripts.blocks; assert.ok(top.every((q) => !q.extraState), "a copy stands alone"); assert.equal(top.filter((q) => q.type === "motion_direction" || q.next?.block?.extraState?.sameLine).length >= 2, true, "what was to the right of it still is"); }

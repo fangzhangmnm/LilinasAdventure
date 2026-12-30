@@ -10,7 +10,7 @@ import { type Call, type Definition, type Do, askDo, callsOf, definitionOf } fro
 import { type Inlined, type Segment, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, hasTailCall, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
 import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, isParamBlock, paramOf, paramsOf, readProcedure } from "./procedures.ts";
-import { type BlockState, SWITCH, walkBlocks } from "./project.ts";
+import { type BlockState, isBranching, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { freshCopy } from "./sum-blocks.ts";
@@ -34,7 +34,7 @@ function isLast(b: Blockly.Block): boolean {
     if (c.getNextBlock()) return false;
     const around = c.getSurroundParent();
     if (!around) return true;
-    if (!["control_if", "control_ifelse", SWITCH, "control_interruptible", DO].includes(around.type)) return false;
+    if (!isBranching(around.type) && around.type !== "control_interruptible" && around.type !== DO) return false;
     c = around;
   }
 }

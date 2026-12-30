@@ -9,6 +9,7 @@
 | [积木列表](01-积木列表.svg) | 每家供应商有哪些展位，展位里有哪些互换组？ | [积木栏](../../src/block-defs.ts)、[函数表](../../src/calc.ts)、[函数整理](../workorders/ux.md#第-3-刀) |
 | [边界情况](03-边界情况.svg) | 相等、NaN、空、无穷、真假、精度这些地方今天怎么算？**早期可以经常吃书**，图上写的不是承诺，哪一格不好就改。 | [解释器](../../src/vm.ts)、[值](../../src/values.ts)、[数值](../../src/numeric.ts)、[没定的](../workorders/values-errors.md) |
 | [语言特性](02-语言特性.svg) | 换宿主时保留什么，名字和接线怎样处理？ | [语言单](../workorders/language.md#语言核心与周边)、[解释器](../../src/vm.ts)、[接线规则原话](../talk/20261229-palette.md#循环和失去来源的线) |
+| [积木上的控件](04-积木上的控件.svg) | 槽、下拉、能拖的名字、按钮各长什么样？带好几张嘴的积木怎么排？下半页（早期，会很快吃书）：形状、颜色、小图标各说什么？ | [画法表](../../src/control-looks.ts)（页和程序读同一份）、[排行和对齐](../../src/block-lines.ts)。由[单独的生成器](04-积木上的控件.gen.mjs)画，不进手册 HTML（Claude Code · 2026-12-29（美东）） |
 
 ## 手册试算的范围
 
@@ -41,11 +42,12 @@
 
 [边界情况](03-边界情况.svg)另有[生成器](边界情况.gen.mjs)，答案由解释器当场算，不手写。改了值、比较、数学积木的行为，重新生成，看哪几格变了。没有放进手册。（Claude Code · 2026-12-29（美东））
 
-在莉莉娜仓根运行，第一条生成，第二条核对生成物，第三条测数学样例。
+在莉莉娜仓根运行，第一条生成，第二条核对生成物，第三条测数学样例，最后一条画控件规范。
 
 ```sh
 node ai-docs/golden/手册.gen.mjs
 node ai-docs/golden/手册.gen.mjs --check
 node ai-docs/golden/边界情况.gen.mjs [--check]
 node ai-docs/golden/math-check.mjs
+node ai-docs/golden/04-积木上的控件.gen.mjs
 ```

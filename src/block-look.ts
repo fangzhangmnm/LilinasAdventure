@@ -51,6 +51,7 @@ const isBoard = (b: Blockly.Block): boolean => boardType(b.type);
 
 class Info extends LinesInfo {
   protected override get closed(): boolean { return bars; }
+  protected override get clearsNotch(): boolean { return bars; }
   protected override finalizeVerticalAlignment_(): void {
     super.finalizeVerticalAlignment_();
     if (bars || !this.openBelow) return;

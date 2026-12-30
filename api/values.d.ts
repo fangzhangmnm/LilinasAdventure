@@ -13,3 +13,6 @@ export declare function readFraction(typed: string): {
 export declare const readTyped: (typed: string) => Value;
 /** As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. */
 export declare const isEqual: (a: Value, b: Value) => boolean;
+/** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not: those cannot be put in order. */
+export declare function order(a: Value, b: Value): number | null;

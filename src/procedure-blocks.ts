@@ -4,7 +4,8 @@
 // A "do" is both in one: it says what it is called and what it knows by name, and has the sockets for what those are.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
-import { compact, outlineOf } from "./block-look.ts";
+import { outlineOf } from "./block-look.ts";
+import { Control } from "./controls.ts";
 import { toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, calledBy, isCall, isParam, paramsOf, readDo, readProcedure } from "./procedures.ts";
@@ -64,25 +65,11 @@ export function quietly(run: () => void): void {
 
 // ---- the parameter on the definition, or on a "do" -------------------------------------------------------------------
 
-/** Looks like the piece that comes off it. */
-class ParamField extends Blockly.Field<string> {
-  override EDITABLE = false;
-  override SERIALIZABLE = false;
-  private outline: SVGPathElement | null = null;
+class ParamField extends Control {
   readonly param: Param;
-  constructor(param: Param) { super(Blockly.Field.SKIP_SETUP); this.param = param; this.setValue(param.name); }
-  protected override initView(): void {
-    this.outline = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, {}, this.fieldGroup_);
-    this.createTextElement_();
-    this.fieldGroup_!.classList.add("la-param");
-  }
-  protected override updateSize_(): void {
-    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.textElement_ ? Blockly.utils.dom.getTextWidth(this.textElement_) : 0;
-    const w = compact() ? Math.max(32, text + 20) : Math.max(40, text + 28);
-    this.size_ = new Blockly.utils.Size(w, h);
-    this.positionTextElement_((w - text) / 2, text);
-    this.outline?.setAttribute("d", outlineOf(this.param.kind === "boolean" ? ["Boolean"] : [], this, w, h));
-  }
+  constructor(param: Param) { super("piece", param.name); this.param = param; }
+  protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-param"); }
+  protected override outline(w: number, h: number): string { return outlineOf(this.param.kind === "boolean" ? ["Boolean"] : [], this, w, h); }
 }
 class NamesDrag extends Blockly.dragging.BlockDragStrategy {
   protected override getTargetBlock(): Blockly.BlockSvg {

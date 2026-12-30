@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ABREAST, SHELVES } from "../src/shelves.ts";
+import { rewriteBranches } from "../src/branch-swap.ts";
 import { WAY, carryOver, groupOf, keyOf, keysOf, typeOf } from "../src/swap-groups.ts";
 
 const inPalette = new Set(SHELVES.flatMap((s) => s.contents.flatMap((q) => (q.type ? [q.type] : []))));
@@ -31,3 +32,27 @@ test("what is in an input goes to the one that means the same", () => {
   assert.deepEqual(map("op_round", ["A"], "op_floor", ["A"]), { A: "A" });
 });
 test("what says which one it is, is a menu it has", () => { assert.equal(keyOf("op_fn1", (f) => ({ FN: "ln" })[f]), "op_fn1:ln"); assert.equal(keyOf("op_add", () => null), "op_add"); assert.equal(WAY.op_gate, "GATE"); });
+
+const typed = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } }), x = (id) => ({ block: { type: "data_get", id, fields: { VAR: { id: "v" } } } });
+const is = (id, b) => ({ block: { type: "op_equals", inputs: { A: x(id), B: typed(b) } } }), does = (id) => ({ block: { type: "looks_show", id } }), copy = (b) => structuredClone(b);
+test("an if that asks what one thing is becomes a switch over it, and back", () => {
+  const old = { type: "control_if", extraState: { cases: ["k"], default: true }, inputs: { COND: is("a", "1"), DO: does("one"), CASE_k: is("b", "2"), DO_k: does("two"), ELSE: does("else") } };
+  const to = rewriteBranches(old, "control_switch", copy), [first, second] = to.extraState.cases;
+  assert.deepEqual([to.aside, second, to.extraState.default], [[], "k", true]);
+  assert.deepEqual(to.inputs, { VALUE: x("a"), [`CASE_${first}`]: typed("1"), [`DO_${first}`]: does("one"), CASE_k: typed("2"), DO_k: does("two"), ELSE: does("else") });
+  const back = rewriteBranches({ type: "control_switch", extraState: to.extraState, inputs: to.inputs }, "control_if", copy);
+  assert.deepEqual(JSON.parse(JSON.stringify(back.inputs, (k, v) => (k === "id" && (v === "a" || v === "b") ? undefined : v))), JSON.parse(JSON.stringify(old.inputs, (k, v) => (k === "id" && (v === "a" || v === "b") ? undefined : v))));
+  assert.deepEqual(back.extraState, old.extraState);
+});
+test("two variables are not the same thing", () => {
+  const y = { block: { type: "op_equals", inputs: { A: { block: { type: "data_get", fields: { VAR: { id: "w" } } } }, B: typed("2") } } };
+  assert.deepEqual(rewriteBranches({ type: "control_if", extraState: { cases: ["k"] }, inputs: { COND: is("a", "1"), CASE_k: y } }, "control_switch", copy).aside, ["COND", "CASE_k"]);
+});
+test("other conditions have no place in a switch: they are put aside, what is done stays", () => {
+  const cond = { block: { type: "sensing_mousedown" } }, to = rewriteBranches({ type: "control_ifelse", inputs: { COND: cond, DO: does("one"), ELSE: does("else") } }, "control_switch", copy);
+  assert.deepEqual(to.aside, ["COND"]); assert.equal(to.extraState.default, true); assert.deepEqual(to.inputs[`DO_${to.extraState.cases[0]}`], does("one")); assert.deepEqual(to.inputs.ELSE, does("else"));
+});
+test("a switch without cases, and the old if with an else", () => {
+  assert.deepEqual(rewriteBranches({ type: "control_switch", inputs: { VALUE: x("a") } }, "control_if", copy), { inputs: {}, extraState: {}, aside: ["VALUE"] });
+  assert.deepEqual(rewriteBranches({ type: "control_ifelse", inputs: { COND: is("a", "1") } }, "control_if", copy), { inputs: { COND: is("a", "1") }, extraState: { default: true }, aside: [] });
+});

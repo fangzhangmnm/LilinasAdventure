@@ -3,10 +3,13 @@
 // In the palette the group is one block, and picking another one there shows that.
 // Nothing of this is saved: a block is what its type says. created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
+import { type BlockState, isBranching } from "./project.ts";
+import { rewriteBranches } from "./branch-swap.ts";
 import { placeBeside } from "./procedure-swap.ts";
 import { SHELVES } from "./shelves.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
+import { freshCopy } from "./sum-blocks.ts";
 import { WAY, carryOver, groupOf, grouped, keyOf, typeOf, wayOf } from "./swap-groups.ts";
 
 type Json = Record<string, unknown>;
@@ -80,7 +83,8 @@ export function swapTo(b: Blockly.BlockSvg | null, key: string): void {
   try {
     const ws = b.workspace, map = carryOver(was, inputsOf(b.type), key, inputsOf(type), isValue), alike = defs.get(type)!.mutator !== undefined && defs.get(type)!.mutator === defs.get(b.type)!.mutator;
     const more = b.inputList.map((i) => i.name).filter((q) => q && !inputsOf(b.type).includes(q)); // sockets its mutator gave it
-    setAside(b, new Set([...map.keys(), ...(alike ? more : [])]));
+    const branches = isBranching(b.type) && isBranching(type) ? rewriteBranches(Blockly.serialization.blocks.save(b, { addNextBlocks: false, saveIds: true }) as BlockState, type, (q) => freshCopy([q])[0]!) : null;
+    setAside(b, branches ? new Set(b.inputList.map((i) => i.name).filter((q) => !branches.aside.includes(q))) : new Set([...map.keys(), ...(alike ? more : [])]));
     const old = Blockly.serialization.blocks.save(b, { addNextBlocks: false, saveIds: true })!, start = fresh(key), at = b.getRelativeToSurfaceXY();
     const inputs = start.inputs;
     for (const [from, input] of Object.entries((old.inputs ?? {}) as Json)) { const to = map.get(from) ?? (alike && more.includes(from) ? from : undefined); if (to !== undefined) inputs[to] = input; }
@@ -88,7 +92,8 @@ export function swapTo(b: Blockly.BlockSvg | null, key: string): void {
     const { sameLine, alias, breaks, ...rest } = (old.extraState ?? {}) as { sameLine?: true; alias?: string; breaks?: string[] } & Json;
     const lines = breaks?.flatMap((q) => map.get(q) ?? []) ?? [];
     const extraState = { ...(alike ? rest : {}), ...(sameLine ? { sameLine } : {}), ...(alias ? { alias } : {}), ...(lines.length ? { breaks: lines } : {}) };
-    const state = { type, id: b.id, x: at.x, y: at.y, fields: { ...start.fields, ...kept }, inputs, ...(Object.keys(extraState).length ? { extraState } : {}) } as State;
+    const extra = branches?.extraState ?? extraState;
+    const state = { type, id: b.id, x: at.x, y: at.y, fields: { ...start.fields, ...kept }, inputs: branches?.inputs ?? inputs, ...(Object.keys(extra).length ? { extraState: extra } : {}) } as State;
 
     const outside = b.outputConnection?.targetConnection ?? b.previousConnection?.targetConnection ?? null, next = b.getNextBlock();
     if (next) b.nextConnection!.disconnect();

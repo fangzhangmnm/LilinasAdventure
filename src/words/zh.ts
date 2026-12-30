@@ -322,6 +322,8 @@ export const zh = {
   warnOk: "知道了",
   warnWords: (slot: string, got: string) => `${slot} 接到的是文字“${got}”，不是数，当 0 算。`,
   warnBlank: (slot: string) => `${slot} 接到的是空的，当 0 算。`,
+  warnSorry: "这块积木还有空没填，先当「假」算。",
+  warnNoOrder: "一边是数，一边是文字，比不出大小，当不成立算。",
   warnNaN: "这块积木接到的数是 NaN，前面没有算出数来。当 0 算。",
   warnBlockNoResult: "这块积木现在算不出数，比如 0 除以 0、负数开平方、负数取对数。",
   warnOutside: "这片下标不在它那块求和、求积里面，当 0 算。",
@@ -425,8 +427,8 @@ export const zh = {
     pop: "啵", jump: "跳", ding: "叮", thud: "咚", whoosh: "嗖", bang: "砰", won: "赢了", lost: "输了",
     category: "普通", message: "消息1", picture: "图片", sound: "声音",
   },
-  /** On the lines of a switch, and its buttons. */
-  switchCase: "是", switchThen: "时", switchDefault: "否则", addCase: "＋ 分支", addDefault: "＋ 否则",
+  /** On the lines of an if and a switch, and in the menu of their plus. */
+  elseIf: "否则如果", switchCase: "是", otherwise: "否则", addCase: "是……",
   /** What is filled in on the blocks in the palette. The template has the slot in it. */
   samples: { hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字" },
 
@@ -483,9 +485,9 @@ export const zh = {
     control_wait: "等待 %1 秒",
     control_repeat: "重复执行 %1 次 %2 %3",
     control_forever: "重复执行 %1 %2",
-    control_if: "如果 %1 那么 %2 %3",
-    control_ifelse: "如果 %1 那么 %2 %3 否则 %4 %5",
-    control_switch: "按 %1 的值选一段 %2",
+    control_if: "如果 %1",
+    control_ifelse: "如果 %1",
+    control_switch: "看 %1",
     control_interruptible: "可以被 %1 打断 %2 %3",
     control_waituntil: "等待 %1",
     control_repeatuntil: "重复执行直到 %1 %2 %3",
@@ -643,7 +645,8 @@ export const zh = {
     sensing_pad: "游戏手柄",
     sensing_axis: "游戏手柄, 摇杆",
     // of one thing in a menu: the block, a colon, what is picked
-    control_switch: "switch, case, default, 分支, 多选一, 否则如果",
+    control_if: "if else, elif, 那么, 否则, 否则如果",
+    control_switch: "switch, case, default, 分支, 多选一",
     "op_curve:step": "阶跃神经元, 二值神经元",
     "op_curve:relu": "ReLU 神经元, 激活函数, 整流, 机器学习",
     "op_curve:sigmoid": "Sigmoid 神经元, 激活函数, 逻辑函数, 机器学习",

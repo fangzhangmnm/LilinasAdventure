@@ -321,33 +321,18 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .la-soon .blocklyText { fill: #77756d !important; }
 
 /* Blocks that are written on */
-.la-tile > rect { fill: #75634f !important; stroke: #5d4e3e !important; rx: 16px; ry: 16px; }
-.la-compact .la-tile > rect { rx: 8px; ry: 8px; }
-.la-tile > text { fill: #fff !important; }
-.la-param > path { fill: #c53843; stroke: #ad2f39; }
-.la-param > text { fill: #fff !important; }
-/* a board of variables (board-blocks.ts): each name is the block that comes off it, what it is right now is a white box to tap, and the plus is a button */
-.la-cell > path { fill: #d96f22; stroke: #b35715; }
-.la-cell > text { fill: #fff !important; }
-.la-cell { cursor: grab; }
-.la-value > rect { fill: #fff; stroke: #b35715; }
-.la-value > text { fill: var(--ink) !important; }
-.la-press > rect { fill: #fff; fill-opacity: .92; stroke: #b35715; }
-.la-press > text { fill: #b35715 !important; font-weight: 700; }
-.control_switch > .la-press > rect { stroke: #8a6100; }
-.control_switch > .la-press > text { fill: #8a6100 !important; }
-.data_constantboard > .la-cell > path { fill: #566579; stroke: #414d5e; }
-.data_constantboard > .la-value > rect, .data_constantboard > .la-press > rect { stroke: #414d5e; }
-.data_constantboard > .la-press > text { fill: #414d5e !important; }
-.data_importboard > .la-cell > path { fill: #8c4520; stroke: #6b3315; }
-.data_importboard > .la-value > rect, .data_importboard > .la-press > rect { stroke: #6b3315; }
-.data_importboard > .la-press > text { fill: #6b3315 !important; }
-/* a shared variable that is not imported: nothing comes off it */
-.la-cell.la-out { cursor: pointer; }
-.la-cell.la-out > path { fill: #fff; fill-opacity: .14; stroke: #fff; stroke-opacity: .7; stroke-dasharray: 5 4; }
+/* what stands on them: how it looks is in control-looks.ts. White is for what can be changed */
+.la-hit { fill: #fff; fill-opacity: 0; }
+.la-control > text, .la-tile > text { fill: #fff !important; }
+.la-tile > .blocklyFieldRect { fill: none !important; stroke: none !important; }
+.la-control.la-value > text { fill: var(--ink) !important; }
+.la-press > text, .la-minus > text { font-weight: 700; }
+@media (hover: hover) { .la-press:hover > .la-face, .la-minus:hover > .la-face { fill-opacity: .2; } }
+.la-press:active > .la-face, .la-minus:active > .la-face { fill-opacity: .32; }
+.la-piece, .la-tile { cursor: grab; }
 /* what is wired to the import that is pointed at */
 .la-used > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
-.la-value, .la-press { cursor: pointer; }
+.la-value, .la-press, .la-minus, .la-absent { cursor: pointer; }
 .la-taking > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
 .widening, .widening * { cursor: ew-resize !important; }
 /* the right edge of the palette, to take hold of (palette.ts) */
@@ -357,8 +342,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 @media (hover: hover) { .palette-edge:hover::after { background: var(--pick); } }
 .blocklyToolbox { overflow-x: hidden !important; scrollbar-width: thin; }
 /* the name of a parameter: taken hold of, it moves the parameter to a new line. More of it on the block in hand and under the mouse */
-.la-plate { fill: #000; fill-opacity: .1; cursor: grab; }
-.blocklySelected > .la-name > .la-plate, .la-name:hover > .la-plate { fill-opacity: .26; }
+.la-plate { cursor: grab; }
 .la-alias { font-weight: 700 !important; }
 .la-name > text { pointer-events: none; }
 .la-held { pointer-events: none; opacity: .92; filter: drop-shadow(0 4px 6px rgba(20, 24, 40, .35)); }

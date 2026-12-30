@@ -22,6 +22,8 @@ export interface Line {
     endX: number;
 }
 export declare function lineOf(b: Block): Line;
+/** Blocks with several mouths, each with a head of the same make: what is on the heads stands in columns. */
+export declare function letLineUp(types: Iterable<string>): void;
 export declare class LinesInfo extends Blockly.zelos.RenderInfo {
     /** Where the first block to the right of each head goes. */
     heads: Map<Blockly.RenderedConnection, Point>;
@@ -39,6 +41,12 @@ export declare class LinesInfo extends Blockly.zelos.RenderInfo {
     shouldStartNewRow_(now: Blockly.Input, last: Blockly.Input): boolean;
     /** A line that a parameter starts is moved in as far as what is in a mouth; or it stands under the first named one that is still beside the words of the block. */
     createRows_(): void;
+    /** The heads of its mouths in columns: words, value, and what stands last. A head without a value leaves that column empty. What is to the right of a head begins after the last column. */
+    private lineUp;
+    /** A line with only words on it, between two mouths, is made lower than the others. Not where they are heads of the same make. */
+    protected finalizeVerticalAlignment_(): void;
+    /** Whether a socket under a mouth is moved in, out of the way of the notch above it. */
+    protected get clearsNotch(): boolean;
     protected adjustXPosition_(): void;
     getInRowSpacing_(prev: Blockly.blockRendering.Measurable | null, next: Blockly.blockRendering.Measurable | null): number;
     addInput_(input: Blockly.Input, row: Blockly.blockRendering.Row): void;

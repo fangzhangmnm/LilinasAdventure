@@ -3,7 +3,9 @@
 // follows when the letter changes. Saved in extraState: { index: id }, on the sum and on its pieces.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { compact } from "./block-look.ts";
 import { emptyBoards } from "./board-blocks.ts";
+import { paint, roundedBox } from "./controls.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { renewProcedures } from "./procedures.ts";
@@ -25,6 +27,8 @@ class TileField extends Blockly.FieldTextInput {
   protected override updateSize_(margin?: number): void {
     const text = this.textElement_ ? Blockly.utils.dom.getTextWidth(this.textElement_) : 0;
     super.updateSize_(margin ?? Math.max(TILE_PAD, (TILE_LEAST - text) / 2));
+    const { width: w, height: h } = this.size_;
+    if (this.fieldGroup_ && w) paint(this.fieldGroup_, roundedBox(0, 0, w, h, compact() ? 8 : h / 2), "piece", (this.getSourceBlock() as Blockly.BlockSvg).getColour());
   }
   override initView(): void { super.initView(); this.fieldGroup_?.classList.add("la-tile"); }
 }

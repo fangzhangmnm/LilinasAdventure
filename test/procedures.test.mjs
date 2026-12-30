@@ -188,7 +188,7 @@ test("run and exit: without refreshing the screen holds for the block that has i
 test("run and exit without a definition says so, and exits all the same", () => {
   const vm = make([flag(call("f"), dy(1)), define("f", {}, when(block("op_not"), tail("gone")), dx(1))]);
   vm.greenFlag(); run(vm);
-  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y, vm.heard.length], [0, 1, 1]);
+  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y, vm.heard.length], [0, 1, 2]); // the other one: nothing in the slot of "not"
 });
 
 test("a clone uses the definitions of the sprite it comes from, on itself", () => {

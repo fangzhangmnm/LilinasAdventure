@@ -8,7 +8,7 @@ import * as zh from "blockly/msg/zh-hans";
 import { DIRECTOR_TOOLBOX, NAMED, OWN_CATEGORY, TOOLBOX, defineBlocks, makeTheme } from "./block-defs.ts";
 import { boards, importHere, importsOn, missingImports, paintBoards, setUpBoards } from "./board-blocks.ts";
 import { createFinder } from "./block-finder.ts";
-import { letSideBySide } from "./block-lines.ts";
+import { letLineUp, letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
 import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
@@ -17,7 +17,7 @@ import { LANGUAGE, T } from "./strings.ts";
 import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures, ownBlocks } from "./procedure-blocks.ts";
-import { type BlockState, type BlocksState, isBoard, walkBlocks } from "./project.ts";
+import { type BlockState, type BlocksState, isBoard, isBranching, walkBlocks } from "./project.ts";
 import { createSelection } from "./selection.ts";
 import { foldNames, sheet } from "./source-field.ts";
 import { letVariablesIntoText } from "./source-drop.ts";
@@ -88,6 +88,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   letHatsHaveAliases();
   letBreakBefore(NAMED);
   letSideBySide(Object.keys(Blockly.Blocks));
+  letLineUp(Object.keys(Blockly.Blocks).filter(isBranching));
   sheet.open = editSource;
   letVariablesIntoText();
   // Keys belong to the game: keep the editing shortcuts, drop Blockly's arrow-key navigation.

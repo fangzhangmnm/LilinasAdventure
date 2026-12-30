@@ -1,6 +1,6 @@
 // Which blocks can take each other's place, as the owner grouped them on 2026-12-29 (ai-docs/talk/20261229-palette.md). Said once, here: the palette shows a group
-// as one block, and the word on it opens the list of the others (swap-field.ts). No Blockly in here. The branches of an "if" and a "switch" are not a group: they
-// are added and taken away on the block itself.
+// as one block, and the word on it opens the list of the others (swap-field.ts). No Blockly in here. How an "if" and a "switch"
+// become each other is in branch-swap.ts; their branches are added and taken away on the block itself.
 // A block goes by its type; where a menu on it says what it is, by that as well: "op_fn1:trunc".
 // created 2026-12-29 by Claude Code
 import { ABREAST } from "./shelves.ts";
@@ -20,7 +20,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_x", "camera_y"],
   ["event_key", "event_pad"], ["event_click", "event_clickbutton"], ["sensing_key", "sensing_mousedown", "sensing_pad"], ["sensing_mousex", "sensing_mousey", "sensing_axis"],
   ["sound_play", "sound_playuntildone"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
-  ["control_forever", "control_repeat", "control_while", "control_dountil"],
+  ["control_if", "control_switch"], ["control_forever", "control_repeat", "control_while", "control_dountil"],
   ["data_setcell", "data_changecell"], ["data_showcell", "data_hidecell"],
   ["op_mod", "op_quotient"], ["op_and", "op_or", "op_gate:xor", "op_gate:nand", "op_gate:nor", "op_gate:xnor"],
   ["op_round", "op_floor", "op_ceil", "op_fn1:trunc", "op_fn1:fract"], ["op_fn2:min", "op_fn2:max", "op_fn3:min", "op_fn3:max", "op_fn3:clamp"], ["op_abs", "op_fn1:sign"],
@@ -33,7 +33,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["op_sum", "op_product"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"],
 ];
 /** Not offered any more, and still a way out of it where a block is one. */
-const FORMER: Readonly<Record<string, string>> = { control_repeatuntil: "control_while" };
+const FORMER: Readonly<Record<string, string>> = { control_repeatuntil: "control_while", control_ifelse: "control_if" };
 /** Those it can be changed into, itself among them; none when it stands alone. */
 export const groupOf = (key: string): readonly string[] | undefined => GROUPS.find((g) => g.includes(FORMER[key] ?? key));
 /** Every one of a type that is in a group. */
