@@ -269,6 +269,7 @@ export declare const zh: {
     saveFirst: string;
     replaceNow: string;
     saved: (name: string) => string;
+    savedBut: (said: string, why: string) => string;
     saveFileFailed: string;
     exportTitle: string;
     exportEditor: string;
@@ -288,6 +289,8 @@ export declare const zh: {
     otherTabTheirs: string;
     otherTabMine: string;
     updateReady: string;
+    later: string;
+    saveBeforeUpdate: string;
     reload: string;
     checkUpdate: string;
     checking: string;

@@ -284,6 +284,7 @@ export const zh = {
   saveFirst: "先存成文件",
   replaceNow: "直接换掉",
   saved: (name: string) => `存成了 ${name}`,
+  savedBut: (said: string, why: string) => `${said}。编辑器没有存：${why}`,
   saveFileFailed: "没有存成文件",
   exportTitle: "导出",
   exportEditor: "这一版的编辑器",
@@ -305,6 +306,8 @@ export const zh = {
   otherTabMine: "留着这一页的",
 
   updateReady: "有新版本",
+  later: "等会儿",
+  saveBeforeUpdate: "先存下这一版编辑器和作品",
   reload: "刷新",
   checkUpdate: "检查更新",
   checking: "正在看…",

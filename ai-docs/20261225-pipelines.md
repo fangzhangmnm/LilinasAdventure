@@ -70,9 +70,10 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 删角色、删造型、删声音 | 别的积木还指着它（或者它的造型、声音）就不删，说出是谁在用。删角色时，有别的角色正穿着它的造型，就换回自己的第一个 |
 | 0.1.x 存的作品 | 照原样打开 → 弹框问要不要换成朝右的新画 → 同意了才按造型的 id 换掉图 |
 | 打开文件 | `project.ts parseProject`（逐项检查）→ 解码造型 → 都成了才换掉眼前的。解不了的声音不拦着打开：留在作品里，角色那一页写明放不了，积木放到它就直接往下走 |
-| 导出这一版的编辑器 | 顶上「导出」→ `export-window.ts` 一打开就做，做好写出大小 → `own-files.ts ownFiles()`：照 `own-files.js` 的清单取齐自己的文件，前后各核对一次还是不是这一版 → `single-file.ts singleFile()` 写成一页 → `saveFile()`。不带作品。碰的东西随程序大小涨，和作品无关 |
+| 导出这一版的编辑器 | 顶上「导出」→ `export-window.ts` 一打开就做，做好写出大小 → `own-files.ts ownFiles()`：先用留着的那一份，没有就照 `own-files.js` 的清单从网站取齐，前后各核对一次还是不是这一版 → `single-file.ts singleFile()` 写成一页 → `saveFile()`。不带作品。碰的东西随程序大小涨，和作品无关 |
 | 打开编辑器单文件 | 页面里的 `boot()`（`single-file.ts`）解开每个文件，把 `index.html` 摆上页面，再启动程序 → 之后和线上同一条路，自己的文件由 `ownFile()` 给 `data:` 地址，不注册 service worker，自动存的格子带版本 |
-| 新版本 | `pwa-shell.ts` 四路检测 → 一条「有新版本」→ 存 → 刷新 |
+| 新版本 | `pwa-shell.ts`：打开 3 秒后、回到前台、每十分钟，问一次网站的首页指的还是不是正在跑的这个程序（`own-files.ts siteMovedOn()`）→ 不是就出一条「有新版本」→「先存下这一版编辑器和作品」（`export-window.ts saveBeforeUpdate()`，两个文件）、「等会儿」、「刷新」（存 → `renewOwnFiles()` 把离线缓存整套换新 → 重新载入） |
+| 留一份这一版的文件 | 打开 10 秒后 `own-files.ts keepOwnFiles()`：没留过就从网站取齐，放进单独的缓存 `lilinas-adventure-kept`，别的版本的扔掉。导出编辑器先从这里取，所以网站换了版本以后还存得出这一版。每个版本取一次，碰的东西随程序大小涨 |
 
 **解释器**（`vm.ts`）：一叠积木 = 一个 generator。每走一块都按 id 到最新的脚本里去找，所以跑着的时候能改。循环每拍转一圈。`等待`、`滑行` 按拍数算，不看钟，测试里可以一拍一拍走。普通积木不占时间，一拍里能跑多少跑多少。
 

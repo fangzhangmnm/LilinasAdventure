@@ -19,8 +19,8 @@ import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
-import { openExport } from "./export-window.ts";
-import { isSingleFile, ownFile } from "./own-files.ts";
+import { openExport, saveBeforeUpdate } from "./export-window.ts";
+import { isSingleFile, keepOwnFiles, ownFile } from "./own-files.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, record } from "./record.ts";
@@ -1184,8 +1184,13 @@ $("open").addEventListener("click", () => void (async () => {
   if (p && (await mayReplace(T.openTitle))) await take(p);
 })());
 
+const offerUpdate = (): void => void bar("update", T.updateReady, [
+  { label: T.saveBeforeUpdate, run: () => void saveBeforeUpdate(writeProject(snapshot())), keep: true },
+  { label: T.later, run: () => {} },
+  { label: T.reload, run: () => void pwa.reload() },
+]);
 const pwa = initPwaShell({
-  onUpdateAvailable: () => bar("update", T.updateReady, [{ label: T.reload, run: () => void pwa.reload() }]),
+  onUpdateAvailable: offerUpdate,
   onBeforeReload: flush,
 });
 $("version").textContent = APP_VERSION.split("-")[0]!;
@@ -1202,7 +1207,7 @@ $("about").addEventListener("click", () => void (async () => {
   if (a === "update") {
     toast(T.checking);
     const r = await pwa.checkForUpdate();
-    if (r === "found") bar("update", T.updateReady, [{ label: T.reload, run: () => void pwa.reload() }]);
+    if (r === "found") offerUpdate();
     toast(r === "found" ? T.updateReady : r === "latest" ? T.latest : T.unavailable);
   }
 })());
@@ -1244,5 +1249,6 @@ async function start(): Promise<void> {
   const url = new URL(location.href);
   if (url.searchParams.has("reset")) { toast(T.resetDone(APP_VERSION)); url.searchParams.delete("reset"); history.replaceState(null, "", url); }
   requestAnimationFrame((t) => { last = t; frame(t); });
+  setTimeout(() => void keepOwnFiles().catch(() => {}), 10_000); // out of the way of the start; when it does not work out, saving the editor says so
 }
 void start();

@@ -5,7 +5,10 @@ export declare function readView(): View;
 export declare function writeView(view: View): void;
 /** Another tab wrote the slot. */
 export declare function onOtherTab(run: (text: string) => void): void;
-export declare function saveFile(name: string, data: string | Blob): Promise<"saved" | "cancelled" | "failed">;
+export declare const fileOf: (name: string, data: string | Blob) => File;
+/** Several go through one share sheet, or down one after the other. */
+export declare function saveFiles(files: File[]): Promise<"saved" | "cancelled" | "failed">;
+export declare const saveFile: (name: string, data: string | Blob) => Promise<"saved" | "cancelled" | "failed">;
 export declare const pickFile: () => Promise<File | null>;
 export declare const pickPictures: () => Promise<File[]>;
 export declare const pickSounds: () => Promise<File[]>;

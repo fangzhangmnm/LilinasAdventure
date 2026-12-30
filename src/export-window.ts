@@ -3,12 +3,27 @@
 import { el, sheet, toast } from "./dialogs.ts";
 import { OtherVersion, ownFiles } from "./own-files.ts";
 import { singleFile } from "./single-file.ts";
-import { fileSize, saveFile } from "./storage.ts";
+import { fileName, fileOf, fileSize, saveFiles } from "./storage.ts";
 import { T } from "./strings.ts";
 import { APP_VERSION } from "./version.ts";
 
 const ABOUT = `Lilina's Adventure ${APP_VERSION}: the editor as one file, no network needed. https://github.com/fangzhangmnm/LilinasAdventure
 There is no project in here. Projects are JSON files of their own.`;
+
+async function editorFile(): Promise<File> {
+  const page = await singleFile({ title: T.appName, about: ABOUT, files: await ownFiles(), entry: "./index.html" });
+  return fileOf(`${T.exportEditorStem}-${APP_VERSION}.html`, new Blob([page], { type: "text/html" }));
+}
+const whyNot = (e: unknown): string => { console.warn("export", e); return e instanceof OtherVersion ? T.exportOtherVersion : T.exportFailed; };
+
+/** Before the page goes on to a new version: this one, and the project next to it. Without the editor the project is saved all the same, and it says so. */
+export async function saveBeforeUpdate(project: string): Promise<void> {
+  let editor: File | null = null, reason = "";
+  try { editor = await editorFile(); } catch (e) { reason = whyNot(e); }
+  const files = [fileOf(fileName(T.fileStem), project), ...(editor ? [editor] : [])], r = await saveFiles(files);
+  if (r === "saved") { const said = T.saved(files.map((f) => f.name).join(", ")); toast(reason ? T.savedBut(said, reason) : said); }
+  if (r === "failed") toast(T.saveFileFailed);
+}
 
 export function openExport(): void {
   const { box, body, row } = sheet(T.exportTitle), about = el("p", "", T.exportMaking);
@@ -20,17 +35,14 @@ export function openExport(): void {
   box.showModal();
   void (async () => { // made right away: its size is worth knowing first, and iPadOS only shares what is ready when the button is pressed
     try {
-      const page = new Blob([await singleFile({ title: T.appName, about: ABOUT, files: await ownFiles(), entry: "./index.html" })], { type: "text/html" });
-      about.textContent = T.exportSize(fileSize(page));
+      const file = await editorFile();
+      about.textContent = T.exportSize(fileSize(file));
       editor.disabled = false;
       editor.addEventListener("click", () => void (async () => {
-        const name = `${T.exportEditorStem}-${APP_VERSION}.html`, r = await saveFile(name, page);
-        if (r === "saved") { toast(T.saved(name)); box.close(); }
+        const r = await saveFiles([file]);
+        if (r === "saved") { toast(T.saved(file.name)); box.close(); }
         if (r === "failed") toast(T.saveFileFailed);
       })());
-    } catch (e) {
-      console.warn("export", e);
-      about.textContent = e instanceof OtherVersion ? T.exportOtherVersion : T.exportFailed;
-    }
+    } catch (e) { about.textContent = whyNot(e); }
   })();
 }

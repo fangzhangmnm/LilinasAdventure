@@ -35,21 +35,25 @@ function mobileShare(): boolean {
   return mobile && typeof navigator.canShare === "function";
 }
 
-export async function saveFile(name: string, data: string | Blob): Promise<"saved" | "cancelled" | "failed"> {
-  const file = new File([data], name, { type: typeof data === "string" ? "application/json" : data.type });
-  if (mobileShare() && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return "saved"; }
+export const fileOf = (name: string, data: string | Blob): File => new File([data], name, { type: typeof data === "string" ? "application/json" : data.type });
+/** Several go through one share sheet, or down one after the other. */
+export async function saveFiles(files: File[]): Promise<"saved" | "cancelled" | "failed"> {
+  if (mobileShare() && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); return "saved"; }
     catch (e) { if ((e as Error).name === "AbortError") return "cancelled"; /* otherwise try a download */ }
   }
   try {
-    const url = URL.createObjectURL(file);
-    const a = document.createElement("a");
-    a.href = url; a.download = name;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    for (const file of files) {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = url; a.download = file.name;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
     return "saved";
   } catch { return "failed"; }
 }
+export const saveFile = (name: string, data: string | Blob): Promise<"saved" | "cancelled" | "failed"> => saveFiles([fileOf(name, data)]);
 
 function pick(accept: string, multiple: boolean): Promise<File[]> {
   return new Promise((resolve) => {

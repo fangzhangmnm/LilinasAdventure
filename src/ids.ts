@@ -6,3 +6,5 @@ export const SAVE_KEY = `${APP_NS}:project`;
 export const VIEW_KEY = `${APP_NS}:view`;
 /** Must match service-worker.js. */
 export const SHELL_CACHE_PREFIX = "lilinas-adventure-";
+/** The files of the version that is running, for own-files.ts. The worker leaves it alone: must match service-worker.js. */
+export const KEPT_CACHE = "lilinas-adventure-kept";

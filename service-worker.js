@@ -9,7 +9,8 @@ let CACHE_NAME = "lilinas-adventure-boot";
 const SCOPE_IS_DEV = self.location.pathname.includes("/dev/");
 // prod and dev share an origin, so their caches are named apart.
 const OWN_PREFIX = SCOPE_IS_DEV ? "lilinas-adventure-dev-" : "lilinas-adventure-";
-const isOwnCache = (k) => k !== "lilinas-adventure-boot" && k.startsWith(OWN_PREFIX) && (SCOPE_IS_DEV || !k.startsWith("lilinas-adventure-dev-"));
+const KEPT = "lilinas-adventure-kept"; // the page looks after that one: src/own-files.ts
+const isOwnCache = (k) => k !== "lilinas-adventure-boot" && k !== KEPT && k.startsWith(OWN_PREFIX) && (SCOPE_IS_DEV || !k.startsWith("lilinas-adventure-dev-"));
 const SCOPE_PATH = self.location.pathname.replace(/[^/]*$/, "");
 
 // The worker restarts from the top when idle: find our cache again instead of falling back to "boot".
@@ -57,14 +58,6 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-let updateAnnounced = false;
-async function notifyUpdate(url) {
-  if (updateAnnounced) return;
-  updateAnnounced = true;
-  const clients = await self.clients.matchAll({ includeUncontrolled: true });
-  for (const c of clients) c.postMessage({ type: "asset-updated", url });
-}
-
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -72,7 +65,9 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(SCOPE_PATH)) return;
   if (!SCOPE_IS_DEV && url.pathname.includes("/dev/")) return;
-  const p = SCOPE_IS_DEV ? networkFirst(req) : cacheFirst(req);
+  // the page says so as it would to the browser: "no-store" asks the site and leaves the cache alone, "reload" asks the site and renews the cache
+  if (req.cache === "no-store") return;
+  const p = SCOPE_IS_DEV || req.cache === "reload" ? networkFirst(req) : cacheFirst(req);
   event.respondWith(req.mode === "navigate" ? withNoStore(p) : p);
 });
 
@@ -91,15 +86,7 @@ async function cacheFirst(req) {
   const cache = await caches.open(await currentCacheName());
   const cached = await cache.match(req, { ignoreSearch: true });
   const networkPromise = fetch(req).then((resp) => {
-    if (resp && resp.ok) {
-      if (cached) {
-        const cE = cached.headers.get("etag"), fE = resp.headers.get("etag");
-        const cL = cached.headers.get("content-length"), fL = resp.headers.get("content-length");
-        const changed = (cE && fE && cE !== fE) || (!cE && cL && fL && cL !== fL);
-        if (changed) notifyUpdate(req.url).catch(() => {});
-      }
-      cache.put(req, resp.clone()).catch(() => {});
-    }
+    if (resp && resp.ok) cache.put(req, resp.clone()).catch(() => {});
     return resp;
   }).catch(() => null);
   if (cached) { networkPromise.catch(() => {}); return cached; }
@@ -116,7 +103,7 @@ async function networkFirst(req) {
     const timer = setTimeout(() => ac.abort(), NETWORK_FIRST_TIMEOUT_MS);
     let resp;
     try { resp = await fetch(req, { signal: ac.signal }); } finally { clearTimeout(timer); }
-    if (resp && resp.ok) cache.put(req, resp.clone()).catch(() => {});
+    if (resp && resp.ok) { const put = cache.put(req, resp.clone()).catch(() => {}); if (req.cache === "reload") await put; } // whoever asked for that loads the page next
     return resp;
   } catch {
     const cached = await cache.match(req, { ignoreSearch: true });
@@ -132,7 +119,3 @@ async function navFallback(req, cache) {
   }
   return new Response("offline & not cached", { status: 503 });
 }
-
-self.addEventListener("message", (event) => {
-  if (event.data?.type === "skip-waiting") self.skipWaiting();
-});

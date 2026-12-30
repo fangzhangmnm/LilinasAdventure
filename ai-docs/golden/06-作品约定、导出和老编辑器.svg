@@ -216,10 +216,9 @@
 <rect x="960" y="1131" width="270" height="42" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
 <text x="1095" y="1159" font-size="18" fill="#08685e" font-weight="700" text-anchor="middle">7  存这一版的编辑器 ✓</text>
 <path d="M1230 1152H1282" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="1290" y="1131" width="266" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
-<text x="1423" y="1159" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">10  更新前先存一份</text>
+<rect x="1290" y="1131" width="266" height="42" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="1423" y="1159" font-size="18" fill="#08685e" font-weight="700" text-anchor="middle">10  更新前先存一份 ✓</text>
 <text x="1290" y="1093" font-size="16" fill="#713c88" font-weight="600" text-anchor="start">紫色 = 仓主拿得到东西的刀</text>
-<text x="1290" y="1203" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">要先让老文件留到人点了更新再删</text>
 </g>
 <path d="M22 1755H1598" fill="none" stroke="#192e43" stroke-width="1.5" stroke-linejoin="round"/>
 <text x="22" y="1777" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">出处  导出单 export-html.md，家族根 20261229-prototype-persistence.md，本仓测试分档。大小是 v0.2.69 和 v0.2.96 量的。</text>

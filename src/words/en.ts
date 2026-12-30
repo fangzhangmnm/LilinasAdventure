@@ -276,6 +276,7 @@ export const en: Words = {
   saveFirst: "Save to a file first",
   replaceNow: "Replace it",
   saved: (name) => `Saved as ${name}`,
+  savedBut: (said, why) => `${said}. Not the editor: ${why}`,
   saveFileFailed: "The file was not saved",
   exportTitle: "Export",
   exportEditor: "This version of the editor",
@@ -297,6 +298,8 @@ export const en: Words = {
   otherTabMine: "Keep this one",
 
   updateReady: "There is a new version",
+  later: "Later",
+  saveBeforeUpdate: "Save this version of the editor and the project first",
   reload: "Reload",
   checkUpdate: "Check for updates",
   checking: "Checking…",

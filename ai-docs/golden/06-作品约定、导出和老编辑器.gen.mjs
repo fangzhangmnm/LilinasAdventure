@@ -125,7 +125,6 @@ for(const [n,[x,y,s]] of Object.entries(at)){
 }
 assert.deepEqual([...drawn].sort(),Object.keys(lines).sort(),'图上多了刀表里没有的线');
 txt(1290,1093,'紫色 = 仓主拿得到东西的刀',16,plum,600);
-txt(1290,1203,'要先让老文件留到人点了更新再删',16,mid);
 
 add('</g>');
 edge('M22 1755H1598',ink,1.5);

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { gunzipSync } from "node:zlib";
 import { serve } from "./server.mjs";
 import { launcher, run } from "./parts.mjs";
 import { doodleJump } from "./doodle-jump.mjs";
@@ -245,6 +246,49 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(asked, [], "nothing asked of the network");
     assert.deepEqual(u.errors, []);
     await online.context.close();
+  });
+
+  // ---- the site moves on while this version is still what opens: it can be saved first ----
+  part("update", async () => {
+    const site = await serve(), files = ({ page }) => page.evaluate(async () => (await (await caches.open("lilinas-adventure-kept")).keys()).map((r) => new URL(r.url).pathname));
+    try {
+      const u = await open({ width: 1440, height: 860 }, false, "zh-CN", site.siteUrl), { page, tap } = u, bar = page.locator("#bar-update");
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      const kept = async (name) => { for (let i = 0; i < 60; i++) { const f = await files(u); if (f.length && f.length === await page.evaluate(() => LILINA_FILES.length + 1) && f.every((p) => p.includes(name))) return f.length; await page.waitForTimeout(400); } throw new Error(`no set of ${name} is kept`); };
+      const index = await readFile(new URL("../index.html", import.meta.url), "utf8"), program = index.match(/dist\/lilinas-adventure-[a-z0-9]+\.mjs/)[0];
+      await kept(program.split("/")[1]);
+      await u.take("动作", "motion_move", { x: 420, y: 200 });
+      await page.waitForTimeout(700);
+
+      const next = program.replace(/-[a-z0-9]+\.mjs/, "-next.mjs");
+      site.newer.set("index.html", index.replace(program, next)).set(next, `${await readFile(new URL(`../${program}`, import.meta.url), "utf8")}\n//`).set("styles.css", `${await readFile(new URL("../styles.css", import.meta.url), "utf8")}/* newer */`);
+      await page.reload();
+      await bar.waitFor();
+      await page.waitForTimeout(1000); // by now the new files are over the old ones
+      assert.match(await page.evaluate(() => document.querySelector("script[type=module]").src), new RegExp(program), "still this version");
+      assert.match(await bar.innerText(), /有新版本/);
+      const downloads = [];
+      page.on("download", (d) => downloads.push(d));
+      await tap(bar.locator(".btn").first());
+      await page.waitForFunction(() => document.querySelector("#toast").classList.contains("on"));
+      await page.waitForTimeout(500);
+      assert.match(await page.locator("#toast").textContent(), /^存成了 [^ ]+\.json, [^ ]+\.html$/);
+      assert.deepEqual(downloads.map((d) => d.suggestedFilename().split(".").pop()), ["json", "html"]);
+      const [project, editor] = await Promise.all(downloads.map(async (d) => readFile(await d.path(), "utf8")));
+      assert.equal(JSON.parse(project).sprites[0].scripts.blocks[0].type, "motion_move");
+      assert.ok(editor.includes(program) && !editor.includes(next));
+      const styles = gunzipSync(Buffer.from(/data-file="\.\/styles\.css"[^>]*>([^<]+)/.exec(editor)[1], "base64")).toString();
+      assert.doesNotMatch(styles, /newer/, "all of it is this version");
+      await page.screenshot({ path: "tmp/update.png" });
+
+      await tap(bar.locator(".btn").last());
+      await page.waitForFunction((n) => document.querySelector("script[type=module]")?.src.endsWith(n), next);
+      await page.waitForSelector("#app:not([inert])");
+      assert.match(await page.evaluate(async () => (await (await fetch("./styles.css")).text())), /newer/, "with its own styles");
+      assert.ok(await u.onCode("motion_move"), "the project came along");
+      await kept(next.split("/")[1]); // that one and no other
+      assert.deepEqual(u.errors, []);
+    } finally { site.close(); }
   });
 
   // ---- iPad mini on its side, with a finger ----
