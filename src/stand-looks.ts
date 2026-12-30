@@ -8,8 +8,8 @@ const cut = (c: string, width = 1.6): string => `stroke="${c}" stroke-width="${w
 const fat = (width: number): string => cut("#fff", width);
 
 const PICTURES: Record<Stand, Draw> = {
-  // a kite
-  motion: (c) => `<g transform="translate(2.2 -2.2) rotate(38)"><path d="M0 -8.2L6.4 -1.6 0 8 -6.4 -1.6Z" fill="#fff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -9V8.6M-7 -1.6H7" ${cut(c, 1.4)}/></g><path d="M-3.2 4.8Q-4 9 -6.4 7.8T-10 9.6" ${fat(1.6)}/><path d="M-6.6 8l-3.4 -2.4 .4 3.4ZM-6.6 8l2.6 2.8 .8 -3Z" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`,
+  // a kite up there, on its line
+  motion: (c) => `<path d="M2 .4Q3.4 6.6 -2.4 6T-10 9.8" ${fat(1.5)}/><g transform="translate(4.4 -4.2) rotate(28)"><path d="M0 -5.4L4.8 -.8 0 5.6 -4.8 -.8Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M0 -6.2V6.4M-5.6 -.8H5.6" ${cut(c, 1.2)}/></g>`,
   // a bubble with three dots
   talk: (c) => `<path d="M-5 -8H5a5 5 0 0 1 5 5v2.4a5 5 0 0 1 -5 5H-.6L-5.6 8.8V4.3A5 5 0 0 1 -10 -.6V-3a5 5 0 0 1 5 -5Z" fill="#fff"/><circle cx="-4.6" cy="-1.8" r="1.4" fill="${c}"/><circle cy="-1.8" r="1.4" fill="${c}"/><circle cx="4.6" cy="-1.8" r="1.4" fill="${c}"/>`,
   // a shirt with a heart
@@ -44,8 +44,8 @@ const PICTURES: Record<Stand, Draw> = {
   probability: (c) => `<rect x="-8.2" y="-8.2" width="16.4" height="16.4" rx="4.4" fill="#fff" transform="rotate(-10)"/><g fill="${c}" transform="rotate(-10)"><circle cx="-4" cy="-4" r="1.6"/><circle cx="4" cy="-4" r="1.6"/><circle r="1.6"/><circle cx="-4" cy="4" r="1.6"/><circle cx="4" cy="4" r="1.6"/></g>`,
   // a flask that bubbles
   nature: (c) => `<path d="M-2.4 -7.6V-2.6L-7.4 5.4Q-8.6 8.8 -5 8.8H5Q8.6 8.8 7.4 5.4L2.4 -2.6V-7.6Z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3.8 -8.6H3.8" ${fat(2.4)}/><circle cx="-2.4" cy="4.8" r="1.7" fill="${c}"/><circle cx="2.4" cy="5.8" r="1.1" fill="${c}"/><circle cx="1" cy="1.4" r="1.2" fill="${c}"/>`,
-  // the teapot
-  graphics: (c) => `<path d="M-6.4 -2.4Q-11 -3 -10 .8Q-9.2 3.8 -5 4.4" ${fat(1.9)}/><path d="M4.6 2.8Q7.6 2 8 -1.4Q8.2 -3.4 10.2 -3.8" ${fat(3)}/><path d="M-6 -3.6H5.6Q7.6 1.2 5.2 5.4Q4.4 7.4 2 7.4H-2.6Q-5 7.4 -5.8 5.4Q-8 1.2 -6 -3.6Z" fill="#fff"/><path d="M-5.2 -4.8Q-.2 -8.2 4.8 -4.8Z" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/><circle cx="-.2" cy="-8" r="1.6" fill="#fff"/><path d="M-5.4 -4H5" ${cut(c, 1)}/>`,
+  // a graphics card with its two fans
+  graphics: (c) => `<path d="M-11 -7.4H-9.4V8.6" ${fat(1.8)}/><rect x="-7.6" y="-6.6" width="18.4" height="11.2" rx="1.8" fill="#fff"/><path d="M-5.6 4H3V7.4H-5.6Z" fill="#fff"/><path d="M-3.8 5.4V8M-1.3 5.4V8M1.2 5.4V8" ${cut(c, .9)}/>${[-2.8, 6].map((x) => `<g transform="translate(${x} -1)"><circle r="3.9" fill="${c}"/>${[0, 120, 240].map((a) => `<path d="M0 0Q-.4 -3 2.2 -3Q2.6 -.8 0 0Z" fill="#fff" stroke="#fff" stroke-width=".5" stroke-linejoin="round" transform="rotate(${a})"/>`).join("")}</g>`).join("")}`,
   // a screen with a nought and a one
   information: (c) => `<rect x="-9.6" y="-8.6" width="19.2" height="13.6" rx="3" fill="#fff"/><path d="M0 5V8M-4.4 8.6H4.4" ${fat(2.6)}/><ellipse cx="-3.2" cy="-1.8" rx="1.9" ry="3" ${cut(c, 1.6)}/><path d="M2.4 -3.8L4.2 -4.8V1.2" ${cut(c, 1.8)}/>`,
   // a chip that looks at you

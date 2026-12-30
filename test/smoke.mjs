@@ -3279,7 +3279,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await page.screenshot({ path: `tmp/english-${name}-about.png` });
       await page.keyboard.press("Escape"); await page.waitForTimeout(200);
       if (name === "pc") {
-        for (const c of ["Control", "Variables", "My blocks", "Life cycle", "Motion", "Sound", "Higher mathematics", "No stands yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
+        for (const c of ["Control", "Vars", "My blocks", "Life", "Motion", "Sound", "Higher", "None yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
         await page.mouse.move(700, 300); await page.keyboard.press("Tab"); await page.waitForSelector(".finder"); await left("finder");
         await page.screenshot({ path: "tmp/english-find.png" });
         await page.keyboard.type("重复"); // by the words of the other language as well

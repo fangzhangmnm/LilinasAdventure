@@ -828,6 +828,9 @@ export declare const zh: {
         information: string;
         embedded: string;
     };
+    /** On the narrow buttons of the palette, where the whole name has no room. */
+    shortStands: Partial<Record<string, string>>;
+    shortSuppliers: Partial<Record<string, string>>;
     soon: {
         askPlayer: string;
         choices: string;
