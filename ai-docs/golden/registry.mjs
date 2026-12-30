@@ -140,7 +140,7 @@ curves('生态',[
  ['Growth','种群净增长率',positive('种群数量 N'),[['内禀增长率 r',.1,2,1,.1],['环境容量 K',1,10,8,.1]],'dN/dt = r N (1 − N/K)','纵轴是整个种群每单位时间的净增量。N = K/2 时最大，超过 K 后为负。','logistic Verhulst 逻辑斯蒂']
 ]);
 mathSections.push(['张量 · 手册试算',['矩阵与表象']]);
-groups.push({pkg:2,name:'矩阵与表象',note:'',items:['泡利矩阵','γ 矩阵','矩阵指数'].map((label,i)=>({
+groups.push({pkg:2,name:'矩阵与表象',note:'',items:['泡利矩阵','γ 矩阵','矩阵指数','看中间值'].map((label,i)=>({
  code:'plan:tensor:'+i,label,lab:true,args:'',alias:'张量 Pauli gamma Clifford Dirac Weyl expm 矩阵指数 保利 伽马'
 }))});
 // 搜索另一门语言里的名字也能找到同一项。以下是对应算式或特例。
@@ -165,6 +165,7 @@ const discovery={
  'plan:curve:Resonance':'为何有些频率会摇得特别厉害？',
  'plan:curve:Weibull':'同一批材料为什么有的先断？',
  'plan:curve:Call':'期权的折角跟 ReLU 有什么关系？',
+ 'plan:tensor:3':'不拆开算式，能单看里面这块吗？',
  'plan:tensor:2':'零矩阵取指数会得到什么？',
  event_received:'几段脚本怎样一起开始？',
  event_broadcast:'让所有接收者开工，自己继续',

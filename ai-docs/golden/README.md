@@ -27,6 +27,8 @@
 
 [矩阵试算](matrices.js)提供泡利矩阵及其 −iθ 倍的矩阵指数、实二阶矩阵的闭式指数和[逐项指数](https://numpy.org/doc/stable/reference/generated/numpy.exp.html)对照。浮点演示可能有消去误差。γ 的维数选择为 1 至 64，16 阶以内展开，超过后显示精确张量积。对照 [Clifford 生成元](https://sandman.berkeley.edu/230A/clifford.pdf)、[Dirac](https://bohr.physics.berkeley.edu/classes/221/1112/notes/dirac.pdf) 与[手征表象](https://research.physics.illinois.edu/publications/theses/copies/tunguz_bojan.pdf#page=104)。[下一步与未定约定](../talk/20261229-math.md#张量先试什么)另记。
 
+**试积木 → 看中间值** 用同一条纯算式试[选择、观察和留样](../talk/20261229-math.md#先试怎样看中间值)。单击一层再按「看这块」，双击看整式。「留一份」保留旧数以便调参后比较。只演示固定三层表达式。
+
 ## 更新图与手册
 
 沿用 CatsUp 的做法，少放几张值得反复对齐的大图。图供交流和判断，程序行为查源码，仓主决定查原话和原工单。设计和现状不一致时分开标。图中说到的规矩、分类或程序事实有变化，同次修改源文件并重新生成。讨论和待办回原处。

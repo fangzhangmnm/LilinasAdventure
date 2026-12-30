@@ -47,6 +47,10 @@ function matrixLab(root,g,s,item){
   const sel=choices(list,chosen,label,v=>{remember();set(v);render()});bar.append(sel)
  };
  const v=s.values,range=(n,f)=>Array.from({length:n},(_,i)=>[i,f(i)]);
+ if(s.j===3){
+  item.hint='单击选一层，再按「看这块」。双击任一层看整式。留一份后，试着换轴或改角度。只有这条纯算式在跟随输入。';
+  probeLab(card,s,table);return
+ }
  if(s.j===2){
   const cases={'转动':[0,-1,1,0],'剪切':[0,1,0,0],'零矩阵':[0,0,0,0],'伸缩':[1,0,0,-1]};
   for(const [name,data] of Object.entries(cases))bar.append(btn(name,()=>{remember();v.a=data;render()},'thin'));
@@ -106,4 +110,61 @@ function matrixLab(root,g,s,item){
   }
  }
  item.hint=s.j===0?'X、Y、Z 是泡利矩阵。I 用来对照。':'复数表示。度规先正后负，γ 用上指标，从 0 开始。试在 (+−−−) 下切换 γ⁰ 的 Dirac 和 Weyl 表象。I、X、Y、Z 依次指单位阵和三块泡利矩阵。'
+}
+
+// 只供讨论选中、求值、留样的先后。固定的三层表达式，不调用 VM。
+function probeValues(axis,turns,level){
+ const t=Math.PI*turns;
+ const a=expandWord({word:axis,phase:0});
+ const clean=x=>Math.abs(x)<1e-14?0:x;
+ return a.map((row,r)=>row.map((q,c)=>{
+  // e^(-itσ) = cos(t)I − i sin(t)σ
+  const k=level===0?Math.sin(t):level===1?t:1;
+  const phase=(q+(level===2?0:3))%4;
+  const x=clean((level===0&&r===c?Math.cos(t):0)+(q==null?0:k*[1,0,-1,0][phase]));
+  const y=clean(q==null?0:k*[0,1,0,-1][phase]);
+  if(!y)return fmt(x);
+  return (x?fmt(x):'')+(y<0?'−':x?'+':'')+(Math.abs(y)===1?'':fmt(Math.abs(y)))+'i'
+ }))
+}
+function probeLab(card,s,table){
+ const state=s.values.probe??={axis:'Y',selected:0,watch:0};
+ const area=el('div',null,'probeArea'),tree=el('div',null,'probeTree'),nest=el('div',null,'probeNest');
+ const names=()=>['矩阵指数','−iθ σ'+state.axis,'σ'+state.axis];
+ const picks=names().map((name,i)=>btn(i===1?'−i × θ ×':name,()=>{state.selected=i;paint()},i===2?'atom':''));
+ nest.append(picks[1],picks[2]);tree.append(picks[0],nest);
+ const actions=el('div',null,'line'),read=btn('',()=>{state.watch=state.selected;paint()});
+ actions.append(read,choices(['X','Y','Z'].map(x=>[x,'轴 '+x]),state.axis,'泡利轴',x=>{remember();state.axis=x;paint()}));
+ const results=el('div',null,'probeResults');area.append(tree,actions);
+ const angle=slider(area,s,'probeT',['θ / π',-1,1,.25,.01],paint);
+ area.append(results);card.append(area);
+ let prev;
+
+ tree.addEventListener('pointerup',e=>{
+  if(prev&&e.timeStamp-prev.timeStamp<500&&Math.hypot(e.clientX-prev.clientX,e.clientY-prev.clientY)<24){
+   prev=null;state.watch=0;paint()
+  }else prev=e
+ });
+
+ function paint(){
+  const labels=names();picks[2].textContent=labels[2];
+  [tree,nest,picks[2]].forEach((node,i)=>{
+   node.classList.toggle('selected',state.selected===i);
+   picks[i].setAttribute('aria-pressed',String(state.selected===i))
+  });
+  read.textContent='看这块 · '+labels[state.selected];
+  results.replaceChildren();
+  const now={label:labels[state.watch],turns:angle(),axis:state.axis,level:state.watch,rows:probeValues(state.axis,angle(),state.watch)};
+  function display(data,live){
+   const box=el('div',null,'probeBox'+(live?'':' frozen'));
+   box.append(el('strong',(live?'跟随  ·  ':'已留样  ·  ')+data.label),
+    el('small','2 × 2　复数'+(data.level===2?'':'　θ = '+data.turns+'π　'+data.axis)));
+   table(data.rows,box);
+   box.append(btn(live?(state.saved?'更新留样':'留一份'):'移除留样',()=>{
+    remember();state.saved=live?now:null;paint()
+   },'thin'));results.append(box)
+  }
+  display(now,true);if(state.saved)display(state.saved,false)
+ }
+ paint()
 }

@@ -324,7 +324,7 @@
 <g data-demo="72,0" aria-label="试一试矩阵与表象">
 <rect x="552" y="1001" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
 <text x="562" y="1021" font-size="16" fill="#087663" font-weight="700" text-anchor="start">矩阵与表象</text>
-<text x="693" y="1021" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">泡利矩阵  ·  γ 矩阵  ·  矩阵指数</text>
+<text x="693" y="1021" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">泡利矩阵  ·  γ 矩阵  ·  矩阵指数  ·  看中间值</text>
 <path d="M 682 1001 L 682 1030" fill="none" stroke="#d2dce3" stroke-width="1"/>
 </g>
 <rect x="552" y="68" width="516" height="962" rx="4" fill="none" stroke="#c7d3dc"/>

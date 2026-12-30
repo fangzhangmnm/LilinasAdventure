@@ -21,6 +21,9 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 @media(max-width:640px){.neural{width:calc(100vw - 56px);min-width:260px}}
 .equation{margin:12px 0;padding:10px 14px;background:#e4f4ed;color:#065f54;border-radius:8px;line-height:1.6;font-family:Cambria,Georgia,serif;font-size:18px;overflow-wrap:anywhere}
 .matview{overflow:auto;margin-top:12px}.matrix{border-inline:2px solid #287c71;border-radius:5px;margin:8px 0 20px;background:white;font:16px ui-monospace,monospace}.matrix td{padding:4px 9px;text-align:right}.matinputs{display:grid;grid-template-columns:90px 90px;gap:5px}.matinputs input{width:100%;text-align:center}.neural .line{flex-wrap:wrap}.neural{max-width:100%;min-width:0}.neural select{max-width:100%}.neural input[type=range]{accent-color:#087663}.neural .reading{color:#067265}
+.probeTree,.probeNest{display:flex;align-items:center;gap:5px;padding:6px;border-radius:22px;width:max-content;max-width:100%;background:#076959;box-shadow:inset 0 0 0 1px #004739;touch-action:manipulation}
+.probeNest{background:#128674;border-radius:18px}.probeTree button{border:0;border-radius:14px;padding:5px 10px;color:white;background:transparent;min-height:40px;font-size:17px}.probeTree .atom{background:#effbf5;color:#064b40;font-size:21px;min-width:52px}
+.probeTree .selected,.probeTree.selected{outline:3px solid #ec992b;outline-offset:1px}.probeArea{display:grid;gap:13px;margin:17px 0 0}.probeResults{display:flex;gap:10px;flex-wrap:wrap}.probeBox{flex:1 1 180px;background:white;border:1px solid #afc7d0;border-radius:12px;padding:12px;min-width:0;overflow:auto}.probeBox small{display:block;font-size:13px;color:#506579}.probeBox .matrix{margin:13px auto}.probeBox strong{color:#056655}.probeBox.frozen{background:#f0f3f7}.probeBox.frozen strong{color:#41566e}.probeBox button{min-height:32px;font-size:13px}
 </style>
 <header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>积木列表</button><button>语言特性</button><button>试积木</button></nav><div class="small">__VERSION__ · 独立样稿，不改作品</div></header>
 <div id="maps" hidden><!--PAGES--></div>
@@ -62,8 +65,8 @@ const state=()=>({j:0,values:{},wire:'',tail:false,park:false,elsePark:false});
 const states=groups.map(state), history=[];
 states[groups.findIndex(g=>g.name==='幂与根')].j=1;
 let current=0,levels=[],expanded=new Set([0]),query='',preset='全库';
-const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','plan:curve:ReLU','plan:curve:LIF','plan:curve:Hill','plan:tensor:1','plan:tensor:2','event_broadcast','looks_say'];
-const sampleNames=['循环','foreach','根号','分数','方向与长度','神经激活','放电频率','Hill','γ 矩阵','矩阵指数','广播','说话'];
+const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','plan:curve:ReLU','plan:curve:LIF','plan:curve:Hill','plan:tensor:1','plan:tensor:2','plan:tensor:3','event_broadcast','looks_say'];
+const sampleNames=['循环','foreach','根号','分数','方向与长度','神经激活','放电频率','Hill','γ 矩阵','矩阵指数','看中间值','广播','说话'];
 function remember(){
  history.push([current,structuredClone(states[current])]);
  if(history.length>100)history.shift();$('undo').disabled=false;

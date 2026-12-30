@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {groups} from './registry.mjs';
-const {curves,gammaWord,expandWord,exp2}=runInNewContext(['neurons.js','matrices.js'].map(f=>readFileSync(new URL(f,import.meta.url),'utf8')).join('\n')+'\n;({curves,gammaWord,expandWord,exp2})');
+const {curves,gammaWord,expandWord,exp2,probeValues}=runInNewContext(['neurons.js','matrices.js'].map(f=>readFileSync(new URL(f,import.meta.url),'utf8')).join('\n')+'\n;({curves,gammaWord,expandWord,exp2,probeValues})');
 const items=groups.flatMap(g=>g.items).filter(e=>e.fn);
 assert.deepEqual(items.map(e=>e.fn).sort(),Object.keys(curves).sort());
 for(const {fn,x,params} of items){
@@ -38,4 +38,10 @@ function check(d,p,basis,sign){
 for(let d=1;d<=9;d++)for(let p=0;p<=d;p++)for(const basis of ['X','Z'])for(const sign of [1,-1])check(d,p,basis,sign);
 for(const basis of ['Dirac','Weyl'])check(4,1,basis,1);
 assert.equal(gammaWord(64,1,63,'Z').word.length,32);
+const probe=(axis,t,level)=>Array.from(probeValues(axis,t,level).flat());
+assert.deepEqual(probe('Y',.5,0),['0','-1','1','0']);
+assert.deepEqual(probe('Y',.5,2),['0','−i','i','0']);
+assert.deepEqual(probe('X',.5,0),['0','−i','−i','0']);
+assert.deepEqual(probe('Z',.5,0),['−i','0','0','i']);
+assert.deepEqual(probe('Z',0,0),['1','0','0','1']);
 console.log('通过曲线、实二阶矩阵指数与复 Clifford 反对易检查');
