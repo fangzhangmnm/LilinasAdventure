@@ -77,7 +77,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 
 **模板**：正本只有写在积木上的那行字（`op_format` 的 `TEMPLATE`），槽是照它长出来的，名字是 `SLOT_` 加空的名字。`template.ts` 把字读成能填的东西，编辑器、解释器、打开文件用的是同一份。槽里是变量这类只有名字的积木时，`fold()` 把它画进字里、右边那个槽不显示；存的东西不变，还是接在槽里。遇到不是数的当 0 继续跑，出一条 warning。
 
-**switch**（v0.2.80）：点「＋ 分支」「＋ 否则」「−」都走 `switch-block.ts change()`：要拿掉的插口里有积木的先 `setAside()` 放到旁边，再改 `extraState`、重排各行、发一个 mutation 事件，同一步撤销。只碰这一块积木，随它的分支数涨。运行时 `vm.ts` 算一次值，照 `cases` 的顺序用 `compare()` 找第一支相同的。
+**如果和 switch 的分支**（v0.2.87）：点「＋」走 `branch-blocks.ts grow()`，没有「否则」时先弹菜单问；它和「−」都到 `change()`：要拿掉的插口里有积木的先 `setAside()` 放到旁边，再改 `extraState`、重排各行、发一个 mutation 事件，同一步撤销。画的时候 `block-lines.ts lineUp()` 把各行对齐成列。都只碰这一块积木，随它的分支数涨。运行时 `vm.ts`：「如果」照先后算条件，第一个成立的做，后面的不算；switch 算一次值，照 `cases` 的顺序用 `compare()` 找第一支相同的。
 
 **数学的规则**：一条规则只写一份，在 `calc.ts`（幂、根、函数、取余、角度）。数学积木从那里拿（`vm.ts calculated()`，按 `CALCS` 表走）。数学积木接到不是数的当 0、算不出数，都跳 warning；原有的加减乘除照 Scratch 不跳。「如果…那么…否则」只算选中的那一边，给出来的可以是文字。函数名存在积木的 `FN` 里，打开文件时认不得的名字整份拒开。
 

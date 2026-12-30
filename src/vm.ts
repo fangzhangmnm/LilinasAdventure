@@ -39,7 +39,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type SwitchShape } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching } from "./project.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
@@ -99,7 +99,7 @@ interface Node {
   ref: string;
   /** Of a "do": what it knows by name. */
   locals: readonly Param[];
-  /** Of a switch: the ids of its cases, in order. */
+  /** Of an if or a switch: the ids of its cases, in order. */
   cases: readonly string[];
 }
 /** A custom block and the hat it is defined under. */
@@ -116,7 +116,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: cur.type === SWITCH ? (cur.extraState as SwitchShape).cases : NO_CASES };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : NO_CASES };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -733,8 +733,11 @@ export class Vm {
       case "control_waituntil":
         while (still() && !toBool(val("COND"))) yield;
         return;
-      case "control_if": if (toBool(val("COND"))) yield* this.inside(t, id, "DO"); return;
-      case "control_ifelse": return yield* this.inside(t, id, toBool(val("COND")) ? "DO" : "ELSE");
+      case "control_if": case "control_ifelse": {
+        if (toBool(val("COND"))) return yield* this.inside(t, id, "DO");
+        const holds = n.cases.find((q) => toBool(val(CASE + q)));
+        return yield* this.inside(t, id, holds === undefined ? ELSE : CASE_DO + holds);
+      }
       case SWITCH: {
         const it = this.input(t, id, "VALUE", true), same = n.cases.find((q) => isEqual(it, this.input(t, id, CASE + q, true)));
         return yield* this.inside(t, id, same === undefined ? ELSE : CASE_DO + same);

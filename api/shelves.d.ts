@@ -5,6 +5,7 @@ export interface Item {
     type?: string;
     inputs?: Record<string, Json>;
     fields?: Json;
+    extraState?: Json;
     text?: string;
     callbackkey?: string;
     "web-class"?: string;

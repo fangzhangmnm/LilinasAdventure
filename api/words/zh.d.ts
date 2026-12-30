@@ -474,12 +474,11 @@ export declare const zh: {
         picture: string;
         sound: string;
     };
-    /** On the lines of a switch, and its buttons. */
+    /** On the lines of an if and a switch, and in the menu of their plus. */
+    elseIf: string;
     switchCase: string;
-    switchThen: string;
-    switchDefault: string;
+    otherwise: string;
     addCase: string;
-    addDefault: string;
     /** What is filled in on the blocks in the palette. The template has the slot in it. */
     samples: {
         hello: string;

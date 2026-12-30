@@ -325,7 +325,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.equal(tree[0].inputs.DO.block.type, "motion_move");
     // English, and the letters of the Chinese words; the way Scratch users type them
     await page.mouse.move(700, 500);
-    for (const [typed, first] of [["repeat", /重复执行.*次/], ["chongfu", /重复执行/], ["if", /如果.*那么/], ["ruguo", /如果/], ["ydcz", /移到.*锤子/]]) {
+    for (const [typed, first] of [["repeat", /重复执行.*次/], ["chongfu", /重复执行/], ["if", /如果/], ["ruguo", /如果/], ["ydcz", /移到.*锤子/]]) {
       await page.keyboard.press("Tab"); await page.waitForSelector(".finder");
       await page.keyboard.type(typed);
       assert.match(await rows.first().textContent(), first, typed);
@@ -971,34 +971,56 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
-  // ---- a switch: cases and a default come and go ----
-  both("switch", async (touch) => {
-    const u = await open({ width: 1133, height: 744 }, touch), { page, tap, take, saved } = u, WS = ".blocklySvg > .blocklyWorkspace";
+  // ---- if and switch: branches come and go ----
+  both("branches", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, tap, take, saved } = u, WS = ".blocklySvg > .blocklyWorkspace", hand = touch ? "touch" : "mouse";
     const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
-    const press = async (label, nth = 0) => { await tap(page.locator(`${WS} .control_switch > .la-press`, { hasText: label }).nth(nth)); };
-    const count = (label) => page.locator(`${WS} .control_switch > .la-press`, { hasText: label }).count();
+    const signs = (type, sign) => page.locator(`${WS} .${type} > .la-control`, { hasText: sign });
+    const press = async (type, sign, nth = 0) => { await tap(signs(type, sign).nth(nth)); };
+    const choose = async (label) => { await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: label })); };
+    const shot = (name) => page.screenshot({ path: `tmp/branches-${name}-${hand}.png` });
+    const bare = (v) => JSON.parse(JSON.stringify(v, (k, x) => (["id", "x", "y"].includes(k) ? undefined : x)));
+    /** Left edges of what the lines hold, rounded: one each if they stand in columns. */
+    const lefts = (type, what) => page.locator(`${WS} .${type} > ${what}`).evaluateAll((all) => [...new Set(all.map((e) => Math.round(e.getBoundingClientRect().left)))]);
+    const put = async (...list) => {
+      const q = await saved(); q.sprites[0].scripts.blocks = list;
+      await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(900);
+    };
+
     await take("控制结构", "control_switch", { x: 420, y: 200 });
     let [b] = await blocks(); const [one, two] = b.extraState.cases, typed = (id) => b.inputs[`CASE_${id}`].shadow.fields.TEXT;
     assert.deepEqual([b.extraState.cases.length, b.extraState.default, typed(one), typed(two)], [2, undefined, "1", "2"]);
-    await press("分支"); await press("否则"); [b] = await blocks();
-    assert.deepEqual([b.extraState.cases.slice(0, 2), b.extraState.cases.length, b.extraState.default], [[one, two], 3, true]); assert.equal(await count("否则"), 0, "there is one default at most");
-    await page.screenshot({ path: `tmp/switch-${touch ? "touch" : "mouse"}.png` });
-    await press("−", 3); [b] = await blocks(); assert.equal(b.extraState.default, undefined); assert.equal(await count("否则"), 1);
+    await press("control_switch", "＋"); await shot("menu"); await choose("是……"); await press("control_switch", "＋"); await choose("否则"); [b] = await blocks();
+    assert.deepEqual([b.extraState.cases.slice(0, 2), b.extraState.cases.length, b.extraState.default], [[one, two], 3, true]);
+    await press("control_switch", "＋"); [b] = await blocks(); assert.equal(b.extraState.cases.length, 4, "with an else there is nothing to ask");
+    await shot("switch");
+    assert.equal((await lefts("control_switch", ".la-control")).length, 1, "the signs stand in a column");
+    await press("control_switch", "−", 4); [b] = await blocks(); assert.equal(b.extraState.default, undefined);
 
-    // something in every case, on both sides of it: the first goes, what was in it is put down, the second is still what it was
-    const q = await saved(), show = { block: { type: "looks_show", next: { block: { type: "looks_hide", extraState: { sameLine: true } } }, extraState: { sameLine: true } } };
-    q.sprites[0].scripts.blocks = [{ type: "control_switch", x: 60, y: 40, extraState: { cases: ["a", "b"], default: true }, inputs: { VALUE: { shadow: { type: "la_text", fields: { TEXT: "" } } },
-      CASE_a: { shadow: { type: "la_text", fields: { TEXT: "上" } }, block: { type: "motion_x" } }, DO_a: show, CASE_b: { shadow: { type: "la_text", fields: { TEXT: "下" } } }, DO_b: { block: { type: "looks_nextcostume" } }, ELSE: { block: { type: "looks_hide" } } } }];
-    await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(900);
-    const bare = (v) => JSON.parse(JSON.stringify(v, (k, x) => (["id", "x", "y"].includes(k) ? undefined : x))), was = bare(await blocks());
-    await page.screenshot({ path: `tmp/switch-full-${touch ? "touch" : "mouse"}.png` });
-    await press("−", 0); let all = await blocks(); b = all.find((r) => r.type === "control_switch");
+    // an if grows the same way; what an older file has as if … else is as it was
+    const key = (KEY) => ({ block: { type: "sensing_key", fields: { KEY } } });
+    await put({ type: "control_if", x: 60, y: 40, inputs: { COND: key("a") } }, { type: "control_ifelse", x: 60, y: 420, inputs: { COND: key("b"), ELSE: { block: { type: "looks_hide" } } } });
+    b = (await blocks())[0]; assert.equal(b.extraState, undefined);
+    await press("control_if", "＋"); await choose("否则如果"); await press("control_if", "＋"); await choose(/^否则$/); await press("control_if", "＋");
+    await press("control_ifelse", "＋"); let all = await blocks();
+    assert.deepEqual([all[0].extraState.cases.length, all[0].extraState.default, all[1].extraState.cases.length, all[1].inputs.ELSE.block.type], [2, true, 1, "looks_hide"]);
+    assert.deepEqual([await signs("control_if", "−").count(), await signs("control_ifelse", "−").count()], [3, 1], "the else of an older one cannot go");
+    await shot("if");
+
+    // something in every branch, on both sides of it: the first goes, what was in it is put down, the second is still what it was
+    const show = { block: { type: "looks_show", next: { block: { type: "looks_hide", extraState: { sameLine: true } } }, extraState: { sameLine: true } } }, text = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } });
+    const beside = (type) => ({ block: { type, extraState: { sameLine: true } } });
+    await put({ type: "control_switch", x: 60, y: 40, extraState: { cases: ["a", "b"], default: true }, inputs: { VALUE: text(""), CASE_a: { ...text("上"), block: { type: "motion_x" } }, DO_a: show, CASE_b: text("下"), DO_b: { block: { type: "looks_nextcostume" } }, ELSE: { block: { type: "looks_hide" } } } },
+      { type: "control_if", x: 60, y: 340, extraState: { cases: ["a", "b"], default: true }, inputs: { COND: key("a"), DO: beside("looks_show"), CASE_a: { block: { type: "op_and", inputs: { A: key("b"), B: key("c") } } }, DO_a: beside("looks_hide"), DO_b: beside("looks_nextcostume"), ELSE: beside("looks_show") } });
+    await shot("full");
+    assert.equal((await lefts("control_if", ".la-control")).length, 1); assert.equal((await lefts("control_if", ".blocklyDraggable:not(.sensing_key):not(.op_and)")).length, 1, "and so does what is done, to the right of them");
+    const was = bare(await blocks());
+    await press("control_switch", "−", 0); all = await blocks(); b = all.find((r) => r.type === "control_switch");
     assert.deepEqual(b.extraState, { cases: ["b"], default: true }); assert.equal(b.inputs.DO_b.block.type, "looks_nextcostume"); assert.equal(typed("b"), "下");
-    assert.deepEqual(all.map((r) => r.type).sort(), ["control_switch", "looks_show", "motion_x"]); assert.equal(all.find((r) => r.type === "looks_show").next.block.type, "looks_hide");
-    assert.equal(await count("−"), 1, "the last case stays: only the default can go");
-    await page.screenshot({ path: `tmp/switch-aside-${touch ? "touch" : "mouse"}.png` });
+    assert.deepEqual(all.map((r) => r.type).sort(), ["control_if", "control_switch", "looks_show", "motion_x"]); assert.equal(all.find((r) => r.type === "looks_show").next.block.type, "looks_hide");
+    await shot("aside");
     await page.locator("#undo").click(); assert.deepEqual(bare(await blocks()), was, "one undo brings all of it back");
-    await page.locator("#redo").click(); all = await blocks(); assert.equal(all.length, 3);
+    await page.locator("#redo").click(); all = await blocks(); assert.equal(all.length, 4);
     await page.reload(); await page.waitForSelector("#app:not([inert])"); assert.deepEqual(bare(await blocks()), bare(all));
     assert.deepEqual(u.errors, []);
     await u.context.close();
@@ -1646,7 +1668,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.waitForTimeout(700);
     await hand.twice(await onCode("procedures_call"));
     assert.deepEqual((await pos("莉莉娜"))[1], y0 + 25);
-    assert.equal(await page.locator("#bar-warn").count(), 0);
+    assert.match(await page.locator("#bar-warn").textContent(), /空/, "the condition of the call is still empty, and that is said");
     await page.screenshot({ path: `tmp/custom-${how}.png` });
 
     // something in the true / false socket, then that parameter goes: it is put aside, and undo brings all of it back
@@ -2260,6 +2282,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.equal((await blocks()).filter((b) => b.type === "data_get" && b.fields.VAR.id === "H").length, 2, "what was found is one more block that names it");
     const label = () => middle(page.locator(`${WS} [data-id="B"] .la-alias`).first());
     await hand.press(await label()); for (const key of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${key}`);
+    await page.waitForTimeout(1200); // it is not saved at once
     let all = (await blocks()).filter((b) => b.type === "data_board");
     assert.deepEqual(all.map((b) => b.extraState), [{ cells: ["H"] }, undefined], "a variable is on one board");
     await hand.carry(await label(), async (move) => move(await middle(page.locator("#sprites .card", { hasText: "锤子" }))));

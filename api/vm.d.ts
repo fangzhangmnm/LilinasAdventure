@@ -51,7 +51,7 @@ interface Node {
     ref: string;
     /** Of a "do": what it knows by name. */
     locals: readonly Param[];
-    /** Of a switch: the ids of its cases, in order. */
+    /** Of an if or a switch: the ids of its cases, in order. */
     cases: readonly string[];
 }
 /** A custom block and the hat it is defined under. */

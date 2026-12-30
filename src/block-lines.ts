@@ -171,6 +171,10 @@ function fill(start: Block): void {
   }
 }
 
+const linedUp = new Set<string>();
+/** Blocks with several mouths, each with a head of the same make: what is on the heads stands in columns. */
+export function letLineUp(types: Iterable<string>): void { for (const type of types) linedUp.add(type); }
+
 /** How much of a block shows over what stands to the right of its head, and under it and behind it if `closed`. */
 const RIM = 8;
 
@@ -214,8 +218,40 @@ export class LinesInfo extends Blockly.zelos.RenderInfo {
       if (first && Blockly.blockRendering.Types.isField(first) && startsRow((first as Blockly.blockRendering.Field).parentInput)) row.elements.unshift(new Blockly.blockRendering.InRowSpacer(this.constants_, this.constants_.STATEMENT_INPUT_PADDING_LEFT));
     }
   }
+  /** The heads of its mouths in columns: words, value, and what stands last. A head without a value leaves that column empty. What is to the right of a head begins after the last column. */
+  private lineUp(): void {
+    const { Types } = Blockly.blockRendering, columns: { row: Blockly.blockRendering.Row; at: number }[][] = [[], [], []];
+    for (const row of this.inputRows) {
+      const on = row.elements.flatMap((e, at) => (Types.isSpacer(e) ? [] : [at]));
+      if (row.hasStatement || !on.length || !Types.isField(row.elements[on[0]!]!)) continue;
+      columns[0]!.push({ row, at: on[0]! });
+      if (on.length === 3) columns[1]!.push({ row, at: on[1]! });
+      if (on.length > 1) columns[2]!.push({ row, at: on.at(-1)! });
+    }
+    const left = ({ row, at }: { row: Blockly.blockRendering.Row; at: number }): number => row.elements.slice(0, at).reduce((x, e) => x + e.width, 0);
+    for (const column of columns.slice(1)) {
+      const furthest = Math.max(...column.map(left));
+      for (const c of column) c.row.elements[c.at - 1]!.width += furthest - left(c);
+    }
+  }
+  /** A line with only words on it, between two mouths, is made lower than the others. Not where they are heads of the same make. */
+  protected override finalizeVerticalAlignment_(): void {
+    const c = this.constants_, plain = linedUp.has(this.block_.type) ? this.inputRows.filter((r) => !r.hasStatement).map((row) => ({ row, height: row.height })) : [];
+    super.finalizeVerticalAlignment_();
+    for (const { row, height } of plain) {
+      if (row.height === height) continue;
+      const at = this.rows.indexOf(row);
+      row.height = c.FIELD_BORDER_RECT_HEIGHT;
+      for (const gap of [this.rows[at - 1]!, this.rows[at + 1]!]) gap.height += c.SMALL_PADDING;
+    }
+  }
+  /** Whether a socket under a mouth is moved in, out of the way of the notch above it. */
+  protected get clearsNotch(): boolean { return true; }
   protected override adjustXPosition_(): void {
+    const under = this.clearsNotch ? [] : this.rows.filter((_, i) => i > 2 && (this.rows[i - 1] as Blockly.blockRendering.SpacerRow).followsStatement).flatMap((r) => r.elements.map((e) => ({ e, width: e.width })));
     super.adjustXPosition_();
+    for (const { e, width } of under) e.width = width;
+    if (linedUp.has(this.block_.type)) this.lineUp();
     const T = Blockly.blockRendering.Types, sum = (es: { width: number }[]): number => es.reduce((x, e) => x + e.width, 0);
     const column: { row: Blockly.blockRendering.Row; at: number }[] = [];
     for (const [i, row] of this.inputRows.entries()) {

@@ -6,6 +6,7 @@
 // Saved in extraState: { breaks: [names of inputs] }. The name of an input that is not there, or has no words, means nothing.
 // created 2026-12-27 by Claude Code
 import * as Blockly from "blockly/core";
+import { paint, roundedBox, unpaint } from "./controls.ts";
 
 export type Block = Blockly.BlockSvg & { breaks?: string[] };
 const VALUE = Blockly.inputs.inputTypes.VALUE;
@@ -69,7 +70,7 @@ export function letBreakBefore(table: Readonly<Record<string, readonly string[] 
 // ---- the plate behind a name: what can be taken hold of --------------------------------------------------
 
 /** How far it reaches past the words, how high it is, and how narrow it may get: a comma has to be hit by a finger. */
-const REACH = 5, HEIGHT = 28, LEAST = 20;
+const REACH = 5, HEIGHT = 26, LEAST = 20;
 const plates = new WeakMap<Element, Blockly.Input>();
 /** After the words of `field` are in their place. */
 export function drawPlate(field: Blockly.Field, width: number, height: number): void {
@@ -78,11 +79,9 @@ export function drawPlate(field: Blockly.Field, width: number, height: number): 
   if (!root || !b) return;
   const yes = !b.isInFlyout && !b.isInsertionMarker() && input !== null && nameOf(input) === field;
   root.classList.toggle("la-name", yes);
-  const there = root.querySelector(".la-plate");
-  if (!yes) { there?.remove(); return; }
-  const plate = there ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.RECT, { class: "la-plate", rx: 6, ry: 6 }), w = Math.max(LEAST, width + 2 * REACH);
-  for (const [k, v] of Object.entries({ x: (width - w) / 2, y: (height - HEIGHT) / 2, width: w, height: HEIGHT })) plate.setAttribute(k, String(v));
-  if (!there) root.prepend(plate);
+  if (!yes) { unpaint(root); return; }
+  const w = Math.max(LEAST, width + 2 * REACH), plate = paint(root, roundedBox((width - w) / 2, (height - HEIGHT) / 2, w, HEIGHT, 6), "piece", b.getColour());
+  plate.classList.add("la-plate");
   plates.set(plate, input!);
 }
 /** The parameter whose name this is. */

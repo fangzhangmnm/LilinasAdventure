@@ -15,10 +15,10 @@
 // shared variable is deleted only when no scripts import it.
 // created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
-import { SHOULDER, compact, outlineOf } from "./block-look.ts";
+import { SHOULDER } from "./block-look.ts";
 import { ask, choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
-import { Button, Plate } from "./button-field.ts";
+import { Control } from "./controls.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, cellsOf, isBoard, isCellBlock } from "./project.ts";
 import { T } from "./strings.ts";
@@ -80,64 +80,15 @@ const scriptsOf = (b: Blockly.Block): Blockly.WorkspaceSvg => (b.workspace as Bl
 /** The board something stands on. */
 const boardOf = (f: Blockly.Field): Board => f.getSourceBlock() as Board;
 
-/** The name of a variable. It looks like the block that comes off it when it is dragged; tapped, it asks what to do with the variable. */
-class NameTile extends Plate {
-  private outline: SVGPathElement | null = null;
-  readonly variable: string;
-  /** Of a shared one that is not imported: nothing comes off it. */
-  readonly out: boolean;
-  constructor(variable: string, name: string, out = false) { super(name); this.variable = variable; this.out = out; }
-  protected override initView(): void {
-    this.outline = createSvgElement(Svg.PATH, {}, this.fieldGroup_);
-    this.createTextElement_();
-    this.textContent_!.nodeValue = this.getValue(); // now: the others on the board ask how wide this one is
-    this.fieldGroup_!.classList.add("la-cell");
-    this.fieldGroup_!.classList.toggle("la-out", this.out);
-    this.fieldGroup_!.setAttribute(OF, this.variable);
-  }
+/** The name of a variable, or, of a shared one that is not imported, only what it is called: nothing comes off that. Tapped, it asks what to do with the variable. */
+class NameTile extends Control {
+  constructor(variable: string, name: string, out = false) { super(out ? "absent" : "piece", name, (b) => void cellMenu(b as Board, variable), variable); }
+  protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-cell"); }
   /** All on a board are as wide as the widest, so that what they are stands in a column. */
-  protected override updateSize_(): void {
-    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words();
-    const widest = Math.max(text, ...[...boardOf(this).getFields()].map((f) => (f instanceof NameTile ? f.words() : 0)));
-    const w = compact() ? Math.max(32, widest + 20) : Math.max(40, widest + 28);
-    this.size_ = new Size(w, h);
-    this.positionTextElement_((w - text) / 2, text);
-    this.outline?.setAttribute("d", outlineOf([], this, w, h));
-  }
-  protected override showEditor_(): void { void cellMenu(boardOf(this), this.variable); }
+  protected override wide(): number { return Math.max(super.wide(), ...[...boardOf(this).getFields()].map((f) => (f instanceof NameTile ? f.alone() : 0))); }
+  private alone(): number { return super.wide(); }
 }
-
-/** What a variable is right now. Tapped, it asks for something else. */
-class ValueBox extends Plate {
-  private box: SVGRectElement | null = null;
-  readonly variable: string;
-  constructor(variable: string, text: string) { super(text); this.variable = variable; }
-  protected override initView(): void {
-    this.box = createSvgElement(Svg.RECT, {}, this.fieldGroup_);
-    this.createTextElement_();
-    this.fieldGroup_!.classList.add("la-value");
-    this.fieldGroup_!.setAttribute(OF, this.variable);
-  }
-  protected override updateSize_(): void {
-    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words(), w = Math.max(44, text + 18), r = compact() ? 6 : h / 2;
-    this.size_ = new Size(w, h);
-    this.positionTextElement_((w - text) / 2, text);
-    for (const [k, v] of Object.entries({ width: w, height: h, rx: r, ry: r })) this.box?.setAttribute(k, String(v));
-  }
-  show(text: string): void { if (text !== this.getValue()) this.setValue(text); }
-  protected override showEditor_(): void { boards.edit(this.variable); }
-}
-
-/** A button on a board. */
-class Press extends Button {
-  /** The variable it is about, if there is one. */
-  readonly variable: string | undefined;
-  constructor(text: string, run: (b: Board) => void, variable?: string) { super(text, run as (b: Blockly.BlockSvg) => void); this.variable = variable; }
-  protected override initView(): void {
-    super.initView();
-    if (this.variable) this.fieldGroup_!.setAttribute(OF, this.variable);
-  }
-}
+const button = (text: string, run: (b: Board) => void, variable?: string): Control => new Control("press", text, run as (b: Blockly.BlockSvg) => void, variable);
 
 const untitled = (b: Blockly.Block): string => ({ own: T.boardUntitled, constant: T.constantBoardUntitled, shared: T.importBoardUntitled })[kindOn(b)];
 /** What a board is called, written on its head like the words on a hat. While it is called nothing, it says what it is. Changed in the menu of the block. */
@@ -183,9 +134,9 @@ class NameOnly extends Blockly.FieldVariable {
 class BoardDrag extends Blockly.dragging.BlockDragStrategy {
   protected override getTargetBlock(): Blockly.BlockSvg {
     if (!this.block.isInFlyout) for (const f of this.block.getFields()) {
-      const tile = f instanceof NameTile && !f.out ? f.getSvgRoot() : null;
+      const tile = f instanceof NameTile && f.kind === "piece" ? f.getSvgRoot() : null;
       if (!pressedOn(tile)) continue;
-      const piece = pieceOver(tile, this.block.workspace, nameBlock((f as NameTile).variable, this.block.type));
+      const piece = pieceOver(tile, this.block.workspace, nameBlock((f as NameTile).variable!, this.block.type));
       piece.render();
       return piece;
     }
@@ -197,8 +148,8 @@ class BoardDrag extends Blockly.dragging.BlockDragStrategy {
 
 function build(b: Board): void {
   b.appendEndRowInput(HEAD).appendField(new TitleField("", "la-alias"), TITLE).appendField(new Blockly.FieldLabel(""), WHOSE);
-  const last = b.appendDummyInput(ADD).appendField(new Press("＋", (q) => void add(q)));
-  if (b.type === IMPORT_BOARD && !b.isInFlyout) last.appendField(new Press("", fold), OTHERS);
+  const last = b.appendDummyInput(ADD).appendField(button("＋", (q) => void add(q)));
+  if (b.type === IMPORT_BOARD && !b.isInFlyout) last.appendField(button("", fold), OTHERS);
 }
 /** Boards of imports that do not list what is not imported, by id. Only for looking, and only for now: not saved. */
 const folded = new Set<string>();
@@ -210,18 +161,18 @@ const notImported = (ws: Blockly.Workspace): string[] => { const here = importsO
 /** A line for each variable that is on it; on a board of imports one for each that could be as well. Only when the names or their order have changed. */
 function lay(b: Board): void {
   const all = boards.all(), rows = cellsOn(b), imports = b.type === IMPORT_BOARD && !b.isInFlyout, others = imports ? notImported(b.workspace) : [], shown = folded.has(b.id) ? [] : others;
-  if (imports) quietly(() => { (b.getField(OTHERS) as Press).show(T.notImportedCount(others.length, shown.length === others.length)); });
+  if (imports) quietly(() => { (b.getField(OTHERS) as Control).show(T.notImportedCount(others.length, shown.length === others.length)); });
   const now = JSON.stringify([rows, shown].map((ids) => ids.map((id) => [id, all.get(id)!.name])));
   if (now === b.laid) return;
   b.laid = now;
   quietly(() => {
     for (const i of [...b.inputList]) if (i.name.startsWith(ROW) || i.name.startsWith(OUT)) b.removeInput(i.name, true);
     for (const id of rows) {
-      const v = all.get(id)!, line = b.appendEndRowInput(ROW + id).appendField(new NameTile(id, v.name)).appendField(new ValueBox(id, v.value));
-      if (imports) line.appendField(new Press(useOf(b.workspace, id), (q) => seek(q, id), id));
+      const v = all.get(id)!, line = b.appendEndRowInput(ROW + id).appendField(new NameTile(id, v.name)).appendField(new Control("value", v.value, () => boards.edit(id), id));
+      if (imports) line.appendField(button(useOf(b.workspace, id), (q) => seek(q, id), id));
       b.moveInputBefore(ROW + id, ADD);
     }
-    for (const id of shown) b.appendEndRowInput(OUT + id).appendField(new NameTile(id, all.get(id)!.name, true)).appendField(new Press(T.importIt, (q) => step(() => change(q, [...without(q, id), id]))));
+    for (const id of shown) b.appendEndRowInput(OUT + id).appendField(new NameTile(id, all.get(id)!.name, true)).appendField(button(T.importIt, (q) => step(() => change(q, [...without(q, id), id]))));
   });
 }
 
@@ -234,7 +185,7 @@ export function paintBoards(ws: Blockly.WorkspaceSvg): void {
     quietly(() => {
       const of = { own: whose, constant: "", shared: T.importedCount(cellsOn(b).length) }[kindOn(b)];
       if (b.getFieldValue(WHOSE) !== of) b.setFieldValue(of, WHOSE);
-      for (const f of b.getFields()) if (f instanceof ValueBox) f.show(all.get(f.variable)?.value ?? ""); else if (f instanceof Press && f.variable) f.show(useOf(ws, f.variable));
+      for (const f of b.getFields()) if (f instanceof Control && f.variable) { if (f.kind === "value") f.show(all.get(f.variable)?.value ?? ""); else if (f.kind === "press") f.show(useOf(ws, f.variable)); };
     });
   }
 }
@@ -281,7 +232,7 @@ function bring(ws: Blockly.WorkspaceSvg, b: Blockly.BlockSvg): void {
 function letImportsLight(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
   host.addEventListener("pointerover", (e) => {
     if (pinned || e.pointerType !== "mouse" || ws.isDragging()) return;
-    const cell = e.target instanceof Element && !e.target.closest(".blocklyFlyout") ? e.target.closest(`.${IMPORT_BOARD} > [${OF}]:not(.la-out)`) : null;
+    const cell = e.target instanceof Element && !e.target.closest(".blocklyFlyout") ? e.target.closest(`.${IMPORT_BOARD} > [${OF}]:not(.la-absent)`) : null;
     if (cell || lit.length) light(cell ? usesOf(ws, cell.getAttribute(OF)!).map(userOf) : []);
   });
   window.addEventListener("pointerdown", () => { if (lit.length) light([]); }, true);

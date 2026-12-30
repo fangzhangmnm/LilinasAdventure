@@ -1,13 +1,14 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.35.0";
+export declare const FORMAT_VERSION = "1.36.0";
 /** The names of the inputs of a case are these and its id. */
-export declare const SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
-export interface SwitchShape {
-    cases: string[];
+export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
+export interface Branches {
+    cases?: string[];
     default?: true;
 }
+export declare const isBranching: (type: string) => boolean;
 /** One block as Blockly serializes it. */
 export interface BlockState {
     type: string;
