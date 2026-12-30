@@ -56,7 +56,7 @@ const positions=sections.flat().flatMap(([,names])=>names).filter(n=>{const e=gr
 const responses=groups.flatMap(g=>g.items).filter(e=>e.fn);
 assert.equal(new Set(responses.map(e=>e.fn)).size,responses.length);
 for(const e of responses)assert(e.x.length===5&&e.params.every(p=>p.length===5));
-const stamp='GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东';
+const originalStamp='GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东';
 const W=1620,M=22,C=516,G=14;
 const ink='#192b40',muted='#44576a',green='#067165',blue='#215da4',amber='#98520b',purple='#6f358c';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -76,7 +76,7 @@ function begin(title,note){
  text(W-M,38,'莉莉娜    /    '+version+'    ·    0'+(pages.length+1)+' / 02',17,blue,700,'end');
  line(M,55,W-M,55,ink,2)
 }
-function end(file,title,height,note){
+function end(file,title,height,note,stamp=originalStamp){
  const h=Math.ceil(height);
  line(M,h-39,W-M,h-39,ink);
  text(M,h-14,note,15,muted);text(W-M,h-14,stamp,14,muted,500,'end');
@@ -161,7 +161,9 @@ const x2=M+col+G;
 let l=table(M,68,col,'语言核心   /   写下什么，按什么顺序做',blue,[
  ['顺序与分支','按次序执行。条件分支选一段做。算式里的选择只算被选中的一边。'],
  ['循环','次数在入口读取并四舍五入。while 每圈开始前检查，do until 做完一圈才检查。','「一直重复」没有后接口。循环体中途等待时，外层不会重新检查条件。'],
- ['例程与局部','自制积木接收参数，「做」可以声明局部名字。调用和返回有自己的边界。','「执行并 return」把当前位置交给被调用者。return 只离开当前这一层。'],
+ ['分工已定','事件脚本决定何时开始。例程定义输入和输出，协程保存执行进度。','「做」划出可抽取、可消融的边界。张量承载多维数值。'],
+ ['执行模型已定','底层统一支持挂起。编译器证明一段代码不会挂起后，可优化为普通调用。'],
+ ['例程与局部','自制积木接收参数，「做」可以声明局部名字。「做」不截住 return。','「执行并 return」把当前位置交给被调用者。return 只离开当前这一层。'],
  ['协程与消息','广播可同时唤起多段脚本。「并等待」等这批接收脚本。给自己只通知本实例。','等待广播从此刻等下一次消息。允许打断的区域能在内部等待时被中止。'],
  ['值与状态','数、文字和真假可以接到输入槽。变量存状态，读值时取当时的内容。','列表已定为一等值。仓主要逐项遍历 foreach，相关积木还在试验。']
 ]);
@@ -173,6 +175,7 @@ l=table(M,l,col,'运行时与周边   /   换宿主要重新核对什么',green,
 ]);
 let r=table(x2,68,col,'接线与作用域   /   一条全语言规则',purple,[
  ['来源决定身份','读数按来源标识识别。显示名相同也不能顺手接到另一格。','求和与求积的下标只在每一项内有效，自己的上下限读不到它。'],
+ ['定义一次','写下「攻击」就能在本角色里调用。调用积木由定义生成，无需另行登记。','熊什么时候出招，写在各个调用处。想改这一招的动作，只改定义。'],
  ['失去来源','仓主已定，失去来源的线自动断开，接收槽留空。其余接线保留。','能否删除来源是另一个决定。空槽如何运行也要单独确定。'],
  ['程序现状','参数或求和下标越界时，解释器仍可能提示后取 0。自动断线还未全面实现。','foreach 的 item、for 的 i、逐对遍历的 k 和 v，建议只在各自循环体内可用。']
 ]);
@@ -194,7 +197,7 @@ y=table(M,y,W-2*M,'积木商城   /   同一件事可以从几个地方找到',i
  ['归并与切换','按用途选函数，选好再长出槽。下拉改循环保留循环体。四则运算可以出现在几个展位，引用同一个定义。'],
  ['发现','让从未听过「广播」的人看到几段脚本可以一起开始。各展位独立选择陈列，还没做的用灰色占位摆着。搜索查全库。是否看见一个入口不改变作品的依赖。']
 ]);
-end('02-语言特性.svg','语言特性',y+41,'按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts');
+end('02-语言特性.svg','语言特性',y+41,'按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts','GPT-6（小版本、变体未知）· Codex · 2026-12-30 美东');
 const definitions=Object.entries(registry).map(([k,v])=>'const '+k+'='+JSON.stringify(v).replaceAll('<','\\u003c')+';').join('\n');
 const html=read('手册.template.html')
  .replaceAll('__VERSION__',version)
