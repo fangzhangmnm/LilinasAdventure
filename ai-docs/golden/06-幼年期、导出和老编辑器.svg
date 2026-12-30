@@ -1,0 +1,228 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1786" width="1620" height="1786" role="img" aria-labelledby="title desc" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title id="title">幼年期、导出和老编辑器</title><desc id="desc">三种文件各装什么，幼年期怎样读作品，到 5.0 时怎样还用 0.2 的编辑器，程序里谁认识谁，东西放哪才留得久，刀的先后。</desc>
+<!-- Claude Code · 2026-12-30（美东） · 修改同名 .gen.mjs 后重新生成 -->
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#40566b"/></marker></defs>
+<rect x="0" y="0" width="1620" height="1786" fill="#fafbf9" rx="0" stroke="none" stroke-width="1"/>
+<text x="22" y="43" font-size="33" fill="#192e43" font-weight="700" text-anchor="start">幼年期、导出和老编辑器</text>
+<text x="425" y="41" font-size="19" fill="#40566b" font-weight="600" text-anchor="start">莉莉娜    /    设计图。导出和老编辑器都还没做</text>
+<rect x="1204" y="19" width="122" height="27" fill="#dbf2eb" rx="3" stroke="none" stroke-width="1"/>
+<text x="1265" y="39" font-size="16" fill="#08685e" font-weight="700" text-anchor="middle">仓主定的</text>
+<rect x="1338" y="19" width="132" height="27" fill="#e6f0fd" rx="3" stroke="none" stroke-width="1"/>
+<text x="1404" y="39" font-size="16" fill="#215b99" font-weight="700" text-anchor="middle">Claude 的做法</text>
+<text x="1598" y="43" font-size="30" fill="#215b99" font-weight="700" text-anchor="end">06</text>
+<path d="M22 61H1598" fill="none" stroke="#192e43" stroke-width="2" stroke-linejoin="round"/>
+<rect x="22" y="75" width="1576" height="262" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
+<rect x="22" y="75" width="1576" height="42" fill="#08685e" rx="4" stroke="none" stroke-width="1"/>
+<text x="37" y="104" font-size="22" fill="white" font-weight="700" text-anchor="start">三种文件，各装什么</text>
+<text x="1584" y="103" font-size="17" fill="white" font-weight="600" text-anchor="end">仓主定的</text>
+<path d="M44 132H198L220 154V320H44Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M198 132V154H220" fill="none" stroke="#40566b" stroke-width="2"/>
+<text x="56" y="157" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">作品.json</text>
+<rect x="54" y="168" width="156" height="136" fill="#fff0dc" rx="4" stroke="#924708" stroke-width="1"/>
+<text x="132" y="243" font-size="19" fill="#924708" font-weight="700" text-anchor="middle">作品</text>
+<text x="242" y="162" font-size="24" fill="#192e43" font-weight="700" text-anchor="start">存成文件</text>
+<text x="242" y="199" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">照旧，一下就存</text>
+<text x="242" y="238" font-size="22" fill="#215b99" font-weight="700" text-anchor="start">0.19 MB（跳台）</text>
+<text x="242" y="278" font-size="18" fill="#192e43" font-weight="600" text-anchor="start">发给 AI 老师，一下午十份</text>
+<path d="M548 134v186" fill="none" stroke="#d1dde6" stroke-width="1" stroke-linejoin="round"/>
+<path d="M570 132H724L746 154V320H570Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M724 132V154H746" fill="none" stroke="#40566b" stroke-width="2"/>
+<text x="582" y="157" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">跳台.html</text>
+<rect x="580" y="168" width="156" height="65" fill="#dbf2eb" rx="4" stroke="#08685e" stroke-width="1"/>
+<text x="658" y="207.5" font-size="19" fill="#08685e" font-weight="700" text-anchor="middle">播放器</text>
+<rect x="580" y="239" width="156" height="65" fill="#fff0dc" rx="4" stroke="#924708" stroke-width="1"/>
+<text x="658" y="278.5" font-size="19" fill="#924708" font-weight="700" text-anchor="middle">作品</text>
+<text x="768" y="162" font-size="24" fill="#192e43" font-weight="700" text-anchor="start">只能玩</text>
+<text x="768" y="199" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">在「导出」里主动选</text>
+<text x="768" y="238" font-size="22" fill="#215b99" font-weight="700" text-anchor="start">约 0.3 MB</text>
+<text x="768" y="278" font-size="18" fill="#192e43" font-weight="600" text-anchor="start">发 itch，发朋友</text>
+<path d="M1074 134v186" fill="none" stroke="#d1dde6" stroke-width="1" stroke-linejoin="round"/>
+<path d="M1096 132H1250L1272 154V320H1096Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M1250 132V154H1272" fill="none" stroke="#40566b" stroke-width="2"/>
+<text x="1108" y="157" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">编辑器 0.2.html</text>
+<rect x="1106" y="168" width="156" height="91.625" fill="#e6f0fd" rx="4" stroke="#215b99" stroke-width="1"/>
+<text x="1184" y="220.8125" font-size="19" fill="#215b99" font-weight="700" text-anchor="middle">编辑器</text>
+<rect x="1106" y="265.625" width="156" height="38.375" fill="#dbf2eb" rx="4" stroke="#08685e" stroke-width="1"/>
+<text x="1184" y="291.8125" font-size="19" fill="#08685e" font-weight="700" text-anchor="middle">播放器</text>
+<text x="1294" y="162" font-size="24" fill="#192e43" font-weight="700" text-anchor="start">这一版的编辑器</text>
+<text x="1294" y="199" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">在「导出」里主动选</text>
+<text x="1294" y="238" font-size="22" fill="#215b99" font-weight="700" text-anchor="start">约 0.8 MB</text>
+<text x="1294" y="278" font-size="18" fill="#192e43" font-weight="600" text-anchor="start">灾难备份。里面没有作品</text>
+<rect x="22" y="353" width="1576" height="342" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
+<rect x="22" y="353" width="1576" height="42" fill="#08685e" rx="4" stroke="none" stroke-width="1"/>
+<text x="37" y="382" font-size="22" fill="white" font-weight="700" text-anchor="start">到了 5.0，怎么继续做 0.2 的游戏</text>
+<text x="1584" y="381" font-size="17" fill="white" font-weight="600" text-anchor="end">仓主定的</text>
+<text x="44" y="430" font-size="22" fill="#215b99" font-weight="700" text-anchor="start">0.2 这条线</text>
+<text x="44" y="457" font-size="17" fill="#40566b" font-weight="500" text-anchor="start">都是仓主手里的文件</text>
+<path d="M232 408H360L382 430V520H232Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M360 408V430H382" fill="none" stroke="#40566b" stroke-width="2"/>
+<text x="244" y="433" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">编辑器 0.2</text>
+<rect x="242" y="444" width="130" height="60" fill="#e6f0fd" rx="4" stroke="#215b99" stroke-width="1"/>
+<text x="307" y="481" font-size="19" fill="#215b99" font-weight="700" text-anchor="middle">编辑器</text>
+<text x="405" y="471" font-size="30" fill="#40566b" font-weight="700" text-anchor="middle">+</text>
+<path d="M428 408H556L578 430V520H428Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M556 408V430H578" fill="none" stroke="#40566b" stroke-width="2"/>
+<text x="440" y="433" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">作品 0.2</text>
+<rect x="438" y="444" width="130" height="60" fill="#fff0dc" rx="4" stroke="#924708" stroke-width="1"/>
+<text x="503" y="481" font-size="19" fill="#924708" font-weight="700" text-anchor="middle">作品</text>
+<path d="M590 464H668" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="680" y="430" width="236" height="68" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
+<text x="798" y="471" font-size="21" fill="#215b99" font-weight="700" text-anchor="middle">照常改、照常玩</text>
+<path d="M928 464H1006" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M1018 408H1146L1168 430V520H1018Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M1146 408V430H1168" fill="none" stroke="#40566b" stroke-width="2"/>
+<text x="1030" y="433" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">新作品 0.2</text>
+<rect x="1028" y="444" width="130" height="60" fill="#fff0dc" rx="4" stroke="#924708" stroke-width="1"/>
+<text x="1093" y="481" font-size="19" fill="#924708" font-weight="700" text-anchor="middle">作品</text>
+<text x="1196" y="440" font-size="19" fill="#192e43" font-weight="600" text-anchor="start">电脑上双击打开，断网也行。</text>
+<text x="1196" y="470" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">没有服务器，没有更新，</text>
+<text x="1196" y="497" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">每次打开也不用解决冲突。</text>
+<path d="M44 534H1576" fill="none" stroke="#aebecd" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 7"/>
+<text x="44" y="590" font-size="22" fill="#713c88" font-weight="700" text-anchor="start">5.0 这条线</text>
+<text x="44" y="617" font-size="17" fill="#40566b" font-weight="500" text-anchor="start">线上最新的那一版</text>
+<rect x="232" y="562" width="346" height="68" fill="#f0eaf8" rx="5" stroke="#713c88" stroke-width="2"/>
+<text x="405" y="603" font-size="21" fill="#713c88" font-weight="700" text-anchor="middle">莉莉娜 5.0</text>
+<path d="M503 522V552" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="610" y="588" font-size="19" fill="#192e43" font-weight="600" text-anchor="start">把 0.2 的作品拿给 5.0：读得懂就开，读不懂就拒开，说明原因，原件不动。</text>
+<text x="610" y="618" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">0.2 当成另一个平行宇宙的 alien 写的。5.0 里没有兼容分支，没有转换。</text>
+<rect x="23" y="656" width="1574" height="38" fill="#dbf2eb" rx="0" stroke="none" stroke-width="1"/>
+<text x="37" y="682" font-size="19" fill="#08685e" font-weight="600" text-anchor="start">两条线互不认识，所以 5.0 可以随便吃书，0.2 的游戏一样能接着做。</text>
+<rect x="22" y="711" width="1576" height="484" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
+<rect x="22" y="711" width="1576" height="42" fill="#08685e" rx="4" stroke="none" stroke-width="1"/>
+<text x="37" y="740" font-size="22" fill="white" font-weight="700" text-anchor="start">幼年期的快速开发：可以丢掉昨天的设计，要保住人手里那份原件</text>
+<text x="1584" y="739" font-size="17" fill="white" font-weight="600" text-anchor="end">仓主定的方向，Codex 整理成规范</text>
+<path d="M44 772H152L174 794V884H44Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M152 772V794H174" fill="none" stroke="#40566b" stroke-width="2"/>
+<text x="56" y="797" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">一份作品</text>
+<rect x="54" y="808" width="110" height="60" fill="#fff0dc" rx="4" stroke="#924708" stroke-width="1"/>
+<text x="109" y="845" font-size="19" fill="#924708" font-weight="700" text-anchor="middle">作品</text>
+<path d="M184 830H250" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="262" y="798" width="262" height="64" fill="#edf3f7" rx="5" stroke="#192e43" stroke-width="2"/>
+<text x="393" y="837" font-size="20" fill="#192e43" font-weight="700" text-anchor="middle">今天的定义读得懂吗？</text>
+<path d="M524 818H580V793H628" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M524 842H580V869H628" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="640" y="768" width="176" height="50" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="728" y="800" font-size="19" fill="#08685e" font-weight="700" text-anchor="middle">懂：照常打开</text>
+<text x="838" y="799" font-size="19" fill="#192e43" font-weight="600" text-anchor="start">每一份作品都只问这一句，不问它是哪天、哪一版写的。</text>
+<rect x="640" y="844" width="252" height="50" fill="#fbe5e2" rx="5" stroke="#a8322d" stroke-width="2"/>
+<text x="766" y="876" font-size="18" fill="#a8322d" font-weight="700" text-anchor="middle">不懂：拒开，说哪里不懂</text>
+<path d="M892 869H932" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="944" y="844" width="190" height="50" fill="#fff0dc" rx="5" stroke="#924708" stroke-width="2"/>
+<text x="1039" y="876" font-size="18" fill="#924708" font-weight="700" text-anchor="middle">原件原样存出来</text>
+<path d="M1134 869H1174" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="1186" y="844" width="150" height="50" fill="#fff0dc" rx="5" stroke="#924708" stroke-width="2"/>
+<text x="1261" y="876" font-size="18" fill="#924708" font-weight="700" text-anchor="middle">挑一份给 AI</text>
+<path d="M1336 869H1376" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="1388" y="844" width="188" height="50" fill="#fff0dc" rx="5" stroke="#924708" stroke-width="2"/>
+<text x="1482" y="876" font-size="18" fill="#924708" font-weight="700" text-anchor="middle">另写新的，原件不动</text>
+<rect x="23" y="914" width="1574" height="38" fill="#dbf2eb" rx="0" stroke="none" stroke-width="1"/>
+<text x="37" y="940" font-size="19" fill="#08685e" font-weight="600" text-anchor="start">例子  今天删掉一种积木。甲用过它，拒开。乙没用过，照开。程序不用知道两份都是昨天做的。</text>
+<rect x="44" y="968" width="496" height="38" fill="#e6f0fd" rx="4" stroke="none" stroke-width="1"/>
+<text x="58" y="994" font-size="20" fill="#215b99" font-weight="700" text-anchor="start">开发的人不用背</text>
+<rect x="58" y="1024" width="9" height="9" fill="#215b99" rx="2" stroke="none" stroke-width="1"/>
+<text x="78" y="1035" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">不留兼容分支，不写一版一版的转换</text>
+<rect x="58" y="1058" width="9" height="9" fill="#215b99" rx="2" stroke="none" stroke-width="1"/>
+<text x="78" y="1069" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">不猜，不悄悄补一块、改一个数</text>
+<rect x="58" y="1092" width="9" height="9" fill="#215b99" rx="2" stroke="none" stroke-width="1"/>
+<text x="78" y="1103" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">退役一种积木，不为它升大号</text>
+<rect x="58" y="1126" width="9" height="9" fill="#215b99" rx="2" stroke="none" stroke-width="1"/>
+<text x="78" y="1137" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">不留旧样本，不拿旧程序的输出当标准</text>
+<rect x="58" y="1160" width="9" height="9" fill="#215b99" rx="2" stroke="none" stroke-width="1"/>
+<text x="78" y="1171" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">研究只验证研究的问题，可以没有存档</text>
+<rect x="562" y="968" width="496" height="38" fill="#fbe5e2" rx="4" stroke="none" stroke-width="1"/>
+<text x="576" y="994" font-size="20" fill="#a8322d" font-weight="700" text-anchor="start">一定要守住</text>
+<rect x="576" y="1024" width="9" height="9" fill="#a8322d" rx="2" stroke="none" stroke-width="1"/>
+<text x="596" y="1035" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">打不开，眼前的作品和原文件都不动</text>
+<rect x="576" y="1058" width="9" height="9" fill="#a8322d" rx="2" stroke="none" stroke-width="1"/>
+<text x="596" y="1069" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">自动存档读不成：停写，先让人取回原文</text>
+<rect x="576" y="1092" width="9" height="9" fill="#a8322d" rx="2" stroke="none" stroke-width="1"/>
+<text x="596" y="1103" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">没点头之前，不往那一格上面盖</text>
+<rect x="576" y="1126" width="9" height="9" fill="#a8322d" rx="2" stroke="none" stroke-width="1"/>
+<text x="596" y="1137" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">同一版存的，同一版要能重开</text>
+<rect x="576" y="1160" width="9" height="9" fill="#a8322d" rx="2" stroke="none" stroke-width="1"/>
+<text x="596" y="1171" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">没存上就照实说没存上</text>
+<rect x="1080" y="968" width="496" height="38" fill="#dbf2eb" rx="4" stroke="none" stroke-width="1"/>
+<text x="1094" y="994" font-size="20" fill="#08685e" font-weight="700" text-anchor="start">开发的节奏</text>
+<rect x="1094" y="1024" width="9" height="9" fill="#08685e" rx="2" stroke="none" stroke-width="1"/>
+<text x="1114" y="1035" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">快档绿了就推开发版</text>
+<rect x="1094" y="1058" width="9" height="9" fill="#08685e" rx="2" stroke="none" stroke-width="1"/>
+<text x="1114" y="1069" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">碰到存和读，先跑红线再推</text>
+<rect x="1094" y="1092" width="9" height="9" fill="#08685e" rx="2" stroke="none" stroke-width="1"/>
+<text x="1114" y="1103" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">别的测试推完再补，整跑不挡路</text>
+<rect x="1094" y="1126" width="9" height="9" fill="#08685e" rx="2" stroke="none" stroke-width="1"/>
+<text x="1114" y="1137" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">推正式版要仓主点头</text>
+<rect x="1094" y="1160" width="9" height="9" fill="#08685e" rx="2" stroke="none" stroke-width="1"/>
+<text x="1114" y="1171" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">从哪天起承诺兼容，由仓主定</text>
+<g transform="translate(0 500)">
+<rect x="22" y="711" width="779" height="304" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
+<rect x="22" y="711" width="779" height="42" fill="#215b99" rx="4" stroke="none" stroke-width="1"/>
+<text x="37" y="740" font-size="22" fill="white" font-weight="700" text-anchor="start">程序里谁认识谁</text>
+<text x="787" y="739" font-size="17" fill="white" font-weight="600" text-anchor="end">Claude 的做法</text>
+<rect x="46" y="776" width="150" height="50" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
+<text x="121" y="808" font-size="19" fill="#215b99" font-weight="700" text-anchor="middle">编辑器</text>
+<rect x="46" y="848" width="150" height="50" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="121" y="880" font-size="19" fill="#08685e" font-weight="700" text-anchor="middle">播放器</text>
+<rect x="290" y="804" width="216" height="66" fill="#edf3f7" rx="5" stroke="#192e43" stroke-width="2"/>
+<text x="398" y="844" font-size="20" fill="#192e43" font-weight="700" text-anchor="middle">跑作品的模块</text>
+<path d="M196 801H240V828H280" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M196 873H240V846H280" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="528" y="797" font-size="18" fill="#192e43" font-weight="600" text-anchor="start">解释器、对象模型、</text>
+<text x="528" y="824" font-size="18" fill="#192e43" font-weight="600" text-anchor="start">JIT、AOT 都关在这里。</text>
+<text x="528" y="854" font-size="17" fill="#40566b" font-weight="500" text-anchor="start">只有一份，编辑器里玩</text>
+<text x="528" y="878" font-size="17" fill="#40566b" font-weight="500" text-anchor="start">和导出后玩一样。</text>
+<path d="M44 916H779" fill="none" stroke="#d1dde6" stroke-width="1" stroke-linejoin="round"/>
+<rect x="46" y="936" width="150" height="38" fill="#edf3f7" rx="5" stroke="#40566b" stroke-width="2"/>
+<text x="121" y="962" font-size="17" fill="#40566b" font-weight="700" text-anchor="middle">一组文件</text>
+<path d="M196 955H280" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="290" y="930" width="216" height="50" fill="#edf3f7" rx="5" stroke="#192e43" stroke-width="2"/>
+<text x="398" y="962" font-size="20" fill="#192e43" font-weight="700" text-anchor="middle">写成一个 HTML</text>
+<path d="M506 955H590" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M602 925H644L666 947V987H602Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M644 925V947H666" fill="none" stroke="#40566b" stroke-width="2"/>
+<text x="614" y="950" font-size="17" fill="#40566b" font-weight="700" text-anchor="start"></text>
+<text x="682" y="962" font-size="20" fill="#40566b" font-weight="700" text-anchor="start">.html</text>
+<text x="46" y="1003" font-size="17" fill="#40566b" font-weight="500" text-anchor="start">它只管订成一页，不知道里面是解释器还是作品。</text>
+<rect x="819" y="711" width="779" height="304" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
+<rect x="819" y="711" width="779" height="42" fill="#08685e" rx="4" stroke="none" stroke-width="1"/>
+<text x="834" y="740" font-size="22" fill="white" font-weight="700" text-anchor="start">放在哪里，能指望多久</text>
+<text x="1584" y="739" font-size="17" fill="white" font-weight="600" text-anchor="end">仓主定的</text>
+<rect x="843" y="764" width="612" height="58" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="859" y="801" font-size="20" fill="#08685e" font-weight="700" text-anchor="start">仓主手里的文件</text>
+<text x="1042" y="790" font-size="19" fill="#192e43" font-weight="700" text-anchor="start">真相都在这里</text>
+<text x="1042" y="813" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">编辑器 HTML、作品 JSON</text>
+<rect x="843" y="838" width="372" height="58" fill="#fff0dc" rx="5" stroke="#924708" stroke-width="2"/>
+<text x="859" y="875" font-size="20" fill="#924708" font-weight="700" text-anchor="start">我们的网站</text>
+<text x="1233" y="864" font-size="19" fill="#192e43" font-weight="700" text-anchor="start">给玩家多一个逃生口</text>
+<text x="1233" y="887" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">玩具不能指望我们</text>
+<rect x="843" y="912" width="180" height="58" fill="#fbe5e2" rx="5" stroke="#a8322d" stroke-width="2"/>
+<text x="859" y="949" font-size="20" fill="#a8322d" font-weight="700" text-anchor="start">浏览器里的存储</text>
+<text x="1041" y="938" font-size="19" fill="#192e43" font-weight="700" text-anchor="start">只当草稿</text>
+<text x="1041" y="961" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">比网站还短命</text>
+<text x="843" y="1000" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">条越长越能指望，不按比例。iPad 不为灾难备份专门设计，launcher 以后再说。</text>
+<rect x="22" y="1031" width="1576" height="208" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
+<rect x="22" y="1031" width="1576" height="42" fill="#215b99" rx="4" stroke="none" stroke-width="1"/>
+<text x="37" y="1060" font-size="22" fill="white" font-weight="700" text-anchor="start">先后</text>
+<text x="1584" y="1059" font-size="17" fill="white" font-weight="600" text-anchor="end">导出单的刀表</text>
+<rect x="44" y="1088" width="232" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
+<text x="160" y="1116" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">1  拿出跑作品的模块</text>
+<path d="M276 1109H328" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="336" y="1088" width="204" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
+<text x="438" y="1116" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">2  播放器</text>
+<rect x="44" y="1174" width="232" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
+<text x="160" y="1202" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">3  写成一个 HTML</text>
+<path d="M540 1109H608" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M160 1174V1152H760V1140" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="620" y="1088" width="280" height="42" fill="#f0eaf8" rx="5" stroke="#713c88" stroke-width="2"/>
+<text x="760" y="1116" font-size="18" fill="#713c88" font-weight="700" text-anchor="middle">4  存只能玩的</text>
+<path d="M276 1195H328" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="336" y="1174" width="244" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
+<text x="458" y="1202" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">5  原型：手工订一份</text>
+<path d="M580 1195H632" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="640" y="1174" width="260" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
+<text x="770" y="1202" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">6  取文件只走一个口</text>
+<path d="M900 1109H930V1144H952" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M900 1195H930V1160H952" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="960" y="1131" width="270" height="42" fill="#f0eaf8" rx="5" stroke="#713c88" stroke-width="2"/>
+<text x="1095" y="1159" font-size="18" fill="#713c88" font-weight="700" text-anchor="middle">7  存这一版的编辑器</text>
+<path d="M1230 1152H1282" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="1290" y="1131" width="266" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
+<text x="1423" y="1159" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">10  更新前先存一份</text>
+<text x="1290" y="1093" font-size="16" fill="#713c88" font-weight="600" text-anchor="start">紫色 = 仓主拿得到东西的刀</text>
+<text x="1290" y="1203" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">要先让老文件留到人点了更新再删</text>
+</g>
+<path d="M22 1755H1598" fill="none" stroke="#192e43" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="22" y="1777" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">出处  导出单 export-html.md，家族根 20261229-prototype-persistence.md，本仓测试分档。大小是 v0.2.69 和 v0.2.96 量的。</text>
+<text x="1598" y="1777" font-size="15" fill="#40566b" font-weight="500" text-anchor="end">Claude Code · 2026-12-30（美东）</text>
+</svg>

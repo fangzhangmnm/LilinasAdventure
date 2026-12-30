@@ -11,6 +11,7 @@
 | [语言特性](02-语言特性.svg) | 换宿主时保留什么，名字和接线怎样处理？ | [语言单](../workorders/language.md#语言核心与周边)、[解释器](../../src/vm.ts)、[接线规则原话](../talk/20261229-palette.md#循环和失去来源的线) |
 | [UI规范之积木](04-UI规范之积木.svg) | 槽、下拉、能拖的名字、按钮各长什么样？带好几张嘴的积木怎么排？下半页（早期，会很快吃书）：形状、颜色、小图标各说什么？ | [画法表](../../src/control-looks.ts)（页和程序读同一份）、[排行和对齐](../../src/block-lines.ts)。由[单独的生成器](04-UI规范之积木.gen.mjs)画，不进手册 HTML（Claude Code · 2026-12-29（美东）） |
 | [复数、矢量、矩阵和张量规则](05-复数、矢量、矩阵和张量规则.svg) | 数、轴和缓冲区怎么分？缩并与计算图的线分别表示什么？静态检查能保证什么？ | [值和错误](../workorders/values-errors.md#第-1-刀)与[讨论](../talk/20261229-types.md#从地图复数和插座再看静态验证)。已定指设计方向，试案不作实现承诺。 |
+| [幼年期、导出和老编辑器](06-幼年期、导出和老编辑器.svg) | 幼年期读不懂的作品怎么办，哪些不用背、哪些要守住？导出的三种文件各装什么，到 5.0 怎么继续用 0.2 的编辑器？ | [导出单](../workorders/export-html.md)、[幼年期的作品](../20261229-project-map.md#幼年期的作品)、家族根 `ai-docs/20261229-prototype-persistence.md`。[生成器](06-幼年期、导出和老编辑器.gen.mjs)从导出单读刀的先后和状态，刀表改了就重新生成。（Claude Code · 2026-12-30（美东）） |
 
 ## 手册试算的范围
 
@@ -56,4 +57,6 @@ node ai-docs/golden/math-check.mjs
 node ai-docs/golden/04-UI规范之积木.gen.mjs
 node ai-docs/golden/05-复数、矢量、矩阵和张量规则.gen.mjs
 node ai-docs/golden/05-复数、矢量、矩阵和张量规则.gen.mjs --check
+node ai-docs/golden/06-幼年期、导出和老编辑器.gen.mjs
+node ai-docs/golden/06-幼年期、导出和老编辑器.gen.mjs --check
 ```
