@@ -19,7 +19,7 @@
 //   op_sum, op_product: field INDEX, the name of what counts, which may be empty: then extraState has a number as well, a whole one from 1, and it is shown as an animal,
 //     by dummy-looks.ts; with a name there is no number. op_index is what counts in use. All three have extraState { index: id }; an op_index means the
 //     innermost sum or product around it with the same id, or a line of an op_textbook with that id.
-//   op_textbook: input BODY, and its value is that of the block. extraState { where: ids } for its lines "where x = …", in order, none without it; for each of them the
+//   op_textbook: input BODY, and its value is that of the block. extraState { where: ids } for its "where x = …", in order, none without it; for each of them the
 //     field NAME_ and its id, the name, and the input WHERE_ and its id, the value. Each is worked out once, from the top, before BODY; one can use those above it.
 //     How things are written in there is no part of the file.
 //   op_integral (inputs FROM, TO, EACH), op_derivative (AT, EACH), op_solve (AT, where it begins to look; EACH, what is to be 0): INDEX and extraState as on a sum.

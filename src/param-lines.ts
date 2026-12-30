@@ -9,7 +9,10 @@ import * as Blockly from "blockly/core";
 import { GRIP } from "./control-looks.ts";
 import { roundedBox } from "./controls.ts";
 
-export type Block = Blockly.BlockSvg & { breaks?: string[] };
+/** `lose`: the block can do without this parameter, and lets go of it with the value in it. */
+export type Block = Blockly.BlockSvg & { breaks?: string[]; lose?: (input: string) => void };
+/** The words in front of a parameter that have the grip somewhere else than in front of them: so far from their left end. */
+export interface Gripped { gripAt?: number }
 const VALUE = Blockly.inputs.inputTypes.VALUE;
 
 /** For each type of block: the inputs that can start a line, or "all": every one that has words of its own but the first. */
@@ -84,11 +87,11 @@ export function drawPlate(field: Blockly.Field, width: number, height: number): 
   root.classList.toggle("la-name", yes);
   const there = root.querySelector(":scope > .la-plate");
   if (!yes) { there?.remove(); root.querySelector(":scope > .la-grip")?.remove(); return; }
-  const w = Math.max(LEAST, width + BEFORE + REACH), plate = there ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "la-plate" });
-  plate.setAttribute("d", roundedBox(-BEFORE, (height - HEIGHT) / 2, w, HEIGHT, 6));
+  const at = (field as Gripped).gripAt ?? GRIP_AT, from = at - GRIP_AT - BEFORE, w = Math.max(LEAST, width + REACH - from), plate = there ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "la-plate" });
+  plate.setAttribute("d", roundedBox(from, (height - HEIGHT) / 2, w, HEIGHT, 6));
   if (!there) root.prepend(plate);
   const grip = root.querySelector(":scope > .la-grip") ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "la-grip", d: GRIP }, root);
-  grip.setAttribute("transform", `translate(${GRIP_AT} ${height / 2})`);
+  grip.setAttribute("transform", `translate(${at} ${height / 2})`);
   plates.set(plate, input!);
 }
 /** The parameter whose name this is. */

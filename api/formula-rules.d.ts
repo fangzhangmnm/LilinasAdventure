@@ -1,0 +1,18 @@
+/** Which sockets are written small, and with them all that is in there. */
+export declare const SMALL: Readonly<Record<string, readonly string[]>>;
+/** How firmly a value holds together, from a comparison to something that is closed by its own signs. */
+export declare const HOLDS: Readonly<Record<string, number>>;
+/** What a socket asks for: less than that is put in brackets. Those that are not here stand apart from everything, as what is over a line does. */
+export declare const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>>;
+/** Units of the workspace. Normal and small: the letters, the height of a line of them. */
+export declare const LETTER: readonly [22, 15], LINE: readonly [28, 20];
+export declare const FAMILY = "\"STIX Two Text\", \"Times New Roman\", Times, serif";
+/** On both sides of a number or a name, of a word, of a sign between two values. */
+export declare const PAD = 2, WORD = 4, SIGN = 5;
+/** Around a value that has others in it: so much of its layer is seen. */
+export declare const EDGE = 2;
+/** What is no layer to the eye: where its parts stand says enough. */
+export declare const FLAT: ReadonlySet<string>;
+/** From the axis at their left end. */
+export declare const SUM = "m 24 -10 v -6 h -24 l 13 16 l -13 16 h 24 v -6", PRODUCT = "m 0 -16 h 26 m -22 0 v 32 m 18 0 v -32";
+export declare const INTEGRAL = "m 20 -20 c -1 -8 -8 -8 -10 1 l -4 38 c -2 9 -7 9 -8 1";

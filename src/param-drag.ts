@@ -1,5 +1,6 @@
 // Dragging a parameter by its name: down, and it starts a new line of its block; back up behind the one before it, and it
 // joins that line again. The value in it goes along. Taken by the value, the value comes out as ever; taken anywhere else, the block moves.
+// Dragged onto the palette it is thrown away with its value, as a block is, if its block can do without it (`lose`); else it goes back.
 // While it is held the block is already laid out for the line the hand is nearest to, with a grey spot there.
 // created 2026-12-27 by Claude Code
 import * as Blockly from "blockly/core";
@@ -14,12 +15,12 @@ const FAR = 120;
 interface Rect { x: number; y: number; width: number; height: number }
 const { createSvgElement } = Blockly.utils.dom, { Svg } = Blockly.utils;
 
-/** What is seen of a parameter: its name, and the value in it or the empty socket. */
+/** What is seen of a parameter: its name and what else is written before its value, and the value in it or the empty socket. */
 function looks(input: Blockly.Input): { all: Element[]; edge: Element[] } {
-  const name = nameOf(input)!.getSvgRoot()!, b = input.getSourceBlock() as Block, v = input.connection?.targetBlock() as Blockly.BlockSvg | null;
-  if (v) return { all: [name, v.getSvgRoot()], edge: [name, v.pathObject.svgPath] };
+  const name = input.fieldRow.flatMap((f) => f.isVisible() && f.getSvgRoot() || []), b = input.getSourceBlock() as Block, v = input.connection?.targetBlock() as Blockly.BlockSvg | null;
+  if (v) return { all: [...name, v.getSvgRoot()], edge: [...name, v.pathObject.svgPath] };
   const socket = (b.pathObject as unknown as { outlines: Map<string, Element> }).outlines.get(input.name);
-  return { all: socket ? [name, socket] : [name], edge: socket ? [name, socket] : [name] };
+  return { all: socket ? [...name, socket] : name, edge: socket ? [...name, socket] : name };
 }
 function placeOf(input: Blockly.Input, ws: Blockly.WorkspaceSvg): Rect {
   const rs = looks(input).edge.map((q) => q.getBoundingClientRect());
@@ -30,14 +31,16 @@ function placeOf(input: Blockly.Input, ws: Blockly.WorkspaceSvg): Rect {
 
 /** `lit`: this press is about several blocks at once. */
 export function createParamDrag(ws: Blockly.WorkspaceSvg, lit: (e: PointerEvent) => boolean): void {
-  function take(input: Blockly.Input): { to: (dx: number, dy: number) => void; end: (keep: boolean) => void } {
+  function take(input: Blockly.Input): { to: (dx: number, dy: number, bin: boolean) => void; end: (keep: boolean) => void } {
     const b = input.getSourceBlock() as Block, was = b.breaks ?? [], here = b.getRelativeToSurfaceXY();
     const lists = [was.filter((q) => q !== input.name), [...was.filter((q) => q !== input.name), input.name]] as const, started = was.includes(input.name) ? 1 : 0;
     let now = -1;
     const set = (i: number): void => { b.breaks = [...lists[i]!]; redraw(b); now = i; };
     const from = placeOf(input, ws), { all } = looks(input);
 
-    const held = createSvgElement(Svg.G, { class: "la-held" }, ws.getCanvas());
+    const held = createSvgElement(Svg.G, { class: "la-held" }, ws.getLayerManager()!.getDragLayer()); // over the palette, too
+    let lost = false;
+    const bin = (on: boolean): void => { lost = on; held.classList.toggle("la-lose", on); ws.getInjectionDiv().classList.toggle("la-bin", on); };
     createSvgElement(Svg.RECT, { x: -4, y: -4, width: from.width + 8, height: from.height + 8, rx: 10, ry: 10, fill: b.getColour() }, held);
     const copies = createSvgElement(Svg.G, { transform: `translate(${here.x - from.x} ${here.y - from.y})` }, held);
     for (const q of all) {
@@ -59,18 +62,21 @@ export function createParamDrag(ws: Blockly.WorkspaceSvg, lit: (e: PointerEvent)
     }
     show(started);
     return {
-      to(dx, dy) {
+      to(dx, dy, over) {
+        bin(over && !!b.lose);
         const x = from.x + dx, y = from.y + dy;
         held.setAttribute("transform", `translate(${x} ${y})`);
         // straight down is enough: which of the two lines it is nearer to
         const [a, z] = places as [Rect, Rect], out = (v: number, p: number, q: number): number => Math.max(Math.min(p, q) - v, v - Math.max(p, q));
-        show(Math.max(out(x, a.x, z.x), out(y, a.y, z.y)) > FAR ? started : Math.abs(z.y - y) < Math.abs(a.y - y) ? 1 : 0);
+        show(lost || Math.max(out(x, a.x, z.x), out(y, a.y, z.y)) > FAR ? started : Math.abs(z.y - y) < Math.abs(a.y - y) ? 1 : 0);
       },
       end(keep) {
-        const to = keep ? now : started;
+        const to = keep ? now : started, gone = keep && lost;
+        bin(false);
         held.remove();
         bare();
         b.breaks = [...was];
+        if (gone) { redraw(b); b.lose!(input.name); return; }
         if (to === started) { redraw(b); return; }
         const group = Blockly.Events.getGroup();
         if (!group) Blockly.Events.setGroup(true);
@@ -95,10 +101,12 @@ export function createParamDrag(ws: Blockly.WorkspaceSvg, lit: (e: PointerEvent)
         if (ws.isDragging() || input.getSourceBlock().isDeadOrDying()) { over(false); return; }
         ws.cancelCurrentGesture();
         Blockly.getFocusManager().focusNode(input.getSourceBlock() as Block);
+        ws.recordDragTargets();
         held = take(input);
       }
       eat(e);
-      held.to(dx / ws.scale, dy / ws.scale);
+      const under = ws.getDragTarget(new Blockly.utils.Coordinate(e.clientX, e.clientY));
+      held.to(dx / ws.scale, dy / ws.scale, under !== null && (under === ws.getToolbox() as unknown || under === ws.getFlyout() as unknown));
     }, on);
     window.addEventListener("pointerup", (e) => { if (e.pointerId !== start.pointerId) return; if (held) eat(e); over(true); }, on);
     window.addEventListener("pointercancel", () => over(false), on);

@@ -433,7 +433,7 @@ export const en: Words = {
   elseIf: "else if", switchCase: "case", otherwise: "else", addCase: "case …",
   samples: { pie: "apple pie and apple juice", apple: "apple", pear: "pear", hello: "Hello!", joinA: "Lili", joinB: "na", template: "Hello, {name}!", slot: "name" },
 
-  formulaWhere: "where",
+  formulaAnd: ",",
   blocks: {
     op_textbook: "formula %1",
     event_onstage: "%1 when I come on stage",

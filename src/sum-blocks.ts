@@ -57,7 +57,8 @@ export function freshCopy(states: BlockState[], taken: ReadonlySet<number>): Blo
     if (b.type !== FORMULA || !linesOf(b).length) continue;
     const to = (name: string): string => { for (const lead of [WHERE, WHERE_NAME]) if (name.startsWith(lead)) return lead + fresh.get(name.slice(lead.length)); return name; };
     for (const id of linesOf(b)) fresh.set(id, crypto.randomUUID());
-    b.extraState = { ...(b.extraState as object), where: linesOf(b).map((id) => fresh.get(id)!) };
+    const { breaks } = b.extraState as { breaks?: string[] };
+    b.extraState = { ...(b.extraState as object), where: linesOf(b).map((id) => fresh.get(id)!), ...(breaks ? { breaks: breaks.map(to) } : {}) };
     for (const part of ["inputs", "fields"] as const) if (b[part]) (b as Record<string, unknown>)[part] = Object.fromEntries(Object.entries(b[part]!).map(([k, v]) => [to(k), v]));
   }
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { ...(b.extraState as object), index: id }; }
