@@ -4,7 +4,7 @@
 const packages = [
  ['基本控制','#985007','语言','决定先做哪句、哪一段会运行，以及局部名字的有效范围。循环何时让出执行权，还要和运行时约定。'],
  ['值与状态','#965093','语言','基本运算和读写状态可以跨宿主。变量板和常量板负责编辑。每个角色或克隆各有几份值，由宿主的实例规则决定。'],
- ['数学','#087663','可移植库','按数学含义找函数，选好再给出对应的输入。求和、求积还要借用语言绑定下标。这里没有把尚未实现的张量和训练算子算进去。'],
+ ['数学','#087663','可移植库','按数学含义找函数，选好再给出对应的输入。求和、求积还要借用语言绑定下标。曲线与矩阵是手册试算。参数可调，曲线只有一个主输入。'],
  ['调用与消息','#6848a8','语言与运行时','例程、协程、广播和点名可以从这里找。普通调用与尾调用随作品出现，点名还在讨论。时钟、随机源、消息投递和任务调度要与宿主约定。'],
  ['二维舞台','#2164af','宿主','莉莉娜提供角色、造型、舞台、生成和碰撞。换一个引擎时分别核对坐标系、对象寿命和碰撞规则。'],
  ['输入','#07748c','宿主','按键和指针来自设备。指针在场景里的坐标还需要坐标变换。按下的瞬间和此刻按着要分开。'],
@@ -29,6 +29,7 @@ group(0,'做一段','这段程序能有自己的名字和局部变量。已经�
 group(0,'退出','退出只离开当前调用或脚本。停止全部会影响别的脚本，单独陈列。',['control_stop:this|退出||return exit']);
 group(0,'停止全部脚本','与退出共用底层类型，作用范围相差很大。建议保留单独入口。',['control_stop:all|停止全部脚本||stop all']);
 group(1,'变量板','当前实例自己的状态。换克隆会看到各自的值。',['data_board|变量板||variable']);
+group(1,'导入板','手动导入全局变量。还没有连线也保留导入并保护源变量。',['data_importboard|全局变量导入板||import board']);
 group(1,'常量板','同种角色共享，作者可调，脚本只读。',['data_constantboard|常量板||constant']);
 group(1,'改变量','两个动作可复用同一个目标和数值。保留变量小积木，切换的是动作。',['data_setcell|设为|[数=10]|set','data_changecell|增加|[数=10]|change']);
 group(1,'四则运算','保留左右两棵算式，换符号。',['op_add|＋||+ 加 add','op_subtract|−||- 减 subtract','op_multiply|×||* 乘 multiply','op_divide|÷||/ 除 divide']);
@@ -88,9 +89,6 @@ group(6,'音量','设为和增加都写回动作名。',['sound_changevolume|音
 group(6,'读音量','取值和修改分开。',['sound_volume|音量']);
 group(7,'变量读数','显示和隐藏同一变量的舞台读数。',['data_showcell|显示变量|[变量=分数]','data_hidecell|隐藏变量|[变量=分数]']);
 group(7,'广播读数','舞台上的广播观察工具。',['event_showmessages|显示广播','event_hidemessages|隐藏广播']);
-// 手册中的激活函数。按同类计算共用一个菜单。别名进入搜索，数学库已有的函数标明对应项。
-// 对照 PyTorch nn、Keras activations 与 GLU 变体，范围和参数见 README。
-packages.push(['机器学习','#78369a','激活函数试验','用「神经元」找激活函数。示例只算激活这一步，输入已经是加权和，权重、偏置与训练另计。']);
 const mathSections=[
  ['数与运算',['四则运算','取整与拆数','符号与绝对值','余数','大小与范围']],
  ['代数',['幂与根','指数与对数']],
@@ -100,65 +98,51 @@ const mathSections=[
  ['数值方法',['插值与阶跃']],
  ['有限序列',['求和与求积']]
 ];
-function activationGroup(name,mode,table){
- groups.push({pkg:8,name,mode,note:'',items:table.map(([fn,hint,alias='',uses])=>({
-  code:'plan:ml:'+fn,label:fn+' 神经元',fn,hint,args:'',alias:'ml 激活函数 '+alias,...(uses?{uses}:{})
- }))});
+// [name, display, input [meaning,min,max,initial,step], parameters, equation, interpretation, search terms]
+function curves(name,table){
+ mathSections.at(-1)[1].push(name);
+ groups.push({pkg:2,name,note:'',items:table.map(([fn,label,x,params,formula,hint,alias=''])=>({
+  code:'plan:curve:'+fn,fn,label,x,params,formula,hint,args:'',alias:name+' '+fn+' '+alias+(name==='神经激活'?' 神经元 '+label+'神经元 机器学习 ML activation':'')
+ }))})
 }
-activationGroup('整流','scalar',[
- ['ReLU','负数归零，正数保留。和 max(x, 0) 一样。'],
- ['ReLU6','把输出夹在 0 和 6 之间。'],
- ['LeakyReLU','负半轴保留 1% 的斜率。','leaky_relu'],
- ['PReLU','负半轴的斜率可学习，这里固定为 0.25。'],
- ['RReLU','训练时随机选负斜率。这里展示推理时两端 1/8 和 1/3 的均值。']
+mathSections.push(['一元响应曲线 · 手册试算',[]]);
+const signed=['输入 x',-5,5,1,.01], positive=label=>[label,0,10,2,.01];
+curves('神经激活',[
+ ['Step','阶跃',signed,[['阈值 θ',-3,3,0,.1]],'x ≥ θ 时为 1，否则为 0','观察恰好等于阈值的那一点。','阈值 binary step'],
+ ['ReLU','ReLU',signed,[['负侧斜率 α',0,1,0,.01]],'x ≥ 0 时取 x，否则取 αx','α = 0 是 ReLU。调高一点得到 Leaky ReLU，负输入也有坡度。','LeakyReLU 整流'],
+ ['Sigmoid','Sigmoid',signed,[['陡度 β',.1,6,1,.1]],'1 / (1 + exp(−βx))','有限实数映到 0 与 1 之间。零处总是半开。','logistic 逻辑函数'],
+ ['Tanh','tanh',signed,[],'tanh(x) = 2 sigmoid(2x) − 1','正负对称，零点不偏移。也能从双曲函数找到。','双曲正切'],
+ ['Softplus','Softplus',signed,[['锐度 β',.2,10,1,.1]],'ln(1 + exp(βx)) / β','调大 β，弯道越来越像 ReLU 的折角。斜率是 sigmoid(βx)。'],
+ ['SiLU','SiLU / Swish',signed,[['陡度 β',0,5,1,.1]],'x · sigmoid(βx)','β = 1 是 SiLU。试负半轴，看看开关怎样由输入本身控制。','Swish'],
+ ['GELU','GELU',signed,[],'x · Φ(x)    Φ 为标准正态累积分布函数','与 SiLU 对照。手册采用 tanh 近似，正式算子应区分精确式与近似式。']
 ]);
-activationGroup('指数整流','scalar',[
- ['ELU','负半轴向 −1 靠近。示例取 α = 1。'],
- ['CELU','零点两边的斜率连续。示例取 α = 2。'],
- ['SELU','指数整流后再缩放，正半轴的斜率约为 1.051。']
+curves('神经生理',[
+ ['LIF','LIF 放电频率',['相对电流 x',0,5,2,.01],[['膜时间常数 ms',5,40,20,1],['不应期 ms',1,10,2,.5]],'x ≤ 1 时为 0，否则为 1000 / (tᵣ + τ ln(x/(x−1))) Hz','恒定电流除以阈电流，复位到静息电位。纵轴是长时间平均每秒放电数。不应期限制最高频率。简化模型，未拟合人脑数据。','人脑 神经元 神经科学 频率 f-I 积分发放 脉冲']
 ]);
-activationGroup('平滑开关','scalar',[
- ['GELU','用标准正态分布的累积概率为输入加权。图中用数值近似。'],
- ['SiLU','把 x 乘以 Sigmoid(x)。也叫 Swish。','Swish'],
- ['Mish','把 x 乘以 Tanh(Softplus(x))。'],
- ['Hardswish','用折线近似开关，再乘以输入。','HardSiLU HardSwish hard_silu hard_swish']
+curves('生物化学',[
+ ['Hill','Hill 激活',positive('浓度 c'),[['半响应 K',.1,6,2,.1],['希尔系数 n',.5,8,2,.1]],'cⁿ / (Kⁿ + cⁿ)','c = K 时总是半开。调 n 改变陡度，n 不直接等于结合位点数。示意相对响应。','协同 配体 蛋白质 希尔'],
+ ['Michaelis','米氏酶速率',positive('底物浓度 S'),[['极限速率 V',.1,8,2,.1],['半速浓度 K',.1,8,2,.1]],'V S / (K + S)','单底物米氏模型的初速。底物再多也受酶处理能力限制。与 Holling II 默认曲线重合。','Michaelis Menten 米氏 米曼 酶动力学 蛋白质']
 ]);
-activationGroup('压缩范围','scalar',[
- ['Sigmoid','把一个数压到 0 和 1 之间。','logistic'],
- ['LogSigmoid','直接算 Sigmoid 的自然对数。','log_sigmoid'],
- ['Hardsigmoid','从 −3 到 3 线性升高，两端封顶。','hard_sigmoid'],
- ['SparseSigmoid','从 −1 到 1 线性升高，两端封顶。','sparse_sigmoid'],
- ['Tanh','以 0 为中心，输出在 −1 和 1 之间。','双曲正切','op_fn1:tanh'],
- ['Hardtanh','用 clamp(x, −1, 1) 可以得到同一条曲线。','hard_tanh'],
- ['Softsign','输入除以 1 加上输入的绝对值。','soft_sign']
+curves('金融',[
+ ['Call','看涨期权到期支付',positive('到期价格 S'),[['行权价 K',0,10,4,.1]],'max(S − K, 0)','把 ReLU 的折角右移到行权价。每单位多头合约的到期支付，未扣权利金。','call payoff 欧式期权'],
+ ['Discount','连续贴现',positive('年数 t'),[['年利率 r',-.1,.5,.1,.01]],'exp(−r t)','恒定连续复利下，未来 1 元的现值。试 r = 0 或负利率。','discount 现值 折现']
 ]);
-activationGroup('正值输出','scalar',[
- ['Softplus','平滑地从接近 0 过渡到接近 x。示例取 β = 1。'],
- ['SparsePlus','小于等于 −1 时为零，大于等于 1 时原样通过，中间用抛物线连接。','sparse_plus'],
- ['Squareplus','用平方根平滑整流，示例取 b = 4。','square_plus'],
- ['Exponential','计算 e 的 x 次方。','exp 指数','op_fn1:exp']
+curves('机械',[
+ ['Spring','弹簧回复力',['位移 x',-5,5,1,.01],[['刚度 k',.1,5,2,.1]],'−k x','线性弹性范围内，力总指向平衡点。','Hooke 胡克'],
+ ['Resonance','受迫振动放大率',['频率比 r',0,3,1,.002],[['阻尼比 ζ',.02,1,.2,.01]],'1 / √((1 − r²)² + (2ζr)²)','线性单自由度系统受简谐力，稳态振幅除以静位移。r 是驱动频率与固有频率之比。调阻尼看峰值移动。','resonance 共振 振子']
 ]);
-activationGroup('阈值与收缩','scalar',[
- ['Linear','原样返回输入，可以与其他函数对照。','identity 恒等'],
- ['Step','达到 0 就输出 1，否则输出 0。对应 step(0, x)。','binary step 阶跃','op_fn2:step'],
- ['Threshold','大于 1 时保留输入，其他情况输出 0。'],
- ['Hardshrink','绝对值不超过 0.5 时归零，其余保留。','hard_shrink'],
- ['Softshrink','向 0 缩短 0.5，到 0 为止。','soft_shrink'],
- ['Tanhshrink','从 x 中减去 Tanh(x)。','tanh_shrink']
+curves('材料',[
+ ['Relax','Maxwell 应力松弛',positive('时间 t'),[['松弛时间 τ',.1,10,2,.1]],'exp(−t / τ)','施加阶跃应变后保持不动。单一 Maxwell 模型中剩余应力占初始值的比例。','黏弹性 聚合物'],
+ ['Weibull','Weibull 断裂概率',positive('应力 σ'),[['尺度 σ₀',.2,8,4,.1],['形状 m',.5,12,4,.1]],'1 − exp(−(σ / σ₀)ᵐ)','同尺寸同载荷方式下的两参数模型。σ = σ₀ 时约 63.2% 已断裂。示意分布，不用于工程判定。','陶瓷 脆性 威布尔']
 ]);
-activationGroup('门控','gate',[
- ['GLU','值乘以 Sigmoid(门)。用两个输入展示分成两半后的单个位置。'],
- ['ReGLU','值乘以 ReLU(门)。'],
- ['GEGLU','值乘以 GELU(门)。'],
- ['SwiGLU','值乘以 SiLU(门)，示例取 β = 1。']
+curves('生态',[
+ ['Holling','Holling II 捕食率',positive('猎物密度 N'),[['搜寻率 a',.1,3,1,.1],['处理时间 h',.1,2,.5,.05]],'a N / (1 + a h N)','每个捕食者单位时间的捕获数。处理时间决定上限 1/h。与米氏同形，K = 1/(ah)。','Holling II 功能反应 捕食'],
+ ['Growth','种群净增长率',positive('种群数量 N'),[['内禀增长率 r',.1,2,1,.1],['环境容量 K',1,10,8,.1]],'dN/dt = r N (1 − N/K)','纵轴是整个种群每单位时间的净增量。N = K/2 时最大，超过 K 后为负。','logistic Verhulst 逻辑斯蒂']
 ]);
-activationGroup('整组归一化','vector',[
- ['Softmax','整组一起换算成比例，总和为 1。分数越大，占比越大。'],
- ['Softmin','整组比例和为 1。分数越小，占比越大。'],
- ['LogSoftmax','对每个 Softmax 比例取自然对数。显示的是对数。','log_softmax'],
- ['Softmax2d','固定图像中的一个像素，只比较这个位置的三个通道。'],
- ['Sparsemax','把这组数投影到概率单纯形。部分分量可以恰好等于零。']
-]);
+mathSections.push(['张量 · 手册试算',['矩阵与表象']]);
+groups.push({pkg:2,name:'矩阵与表象',note:'',items:['泡利矩阵','γ 矩阵','矩阵指数'].map((label,i)=>({
+ code:'plan:tensor:'+i,label,lab:true,args:'',alias:'张量 Pauli gamma Clifford Dirac Weyl expm 矩阵指数 保利 伽马'
+}))});
 // 搜索另一门语言里的名字也能找到同一项。以下是对应算式或特例。
 const related={
  'op_fn3:lerp':'GLSL mix','op_fn3:clamp':'GLSL clamp','op_fn2:step':'GLSL step','op_fn3:smoothstep':'GLSL smoothstep',
@@ -173,10 +157,15 @@ loops.push({code:'plan:for',label:'下标 i · 试案',args:'从 [起点=1] 到 
 const names={'plan:for':['i'],'plan:each':['item'],'plan:kv':['k','v']};
 // 发现清单按“可能没有想到的做法”选取。每条用同一操作的 id 指回原登记项。
 const discovery={
- 'plan:ml:ReLU':'负数能不能直接归零？',
- 'plan:ml:Sigmoid':'怎样把一个数压到 0 和 1 之间？',
- 'plan:ml:Softmax':'怎样让几个选项分完 100%？',
- 'plan:ml:GLU':'用一个数控制另一个数能通过多少',
+ 'plan:curve:ReLU':'负数能不能直接归零？',
+ 'plan:curve:Sigmoid':'怎样把一个数压到 0 和 1 之间？',
+ 'plan:curve:LIF':'电流加倍，每秒放电数也翻倍吗？',
+ 'plan:curve:Hill':'蛋白质的响应能有多像开关？',
+ 'plan:curve:Holling':'猎物再多，为什么也吃不快？',
+ 'plan:curve:Resonance':'为何有些频率会摇得特别厉害？',
+ 'plan:curve:Weibull':'同一批材料为什么有的先断？',
+ 'plan:curve:Call':'期权的折角跟 ReLU 有什么关系？',
+ 'plan:tensor:2':'零矩阵取指数会得到什么？',
  event_received:'几段脚本怎样一起开始？',
  event_broadcast:'让所有接收者开工，自己继续',
  event_broadcastwait:'等这一批接收脚本结束再往下走',
@@ -204,7 +193,7 @@ const discovery={
  data_showcell:'不打断脚本也能看数值'
 };
 const picks=Object.keys(discovery);
-const presets={'全库':'222222222','发现':'111111111','搭网络':'222110012'};
+const presets={'全库':'22222222','发现':'11111111','搭网络':'22211001'};
 // Cross-list an existing group, preserving the same example and identity.
 const cross={2:['四则运算'],3:['做一段','退出'],4:['四则运算']};
 export {packages,groups,names,discovery,picks,presets,cross,mathSections};

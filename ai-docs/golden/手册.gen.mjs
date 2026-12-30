@@ -43,14 +43,14 @@ assert.equal(new Set(groups.map(g=>g.name)).size,groups.length);
 for(const id of picks)assert(groups.some(g=>g.items.some(e=>e.code===id)),id);
 for(const name of Object.values(cross).flat())assert(groups.some(g=>g.name===name),name);
 for(const p of Object.values(presets))assert(p.length===packages.length&&/^[012]+$/.test(p));
-const positions=groups.filter(g=>g.pkg!==8).length+Object.values(cross).flat().length;
+const positions=groups.filter(g=>!g.items[0].fn&&!g.items[0].lab).length+Object.values(cross).flat().length;
 const {mathSections}=registry;
-const ml=groups.filter(g=>g.pkg===8).flatMap(g=>g.items);
+const responses=groups.flatMap(g=>g.items).filter(e=>e.fn);
 const mathList=mathSections.flatMap(([,items])=>items);
 const forPkg=p=>groups.filter(g=>g.pkg===p).map(g=>g.name);
 assert.deepEqual([...mathList].sort(),[...cross[2],...forPkg(2)].sort());
-assert.equal(new Set(ml.map(e=>e.fn)).size,ml.length);
-for(const e of ml)if(e.uses)assert(codes.includes(e.uses));
+assert.equal(new Set(responses.map(e=>e.fn)).size,responses.length);
+for(const e of responses)assert(e.x.length===5&&e.params.every(p=>p.length===5));
 const stamp='GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东';
 const W=1620,M=22,C=516,G=14;
 const ink='#192b40',muted='#44576a',green='#067165',blue='#215da4',amber='#98520b',purple='#6f358c';
@@ -106,15 +106,15 @@ const brief={
 function catalog(pkg,x,y){
  const [name,c]=packages[pkg],top=y;
  const source=pkg===2?mathSections:[['',[...(cross[pkg]||[]),...forPkg(pkg)]]];
- const title=pkg===8?'机器学习  ·  激活函数':name;
- const meta=pkg===8?ml.length+' 种  /  仅手册试算':pkg===2?mathSections.length+' 个子区':packages[pkg][2];
+ const title=name;
+ const meta=pkg===2?mathSections.length+' 个子区':packages[pkg][2];
  box(x,y,C,33,c,4);text(x+11,y+23,title,19,'white',700);text(x+C-11,y+22,meta,15,'white',550,'end');y+=33;
  let index=0;
  for(const [section,list] of source){
   if(section){box(x,y,C,25,'#e0f0eb');text(x+11,y+18,section,16,c,700);y+=25}
   for(const name of list){
    const i=ids.get(name),g=groups[i],link=pkg!==g.pkg;
-   const words=g.items.filter(e=>!e.code.startsWith('plan:')||e.fn).map(e=>e.fn||e.label);
+   const words=g.items.filter(e=>!e.code.startsWith('plan:')||e.fn||e.lab).map(e=>e.label);
    const lines=brief[name]?[brief[name]]:split(words,22.2);
    const h=lines.length*22+7;
    const j=name==='幂与根'?1:0;
@@ -127,18 +127,18 @@ function catalog(pkg,x,y){
  }
  box(x,top,C,y-top,'none',4,'#c7d3dc');return y+10
 }
-begin('积木列表','点一行试用。↗ 同一组也在别处。当前 '+sourceCodes.length+' 个固定位置归成 '+groups.filter(g=>g.pkg!==8).length+' 组，另列机器学习试算。');
-const bottoms=[[0,1,3,7],[2,8],[4,5,6]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
+begin('积木列表','点一行试用。↗ 同一组也在别处。当前 '+sourceCodes.length+' 个固定位置归成 '+groups.filter(g=>!g.items[0].fn&&!g.items[0].lab).length+' 组，另有 '+responses.length+' 条一元曲线和矩阵试算。');
+const bottoms=[[0,1,3,7],[2],[4,5,6]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
 const common=[
- ['整流','ReLU(x)','max(x, 0)'],
- ['压缩范围','Hardtanh(x)','clamp(x, −1, 1)'],
- ['阈值与收缩','Step(x)','step(0, x)'],
+ ['神经激活','ReLU(x)','max(x, 0)'],
+ ['金融','看涨到期支付','ReLU(S − K)'],
+ ['生态','Holling II','米氏  V=1/h，K=1/(ah)'],
  ['插值与阶跃','线性插值 lerp','mix(a, b, t)'],
  ['方向与长度','平面长度 hypot','length(vec2(x, y))']
 ];
-const commonIds=['ReLU','Hardtanh','Step','lerp','hypot'];
+const commonIds=['ReLU','Call','Holling','lerp','hypot'];
 let by=bottoms[0];
-box(M,by,C,33,blue,4);text(M+11,by+23,'跨包对照   /   同一个算式',18,'white',700);
+box(M,by,C,33,blue,4);text(M+11,by+23,'跨领域对照   /   同一个算式',18,'white',700);
 by+=33;
 common.forEach(([name,op,glsl],k)=>{
  const i=ids.get(name),j=groups[i].items.findIndex(e=>(e.fn||e.code.split(':').at(-1))===commonIds[k]);
@@ -170,7 +170,7 @@ let l=table(M,68,col,'语言核心   /   写下什么，按什么顺序做',blue
 l=table(M,l,col,'运行时与周边   /   换宿主要重新核对什么',green,[
  ['执行与时间','VM 管调用、任务、消息和每一拍。循环通常让到下一帧，不刷新屏幕时有例外。','等待、随机源和事件的时机要有约定。当前 VM 也直接操作角色与镜头。'],
  ['可移植计算','sin、开方、插值等只依赖输入。求和与求积还需要语言绑定下标。','例如 鼠标 x → sin(x) → 说出结果。只有中间这一步不依赖舞台。'],
- ['宿主能力','坐标、碰撞、角色、场景、按键、声音。导演没有自己的场景。','图形里的相邻片元差分要有画面上下文。Softmax 要有一组分数。'],
+ ['宿主能力','坐标、碰撞、角色、场景、按键、声音。导演没有自己的场景。','图形里的相邻片元差分要有画面上下文。'],
  ['编辑和观察','积木商城负责找与拿。变量板负责查看和改值。舞台读数用来观察运行状态。']
 ]);
 let r=table(x2,68,col,'接线与作用域   /   一条全语言规则',purple,[
@@ -188,7 +188,7 @@ text(x2+385,r+64,'→',26,ink,700,'middle');r+=103;
 r=table(x2,r,col,'函数与参数   /   换写法时保留输入',amber,[
  ['角色对应','同样两个槽，atan2 先 y 后 x，hypot 常写成先 x 后 y。','用 atan2(y, x) → hypot(x, y) → atan2(y, x) 检查接线有没有交换。'],
  ['槽数变化','min、max、hypot 各有两数和三数版本。增加一个槽时保留原来两个。','少一个槽时，旧输入仍有来源。移到旁边和断开失效的来源是两种操作。'],
- ['按用途查找','幂、根号、分数用积木本身表达层次。试验区可直接改分子、分母和根次。','「神经元」演示激活一步。标量、成对门控、按组归一化需要不同的输入。']
+ ['按用途查找','幂、根号、分数用积木本身表达层次。试验区可直接改分子、分母和根次。','激活与 sin 同属数学。每条曲线有一个主输入，参数在曲线旁调。']
 ]);
 let y=Math.max(l,r);
 y=table(M,y,W-2*M,'积木商城   /   同一件事可以从几个地方找到',ink,[
@@ -200,8 +200,8 @@ const definitions=Object.entries(registry).map(([k,v])=>'const '+k+'='+JSON.stri
 const html=read('手册.template.html')
  .replaceAll('__VERSION__',version)
  .replace('/*REGISTRY*/',()=>definitions)
- .replace('/*NEURONS*/',()=>read('neurons.js'))
+ .replace('/*NEURONS*/',()=>read('neurons.js')+'\n'+read('matrices.js'))
  .replace('<!--PAGES-->',()=>pages.join(''))
  .replace('<!doctype html>','<!doctype html>\n<!-- 由手册.gen.mjs 生成，请修改模板或注册表。 -->');
 write('手册.html',html);
-console.log(version,sourceCodes.length,'个固定入口',codes.length,'个示例',positions,'个试排位置，另有',ml.length,'种激活试算。',check?'生成物一致':'已生成 2 页 SVG 和独立 HTML');
+console.log(version,sourceCodes.length,'个固定入口',codes.length,'个示例',positions,'个试排位置，另有',responses.length,'条曲线试算。',check?'生成物一致':'已生成 2 页 SVG 和独立 HTML');

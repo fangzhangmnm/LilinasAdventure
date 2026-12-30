@@ -2,7 +2,7 @@
 
 > GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。依据仓主[本轮要求](../talk/20261229-palette.md#总图和手册)，参考 CatsUp 的 `ai-docs/golden/README.md`。本仓第一版。
 
-[打开离线手册](手册.html)。第一页点函数行即可试用。第二页查语言特性。打印只出这两页。「试积木」中的激活函数可以调输入看数值，普通积木只演示编辑行为。
+[打开离线手册](手册.html)。第一页点函数行即可试用。第二页查语言特性。打印只出这两页。「试积木」中的一元曲线和矩阵可以调输入看数值，普通积木只演示编辑行为。
 
 | 页 | 回答什么 | 核对哪里 |
 | --- | --- | --- |
@@ -11,13 +11,21 @@
 
 ## 手册试算的范围
 
-> GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。根据[仓主本轮反馈](../talk/20261229-palette.md#两页手册和函数整理)压成两页。分组、函数选取和参数由 Codex 拟。
+> GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。依据仓主[重新限定范围](../talk/20261229-math.md#仓主原话)，原 38 项的机器学习分区退役。下面是选取依据与限制。参数为演示值。
 
-[激活试算](neurons.js)覆盖 [PyTorch nn](https://docs.pytorch.org/docs/2.16/nn.html) 的逐点与分组激活和 [Keras activations](https://keras.io/api/layers/activations/) 的激活函数，另收阶跃和 [GLU 的变体](https://arxiv.org/abs/2002.05202)。不含多头注意力或带损失的自适应分类器。Swish 与 SiLU、Hard SiLU 与 Hardswish 共用条目。共 38 种手册示例，可按英文名和「神经元」搜索。加权和、偏置与训练未包含。
+[十八条曲线](neurons.js)只有一个主输入。按学科保留不同的实体和参数名。数学与试算现在共九个子区。实际编辑器仍以程序为准。
 
-- 单值曲线取固定示例参数，RReLU 演示推理值，GELU 用 tanh 近似。门控展示拆分后的一个位置。整组输入用三个分数，Softmax2d 固定一个像素看通道。结果是浏览器浮点示意值。
-- 跨包对照参考 [GLSL 内置函数](https://docs.vulkan.org/glsl/latest/chapters/builtinfunctions.html)。一行对照只说明给定输入下的数学对应，未承诺不同平台逐位相同。
-- 按现有角色清单统计时，ML 试算和额外循环试案均排除。手册登记的 7 个数学子区供[函数整理试验](../workorders/ux.md#第-3-刀)，编辑器菜单尚未变更。
+| 话题 | 入选和查证 |
+| --- | --- |
+| 神经激活 | 阶跃、ReLU（负侧斜率可调）、Sigmoid、tanh、Softplus、SiLU / Swish、GELU。最后一项用 tanh 近似。对照 [Keras](https://keras.io/api/layers/activations/) 与 [GLSL step](https://docs.vulkan.org/glsl/latest/chapters/builtinfunctions.html)。 |
+| 神经生理 | [LIF](https://neuronaldynamics.epfl.ch/online/Ch1.S3.html) 在恒定电流下由充电时间加不应期求频率，复位电位取静息电位。横轴为电流与阈电流之比。另见[不同放电类型](https://neuronaldynamics.epfl.ch/online/Ch4.S4.html)。 |
+| 生物化学 | [Hill 激活](https://chem.libretexts.org/Bookshelves/Biological_Chemistry/Supplemental_Modules_%28Biological_Chemistry%29/Enzymes/Enzymatic_Kinetics/Sigmoid_Kinetics)、[米氏酶速率](https://www.ebi.ac.uk/drupal_legacy_assets/content.ebi.ac.uk/materials/2013/131008_Microme/stoechio_model.pdf#page=3)。 |
+| 金融 | [看涨期权的到期支付](https://sites.math.rutgers.edu/courses/495/495f06/lect1notes.pdf#page=4)、[连续复利](https://openstax.org/books/contemporary-mathematics/pages/6-4-compound-interest)的反向贴现。 |
+| 机械 | [弹簧回复力](https://openstax.org/books/university-physics-volume-1/pages/5-6-common-forces)、[受迫振动](https://cmp.phys.ufl.edu/files/damped-driven-oscillator.html)的稳态放大率。 |
+| 材料 | [Maxwell 应力松弛](https://msecore.northwestern.edu/495/495text.pdf#page=79)、[Weibull 断裂分布](https://publikationen.bibliothek.kit.edu/1000036218/2735427#page=63)。 |
+| 生态 | [Holling II 捕食率](https://www.math.mcmaster.ca/~bolker/emdbook/chap8A.pdf#page=7)、[逻辑斯蒂种群方程](https://www.ms.uky.edu/~ma138/Spring26/Lectures/Lecture_04.pdf#page=3)的右端。 |
+
+[矩阵试算](matrices.js)提供泡利矩阵及其 −iθ 倍的矩阵指数、实二阶矩阵的闭式指数和[逐项指数](https://numpy.org/doc/stable/reference/generated/numpy.exp.html)对照。浮点演示可能有消去误差。γ 的维数选择为 1 至 64，16 阶以内展开，超过后显示精确张量积。对照 [Clifford 生成元](https://sandman.berkeley.edu/230A/clifford.pdf)、[Dirac](https://bohr.physics.berkeley.edu/classes/221/1112/notes/dirac.pdf) 与[手征表象](https://research.physics.illinois.edu/publications/theses/copies/tunguz_bojan.pdf#page=104)。[下一步与未定约定](../talk/20261229-math.md#张量先试什么)另记。
 
 ## 更新图与手册
 
@@ -27,9 +35,10 @@
 - [生成器](手册.gen.mjs)直接读 TypeScript 里的版本和数学函数表，核对普通角色固定入口、停止块的两种设置、函数和常数菜单，单独处理重复的 round。核对仅覆盖登记范围，无法证明每个槽或运行行为正确。未来若应用提供共享清单，可直接消费应用清单。当前应用仍使用自己的积木定义。
 - [交互模板](手册.template.html)管演示行为。两个 SVG 和手册 HTML 都由同一次命令生成，不手改。和 CatsUp 用 Python 出图的做法略有不同，本仓用 Node.js 直接读现有表。离线 HTML 内嵌相同的两幅图和试算代码，打印只出这两页。宣传时可以复用已核实的例子，另看发布授权。
 
-在莉莉娜仓根运行，第一条生成，第二条只核对。
+在莉莉娜仓根运行，第一条生成，第二条核对生成物，第三条测数学样例。
 
 ```sh
 node ai-docs/golden/手册.gen.mjs
 node ai-docs/golden/手册.gen.mjs --check
+node ai-docs/golden/math-check.mjs
 ```
