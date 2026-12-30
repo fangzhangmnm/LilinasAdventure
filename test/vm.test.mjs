@@ -727,3 +727,13 @@ test("= is == of Julia: words are no numbers, capitals count, true is 1", () => 
   assert.equal(same(yes(), 1), true); assert.equal(same(yes(), "true"), false); assert.equal(same("", 0), false); assert.equal(same("", ""), true); assert.equal(same("007", 7), false);
   assert.equal(same(block("op_choose", { COND: yes(), A: "1", B: "2" }), 1), true);
 });
+
+test("what does something with a number says so when it gets words, which slot, and goes on with 0", () => {
+  const does = (b, look = (s) => s.x) => { const vm = make([flag(b)]), told = []; listen(vm, told); vm.greenFlag(); run(vm, 3); return [look(vm.sprite("A")), ...told]; };
+  const [x, first, ...more] = does(block("motion_move", { STEPS: "abc" })); assert.equal(x, 0); assert.match(first, /第 1 个槽 接到的是文字“abc”/); assert.deepEqual(more, []);
+  assert.match(does(block("motion_goto", { X: 5, Y: "abc" }))[1], /第 2 个槽/); assert.match(does(block("control_wait", { SECS: "" }))[1], /第 1 个槽 接到的是空的/);
+  assert.match(does(block("looks_sayfor", { TEXT: "a", SECS: "abc" }))[1], /第 2 个槽/); assert.deepEqual(does(block("looks_say", { TEXT: "abc" }), (s) => s.bubble), ["abc"]);
+  assert.deepEqual(does(block("motion_move", { STEPS: " 7 " })), [7]); assert.deepEqual(does(block("motion_move", { STEPS: block("op_equals", { A: 1, B: 1 }) })), [1]);
+  const vm = make([]), told = []; listen(vm, told);
+  assert.equal(vm.report("A", block("op_part", { A: "hello", B: "abc" }, { SIDE: "first" })), ""); assert.match(told[0], /第 2 个槽/);
+});

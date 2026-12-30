@@ -289,6 +289,8 @@ export declare class Vm {
     private calculated;
     /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
     private reckon;
+    /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
+    private numberIn;
     private warn;
     /** Nothing stands in a slot that was read: the program is not finished there. It goes on as if with no. */
     private sorry;

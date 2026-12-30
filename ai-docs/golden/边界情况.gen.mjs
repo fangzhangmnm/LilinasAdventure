@@ -117,7 +117,7 @@ let a=cases(x(0),y,'NaN：没有算出数',red,[
  ['0 ÷ 0 + 1',op('add',nan,1),'一路传下去'],['NaN 的 0 次方',op('power',nan,0),'JS、Julia 得 1'],['min(NaN, 1)',fn2('min',nan,1)],
  ['NaN > 5',op('gt',nan,5)],['NaN ≤ 5',op('le',nan,5),'两个都不成立'],['NaN ≠ NaN',op('ne',nan,nan),'只有 ≠ 成立'],
  ['如果 NaN',pick(nan)],
-],['只有最先算不出的那一块出 warning。','移动、等待这类动作接到 NaN：当 0 做，出 warning。']);
+],['只有最先算不出的那一块出 warning。','移动、等待这类动作接到 NaN：当 0 做，也出 warning。']);
 a=cases(x(0),a,'无穷和负零',blue,[
  ['1 ÷ 0',inf,'不出 warning'],['−1 ÷ 0',op('divide',-1,0)],['∞ = ∞',op('equals',inf,inf)],['1 ÷ ∞',op('divide',1,inf)],['ln 0',fn('ln',0)],['10 的 400 次方',op('power',10,400),'大过双精度'],
  ['0 × −1',neg0,'其实是 −0'],['1 ÷ (0 × −1)',op('divide',1,neg0),'这里露馅'],
@@ -130,7 +130,7 @@ let b=cases(x(1),y,'文字拿去算数',green,[
  ['「0x10」+ 1',op('add','0x10',1),'按十六进制读'],['「1,000」+ 1',op('add','1,000',1),'千位逗号读不懂'],['「７」+ 1',op('add','７',1),'全角数字读不懂'],['「7/7」+ 1',op('add','7/7',1),'只有手填在「=」、设为里才认'],['手填 7/7 = 1',op('equals','7/7',1)],
  ['「Infinity」+ 1',op('add','Infinity',1)],['真 + 真',op('add',yes,yes),'真当 1，假当 0'],['「true」+ 1',op('add','true',1),'文字不当 1'],
  ['10⁻²³ 拼成文字 + 0',op('add',op('join',1e-23,''),0),'×10ⁿ 读不回来'],
-],['移动、等待这类动作接到文字：当 0 做，不出 warning。']);
+],['移动、等待这类动作接到文字：当 0 做，也出 warning。']);
 b=cases(x(1),b,'比大小',purple,[
  ['手填 10 > 9',op('gt','10','9'),'两边都是数'],['「10」>「9」',op('gt',txt('10'),txt('9')),'文字从头一个一个比'],['「Banana」<「apple」',op('lt','Banana','apple'),'大写排在小写前面'],['「苹果」<「香蕉」',op('lt','苹果','香蕉'),'照 Unicode 编号'],['「」<「a」',op('lt','','a'),'空文字排最前'],['「50」≤ 50',op('le',txt('50'),50),'数和文字比不出大小'],['「50」> 50',op('gt',txt('50'),50),'反过来也不成立'],['真 > 0',op('gt',yes,0),'真当 1'],
 ],['照 Julia 的 <。数和文字比，Julia 会报错停下，','这里算不成立，出 warning。']);
@@ -143,7 +143,7 @@ c=cases(x(2),c,'数的边角',ink,[
  ['0 的 0 次方',op('power',0,0)],['−8 的 1/3 次方',op('power',-8,op('divide',1,3))],['−8 的立方根',op('root',-8,3),'和上一行不同'],['171!',op('factorial',171,undefined,{FN:'single'}),'大过双精度'],
 ]);
 c=head(x(2),c,C,'没定的',red);
-c=lines(x(2),c,C,['缺失值（没测到的数据）等有了列表和统计再看。','动作接到文字要不要也出 warning。','列表、复数、矩阵有了以后，相等怎么算。']);
+c=lines(x(2),c,C,['缺失值（没测到的数据）等有了列表和统计再看。','悄悄处理的还有哪些该出声：见隐含行为普查第六节。','列表、复数、矩阵有了以后，相等怎么算。']);
 
 const H=Math.max(a,b,c+G)+39,note='出处  src/vm.ts、values.ts、numeric.ts、number-text.ts  ·  没定的见 workorders/values-errors.md',stamp='Claude Code · 2026-12-29 美东';
 line(M,H-39,W-M,H-39,ink);text(M,H-14,note,15,muted);text(W-M,H-14,stamp,14,muted,500,'end');

@@ -614,7 +614,7 @@ export class Vm {
   private *statement(t: Thread, id: string, n: Node): Script {
     const s = t.sprite;
     const val = (name: string): Value => this.input(t, id, name);
-    const number = (name: string): number => { const v = val(name); if (Number.isNaN(v)) this.warn(s, id, "NaN", T.warnNaN); return toNumber(v); };
+    const number = (name: string): number => this.numberIn(s, id, n, name, val(name));
     const still = (): boolean => !t.dead && (t.program()?.nodes.has(id) ?? false);
     const move = (x: number, y: number): void => this.place(s, x, y);
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
@@ -976,7 +976,7 @@ export class Vm {
     if (!n) return "";
     const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : this.sorry(s, id); };
     const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typed(program, c) : null) ?? val(name); };
-    const number = (name: string): number => toNumber(val(name));
+    const number = (name: string): number => this.numberIn(s, id, n, name, val(name));
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]));
     const ordered = (holds: (c: number) => boolean): boolean => {
       const c = order(either("A"), either("B"));
@@ -1092,6 +1092,13 @@ export class Vm {
     const y = run(...x);
     if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult);
     return y;
+  }
+  /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
+  private numberIn(s: VmSprite, id: string, n: Node, name: string, v: Value): number {
+    const x = readNumber(v);
+    if (x === null) this.notNumber(s, id, T.nthSlot(Object.keys(n.inputs).indexOf(name) + 1), v); // they stand in the file as they do on the block
+    else if (Number.isNaN(x)) this.warn(s, id, "NaN", T.warnNaN);
+    return x || 0;
   }
   private warn(s: VmSprite, blockId: string, why: string, text: string): void {
     this.onDiagnostic({ severity: "warning", who: s.id, where: blockId, why, text });
