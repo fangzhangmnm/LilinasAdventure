@@ -6,6 +6,11 @@ export interface StageHooks {
     image: (costumeId: string) => HTMLImageElement;
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
+    /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
+    readouts: (of: "variables" | "messages") => boolean;
+}
+/** Of the editor: putting things in place. */
+export interface Editing {
     can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
     /** The scene that is being put together. Each is looked at in its own way. */
     scene: () => string;
@@ -23,8 +28,6 @@ export interface StageHooks {
     overBox: (s: VmSprite, at: Point | null) => boolean;
     /** It was let go there, over the box, and is back where it stood before. */
     boxed: (s: VmSprite, at: Point) => void;
-    /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
-    readouts: (of: "variables" | "messages") => boolean;
     /** Nothing in the project changed, but the picture or where() did. */
     looked: () => void;
 }
@@ -61,4 +64,4 @@ export interface Stage {
 }
 /** Screens across, one step at a time: enough to find what is off the stage, and never bigger than in the game. */
 export declare const MOST_SCREENS = 4;
-export declare function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage;
+export declare function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing?: Editing): Stage;

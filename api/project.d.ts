@@ -90,6 +90,8 @@ export interface SpriteState {
     visible: boolean;
     scripts: BlocksState;
 }
+/** The app is called the same in every project, whatever a file has for it. */
+export declare const nameOf: (s: SpriteState) => string;
 /** Sprites from back to front, then the scenes, then the app: whoever is in front has the first turn, so a scene starts before those in it. */
 export declare function addInOrder<S extends {
     kind: SpriteKind;
