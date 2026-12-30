@@ -10,7 +10,7 @@ import { el } from "./dialogs.ts";
 import { can } from "./editor-state.ts";
 import type { BlockState } from "./project.ts";
 import { canInline, canOpenCall, canWrap, inlineProcedure, isUnit, makeDo, makeMessage, makeProcedure, movable } from "./procedure-swap.ts";
-import { freshCopy } from "./sum-blocks.ts";
+import { freshCopy, numbersOn } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
 
 /** Blocks that hang together, from the top one down. */
@@ -72,7 +72,7 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
   const about = (b: Block): Run => (isUnit(b) ? [b] : below(b));
 
   function add(states: BlockState[], dx: number, dy: number): Block[] {
-    return freshCopy(states).map((s) => Blockly.serialization.blocks.append(
+    return freshCopy(states, numbersOn(ws)).map((s) => Blockly.serialization.blocks.append(
       { ...s, x: (s.x ?? 0) + dx, y: (s.y ?? 0) + dy } as Blockly.serialization.blocks.State, ws, { recordUndo: true }) as Block);
   }
   /** One step in the undo list. */

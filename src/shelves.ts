@@ -6,7 +6,7 @@
 // No Blockly in here: what the blocks are is in block-defs.ts. The blocks a person made come in where `own` stands (procedure-blocks.ts).
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
 import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
-import { ORIGINS, type Origin } from "./origins.ts";
+import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
 import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SWITCH } from "./project.ts";
 import { T } from "./strings.ts";
@@ -31,8 +31,8 @@ export type Stand = keyof typeof HOME;
 export const STANDS = Object.fromEntries(Object.entries(HOME).map(([stand, origin]) => [stand, ORIGINS[origin].colour])) as Record<Stand, string>;
 /** The origin of a block, by the name of its style: that of its stand, or of an origin that has no stand. Not of what is typed into. */
 export function originOf(style: string): Origin | undefined {
-  const name = style.replace(/_(block|hat)$/, "");
-  return ORIGINS[(HOME[name as Stand] ?? name) as keyof typeof ORIGINS];
+  const [, name = style, as] = /^(.*)_(block|hat|dummy)$/.exec(style) ?? [];
+  return (as === "dummy" ? DUMMIES : ORIGINS)[(HOME[name as Stand] ?? name) as keyof typeof ORIGINS];
 }
 
 export const SOON = "LA_SOON";

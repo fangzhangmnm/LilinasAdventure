@@ -332,6 +332,8 @@ export const en: Words = {
   warnDigits: (got, base) => `“${got}” is not a number in base ${base}, so there is no result.`,
   warnNaN: "This block got NaN: something before it came to no number. It counts as 0.",
   warnBlockNoResult: "This block has no result right now, such as 0 divided by 0, the square root or the logarithm of a negative number, or something beyond what it can work out.",
+  animals: ["bear", "cat", "bunny", "duck", "frog", "fish", "snail", "elephant", "pig", "turtle", "whale", "crab"],
+  nameIt: "How about giving it a name?",
   warnOutside: "This index is not inside the sum, product or formula it belongs to. It counts as 0.",
   warnNoDefinition: "This custom block has no definition in this sprite. It did nothing.",
   warnParamOutside: "This parameter is not inside the definition or the “do” it belongs to. It counts as 0.",
@@ -433,7 +435,7 @@ export const en: Words = {
 
   formulaWhere: "where",
   blocks: {
-    op_formula: "formula %1",
+    op_textbook: "formula %1",
     event_onstage: "%1 when I come on stage",
     event_flag: "%1 when scene starts",
     control_startasclone: "when I start as a clone",
@@ -649,7 +651,7 @@ export const en: Words = {
     op_gradians: "gradians, grad",
     op_fromradians: "degrees, gradians",
     op_polar: "rectangular, Rec",
-    op_formula: "textbook, fraction bar, where, let",
+    op_textbook: "textbook, fraction bar, where, let",
     op_factorial: "factorial",
     op_choosing: "choose, npr, ncr",
     op_normal: "Gaussian",

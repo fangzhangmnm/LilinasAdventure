@@ -93,7 +93,13 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 
 **响应曲线**：`calc.ts CURVES` 一条一行（学科、算式、参数名和起始值）→ `curve-blocks.ts` 照选中的那条摆槽，槽名就是参数名 → `vm.ts calculated()` 按 `inputsOf()` 的先后取数。换曲线：没有了的槽里的积木先放到旁边，再换；和换「生成」的对象同一个办法。读文件时，曲线不认识的名字、不收的槽，拒开。
 
-**求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认，字母由 `nameIndices()` 每来一批事件照求和那块现写，不存。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。 积分、导数、求根是同一套下标，取样和收敛在 `numeric.ts`，积分最多取 150 段，每段 15 点。
+**哑变量**（求和这一类的下标、自制积木和「做」的参数）：给出它的积木有 `dummies()`（id、名字、编号、在哪个口里算数），用它的那片有 `dummyId()`。每来一批事件，`dummies.ts nameDummies()` 走一遍整个工作区，让每片下标和参数照来源现在的名字和样子显示，不存。没名字的是动物，`dummy-looks.ts` 按编号对出是哪一只；有名字的带点，外面套着几层同名的就换第几种点。
+
+**求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认。没名字时 `extraState.number` 存编号：新放一块、去掉名字、复制时，取这个角色里没用着的最小一个（`freeNumber()`）。没名字的超过动物的只数，`app.ts suggestName()` 让柚月提一句。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。 积分、导数、求根是同一套下标，取样和收敛在 `numeric.ts`，积分最多取 150 段，每段 15 点。
+
+**公式**（`op_textbook`）：一个槽 `BODY`，值就是里面那块的值。下面可以有几行「其中 x = …」，行的 id 按次序存在 `extraState.where`，名字是字段 `NAME_` 加 id，值是输入 `WHERE_` 加 id。加减行在 `formula-blocks.ts change()`，照 `branch-blocks.ts` 的做法。名字那片是哑变量，拖出来的也是 `op_index`，和求和走同一条（`dummies.ts`、`sum-blocks.ts TileDrag`）；`freshCopy()` 给每一行换新 id。执行：`vm.ts` 从上往下每行算一次，放进 `counting`，再算 `BODY`，出来就拿掉。
+
+**公式里的画法**：`block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts onPaper()` 说在公式里 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来（能换的留一个小箭头）；表里没有的照旧，只把几块的轴对齐。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
 
 **自制积木**（规则在 `procedures.ts`，编辑器那一侧在 `procedure-blocks.ts`）：正本只有定义那块积木的 `extraState`：`{ id, parts, warp }`，`parts` 是文字和参数排成的一行。调用只存定义的 id，槽叫 `ARG_` 加参数的 id；参数片只存参数的 id。名字、样子都现查，所以改定义只有一步撤销，调用和参数片跟着回去。`shapes` 记着见过的每个定义长什么样，好在调用比定义先装进来时也有槽；定义不在这个角色里的调用画成灰的。从定义上拖参数和求和拖下标是同一份 `drag-piece.ts`。所有复制都经过 `sum-blocks.ts freshCopy()`：复制的定义换新 id，一起复制的调用和参数片跟着换。
 

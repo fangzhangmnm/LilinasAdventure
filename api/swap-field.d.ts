@@ -16,6 +16,8 @@ export declare class SwapField extends Blockly.FieldDropdown {
     constructor(key: string, word: string);
     initView(): void;
     protected getText_(): string | null;
+    /** In a formula its word is hidden and only an arrow is there (formula-look.ts): the list opens at that. */
+    getScaledBBox(): Blockly.utils.Rect;
     protected onItemSelected_(_menu: Blockly.Menu, item: Blockly.MenuItem): void;
 }
 /** Filled in by the palette: shows another one of a group there. */

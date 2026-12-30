@@ -3,7 +3,6 @@ import { type Kind } from "./control-looks.ts";
 export declare const roundedBox: (x: number, y: number, w: number, h: number, r: number) => string;
 /** Puts it behind the words in `root`, or changes what is there. */
 export declare function paint(root: SVGElement, outline: string, kind: Kind, colour: string): SVGPathElement;
-export declare function unpaint(root: SVGElement): void;
 /** A padlock in front of the words, and the room it takes with the gap after it. */
 export declare const LOCK_ROOM = 18;
 export declare function drawLock(root: SVGElement, x: number, h: number): void;

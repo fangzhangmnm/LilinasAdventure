@@ -321,6 +321,8 @@ export declare const zh: {
     warnDigits: (got: string, base: string) => string;
     warnNaN: string;
     warnBlockNoResult: string;
+    animals: string[];
+    nameIt: string;
     warnOutside: string;
     warnNoDefinition: string;
     warnParamOutside: string;
@@ -505,7 +507,9 @@ export declare const zh: {
         slot: string;
     };
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
+    formulaWhere: string;
     blocks: {
+        op_formula: string;
         event_onstage: string;
         event_flag: string;
         control_startasclone: string;
@@ -826,7 +830,6 @@ export declare const zh: {
         dialogBox: string;
         textScreen: string;
         dialogLook: string;
-        fractionBar: string;
         equations: string;
         complexNumber: string;
         complexParts: string;

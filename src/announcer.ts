@@ -85,7 +85,7 @@ export function createAnnouncer(hooks: AnnouncerHooks): Announcer {
     says.append(box);
     return box;
   }
-  const worst = (list: Diagnostic[]): Diagnostic | undefined => list.find((d) => d.severity === "error") ?? list[0];
+  const worst = (list: Diagnostic[]): Diagnostic | undefined => (["error", "warning"] as const).map((s) => list.find((d) => d.severity === s)).find((d) => d) ?? list[0];
   const wording = (d: Diagnostic, more: number): string => [hooks.told(d), ...(more ? [T.warnMore(more)] : [])].join(T.gap);
   const choices = (d: Diagnostic): { label: string; run: () => void; keep?: boolean }[] => {
     const show = hooks.show(d);

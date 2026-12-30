@@ -1,5 +1,5 @@
-/** value: can be changed, white. piece: comes off when it is dragged, so it stands out: lighter, and with a rim under it. press: does something, and says so in words. sign: a + or a − alone, which adds a line or takes its own away; no ring round it, ⊕ is something else. absent: not there yet. */
-export type Kind = "value" | "piece" | "press" | "sign" | "absent";
+/** value: can be changed, white. piece: comes off when it is dragged, so it stands out: lighter, and with a rim under it. dummy: a piece that is a dummy variable, darker, for it lies on a block of its own colour. press: does something, and says so in words. sign: a + or a − alone, which adds a line or takes its own away; no ring round it, ⊕ is something else. absent: not there yet. */
+export type Kind = "value" | "piece" | "dummy" | "press" | "sign" | "absent";
 export interface Look {
     face: string;
     faceOpacity: number;

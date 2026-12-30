@@ -20,6 +20,8 @@
     "src/board-blocks.ts": ["board", "constants", "imports"],
     "src/control-looks.ts": ["board", "branches"],
     "src/origins.ts": ["board", "branches"],
+    "src/dummies.ts": ["sum", "custom"],
+    "src/dummy-looks.ts": ["sum"],
     "src/controls.ts": ["board", "branches", "sum", "custom"],
     "src/carry.ts": ["find", "copy"],
     "src/collision-sheet.ts": ["collision"],

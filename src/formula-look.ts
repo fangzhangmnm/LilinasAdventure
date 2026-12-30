@@ -136,7 +136,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_log: (p) => { const base = p.in("A"); return row(p.text("log"), lowered(base, base.up), p.in("B")); },
   op_sum: series(SUM, 25), op_product: series(PRODUCT, 26),
   op_integral: (p) => row(upAndDown(p.sign(20, 28, 28, INTEGRAL), p.in("TO"), p.in("FROM")), p.in("EACH"), p.text("d"), p.word("INDEX")),
-  op_derivative: (p) => { const at = p.in("AT"), each = p.in("EACH"), h = Math.max(24, each.up), low = Math.max(24, each.down); return row(over(p, p.text("d"), row(p.text("d"), p.word("INDEX"))), each, p.sign(2, h, low, `m 1 ${-h} v ${h + low}`), lowered(row(p.text(`${p.letter("INDEX")} =`), at), Math.max(at.up, 10))); },
+  op_derivative: (p) => { const at = p.in("AT"), each = p.in("EACH"), h = Math.max(24, each.up), low = Math.max(24, each.down); return row(over(p, p.text("d"), row(p.text("d"), p.word("INDEX"))), each, p.sign(2, h, low, `m 1 ${-h} v ${h + low}`), lowered(row(p.text(`${p.letter("INDEX")} =`.trim()), at), Math.max(at.up, 10))); },
 };
 
 /** Its height is this now, and its first line has its axis there. */

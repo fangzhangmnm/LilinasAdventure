@@ -40,6 +40,8 @@ function endsBody(b: Blockly.BlockSvg): boolean {
 const HEIGHT = 40;
 /** Without bars: how far the corners go in, and what is left between the edge and words, another value. In Scratch both ends are half as wide as the block is high. A question has the shape of any other value; an empty socket that asks for one says so with a tick. */
 const ENDS = { cap: 8, words: 8, value: 4 };
+/** Between the edge of a block that is round at both ends and what is on it. */
+const PILL = 4;
 /** A number or a text that is written in is at least this much wider than its two ends: a finger has to hit it. */
 const FINGER = 16;
 
@@ -68,12 +70,20 @@ class Info extends LinesInfo {
   }
   protected override getNegativeSpacing_(elem: Blockly.blockRendering.Measurable): number {
     const T = Blockly.blockRendering.Types, out = this.outputConnection;
+    if (out && this.pill && T.isField(elem)) return out.width - PILL; // it has room of its own at its ends
     if (bars && !this.paper || !elem || !out) return super.getNegativeSpacing_(elem);
     if (this.inputRows.length > 1) return 0;
     const { cap, words, value } = ENDS;
     if (T.isField(elem)) return cap - (bareMenu((elem as Blockly.blockRendering.Field).field) ? 0 : words); // that one has 8 of its own at each end
     if (!T.isInlineInput(elem)) return super.getNegativeSpacing_(elem);
     return cap - value;
+  }
+  private get pill(): boolean { return !!originOf(this.block_.getStyleName())?.pill; }
+  /** A round one may be as narrow as it is high. */
+  protected override finalizeHorizontalAlignment_(): void {
+    const c = this.constants_, least = c.MIN_BLOCK_WIDTH;
+    if (this.pill) c.MIN_BLOCK_WIDTH = 0;
+    try { super.finalizeHorizontalAlignment_(); } finally { c.MIN_BLOCK_WIDTH = least; }
   }
   /** What is written on the head of a board stands between its shoulders. */
   protected override addElemSpacing_(): void {
@@ -231,10 +241,13 @@ class Constants extends Z.ConstantProvider {
   private stamped!: Shape;
   /** The one that has short ends whatever the look. */
   private short!: Shape;
+  /** Of one that is round at both ends, however high. */
+  private pill!: Shape;
   override init(): void { this.fit(); super.init(); }
   override shapeFor(c: Blockly.RenderedConnection): ReturnType<Blockly.zelos.ConstantProvider["shapeFor"]> {
     if (c.type !== Blockly.ConnectionType.INPUT_VALUE && c.type !== Blockly.ConnectionType.OUTPUT_VALUE) return super.shapeFor(c);
-    return c.type === Blockly.ConnectionType.OUTPUT_VALUE && originOf(c.getSourceBlock().getStyleName())?.stamp ? this.stamped : bars && onPaper(c.getSourceBlock()) ? this.short : this.ROUNDED!;
+    const origin = c.type === Blockly.ConnectionType.OUTPUT_VALUE ? originOf(c.getSourceBlock().getStyleName()) : undefined;
+    return origin?.stamp ? this.stamped : origin?.pill ? this.pill : bars && onPaper(c.getSourceBlock()) ? this.short : this.ROUNDED!;
   }
   private capped<T>(cap: number, make: () => T): T {
     const was = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;
@@ -251,7 +264,9 @@ class Constants extends Z.ConstantProvider {
     this.FIELD_DROPDOWN_SVG_ARROW_PADDING = m.arrow - this.FIELD_DROPDOWN_SVG_ARROW_SIZE;
     this.NOTCH = this.makeNotch();
     this.ROUNDED = this.makeRounded();
-    const cap = ENDS.cap, most = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;
+    this.pill = this.capped(Infinity, () => super.makeRounded());
+    const cap = ENDS.cap;
+    const most = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;
     this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH = cap;
     this.short = super.makeRounded();
     this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH = most;
