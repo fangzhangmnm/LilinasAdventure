@@ -1,0 +1,33 @@
+// The player: the project that is in this page, and nothing to change it with. It plays with runtime.ts, as the editor does. It keeps nothing on the
+// device and asks nothing of the network: it may stand in a frame on somebody else's site, where neither may be allowed.
+// created 2026-12-30 by Claude Code
+import { PROJECT_TAG } from "./ids.ts";
+import { writePage } from "./page-text.ts";
+import { parseProject } from "./project.ts";
+import { createRuntime, load } from "./runtime.ts";
+import { T } from "./strings.ts";
+
+const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
+writePage();
+/** Until the first press nothing is the game's: a browser gives a page no sound before that, nor the keys to a frame. */
+let playing = false;
+const runtime = createRuntime($<HTMLCanvasElement>("stage"), { buttons: document.querySelectorAll<HTMLElement>("#pad button"), away: () => !playing });
+
+async function start(): Promise<void> {
+  const text = document.getElementById(PROJECT_TAG)?.textContent;
+  if (!text) throw new Error(T.playerEmpty);
+  const game = await load(parseProject(text, null)); // the editor that wrote it knew its blocks
+  runtime.use(game);
+  runtime.start();
+  new ResizeObserver(() => runtime.stage.resize()).observe($("stage"));
+  const begin = (): void => { playing = true; $("cover").hidden = true; game.vm.greenFlag(); };
+  $("cover").querySelector("b")!.textContent = document.title;
+  $("cover").hidden = false;
+  $("cover").addEventListener("click", begin);
+  $("again").addEventListener("click", begin);
+}
+start().catch((e: Error) => {
+  $("game").hidden = true;
+  $("broken").textContent = T.playerBroken(e.message);
+  $("broken").hidden = false;
+});

@@ -292,7 +292,8 @@ export function* walkBlocks(blocks: BlockState[]): Generator<BlockState> {
 
 const colourOf = (v: unknown, at: string): string => (typeof v === "string" && /^#[0-9a-f]{6}$/.test(v) ? v : fail(`${at} is not a colour`));
 /** Read a project strictly: anything this version cannot read is an error with a reason, nothing is patched up. */
-export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Project {
+/** `knownBlocks`: the types a script may have in it; null: they are not looked up. */
+export function parseProject(text: string, knownBlocks: ReadonlySet<string> | null): Project {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return fail("not a JSON file"); }
   if (!isObj(raw) || raw.format !== FORMAT) return fail(T.notOurs);
@@ -380,7 +381,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
     if (!isObj(s.scripts)) return fail(`${at} has no scripts`);
     const blocks = arr(s.scripts.blocks, `${at} scripts`) as BlockState[];
     for (const b of walkBlocks(blocks)) {
-      if (!knownBlocks.has(b.type)) fail(`${at} uses a block this version does not know: ${b.type}`);
+      if (knownBlocks && !knownBlocks.has(b.type)) fail(`${at} uses a block this version does not know: ${b.type}`);
       if (b.type === "op_format") {
         const source = str(b.fields?.TEMPLATE, `${at} ${b.type}`);
         try { readTemplate(source); } catch (e) { fail(`${at} has ${JSON.stringify(source)}: ${(e as Error).message}`); }

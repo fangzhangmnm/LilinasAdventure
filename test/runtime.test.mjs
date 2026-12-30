@@ -1,6 +1,8 @@
 // The clock and the keys of runtime.ts, without a browser: fed the same frames and the same keys, a game goes the way it went when app.ts still did
 // this itself (v0.2.105, kept here as it was). created 2026-12-30 by Claude Code
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
 import { Vm } from "../src/vm.ts";
@@ -130,4 +132,21 @@ test("a frame that takes too long: it is asked once, and time stands still until
     next(400);
     assert.equal(ticks, 4); assert.equal(asked.length, 1, "it may take that long now");
   } finally { performance.now = now; }
+});
+
+test("what is only for playing takes neither Blockly nor anything of the editor along, and nothing of the device's storage", () => {
+  const seen = new Set(), outside = new Set(), todo = ["player.ts"];
+  for (let f; (f = todo.pop());) {
+    if (seen.has(f)) continue;
+    seen.add(f);
+    for (const [, type, from] of readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8").matchAll(/^(?:(?:import|export)\s+(type\s+)?[^;]*?\bfrom\s+|import\s+(?="))"([^"]+)"/gm)) {
+      if (type) continue;
+      const to = posix.normalize(posix.join(posix.dirname(f), from));
+      if (from.startsWith(".") && !to.startsWith("..")) todo.push(to); else outside.add(from);
+    }
+  }
+  assert.deepEqual([...outside], ["../own-files.js"]);
+  for (const f of ["app.ts", "editor.ts", "block-defs.ts", "dialogs.ts", "editor-state.ts", "export-window.ts", "pwa-shell.ts", "record.ts"]) assert.ok(!seen.has(f), f);
+  assert.ok(seen.has("vm.ts"));
+  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 300e3);
 });

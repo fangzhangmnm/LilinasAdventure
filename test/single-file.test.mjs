@@ -24,7 +24,7 @@ test("the title and the words on top cannot break the page", async () => {
 test("the data is plain JSON in its own tag, whatever is in it", async () => {
   const project = { text: "</script><!-- <script> 莉莉娜" }, html = await page({ data: { id: "it", json: JSON.stringify(project) } });
   assert.deepEqual(JSON.parse(/<script type="application\/json" id="it">([\s\S]*?)<\/script>/.exec(html)[1]), project);
-  assert.doesNotMatch(await page(), /application\/json/);
+  assert.doesNotMatch(await page(), /<script type="application\/json"/);
 });
 test("nothing in the page may go to the network", async () => assert.match(await page(), /Content-Security-Policy" content="default-src 'none'; (?!.*connect-src)/));
 test("an entry that is not there is an error, not a page that does not open", async () => { await assert.rejects(page({ entry: "./no.html" })); });
@@ -38,9 +38,9 @@ test("the list of own files is the only one: all are there, and what the page, t
   const list = globalThis.LILINA_FILES, words = ["src/words/zh.ts", "src/words/en.ts"].map(read).join();
   for (const f of list) assert.ok(existsSync(new URL(f, root)), f);
   const named = [
-    ...[...read("index.html").matchAll(/(?:src|href)="(\.\/[^"]+)"/g)], ...[...read("styles.css").matchAll(/url\("(\.\/[^"]+)"/g)], ...[...words.matchAll(/manifest: "([^"]+)"/g)],
+    ...[...(read("index.html") + read("player.html")).matchAll(/(?:src|href)="(\.\/[^"]+)"/g)], ...[...read("styles.css").matchAll(/url\("(\.\/[^"]+)"/g)], ...[...words.matchAll(/manifest: "([^"]+)"/g)],
     ...readdirSync(new URL("src", root)).filter((f) => f.endsWith(".ts")).flatMap((f) => [...read(`src/${f}`).matchAll(/"(\.\/(?:assets|vendor)\/[^"]+)"/g)]),
-  ].map((m) => m[1]).filter((f) => !f.startsWith("./dist/"));
+  ].map((m) => m[1]).filter((f) => !f.startsWith("./dist/lilinas-adventure-"));
   assert.ok(named.length > 8);
   for (const f of named) assert.ok(list.includes(f), `${f} is not in own-files.js`);
   assert.doesNotMatch(read("service-worker.js"), /"\.\/(?:assets|vendor)\//);

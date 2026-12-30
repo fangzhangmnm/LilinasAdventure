@@ -3,12 +3,14 @@
 // Another language: its table in words/, a line in TABLES, Blockly's own words in editor.ts.
 // created 2026-12-25 by Claude Code
 import { readView } from "./storage.ts";
-import type { Language } from "./view.ts";
+import { type Language, parseView } from "./view.ts";
 import { en } from "./words/en.ts";
 import { type Words, zh } from "./words/zh.ts";
 
 const TABLES: Readonly<Record<Language, Words>> = { zh, en };
-export const LANGUAGE: Language = readView().language;
+/** A page with nothing to choose in it says so, and goes by the browser: player.html. */
+const chosenHere = typeof document === "undefined" || document.documentElement?.dataset.language !== "browser";
+export const LANGUAGE: Language = (chosenHere ? readView() : parseView(null)).language;
 export const T: Words = TABLES[LANGUAGE];
 export const LANGUAGES = (Object.keys(TABLES) as Language[]).map((value) => ({ value, label: TABLES[value].languageName }));
 

@@ -4,6 +4,8 @@ export const APP_NS = "lilinas-adventure-7c1e5b0f42a94d63";
 export const SAVE_KEY = `${APP_NS}:project`;
 /** How the editor draws scripts on this device; not part of a project. */
 export const VIEW_KEY = `${APP_NS}:view`;
+/** Where the project is in a page that is only for playing: the id of its script tag. */
+export const PROJECT_TAG = "lilinas-adventure-project";
 /** Must match service-worker.js. */
 export const SHELL_CACHE_PREFIX = "lilinas-adventure-";
 /** The files of the version that is running, for own-files.ts. The worker leaves it alone: must match service-worker.js. */

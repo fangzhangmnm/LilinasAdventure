@@ -251,6 +251,13 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 .sheet h2 { margin: 0 0 8px; font-size: 18px; }
 .sheet p { margin: 0 0 10px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .sheet-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* what can be exported, one under the other (export-window.ts) */
+.take + .take { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+.take-name { display: flex; align-items: center; gap: 10px; font-size: 15px; white-space: nowrap; margin-bottom: 10px; }
+.take-name .field { font-size: 16px; padding: 7px 10px; min-width: 0; }
+.take-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.take-foot p { margin: 0; color: var(--soft); font-size: 14px; }
+.take-foot .btn { flex: none; }
 .btn { min-height: 40px; padding: 0 16px; border-radius: 10px; background: #efede5; font-size: 15px; }
 .btn.main { background: var(--pick); color: #fff; }
 .btn.danger { color: #c33d35; }

@@ -1,8 +1,10 @@
-// The files this app is made of, besides the program itself (index.html names that one). The only list: service-worker.js keeps these for
+// The files this app is made of, besides the editor itself (index.html names that one). The only list: service-worker.js keeps these for
 // when there is no network, and src/own-files.ts puts them into the editor that is saved as one file.
 // A plain script, not a module: a service worker takes nothing else everywhere. created 2026-12-30 by Claude Code
 globalThis.LILINA_FILES = [
   "./index.html",
+  "./player.html",
+  "./dist/player.mjs",
   "./manifest.webmanifest",
   "./manifest.en.webmanifest",
   "./icon.svg",

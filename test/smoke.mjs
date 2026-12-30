@@ -186,11 +186,147 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.close();
   });
 
+  /** The project of this page as one HTML file that is only to be played. */
+  const exportPlay = async ({ page, tap }, name) => {
+    await tap(page.locator("#take-away"));
+    await page.locator("dialog .take-name input").fill(name);
+    const button = page.locator("dialog .btn.main:enabled", { hasText: "只能玩" });
+    await button.waitFor();
+    const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
+    return { name: d.suggestedFilename(), html: await readFile(await d.path(), "utf8") };
+  };
+
+  // ---- a project saved as one file only to be played: from the disk, and in a frame on somebody else's site, as on itch ----
+  part("player", async () => {
+    // a sound, then right and left move her; the space bar counts
+    const p = newProject(), lilina = p.sprites.find((s) => s.name === "莉莉娜"), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    const go = (KEY, DX) => ({ type: "control_if", inputs: { COND: { block: { type: "sensing_key", fields: { KEY } } }, DO: { block: { type: "motion_changex", inputs: { DX: n(DX) } } } } });
+    lilina.scripts.blocks = [
+      { type: "event_onstage", x: 40, y: 40, next: { block: { type: "sound_play", inputs: { SOUND: { shadow: { type: "la_sound", fields: { SOUND: lilina.soundIds[0] } } } }, next: { block: { type: "motion_setx", inputs: { X: n(0) }, next: { block: { type: "control_forever", inputs: { DO: { block: { ...go("right", 6), next: { block: go("left", -6) } } } } } } } } } } },
+      { type: "event_key", x: 40, y: 400, fields: { KEY: "space" }, next: { block: { type: "data_changecell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "count" } } } }, VALUE: n(1) } } } },
+      { type: "data_board", x: 40, y: 560, fields: { TITLE: "" }, extraState: { cells: ["count"] } },
+    ];
+    p.variables = [{ id: "count", name: "次数", value: 0, shown: true, spriteId: lilina.id }];
+    const u = await open({ width: 1440, height: 860 }, false);
+    await u.openText(writeProject(p));
+    await u.tap(u.page.locator("#take-away"));
+    await u.page.locator("dialog .btn.main:enabled").nth(1).waitFor();
+    await u.page.waitForTimeout(200);
+    await u.page.screenshot({ path: "tmp/export.png" });
+    assert.equal(await u.page.evaluate(() => document.activeElement.tagName), "BUTTON", "no keyboard on a tablet until the name is touched");
+    await u.page.keyboard.press("Escape");
+    const { name, html } = await exportPlay(u, "跑步 <1>");
+    assert.match(name, /^跑步 1-\d{8}-\d{4}\.html$/);
+    assert.ok(html.length < 450e3, `${html.length}`);
+    assert.doesNotMatch(html, /data-file="\.\/index\.html"/, "no editor in it");
+    const inside = JSON.parse(/<script type="application\/json" id="lilinas-adventure-project">([\s\S]*?)<\/script>/.exec(html)[1]);
+    assert.deepEqual(inside.sprites.find((s) => s.id === lilina.id).scripts.blocks.length, 3);
+    assert.deepEqual(u.errors, []);
+
+    const at = new URL("../tmp/play.html", import.meta.url), site = await serve(), browser = await launch();
+    await writeFile(at, html);
+    /** A page with the game in it, whoever's it is; what it asks of the network and of the device's storage is written down. */
+    const visit = async (url, more = {}) => {
+      const context = await browser.newContext({ locale: "zh-CN", viewport: { width: 960, height: 720 }, deviceScaleFactor: 2, ...more }), page = await context.newPage(), errors = [], asked = [];
+      page.on("console", (m) => { if (["error", "warning"].includes(m.type())) errors.push(m.text()); });
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("request", (r) => { if (!/^(?:data|blob):/.test(r.url())) asked.push(r.url()); });
+      await page.addInitScript(() => {
+        window.stored = [];
+        for (const what of ["localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore"]) Object.defineProperty(window, what, { get() { stored.push(what); throw new DOMException("no", "SecurityError"); } });
+        const start = AudioBufferSourceNode.prototype.start;
+        window.heard = [];
+        AudioBufferSourceNode.prototype.start = function (...a) { heard.push(this.context.state); return start.apply(this, a); };
+      });
+      await page.goto(url);
+      const game = page.frames().at(-1);
+      await game.waitForSelector("#cover:not([hidden])");
+      await page.waitForTimeout(300);
+      /** Where she is: the middle of what differs from the empty stage. */
+      const picture = () => game.evaluate(() => document.querySelector("#stage").toDataURL());
+      const box = async () => { const r = await game.locator("#stage").boundingBox(); assert.ok(Math.abs(r.width / r.height - 4 / 3) < 0.02, `${r.width} × ${r.height}`); return r; };
+      return { page, game, errors, asked, picture, box };
+    };
+
+    const disk = await visit(at.href);
+    assert.deepEqual(disk.asked, [at.href], "nothing asked of the network");
+    assert.equal(await disk.page.title(), "跑步 <1>");
+    assert.equal(await disk.game.locator("#cover").innerText().then((t) => t.replace(/\s+/g, " ")), "跑步 <1> 点一下开始");
+    await disk.page.screenshot({ path: "tmp/play-cover.png" });
+    const first = await disk.picture();
+    await disk.page.keyboard.down("ArrowRight"); await disk.page.waitForTimeout(300); await disk.page.keyboard.up("ArrowRight");
+    assert.equal(await disk.picture(), first, "not before the first press");
+    await disk.game.locator("#cover").click();
+    await disk.page.waitForTimeout(300);
+    assert.deepEqual(await disk.game.evaluate(() => heard), ["running"], "it can be heard");
+    await disk.page.keyboard.down("ArrowRight"); await disk.page.waitForTimeout(300); await disk.page.keyboard.up("ArrowRight");
+    const moved = await disk.picture();
+    assert.notEqual(moved, first);
+    await disk.page.keyboard.press("Space"); await disk.page.waitForTimeout(200);
+    assert.notEqual(await disk.picture(), moved, "the count on the stage");
+    await disk.page.screenshot({ path: "tmp/play.png" });
+    await disk.game.locator("#again").click();
+    await disk.page.waitForTimeout(300);
+    assert.equal(await disk.game.evaluate(() => heard.length), 2, "from the start");
+    for (const [width, height] of [[960, 720], [1400, 500], [400, 800], [320, 240]]) {
+      await disk.page.setViewportSize({ width, height });
+      await disk.page.waitForTimeout(150);
+      const r = await disk.box();
+      assert.ok(r.x >= -0.5 && r.y >= -0.5 && r.x + r.width <= width + 0.5 && r.y + r.height <= height + 0.5 && (Math.abs(r.width - width) < 2 || Math.abs(r.height - height) < 2), `as big as it can be in ${width} × ${height}`);
+      assert.ok(Math.abs(await disk.game.evaluate(() => document.querySelector("#stage").width) - r.width * 2) < 3, "sharp");
+    }
+    assert.deepEqual(await disk.game.evaluate(() => stored), [], "nothing of the storage");
+    assert.deepEqual(disk.errors, []);
+
+    // somebody else's page, longer than the window, and a frame that may do nothing but run scripts
+    site.newer.set("game.html", html).set("host.html", `<body style="height: 4000px"><p>itch</p><iframe src="${site.siteUrl}game.html" sandbox="allow-scripts" style="width: 640px; height: 480px"></iframe>`);
+    const host = await visit(`${site.url}host.html`);
+    await host.game.locator("#cover").click();
+    await host.page.waitForTimeout(300);
+    assert.deepEqual(await host.game.evaluate(() => heard), ["running"]);
+    const still = await host.picture();
+    for (const key of ["ArrowDown", "Space", "ArrowRight"]) { await host.page.keyboard.down(key); await host.page.waitForTimeout(250); await host.page.keyboard.up(key); }
+    assert.notEqual(await host.picture(), still);
+    assert.equal(await host.page.evaluate(() => scrollY), 0, "the page around it stays where it is");
+    assert.deepEqual(await host.game.evaluate(() => stored), []);
+    assert.deepEqual(host.errors, []);
+
+    // a finger has the keys on the screen; upright they are under the stage, a telephone on its side has them beside it
+    for (const [what, width, height] of [["ipad", 1133, 744], ["phone", 390, 750], ["side", 750, 340]]) {
+      const t = await visit(at.href, { viewport: { width, height }, hasTouch: true, isMobile: true });
+      await t.game.locator("#cover").tap();
+      await t.page.waitForTimeout(300);
+      const was = await t.picture(), key = await t.game.locator('#pad [data-key="right"]').boundingBox(), stage = await t.box();
+      for (const k of await t.game.locator("#pad button").all()) {
+        const r = await k.boundingBox();
+        assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, `${what}: a key is off the screen`);
+        assert.ok(r.y >= stage.y + stage.height || r.x >= stage.x + stage.width || r.x + r.width <= stage.x, `${what}: a key is on the stage`);
+      }
+      const cdp = await t.page.context().newCDPSession(t.page);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: key.x + key.width / 2, y: key.y + key.height / 2 }] });
+      await t.page.waitForTimeout(300);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      assert.notEqual(await t.picture(), was, what);
+      await t.page.screenshot({ path: `tmp/play-${what}.png` });
+      assert.deepEqual(t.errors, []);
+    }
+
+    // without a project, or with one that is none, it says so
+    for (const [text, said] of [["", "这一页里没有作品"], ["{}", "打不开"]]) {
+      const page = await browser.newPage({ locale: "zh-CN" });
+      await writeFile(at, html.replace(/(id="lilinas-adventure-project">)[\s\S]*?(<\/script>)/, (_, a, b) => a + text + b));
+      await page.goto(at.href);
+      await page.locator("#broken").waitFor();
+      assert.match(await page.locator("body").innerText(), new RegExp(said));
+    }
+    site.close();
+  });
+
   // ---- the editor saved as one file, opened from the disk without a network ----
   part("frozen", async () => {
     const exportEditor = async ({ page, tap }) => {
       await tap(page.locator("#take-away"));
-      const button = page.locator("dialog .btn.main:enabled");
+      const button = page.locator("dialog .btn.main:enabled", { hasText: "编辑器" });
       await button.waitFor();
       const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
       return { name: d.suggestedFilename(), html: await readFile(await d.path(), "utf8") };
@@ -243,6 +379,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await page.locator("dialog .btn").count(), 0, "no looking for updates");
     await page.keyboard.press("Escape");
     assert.equal((await exportEditor(u)).html, html, "it makes the same file again");
+    assert.match((await exportPlay(u, "甲/乙")).html, /<title>甲\/乙<\/title>[\s\S]*id="lilinas-adventure-project">\{/, "and one only to be played");
     assert.deepEqual(asked, [], "nothing asked of the network");
     assert.deepEqual(u.errors, []);
     await online.context.close();

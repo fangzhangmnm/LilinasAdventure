@@ -89,6 +89,7 @@ async function boot(entry: string, name: string): Promise<void> {
     Object.defineProperty(globalThis, name, { value: { files, url } });
 
     const page = new DOMParser().parseFromString(found.get(key(entry))!.text, "text/html");
+    page.title = document.title; // the name it was given
     for (const rules of page.querySelectorAll('meta[http-equiv="Content-Security-Policy"]')) rules.remove(); // those are for files next to the page; this page has its own
     for (const link of page.querySelectorAll('link[rel="stylesheet"]')) {
       const from = key(link.getAttribute("href")!, key(entry)), style = document.createElement("style");
@@ -105,6 +106,7 @@ async function boot(entry: string, name: string): Promise<void> {
       const to = url(e.getAttribute(attribute)!, key(entry));
       if (to) e.setAttribute(attribute, to);
     }
+    page.body.prepend(...document.querySelectorAll('script[type="application/json"]')); // the data, for whoever reads it by its id
     document.replaceChild(document.adoptNode(page.documentElement), document.documentElement);
     for (const { old, script } of scripts) old.replaceWith(script);
   } catch (e) {

@@ -1116,7 +1116,7 @@ createViewWindow($("view"), look, (chosen) => {
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());
-$("take-away").addEventListener("click", openExport);
+$("take-away").addEventListener("click", () => openExport(writeProject(snapshot())));
 $("new").addEventListener("click", () => void (async () => { if (await mayReplace(T.newTitle)) take(await load(newProject())); })());
 $("open").addEventListener("click", () => void (async () => {
   const file = await pickFile();
