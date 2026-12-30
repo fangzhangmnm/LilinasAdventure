@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { APP_VERSION } from "../src/version.ts";
-import { Vm } from "../src/vm.ts";
+import { show, Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
 import { oneScene } from "./one-scene.mjs";
 
@@ -681,4 +681,12 @@ test("a block to the right of another runs like one under it, and the file keeps
   const x = (n) => block("motion_changex", { DX: n }), loop = { ...block("control_repeat", { TIMES: 2 }) };
   loop.inputs.DO = { block: { ...right(x(1)), next: { block: right(x(2)) } } };
   const turns = make([flag(loop, x(10))]); turns.greenFlag(); run(turns, 5); assert.equal(turns.sprite("A").x, 16);
+});
+
+test("a number that is said, as on a Casio 991", () => {
+  const vm = make([flag(block("looks_say", { TEXT: 1.380649e-23 }))]);
+  vm.greenFlag(); run(vm, 2);
+  assert.equal(vm.sprites.find((s) => s.id === "A").bubble, "1.380649×10⁻²³");
+  for (const [v, text] of [[0.12389120743891263e-23, "1.238912074×10⁻²⁴"], [-1 / 300, "-3.333333333×10⁻³"], [6.02214076e23, "6.02214076×10²³"], [1e10, "1×10¹⁰"], [9999999999, "9999999999"],
+    [0, "0"], [0.01, "0.01"], [0.00999999999999, "0.01"], [1 / 3, "0.3333333333"], [0.1 + 0.2, "0.3"], [2 + 2 ** -51, "2"], [299792458.125, "299792458.1"], [2.5, "2.5"], [7, "7"], [-7, "-7"], [Infinity, "Infinity"], ["0.001", "0.001"]]) assert.equal(show(v), text);
 });

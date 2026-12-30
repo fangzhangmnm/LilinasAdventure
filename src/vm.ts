@@ -153,10 +153,13 @@ function typedFraction(program: Program, id: string): number | null {
 }
 /** There is one value of it, not one in each clone. */
 const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
-/** For bubbles and variable readouts: long fractions are cut for display only. */
+/** For bubbles and variable readouts, not for what is reckoned with. As on a Casio 991 (Norm 1): ten digits, and × 10 to a power below 0.01 and from 10^10 on. */
 export function show(v: Value): string {
-  if (typeof v !== "number") return String(v);
-  return Number.isInteger(v) || !Number.isFinite(v) ? String(v) : String(Number(v.toFixed(2)));
+  if (typeof v !== "number" || v === 0 || !Number.isFinite(v)) return String(v);
+  const x = Number(v.toPrecision(10)), size = Math.abs(x);
+  if (size >= 0.01 && size < 1e10) return String(x);
+  const [digits, power] = x.toExponential().split("e") as [string, string];
+  return `${digits}×10${[...power.replace("+", "")].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)])).join("")}`;
 }
 function compare(a: Value, b: Value): number {
   const blank = (v: Value) => typeof v === "string" && v.trim() === "";
