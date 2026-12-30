@@ -126,14 +126,24 @@ export function dot(a: Value, b: Value): Value {
 }
 /** ⟨a|b⟩: as `dot`, with the left one conjugated. */
 export const inner = (a: Value, b: Value): Value => dot(conj(a), b);
+const component = (x: Value, i: number): Value => slice(x, [...Array<null>(shapeOf(x).length - 1).fill(null), i]);
+function components(count: number, ...xs: readonly Value[]): void {
+  xs.forEach((x, operand) => { const shape = shapeOf(x), axis = shape.length - 1, length = shape[axis]!; if (length !== count) throw new ShapeError(`This cross product is of vectors with ${count} components, and [${shape}] has ${length}`, [{ operand, axis, length }]); });
+}
 /** At right angles to both, by the right-hand rule: x × y = z. Along the last axis, which is 3 long; those in front stretch, so a whole field of vectors goes
     with one. */
 export function cross(a: Value, b: Value): Value {
   atLeast(1, "A cross product", a, b);
-  [a, b].forEach((x, operand) => { const shape = shapeOf(x), axis = shape.length - 1, length = shape[axis]!; if (length !== 3) throw new ShapeError(`A cross product is of vectors with 3 components, and [${shape}] has ${length}`, [{ operand, axis, length }]); });
-  const part = (x: Value, i: number): Value => slice(x, [...Array<null>(shapeOf(x).length - 1).fill(null), i % 3]);
-  const parts = [0, 1, 2].map((i) => sub(mul(part(a, i + 1), part(b, i + 2)), mul(part(a, i + 2), part(b, i + 1))));
+  components(3, a, b);
+  const parts = [0, 1, 2].map((i) => sub(mul(component(a, (i + 1) % 3), component(b, (i + 2) % 3)), mul(component(a, (i + 2) % 3), component(b, (i + 1) % 3))));
   return stack(parts, shapeOf(parts[0]!).length);
+}
+/** In the plane: a₀b₁ - a₁b₀, one number for each pair of vectors, the z of the cross product in space. With x to the right and y up it is above 0 when b lies to
+    the left of a, below 0 to the right, 0 when they are on one line; its size is the area between them. */
+export function cross2(a: Value, b: Value): Value {
+  atLeast(1, "A cross product", a, b);
+  components(2, a, b);
+  return sub(mul(component(a, 0), component(b, 1)), mul(component(a, 1), component(b, 0)));
 }
 /** Every element of a with every element of b: the axes of a, then those of b. */
 export function outer(a: Value, b: Value): Value {

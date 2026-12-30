@@ -19,6 +19,9 @@ export declare const inner: (a: Value, b: Value) => Value;
 /** At right angles to both, by the right-hand rule: x × y = z. Along the last axis, which is 3 long; those in front stretch, so a whole field of vectors goes
     with one. */
 export declare function cross(a: Value, b: Value): Value;
+/** In the plane: a₀b₁ - a₁b₀, one number for each pair of vectors, the z of the cross product in space. With x to the right and y up it is above 0 when b lies to
+    the left of a, below 0 to the right, 0 when they are on one line; its size is the area between them. */
+export declare function cross2(a: Value, b: Value): Value;
 /** Every element of a with every element of b: the axes of a, then those of b. */
 export declare function outer(a: Value, b: Value): Value;
 /** The same of two matrices, as one matrix: b written out in the place of each element of a, times that element. */

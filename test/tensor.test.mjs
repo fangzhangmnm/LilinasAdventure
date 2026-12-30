@@ -130,6 +130,14 @@ test("vectors in space", () => {
   assert.equal(T.norm(nested([1, 2, 2])), 3); assert.ok(rows(T.normalize(nested([0, 0]))).every(Number.isNaN));
   same(T.cross(nested([i, 0, 0]), y), T.mul(i, z));
 });
+test("vectors in the plane: which side it is on", () => {
+  const ahead = nested([0, 1]);
+  assert.deepEqual([T.cross2(ahead, nested([-1, 0])), T.cross2(ahead, nested([1, 0])), T.cross2(ahead, nested([0, 5])), T.cross2(nested([3, 0]), nested([1, 2]))], [1, -1, 0, 6]);
+  assert.deepEqual(rows(T.cross2(ahead, nested([[-2, 1], [3, 1], [0, 1]]))), [2, -3, 0]); // one looks, the others stand around it
+  const [a, b] = [some([4, 2], true), some([4, 2])], raised = (v) => T.concat([v, T.full([4, 1], 0)], 1);
+  near(T.cross2(a, b), T.slice(T.cross(raised(a), raised(b)), [null, 2])); near(T.cross2(T.slice(a, [0]), T.slice(b, [0])), T.det(T.stack([T.slice(a, [0]), T.slice(b, [0])], 0)));
+  wrong(() => T.cross2(ahead, T.full([3], 1)), [1, 0, 3]);
+});
 test("determinants, inverses, equations", () => {
   assert.deepEqual([T.det(nested([[1, 2], [3, 4]])), T.det(nested([[1, 2, 3], [4, 5, 6], [7, 8, 9]])), T.det(nested([[5]])), T.det(nested([[2, 0, 1], [1, 3, 2], [1, 1, 1]]))], [-2, 0, 5, 0]);
   same(T.det(Y), -1);
