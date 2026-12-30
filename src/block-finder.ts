@@ -15,6 +15,7 @@ import { type Block, type Carrier, type Point, within } from "./carry.ts";
 import { el } from "./dialogs.ts";
 import type { BlockState } from "./project.ts";
 import { T, otherNames } from "./strings.ts";
+import { OTHER, SwapField } from "./swap-field.ts";
 import { MENU } from "./vm.ts";
 
 
@@ -34,9 +35,9 @@ interface MenuOn { slots: string[]; field: string; options: [string, string][] }
 
 function menusOn(b: Blockly.Block, slots: string[] = []): MenuOn[] {
   return b.inputList.flatMap((i) => {
-    const own = i.fieldRow.filter((f) => f instanceof Blockly.FieldDropdown).map((f): MenuOn => ({
+    const own = i.fieldRow.filter((f): f is Blockly.FieldDropdown => f instanceof Blockly.FieldDropdown && !(f instanceof SwapField)).map((f): MenuOn => ({
       slots, field: f.name!,
-      options: f.getOptions(false).flatMap((o): [string, string][] => (Array.isArray(o) && typeof o[0] === "string" && !COMMANDS.has(o[1]) ? [[o[0], o[1]]] : [])),
+      options: f.getOptions(false).flatMap((o): [string, string][] => (Array.isArray(o) && typeof o[0] === "string" && !COMMANDS.has(o[1]) && !o[1].startsWith(OTHER) ? [[o[0], o[1]]] : [])),
     }));
     const inside = i.connection?.targetBlock();
     return inside ? [...own, ...menusOn(inside, [...slots, i.name])] : own;
@@ -52,12 +53,12 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
     const named = fn === null ? null : fnWords(i, fn);
     const parts = named !== null ? (named ? [{ kind: "word" as const, text: named }] : []) : i.fieldRow.flatMap((f): Part[] => {
       if (f instanceof Blockly.FieldImage) return [{ kind: "image", src: String(f.getValue()) }];
-      if (f instanceof Blockly.FieldDropdown) {
+      if (f instanceof Blockly.FieldDropdown && !(f instanceof SwapField)) {
         const mine = chosen && chosen.pick.field === f.name && chosen.pick.slots.join() === slots.join();
         return [{ kind: "choice", text: mine ? chosen.text : f.getText() }];
       }
       const text = f.getText().trim();
-      return text ? [{ kind: f instanceof Blockly.FieldLabel ? "word" : "slot", text }] : [];
+      return text ? [{ kind: f instanceof Blockly.FieldLabel || f instanceof SwapField ? "word" : "slot", text }] : [];
     });
     if (i.type !== Blockly.inputs.inputTypes.VALUE) return parts; // the mouth of a loop is not part of its name
     const inside = i.connection?.targetBlock();

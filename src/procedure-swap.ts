@@ -71,7 +71,7 @@ function scopeOf(b: Block): { names: Param[]; under: Procedure | undefined } {
 const usedIn = (names: Param[], blocks: BlockState[]): Param[] => { const ids = new Set([...walkBlocks(blocks)].filter((b) => isParamBlock(b.type)).map(paramOf)); return names.filter((q) => ids.has(q.param)); };
 
 /** To the right of the script it came from, where there is room. */
-function placeBeside(b: Block, script: Block): void {
+export function placeBeside(b: Block, script: Block): void {
   Blockly.renderManagement.triggerQueuedRenders();
   const ws = b.workspace, size = b.getBoundingRectangle(), w = size.right - size.left, h = size.bottom - size.top, from = b.getRelativeToSurfaceXY();
   const others = ws.getTopBlocks(false).filter((q) => q !== b).map((q) => q.getBoundingRectangle());

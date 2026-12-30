@@ -6,6 +6,7 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
+import { refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { isBoard as boardType } from "./project.ts";
 
@@ -216,7 +217,7 @@ export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {
     for (const b of w.getAllBlocks(false)) for (const f of b.getFields()) f.forceRerender();
     for (const top of w.getTopBlocks(false)) redraw(top);
   }
-  ws.refreshToolboxSelection(); // lays the palette out for the new sizes
+  refreshPalette(ws); // lays the palette out for the new sizes
 }
 
 /** Where everything hangs while no grey copy stands anywhere: read once for each drag. */

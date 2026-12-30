@@ -315,6 +315,7 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 /* thought of and not made yet (shelves.ts) */
 .la-soon { cursor: default; }
 .la-soon .blocklyFlyoutButtonBackground { fill: #e9e7e0; stroke: #aaa79c; stroke-dasharray: 4 3; }
+.la-behind, .la-behind * { visibility: hidden; pointer-events: none; }
 .la-soon .blocklyFlyoutButtonShadow { display: none; }
 .la-soon .blocklyText { fill: #77756d !important; }
 

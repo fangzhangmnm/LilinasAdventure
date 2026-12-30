@@ -15,12 +15,15 @@ import { type Item, STANDS, SUPPLIERS, type Shelf, standOfFn } from "./shelves.t
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { registerSwitchBlock } from "./switch-block.ts";
+import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
+import { WAY } from "./swap-groups.ts";
 import { T } from "./strings.ts";
 import { readFraction } from "./values.ts";
 import { MENU } from "./vm.ts";
 
 /** What a function is called on its block, where that is not its name in files. A logarithm always says its base there. */
 const FN_LABELS: Readonly<Record<string, string>> = { sin: T.sinRadians, sind: T.sinDegrees, log: "log10", gamma: "Γ", beta: "Β", besselj: "Bessel J" };
+const wordOfWay = (type: string, way: string): string => (type === "op_bits" ? T.bitwise(way) : FN_LABELS[way] ?? way);
 /** The functions that stand in one menu with this one. One that is not offered is there where a block has it. */
 const likeIt = (type: string, held: string): [string, string][] => {
   const groups = FN_GROUPS[type]!, own = groups.find((g) => g.includes(held));
@@ -60,10 +63,10 @@ const PAD: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][] };
+    const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
     const held = { value: "" };
     const field = new MenuField(() => {
-      const list = [...(o.fixed ?? []), ...menus[o.menu](held.value), ...(o.retired ?? []).filter(([, v]) => v === held.value), ...(o.tail ?? [])];
+      const own = [...(o.fixed ?? []), ...menus[o.menu](held.value)], list = [...(o.of ? withOthers(o.of, held.value, own) : own), ...(o.retired ?? []).filter(([, v]) => v === held.value), ...(o.tail ?? [])];
       return list.length ? list : [["-", NOTHING]];
     });
     field.held = held;
@@ -86,7 +89,11 @@ class MenuField extends Blockly.FieldDropdown {
     }
     (this.getSourceBlock() as (Blockly.Block & { reshape?: () => void }) | null)?.reshape?.();
   }
+  /** In the list it can be told more fully which one it is. */
+  protected override getText_(): string | null { const b = this.getSourceBlock(), way = b && WAY[b.type] === this.name ? this.getValue() : null; return way ? wordOfWay(b!.type, way) : super.getText_(); }
   protected override onItemSelected_(menu: Blockly.Menu, item: Blockly.MenuItem): void {
+    const on = this.getSourceBlock(), picked = String(item.getValue());
+    if (on && WAY[on.type] === this.name) { swapTo(on as Blockly.BlockSvg, picked.startsWith(OTHER) ? picked.slice(OTHER.length) : `${on.type}:${picked}`); return; }
     const make = { [MENU.newMessage]: menus.newMessage, [MENU.newCategory]: menus.newCategory }[String(item.getValue())];
     if (!make) {
       const block = this.getSourceBlock(), to = String(item.getValue()), pick = (): void => super.onItemSelected_(menu, item);
@@ -269,7 +276,7 @@ const DEFS: Json[] = [
   def("op_and", "logic", "boolean", T.blocks.op_and, [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_or", "logic", "boolean", T.blocks.op_or, [value("A", "Boolean"), value("B", "Boolean")]),
   def("op_not", "logic", "boolean", T.blocks.op_not, [value("A", "Boolean")]),
-  def("op_gate", "logic", "boolean", "%1 %2 %3", [value("A", "Boolean"), choice("GATE", ["xor", "nand", "nor", "xnor"].map((k) => [k, k])), value("B", "Boolean")]),
+  def("op_gate", "logic", "boolean", "%1 %2 %3", [value("A", "Boolean"), menu("GATE", "nothing", ["xor", "nand", "nor", "xnor"].map((k) => [k, k])), value("B", "Boolean")]),
   def("op_length", "words", "number", T.blocks.op_length, [value("A")]),
   def("op_part", "words", "number", T.blocks.op_part, [value("A"), choice("SIDE", [[T.menu.firstPart, "first"], [T.menu.lastPart, "last"]]), value("B")]),
   def("op_substring", "words", "number", T.blocks.op_substring, [value("A"), value("B"), value("C")]),
@@ -293,8 +300,8 @@ const DEFS: Json[] = [
   def("op_todms", "arithmetic", "number", T.blocks.op_todms, [value("A")]),
   def("op_tobase", "arithmetic", "number", T.blocks.op_tobase, [value("A"), choice("FN", BASES)]),
   def("op_frombase", "arithmetic", "number", T.blocks.op_frombase, [choice("FN", BASES), value("A")]),
-  def("op_bits", "arithmetic", "number", "%1 %2 %3", [value("A"), choice("FN", ["and", "or", "xor", "xnor"].map((k) => [T.bitwise(k), k])), value("B")]),
-  def("op_bitnot", "arithmetic", "number", "%1 %2", [{ type: "field_label", text: T.bitwise("not") }, value("A")]),
+  def("op_bits", "arithmetic", "number", "%1 %2 %3", [value("A"), menu("FN", "nothing", ["and", "or", "xor", "xnor"].map((k) => [T.bitwise(k), k])), value("B")]),
+  def("op_bitnot", "arithmetic", "number", `${T.bitwise("not")} %1`, [value("A")]),
   def("op_gradians", "trigonometry", "number", "%1 gon", [value("A")]),
   def("op_fromradians", "trigonometry", "number", T.blocks.op_fromradians, [value("A"), choice("FN", [["°", "degrees"], ["gon", "gradians"]])]),
   def("op_polar", "trigonometry", "number", T.blocks.op_polar, [value("A"), value("B"), choice("FN", [["x", "x"], ["y", "y"]])]),
@@ -405,5 +412,5 @@ export function defineBlocks(): void {
   registerSpawnBlocks();
   registerBoardBlocks();
   registerSwitchBlock();
-  Blockly.common.defineBlocksWithJsonArray(DEFS);
+  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay));
 }

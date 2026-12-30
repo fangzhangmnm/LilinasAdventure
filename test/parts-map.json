@@ -61,6 +61,8 @@
     "src/storage.ts": ["pc"],
     "src/strings.ts": ["english"],
     "src/sum-blocks.ts": ["sum", "copy", "science"],
+    "src/swap-field.ts": ["instead"],
+    "src/swap-groups.ts": ["instead"],
     "src/switch-block.ts": ["switch"],
     "src/template.ts": ["text"],
     "src/view-window.ts": ["english"],

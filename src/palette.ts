@@ -5,6 +5,8 @@ import { ContinuousFlyout, ContinuousToolbox } from "@blockly/continuous-toolbox
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { ABREAST } from "./shelves.ts";
+import { inPalette, keyOfBlock } from "./swap-field.ts";
+import { WAY, groupOf, typeOf, wayOf } from "./swap-groups.ts";
 
 export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
 /** CSS pixels. To begin with most blocks fit; the least still shows what a block is. */
@@ -15,6 +17,17 @@ const SCRIPTS = 160;
 const OWNER = "la-supplier", OVER_STAND = 26, OVER_LINE = 30, UNDER_LINE = 12;
 const labelled = (item: Blockly.FlyoutItem): Blockly.FlyoutButton | null => { const e = item.getElement(); return e instanceof Blockly.FlyoutButton && e.isLabel() ? e : null; };
 const isOwner = (label: Blockly.FlyoutButton): boolean => label.getFocusableElement().classList.contains(OWNER);
+
+/** On those of a group that are not the one shown. They stay where it stands: found by typing, and there to be shown next. */
+const BEHIND = "la-behind";
+/** The group a block is shown as one with. Those that stand side by side are not. */
+function groupOfItem(e: unknown): readonly string[] | undefined {
+  const group = e instanceof Blockly.BlockSvg ? groupOf(keyOfBlock(e)) : undefined;
+  return group && !ABREAST.includes(group) ? group : undefined;
+}
+/** The one of each group that was picked last, for as long as the page is open. */
+const picked = new Map<readonly string[], string>();
+const behind = (e: unknown): boolean => e instanceof Blockly.BlockSvg && e.getSvgRoot().classList.contains(BEHIND);
 
 let wanted = USUAL;
 class Palette extends ContinuousFlyout {
@@ -54,7 +67,7 @@ class Palette extends ContinuousFlyout {
   }
   protected override reflowInternal_(): void {
     this.workspace_.scale = this.getFlyoutScale();
-    const widest = Math.max(0, ...this.getContents().map((c) => c.getElement().getBoundingRectangle().right)) - this.MARGIN - this.tabWidth_;
+    const widest = Math.max(0, ...this.getContents().filter((c) => !behind(c.getElement())).map((c) => c.getElement().getBoundingRectangle().right)) - this.MARGIN - this.tabWidth_;
     const whole = (widest + this.MARGIN * 1.5 + this.tabWidth_) * this.workspace_.scale + Blockly.Scrollbar.scrollbarThickness;
     const most = this.targetWorkspace.getCachedParentSvgSize().width - (this.targetWorkspace.getToolbox()?.getWidth() ?? 0) - SCRIPTS;
     const width = Math.round(Math.max(LEAST, Math.min(whole, wanted, most)));
@@ -66,13 +79,39 @@ class Palette extends ContinuousFlyout {
     }
     edge();
   }
+  /** Of each group one is shown in a stand, where the first of them is: the one that was picked last, or that first one. Where the blocks behind the others stand. */
+  private front(contents: Blockly.FlyoutItem[]): Map<Blockly.BlockSvg, Blockly.BlockSvg> {
+    const at = new Map<Blockly.BlockSvg, Blockly.BlockSvg>();
+    let here = new Map<readonly string[], Blockly.BlockSvg[]>();
+    const over = (): void => {
+      for (const [group, blocks] of here) {
+        const key = picked.get(group) ?? "", front = blocks.find((q) => keyOfBlock(q) === key) ?? blocks.find((q) => q.type === typeOf(key)) ?? blocks[0]!;
+        if (front.type === typeOf(key) && keyOfBlock(front) !== key) front.setFieldValue(wayOf(key), WAY[front.type]!);
+        for (const q of blocks) { q.getSvgRoot().classList.toggle(BEHIND, q !== front); q.canBeFocused = () => q === front; at.set(q, blocks[0]!); }
+      }
+      here = new Map();
+    };
+    for (const item of contents) {
+      const e = item.getElement(), group = groupOfItem(e), label = labelled(item);
+      if (label && this.toolboxItemIsLabel(item)) over();
+      if (group) here.set(group, [...(here.get(group) ?? []), e as Blockly.BlockSvg]);
+    }
+    over();
+    Blockly.renderManagement.triggerQueuedRenders(this.getWorkspace());
+    return at;
+  }
   /** Small ones that belong together stand side by side, as many as there is room for. Room over the name of a stand, and a line between two suppliers. */
   protected override layout_(contents: Blockly.FlyoutItem[]): void {
     this.workspace_.scale = this.getFlyoutScale();
     const start = this.MARGIN + this.tabWidth_, room = (wanted - 8) / this.workspace_.scale; // the bar on the right is that thin
-    let x = start, y = this.MARGIN, tall = 0, row: readonly string[] | undefined, bottom = 0, named = true;
+    const front = this.front(contents), first = new Map<Blockly.BlockSvg, Blockly.BlockSvg>(); // of a group: the one shown, by the one in whose place it is
+    for (const [q, place] of front) if (!behind(q)) first.set(place, q);
+    let skip = false, x = start, y = this.MARGIN, tall = 0, row: readonly string[] | undefined, bottom = 0, named = true;
     for (const item of contents) {
-      const e = item.getElement(), r = e.getBoundingRectangle(), gap = item.getType() === "sep";
+      const own = item.getElement(), gap = item.getType() === "sep", place = own instanceof Blockly.BlockSvg ? front.get(own) : undefined;
+      if (!gap) skip = place !== undefined && place !== own; // with the gap under it
+      if (skip) { if (gap) { const g = own.getBoundingRectangle(); own.moveBy(start - g.left, y - g.top); } continue; }
+      const e = place ? first.get(place)! : own, r = e.getBoundingRectangle();
       const mine = e instanceof Blockly.BlockSvg ? ABREAST.find((q) => q.includes(e.type)) : undefined;
       if (gap && row) { tall = Math.max(tall, r.getHeight()); continue; } // the gap under the last one: only taken when the row is over
       if (row && (mine !== row || x + r.getWidth() > room)) { y += tall; x = start; tall = 0; }
@@ -88,6 +127,7 @@ class Palette extends ContinuousFlyout {
       if (mine) { x += r.getWidth() + 6; tall = Math.max(tall, r.getHeight() + this.GAP_Y); } else y += r.getHeight();
       row = mine;
     }
+    for (const [q, place] of front) if (behind(q)) { const to = first.get(place)!.getBoundingRectangle(), r = q.getBoundingRectangle(); q.moveBy(to.left - r.left, to.top - r.top); }
   }
   /** From its left end again. */
   override scrollToCategory(category: Blockly.ISelectableToolboxItem): void { this.workspace_.scrollbar?.setX(0); super.scrollToCategory(category); }
@@ -101,6 +141,10 @@ class ShelfList extends ContinuousToolbox {
   protected override convertToolboxItemToFlyoutItems(item: Blockly.IToolboxItem): Blockly.utils.toolbox.FlyoutItemInfoArray {
     return item instanceof SupplierName ? [{ kind: "label", text: item.supplier, "web-class": OWNER } as Blockly.utils.toolbox.FlyoutItemInfo] : super.convertToolboxItemToFlyoutItems(item);
   }
+  /** Not after every change to a block, as the plugin has it: what is in the palette does not follow from that, and making all of it again takes long enough to be felt. */
+  override refreshSelection(): void {}
+  /** Made again: what is in it is not the same any more. */
+  refresh(): void { super.refreshSelection(); }
   override clearSelection(): void { /* the plugin's own would leave none, and the first one after the next block taken out */ }
   protected override onClick_(e: PointerEvent): void {
     const before = this.getSelectedItem();
@@ -118,6 +162,19 @@ class SupplierName extends Blockly.ToolboxItem {
   override getDiv(): Element { return this.div; }
   override dispose(): void { this.div.remove(); }
 }
+
+export function refreshPalette(ws: Blockly.WorkspaceSvg): void { (ws.getToolbox() as ShelfList | null)?.refresh(); }
+inPalette.show = (b, key) => {
+  const group = groupOfItem(b);
+  if (!group) return;
+  picked.set(group, key);
+  setTimeout(() => { // after the list has given the focus back
+    if (b.isDeadOrDying()) return;
+    (b.workspace.targetWorkspace!.getFlyout() as Palette).again();
+    const here = b.getRelativeToSurfaceXY(), front = (b.workspace as Blockly.WorkspaceSvg).getTopBlocks(false).find((q) => !behind(q) && Blockly.utils.Coordinate.equals(q.getRelativeToSurfaceXY(), here));
+    if (front) Blockly.getFocusManager().focusNode(front);
+  });
+};
 
 /** Before the workspace is made. `width`: null, as usual. */
 export function registerPalette(width: number | null): void {

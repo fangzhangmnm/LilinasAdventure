@@ -558,6 +558,10 @@ export const zh = {
     op_derivative: "d/d %1 %2 在 %3 处，求导 %4",
     op_solve: "解出 %1 %2 从 %3 附近找，使 0 = %4",
   },
+  /** Which of its words opens the list of the blocks that can take its place: the first, if not said here. Those in the list whose own words are not enough; and a sprite, in there. */
+  swapWord: { op_mod: 1, op_quotient: 1, op_randomint: 2, op_randomreal: 2, control_clone: 1, control_clonerelative: 1, control_cloneabsolute: 1, data_setcell: 1, data_changecell: 1, sound_changeeffect: 1, sound_seteffect: 1, op_part: 1 } as Readonly<Record<string, number | undefined>>,
+  swapNames: { "op_fn3:min": "min（三个数）", "op_fn3:max": "max（三个数）", "op_fn3:hypot": "hypot（三个数）" } as Readonly<Record<string, string | undefined>>,
+  swapWho: "角色",
   /** What can be picked on a block. */
   menu: { leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */

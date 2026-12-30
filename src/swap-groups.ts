@@ -1,0 +1,59 @@
+// Which blocks can take each other's place, as the owner grouped them on 2026-12-29 (ai-docs/talk/20261229-palette.md). Said once, here: the palette shows a group
+// as one block, and the word on it opens the list of the others (swap-field.ts). No Blockly in here. The branches of an "if" and a "switch" are not a group: they
+// are added and taken away on the block itself.
+// A block goes by its type; where a menu on it says what it is, by that as well: "op_fn1:trunc".
+// created 2026-12-29 by Claude Code
+import { ABREAST } from "./shelves.ts";
+
+/** The menu that says which one it is. */
+export const WAY: Readonly<Record<string, string>> = { op_fn1: "FN", op_fn2: "FN", op_fn3: "FN", op_gate: "GATE", op_bits: "FN" };
+export const keyOf = (type: string, field: (name: string) => unknown): string => (WAY[type] ? `${type}:${String(field(WAY[type]!))}` : type);
+export const typeOf = (key: string): string => key.split(":")[0]!;
+export const wayOf = (key: string): string | undefined => key.split(":")[1];
+
+const GROUPS: readonly (readonly string[])[] = [
+  ...ABREAST,
+  ["looks_say", "looks_sayfor", "looks_sayuntilclick"],
+  ["motion_turnright", "motion_turnleft"], ["motion_gototarget", "motion_goto"], ["motion_point", "motion_pointtowards", "motion_pointxy"],
+  ["motion_changex", "motion_changey", "motion_setx", "motion_sety"], ["looks_changesize", "looks_setsize"], ["motion_x", "motion_y", "motion_direction", "looks_size"],
+  ["looks_show", "looks_hide"], ["looks_costume", "looks_nextcostume", "looks_costumeby"],
+  ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_x", "camera_y"],
+  ["event_key", "event_pad"], ["event_click", "event_clickbutton"], ["sensing_key", "sensing_mousedown", "sensing_pad"], ["sensing_mousex", "sensing_mousey", "sensing_axis"],
+  ["sound_play", "sound_playuntildone"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
+  ["control_forever", "control_repeat", "control_while", "control_dountil"],
+  ["data_setcell", "data_changecell"], ["data_showcell", "data_hidecell"],
+  ["op_mod", "op_quotient"], ["op_and", "op_or", "op_gate:xor", "op_gate:nand", "op_gate:nor", "op_gate:xnor"],
+  ["op_round", "op_floor", "op_ceil", "op_fn1:trunc", "op_fn1:fract"], ["op_fn2:min", "op_fn2:max", "op_fn3:min", "op_fn3:max", "op_fn3:clamp"], ["op_abs", "op_fn1:sign"],
+  ["op_randomint", "op_randomreal"], ["op_part", "op_substring"],
+  ["control_clone", "control_clonerelative", "control_cloneabsolute"], ["scene_enter", "scene_leave"],
+  ["control_wait", "control_waituntil", "event_waitreceived"], ["event_broadcast", "event_broadcastwait", "event_broadcastself"], ["event_showmessages", "event_hidemessages"],
+  ["op_dms", "op_todms"], ["op_tobase", "op_frombase"], ["op_bits:and", "op_bits:or", "op_bits:xor", "op_bits:xnor", "op_bitnot"],
+  ["op_sqrt", "op_root"], ["op_fn1:exp", "op_fn1:ln", "op_fn1:log", "op_log"],
+  ["op_degrees", "op_gradians", "op_fromradians"], ["op_fn2:atan2", "op_fn2:hypot", "op_fn3:hypot"],
+  ["op_sum", "op_product"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"],
+];
+/** Not offered any more, and still a way out of it where a block is one. */
+const FORMER: Readonly<Record<string, string>> = { control_repeatuntil: "control_while" };
+/** Those it can be changed into, itself among them; none when it stands alone. */
+export const groupOf = (key: string): readonly string[] | undefined => GROUPS.find((g) => g.includes(FORMER[key] ?? key));
+/** Every one of a type that is in a group. */
+export const keysOf = (type: string): string[] => GROUPS.flat().filter((k) => typeOf(k) === type);
+export const grouped = (type: string): boolean => type in FORMER || GROUPS.some((g) => g.some((k) => typeOf(k) === type));
+
+/** What an input means, where its name does not say it: what is in it goes to the input that means the same. Not to the one that happens to be in the same place. */
+const MEANS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  op_log: { A: "base", B: "A" },
+  "op_fn2:atan2": { A: "y", B: "x" }, "op_fn2:hypot": { A: "x", B: "y" }, "op_fn3:hypot": { A: "x", B: "y", C: "z" },
+  "op_fn3:clamp": { B: "least", C: "most" },
+  "op_fn2:step": { A: "edge", B: "x" }, "op_fn3:smoothstep": { A: "edge", B: "end", C: "x" }, "op_fn3:lerp": { A: "from", B: "to", C: "share" },
+  op_part: { B: "how many" },
+};
+export const meaningOf = (key: string, input: string): string => MEANS[key]?.[input] ?? input;
+
+/** From the inputs of one to those of another: name to name. When each has a single value and they are called differently, it is that. */
+export function carryOver(from: string, has: readonly string[], to: string, takes: readonly string[], value: (type: string, input: string) => boolean): Map<string, string> {
+  const map = new Map(has.flatMap((a): [string, string][] => { const b = takes.find((q) => meaningOf(to, q) === meaningOf(from, a)); return b === undefined ? [] : [[a, b]]; }));
+  const left = has.filter((q) => value(typeOf(from), q)), right = takes.filter((q) => value(typeOf(to), q));
+  if (left.length === 1 && right.length === 1 && !map.has(left[0]!)) map.set(left[0]!, right[0]!);
+  return map;
+}

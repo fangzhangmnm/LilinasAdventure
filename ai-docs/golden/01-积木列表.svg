@@ -374,7 +374,7 @@
 <rect x="22" y="1763" width="4" height="29" rx="0" fill="#4fb45c" stroke="none"/>
 <circle cx="39" cy="1778" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
 <text x="52" y="1783" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">随机数</text>
-<text x="170" y="1783" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">两端之间取整数</text>
+<text x="170" y="1783" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">两端之间取整数或小数</text>
 </g>
 <rect x="22" y="1792" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
 <rect x="22" y="1792" width="9" height="27" rx="0" fill="#2fa593" stroke="none"/>

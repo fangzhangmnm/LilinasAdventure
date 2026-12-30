@@ -23,7 +23,7 @@ import { foldNames, sheet } from "./source-field.ts";
 import { letVariablesIntoText } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
 import { middleButtonPans } from "./pan.ts";
-import { PALETTE, SHELF_LIST, letPaletteWiden, registerPalette } from "./palette.ts";
+import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette } from "./palette.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { SOON } from "./shelves.ts";
@@ -178,7 +178,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     if (e.isUiEvent) return;
     if (e.type === Blockly.Events.BLOCK_CREATE) came = e.group;
     nameIndices(ws);
-    if (syncProcedures(ws)) ws.refreshToolboxSelection();
+    if (syncProcedures(ws)) refreshPalette(ws);
     foldNames(ws);
     if (e.type === Blockly.Events.VAR_CREATE || e.type === Blockly.Events.VAR_DELETE || e.type === Blockly.Events.VAR_RENAME) {
       const list = ws.getVariableMap().getAllVariables().map((v) => ({ id: v.getId(), name: v.getName(), type: v.getType() }));
@@ -189,7 +189,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
           try { ws.getVariableMap().createVariable(gone.varName!, gone.varType ?? "", gone.varId); } finally { Blockly.Events.enable(); }
         } else ws.undo(false);
       }
-      ws.refreshToolboxSelection();
+      refreshPalette(ws);
     }
     syncSpawns(ws); // after the variables are known
     paintBoards(ws);
@@ -254,7 +254,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       ws.clearUndo();
       settle(scripts);
       setPalette(director ? DIRECTOR_TOOLBOX : TOOLBOX);
-      ws.refreshToolboxSelection();
+      refreshPalette(ws);
       current = spriteId;
       const view = views.get(spriteId);
       if (view) ws.scroll(view.x, view.y);
@@ -276,7 +276,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => Blockly.svgResize(ws),
-    refreshPalette: () => ws.refreshToolboxSelection(),
+    refreshPalette: () => refreshPalette(ws),
     busy: () => ws.isDragging(),
     imports: () => importsOn(ws),
     paintBoards: () => paintBoards(ws),

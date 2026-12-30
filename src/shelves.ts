@@ -49,7 +49,8 @@ const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0
 const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
 const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
 const power = (x: number, y: number): Item => b("op_power", { A: n(x), B: n(y) });
-const mod = b("op_mod", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), random = b("op_randomint", { A: n(1), B: n(10) });
+const mod = b("op_mod", { A: n(10), B: n(3) }), quotient = b("op_quotient", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), sign = fn("op_fn1", "sign", -3);
+const random = b("op_randomint", { A: n(1), B: n(10) }), randomReal = b("op_randomreal", { A: n(0), B: n(1) });
 const S = T.sections;
 
 export const SUPPLIERS: readonly Supplier[] = [
@@ -82,8 +83,7 @@ export const SUPPLIERS: readonly Supplier[] = [
   { key: "basic", stands: [
     { key: "control", contents: [
       b("control_if"), b("control_ifelse"), b(SWITCH, { VALUE: t("") }),
-      b("control_forever"), b("control_repeat", { TIMES: n(10) }), soon("forI"), soon("forEach"),
-      b("control_while"), b("control_dountil"),
+      b("control_forever"), b("control_repeat", { TIMES: n(10) }), b("control_while"), b("control_dountil"), soon("forI"), soon("forEach"),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),
     ] },
     { key: "state", contents: [
@@ -92,9 +92,9 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("data_showcell"), b("data_hidecell"),
     ] },
     { key: "logic", contents: [
-      ...arithmetic, power(3, 2), mod, b("op_quotient", { A: n(10), B: n(3) }),
-      ...compare, b("op_and"), b("op_or"), b("op_not"), b("op_gate"), b("op_choose", { A: n(1), B: n(0) }),
-      ...rounding, fn("op_fn2", "min", 5, 8), fn("op_fn3", "clamp", 120, 0, 100), abs, random,
+      ...arithmetic, power(3, 2), mod, quotient,
+      ...compare, b("op_and"), b("op_or"), b("op_not"), b("op_gate", undefined, { GATE: "xor" }), b("op_choose", { A: n(1), B: n(0) }),
+      ...rounding, fn("op_fn2", "min", 5, 8), fn("op_fn3", "clamp", 120, 0, 100), abs, sign, random, randomReal,
     ] },
     { key: "words", contents: [
       b("op_join", { A: t(T.samples.joinA), B: t(T.samples.joinB) }), b("op_format", { [SLOT + T.samples.slot]: t(T.starter.lilina) }), b("op_length", { A: t(T.samples.hello) }), b("op_part", { A: t(T.samples.hello), B: n(1) }), b("op_substring", { A: t(T.samples.hello), B: n(1), C: n(2) }),
@@ -115,12 +115,12 @@ export const SUPPLIERS: readonly Supplier[] = [
   ] },
   { key: "science", stands: [
     { key: "arithmetic", contents: [
-      ...arithmetic, soon("fractionBar"), b("op_negate", { A: n(1) }), abs, fn("op_fn1", "sign", -3), b("op_percent", { A: n(50) }),
-      ...rounding, b("op_roundto", { A: n(3.14159), B: n(2) }), mod, fn("op_fn2", "gcd", 12, 18),
-      b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }), b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }), b("op_bitnot", { A: n(0) }),
+      ...arithmetic, soon("fractionBar"), b("op_negate", { A: n(1) }), abs, sign, b("op_percent", { A: n(50) }),
+      ...rounding, b("op_roundto", { A: n(3.14159), B: n(2) }), mod, quotient, fn("op_fn2", "gcd", 12, 18),
+      b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }), b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
     ] },
     { key: "algebra", contents: [
-      b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2), power(10, 3),
+      b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2),
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
     ] },
     { key: "trigonometry", contents: [
@@ -140,7 +140,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
         .flatMap((field) => [heading(S[field]), curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)]),
     ] },
-    { key: "random", contents: [random, b("op_randomreal", { A: n(0), B: n(1) }), soon("cryptography")] },
+    { key: "random", contents: [random, randomReal, soon("cryptography")] },
     { key: "beyond", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), soon("tensors")] },
   ] },
   { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },

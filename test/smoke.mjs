@@ -10,10 +10,12 @@ import { doodleJump } from "./doodle-jump.mjs";
 import { sceneJump } from "./scene-jump.mjs";
 import { walkBlocks, writeProject } from "../src/project.ts";
 import { newProject } from "../src/starter.ts";
+import { groupOf, keysOf } from "../src/swap-groups.ts";
 
 const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url))("playwright");
 await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
 const server = await serve();
+const GROUP = (type) => groupOf(keysOf(type)[0]);
 const parts = [];
 const part = (name, body) => parts.push({ name, body });
 const both = (name, body) => { for (const touch of [true, false]) part(`${name}-${touch ? "touch" : "mouse"}`, () => body(touch)); };
@@ -107,11 +109,30 @@ async function open(viewport, touch, locale = "zh-CN") {
     return { x: r.x + 5, y: r.y + 14, left: r.x, top: r.y, right: r.right, bottom: r.bottom };
   }, [type, where, nth]);
   const category = async (name) => { await page.locator(".blocklyToolboxCategory", { hasText: name }).click(); await page.waitForTimeout(700); };
+  /** One that is behind another of its group is brought to the front, from the list on the one in front. */
+  const into = async (type, nth) => {
+    const spot = await page.evaluate(([t, n]) => {
+      const own = document.querySelectorAll(`.blocklyFlyout .${t} > .blocklyPath`)[n].parentElement;
+      if (!own.classList.contains("la-behind")) return null;
+      const r = own.querySelector(".blocklyPath").getBoundingClientRect();
+      const front = [...document.querySelectorAll(".blocklyFlyout .blocklyBlockCanvas > .blocklyDraggable:not(.la-behind)")].find((e) => { const q = e.querySelector(".blocklyPath").getBoundingClientRect(); return Math.hypot(q.x - r.x, q.y - r.y) < 1; });
+      const field = front.querySelector(":scope > .la-swap") ?? front.querySelector(":scope > .blocklyDropdownField"), f = field.getBoundingClientRect();
+      return { x: f.x + f.width / 2, y: f.y + f.height / 2 };
+    }, [type, nth]);
+    if (!spot) return;
+    await hand.press(spot);
+    const group = GROUP(type), key = group.findIndex((k) => k.split(":")[0] === type);
+    await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(key));
+    await page.waitForTimeout(150);
+    assert.ok(await page.evaluate(([t, n]) => !document.querySelectorAll(`.blocklyFlyout .${t} > .blocklyPath`)[n].parentElement.classList.contains("la-behind"), [type, nth]), `${type} is in front now`);
+  };
   /** Drag a palette block so that its top left corner lands on `spot`. `nth`: which one of that type, from the top. */
   const take = async (cat, type, spot, nth = 0) => {
     await category(cat);
     let g = await grip(type, ".blocklyFlyout", nth);
     assert.ok(g, `palette block ${type}`);
+    await into(type, nth);
+    g = await grip(type, ".blocklyFlyout", nth);
     for (let i = 0; g.bottom > viewport.height - 24 && i < 8; i++) { // clear of the scrollbar under it; further down the palette; on a touch page the wheel goes only half as far
       await page.mouse.move(g.x + 60, viewport.height - 200);
       await page.mouse.wheel(0, g.bottom - viewport.height + 120);
@@ -375,6 +396,53 @@ async function open(viewport, touch, locale = "zh-CN") {
     await u.context.close();
   });
   // ---- copying as in Scratch, several blocks at once, another sprite ----
+  both("instead", async (touch) => {
+    const u = await open({ width: 1366, height: 1024 }, touch);
+    const { page, hand, tap, saved, errors, openText } = u;
+    const q = await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), tap(page.locator("#save"))]); return JSON.parse(await readFile(await d.path(), "utf8")); })(), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), move = (id, x) => ({ type: "motion_move", id, inputs: { STEPS: n(x) } });
+    q.sprites[0].scripts = { languageVersion: 0, blocks: [
+      { type: "event_onstage", id: "hat", x: 40, y: 40, next: { block: { type: "control_repeat", id: "loop", inputs: { TIMES: n(7), DO: { block: move("in", 3) } }, next: { block: move("after", 4) } } } },
+      { type: "motion_move", id: "outer", x: 40, y: 330, inputs: { STEPS: { ...n(1), block: { type: "op_round", id: "value", inputs: { A: { ...n(0), block: { type: "op_fn2", id: "angle", fields: { FN: "atan2" }, inputs: { A: n(8), B: n(6) } } } } } } } },
+    ] };
+    await openText(JSON.stringify(q));
+    if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
+    await page.waitForTimeout(700);
+    const field = (id) => page.evaluate((i) => { const b = document.querySelector(`.blocklySvg > .blocklyWorkspace [data-id="${i}"]`), r = (b.querySelector(":scope > .la-swap") ?? b.querySelector(":scope > .blocklyDropdownField")).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);
+    const swap = async (id, text) => { await hand.press(await field(id)); const items = page.locator(".blocklyDropDownDiv .blocklyMenuItem"); await items.first().waitFor(); const said = await items.allTextContents(); await tap(items.filter({ hasText: text }).first()); await page.waitForTimeout(150); return said; };
+    const scripts = async () => { await page.waitForTimeout(750); return (await saved()).sprites[0].scripts.blocks.filter((b) => !/board$/.test(b.type)); };
+    await u.take("动作", "motion_move", { x: 700, y: 700 }); // nothing is saved before something is changed
+    const before = await scripts();
+
+    // a loop into another one: what is in it, before it and after it stays; the count has no place there
+    const loops = await swap("loop", "先做再问"); assert.equal(loops.length, 4, loops.join());
+    let loop = (await scripts())[0].next.block;
+    assert.equal(loop.type, "control_dountil"); assert.equal(loop.id, "loop"); assert.equal(loop.inputs.DO.block.id, "in"); assert.equal(loop.next.block.id, "after"); assert.equal(loop.inputs.TIMES, undefined);
+    await page.screenshot({ path: `tmp/instead-loop-${touch ? "touch" : "mouse"}.png` });
+    await tap(page.locator("#undo")); assert.deepEqual(await scripts(), before, "one undo");
+
+    // nothing can follow the one without an end: what did is put next to it
+    await swap("loop", /^重复执行$/);
+    let all = await scripts(); loop = all.find((b) => b.id === "hat").next.block;
+    assert.equal(loop.type, "control_forever"); assert.equal(loop.next, undefined); assert.equal(all.find((b) => b.id === "after").inputs.STEPS.shadow.fields.NUM, 4);
+    await tap(page.locator("#undo")); assert.deepEqual(await scripts(), before);
+
+    // a value stays where it is a part of something, and keeps its own; x stays x, wherever its socket is
+    const values = await swap("value", "向下取整"); assert.ok(values.some((t) => /trunc/.test(t)) && values.length === 5, values.join());
+    await swap("angle", /^hypot$/);
+    const outer = (await scripts()).find((b) => b.id === "outer"), value = outer.inputs.STEPS.block, inner = value.inputs.A.block;
+    assert.equal(value.type, "op_floor"); assert.equal(inner.fields.FN, "hypot"); assert.deepEqual([inner.inputs.A.shadow.fields.NUM, inner.inputs.B.shadow.fields.NUM], [6, 8]);
+    await swap("value", "trunc");
+    assert.equal((await scripts()).find((b) => b.id === "outer").inputs.STEPS.block.type, "op_fn1");
+
+    // in the palette: one of them is shown, and another can be
+    await u.category("运算与条件");
+    const shown = (t) => page.evaluate((k) => { const b = document.querySelector(`.blocklyFlyout .${k}`); return !!b && !b.classList.contains("la-behind"); }, t);
+    assert.deepEqual([await shown("op_round"), await shown("op_floor")], [true, false]);
+    await u.take("运算与条件", "op_floor", { x: 520, y: 600 });
+    assert.deepEqual([await shown("op_round"), await shown("op_floor")], [false, true]);
+    assert.ok((await scripts()).some((b) => b.type === "op_floor"));
+    assert.deepEqual(errors, []);
+  });
   part("copy", async () => {
     const u = await open({ width: 1440, height: 860 }, false);
     const { page, hand, look, saved, errors, openText } = u;
@@ -558,7 +626,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     // a message nobody uses any more is not in the menu
     await page.locator(".card", { hasText: "莉莉娜" }).click(); await page.waitForTimeout(300);
     await load([{ id: "M", type: "event_received", x: 60, y: 60, fields: { MESSAGE: "m1" } }, { id: "N", type: "event_received", x: 60, y: 160, fields: { MESSAGE: "m2" } }], [], [{ id: "m1", name: "落地" }, { id: "m2", name: "错的" }]);
-    const names = async () => { const r = await page.locator(`${WS} [data-id="M"] .blocklyDropdownField, ${WS} [data-id="M"] .blocklyDropdownText`).first().boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); const all = await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents(); await page.keyboard.press("Escape"); await page.waitForTimeout(200); return all; };
+    const names = async () => { const r = await page.locator(`${WS} [data-id="M"] .blocklyDropdownField:not(.la-swap), ${WS} [data-id="M"] .blocklyDropdownField:not(.la-swap) .blocklyDropdownText`).first().boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); const all = await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents(); await page.keyboard.press("Escape"); await page.waitForTimeout(200); return all; };
     assert.deepEqual((await names()).map((n) => n.trim()), ["落地", "错的", "新消息…"]);
     await hand.press(await grip("N")); await page.keyboard.press("Delete"); await page.waitForTimeout(200);
     assert.deepEqual((await names()).map((n) => n.trim()), ["落地", "新消息…"]);
@@ -612,7 +680,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     // when left key pressed: point left, move
     await take("输入", "event_key", { x: 520, y: 200 });
     const key = await onCode("event_key");
-    const menu = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownText, .blocklySvg > .blocklyWorkspace .blocklyDropdownField").first().boundingBox();
+    const menu = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownField:not(.la-swap) .blocklyDropdownText, .blocklySvg > .blocklyWorkspace .blocklyDropdownField:not(.la-swap)").first().boundingBox();
     await hand.press({ x: menu.x + menu.width / 2, y: menu.y + menu.height / 2 });
     await page.locator(".blocklyMenuItem", { hasText: "←" }).click();
     await take("动作", "motion_changex", { x: key.left, y: key.bottom - 5 });
@@ -785,7 +853,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await tap(page.locator(".card", { hasText: "锤子" }));
     await take("协程和消息", "event_received", { x: 420, y: 500 });
     const heard = await onCode("event_received");
-    const pick = async (index, text) => { const r = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownField, .blocklySvg > .blocklyWorkspace .blocklyDropdownText").nth(index).boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); await page.waitForTimeout(200); await tap(page.locator(".blocklyMenuItem", { hasText: text })); await page.waitForTimeout(200); };
+    const pick = async (index, text) => { const r = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownField:not(.la-swap), .blocklySvg > .blocklyWorkspace .blocklyDropdownField:not(.la-swap) .blocklyDropdownText").nth(index).boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); await page.waitForTimeout(200); await tap(page.locator(".blocklyMenuItem", { hasText: text })); await page.waitForTimeout(200); };
     await pick(0, "新消息…");
     await page.keyboard.type("开始");
     await tap(page.locator("dialog.ask .btn.main"));
@@ -842,7 +910,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     // play until done, then hide: hidden only once it has ended
     await take("声音", "sound_playuntildone", { x: 420, y: 640 });
     const ring = await onCode("sound_playuntildone");
-    const box = await page.locator(".sound_playuntildone .blocklyDropdownField, .sound_playuntildone .blocklyDropdownText").last().boundingBox();
+    const box = await page.locator(".sound_playuntildone .blocklyDropdownField:not(.la-swap), .sound_playuntildone .blocklyDropdownField:not(.la-swap) .blocklyDropdownText").last().boundingBox();
     await hand.press({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
     await page.waitForTimeout(200);
     assert.deepEqual(await page.locator(".blocklyMenuItem").allTextContents(), ["啵", "跳", "门铃"]);
@@ -932,7 +1000,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     const u = await open({ width: 1366, height: 1024 }), { page, take, onCode, hand, saved } = u, WS = ".blocklySvg > .blocklyWorkspace";
     const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
     const say = async (type) => { const at = await onCode(type); await hand.twice(at); const text = await page.locator(".answer").textContent(); await page.waitForTimeout(600); return text; };
-    const menu = async (type) => { await page.locator(`${WS} .${type} > .blocklyDropdownField, ${WS} .${type} > .blocklyField`).first().click(); await page.waitForTimeout(300); return (await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents()).map((t) => t.trim()); };
+    const menu = async (type) => { await page.locator(`${WS} .${type} > .blocklyDropdownField:not(.la-swap), ${WS} .${type} > .blocklyField:not(.la-swap)`).first().click(); await page.waitForTimeout(300); return (await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents()).map((t) => t.trim()); };
     const pick = async (name) => { await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: name }).first().click(); };
     const numbers = (b) => Object.fromEntries(Object.entries(b.inputs).map(([k, v]) => [k, (v.block ?? v.shadow).fields.NUM]));
 
@@ -1374,7 +1442,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await take("运算与条件", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
     await take("运算与条件", "op_choose", { x: 420, y: 280 }); assert.equal(await say("op_choose"), "0");
     await take("三角与坐标", "op_fn1", { x: 420, y: 360 }, 5); // the one with sin
-    await tap(page.locator(`${WS} .op_fn1 .blocklyDropdownField, ${WS} .op_fn1 .blocklyDropdownText`).first()); await page.waitForTimeout(400);
+    await tap(page.locator(`${WS} .op_fn1 .blocklyDropdownField:not(.la-swap), ${WS} .op_fn1 .blocklyDropdownField:not(.la-swap) .blocklyDropdownText`).first()); await page.waitForTimeout(400);
     await page.screenshot({ path: `tmp/math-${touch ? "touch" : "mouse"}.png` });
     await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: /^cos$/ })); await page.waitForTimeout(900);
     assert.equal(await say("op_fn1"), "1");
@@ -1558,7 +1626,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     { const x = await box("x"); await hand.drag({ x: x.x + 8, y: x.y + x.height / 2 }, { x: 900, y: 600 }); } // by the value: it comes out
     now = await all(); assert.equal(now.c.inputs.A?.block, undefined); assert.deepEqual(now.c.extraState, { breaks: ["B"] });
     await tap(page.locator("#undo"));
-    const menu = async (pick) => { await tap(page.locator(`${WS} [data-id="c"] > .la-menu, ${WS} [data-id="c"] > .blocklyDropdownField`).first()); await page.waitForTimeout(300); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: new RegExp(`^${pick}$`) })); await page.waitForTimeout(300); };
+    const menu = async (pick) => { await tap(page.locator(`${WS} [data-id="c"] > .la-menu, ${WS} [data-id="c"] > .blocklyDropdownField:not(.la-swap)`).first()); await page.waitForTimeout(300); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: new RegExp(`^${pick}$`) })); await page.waitForTimeout(300); };
     await menu("max"); assert.deepEqual((await words("c")).filter((q) => q !== "max"), [",", ","]);
     await menu("min"); assert.deepEqual((await words("c")).filter((q) => q !== "min"), [",", ","]);
     await tap(page.locator("#undo")); await tap(page.locator("#undo")); await page.waitForTimeout(300);
@@ -2086,7 +2154,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     const now = async () => { await page.waitForTimeout(800); return saved(); }, block = async (id = "C", s = 0) => [...walkBlocks((await now()).sprites[s].scripts.blocks)].find((b) => b.id === id);
     const words = (id = "C") => page.evaluate(([w, q]) => [...document.querySelectorAll(`${w} [data-id="${q}"] > g > text`)].map((t) => t.textContent.trim()), [WS, id]);
     const socket = () => page.locator(`${WS} [data-id="C"] > .la_birthvalue`), middle = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-    const pick = async (name) => { await hand.press(await middle(page.locator(`${WS} [data-id="C"] > .blocklyDropdownField`).first())); await page.waitForTimeout(300); await tap(page.locator(".blocklyMenuItem", { hasText: name })); await page.waitForTimeout(400); };
+    const pick = async (name) => { await hand.press(await middle(page.locator(`${WS} [data-id="C"] > .blocklyDropdownField:not(.la-swap)`).first())); await page.waitForTimeout(300); await tap(page.locator(".blocklyMenuItem", { hasText: name })); await page.waitForTimeout(400); };
     const type = async (text) => { await hand.press(await middle(socket().first())); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/spawn-type-${how}.png` });
       if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill(text); await tap(page.locator("dialog .btn.main")); } else { await page.keyboard.type(text); await page.keyboard.press("Enter"); } await page.waitForTimeout(250); };
     const tick = async (name) => { await tap(page.locator("dialog .option", { hasText: name })); await page.waitForTimeout(300); }, ticked = () => page.locator("dialog .option input").evaluateAll((l) => l.map((i) => i.checked));
@@ -2599,7 +2667,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.deepEqual(await Promise.all(["motion_move", "looks_say", "camera_x", "scene_enter"].map(async (t) => !!(await u.grip(t, ".blocklyFlyout")))), [false, false, false, true], "it has no place, no looks and no camera");
     await take("生命周期", "scene_enter", { x: 520, y: 200 });
     await page.screenshot({ path: `tmp/scene-blocks-${how}.png` });
-    await tap(page.locator(".blocklySvg > .blocklyWorkspace .scene_enter .blocklyDropdownRect, .blocklySvg > .blocklyWorkspace .scene_enter .blocklyDropdownField").first());
+    await tap(page.locator(".blocklySvg > .blocklyWorkspace .scene_enter .blocklyDropdownRect, .blocklySvg > .blocklyWorkspace .scene_enter .blocklyDropdownField:not(.la-swap)").first());
     await page.waitForTimeout(300);
     assert.deepEqual((await page.locator(".blocklyMenuItem").allTextContents()).map((t) => t.trim()), ["自己", "我所在的场景", "舞台", "场景"], "nobody is in a scene with it");
     await tap(page.locator(".blocklyMenuItem").last());

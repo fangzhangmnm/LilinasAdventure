@@ -13,10 +13,12 @@ const VALUE = Blockly.inputs.inputTypes.VALUE;
 /** For each type of block: the inputs that can start a line, or "all": every one that has words of its own but the first. */
 const which = new Map<string, readonly string[] | "all">();
 
+/** The word that opens the list of what can stand here instead (swap-field.ts) is one too. */
+const isWord = (f: Blockly.Field): boolean => f instanceof Blockly.FieldLabel || f.name === "SWAP";
 /** The words in front of a parameter, if it can start a line. */
-export function nameOf(input: Blockly.Input): Blockly.FieldLabel | null {
+export function nameOf(input: Blockly.Input): Blockly.Field | null {
   const b = input.getSourceBlock(), can = which.get(b.type), first = input.fieldRow[0];
-  if (!can || input.type !== VALUE || !input.isVisible() || !(first instanceof Blockly.FieldLabel) || !first.getText().trim()) return null;
+  if (!can || input.type !== VALUE || !input.isVisible() || !first || !isWord(first) || !first.getText().trim()) return null;
   return (can === "all" ? b.inputList[0] !== input : can.includes(input.name)) ? first : null;
 }
 export const startsRow = (input: Blockly.Input): boolean => ((input.getSourceBlock() as Block).breaks?.includes(input.name) ?? false) && nameOf(input) !== null;
@@ -73,7 +75,7 @@ const REACH = 5, HEIGHT = 28, LEAST = 20;
 const plates = new WeakMap<Element, Blockly.Input>();
 /** After the words of `field` are in their place. */
 export function drawPlate(field: Blockly.Field, width: number, height: number): void {
-  if (!(field instanceof Blockly.FieldLabel)) return;
+  if (!isWord(field)) return;
   const root = field.getSvgRoot(), b = field.getSourceBlock() as Blockly.BlockSvg | null, input = field.getParentInput();
   if (!root || !b) return;
   const yes = !b.isInFlyout && !b.isInsertionMarker() && input !== null && nameOf(input) === field;
