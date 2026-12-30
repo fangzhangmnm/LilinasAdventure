@@ -105,12 +105,12 @@ const DOTS=[(x,m)=>`<circle cx="${x}" cy="${m}" r="5" fill="#fff"/>`,(x,m)=>`<ci
 let rings=0;
 /** 沿着轮廓往里 3 描一圈白：两道描边都裁在轮廓里面 */
 const ring=(d,c)=>{const id=`r${rings++}`;return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" fill="none" stroke="#fff" stroke-width="9"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5.6"/></g>`};
-const TEETH=(k)=>`v${1.4*k}a2.6 2.6 0 0 0 0 ${5.2*k}v${1.4*k}`.repeat(4),lock=(x,y)=>[`<rect x="${x+1}" y="${y+8}" width="12" height="9" rx="2" fill="#fff"/><path d="M${x+3.5} ${y+8}v-2.5a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.2"/>`,14];
+const TEETH=(k)=>`v${(32/3-6.4)/2*k}a3.2 3.2 0 0 0 0 ${6.4*k}v${(32/3-6.4)/2*k}`.repeat(3),lock=(x,y)=>[`<rect x="${x+1}" y="${y+8}" width="12" height="9" rx="2" fill="#fff"/><path d="M${x+3.5} ${y+8}v-2.5a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.2"/>`,14];
 /** 一块变量：whose = 哑 / 自己 / 全局 / 外来。哑变量是长圆，o 是第几种点；全局和外来的是邮票，外来的里面描一圈白。返回 [图, 宽] */
 const variable=(whose,colour,s,ic,o=0)=>(x,m)=>{
  const mute=whose==='哑',in1=whose==='外来',stamp=in1||whose==='全局',h=mute?28:32,l=mute?(s||ic?23:14):in1?14:10,rr=mute?(s||ic?11:14):in1?14:10,[ig,iw]=ic?ic(x+l,m-9):['',0],iw2=ic?iw+(s?6:0):0,w=Math.max(28,l+iw2+width(s,16)+rr),a=m-h/2,b=m+h/2,r=mute?14:8;
  const c=(dx,dy)=>`a${r} ${r} 0 0 1 ${dx*r} ${dy*r}`,d=stamp?`M${x} ${a}h${w}${TEETH(1)}h${-w}${TEETH(-1)}Z`:`M${x+r} ${a}H${x+w-r}${c(1,1)}V${b-r}${c(-1,1)}H${x+r}${c(-1,-1)}V${a+r}${c(1,-1)}Z`;
- return [`<path d="${d}" fill="${colour}" stroke="${dark(/^#/.test(colour)?colour:'#7a4a9a',.68)}" stroke-width="1.2"/>`+(in1?rect(x+6,a+4,w-12,h-8,2,'none','#fff','stroke-width="1.6"'):'')+(mute?DOTS[o](x+(s||ic?13:14),m):'')+ig+t(x+l+iw2+(w-l-rr-iw2-width(s,16))/2,m+5.5,s,{size:16,fill:'#fff',weight:700}),w]};
+ return [`<path d="${d}" fill="${colour}" stroke="${dark(/^#/.test(colour)?colour:'#7a4a9a',.68)}" stroke-width="1.2"/>`+(in1?ring(d,colour):'')+(mute?DOTS[o](x+(s||ic?13:14),m):'')+ig+t(x+l+iw2+(w-l-rr-iw2-width(s,16))/2,m+5.5,s,{size:16,fill:'#fff',weight:700}),w]};
 /** 一块指令，外来的里面描一圈白 */
 const order=(c,s,foreign,ic)=>(x,m)=>{const iw=ic?26:0,w=width(s,16)+28+iw,d=`M${x} ${m-19}q0 -4 4 -4${NOTCH}H${x+w-4}q4 0 4 4V${m+17}q0 4 -4 4H${x+4}q-4 0 -4 -4Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(/^#/.test(c)?c:'#7a4a9a',.78)}"/>`+(foreign?ring(d,c):'')+(ic?ic(x+14,m+5):'')+t(x+14+iw,m+10.5,s,{size:16,fill:'#fff',weight:700}),w]};
 const at=(p,x,m)=>p(x,m)[0];
@@ -157,7 +157,7 @@ o+=big([D(0),word('² + 1')],true)(SX,y+48)[0]+t(SX,y+100,'平时全用圆点。
 o+=big([D(0),word('×'),big([D(3),word('+'),D(0)])],true)(330,y+48)[0]+t(330,y+100,'套在一起又重名，里面那个才换一种点。',{size:16});
 DOTS.slice(0,5).forEach((_,i)=>{o+=variable('哑',dark(SCI,.82),'',null,i)(720+i*38,y+48)[0]});
 o+=t(720,y+100,'依次用这几种，按套了几层算，不用存。',{size:16});
-o+=t(1130,y+38,'搁置：儿童风的点、每个一种颜色',{size:16,fill:grey})+t(1130,y+64,'在谈：收起来只剩一个点，要连线',{size:16,fill:grey})+t(1130,y+100,'计算图、张量网络以后用别的机制画，不走这里。',{size:16,fill:grey});
+o+=t(1130,y+38,'搁置：儿童风的点、每个一种颜色',{size:16,fill:grey})+t(1130,y+64,'收起来：只剩白圆点，用线连（以后做）',{size:16,fill:grey})+t(1130,y+100,'计算图、张量网络以后用别的机制画，不走这里。',{size:16,fill:grey});
 // ---- 颜色
 y+=172;
 o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'方向定了，程序还没改',PLAN);
