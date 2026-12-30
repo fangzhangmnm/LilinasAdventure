@@ -14,7 +14,7 @@ button:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
 /* The one full-screen fixed box, opaque: iOS looks for it at the top of the screen. Nothing inside it may be fixed. */
 #app { position: fixed; inset: 0; background-color: var(--panel); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--st) var(--sr) 0 var(--sl); }
 
-#top { display: flex; align-items: center; gap: 18px; height: 46px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); }
+#top { min-width: 0; display: flex; align-items: center; gap: 18px; height: 46px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); }
 #top h1 { font-size: 16px; font-weight: 650; margin: 0 auto 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tools { display: flex; gap: 2px; }
 .tool { display: inline-flex; align-items: center; gap: 5px; height: 36px; min-width: 36px; padding: 0 8px; justify-content: center; border-radius: 8px; font-size: 14px; white-space: nowrap; }
@@ -439,3 +439,6 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 @media (hover: hover) { .la-paper > .blocklyPath:not(.blocklyPathSelected):hover, .la-paper:has(> g:hover:not(.la-paper)) > .blocklyPath:not(.blocklyPathSelected) { stroke: rgba(255, 255, 255, .55); } }
 .la-paper.la-lost > .blocklyPath:not(.blocklyPathSelected) { fill: #a9adb8 !important; }
 .la-paper.la-warned > .blocklyPath:not(.blocklyPathSelected) { stroke: #d6372c; }
+/* what Blockly's own style sheet takes from its folder of pictures; editor.ts gives it no folder */
+body .blocklyMenuItemSelected .blocklyMenuItemCheckbox { background-image: url("./vendor/blockly-media/sprites.svg"); }
+body .blocklyDragging.blocklyDraggingDelete, body .blocklyDragging.blocklyDraggingDelete .blocklyField, body .blocklyToolboxDelete, body .blocklyToolboxDelete .blocklyToolboxCategoryLabel { cursor: url("./vendor/blockly-media/handdelete.cur"), auto; }

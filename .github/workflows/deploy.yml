@@ -47,6 +47,9 @@ jobs:
               cp -p "$1/$f" "$2/" || { echo "$1 is missing $f" >&2; return 1; }
             done
             cp -p "$1"/*.webmanifest "$2/" || return 1   # one for each language
+            for f in own-files.js LICENSE; do   # since v0.2.103; prod may still be older than that
+              if [ -f "$1/$f" ]; then cp -p "$1/$f" "$2/" || return 1; fi
+            done
             for d in assets vendor dist; do cp -r "$1/$d" "$2/"; done
           }
           if [ -f prod-tree/index.html ] && [ -d prod-tree/dist ]; then

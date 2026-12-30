@@ -22,6 +22,7 @@ import { createSelection } from "./selection.ts";
 import { foldNames, sheet } from "./source-field.ts";
 import { letVariablesIntoText } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
+import { ownFile } from "./own-files.ts";
 import { middleButtonPans } from "./pan.ts";
 import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette } from "./palette.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
@@ -107,7 +108,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     toolbox: { ...TOOLBOX, contents: TOOLBOX.contents.filter((c) => !("custom" in c)) } as unknown as Blockly.utils.toolbox.ToolboxDefinition,
     renderer: RENDERER,
     theme: makeTheme(),
-    media: "./vendor/blockly-media/",
+    media: "data:,", // no folder: the two files of it that are ever seen are named where they show, here below and in styles.css
     plugins: { flyoutsVerticalToolbox: PALETTE, metricsManager: "ContinuousMetrics", toolbox: SHELF_LIST, connectionPreviewer: RENDERER },
     sounds: false,
     trashcan: false,
@@ -118,6 +119,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     move: { scrollbars: true, drag: true, wheel: true },
     zoom: { controls: true, wheel: false, pinch: true, startScale: narrow ? 0.55 : 0.7, minScale: 0.35, maxScale: 1.6, scaleSpeed: 1.15 },
   });
+  for (const sign of host.querySelectorAll(".blocklyZoom image")) sign.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", ownFile("./vendor/blockly-media/sprites.svg"));
   ws.registerToolboxCategoryCallback(OWN_CATEGORY, ownBlocks);
   ws.registerButtonCallback(SOON, () => {});
   setUpProcedures(ws);

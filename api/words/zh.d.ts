@@ -270,6 +270,14 @@ export declare const zh: {
     replaceNow: string;
     saved: (name: string) => string;
     saveFileFailed: string;
+    exportTitle: string;
+    exportEditor: string;
+    exportEditorBody: (v: string) => string;
+    exportEditorStem: string;
+    exportMaking: string;
+    exportSize: (size: string) => string;
+    exportOtherVersion: string;
+    exportFailed: string;
     openFailed: string;
     newerMinor: string;
     autosaveFailed: string;

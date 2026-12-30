@@ -2,7 +2,7 @@
 // npm run smoke -- --list shows the parts, npm run smoke -- copy math runs those two, npm run smoke runs them all (ai-docs/20261226-test-tiers.md).
 // npm run build first. Screenshots go to tmp/. Playwright is borrowed from the sibling WeebPaint. created 2026-12-25 by Claude Code
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { serve } from "./server.mjs";
 import { launcher, run } from "./parts.mjs";
@@ -25,8 +25,8 @@ const HARMLESS = /\[category\]\[flyoutinflater\]/; // Blockly looks for an infla
 /** The board that says which shared variables these scripts import; they use none that is not on one. */
 const imports = (y, ...cells) => ({ type: "data_importboard", id: "imports", x: 60, y, extraState: { cells } });
 
-/** `locale`: what the browser says its person reads; the words follow it until one is chosen. */
-async function open(viewport, touch, locale = "zh-CN") {
+/** `url`: the page; the one that is being worked on when none is given. `locale`: what the browser says its person reads; the words follow it until one is chosen. */
+async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   const browser = await launch();
   const context = await browser.newContext({ locale, viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2, acceptDownloads: true,
     ...(touch ? { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" } : {}) }); // how an iPad introduces itself
@@ -48,7 +48,7 @@ async function open(viewport, touch, locale = "zh-CN") {
   const errors = [];
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !HARMLESS.test(m.text())) errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(server.url);
+  await page.goto(url);
   await page.waitForSelector(".blocklyFlyout .blocklyDraggable");
   await page.waitForSelector("#app:not([inert])");
   await page.waitForTimeout(400);
@@ -183,6 +183,68 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.locator("#flag").click();
     assert.deepEqual(errors, []);
     await page.close();
+  });
+
+  // ---- the editor saved as one file, opened from the disk without a network ----
+  part("frozen", async () => {
+    const exportEditor = async ({ page, tap }) => {
+      await tap(page.locator("#take-away"));
+      const button = page.locator("dialog .btn.main:enabled");
+      await button.waitFor();
+      const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
+      return { name: d.suggestedFilename(), html: await readFile(await d.path(), "utf8") };
+    };
+    const online = await open({ width: 1440, height: 860 }, false);
+    await online.take("动作", "motion_move", { x: 420, y: 200 });
+    await online.page.waitForTimeout(700);
+    const { name, html } = await exportEditor(online);
+    assert.match(name, /^莉莉娜的大冒险编辑器-v[\d.]+-[\d-]+\.html$/);
+    assert.doesNotMatch(html, /savedWith/, "no project in it");
+    await online.page.screenshot({ path: "tmp/export.png" });
+    assert.deepEqual(online.errors, []);
+
+    const at = new URL("../tmp/frozen-editor.html", import.meta.url);
+    await writeFile(at, html);
+    const u = await open({ width: 1440, height: 860 }, false, "zh-CN", at.href), { page } = u, asked = [];
+    await page.context().setOffline(true);
+    page.on("request", (r) => { if (!/^(?:data|blob):/.test(r.url()) && r.url() !== at.href) asked.push(r.url()); });
+    await page.reload();
+    await page.waitForSelector("#app:not([inert])");
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator("#version").textContent(), name.match(/v[\d.]+/)[0]);
+    assert.equal(await page.title(), "莉莉娜的大冒险");
+    assert.ok(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth)), "the pictures on the page");
+    await u.look("stage", "right");
+    await u.take("动作", "motion_move", { x: 420, y: 200 });
+    await u.hand.twice(await u.onCode("motion_move"));
+    assert.deepEqual(await u.pos("莉莉娜"), [-70, 0], "blocks run");
+    await u.category("声音");
+    await u.hand.twice(await u.grip("sound_play", ".blocklyFlyout"));
+    assert.equal(await page.evaluate(() => window.heard.length), 1, "it can be heard");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: "tmp/frozen.png" });
+    const slots = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(":project")));
+    assert.deepEqual(slots.map((k) => k.split(":project:")[1]), [name.match(/v[\d.]+-[\d-]+/)[0]], "its own slot, not that of another version on the same disk");
+    await page.reload();
+    await page.waitForSelector("#app:not([inert])");
+    assert.ok(await u.onCode("motion_move"), "autosaved");
+
+    // save, start anew, open again
+    const [d] = await Promise.all([page.waitForEvent("download"), u.tap(page.locator("#save"))]), text = await readFile(await d.path(), "utf8");
+    await u.tap(page.locator("#new"));
+    await u.tap(page.locator("dialog .btn.danger"));
+    await page.waitForTimeout(400);
+    assert.equal(await u.onCode("motion_move"), null);
+    await u.openText(text);
+    assert.ok(await u.onCode("motion_move"), "opened again");
+
+    await u.tap(page.locator("#about"));
+    assert.equal(await page.locator("dialog .btn").count(), 0, "no looking for updates");
+    await page.keyboard.press("Escape");
+    assert.equal((await exportEditor(u)).html, html, "it makes the same file again");
+    assert.deepEqual(asked, [], "nothing asked of the network");
+    assert.deepEqual(u.errors, []);
+    await online.context.close();
   });
 
   // ---- iPad mini on its side, with a finger ----

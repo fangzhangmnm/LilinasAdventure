@@ -2,6 +2,7 @@
 // (waiting worker on cold start, updatefound, message from the worker, coming back to the foreground / every 10 minutes).
 // created 2026-12-25 by Claude Code, taken from the family sibling Lecture Slop (src/pwa-shell.ts)
 import { SHELL_CACHE_PREFIX } from "./ids.ts";
+import { isSingleFile } from "./own-files.ts";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", ""]);
 
@@ -74,7 +75,7 @@ export function initPwaShell(opts: PwaShellOptions): PwaShell {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") onFg(); });
   window.addEventListener("focus", onFg);
 
-  if ("serviceWorker" in navigator && !LOCAL_HOSTS.has(location.hostname)) {
+  if (!isSingleFile && "serviceWorker" in navigator && !LOCAL_HOSTS.has(location.hostname)) {
     navigator.serviceWorker.addEventListener("message", (e: MessageEvent) => {
       if ((e.data as { type?: string } | null)?.type === "asset-updated") opts.onUpdateAvailable();
     });

@@ -2,28 +2,8 @@
 // prod (scope /) is cache first and revalidates in the background; dev (scope has /dev/) is network first.
 // created 2026-12-25 by Claude Code, taken from the family sibling Lecture Slop (service-worker.js)
 
-const STATIC_PRECACHE = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./manifest.en.webmanifest",
-  "./icon.svg",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./styles.css",
-  "./boot-guard.js",
-  "./assets/flag.svg",
-  "./assets/director.png",
-  "./assets/stop.svg",
-  "./vendor/blockly-media/sprites.svg",
-  "./vendor/blockly-media/delete-icon.svg",
-  "./vendor/blockly-media/dropdown-arrow.svg",
-  "./vendor/blockly-media/foldout-icon.svg",
-  "./vendor/blockly-media/resize-handle.svg",
-  "./vendor/blockly-media/handopen.cur",
-  "./vendor/blockly-media/handclosed.cur",
-  "./vendor/blockly-media/handdelete.cur",
-];
+importScripts("./own-files.js");
+const STATIC_PRECACHE = ["./", ...self.LILINA_FILES];
 
 let CACHE_NAME = "lilinas-adventure-boot";
 const SCOPE_IS_DEV = self.location.pathname.includes("/dev/");

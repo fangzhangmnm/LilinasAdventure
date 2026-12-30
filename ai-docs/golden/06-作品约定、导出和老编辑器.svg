@@ -4,7 +4,7 @@
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#40566b"/></marker></defs>
 <rect x="0" y="0" width="1620" height="1786" fill="#fafbf9" rx="0" stroke="none" stroke-width="1"/>
 <text x="22" y="43" font-size="33" fill="#192e43" font-weight="700" text-anchor="start">作品约定、导出和老编辑器</text>
-<text x="458" y="41" font-size="19" fill="#40566b" font-weight="600" text-anchor="start">莉莉娜    /    设计图。导出和老编辑器都还没做</text>
+<text x="458" y="41" font-size="19" fill="#40566b" font-weight="600" text-anchor="start">莉莉娜    /    设计图。编辑器单文件做了（v0.2.103），只能玩的还没做</text>
 <rect x="1204" y="19" width="122" height="27" fill="#dbf2eb" rx="3" stroke="none" stroke-width="1"/>
 <text x="1265" y="39" font-size="16" fill="#08685e" font-weight="700" text-anchor="middle">仓主定的</text>
 <rect x="1338" y="19" width="132" height="27" fill="#e6f0fd" rx="3" stroke="none" stroke-width="1"/>
@@ -200,22 +200,21 @@
 <path d="M276 1109H328" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="336" y="1088" width="204" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
 <text x="438" y="1116" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">2  播放器</text>
-<rect x="44" y="1174" width="232" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
-<text x="160" y="1202" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">3  写成一个 HTML</text>
+<rect x="44" y="1174" width="232" height="42" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="160" y="1202" font-size="18" fill="#08685e" font-weight="700" text-anchor="middle">3  写成一个 HTML ✓</text>
 <path d="M540 1109H608" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M160 1174V1152H760V1140" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="620" y="1088" width="280" height="42" fill="#f0eaf8" rx="5" stroke="#713c88" stroke-width="2"/>
 <text x="760" y="1116" font-size="18" fill="#713c88" font-weight="700" text-anchor="middle">4  存只能玩的</text>
 <path d="M276 1195H328" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="336" y="1174" width="244" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
-<text x="458" y="1202" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">5  原型：手工订一份</text>
+<rect x="336" y="1174" width="244" height="42" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="458" y="1202" font-size="18" fill="#08685e" font-weight="700" text-anchor="middle">5  原型：手工订一份 ✓</text>
 <path d="M580 1195H632" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="640" y="1174" width="260" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
-<text x="770" y="1202" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">6  取文件只走一个口</text>
-<path d="M900 1109H930V1144H952" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M900 1195H930V1160H952" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="960" y="1131" width="270" height="42" fill="#f0eaf8" rx="5" stroke="#713c88" stroke-width="2"/>
-<text x="1095" y="1159" font-size="18" fill="#713c88" font-weight="700" text-anchor="middle">7  存这一版的编辑器</text>
+<rect x="640" y="1174" width="260" height="42" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="770" y="1202" font-size="18" fill="#08685e" font-weight="700" text-anchor="middle">6  取文件只走一个口 ✓</text>
+<path d="M900 1195H930V1152H952" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="960" y="1131" width="270" height="42" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="1095" y="1159" font-size="18" fill="#08685e" font-weight="700" text-anchor="middle">7  存这一版的编辑器 ✓</text>
 <path d="M1230 1152H1282" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="1290" y="1131" width="266" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
 <text x="1423" y="1159" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">10  更新前先存一份</text>

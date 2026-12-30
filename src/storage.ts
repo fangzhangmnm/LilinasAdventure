@@ -2,8 +2,14 @@
 // A slot that cannot be read is never written over unless the person says so.
 // Next to it, how this device likes to see scripts (view.ts).
 // created 2026-12-25 by Claude Code
-import { SAVE_KEY, VIEW_KEY } from "./ids.ts";
+import * as ids from "./ids.ts";
+import { isSingleFile } from "./own-files.ts";
+import { APP_VERSION } from "./version.ts";
 import { parseView, type View } from "./view.ts";
+
+// A browser shows every HTML file on the disk the same storage: an editor saved as one file keeps its slots apart by its version.
+const slot = (key: string): string => (isSingleFile ? `${key}:${APP_VERSION}` : key);
+const SAVE_KEY = slot(ids.SAVE_KEY), VIEW_KEY = slot(ids.VIEW_KEY);
 
 export function readSlot(): string | null {
   try { return localStorage.getItem(SAVE_KEY); } catch { return null; }
@@ -59,6 +65,8 @@ function pick(accept: string, multiple: boolean): Promise<File[]> {
 export const pickFile = async (): Promise<File | null> => (await pick(".json,application/json", false))[0] ?? null;
 export const pickPictures = (): Promise<File[]> => pick("image/*", true);
 export const pickSounds = (): Promise<File[]> => pick("audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac", true);
+
+export const fileSize = (b: Blob): string => (b.size < 1e5 ? `${Math.ceil(b.size / 1000)} KB` : `${(b.size / 1e6).toFixed(2)} MB`);
 
 export function fileName(stem: string, ending = "json", now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");

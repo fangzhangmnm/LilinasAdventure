@@ -14,6 +14,7 @@ import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD,
 import { registerSourceBlocks } from "./source-field.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
 import { ORIGINS } from "./origins.ts";
+import { ownFile } from "./own-files.ts";
 import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfFn } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerDummies } from "./dummies.ts";
@@ -139,7 +140,7 @@ function def(type: string, stand: Look, kind: Kind, message: string, args: Json[
   return { type, message0: message, args0: args, inputsInline: true, style: `${stand}_${kind === "hat" ? "hat" : "block"}`, ...shape, ...more };
 }
 
-const flag: Json = { type: "field_image", src: "./assets/flag.svg", width: 24, height: 24, alt: T.greenFlag };
+const flag: Json = { type: "field_image", src: ownFile("./assets/flag.svg"), width: 24, height: 24, alt: T.greenFlag };
 const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
 const collisionCategory = (name: string): Json => menu(name, "categories", [[T.menu.any, ANY_CATEGORY]], [[T.newCategory, MENU.newCategory]]);

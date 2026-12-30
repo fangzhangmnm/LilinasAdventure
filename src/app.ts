@@ -19,6 +19,8 @@ import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
+import { openExport } from "./export-window.ts";
+import { isSingleFile, ownFile } from "./own-files.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, record } from "./record.ts";
@@ -30,7 +32,7 @@ import { MOST_SCREENS, createStage } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "./starter.ts";
-import { fileName, onOtherTab, pickFile, readSlot, readView, saveFile, writeSlot, writeView } from "./storage.ts";
+import { fileName, fileSize, onOtherTab, pickFile, readSlot, readView, saveFile, writeSlot, writeView } from "./storage.ts";
 import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
@@ -556,7 +558,7 @@ function tapCard(s: SpriteState): void {
   stage.find(vm.sprite(s.id));
 }
 /** The director's own picture and colour: it is in no scene, and its costume is see-through. */
-const DIRECTOR = { picture: "./assets/director.png", colour: "#4a78b8" };
+const DIRECTOR = { picture: ownFile("./assets/director.png"), colour: "#4a78b8" };
 function face(src: string): HTMLImageElement { const i = el("img"); if (src) showPicture(i, src); i.alt = ""; i.draggable = false; return i; }
 function card(s: SpriteState, cls: string): HTMLButtonElement {
   const b = el("button", `card${cls}${s.id === openSprite ? " on" : ""}`);
@@ -1055,8 +1057,8 @@ async function roll({ kind, sound }: NonNullable<typeof ready>): Promise<void> {
 }
 /** Stays until answered: nothing else holds the film. The buttons are needed, an iPad shares only right after a press. */
 function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
-  const { box, body, row } = sheet(T.filmTitle), size = (b: Blob): string => (b.size < 1e5 ? `${Math.ceil(b.size / 1000)} KB` : `${(b.size / 1e6).toFixed(2)} MB`);
-  body.append(el("p", "", T.filmSize(f.seconds.toFixed(1), size(f.blob), f.ending.toUpperCase())));
+  const { box, body, row } = sheet(T.filmTitle);
+  body.append(el("p", "", T.filmSize(f.seconds.toFixed(1), fileSize(f.blob), f.ending.toUpperCase())));
   const about = el("p", "", T.gifNone);
   body.append(about);
   if (cut) body.append(el("p", "", T.filmLeft));
@@ -1087,7 +1089,7 @@ function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
       const whole = f.seconds * 1000, length = Math.min(whole, MOST * 1000, pictures.stoppedAt ?? Infinity), fps = whole < LONG * 1000 ? RATE : SLOW_RATE;
       const bytes = await toGif(pictures.read, { width: GIF_W, height: GIF_H, fps, length, signal: giveUp.signal, progress: (p) => { about.textContent = T.gifMaking(Math.round(p * 100)); } });
       gif = new Blob([bytes], { type: "image/gif" });
-      about.textContent = [T.gifSize(size(gif), GIF_W, GIF_H, fps), ...(length < whole ? [T.gifCut(Math.floor(length / 1000))] : [])].join(T.gap);
+      about.textContent = [T.gifSize(fileSize(gif), GIF_W, GIF_H, fps), ...(length < whole ? [T.gifCut(Math.floor(length / 1000))] : [])].join(T.gap);
       asGif.disabled = false;
     } catch (e) { if (!giveUp.signal.aborted) { console.warn("gif", e); about.textContent = T.gifFailed; } }
   })();
@@ -1174,6 +1176,7 @@ createViewWindow($("view"), look, (chosen) => {
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());
+$("take-away").addEventListener("click", openExport);
 $("new").addEventListener("click", () => void (async () => { if (await mayReplace(T.newTitle)) await take(newProject()); })());
 $("open").addEventListener("click", () => void (async () => {
   const file = await pickFile();
@@ -1192,7 +1195,7 @@ $("about").addEventListener("click", () => void (async () => {
   link.target = "_blank"; link.rel = "noopener";
   const src = el("p");
   src.append(link);
-  const a = await choose<"update" | "reset">(`${T.appName} ${APP_VERSION}`, [el("p", "", T.aboutBody), el("p", "", T.credits), src], [
+  const a = await choose<"update" | "reset">(`${T.appName} ${APP_VERSION}`, [el("p", "", T.aboutBody), el("p", "", T.credits), src], isSingleFile ? [] : [
     { label: T.checkUpdate, value: "update" }, { label: T.resetShell, value: "reset" },
   ]);
   if (a === "reset") await pwa.forceReset();

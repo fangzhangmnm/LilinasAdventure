@@ -6,6 +6,10 @@
   "files": {
     "boot-guard.js": ["early"],
     "service-worker.js": ["early"],
+    "own-files.js": ["frozen"],
+    "src/own-files.ts": ["frozen"],
+    "src/single-file.ts": ["frozen"],
+    "src/export-window.ts": ["frozen"],
     "index.html": ["early", "sizes"],
     "styles.css": ["sizes"],
     "manifest.webmanifest": [],
