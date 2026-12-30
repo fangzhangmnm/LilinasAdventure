@@ -1,7 +1,8 @@
 // What the blocks do, without a browser. created 2026-12-25 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage } from "../src/geometry.ts";
+import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage, touchesEdge, view } from "../src/geometry.ts";
+import { filmSize, gifSize } from "../src/record.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { MENU } from "../src/vm.ts";
 import { APP_VERSION } from "../src/version.ts";
@@ -443,7 +444,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   const png = "data:image/png;base64,AAAA";
   const p = {
     format: FORMAT, formatVersion: FORMAT_VERSION,
-    framesPerSecond: 60, messagesShown: false,
+    framesPerSecond: 60, stage: { width: 640, height: 360 }, messagesShown: false,
     costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", png, unitsPerPixel: 0.25, shapes: [] }],
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
     sounds, ...oneScene(sprite("A", 0, [flag(change(1)), { type: "data_board", id: "B", extraState: { cells: ["v2"] } }, imported]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
@@ -460,6 +461,8 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { q.sprites[0].scripts.blocks[0].type = "future_block"; }, /future_block/);
   refused((q) => { q.sprites[0].x = null; }, /x is not a number/);
   refused((q) => { q.framesPerSecond = 25; }, /neither 30 nor 60/);
+  for (const [k, n] of [["width", 0], ["height", 359.5], ["width", undefined]]) refused((q) => { q.stage[k] = n; }, new RegExp(`stage ${k} is not`));
+  const bare = structuredClone(p); delete bare.stage; assert.deepEqual(parseProject(JSON.stringify(bare), known).stage, { width: 480, height: 360 }); // every stage was, before it was written
   refused((q) => { q.costumes[0].unitsPerPixel = 0; }, /not above 0/);
   refused((q) => { q.variables[1].spriteId = "gone"; }, /not in the file/);
   refused((q) => { q.variables[1].name = "score"; }, /same name/);
@@ -779,4 +782,13 @@ test("what has no result says why", () => {
   said(block("op_fn2", { A: 4, B: 1.5 }, { FN: "gcd" }), NaN, /第 2 个槽 要整数/); said(block("op_factorial", { A: -1 }, { FN: "single" }), NaN, /算不出数/); said(block("op_frombase", { A: "zz" }, { FN: "16" }), NaN, /不是 16 进制/);
   said(block("op_fn3", { A: 5, B: 10, C: 0 }, { FN: "clamp" }), 0, /下限比上限大/); said(block("op_approx", { A: block("op_join", { A: "1", B: "" }), B: 1 }), false, /只比两个数/); said(block("op_approx", { A: "1", B: 1 }), true);
   said(block("op_substring", { A: "hello", B: 0, C: 2 }), "he", /当 1 算/); said(block("op_part", { A: "hello", B: 99 }, { SIDE: "first" }), "hello"); said(block("op_substring", { A: "hello", B: 3, C: 1 }), "");
+});
+
+test("the stage of the project is what the camera sees: its edge, and a random place on it", () => {
+  const at = (stage, x) => { const vm = make([], [], [], () => 1, { stage }); vm.sprite("A").x = x; return vm; };
+  const edge = (stage, x) => { const vm = at(stage, x), b = bounds(vm.sprite("A"), vm.mask(vm.sprite("A"))); return touchesEdge(b, view(vm.cameraOf(vm.sprite("A")), vm.stage)); };
+  assert.equal(edge(undefined, 260), true); assert.equal(edge({ width: 640, height: 360 }, 260), false); assert.equal(edge({ width: 640, height: 360 }, 330), true);
+  assert.deepEqual([filmSize({ width: 480, height: 360 }), filmSize({ width: 640, height: 360 }), filmSize({ width: 360, height: 640 }), filmSize({ width: 1920, height: 1080 }), filmSize({ width: 333, height: 100 })],
+    [[960, 720], [1280, 720], [720, 1280], [1280, 720], [1280, 384]].map(([width, height]) => ({ width, height })));
+  assert.deepEqual([gifSize({ width: 480, height: 360 }), gifSize({ width: 640, height: 360 })], [{ width: 480, height: 360 }, { width: 480, height: 270 }]);
 });

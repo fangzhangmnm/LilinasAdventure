@@ -248,7 +248,12 @@ export const zh = {
   notANumber: "要一个大于 0 的数。",
 
   fps: (n: number) => `${n} 帧`,
-  fpsTitle: "一秒几帧？",
+  stageSheet: "舞台",
+  stageMeasure: "大小",
+  stageWidth: "宽",
+  stageHeight: "高",
+  stageSizeBody: "跟着这份作品走。(0, 0) 一直在正中，角色的坐标和大小都不变，变的是四周能看到多少。",
+  fpsTitle: "一秒几帧",
   fpsBody: "跟着这份作品走，最好一开始就定。速度写的是每一帧走多少，换了以后整个游戏会快一倍或慢一半，数要自己改。",
 
   record: "录舞台",
@@ -409,6 +414,9 @@ export const zh = {
   recordShort: "录制",
   enlargeStage: "放大舞台",
   enlarge: "放大",
+  scriptsLarge: "积木区全屏",
+  scriptsSmall: "退出全屏",
+  splitEdge: "拖一下，改积木区和舞台各占多少。点两下，变回平常的样子",
   zoom: "缩放",
   zoomOut: "看远一点",
   zoomIn: "看近一点",

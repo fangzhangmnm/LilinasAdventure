@@ -37,7 +37,7 @@ import { type Calc, calcOf, inputsOf, mod, runOf, wholeOf, series } from "./calc
 import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
-  type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
+  type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
@@ -227,6 +227,8 @@ export class Vm {
   /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
   readonly variables = new Map<string, Variable>();
   framesPerSecond: number;
+  /** What the player sees of a scene, in units. */
+  stage: Size;
   /** Where the pointer is on the stage, whatever the cameras look at. */
   readonly mouse = { x: 0, y: 0, down: false };
   /** Which sprite a camera goes with, by scene. */
@@ -266,7 +268,7 @@ export class Vm {
   private made = 0;
 
   /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
-  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes">>, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes" | "stage">>, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
     this.masks = masks;
     this.messages = p.messages;
     this.messagesShown = p.messagesShown;
@@ -275,6 +277,7 @@ export class Vm {
     this.random = random;
     this.speaker = speaker;
     this.framesPerSecond = p.framesPerSecond;
+    this.stage = p.stage ?? USUAL_STAGE;
     // what others are in comes first
     for (const holds of [true, false]) for (const s of p.sprites) if (holds === (s.kind === "scene" || s.kind === "app")) this.addSprite(s);
     for (const v of p.variables) this.setVariable({ ...v });
@@ -955,7 +958,7 @@ export class Vm {
   private target(s: VmSprite, blockId: string, what: unknown): { x: number; y: number } | null {
     const camera = this.cameraOf(s);
     if (what === MENU.mouse) return this.pointerOf(s);
-    if (what === MENU.random) return { x: Math.round(camera.x + (this.random() - 0.5) * STAGE_W), y: Math.round(camera.y + (this.random() - 0.5) * STAGE_H) };
+    if (what === MENU.random) return { x: Math.round(camera.x + (this.random() - 0.5) * this.stage.width), y: Math.round(camera.y + (this.random() - 0.5) * this.stage.height) };
     const o = this.original(what);
     if (o && !this.together(o, s)) { this.warn(s, blockId, "elsewhere", T.warnElsewhere); return null; }
     if (!o) this.nobody(s, blockId);
@@ -963,7 +966,7 @@ export class Vm {
   }
   private bounce(s: VmSprite): void {
     const b = this.boundsOf(s);
-    const v = view(this.cameraOf(s));
+    const v = view(this.cameraOf(s), this.stage);
     const room = { left: b.left - v.left, right: v.right - b.right, bottom: b.bottom - v.bottom, top: v.top - b.top };
     const [edge, least] = (Object.entries(room) as [keyof typeof room, number][]).reduce((m, q) => (q[1] < m[1] ? q : m));
     if (least > 0) return;
@@ -1166,7 +1169,7 @@ export class Vm {
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;
-    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.cameraOf(s)));
+    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.cameraOf(s), this.stage));
     if (what === MENU.mouse) { const p = this.pointerOf(s); return hit(s, this.mask(s), p.x, p.y); }
     return this.touchingCategory(s, what, ANY_CATEGORY, ANY_CATEGORY);
   }

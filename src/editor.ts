@@ -24,7 +24,7 @@ import { letVariablesIntoText } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
 import { ownFile } from "./own-files.ts";
 import { middleButtonPans } from "./pan.ts";
-import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette } from "./palette.ts";
+import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette, resizeWithPalette } from "./palette.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { SOON } from "./shelves.ts";
@@ -276,12 +276,12 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     setWarned(ids) { warned = ids; paintWarned(); },
     drawn: (id) => (ws.getBlockById(id) ?? ws.getFlyout()?.getWorkspace().getBlockById(id) ?? null)?.getSvgRoot() ?? null,
     reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(b.id); },
-    setView: (view) => { Blockly.svgResize(ws); setLook(lookOf(view), ws); },
+    setView: (view) => { resizeWithPalette(ws); setLook(lookOf(view), ws); },
     setPlaces,
     find: () => finder.open(),
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
-    resize: () => Blockly.svgResize(ws),
+    resize: () => resizeWithPalette(ws),
     refreshPalette: () => refreshPalette(ws),
     busy: () => ws.isDragging(),
     imports: () => importsOn(ws),

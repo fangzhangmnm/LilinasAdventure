@@ -16,8 +16,8 @@
       [hidden] { display: none !important; }
       main { height: 100%; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
       #room { flex: 1 1 0; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
-      #screen { position: relative; width: min(100cqw, 133.333cqh); }
-      #stage { display: block; width: 100%; aspect-ratio: 4 / 3; touch-action: none; background: #e6f3fb; }
+      #screen { position: relative; width: min(100cqw, calc(100cqh * var(--ratio, 1.3333))); }
+      #stage { display: block; width: 100%; aspect-ratio: var(--ratio, 1.3333); touch-action: none; background: #e6f3fb; }
       #again { position: absolute; right: 6px; bottom: 6px; width: 32px; height: 32px; border-radius: 8px; background: #fff; opacity: .35; }
       #again:hover, #again:focus-visible, #again:active { opacity: 1; }
       #again img { width: 20px; height: 20px; vertical-align: middle; }

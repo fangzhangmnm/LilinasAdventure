@@ -4,6 +4,7 @@
 import { ContinuousFlyout, ContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
+import { letEdgeMove } from "./drag-edge.ts";
 import { IF } from "./project.ts";
 import { ABREAST } from "./shelves.ts";
 import { inPalette, keyOfBlock } from "./swap-field.ts";
@@ -70,16 +71,22 @@ class Palette extends ContinuousFlyout {
   protected override reflowInternal_(): void {
     this.workspace_.scale = this.getFlyoutScale();
     const widest = Math.max(0, ...this.getContents().filter((c) => !behind(c.getElement())).map((c) => c.getElement().getBoundingRectangle().right)) - this.MARGIN - this.tabWidth_;
-    const whole = (widest + this.MARGIN * 1.5 + this.tabWidth_) * this.workspace_.scale + Blockly.Scrollbar.scrollbarThickness;
-    const most = this.targetWorkspace.getCachedParentSvgSize().width - (this.targetWorkspace.getToolbox()?.getWidth() ?? 0) - SCRIPTS;
-    const width = Math.round(Math.max(LEAST, Math.min(whole, wanted, most)));
-    if (this.getWidth() !== width) {
-      this.width_ = width;
-      this.position();
-      this.targetWorkspace.resizeContents();
-      this.targetWorkspace.recordDragTargets();
-    }
+    this.whole = (widest + this.MARGIN * 1.5 + this.tabWidth_) * this.workspace_.scale + Blockly.Scrollbar.scrollbarThickness;
+    this.fit();
     edge();
+  }
+  /** As wide as all that is in it, in CSS pixels. */
+  private whole = 0;
+  /** As wide as is wanted and as there is room for. true: that is another width than before. */
+  fit(): boolean {
+    const most = this.targetWorkspace.getCachedParentSvgSize().width - (this.targetWorkspace.getToolbox()?.getWidth() ?? 0) - SCRIPTS;
+    const width = Math.round(Math.max(LEAST, Math.min(this.whole, wanted, most)));
+    if (this.getWidth() === width) return false;
+    this.width_ = width;
+    this.position();
+    this.targetWorkspace.resizeContents();
+    this.targetWorkspace.recordDragTargets();
+    return true;
   }
   /** Of each group one is shown in a stand, where the first of them is: the one that was picked last, or that first one. Where the blocks behind the others stand. */
   private front(contents: Blockly.FlyoutItem[]): Map<Blockly.BlockSvg, Blockly.BlockSvg> {
@@ -165,6 +172,12 @@ class SupplierName extends Blockly.ToolboxItem {
   override dispose(): void { this.div.remove(); }
 }
 
+/** After the page gave the scripts more room, or less. */
+export function resizeWithPalette(ws: Blockly.WorkspaceSvg): void {
+  Blockly.svgResize(ws);
+  if ((ws.getFlyout() as Palette).fit()) Blockly.svgResize(ws);
+  edge();
+}
 export function refreshPalette(ws: Blockly.WorkspaceSvg): void { (ws.getToolbox() as ShelfList | null)?.refresh(); }
 inPalette.show = (b, key) => {
   const group = groupOf(key);
@@ -193,17 +206,15 @@ export function letPaletteWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg, lab
   host.append(grip);
   edge = () => { grip.style.left = `${flyout.getX() + flyout.getWidth()}px`; };
   const set = (w: number): void => { wanted = w; flyout.again(); Blockly.svgResize(ws); };
-  grip.addEventListener("pointerdown", (e) => {
-    if (e.button || ws.isDragging()) return;
-    e.preventDefault(); e.stopPropagation();
-    Blockly.hideChaff();
-    grip.setPointerCapture(e.pointerId); grip.classList.add("held");
-    const from = e.clientX - flyout.getWidth(), over = new AbortController();
-    let moved = false;
-    grip.addEventListener("pointermove", (m) => { if (!moved && Math.abs(m.clientX - e.clientX) < 3) return; moved = true; set(m.clientX - from); }, { signal: over.signal });
-    const end = (): void => { over.abort(); grip.classList.remove("held"); if (moved) { wanted = flyout.getWidth(); changed(wanted); } };
-    for (const k of ["pointerup", "pointercancel"] as const) grip.addEventListener(k, end, { signal: over.signal });
+  letEdgeMove(grip, {
+    hold(e) {
+      if (ws.isDragging()) return null;
+      Blockly.hideChaff();
+      const from = e.clientX - flyout.getWidth();
+      return (at) => set(at.clientX - from);
+    },
+    done: () => { wanted = flyout.getWidth(); changed(wanted); },
+    usual: () => { set(USUAL); changed(null); },
   });
-  grip.addEventListener("dblclick", () => { set(USUAL); changed(null); });
   edge();
 }

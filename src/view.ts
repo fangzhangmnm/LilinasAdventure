@@ -18,9 +18,13 @@ export interface View {
   messages: "hidden" | "shown";
   /** How wide the palette is, in CSS pixels; null: as usual. Set at its edge and not in the window. */
   palette: number | null;
+  /** How much of the page the stage and the cards have beside the scripts, 0 to 1: of its width, and of its height on an upright screen. null: as usual. Set at
+      the edge between them (split.ts) and not in the window. */
+  beside: number | null;
+  above: number | null;
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, stage: "left", variables: "hidden", messages: "hidden", palette: null };
+export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, stage: "left", variables: "hidden", messages: "hidden", palette: null, beside: null, above: null };
 
 /** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
 const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
@@ -29,6 +33,7 @@ const usualLanguage = (): Language => (typeof document === "undefined" || naviga
 export function parseView(text: string | null): View {
   type Said = Partial<Record<keyof View, unknown>> | null;
   const v = ((): Said => { try { return JSON.parse(text ?? "null") as Said; } catch { return null; } })();
+  const share = (n: unknown): number | null => (typeof n === "number" && n > 0 && n < 1 ? n : null);
   return {
     language: v?.language === "zh" || v?.language === "en" ? v.language : usualLanguage(),
     blocks: v?.blocks === "scratch" || v?.blocks === "python" ? v.blocks : USUAL_VIEW.blocks,
@@ -37,5 +42,7 @@ export function parseView(text: string | null): View {
     variables: v?.variables === "hidden" || v?.variables === "shown" ? v.variables : USUAL_VIEW.variables,
     messages: v?.messages === "hidden" || v?.messages === "shown" ? v.messages : USUAL_VIEW.messages,
     palette: typeof v?.palette === "number" && v.palette > 0 ? v.palette : USUAL_VIEW.palette,
+    beside: share(v?.beside),
+    above: share(v?.above),
   };
 }

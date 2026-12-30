@@ -12,8 +12,8 @@ import { createDiagnostics } from "./diagnostics.ts";
 import { ANIMALS } from "./dummy-looks.ts";
 import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
-import { type StageView, can, editorState, setStageSize, setStageView, setScene } from "./editor-state.ts";
-import { type CollisionShape, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
+import { type StageView, can, editorState, setScene, setScriptsSize, setStageSize, setStageView } from "./editor-state.ts";
+import { type CollisionShape, type Point, type Size, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
@@ -22,13 +22,15 @@ import { openExport, saveBeforeUpdate } from "./export-window.ts";
 import { isSingleFile, keepOwnFiles, ownFile } from "./own-files.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
-import { type Film, type Recording, filmKind, record } from "./record.ts";
+import { type Film, type Recording, filmKind, gifSize, record } from "./record.ts";
 import { showPicture } from "./crisp.ts";
 import { PLAIN, nextColour } from "./scene-colours.ts";
 import { createCardDrag } from "./sprite-drag.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
 import { type Game, createRuntime, isTyping, load, loadSound } from "./runtime.ts";
 import { MOST_SCREENS } from "./stage.ts";
+import { letSplitMove, placeSplit } from "./split.ts";
+import { askStage } from "./stage-sheet.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "./starter.ts";
@@ -72,13 +74,20 @@ function present(game: Game): void {
   const opening = p.sprites.find((s) => s.kind === "scene")!.id;
   setScene(opening);
   openSprite = p.sprites.find(isIn(opening))?.id ?? opening;
-  if (!recording) $("fps").textContent = T.fps(p.framesPerSecond);
+  if (recording && (recording.stage.width !== p.stage.width || recording.stage.height !== p.stage.height)) recording.stop(); // the film keeps its size
+  showSettings();
   unstick();
   buildCards();
   showFront();
   openScripts(openSprite);
   stage.forget();
   showStage("editor");
+}
+
+/** On the button that opens askStage(). The first line is a clock while a film is made. */
+function showSettings(): void {
+  if (!recording) $("fps").textContent = T.fps(project.framesPerSecond);
+  $("stage-size").textContent = `${project.stage.width} × ${project.stage.height}`;
 }
 
 function snapshot(): Project {
@@ -347,7 +356,7 @@ Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).
 
 project = newProject(); // menus need something to look at while Blockly starts
 /** Then editor.setView: the place of the scripts on the page changes and their size does not, so nothing else tells Blockly. */
-function placeStage(view: View): void { document.body.classList.toggle("stage-left", view.stage === "left"); }
+function placeStage(view: View): void { document.body.classList.toggle("stage-left", view.stage === "left"); placeSplit(document.querySelector("main")!, view); }
 let look = readView();
 placeStage(look);
 const editor = createEditor($("blockly"), {
@@ -718,7 +727,7 @@ async function readPictures(files: File[]): Promise<Costume[]> {
   const out: Costume[] = [];
   for (const f of files) {
     try {
-      const { costume, shrunk } = await fromFile(f);
+      const { costume, shrunk } = await fromFile(f, project.stage);
       out.push(costume);
       if (shrunk) { const a = await loadPicture(costume); toast(T.pictureShrunk(f.name, a.mask.w, a.mask.h)); }
     } catch { toast(T.pictureFailed(f.name)); }
@@ -965,13 +974,12 @@ function afterFrame({ ran, stepped, drawn }: { ran: boolean; stepped: boolean; d
 // ---- a film of the stage -----------------------------------------------------------------------------------
 
 let recording: Recording | null = null, left = false;
-/** The same stage a second time, as big as the stage counts itself, for a GIF. */
-const GIF_W = STAGE_W, GIF_H = STAGE_H;
 /** Seconds. Up to LONG a GIF has its full rate; past it, slower, so that it stays under the 3 MB that itch takes; past MOST the rest is left out. */
 const LONG = 61, MOST = 91, RATE = 15, SLOW_RATE = 10;
 /** Bytes of memory for the pictures of one GIF. */
 const REEL = 100e6;
-const small = Object.assign(document.createElement("canvas"), { width: GIF_W, height: GIF_H });
+/** The same stage a second time, for a GIF, as big as the GIF. */
+const small = document.createElement("canvas");
 const smallPen = small.getContext("2d", { alpha: false, willReadFrequently: true })!;
 let reel: Reel | null = null, steps = 0;
 function keepPicture(): void {
@@ -981,7 +989,7 @@ function keepPicture(): void {
   $("fps").classList.toggle("late", at >= 60000);
   if (!reel || at >= MOST * 1000 || steps++ % (vm.framesPerSecond / 30)) return; // 30 a second can be halved and thirded
   stage.drawOn(small);
-  reel.add(smallPen.getImageData(0, 0, GIF_W, GIF_H).data, at);
+  reel.add(smallPen.getImageData(0, 0, small.width, small.height).data, at);
 }
 /** Ready to record: the film begins with the first frame in which something runs, or with the green flag. */
 let ready: { kind: string; sound: Awaited<ReturnType<typeof listenIn>> } | null = null, preparing = false, cue = false;
@@ -1007,21 +1015,23 @@ async function roll({ kind, sound }: NonNullable<typeof ready>): Promise<void> {
   ready = null; left = false;
   let got: Film;
   try {
-    recording = record(kind, sound?.stream ?? null, stage.drawOn);
-    reel = createReel(GIF_W, GIF_H, REEL); steps = 0;
+    recording = record(kind, sound?.stream ?? null, project.stage, stage.drawOn);
+    Object.assign(small, gifSize(project.stage));
+    reel = createReel(small.width, small.height, REEL); steps = 0;
     keepPicture();
     showFilm("true", T.recordStop);
     got = await recording.done;
   } catch { reel = null; toast(T.recordFailed); return; }
   finally {
     recording = null; sound?.close(); showFilm("false", T.record);
-    $("fps").textContent = T.fps(project.framesPerSecond); $("fps").classList.remove("late");
+    showSettings(); $("fps").classList.remove("late");
   }
   offerFilm(got, reel, left);
   reel = null;
 }
 /** Stays until answered: nothing else holds the film. The buttons are needed, an iPad shares only right after a press. */
 function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
+  const { width, height } = small;
   const { box, body, row } = sheet(T.filmTitle);
   body.append(el("p", "", T.filmSize(f.seconds.toFixed(1), fileSize(f.blob), f.ending.toUpperCase())));
   const about = el("p", "", T.gifNone);
@@ -1052,9 +1062,9 @@ function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
       about.textContent = T.gifMaking(0);
       await pictures.end();
       const whole = f.seconds * 1000, length = Math.min(whole, MOST * 1000, pictures.stoppedAt ?? Infinity), fps = whole < LONG * 1000 ? RATE : SLOW_RATE;
-      const bytes = await toGif(pictures.read, { width: GIF_W, height: GIF_H, fps, length, signal: giveUp.signal, progress: (p) => { about.textContent = T.gifMaking(Math.round(p * 100)); } });
+      const bytes = await toGif(pictures.read, { width, height, fps, length, signal: giveUp.signal, progress: (p) => { about.textContent = T.gifMaking(Math.round(p * 100)); } });
       gif = new Blob([bytes], { type: "image/gif" });
-      about.textContent = [T.gifSize(fileSize(gif), GIF_W, GIF_H, fps), ...(length < whole ? [T.gifCut(Math.floor(length / 1000))] : [])].join(T.gap);
+      about.textContent = [T.gifSize(fileSize(gif), width, height, fps), ...(length < whole ? [T.gifCut(Math.floor(length / 1000))] : [])].join(T.gap);
       asGif.disabled = false;
     } catch (e) { if (!giveUp.signal.aborted) { console.warn("gif", e); about.textContent = T.gifFailed; } }
   })();
@@ -1093,28 +1103,38 @@ $("zoom-out").addEventListener("click", () => stage.setScreens(stage.screens() +
 $("zoom-in").addEventListener("click", () => stage.setScreens(stage.screens() - 1));
 $("flag").addEventListener("click", () => playFrom(null));
 $("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint(); });
-$("fps").addEventListener("click", () => void (async () => {
+$("settings").addEventListener("click", () => void (async () => {
   if (recording) return; // it is a clock now
-  const kind = (n: FramesPerSecond) => (project.framesPerSecond === n ? "main" as const : undefined);
-  const n = await choose<FramesPerSecond>(T.fpsTitle, T.fpsBody, ([30, 60] as const).map((v) => ({ label: T.fps(v), value: v, ...(kind(v) ? { kind: kind(v)! } : {}) })));
-  if (n === null || n === project.framesPerSecond) return;
-  project.framesPerSecond = vm.framesPerSecond = n;
-  $("fps").textContent = T.fps(n);
+  const set = await askStage(project);
+  if (!set) return;
+  Object.assign(project, set); Object.assign(vm, set);
+  showSettings();
+  stageChanged();
   changed();
 })());
 $("shapes").textContent = T.collision;
 $("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); repaint(); });
 $("film").addEventListener("click", () => void film());
 $("big").addEventListener("click", () => enlarge(editorState().stageSize === "small"));
+/** The scripts over the whole page, or beside the stage again. */
+function showWhole(on: boolean): void {
+  setScriptsSize(on ? "large" : "small");
+  const b = $("whole"), title = on ? T.scriptsSmall : T.scriptsLarge;
+  b.setAttribute("aria-pressed", String(on)); b.title = title; b.setAttribute("aria-label", title);
+}
+showWhole(false);
+$("whole").addEventListener("click", () => showWhole(editorState().scriptsSize === "small"));
+$("split").title = T.splitEdge;
+letSplitMove(document.querySelector("main")!, $("side"), $("split"), () => look, (split) => { look = { ...look, ...split }; writeView(look); });
 $("view").textContent = T.view;
 createViewWindow($("view"), look, (chosen) => {
-  const view = { ...chosen, palette: look.palette }; // that one is not chosen there
+  const view = { ...chosen, palette: look.palette, beside: look.beside, above: look.above }; // those are not chosen there
   const words = view.language !== look.language && view.language !== LANGUAGE; // chosen just now, and not what the page says already
   look = view; writeView(view); placeStage(view); editor.setView(view); repaint();
   if (words) void reloadWithWords();
 });
-$("undo").addEventListener("click", () => editor.undo());
-$("redo").addEventListener("click", () => editor.redo());
+for (const id of ["undo", "undo-here"]) $(id).addEventListener("click", () => editor.undo());
+for (const id of ["redo", "redo-here"]) $(id).addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());
 $("take-away").addEventListener("click", () => openExport(writeProject(snapshot())));
 $("new").addEventListener("click", () => void (async () => { if (await mayReplace(T.newTitle)) take(await load(newProject())); })());

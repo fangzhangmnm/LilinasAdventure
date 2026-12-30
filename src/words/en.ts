@@ -241,7 +241,12 @@ export const en: Words = {
   notANumber: "It has to be a number greater than 0.",
 
   fps: (n) => `${n} fps`,
-  fpsTitle: "How many frames per second?",
+  stageSheet: "Stage",
+  stageMeasure: "Size",
+  stageWidth: "Width",
+  stageHeight: "Height",
+  stageSizeBody: "This belongs to the project. (0, 0) stays in the middle, and sprites keep their places and sizes; what changes is how much can be seen around them.",
+  fpsTitle: "Frames per second",
   fpsBody: "This belongs to the project and is best decided at the start. Speeds are written per frame, so changing it makes the whole game twice as fast or half as fast; the numbers are yours to adjust.",
 
   record: "Record the stage",
@@ -400,6 +405,9 @@ export const en: Words = {
   recordShort: "Record",
   enlargeStage: "Enlarge the stage",
   enlarge: "Enlarge",
+  scriptsLarge: "Blocks on the whole page",
+  scriptsSmall: "Back beside the stage",
+  splitEdge: "Drag to give the blocks or the stage more room. Double-click for the usual layout",
   zoom: "Zoom",
   zoomOut: "Zoom out",
   zoomIn: "Zoom in",

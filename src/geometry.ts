@@ -1,12 +1,14 @@
 // Stage geometry: where a costume lands, and what it takes for two of them to touch. Pure, no DOM.
-// The world has no edges: x right, y up. The stage is the 480 x 360 units of it that the camera looks at.
+// The world has no edges: x right, y up. The stage is as many units of it as the project says (Size), with the camera in the middle.
 // One unit is to the stage what a CSS pixel is to a page; each costume says how many units one of its own pixels covers.
 // Direction 90 = right, 0 = up (as in Scratch). Every costume is drawn looking right.
 // created 2026-12-25 by Claude Code
 import { cos as cosine, sin as sine } from "./exact-math/exact.ts";
 
-export const STAGE_W = 480;
-export const STAGE_H = 360;
+/** Of a stage, in units. */
+export interface Size { width: number; height: number }
+/** That of Scratch, and of every new project. */
+export const USUAL_STAGE: Readonly<Size> = { width: 480, height: 360 };
 
 export type RotationStyle = "left-right" | "all" | "none";
 
@@ -127,8 +129,8 @@ export function bounds(p: Pose, c: CostumeMask): Bounds {
 }
 
 /** What the camera sees. */
-export const view = (camera: Point): Bounds => ({
-  left: camera.x - STAGE_W / 2, right: camera.x + STAGE_W / 2, bottom: camera.y - STAGE_H / 2, top: camera.y + STAGE_H / 2,
+export const view = (camera: Point, { width, height }: Size): Bounds => ({
+  left: camera.x - width / 2, right: camera.x + width / 2, bottom: camera.y - height / 2, top: camera.y + height / 2,
 });
 export function touchesEdge(b: Bounds, v: Bounds): boolean {
   return b.left < v.left || b.right > v.right || b.bottom < v.bottom || b.top > v.top;

@@ -13,7 +13,7 @@ import { walkBlocks, writeProject } from "../src/project.ts";
 import { newProject } from "../src/starter.ts";
 import { groupOf, keysOf } from "../src/swap-groups.ts";
 
-const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url))("playwright");
+const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url.replace(/\.claude\/worktrees\/[^/]+\//, "")))("playwright");
 await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
 const server = await serve();
 const GROUP = (type) => groupOf(keysOf(type)[0]);
@@ -1100,7 +1100,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // the frame rate is in the project
     await tap(page.locator("#fps"));
-    await tap(page.locator("dialog .btn", { hasText: "60" }));
+    await tap(page.locator("dialog .pick button", { hasText: "60" }));
+    await tap(page.locator("dialog .btn.main"));
     await page.waitForTimeout(700);
     assert.equal((await saved()).framesPerSecond, 60);
     assert.equal(await page.locator("#fps").textContent(), "60 帧");

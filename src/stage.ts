@@ -3,7 +3,7 @@
 // created 2026-12-25 by Claude Code
 import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
-import { type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
+import { type CostumeMask, type Point, type Size, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
 import type { Variable } from "./project.ts";
 import { T } from "./strings.ts";
 import { type Vm, type VmSprite } from "./vm.ts";
@@ -80,7 +80,7 @@ const FONT = "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-s
 const TAP_SLOP = 5;
 /** Screens across, one step at a time: enough to find what is off the stage, and never bigger than in the game. */
 export const MOST_SCREENS = 4;
-/** Units between the lines of the fine grid, and how many CSS pixels apart they must be to be drawn. It divides a screen both ways. */
+/** Units between the lines of the fine grid, and how many CSS pixels apart they must be to be drawn. It divides the usual screen both ways. */
 const FINE = 60, FINE_ROOM = 12;
 /** How long (ms) the frame of the one that was looked for is wide, or thin, and how many times. */
 const BLINK = 130, BLINKS = 6;
@@ -99,13 +99,16 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
   /** Of the picture being drawn. */
   let eye: Eye = { x: 0, y: 0, zoom: 1 };
 
+  const size = (): Size => hooks.vm().stage;
   function resize(): void {
+    document.documentElement.style.setProperty("--ratio", String(size().width / size().height)); // the page makes room for it by this
     const w = canvas.clientWidth;
     if (!w) return;
     const dpr = Math.min(3, devicePixelRatio || 1);
+    const { width, height } = size();
     canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round((w * dpr * STAGE_H) / STAGE_W);
-    scale = canvas.width / STAGE_W;
+    canvas.height = Math.max(1, Math.round((w * dpr * height) / width));
+    scale = canvas.width / width;
     dense = canvas.width / w;
     draw();
   }
@@ -117,7 +120,7 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
   /** What the player sees, whatever is on the screen here. */
   function drawOn(other: HTMLCanvasElement): void {
     const kept = [g, scale] as const;
-    [g, scale] = [other.getContext("2d")!, other.width / STAGE_W];
+    [g, scale] = [other.getContext("2d")!, other.width / size().width];
     try { paint(null, null, vmHas); } finally { [g, scale] = kept; }
   }
 
@@ -130,13 +133,13 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
     const look = (next: Eye): void => {
       eye = next;
       const k = scale * eye.zoom;
-      g.setTransform(k, 0, 0, k, scale * (STAGE_W / 2) - k * eye.x, scale * (STAGE_H / 2) + k * eye.y);
+      g.setTransform(k, 0, 0, k, scale * (size().width / 2) - k * eye.x, scale * (size().height / 2) + k * eye.y);
     };
     const lookAt = (s: VmSprite): void => look(from ?? through(vm.cameraOf(s)));
     if (from) eye = from;
     g.setTransform(scale, 0, 0, scale, 0, 0);
     g.fillStyle = "#e6f3fb";
-    g.fillRect(0, 0, STAGE_W, STAGE_H);
+    g.fillRect(0, 0, size().width, size().height);
     if (marks) drawGrid();
     const here = vm.sprites.filter((s) => s.visible && s.kind !== "app" && present(s)); // the app is nowhere
     for (const s of here) { lookAt(s); drawSprite(vm, s); }
@@ -166,13 +169,14 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
       g.stroke();
     };
     if (FINE * k >= FINE_ROOM * dense) lines(FINE, FINE, 0, 0, "rgba(58, 92, 125, .13)");
-    lines(STAGE_W, STAGE_H, STAGE_W / 2, STAGE_H / 2, "rgba(58, 92, 125, .42)");
+    const { width, height } = size();
+    lines(width, height, width / 2, height / 2, "rgba(58, 92, 125, .42)");
   }
   /** What the camera sees, and the sprite whose scripts are open. */
   function drawFrames(vm: Vm, s: VmSprite | null): void {
-    const px = dense / (scale * eye.zoom), v = view(hooks.camera());
+    const px = dense / (scale * eye.zoom), v = view(hooks.camera(), size());
     g.lineWidth = 3 * px; g.strokeStyle = "#f07f2e";
-    g.strokeRect(v.left, -v.top, STAGE_W, STAGE_H);
+    g.strokeRect(v.left, -v.top, v.right - v.left, v.top - v.bottom);
     const since = found ? performance.now() - found.since : Infinity;
     if (found && since < BLINKS * BLINK && hooks.present(found.sprite)) { // a hidden one too
       drawFrame(vm, found.sprite, px, Math.floor(since / BLINK) % 2 ? 3 : 7);
@@ -253,7 +257,7 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
     g.font = `15px ${FONT}`;
     const lines = wrap(text, 150), lh = 20, pad = 10;
     const w = Math.max(28, ...lines.map((l) => g.measureText(l).width)) + pad * 2, h = lines.length * lh + pad * 2 - 6;
-    const b = vm.boundsOf(s), W = STAGE_W / eye.zoom, H = STAGE_H / eye.zoom, x0 = eye.x - W / 2, y0 = -eye.y - H / 2; // it stays inside what is looked at
+    const b = vm.boundsOf(s), W = size().width / eye.zoom, H = size().height / eye.zoom, x0 = eye.x - W / 2, y0 = -eye.y - H / 2; // it stays inside what is looked at
     const right = b.right - x0 + 6 + w <= W - 4;
     const anchor = right ? b.right - 6 : b.left + 6;
     const x = x0 + Math.min(W - w - 4, Math.max(4, (right ? anchor : anchor - w) - x0));
@@ -272,7 +276,7 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
     g.font = `13px ${FONT}`;
     g.textBaseline = "middle"; g.textAlign = "left";
     const nw = g.measureText(name).width, vw = Math.max(26, g.measureText(value).width + 12);
-    const w = 8 + nw + 8 + vw + 5, x = right ? STAGE_W - 6 - w : 6;
+    const w = 8 + nw + 8 + vw + 5, x = right ? size().width - 6 - w : 6;
     g.fillStyle = "rgba(255,255,255,.88)"; g.beginPath(); g.roundRect(x, y, w, 24, 6); g.fill();
     g.fillStyle = "#4a4f5c"; g.fillText(name, x + 8, y + 12.5);
     g.fillStyle = colour; g.beginPath(); g.roundRect(x + 8 + nw + 8, y + 3, vw, 18, 5); g.fill();
@@ -286,11 +290,11 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
   const local = (e: MouseEvent): Point => inside({ x: e.clientX, y: e.clientY });
   const inside = (client: Point): Point => {
     const p = away(client), clamp = (v: number, m: number) => Math.min(m, Math.max(-m, v));
-    return { x: clamp(p.x, STAGE_W / 2), y: clamp(p.y, STAGE_H / 2) };
+    return { x: clamp(p.x, size().width / 2), y: clamp(p.y, size().height / 2) };
   };
   const away = (client: Point): Point => {
     const r = canvas.getBoundingClientRect();
-    return { x: ((client.x - r.left) / r.width - 0.5) * STAGE_W, y: (0.5 - (client.y - r.top) / r.height) * STAGE_H };
+    return { x: ((client.x - r.left) / r.width - 0.5) * size().width, y: (0.5 - (client.y - r.top) / r.height) * size().height };
   };
   const world = (p: Point): Point => { const { x, y, zoom } = editorEye(); return { x: x + p.x / zoom, y: y + p.y / zoom }; };
   const tellGame = (e: MouseEvent): void => { const p = local(e), { mouse } = hooks.vm(); mouse.x = p.x; mouse.y = p.y; };
@@ -408,14 +412,14 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
   }
   function at(client: Point): Point | null {
     const p = away(client);
-    return Math.abs(p.x) <= STAGE_W / 2 && Math.abs(p.y) <= STAGE_H / 2 ? world(p) : null;
+    return Math.abs(p.x) <= size().width / 2 && Math.abs(p.y) <= size().height / 2 ? world(p) : null;
   }
 
   function onPage(p: Point): Point {
     const r = canvas.getBoundingClientRect(), { x, y, zoom } = editorEye();
-    return { x: r.left + (((p.x - x) * zoom) / STAGE_W + 0.5) * r.width, y: r.top + (0.5 - ((p.y - y) * zoom) / STAGE_H) * r.height };
+    return { x: r.left + (((p.x - x) * zoom) / size().width + 0.5) * r.width, y: r.top + (0.5 - ((p.y - y) * zoom) / size().height) * r.height };
   }
 
-  return { draw, drawOn, resize, find, at, onPage, unit: () => (canvas.clientWidth / STAGE_W) * editorEye().zoom,
+  return { draw, drawOn, resize, find, at, onPage, unit: () => (canvas.clientWidth / size().width) * editorEye().zoom,
     follow: () => { eyes.delete(hooks.scene()); hooks.looked(); }, forget: () => { eyes.clear(); found = null; hooks.looked(); }, following: () => !eyes.has(hooks.scene()), screens, setScreens, where: () => (hover ? world(hover) : null) };
 }

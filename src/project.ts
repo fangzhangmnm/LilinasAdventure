@@ -86,7 +86,7 @@
 //   alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words of whoever made it.
 // created 2026-12-25 by Claude Code
 import { calcOf, inputsOf, runOf } from "./calc.ts";
-import { type CollisionShape, type Point, type RotationStyle, isConvex } from "./geometry.ts";
+import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { checkProcedures } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
@@ -94,7 +94,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.39.0";
+export const FORMAT_VERSION = "1.40.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -217,6 +217,8 @@ export interface Project {
   formatVersion: string;
   /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
   framesPerSecond: FramesPerSecond;
+  /** How much of the world the player sees, in units; whole numbers. Always written. A file without it is from when every stage was 480 x 360, and is that. */
+  stage: Size;
   costumes: Costume[];
   sounds: Sound[];
   sprites: SpriteState[];
@@ -484,8 +486,10 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   }
   const fps = raw.framesPerSecond;
   const framesPerSecond: FramesPerSecond = fps === 30 || fps === 60 ? fps : fail("framesPerSecond is neither 30 nor 60");
+  const measure = (v: unknown, what: string): number => { const n = num(v, `stage ${what}`); return Number.isInteger(n) && n > 0 ? n : fail(`stage ${what} is not a whole number above 0`); };
+  const stage: Size = raw.stage === undefined ? { ...USUAL_STAGE } : isObj(raw.stage) ? { width: measure(raw.stage.width, "width"), height: measure(raw.stage.height, "height") } : fail("stage is broken");
   if (raw.camera !== undefined) fail("there is a camera at the top of the file; only a scene has one");
-  return { format: FORMAT, formatVersion, framesPerSecond, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
+  return { format: FORMAT, formatVersion, framesPerSecond, stage, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */

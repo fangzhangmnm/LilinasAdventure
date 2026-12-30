@@ -1,5 +1,5 @@
-// How the editor stands right now, and the one table of what may be done in which state. Everyone asks can(); the `play`
-// and `editing` classes on <body> are made here for styles.css, and nobody else in src/ reads or writes them
+// How the editor stands right now, and the one table of what may be done in which state. Everyone asks can(); the `play`,
+// `editing` and `scripts` classes on <body> are made here for styles.css, and nobody else in src/ reads or writes them
 // (test/editor-state.test.mjs). Whether scripts of the project are running is not in here: that is vm.running's own fact.
 // created 2026-12-27 by Claude Fable 5.2 · Claude Code
 /** The stage as the place where things are put, or as what the player sees. */
@@ -10,6 +10,8 @@ export interface EditorState {
   readonly stageView: StageView;
   /** Only the game is ever enlarged. */
   readonly stageSize: StageSize;
+  /** Large: the scripts have the whole page, and the stage and the cards are not to be seen. */
+  readonly scriptsSize: StageSize;
   /** The scene whose box is open, and which the editor's stage shows. The scripts are its own or of someone in it, or the director's, who is in none. Not saved, and it says nothing of what is being played. */
   readonly scene: string;
 }
@@ -40,16 +42,17 @@ const MAY: Readonly<Record<EditorAction, Readonly<Record<Standing, boolean>>>> =
   leaveLargeStage: { editor: false, game: false, large: true },
 };
 
-let standing: Standing = "editor", scene = "";
+let standing: Standing = "editor", scene = "", scriptsLarge = false;
 function stand(next: Standing): void {
   standing = next;
   document.body.classList.toggle("play", next === "large");
   document.body.classList.toggle("editing", next === "editor");
 }
 
-export const editorState = (): EditorState => ({ stageView: standing === "editor" ? "editor" : "game", stageSize: standing === "large" ? "large" : "small", scene });
+export const editorState = (): EditorState => ({ stageView: standing === "editor" ? "editor" : "game", stageSize: standing === "large" ? "large" : "small", scriptsSize: scriptsLarge ? "large" : "small", scene });
 export const can = (action: EditorAction): boolean => MAY[action][standing];
 export function setScene(next: string): void { scene = next; }
+export function setScriptsSize(size: StageSize): void { scriptsLarge = size === "large"; document.body.classList.toggle("scripts", scriptsLarge); }
 /** The game keeps its size; the editor is always small. */
 export function setStageView(view: StageView): void { stand(view === "editor" ? "editor" : standing === "large" ? "large" : "game"); }
 /** Enlarged it is the game, and it still is once it is small again. */

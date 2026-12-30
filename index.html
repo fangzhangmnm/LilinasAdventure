@@ -78,12 +78,12 @@
     </header>
     <div id="bars"></div>
     <main>
-      <section id="code"><div id="blockly"></div><p id="hint"></p><div id="strip"><div id="whose"></div><button id="edit"></button><button id="view"></button></div></section>
+      <section id="code"><div id="blockly"></div><p id="hint"></p><div id="strip"><div id="whose"></div><button id="undo-here" data-title="undo"><svg><use href="#arrow-undo" /></svg></button><button id="redo-here" data-title="redo"><svg><use href="#arrow-redo" /></svg></button><button id="edit"></button><button id="view"></button><button id="whole"><svg><use href="#maximize-viewport" /></svg></button></div><div id="split"></div></section>
       <aside id="side">
         <div id="run">
           <button id="flag" data-title="flagAll"><img src="./assets/flag.svg" alt="" /><small data-text="start"></small></button>
           <button id="stop" data-title="stopAll"><img src="./assets/stop.svg" alt="" /><small data-text="stopAll"></small></button>
-          <button class="tool" id="fps" data-title="fpsTitle"></button>
+          <button class="tool" id="settings" data-title="stageSheet"><output id="fps"></output><small id="stage-size"></small></button>
           <button class="tool" id="film" data-title="record" aria-pressed="false"><svg><use href="#record" /></svg><small data-text="recordShort"></small></button>
           <button class="tool" id="big" data-title="enlargeStage"><svg><use href="#maximize-viewport" /></svg><small data-text="enlarge"></small></button>
         </div>
@@ -114,6 +114,6 @@
     </main>
     </div>
     <div id="toast" role="status"></div>
-    <script type="module" src="./dist/lilinas-adventure-2f756e387d3e.mjs"></script>
+    <script type="module" src="./dist/lilinas-adventure-0d89818e8c8e.mjs"></script>
   </body>
 </html>
