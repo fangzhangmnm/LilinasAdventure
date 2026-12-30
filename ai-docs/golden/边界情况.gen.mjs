@@ -12,6 +12,8 @@ let made=0;
 const block=(type,inputs={},fields={})=>({type,id:'b'+made++,fields,inputs:Object.fromEntries(Object.entries(inputs).filter(([,v])=>v!==undefined).map(([k,v])=>[k,{block:structuredClone(typeof v==='number'?block('la_number',{},{NUM:v}):typeof v==='string'?block('la_text',{},{TEXT:v}):v)}]))});
 const op=(name,A,B,fields)=>block('op_'+name,{A,B},fields);
 const yes=op('and',op('equals',1,1),op('equals',1,1)),no=op('not',yes),nan=op('divide',0,0),inf=op('divide',1,0);
+/** 积木拼出来的文字。直接手填的 50 是数。 */
+const txt=s=>op('join',s,'');
 const actor=id=>({id,name:id,costumeIds:[],costumeId:'',soundIds:[],volume:100,x:0,y:0,direction:90,rotationStyle:'left-right',size:100,visible:true,scripts:{languageVersion:0,blocks:[]}});
 const vm=new Vm({...oneScene(actor('A')),variables:[],messages:[],sounds:[],framesPerSecond:30},new Map());
 /** 答案，和出没出 warning。 */
@@ -55,7 +57,7 @@ text(M+200,117,'数的写法现在照卡西欧 991，以后改成 Julia 的标�
 
 let y0=144;
 // 相等的表
-const values=[['0',0],['1',1],['「」',''],['「0」','0'],['「1」','1'],['「01」','01'],['真',yes],['假',no],['「true」','true'],['「A」','A'],['「a」','a'],['NaN',nan],['「NaN」','NaN'],['∞',inf]];
+const values=[['0',0],['1',1],['「」',''],['「0」',txt('0')],['「1」',txt('1')],['「01」',txt('01')],['真',yes],['假',no],['「true」','true'],['「A」','A'],['「a」','a'],['NaN',nan],['「NaN」','NaN'],['∞',inf]];
 const cw=58,rh=27,lw=76,tw=lw+cw*values.length;
 let y=head(M,y0,tw,'「=」两边放什么算相等',blue);
 box(M,y,tw,rh,'#e4eaf0');values.forEach(([n],i)=>text(M+lw+cw*i+cw/2,y+19,n,14,ink,700,'middle'));y+=rh;
@@ -69,11 +71,11 @@ values.forEach(([n,a],i)=>{
  });y+=rh
 });
 // 传递性断在哪
-assert(holds(1,yes)&&holds(yes,'true')&&!holds(1,'true')&&holds(0,no)&&!holds('',no));
+for(const [,a] of values)for(const [,b] of values)for(const [,c] of values)assert(!(holds(a,b)&&holds(b,c))||holds(a,c),'「=」接不上力了');
 y=lines(M,y,tw,[
- '两边都像数就按数比，不然都变成文字比，不分大小写。蓝 = 自己等于自己；黄 = 不是同一种值，却相等；红 = 自己不等于自己。',
- '所以相等不能接力：1 = 真，真 =「true」，但 1 ≠「true」。空的不等于 0，也不等于假。',
- '只有 NaN 不等于自己。文字「NaN」是普通文字，等于自己。'
+ '照 Julia 的 ==：数和文字永远不相等，文字分大小写，真当 1、假当 0。蓝 = 自己等于自己；黄 = 不同却相等；红 = 不等于自己。',
+ '加「」的是文字，表里的是积木拼出来的。直接在槽里手填 50、7/7 就是数；手填 007 开头带 0，是文字。',
+ '相等能接力：甲 = 乙，乙 = 丙，那么甲 = 丙。只有 NaN 不等于自己。switch 用同一条规则。'
 ])+G;
 const left=y;
 
@@ -85,19 +87,20 @@ const cols=['莉莉娜','Scratch','JS ==','JS ===','Python','Julia'],first=148,k
 box(x2,r,w2,rh,'#e4eaf0');cols.forEach((n,i)=>text(x2+first+kw*(i+.5),r+19,n,14,i?ink:purple,700,'middle'));r+=rh;
 // Scratch 照 scratch-vm 的 Cast.compare 源码。Python 3、Julia 各跑过一遍，抄在这里。JS 当场算。
 [
- ['1 =「1」',[1,'1'],[1,'1'],'真','假','假'],
+ ['1 =「1」',[1,txt('1')],[1,'1'],'真','假','假'],
  ['1 = 真',[1,yes],[1,true],'真','真','真'],
  ['0 =「」',[0,''],[0,''],'假','假','假'],
  ['「A」=「a」',['A','a'],['A','a'],'真','假','假'],
- ['「01」=「1」',['01','1'],['01','1'],'真','假','假'],
+ ['「01」=「1」',[txt('01'),txt('1')],['01','1'],'真','假','假'],
  ['NaN = NaN',[nan,nan],[NaN,NaN],'真','假','假'],
  ['0 = −0',[0,op('multiply',0,-1)],[0,-0],'真','真','真'],
  ['0.1+0.2 = 0.3',[op('add',.1,.2),.3],[.1+.2,.3],'假','假','假'],
 ].forEach(([n,[a,b],[p,q],scratch,python,julia],i)=>{
+ assert.equal(B(holds(a,b)),julia,n+'：和 Julia 不一样了');
  box(x2,r,w2,rh,i%2?'#eef3f6':'white');text(x2+10,r+19,n,15);
  [B(holds(a,b)),scratch,B(p==q),B(p===q),python,julia].forEach((s,k)=>text(x2+first+kw*(k+.5),r+19,s,15,k?s==='真'?ink:muted:purple,k?500:700,'middle'));r+=rh
 });
-r=lines(x2,r,w2,['莉莉娜只有一种「=」，放得最宽，接近 JS 的 ==。','没有 ===（连种类也要一样），要不要做没定。','「≈」照 Julia 的 isapprox，只看相对误差：',
+r=lines(x2,r,w2,['莉莉娜只有一种「=」，和 Julia 的 == 每一格都一样。','不另做 ===。','「≈」照 Julia 的 isapprox，只看相对误差：',
  `0.1+0.2 ≈ 0.3 为${B(run(op('approx',op('add',.1,.2),.3)).v)}，1.380649×10⁻²³ ≈ 0 为${B(run(op('approx',1.380649e-23,0)).v)}。`]);
 r+=G;
 r=head(x2,r,w2,'null、undefined、None',amber);
@@ -121,12 +124,12 @@ a=cases(x(0),a,'无穷和负零',blue,[
 ],['移到 ∞ 的位置：原地不动，不出 warning。']);
 let b=cases(x(1),y,'文字拿去算数',green,[
  ['「abc」+ 1',op('add','abc',1),'当 0'],['「」+ 1',op('add','',1),'当 0'],['「2」+「3」',op('add','2','3'),'加号不拼文字'],['「 7 」+ 1',op('add',' 7 ',1),'两头的空格不管'],['「1e3」+ 1',op('add','1e3',1)],
- ['「0x10」+ 1',op('add','0x10',1),'按十六进制读'],['「1,000」+ 1',op('add','1,000',1),'千位逗号读不懂'],['「７」+ 1',op('add','７',1),'全角数字读不懂'],['「7/7」+ 1',op('add','7/7',1),'只有「=」和设为认'],['「7/7」= 1',op('equals','7/7',1)],
+ ['「0x10」+ 1',op('add','0x10',1),'按十六进制读'],['「1,000」+ 1',op('add','1,000',1),'千位逗号读不懂'],['「７」+ 1',op('add','７',1),'全角数字读不懂'],['「7/7」+ 1',op('add','7/7',1),'只有手填在「=」、设为里才认'],['手填 7/7 = 1',op('equals','7/7',1)],
  ['「Infinity」+ 1',op('add','Infinity',1)],['真 + 真',op('add',yes,yes),'真当 1，假当 0'],['「true」+ 1',op('add','true',1),'文字不当 1'],
  ['10⁻²³ 拼成文字 + 0',op('add',op('join',1e-23,''),0),'×10ⁿ 读不回来'],
 ],['移动、等待这类动作接到文字：当 0 做，不出 warning。']);
 b=cases(x(1),b,'比大小',purple,[
- ['「10」>「9」',op('gt','10','9'),'都像数，按数比'],['「10a」>「9a」',op('gt','10a','9a'),'按文字比'],['「apple」<「Banana」',op('lt','apple','Banana'),'不分大小写'],['「abc」> 5',op('gt','abc',5),'5 变成文字'],['「」< 0',op('lt','',0),'空文字排最前'],
+ ['「10」>「9」',op('gt',txt('10'),txt('9')),'都像数，按数比'],['「10a」>「9a」',op('gt','10a','9a'),'按文字比'],['「apple」<「Banana」',op('lt','apple','Banana'),'不分大小写'],['「A」≤「a」',op('le','A','a'),'可是「A」≠「a」'],['「50」≤ 50',op('le',txt('50'),50),'可是「50」≠ 50'],['「abc」> 5',op('gt','abc',5),'5 变成文字'],['「」< 0',op('lt','',0),'空文字排最前'],
 ]);
 let c=cases(x(2),y,'什么算真',amber,[
  ['如果 0',pick(0)],['如果「」',pick('')],['如果「0」',pick('0')],['如果「false」',pick('false'),'不分大小写'],['如果「0.0」',pick('0.0'),'文字，不是 0'],['如果「 」',pick(' '),'一个空格'],['如果「假」',pick('假'),'只认 false'],['如果 −1',pick(-1)],
@@ -137,7 +140,7 @@ c=cases(x(2),c,'数的边角',ink,[
  ['0 的 0 次方',op('power',0,0)],['−8 的 1/3 次方',op('power',-8,op('divide',1,3))],['−8 的立方根',op('root',-8,3),'和上一行不同'],['171!',op('factorial',171,undefined,{FN:'single'}),'大过双精度'],
 ]);
 c=head(x(2),c,C,'没定的',red);
-c=lines(x(2),c,C,['要不要 ===，相等要不要能接力。','要不要缺失值。空槽是当 0、报错还是停。','动作接到文字要不要也出 warning。','列表、复数、矩阵有了以后，相等怎么算。']);
+c=lines(x(2),c,C,['比大小还照 Scratch，和「=」对不上，要不要也照 Julia。','空槽按 sorry 算（没写完，到处提醒）还是照旧当 0。缺失值。','动作接到文字要不要也出 warning。','列表、复数、矩阵有了以后，相等怎么算。']);
 
 const H=Math.max(a,b,c+G)+39,note='出处  src/vm.ts、values.ts、numeric.ts、number-text.ts  ·  没定的见 workorders/values-errors.md',stamp='Claude Code · 2026-12-29 美东';
 line(M,H-39,W-M,H-39,ink);text(M,H-14,note,15,muted);text(W-M,H-14,stamp,14,muted,500,'end');

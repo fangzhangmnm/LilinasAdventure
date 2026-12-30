@@ -5,7 +5,7 @@
 // created 2026-12-27 by Claude Code
 import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
 import { type BlockState, SWITCH, hasLetter, walkBlocks } from "./project.ts";
-import { readFraction, readNumber } from "./values.ts";
+import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 
 type Socket = { block?: BlockState; shadow?: BlockState };
 const socketsOf = (b: BlockState): [string, Socket][] => Object.entries(b.inputs ?? {});
@@ -134,7 +134,7 @@ function asksOnceFirst(first: BlockState, param: string): boolean {
   return !all.some((b) => hasLetter(b.type)) && all.some((b) => isParamBlock(b.type) && paramOf(b) === param);
 }
 
-/** What stands in a socket of the body instead of the parameter. A la_text typed into a call reads "7/7" as a number, and other sockets do not. */
+/** What stands in a socket of the body instead of the parameter. What is typed into a call is read as in a comparison, and in other sockets it is not. */
 function fill(q: Param, given: Socket | undefined, there: Socket, fresh: (b: BlockState) => BlockState): Socket {
   const { shadow } = there, real = (block: BlockState): Socket => ({ ...(shadow ? { shadow } : {}), block });
   if (given?.block) return real(fresh(given.block));
@@ -143,7 +143,7 @@ function fill(q: Param, given: Socket | undefined, there: Socket, fresh: (b: Blo
   const typed = given?.shadow;
   if (typed && typed.type !== "la_text") return real(structuredClone(typed));
   const text = String(typed?.fields?.TEXT ?? ""), fraction = readFraction(text), number = fraction ? null : readNumber(text);
-  if (fraction || (number !== null && Number.isFinite(number) && shadow?.type === "la_number")) {
+  if (fraction || (number !== null && Number.isFinite(number) && (shadow?.type === "la_number" || (typeof readTyped(text) === "number" && !(shadow && textOf(number) === text))))) {
     const block: BlockState = { type: "la_number", fields: { NUM: fraction ? fraction.text : number } };
     return shadow?.type === "la_number" ? { shadow: block } : real(block);
   }

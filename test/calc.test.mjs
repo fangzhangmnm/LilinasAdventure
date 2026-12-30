@@ -77,7 +77,7 @@ test("they say so when something is no number, once, and go on", () => {
 });
 test("at least, at most, not equal; words too, as with > < =", () => {
   const vm = make(), all = (A, B) => ["ge", "le", "ne"].map((t) => vm.report("A", op(t, [A, B])));
-  assert.deepEqual(all(1, 2), [false, true, true]); assert.deepEqual(all("7/7", 1), [true, true, false]); assert.deepEqual(all("b", "A"), [true, false, true]); assert.deepEqual(all("Go", "go"), [true, true, false]);
+  assert.deepEqual(all(1, 2), [false, true, true]); assert.deepEqual(all("7/7", 1), [true, true, false]); assert.deepEqual(all("b", "A"), [true, false, true]); assert.deepEqual(all("Go", "go"), [true, true, true]);
 });
 test("if - then - otherwise hands over whatever is there, and works out one side only", () => {
   let calls = 0; const vm = make([], () => { calls++; return 0; }), pick = (COND, A, B) => vm.report("A", block("op_choose", { COND, A, B })), chance = () => block("op_randomint", { A: 1, B: 2 });
@@ -115,10 +115,10 @@ test("a number typed as a fraction", () => {
   assert.equal(readFraction(" 7 ／ 14 ").text, "7/14");
   for (const bad of ["1/0", "1/", "/2", "1/2/3", "1/-2", "a/b", "1"]) assert.equal(readFraction(bad), null, bad);
 });
-test("a fraction typed where numbers and words both fit is a number; words stay words", () => {
+test("a number or a fraction typed where numbers and words both fit is a number; words stay words", () => {
   const set = (v) => { const vm = make([{ ...block("event_flag"), next: { block: block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: v }) } }]); vm.greenFlag(); vm.tick(); return vm.report("A", gold()); };
   assert.equal(set("7/7"), 1); assert.equal(set("-1/10"), -0.1); assert.equal(set("0/5"), 0);
-  assert.equal(set("3"), "3"); assert.equal(set("1/0"), "1/0"); assert.equal(set(block("op_join", { A: "7/", B: "7" })), "7/7");
+  assert.equal(set("3"), 3); assert.equal(set("-.5e3"), -500); for (const w of ["007", "0x10", "1e999", "Infinity", "NaN", "true", "3 只", "1.", ""]) assert.equal(set(w), w); assert.equal(set(block("op_join", { A: "3", B: "" })), "3"); assert.equal(set("1/0"), "1/0"); assert.equal(set(block("op_join", { A: "7/", B: "7" })), "7/7");
   const vm = make();
   assert.equal(vm.report("A", block("op_gt", { A: 1, B: "1/2" })), true); assert.equal(vm.report("A", block("op_lt", { A: "1/3", B: "1/2" })), true);
   assert.equal(vm.report("A", block("op_equals", { A: "7/7", B: 1 })), true);

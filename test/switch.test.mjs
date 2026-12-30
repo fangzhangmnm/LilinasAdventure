@@ -17,7 +17,7 @@ const y = (b) => { const vm = make(b); vm.greenFlag(); vm.tick(); vm.tick(); ret
 
 test("the first case that is the same runs, and no other", () => {
   assert.equal(y(pick(num(2), [[text("1"), 10], [text("2"), 20], [text("2"), 40]], 80)), 20);
-  assert.equal(y(pick(text("Left"), [[text("left"), 10], [text("right"), 20]])), 10, "as = has it: capitals do not matter");
+  assert.equal(y(pick(text("Left"), [[text("left"), 10], [text("Left"), 20]])), 20, "as = has it: capitals count");
   assert.equal(y(pick(num(0.5), [[text("1/2"), 10]])), 10, "a typed fraction is a number");
 });
 test("none is the same: the default, if there is one", () => {

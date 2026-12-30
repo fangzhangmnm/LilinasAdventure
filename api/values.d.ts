@@ -8,3 +8,8 @@ export declare function readFraction(typed: string): {
     text: string;
     value: number;
 } | null;
+/** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
+    not come through here. */
+export declare const readTyped: (typed: string) => Value;
+/** As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. */
+export declare const isEqual: (a: Value, b: Value) => boolean;

@@ -501,8 +501,8 @@ test("infinite and undefined numbers do not spoil a sprite or a file", () => {
   const { x, y, direction, size } = vm.sprite("A");
   for (const n of [x, y, direction, size]) assert.ok(Number.isFinite(n));
   const back = JSON.parse(writeProject({ costumes: [], sprites: [], variables: [...vm.variables.values()] }));
-  assert.equal(back.variables[0].value, "Infinity");
-  assert.equal(make([], [], back.variables).report("A", block("op_gt", { A: get(), B: 5 })), true);
+  assert.deepEqual(back.variables[0].value, { number: "Infinity" });
+  assert.equal(make([], [], [...vm.variables.values()]).report("A", block("op_gt", { A: get(), B: 5 })), true);
 });
 
 /** Writes down what is played, by whom it sounds like, and what happens to it. */
@@ -710,4 +710,12 @@ test("a number that is put into text is written like one that is said; a format 
   assert.equal(heard(op("join", "k=", k))[0], "k=1.380649×10⁻²³"); assert.equal(heard(op("join", 1 / 3, ""))[0], "0.3333333333");
   const fill = (TEMPLATE, x) => heard(block("op_format", { SLOT_x: x }, { TEMPLATE }))[0];
   assert.equal(fill("{x}", k), "1.380649×10⁻²³"); assert.equal(fill("{x:,}", 12345678901), "12,345,678,901"); assert.equal(fill("{x:.12f}", 1 / 3), "0.333333333333");
+});
+
+test("= is == of Julia: words are no numbers, capitals count, true is 1", () => {
+  const same = (A, B) => { const yes = heard(op("equals", A, B))[0]; assert.equal(heard(op("equals", B, A))[0], yes); assert.equal(heard(op("ne", A, B))[0], !yes); return yes; };
+  const words = (w) => op("join", w, ""), yes = () => op("gt", 2, 1);
+  assert.equal(same("50", 50), true); assert.equal(same(words("50"), 50), false); assert.equal(same(words("50"), words("50")), true); assert.equal(same(words("A"), words("a")), false);
+  assert.equal(same(yes(), 1), true); assert.equal(same(yes(), "true"), false); assert.equal(same("", 0), false); assert.equal(same("", ""), true); assert.equal(same("007", 7), false);
+  assert.equal(same(block("op_choose", { COND: yes(), A: "1", B: "2" }), 1), true);
 });

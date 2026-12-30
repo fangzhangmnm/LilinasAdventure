@@ -45,7 +45,7 @@ import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
-import { type Value, readFraction, readNumber, textOf } from "./values.ts";
+import { type Value, isEqual, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -146,14 +146,14 @@ export function toBool(v: Value): boolean {
   if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
   return v !== "" && v !== "0" && v.toLowerCase() !== "false";
 }
-/** 7/7 typed into a slot that takes numbers and words alike is a way to write the number 1. Words that a block hands over stay words. */
-function typedFraction(program: Program, id: string): number | null {
+/** What was typed into a slot that takes numbers and words alike; null when a block stands there. */
+function typed(program: Program, id: string): Value | null {
   const n = program.nodes.get(id);
-  return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readFraction(String(n.fields.TEXT ?? ""))?.value ?? null : null;
+  return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readTyped(String(n.fields.TEXT ?? "")) : null;
 }
 /** There is one value of it, not one in each clone. */
 const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
-/** NaN when one of them is: then no comparison holds, and ≠ does. */
+/** Which goes first. NaN when one of them is: then none does. Whether they are equal is isEqual. */
 function compare(a: Value, b: Value): number {
   if (Number.isNaN(a) || Number.isNaN(b)) return NaN;
   const blank = (v: Value) => typeof v === "string" && v.trim() === "";
@@ -754,7 +754,7 @@ export class Vm {
       case "control_if": if (toBool(val("COND"))) yield* this.inside(t, id, "DO"); return;
       case "control_ifelse": return yield* this.inside(t, id, toBool(val("COND")) ? "DO" : "ELSE");
       case SWITCH: {
-        const it = this.input(t, id, "VALUE", true), same = n.cases.find((q) => compare(it, this.input(t, id, CASE + q, true)) === 0);
+        const it = this.input(t, id, "VALUE", true), same = n.cases.find((q) => isEqual(it, this.input(t, id, CASE + q, true)));
         return yield* this.inside(t, id, same === undefined ? ELSE : CASE_DO + same);
       }
       case "control_clone": case "control_clonerelative": case "control_cloneabsolute": {
@@ -982,14 +982,14 @@ export class Vm {
     const program = t.program();
     const child = program?.nodes.get(id)?.inputs[name];
     if (!program || !child) return "";
-    return (literal ? typedFraction(program, child) : null) ?? this.value(t.sprite, program, child);
+    return (literal ? typed(program, child) : null) ?? this.value(t.sprite, program, child);
   }
 
   private value(s: VmSprite, program: Program, id: string): Value {
     const n = program.nodes.get(id);
     if (!n) return "";
     const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : ""; };
-    const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typedFraction(program, c) : null) ?? val(name); };
+    const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typed(program, c) : null) ?? val(name); };
     const number = (name: string): number => toNumber(val(name));
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]));
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
@@ -1034,12 +1034,12 @@ export class Vm {
       case "op_randomreal": return reckon((a, b) => a + this.random() * (b - a), "A", "B");
       case "op_gt": return compare(either("A"), either("B")) > 0;
       case "op_lt": return compare(either("A"), either("B")) < 0;
-      case "op_equals": return compare(either("A"), either("B")) === 0;
+      case "op_equals": return isEqual(either("A"), either("B"));
       case "op_ge": return compare(either("A"), either("B")) >= 0;
       case "op_le": return compare(either("A"), either("B")) <= 0;
-      case "op_ne": return compare(either("A"), either("B")) !== 0;
+      case "op_ne": return !isEqual(either("A"), either("B"));
       case "op_approx": return reckon((a, b) => Number(isApprox(a, b)), "A", "B") === 1;
-      case "op_choose": return val(toBool(val("COND")) ? "A" : "B"); // the other one is not worked out
+      case "op_choose": return either(toBool(val("COND")) ? "A" : "B"); // the other one is not worked out
       case "op_and": return toBool(val("A")) && toBool(val("B"));
       case "op_or": return toBool(val("A")) || toBool(val("B"));
       case "op_not": return !toBool(val("A"));

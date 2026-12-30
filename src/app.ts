@@ -34,7 +34,7 @@ import { writePage } from "./page-text.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
-import { readFraction, readNumber, textOf } from "./values.ts";
+import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Speaker, Vm, type VmSprite, type Voice, type Warning } from "./vm.ts";
 
@@ -278,7 +278,7 @@ boards.edit = (id) => void (async () => {
   const text = await ask(T.boardValueTitle(v.name), String(vm.valueIn(one, v)));
   if (text === null) return;
   if (game !== vm || (v.spriteId !== null && !vm.has(one)) || vm.variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
-  vm.setValueIn(one, v, readFraction(text)?.value ?? text);
+  vm.setValueIn(one, v, readTyped(text));
   repaint = true;
   changed();
 })();
