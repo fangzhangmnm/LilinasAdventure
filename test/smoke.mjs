@@ -1342,7 +1342,7 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // words where a number should be: 0, and a notice that finds the block
     assert.equal(await say("op_format"), "05");
-    assert.match(await page.locator("#bar-warn").textContent(), /A 接到的是文字“abc”/);
+    assert.match(await page.locator("#bar-warn").textContent(), /A 接到的是文字“abc”/); assert.equal(await page.locator("#bar-warn img").count(), 1, "the director says it");
     assert.equal(await page.locator(`${WS} .op_format.la-warned`).count(), 1);
     await page.screenshot({ path: `tmp/warning-${touch ? "touch" : "mouse"}.png` });
     await tap(page.locator("#bar-warn .btn").first()); assert.equal(await page.locator("#bar-warn").count(), 1);

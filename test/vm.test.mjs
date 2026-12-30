@@ -8,6 +8,7 @@ import { textOf } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
 import { oneScene } from "./one-scene.mjs";
+import { listen } from "./told.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
@@ -593,7 +594,7 @@ test("stop all sounds: silence, and the scripts go on", () => {
 const big = (type, index, FROM, TO, EACH, letter = "i") => ({ ...block(type, { FROM, TO, EACH }, { INDEX: letter }), extraState: { index } });
 const letter = (index) => ({ ...block("op_index"), extraState: { index } });
 const op = (name, A, B) => block(`op_${name}`, { A, B });
-const heard = (root) => { const vm = make([]), told = []; vm.onWarning = (w) => told.push(w); const y = vm.report("A", root); return [y, told]; };
+const heard = (root) => { const vm = make([]), told = []; listen(vm, told, (w) => w); const y = vm.report("A", root); return [y, told]; };
 test("sum and product: the letter counts from one end to the other, both included", () => {
   assert.deepEqual(heard(big("op_sum", "x", 1, 10, op("power", letter("x"), 2))), [385, []]);
   assert.deepEqual(heard(big("op_product", "x", 1, 5, letter("x"))), [120, []]);

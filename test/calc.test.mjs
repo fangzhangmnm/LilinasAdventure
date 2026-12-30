@@ -10,6 +10,7 @@ import { TemplateError, fill, readMarks, readTemplate, withHole } from "../src/t
 import { readFraction } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
 import { oneScene } from "./one-scene.mjs";
+import { listen } from "./told.mjs";
 
 test("templates: names, nameless holes, braces", () => {
   const say = (t, v = {}) => fill(readTemplate(t), (s) => v[s]);
@@ -34,7 +35,7 @@ const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "gold", value: 7, shown: true, spriteId: null }],
   costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }],
   ...oneScene({ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } }) });
-const make = (blocks = [], random) => { const vm = new Vm(project(blocks), new Map([["c", mask]]), random); vm.said = []; vm.onWarning = (w) => vm.said.push(w); return vm; };
+const make = (blocks = [], random) => { const vm = new Vm(project(blocks), new Map([["c", mask]]), random); vm.said = []; vm.warnings = listen(vm, vm.said, (w) => w); return vm; };
 const op = (type, x, FN) => block(`op_${type}`, Object.fromEntries(x.map((q, i) => ["ABC"[i], q])), FN ? { FN } : {});
 const gold = () => block("data_get", {}, { VAR: { id: "v" } });
 
@@ -49,8 +50,8 @@ test("what is no number counts as 0, the script goes on, and it is said once", (
   const vm = make([{ ...block("event_flag"), next: { block: block("control_forever", { DO: block("motion_changex", { DX: op("add", [bad, 1]) }) }) } }]);
   vm.greenFlag(); for (let i = 0; i < 5; i++) vm.tick();
   assert.equal(vm.sprite("A").x, 5); assert.equal(vm.running, true);
-  assert.equal(vm.said.length, 1); assert.equal(vm.said[0].blockId, bad.id); assert.match(vm.said[0].text, /接到的是文字“abc”/);
-  vm.greenFlag(); vm.tick(); assert.equal(vm.said.length, 2);
+  assert.equal(vm.said.length, 1); assert.equal(vm.said[0].where, bad.id); assert.match(vm.said[0].text, /接到的是文字“abc”/);
+  vm.warnings.clear(); vm.greenFlag(); vm.tick(); assert.equal(vm.said.length, 2);
   vm.said.length = 0; vm.report("A", words("{x:.1f}", { x: "abc" })); assert.equal(vm.said.length, 1); assert.match(vm.said[0].text, /x 接到/);
 });
 test("the mathematics blocks work out what they say", () => {
@@ -71,7 +72,7 @@ test("constants, logarithms of any base, three numbers", () => {
   assert.deepEqual(vm.said, []); is(op("log", [2, -1]), NaN); assert.equal(vm.said.length, 1);
 });
 test("they say so when something is no number, once, and go on", () => {
-  const vm = make(), said = (b, value, ...texts) => { vm.said.length = 0; assert.ok(Object.is(vm.report("A", b), value)); assert.deepEqual(vm.said.map((w) => w.blockId), texts.map(() => b.id)); texts.forEach((t, i) => assert.match(vm.said[i].text, t)); };
+  const vm = make(), said = (b, value, ...texts) => { vm.said.length = 0; assert.ok(Object.is(vm.report("A", b), value)); assert.deepEqual(vm.said.map((w) => w.where), texts.map(() => b.id)); texts.forEach((t, i) => assert.match(vm.said[i].text, t)); };
   said(op("abs", ["abc"]), 0, /第 1 个槽 接到的是文字“abc”/); said(op("fn2", [3], "max"), 3, /第 2 个槽 接到的是空的/); said(op("sqrt", [-1]), NaN, /算不出数/); said(op("fn1", [-1], "ln"), NaN, /算不出数/);
   said(op("abs", [" -3 "]), 3); said(op("abs", [block("op_gt", { A: 2, B: 1 })]), 1); said(op("fn1", [0], "ln"), -Infinity);
 });

@@ -46,6 +46,7 @@ import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { type Value, isEqual, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import type { Warning } from "./warnings.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -59,9 +60,6 @@ const MAX_CALLS = 100_000;
 const RECURSION_LOOK = 5;
 export const MIN_SIZE = 5;
 export const MAX_SIZE = 1000;
-
-/** Something went wrong while a block was working out its value; it went on with 0 or "not a number", as Scratch does. */
-export interface Warning { spriteId: string; blockId: string; text: string }
 
 /** Fixed words in menus. Everything else in a menu is an id. */
 export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;
@@ -270,9 +268,9 @@ export class Vm {
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
   private readonly speaker: Speaker;
-  /** Told once per block and reason, until the flag, a tap or an edit starts things afresh. */
+  /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
+      Told every time it happens: what was told before is not kept here. */
   onWarning: (w: Warning) => void = () => {};
-  private readonly warned = new Set<string>();
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -299,7 +297,7 @@ export class Vm {
 
   // ---- from the editor -------------------------------------------------------------------------------
 
-  setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); this.warned.clear(); }
+  setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); }
 
   addSprite(s: SpriteState): void {
     addInOrder(this.sprites, {
@@ -397,7 +395,6 @@ export class Vm {
   /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
       With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
   greenFlag(sceneId: string | null = null): void {
-    this.warned.clear();
     this.sent.clear();
     if (sceneId !== null) { this.playOnly(this.sprite(sceneId)); return; }
     this.stopAll();
@@ -497,18 +494,15 @@ export class Vm {
   toggleStack(spriteId: string, topId: string): void {
     const old = this.threads.filter((t) => t.sprite.id === spriteId && !t.loose && t.topId === topId);
     if (old.length) { for (const t of old) t.dead = true; this.threads = this.threads.filter((t) => !t.dead); return; }
-    this.warned.clear();
     this.threads.push(this.thread(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false));
   }
   /** Double-tapping a block in the palette: run that one block. */
   runLoose(spriteId: string, block: BlockState): void {
-    this.warned.clear();
     const program = flatten([block]);
     this.threads.push(this.thread(this.sprite(spriteId), program.tops[0]!, () => program, true));
   }
   /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
   report(spriteId: string, block: BlockState, asked: VmSprite = this.sprite(spriteId)): Value {
-    this.warned.clear();
     const program = flatten([block]);
     this.args = NO_ARGS;
     return this.value(asked, program, program.tops[0]!);
@@ -1095,10 +1089,7 @@ export class Vm {
     return y;
   }
   private warn(s: VmSprite, blockId: string, why: string, text: string): void {
-    const key = `${s.id} ${blockId} ${why}`;
-    if (this.warned.has(key)) return;
-    this.warned.add(key);
-    this.onWarning({ spriteId: s.id, blockId, text });
+    this.onWarning({ who: s.id, where: blockId, why, text });
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = String(got);

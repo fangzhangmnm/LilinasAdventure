@@ -65,7 +65,8 @@
     "src/template.ts": ["text"],
     "src/view-window.ts": ["english"],
     "src/view.ts": ["english"],
-    "src/vm.ts": ["game", "interrupt"]
+    "src/vm.ts": ["game", "interrupt"],
+    "src/warnings.ts": ["text"]
   },
   "noBrowser": ["src/calc.ts", "src/numeric.ts", "src/number-text.ts", "src/quantities.ts", "src/exact-math/", "src/ids.ts", "src/pinyin.ts", "src/pinyin-table.ts", "src/starter.ts", "src/starter-art.ts", "src/starter-sounds.ts", "src/values.ts", "src/words/", "test/", "tools/", "scripts/", "assets/", "bump.sh", "package.json", "package-lock.json", "tsconfig.json", "icon.svg", "icon-192.png", "icon-512.png"],
   "generated": ["src/version.ts", "api/", "dist/", "ai-docs/", "AGENTS.md", "CLAUDE.md", "README.md", "LICENSE", "private/", "tmp/", ".claude/", ".gitignore", ".npmrc", ".github/"],
