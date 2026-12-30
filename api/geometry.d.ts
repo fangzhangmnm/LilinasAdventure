@@ -1,5 +1,10 @@
-export declare const STAGE_W = 480;
-export declare const STAGE_H = 360;
+/** Of a stage, in units. */
+export interface Size {
+    width: number;
+    height: number;
+}
+/** That of Scratch, and of every new project. */
+export declare const USUAL_STAGE: Readonly<Size>;
 export type RotationStyle = "left-right" | "all" | "none";
 /** A convex polygon on a costume, in costume pixels from the top left, y down. `category` is an id: geometry only compares it. */
 export interface CollisionShape {
@@ -60,7 +65,7 @@ export declare const hit: (p: Pose, c: CostumeMask, x: number, y: number, catego
 /** Around the picture, whatever shapes are on it. */
 export declare function bounds(p: Pose, c: CostumeMask): Bounds;
 /** What the camera sees. */
-export declare const view: (camera: Point) => Bounds;
+export declare const view: (camera: Point, { width, height }: Size) => Bounds;
 export declare function touchesEdge(b: Bounds, v: Bounds): boolean;
 /** Do they share any area? Shapes against shapes exactly; as soon as a picture is part of it, by looking at points of the stage inside the shared box. */
 export declare function overlaps(pa: Pose, a: CostumeMask, pb: Pose, b: CostumeMask, categoryA?: string, categoryB?: string): boolean;

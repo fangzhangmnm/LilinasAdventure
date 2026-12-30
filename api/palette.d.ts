@@ -1,5 +1,7 @@
 import * as Blockly from "blockly/core";
 export declare const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
+/** After the page gave the scripts more room, or less. */
+export declare function resizeWithPalette(ws: Blockly.WorkspaceSvg): void;
 export declare function refreshPalette(ws: Blockly.WorkspaceSvg): void;
 /** Before the workspace is made. `width`: null, as usual. */
 export declare function registerPalette(width: number | null): void;

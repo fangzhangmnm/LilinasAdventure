@@ -14,6 +14,10 @@ export interface View {
     messages: "hidden" | "shown";
     /** How wide the palette is, in CSS pixels; null: as usual. Set at its edge and not in the window. */
     palette: number | null;
+    /** How much of the page the stage and the cards have beside the scripts, 0 to 1: of its width, and of its height on an upright screen. null: as usual. Set at
+        the edge between them (split.ts) and not in the window. */
+    beside: number | null;
+    above: number | null;
 }
 export declare const INDENTS: readonly number[];
 export declare const USUAL_VIEW: Readonly<Omit<View, "language">>;

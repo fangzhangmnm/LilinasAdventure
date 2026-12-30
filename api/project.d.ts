@@ -1,7 +1,7 @@
-import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
+import { type CollisionShape, type Point, type RotationStyle, type Size } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.39.0";
+export declare const FORMAT_VERSION = "1.40.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -134,6 +134,8 @@ export interface Project {
     formatVersion: string;
     /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
     framesPerSecond: FramesPerSecond;
+    /** How much of the world the player sees, in units; whole numbers. Always written. A file without it is from when every stage was 480 x 360, and is that. */
+    stage: Size;
     costumes: Costume[];
     sounds: Sound[];
     sprites: SpriteState[];

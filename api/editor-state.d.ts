@@ -6,6 +6,8 @@ export interface EditorState {
     readonly stageView: StageView;
     /** Only the game is ever enlarged. */
     readonly stageSize: StageSize;
+    /** Large: the scripts have the whole page, and the stage and the cards are not to be seen. */
+    readonly scriptsSize: StageSize;
     /** The scene whose box is open, and which the editor's stage shows. The scripts are its own or of someone in it, or the director's, who is in none. Not saved, and it says nothing of what is being played. */
     readonly scene: string;
 }
@@ -27,6 +29,7 @@ export type EditorAction =
 export declare const editorState: () => EditorState;
 export declare const can: (action: EditorAction) => boolean;
 export declare function setScene(next: string): void;
+export declare function setScriptsSize(size: StageSize): void;
 /** The game keeps its size; the editor is always small. */
 export declare function setStageView(view: StageView): void;
 /** Enlarged it is the game, and it still is once it is small again. */

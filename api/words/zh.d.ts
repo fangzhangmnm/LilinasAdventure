@@ -42,6 +42,7 @@ export declare const zh: {
     given: (name: string) => string;
     hintFind: string;
     findBlock: string;
+    tidyBlocks: string;
     findNothing: string;
     pos: (x: string, y: string) => string;
     sharedTitle: string;
@@ -237,6 +238,11 @@ export declare const zh: {
     showShapes: string;
     notANumber: string;
     fps: (n: number) => string;
+    stageSheet: string;
+    stageMeasure: string;
+    stageWidth: string;
+    stageHeight: string;
+    stageSizeBody: string;
     fpsTitle: string;
     fpsBody: string;
     record: string;
@@ -387,6 +393,9 @@ export declare const zh: {
     recordShort: string;
     enlargeStage: string;
     enlarge: string;
+    scriptsLarge: string;
+    scriptsSmall: string;
+    splitEdge: string;
     zoom: string;
     zoomOut: string;
     zoomIn: string;
