@@ -17,7 +17,7 @@ const txt=s=>op('join',s,'');
 const actor=id=>({id,name:id,costumeIds:[],costumeId:'',soundIds:[],volume:100,x:0,y:0,direction:90,rotationStyle:'left-right',size:100,visible:true,scripts:{languageVersion:0,blocks:[]}});
 const vm=new Vm({...oneScene(actor('A')),variables:[],messages:[],sounds:[],framesPerSecond:30},new Map());
 /** 答案，和出没出 warning。 */
-function run(b){let told=0;vm.greenFlag();vm.onWarning=()=>told++;const v=vm.report('A',b);return {v,told}}
+function run(b){let told=0;vm.greenFlag();vm.onDiagnostic=()=>told++;const v=vm.report('A',b);return {v,told}}
 const word=v=>v===true?'真':v===false?'假':v===''?'「」':typeof v==='string'?'「'+v+'」':v===Infinity?'∞':v===-Infinity?'−∞':textOf(v).replace(/^-/,'−');
 const answer=b=>{const {v,told}=run(b);return {says:b.type==='op_choose'?v:word(v),told:told>0}};
 const holds=(a,b)=>run(op('equals',a,b)).v;

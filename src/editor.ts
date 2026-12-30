@@ -57,6 +57,8 @@ export interface Editor {
   setWarned: (ids: ReadonlySet<string>) => void;
   /** Bring a block of the open sprite into view. */
   reveal: (blockId: string) => void;
+  /** The block as it is drawn, in the open scripts or in the palette; null: it is in neither. */
+  drawn: (blockId: string) => Element | null;
   /** Draw the scripts another way. Also when the editor has moved on the page. */
   setView: (view: View) => void;
   /** Where else blocks can be dropped: the other sprites, and the tabs. */
@@ -270,6 +272,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       paintRunning();
     },
     setWarned(ids) { warned = ids; paintWarned(); },
+    drawn: (id) => (ws.getBlockById(id) ?? ws.getFlyout()?.getWorkspace().getBlockById(id) ?? null)?.getSvgRoot() ?? null,
     reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(b.id); },
     setView: (view) => { Blockly.svgResize(ws); setLook(lookOf(view), ws); },
     setPlaces,

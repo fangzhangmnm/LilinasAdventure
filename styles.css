@@ -305,10 +305,21 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 #bars { position: fixed; z-index: 120; left: 50%; transform: translateX(-50%); top: calc(var(--st) + 54px); width: min(680px, calc(100vw - 24px)); display: grid; gap: 8px; pointer-events: none; }
 .bar { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fff8e1; border: 1px solid #ecd88f; border-radius: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 18px rgba(20, 24, 40, .14); }
 .bar span { flex: 1 1 220px; overflow-wrap: anywhere; }
-.bar img { width: 62px; height: 32px; } /* 31 × 16, as in .director */
 .bar .btn { min-height: 34px; padding: 0 12px; font-size: 14px; }
 #toast { position: fixed; z-index: 130; inset: auto auto calc(var(--sb) + 20px) 50%; margin: 0; border: 0; transform: translateX(-50%); max-width: calc(100vw - 32px); background: #2f3440; color: #fff; font-size: 14px; line-height: 1.5; padding: 9px 16px; border-radius: 12px; opacity: 0; transition: opacity .15s; pointer-events: none; }
 #toast.on { opacity: 1; }
+.bar.error { background: #fdebe9; border-color: #dc8a83; }
+/* What is wrong, said by a block or from the card of the director. Only the buttons can be hit: a finger goes through the rest. */
+.say { --edge: #dcbf5c; position: fixed; z-index: 105; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 7px 8px 7px 12px; background: #fff8e1; border: 2px solid var(--edge); border-radius: 14px; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 18px rgba(20, 24, 40, .18); pointer-events: none; }
+.say.error { --edge: #d6372c; background: #fdebe9; }
+.say span { flex: 1 1 150px; overflow-wrap: anywhere; }
+.say:has(.btn ~ .btn) span { flex-basis: 100%; }
+.say .btn { min-height: 34px; padding: 0 12px; font-size: 14px; pointer-events: auto; }
+.say::after { content: ""; position: absolute; width: 12px; height: 12px; background: inherit; border: solid var(--edge); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.say[data-side="above"]::after { left: calc(var(--tip) - 8px); bottom: -8px; }
+.say[data-side="below"]::after { left: calc(var(--tip) - 8px); top: -8px; transform: rotate(225deg); }
+.say[data-side="left"]::after { top: calc(var(--tip) - 8px); right: -8px; transform: rotate(-45deg); }
+.say[data-side="right"]::after { top: calc(var(--tip) - 8px); left: -8px; transform: rotate(135deg); }
 .answer { position: fixed; z-index: 110; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; font-size: 15px; box-shadow: 0 4px 16px rgba(20, 24, 40, .18); pointer-events: none; max-width: 260px; overflow-wrap: anywhere; white-space: pre-wrap; }
 #fatal { position: fixed; z-index: 200; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); background: #b3261e; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
 .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: #fff; stroke: #d9d5c8; }

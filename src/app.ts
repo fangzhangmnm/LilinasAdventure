@@ -1,12 +1,14 @@
 // Wires everything together. While a project is open the VM owns poses and variable values, the project owns
 // scripts, names, costumes and sounds; snapshot() puts the two together for saving.
 // created 2026-12-25 by Claude Code
+import { createAnnouncer, inSight } from "./announcer.ts";
 import { decode, fromAudioFile, listenIn, play, wakeOnPress } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
 import { CONSTANT, type Kind, boards } from "./board-blocks.ts";
 import * as Blockly from "blockly/core";
 import { within } from "./carry.ts";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
+import { createDiagnostics } from "./diagnostics.ts";
 import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setStageSize, setStageView, setScene } from "./editor-state.ts";
@@ -32,12 +34,12 @@ import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
 import { LANGUAGE, T } from "./strings.ts";
+import { nameOfBlock } from "./swap-field.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Speaker, Vm, type VmSprite, type Voice } from "./vm.ts";
-import { type Warning, createWarnings } from "./warnings.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 writePage();
@@ -73,8 +75,8 @@ async function present(p: Project): Promise<void> {
   const nextMasks = new Map([...art].map(([id, a]) => [id, a.mask]));
   const next = new Vm(p, nextMasks, Math.random, speaker);
   vm?.stopAll(); // what the old one was playing
-  next.onWarning = warnings.add;
-  warnings.clear();
+  next.onDiagnostic = diagnostics.add;
+  diagnostics.clear();
   watched = null;
   project = p; vm = next; masks = nextMasks; buffers = nextBuffers;
   images = new Map([...art].map(([id, a]) => [id, a.image]));
@@ -376,7 +378,7 @@ const editor = createEditor($("blockly"), {
     pasted.clear();
     current().scripts = scripts;
     vm.setScripts(openSprite, scripts.blocks);
-    warnings.clear();
+    diagnostics.clear();
     if (repoint) setTimeout(() => openScripts(openSprite));
     showHint();
     changed();
@@ -447,22 +449,21 @@ const editor = createEditor($("blockly"), {
     repaint = true;
     changed();
   },
-  runStack: (top) => { warnings.clear(); vm.toggleStack(openSprite, top); repaint = true; },
-  runPalette: (block) => { warnings.clear(); vm.runLoose(openSprite, block); },
-  runReporter: (block, at) => { warnings.clear(); answer(textOf(vm.report(openSprite, block, looked())), at); }, // as the boards: of the one that is looked at
+  runStack: (top) => { diagnostics.clear(); vm.toggleStack(openSprite, top); repaint = true; },
+  runPalette: (block) => { diagnostics.clear(); vm.runLoose(openSprite, block); },
+  runReporter: (block, at) => { diagnostics.clear(); answer(textOf(vm.report(openSprite, block, looked())), at); }, // as the boards: of the one that is looked at
 });
 
-/** What blocks complained about since things last started. The scripts go on all the same. The director says it: her picture has a megaphone. */
-const warnings = createWarnings((all: readonly Warning[]): void => {
-  document.getElementById("bar-warn")?.remove();
-  editor.setWarned(new Set(all.map((w) => w.where)));
-  const first = all[0], s = project.sprites.find((q) => q.id === first?.who);
-  if (!first || !s) return;
-  const there = [...walkBlocks(s.scripts.blocks)].some((b) => b.id === first.where); // or it was tapped in the palette
-  bar("warn", [T.warn(nameOf(s), first.text), ...(all.length > 1 ? [T.warnMore(all.length - 1)] : [])].join(T.gap), [
-    ...(there ? [{ label: T.warnShow, keep: true, run: () => { enlarge(false); if (openSprite !== s.id) openScripts(s.id); editor.reveal(first.where); } }] : []),
-    { label: T.warnOk, run: () => {} },
-  ], face(DIRECTOR.picture));
+/** What is wrong in the scripts since things last started; they go on all the same. The block says it, or the director where it is out of sight. */
+const diagnostics = createDiagnostics((all) => { editor.setWarned(new Set(all.map((d) => d.where))); announcer.hear(all); });
+const wrongBlock = (d: { who: string; where: string }): BlockState | undefined => [...walkBlocks(project.sprites.find((s) => s.id === d.who)?.scripts.blocks ?? [])].find((b) => b.id === d.where); // none: it was tapped in the palette
+const announcer = createAnnouncer({
+  block(d) { const root = d.who === openSprite ? editor.drawn(d.where) : null; return root && inSight(root, root.querySelector(":scope > .blocklyPath") ?? root); },
+  director() { const c = $("scenes").querySelector(".director"); return c && inSight(c); },
+  told(d) { const b = wrongBlock(d); return T.warn(longName(project.sprites.find((s) => s.id === d.who)!), b ? nameOfBlock(b) : "", d.text); },
+  show: (d) => (wrongBlock(d) ? () => { enlarge(false); if (openSprite !== d.who) openScripts(d.who); editor.reveal(d.where); } : null),
+  scripts: $("code"),
+  busy: () => editor.busy(),
 });
 
 /** One tap on a card does this, whoever it is. The box and the editor's stage go along to the scene of the sprite; the director is in none, and leaves them. */
@@ -530,7 +531,7 @@ function peek(scene: string): void {
   for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, back, { capture: true, signal: over.signal });
 }
 /** A green flag: that scene is played, or (null) the game from the start. */
-function playFrom(scene: string | null): void { showStage("game"); unstick(); warnings.clear(); vm.greenFlag(scene); cue = true; repaint = true; }
+function playFrom(scene: string | null): void { showStage("game"); unstick(); diagnostics.clear(); vm.greenFlag(scene); cue = true; repaint = true; }
 /** Two taps this close (ms) on one card go to where it is on the stage. */
 const TWICE = 400;
 let tapped = { id: "", at: 0 };
@@ -656,7 +657,7 @@ createCardDrag($("sprites"), $("scenes"), {
     const s = vm.sprite(id);
     unstick();
     vm.place(s, Math.round(where.x), Math.round(where.y));
-    if (!s.onStage) { warnings.clear(); vm.comeOn(id); } // only that starts anything
+    if (!s.onStage) { diagnostics.clear(); vm.comeOn(id); } // only that starts anything
     repaint = true;
     changed();
   },
@@ -828,6 +829,7 @@ async function removeSprite(s: SpriteState): Promise<boolean> {
   if (!sure) return false;
   if (scene) vm.goOff(s.id); // with it go the clones that were made in it
   vm.removeSprite(s.id);
+  diagnostics.clear(); // its own are gone; what still holds of others comes again
   project.sprites.splice(project.sprites.indexOf(s), 1);
   for (const q of vm.sprites) if (s.costumeIds.includes(q.costumeId)) q.costumeId = q.costumeIds[0]!; // it wore one of these
   for (const id of s.costumeIds) dropCostume(id);
@@ -928,7 +930,7 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
     showOutside(at && s);
     return over;
   },
-  boxed(s, at) { if (overBin(at)) { throwAway(s.id); return; } unstick(); warnings.clear(); vm.goOff(s.id); },
+  boxed(s, at) { if (overBin(at)) { throwAway(s.id); return; } unstick(); diagnostics.clear(); vm.goOff(s.id); },
   readouts: (of) => look[of] === "shown",
   looked: () => { repaint = true; },
 });
@@ -977,6 +979,7 @@ function frame(now: number): void {
       { label: T.slowStop, run: () => { vm.stopAll(); unstick(); repaint = true; } }, { label: T.slowGo, run: () => unstick(took * 3) },
     ]);
   }
+  announcer.look();
   // scripts move things about; that is saved once they have come to rest
   unsaved ||= ran;
   if (unsaved && !vm.running) { unsaved = false; changed(); }

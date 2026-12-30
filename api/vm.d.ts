@@ -1,9 +1,9 @@
+import type { Diagnostic } from "./diagnostics.ts";
 import { type Bounds, type CostumeMask, type Point, type Pose } from "./geometry.ts";
 import { type BlockState, type Project, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
 import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Value } from "./values.ts";
-import type { Warning } from "./warnings.ts";
 /** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
 export declare const WARP_TIME = 500;
 export declare const MIN_SIZE = 5;
@@ -132,7 +132,7 @@ export declare class Vm {
     private readonly speaker;
     /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
         Told every time it happens: what was told before is not kept here. */
-    onWarning: (w: Warning) => void;
+    onDiagnostic: (d: Diagnostic) => void;
     /** What the custom block running right now was called with. */
     private args;
     /** Milliseconds; only for how long to go on without refreshing the screen. */

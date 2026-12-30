@@ -308,7 +308,7 @@ export const en: Words = {
   noSlots: "No slots",
   namelessSlot: (n) => `slot ${n}`,
 
-  warn: (sprite, text) => `“${sprite}”: ${text}`,
+  warn: (who, block, text) => `“${who}”${block && `, block “${block}”`}: ${text}`,
   warnMore: (n) => `(and ${n} more this time)`,
   warnShow: "Show the block",
   warnOk: "Got it",

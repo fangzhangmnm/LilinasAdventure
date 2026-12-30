@@ -316,7 +316,7 @@ export const zh = {
   noSlots: "没有槽",
   namelessSlot: (n: string) => `空 ${n}`,
 
-  warn: (sprite: string, text: string) => `「${sprite}」：${text}`,
+  warn: (who: string, block: string, text: string) => `「${who}」${block && `的积木「${block}」`}：${text}`,
   warnMore: (n: number) => `（这一轮还有 ${n} 条）`,
   warnShow: "看是哪块",
   warnOk: "知道了",

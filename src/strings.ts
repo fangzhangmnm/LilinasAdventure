@@ -16,6 +16,8 @@ const CURVE = "op_curve:";
 /** What the words on a block say, without the places between them. */
 const label = (w: Words, type: string): string => (type.startsWith(CURVE) ? (w.curves as Record<string, { name: string } | undefined>)[type.slice(CURVE.length)]?.name : undefined) ?? ((w.blocks as Record<string, string | undefined>)[type] ?? "").replace(/%[\d%]|[?:]/g, " ").replace(/\s+/g, " ").trim();
 const aliases = (w: Words, type: string): string[] => w.also[type]?.split(", ") ?? [];
+/** What to call a block that has no words on it, or one thing in a menu of it; empty where the words are its own, as on a custom block. */
+export const calledElse = (key: string): string => label(T, key) || (aliases(T, key)[0] ?? "");
 const each = (names: string[]): string[] => [...new Set(names.filter(Boolean))];
 /** What else to find a block by, or one thing in a menu of it: "op_curve:relu". `shown` is there to be read: the other names in this language, and the English ones, for that is what code calls them. `all`: in every language. */
 export function otherNames(type: string): { shown: string[]; all: string[] } {

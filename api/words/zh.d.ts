@@ -297,7 +297,7 @@ export declare const zh: {
     templateSlots: (names: string[]) => string;
     noSlots: string;
     namelessSlot: (n: string) => string;
-    warn: (sprite: string, text: string) => string;
+    warn: (who: string, block: string, text: string) => string;
     warnMore: (n: number) => string;
     warnShow: string;
     warnOk: string;

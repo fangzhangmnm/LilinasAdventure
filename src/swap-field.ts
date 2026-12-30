@@ -8,7 +8,7 @@ import { rewriteBranches } from "./branch-swap.ts";
 import { placeBeside } from "./procedure-swap.ts";
 import { SHELVES } from "./shelves.ts";
 import { setAside } from "./source-field.ts";
-import { T } from "./strings.ts";
+import { T, calledElse } from "./strings.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { WAY, carryOver, groupOf, grouped, keyOf, typeOf, wayOf } from "./swap-groups.ts";
 
@@ -41,6 +41,11 @@ function nameOf(key: string): string {
   while (said[0]?.slot) said.shift();
   while (said.at(-1)?.slot) said.pop();
   return said.map((q) => q.text).join(" ");
+}
+/** What to call this block to somebody who does not see it. */
+export function nameOfBlock(b: { type: string; fields?: Record<string, unknown> }): string {
+  const said = nameOf(keyOf(b.type, (f) => b.fields?.[f]));
+  return /[^…\s]/.test(said) ? said : calledElse(`${b.type}:${String(b.fields?.FN)}`) || calledElse(b.type);
 }
 /** The others in the list of a menu that says what its block is, in the order of the group. `own`: what it has itself. */
 export function withOthers(type: string, held: string, own: [string, string][]): [string, string][] {

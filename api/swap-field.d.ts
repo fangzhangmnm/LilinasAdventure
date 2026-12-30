@@ -2,6 +2,11 @@ import * as Blockly from "blockly/core";
 type Json = Record<string, unknown>;
 export declare const SWAP = "SWAP", OTHER = "=";
 export declare const keyOfBlock: (b: Blockly.Block) => string;
+/** What to call this block to somebody who does not see it. */
+export declare function nameOfBlock(b: {
+    type: string;
+    fields?: Record<string, unknown>;
+}): string;
 /** The others in the list of a menu that says what its block is, in the order of the group. `own`: what it has itself. */
 export declare function withOthers(type: string, held: string, own: [string, string][]): [string, string][];
 export declare class SwapField extends Blockly.FieldDropdown {

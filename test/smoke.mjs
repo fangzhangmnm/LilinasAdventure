@@ -1438,11 +1438,21 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // words where a number should be: 0, and a notice that finds the block
     assert.equal(await say("op_format"), "05");
-    assert.match(await page.locator("#bar-warn").textContent(), /A 接到的是文字“abc”/); assert.equal(await page.locator("#bar-warn img").count(), 1, "the director says it");
+    const says = page.locator(".say, #bar-warn"), who = () => says.evaluateAll((all) => all.map((e) => e.id));
+    assert.deepEqual(await who(), ["say-block"]); assert.match(await says.textContent(), /^A 接到的是文字“abc”/);
     assert.equal(await page.locator(`${WS} .op_format.la-warned`).count(), 1);
-    await page.screenshot({ path: `tmp/warning-${touch ? "touch" : "mouse"}.png` });
-    await tap(page.locator("#bar-warn .btn").first()); assert.equal(await page.locator("#bar-warn").count(), 1);
-    await tap(page.locator("#bar-warn .btn").last()); assert.equal(await page.locator("#bar-warn").count(), 0);
+    await page.screenshot({ path: `tmp/says-block-${touch ? "touch" : "mouse"}.png` });
+    // where the block cannot be seen the director says whose it is, and where she cannot be seen it is a bar
+    const names = /^「莉莉娜」的积木「.+」：A 接到的是文字“abc”/;
+    await tap(page.locator("#cast .card[data-id]").nth(1)); await page.waitForTimeout(300);
+    assert.deepEqual(await who(), ["say-director"]); assert.match(await says.textContent(), names);
+    await page.screenshot({ path: `tmp/says-director-${touch ? "touch" : "mouse"}.png` });
+    await tap(page.locator("#big")); await page.waitForTimeout(300);
+    assert.deepEqual(await who(), ["bar-warn"]); assert.match(await says.textContent(), names); assert.equal(await says.locator("img").count(), 0);
+    await tap(says.locator(".btn").first()); await page.waitForTimeout(500); // shows the block, which says it itself then
+    assert.deepEqual(await who(), ["say-block"]);
+    await tap(says.locator(".btn")); assert.deepEqual(await who(), []);
+    await tap(page.locator("#big")); await page.waitForTimeout(300); assert.deepEqual(await who(), [], "answered once is enough"); await tap(page.locator("#big")); await page.waitForTimeout(300);
 
     // the same block after a reload, copied, and in another sprite
     const before = (await saved()).sprites[0].scripts;
@@ -1742,7 +1752,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.waitForTimeout(700);
     await hand.twice(await onCode("procedures_call"));
     assert.deepEqual((await pos("莉莉娜"))[1], y0 + 25);
-    assert.match(await page.locator("#bar-warn").textContent(), /空/, "the condition of the call is still empty, and that is said");
+    assert.match(await page.locator("#say-block").textContent(), /空/, "the condition of the call is still empty, and that is said");
     await page.screenshot({ path: `tmp/custom-${how}.png` });
 
     // something in the true / false socket, then that parameter goes: it is put aside, and undo brings all of it back
@@ -1803,7 +1813,7 @@ async function open(viewport, touch, locale = "zh-CN") {
       assert.equal(await page.locator(`${WS} .procedures_call.la-lost`).count(), 1);
       await page.screenshot({ path: `tmp/custom-lost.png` });
       await hand.twice(await onCode("procedures_call"));
-      assert.match(await page.locator("#bar-warn").textContent(), /没有定义/);
+      assert.match(await page.locator("#say-block").textContent(), /没有定义/);
       // even when the definition is gone everywhere
       const gone = await saved(); gone.sprites[0].scripts.blocks = [];
       await u.openText(JSON.stringify(gone)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
@@ -1971,7 +1981,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.deepEqual([find(now, "A").next.block.type, find(now, "A").next.block.extraState, find(now, "B").next.block.extraState], ["procedures_tailcall", { procedure: "PE" }, { procedure: "PD" }]);
     await page.screenshot({ path: `tmp/exit-states-${how}.png` });
     await tap(page.locator("#flag")); await page.waitForTimeout(500);
-    assert.equal(await page.locator("#bar-warn").count(), 0);
+    assert.equal(await page.locator(".say, #bar-warn").count(), 0);
     await tap(page.locator("#stop"));
 
     // blocks that end in an exit, with more of the script after them: nothing to report, and it is there again when taken apart
@@ -2039,7 +2049,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.deepEqual([now.length, d.inputs[`ARG_${h}`].shadow.fields.TEXT, piece?.extraState], [1, "30", { param: h }]);
     await page.screenshot({ path: `tmp/do-made-${how}.png` });
     const [x0] = await pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(400);
-    assert.equal((await pos("莉莉娜"))[0], x0 + 32); assert.equal(await page.locator("#bar-warn").count(), 0);
+    assert.equal((await pos("莉莉娜"))[0], x0 + 32); assert.equal(await page.locator(".say, #bar-warn").count(), 0);
 
     // another name for it: the piece says so too
     await menu(d.id, "改名字和局部变量"); await chips.nth(1).fill("步子"); await yes();
@@ -2057,7 +2067,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     now = await blocks(); d = find(now, "procedures_do");
     assert.deepEqual([now.map(types), d.extraState.parts.map((q) => q.text ?? q.name), Object.keys(d.inputs).length], [["flag,do"], ["走两下", "步子"], 2]);
     assert.equal(find(now, "argument_reporter_string_number").extraState.param, d.extraState.parts[1].param);
-    assert.equal(await doing(), 32); assert.equal(await page.locator("#bar-swap, #bar-warn").count(), 0);
+    assert.equal(await doing(), 32); assert.equal(await page.locator("#bar-swap, .say, #bar-warn").count(), 0);
     await tap(page.locator("#undo")); await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t1));
 
     // a message to oneself, called what the "do" was called; and the blocks as they were
@@ -2123,7 +2133,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     const [, y0] = await pos("莉莉娜"), hit = async () => { const r = await page.locator("#stage").boundingBox(), [x, y] = await pos("莉莉娜"); await hand.press({ x: r.x + r.width / 2 + (x * r.width) / 480, y: r.y + r.height / 2 - (y * r.height) / 360 }); await page.waitForTimeout(300); };
     await tap(page.locator("#flag")); await page.waitForTimeout(500); assert.equal((await pos("莉莉娜"))[1], y0);
     await hit(); assert.equal((await pos("莉莉娜"))[1], y0 + 10); await hit(); assert.equal((await pos("莉莉娜"))[1], y0 + 20);
-    assert.equal(await page.locator("#bar-warn").count(), 0); await page.screenshot({ path: `tmp/interrupt-states-${how}.png` });
+    assert.equal(await page.locator(".say, #bar-warn").count(), 0); await page.screenshot({ path: `tmp/interrupt-states-${how}.png` });
     await tap(page.locator("#stop"));
 
     // what ends in an exit in there: as a custom block it can still be interrupted, so the exit stays outside

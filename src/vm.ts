@@ -34,6 +34,7 @@
 // say which one it looks at; scripts cannot ask for that number.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, inputsOf, mod, runOf, series } from "./calc.ts";
+import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
@@ -46,7 +47,6 @@ import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf, countText, findText, replaceText } from "./values.ts";
-import type { Warning } from "./warnings.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -258,7 +258,7 @@ export class Vm {
   private readonly speaker: Speaker;
   /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
       Told every time it happens: what was told before is not kept here. */
-  onWarning: (w: Warning) => void = () => {};
+  onDiagnostic: (d: Diagnostic) => void = () => {};
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -1094,7 +1094,7 @@ export class Vm {
     return y;
   }
   private warn(s: VmSprite, blockId: string, why: string, text: string): void {
-    this.onWarning({ who: s.id, where: blockId, why, text });
+    this.onDiagnostic({ severity: "warning", who: s.id, where: blockId, why, text });
   }
   /** Nothing stands in a slot that was read: the program is not finished there. It goes on as if with no. */
   private sorry(s: VmSprite, blockId: string): Value {

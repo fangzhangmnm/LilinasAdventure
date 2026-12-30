@@ -107,12 +107,11 @@ export function toast(text: string): void {
   toastTimer = window.setTimeout(() => t.classList.remove("on"), 4000);
 }
 
-/** A bar that stays until answered. One per id; showing it again replaces it. `speaker`: the picture of who says it. */
-export function bar(id: string, text: string, buttons: { label: string; run: () => void; keep?: boolean }[], speaker?: HTMLImageElement): () => void {
+/** A bar that stays until answered. One per id; showing it again replaces it. */
+export function bar(id: string, text: string, buttons: { label: string; run: () => void; keep?: boolean }[]): () => void {
   document.getElementById(`bar-${id}`)?.remove();
   const box = el("div", "bar");
   box.id = `bar-${id}`;
-  if (speaker) box.append(speaker);
   box.append(el("span", "", text));
   for (const b of buttons) {
     const e = el("button", "btn", b.label);
