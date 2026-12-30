@@ -111,7 +111,11 @@ ELEPHANT=(x,m,c)=>`<ellipse cx="${x-6.6}" cy="${m-2}" rx="4.8" ry="6" ${W1}/><el
 // 有名字的哑变量的点：实心、空心、带圈实心、带圈空心
 const spot=(rings,full)=>(x,m)=>{const core=rings?3:4.8;return (full?`<circle cx="${x}" cy="${m}" r="${core}" fill="#fff"/>`:`<circle cx="${x}" cy="${m}" r="${core-.4}" fill="none" stroke="#fff" stroke-width="${rings?1.6:2.2}"/>`)+(rings?`<circle cx="${x}" cy="${m}" r="7" fill="none" stroke="#fff" stroke-width="1.6"/>`:'')};
 const SPOTS=[spot(0,true),spot(0,false),spot(1,true),spot(1,false)];
-const ANIMALS=[BEAR,CAT,BUNNY,DUCK,FROG,FISH,SNAIL,ELEPHANT];
+const PIG=(x,m,c)=>`<path d="M${x-8.4} ${m-8.6}l6.6 1.6 -4.8 5ZM${x+8.4} ${m-8.6}l-6.6 1.6 4.8 5Z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="${x}" cy="${m+1}" rx="8.2" ry="7.4" ${W1}/><ellipse cx="${x}" cy="${m+3.4}" rx="4.2" ry="2.9" fill="none" stroke="${c}" stroke-width="1.3"/><circle cx="${x-1.5}" cy="${m+3.4}" r=".9" fill="${c}"/><circle cx="${x+1.5}" cy="${m+3.4}" r=".9" fill="${c}"/><circle cx="${x-3.6}" cy="${m-1.8}" r="1.1" fill="${c}"/><circle cx="${x+3.6}" cy="${m-1.8}" r="1.1" fill="${c}"/>`,
+TURTLE=(x,m,c)=>`<path d="M${x-9} ${m+3}a7.4 8 0 0 1 14.8 0Z" ${W1}/><path d="M${x-6.6} ${m+4}v3.4M${x+2.6} ${m+4}v3.4" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M${x+4} ${m+2.4}h3" stroke="#fff" stroke-width="3"/><circle cx="${x+8.4}" cy="${m}" r="3" ${W1}/><circle cx="${x+9.2}" cy="${m-.6}" r=".9" fill="${c}"/><path d="M${x-5.4} ${m+2.6}l2 -4h3.6l2 4M${x-3.4} ${m-1.4}l-1 -2M${x+.2} ${m-1.4}l1 -2" stroke="${c}" stroke-width="1.1" fill="none"/>`,
+WHALE=(x,m,c)=>`<path d="M${x-9.5} ${m+1.5}a6.6 6.2 0 0 1 12.4 -1.4q1.4 2.6 3.6 1.4v-3l-2.6 -2.6q2.6 -.6 3.8 1q1.2 -1.6 3.6 -1l-2.4 2.8v3.6q-.6 6 -8 6h-4q-6.4 0 -6.4 -6.8Z" ${W1}/><circle cx="${x-5.6}" cy="${m+1.4}" r="1.1" fill="${c}"/><path d="M${x-3.6} ${m-6}v-2.4M${x-3.6} ${m-8.2}q-.4 -2.4 -2.8 -1.8M${x-3.6} ${m-8.2}q.4 -2.4 2.8 -1.8" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+CRAB=(x,m,c)=>`<ellipse cx="${x}" cy="${m+2.6}" rx="6.6" ry="4.6" ${W1}/><path d="M${x-5.6} ${m+.6}l-3 -3M${x+5.6} ${m+.6}l3 -3M${x-5.6} ${m+5}l-3.2 2.4M${x+5.6} ${m+5}l3.2 2.4M${x-3.4} ${m+6.6}l-1.8 2.6M${x+3.4} ${m+6.6}l1.8 2.6" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><path d="M${x-8.4} ${m-5}m-3 -1.6a3.3 3.3 0 1 0 4.6 -1.6l-1.4 2.6ZM${x+8.4} ${m-5}m3 -1.6a3.3 3.3 0 1 1 -4.6 -1.6l1.4 2.6Z" ${W1}/><circle cx="${x-2.4}" cy="${m+1.6}" r="1.1" fill="${c}"/><circle cx="${x+2.4}" cy="${m+1.6}" r="1.1" fill="${c}"/>`;
+const ANIMALS=[BEAR,CAT,BUNNY,DUCK,FROG,FISH,SNAIL,ELEPHANT,PIG,TURTLE,WHALE,CRAB];
 let rings=0;
 /** 沿着轮廓往里 3 描一圈白：两道描边都裁在轮廓里面 */
 const ring=(d,c)=>{const id=`r${rings++}`;return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" fill="none" stroke="#fff" stroke-width="9"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5.6"/></g>`};
@@ -171,8 +175,8 @@ o+=nest([0,'i'],[1,'i'])(400,y+48)[0]+t(400,y+100,'有名字：点加名字。�
 SPOTS.forEach((_,i)=>{o+=D(i,'i')(850+i*54,y+32)[0]});
 o+=t(1072,y+38,'从外往里依次用，第四种以后不再变',{size:16});
 ANIMALS.forEach((_,i)=>{o+=variable('哑',dark(SCI,.82),'',null,i)(850+i*36,y+72)[0]});
-o+=t(1148,y+78,'发一只，避开同时用着的。全白，颜色留给来历',{size:16});
-o+=t(850,y+111,'名字由做那块积木的人起，软件不替人起。求和、循环出厂没有名字，用的人点一下可以写。',{size:16,fill:grey});
+o+=t(1294,y+78,'发一只，避开还没用完的。不够了重复离得最远的那只',{size:16});
+o+=t(850,y+111,'动物全白，颜色留给来历。名字由做那块积木的人起，软件不替人起。求和、循环出厂没有名字，用的人点一下可以写。',{size:16,fill:grey});
 // ---- 颜色
 y+=172;
 o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'方向定了，程序还没改',PLAN);
