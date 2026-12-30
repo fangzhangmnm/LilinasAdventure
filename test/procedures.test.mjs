@@ -7,6 +7,7 @@ import { walkBlocks } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
 import { oneScene } from "./one-scene.mjs";
+import { listen } from "./told.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
@@ -28,7 +29,7 @@ const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks) => ({ id, name: id, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
 function make(a, b = []) {
   const vm = new Vm({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [{ id: "m1", name: "go" }], sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]));
-  vm.heard = []; vm.onWarning = (w) => vm.heard.push(w.text);
+  vm.heard = []; listen(vm, vm.heard);
   vm.clock = () => 0;
   return vm;
 }
@@ -244,7 +245,7 @@ test("Doodle Jump taken apart into custom blocks plays the same, frame by frame"
     let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : c.name === "空" ? makeMask(1, 1, new Uint8Array(1), 1) : makeMask(16, 16, new Uint8Array(256).fill(1), 3)])), random);
     const warnings = [], trace = [], lilina = p.sprites[1].id;
-    vm.onWarning = (w) => warnings.push(w.text);
+    listen(vm, warnings);
     vm.greenFlag();
     for (let i = 0; i < 1200 && vm.running; i++) {
       const me = vm.sprite(lilina), up = vm.sprites.filter((q) => q.clone && q.y < me.y - 10 && q.y > vm.cameraOf(me).y - 190).sort((a, b) => b.y - a.y)[0];

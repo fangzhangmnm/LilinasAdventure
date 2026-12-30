@@ -614,6 +614,10 @@ export declare const zh: {
         op_derivative: string;
         op_solve: string;
     };
+    /** Which of its words opens the list of the blocks that can take its place: the first, if not said here. Those in the list whose own words are not enough; and a sprite, in there. */
+    swapWord: Readonly<Record<string, number | undefined>>;
+    swapNames: Readonly<Record<string, string | undefined>>;
+    swapWho: string;
     /** What can be picked on a block. */
     menu: {
         leftButton: string;

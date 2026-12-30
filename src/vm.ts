@@ -45,7 +45,8 @@ import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
-import { type Value, readFraction, readNumber, textOf } from "./values.ts";
+import { type Value, isEqual, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import type { Warning } from "./warnings.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -59,9 +60,6 @@ const MAX_CALLS = 100_000;
 const RECURSION_LOOK = 5;
 export const MIN_SIZE = 5;
 export const MAX_SIZE = 1000;
-
-/** Something went wrong while a block was working out its value; it went on with 0 or "not a number", as Scratch does. */
-export interface Warning { spriteId: string; blockId: string; text: string }
 
 /** Fixed words in menus. Everything else in a menu is an id. */
 export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;
@@ -146,14 +144,14 @@ export function toBool(v: Value): boolean {
   if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
   return v !== "" && v !== "0" && v.toLowerCase() !== "false";
 }
-/** 7/7 typed into a slot that takes numbers and words alike is a way to write the number 1. Words that a block hands over stay words. */
-function typedFraction(program: Program, id: string): number | null {
+/** What was typed into a slot that takes numbers and words alike; null when a block stands there. */
+function typed(program: Program, id: string): Value | null {
   const n = program.nodes.get(id);
-  return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readFraction(String(n.fields.TEXT ?? ""))?.value ?? null : null;
+  return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readTyped(String(n.fields.TEXT ?? "")) : null;
 }
 /** There is one value of it, not one in each clone. */
 const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
-/** NaN when one of them is: then no comparison holds, and ≠ does. */
+/** Which goes first. NaN when one of them is: then none does. Whether they are equal is isEqual. */
 function compare(a: Value, b: Value): number {
   if (Number.isNaN(a) || Number.isNaN(b)) return NaN;
   const blank = (v: Value) => typeof v === "string" && v.trim() === "";
@@ -270,9 +268,9 @@ export class Vm {
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly random: () => number;
   private readonly speaker: Speaker;
-  /** Told once per block and reason, until the flag, a tap or an edit starts things afresh. */
+  /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
+      Told every time it happens: what was told before is not kept here. */
   onWarning: (w: Warning) => void = () => {};
-  private readonly warned = new Set<string>();
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -299,7 +297,7 @@ export class Vm {
 
   // ---- from the editor -------------------------------------------------------------------------------
 
-  setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); this.warned.clear(); }
+  setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); }
 
   addSprite(s: SpriteState): void {
     addInOrder(this.sprites, {
@@ -397,7 +395,6 @@ export class Vm {
   /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
       With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
   greenFlag(sceneId: string | null = null): void {
-    this.warned.clear();
     this.sent.clear();
     if (sceneId !== null) { this.playOnly(this.sprite(sceneId)); return; }
     this.stopAll();
@@ -497,18 +494,15 @@ export class Vm {
   toggleStack(spriteId: string, topId: string): void {
     const old = this.threads.filter((t) => t.sprite.id === spriteId && !t.loose && t.topId === topId);
     if (old.length) { for (const t of old) t.dead = true; this.threads = this.threads.filter((t) => !t.dead); return; }
-    this.warned.clear();
     this.threads.push(this.thread(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false));
   }
   /** Double-tapping a block in the palette: run that one block. */
   runLoose(spriteId: string, block: BlockState): void {
-    this.warned.clear();
     const program = flatten([block]);
     this.threads.push(this.thread(this.sprite(spriteId), program.tops[0]!, () => program, true));
   }
   /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
   report(spriteId: string, block: BlockState, asked: VmSprite = this.sprite(spriteId)): Value {
-    this.warned.clear();
     const program = flatten([block]);
     this.args = NO_ARGS;
     return this.value(asked, program, program.tops[0]!);
@@ -754,7 +748,7 @@ export class Vm {
       case "control_if": if (toBool(val("COND"))) yield* this.inside(t, id, "DO"); return;
       case "control_ifelse": return yield* this.inside(t, id, toBool(val("COND")) ? "DO" : "ELSE");
       case SWITCH: {
-        const it = this.input(t, id, "VALUE", true), same = n.cases.find((q) => compare(it, this.input(t, id, CASE + q, true)) === 0);
+        const it = this.input(t, id, "VALUE", true), same = n.cases.find((q) => isEqual(it, this.input(t, id, CASE + q, true)));
         return yield* this.inside(t, id, same === undefined ? ELSE : CASE_DO + same);
       }
       case "control_clone": case "control_clonerelative": case "control_cloneabsolute": {
@@ -982,14 +976,14 @@ export class Vm {
     const program = t.program();
     const child = program?.nodes.get(id)?.inputs[name];
     if (!program || !child) return "";
-    return (literal ? typedFraction(program, child) : null) ?? this.value(t.sprite, program, child);
+    return (literal ? typed(program, child) : null) ?? this.value(t.sprite, program, child);
   }
 
   private value(s: VmSprite, program: Program, id: string): Value {
     const n = program.nodes.get(id);
     if (!n) return "";
     const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : ""; };
-    const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typedFraction(program, c) : null) ?? val(name); };
+    const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typed(program, c) : null) ?? val(name); };
     const number = (name: string): number => toNumber(val(name));
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]));
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
@@ -1034,12 +1028,12 @@ export class Vm {
       case "op_randomreal": return reckon((a, b) => a + this.random() * (b - a), "A", "B");
       case "op_gt": return compare(either("A"), either("B")) > 0;
       case "op_lt": return compare(either("A"), either("B")) < 0;
-      case "op_equals": return compare(either("A"), either("B")) === 0;
+      case "op_equals": return isEqual(either("A"), either("B"));
       case "op_ge": return compare(either("A"), either("B")) >= 0;
       case "op_le": return compare(either("A"), either("B")) <= 0;
-      case "op_ne": return compare(either("A"), either("B")) !== 0;
+      case "op_ne": return !isEqual(either("A"), either("B"));
       case "op_approx": return reckon((a, b) => Number(isApprox(a, b)), "A", "B") === 1;
-      case "op_choose": return val(toBool(val("COND")) ? "A" : "B"); // the other one is not worked out
+      case "op_choose": return either(toBool(val("COND")) ? "A" : "B"); // the other one is not worked out
       case "op_and": return toBool(val("A")) && toBool(val("B"));
       case "op_or": return toBool(val("A")) || toBool(val("B"));
       case "op_not": return !toBool(val("A"));
@@ -1095,10 +1089,7 @@ export class Vm {
     return y;
   }
   private warn(s: VmSprite, blockId: string, why: string, text: string): void {
-    const key = `${s.id} ${blockId} ${why}`;
-    if (this.warned.has(key)) return;
-    this.warned.add(key);
-    this.onWarning({ spriteId: s.id, blockId, text });
+    this.onWarning({ who: s.id, where: blockId, why, text });
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = String(got);

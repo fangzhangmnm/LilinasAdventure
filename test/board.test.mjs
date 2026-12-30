@@ -5,6 +5,7 @@ import { makeMask } from "../src/geometry.ts";
 import { GIVE, importsOf, parseProject, writeProject } from "../src/project.ts";
 import { newProject } from "../src/starter.ts";
 import { Vm } from "../src/vm.ts";
+import { listen } from "./told.mjs";
 
 let made = 0;
 const num = (NUM) => block("la_number", {}, { NUM }), text = (TEXT) => block("la_text", {}, { TEXT }), typed = (TEXT) => block("la_birthvalue", {}, { TEXT });
@@ -23,7 +24,7 @@ const own = (id, spriteId, value = 0, more = {}) => ({ id, name: id, value, show
 function make(cast, variables) {
   const sprites = [...cast, sprite("S", [], { kind: "scene", parentId: null, visible: false, camera: { x: 0, y: 0 } }), sprite("Q", [], { kind: "app", parentId: null, visible: false })];
   const vm = new Vm({ sprites, variables, messages: [], messagesShown: true, sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]), () => 0.5, { play: () => ({ done: true, set() {}, stop() {} }) });
-  vm.told = []; vm.onWarning = (w) => vm.told.push(w.text);
+  vm.told = []; listen(vm, vm.told);
   return vm;
 }
 const run = (vm, ticks = 1) => { for (let i = 0; i < ticks; i++) vm.tick(); };

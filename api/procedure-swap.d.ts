@@ -2,6 +2,8 @@ import * as Blockly from "blockly/core";
 type Block = Blockly.BlockSvg & {
     sameLine?: boolean;
 };
+/** To the right of the script it came from, where there is room. */
+export declare function placeBeside(b: Block, script: Block): void;
 /** The part of a run that can be written in another way: all of it, but for the hat it may start with. */
 export declare function movable(run: Block[]): Block[] | null;
 /** What the menu of a block is about: a "do" by itself; any other block together with what is below it. */

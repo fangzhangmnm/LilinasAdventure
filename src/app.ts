@@ -34,9 +34,10 @@ import { writePage } from "./page-text.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
-import { readFraction, readNumber, textOf } from "./values.ts";
+import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
-import { MENU, type Speaker, Vm, type VmSprite, type Voice, type Warning } from "./vm.ts";
+import { MENU, type Speaker, Vm, type VmSprite, type Voice } from "./vm.ts";
+import { type Warning, createWarnings } from "./warnings.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 writePage();
@@ -72,8 +73,8 @@ async function present(p: Project): Promise<void> {
   const nextMasks = new Map([...art].map(([id, a]) => [id, a.mask]));
   const next = new Vm(p, nextMasks, Math.random, speaker);
   vm?.stopAll(); // what the old one was playing
-  next.onWarning = warn;
-  forgive();
+  next.onWarning = warnings.add;
+  warnings.clear();
   watched = null;
   project = p; vm = next; masks = nextMasks; buffers = nextBuffers;
   images = new Map([...art].map(([id, a]) => [id, a.image]));
@@ -278,7 +279,7 @@ boards.edit = (id) => void (async () => {
   const text = await ask(T.boardValueTitle(v.name), String(vm.valueIn(one, v)));
   if (text === null) return;
   if (game !== vm || (v.spriteId !== null && !vm.has(one)) || vm.variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
-  vm.setValueIn(one, v, readFraction(text)?.value ?? text);
+  vm.setValueIn(one, v, readTyped(text));
   repaint = true;
   changed();
 })();
@@ -375,7 +376,7 @@ const editor = createEditor($("blockly"), {
     pasted.clear();
     current().scripts = scripts;
     vm.setScripts(openSprite, scripts.blocks);
-    forgive();
+    warnings.clear();
     if (repoint) setTimeout(() => openScripts(openSprite));
     showHint();
     changed();
@@ -446,30 +447,23 @@ const editor = createEditor($("blockly"), {
     repaint = true;
     changed();
   },
-  runStack: (top) => { forgive(); vm.toggleStack(openSprite, top); repaint = true; },
-  runPalette: (block) => { forgive(); vm.runLoose(openSprite, block); },
-  runReporter: (block, at) => { forgive(); answer(textOf(vm.report(openSprite, block, looked())), at); }, // as the boards: of the one that is looked at
+  runStack: (top) => { warnings.clear(); vm.toggleStack(openSprite, top); repaint = true; },
+  runPalette: (block) => { warnings.clear(); vm.runLoose(openSprite, block); },
+  runReporter: (block, at) => { warnings.clear(); answer(textOf(vm.report(openSprite, block, looked())), at); }, // as the boards: of the one that is looked at
 });
 
-/** What blocks complained about since things last started. The scripts go on all the same. */
-const complaints: Warning[] = [];
-function forgive(): void {
-  if (!complaints.length) return;
-  complaints.length = 0;
+/** What blocks complained about since things last started. The scripts go on all the same. The director says it: her picture has a megaphone. */
+const warnings = createWarnings((all: readonly Warning[]): void => {
   document.getElementById("bar-warn")?.remove();
-  editor.setWarned(new Set());
-}
-function warn(w: Warning): void {
-  complaints.push(w);
-  editor.setWarned(new Set(complaints.map((c) => c.blockId)));
-  const first = complaints[0]!, s = project.sprites.find((q) => q.id === first.spriteId);
-  if (!s) return;
-  const there = [...walkBlocks(s.scripts.blocks)].some((b) => b.id === first.blockId); // or it was tapped in the palette
-  bar("warn", [T.warn(nameOf(s), first.text), ...(complaints.length > 1 ? [T.warnMore(complaints.length - 1)] : [])].join(T.gap), [
-    ...(there ? [{ label: T.warnShow, keep: true, run: () => { enlarge(false); if (openSprite !== s.id) openScripts(s.id); editor.reveal(first.blockId); } }] : []),
+  editor.setWarned(new Set(all.map((w) => w.where)));
+  const first = all[0], s = project.sprites.find((q) => q.id === first?.who);
+  if (!first || !s) return;
+  const there = [...walkBlocks(s.scripts.blocks)].some((b) => b.id === first.where); // or it was tapped in the palette
+  bar("warn", [T.warn(nameOf(s), first.text), ...(all.length > 1 ? [T.warnMore(all.length - 1)] : [])].join(T.gap), [
+    ...(there ? [{ label: T.warnShow, keep: true, run: () => { enlarge(false); if (openSprite !== s.id) openScripts(s.id); editor.reveal(first.where); } }] : []),
     { label: T.warnOk, run: () => {} },
-  ]);
-}
+  ], face(DIRECTOR.picture));
+});
 
 /** One tap on a card does this, whoever it is. The box and the editor's stage go along to the scene of the sprite; the director is in none, and leaves them. */
 function openScripts(spriteId: string): void {
@@ -536,7 +530,7 @@ function peek(scene: string): void {
   for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, back, { capture: true, signal: over.signal });
 }
 /** A green flag: that scene is played, or (null) the game from the start. */
-function playFrom(scene: string | null): void { showStage("game"); unstick(); forgive(); vm.greenFlag(scene); cue = true; repaint = true; }
+function playFrom(scene: string | null): void { showStage("game"); unstick(); warnings.clear(); vm.greenFlag(scene); cue = true; repaint = true; }
 /** Two taps this close (ms) on one card go to where it is on the stage. */
 const TWICE = 400;
 let tapped = { id: "", at: 0 };
@@ -660,9 +654,9 @@ createCardDrag($("sprites"), $("scenes"), {
     const where = can("dragSprite") ? stage.at(at) : null;
     if (!where) { toast(T.putInEditor); return; }
     const s = vm.sprite(id);
-    unstick(); forgive();
+    unstick();
     vm.place(s, Math.round(where.x), Math.round(where.y));
-    if (!s.onStage) vm.comeOn(id);
+    if (!s.onStage) { warnings.clear(); vm.comeOn(id); } // only that starts anything
     repaint = true;
     changed();
   },
@@ -934,7 +928,7 @@ const stage = createStage($<HTMLCanvasElement>("stage"), {
     showOutside(at && s);
     return over;
   },
-  boxed(s, at) { if (overBin(at)) { throwAway(s.id); return; } unstick(); forgive(); vm.goOff(s.id); },
+  boxed(s, at) { if (overBin(at)) { throwAway(s.id); return; } unstick(); warnings.clear(); vm.goOff(s.id); },
   readouts: (of) => look[of] === "shown",
   looked: () => { repaint = true; },
 });

@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.33.0";
+export declare const FORMAT_VERSION = "1.34.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface SwitchShape {
@@ -173,5 +173,5 @@ export declare function walkBlocks(blocks: BlockState[]): Generator<BlockState>;
 export declare function parseProject(text: string, knownBlocks: ReadonlySet<string>): Project;
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */
 export declare function isNewerMinor(formatVersion: string): boolean;
-/** JSON has no Infinity or NaN; blocks read the words "Infinity" and "NaN" exactly like the numbers, so those are written. */
+/** JSON has no Infinity or NaN: a variable that is one is written as { number: "NaN" }. */
 export declare function writeProject(p: Project): string;

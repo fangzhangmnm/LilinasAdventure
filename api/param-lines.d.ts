@@ -3,7 +3,7 @@ export type Block = Blockly.BlockSvg & {
     breaks?: string[];
 };
 /** The words in front of a parameter, if it can start a line. */
-export declare function nameOf(input: Blockly.Input): Blockly.FieldLabel | null;
+export declare function nameOf(input: Blockly.Input): Blockly.Field | null;
 export declare const startsRow: (input: Blockly.Input) => boolean;
 /** Whether a block, or a value in it, is written on several lines. Such a block has a line of the script to itself. */
 export declare function tall(b: Blockly.Block): boolean;

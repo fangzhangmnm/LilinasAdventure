@@ -7,6 +7,7 @@ import { nextColour, SCENE_COLOURS } from "../src/scene-colours.ts";
 import { newProject } from "../src/starter.ts";
 import { Vm } from "../src/vm.ts";
 import { sceneJump } from "./scene-jump.mjs";
+import { listen } from "./told.mjs";
 
 let made = 0;
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
@@ -33,7 +34,7 @@ function make(cast, variables = [], first = null) {
   const voices = [];
   const speaker = { play: () => { const v = { done: false, set() {}, stop() { v.done = true; } }; voices.push(v); return v; } };
   const vm = new Vm({ sprites, variables, messages: [{ id: "m1", name: "开始" }], messagesShown: true, sounds: [{ id: "s1", name: "啵", data: "" }], framesPerSecond: 30 }, new Map([["c1", mask]]), () => 0.5, speaker);
-  vm.voices = voices; vm.told = []; vm.onWarning = (w) => vm.told.push(w.text);
+  vm.voices = voices; vm.told = []; listen(vm, vm.told);
   return vm;
 }
 const run = (vm, ticks = 1) => { for (let i = 0; i < ticks; i++) vm.tick(); };
@@ -258,7 +259,7 @@ test("the platform game with a title: two rounds, and nothing of the first is le
   const look = (c) => c.name === "平台" ? makeMask(22, 7, new Uint8Array(154).fill(1), 3) : c.name === "空" ? makeMask(1, 1, new Uint8Array(1), 1) : makeMask(16, 16, body, 3);
   const speaker = { play: () => { const v = { done: false, set() {}, stop() { v.done = true; } }; voices.push(v); return v; } };
   const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, look(c)])), random, speaker), told = [];
-  vm.onWarning = (w) => told.push(w.text);
+  listen(vm, told);
   const id = (name) => p.sprites.find((s) => s.name === name).id, who = (name) => vm.sprite(id(name)), value = (name) => vm.variables.get(`v-${name}`).value;
   const scenes = () => ["标题", "一局"].filter((name) => who(name).onStage).join("");
   const view = () => vm.cameraOf(who("一局"));
