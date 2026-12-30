@@ -137,5 +137,8 @@ export const CALCS: Readonly<Record<string, Calc>> = {
 export const calcOf = (type: string): Calc | undefined => (Object.hasOwn(CALCS, type) ? CALCS[type] : undefined);
 /** How this one works it out; undefined when it names a function that is not there. */
 export const runOf = (c: Calc, fn: unknown): Run | undefined => c.run ?? (Object.hasOwn(c.fns!, String(fn)) ? c.fns![String(fn)] : undefined);
+/** Which of its inputs have to be whole, counted from 0: with any other number there is no result. The rules themselves are in numeric.ts. */
+const WHOLE: Readonly<Record<string, readonly number[]>> = { gcd: [0, 1], lcm: [0, 1], besselj: [0], op_roundto: [1], op_factorial: [0], op_choosing: [0, 1], op_bits: [0, 1], op_bitnot: [0], op_tobase: [0], op_realharmonic: [0, 1] };
+export const wholeOf = (type: string, fn: unknown): readonly number[] => WHOLE[type === "op_fn2" ? String(fn) : type] ?? [];
 /** Its inputs, in the order in which they are handed over. */
 export const inputsOf = (c: Calc, fn: unknown): readonly string[] => c.inputs ?? (isCurve(fn) ? CURVES[fn].inputs.map(([name]) => name) : []);

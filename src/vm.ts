@@ -33,7 +33,7 @@
 // By hand: valueIn() and setValueIn() read and write what one sprite or clone has, that one alone. Clones are counted as they are made, so that the editor can
 // say which one it looks at; scripts cannot ask for that number.
 // created 2026-12-25 by Claude Code
-import { type Calc, calcOf, inputsOf, mod, runOf, series } from "./calc.ts";
+import { type Calc, calcOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
@@ -138,6 +138,8 @@ export function toNumber(v: Value): number {
   const n = Number(v.trim() === "" ? 0 : v);
   return Number.isNaN(n) ? 0 : n;
 }
+/** For a warning. */
+const short = (words: string): string => (words.length > 20 ? `${words.slice(0, 20)}…` : words);
 const clamp = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n));
 export function toBool(v: Value): boolean {
   if (typeof v === "boolean") return v;
@@ -151,11 +153,6 @@ function typed(program: Program, id: string): Value | null {
 }
 /** There is one value of it, not one in each clone. */
 const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
-/** One of these by its name, or else by its number, round and round. */
-function named(own: readonly string[], all: readonly { id: string; name: string }[], what: Value): string | undefined {
-  const name = textOf(what), count = parseInt(name, 10);
-  return own.find((o) => all.some((q) => q.id === o && q.name === name)) ?? own[(((count - 1) % own.length) + own.length) % own.length];
-}
 
 export interface VmSprite extends Pose, Tone {
   /** The sprite it is, or was cloned from. */
@@ -615,8 +612,16 @@ export class Vm {
     const s = t.sprite;
     const val = (name: string): Value => this.input(t, id, name);
     const number = (name: string): number => this.numberIn(s, id, n, name, val(name));
+    const truth = (name: string): boolean => this.truth(s, id, val(name));
+    const seconds = (): number => {
+      const x = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => Math.max(0, v));
+      if (x === Infinity) this.warn(s, id, "forever", T.warnForever);
+      return x;
+    };
+    const turn = (to: number): void => { if (Number.isFinite(to)) this.face(s, to); else this.warn(s, id, "infinite", T.warnNoDirection); };
     const still = (): boolean => !t.dead && (t.program()?.nodes.has(id) ?? false);
-    const move = (x: number, y: number): void => this.place(s, x, y);
+    const place = (who: Point, x: number, y: number): void => { if (Number.isFinite(x) && Number.isFinite(y)) this.place(who, x, y); else this.warn(s, id, "infinite", T.warnNowhere); };
+    const move = (x: number, y: number): void => place(s, x, y);
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
 
     switch (n.type) {
@@ -643,9 +648,9 @@ export class Vm {
         const d = number("STEPS"), a = ((90 - s.direction) * Math.PI) / 180;
         return move(s.x + d * cos(a), s.y + d * sin(a));
       }
-      case "motion_turnright": return this.face(s, s.direction + number("DEGREES"));
-      case "motion_turnleft": return this.face(s, s.direction - number("DEGREES"));
-      case "motion_point": return this.face(s, number("DIRECTION"));
+      case "motion_turnright": return turn(s.direction + number("DEGREES"));
+      case "motion_turnleft": return turn(s.direction - number("DEGREES"));
+      case "motion_point": return turn(number("DIRECTION"));
       case "motion_pointtowards": {
         const p = this.target(s, id, n.fields.TARGET);
         if (p) this.lookAt(s, p.x, p.y);
@@ -655,7 +660,7 @@ export class Vm {
       case "motion_goto": return move(number("X"), number("Y"));
       case "motion_gototarget": { const p = this.target(s, id, n.fields.TARGET); if (p) move(p.x, p.y); return; }
       case "motion_glide": {
-        const steps = Math.max(1, Math.round(number("SECS") * this.framesPerSecond));
+        const steps = Math.max(1, Math.round(seconds() * this.framesPerSecond));
         const x0 = s.x, y0 = s.y, x1 = number("X"), y1 = number("Y");
         for (let i = 1; i <= steps; i++) { yield; move(x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps); }
         return;
@@ -669,7 +674,7 @@ export class Vm {
 
       case "looks_say": { const v = val("TEXT"); s.bubble = v === "" ? null : textOf(v); return; }
       case "looks_sayfor": {
-        const v = val("TEXT"), secs = number("SECS");
+        const v = val("TEXT"), secs = seconds();
         const mine = v === "" ? null : textOf(v);
         s.bubble = mine;
         try { yield* this.pause(secs); } finally { if (s.bubble === mine) s.bubble = null; }
@@ -681,8 +686,8 @@ export class Vm {
         try { do yield; while (still() && mine !== null && s.bubble === mine); } finally { if (s.bubble === mine) s.bubble = null; } // over as well when it says something else by now
         return;
       }
-      case "looks_costume": if (this.masks.has(String(n.fields.COSTUME))) s.costumeId = String(n.fields.COSTUME); return;
-      case "looks_costumeby": { const c = named(s.costumeIds, this.costumes, val("COSTUME")); if (c !== undefined) s.costumeId = c; return; }
+      case "looks_costume": if (this.masks.has(String(n.fields.COSTUME))) s.costumeId = String(n.fields.COSTUME); else this.nobody(s, id); return;
+      case "looks_costumeby": { const c = this.named(s, id, n, "COSTUME", s.costumeIds, this.costumes, val("COSTUME"), T.warnNoCostume); if (c !== undefined) s.costumeId = c; return; }
       case "looks_nextcostume": s.costumeId = s.costumeIds[(s.costumeIds.indexOf(s.costumeId) + 1) % s.costumeIds.length]!; return;
       case "looks_changesize": this.resize(s, s.size + number("DELTA")); return;
       case "looks_setsize": this.resize(s, number("SIZE")); return;
@@ -712,30 +717,30 @@ export class Vm {
         return;
 
       case "control_wait": {
-        const secs = number("SECS");
+        const secs = seconds();
         return yield* secs > 0 ? this.pause(secs) : this.turn(t);
       }
       case "control_repeat":
-        for (let i = Math.round(number("TIMES")); i > 0 && still(); i--) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+        for (let i = this.takenAs(s, id, n, "TIMES", number("TIMES"), (v) => Math.max(0, Math.round(v))); i > 0 && still(); i--) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;
       case "control_forever":
         while (still()) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;
       case "control_while":
-        while (still() && toBool(val("COND"))) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+        while (still() && truth("COND")) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;
       case "control_dountil":
-        do { yield* this.inside(t, id, "DO"); yield* this.turn(t); } while (still() && !toBool(val("COND")));
+        do { yield* this.inside(t, id, "DO"); yield* this.turn(t); } while (still() && !truth("COND"));
         return;
       case "control_repeatuntil":
-        while (still() && !toBool(val("COND"))) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+        while (still() && !truth("COND")) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;
       case "control_waituntil":
-        while (still() && !toBool(val("COND"))) yield;
+        while (still() && !truth("COND")) yield;
         return;
       case "control_if": case "control_ifelse": {
-        if (toBool(val("COND"))) return yield* this.inside(t, id, "DO");
-        const holds = n.cases.find((q) => toBool(val(CASE + q)));
+        if (truth("COND")) return yield* this.inside(t, id, "DO");
+        const holds = n.cases.find((q) => truth(CASE + q));
         return yield* this.inside(t, id, holds === undefined ? ELSE : CASE_DO + holds);
       }
       case SWITCH: {
@@ -744,9 +749,10 @@ export class Vm {
       }
       case "control_clone": case "control_clonerelative": case "control_cloneabsolute": {
         const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
-        if (of && of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else if (of) {
+        if (!of) this.nobody(s, id); else if (of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else {
           const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
-          this.clone(of, s, from.x + by.x, from.y + by.y, this.given(t, id, n, of));
+          const x = from.x + by.x, y = from.y + by.y;
+          if (Number.isFinite(x) && Number.isFinite(y)) this.clone(of, s, x, y, this.given(t, id, n, of)); else this.warn(s, id, "infinite", T.warnNowhere);
         }
         return;
       }
@@ -779,7 +785,7 @@ export class Vm {
 
       case "scene_enter": case "scene_leave": {
         const who = n.fields.TARGET === MENU.self ? s : n.fields.TARGET === MENU.scene ? this.sceneOf(s) : this.original(n.fields.TARGET);
-        if (!who || who.kind === "app") this.warn(s, id, "app", T.warnAppStays);
+        if (!who && s.kind !== "app") this.nobody(s, id); else if (!who || who.kind === "app") this.warn(s, id, "app", T.warnAppStays);
         else if (n.type === "scene_enter") this.bringOn(who); else this.takeOff(who);
         return;
       }
@@ -790,16 +796,17 @@ export class Vm {
         return;
       }
 
-      case "camera_goto": this.follows.delete(this.sceneOf(s)!); this.place(this.cameraOf(s), number("X"), number("Y")); return;
+      case "camera_goto": this.follows.delete(this.sceneOf(s)!); place(this.cameraOf(s), number("X"), number("Y")); return;
       case "camera_gototarget": {
         const who = this.original(n.fields.TARGET);
-        if (who && !this.together(who, s)) this.warn(s, id, "elsewhere", T.warnElsewhere);
-        else if (who) { this.follows.delete(this.sceneOf(s)!); this.place(this.cameraOf(s), who.x, who.y); }
+        if (!who) this.nobody(s, id);
+        else if (!this.together(who, s)) this.warn(s, id, "elsewhere", T.warnElsewhere);
+        else { this.follows.delete(this.sceneOf(s)!); this.place(this.cameraOf(s), who.x, who.y); }
         return;
       }
       case "camera_follow": {
         const who = this.original(n.fields.TARGET);
-        if (!who) this.follows.delete(this.sceneOf(s)!);
+        if (!who) { this.follows.delete(this.sceneOf(s)!); if (n.fields.TARGET !== MENU.none) this.nobody(s, id); }
         else if (this.together(who, s)) this.follows.set(this.sceneOf(s)!, who.id);
         else this.warn(s, id, "elsewhere", T.warnElsewhere);
         return;
@@ -821,7 +828,7 @@ export class Vm {
   }
   /** What stands in the sockets for these parameters. */
   private handed(t: Thread, id: string, n: Node, params: readonly Param[]): [string, Value][] {
-    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? toBool(this.sorry(t.sprite, id)) : ""]);
+    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? this.sorry(t.sprite, id) : ""]);
   }
 
   /** What a block that makes a new one of `of` says its variables begin with. */
@@ -879,7 +886,7 @@ export class Vm {
     const program = t.program(), child = program?.nodes.get(program.nodes.get(id)?.inputs.MESSAGE ?? "");
     const name = child?.type === "la_message" ? null : textOf(this.input(t, id, "MESSAGE"));
     const message = name === null ? child!.fields.MESSAGE : this.messages.find((m) => sameName(m.name, name))?.id;
-    if (message === undefined) return [];
+    if (message === undefined) { this.warn(t.sprite, id, "name", T.warnNoMessage(name ?? "")); return []; }
     const key = String(message), was = this.sent.get(key);
     this.sent.set(key, { times: (was?.times ?? 0) + 1, frame: this.frame });
     const there = this.present(to);
@@ -890,8 +897,20 @@ export class Vm {
   /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */
   private soundFor(t: Thread, id: string): string | undefined {
     const program = t.program(), child = program?.nodes.get(program.nodes.get(id)?.inputs.SOUND ?? "");
-    if (child?.type === "la_sound") return this.sounds.find((q) => q.id === child.fields.SOUND)?.id;
-    return named(t.sprite.soundIds, this.sounds, this.input(t, id, "SOUND"));
+    if (child?.type === "la_sound") {
+      const picked = this.sounds.find((q) => q.id === child.fields.SOUND)?.id;
+      if (picked === undefined) this.nobody(t.sprite, id);
+      return picked;
+    }
+    return this.named(t.sprite, id, program!.nodes.get(id)!, "SOUND", t.sprite.soundIds, this.sounds, this.input(t, id, "SOUND"), T.warnNoSound);
+  }
+  /** One of these by its name, or else by its number, round and round. */
+  private named(s: VmSprite, id: string, n: Node, slot: string, own: readonly string[], all: readonly { id: string; name: string }[], what: Value, none: (name: string) => string): string | undefined {
+    const name = textOf(what), called = own.find((o) => all.some((q) => q.id === o && q.name === name));
+    if (called !== undefined) return called;
+    const count = readNumber(what);
+    if (count === null || !Number.isFinite(count) || !own.length) { this.warn(s, id, "name", none(name)); return undefined; }
+    return own[mod(this.takenAs(s, id, n, slot, count, Math.trunc) - 1, own.length)];
   }
   private startSound(t: Thread, id: string, until: boolean): Playing | undefined {
     const by = t.sprite, sound = this.soundFor(t, id);
@@ -901,7 +920,7 @@ export class Vm {
     const same = old && old.by === by && old.frame === this.frame && !old.voice.done;
     if (old && !same) old.voice.stop();
     const voice = same ? old.voice : this.speaker.play(sound, by);
-    if (!voice) { this.playing.delete(key); return undefined; }
+    if (!voice) { if (this.speaker !== NO_SPEAKER) this.warn(by, id, "silent", T.warnSilent); this.playing.delete(key); return undefined; }
     const now = { key, by, voice, until, frame: this.frame };
     this.playing.set(key, now);
     return now;
@@ -925,6 +944,7 @@ export class Vm {
   private cell(t: Thread, id: string, n: Node): Node | undefined {
     const c = t.program()?.nodes.get(n.inputs[CELL] ?? "");
     const constant = c && this.variables.get(this.varId(c))?.constant;
+    if (c && !this.variables.has(this.varId(c))) { this.nobody(t.sprite, id); return undefined; }
     if (c && isCellBlock(c.type) && !constant) return c;
     this.warn(t.sprite, id, "cell", constant ? T.warnConstant : T.warnNoCell);
     return undefined;
@@ -938,6 +958,7 @@ export class Vm {
     if (what === MENU.random) return { x: Math.round(camera.x + (this.random() - 0.5) * STAGE_W), y: Math.round(camera.y + (this.random() - 0.5) * STAGE_H) };
     const o = this.original(what);
     if (o && !this.together(o, s)) { this.warn(s, blockId, "elsewhere", T.warnElsewhere); return null; }
+    if (!o) this.nobody(s, blockId);
     return o && o !== s ? o : null;
   }
   private bounce(s: VmSprite): void {
@@ -977,6 +998,8 @@ export class Vm {
     const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : this.sorry(s, id); };
     const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typed(program, c) : null) ?? val(name); };
     const number = (name: string): number => this.numberIn(s, id, n, name, val(name));
+    const truth = (name: string): boolean => this.truth(s, id, val(name));
+    const place = (name: string, least: number): number => this.takenAs(s, id, n, name, number(name), (v) => Math.max(least, Math.round(v)));
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]));
     const ordered = (holds: (c: number) => boolean): boolean => {
       const c = order(either("A"), either("B"));
@@ -993,8 +1016,8 @@ export class Vm {
       case "looks_size": return s.size;
       case "sound_volume": return s.volume;
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
-      case "sensing_touchingcategory": return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
-      case "sensing_touching": return this.touching(s, n.fields.TARGET);
+      case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
+      case "sensing_touching": if (!this.original(n.fields.TARGET) && n.fields.TARGET !== MENU.edge && n.fields.TARGET !== MENU.mouse) this.nobody(s, id); return this.touching(s, n.fields.TARGET);
       case "sensing_touchingxy": return s.visible && this.inPlay(s) && hit(s, this.mask(s), number("X"), number("Y"));
       case "sensing_key": {
         const key = String(n.fields.KEY);
@@ -1029,21 +1052,26 @@ export class Vm {
       case "op_ge": return ordered((c) => c >= 0);
       case "op_le": return ordered((c) => c <= 0);
       case "op_ne": return !isEqual(either("A"), either("B"));
-      case "op_approx": return reckon((a, b) => Number(isApprox(a, b)), "A", "B") === 1;
-      case "op_choose": return either(toBool(val("COND")) ? "A" : "B"); // the other one is not worked out
-      case "op_and": return toBool(val("A")) && toBool(val("B"));
-      case "op_or": return toBool(val("A")) || toBool(val("B"));
-      case "op_not": return !toBool(val("A"));
+      case "op_approx": {
+        const a = either("A"), b = either("B");
+        if (typeof a !== "string" && typeof b !== "string") return isApprox(Number(a), Number(b));
+        this.warn(s, id, "order", T.warnNoApprox);
+        return false;
+      }
+      case "op_choose": return either(truth("COND") ? "A" : "B"); // the other one is not worked out
+      case "op_and": return truth("A") && truth("B");
+      case "op_or": return truth("A") || truth("B");
+      case "op_not": return !truth("A");
       case "op_gate": {
-        const a = toBool(val("A")), b = toBool(val("B")), gate = n.fields.GATE;
+        const a = truth("A"), b = truth("B"), gate = n.fields.GATE;
         return gate === "xor" ? a !== b : gate === "xnor" ? a === b : gate === "nand" ? !(a && b) : !(a || b);
       }
       case "op_length": return [...textOf(val("A"))].length;
       case "op_part": {
-        const all = [...textOf(val("A"))], many = clamp(Math.round(number("B")), 0, all.length);
+        const all = [...textOf(val("A"))], many = Math.min(place("B", 0), all.length);
         return (n.fields.SIDE === "last" ? all.slice(all.length - many) : all.slice(0, many)).join("");
       }
-      case "op_substring": return [...textOf(val("A"))].slice(Math.max(0, Math.round(number("B")) - 1), Math.max(0, Math.round(number("C")))).join("");
+      case "op_substring": return [...textOf(val("A"))].slice(place("B", 1) - 1, place("C", 0)).join("");
       case "op_has": {
         const text = textOf(val("A")), what = textOf(val("B")), how = n.fields.HOW;
         return how === "start" ? text.startsWith(what) : how === "end" ? text.endsWith(what) : text.includes(what);
@@ -1052,7 +1080,7 @@ export class Vm {
       case "op_count": return countText(textOf(val("A")), textOf(val("B")));
       case "op_replace": return replaceText(textOf(val("A")), textOf(val("B")), textOf(val("C")));
       case "op_recase": { const text = textOf(val("A")), how = n.fields.HOW; return how === "upper" ? text.toUpperCase() : how === "lower" ? text.toLowerCase() : text.trim(); }
-      case "op_frombase": { const y = fromBase(String(val("A")), Number(n.fields.FN)); if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult); return y; }
+      case "op_frombase": { const a = textOf(val("A")), base = String(n.fields.FN), y = fromBase(a, Number(base)); if (Number.isNaN(y)) this.warn(s, id, "result", T.warnDigits(short(a), base)); return y; }
       case "op_join": return textOf(val("A")) + textOf(val("B"));
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
       case "op_sum": case "op_product": case "op_integral": case "op_derivative": case "op_solve": {
@@ -1071,26 +1099,29 @@ export class Vm {
         this.warn(s, id, "outside", T.warnOutside);
         return 0;
       }
-      case "data_get": case CONSTANT_BLOCK: return this.read(s, n);
+      case "data_get": case CONSTANT_BLOCK: if (!this.variables.has(this.varId(n))) this.nobody(s, id); return this.read(s, n);
       case "argument_reporter_string_number": case "argument_reporter_boolean": {
         const v = this.args.get(n.ref);
         if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);
         return v ?? 0;
       }
-      default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.fields.FN, val) : ""; }
+      default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.type, n.fields.FN, val) : ""; }
     }
   }
-  private calculated(s: VmSprite, id: string, c: Calc, fn: unknown, val: (name: string) => Value): Value {
+  private calculated(s: VmSprite, id: string, c: Calc, type: string, fn: unknown, val: (name: string) => Value): Value {
     const run = runOf(c, fn);
     if (!run) throw new Error(`no function ${String(fn)}`);
-    return this.reckon(s, id, run, inputsOf(c, fn).map((name, i) => [T.nthSlot(i + 1), val(name)]));
+    const given = inputsOf(c, fn).map((name, i) => [T.nthSlot(i + 1), val(name)] as const), x = given.map(([, v]) => readNumber(v) ?? 0);
+    if (type === "op_fn3" && fn === "clamp" && x[1]! > x[2]!) this.warn(s, id, "ends", T.warnEnds);
+    const odd = wholeOf(type, fn).filter((i) => !Number.isNaN(x[i]) && !Number.isSafeInteger(x[i]));
+    return this.reckon(s, id, run, given, odd.length ? T.warnNeedsWhole(given[odd[0]!]![0]) : undefined);
   }
   /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
-  private reckon(s: VmSprite, id: string, run: (...x: number[]) => number | string, given: readonly (readonly [string, Value])[]): Value {
+  private reckon(s: VmSprite, id: string, run: (...x: number[]) => number | string, given: readonly (readonly [string, Value])[], reason: string = T.warnBlockNoResult): Value {
     const x = given.map(([slot, v]) => { const n = readNumber(v); if (n === null) this.notNumber(s, id, slot, v); return n ?? 0; });
     if (x.some(Number.isNaN)) return NaN;
     const y = run(...x);
-    if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult);
+    if (Number.isNaN(y)) this.warn(s, id, "result", reason);
     return y;
   }
   /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
@@ -1100,17 +1131,31 @@ export class Vm {
     else if (Number.isNaN(x)) this.warn(s, id, "NaN", T.warnNaN);
     return x || 0;
   }
+  /** The number a block goes by when it can do nothing with quite this one. Said, unless that is only the last digits. */
+  private takenAs(s: VmSprite, id: string, n: Node, name: string, x: number, as: (x: number) => number): number {
+    const y = as(x) + 0; // never -0
+    if (!isApprox(x, y)) { const slot = T.nthSlot(Object.keys(n.inputs).indexOf(name) + 1); this.warn(s, id, `as ${name}`, T.warnTakenAs(slot, textOf(x), textOf(y))); }
+    return y;
+  }
+  /** Whether a condition holds. Words are neither yes nor no: that is said, and they go by the rule of toBool. */
+  private truth(s: VmSprite, id: string, v: Value): boolean {
+    const holds = toBool(v);
+    if (typeof v === "string") this.warn(s, id, "condition", T.warnCondition(short(v), holds));
+    return holds;
+  }
+  /** What a menu is set to is not there, or there was nothing to pick. */
+  private nobody(s: VmSprite, id: string): void { this.warn(s, id, "nobody", T.warnNobody); }
   private warn(s: VmSprite, blockId: string, why: string, text: string): void {
     this.onDiagnostic({ severity: "warning", who: s.id, where: blockId, why, text });
   }
   /** Nothing stands in a slot that was read: the program is not finished there. It goes on as if with no. */
-  private sorry(s: VmSprite, blockId: string): Value {
+  private sorry(s: VmSprite, blockId: string): boolean {
     this.warn(s, blockId, "sorry", T.warnSorry);
-    return "";
+    return false;
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = String(got);
-    this.warn(s, blockId, `slot ${slot}`, words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, words.length > 20 ? `${words.slice(0, 20)}…` : words));
+    this.warn(s, blockId, `slot ${slot}`, words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;

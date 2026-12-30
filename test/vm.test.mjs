@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
+import { MENU } from "../src/vm.ts";
 import { APP_VERSION } from "../src/version.ts";
 import { textOf } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
@@ -736,4 +737,26 @@ test("what does something with a number says so when it gets words, which slot, 
   assert.deepEqual(does(block("motion_move", { STEPS: " 7 " })), [7]); assert.deepEqual(does(block("motion_move", { STEPS: block("op_equals", { A: 1, B: 1 }) })), [1]);
   const vm = make([]), told = []; listen(vm, told);
   assert.equal(vm.report("A", block("op_part", { A: "hello", B: "abc" }, { SIDE: "first" })), ""); assert.match(told[0], /第 2 个槽/);
+});
+
+test("nothing goes wrong without a word: what could not be done, and what was taken for another number", () => {
+  const inf = () => block("op_divide", { A: 1, B: 0 }), loud = { play: () => null };
+  const why = (b, look = (s) => s.x, ticks = 3) => { const vm = make([flag(b)], [], [], undefined, {}, loud), told = []; listen(vm, told, (w) => w.why); vm.greenFlag(); run(vm, ticks); return [look(vm.sprite("A"), vm), ...told]; };
+  const go = () => block("motion_changex", { DX: 1 }), costume = (s) => s.costumeId;
+  assert.deepEqual(why(block("motion_goto", { X: inf(), Y: 5 }), (s) => [s.x, s.y]), [[0, 0], "infinite"]); assert.deepEqual(why(block("motion_point", { DIRECTION: inf() }), (s) => s.direction), [90, "infinite"]);
+  assert.deepEqual(why(block("control_cloneabsolute", { X: inf(), Y: 0 }, { TARGET: "_self_" }), (s, vm) => count(vm)), [2, "infinite"]);
+  assert.deepEqual(why(stack(block("control_wait", { SECS: inf() }), go())), [0, "forever"]); assert.deepEqual(why(stack(block("control_wait", { SECS: -1 }), go())), [1, "as SECS"]);
+  for (const [n, rounds, ...w] of [[2.5, 3, "as TIMES"], [-1, 0, "as TIMES"], [2, 2], [2.9999999999999996, 3]]) assert.deepEqual(why(block("control_repeat", { TIMES: n, DO: go() }), undefined, 9), [rounds, ...w]);
+  for (const [n, is, ...w] of [[2, "c2"], [3, "c1"], [0, "c2"], [1.9, "c1", "as COSTUME"], ["2abc", "c1", "name"], ["2", "c2"], [block("op_divide", { A: 0, B: 0 }), "c1", "result", "name"]]) assert.deepEqual(why(block("looks_costumeby", { COSTUME: n }), costume), [is, ...w]);
+  for (const b of [block("sound_play", { SOUND: "nope" }), block("sound_stop", { SOUND: "nope" }), block("event_broadcast", { MESSAGE: "nope" })]) assert.deepEqual(why(b), [0, "name"]);
+  assert.deepEqual(why(block("sound_play", { SOUND: "pop" })), [0, "silent"]); assert.deepEqual(why(block("event_broadcast", { MESSAGE: "go" })), [0]);
+  for (const t of ["motion_gototarget", "motion_pointtowards", "control_clone", "camera_gototarget", "camera_follow", "scene_enter"]) assert.deepEqual(why(block(t, {}, { TARGET: "-" })), [0, "nobody"], t);
+  assert.deepEqual(why(block("camera_follow", {}, { TARGET: MENU.none })), [0]);
+  assert.deepEqual(why(block("control_if", { COND: block("op_join", { A: "假", B: "" }), DO: go() })), [1, "condition"]); assert.deepEqual(why(block("control_if", { COND: 1, DO: go() })), [1]);
+});
+test("what has no result says why", () => {
+  const said = (b, value, text) => { const vm = make([]), told = []; listen(vm, told); assert.deepEqual(vm.report("A", b), value); assert.equal(told.length, text ? 1 : 0); if (text) assert.match(told[0], text); };
+  said(block("op_fn2", { A: 4, B: 1.5 }, { FN: "gcd" }), NaN, /第 2 个槽 要整数/); said(block("op_factorial", { A: -1 }, { FN: "single" }), NaN, /算不出数/); said(block("op_frombase", { A: "zz" }, { FN: "16" }), NaN, /不是 16 进制/);
+  said(block("op_fn3", { A: 5, B: 10, C: 0 }, { FN: "clamp" }), 0, /下限比上限大/); said(block("op_approx", { A: block("op_join", { A: "1", B: "" }), B: 1 }), false, /只比两个数/); said(block("op_approx", { A: "1", B: 1 }), true);
+  said(block("op_substring", { A: "hello", B: 0, C: 2 }), "he", /当 1 算/); said(block("op_part", { A: "hello", B: 99 }, { SIDE: "first" }), "hello"); said(block("op_substring", { A: "hello", B: 3, C: 1 }), "");
 });

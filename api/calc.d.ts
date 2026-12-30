@@ -185,6 +185,7 @@ export declare const CALCS: Readonly<Record<string, Calc>>;
 export declare const calcOf: (type: string) => Calc | undefined;
 /** How this one works it out; undefined when it names a function that is not there. */
 export declare const runOf: (c: Calc, fn: unknown) => Run | undefined;
+export declare const wholeOf: (type: string, fn: unknown) => readonly number[];
 /** Its inputs, in the order in which they are handed over. */
 export declare const inputsOf: (c: Calc, fn: unknown) => readonly string[];
 export {};

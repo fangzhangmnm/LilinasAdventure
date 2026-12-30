@@ -272,6 +272,8 @@ export declare class Vm {
     private broadcast;
     /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */
     private soundFor;
+    /** One of these by its name, or else by its number, round and round. */
+    private named;
     private startSound;
     /** Volume or effects of this one changed: heard at once in what it is playing. */
     private retune;
@@ -291,6 +293,12 @@ export declare class Vm {
     private reckon;
     /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
     private numberIn;
+    /** The number a block goes by when it can do nothing with quite this one. Said, unless that is only the last digits. */
+    private takenAs;
+    /** Whether a condition holds. Words are neither yes nor no: that is said, and they go by the rule of toBool. */
+    private truth;
+    /** What a menu is set to is not there, or there was nothing to pick. */
+    private nobody;
     private warn;
     /** Nothing stands in a slot that was read: the program is not finished there. It goes on as if with no. */
     private sorry;

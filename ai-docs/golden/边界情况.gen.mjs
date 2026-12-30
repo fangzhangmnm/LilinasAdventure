@@ -107,7 +107,7 @@ r=head(x2,r,w2,'null、undefined、None',amber);
 r=lines(x2,r,w2,[
  '没有这种值。值只有三种：数、文字、真假。',
  '空着没填的条件格照 Lean 的 sorry：照样跑，出 warning。',
- '读一个已经不在的变量，得 0，没有 warning。','「没有数据」和 0 现在分不开，要不要加缺失值没定。']);
+ '读一个已经不在的变量，得 0，出 warning。','「没有数据」和 0 现在分不开，要不要加缺失值没定。']);
 y=Math.max(left,r+G);
 
 const x=i=>M+i*(C+G),fn=(f,a)=>block('op_fn1',{A:a},{FN:f}),fn2=(f,a,b)=>block('op_fn2',{A:a,B:b},{FN:f}),pick=c=>block('op_choose',{COND:c,A:'做',B:'不做'});
@@ -121,7 +121,7 @@ let a=cases(x(0),y,'NaN：没有算出数',red,[
 a=cases(x(0),a,'无穷和负零',blue,[
  ['1 ÷ 0',inf,'不出 warning'],['−1 ÷ 0',op('divide',-1,0)],['∞ = ∞',op('equals',inf,inf)],['1 ÷ ∞',op('divide',1,inf)],['ln 0',fn('ln',0)],['10 的 400 次方',op('power',10,400),'大过双精度'],
  ['0 × −1',neg0,'其实是 −0'],['1 ÷ (0 × −1)',op('divide',1,neg0),'这里露馅'],
-],['移到 ∞ 的位置：原地不动，不出 warning。']);
+],['移到 ∞ 的位置：原地不动。等 ∞ 秒：一直等。都出 warning。']);
 a=cases(x(0),a,'空着没填的槽（sorry）',red,[
  ['不成立〔　〕',op('not',undefined),'空的当假'],['真 且〔　〕',op('and',yes,undefined)],['真 或〔　〕',op('or',yes,undefined),'没读到，不提醒'],['如果〔　〕',pick(undefined)],
 ],['空的条件格是程序还没写完：照样跑，读到时提醒。','文字格里的空文字「」是一个值，不算没填。']);
@@ -136,14 +136,14 @@ b=cases(x(1),b,'比大小',purple,[
 ],['照 Julia 的 <。数和文字比，Julia 会报错停下，','这里算不成立，出 warning。']);
 let c=cases(x(2),y,'什么算真',amber,[
  ['如果 0',pick(0)],['如果「」',pick('')],['如果「0」',pick('0')],['如果「false」',pick('false'),'不分大小写'],['如果「0.0」',pick('0.0'),'文字，不是 0'],['如果「 」',pick(' '),'一个空格'],['如果「假」',pick('假'),'只认 false'],['如果 −1',pick(-1)],
-],['算假的只有 0、NaN、空文字、「0」、「false」和假。']);
+],['算假的只有 0、NaN、空文字、「0」、「false」和假。','条件本来要真假，接到文字就出 warning。']);
 c=cases(x(2),c,'数的边角',ink,[
  ['0.1 + 0.2',op('add',.1,.2),'显示 10 位'],['0.1 + 0.2 = 0.3',op('equals',op('add',.1,.2),.3),'比的是全部位数'],['2⁵³ + 1 = 2⁵³',op('equals',op('add',2**53,1),2**53),'丢了个位'],
  ['2.5 四舍五入',op('round',2.5),'Python、Julia 得 2'],['−2.5 四舍五入',op('round',-2.5),'一半往上'],['−7 除以 3 的余数',op('mod',-7,3),'跟着除数的正负'],['7 除以 −3 的余数',op('mod',7,-3)],['−7 除以 3 的商',op('quotient',-7,3),'往下取'],
  ['0 的 0 次方',op('power',0,0)],['−8 的 1/3 次方',op('power',-8,op('divide',1,3))],['−8 的立方根',op('root',-8,3),'和上一行不同'],['171!',op('factorial',171,undefined,{FN:'single'}),'大过双精度'],
 ]);
 c=head(x(2),c,C,'没定的',red);
-c=lines(x(2),c,C,['缺失值（没测到的数据）等有了列表和统计再看。','悄悄处理的还有哪些该出声：见隐含行为普查第六节。','列表、复数、矩阵有了以后，相等怎么算。']);
+c=lines(x(2),c,C,['缺失值（没测到的数据）等有了列表和统计再看。','error 怎么分、停到哪里：工单第 8 刀专门谈。','列表、复数、矩阵有了以后，相等怎么算。']);
 
 const H=Math.max(a,b,c+G)+39,note='出处  src/vm.ts、values.ts、numeric.ts、number-text.ts  ·  没定的见 workorders/values-errors.md',stamp='Claude Code · 2026-12-29 美东';
 line(M,H-39,W-M,H-39,ink);text(M,H-14,note,15,muted);text(W-M,H-14,stamp,14,muted,500,'end');
