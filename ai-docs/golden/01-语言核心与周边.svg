@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" role="img" aria-label="语言核心与周边" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title>语言核心与周边</title><desc>把一段程序搬到别的宿主。哪些规则跟着它走，哪些能力要由新环境提供？</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 由手册.gen.mjs 生成 -->
+<rect x="0" y="0" width="1440" height="900" rx="0" fill="#f4f7fa" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="48" y="47" font-size="18" fill="#225cb0" font-weight="700" text-anchor="start">莉莉娜   /   语言与积木   ·   v0.2.75</text>
+<text x="1392" y="47" font-size="20" fill="#476174" font-weight="700" text-anchor="end">01    /    03</text>
+<text x="48" y="104" font-size="40" fill="#19324a" font-weight="800" text-anchor="start">语言核心与周边</text>
+<text x="48" y="145" font-size="22" fill="#476174" font-weight="500" text-anchor="start">把一段程序搬到别的宿主。哪些规则跟着它走，哪些能力要由新环境提供？</text>
+<rect x="48" y="176" width="1344" height="244" rx="17" fill="#e2edf7" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="68" y="195" width="125" height="36" rx="9" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="130.5" y="220" font-size="18" fill="white" font-weight="700" text-anchor="middle">语言核心</text>
+<text x="216" y="220" font-size="22" fill="#19324a" font-weight="700" text-anchor="start">换掉舞台，仍要读得懂同一段程序</text>
+<rect x="68" y="249" width="420" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
+<rect x="84" y="269" width="6" height="70" rx="3" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="108" y="292" font-size="24" fill="#225cb0" font-weight="700" text-anchor="start">基本控制</text>
+<text x="108" y="331" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">顺序、分支、循环、退出</text>
+<rect x="510" y="249" width="420" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
+<rect x="526" y="269" width="6" height="70" rx="3" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="550" y="292" font-size="24" fill="#225cb0" font-weight="700" text-anchor="start">名字、值与作用域</text>
+<text x="550" y="331" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">表达式、赋值、参数和局部名字</text>
+<rect x="952" y="249" width="420" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
+<rect x="968" y="269" width="6" height="70" rx="3" fill="#225cb0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="992" y="292" font-size="24" fill="#225cb0" font-weight="700" text-anchor="start">例程、协程与消息</text>
+<text x="992" y="331" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">调用、广播、等待、打断</text>
+<text x="68" y="396" font-size="19" fill="#225cb0" font-weight="650" text-anchor="start">各主题共用接线规则。失去来源的线自动断开，接收槽留空。第 2 页对照规则与当前实现。</text>
+<path d="M 720 420 L 720 450" fill="none" stroke="#88a6bf" stroke-width="3"/>
+<rect x="48" y="450" width="1344" height="104" rx="17" fill="#233f5b" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="74" y="491" font-size="25" fill="white" font-weight="700" text-anchor="start">运行时</text>
+<text x="74" y="526" font-size="18" fill="#bddcfb" font-weight="500" text-anchor="start">vm.ts</text>
+<text x="245" y="490" font-size="22" fill="white" font-weight="500" text-anchor="start">执行脚本、保存调用栈、安排下一拍、投递消息。时钟和随机源需要明确约定。</text>
+<text x="245" y="526" font-size="18" fill="#d6e6f2" font-weight="500" text-anchor="start">当前同一个 VM 还操作角色、镜头和碰撞。这里按职责读，代码尚未拆成这些包。</text>
+<path d="M 258 554 L 258 584" fill="none" stroke="#88a6bf" stroke-width="3"/>
+<path d="M 720 554 L 720 584" fill="none" stroke="#88a6bf" stroke-width="3"/>
+<path d="M 1182 554 L 1182 584" fill="none" stroke="#88a6bf" stroke-width="3"/>
+<rect x="48" y="584" width="428" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
+<rect x="64" y="604" width="6" height="70" rx="3" fill="#067766" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="88" y="627" font-size="24" fill="#067766" font-weight="700" text-anchor="start">可移植的计算</text>
+<text x="88" y="666" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">根号、三角、插值、求和与求积</text>
+<rect x="506" y="584" width="428" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
+<rect x="522" y="604" width="6" height="70" rx="3" fill="#99500a" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="546" y="627" font-size="24" fill="#99500a" font-weight="700" text-anchor="start">宿主提供的世界</text>
+<text x="546" y="666" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">角色、坐标、碰撞、输入、声音</text>
+<rect x="964" y="584" width="428" height="111" rx="14" fill="white" stroke="#dae4eb" stroke-width="2" stroke-dasharray="none"/>
+<rect x="980" y="604" width="6" height="70" rx="3" fill="#7041a0" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1004" y="627" font-size="24" fill="#7041a0" font-weight="700" text-anchor="start">编辑与观察</text>
+<text x="1004" y="666" font-size="19" fill="#19324a" font-weight="500" text-anchor="start">积木商城、变量板、读数、搜索</text>
+<rect x="48" y="723" width="1344" height="88" rx="14" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="71" y="760" font-size="20" fill="#225cb0" font-weight="700" text-anchor="start">读一条线</text>
+<text x="240" y="760" font-size="24" fill="#19324a" font-weight="700" text-anchor="start">鼠标 x     →     sin ( x )     →     说出结果</text>
+<text x="240" y="793" font-size="19" fill="#476174" font-weight="500" text-anchor="start">指针位置和说话泡泡依赖舞台。中间计算只用传进来的数。四则运算可以出现在多个主题里。</text>
+<path d="M 48 838 L 1392 838" fill="none" stroke="#d5dfe7" stroke-width="3"/>
+<text x="48" y="874" font-size="16" fill="#476174" font-weight="500" text-anchor="start">职责图  ·  src/vm.ts、calc.ts、project.ts、block-defs.ts  /  语言单与接线通则</text>
+<text x="1392" y="874" font-size="15" fill="#476174" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
+</svg>

@@ -4,6 +4,8 @@
 
 ## 设计从哪里接
 
+看大局先查[语言与积木手册](golden/README.md)。语言核心与周边、接线和作用域、积木索引分三页，另有离线交互样稿。改图和核对注册表也从那里接。
+
 从[仓主的定位](talk/20261229-positioning.md#箴言)和[做出猫猫那一级游戏的目标](workorders/play.md#第-23-刀)看取舍。[游戏设计与边界](workorders/play.md)一次谈一题，讨论不挡施工。主线分[语言](workorders/language.md)、[碰撞与世界引擎](workorders/engine.md)、[编辑手感](workorders/ux.md)。先找已有设计。Scratch 已有的行为对照 scratch-vm 源码，超出它的部分回原单看仓主决定。
 
 | 要做什么 | 查哪里 |

@@ -1,0 +1,253 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。按 v0.2.75 的固定积木入口制作的独立讨论样稿。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>莉莉娜 · 语言与积木手册</title>
+<style>
+:root{--ink:#20344b;--dim:#52687c;--rule:#cdd9e1;--paper:#f1f5f7;--blue:#225db0;--green:#067967;--rest:#f9fbfc}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,"Microsoft YaHei","PingFang SC",sans-serif}button,input,select{font:inherit;color:inherit;border:1px solid var(--rule);background:white;border-radius:8px;min-height:36px;padding:5px 9px;max-width:100%}button,select{cursor:pointer;font-weight:600;touch-action:manipulation}input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #e58416;outline-offset:2px}button:hover,select:hover{border-color:var(--blue)}
+h1,h2,h3,p{margin:0}h1{font-size:20px;letter-spacing:.05em}h2{font-size:17px}small,.small{color:var(--dim);font-size:13px;line-height:1.6}.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.between{justify-content:space-between}header{padding:13px 24px;background:white;border-bottom:1px solid var(--rule)}header b{font-size:13px;color:var(--green);margin-left:6px}main{display:grid;grid-template-columns:268px minmax(0,1fr);max-width:1230px;margin:auto;height:calc(100dvh - 62px)}
+aside{background:white;display:flex;flex-direction:column;border:1px solid var(--rule);border-top:none;min-height:0}#bar{padding:15px 12px 10px;border-bottom:1px solid var(--rule)}#presets{display:flex;gap:3px;background:#e8eef4;padding:3px;border-radius:11px;margin:9px 0}#presets button{flex:1;padding:4px 0;font-size:14px;border:none;background:none;color:var(--dim)}#presets button[aria-pressed=true]{background:var(--blue);color:white}#find{width:100%;background:var(--rest);min-height:40px}#shelf{overflow:auto;min-height:0;flex:1;padding:2px 9px 24px;scrollbar-width:thin}#count{font-variant-numeric:tabular-nums}section{border-bottom:1px solid #e0e7ed;padding:6px 0}section:last-child{border:none}.package{display:flex;align-items:center;gap:4px}.package button{text-align:left;background:transparent;border:none;flex:1;font-size:15px;padding:7px 3px;display:flex;align-items:center;gap:8px;min-height:40px}.package button:before{content:"";height:22px;width:7px;border-radius:3px;background:var(--c)}.package button[aria-expanded=true]{color:var(--c)}.package button span{margin-left:auto;color:var(--dim);font-size:12px}.package select{font-size:13px;padding:4px 2px 4px 6px;background:var(--rest);min-height:34px}.closed{opacity:.65}.item{width:100%;font-size:14px;text-align:left;font-weight:600;margin:3px 0;border:1px solid transparent;border-radius:8px;display:flex;align-items:center;gap:4px;justify-content:space-between;background:color-mix(in srgb,var(--c) 8%,white);color:var(--c);padding:7px 10px;min-height:39px}.item span{font-size:12px;font-weight:500}.item:hover,.item[aria-current=true]{border-color:var(--c)}.item[aria-current=true]{background:var(--c);color:#fff}.sub{font-size:12px;color:var(--dim);padding:8px 4px 2px}.empty{color:var(--dim);padding:14px 5px}.hint{background:#fff5dc;border:1px solid #e4bc66;border-radius:9px;padding:10px 13px;margin-top:14px;font-size:14px;color:#774409}
+article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.preview{background:white;border:1px solid var(--rule);border-radius:16px;overflow:hidden}.pad{padding:17px 21px}.work{background:#fbfcfe;border-block:1px solid #dde6ed;padding:28px 24px;min-height:245px;overflow-x:auto;display:flex;align-items:center}#script{width:max-content;min-width:min(100%,300px)}.block{color:white;border-radius:9px;background:var(--c);border:2px solid color-mix(in srgb, var(--c) 76%, black);width:max-content;display:flex;align-items:center;gap:6px;min-height:44px;padding:5px 10px;font-size:16px;font-weight:650;position:relative;margin-top:-1px}.block select{font-weight:700;background:color-mix(in srgb, var(--c) 81%,black);color:white;border-color:#ffffff80;padding:3px 6px;max-width:320px}.block option{color:var(--ink);background:white}.block input:placeholder-shown{border:2px dashed #ffac56;background:#fff7e2}.block input{color:#243647;background:white;border:1px solid #0003;min-height:32px;border-radius:20px;text-align:center;padding:2px 6px;font-weight:600}.hat{border-radius:19px 19px 8px 8px;font-size:14px;background:#a95b05;border-color:#8c4907;min-height:36px}.output{border-radius:26px}.inside{border-left:10px solid var(--c);padding:3px 0 3px 16px;margin-left:0}.foot{height:9px;width:90px;background:var(--c);border-radius:0 0 6px 6px}.asideBlock{margin-top:15px;display:flex;align-items:center;gap:10px;border:2px dashed #bb8030;border-radius:12px;padding:8px;color:#744400;background:#fff6df}.asideBlock small{color:inherit}.single{margin:10px 0}.caption{font-size:13px;color:var(--dim);margin-bottom:9px}.preview h2{font-size:20px}.tag{border-radius:7px;color:var(--c);background:color-mix(in srgb,var(--c) 9%,white);padding:4px 9px;font-weight:650;font-size:13px}#explain{font-size:15px;line-height:1.7;max-width:51em}#info{font-size:13px;color:var(--dim);margin-top:10px}#try{margin:0 0 16px}#try button{font-size:14px}#try button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.under{margin:18px 0 0;padding:0 3px}.under h3{font-size:15px;margin-bottom:5px}.under p{font-size:14px;max-width:51em;color:var(--dim)}#scope{padding-left:8px}.thin{min-height:32px;font-size:13px}.panelNote{padding:9px 13px;border-top:1px solid var(--rule)}#pkgNote{min-height:20px;margin:6px 2px 0}button:disabled{color:#8897a1;cursor:default}
+@media(max-width:790px){main{grid-template-columns:224px minmax(0,1fr)}article{padding:14px}.work,.pad{padding:15px}header{padding:12px}.block{font-size:14px}.item{font-size:13px}#bar{padding:10px 9px}#shelf{padding-inline:7px}}
+@media(max-width:640px){header{padding:9px 12px}header .small{display:none}main{display:flex;height:auto;flex-direction:column}aside{height:42dvh;min-height:260px;max-height:390px}#bar{display:grid;grid-template-columns:1fr 1fr;gap:6px}#bar .line{grid-column:1/-1}#presets{margin:0}#presets button{font-size:13px}#pkgNote,.panelNote{display:none}.work{min-height:165px}article{overflow:visible;padding:12px}#try{margin-bottom:10px}#try button{font-size:13px}#find{font-size:14px;min-width:0}.package{gap:14px}.block input{max-width:120px}.preview h2{font-size:17px}.pad,.work{padding:12px}.line{gap:6px}}
+.mathbox{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-bottom:14px}.mathbox select{font-size:14px}.mathShape{display:flex;align-items:center;gap:6px;padding:13px 16px;background:#087663;border:2px solid #075545;color:white;border-radius:21px;width:max-content;font-size:21px;font-weight:600}.mathShape input{font:600 18px/1.2 system-ui;color:#164439;text-align:center;border-radius:12px;min-height:40px;max-width:none;padding:4px 5px;border-color:#06584a}.rad{display:flex;align-items:stretch;position:relative;margin:8px 2px 2px}.rad>svg{position:absolute;left:0;top:0;width:29px;height:100%;overflow:visible}.overbar{border-top:3px solid white;padding:9px 4px 2px 6px;margin-left:28px;display:flex;align-items:center}.fraction{display:grid;grid-template-columns:1fr;text-align:center;align-items:center;justify-items:center;gap:6px}.fraction:before{content:"";height:2.5px;width:100%;background:white;grid-row:2}.powers{display:flex;align-items:center;gap:6px;padding:0 4px}.mathShape sup{font-size:17px;align-self:flex-start;margin:-6px 1px 0 -4px}.mathShape .index{align-self:flex-start;margin-top:-7px;margin-right:-16px;z-index:1}.mathShape .index input,.mathShape .exp input{min-height:32px;height:32px;font-size:15px;width:38px!important}.mathShape .exp{align-self:flex-start}.mathShape .base{margin-top:17px}.mathShape input:focus{outline:3px solid #ffc972}.mathbox label{font-size:14px;color:var(--dim)}.topic{font-size:12px;color:var(--dim);font-weight:550;padding:7px 3px 4px}.line .mathbox{gap:5px}.mathShape .rad input{min-height:36px}.mathShape .index input{min-height:32px}.block .muted{font-weight:500;font-size:13px}
+[hidden]{display:none!important}#maps{margin:12px auto;width:min(100%,1440px);overflow:auto}#maps svg{display:block;width:100%;height:auto;min-width:880px}nav button{font-size:13px;border:none;background:#edf2f6;padding:5px 12px}nav button[aria-pressed=true]{background:var(--ink);color:white}
+@media(max-width:640px){header h1{display:none}#pages{width:100%;justify-content:space-between;gap:3px}#pages button{padding:4px 7px}}
+@media print{header,main{display:none!important}#maps,#maps svg[hidden],#maps[hidden]{display:block!important;width:100%;margin:0;overflow:visible;min-width:0}#maps svg{break-after:page}#maps svg:last-child{break-after:auto}@page{size:landscape;margin:7mm}}
+</style>
+<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>语言总图</button><button>接线规则</button><button>积木索引</button><button>试积木</button></nav><div class="small">__VERSION__ · 独立样稿，不改作品</div></header>
+<div id="maps" hidden><!--PAGES--></div>
+<main>
+<aside>
+<div id="bar">
+<div class="line between"><h2>积木商城</h2><small id="count"></small></div>
+<div id="presets"></div>
+<input id="find" type="search" aria-label="搜索所有包" placeholder="搜全库 · 试试 while 或 sin">
+<p id="pkgNote" class="small" aria-live="polite"></p>
+</div>
+<div id="shelf"></div>
+<div class="panelNote small">「发现」展示你可能不会主动搜的做法。每包可单独切换。搜索始终查全库。</div>
+</aside>
+<article>
+<div class="line" id="try"></div>
+<div class="preview">
+<div class="pad line between"><div class="line"><span class="tag" id="where"></span><h2 id="title"></h2></div><div class="line"><button id="undo" class="thin">撤销</button><button id="reset" class="thin">还原示例</button></div></div>
+<div class="work"><div id="script"></div></div>
+<div class="pad"><p id="explain"></p><p id="info"></p></div>
+</div>
+<div class="under"><h3 id="why"></h3><p id="desc"></p></div>
+<div class="under"><h3>怎么试</h3><p>先改积木里的数，再用块面下拉换一种写法。切换左栏预设只改陈列。点「发现」看几段脚本怎样互相通知。四则运算可从值与状态、数学、二维舞台三处找到。选别的入口会打开另一份独立例子，回来时原来的输入还在。这里只试交互，槽里的字不会求值。打印此页可得到前三张图。</p></div>
+</article>
+</main>
+<script>
+'use strict';
+/*REGISTRY*/
+const $=id=>document.getElementById(id);
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
+function choices(list,current,aria,fn){
+ const s=el('select');s.setAttribute('aria-label',aria);
+ for (const [id,t] of list) s.add(new Option(t,id));s.value=current;s.onchange=()=>fn(s.value);return s
+}
+const entries=groups.flatMap((g,i)=>g.items.map((it,j)=>({...it,i,j,pkg:g.pkg})));
+const entry=code=>entries.find(o=>o.code===code);
+const state=()=>({j:0,values:{},wire:'',tail:false,park:false,elsePark:false});
+const states=groups.map(state), history=[];
+states[groups.findIndex(g=>g.name==='幂与根')].j=1;
+let current=0,levels=[],expanded=new Set([0]),query='',preset='全库';
+const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','control_clone','event_broadcast','looks_say'];
+const sampleNames=['循环','foreach','根号','分数','方向与长度','生成','广播','说话'];
+function remember(){
+ history.push([current,structuredClone(states[current])]);
+ if(history.length>100)history.shift();$('undo').disabled=false;
+}
+$('undo').onclick=()=>{if(!history.length)return;const [i,s]=history.pop();current=i;states[i]=s;render()};
+$('reset').onclick=()=>{remember();states[current]=state();if(groups[current].name==='幂与根')states[current].j=1;render()};
+function change(j){
+ const g=groups[current],s=states[current],item=g.items[j];
+ if(s.j===j)return;
+ remember();
+ if(current===0){
+   if(s.wire && !(names[item.code]||[]).includes(s.wire)){
+     s.values['步数']='';s.lost=s.wire;s.wire='';
+   }
+   if(j===0 && s.tail){s.park=true;s.tail=false}
+ }
+ if(g.name==='分支'){s.elsePark=j===0}
+ s.j=j;render()
+}
+function openGroup(i,j){
+ current=i;if(j!=null && states[i].j!==j){change(j)}else render();
+ document.querySelector('article').scrollTop=0;
+}
+function applyPreset(name){
+ levels=presets[name].split('').map(Number);
+ expanded=new Set(name==='搭网络'?[2,4]:name==='发现'?[3,4]:[0]);
+ query='';$('find').value='';$('shelf').scrollTop=0;paintShelf()
+}
+function paintShelf(){
+ const old=$('shelf').scrollTop;
+ preset=Object.keys(presets).find(k=>presets[k]===levels.join(''))||'自定';
+ $('presets').replaceChildren(...Object.keys(presets).map(k=>{const b=btn(k,()=>applyPreset(k));b.setAttribute('aria-pressed',String(k===preset));return b}));
+ $('pkgNote').textContent=query?'搜索包含已收起的包':preset==='搭网络'?'数学全开 · 舞台发现 · 声音收起':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每包分别设置':'点包名展开，点右边选多少';
+ $('desc').textContent=packages[groups[current].pkg][3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'');
+ const shelf=$('shelf');shelf.replaceChildren();let count=0;
+ const order=preset==='发现'?[3,0,1,2,4,5,6,7]:packages.map((_,p)=>p);
+ order.forEach(p=>{
+  const [name,color]=packages[p];
+  const wrap=el('section');wrap.style.setProperty('--c',color);
+  let rows=[];
+  if(query){
+   rows=entries.filter(e=>e.pkg===p && [name,groups[e.i].name,e.label,e.alias,e.code].join(' ').toLowerCase().includes(query))
+    .map(e=>[e.i,e.j,e.label,e.code.startsWith('plan:')?'试案':'']);
+   if(!rows.length)return;
+  }else if(levels[p]===2){
+   for(const n of (cross[p]||[]))rows.push([groups.findIndex(g=>g.name===n),null,n,'共用']);
+   groups.forEach((g,i)=>{if(g.pkg===p)rows.push([i,null,g.name,g.items.length>1?'⌄':''])})
+  }else if(levels[p]===1){
+   rows=picks.map(entry).filter(e=>e.pkg===p).map(e=>[e.i,e.j,['改变量','比较','四则运算'].includes(groups[e.i].name)?groups[e.i].name+' · '+e.label:e.label,''])
+  }
+  count+=rows.length;
+  const opened=!!query||(expanded.has(p)&&levels[p]>0);
+  const line=el('div',null,'package');
+  const fold=btn(name,()=>{if(query)return;
+   if(!levels[p]){levels[p]=1;expanded.add(p)}else if(expanded.has(p))expanded.delete(p);else expanded.add(p);paintShelf()});
+  fold.setAttribute('aria-expanded',String(opened));fold.append(el('span',rows.length+' '+(opened?'▾':'▸')));line.append(fold);
+  if(!query)line.append(choices([[2,'全部'],[1,'发现'],[0,'收起']],levels[p],name+'陈列',v=>{levels[p]=Number(v);if(levels[p])expanded.add(p);else expanded.delete(p);paintShelf()}));
+  wrap.append(line);
+  if(opened)for(const [i,j,label,more] of rows){
+   if(!query&&levels[p]===1)wrap.append(el('div',discovery[groups[i].items[j].code],'topic'));
+   if(!query&&levels[p]===2&&p===3&&label==='做一段')wrap.append(el('div','例程与协程 · 点名待议','topic'));
+   if(!query&&levels[p]===2&&p===3&&label==='等待')wrap.append(el('div','等待、广播与打断','topic'));
+   if(!query&&levels[p]===2&&p===3&&label==='随机数')wrap.append(el('div','运行时服务','topic'));
+   if(!query&&levels[p]===2&&p===2&&['四则运算','幂与根','插值与阶跃','求和与求积'].includes(label))wrap.append(el('div',({'四则运算':'常用计算','幂与根':'代数与几何','插值与阶跃':'数值函数','求和与求积':'有限序列'})[label],'topic'));
+   const b=btn(label,()=>openGroup(i,j),'item');if(more)b.append(el('span',more));b.setAttribute('aria-current',String(i===current&&(j===null||states[i].j===j)));wrap.append(b)
+  }
+  shelf.append(wrap)
+ });
+ if(!count)shelf.append(el('p',query?'没找到。换个词试试。':'展开一个包，或者直接搜索。','empty'));
+ $('count').textContent=count+(query?' 项结果':' 个位置');
+ shelf.scrollTop=old;
+}
+$('find').oninput=e=>{query=e.target.value.trim().toLowerCase();$('shelf').scrollTop=0;paintShelf()}; // 全库搜索不改陈列。
+function input(key,def){
+ const s=states[current],e=el('input');e.setAttribute('aria-label',key);
+ e.value=s.values[key]??def;e.placeholder='空';e.spellcheck=false;
+ const fit=()=>e.style.width=Math.min(180,Math.max(48,22+Array.from(e.value).reduce((n,c)=>n+(c.charCodeAt(0)>255?17:10),0)))+'px';
+ let saved=false;e.oninput=()=>{if(!saved){remember();saved=true} s.values[key]=e.value;if(key==='步数'&&e.value){s.lost='';$('script').querySelector('.hint')?.remove()}fit()};fit();return e
+}
+function fill(box,template){
+ for(const part of template.split(/(\[[^\]]+\])/g)){
+  if(!part.trim())continue;
+  if(part.startsWith('[')){const [key,d]=part.slice(1,-1).split('=');box.append(input(key,d))}
+  else box.append(el('span',part.trim()))
+ }
+}
+function block(p,more=''){const d=el('div',null,'block '+more);d.style.setProperty('--c',packages[p][1]);return d}
+function radical(){
+ const shape=el('span',null,'rad');
+ const ns='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 30 64');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+ const hook=document.createElementNS(ns,'path');hook.setAttribute('d','M 0 39 L 6 35 L 15 61 L 28 1.5 H 31');hook.setAttribute('stroke','white');hook.setAttribute('stroke-linejoin','round');hook.setAttribute('stroke-width','3');hook.setAttribute('vector-effect','non-scaling-stroke');hook.setAttribute('fill','none');svg.append(hook);shape.append(svg);return shape
+}
+function fraction(top,bottom){const d=el('span',null,'fraction');d.append(top,bottom);return d}
+function showMath(root,g,s,item){
+ const box=el('div',null,'mathbox'),math=el('div',null,'mathShape');
+ box.append(choices(g.items.map((r,j)=>[j,r.label]),s.j,g.name+'写法',v=>change(Number(v))));
+ if(g.name==='四则运算'){
+  const left=input('左','7'),right=input('右','3');
+  if(item.code==='op_divide')math.append(fraction(left,right));
+  else math.append(left,item.label,right)
+ }else{
+  const style=s.style??'sum';
+  const label=el('label','里面放 ');
+  label.append(choices([['one','一个数'],['sum','平方和'],['frac','分数'],['both','平方和除以一个数']],style,'根式里的算式',v=>{remember();s.style=v;render()}));
+  box.append(label);
+  function powers(){const a=el('span',null,'powers');a.append(input('x','3'),el('sup','2'),'＋',input('y','4'),el('sup','2'));return a}
+  const plain=()=>input('数','9');
+  let value=style==='sum'||style==='both'?powers():plain();
+  if(style==='both'||style==='frac')value=fraction(value,input('除数','5'));
+  if(item.code==='op_power'){
+   const base=el('span',null,'base powers'),exp=el('span',null,'exp');
+   base.append('(',value,')');exp.append(input('指数','2'));math.append(base,exp)
+  }else{
+   if(item.code==='op_root'){const idx=el('span',null,'index');idx.append(input('根次','3'));math.append(idx)}
+   const outer=radical(),bar=el('span',null,'overbar');bar.append(value);outer.append(bar);math.append(outer)
+  }
+ }
+ root.append(box,math)
+}
+function paintExample(){
+ const g=groups[current],s=states[current],item=g.items[s.j],cfg=packages[g.pkg],loop=current===0,local=names[item.code]||[];
+ const root=$('script');root.replaceChildren();root.style.setProperty('--c',cfg[1]);
+ $('where').style.setProperty('--c',cfg[1]);$('where').textContent=cfg[0];$('title').textContent=g.name;
+ $('undo').disabled=history.length===0;
+ $('try').replaceChildren(...sampleKeys.map((k,n)=>{const e=entry(k),b=btn(sampleNames[n],()=>openGroup(e.i,e.j));b.setAttribute('aria-pressed',String(current===e.i&&(![0,1].includes(n)||((n===1)===(s.j===4)))&&(![2,3].includes(n)||e.j===s.j)));return b}));
+ const math=['幂与根','四则运算'].includes(g.name);
+ if(math)showMath(root,g,s,item);
+ const expr=item.code.startsWith('op_')||item.code.startsWith('sensing_')||['读角色属性','读摄像机坐标','读音量'].includes(g.name);
+ const command=block(g.pkg,expr?'output':'');
+ const binary=['四则运算','比较','组合条件'].includes(g.name),logic=g.name==='组合条件';
+ if(loop||g.name==='分支')root.append(el('div','当我上场时','block hat'));
+ if(binary)command.append(input('左',logic?'在地上':'7'));
+ if(g.name==='改变量')command.append('将',input('变量','分数'));
+ if(g.items.length>1)command.append(choices(g.items.map((r,j)=>[j,r.label]),s.j,g.name+'写法',j=>change(Number(j))));
+ else command.append(item.label);
+ if(binary)command.append(input('右',logic?'按着空格':'3'));
+ fill(command,item.args);
+ if(local.length)command.append('取出 '+local.join('、'));
+ if(g.name==='广播'||g.name==='收到消息时'){
+  const send=g.name==='广播', synced=send&&s.j===1;
+  const label=send?'发送者':'接收者';
+  root.append(el('div',label,'caption'));root.append(command);
+  const next=block(4);next.append(send?'说「发完了」':'说「我收到啦」');root.append(next);
+  if(!send||s.j!==2){
+   const line=el('div',null,'line');
+   const word=s.values['消息']??'开局';
+   for(const caption of send?['甲','乙']:['发送者']){
+    const col=el('div',null,'single');col.append(el('div',caption,'caption'));
+    const b=block(3);b.append(send?'当接收到 ':'广播 ',el('span',word,'msg'));col.append(b);
+    if(send){const a=block(4);a.append(caption==='甲'?'移动 10 步':'说「出发」 2 秒');col.append(a)}
+    line.append(col)
+   }
+   root.append(line);
+   command.querySelector('input').addEventListener('input',e=>root.querySelectorAll('.msg').forEach(node=>node.textContent=e.target.value||'空'));
+  }
+  root.append(el('div',synced?'甲、乙本轮接收脚本都结束后，发送者才说「发完了」。其中一段一直重复，发送者就一直等。':!send?'多段脚本都可以接同一个消息，发送者不必逐个点名。':s.j===2?'只有发送者自己能收到这条消息。':'发送者不等甲、乙结束就继续。试试上方「广播并等待」。','hint'))
+ }else if(!math)root.append(command);
+ if(loop||['分支','允许打断','做一段'].includes(g.name)){
+  const inside=el('div',null,'inside'),a=block(4);a.append('移动');
+  if(s.wire)a.append(el('strong',s.wire));else a.append(input('步数','10'));
+  a.append('步');
+  if(local.length)a.append(choices([['','手填'],...local.map(v=>[v,'接 '+v])],s.wire,'步数来源',wire=>{remember();s.wire=wire;s.lost='';render()}));
+  const b=block(4);b.append('右转',input('角度','15'),'度');inside.append(a,b);root.append(inside);
+  if(g.name==='分支'&&s.j===1){
+   const d=block(g.pkg);d.append('否则');const other=el('div',null,'inside'),e=block(4);e.append('说',input('另一支','再来'));other.append(e);root.append(d,other)
+  }
+  root.append(el('div',null,'foot'));
+  if(loop&&s.tail){const tail=block(4);tail.append('说',input('后一句','走完了'));root.append(tail)}
+  if(s.park||s.elsePark){
+    const d=el('div',null,'asideBlock'),saved=block(4);saved.append('说',s.park?input('后一句','走完了'):input('另一支','再来'));d.append(saved,el('small','暂放旁边，不执行'));
+    if(s.park&&s.j!==0)d.append(btn('接回后面',()=>{remember();s.park=false;s.tail=true;render()},'thin'));root.append(d)
+  }
+  if(loop&&s.j!==0&&!s.tail&&!s.park)root.append(btn('＋ 后面接一句「说」',()=>{remember();s.tail=true;render()},'thin single'));
+  if(s.lost&&!s.values['步数'])root.append(el('p',s.lost+' 的来源已消失。移动的步数槽留空，其余积木保留。','hint'))
+ }
+ $('explain').textContent=(local.length?'试案。把移动步数的「手填」改成接入 '+local.join(' 或 ')+'，再改成「一直重复」。局部名字只在本循环体内有来源。':g.note);
+ $('info').textContent=(item.code.startsWith('plan:')?'循环语法试案 · v0.2.75 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
+ $('why').textContent=cfg[0]+'  ·  '+cfg[2];$('desc').textContent=cfg[3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'')
+}
+function render(){paintShelf();paintExample()}
+function showPage(i){
+ const maps=$('maps'),pages=[...$('pages').children];
+ document.querySelector('main').hidden=i!==3;maps.hidden=i===3;
+ [...maps.children].forEach((svg,n)=>svg.toggleAttribute('hidden',i!==n));
+ pages.forEach((b,n)=>{b.setAttribute('aria-pressed',String(i===n));b.onclick=()=>showPage(n)});
+ maps.scrollLeft=0;
+}
+applyPreset('全库');render();showPage(3)
+</script>
+</html>
