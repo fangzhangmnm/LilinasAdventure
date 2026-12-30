@@ -40,7 +40,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
@@ -99,7 +99,7 @@ interface Node {
   ref: string;
   /** Of a "do": what it knows by name. */
   locals: readonly Param[];
-  /** Of an if or a switch: the ids of its cases, in order. */
+  /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
   cases: readonly string[];
 }
 /** A custom block and the hat it is defined under. */
@@ -116,7 +116,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : NO_CASES };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -261,7 +261,7 @@ export class Vm {
   /** Milliseconds; only for how long to go on without refreshing the screen. */
   clock: () => number = () => performance.now();
   /** The sums and products being worked out right now, innermost last, and how far each has counted. */
-  private readonly counting: { index: string | undefined; k: number }[] = [];
+  private readonly counting: { index: string | undefined; k: Value }[] = [];
   /** Clones made since everything last stopped. */
   private made = 0;
 
@@ -1085,7 +1085,7 @@ export class Vm {
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
       case "op_sum": case "op_product": case "op_integral": case "op_derivative": case "op_solve": {
         const asNumber = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
-        const range = n.type === "op_derivative" || n.type === "op_solve" ? null : [asNumber("FROM", T.sumFrom), asNumber("TO", T.sumTo)] as const, where = range ? 0 : asNumber("AT", T.atPoint), at = { index: n.index, k: 0 };
+        const range = n.type === "op_derivative" || n.type === "op_solve" ? null : [asNumber("FROM", T.sumFrom), asNumber("TO", T.sumTo)] as const, where = range ? 0 : asNumber("AT", T.atPoint), at: { index: string | undefined; k: Value } = { index: n.index, k: 0 };
         const each = (k: number): number => { at.k = k; return asNumber("EACH", T.sumEach); };
         this.counting.push(at); // the ends were worked out before: the letter means nothing there
         try {
@@ -1093,6 +1093,13 @@ export class Vm {
           if (y === null) this.warn(s, id, "result", T.warnBounds); else if (Number.isNaN(y)) this.warn(s, id, "result", n.type === "op_solve" ? T.warnNoRoot : T.warnBlockNoResult);
           return y ?? NaN;
         } finally { this.counting.pop(); }
+      }
+      case FORMULA: {
+        const were = this.counting.length;
+        try {
+          for (const q of n.cases) { const k = val(WHERE + q); this.counting.push({ index: q, k }); }
+          return val("BODY");
+        } finally { this.counting.length = were; }
       }
       case "op_index": {
         for (let i = this.counting.length - 1; i >= 0; i--) if (this.counting[i]!.index === n.index) return this.counting[i]!.k;

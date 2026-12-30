@@ -615,6 +615,15 @@ test("a sum without whole ends gives no number; what is no number inside counts 
   for (const [from, to] of [[1, 2.5], [0.5, 3], [1, op("divide", 1, 0)]]) { const [y, told] = heard(big("op_sum", "x", from, to, 1)); assert.ok(Number.isNaN(y)); assert.equal(told.length, 1); assert.match(told[0].text, /上下限不是整数/); }
   const [y, told] = heard(big("op_sum", "x", 1, 5, "abc")); assert.equal(y, 0); assert.equal(told.length, 1); assert.match(told[0].text, /每次要算的/);
 });
+const formula = (BODY, ...lines) => ({ ...block("op_formula", { BODY, ...Object.fromEntries(lines.map(([id, , v]) => [`WHERE_${id}`, v])) }, Object.fromEntries(lines.map(([id, name]) => [`NAME_${id}`, name]))), ...(lines.length ? { extraState: { where: lines.map(([id]) => id) } } : {}) });
+test("a formula is worth what is in it; its names are worked out once, from the top, and mean nothing outside", () => {
+  assert.deepEqual(heard(formula(op("divide", 1, 2))), [0.5, []]);
+  assert.deepEqual(heard(formula(op("multiply", letter("a"), letter("b")), ["a", "x", 3], ["b", "x", op("add", letter("a"), 1)])), [12, []], "one line uses the one above it, whatever they are called");
+  assert.deepEqual(heard(formula(big("op_sum", "i", 1, 3, op("multiply", letter("i"), letter("a"))), ["a", "a", 2])), [12, []]);
+  assert.deepEqual(heard(formula(op("join", letter("a"), "!"), ["a", "a", "hi"])), ["hi!", []], "words as well");
+  assert.deepEqual(heard(formula(op("subtract", letter("a"), letter("a")), ["a", "a", block("op_randomreal", { A: 0, B: 1 })])), [0, []]);
+  for (const root of [op("add", formula(1, ["a", "a", 2]), letter("a")), formula(1, ["b", "b", letter("a")], ["a", "a", 2])]) { const [, told] = heard(root); assert.equal(told.length, 1); assert.match(told[0].text, /当 0 算/); }
+});
 const through = (type, index, AT, EACH) => ({ ...block(type, { AT, EACH }, { INDEX: "x" }), extraState: { index } });
 test("integral, slope and root of what is in EACH; a letter is what it is there; one that has none says so", () => {
   const square = () => op("multiply", letter("x"), letter("x"));
@@ -674,6 +683,13 @@ test("a file with a sum: its letters need an index each; one whose sum is gone i
   assert.deepEqual(parseProject(text(s, lost), known).sprites[0].scripts.blocks, [s, lost]);
   assert.throws(() => parseProject(text({ ...s, extraState: undefined }), known), /without an index/); assert.throws(() => parseProject(text(block("op_index")), known), /without an index/);
   assert.throws(() => parseProject(text({ ...s, fields: { INDEX: " " } }), known), /without a letter/);
+});
+test("a file with a formula: each of its lines has a name, and nothing is in a line it does not have", () => {
+  const known = new Set(["op_formula", "op_index", "la_number"]);
+  const read = (b) => parseProject(writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, [b]), sprite("B", 0, [])), variables: [], messages }), known).sprites[0].scripts.blocks;
+  const f = formula(letter("a"), ["a", "x", 1]);
+  assert.deepEqual(read(f), [f]); { const plain = formula(1); assert.deepEqual(read(plain), [plain]); }
+  assert.throws(() => read({ ...f, fields: { NAME_a: " " } }), /without a name/); assert.throws(() => read({ ...f, extraState: { where: ["a", "a"] } }), /each of them once/); assert.throws(() => read({ ...f, extraState: undefined }), /a line it does not have/);
 });
 test("a block to the right of another runs like one under it, and the file keeps it there", () => {
   const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_changecell", "data_get", "la_number", "data_importboard"]);

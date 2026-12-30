@@ -17,7 +17,10 @@
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
 //   op_sum, op_product: field INDEX, the letter that counts; op_index is that letter in use. All three have extraState { index: id }; an op_index means the
-//     innermost sum or product around it with the same id.
+//     innermost sum or product around it with the same id, or a line of an op_formula with that id.
+//   op_formula: input BODY, and its value is that of the block. extraState { where: ids } for its lines "where x = …", in order, none without it; for each of them the
+//     field NAME_ and its id, the name, and the input WHERE_ and its id, the value. Each is worked out once, from the top, before BODY; one can use those above it.
+//     How things are written in there is no part of the file.
 //   op_integral (inputs FROM, TO, EACH), op_derivative (AT, EACH), op_solve (AT, where it begins to look; EACH, what is to be 0): INDEX and extraState as on a sum.
 //   op_quotient, op_percent, op_roundto, op_dms, op_todms, op_bitnot, op_gradians: inputs A, B, C, as many as it takes; what they do is in calc.ts.
 //   op_tobase, op_bits, op_fromradians, op_polar, op_factorial, op_choosing, op_normal, op_physical, op_unit: the same, with a field FN, a name in calc.ts;
@@ -90,7 +93,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.37.0";
+export const FORMAT_VERSION = "1.38.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -114,6 +117,9 @@ export const SUMS: Readonly<Record<string, boolean>> = { op_sum: true, op_produc
 const THROUGH: ReadonlySet<string> = new Set(["op_integral", "op_derivative", "op_solve"]);
 export const hasLetter = (type: string): boolean => Object.hasOwn(SUMS, type) || THROUGH.has(type);
 export const INDEX_BLOCK = "op_index";
+/** What is in it is written as in a textbook; its lines "where x = …" have an input and a field each, called these and the id of the line. */
+export const FORMULA = "op_formula", WHERE = "WHERE_", WHERE_NAME = "NAME_";
+export const linesOf = (b: BlockState): readonly string[] => (b.extraState as { where?: string[] } | undefined)?.where ?? [];
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export const indexOf = (b: BlockState): string | undefined => (b.extraState as { index?: string } | undefined)?.index;
 export interface BlocksState { languageVersion: number; blocks: BlockState[] }
@@ -380,6 +386,13 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
         if (sum && !str(b.fields?.INDEX, `${at} ${b.type} letter`).trim()) fail(`${at} has a ${b.type} without a letter`);
+      }
+      if (b.type === FORMULA) {
+        const where = isObj(b.extraState) ? b.extraState.where ?? [] : [];
+        if (!(Array.isArray(where) && where.every((q) => typeof q === "string" && q) && new Set(where).size === where.length)) return fail(`${at} has a formula whose lines are not ids, each of them once`);
+        for (const q of where) if (!str(b.fields?.[WHERE_NAME + q], `${at} ${b.type} name`).trim()) fail(`${at} has a formula with a line without a name`);
+        const odd = Object.keys(b.inputs ?? {}).find((k) => k !== "BODY" && !where.some((q: string) => WHERE + q === k));
+        if (odd) fail(`${at} has a formula with something in a line it does not have: ${odd}`);
       }
       if (isObj(b.extraState) && b.extraState.sameLine !== undefined && b.extraState.sameLine !== true) fail(`${at} has a ${b.type} whose sameLine is not true`);
       const alias = isObj(b.extraState) ? b.extraState.alias : undefined;

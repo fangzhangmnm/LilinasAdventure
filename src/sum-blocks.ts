@@ -9,18 +9,24 @@ import { paint, roundedBox } from "./controls.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { renewProcedures } from "./procedures.ts";
-import { type BlockState, INDEX_BLOCK, SUMS, hasLetter, indexOf, walkBlocks } from "./project.ts";
+import { type BlockState, FORMULA, INDEX_BLOCK, SUMS, WHERE, WHERE_NAME, hasLetter, indexOf, linesOf, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
 
 const NUMBERS = ["x", "y", "z", "u", "v", "w"], LETTERS = ["i", "j", "k", "l", "m", "n", "p", "q", "r", "s", "t"];
 /** What a piece says when the block it came from is gone. */
 const LOST = "?";
-type Indexed = Blockly.BlockSvg & { index?: string };
+type Indexed = Blockly.BlockSvg & { index?: string; where?: readonly string[] };
 const isSum = (b: Blockly.Block): boolean => hasLetter(b.type);
-const letterOf = (b: Blockly.Block): string => String(b.getFieldValue("INDEX"));
+/** The letters that belong to a block: the id that is on their pieces, and the field they are written in. */
+const lettersOn = (b: Indexed): { id: string | undefined; field: string }[] => (isSum(b) ? [{ id: b.index, field: "INDEX" }] : b.type === FORMULA ? (b.where ?? []).map((id) => ({ id, field: WHERE_NAME + id })) : []);
+/** One that no other block here uses. */
+export function freeLetter(of: Blockly.BlockSvg, among: readonly string[] = NUMBERS): string {
+  const used = new Set((of.workspace.getAllBlocks(false) as Indexed[]).filter((b) => b !== of || b.type === FORMULA).flatMap((b) => lettersOn(b).map((q) => String(b.getFieldValue(q.field)))));
+  return among.find((q) => !used.has(q)) ?? among[0]!;
+}
 
 const TILE_LEAST = 40, TILE_PAD = 12;
-class TileField extends Blockly.FieldTextInput {
+export class TileField extends Blockly.FieldTextInput {
   static override fromJson(options: object): TileField { return new TileField((options as { text: string }).text); }
   protected override doClassValidation_(text?: unknown): string | null { return String(text ?? "").trim() || null; }
   /** As wide as a number at least: it is there to be taken hold of. */
@@ -33,20 +39,18 @@ class TileField extends Blockly.FieldTextInput {
   override initView(): void { super.initView(); this.fieldGroup_?.classList.add("la-tile"); }
 }
 
-class SumDrag extends Blockly.dragging.BlockDragStrategy {
+export class LetterDrag extends Blockly.dragging.BlockDragStrategy {
   protected override getTargetBlock(): Blockly.BlockSvg {
-    const sum = this.block as Indexed;
-    if (sum.isInFlyout) {
+    const block = this.block as Indexed;
+    if (block.isInFlyout) {
       const made = super.getTargetBlock() as Indexed; // its place in the undo list is the drag's
-      const used = new Set(made.workspace.getAllBlocks(false).filter((b) => b !== made && isSum(b)).map(letterOf));
-      const free = (Object.hasOwn(SUMS, made.type) ? LETTERS : NUMBERS).find((q) => !used.has(q));
-      if (free) made.setFieldValue(free, "INDEX");
+      if (isSum(made)) made.setFieldValue(freeLetter(made, Object.hasOwn(SUMS, made.type) ? LETTERS : NUMBERS), "INDEX");
       return made;
     }
-    const tile = sum.getField("INDEX")!.getSvgRoot();
-    if (!pressedOn(tile)) return sum;
-    const piece = pieceOver(tile, sum.workspace, { type: INDEX_BLOCK, extraState: { index: sum.index } });
-    nameIndices(sum.workspace);
+    const letter = lettersOn(block).find((q) => pressedOn(block.getField(q.field)!.getSvgRoot())), tile = letter && block.getField(letter.field)!.getSvgRoot();
+    if (!letter || !tile) return block;
+    const piece = pieceOver(tile, block.workspace, { type: INDEX_BLOCK, extraState: { index: letter.id } });
+    nameIndices(block.workspace);
     piece.render();
     return piece;
   }
@@ -56,22 +60,29 @@ class SumDrag extends Blockly.dragging.BlockDragStrategy {
 export function nameIndices(ws: Blockly.Workspace): void {
   const pieces = ws.getBlocksByType(INDEX_BLOCK, false) as Indexed[];
   if (!pieces.length) return;
-  const sums = new Map((ws.getAllBlocks(false) as Indexed[]).filter((b) => isSum(b) && !b.isInsertionMarker()).map((b) => [b.index, b]));
+  const names = new Map((ws.getAllBlocks(false) as Indexed[]).filter((b) => !b.isInsertionMarker()).flatMap((b) => lettersOn(b).map(({ id, field }) => [id, String(b.getFieldValue(field))] as const)));
   Blockly.Events.disable(); // follows from the letter on the sum: undoing that undoes this
   try {
     for (const p of pieces) {
-      const sum = sums.get(p.index), name = sum ? letterOf(sum) : LOST;
+      const name = names.get(p.index) ?? LOST;
       if (p.getFieldValue("NAME") !== name) p.setFieldValue(name, "NAME");
     }
   } finally { Blockly.Events.enable(); }
 }
 
-/** A copy counts for itself: its sums, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
+/** A copy counts for itself: its sums and the lines of its formulas, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
     Every copy, to this sprite or another one, comes through here before it is put on a workspace. What is copied
     together goes in together: a call then belongs to the definition that was copied with it. */
 export function freshCopy(states: BlockState[]): BlockState[] {
   const copy = structuredClone(states), all = [...walkBlocks(copy)], fresh = new Map<string, string>();
   for (const b of all) if (hasLetter(b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
+  for (const b of all) {
+    if (b.type !== FORMULA || !linesOf(b).length) continue;
+    const to = (name: string): string => { for (const lead of [WHERE, WHERE_NAME]) if (name.startsWith(lead)) return lead + fresh.get(name.slice(lead.length)); return name; };
+    for (const id of linesOf(b)) fresh.set(id, crypto.randomUUID());
+    b.extraState = { ...(b.extraState as object), where: linesOf(b).map((id) => fresh.get(id)!) };
+    for (const part of ["inputs", "fields"] as const) if (b[part]) (b as Record<string, unknown>)[part] = Object.fromEntries(Object.entries(b[part]!).map(([k, v]) => [to(k), v]));
+  }
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { ...(b.extraState as object), index: id }; }
   renewProcedures(all);
   emptyBoards(copy);
@@ -102,7 +113,7 @@ export function registerSumBlocks(): void {
   Blockly.Extensions.registerMutator("la_index", saved);
   Blockly.Extensions.registerMutator("la_sum", saved, function (this: Indexed) {
     if (!this.isInFlyout) this.index = crypto.randomUUID(); // one from a file or the undo list then gets its own back
-    this.setDragStrategy(new SumDrag(this));
+    this.setDragStrategy(new LetterDrag(this));
   });
   Blockly.clipboard.registry.unregister(Blockly.clipboard.BlockPaster.TYPE);
   Blockly.clipboard.registry.register(Blockly.clipboard.BlockPaster.TYPE, new Paster());

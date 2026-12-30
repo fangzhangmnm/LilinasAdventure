@@ -1189,6 +1189,47 @@ async function open(viewport, touch, locale = "zh-CN") {
     await u.context.close();
   });
 
+  // ---- a formula: what goes in is written as in a textbook and comes out in words again; names of its own under it ----
+  both("formula", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, tap, take, hand, saved } = u, name = touch ? "touch" : "mouse";
+    const WS = ".blocklySvg > .blocklyWorkspace", box = async (l) => { const r = await l.first().boundingBox(); return { ...r, x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.x, top: r.y }; };
+    const on = (css) => page.locator(`${WS} ${css}`), blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
+    const say = async () => { const g = await box(on(".op_formula > .blocklyPath")); await hand.twice({ x: g.left + 4, y: g.top + g.height - 6 }); return page.locator(".answer").last().textContent(); };
+    await take("算术", "op_formula", { x: 420, y: 200 });
+    let [f, more] = await blocks(); assert.equal(more, undefined); assert.equal(f.inputs.BODY.block.type, "op_divide"); assert.equal(f.extraState, undefined);
+    const [top, bottom] = [await box(on(".op_divide > .la_number").first()), await box(on(".op_divide > .la_number").last())];
+    assert.ok(Math.abs(top.x - bottom.x) < 2 && bottom.top > top.top + top.height, "one over the other"); assert.equal(await say(), "0.5");
+
+    // into the fraction: a root sign; out again: words
+    await take("代数", "op_sqrt", { x: top.left, y: top.top }); [f, more] = await blocks();
+    assert.equal(more, undefined); assert.equal(f.inputs.BODY.block.inputs.A.block.type, "op_sqrt");
+    assert.equal(await on(".op_sqrt > .la-signs").count(), 1); assert.equal(await on(".op_sqrt > .la-swap > .blocklyDropdownText").isVisible(), false); assert.equal(await say(), "1.5");
+    await page.screenshot({ path: `tmp/formula-in-${name}.png` });
+    { const r = await box(on(".op_sqrt > .blocklyPath")); await hand.drag({ x: r.left + 3, y: r.top + r.height / 2 }, { x: 460, y: 560 }); }
+    [f, more] = await blocks(); assert.equal(more.type, "op_sqrt"); assert.equal(await on(".op_sqrt > .la-signs").count(), 0); assert.equal(await on(".op_sqrt > .la-swap > .blocklyDropdownText").isVisible(), true);
+    await tap(page.locator("#undo")); await page.waitForTimeout(500); assert.equal(await on(".op_sqrt > .la-signs").count(), 1, "back in, and written so again");
+    // the arrow on the sign opens the list
+    await tap(on(".op_sqrt > .la-swap .la-more")); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(1)); await page.waitForTimeout(400);
+    [f] = await blocks(); assert.equal(f.inputs.BODY.block.inputs.A.block.type, "op_root"); assert.equal(await on(".op_root > .la-signs").count(), 1);
+
+    // a line of its own: the name is dragged into the formula, the minus takes the line away, undo brings it back
+    await tap(on(".op_formula > .la-sign")); [f] = await blocks(); const [id] = f.extraState.where; assert.equal(f.fields[`NAME_${id}`], "x");
+    await hand.drag(await box(on(".op_formula > .la-tile")), await box(on(".op_divide > .la_number").last())); [f, more] = await blocks();
+    assert.equal(more, undefined); assert.deepEqual([f.inputs.BODY.block.inputs.B.block.type, f.inputs.BODY.block.inputs.B.block.extraState], ["op_index", { index: id }]); assert.deepEqual(await on(".op_index text").allTextContents(), ["x"]);
+    await tap(on(".op_formula > .la-sign").first()); [f] = await blocks(); assert.equal(f.fields[`NAME_${f.extraState.where[1]}`], "y", "a name nobody else has");
+    await page.screenshot({ path: `tmp/formula-where-${name}.png` });
+    await tap(on(".op_formula > .la-sign").nth(1)); [f] = await blocks(); assert.equal(f.extraState.where.length, 1); assert.deepEqual(await on(".op_index text").allTextContents(), ["?"]);
+    await tap(page.locator("#undo")); [f] = await blocks(); assert.equal(f.extraState.where[0], id); assert.equal(f.fields[`NAME_${id}`], "x"); assert.deepEqual(await on(".op_index text").allTextContents(), ["x"]);
+
+    // a copy has names of its own; it all comes back from storage
+    { const g = await box(on(".op_formula > .blocklyPath")); await hand.press({ x: g.left + 4, y: g.top + g.height - 6 }); } for (const key of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${key}`);
+    const all = await blocks(); assert.equal(all.length, 2); assert.equal(new Set(all.flatMap((b) => b.extraState.where)).size, 4);
+    for (const b of all) { assert.equal(b.inputs.BODY.block.inputs.B.block.extraState.index, b.extraState.where[0]); assert.deepEqual(Object.values(b.fields), ["x", "y"]); }
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); assert.deepEqual(await blocks(), all);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
   // ---- one tap selects, also a block inside another; two run. A sprite touched on the stage opens its scripts ----
   both("tap", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);

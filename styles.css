@@ -407,3 +407,10 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .procedure .option input { width: 20px; height: 20px; }
 
 #blockly.panning, #blockly.panning * { cursor: grabbing !important; }
+/* what is written between the sockets of a block in a formula, instead of its words: formula-look.ts */
+.la-signs { pointer-events: none; }
+.la-signs > path { fill: none; stroke: #fff; stroke-width: 2.4px; stroke-linecap: round; stroke-linejoin: round; }
+.la-signs > text { fill: #fff; font: 18px Georgia, "Times New Roman", serif; dominant-baseline: central; }
+.la-silent > :not(.la-more) { display: none; }
+.la-silent:not(.la-arrow) { pointer-events: none; }
+.la-more > path { fill: #fff; fill-opacity: .8; }

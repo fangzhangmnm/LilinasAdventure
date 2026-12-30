@@ -340,7 +340,7 @@ export const zh = {
   warnDigits: (got: string, base: string) => `「${got}」不是 ${base} 进制的数，算不出数。`,
   warnNaN: "这块积木接到的数是 NaN，前面没有算出数来。当 0 算。",
   warnBlockNoResult: "这块积木现在算不出数，比如 0 除以 0、负数开平方、负数取对数，或者超出了它能算的范围。",
-  warnOutside: "这片下标不在它那块求和、求积里面，当 0 算。",
+  warnOutside: "这片下标不在它那块求和、求积或者公式里面，当 0 算。",
   warnNoDefinition: "这块自制积木在这个角色里没有定义，什么都没做。",
   warnParamOutside: "这片参数不在它那块自制积木的定义里，也不在它那块「做」里，当 0 算。",
   warnTooDeep: "自制积木一直在调用自己，套了十万层还没停。这个脚本先停了。最后一步换成「执行…并 return」就不会越套越深。",
@@ -447,7 +447,9 @@ export const zh = {
   samples: { pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字" },
 
   /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
+  formulaWhere: "其中",
   blocks: {
+    op_formula: "公式 %1",
     event_onstage: "%1 当我上场时",
     event_flag: "%1 当场景开始时",
     control_startasclone: "当作为克隆体启动时",
@@ -619,7 +621,6 @@ export const zh = {
     dialogBox: "ADV：底部对话框",
     textScreen: "NVL：整页文字",
     dialogLook: "ADV 的头像 / 颜色",
-    fractionBar: "分数线：上下排",
     equations: "解方程：多元一次 / 二次 / 三次",
     complexNumber: "复数 i / r∠θ",
     complexParts: "实部 / 虚部 / 模 / 辐角 / 共轭",
@@ -672,6 +673,7 @@ export const zh = {
     op_frombase: "进制, 二进制, 十六进制, hex, bin",
     op_gradians: "百分度, 角度单位",
     op_polar: "Rec, 直角坐标",
+    op_formula: "教科书写法, 分数线, 上下排, 根号, 上标, 其中, where",
     op_factorial: "阶乘",
     op_choosing: "排列组合",
     op_normal: "高斯分布",

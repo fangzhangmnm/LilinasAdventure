@@ -8,7 +8,7 @@
 import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
 import { ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, CONSTANT_BOARD, IF, IMPORT_BOARD, SWITCH } from "./project.ts";
+import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SWITCH } from "./project.ts";
 import { T } from "./strings.ts";
 import { SLOT } from "./vm.ts";
 
@@ -125,7 +125,7 @@ export const SUPPLIERS: readonly Supplier[] = [
   ] },
   { key: "science", stands: [
     { key: "arithmetic", contents: [
-      ...arithmetic, soon("fractionBar"), b("op_negate", { A: n(1) }), abs, sign, b("op_percent", { A: n(50) }),
+      ...arithmetic, b(FORMULA, { BODY: { ...n(0), block: { type: "op_divide", inputs: { A: n(1), B: n(2) } } } }), b("op_negate", { A: n(1) }), abs, sign, b("op_percent", { A: n(50) }),
       ...rounding, b("op_roundto", { A: n(3.14159), B: n(2) }), mod, quotient, fn("op_fn2", "gcd", 12, 18),
       b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }), b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
     ] },

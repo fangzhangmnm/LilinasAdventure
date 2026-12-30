@@ -64,6 +64,11 @@ export class SwapField extends Blockly.FieldDropdown {
   }
   override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-swap"); }
   protected override getText_(): string | null { return this.word ?? null; }
+  /** In a formula its word is hidden and only an arrow is there (formula-look.ts): the list opens at that. */
+  override getScaledBBox(): Blockly.utils.Rect {
+    const r = this.fieldGroup_?.querySelector(":scope > .la-more")?.getBoundingClientRect();
+    return r ? new Blockly.utils.Rect(r.top, r.bottom, r.left, r.right) : super.getScaledBBox();
+  }
   protected override onItemSelected_(_menu: Blockly.Menu, item: Blockly.MenuItem): void { swapTo(this.getSourceBlock() as Blockly.BlockSvg | null, String(item.getValue())); }
 }
 

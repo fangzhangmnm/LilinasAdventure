@@ -7,6 +7,7 @@
 import * as Blockly from "blockly/core";
 import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
 import { RING, TICK, teeth } from "./control-looks.ts";
+import { type Signs, misdrawn, onPaper, typeset } from "./formula-look.ts";
 import { refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { isBoard as boardType } from "./project.ts";
@@ -50,6 +51,13 @@ export const SHOULDER = { in: 16, down: 18, corner: 4 };
 const isBoard = (b: Blockly.Block): boolean => boardType(b.type);
 
 class Info extends LinesInfo {
+  /** In a formula: written as in a textbook (formula-look.ts), and always with short ends. */
+  private readonly paper = onPaper(this.block_);
+  signs: Signs | null = null;
+  override measure(): void {
+    super.measure();
+    if (this.paper) this.signs = typeset(this, this.block_.type);
+  }
   protected override get closed(): boolean { return bars; }
   protected override get clearsNotch(): boolean { return bars; }
   protected override finalizeVerticalAlignment_(): void {
@@ -60,7 +68,7 @@ class Info extends LinesInfo {
   }
   protected override getNegativeSpacing_(elem: Blockly.blockRendering.Measurable): number {
     const T = Blockly.blockRendering.Types, out = this.outputConnection;
-    if (bars || !elem || !out) return super.getNegativeSpacing_(elem);
+    if (bars && !this.paper || !elem || !out) return super.getNegativeSpacing_(elem);
     if (this.inputRows.length > 1) return 0;
     const { cap, words, value } = ENDS;
     if (T.isField(elem)) return cap - (bareMenu((elem as Blockly.blockRendering.Field).field) ? 0 : words); // that one has 8 of its own at each end
@@ -111,6 +119,15 @@ let rings = 0;
 class Path extends Z.PathObject {
   private ticks: SVGPathElement | null = null;
   private ring: SVGGElement | null = null;
+  private signs: SVGGElement | null = null;
+  /** What is written between its sockets in a formula. */
+  write(s: Signs | null): void {
+    this.signs?.remove(); this.signs = null;
+    if (!s) return;
+    this.signs = createSvgElement(Svg.G, { class: "la-signs" }, this.svgRoot);
+    createSvgElement(Svg.PATH, { d: s.lines }, this.signs);
+    for (const { text, x, y } of s.letters) createSvgElement(Svg.TEXT, { x, y }, this.signs).textContent = text;
+  }
   /** Where the empty sockets for questions have their middle. */
   tick(at: readonly { x: number; y: number }[]): void {
     if (!at.length) { this.ticks?.remove(); this.ticks = null; return; }
@@ -146,7 +163,7 @@ class Drawer extends LinesDrawer {
   override draw(): void {
     super.draw();
     const path = this.block_.pathObject as Path;
-    path.tick(this.asks); path.frame(this.block_);
+    path.tick(this.asks); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
   }
   /** A board is no script and must not look like one: over its shoulders stands a plate with its name, as wide as the board, where an event has a bow at its left end. */
   protected override drawTop_(): void {
@@ -168,6 +185,14 @@ class Drawer extends LinesDrawer {
   }
   override layoutField_(info: Blockly.blockRendering.Icon | Blockly.blockRendering.Field): void {
     super.layoutField_(info);
+    const { signs } = this.info_ as Info, of = Blockly.blockRendering.Types.isField(info) ? (info as Blockly.blockRendering.Field).field : null, on = of?.getSvgRoot();
+    if (on) {
+      const arrow = signs?.arrow === of;
+      on.classList.toggle("la-silent", !!signs?.silent.has(of!));
+      on.classList.toggle("la-arrow", arrow);
+      on.querySelector(":scope > .la-more")?.remove();
+      if (arrow) { const { height: h } = info, more = createSvgElement(Svg.G, { class: "la-more" }, on); createSvgElement(Svg.RECT, { class: "la-hit", width: 14, height: h }, more); createSvgElement(Svg.PATH, { d: `M 2 ${h / 2 - 3} h 10 l -5 6 z` }, more); }
+    }
     if (Blockly.blockRendering.Types.isField(info)) drawPlate((info as Blockly.blockRendering.Field).field, info.width, info.height);
     const field = (info as Blockly.blockRendering.Field).field, root = field instanceof Blockly.FieldDropdown && field.isClickable() ? field.getSvgRoot() : null; // one that only names something has no menu
     if (!root) return;
@@ -204,10 +229,12 @@ type Dynamic = Extract<Shape, { isDynamic: true }>;
 class Constants extends Z.ConstantProvider {
   /** The outline of a value whose origin has the edge of a stamp. */
   private stamped!: Shape;
+  /** The one that has short ends whatever the look. */
+  private short!: Shape;
   override init(): void { this.fit(); super.init(); }
   override shapeFor(c: Blockly.RenderedConnection): ReturnType<Blockly.zelos.ConstantProvider["shapeFor"]> {
     if (c.type !== Blockly.ConnectionType.INPUT_VALUE && c.type !== Blockly.ConnectionType.OUTPUT_VALUE) return super.shapeFor(c);
-    return c.type === Blockly.ConnectionType.OUTPUT_VALUE && originOf(c.getSourceBlock().getStyleName())?.stamp ? this.stamped : this.ROUNDED!;
+    return c.type === Blockly.ConnectionType.OUTPUT_VALUE && originOf(c.getSourceBlock().getStyleName())?.stamp ? this.stamped : bars && onPaper(c.getSourceBlock()) ? this.short : this.ROUNDED!;
   }
   private capped<T>(cap: number, make: () => T): T {
     const was = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;
@@ -224,7 +251,10 @@ class Constants extends Z.ConstantProvider {
     this.FIELD_DROPDOWN_SVG_ARROW_PADDING = m.arrow - this.FIELD_DROPDOWN_SVG_ARROW_SIZE;
     this.NOTCH = this.makeNotch();
     this.ROUNDED = this.makeRounded();
-    const cap = ENDS.cap;
+    const cap = ENDS.cap, most = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;
+    this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH = cap;
+    this.short = super.makeRounded();
+    this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH = most;
     this.stamped = { ...(this.ROUNDED as Dynamic), width: () => cap, pathRightDown: (h) => `h ${cap} ${teeth(h, true)} h ${-cap}`, pathUp: (h) => `h ${-cap} ${teeth(h, false)} h ${cap}` };
     this.MIN_BLOCK_WIDTH = bars ? 8 : FINGER;
     this.STATEMENT_INPUT_NOTCH_OFFSET = m.notch + this.CORNER_RADIUS;
@@ -297,6 +327,7 @@ export function keepLook(ws: Blockly.WorkspaceSvg): void {
     const b = ws.getBlockById((e as Blockly.Events.BlockBase).blockId ?? "");
     for (const d of b?.getDescendants(false) ?? []) if (d.outputConnection) d.applyColour();
     if (b?.outputConnection && tall(b)) for (const id of new Set([b.getRootBlock().id, (e as Blockly.Events.BlockMove).oldParentId])) { const p = id ? ws.getBlockById(id) : null; if (p) redraw(p); }
+    if (b?.outputConnection && misdrawn(b)) redraw(b);
     const last = !bars && b?.previousConnection ? b.lastConnectionInStack(false)?.getSourceBlock() as Blockly.BlockSvg | undefined : undefined;
     if (last) { const { start } = lineOf(last); start.markDirty(); void start.queueRender(); }
   });

@@ -6,10 +6,11 @@ import { registerBranchBlocks } from "./branch-blocks.ts";
 import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
 import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
+import { registerFormulaBlocks } from "./formula-blocks.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SWITCH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SWITCH, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
 import { ORIGINS } from "./origins.ts";
@@ -329,6 +330,7 @@ const DEFS: Json[] = [
   def("op_integral", "calculus", "number", T.blocks.op_integral, [through, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_derivative", "calculus", "number", T.blocks.op_derivative, [through, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
   def("op_solve", "calculus", "number", T.blocks.op_solve, [through, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
+  def(FORMULA, "arithmetic", "number", T.blocks.op_formula, [value("BODY")], { mutator: "la_formula" }),
   def("op_index", "calculus", "number", "%1", [{ type: "field_label", name: "NAME", text: "" }], { mutator: "la_index" }),
 
   def(NAME_BLOCK, "state", "number", "%1", [name]),
@@ -412,6 +414,7 @@ export function defineBlocks(): void {
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();
   registerSumBlocks();
+  registerFormulaBlocks();
   registerFnNames();
   registerCurveBlocks();
   registerProcedureBlocks();
