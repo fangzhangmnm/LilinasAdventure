@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1786" width="1620" height="1786" role="img" aria-labelledby="title desc" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-<title id="title">幼年期、导出和老编辑器</title><desc id="desc">三种文件各装什么，幼年期怎样读作品，到 5.0 时怎样还用 0.2 的编辑器，程序里谁认识谁，东西放哪才留得久，刀的先后。</desc>
+<title id="title">作品约定、导出和老编辑器</title><desc id="desc">三种文件各装什么，作品读不懂时怎么办，到 5.0 时怎样还用 0.2 的编辑器，程序里谁认识谁，东西放哪才留得久，刀的先后。</desc>
 <!-- Claude Code · 2026-12-30（美东） · 修改同名 .gen.mjs 后重新生成 -->
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#40566b"/></marker></defs>
 <rect x="0" y="0" width="1620" height="1786" fill="#fafbf9" rx="0" stroke="none" stroke-width="1"/>
-<text x="22" y="43" font-size="33" fill="#192e43" font-weight="700" text-anchor="start">幼年期、导出和老编辑器</text>
-<text x="425" y="41" font-size="19" fill="#40566b" font-weight="600" text-anchor="start">莉莉娜    /    设计图。导出和老编辑器都还没做</text>
+<text x="22" y="43" font-size="33" fill="#192e43" font-weight="700" text-anchor="start">作品约定、导出和老编辑器</text>
+<text x="458" y="41" font-size="19" fill="#40566b" font-weight="600" text-anchor="start">莉莉娜    /    设计图。导出和老编辑器都还没做</text>
 <rect x="1204" y="19" width="122" height="27" fill="#dbf2eb" rx="3" stroke="none" stroke-width="1"/>
 <text x="1265" y="39" font-size="16" fill="#08685e" font-weight="700" text-anchor="middle">仓主定的</text>
 <rect x="1338" y="19" width="132" height="27" fill="#e6f0fd" rx="3" stroke="none" stroke-width="1"/>
@@ -83,7 +83,7 @@
 <text x="37" y="682" font-size="19" fill="#08685e" font-weight="600" text-anchor="start">两条线互不认识，所以 5.0 可以随便吃书，0.2 的游戏一样能接着做。</text>
 <rect x="22" y="711" width="1576" height="484" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
 <rect x="22" y="711" width="1576" height="42" fill="#08685e" rx="4" stroke="none" stroke-width="1"/>
-<text x="37" y="740" font-size="22" fill="white" font-weight="700" text-anchor="start">幼年期的快速开发：可以丢掉昨天的设计，要保住人手里那份原件</text>
+<text x="37" y="740" font-size="22" fill="white" font-weight="700" text-anchor="start">莉莉娜随时可以从底层推翻，人手里那份原件要保住</text>
 <text x="1584" y="739" font-size="17" fill="white" font-weight="600" text-anchor="end">仓主定的方向，Codex 整理成规范</text>
 <path d="M44 772H152L174 794V884H44Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M152 772V794H174" fill="none" stroke="#40566b" stroke-width="2"/>
 <text x="56" y="797" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">一份作品</text>
@@ -145,7 +145,7 @@
 <rect x="1094" y="1126" width="9" height="9" fill="#08685e" rx="2" stroke="none" stroke-width="1"/>
 <text x="1114" y="1137" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">推正式版要仓主点头</text>
 <rect x="1094" y="1160" width="9" height="9" fill="#08685e" rx="2" stroke="none" stroke-width="1"/>
-<text x="1114" y="1171" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">从哪天起承诺兼容，由仓主定</text>
+<text x="1114" y="1171" font-size="19" fill="#192e43" font-weight="500" text-anchor="start">以后会有稳定的大版本，现在没有</text>
 <g transform="translate(0 500)">
 <rect x="22" y="711" width="779" height="304" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
 <rect x="22" y="711" width="779" height="42" fill="#215b99" rx="4" stroke="none" stroke-width="1"/>

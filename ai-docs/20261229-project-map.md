@@ -19,7 +19,9 @@
 | 科学计算原型 | [神经网络与声音处理两个用例](workorders/ml.md#科学计算测试案例)，[虚拟仪器的时间问题](talk/20261229-sound-switch.md#虚拟仪器和内部状态)。 |
 | 外部设备与其他方向 | [海上女霸王](workorders/sea-queen.md)含[串口与 USB](workorders/sea-queen.md#第-13-刀)。另见[糖](workorders/adult.md)和[早期游戏单](workorders/game.md)。小孩与大人二分及 2.x 的旧计划已撤回。 |
 
-## 幼年期的作品
+## 作品约定
+
+> 原题「幼年期的作品」。仓主 2026-12-30 撤回「幼年期」这个说法，[原话](talk/20261229-variable-board.md#撤回幼年期这个说法)。以后会有稳定的大版本，现在没有，都按下面几条做。Claude Code 记。
 
 仓主要求把以前的写法当作从未存在过。见[本轮问答与考古](talk/20261229-variable-board.md#幼年期的拒开与另存)、[数学积木第 8 刀](workorders/math-blocks.md#第-8-刀)、[场景第 30 刀](workorders/scene.md#第-30-刀)。家族根 `ai-docs/20261229-prototype-persistence.md` 给出通用做法。本仓按下面几处接。
 

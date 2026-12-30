@@ -3,10 +3,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const target = new URL('./06-幼年期、导出和老编辑器.svg', import.meta.url);
+const target = new URL('./06-作品约定、导出和老编辑器.svg', import.meta.url);
 const order = readFileSync(new URL('../workorders/export-html.md', import.meta.url), 'utf8');
 const knives = new Map([...order.matchAll(/^\| (\d+) \| (\w+) \| ([\d,-]+) \| (.+) \|$/gm)].map(m => [+m[1], { state: m[2], needs: m[3] === '-' ? [] : m[3].split(',').map(Number) }]));
-const title = '幼年期、导出和老编辑器';
+const title = '作品约定、导出和老编辑器';
 const author = 'Claude Code · 2026-12-30（美东）';
 const W=1620, H=1786, left=22, right=819, half=779, full=1576;
 const ink='#192e43', mid='#40566b', teal='#08685e', blue='#215b99', plum='#713c88', ochre='#924708', red='#a8322d';
@@ -31,11 +31,11 @@ function file(x,y,w,h,name,parts){
 const node=(x,y,w,h,s,c,bg,size=19)=>{box(x,y,w,h,bg,5,c,2);center(x+w/2,y+h/2+7,s,size,c,700)};
 
 add(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-labelledby="title desc" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-<title id="title">${title}</title><desc id="desc">三种文件各装什么，幼年期怎样读作品，到 5.0 时怎样还用 0.2 的编辑器，程序里谁认识谁，东西放哪才留得久，刀的先后。</desc>
+<title id="title">${title}</title><desc id="desc">三种文件各装什么，作品读不懂时怎么办，到 5.0 时怎样还用 0.2 的编辑器，程序里谁认识谁，东西放哪才留得久，刀的先后。</desc>
 <!-- ${author} · 修改同名 .gen.mjs 后重新生成 -->
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${mid}"/></marker></defs>`);
 box(0,0,W,H,paper);
-txt(22,43,title,33,ink,700); txt(425,41,'莉莉娜    /    设计图。导出和老编辑器都还没做',19,mid,600);
+txt(22,43,title,33,ink,700); txt(458,41,'莉莉娜    /    设计图。导出和老编辑器都还没做',19,mid,600);
 pad(1204,19,'仓主定的',122,teal,mint); pad(1338,19,'Claude 的做法',132,blue,ice);
 txt(1598,43,'06',30,blue,700,'end'); edge('M22 61H1598',ink);
 
@@ -69,8 +69,8 @@ txt(610,588,'把 0.2 的作品拿给 5.0：读得懂就开，读不懂就拒开�
 txt(610,618,'0.2 当成另一个平行宇宙的 alien 写的。5.0 里没有兼容分支，没有转换。',18,mid);
 strip(left+1,656,full-2,'两条线互不认识，所以 5.0 可以随便吃书，0.2 的游戏一样能接着做。',mint,teal);
 
-// 三、幼年期
-panel(left,711,full,484,'幼年期的快速开发：可以丢掉昨天的设计，要保住人手里那份原件','仓主定的方向，Codex 整理成规范',teal);
+// 三、作品约定
+panel(left,711,full,484,'莉莉娜随时可以从底层推翻，人手里那份原件要保住','仓主定的方向，Codex 整理成规范',teal);
 file(44,772,130,112,'一份作品',[['work',1]]);
 edge('M184 830H250',mid,2.5,true); node(262,798,262,64,'今天的定义读得懂吗？',ink,light,20);
 edge('M524 818H580V793H628',mid,2.5,true); edge('M524 842H580V869H628',mid,2.5,true);
@@ -82,7 +82,7 @@ node(1388,844,188,50,'另写新的，原件不动',ochre,sand,18);
 strip(left+1,914,full-2,'例子  今天删掉一种积木。甲用过它，拒开。乙没用过，照开。程序不用知道两份都是昨天做的。',mint,teal);
 [['开发的人不用背',blue,ice,['不留兼容分支，不写一版一版的转换','不猜，不悄悄补一块、改一个数','退役一种积木，不为它升大号','不留旧样本，不拿旧程序的输出当标准','研究只验证研究的问题，可以没有存档']],
  ['一定要守住',red,'#fbe5e2',['打不开，眼前的作品和原文件都不动','自动存档读不成：停写，先让人取回原文','没点头之前，不往那一格上面盖','同一版存的，同一版要能重开','没存上就照实说没存上']],
- ['开发的节奏',teal,mint,['快档绿了就推开发版','碰到存和读，先跑红线再推','别的测试推完再补，整跑不挡路','推正式版要仓主点头','从哪天起承诺兼容，由仓主定']]].forEach(([head,c,bg,list],i)=>{
+ ['开发的节奏',teal,mint,['快档绿了就推开发版','碰到存和读，先跑红线再推','别的测试推完再补，整跑不挡路','推正式版要仓主点头','以后会有稳定的大版本，现在没有']]].forEach(([head,c,bg,list],i)=>{
   const x=44+i*518; box(x,968,496,38,bg,4); txt(x+14,994,head,20,c,700);
   list.forEach((t,k)=>{ box(x+14,1024+k*34,9,9,c,2); txt(x+34,1035+k*34,t,19,ink,500); });
 });
