@@ -11,7 +11,7 @@ export declare function tall(b: Blockly.Block): boolean;
 export declare function redraw(b: Blockly.BlockSvg): void;
 export declare function setBreaks(b: Block, to: readonly string[]): void;
 export declare function letBreakBefore(table: Readonly<Record<string, readonly string[] | "all">>): void;
-/** After the words of `field` are in their place. They are words and look like it: nothing comes off here, so it does not stand out as a piece does. */
+/** After the words of `field` are in their place. They are words and look like it: nothing comes off here, so it does not stand out as a piece does. When the grip is seen is up to styles.css. */
 export declare function drawPlate(field: Blockly.Field, width: number, height: number): void;
 /** The parameter whose name this is. */
 export declare function namedAt(target: EventTarget | null): Blockly.Input | null;

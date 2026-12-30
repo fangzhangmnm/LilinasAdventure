@@ -17,6 +17,8 @@ export const stamp = (x: number, y: number, w: number, h: number): string => `M 
 export const RING = { from: 1.4, to: 2.8 };
 /** A padlock, 14 wide and 18 high: this cannot be changed. */
 export const LOCK = "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";
+/** Three dots one above the other, about their middle: taken hold of there, a thing changes its place and does not come off. What comes off stands out instead. */
+export const GRIP = [-5.5, 0, 5.5].map((y) => `M -1.5 ${y} a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0 z`).join(" ");
 /** What an empty socket for a question has in it, about its middle. */
 export const TICK = "m -6 0 l 4.2 4.6 l 7.8 -9.6";
 
