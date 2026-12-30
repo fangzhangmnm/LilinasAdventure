@@ -971,6 +971,38 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
+  // ---- a switch: cases and a default come and go ----
+  both("switch", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, tap, take, saved } = u, WS = ".blocklySvg > .blocklyWorkspace";
+    const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
+    const press = async (label, nth = 0) => { await tap(page.locator(`${WS} .control_switch > .la-press`, { hasText: label }).nth(nth)); };
+    const count = (label) => page.locator(`${WS} .control_switch > .la-press`, { hasText: label }).count();
+    await take("控制结构", "control_switch", { x: 420, y: 200 });
+    let [b] = await blocks(); const [one, two] = b.extraState.cases, typed = (id) => b.inputs[`CASE_${id}`].shadow.fields.TEXT;
+    assert.deepEqual([b.extraState.cases.length, b.extraState.default, typed(one), typed(two)], [2, undefined, "1", "2"]);
+    await press("分支"); await press("否则"); [b] = await blocks();
+    assert.deepEqual([b.extraState.cases.slice(0, 2), b.extraState.cases.length, b.extraState.default], [[one, two], 3, true]); assert.equal(await count("否则"), 0, "there is one default at most");
+    await page.screenshot({ path: `tmp/switch-${touch ? "touch" : "mouse"}.png` });
+    await press("−", 3); [b] = await blocks(); assert.equal(b.extraState.default, undefined); assert.equal(await count("否则"), 1);
+
+    // something in every case, on both sides of it: the first goes, what was in it is put down, the second is still what it was
+    const q = await saved(), show = { block: { type: "looks_show", next: { block: { type: "looks_hide", extraState: { sameLine: true } } }, extraState: { sameLine: true } } };
+    q.sprites[0].scripts.blocks = [{ type: "control_switch", x: 60, y: 40, extraState: { cases: ["a", "b"], default: true }, inputs: { VALUE: { shadow: { type: "la_text", fields: { TEXT: "" } } },
+      CASE_a: { shadow: { type: "la_text", fields: { TEXT: "上" } }, block: { type: "motion_x" } }, DO_a: show, CASE_b: { shadow: { type: "la_text", fields: { TEXT: "下" } } }, DO_b: { block: { type: "looks_nextcostume" } }, ELSE: { block: { type: "looks_hide" } } } }];
+    await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(900);
+    const bare = (v) => JSON.parse(JSON.stringify(v, (k, x) => (["id", "x", "y"].includes(k) ? undefined : x))), was = bare(await blocks());
+    await page.screenshot({ path: `tmp/switch-full-${touch ? "touch" : "mouse"}.png` });
+    await press("−", 0); let all = await blocks(); b = all.find((r) => r.type === "control_switch");
+    assert.deepEqual(b.extraState, { cases: ["b"], default: true }); assert.equal(b.inputs.DO_b.block.type, "looks_nextcostume"); assert.equal(typed("b"), "下");
+    assert.deepEqual(all.map((r) => r.type).sort(), ["control_switch", "looks_show", "motion_x"]); assert.equal(all.find((r) => r.type === "looks_show").next.block.type, "looks_hide");
+    assert.equal(await count("−"), 1, "the last case stays: only the default can go");
+    await page.screenshot({ path: `tmp/switch-aside-${touch ? "touch" : "mouse"}.png` });
+    await page.locator("#undo").click(); assert.deepEqual(bare(await blocks()), was, "one undo brings all of it back");
+    await page.locator("#redo").click(); all = await blocks(); assert.equal(all.length, 3);
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); assert.deepEqual(bare(await blocks()), bare(all));
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
   // ---- a sum: its letter is dragged off the block, changed on it, and goes with a copy ----
   both("sum", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch), { page, tap, take, onCode, hand, saved } = u, name = touch ? "touch" : "mouse";
@@ -2315,7 +2347,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     const g = await grip("sensing_touchingcategory", ".blocklyFlyout"); assert.ok(g.left < left && g.right <= usual, "scrolled to its end");
     await u.category("声音"); await u.category("碰撞"); assert.ok(Math.abs((await grip("sensing_touchingcategory", ".blocklyFlyout")).left - left) < 2);
     // what is planned is there to be seen: not taken out, not found
-    await u.category("控制结构"); const planned = await page.locator(".la-soon-switch").boundingBox(); await hand.drag({ x: planned.x + 20, y: planned.y + 10 }, { x: planned.x + 420, y: planned.y + 60 }); await hand.press({ x: planned.x + 20, y: planned.y + 10 });
+    await u.category("控制结构"); const planned = await page.locator(".la-soon-forI").boundingBox(); await hand.drag({ x: planned.x + 20, y: planned.y + 10 }, { x: planned.x + 420, y: planned.y + 60 }); await hand.press({ x: planned.x + 20, y: planned.y + 10 });
     assert.equal(await page.locator(".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas > .blocklyDraggable").count(), 0); assert.equal(await page.locator("dialog[open]").count(), 0);
     const [plus, minus] = [await grip("op_add", ".blocklyFlyout"), await grip("op_subtract", ".blocklyFlyout")]; assert.ok(Math.abs(plus.top - minus.top) < 2 && minus.left > plus.right, "side by side");
     await pull(60); assert.ok(Math.abs(await right() - usual - 60) < 4);

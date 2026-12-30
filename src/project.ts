@@ -26,6 +26,9 @@
 //   control_while, control_dountil: inputs COND and DO. The first asks before every round and goes on at yes; the second does DO once, then asks after every round and stops at yes.
 //   control_repeatuntil: not offered any more. Asks before every round and stops at yes. The same goes for motion_glide, sound_stopall, control_stop with WHAT "all"
 //     and motion_gototarget to "_random_": not offered, and they do what they always did.
+//   control_switch: extraState { cases: ids, default: true or not there }; at least one case. Inputs VALUE; for each case CASE_ and its id, what the value is
+//     compared with, and DO_ and its id, the blocks; ELSE, with a default only. VALUE is worked out once, then the cases from the first on until one is the same as
+//     op_equals has it: the blocks of that one run and of no other. When there is none, those in ELSE do. A la_text typed straight into VALUE or a case is read as in a comparison.
 //   event_waitreceived, control_interruptible: field MESSAGE, the id of a message. The latter gives up what is in its input DO when that message is sent.
 //   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
 //   control_clone, control_clonerelative, control_cloneabsolute: field TARGET, the id of a sprite, or "_self_". The new one is born in the scene of whoever runs
@@ -69,7 +72,11 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.29.0";
+export const FORMAT_VERSION = "1.30.0";
+
+/** The names of the inputs of a case are these and its id. */
+export const SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
+export interface SwitchShape { cases: string[]; default?: true }
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -357,6 +364,13 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string>): Pr
       if (alias !== undefined && !(typeof alias === "string" && alias.trim())) fail(`${at} has a ${b.type} whose alias is not text`);
       const breaks = isObj(b.extraState) ? b.extraState.breaks : undefined;
       if (breaks !== undefined && !(Array.isArray(breaks) && breaks.length && breaks.every((q) => typeof q === "string") && new Set(breaks).size === breaks.length)) fail(`${at} has a ${b.type} whose breaks are not names of inputs`);
+      if (b.type === SWITCH) {
+        const { cases, default: otherwise } = isObj(b.extraState) ? b.extraState : {};
+        if (!(Array.isArray(cases) && cases.length && cases.every((q) => typeof q === "string" && q) && new Set(cases).size === cases.length)) return fail(`${at} has a switch whose cases are not ids, each of them once`);
+        if (otherwise !== undefined && otherwise !== true) fail(`${at} has a switch whose default is not true`);
+        const known = new Set(["VALUE", ...cases.flatMap((q: string) => [CASE + q, CASE_DO + q]), ...(otherwise ? [ELSE] : [])]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
+        if (odd) fail(`${at} has a switch with something in a case it does not have: ${odd}`);
+      }
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
       if (b.type === "sensing_touchingcategory") for (const f of ["MINE", "THEIRS"]) if (b.fields?.[f] !== ANY_CATEGORY && !isCategory(b.fields?.[f])) fail(`${at} uses a collision category that is not in the file`);

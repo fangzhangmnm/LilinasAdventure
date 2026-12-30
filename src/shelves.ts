@@ -7,7 +7,7 @@
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
 import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, CONSTANT_BOARD, IMPORT_BOARD } from "./project.ts";
+import { BOARD, CONSTANT_BOARD, IMPORT_BOARD, SWITCH } from "./project.ts";
 import { T } from "./strings.ts";
 import { SLOT } from "./vm.ts";
 
@@ -55,7 +55,7 @@ const S = T.sections;
 export const SUPPLIERS: readonly Supplier[] = [
   { key: "basic", stands: [
     { key: "control", contents: [
-      b("control_if"), b("control_ifelse"), soon("switch"),
+      b("control_if"), b("control_ifelse"), b(SWITCH, { VALUE: t("") }),
       b("control_forever"), b("control_repeat", { TIMES: n(10) }), soon("forI"), soon("forEach"),
       b("control_while"), b("control_dountil"),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),

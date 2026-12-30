@@ -17,6 +17,7 @@ group('循环','「当…时」每圈开始前检查，「先做再问」做完�
 group('分支','加一支时保留原来那一支。撤去「否则」时，如果已有内容，先把它留在旁边。',[
  'control_if|如果|[条件=血量 < 1]|if','control_ifelse|如果 · 否则|[条件=血量 < 1]|if else'
 ]);
+group('switch','按值选一段，做从上往下第一支相同的，做完就出去，不会漏到下一支。「＋ 分支」加一支，每支后面的「−」拿掉它，至少留一支。「否则」可有可无。拿掉的那支里有积木，先放在旁边。',['control_switch|按值选一段|[值=状态] 是 1、是 2、否则|switch case default 多选一']);
 group('按条件取值','只有被选中的输入才会求值。它可以放进算式里，和执行两段程序的分支分开。',['op_choose|如果|[条件=x > 0] 就取 [真值=x] 否则取 [假值=0]|choose']);
 group('做一段','这段程序能有自己的名字和局部变量。已经定义的自制积木、普通调用和尾调用随作品出现。',['procedures_do|做|[段名=更新位置]|do 局部']);
 group('return','只离开当前调用或脚本。',['control_stop:this|return||退出 exit']);
@@ -183,7 +184,7 @@ const presets={'全库':'22222','发现':'11111','搭网络':'21120'};
 // 展位颜色不写在这里，取程序的 STANDS。Claude Code · 2026-12-29（美东）
 const suppliers=[
  ['基本语言','#985007','语言','决定先做哪句、哪一段会运行，值怎样算、存在哪里。换宿主时这一家基本不变。',[
-  ['控制结构',['如果|if / if else|1|分支','switch|按值选一段|0||switch','重复|forever / for n 次|1|循环','for i|i 从…到… / 再加步长|0||forI','foreach|item in 列表|0||forEach','while|while 先查 / do until 先做|1|循环@control_while','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
+  ['控制结构',['如果|if / if else|1|分支','switch|按值选一段 / 可加否则|1|switch','重复|forever / for n 次|1|循环','for i|i 从…到… / 再加步长|0||forI','foreach|item in 列表|0||forEach','while|while 先查 / do until 先做|1|循环@control_while','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
   ['值与状态',['板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板','改变量|设为 / 增加|1|改变量','舞台读数|显示变量 / 隐藏变量|1|变量读数']],
   ['运算与条件',['四则运算|+ / − / × / ÷|1|四则运算','乘方|a 的 b 次方|1|幂与根@op_power','整除与余数|商 / 余数|2|余数|quotient','比较|> / < / = / ≠ / ≥ / ≤|1|比较','逻辑|and / or / not / xor / nand / nor / xnor|2|组合条件,条件取反|gates','按条件取值|满足取 A，否则取 B|1|按条件取值','取整全家|round / floor / ceil / trunc / fract|1|取整与拆数','大小与绝对值|min / max / clamp / abs|1|大小与范围,符号与绝对值','随机数|两端之间取数|1|随机数']],
   ['文字',['连接|cat|1|连接文字','模板|format|1|文字模板','截取|substr / head / tail / 长度|0||substring']],

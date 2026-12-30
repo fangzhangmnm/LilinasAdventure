@@ -405,6 +405,7 @@ export const en: Words = {
     pop: "pop", jump: "jump", ding: "ding", thud: "thud", whoosh: "whoosh", bang: "bang", won: "won", lost: "lost",
     category: "normal", message: "message1", picture: "picture", sound: "sound",
   },
+  switchCase: "case", switchThen: ":", switchDefault: "default :", addCase: "+ case", addDefault: "+ default",
   samples: { hello: "Hello!", joinA: "Lili", joinB: "na", template: "Hello, {name}!", slot: "name" },
 
   blocks: {
@@ -461,6 +462,7 @@ export const en: Words = {
     control_forever: "forever %1 %2",
     control_if: "if %1 then %2 %3",
     control_ifelse: "if %1 then %2 %3 else %4 %5",
+    control_switch: "switch %1 %2",
     control_interruptible: "until %1 interrupts %2 %3",
     control_waituntil: "wait until %1",
     control_repeatuntil: "repeat until %1 %2 %3",
@@ -510,7 +512,6 @@ export const en: Words = {
   suppliers: { basic: "Basic language", objects: "Objects and coroutines", stage: "2D stage", science: "Scientific computing", embedded: "Embedded" },
   stands: { control: "Control", state: "Values and state", logic: "Operators and conditions", words: "Text", custom: "My blocks", life: "Life cycle", message: "Coroutines and messages", talk: "Dialogue", motion: "Motion", looks: "Looks", touch: "Collision", camera: "Camera", input: "Input", sound: "Sound", arithmetic: "Arithmetic", algebra: "Algebra", trigonometry: "Trigonometry and coordinates", counting: "Combinatorics", complex: "Complex numbers", calculus: "Calculus", statistics: "Statistics", matrices: "Vectors and matrices", nature: "Natural sciences", random: "Random and cryptography", beyond: "Beyond the 991", embedded: "No stands yet" },
   soon: {
-    switch: "switch: pick by value",
     forI: "for i from … to …, by step",
     forEach: "foreach: item in a list",
     quotient: "whole quotient",
@@ -561,6 +562,7 @@ export const en: Words = {
   },
   sections: { neuron: "Neural activation", physiology: "Neurophysiology", biochemistry: "Biochemistry", finance: "Finance", mechanics: "Mechanics", materials: "Materials", ecology: "Ecology" },
   also: {
+    control_switch: "case, default, branch, match, else if",
     "op_curve:step": "step neuron, binary step",
     "op_curve:relu": "ReLU neuron, LeakyReLU, activation, ML",
     "op_curve:sigmoid": "sigmoid neuron, logistic, activation, ML",

@@ -6,12 +6,13 @@ import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, NOTHING, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, NOTHING, SWITCH, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
 import { type Item, STANDS, SUPPLIERS, type Shelf, standOfFn } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
+import { registerSwitchBlock } from "./switch-block.ts";
 import { T } from "./strings.ts";
 import { readFraction } from "./values.ts";
 import { MENU } from "./vm.ts";
@@ -200,6 +201,8 @@ const DEFS: Json[] = [
   def("control_forever", "control", "end", T.blocks.control_forever, [eol, body("DO")]),
   def("control_if", "control", "do", T.blocks.control_if, [value("COND", "Boolean"), eol, body("DO")]),
   def("control_ifelse", "control", "do", T.blocks.control_ifelse, [value("COND", "Boolean"), eol, body("DO"), eol, body("ELSE")]),
+  // the cases on it come and go: switch-block.ts
+  def(SWITCH, "control", "do", T.blocks.control_switch, [value("VALUE"), { type: "input_end_row" }], { mutator: "la_switch" }),
   def("control_interruptible", "message", "do", T.blocks.control_interruptible, [message, eol, body("DO")]),
   def("control_waituntil", "message", "do", T.blocks.control_waituntil, [value("COND", "Boolean")]),
   def("control_while", "control", "do", T.blocks.control_while, [value("COND", "Boolean"), eol, body("DO")]),
@@ -354,5 +357,6 @@ export function defineBlocks(): void {
   registerProcedureBlocks();
   registerSpawnBlocks();
   registerBoardBlocks();
+  registerSwitchBlock();
   Blockly.common.defineBlocksWithJsonArray(DEFS);
 }

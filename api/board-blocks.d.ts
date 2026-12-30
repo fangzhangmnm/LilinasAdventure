@@ -45,6 +45,8 @@ export declare const importsOn: (ws: Blockly.Workspace) => Set<string>;
 export declare const nameBlock: (variable: string, board: string) => BlockState;
 /** After blocks or variables came, went or changed, and every frame in which something may have: whose they are, and what each is. Not while a block is in the hand. The one in the palette is only there to be taken. */
 export declare function paintBoards(ws: Blockly.WorkspaceSvg): void;
+/** One step of the undo list, or part of the one that is being made. */
+export declare function step(run: () => void, group?: string): void;
 /** Blocks that use shared variables which these scripts do not import: that happens when they come from other scripts or another project. Those variables. */
 export declare function missingImports(ws: Blockly.Workspace): string[];
 /** Imports them, on the board there is or on a new one above the scripts: part of the step in which those blocks came. */

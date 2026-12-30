@@ -39,7 +39,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, STAGE_H, STAGE_W,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type SwitchShape } from "./project.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
@@ -99,12 +99,14 @@ interface Node {
   ref: string;
   /** Of a "do": what it knows by name. */
   locals: readonly Param[];
+  /** Of a switch: the ids of its cases, in order. */
+  cases: readonly string[];
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure { topId: string }
 export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined> }
 
-const NO_LOCALS: readonly Param[] = [];
+const NO_LOCALS: readonly Param[] = [], NO_CASES: readonly string[] = [];
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
   const nodes = new Map<string, Node>();
@@ -114,7 +116,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: cur.type === SWITCH ? (cur.extraState as SwitchShape).cases : NO_CASES };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -714,6 +716,10 @@ export class Vm {
         return;
       case "control_if": if (toBool(val("COND"))) yield* this.inside(t, id, "DO"); return;
       case "control_ifelse": return yield* this.inside(t, id, toBool(val("COND")) ? "DO" : "ELSE");
+      case SWITCH: {
+        const it = this.input(t, id, "VALUE", true), same = n.cases.find((q) => compare(it, this.input(t, id, CASE + q, true)) === 0);
+        return yield* this.inside(t, id, same === undefined ? ELSE : CASE_DO + same);
+      }
       case "control_clone": case "control_clonerelative": case "control_cloneabsolute": {
         const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
         if (of && of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else if (of) {

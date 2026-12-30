@@ -416,6 +416,8 @@ export const zh = {
     pop: "啵", jump: "跳", ding: "叮", thud: "咚", whoosh: "嗖", bang: "砰", won: "赢了", lost: "输了",
     category: "普通", message: "消息1", picture: "图片", sound: "声音",
   },
+  /** On the lines of a switch, and its buttons. */
+  switchCase: "是", switchThen: "时", switchDefault: "否则", addCase: "＋ 分支", addDefault: "＋ 否则",
   /** What is filled in on the blocks in the palette. The template has the slot in it. */
   samples: { hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字" },
 
@@ -474,6 +476,7 @@ export const zh = {
     control_forever: "重复执行 %1 %2",
     control_if: "如果 %1 那么 %2 %3",
     control_ifelse: "如果 %1 那么 %2 %3 否则 %4 %5",
+    control_switch: "按 %1 的值选一段 %2",
     control_interruptible: "可以被 %1 打断 %2 %3",
     control_waituntil: "等待 %1",
     control_repeatuntil: "重复执行直到 %1 %2 %3",
@@ -525,7 +528,6 @@ export const zh = {
   suppliers: { basic: "基本语言", objects: "面向对象与协程", stage: "二维舞台", science: "科学计算", embedded: "嵌入式" },
   stands: { control: "控制结构", state: "值与状态", logic: "运算与条件", words: "文字", custom: "自制积木", life: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", touch: "碰撞", camera: "镜头", input: "输入", sound: "声音", arithmetic: "算术", algebra: "代数", trigonometry: "三角与坐标", counting: "排列组合", complex: "复数", calculus: "微积分", statistics: "统计学", matrices: "矢量和矩阵", nature: "理化生", random: "随机数与密码学", beyond: "991 之外", embedded: "还没有展位" },
   soon: {
-    switch: "switch：按值选一段",
     forI: "for i 从…到…，可加步长",
     forEach: "foreach：逐个取列表里的",
     quotient: "整除的商",
@@ -579,6 +581,7 @@ export const zh = {
   /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
   also: {
     // of one thing in a menu: the block, a colon, what is picked
+    control_switch: "switch, case, default, 分支, 多选一, 否则如果",
     "op_curve:step": "阶跃神经元, 二值神经元",
     "op_curve:relu": "ReLU 神经元, 激活函数, 整流, 机器学习",
     "op_curve:sigmoid": "Sigmoid 神经元, 激活函数, 逻辑函数, 机器学习",

@@ -18,6 +18,7 @@ import * as Blockly from "blockly/core";
 import { SHOULDER, compact, outlineOf } from "./block-look.ts";
 import { ask, choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
+import { Button, Plate } from "./button-field.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, cellsOf, isBoard, isCellBlock } from "./project.ts";
 import { T } from "./strings.ts";
@@ -76,15 +77,8 @@ const scriptsOf = (b: Blockly.Block): Blockly.WorkspaceSvg => (b.workspace as Bl
 
 // ---- what stands on a board -------------------------------------------------------------------------------
 
-abstract class Plate extends Blockly.Field<string> {
-  override EDITABLE = false;
-  override SERIALIZABLE = false;
-  constructor(text: string) { super(Blockly.Field.SKIP_SETUP); this.setValue(text); }
-  protected words(): number { return this.textElement_ ? getTextWidth(this.textElement_) : 0; }
-  protected board(): Board { return this.getSourceBlock() as Board; }
-  /** In the palette a board is only there to be taken. */
-  override isClickableInFlyout(): boolean { return false; }
-}
+/** The board something stands on. */
+const boardOf = (f: Blockly.Field): Board => f.getSourceBlock() as Board;
 
 /** The name of a variable. It looks like the block that comes off it when it is dragged; tapped, it asks what to do with the variable. */
 class NameTile extends Plate {
@@ -104,13 +98,13 @@ class NameTile extends Plate {
   /** All on a board are as wide as the widest, so that what they are stands in a column. */
   protected override updateSize_(): void {
     const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words();
-    const widest = Math.max(text, ...[...this.board().getFields()].map((f) => (f instanceof NameTile ? f.words() : 0)));
+    const widest = Math.max(text, ...[...boardOf(this).getFields()].map((f) => (f instanceof NameTile ? f.words() : 0)));
     const w = compact() ? Math.max(32, widest + 20) : Math.max(40, widest + 28);
     this.size_ = new Size(w, h);
     this.positionTextElement_((w - text) / 2, text);
     this.outline?.setAttribute("d", outlineOf([], this, w, h));
   }
-  protected override showEditor_(): void { void cellMenu(this.board(), this.variable); }
+  protected override showEditor_(): void { void cellMenu(boardOf(this), this.variable); }
 }
 
 /** What a variable is right now. Tapped, it asks for something else. */
@@ -134,27 +128,15 @@ class ValueBox extends Plate {
   protected override showEditor_(): void { boards.edit(this.variable); }
 }
 
-/** Words on a block that are a button. */
-class Press extends Plate {
+/** A button on a board. */
+class Press extends Button {
   /** The variable it is about, if there is one. */
   readonly variable: string | undefined;
-  private box: SVGRectElement | null = null;
-  private readonly run: (b: Board) => void;
-  constructor(text: string, run: (b: Board) => void, variable?: string) { super(text); this.run = run; this.variable = variable; }
-  show(text: string): void { if (text !== this.getValue()) this.setValue(text); }
+  constructor(text: string, run: (b: Board) => void, variable?: string) { super(text, run as (b: Blockly.BlockSvg) => void); this.variable = variable; }
   protected override initView(): void {
-    this.box = createSvgElement(Svg.RECT, {}, this.fieldGroup_);
-    this.createTextElement_();
-    this.fieldGroup_!.classList.add("la-press");
+    super.initView();
     if (this.variable) this.fieldGroup_!.setAttribute(OF, this.variable);
   }
-  protected override updateSize_(): void {
-    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.words(), w = Math.max(h, text + 14);
-    this.size_ = new Size(w, h);
-    this.positionTextElement_((w - text) / 2, text);
-    for (const [k, v] of Object.entries({ width: w, height: h, rx: 6, ry: 6 })) this.box?.setAttribute(k, String(v));
-  }
-  protected override showEditor_(): void { this.run(this.board()); }
 }
 
 const untitled = (b: Blockly.Block): string => ({ own: T.boardUntitled, constant: T.constantBoardUntitled, shared: T.importBoardUntitled })[kindOn(b)];
@@ -310,7 +292,7 @@ function letImportsLight(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
 const stateOf = (cells: readonly string[], width?: number): { cells?: string[]; width?: number } | null => (cells.length || width ? { ...(cells.length ? { cells: [...cells] } : {}), ...(width ? { width } : {}) } : null);
 const written = (cells: readonly string[], width?: number): string => { const s = stateOf(cells, width); return s ? JSON.stringify(s) : ""; };
 /** One step of the undo list, or part of the one that is being made. */
-function step(run: () => void, group = Blockly.Events.getGroup()): void {
+export function step(run: () => void, group = Blockly.Events.getGroup()): void {
   const was = Blockly.Events.getGroup();
   Blockly.Events.setGroup(group || true);
   try { run(); } finally { Blockly.Events.setGroup(was); }

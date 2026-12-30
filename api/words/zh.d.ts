@@ -465,6 +465,12 @@ export declare const zh: {
         picture: string;
         sound: string;
     };
+    /** On the lines of a switch, and its buttons. */
+    switchCase: string;
+    switchThen: string;
+    switchDefault: string;
+    addCase: string;
+    addDefault: string;
     /** What is filled in on the blocks in the palette. The template has the slot in it. */
     samples: {
         hello: string;
@@ -528,6 +534,7 @@ export declare const zh: {
         control_forever: string;
         control_if: string;
         control_ifelse: string;
+        control_switch: string;
         control_interruptible: string;
         control_waituntil: string;
         control_repeatuntil: string;
@@ -628,7 +635,6 @@ export declare const zh: {
         embedded: string;
     };
     soon: {
-        switch: string;
         forI: string;
         forEach: string;
         quotient: string;
