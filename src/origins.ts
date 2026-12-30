@@ -7,11 +7,13 @@ import { lookOf } from "./control-looks.ts";
 export interface Origin { colour: string; stamp?: true; ring?: true; lock?: true; pill?: true }
 const table = <K extends string>(t: Record<K, Origin>): Readonly<Record<K, Origin>> => t;
 
-/** The first nine are Scratch's colours, but for `operator`. */
+/** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next four were
+ * parts of one of those, and are a darker or a greyer one beside it. What comes from outside has one colour for all of its classes. */
 export const ORIGINS = table({
   motion: { colour: "#4c97ff" }, looks: { colour: "#9966ff" }, sound: { colour: "#cf63cf" },
   event: { colour: "#ffbf00" }, control: { colour: "#ffab19" }, sensing: { colour: "#5cb1d6" },
   operator: { colour: "#2fae93" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" },
+  talk: { colour: "#7446d8" }, camera: { colour: "#8d7fc4" }, words: { colour: "#1d8576" }, life: { colour: "#bf860b" },
   constant: { colour: "#ff8c1a", lock: true },
   shared: { colour: "#b8324a", stamp: true },
   science: { colour: "#66738c", ring: true },

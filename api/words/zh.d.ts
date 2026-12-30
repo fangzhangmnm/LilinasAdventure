@@ -789,21 +789,16 @@ export declare const zh: {
         talk: string;
         motion: string;
         looks: string;
-        touch: string;
         camera: string;
-        input: string;
         sound: string;
+        sensing: string;
         arithmetic: string;
-        algebra: string;
-        trigonometry: string;
-        counting: string;
-        complex: string;
-        calculus: string;
-        statistics: string;
-        matrices: string;
+        functions: string;
+        higher: string;
+        probability: string;
         nature: string;
-        random: string;
-        beyond: string;
+        graphics: string;
+        information: string;
         embedded: string;
     };
     soon: {
@@ -845,6 +840,19 @@ export declare const zh: {
     };
     /** The headings over the curves. */
     sections: {
+        touch: string;
+        input: string;
+        algebra: string;
+        trigonometry: string;
+        complex: string;
+        calculus: string;
+        matrices: string;
+        special: string;
+        tensors: string;
+        counting: string;
+        statistics: string;
+        random: string;
+        cryptography: string;
         neuron: string;
         physiology: string;
         biochemistry: string;

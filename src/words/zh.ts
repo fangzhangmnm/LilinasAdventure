@@ -358,7 +358,7 @@ export const zh = {
   asOriginal: "照原型",
   births: "生成时能填的变量",
   birthsBody: "打了勾的，生成它的积木上多一个空。空着不填就照抄原型。",
-  noBirths: "这个角色还没有自己的变量。积木栏的「值与状态」里拿一块变量板，新建一个，再回到这里打勾。",
+  noBirths: "这个角色还没有自己的变量。积木栏的「变量」里拿一块变量板，新建一个，再回到这里打勾。",
   birthKept: (name: string, sprite: string) => `「${sprite}」的生成积木还填着「${name}」，先把那个空清掉，再取消。`,
   sumFrom: "从哪个数开始",
   sumTo: "到哪个数为止",
@@ -598,7 +598,7 @@ export const zh = {
   physical: { light_speed: "光速", vacuum_permittivity: "真空电容率", vacuum_permeability: "真空磁导率", vacuum_impedance: "真空波阻抗", gravitational: "引力常数", standard_gravity: "标准重力加速度", standard_atmosphere: "标准大气压", planck: "普朗克常数", reduced_planck: "约化普朗克常数", elementary_charge: "元电荷", fine_structure: "精细结构常数", rydberg: "里德伯常数", flux_quantum: "磁通量子", conductance_quantum: "电导量子", avogadro: "阿伏伽德罗常数", boltzmann: "玻尔兹曼常数", gas: "气体常数", faraday: "法拉第常数", molar_volume: "理想气体摩尔体积（0℃、100kPa）", celsius_zero: "摄氏零点", stefan_boltzmann: "斯特藩-玻尔兹曼常数", first_radiation: "第一辐射常数", second_radiation: "第二辐射常数", electron_mass: "电子质量", proton_mass: "质子质量", neutron_mass: "中子质量", muon_mass: "μ子质量", atomic_mass: "原子质量常数", bohr_radius: "玻尔半径", electron_radius: "经典电子半径", electron_compton: "电子康普顿波长", proton_compton: "质子康普顿波长", neutron_compton: "中子康普顿波长", bohr_magneton: "玻尔磁子", nuclear_magneton: "核磁子", electron_moment: "电子磁矩", proton_moment: "质子磁矩", neutron_moment: "中子磁矩", muon_moment: "μ子磁矩", proton_gyromagnetic: "质子旋磁比" } satisfies Record<PhysicalName, string>,
   units: { in: "英寸", cm: "厘米", ft: "英尺", m: "米", yd: "码", mile: "英里", km: "千米", nmi: "海里", pc: "秒差距", acre: "英亩", m2: "平方米", gal_us: "加仑（美）", l: "升", gal_uk: "加仑（英）", oz: "盎司", g: "克", lb: "磅", kg: "千克", atm: "标准大气压", pa: "帕", mmhg: "毫米汞柱", kgf_cm2: "千克力/平方厘米", psi: "psi", kpa: "千帕", kgf_m: "千克力·米", j: "焦", cal15: "卡（15℃）", hp: "马力（英制）", kw: "千瓦", km_h: "千米/时", m_s: "米/秒", f: "华氏度", c: "摄氏度" } satisfies Record<UnitName, string>,
   suppliers: { basic: "基本语言", objects: "面向对象与协程", stage: "二维舞台", science: "科学计算", embedded: "嵌入式" },
-  stands: { control: "控制结构", state: "值与状态", logic: "运算与条件", words: "文字", custom: "自制积木", life: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", touch: "碰撞", camera: "镜头", input: "输入", sound: "声音", arithmetic: "算术", algebra: "代数", trigonometry: "三角与坐标", counting: "排列组合", complex: "复数", calculus: "微积分", statistics: "统计学", matrices: "矢量和矩阵", nature: "理化生", random: "随机数与密码学", beyond: "991 之外", embedded: "还没有展位" },
+  stands: { control: "控制", state: "变量", logic: "运算", words: "文字", custom: "自制积木", life: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", camera: "镜头", sound: "声音", sensing: "侦测", arithmetic: "算术", functions: "函数", higher: "高等数学", probability: "概率统计", nature: "理化生", graphics: "图形学", information: "信息科学", embedded: "还没有展位" },
   soon: {
     askPlayer: "询问玩家：打字，返回答案",
     choices: "选项 choices：每项下面接积木",
@@ -636,7 +636,7 @@ export const zh = {
     embedded: "还没谈",
   },
   /** The headings over the curves. */
-  sections: { neuron: "神经激活", physiology: "神经生理", biochemistry: "生物化学", finance: "金融", mechanics: "机械", materials: "材料", ecology: "生态" },
+  sections: { touch: "碰撞", input: "输入", algebra: "代数", trigonometry: "三角与坐标", complex: "复数", calculus: "微积分", matrices: "矢量和矩阵", special: "特殊函数", tensors: "张量", counting: "排列组合", statistics: "统计学", random: "随机数", cryptography: "密码学", neuron: "神经激活", physiology: "神经生理", biochemistry: "生物化学", finance: "金融", mechanics: "机械", materials: "材料", ecology: "生态" },
   /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
   also: {
     op_realharmonic: "球谐函数, 球面谐波, 原子轨道, 环境光照, SH",

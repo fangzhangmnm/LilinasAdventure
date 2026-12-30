@@ -6,7 +6,8 @@ export interface Origin {
     lock?: true;
     pill?: true;
 }
-/** The first nine are Scratch's colours, but for `operator`. */
-export declare const ORIGINS: Readonly<Record<"sound" | "constant" | "motion" | "looks" | "event" | "control" | "sensing" | "operator" | "variable" | "custom" | "shared" | "science" | "embedded", Origin>>;
+/** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next four were
+ * parts of one of those, and are a darker or a greyer one beside it. What comes from outside has one colour for all of its classes. */
+export declare const ORIGINS: Readonly<Record<"sound" | "camera" | "constant" | "motion" | "looks" | "event" | "control" | "sensing" | "operator" | "variable" | "custom" | "talk" | "words" | "life" | "shared" | "science" | "embedded", Origin>>;
 /** The dummy variables that blocks of each origin give: whatever else the origin has, they are round and darker. */
 export declare const DUMMIES: Readonly<Record<keyof typeof ORIGINS, Origin>>;

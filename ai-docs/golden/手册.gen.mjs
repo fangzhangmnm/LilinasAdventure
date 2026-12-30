@@ -36,7 +36,7 @@ assert.deepEqual(suppliers.map(q=>q[4].length),SUPPLIERS.map(q=>q.stands.length)
 suppliers.forEach(([name,,,,booths],p)=>{
  assert.equal(name,zh.suppliers[SUPPLIERS[p].key]);
  booths.forEach(([title,list],k)=>{
-  const shelf=SUPPLIERS[p].stands[k],rows=list.map(rowOf),blocks=shelf.contents.filter(q=>q.kind==='block').flatMap(codesOf),used=[...new Set(rows.flatMap(r=>r.uses))],at=name+' · '+title+'：积木栏和注册表不一样，请核对 src/shelves.ts 和 registry.mjs';
+  const shelf=SUPPLIERS[p].stands[k],rows=list.filter(q=>q[0]!=='#').map(rowOf),blocks=shelf.contents.filter(q=>q.kind==='block').flatMap(codesOf),used=[...new Set(rows.flatMap(r=>r.uses))],at=name+' · '+title+'：积木栏和注册表不一样，请核对 src/shelves.ts 和 registry.mjs';
   assert.equal(title,zh.stands[shelf.key],at);
   for(const id of blocks)assert(used.some(g=>codesIn(g).includes(id)),at+' '+id);
   for(const g of used)assert(!codesIn(g).length||codesIn(g).some(id=>blocks.includes(id)),at+' '+g);
@@ -109,7 +109,9 @@ function catalog(p,x,y){
  booths.forEach(([section,rows],k)=>{
   const colour=STANDS[keys[k]];stands++;
   box(x,y,C,27,'#e4eaf0');box(x,y,9,27,colour);out.push('<circle cx="'+(x+24)+'" cy="'+(y+13.5)+'" r="7.5" fill="'+colour+'"/>');text(x+39,y+20,section,16,ink,700);y+=27;
-  for(const r of rows.map(rowOf)){
+  for(const q of rows){
+   if(q[0]==='#'){box(x,y,C,24,'#f3f6f8');box(x,y,4,24,colour);text(x+30,y+17,q.slice(1),14,muted,700);y+=24;continue}
+   const r=rowOf(q);
    const wide=len(r.name)>8,at=wide?250:148,quiet=r.state==='c'||r.state==='0';
    const lines=r.words?split(r.words.split(' / '),(C-at-30)/16).map(s=>s.replaceAll('  ·  ',' / ')):[''];
    const h=lines.length*22+7,i=r.uses.length?ids.get(r.uses[0]):-1,j=i<0||!r.pick?0:groups[i].items.findIndex(e=>e.code===r.pick);
@@ -118,13 +120,12 @@ function catalog(p,x,y){
    box(x,y,C,h,index++%2?'#eff3f6':'white');box(x,y,4,h,colour);dot(x+17,y+15,r.state,colour);
    text(x+30,y+20,r.name,16,quiet?muted:ink,700);
    lines.forEach((s,k)=>text(x+at,y+20+k*22,s,16,quiet?muted:ink));
-   if(r.casio)text(x+C-8,y+19,'991',12,muted,600,'end');
    out.push('</g>');y+=h
   }
  });
  box(x,top,C,y-top,'none',4,'#c7d3dc');return y+10
 }
-begin('积木列表','供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex　991 卡西欧 fx-991ES PLUS 也有');
+begin('积木列表','供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex');
 const bottoms=[[0,1,4],[3],[2]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
 const common=[
  ['神经激活','ReLU(x)','max(x, 0)'],

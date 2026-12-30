@@ -235,7 +235,7 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // flag + forever: snap together, run, glow, stop
     let m = await onCode("motion_move");
-    await take("控制结构", "control_repeat", { x: 420, y: 330 });
+    await take("控制", "control_repeat", { x: 420, y: 330 });
     m = await onCode("control_repeat");
     assert.ok(m, "loop on the workspace");
     const move = await onCode("motion_move");
@@ -268,7 +268,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.waitForTimeout(300);
     assert.equal(await onCode("motion_move"), null, "the hammer has its own scripts");
     await take("外观", "looks_nextcostume", { x: 420, y: 200 });
-    await take("输入", "event_click", { x: 420, y: 162 });
+    await take("侦测", "event_click", { x: 420, y: 162 });
     await page.waitForTimeout(700); // as above
     await u.stageView("game");
     await hand.press(at(110, 10));
@@ -378,7 +378,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.waitForTimeout(200);
     await page.locator("#undo").click();
     // a variable, by its name: the block that names it, and no other, since nothing has a menu of variables; no mouse over the scripts: it lands in the window's place
-    await take("值与状态", "data_importboard", { x: 520, y: 480 }); { const r = await page.locator(".blocklySvg > .blocklyWorkspace .data_importboard > .la-sign").first().boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); }
+    await take("变量", "data_importboard", { x: 520, y: 480 }); { const r = await page.locator(".blocklySvg > .blocklyWorkspace .data_importboard > .la-sign").first().boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); }
     await page.waitForTimeout(300); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
     await page.locator("#stage").hover();
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
@@ -435,16 +435,16 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.equal((await scripts()).find((b) => b.id === "outer").inputs.STEPS.block.type, "op_fn1");
 
     // an "if" that asks what one thing is, as a "switch" over it
-    await u.take("控制结构", "control_if", { x: 700, y: 420 });
+    await u.take("控制", "control_if", { x: 700, y: 420 });
     const made = (await scripts()).find((b) => b.type === "control_if"); assert.equal((await swap(made.id, "看")).length, 2);
     const pickOne = (await scripts()).find((b) => b.id === made.id); assert.equal(pickOne.type, "control_switch"); assert.equal(pickOne.extraState.cases.length, 1);
     await page.screenshot({ path: `tmp/instead-if-${touch ? "touch" : "mouse"}.png` });
 
     // in the palette: one of them is shown, and another can be
-    await u.category("运算与条件");
+    await u.category("运算");
     const shown = (t) => page.evaluate((k) => { const b = document.querySelector(`.blocklyFlyout .${k}`); return !!b && !b.classList.contains("la-behind"); }, t);
     assert.deepEqual([await shown("op_round"), await shown("op_floor")], [true, false]);
-    await u.take("运算与条件", "op_floor", { x: 520, y: 600 });
+    await u.take("运算", "op_floor", { x: 520, y: 600 });
     assert.deepEqual([await shown("op_round"), await shown("op_floor")], [false, true]);
     assert.ok((await scripts()).some((b) => b.type === "op_floor"));
     assert.deepEqual(errors, []);
@@ -684,7 +684,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     const u = await open({ width: 1440, height: 860 }, false);
     const { page, hand, take, onCode, pos, saved, openText } = u;
     // when left key pressed: point left, move
-    await take("输入", "event_key", { x: 520, y: 200 });
+    await take("侦测", "event_key", { x: 520, y: 200 });
     const key = await onCode("event_key");
     const menu = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDropdownField:not(.la-swap) .blocklyDropdownText, .blocklySvg > .blocklyWorkspace .blocklyDropdownField:not(.la-swap)").first().boundingBox();
     await hand.press({ x: menu.x + menu.width / 2, y: menu.y + menu.height / 2 });
@@ -702,18 +702,18 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // a variable, shared by both sprites, that cannot be deleted from under the other one
     const imported = page.locator(".blocklySvg > .blocklyWorkspace .data_importboard"), middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-    await take("值与状态", "data_importboard", { x: 800, y: 200 });
+    await take("变量", "data_importboard", { x: 800, y: 200 });
     await hand.press(await middle(imported.locator("> .la-sign").first())); await page.waitForTimeout(300);
     await page.keyboard.type("分数");
     await page.keyboard.press("Enter");
     await page.waitForTimeout(500);
-    await take("值与状态", "data_changecell", { x: 520, y: 420 });
+    await take("变量", "data_changecell", { x: 520, y: 420 });
     { const r = await page.locator(".blocklySvg > .blocklyWorkspace .data_changecell > g > text", { hasText: "将" }).boundingBox(); await hand.drag(await middle(imported.locator("> .la-cell")), { x: r.x + r.width + 22, y: r.y + 8 }); } // its name goes into the socket
     await hand.twice(await onCode("data_changecell"));
     await page.waitForTimeout(700);
     assert.equal((await saved()).variables[0].value, 1);
     await page.locator(".card", { hasText: "锤子" }).click();
-    await take("值与状态", "data_importboard", { x: 800, y: 200 });
+    await take("变量", "data_importboard", { x: 800, y: 200 });
     await hand.press(await middle(imported.locator("> .la-press", { hasText: /^导入$/ }))); await page.waitForTimeout(300);
     await hand.drag(await middle(imported.locator("> .la-cell")), { x: 560, y: 320 });
     const v = await onCode("data_get");
@@ -826,7 +826,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.waitForTimeout(400);
 
     // a variable of its own, made on a board; the others do not see it, and it goes with the sprite
-    await take("值与状态", "data_board", { x: 480, y: 760 });
+    await take("变量", "data_board", { x: 480, y: 760 });
     await tap(page.locator(".blocklySvg > .blocklyWorkspace .data_board > .la-sign"));
     await page.waitForTimeout(300); await page.keyboard.type("速度");
     await page.screenshot({ path: "tmp/variable.png" });
@@ -835,7 +835,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.equal((await saved()).variables[0].spriteId, p.sprites[3].id);
     assert.equal(await u.grip("data_get", ".blocklyFlyout"), null, "it is only on its board");
     await tap(page.locator(".card", { hasText: "平台" }));
-    await u.category("值与状态");
+    await u.category("变量");
     assert.equal(await u.grip("data_get", ".blocklyFlyout"), null, "another sprite does not see it");
     await tap(page.locator(".card", { hasText: "大旗" }));
     await page.waitForTimeout(400);
@@ -1061,7 +1061,7 @@ async function open(viewport, touch, locale = "zh-CN") {
       await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(900);
     };
 
-    await take("控制结构", "control_switch", { x: 420, y: 200 });
+    await take("控制", "control_switch", { x: 420, y: 200 });
     let [b] = await blocks(); const [one, two] = b.extraState.cases, typed = (id) => b.inputs[`CASE_${id}`].shadow.fields.TEXT;
     assert.deepEqual([b.extraState.cases.length, b.extraState.default, typed(one), typed(two)], [2, undefined, "1", "2"]);
     await press("control_switch", "＋"); await shot("menu"); await choose("是……"); await press("control_switch", "＋"); await choose("否则"); [b] = await blocks();
@@ -1104,7 +1104,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     const u = await open({ width: 1366, height: 900 }), { page, take, onCode, hand, saved, errors } = u;
     const WS = ".blocklySvg > .blocklyWorkspace", say = async (type) => { const g = await onCode(type); await hand.twice({ x: (g.left + g.right) / 2, y: g.top + 2 }); return page.locator(".answer").last().textContent(); }; // its left end is a number to be changed
     const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-    await take("微积分", "op_integral", { x: 520, y: 120 }); assert.equal(await say("op_integral"), "1");
+    await take("高等数学", "op_integral", { x: 520, y: 120 }); assert.equal(await say("op_integral"), "1");
     await hand.drag(await middle(page.locator(`${WS} .op_integral > .la-tile`)), await middle(page.locator(`${WS} .op_integral > .la_number`).nth(2))); await page.waitForTimeout(700);
     assert.equal(await page.locator(`${WS} .op_index text`).textContent(), ""); assert.equal(await say("op_integral"), "0.5");
     await take("理化生", "op_unit", { x: 520, y: 220 }); assert.equal(await say("op_unit"), "2.54");
@@ -1138,7 +1138,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     /** What is drawn on them, but for the colour that shows through. */
     const marks = (type) => page.locator(`${WS} .${type} > g > .la-mark`).evaluateAll((all) => all.map((g) => g.innerHTML.replace(/#(?!fff)\w{6}/g, "")));
     const drop = async (to) => hand.drag(await middle(tile), to);
-    await take("微积分", "op_sum", { x: 420, y: 200 });
+    await take("高等数学", "op_sum", { x: 420, y: 200 });
     assert.equal((await blocks()).length, 1);
     assert.ok((await tile.boundingBox()).width >= 26, "wide enough for a finger"); await page.screenshot({ path: `tmp/sum-${name}.png` });
     await hand.twice(await onCode("op_sum")); assert.equal(await page.locator(".answer").textContent(), "10");
@@ -1173,7 +1173,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.deepEqual(await words("op_index"), ["", ""]);
 
     // a second one is another animal; a copy counts for itself and is one more
-    await take("微积分", "op_product", { x: 420, y: 500 });
+    await take("高等数学", "op_product", { x: 420, y: 500 });
     assert.equal((await blocks()).find((b) => b.type === "op_product").extraState.number, 2);
     const g = await onCode("op_sum"); await hand.press(g); for (const key of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${key}`);
     const sums = (await blocks()).filter((b) => b.type === "op_sum"); assert.equal(sums.length, 2);
@@ -1199,7 +1199,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     const givers = await marks("op_sum"), dots = await marks("op_index"); assert.notEqual(givers[0], givers[1]); assert.deepEqual([...dots].sort(), [...givers].sort()); assert.equal(new Set(dots).size, 14);
     await page.screenshot({ path: `tmp/sum-animals-${name}.png` });
     assert.equal(await page.locator("#says .say, #bars .bar").count(), 0);
-    await take("微积分", "op_sum", { x: 620, y: 200 }); assert.equal((await blocks()).at(-1).extraState.number, 13);
+    await take("高等数学", "op_sum", { x: 620, y: 200 }); assert.equal((await blocks()).at(-1).extraState.number, 13);
     assert.match(await page.locator("#says .say, #bars .bar").first().textContent(), /给它起个名字吧/); assert.equal(await page.locator(`${WS} .la-warned`).count(), 0);
     await page.screenshot({ path: `tmp/sum-hint-${name}.png` });
     assert.deepEqual(u.errors, []);
@@ -1218,7 +1218,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.ok(Math.abs(top.x - bottom.x) < 2 && bottom.top > top.top + top.height - 3, "one over the other"); assert.equal(await say(), "0.5");
 
     // into the fraction: a root sign; out again: words
-    await take("代数", "op_sqrt", { x: top.left, y: top.top }); [f, more] = await blocks();
+    await take("函数", "op_sqrt", { x: top.left, y: top.top }); [f, more] = await blocks();
     assert.equal(more, undefined); assert.equal(f.inputs.BODY.block.inputs.A.block.type, "op_sqrt");
     assert.equal(await on(".op_sqrt > .la-signs").count(), 1); assert.equal(await on(".op_sqrt > .la-swap > .blocklyDropdownText").isVisible(), false); assert.equal(await say(), "1.5");
     await page.screenshot({ path: `tmp/formula-in-${name}.png` });
@@ -1554,11 +1554,11 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // the mathematics: out of the palette, a function picked from its list, saved and opened again
     await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
-    await take("运算与条件", "op_power", { x: 420, y: 120 }); const at = await onCode("op_power"); // its left end is a number to be changed
+    await take("运算", "op_power", { x: 420, y: 120 }); const at = await onCode("op_power"); // its left end is a number to be changed
     await hand.twice({ x: at.right - 16, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
-    await take("运算与条件", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
-    await take("运算与条件", "op_choose", { x: 420, y: 280 }); assert.equal(await say("op_choose"), "0");
-    await take("三角与坐标", "op_fn1", { x: 420, y: 360 }, 6); // the one with sin
+    await take("运算", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
+    await take("运算", "op_choose", { x: 420, y: 280 }); assert.equal(await say("op_choose"), "0");
+    await take("函数", "op_fn1", { x: 420, y: 360 }, 6); // the one with sin
     await tap(page.locator(`${WS} .op_fn1 .blocklyDropdownField:not(.la-swap), ${WS} .op_fn1 .blocklyDropdownField:not(.la-swap) .blocklyDropdownText`).first()); await page.waitForTimeout(400);
     await page.screenshot({ path: `tmp/math-${touch ? "touch" : "mouse"}.png` });
     await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: /^cos$/ })); await page.waitForTimeout(900);
@@ -1648,7 +1648,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.equal((await u.pos("莉莉娜"))[0], -20);
     // the palette: the new block is there, the two that were retired are not; an old project shows and keeps them
     const palette = () => page.locator(".blocklyFlyout").textContent().then((t) => t.replace(/\s/g, ""));
-    await u.category("输入");
+    await u.category("侦测");
     assert.match(await palette(), /我的任意碰到莉莉娜的任意/);
     await page.screenshot({ path: `tmp/collision-palette-${kind}.png` });
     assert.doesNotMatch(await palette(), /边缘/);
@@ -1836,7 +1836,7 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // something in the true / false socket, then that parameter goes: it is put aside, and undo brings all of it back
     const hole = (await blocks()).find((b) => b.type === "procedures_call");
-    await take("输入", "sensing_mousedown", { x: 420, y: 560 });
+    await take("侦测", "sensing_mousedown", { x: 420, y: 560 });
     const h = await onCode("sensing_mousedown"), c = await onCode("procedures_call");
     const right = await page.evaluate(([w]) => { const t = [...document.querySelectorAll(`${w} .procedures_call text`)].find((q) => q.textContent.includes("吗")).getBoundingClientRect(); return t.x; }, [WS]);
     await hand.drag(h, { x: right - 34 + (h.x - h.left), y: c.top + 6 + (h.y - h.top) });
@@ -2160,7 +2160,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t1));
 
     // from the palette, and what goes with a name that is taken away
-    await u.take("控制结构", "procedures_do", { x: 640, y: 500 }); await page.screenshot({ path: `tmp/do-palette-${how}.png` });
+    await u.take("控制", "procedures_do", { x: 640, y: 500 }); await page.screenshot({ path: `tmp/do-palette-${how}.png` });
     now = await blocks(); assert.deepEqual([now.length, now.find((q) => q.type === "procedures_do").extraState], [2, { parts: [] }]);
     await load({ id: "D", type: "procedures_do", extraState: { parts: [{ text: "走" }, { param: "h", name: "高", kind: "value" }] }, inputs: { ARG_h: { shadow: { type: "la_text", fields: { TEXT: "1" } }, block: { id: "X", type: "motion_x" } }, DO: { block: move("A", 1) } }, x: 60, y: 60 });
     const t2 = await blocks();
@@ -2294,7 +2294,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await pick("锤子"); let b = await block(); assert.deepEqual([b.fields.TARGET, Object.keys(b.inputs).sort()], [hammer.id, ["GIVE_S"]]); assert.ok((await words()).includes("速度"));
     await tap(page.locator("#undo")); b = await block(); assert.deepEqual([b.fields.TARGET, b.inputs.GIVE_L.shadow.fields.TEXT, b.inputs.GIVE_S], ["_self_", "3", undefined]);
     // a block in the socket is put down next to it, not lost, and undo puts it back
-    { const r = await socket().boundingBox(); await take("运算与条件", "op_randomint", { x: r.x + 4, y: r.y + 2 }); }
+    { const r = await socket().boundingBox(); await take("运算", "op_randomint", { x: r.x + 4, y: r.y + 2 }); }
     b = await block(); assert.equal(b.inputs.GIVE_L.block?.type, "op_randomint"); const filled = b.inputs;
     await pick("锤子"); let q = await now(); assert.deepEqual(q.sprites[0].scripts.blocks.map((t) => t.type).sort(), ["data_board", "event_onstage", "op_randomint"]);
     await tap(page.locator("#undo")); assert.deepEqual((await block()).inputs, filled); assert.equal((await now()).sprites[0].scripts.blocks.length, 2);
@@ -2329,7 +2329,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     const board = (id = "B") => page.evaluate(([w, q]) => [...document.querySelectorAll(`${w} [data-id="${q}"] > g > text`)].map((t) => t.textContent.replace(/\u00a0/g, " ").trim()).filter((t) => t && t !== "＋" && t !== "放上来"), [WS, id]);
     const tile = (name, id = "B") => page.locator(`${WS} [data-id="${id}"] > .la-cell`, { hasText: name }), value = (i, id = "B") => page.locator(`${WS} [data-id="${id}"] > .la-value`).nth(i);
     const type = async (text) => { await page.locator("dialog input").fill(text); await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(300); };
-    const palette = async () => { await page.locator(".blocklyToolboxCategory", { hasText: "值与状态" }).click(); await page.waitForTimeout(700); return page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .data_get")].map((b) => b.textContent.trim())); };
+    const palette = async () => { await page.locator(".blocklyToolboxCategory", { hasText: "变量" }).click(); await page.waitForTimeout(700); return page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .data_get")].map((b) => b.textContent.trim())); };
 
     // a board says what it is called, whose its variables are, and what each is
     await load(p);
@@ -2391,7 +2391,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await cell("盔甲", "删除变量"); assert.deepEqual([(await board()).slice(-2), (await now()).variables.some((q) => q.id === armour.id)], [["速度", "3"], false]);
     await tap(page.locator("#undo")); assert.deepEqual([(await board()).slice(-2), (await now()).variables.find((q) => q.id === armour.id)?.spriteId], [["盔甲", "0"], lilina.id]);
     // "set" has a socket and no menu: only a name fits, and it says which variable
-    await take("值与状态", "data_setcell", { x: 640, y: 600 });
+    await take("变量", "data_setcell", { x: 640, y: 600 });
     const socket = async () => { const r = await page.locator(`${WS} .data_setcell > g > text`, { hasText: "将" }).boundingBox(); return { x: r.x + r.width + 8, y: r.y - 4 }; };
     await take("动作", "motion_x", await socket());
     const set = async () => (await blocks()).find((b) => b.type === "data_setcell");
@@ -2477,7 +2477,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await load(p);
 
     // the board out of the palette: everything that is shared is on it, and nothing is imported yet. Imported with nothing wired to it, in scripts that have nothing else
-    await take("值与状态", "data_importboard", { x: 660, y: 130 });
+    await take("变量", "data_importboard", { x: 660, y: 130 });
     assert.deepEqual(await says(), ["全局变量导入板", "已导入 0", "＋", "未导入 5 ▾", "难度", "导入", "分数", "导入", "连击", "导入", "音量", "导入", "最高分", "导入"]);
     await page.screenshot({ path: `tmp/imports-none-${how}.png` });
     for (const name of ["难度", "分数", "连击"]) await bring(name);
@@ -2489,7 +2489,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await hand.press(await middle(board.locator("> .la-press", { hasText: "未导入" }))); assert.equal((await says()).at(-1), "导入");
 
     // wired: change 分数 by 1, and 难度 lies about by itself
-    await take("值与状态", "data_changecell", { x: 290, y: 420 });
+    await take("变量", "data_changecell", { x: 290, y: 420 });
     const word = async () => page.locator(`${WS} .data_changecell > g > text`, { hasText: "将" }).boundingBox();
     { const r = await word(); await hand.drag(await middle(tile("分数")), { x: r.x + r.width + 22, y: r.y + 8 }); }
     await hand.drag(await middle(tile("难度")), { x: 340, y: 560 });
@@ -2511,7 +2511,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await menu("分数", "移除导入"); assert.deepEqual(await declared(), ["D", "C"]); assert.ok((await now()).variables.some((q) => q.id === "S"), "the variable itself is still there");
     await tap(page.locator("#undo")); assert.deepEqual(await declared(), ["D", "S", "C"]); await tap(page.locator("#redo"));
     // a variable goes only when nobody imports it, wired or not
-    await card("莉莉娜"); await take("值与状态", "data_importboard", { x: 660, y: 130 }); await bring("连击"); assert.deepEqual(await declared(1), ["C"]);
+    await card("莉莉娜"); await take("变量", "data_importboard", { x: 660, y: 130 }); await bring("连击"); assert.deepEqual(await declared(1), ["C"]);
     await card("史莱姆"); await menu("连击", "删除全局变量"); assert.match(await said(), /「史莱姆」「莉莉娜」导入了「连击」/);
     await menu("连击", "移除导入"); await menu("连击", "删除全局变量"); assert.match(await said(), /^「莉莉娜」导入了「连击」/); assert.ok((await now()).variables.some((q) => q.id === "C"));
     { const q = await now(); assert.deepEqual([await declared(), await declared(1)], [["D"], ["C"]]); await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600); assert.deepEqual((await saved()).sprites, q.sprites, "there after loading"); assert.equal(await page.locator("#bar-slot").count(), 0); }
@@ -2557,9 +2557,9 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.ok((await grip("sensing_touchingcategory", ".blocklyFlyout")).right > usual, "a wide one sticks out"); assert.ok((await grip("motion_move", ".blocklyFlyout")).right < usual);
     await page.mouse.move(left + 20, 400); await page.mouse.wheel(300, 0); await page.waitForTimeout(300);
     const g = await grip("sensing_touchingcategory", ".blocklyFlyout"); assert.ok(g.left < left && g.right <= usual, "scrolled to its end");
-    await u.category("声音"); await u.category("碰撞"); assert.ok(Math.abs((await grip("sensing_touchingcategory", ".blocklyFlyout")).left - left) < 2);
+    await u.category("声音"); await u.category("侦测"); assert.ok(Math.abs((await grip("sensing_touchingcategory", ".blocklyFlyout")).left - left) < 2);
     // what is planned is there to be seen: not taken out, not found
-    await u.category("控制结构"); const planned = await page.locator(".la-soon-forI").boundingBox(); await hand.drag({ x: planned.x + 20, y: planned.y + 10 }, { x: planned.x + 420, y: planned.y + 60 }); await hand.press({ x: planned.x + 20, y: planned.y + 10 });
+    await u.category("控制"); const planned = await page.locator(".la-soon-forI").boundingBox(); await hand.drag({ x: planned.x + 20, y: planned.y + 10 }, { x: planned.x + 420, y: planned.y + 60 }); await hand.press({ x: planned.x + 20, y: planned.y + 10 });
     assert.equal(await page.locator(".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas > .blocklyDraggable").count(), 0); assert.equal(await page.locator("dialog[open]").count(), 0);
     const [plus, minus] = [await grip("op_add", ".blocklyFlyout"), await grip("op_subtract", ".blocklyFlyout")]; assert.ok(Math.abs(plus.top - minus.top) < 2 && minus.left > plus.right, "side by side");
     await pull(60); assert.ok(Math.abs(await right() - usual - 60) < 4);
@@ -2586,7 +2586,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await openText(writeProject(p)); if (await page.locator("dialog[open] .btn.danger").count()) { await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700); }
 
     // a board out of the palette, and a constant on it with the plus
-    await take("值与状态", "data_constantboard", { x: 700, y: 220 }); // clear of the scripts
+    await take("变量", "data_constantboard", { x: 700, y: 220 }); // clear of the scripts
     const C = (await blocks()).find((b) => b.type === "data_constantboard").id, on = (what, id = C) => page.locator(`${WS} [data-id="${id}"] > ${what}`);
     const values = (id) => on(".la-value", id).allTextContents(), make = async (name) => { await hand.press(await middle(on(".la-sign"))); await page.waitForTimeout(300); await type(name); };
     const edit = async (text) => { await hand.press(await middle(on(".la-value").first())); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/constants-edit-${how}.png` }); await type(text); };
@@ -2604,7 +2604,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     }
 
     // its name dragged off reads it; it goes where a value goes, and not where it is said what is changed
-    await take("值与状态", "data_setcell", { x: 640, y: 660 });
+    await take("变量", "data_setcell", { x: 640, y: 660 });
     const word = async (text) => (await page.locator(`${WS} .data_setcell > g > text`, { hasText: text }).boundingBox()), set = async () => (await blocks()).find((b) => b.type === "data_setcell");
     const target = async () => { const r = await word("将"); return { x: r.x + r.width + 22, y: r.y + 8 }; };
     await hand.drag(await middle(on(".la-cell")), await target());
@@ -2781,7 +2781,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     q = await now();
     assert.equal(q.sprites.filter((s) => s.kind === "app").length, 1); assert.deepEqual(await whose(), ["导演"]);
     const palette = (await page.locator(".blocklyToolboxCategory").allTextContents()).map((t) => t.trim());
-    assert.ok(!palette.some((t) => ["动作", "外观", "碰撞", "镜头", "对话"].includes(t)), palette.join()); await u.category("生命周期"); // the blocks of a place, of looks and of the camera are not offered
+    assert.ok(!palette.some((t) => ["动作", "外观", "镜头", "对话"].includes(t)), palette.join()); await u.category("生命周期"); // the blocks of a place, of looks and of the camera are not offered
     assert.deepEqual(await Promise.all(["motion_move", "looks_say", "camera_x", "scene_enter"].map(async (t) => !!(await u.grip(t, ".blocklyFlyout")))), [false, false, false, true], "it has no place, no looks and no camera");
     await take("生命周期", "scene_enter", { x: 520, y: 200 });
     await page.screenshot({ path: `tmp/scene-blocks-${how}.png` });
@@ -3028,7 +3028,7 @@ async function open(viewport, touch, locale = "zh-CN") {
       await page.screenshot({ path: `tmp/english-${name}-about.png` });
       await page.keyboard.press("Escape"); await page.waitForTimeout(200);
       if (name === "pc") {
-        for (const c of ["Control", "Values and state", "My blocks", "Life cycle", "Motion", "Sound", "Calculus", "No stands yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
+        for (const c of ["Control", "Variables", "My blocks", "Life cycle", "Motion", "Sound", "Higher mathematics", "No stands yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
         await page.mouse.move(700, 300); await page.keyboard.press("Tab"); await page.waitForSelector(".finder"); await left("finder");
         await page.screenshot({ path: "tmp/english-find.png" });
         await page.keyboard.type("重复"); // by the words of the other language as well

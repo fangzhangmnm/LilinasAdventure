@@ -21,31 +21,26 @@ export interface Supplier {
 }
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 declare const HOME: {
-    readonly talk: "looks";
     readonly motion: "motion";
+    readonly talk: "talk";
     readonly looks: "looks";
-    readonly touch: "sensing";
-    readonly camera: "looks";
-    readonly input: "sensing";
+    readonly camera: "camera";
     readonly sound: "sound";
+    readonly sensing: "sensing";
     readonly control: "control";
     readonly state: "variable";
     readonly logic: "operator";
-    readonly words: "operator";
+    readonly words: "words";
     readonly custom: "custom";
-    readonly life: "control";
+    readonly life: "life";
     readonly message: "event";
     readonly arithmetic: "science";
-    readonly algebra: "science";
-    readonly trigonometry: "science";
-    readonly counting: "science";
-    readonly complex: "science";
-    readonly calculus: "science";
-    readonly statistics: "science";
-    readonly matrices: "science";
+    readonly functions: "science";
+    readonly higher: "science";
+    readonly probability: "science";
     readonly nature: "science";
-    readonly random: "science";
-    readonly beyond: "science";
+    readonly graphics: "science";
+    readonly information: "science";
     readonly embedded: "embedded";
 };
 export type Stand = keyof typeof HOME;

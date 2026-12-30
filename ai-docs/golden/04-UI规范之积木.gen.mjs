@@ -6,7 +6,7 @@ import { STANDS } from '../../src/shelves.ts';
 import { ANIMALS, SPOTS } from '../../src/dummy-looks.ts';
 import { zh } from '../../src/words/zh.ts';
 import { GRIP, LOCK, PRESS_HIGH, RIM_HIGH, RING, TICK, lookOf, teeth } from '../../src/control-looks.ts';
-const W=1760,H=1130,TALL=2756,C=STANDS.control,V=STANDS.state,I=STANDS.input,L=STANDS.looks,R=STANDS.custom;
+const W=1760,H=1130,TALL=2856,C=STANDS.control,V=STANDS.state,I=STANDS.sensing,L=STANDS.looks,R=STANDS.custom;
 const dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const width=(s,size)=>[...s].reduce((w,c)=>w+(c.charCodeAt(0)>255||c==='×'?1:.56),0)*size;
@@ -113,8 +113,8 @@ const variable=(whose,origin,s,ic,o=0)=>(x,m)=>{
 /** 一块指令，外来的里面描一圈白 */
 const order=(c,s,foreign,ic)=>(x,m)=>{const iw=ic?26:0,w=width(s,16)+28+iw,d=`M${x} ${m-19}q0 -4 4 -4${NOTCH}H${x+w-4}q4 0 4 4V${m+17}q0 4 -4 4H${x+4}q-4 0 -4 -4Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(/^#/.test(c)?c:'#7a4a9a',.78)}"/>`+(foreign?ring(d,c):'')+(ic?ic(x+14,m+5):'')+t(x+14+iw,m+10.5,s,{size:16,fill:'#fff',weight:700}),w]};
 const at=(p,x,m)=>p(x,m)[0];
-// Scratch 3 的配色，只有运算改成青绿（Scratch 是 #59c059）
-const Q=Object.fromEntries(Object.entries(ORIGINS).map(([k,v])=>[k,v.colour])),SC={动作:Q.motion,外观:Q.looks,声音:Q.sound,事件:Q.event,控制:Q.control,侦测:Q.sensing,运算:Q.operator,变量:Q.variable,自制积木:Q.custom},OWN=SC.变量,ALL=Q.shared,MINE=SC.自制积木,SCI=Q.science;
+// Scratch 3 的配色，运算改成青绿（Scratch 是 #59c059），对话、镜头、文字、生命周期另配
+const Q=Object.fromEntries(Object.entries(ORIGINS).map(([k,v])=>[k,v.colour])),SC={动作:Q.motion,外观:Q.looks,声音:Q.sound,事件:Q.event,控制:Q.control,侦测:Q.sensing,运算:Q.operator,变量:Q.variable,自制积木:Q.custom,对话:Q.talk,镜头:Q.camera,文字:Q.words,生命周期:Q.life},OWN=SC.变量,ALL=Q.shared,MINE=SC.自制积木,SCI=Q.science;
 const tag=(x,y,s,c)=>rect(x,y-15,width(s,13)+14,21,10,'none',c)+t(x+7,y,s,{size:13,fill:c,weight:700});
 const NOW='#3d7a4b',PLAN='#8a5a14',SX=48;
 // ---- 总原则：信道从显眼到不显眼，规则从严到松
@@ -165,15 +165,14 @@ o+=t(850,y+111,'动物全白，颜色留给来历。名字由做那块积木的�
 // ---- 颜色
 y+=198;
 o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'颜色和白圈做了，图标还没做',NOW);
-const stand=(k)=>zh.stands[k];
-o+=t(SX,y+44,'第一方：照 Scratch 的九种，运算改青绿，加一种全局的深红',{size:18,weight:700});
-[['动作',['motion']],['外观',['looks','talk','camera']],['声音',['sound']],['事件',['message']],['控制',['control','life']],['侦测',['input','touch']],['运算',['logic','words']],['变量',['state']],['自制积木',['custom']],['全局',null]].forEach(([n,ks],i)=>{
- const c=SC[n]??ALL,x=SX+(i%2)*400,m=y+84+Math.floor(i/2)*50;o+=rect(x,m-18,112,36,6,c,dark(c,.78))+t(x+56,m+5.5,n,{size:16,fill:'#fff',weight:700,anchor:'middle'})+t(x+128,m+6,ks?ks.map(stand).join('、')+(n==='声音'?'、震动':''):'全局变量',{size:16,fill:grey})});
-o+=t(SX,y+348,'灰字是现在的展位。展位还是分开的，只合并颜色。',{size:16,fill:grey});
+o+=t(SX,y+44,'自家的：一个颜色一个类，积木栏里就叫这个名字',{size:18,weight:700});
+[['动作','motion',''],['控制','control',''],['对话','talk','原来和外观同色'],['变量','state',''],['外观','looks',''],['运算','logic','不用 Scratch 的绿'],['镜头','camera','原来和外观同色'],['文字','words','原来和运算同色'],['声音','sound',''],['自制积木','custom',''],['侦测','sensing','碰撞、输入'],['生命周期','life','原来和控制同色'],['全局',null,'只有变量，不是一类'],['事件','message','积木栏里叫协程和消息']].forEach(([n,k,note],i)=>{
+ const c=SC[n]??ALL,x=SX+(i%2)*400,m=y+84+Math.floor(i/2)*50;if(k&&n!=='事件'&&zh.stands[k]!==n)throw new Error(n+'：和积木栏的名字不一样');o+=rect(x,m-18,112,36,6,c,dark(c,.78))+t(x+56,m+5.5,n,{size:16,fill:'#fff',weight:700,anchor:'middle'})+t(x+128,m+6,note,{size:16,fill:grey})});
+o+=t(SX,y+440,'自家的有三家：二维舞台、基本语言、面向对象与协程（基本语言的扩展包）。',{size:16,fill:grey})+t(SX,y+466,'积木栏的字：供应商 18，类 15，类里的小标题 13。上一层总比下一层大。',{size:16,fill:grey});
 const cube=(x,m)=>`<path d="M${x+9} ${m-9}l8 4.5v9l-8 4.5l-8 -4.5v-9ZM${x+1} ${m-4.5}l8 4.5l8 -4.5M${x+9} ${m}v9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>`,leaf=(x,m)=>`<path d="M${x+2} ${m+8}C${x} ${m-6} ${x+8} ${m-9} ${x+18} ${m-8}C${x+18} ${m+3} ${x+12} ${m+8} ${x+2} ${m+8}L${x+11} ${m-2}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>`;
 const KX=930,valueOf=(c,q)=>(x,m)=>{const w=width(q,16)+24,d=`M${x+8} ${m-16}h${w-16}q8 0 8 8v16q0 8 -8 8h${16-w}q-8 0 -8 -8v-16q0 -8 8 -8Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(c,.72)}"/>`+ring(d,c)+t(x+12,m+5.5,q,{size:16,fill:'#fff',weight:700}),w]};
-o+=`<path d="M900 ${y-12}V${y+368}" stroke="#d3cfc2"/>`+t(KX,y+44,'外来的：里面描一圈白，颜色随那一家',{size:18,weight:700});
-[[valueOf(SCI,'算术平均'),variable('外来',SCI,'泡利 y'),'科学计算算外来的，十一个展位一种颜色，不带图标'],[order(VEND,'点亮小灯',true,leaf),variable('外来',VEND,'温度',(x,y)=>[leaf(x,y+9),18]),'指令和变量可以带自家的图标，也可以不带'],[order('url(#rainbow)','撒星星',true),variable('外来','url(#rainbow)','魔力'),'有白圈就不怕撞色，彩虹也行。同一家套在一起，只描最外面一圈']].forEach(([a,b,why],i)=>{const m=y+84+i*54;const [g,w]=a(KX,m);o+=g+at(b,KX+w+10,m)+t(KX+262,m+6,why,{size:16})});
+o+=`<path d="M900 ${y-12}V${y+466}" stroke="#d3cfc2"/>`+t(KX,y+44,'外来的：里面描一圈白，颜色随那一家',{size:18,weight:700});
+[[valueOf(SCI,'算术平均'),variable('外来',SCI,'泡利 y'),'科学计算算外来的，七科一种颜色，不带图标'],[order(VEND,'点亮小灯',true,leaf),variable('外来',VEND,'温度',(x,y)=>[leaf(x,y+9),18]),'指令和变量可以带自家的图标，也可以不带'],[order('url(#rainbow)','撒星星',true),variable('外来','url(#rainbow)','魔力'),'有白圈就不怕撞色，彩虹也行。同一家套在一起，只描最外面一圈']].forEach(([a,b,why],i)=>{const m=y+84+i*54;const [g,w]=a(KX,m);o+=g+at(b,KX+w+10,m)+t(KX+262,m+6,why,{size:16})});
 {const m=y+262;o+=`<path d="M${KX} ${m-38}H1712" stroke="#dcd8cc"/>`+t(KX,m,'2D 和 3D 都是接上来的引擎：同色，各带图标',{size:18,weight:700});const flat=(x,m)=>`<rect x="${x+1.5}" y="${m-7}" width="15" height="14" rx="1.5" fill="none" stroke="#fff" stroke-width="1.9"/>`;let x=KX;for(const p of [order(SC.动作,'移动 10 步',false,flat),order(SC.动作,'移动 10 步',false,cube),order(SC.控制,'等 1 秒')]){const [g,w]=p(x,m+38);o+=g;x+=w+12}o+=t(x+6,m+48,'语言自己的不带图标',{size:16});}
 o+=t(KX,y+362,'没定：输入和声音两个引擎共用，要不要图标。',{size:16,fill:'#8a5a14'});
 writeFileSync(new URL('./04-UI规范之积木.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${TALL}" width="${W}" height="${TALL}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>UI规范之积木</title>\n${o}\n</svg>\n`);

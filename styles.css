@@ -231,17 +231,17 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 
 /* Blockly */
 .blocklySvg { background-color: var(--paper); }
-.blocklyToolbox { padding: 6px 0; border-right: 1px solid var(--line); width: 70px; }
-:lang(en) .blocklyToolbox { width: 82px; }
+.blocklyToolbox { padding: 6px 0; border-right: 1px solid var(--line); width: 80px; }
+:lang(en) .blocklyToolbox { width: 96px; }
 .blocklyToolboxCategory { border-radius: 8px; }
-.supplier { margin: 8px 3px 2px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 650; line-height: 1.2; text-align: center; color: var(--soft); }
+.supplier { margin: 8px 3px 2px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; color: var(--ink); overflow-wrap: anywhere; }
 .supplier:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .blocklyToolboxCategoryLabel { font-size: 12px; white-space: normal; text-align: center; line-height: 1.25; }
 .blocklyToolboxSelected { background-color: #eef0f5 !important; }
 .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ink) !important; }
-.blocklyFlyoutLabelText { font-weight: 650 !important; font-size: 17px !important; }
+.blocklyFlyoutLabelText { font-weight: 650 !important; font-size: 15px !important; }
 .la-section .blocklyFlyoutLabelText, .la-section.blocklyFlyoutLabel .blocklyFlyoutLabelText { font-weight: 550 !important; font-size: 13px !important; opacity: .75; }
-.la-supplier .blocklyFlyoutLabelText, .la-supplier.blocklyFlyoutLabel .blocklyFlyoutLabelText { font-weight: 650 !important; font-size: 13px !important; fill: var(--soft) !important; }
+.la-supplier .blocklyFlyoutLabelText, .la-supplier.blocklyFlyoutLabel .blocklyFlyoutLabelText { font-weight: 750 !important; font-size: 18px !important; fill: var(--ink) !important; }
 .la-supplier line { stroke: var(--soft); stroke-opacity: .55; stroke-width: 1.5; }
 .la-running .blocklyPath { stroke: #ffe14d; stroke-width: 3px; }
 

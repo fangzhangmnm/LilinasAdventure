@@ -1,7 +1,7 @@
 // What is in the palette, and where: suppliers, each with its stands, each with rows of blocks that can take each other's place. As the owner said it on
 // 2026-12-29 (ai-docs/talk/20261229-palette.md); ai-docs/golden shows the whole of it and its generator says when that and this are not the same.
 // A stand has a colour, and a block has the colour of the stand it is at home in, wherever else it is shown. The colour says where a block comes from,
-// so stands of one origin share it: all of the sciences are one grey.
+// so of ours each stand has one of its own, and all of the sciences are one grey. What was a stand by itself and is now part of one has its name over it there.
 // `soon`: thought of and not made. It is there to be seen, and cannot be taken out, found by typing or saved.
 // No Blockly in here: what the blocks are is in block-defs.ts. The blocks a person made come in where `own` stands (procedure-blocks.ts).
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
@@ -19,11 +19,10 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
-  talk: "looks", motion: "motion", looks: "looks", touch: "sensing", camera: "looks", input: "sensing", sound: "sound",
-  control: "control", state: "variable", logic: "operator", words: "operator", custom: "custom",
-  life: "control", message: "event",
-  arithmetic: "science", algebra: "science", trigonometry: "science", counting: "science", complex: "science", calculus: "science",
-  statistics: "science", matrices: "science", nature: "science", random: "science", beyond: "science",
+  motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
+  control: "control", state: "variable", logic: "operator", words: "words", custom: "custom",
+  life: "life", message: "event",
+  arithmetic: "science", functions: "science", higher: "science", probability: "science", nature: "science", graphics: "science", information: "science",
   embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
@@ -63,9 +62,6 @@ const S = T.sections;
 
 export const SUPPLIERS: readonly Supplier[] = [
   { key: "stage", stands: [
-    { key: "talk", contents: [
-      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), soon("dialogBox"), soon("textScreen"), soon("dialogLook"), soon("askPlayer"), soon("choices"), soon("thought"),
-    ] },
     { key: "motion", contents: [
       b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
       b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }),
@@ -74,18 +70,22 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }), b("motion_rotationstyle"),
       b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"), soon("distance"),
     ] },
-    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), soon("ghost"), soon("brightness"), soon("pen"), soon("warps"), soon("transitions")] },
-    { key: "touch", contents: [b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) })] },
-    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
-    // the two hats are only here for the time being
-    { key: "input", contents: [
-      b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
-      b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),
+    { key: "talk", contents: [
+      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), soon("dialogBox"), soon("textScreen"), soon("dialogLook"), soon("askPlayer"), soon("choices"), soon("thought"),
     ] },
+    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), soon("ghost"), soon("brightness"), soon("pen"), soon("warps"), soon("transitions")] },
+    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
     { key: "sound", contents: [
       play("sound_play"), play("sound_playuntildone"), play("sound_stop"),
       b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
       b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), soon("soundLoop"), soon("soundPitch"), soon("vibration"),
+    ] },
+    // the two hats are only here for the time being
+    { key: "sensing", contents: [
+      heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }),
+      heading(S.input),
+      b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
+      b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),
     ] },
   ] },
   { key: "basic", stands: [
@@ -129,29 +129,34 @@ export const SUPPLIERS: readonly Supplier[] = [
       ...rounding, b("op_roundto", { A: n(3.14159), B: n(2) }), mod, quotient, fn("op_fn2", "gcd", 12, 18),
       b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }), b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
     ] },
-    { key: "algebra", contents: [
-      b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2),
+    { key: "functions", contents: [
+      heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2),
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
-    ] },
-    { key: "trigonometry", contents: [
-      fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
+      heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b("op_polar", { A: n(5), B: n(1) }),
+      heading(S.complex), soon("complexNumber"), soon("complexParts"), soon("complexHarmonic"),
     ] },
-    { key: "counting", contents: [b("op_factorial", { A: n(5) }), b("op_choosing", { A: n(5), B: n(2) })] },
-    { key: "complex", contents: [soon("complexNumber"), soon("complexParts"), soon("complexHarmonic")] },
-    { key: "calculus", contents: [
-      b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
+    { key: "higher", contents: [
+      heading(S.calculus), b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
       b("op_integral", { FROM: n(0), TO: n(1), EACH: n(1) }), b("op_derivative", { AT: n(1), EACH: n(1) }), b("op_solve", { AT: n(1), EACH: n(0) }), soon("table"), soon("sequence"),
+      heading(S.matrices), soon("vector"), soon("matrix"),
+      heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }),
+      heading(S.tensors), soon("tensors"),
     ] },
-    { key: "statistics", contents: [soon("oneVariable"), soon("regression"), b("op_normal", { A: n(1) })] },
-    { key: "matrices", contents: [soon("vector"), soon("matrix")] },
+    { key: "probability", contents: [
+      heading(S.counting), b("op_factorial", { A: n(5) }), b("op_choosing", { A: n(5), B: n(2) }),
+      heading(S.statistics), soon("oneVariable"), soon("regression"), b("op_normal", { A: n(1) }),
+    ] },
     { key: "nature", contents: [
       b("op_physical"), b("op_unit", { A: n(1) }),
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
         .flatMap((field) => [heading(S[field]), curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)]),
     ] },
-    { key: "random", contents: [random, randomReal, soon("cryptography")] },
-    { key: "beyond", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), soon("tensors")] },
+    { key: "graphics", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5)] },
+    { key: "information", contents: [
+      heading(S.random), random, randomReal,
+      heading(S.cryptography), soon("cryptography"),
+    ] },
   ] },
   { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },
 ];
@@ -161,7 +166,8 @@ export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);
 export function standOfFn(FN: string): Stand {
   if (["trunc", "fract", "round", "min", "max", "clamp"].includes(FN)) return "logic";
   if (["sign", "gcd", "lcm"].includes(FN)) return "arithmetic";
-  if (["exp", "ln", "log"].includes(FN)) return "algebra";
-  if (["lerp", "step", "smoothstep", "gamma", "erf", "erfc", "beta", "besselj"].includes(FN)) return "beyond";
-  return "trigonometry";
+  if (["exp", "ln", "log"].includes(FN)) return "functions";
+  if (["lerp", "step", "smoothstep"].includes(FN)) return "graphics";
+  if (["gamma", "erf", "erfc", "beta", "besselj"].includes(FN)) return "higher";
+  return "functions";
 }
