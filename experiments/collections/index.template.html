@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-30 美东。离线实验，不连接作品存档。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:;font-src data:">
+<title>莉莉娜 · 两把锤子</title>
+<style>
+:root{color-scheme:light;--ink:#173c42;--teal:#006658;--rule:#d1ddd3;--paper:#fffef9;--muted:#4b686e}
+*{box-sizing:border-box}body{margin:0;background:#e8eee7;color:var(--ink);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+header,.bar,nav,.row,#controls,#crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+header{padding:10px 16px;background:#153f40;color:#fffdf1}header strong{font:700 20px Georgia,serif;margin-right:8px}
+header strong:before{content:"✦";color:#ffd887;margin-right:9px}
+header span{color:#c6e3d9;font-size:13px}header button{background:#214e4e;border-color:#527471;color:#fff}
+button,select,input{border:1px solid var(--rule);border-radius:7px;padding:6px 10px;background:white;color:var(--ink);font:inherit;max-width:100%}
+button,select,summary{cursor:pointer}button:hover{border-color:#eeb65d;box-shadow:0 1px 3px #44331e30}button:active{transform:translateY(1px)}
+button.primary,button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+header button.primary{color:#263f3e;background:#ffe2a3;border-color:#f9cc89}
+.grow{flex:1}main{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:12px;padding:12px;height:calc(100dvh - 55px);min-height:675px}
+article,aside{min-width:0}article{display:flex;flex-direction:column;background:white;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+aside{overflow:auto;padding-right:2px}section{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:13px;margin-bottom:10px}
+.bar,nav,#controls{padding:8px 11px}.bar{border-top:1px solid var(--rule);background:var(--paper)}.bar button,nav button{font-size:13px;padding:5px 9px}
+nav{border-block:1px solid var(--rule);background:#f2f6f0}select{padding:5px}#workspace{position:relative;flex:1;min-height:0}
+#workspace .blocklyMainBackground{stroke:none;fill:#fffefa}#workspace .blocklyToolbox{background:#eef4f2}
+.blocklyToolboxCategory{height:36px!important;align-items:center;padding-right:4px!important}
+.blocklyToolboxCategoryLabel{font-size:14px!important;color:var(--ink)}.blocklyToolboxCategoryIcon{display:none!important}
+h2,h3,p{margin:0}h2{font:700 18px Georgia,serif}h3{margin:8px 0 4px;font-size:14px}p{margin:6px 0;color:var(--muted)}
+small,footer,#count,label{color:var(--muted);font-size:12px}#stage{cursor:crosshair;overflow:hidden}#stage svg{display:block;width:100%}
+input[type=text]{width:100%;padding:6px;font:14px/1.4 ui-monospace,monospace}
+.op{margin-top:6px;padding:7px 9px;border-left:3px solid #50938b;background:#eef6f1;border-radius:4px;overflow-wrap:anywhere}
+#result{font-variant-numeric:tabular-nums}.answer{font:bold 26px Georgia,serif;margin:4px 0;color:var(--teal);overflow-wrap:anywhere}
+.bad{background:#feeee7;color:#a23a24;padding:8px;border-radius:6px;overflow-wrap:anywhere}.ok{color:var(--teal)}
+.entry{display:grid;grid-template-columns:43px minmax(0,1fr);gap:6px;align-items:center;margin:6px 0}
+.tag{font-size:12px;letter-spacing:.05em;color:var(--teal)}.row{justify-content:space-between}
+#note{padding:8px 12px;background:#fff4d8;font-weight:600;color:#634922}#controls{background:var(--paper)}
+#crumbs{gap:4px;margin-top:4px}#crumbs button{padding:3px 6px;font-size:12px}
+footer{padding:0 8px 8px}.chain{display:flex;gap:16px;margin:19px 4px 12px;background:linear-gradient(0deg,transparent 48%,#698988 48%,#698988 52%,transparent 52%)}
+.chain>div{background:#e6f2ed;position:relative;flex:1;border:1px solid #95c5b3;border-radius:7px;padding:5px;text-align:center;color:#154f48;font-size:13px}
+.chain div:before{content:"";position:absolute;height:12px;width:2px;background:#698988;top:-12px;left:50%}
+.chain .empty{background:#f6f5ef;border:1px dashed #b6c3bb;color:var(--muted)}
+.matrix{display:inline-grid;grid-template-columns:1fr 1fr;gap:1px;margin-left:8px;padding:2px;border-inline:2px solid #90b7a9;border-radius:5px}
+.matrix b{font:14px/1.5 ui-monospace,monospace;min-width:23px;text-align:center;background:#eef5f2;border-radius:3px}
+.matrix .diff{background:#ffdd99;color:#663916;font-weight:bold}.sheet{display:flex;align-items:center;margin:6px 0}
+.sheet span{width:84px;font-size:13px}.sheet small{margin-left:6px}#trace{margin-top:8px}
+#controls button:first-child,#controls button:nth-child(2){font-weight:bold}#controls button:last-child{margin-left:auto}
+#count{margin-left:auto}#error{font-size:14px}.receipt{border-top:1px solid var(--rule);margin-top:7px;padding-top:6px}
+[hidden]{display:none!important}#stage svg .sway{animation:breathe 2.5s ease-in-out infinite;transform-origin:bottom;transform-box:fill-box}
+@keyframes breathe{50%{transform:scaleY(.92) scaleX(1.04)}}@media(prefers-reduced-motion:reduce){#stage svg .sway{animation:none}}
+@media(min-width:1600px){main{grid-template-columns: minmax(0,1fr) 395px}}
+@media(max-width:1040px){main{grid-template-columns:minmax(0,1fr) 288px;gap:7px;padding:6px}nav,#controls{gap:4px}nav button,#controls button{font-size:13px;padding:6px}header span{display:none}section{padding:9px}}
+@media(max-width:760px){main{display:block;height:auto}article{height:max(79dvh,610px);margin-bottom:10px}header{padding:8px;gap:4px}header strong{width:100%}header button{font-size:13px}aside{overflow:visible}section{margin-bottom:6px}.bar{gap:4px}.bar button{padding:4px}#count{font-size:11px}nav{font-size:12px}#controls{padding:6px}#note{font-size:13px}#stage svg{width:100%;min-height:100px;background:#c7ddd6}#stage{touch-action:manipulation}}
+dialog{width:min(860px,96vw);background:var(--paper);color:var(--ink);border:0;border-radius:16px;padding:18px}
+dialog::backdrop{background:#173c4280}#inspection{height:min(54vh,530px);margin-top:12px}dialog button{font-size:13px}
+</style></head>
+<body>
+<header><strong>莉莉娜 · 两把锤子</strong><span>张量与积木实验室　03</span><div class="grow"></div>
+<button id="save">存积木</button><button id="open">读积木</button><input id="file" type="file" accept=".json" hidden>
+<button id="mode">试验台</button><button class="primary" id="run">再玩一局</button></header>
+<main><article>
+<div id="play">
+<div id="stage"></div><div id="note" aria-live="polite"></div><div id="controls"></div></div>
+<nav><select id="page" aria-label="查看积木页"></select><button data-page="hit">剑</button><button data-page="guest">假锤</button><button data-page="run">选路</button>
+<div class="grow"></div><label><input id="follow" type="checkbox" checked> 跟随动作</label><button id="expand">放大代码区</button></nav>
+<div id="workspace"></div>
+<div class="bar"><button id="fit">看全图</button><button id="minus">−</button><button id="plus">＋</button><button id="undo">撤销</button><button id="restore">还原这页</button><span id="count"></span></div>
+</article>
+<aside>
+<div id="error" role="alert" class="bad" hidden></div>
+<section id="inventory"></section>
+<section id="input" hidden><div class="row"><h2>样例</h2><select id="case" aria-label="选择网络"></select></div>
+<div id="network"></div><div id="values"></div><small>圆点和菱形是同名角色的两个实例。动物图标代表各自槽位。修改数字后按「运行积木」。</small></section>
+<section id="result" aria-live="polite"></section>
+<section><h2>这次跑过的积木</h2><div id="crumbs"></div><p id="trace"></p><small id="stats"></small></section>
+<section><details><summary>玩法和实验边界</summary>
+<p>点地面走路，也可以按 ← → 移动、空格挥击。按「拼接」安装一块战利品。进门后选借法，去真锤处验算。原题重试保留钥匙，再玩换题。</p>
+<p>改积木后，下次对应动作就会读新程序。试试将「莉莉娜 · 挥击」里的减 1 改成减 2。存积木下载所有页的 JSON，存的是程序，局面只留在本页。</p>
+<p>每个下标从 1 起，第一轴变化最快。金锤借到的是本局算法。共享时它改的是这局的原稿，编辑器里的源文件不会被破坏。这里试验权限的表达，只载入可信的本地积木。</p>
+<p>试验台可以单独跑选路、按指标分组或容器。选路结果还会交给另一段 JS 验证。游戏里选路和按顺序执行都能打开看。</p>
+</details></section>
+<footer>离线研究原型 · 独立于正式作品<br>GPT-6 · Codex / Claude Opus 5.6 High</footer>
+</aside></main>
+<dialog id="inspector"><div class="row"><h2>本局的积木</h2><button id="dismiss">关闭</button></div>
+<p>这三份都来自刚才的交易。这里只能看，编辑区的积木不受影响。</p>
+<div class="row"><select id="loanPage" aria-label="查看借出页"></select><select id="edition" aria-label="查看哪个版本"><option value="paper">莉莉娜手上的原稿</option><option value="seal">交易前的留底</option><option value="packet">假锤收到的版本</option></select></div>
+<div id="inspection"></div></dialog>
+<script>globalThis.singleFile={files:new Map(),url:()=>undefined};
+/* BUNDLE */</script></body></html>
