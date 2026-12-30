@@ -64,6 +64,15 @@ test("editing a script changes what is already running", () => {
   assert.equal(vm.running, false, "taking the blocks away ends the script");
 });
 
+test("while asks first, do until does first", () => {
+  const x = (n) => block("motion_changex", { DX: n }), past = (n) => block("op_gt", { A: block("motion_x"), B: n }), short = (n) => block("op_lt", { A: block("motion_x"), B: n });
+  const at = (loop) => { const vm = make([flag(loop, block("motion_sety", { Y: 7 }))]); vm.greenFlag(); run(vm, 10); assert.equal(vm.sprite("A").y, 7); return vm.sprite("A").x; };
+  assert.equal(at(block("control_while", { COND: short(12), DO: x(5) })), 15);
+  assert.equal(at(block("control_while", { COND: short(0), DO: x(5) })), 0, "not once");
+  assert.equal(at(block("control_dountil", { DO: x(5), COND: past(12) })), 15);
+  assert.equal(at(block("control_dountil", { DO: x(5), COND: past(-1) })), 5, "once at least");
+});
+
 test("waiting and gliding take seconds", () => {
   const vm = make([flag(block("motion_glide", { SECS: 1, X: 30, Y: -60 }), block("control_wait", { SECS: 0.5 }), block("looks_hide"))]);
   vm.greenFlag(); run(vm, 16);

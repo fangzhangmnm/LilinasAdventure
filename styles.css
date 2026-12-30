@@ -232,7 +232,10 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 /* Blockly */
 .blocklySvg { background-color: var(--paper); }
 .blocklyToolbox { padding: 6px 0; border-right: 1px solid var(--line); width: 70px; }
+:lang(en) .blocklyToolbox { width: 82px; }
 .blocklyToolboxCategory { border-radius: 8px; }
+.supplier { margin: 8px 3px 2px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 650; line-height: 1.2; text-align: center; color: var(--soft); }
+.supplier:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .blocklyToolboxCategoryLabel { font-size: 12px; white-space: normal; text-align: center; line-height: 1.25; }
 .blocklyToolboxSelected { background-color: #eef0f5 !important; }
 .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ink) !important; }
@@ -307,9 +310,14 @@ body.play #pad { align-self: stretch; margin-top: 0; }
 #fatal { position: fixed; z-index: 200; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); background: #b3261e; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
 .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: #fff; stroke: #d9d5c8; }
 .blocklyFlyoutButton .blocklyText { fill: var(--ink) !important; }
+/* thought of and not made yet (shelves.ts) */
+.la-soon { cursor: default; }
+.la-soon .blocklyFlyoutButtonBackground { fill: #e9e7e0; stroke: #aaa79c; stroke-dasharray: 4 3; }
+.la-soon .blocklyFlyoutButtonShadow { display: none; }
+.la-soon .blocklyText { fill: #77756d !important; }
 
 /* Blocks that are written on */
-.la-tile > rect { fill: #268f7f !important; stroke: #1b7164 !important; rx: 16px; ry: 16px; }
+.la-tile > rect { fill: #75634f !important; stroke: #5d4e3e !important; rx: 16px; ry: 16px; }
 .la-compact .la-tile > rect { rx: 8px; ry: 8px; }
 .la-tile > text { fill: #fff !important; }
 .la-param > path { fill: #c53843; stroke: #ad2f39; }

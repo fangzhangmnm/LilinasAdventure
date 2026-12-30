@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 828" width="1620" height="828" role="img" aria-label="语言特性" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 865" width="1620" height="865" role="img" aria-label="语言特性" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
 <title>语言特性</title><desc>按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 手册.gen.mjs -->
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">语言特性</text>
-<text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">基本控制、值、消息和作用域放在一起读。下方区分仓主决定、当前实现和手册试验。</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.77    ·    02 / 02</text>
+<text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">控制、值、消息和作用域放在一起读。下方区分仓主决定、当前实现和手册试验。</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.79    ·    02 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="781" height="35" rx="4" fill="#215da4" stroke="none"/>
 <text x="34" y="92" font-size="19" fill="white" font-weight="700" text-anchor="start">语言核心   /   写下什么，按什么顺序做</text>
@@ -14,14 +14,14 @@
 <path d="M 22 140 L 803 140" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="22" y="140" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
 <text x="34" y="164" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">循环</text>
-<text x="179" y="164" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">次数在入口读取并四舍五入。「直到」在每圈开始前检查，真就停止。</text>
+<text x="179" y="164" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">次数在入口读取并四舍五入。while 每圈开始前检查，do until 做完一圈才检查。</text>
 <text x="179" y="188" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「一直重复」没有后接口。循环体中途等待时，外层不会重新检查条件。</text>
 <path d="M 165 140 L 165 201" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <path d="M 22 201 L 803 201" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="22" y="201" width="781" height="61" rx="0" fill="white" stroke="none"/>
 <text x="34" y="225" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">例程与局部</text>
 <text x="179" y="225" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">自制积木接收参数，「做」可以声明局部名字。调用和返回有自己的边界。</text>
-<text x="179" y="249" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「执行并退出」把当前位置交给被调用者。退出和停止所有脚本作用范围不同。</text>
+<text x="179" y="249" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「执行并 return」把当前位置交给被调用者。return 只离开当前这一层。</text>
 <path d="M 165 201 L 165 262" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <path d="M 22 262 L 803 262" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="22" y="262" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
@@ -117,16 +117,21 @@
 <rect x="22" y="665" width="1576" height="35" rx="4" fill="#192b40" stroke="none"/>
 <text x="34" y="689" font-size="19" fill="white" font-weight="700" text-anchor="start">积木商城   /   同一件事可以从几个地方找到</text>
 <rect x="22" y="700" width="1576" height="37" rx="0" fill="white" stroke="none"/>
-<text x="34" y="724" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">归并与切换</text>
-<text x="179" y="724" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按用途选函数，选好再长出槽。下拉改循环保留循环体。四则运算可以出现在值与状态、数学、二维舞台，引用同一个定义。</text>
+<text x="34" y="724" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">三级陈列</text>
+<text x="179" y="724" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">供应商下面有多个展位，展位里放互换组。同组的积木用下拉互换。为了可发现性，一组可以摆出好几块，也可以并排，比如加减乘除。</text>
 <path d="M 165 700 L 165 737" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <path d="M 22 737 L 1598 737" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="22" y="737" width="1576" height="37" rx="0" fill="#eef3f6" stroke="none"/>
-<text x="34" y="761" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">发现</text>
-<text x="179" y="761" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">让从未听过「广播」的人看到几段脚本可以一起开始。各包独立选择陈列，搜索查全库。是否看见一个入口不改变作品的依赖。</text>
+<text x="34" y="761" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">归并与切换</text>
+<text x="179" y="761" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">按用途选函数，选好再长出槽。下拉改循环保留循环体。四则运算可以出现在几个展位，引用同一个定义。</text>
 <path d="M 165 737 L 165 774" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <path d="M 22 774 L 1598 774" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<path d="M 22 789 L 1598 789" fill="none" stroke="#192b40" stroke-width="1"/>
-<text x="22" y="814" font-size="15" fill="#44576a" font-weight="500" text-anchor="start">按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts</text>
-<text x="1598" y="814" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
+<rect x="22" y="774" width="1576" height="37" rx="0" fill="white" stroke="none"/>
+<text x="34" y="798" font-size="17" fill="#192b40" font-weight="700" text-anchor="start">发现</text>
+<text x="179" y="798" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">让从未听过「广播」的人看到几段脚本可以一起开始。各展位独立选择陈列，还没做的用灰色占位摆着。搜索查全库。是否看见一个入口不改变作品的依赖。</text>
+<path d="M 165 774 L 165 811" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 811 L 1598 811" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<path d="M 22 826 L 1598 826" fill="none" stroke="#192b40" stroke-width="1"/>
+<text x="22" y="851" font-size="15" fill="#44576a" font-weight="500" text-anchor="start">按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts</text>
+<text x="1598" y="851" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东</text>
 </svg>

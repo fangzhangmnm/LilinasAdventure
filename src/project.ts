@@ -23,6 +23,9 @@
 //     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
 //   procedures_do: extraState { parts }, there may be none; the blocks are in its input DO, and ARG_ and the id of a parameter is what that parameter is in there.
 //   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
+//   control_while, control_dountil: inputs COND and DO. The first asks before every round and goes on at yes; the second does DO once, then asks after every round and stops at yes.
+//   control_repeatuntil: not offered any more. Asks before every round and stops at yes. The same goes for motion_glide, sound_stopall, control_stop with WHAT "all"
+//     and motion_gototarget to "_random_": not offered, and they do what they always did.
 //   event_waitreceived, control_interruptible: field MESSAGE, the id of a message. The latter gives up what is in its input DO when that message is sent.
 //   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
 //   control_clone, control_clonerelative, control_cloneabsolute: field TARGET, the id of a sprite, or "_self_". The new one is born in the scene of whoever runs
@@ -66,7 +69,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.28.0";
+export const FORMAT_VERSION = "1.29.0";
 
 /** One block as Blockly serializes it. */
 export interface BlockState {

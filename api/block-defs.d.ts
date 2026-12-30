@@ -5,6 +5,7 @@ export declare const menus: {
     fn2: (held: string) => [string, string][];
     fn3: (held: string) => [string, string][];
     curves: (held: string) => [string, string][];
+    nothing: () => [string, string][];
     sprites: () => [string, string][];
     /** Who can be told to come on stage or leave it, by name: those in the same scene, and every scene. */
     stagers: (_held: string) => [string, string][];
@@ -25,35 +26,15 @@ export declare const menus: {
 export declare const NAMED: Readonly<Record<string, readonly string[] | "all">>;
 export declare const KNOWN_BLOCKS: ReadonlySet<string>;
 export declare function makeTheme(): Blockly.Theme;
-export declare const CALL_CATEGORY = "LA_CALLS";
-/** The calls are not a list that stays: the blocks a person made are among them. */
+export declare const OWN_CATEGORY = "LA_OWN";
+/** The blocks a person made are not a list that stays. */
 export declare const TOOLBOX: {
     kind: string;
-    contents: ({
-        custom: string;
-        kind: string;
-        name: string;
-        categorystyle: string;
-    } | {
-        contents: import("./shelves.ts").Item[];
-        kind: string;
-        name: string;
-        categorystyle: string;
-    })[];
+    contents: object[];
 };
-/** The director is in no scene: only what works without a place, looks and clones. */
+/** The director is in no scene: only what works without a place, looks and clones. A stand with nothing left on it but what is planned is not there. */
 export declare const DIRECTOR_TOOLBOX: {
-    contents: ({
-        custom: string;
-        kind: string;
-        name: string;
-        categorystyle: string;
-    } | {
-        contents: import("./shelves.ts").Item[];
-        kind: string;
-        name: string;
-        categorystyle: string;
-    })[];
     kind: string;
+    contents: object[];
 };
 export declare function defineBlocks(): void;

@@ -1,6 +1,9 @@
-// What is in the palette and in which part of it. The parts, and what is in them, are those of ai-docs/golden (registry.mjs): by what a block is for and what
-// it needs of the program around it. ai-docs/golden/手册.gen.mjs reads this file and says when the two are not the same. The same block may be in several parts.
-// Only this list: what the blocks are is in block-defs.ts. No Blockly in here. The blocks a person made are added by procedure-blocks.ts.
+// What is in the palette, and where: suppliers, each with its stands, each with rows of blocks that can take each other's place. As the owner said it on
+// 2026-12-29 (ai-docs/talk/20261229-palette.md); ai-docs/golden shows the whole of it and its generator says when that and this are not the same.
+// A stand has a colour, and a block has the colour of the stand it is at home in, wherever else it is shown. Two suppliers may use the same colour, and each
+// has a manner of its own: the sciences are in greys.
+// `soon`: thought of and not made. It is there to be seen, and cannot be taken out, found by typing or saved.
+// No Blockly in here: what the blocks are is in block-defs.ts. The blocks a person made come in where `own` stands (procedure-blocks.ts).
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
 import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
 import { DO } from "./procedures.ts";
@@ -9,9 +12,26 @@ import { T } from "./strings.ts";
 import { SLOT } from "./vm.ts";
 
 type Json = Record<string, unknown>;
-export interface Item { kind: "block" | "label"; type?: string; inputs?: Record<string, Json>; fields?: Json; text?: string; "web-class"?: string }
-/** `look`: whose colour it has in the list on the left (COLOURS in block-defs.ts). */
-export interface Shelf { key: keyof typeof T.palette; look: string; contents: Item[] }
+export interface Item { kind: "block" | "label" | "button" | "own"; type?: string; inputs?: Record<string, Json>; fields?: Json; text?: string; callbackkey?: string; "web-class"?: string }
+export type Stand = keyof typeof STANDS;
+export interface Shelf { key: Stand; contents: Item[] }
+export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
+
+/** Whose colour is whose. */
+export const STANDS = {
+  control: "#f29c27", state: "#f07f2e", logic: "#4fb45c", words: "#2fa593", custom: "#e8505b",
+  life: "#7a6fd8", message: "#e3ae0b",
+  talk: "#35ab8e", motion: "#4c8ff0", looks: "#9270e6", touch: "#e8716b", camera: "#e0608a", input: "#4aa8cf", sound: "#cc62c8",
+  arithmetic: "#7b8897", algebra: "#8b8474", trigonometry: "#6c8d89", counting: "#917f8b", complex: "#7a80a1", calculus: "#8d7a6c",
+  statistics: "#728b77", matrices: "#6c869f", nature: "#987c73", random: "#837e99", beyond: "#7e8683",
+  embedded: "#5f7285",
+} as const;
+
+export const SOON = "LA_SOON";
+export type Soon = keyof typeof T.soon;
+const soon = (key: Soon): Item => ({ kind: "button", text: T.soon[key], callbackkey: SOON, "web-class": `la-soon la-soon-${key}` });
+/** Which one it is, if it is one of those. */
+export const soonOf = (q: Item): string | undefined => (q.callbackkey === SOON ? /la-soon-(\w+)/.exec(q["web-class"]!)![1] : undefined);
 
 const n = (v: number): Json => ({ shadow: { type: "la_number", fields: { NUM: v } } });
 const t = (v: string): Json => ({ shadow: { type: "la_text", fields: { TEXT: v } } });
@@ -23,68 +43,113 @@ const heading = (text: string): Item => ({ kind: "label", text, "web-class": "la
 const broadcast = (type: string): Item => b(type, { MESSAGE: { shadow: { type: "la_message" } } });
 const play = (type: string): Item => b(type, { SOUND: { shadow: { type: "la_sound" } } });
 
-const exit = b("control_stop", undefined, { WHAT: "this" });
+/** Small ones that stand side by side, as many as there is room for. */
+export const ABREAST: readonly (readonly string[])[] = [["op_add", "op_subtract", "op_multiply", "op_divide"], ["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne"]];
 const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) })];
-const compare = ["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne"].map((type) => b(type, { A: t(""), B: t("50") }));
+const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
+const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
+const power = (x: number, y: number): Item => b("op_power", { A: n(x), B: n(y) });
+const mod = b("op_mod", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), random = b("op_random", { A: n(1), B: n(10) });
 const S = T.sections;
 
-export const SHELVES: readonly Shelf[] = [
-  { key: "core", look: "control", contents: [
-    b("control_repeat", { TIMES: n(10) }), b("control_forever"), b("control_repeatuntil"),
-    b("control_if"), b("control_ifelse"), b("op_choose", { A: n(1), B: n(0) }),
-    b(DO), exit, b("control_stop", undefined, { WHAT: "all" }),
+export const SUPPLIERS: readonly Supplier[] = [
+  { key: "basic", stands: [
+    { key: "control", contents: [
+      b("control_if"), b("control_ifelse"), soon("switch"),
+      b("control_forever"), b("control_repeat", { TIMES: n(10) }), soon("forI"), soon("forEach"),
+      b("control_while"), b("control_dountil"),
+      b(DO), b("control_stop", undefined, { WHAT: "this" }),
+    ] },
+    { key: "state", contents: [
+      b(BOARD), b(IMPORT_BOARD), b(CONSTANT_BOARD),
+      b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }),
+      b("data_showcell"), b("data_hidecell"),
+    ] },
+    { key: "logic", contents: [
+      ...arithmetic, power(3, 2), mod, soon("quotient"),
+      ...compare, b("op_and"), b("op_or"), b("op_not"), soon("gates"), b("op_choose", { A: n(1), B: n(0) }),
+      ...rounding, fn("op_fn2", "min", 5, 8), fn("op_fn3", "clamp", 120, 0, 100), abs, random,
+    ] },
+    { key: "words", contents: [
+      b("op_join", { A: t(T.samples.joinA), B: t(T.samples.joinB) }), b("op_format", { [SLOT + T.samples.slot]: t(T.starter.lilina) }), soon("substring"),
+    ] },
+    { key: "custom", contents: [{ kind: "own" }] },
   ] },
-  { key: "value", look: "data", contents: [
-    b(BOARD), b(IMPORT_BOARD), b(CONSTANT_BOARD),
-    b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }),
-    ...arithmetic, ...compare, b("op_and"), b("op_or"), b("op_not"),
-    b("op_join", { A: t(T.samples.joinA), B: t(T.samples.joinB) }), b("op_format", { [SLOT + T.samples.slot]: t(T.starter.lilina) }),
+  { key: "objects", stands: [
+    { key: "life", contents: [
+      b("event_onstage"),
+      b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
+      b("scene_enter"), b("scene_leave"), b("scene_switch"),
+    ] },
+    { key: "message", contents: [
+      b("control_wait", { SECS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
+      b("event_received"), broadcast("event_broadcast"), broadcast("event_broadcastwait"), broadcast("event_broadcastself"),
+      b("event_showmessages"), b("event_hidemessages"),
+    ] },
   ] },
-  { key: "math", look: "math", contents: [
-    heading(S.numbers), ...arithmetic,
-    b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7),
-    b("op_negate", { A: n(1) }), b("op_abs", { A: n(-1) }), fn("op_fn1", "sign", -3), b("op_mod", { A: n(10), B: n(3) }),
-    fn("op_fn2", "min", 5, 8), fn("op_fn3", "clamp", 120, 0, 100),
-    heading(S.algebra), b("op_power", { A: n(3), B: n(2) }), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }),
-    heading(S.constants), b("op_constant"), b("op_degrees", { A: n(90) }),
-    heading(S.trigonometry), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5),
-    heading(S.vectors), fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12),
-    heading(S.numerics), fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5),
-    heading(S.series), b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }),
-    ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
-      .flatMap((field) => [heading(S[field]), curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)]),
+  { key: "stage", stands: [
+    { key: "talk", contents: [
+      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), soon("sayUntilClick"), soon("dialogBox"), soon("textScreen"), soon("dialogLook"),
+    ] },
+    { key: "motion", contents: [
+      b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
+      b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }),
+      b("motion_point", { DIRECTION: n(90) }), b("motion_pointtowards"), soon("pointAt"),
+      b("motion_changex", { DX: n(10) }), b("motion_changey", { DY: n(10) }), b("motion_setx", { X: n(0) }), b("motion_sety", { Y: n(0) }),
+      b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }), b("motion_rotationstyle"),
+      b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"),
+    ] },
+    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), soon("costumeBy"), b("looks_costumenumber")] },
+    { key: "touch", contents: [b("sensing_touching"), b("sensing_touchingcategory"), soon("touchAt")] },
+    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), soon("cameraTo"), b("camera_follow"), b("camera_x"), b("camera_y")] },
+    // the two hats are only here for the time being
+    { key: "input", contents: [
+      b("event_key"), soon("padHat"), b("event_click"), soon("clickWith"),
+      b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), soon("padState"),
+    ] },
+    { key: "sound", contents: [
+      play("sound_play"), play("sound_playuntildone"), soon("stopOne"),
+      b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
+      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"),
+    ] },
   ] },
-  { key: "call", look: "event", contents: [
-    b(DO), exit,
-    b("control_wait", { SECS: n(1) }), b("control_waituntil"), b("event_waitreceived"),
-    b("event_received"), broadcast("event_broadcast"), broadcast("event_broadcastwait"), broadcast("event_broadcastself"),
-    b("control_interruptible"), b("op_random", { A: n(1), B: n(10) }),
+  { key: "science", stands: [
+    { key: "arithmetic", contents: [
+      ...arithmetic, soon("fractionBar"), b("op_negate", { A: n(1) }), abs, fn("op_fn1", "sign", -3), soon("percent"),
+      ...rounding, soon("roundTo"), mod, soon("gcd"), soon("sexagesimal"), soon("bases"),
+    ] },
+    { key: "algebra", contents: [
+      b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2), power(10, 3),
+      fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("moreConstants"), soon("equations"),
+    ] },
+    { key: "trigonometry", contents: [
+      fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), soon("gradians"),
+      fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), soon("polar"),
+    ] },
+    { key: "counting", contents: [soon("factorial"), soon("choosing")] },
+    { key: "complex", contents: [soon("complexNumber"), soon("complexParts")] },
+    { key: "calculus", contents: [
+      b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), soon("integral"), soon("derivative"), soon("solve"), soon("table"), soon("sequence"),
+    ] },
+    { key: "statistics", contents: [soon("oneVariable"), soon("regression"), soon("normal")] },
+    { key: "matrices", contents: [soon("vector"), soon("matrix")] },
+    { key: "nature", contents: [
+      soon("physicalConstants"), soon("units"),
+      ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
+        .flatMap((field) => [heading(S[field]), curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)]),
+    ] },
+    { key: "random", contents: [random, soon("randomFraction"), soon("cryptography")] },
+    { key: "beyond", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), soon("special"), soon("tensors")] },
   ] },
-  { key: "stage", look: "motion", contents: [
-    b("event_onstage"),
-    b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }),
-    b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
-    b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }), b("motion_glide", { SECS: n(1), X: n(0), Y: n(0) }),
-    b("motion_point", { DIRECTION: n(90) }), b("motion_pointtowards"),
-    b("motion_changex", { DX: n(10) }), b("motion_changey", { DY: n(10) }), b("motion_setx", { X: n(0) }), b("motion_sety", { Y: n(0) }),
-    b("motion_rotationstyle"), b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"), b("looks_costumenumber"),
-    b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"),
-    b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }),
-    b("sensing_touching"), b("sensing_touchingcategory"),
-    b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
-    b("scene_enter"), b("scene_leave"), b("scene_switch"),
-    b("camera_goto", { X: n(0), Y: n(0) }), b("camera_follow"), b("camera_x"), b("camera_y"),
-    ...arithmetic,
-  ] },
-  { key: "input", look: "sensing", contents: [
-    b("event_key"), b("event_click"), b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"),
-  ] },
-  { key: "sound", look: "sound", contents: [
-    play("sound_play"), play("sound_playuntildone"), b("sound_stopall"),
-    b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
-    b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"),
-  ] },
-  { key: "watch", look: "constant", contents: [
-    b("data_showcell"), b("data_hidecell"), b("event_showmessages"), b("event_hidemessages"),
-  ] },
+  { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },
 ];
+export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);
+
+/** Where the functions of op_fn1, op_fn2 and op_fn3 are at home. Those of one menu are all in one place. */
+export function standOfFn(FN: string): Stand {
+  if (["trunc", "fract", "round", "min", "max", "clamp"].includes(FN)) return "logic";
+  if (FN === "sign") return "arithmetic";
+  if (["exp", "ln", "log"].includes(FN)) return "algebra";
+  if (["lerp", "step", "smoothstep"].includes(FN)) return "beyond";
+  return "trigonometry";
+}

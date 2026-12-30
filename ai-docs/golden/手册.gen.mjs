@@ -2,21 +2,22 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {FN1,FN2,FN3,CONSTANTS,CURVES,FN_GROUPS,curvesOf} from '../../src/calc.ts';
-import {SHELVES} from '../../src/shelves.ts';
+import {SHELVES,STANDS,SUPPLIERS,soonOf} from '../../src/shelves.ts';
+import {zh} from '../../src/words/zh.ts';
 import {APP_VERSION} from '../../src/version.ts';
 import * as registry from './registry.mjs';
 
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const check=process.argv.includes('--check');
 const version=APP_VERSION.split('-')[0];
-const {groups,packages,cross,picks,presets}=registry;
+const {groups,packages,sections,suppliers,retired,picks,presets}=registry;
 const write=(name,data)=>{
  const file=new URL(name,import.meta.url);
  if(check)assert(read(name)===data,'手册已变，请重新生成 '+name);
  else writeFileSync(file,data);
 };
 
-// 应用的积木栏（src/shelves.ts）和这份注册表逐包对账。Claude Opus 5.6 · Claude Code · 2026-12-29 改：原来从源码里截文字数入口，现在直接读同一份清单。
+// 应用的积木栏（src/shelves.ts）和这份注册表逐个展位对账。Claude Opus 5.6 · Claude Code · 2026-12-29 改：原来从源码里截文字数入口，现在直接读同一份清单。
 // 作品里新建的积木、调用和「制作新的积木」按钮不在清单里。
 const menuOf=(type,fn)=>type==='op_constant'?Object.keys(CONSTANTS):type==='op_curve'?curvesOf(CURVES[fn].field):FN_GROUPS[type]?.find(g=>g.includes(fn));
 const codesOf=q=>{
@@ -25,26 +26,33 @@ const codesOf=q=>{
 };
 const sourceCodes=SHELVES.flatMap(s=>s.contents.filter(q=>q.kind==='block'));
 const codes=groups.flatMap(g=>g.items.map(item=>item.code)).filter(id=>!id.startsWith('plan:'));
-assert.equal(SHELVES.length,packages.length);
 const sorted=list=>[...new Set(list)].sort();
-SHELVES.forEach((shelf,p)=>{
- const here=groups.filter(g=>g.pkg===p||cross[p]?.includes(g.name)).flatMap(g=>g.items.map(e=>e.code)).filter(id=>!id.startsWith('plan:'));
- assert.deepEqual(sorted(shelf.contents.filter(q=>q.kind==='block').flatMap(codesOf)),sorted(here),packages[p][0]+'：积木栏和注册表不一样，请核对 src/shelves.ts 和 registry.mjs');
+const STATES={1:'有',2:'有一部分',0:'没做',c:'留给 Codex'};
+const rowOf=row=>{const [name,words,state,uses='',soon='']=row.split('|');assert(STATES[state[0]],row);
+ return {name,words,state:state[0],casio:state.endsWith('*'),uses:uses?uses.split(',').map(q=>q.split('@')[0]):[],pick:uses.split(',')[0].split('@')[1],soon:soon?soon.split(','):[]}};
+const codesIn=name=>{const g=groups.find(q=>q.name===name);assert(g,name);return g.items.map(e=>e.code).filter(id=>!id.startsWith('plan:'))};
+assert.deepEqual(suppliers.map(q=>q[4].length),SUPPLIERS.map(q=>q.stands.length));
+suppliers.forEach(([name,,,,booths],p)=>{
+ assert.equal(name,zh.suppliers[SUPPLIERS[p].key]);
+ booths.forEach(([title,list],k)=>{
+  const shelf=SUPPLIERS[p].stands[k],rows=list.map(rowOf),blocks=shelf.contents.filter(q=>q.kind==='block').flatMap(codesOf),used=[...new Set(rows.flatMap(r=>r.uses))],at=name+' · '+title+'：积木栏和注册表不一样，请核对 src/shelves.ts 和 registry.mjs';
+  assert.equal(title,zh.stands[shelf.key],at);
+  for(const id of blocks)assert(used.some(g=>codesIn(g).includes(id)),at+' '+id);
+  for(const g of used)assert(!codesIn(g).length||codesIn(g).some(id=>blocks.includes(id)),at+' '+g);
+  assert.deepEqual(sorted(rows.flatMap(r=>r.soon)),sorted(shelf.contents.map(soonOf).filter(Boolean)),at);
+  for(const r of rows)assert(r.state==='1'?!r.soon.length:r.soon.length,at+' '+r.name);
+ })
 });
+assert.deepEqual(sorted(sourceCodes.flatMap(codesOf)),sorted(codes),'积木栏和注册表收的积木不一样');
 // 函数表里有的，积木栏都拿得到。round 走单独的四舍五入。
 for(const [type,table] of Object.entries({op_fn1:FN1,op_fn2:FN2,op_fn3:FN3,op_curve:CURVES,op_constant:CONSTANTS}))
  for(const k of Object.keys(table))assert(codes.includes(type+':'+k)||type+':'+k==='op_fn1:round',type+':'+k);
 assert.equal(new Set(codes).size,codes.length);
 assert.equal(new Set(groups.map(g=>g.name)).size,groups.length);
 for(const id of picks)assert(groups.some(g=>g.items.some(e=>e.code===id)),id);
-for(const name of Object.values(cross).flat())assert(groups.some(g=>g.name===name),name);
 for(const p of Object.values(presets))assert(p.length===packages.length&&/^[012]+$/.test(p));
-const positions=groups.filter(g=>!g.items[0].fn&&!g.items[0].lab).length+Object.values(cross).flat().length;
-const {mathSections}=registry;
+const positions=sections.flat().flatMap(([,names])=>names).filter(n=>{const e=groups.find(g=>g.name===n).items[0];return !e.fn&&!e.lab}).length;
 const responses=groups.flatMap(g=>g.items).filter(e=>e.fn);
-const mathList=mathSections.flatMap(([,items])=>items);
-const forPkg=p=>groups.filter(g=>g.pkg===p).map(g=>g.name);
-assert.deepEqual([...mathList].sort(),[...cross[2],...forPkg(2)].sort());
 assert.equal(new Set(responses.map(e=>e.fn)).size,responses.length);
 for(const e of responses)assert(e.x.length===5&&e.params.every(p=>p.length===5));
 const stamp='GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东';
@@ -84,47 +92,39 @@ function split(words,limit){
  return lines
 }
 const ids=new Map(groups.map((g,i)=>[g.name,i]));
-const brief={
- '循环':'重复 N 次 / 一直 / 直到条件成立',
- '分支':'如果 / 如果…否则','按条件取值':'满足条件取 A，否则取 B','做一段':'自制积木与局部名字',
- '退出':'离开当前调用或脚本','停止全部脚本':'停止所有脚本','变量板':'实例各有一份','常量板':'同种角色共享，脚本只读',
- '改变量':'设为 / 增加','组合条件':'与 / 或','条件取反':'非','连接文字':'拼接两段文字','文字模板':'按槽填入值',
- '取整与拆数':'round / floor / ceil / trunc / fract','大小与范围':'min、max（两数或三数） / clamp',
- '符号与绝对值':'取负 / abs / sign','余数':'mod','幂与根':'幂 / 平方根 / n 次根','指数与对数':'exp / ln / log₁₀ / 指定底数',
- '方向与长度':'atan2 / hypot（平面或空间）','角度换算':'角度 → 弧度','求和与求积':'Σ、Π · 可拖出下标',
- '插值与阶跃':'lerp（mix）/ step / smoothstep',
- '广播':'发送 / 并等待 / 只给自己','收到消息时':'启动一段接收脚本','等待':'等秒数 / 条件 / 下一次广播','允许打断':'收到指定广播就放弃这一段','随机数':'两端之间取数',
- '上场时':'角色或场景上场','移动':'沿当前方向走 N 步','转向':'左转 / 右转','面向':'角度 / 目标','旋转方式':'左右翻转 / 自由旋转 / 不旋转',
- '说话':'说 / 说 N 秒','切换造型':'指定造型 / 下一个','改坐标':'x 或 y，设为或增加','碰撞':'碰到目标 / 指定双方类别','生成':'我的位置 / 相对位置 / 绝对位置',
- '删除此克隆体':'移除正在运行的克隆体','上场与下场':'上场 / 下场','切换场景':'切换正在演出的场景','按键时':'按键事件','点击角色时':'角色点击事件',
- '播放':'立即继续 / 等待播完','停止所有声音':'停止播放','清除音效':'重置音效','读音量':'当前音量','音效':'音调或左右平衡，增加或设为'
-};
-function catalog(pkg,x,y){
- const [name,c]=packages[pkg],top=y;
- const source=pkg===2?mathSections:[['',[...(cross[pkg]||[]),...forPkg(pkg)]]];
- const title=name;
- const meta=pkg===2?mathSections.length+' 个子区':packages[pkg][2];
- box(x,y,C,33,c,4);text(x+11,y+23,title,19,'white',700);text(x+C-11,y+22,meta,15,'white',550,'end');y+=33;
+// 第一页按供应商、展位、互换组画，颜色是展位的。Claude Code · 2026-12-29（美东）改，原来按八个包画。
+function dot(x,y,state,c){
+ const ring=(fill,edge)=>out.push('<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+fill+'" stroke="'+edge+'" stroke-width="1.6"/>');
+ if(state==='1')ring(c,c);
+ else if(state==='2'){ring('white',c);out.push('<path d="M '+x+' '+(y-5)+' A 5 5 0 0 0 '+x+' '+(y+5)+' Z" fill="'+c+'"/>')}
+ else if(state==='0')ring('white',c);
+ else text(x,y+5,'C',14,muted,700,'middle')
+}
+let stands=0;
+function catalog(p,x,y){
+ const [name,c,,,booths]=suppliers[p],top=y,keys=SUPPLIERS[p].stands.map(q=>q.key);
+ box(x,y,C,33,c,4);text(x+11,y+23,name,19,'white',700);text(x+C-11,y+22,booths.length>1?booths.length+' 个展位':'',15,'white',550,'end');y+=33;
  let index=0;
- for(const [section,list] of source){
-  if(section){box(x,y,C,25,'#e0f0eb');text(x+11,y+18,section,16,c,700);y+=25}
-  for(const name of list){
-   const i=ids.get(name),g=groups[i],link=pkg!==g.pkg;
-   const words=g.items.filter(e=>!e.code.startsWith('plan:')||e.fn||e.lab).map(e=>e.label);
-   const lines=brief[name]?[brief[name]]:split(words,22.2);
-   const h=lines.length*22+7;
-   const j=name==='幂与根'?1:0;
-   out.push('<g data-demo="'+i+','+j+'" aria-label="试一试'+esc(name)+'">');
-   box(x,y,C,h,index++%2?'#eff3f6':'white');
-   text(x+10,y+20,(link?'↗ ':'')+name,16,c,700);
-   lines.forEach((s,k)=>text(x+141,y+20+k*22,s,16));
-   line(x+130,y,x+130,y+h);out.push('</g>');y+=h
+ booths.forEach(([section,rows],k)=>{
+  const colour=STANDS[keys[k]];stands++;
+  box(x,y,C,27,'#e4eaf0');box(x,y,9,27,colour);out.push('<circle cx="'+(x+24)+'" cy="'+(y+13.5)+'" r="7.5" fill="'+colour+'"/>');text(x+39,y+20,section,16,ink,700);y+=27;
+  for(const r of rows.map(rowOf)){
+   const wide=len(r.name)>8,at=wide?250:148,quiet=r.state==='c'||r.state==='0';
+   const lines=r.words?split(r.words.split(' / '),(C-at-30)/16).map(s=>s.replaceAll('  ·  ',' / ')):[''];
+   const h=lines.length*22+7,i=r.uses.length?ids.get(r.uses[0]):-1,j=i<0||!r.pick?0:groups[i].items.findIndex(e=>e.code===r.pick);
+   assert(j>=0,r.name);
+   out.push(i<0?'<g>':'<g data-demo="'+i+','+j+'" aria-label="试一试'+esc(r.name)+'">');
+   box(x,y,C,h,index++%2?'#eff3f6':'white');box(x,y,4,h,colour);dot(x+17,y+15,r.state,colour);
+   text(x+30,y+20,r.name,16,quiet?muted:ink,700);
+   lines.forEach((s,k)=>text(x+at,y+20+k*22,s,16,quiet?muted:ink));
+   if(r.casio)text(x+C-8,y+19,'991',12,muted,600,'end');
+   out.push('</g>');y+=h
   }
- }
+ });
  box(x,top,C,y-top,'none',4,'#c7d3dc');return y+10
 }
-begin('积木列表','点一行试用。↗ 同一组也在别处。当前 '+sourceCodes.length+' 个固定位置归成 '+groups.filter(g=>!g.items[0].fn&&!g.items[0].lab).length+' 组，另有 '+responses.length+' 条一元响应曲线。矩阵是手册试算。');
-const bottoms=[[0,1,3,7],[2],[4,5,6]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
+begin('积木列表','供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex　991 卡西欧 fx-991ES PLUS 也有');
+const bottoms=[[0,1,4],[3],[2]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
 const common=[
  ['神经激活','ReLU(x)','max(x, 0)'],
  ['金融','看涨到期支付','ReLU(S − K)'],
@@ -133,18 +133,18 @@ const common=[
  ['方向与长度','平面长度 hypot','length(vec2(x, y))']
 ];
 const commonIds=['ReLU','Call','Holling','lerp','hypot'];
-let by=bottoms[0];
-box(M,by,C,33,blue,4);text(M+11,by+23,'跨领域对照   /   同一个算式',18,'white',700);
+let by=bottoms[2],bx=M+2*(C+G);
+box(bx,by,C,33,blue,4);text(bx+11,by+23,'跨领域对照   /   同一个算式',18,'white',700);
 by+=33;
 common.forEach(([name,op,glsl],k)=>{
  const i=ids.get(name),j=groups[i].items.findIndex(e=>(e.fn||e.code.split(':').at(-1))===commonIds[k]);
- assert(j>=0);out.push('<g data-demo="'+i+','+j+'" aria-label="'+esc(op)+'">');box(M,by,C,29,k%2?'#eff3f6':'white');
- text(M+10,by+20,op,16,blue,700);text(M+206,by+20,'↔',16,muted);text(M+251,by+20,glsl,16);
+ assert(j>=0);out.push('<g data-demo="'+i+','+j+'" aria-label="'+esc(op)+'">');box(bx,by,C,29,k%2?'#eff3f6':'white');
+ text(bx+10,by+20,op,16,blue,700);text(bx+206,by+20,'↔',16,muted);text(bx+251,by+20,glsl,16);
  out.push('</g>');by+=29
 });
-bottoms[0]=by+9;
-end('01-积木列表.svg','积木列表',Math.max(...bottoms)+42,'按普通角色统计。作品里新建的变量和调用另计。激活函数也可搜「××神经元」。Swish 与 SiLU 共用一项。');
-begin('语言特性','基本控制、值、消息和作用域放在一起读。下方区分仓主决定、当前实现和手册试验。');
+bottoms[2]=by+9;
+end('01-积木列表.svg','积木列表',Math.max(...bottoms)+42,'和程序的积木栏逐个展位对过。已拿掉：'+retired.join('、')+'。旧作品里的照样能跑。');
+begin('语言特性','控制、值、消息和作用域放在一起读。下方区分仓主决定、当前实现和手册试验。');
 function table(x,y,width,title,color,parts){
  box(x,y,width,35,color,4);text(x+12,y+24,title,19,'white',700);y+=35;
  parts.forEach(([left,...right],n)=>{
@@ -158,8 +158,8 @@ const col=781;
 const x2=M+col+G;
 let l=table(M,68,col,'语言核心   /   写下什么，按什么顺序做',blue,[
  ['顺序与分支','按次序执行。条件分支选一段做。算式里的选择只算被选中的一边。'],
- ['循环','次数在入口读取并四舍五入。「直到」在每圈开始前检查，真就停止。','「一直重复」没有后接口。循环体中途等待时，外层不会重新检查条件。'],
- ['例程与局部','自制积木接收参数，「做」可以声明局部名字。调用和返回有自己的边界。','「执行并退出」把当前位置交给被调用者。退出和停止所有脚本作用范围不同。'],
+ ['循环','次数在入口读取并四舍五入。while 每圈开始前检查，do until 做完一圈才检查。','「一直重复」没有后接口。循环体中途等待时，外层不会重新检查条件。'],
+ ['例程与局部','自制积木接收参数，「做」可以声明局部名字。调用和返回有自己的边界。','「执行并 return」把当前位置交给被调用者。return 只离开当前这一层。'],
  ['协程与消息','广播可同时唤起多段脚本。「并等待」等这批接收脚本。给自己只通知本实例。','等待广播从此刻等下一次消息。允许打断的区域能在内部等待时被中止。'],
  ['值与状态','数、文字和真假可以接到输入槽。变量存状态，读值时取当时的内容。','列表已定为一等值。仓主要逐项遍历 foreach，相关积木还在试验。']
 ]);
@@ -188,8 +188,9 @@ r=table(x2,r,col,'函数与参数   /   换写法时保留输入',amber,[
 ]);
 let y=Math.max(l,r);
 y=table(M,y,W-2*M,'积木商城   /   同一件事可以从几个地方找到',ink,[
- ['归并与切换','按用途选函数，选好再长出槽。下拉改循环保留循环体。四则运算可以出现在值与状态、数学、二维舞台，引用同一个定义。'],
- ['发现','让从未听过「广播」的人看到几段脚本可以一起开始。各包独立选择陈列，搜索查全库。是否看见一个入口不改变作品的依赖。']
+ ['三级陈列','供应商下面有多个展位，展位里放互换组。同组的积木用下拉互换。为了可发现性，一组可以摆出好几块，也可以并排，比如加减乘除。'],
+ ['归并与切换','按用途选函数，选好再长出槽。下拉改循环保留循环体。四则运算可以出现在几个展位，引用同一个定义。'],
+ ['发现','让从未听过「广播」的人看到几段脚本可以一起开始。各展位独立选择陈列，还没做的用灰色占位摆着。搜索查全库。是否看见一个入口不改变作品的依赖。']
 ]);
 end('02-语言特性.svg','语言特性',y+41,'按职责整理  ·  语言单、变量板单、值与错误、编辑手感  /  src/vm.ts、procedures.ts、sum-blocks.ts');
 const definitions=Object.entries(registry).map(([k,v])=>'const '+k+'='+JSON.stringify(v).replaceAll('<','\\u003c')+';').join('\n');

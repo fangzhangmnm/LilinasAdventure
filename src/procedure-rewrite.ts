@@ -128,7 +128,7 @@ export interface Inlined {
 const steady = (arg: BlockState): boolean => [...walkBlocks([arg])].every((b) => /^(la|op|argument)_/.test(b.type) && b.type !== "op_random");
 /** Asked for once, before anything in the body has been done. */
 function asksOnceFirst(first: BlockState, param: string): boolean {
-  if (first.type === "control_waituntil" || first.type === "control_repeatuntil") return false;
+  if (["control_waituntil", "control_while", "control_dountil", "control_repeatuntil"].includes(first.type)) return false;
   const heads = socketsOf(first).filter(([name]) => name !== "DO" && name !== "ELSE").flatMap(([, s]) => (s.block ? [s.block] : []));
   const all = [...walkBlocks(heads)];
   return !all.some((b) => Object.hasOwn(SUMS, b.type)) && all.some((b) => isParamBlock(b.type) && paramOf(b) === param);

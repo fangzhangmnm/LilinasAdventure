@@ -46,7 +46,7 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 <div class="pad"><p id="explain"></p><p id="info"></p></div>
 </div>
 <div class="under"><h3 id="why"></h3><p id="desc"></p></div>
-<div class="under"><h3>怎么试</h3><p>先改积木里的数，再用块面下拉换一种写法。切换左栏预设只改陈列。点「发现」看几段脚本怎样互相通知。四则运算可从值与状态、数学、二维舞台三处找到。选别的入口会打开另一份独立例子，回来时原来的输入还在。数学里的响应曲线和矩阵可试算，其他块只演示换法。打印此页可得到两张图。</p></div>
+<div class="under"><h3>怎么试</h3><p>先改积木里的数，再用块面下拉换一种写法。切换左栏预设只改陈列。点「发现」看几段脚本怎样互相通知。四则运算在基本语言和科学计算里都找得到。选别的入口会打开另一份独立例子，回来时原来的输入还在。数学里的响应曲线和矩阵可试算，其他块只演示换法。打印此页可得到两张图。</p></div>
 </article>
 </main>
 <script>
@@ -92,7 +92,7 @@ function openGroup(i,j){
 }
 function applyPreset(name){
  levels=presets[name].split('').map(Number);
- expanded=new Set(name==='搭网络'?[2,4]:name==='发现'?[3,4]:[0]);
+ expanded=new Set(name==='搭网络'?[3]:name==='发现'?[1,2]:[0]);
  query='';$('find').value='';$('shelf').scrollTop=0;paintShelf()
 }
 function paintShelf(){
@@ -100,24 +100,20 @@ function paintShelf(){
  const norm=s=>s.toLowerCase().replace(/[ _-]/g,'');
  preset=Object.keys(presets).find(k=>presets[k]===levels.join(''))||'自定';
  $('presets').replaceChildren(...Object.keys(presets).map(k=>{const b=btn(k,()=>applyPreset(k));b.setAttribute('aria-pressed',String(k===preset));return b}));
- $('pkgNote').textContent=query?'搜索包含已收起的包':preset==='搭网络'?'激活与数学全开 · 舞台发现':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每包分别设置':'点包名展开，点右边选多少';
+ $('pkgNote').textContent=query?'搜索包含已收起的供应商':preset==='搭网络'?'基本语言和科学计算全开':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每家分别设置':'点供应商名展开，点右边选多少';
  $('desc').textContent=packages[groups[current].pkg][3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'');
  const shelf=$('shelf');shelf.replaceChildren();let count=0;
- const order=preset==='发现'?[3,2,0,1,4,5,6,7]:preset==='搭网络'?[2,4,0,1,3,5,6,7]:packages.map((_,p)=>p);
+ const order=preset==='发现'?[1,3,0,2,4]:preset==='搭网络'?[3,0,1,2,4]:packages.map((_,p)=>p);
  order.forEach(p=>{
   const [name,color]=packages[p];
   const wrap=el('section');wrap.style.setProperty('--c',color);
   let rows=[];
   if(query){
-   rows=entries.filter(e=>e.pkg===p && [name,groups[e.i].name,e.label,e.alias,e.code,mathSections.find(([,ns])=>ns.includes(groups[e.i].name))?.[0]||''].some(k=>norm(k).includes(norm(query))))
+   rows=entries.filter(e=>e.pkg===p && [name,groups[e.i].name,e.label,e.alias,e.code,...sections.flat().filter(([,ns])=>ns.includes(groups[e.i].name)).map(([t])=>t)].some(k=>norm(k).includes(norm(query))))
     .map(e=>[e.i,e.j,e.label,e.lab?'试算':e.code.startsWith('plan:')?'试案':'']);
    if(!rows.length)return;
   }else if(levels[p]===2){
-   if(p===2){for(const [section,items] of mathSections)for(const title of items)rows.push([groups.findIndex(g=>g.name===title),null,title,title==='四则运算'?'共用':'⌄',section])}
-   else {
-   for(const n of (cross[p]||[]))rows.push([groups.findIndex(g=>g.name===n),null,n,'共用']);
-   groups.forEach((g,i)=>{if(g.pkg===p)rows.push([i,null,g.name,g.items.length>1?'⌄':''])})
-   }
+   for(const [section,items] of sections[p])for(const title of items){const i=groups.findIndex(g=>g.name===title);rows.push([i,null,title,groups[i].pkg!==p?'共用':groups[i].items.length>1?'⌄':'',section])}
   }else if(levels[p]===1){
    rows=picks.map(entry).filter(e=>e.pkg===p).map(e=>[e.i,e.j,['改变量','比较','四则运算'].includes(groups[e.i].name)?groups[e.i].name+' · '+e.label:e.label,''])
   }
@@ -129,17 +125,15 @@ function paintShelf(){
   fold.setAttribute('aria-expanded',String(opened));fold.append(el('span',rows.length+' '+(opened?'▾':'▸')));line.append(fold);
   if(!query)line.append(choices([[2,'全部'],[1,'发现'],[0,'收起']],levels[p],name+'陈列',v=>{levels[p]=Number(v);if(levels[p])expanded.add(p);else expanded.delete(p);paintShelf()}));
   wrap.append(line);
+  let above='';
   if(opened)for(const [i,j,label,more,section] of rows){
    if(!query&&levels[p]===1)wrap.append(el('div',discovery[groups[i].items[j].code],'topic'));
-   if(!query&&levels[p]===2&&p===3&&label==='做一段')wrap.append(el('div','例程与协程 · 点名待议','topic'));
-   if(!query&&levels[p]===2&&p===3&&label==='等待')wrap.append(el('div','等待、广播与打断','topic'));
-   if(!query&&levels[p]===2&&p===3&&label==='随机数')wrap.append(el('div','运行时服务','topic'));
-   if(section&&mathSections.some(([name,rows])=>name===section&&rows[0]===label))wrap.append(el('div',section,'sectionTitle'));
+   if(section&&section!==above){wrap.append(el('div',section,'sectionTitle'));above=section}
    const b=btn(label,()=>openGroup(i,j),'item');if(more)b.append(el('span',more));b.setAttribute('aria-current',String(i===current&&(j===null||states[i].j===j)));wrap.append(b)
   }
   shelf.append(wrap)
  });
- if(!count)shelf.append(el('p',query?'没找到。换个词试试。':'展开一个包，或者直接搜索。','empty'));
+ if(!count)shelf.append(el('p',query?'没找到。换个词试试。':'展开一家供应商，或者直接搜索。','empty'));
  $('count').textContent=count+(query?' 项结果':' 个位置');
  shelf.scrollTop=old;
 }
@@ -157,7 +151,7 @@ function fill(box,template){
   else box.append(el('span',part.trim()))
  }
 }
-function block(p,more=''){const d=el('div',null,'block '+more);d.style.setProperty('--c',packages[p][1]);return d}
+function block(name,more=''){const d=el('div',null,'block '+more);d.style.setProperty('--c',groups.find(g=>g.name===name).color);return d}
 function radical(){
  const shape=el('span',null,'rad');
  const ns='http://www.w3.org/2000/svg';
@@ -194,14 +188,14 @@ function showMath(root,g,s,item){
 /*NEURONS*/
 function paintExample(){
  const g=groups[current],s=states[current],item=g.items[s.j],cfg=packages[g.pkg],loop=current===0,local=names[item.code]||[];
- const root=$('script');root.replaceChildren();root.style.setProperty('--c',cfg[1]);
+ const root=$('script');root.replaceChildren();root.style.setProperty('--c',g.color);
  $('where').style.setProperty('--c',cfg[1]);$('where').textContent=cfg[0];$('title').textContent=g.name;
  $('undo').disabled=history.length===0;
- $('try').replaceChildren(...sampleKeys.map((k,n)=>{const e=entry(k),b=btn(sampleNames[n],()=>openGroup(e.i,e.j));b.setAttribute('aria-pressed',String(current===e.i&&(![0,1].includes(n)||((n===1)===(s.j===4)))&&([0,1].includes(n)||e.j===s.j)));return b}));
+ $('try').replaceChildren(...sampleKeys.map((k,n)=>{const e=entry(k),b=btn(sampleNames[n],()=>openGroup(e.i,e.j));b.setAttribute('aria-pressed',String(current===e.i&&(![0,1].includes(n)||((n===1)===(s.j===5)))&&([0,1].includes(n)||e.j===s.j)));return b}));
  const math=['幂与根','四则运算'].includes(g.name);
  if(math)showMath(root,g,s,item);
  const expr=item.code.startsWith('op_')||item.code.startsWith('sensing_')||['读角色属性','读摄像机坐标','读音量'].includes(g.name);
- const command=block(g.pkg,expr?'output':'');
+ const command=block(g.name,expr?'output':'');
  const binary=['四则运算','比较','组合条件'].includes(g.name),logic=g.name==='组合条件';
  if(loop||g.name==='分支')root.append(el('div','当我上场时','block hat'));
  if(binary)command.append(input('左',logic?'在地上':'7'));
@@ -215,14 +209,14 @@ function paintExample(){
   const send=g.name==='广播', synced=send&&s.j===1;
   const label=send?'发送者':'接收者';
   root.append(el('div',label,'caption'));root.append(command);
-  const next=block(4);next.append(send?'说「发完了」':'说「我收到啦」');root.append(next);
+  const next=block('说话');next.append(send?'说「发完了」':'说「我收到啦」');root.append(next);
   if(!send||s.j!==2){
    const line=el('div',null,'line');
    const word=s.values['消息']??'开局';
    for(const caption of send?['甲','乙']:['发送者']){
     const col=el('div',null,'single');col.append(el('div',caption,'caption'));
-    const b=block(3);b.append(send?'当接收到 ':'广播 ',el('span',word,'msg'));col.append(b);
-    if(send){const a=block(4);a.append(caption==='甲'?'移动 10 步':'说「出发」 2 秒');col.append(a)}
+    const b=block('广播');b.append(send?'当接收到 ':'广播 ',el('span',word,'msg'));col.append(b);
+    if(send){const a=block('移动');a.append(caption==='甲'?'移动 10 步':'说「出发」 2 秒');col.append(a)}
     line.append(col)
    }
    root.append(line);
@@ -231,18 +225,18 @@ function paintExample(){
   root.append(el('div',synced?'甲、乙本轮接收脚本都结束后，发送者才说「发完了」。其中一段一直重复，发送者就一直等。':!send?'多段脚本都可以接同一个消息，发送者不必逐个点名。':s.j===2?'只有发送者自己能收到这条消息。':'发送者不等甲、乙结束就继续。试试上方「广播并等待」。','hint'))
  }else if(item.fn)neurons(root,g,s,item);else if(item.lab)matrixLab(root,g,s,item);else if(!math)root.append(command);
  if(loop||['分支','允许打断','做一段'].includes(g.name)){
-  const inside=el('div',null,'inside'),a=block(4);a.append('移动');
+  const inside=el('div',null,'inside'),a=block('移动');a.append('移动');
   if(s.wire)a.append(el('strong',s.wire));else a.append(input('步数','10'));
   a.append('步');
   if(local.length)a.append(choices([['','手填'],...local.map(v=>[v,'接 '+v])],s.wire,'步数来源',wire=>{remember();s.wire=wire;s.lost='';render()}));
-  const b=block(4);b.append('右转',input('角度','15'),'度');inside.append(a,b);root.append(inside);
+  const b=block('转向');b.append('右转',input('角度','15'),'度');inside.append(a,b);root.append(inside);
   if(g.name==='分支'&&s.j===1){
-   const d=block(g.pkg);d.append('否则');const other=el('div',null,'inside'),e=block(4);e.append('说',input('另一支','再来'));other.append(e);root.append(d,other)
+   const d=block(g.name);d.append('否则');const other=el('div',null,'inside'),e=block('说话');e.append('说',input('另一支','再来'));other.append(e);root.append(d,other)
   }
   root.append(el('div',null,'foot'));
-  if(loop&&s.tail){const tail=block(4);tail.append('说',input('后一句','走完了'));root.append(tail)}
+  if(loop&&s.tail){const tail=block('说话');tail.append('说',input('后一句','走完了'));root.append(tail)}
   if(s.park||s.elsePark){
-    const d=el('div',null,'asideBlock'),saved=block(4);saved.append('说',s.park?input('后一句','走完了'):input('另一支','再来'));d.append(saved,el('small','暂放旁边，不执行'));
+    const d=el('div',null,'asideBlock'),saved=block('说话');saved.append('说',s.park?input('后一句','走完了'):input('另一支','再来'));d.append(saved,el('small','暂放旁边，不执行'));
     if(s.park&&s.j!==0)d.append(btn('接回后面',()=>{remember();s.park=false;s.tail=true;render()},'thin'));root.append(d)
   }
   if(loop&&s.j!==0&&!s.tail&&!s.park)root.append(btn('＋ 后面接一句「说」',()=>{remember();s.tail=true;render()},'thin single'));

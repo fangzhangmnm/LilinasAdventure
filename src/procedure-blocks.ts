@@ -248,13 +248,12 @@ function keepIfCalled(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): voi
   });
 }
 
-/** What there is to take: after "do", a button to make one, and those that are made. */
-export function withOwnBlocks(ws: Blockly.WorkspaceSvg, others: readonly { type?: string }[]): Blockly.utils.toolbox.FlyoutDefinition {
-  const own = [
+/** What there is to take: a button to make one, and those that are made. */
+export function ownBlocks(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
+  return [
     { kind: "button", text: T.newProcedure, callbackkey: NEW_PROCEDURE },
     ...definitions(ws).flatMap((d) => [CALL, TAIL_CALL].map((type) => ({ kind: "block", type, extraState: { procedure: d.procedure!.id } }))),
-  ];
-  return others.flatMap((q) => (q.type === DO ? [q, ...own] : [q])) as unknown as Blockly.utils.toolbox.FlyoutDefinition;
+  ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }
 
 /** Once per workspace, before its palette is filled. */

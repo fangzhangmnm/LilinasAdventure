@@ -193,7 +193,7 @@ class NameOnly extends Blockly.FieldVariable {
     super.doValueUpdate_(id);
     const b = this.getSourceBlock();
     if (b?.type !== NAME_BLOCK) return;
-    const style = boards.shared(id) ? "shared_block" : "data_block";
+    const style = boards.shared(id) ? "shared_block" : "state_block";
     if (b.getStyleName() !== style) b.setStyle(style);
   }
 }

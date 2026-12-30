@@ -4,8 +4,9 @@
 import { ContinuousFlyout, ContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
+import { ABREAST } from "./shelves.ts";
 
-export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList";
+export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
 /** CSS pixels. To begin with most blocks fit; the least still shows what a block is. */
 const USUAL = 190, LEAST = 90;
 /** What is left for the scripts, whatever is asked for. */
@@ -37,7 +38,7 @@ class Palette extends ContinuousFlyout {
   }
   protected override reflowInternal_(): void {
     this.workspace_.scale = this.getFlyoutScale();
-    const widest = Math.max(0, ...this.getContents().map((c) => c.getElement().getBoundingRectangle().getWidth()));
+    const widest = Math.max(0, ...this.getContents().map((c) => c.getElement().getBoundingRectangle().right)) - this.MARGIN - this.tabWidth_;
     const whole = (widest + this.MARGIN * 1.5 + this.tabWidth_) * this.workspace_.scale + Blockly.Scrollbar.scrollbarThickness;
     const most = this.targetWorkspace.getCachedParentSvgSize().width - (this.targetWorkspace.getToolbox()?.getWidth() ?? 0) - SCRIPTS;
     const width = Math.round(Math.max(LEAST, Math.min(whole, wanted, most)));
@@ -49,9 +50,24 @@ class Palette extends ContinuousFlyout {
     }
     edge();
   }
+  /** Small ones that belong together stand side by side, as many as there is room for. */
+  protected override layout_(contents: Blockly.FlyoutItem[]): void {
+    this.workspace_.scale = this.getFlyoutScale();
+    const start = this.MARGIN + this.tabWidth_, room = (wanted - 8) / this.workspace_.scale; // the bar on the right is that thin
+    let x = start, y = this.MARGIN, tall = 0, row: readonly string[] | undefined;
+    for (const item of contents) {
+      const e = item.getElement(), r = e.getBoundingRectangle(), gap = item.getType() === "sep";
+      const mine = e instanceof Blockly.BlockSvg ? ABREAST.find((q) => q.includes(e.type)) : undefined;
+      if (gap && row) { tall = Math.max(tall, r.getHeight()); continue; } // the gap under the last one: only taken when the row is over
+      if (row && (mine !== row || x + r.getWidth() > room)) { y += tall; x = start; tall = 0; }
+      e.moveBy(x - r.left, y - r.top);
+      if (mine) { x += r.getWidth() + 6; tall = Math.max(tall, r.getHeight() + this.GAP_Y); } else y += r.getHeight();
+      row = mine;
+    }
+  }
   /** From its left end again. */
   override scrollToCategory(category: Blockly.ISelectableToolboxItem): void { this.workspace_.scrollbar?.setX(0); super.scrollToCategory(category); }
-  again(): void { this.reflowInternal_(); }
+  again(): void { this.reflow(); (this as unknown as { recordScrollPositions: () => void }).recordScrollPositions(); }
 }
 let edge = (): void => {};
 
@@ -66,11 +82,20 @@ class ShelfList extends ContinuousToolbox {
   }
 }
 
+/** Over the names of its stands: whose they are. */
+class SupplierName extends Blockly.ToolboxItem {
+  private readonly div = el("div", "supplier");
+  override init(): void { this.div.id = this.getId(); this.div.textContent = String((this.toolboxItemDef_ as { name?: string }).name); }
+  override getDiv(): Element { return this.div; }
+  override dispose(): void { this.div.remove(); }
+}
+
 /** Before the workspace is made. `width`: null, as usual. */
 export function registerPalette(width: number | null): void {
   wanted = width ?? USUAL;
   Blockly.registry.register(Blockly.registry.Type.FLYOUTS_VERTICAL_TOOLBOX, PALETTE, Palette, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX, SHELF_LIST, ShelfList, true);
+  Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, SUPPLIER_NAME, SupplierName, true);
 }
 /** The edge to take hold of. Twice on it: as wide as usual again. `changed` is told once, on letting go. */
 export function letPaletteWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg, label: string, changed: (width: number | null) => void): void {

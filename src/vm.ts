@@ -700,6 +700,12 @@ export class Vm {
       case "control_forever":
         while (still()) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;
+      case "control_while":
+        while (still() && toBool(val("COND"))) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+        return;
+      case "control_dountil":
+        do { yield* this.inside(t, id, "DO"); yield* this.turn(t); } while (still() && !toBool(val("COND")));
+        return;
       case "control_repeatuntil":
         while (still() && !toBool(val("COND"))) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
         return;

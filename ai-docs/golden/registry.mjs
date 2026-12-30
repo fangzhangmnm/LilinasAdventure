@@ -1,113 +1,93 @@
 // GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。手册注册表，现行能力以程序为准。plan: 只在试验中展示。
+// 供应商和展位、与程序对账由 Claude Code 同日加。
 // 一种操作只收录一次。code 为类型和可选的菜单值，输入以语义命名，跨主题陈列另指回同一组。
 // Catalog data is a design sketch. One entry can expose several distinct, already existing operations.
-const packages = [
- ['基本控制','#985007','语言','决定先做哪句、哪一段会运行，以及局部名字的有效范围。循环何时让出执行权，还要和运行时约定。'],
- ['值与状态','#965093','语言','基本运算和读写状态可以跨宿主。变量板和常量板负责编辑。每个角色或克隆各有几份值，由宿主的实例规则决定。'],
- ['数学','#087663','可移植库','按数学含义找函数，选好再给出对应的输入。求和、求积还要借用语言绑定下标。一元响应曲线只有一个主输入，参数可调。矩阵是手册试算。'],
- ['调用与消息','#6848a8','语言与运行时','例程、协程、广播和点名可以从这里找。普通调用与尾调用随作品出现，点名还在讨论。时钟、随机源、消息投递和任务调度要与宿主约定。'],
- ['二维舞台','#2164af','宿主','莉莉娜提供角色、造型、舞台、生成和碰撞。换一个引擎时分别核对坐标系、对象寿命和碰撞规则。'],
- ['输入','#07748c','宿主','按键和指针来自设备。指针在场景里的坐标还需要坐标变换。按下的瞬间和此刻按着要分开。'],
- ['声音','#a23964','宿主','播放和调音需要声音服务。“等待播完”还涉及脚本何时继续。'],
- ['观察','#486175','工具','显示或隐藏变量和广播的读数。这里的可见性属于舞台上的观察工具，和左栏陈列互不影响。']
-];
+import {STANDS} from '../../src/shelves.ts';
 const groups=[];
-function group(pkg,name,note,rows){groups.push({pkg,name,note,items:rows.map(r=>{
+function group(name,note,rows){groups.push({name,note,items:rows.map(r=>{
  const [code,label,args='',alias='']=r.split('|');return {code,label,args,alias};
 })})}
 // Each placeholder names the role of its socket. The example keeps inputs by role, never by ordinal.
-group(0,'循环','每次进循环前检查「直到」。次数只在进入时读取一次并四舍五入。一直重复没有后接口。选项变了，里面的两句和手调的数字照旧。',[
+group('循环','「当…时」每圈开始前检查，「先做再问」做完一圈才检查。次数只在进入时读取一次并四舍五入。一直重复没有后接口。选项变了，里面的两句和手调的数字照旧。',[
  'control_forever|一直重复||forever loop while true 无条件',
  'control_repeat|重复指定次数|[次数=10] 次|for repeat loop',
- 'control_repeatuntil|重复直到|[条件=x 坐标 > 100]|until while loop 条件'
+ 'control_while|当…时重复|[条件=x 坐标 < 100]|while loop 条件 先查',
+ 'control_dountil|先做再问|直到 [条件=x 坐标 > 100]|do until loop 条件 先做 重复直到'
 ]);
-group(0,'分支','加一支时保留原来那一支。撤去「否则」时，如果已有内容，先把它留在旁边。',[
+group('分支','加一支时保留原来那一支。撤去「否则」时，如果已有内容，先把它留在旁边。',[
  'control_if|如果|[条件=血量 < 1]|if','control_ifelse|如果 · 否则|[条件=血量 < 1]|if else'
 ]);
-group(0,'按条件取值','只有被选中的输入才会求值。它可以放进算式里，和执行两段程序的分支分开。',['op_choose|如果|[条件=x > 0] 就取 [真值=x] 否则取 [假值=0]|choose']);
-group(0,'做一段','这段程序能有自己的名字和局部变量。已经定义的自制积木、普通调用和尾调用随作品出现。',['procedures_do|做|[段名=更新位置]|do 局部']);
-group(0,'退出','退出只离开当前调用或脚本。停止全部会影响别的脚本，单独陈列。',['control_stop:this|退出||return exit']);
-group(0,'停止全部脚本','与退出共用底层类型，作用范围相差很大。建议保留单独入口。',['control_stop:all|停止全部脚本||stop all']);
-group(1,'变量板','当前实例自己的状态。换克隆会看到各自的值。',['data_board|变量板||variable']);
-group(1,'导入板','手动导入全局变量。还没有连线也保留导入并保护源变量。',['data_importboard|全局变量导入板||import board']);
-group(1,'常量板','同种角色共享，作者可调，脚本只读。',['data_constantboard|常量板||constant']);
-group(1,'改变量','两个动作可复用同一个目标和数值。保留变量小积木，切换的是动作。',['data_setcell|设为|[数=10]|set','data_changecell|增加|[数=10]|change']);
-group(1,'四则运算','保留左右两棵算式，换符号。',['op_add|＋||+ 加 add','op_subtract|−||- 减 subtract','op_multiply|×||* 乘 multiply','op_divide|÷||/ 除 divide']);
-group(1,'比较','比较共用两个输入，外形始终表示真假。',['op_gt|>||大于','op_lt|<||小于','op_equals|=||等于','op_ge|≥||大于等于','op_le|≤||小于等于','op_ne|≠||不等于']);
-group(1,'组合条件','与、或都会按需检查右边的条件，左边已经决定结果就跳过右边。',['op_and|与||and','op_or|或||or']);
-group(1,'条件取反','只有一个条件。',['op_not|不成立|[条件=已经落地]|not']);
-group(1,'连接文字','拼接两段文字。',['op_join|连接|[前=得分] 和 [后=20]|join']);
-group(1,'文字模板','模板里的名字决定有哪些输入。',['op_format|文字|[模板=得分 {分数}]|format']);
-group(2,'取整与拆数','round 和现有的四舍五入都走 Math.round。目录给同一个入口，旧名字仍能搜到。',['op_round|四舍五入|[数=2.7]|round','op_floor|向下取整|[数=2.7]|floor','op_ceil|向上取整|[数=2.7]|ceil','op_fn1:trunc|截去小数|[数=2.7]','op_fn1:fract|小数部分|[数=2.7]']);
-group(2,'符号与绝对值','负号、绝对值、取符号都作用在同一个数上。',['op_negate|取负|[数=-3]','op_abs|绝对值|[数=-3]|abs','op_fn1:sign|符号|[数=-3]']);
-group(2,'余数','与除法相关，但单独列出除数和被除数。',['op_mod|余数|[数=13] 除以 [除数=5]|mod']);
-group(2,'大小与范围','输入的意义要保留。最小和最大可选两个或三个数，clamp 的上下限另有名字。',[
+group('按条件取值','只有被选中的输入才会求值。它可以放进算式里，和执行两段程序的分支分开。',['op_choose|如果|[条件=x > 0] 就取 [真值=x] 否则取 [假值=0]|choose']);
+group('做一段','这段程序能有自己的名字和局部变量。已经定义的自制积木、普通调用和尾调用随作品出现。',['procedures_do|做|[段名=更新位置]|do 局部']);
+group('return','只离开当前调用或脚本。',['control_stop:this|return||退出 exit']);
+group('变量板','当前实例自己的状态。换克隆会看到各自的值。',['data_board|变量板||variable']);
+group('导入板','手动导入全局变量。还没有连线也保留导入并保护源变量。',['data_importboard|全局变量导入板||import board']);
+group('常量板','同种角色共享，作者可调，脚本只读。',['data_constantboard|常量板||constant']);
+group('改变量','两个动作可复用同一个目标和数值。保留变量小积木，切换的是动作。',['data_setcell|设为|[数=10]|set','data_changecell|增加|[数=10]|change']);
+group('四则运算','保留左右两棵算式，换符号。',['op_add|＋||+ 加 add','op_subtract|−||- 减 subtract','op_multiply|×||* 乘 multiply','op_divide|÷||/ 除 divide']);
+group('比较','比较共用两个输入，外形始终表示真假。',['op_gt|>||大于','op_lt|<||小于','op_equals|=||等于','op_ge|≥||大于等于','op_le|≤||小于等于','op_ne|≠||不等于']);
+group('组合条件','与、或都会按需检查右边的条件，左边已经决定结果就跳过右边。',['op_and|与||and','op_or|或||or']);
+group('条件取反','只有一个条件。',['op_not|不成立|[条件=已经落地]|not']);
+group('连接文字','拼接两段文字。',['op_join|连接|[前=得分] 和 [后=20]|join']);
+group('文字模板','模板里的名字决定有哪些输入。',['op_format|文字|[模板=得分 {分数}]|format']);
+group('取整与拆数','round 和现有的四舍五入都走 Math.round。目录给同一个入口，旧名字仍能搜到。',['op_round|四舍五入|[数=2.7]|round','op_floor|向下取整|[数=2.7]|floor','op_ceil|向上取整|[数=2.7]|ceil','op_fn1:trunc|截去小数|[数=2.7]','op_fn1:fract|小数部分|[数=2.7]']);
+group('符号与绝对值','负号、绝对值、取符号都作用在同一个数上。',['op_negate|取负|[数=-3]','op_abs|绝对值|[数=-3]|abs','op_fn1:sign|符号|[数=-3]']);
+group('余数','与除法相关，但单独列出除数和被除数。',['op_mod|余数|[数=13] 除以 [除数=5]|mod']);
+group('大小与范围','输入的意义要保留。最小和最大可选两个或三个数，clamp 的上下限另有名字。',[
  'op_fn2:min|min · 两数|[数=5] [第二=8]','op_fn3:min|min · 三数|[数=5] [第二=8] [第三=12]','op_fn2:max|max · 两数|[数=5] [第二=8]','op_fn3:max|max · 三数|[数=5] [第二=8] [第三=12]','op_fn3:clamp|clamp|[数=5] 限在 [下限=0] 到 [上限=10]|限制'
 ]);
-group(2,'幂与根','同一个数可以求幂或开方。指数和根次分别保留。',['op_power|乘方|[数=9] 的 [指数=2] 次方|power','op_sqrt|平方根|[数=9]|sqrt','op_root|开方|[数=9] 的 [根次=3] 次方根|root']);
-group(2,'指数与对数','按底数和含义选。选择任意底后才出现底数。',['op_fn1:exp|exp|[数=8]','op_fn1:ln|ln|[数=8]','op_fn1:log|log₁₀|[数=8]','op_log|指定底数|以 [底数=2] 为底，取 [数=8] 的对数']);
-group(2,'三角函数','普通三角函数以弧度为输入。反三角函数返回角。atan2 用两个坐标，归到方向与长度。','sin cos tan cot sec csc arcsin arccos arctan'.split(' ').map(f=>'op_fn1:'+f+'|'+f+'|['+(f.startsWith('arc')?'比值=0.5':'弧度=1')+']'));
-group(2,'方向与长度','保留 x、y 的实际含义。atan2 先写 y 再写 x，hypot 先写 x 再写 y。换成三维长度再出现 z。',['op_fn2:atan2|atan2|y [y=4] x [x=3]','op_fn2:hypot|hypot · 平面|x [x=3] y [y=4]','op_fn3:hypot|hypot · 空间|x [x=3] y [y=4] z [z=12]']);
-group(2,'插值与阶跃','插值读起点、终点和比例。阶跃读边界与采样位置，不能只按槽的顺序搬值。',['op_fn3:lerp|lerp|从 [起点=2] 到 [终点=8] 比例 [比例=0.5]','op_fn2:step|step|边界 [边界=0] 位置 [位置=0.5]','op_fn3:smoothstep|smoothstep|从 [左界=0] 到 [右界=1] 位置 [位置=0.5]']);
-group(2,'双曲函数','双曲和反双曲函数可以独立成组。','sinh cosh tanh asinh acosh atanh'.split(' ').map(f=>'op_fn1:'+f+'|'+f+'|[数=0.5]'));
-group(2,'角度换算','输入角度，得到弧度。',['op_degrees|度转弧度|[度=90] °|degrees']);
-group(2,'数学常数','圆周率和自然常数。',['op_constant:pi|π||pi','op_constant:e|e']);
-group(2,'求和与求积','每一项都能读到同一个下标。一次求出一个值，中间不逐圈让出一帧。放在数学包，保留表达式和下标绑定。',['op_sum|∑ 求和|i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]|sum','op_product|∏ 求积|i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]|product']);
-group(3,'等待','时间、条件和消息都让当前脚本停一下。等待消息等下一次投递，和循环体被消息打断是两件事。',['control_wait|等待|[时长=1] 秒|wait','control_waituntil|等待条件|[条件=已经落地]|wait until','event_waitreceived|等待广播|[消息=开局]|wait receive']);
-group(3,'收到消息时','新脚本的入口。和脚本中途等消息分开。',['event_received|当接收到|[消息=开局]']);
-group(3,'广播','同一条消息能唤起多段接收脚本。下拉试「广播」「广播并等待」和「广播给自己」，看接收者和下一句各有什么变化。',['event_broadcast|广播|[消息=开局]','event_broadcastwait|广播并等待|[消息=开局]','event_broadcastself|广播给自己|[消息=开局]']);
-group(3,'允许打断','这段程序在里面等着的时候也可能被广播打断。「重复直到」只能到循环头再看条件。',['control_interruptible|可以被打断|收到 [消息=结束] 时']);
-group(3,'随机数','两次输入相同也可能得出不同结果。换宿主要约定随机源。',['op_random|取随机数|从 [下界=1] 到 [上界=10]|random']);
-group(4,'上场时','当角色或场景上场时开始一段脚本。',['event_onstage|当我上场时||绿旗']);
-group(4,'说话','选时长后显示秒数。说完再继续的行为要能从块面读出来。',['looks_say|说|[文字=你好！]|泡泡 say','looks_sayfor|说一会儿|[文字=你好！] [时长=2] 秒|泡泡']);
-group(4,'移动','沿当前方向走一段距离。',['motion_move|移动|[步数=10] 步']);
-group(4,'转向','同一个角度换左右方向。',['motion_turnright|右转|[角度=15] 度','motion_turnleft|左转|[角度=15] 度']);
-group(4,'移到','先选去某个目标还是给坐标。滑行另有时长。',['motion_gototarget|移到目标|[目标=鼠标指针]','motion_goto|移到坐标|x [x=0] y [y=0]','motion_glide|滑行到|x [x=0] y [y=0] 用 [时长=1] 秒']);
-group(4,'面向','指定方向和指定目标需要不同输入。',['motion_point|面向角度|[角度=90] 度','motion_pointtowards|面向目标|[目标=鼠标指针]']);
-group(4,'改坐标','选择轴和动作，保留位移或坐标的输入。',['motion_changex|x 增加|[数=10]','motion_changey|y 增加|[数=10]','motion_setx|x 设为|[数=10]','motion_sety|y 设为|[数=10]']);
-group(4,'旋转方式','控制画面如何随方向旋转。',['motion_rotationstyle|旋转方式|[方式=左右翻转]']);
-group(4,'读角色属性','读这只角色的状态，保留具体属性名。',['motion_x|x 坐标','motion_y|y 坐标','motion_direction|方向','looks_size|大小','looks_costumenumber|造型编号']);
-group(4,'显示与隐藏','操作的是角色。',['looks_show|显示角色','looks_hide|隐藏角色']);
-group(4,'切换造型','指定造型与按顺序切换。',['looks_costume|换成造型|[造型=走路]','looks_nextcostume|下一个造型']);
-group(4,'改大小','相对和绝对数值要明写。',['looks_changesize|大小增加|[数=10]','looks_setsize|大小设为|[数=10] %']);
-group(4,'碰撞','选分类碰撞后露出双方的碰撞类别。',['sensing_touching|碰到|[目标=史莱姆] ?','sensing_touchingcategory|按类别碰撞|我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?']);
-group(4,'生成','目标和出生参数保留，位置规则要显式。相对偏移和绝对坐标分开存放。',['control_clone|在我这里生成|[角色=史莱姆]','control_clonerelative|相对位置生成|[角色=史莱姆] Δx [dx=10] Δy [dy=0]','control_cloneabsolute|绝对位置生成|[角色=史莱姆] x [x=0] y [y=0]']);
-group(4,'删除此克隆体','删除正在运行的克隆体，单列。',['control_deleteclone|删除此克隆体']);
-group(4,'上场与下场','变更场上对象。',['scene_enter|让它上场|[目标=史莱姆]','scene_leave|让它下场|[目标=史莱姆]']);
-group(4,'切换场景','更换当前演出的场景。',['scene_switch|换场|[场景=森林]']);
-group(4,'移动摄像机','移到固定位置或跟随目标。',['camera_goto|摄像机移到|x [x=0] y [y=0]','camera_follow|摄像机跟随|[角色=莉莉娜]']);
-group(4,'读摄像机坐标','读摄像机的位置。',['camera_x|摄像机 x 坐标','camera_y|摄像机 y 坐标']);
-group(5,'按键时','按键触发一次脚本。',['event_key|当按下|[按键=空格] 键']);
-group(5,'点击角色时','角色点击需要舞台做命中检测。',['event_click|当角色被点击']);
-group(5,'检查按键','读此刻的输入状态，和启动脚本的事件帽分开。',['sensing_key|按着键吗|[按键=空格]','sensing_mousedown|按着鼠标吗']);
-group(5,'指针坐标','指针在场景中的位置。',['sensing_mousex|鼠标 x 坐标','sensing_mousey|鼠标 y 坐标']);
-group(6,'播放','是否等待播完要写回积木。',['sound_play|播放声音|[声音=铃声]','sound_playuntildone|播放并等待播完|[声音=铃声]']);
-group(6,'停止所有声音','作用于全部声音，单列。',['sound_stopall|停止所有声音']);
-group(6,'音效','保留音效种类和值。',['sound_changeeffect|音效增加|[效果=音调] [数=10]','sound_seteffect|音效设为|[效果=音调] [数=10]']);
-group(6,'清除音效','清空效果。',['sound_cleareffects|清除音效']);
-group(6,'音量','设为和增加都写回动作名。',['sound_changevolume|音量增加|[数=10]','sound_setvolume|音量设为|[数=10] %']);
-group(6,'读音量','取值和修改分开。',['sound_volume|音量']);
-group(7,'变量读数','显示和隐藏同一变量的舞台读数。',['data_showcell|显示变量|[变量=分数]','data_hidecell|隐藏变量|[变量=分数]']);
-group(7,'广播读数','舞台上的广播观察工具。',['event_showmessages|显示广播','event_hidemessages|隐藏广播']);
-const mathSections=[
- ['数与运算',['四则运算','取整与拆数','符号与绝对值','余数','大小与范围']],
- ['代数',['幂与根','指数与对数']],
- ['常数与单位',['数学常数','角度换算']],
- ['三角与双曲',['三角函数','双曲函数']],
- ['几何与向量',['方向与长度']],
- ['数值方法',['插值与阶跃']],
- ['有限序列',['求和与求积']]
-];
+group('幂与根','同一个数可以求幂或开方。指数和根次分别保留。',['op_power|乘方|[数=9] 的 [指数=2] 次方|power','op_sqrt|平方根|[数=9]|sqrt','op_root|开方|[数=9] 的 [根次=3] 次方根|root']);
+group('指数与对数','按底数和含义选。选择任意底后才出现底数。',['op_fn1:exp|exp|[数=8]','op_fn1:ln|ln|[数=8]','op_fn1:log|log₁₀|[数=8]','op_log|指定底数|以 [底数=2] 为底，取 [数=8] 的对数']);
+group('三角函数','普通三角函数以弧度为输入。反三角函数返回角。atan2 用两个坐标，归到方向与长度。','sin cos tan cot sec csc arcsin arccos arctan'.split(' ').map(f=>'op_fn1:'+f+'|'+f+'|['+(f.startsWith('arc')?'比值=0.5':'弧度=1')+']'));
+group('方向与长度','保留 x、y 的实际含义。atan2 先写 y 再写 x，hypot 先写 x 再写 y。换成三维长度再出现 z。',['op_fn2:atan2|atan2|y [y=4] x [x=3]','op_fn2:hypot|hypot · 平面|x [x=3] y [y=4]','op_fn3:hypot|hypot · 空间|x [x=3] y [y=4] z [z=12]']);
+group('插值与阶跃','插值读起点、终点和比例。阶跃读边界与采样位置，不能只按槽的顺序搬值。',['op_fn3:lerp|lerp|从 [起点=2] 到 [终点=8] 比例 [比例=0.5]','op_fn2:step|step|边界 [边界=0] 位置 [位置=0.5]','op_fn3:smoothstep|smoothstep|从 [左界=0] 到 [右界=1] 位置 [位置=0.5]']);
+group('双曲函数','双曲和反双曲函数可以独立成组。','sinh cosh tanh asinh acosh atanh'.split(' ').map(f=>'op_fn1:'+f+'|'+f+'|[数=0.5]'));
+group('角度换算','输入角度，得到弧度。',['op_degrees|度转弧度|[度=90] °|degrees']);
+group('数学常数','圆周率和自然常数。',['op_constant:pi|π||pi','op_constant:e|e']);
+group('求和与求积','每一项都能读到同一个下标。一次求出一个值，中间不逐圈让出一帧。保留表达式和下标绑定。',['op_sum|∑ 求和|i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]|sum','op_product|∏ 求积|i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]|product']);
+group('等待','时间、条件和消息都让当前脚本停一下。等待消息等下一次投递，和循环体被消息打断是两件事。',['control_wait|等待|[时长=1] 秒|wait','control_waituntil|等待条件|[条件=已经落地]|wait until','event_waitreceived|等待广播|[消息=开局]|wait receive']);
+group('收到消息时','新脚本的入口。和脚本中途等消息分开。',['event_received|当接收到|[消息=开局]']);
+group('广播','同一条消息能唤起多段接收脚本。下拉试「广播」「广播并等待」和「广播给自己」，看接收者和下一句各有什么变化。',['event_broadcast|广播|[消息=开局]','event_broadcastwait|广播并等待|[消息=开局]','event_broadcastself|广播给自己|[消息=开局]']);
+group('允许打断','这段程序在里面等着的时候也可能被广播打断。循环的条件只在一圈的开头或末尾看。',['control_interruptible|可以被打断|收到 [消息=结束] 时']);
+group('随机数','两次输入相同也可能得出不同结果。换宿主要约定随机源。',['op_random|取随机数|从 [下界=1] 到 [上界=10]|random']);
+group('上场时','当角色或场景上场时开始一段脚本。',['event_onstage|当我上场时||绿旗']);
+group('说话','选时长后显示秒数。说完再继续的行为要能从块面读出来。',['looks_say|说|[文字=你好！]|泡泡 say','looks_sayfor|说一会儿|[文字=你好！] [时长=2] 秒|泡泡']);
+group('移动','沿当前方向走一段距离。',['motion_move|移动|[步数=10] 步']);
+group('转向','同一个角度换左右方向。',['motion_turnright|右转|[角度=15] 度','motion_turnleft|左转|[角度=15] 度']);
+group('移到','先选去某个目标还是给坐标。',['motion_gototarget|移到目标|[目标=鼠标指针]','motion_goto|移到坐标|x [x=0] y [y=0]']);
+group('面向','指定方向和指定目标需要不同输入。',['motion_point|面向角度|[角度=90] 度','motion_pointtowards|面向目标|[目标=鼠标指针]']);
+group('改坐标','选择轴和动作，保留位移或坐标的输入。',['motion_changex|x 增加|[数=10]','motion_changey|y 增加|[数=10]','motion_setx|x 设为|[数=10]','motion_sety|y 设为|[数=10]']);
+group('旋转方式','控制画面如何随方向旋转。',['motion_rotationstyle|旋转方式|[方式=左右翻转]']);
+group('读角色属性','读这只角色的状态，保留具体属性名。',['motion_x|x 坐标','motion_y|y 坐标','motion_direction|方向','looks_size|大小','looks_costumenumber|造型编号']);
+group('显示与隐藏','操作的是角色。',['looks_show|显示角色','looks_hide|隐藏角色']);
+group('切换造型','指定造型与按顺序切换。',['looks_costume|换成造型|[造型=走路]','looks_nextcostume|下一个造型']);
+group('改大小','相对和绝对数值要明写。',['looks_changesize|大小增加|[数=10]','looks_setsize|大小设为|[数=10] %']);
+group('碰撞','选分类碰撞后露出双方的碰撞类别。',['sensing_touching|碰到|[目标=史莱姆] ?','sensing_touchingcategory|按类别碰撞|我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?']);
+group('生成','目标和出生参数保留，位置规则要显式。相对偏移和绝对坐标分开存放。',['control_clone|在我这里生成|[角色=史莱姆]','control_clonerelative|相对位置生成|[角色=史莱姆] Δx [dx=10] Δy [dy=0]','control_cloneabsolute|绝对位置生成|[角色=史莱姆] x [x=0] y [y=0]']);
+group('删除此克隆体','删除正在运行的克隆体，单列。',['control_deleteclone|删除此克隆体']);
+group('上场与下场','变更场上对象。',['scene_enter|让它上场|[目标=史莱姆]','scene_leave|让它下场|[目标=史莱姆]']);
+group('切换场景','更换当前演出的场景。',['scene_switch|换场|[场景=森林]']);
+group('移动摄像机','移到固定位置或跟随目标。',['camera_goto|摄像机移到|x [x=0] y [y=0]','camera_follow|摄像机跟随|[角色=莉莉娜]']);
+group('读摄像机坐标','读摄像机的位置。',['camera_x|摄像机 x 坐标','camera_y|摄像机 y 坐标']);
+group('按键时','按键触发一次脚本。',['event_key|当按下|[按键=空格] 键']);
+group('点击角色时','角色点击需要舞台做命中检测。',['event_click|当角色被点击']);
+group('检查按键','读此刻的输入状态，和启动脚本的事件帽分开。',['sensing_key|按着键吗|[按键=空格]','sensing_mousedown|按着鼠标吗']);
+group('指针坐标','指针在场景中的位置。',['sensing_mousex|鼠标 x 坐标','sensing_mousey|鼠标 y 坐标']);
+group('播放','是否等待播完要写回积木。',['sound_play|播放声音|[声音=铃声]','sound_playuntildone|播放并等待播完|[声音=铃声]']);
+group('音效','保留音效种类和值。',['sound_changeeffect|音效增加|[效果=音调] [数=10]','sound_seteffect|音效设为|[效果=音调] [数=10]']);
+group('清除音效','清空效果。',['sound_cleareffects|清除音效']);
+group('音量','设为和增加都写回动作名。',['sound_changevolume|音量增加|[数=10]','sound_setvolume|音量设为|[数=10] %']);
+group('读音量','取值和修改分开。',['sound_volume|音量']);
+group('变量读数','显示和隐藏同一变量的舞台读数。',['data_showcell|显示变量|[变量=分数]','data_hidecell|隐藏变量|[变量=分数]']);
+group('广播读数','舞台上的广播观察工具。',['event_showmessages|显示广播','event_hidemessages|隐藏广播']);
 // 样稿里的名字对应程序里的名字（src/calc.ts 的 CURVES）。Claude Opus 5.6 · Claude Code · 2026-12-29，曲线接进编辑器时加。
 const curveIds={"Step": "step", "ReLU": "relu", "Sigmoid": "sigmoid", "Tanh": "tanh", "Softplus": "softplus", "SiLU": "silu", "GELU": "gelu_tanh", "LIF": "lif_rate", "Hill": "hill", "Michaelis": "michaelis_menten", "Call": "call_payoff", "Discount": "discount", "Spring": "spring", "Resonance": "resonance", "Relax": "maxwell", "Weibull": "weibull", "Holling": "holling2", "Growth": "logistic_growth"};
 // [name, display, input [meaning,min,max,initial,step], parameters, equation, interpretation, search terms]
 function curves(name,table){
- mathSections.at(-1)[1].push(name);
- groups.push({pkg:2,name,note:'',items:table.map(([fn,label,x,params,formula,hint,alias=''])=>({
+ groups.push({name,note:'',items:table.map(([fn,label,x,params,formula,hint,alias=''])=>({
   code:'op_curve:'+curveIds[fn],fn,label,x,params,formula,hint,args:'',alias:name+' '+fn+' '+alias+(name==='神经激活'?' 神经元 '+label+'神经元 机器学习 ML activation':'')
  }))})
 }
-mathSections.push(['一元响应曲线',[]]);
 const signed=['输入 x',-5,5,1,.01], positive=label=>[label,0,10,2,.01];
 curves('神经激活',[
  ['Step','阶跃',signed,[['阈值 θ',-3,3,0,.1]],'x ≥ θ 时为 1，否则为 0','观察恰好等于阈值的那一点。','阈值 binary step'],
@@ -141,8 +121,7 @@ curves('生态',[
  ['Holling','Holling II 捕食率',positive('猎物密度 N'),[['搜寻率 a',.1,3,1,.1],['处理时间 h',.1,2,.5,.05]],'a N / (1 + a h N)','每个捕食者单位时间的捕获数。处理时间决定上限 1/h。与米氏同形，K = 1/(ah)。','Holling II 功能反应 捕食'],
  ['Growth','种群净增长率',positive('种群数量 N'),[['内禀增长率 r',.1,2,1,.1],['环境容量 K',1,10,8,.1]],'dN/dt = r N (1 − N/K)','纵轴是整个种群每单位时间的净增量。N = K/2 时最大，超过 K 后为负。','logistic Verhulst 逻辑斯蒂']
 ]);
-mathSections.push(['张量 · 手册试算',['矩阵与表象']]);
-groups.push({pkg:2,name:'矩阵与表象',note:'',items:['泡利矩阵','γ 矩阵','矩阵指数','看中间值'].map((label,i)=>({
+groups.push({name:'矩阵与表象',note:'',items:['泡利矩阵','γ 矩阵','矩阵指数','看中间值'].map((label,i)=>({
  code:'plan:tensor:'+i,label,lab:true,args:'',alias:'张量 Pauli gamma Clifford Dirac Weyl expm 矩阵指数 保利 伽马'
 }))});
 // 搜索另一门语言里的名字也能找到同一项。以下是对应算式或特例。
@@ -175,7 +154,8 @@ const discovery={
  event_waitreceived:'在半路等下一次消息',
  control_interruptible:'正在等待时也能打断吗？',
  control_forever:'重复做下去',
- control_repeatuntil:'何时停？让循环每圈自己看',
+ control_while:'何时停？让循环每圈自己看',
+ control_dountil:'至少先做一次，再问要不要停',
  control_ifelse:'两种情况分别怎么办？',
  procedures_do:'这一小段能有自己的名字吗？',
  data_board:'两只史莱姆各剩多少血？',
@@ -196,7 +176,53 @@ const discovery={
  data_showcell:'不打断脚本也能看数值'
 };
 const picks=Object.keys(discovery);
-const presets={'全库':'22222222','发现':'11111111','搭网络':'22211001'};
-// Cross-list an existing group, preserving the same example and identity.
-const cross={2:['四则运算'],3:['做一段','退出'],4:['四则运算']};
-export {packages,groups,names,discovery,picks,presets,cross,mathSections};
+const presets={'全库':'22222','发现':'11111','搭网络':'21120'};
+// 供应商 → 展位 → 互换组。仓主 2026-12-29 口述，原话在 talk/20261229-palette.md。和程序的积木栏（src/shelves.ts）是同一份结构，生成时逐个展位对账。
+// 一行是一个互换组，写作「名字|内容|状态|同类项|占位」。同类项后面的 @ 指定点开哪一个变体。占位是积木栏里灰色那一块的键。
+// 状态：1 有，2 有一部分，0 没做，c 留给 Codex。* 表示 fx-991ES PLUS 有这一项，照官方说明书核对。科学计算的展位划分是 Claude Code 试排的。
+// 展位颜色不写在这里，取程序的 STANDS。Claude Code · 2026-12-29（美东）
+const suppliers=[
+ ['基本语言','#985007','语言','决定先做哪句、哪一段会运行，值怎样算、存在哪里。换宿主时这一家基本不变。',[
+  ['控制结构',['如果|if / if else|1|分支','switch|按值选一段|0||switch','重复|forever / for n 次|1|循环','for i|i 从…到… / 再加步长|0||forI','foreach|item in 列表|0||forEach','while|while 先查 / do until 先做|1|循环@control_while','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
+  ['值与状态',['板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板','改变量|设为 / 增加|1|改变量','舞台读数|显示变量 / 隐藏变量|1|变量读数']],
+  ['运算与条件',['四则运算|+ / − / × / ÷|1|四则运算','乘方|a 的 b 次方|1|幂与根@op_power','整除与余数|商 / 余数|2|余数|quotient','比较|> / < / = / ≠ / ≥ / ≤|1|比较','逻辑|and / or / not / xor / nand / nor / xnor|2|组合条件,条件取反|gates','按条件取值|满足取 A，否则取 B|1|按条件取值','取整全家|round / floor / ceil / trunc / fract|1|取整与拆数','大小与绝对值|min / max / clamp / abs|1|大小与范围,符号与绝对值','随机数|两端之间取数|1|随机数']],
+  ['文字',['连接|cat|1|连接文字','模板|format|1|文字模板','截取|substr / head / tail / 长度|0||substring']],
+  ['自制积木',['定义与调用|随作品出现|1']]
+ ]],
+ ['面向对象与协程','#6848a8','语言与运行时','角色的一生，以及几段脚本怎样同时跑、互相等。消息投递和任务调度要与宿主约定。',[
+  ['生命周期',['上场时|角色或场景上场|1|上场时','生成|我的位置 / 相对位置 / 绝对位置|1|生成','删除此克隆体|移除正在运行的克隆体|1|删除此克隆体','上场与下场|上场 / 下场|1|上场与下场','切换场景|更换正在演出的场景|1|切换场景']],
+  ['协程和消息',['等待|秒数 / 条件 / 下一次广播|1|等待','允许打断|收到指定广播就放弃这一段|1|允许打断','收到消息时|启动一段接收脚本|1|收到消息时','广播|发送 / 并等待 / 只给自己|1|广播','舞台读数|显示广播 / 隐藏广播|1|广播读数']]
+ ]],
+ ['二维舞台','#2164af','宿主','莉莉娜提供角色、造型、碰撞、镜头、输入设备和声音。换一个引擎时分别核对坐标系、对象寿命和碰撞规则。',[
+  ['对话',['对话泡泡|说 / 说几秒 / 等鼠标点破|2|说话|sayUntilClick','对话框|galgame 式对话框 / 全屏文本框|0||dialogBox,textScreen','对话框配置|头像（自己的造型）/ 颜色|0||dialogLook']],
+  ['动作',['左转右转移动|低幼糖|1|移动,转向','移到|x y / 对象|1|移到@motion_goto','面向|方位角 / x y / 对象|2|面向|pointAt','x y|设为 / 增加|1|改坐标','大小|设为 / 增加|1|改大小','旋转方式|左右翻转 / 自由旋转 / 不旋转|1|旋转方式','读自己|x / y / 方向 / 大小|1|读角色属性']],
+  ['外观',['显示与隐藏|显示 / 隐藏|1|显示与隐藏','切换造型|名字 / 下标 / 文字 / 下一个|2|切换造型|costumeBy','造型编号|读编号|1|读角色属性@looks_costumenumber']],
+  ['碰撞',['碰到|对象 / x y / 碰撞箱定义|2|碰撞|touchAt']],
+  ['镜头',['摄像机移到|x y / 对象|2|移动摄像机|cameraTo','摄像机跟随|对象|1|移动摄像机@camera_follow','摄像机坐标|x / y|1|读摄像机坐标']],
+  ['输入',['当按下|键 / 手柄（帽子，暂放这里）|2|按键时|padHat','当被点击|左键 / 中键 / 右键（帽子，暂放）|2|点击角色时|clickWith','正按着吗|键 / 鼠标 / 手柄|2|检查按键|padState','读数值|鼠标 x、y / 手柄摇杆|2|指针坐标|padState']],
+  ['声音',['播放|不等 / 等播完|1|播放','停止声音|停一个|0||stopOne','音效|音调 / 左右平衡，增加或设为|1|音效','清除音效|全部还原|1|清除音效','音量|增加 / 设为 / 读|1|音量,读音量']]
+ ]],
+ ['科学计算','#5d6b7a','可移植库','按数学含义找函数，选好再给出对应的输入。只依赖输入，换宿主不变。求和、求积还要借用语言绑定下标。',[
+  ['算术',['四则运算|+ / − / × / ÷|1*|四则运算','分数线|上下排，不要带分数|2*|四则运算@op_divide|fractionBar','符号|负号 / abs / sign|1*|符号与绝对值','百分号|后缀，等于除以 100|0*||percent','取整全家|再加按位数舍入 Rnd|2*|取整与拆数|roundTo','整数|余数 / gcd / lcm|2|余数|gcd','度分秒|60 进位的输入和互转|0*||sexagesimal','进位制|二 / 八 / 十 / 十六，逐位逻辑|0*||bases']],
+  ['代数',['根|平方根 / 立方根 / n 次根|1*|幂与根@op_sqrt','幂|平方 / 立方 / n 次方 / 倒数|1*|幂与根@op_power','指数|e^ / 10^ / a^|1*|指数与对数','对数|ln / log₁₀ / log₂ / 任意底|1*|指数与对数@op_log','常数|π / e / 其他|2*|数学常数|moreConstants','解方程|二、三元一次 / 二次 / 三次|0*||equations']],
+  ['三角与坐标',['三角函数|sin cos tan 和反函数，cot sec csc|1*|三角函数','双曲函数|sinh cosh tanh 和反函数|1*|双曲函数','角度单位|度 / 弧度 / 百分度|2*|角度换算|gradians','直角与极坐标|Pol / Rec / atan2 / hypot|2*|方向与长度|polar']],
+  ['排列组合',['阶乘|n! / n!!|0*||factorial','选取|nPr / nCr|0*||choosing']],
+  ['复数',['写法|i / r∠θ|0*||complexNumber','取一部分|实部 / 虚部 / 模 / 辐角 / 共轭|0*||complexParts']],
+  ['微积分',['逐项|Σ / Π|1*|求和与求积','数值微积分|∫ 定积分 / d/dx 某点导数|0*||integral,derivative','求根|SOLVE，从初值找一个|0*||solve','函数表|x 从…到…，步长|0*||table','数列|仓主新加，形式没定|0||sequence']],
+  ['统计学',['一组数|个数 / 和 / 平均 / 标准差 / 最值|0*||oneVariable','两组数与回归|直线、二次、对数、指数等七种|0*||regression','正态分布|P / Q / R / 标准化|0*||normal']],
+  ['矢量和矩阵',['向量|点乘 / 叉乘 / 长度|0*||vector','矩阵|乘 / 行列式 / 转置 / 逆|0*|矩阵与表象|matrix']],
+  ['理化生',['物理化学常数|991 有 40 个|0*||physicalConstants','单位换算|991 有 40 条|0*||units','激活函数和兄弟|神经 / 生化 / 金融 / 机械 / 材料 / 生态|1|神经激活,神经生理,生物化学,金融,机械,材料,生态']],
+  ['随机数与密码学',['随机数|0 到 1 / 整数|2*|随机数|randomFraction','种子、hash、base64、RSA|留给 Codex|c||cryptography']],
+  ['991 之外',['着色器常用|lerp / step / smoothstep|1|插值与阶跃','特殊函数|Γ / Β / erf / 贝塞尔 / 球谐|0||special','张量和缩并|留给 Codex|c||tensors']]
+ ]],
+ ['嵌入式','#486175','宿主','还没谈。',[['还没有展位',['还没谈||0||embedded']]]]
+];
+// 从积木栏拿掉的，旧作品里还在的照样能跑。
+const retired=['停止全部脚本','停止所有声音','滑行到','移到随机位置','重复直到（换成 while 和 do until）'];
+// 展位里的同类项，手册的左栏按它陈列。同一组可以在几处出现，第一处算它的家。
+const usesOf=row=>(row.split('|')[3]||'').split(',').filter(Boolean).map(q=>q.split('@')[0]);
+const sections=suppliers.map(q=>q[4].map(([name,rows])=>[name,[...new Set(rows.flatMap(usesOf))]]));
+const packages=suppliers.map(q=>q.slice(0,4));
+const standColours=Object.values(STANDS),flat=sections.flatMap((q,p)=>q.map(([,names])=>({p,names})));
+for(const g of groups){const k=flat.findIndex(q=>q.names.includes(g.name));if(k<0)throw new Error(g.name+'：不在任何展位里');g.pkg=flat[k].p;g.color=standColours[k]}
+export {packages,groups,names,discovery,picks,presets,sections,suppliers,retired};

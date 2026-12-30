@@ -531,6 +531,8 @@ export declare const zh: {
         control_interruptible: string;
         control_waituntil: string;
         control_repeatuntil: string;
+        control_while: string;
+        control_dountil: string;
         control_clone: string;
         control_clonerelative: string;
         control_cloneabsolute: string;
@@ -589,26 +591,95 @@ export declare const zh: {
         nobody: string;
         edge: string;
     };
-    /** The parts of the palette. */
-    palette: {
-        core: string;
-        value: string;
-        math: string;
-        call: string;
+    /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */
+    suppliers: {
+        basic: string;
+        objects: string;
         stage: string;
+        science: string;
+        embedded: string;
+    };
+    stands: {
+        control: string;
+        state: string;
+        logic: string;
+        words: string;
+        custom: string;
+        life: string;
+        message: string;
+        talk: string;
+        motion: string;
+        looks: string;
+        touch: string;
+        camera: string;
         input: string;
         sound: string;
-        watch: string;
-    };
-    /** The headings within the mathematics. */
-    sections: {
-        numbers: string;
+        arithmetic: string;
         algebra: string;
-        constants: string;
         trigonometry: string;
-        vectors: string;
-        numerics: string;
-        series: string;
+        counting: string;
+        complex: string;
+        calculus: string;
+        statistics: string;
+        matrices: string;
+        nature: string;
+        random: string;
+        beyond: string;
+        embedded: string;
+    };
+    soon: {
+        switch: string;
+        forI: string;
+        forEach: string;
+        quotient: string;
+        gates: string;
+        substring: string;
+        sayUntilClick: string;
+        dialogBox: string;
+        textScreen: string;
+        dialogLook: string;
+        pointAt: string;
+        costumeBy: string;
+        touchAt: string;
+        cameraTo: string;
+        padHat: string;
+        clickWith: string;
+        padState: string;
+        stopOne: string;
+        fractionBar: string;
+        percent: string;
+        roundTo: string;
+        gcd: string;
+        sexagesimal: string;
+        bases: string;
+        moreConstants: string;
+        equations: string;
+        gradians: string;
+        polar: string;
+        factorial: string;
+        choosing: string;
+        complexNumber: string;
+        complexParts: string;
+        integral: string;
+        derivative: string;
+        solve: string;
+        table: string;
+        sequence: string;
+        oneVariable: string;
+        regression: string;
+        normal: string;
+        vector: string;
+        matrix: string;
+        physicalConstants: string;
+        units: string;
+        randomFraction: string;
+        cryptography: string;
+        special: string;
+        tensors: string;
+        embedded: string;
+    };
+    /** The headings over the curves. */
+    sections: {
         neuron: string;
         physiology: string;
         biochemistry: string;
