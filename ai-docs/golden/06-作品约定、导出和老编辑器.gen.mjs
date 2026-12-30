@@ -20,7 +20,7 @@ const edge=(d,c=mid,width=2,arrow=false,dash='')=>add(`<path d="${d}" fill="none
 const pad=(x,y,s,w,c,bg)=>{box(x,y,w,27,bg,3);center(x+w/2,y+20,s,16,c,700)};
 const panel=(x,y,w,h,name,status,c)=>{box(x,y,w,h,'#fff',4,'#cad6df');box(x,y,w,42,c,4);txt(x+15,y+29,name,22,'white',700);txt(x+w-14,y+28,status,17,'white',600,'end')};
 const strip=(x,y,w,s,bg,c)=>{box(x,y,w,38,bg);txt(x+14,y+26,s,19,c,600)};
-const PARTS={ work:['作品',ochre,sand], player:['播放器',teal,mint], editor:['编辑器',blue,ice] };
+const PARTS={ work:['作品',ochre,sand], player:['运行时',teal,mint], editor:['编辑器的壳',blue,ice] };
 /** 一份文件：折角的纸，里面装着什么就画什么。 */
 function file(x,y,w,h,name,parts){
   add(`<path d="M${x} ${y}H${x+w-22}L${x+w} ${y+22}V${y+h}H${x}Z" fill="white" stroke="${mid}" stroke-width="2" stroke-linejoin="round"/><path d="M${x+w-22} ${y}V${y+22}H${x+w}" fill="none" stroke="${mid}" stroke-width="2"/>`);
@@ -65,12 +65,12 @@ edge('M44 534H1576','#aebecd',2,false,'9 7');
 txt(44,590,'5.0 这条线',22,plum,700); txt(44,617,'线上最新的那一版',17,mid);
 node(232,562,346,68,'莉莉娜 5.0',plum,lilac,21);
 edge('M503 522V552',mid,2.5,true);
-txt(610,588,'把 0.2 的作品拿给 5.0：读得懂就开，读不懂就拒开，说明原因，原件不动。',19,ink,600);
-txt(610,618,'0.2 当成另一个平行宇宙的 alien 写的。5.0 里没有兼容分支，没有转换。',18,mid);
+txt(610,588,'把 0.2 的作品拿给 5.0 怎么办，正在重谈。能读通，意思也可能已经变了。',19,ink,600);
+txt(610,618,'不变的：原件不动，5.0 里没有兼容分支，也不写死规则去转换。',18,mid);
 strip(left+1,656,full-2,'两条线互不认识，所以 5.0 可以随便吃书，0.2 的游戏一样能接着做。',mint,teal);
 
 // 三、作品约定
-panel(left,711,full,484,'莉莉娜随时可以从底层推翻，人手里那份原件要保住','仓主定的方向，Codex 整理成规范',teal);
+panel(left,711,full,484,'莉莉娜随时可以从底层推翻，人手里那份原件要保住','仓主定的方向，Codex 整理。怎样算读得懂，重谈中',teal);
 file(44,772,130,112,'一份作品',[['work',1]]);
 edge('M184 830H250',mid,2.5,true); node(262,798,262,64,'今天的定义读得懂吗？',ink,light,20);
 edge('M524 818H580V793H628',mid,2.5,true); edge('M524 842H580V869H628',mid,2.5,true);

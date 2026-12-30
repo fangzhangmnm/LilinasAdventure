@@ -27,7 +27,7 @@
 <path d="M570 132H724L746 154V320H570Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M724 132V154H746" fill="none" stroke="#40566b" stroke-width="2"/>
 <text x="582" y="157" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">跳台.html</text>
 <rect x="580" y="168" width="156" height="65" fill="#dbf2eb" rx="4" stroke="#08685e" stroke-width="1"/>
-<text x="658" y="207.5" font-size="19" fill="#08685e" font-weight="700" text-anchor="middle">播放器</text>
+<text x="658" y="207.5" font-size="19" fill="#08685e" font-weight="700" text-anchor="middle">运行时</text>
 <rect x="580" y="239" width="156" height="65" fill="#fff0dc" rx="4" stroke="#924708" stroke-width="1"/>
 <text x="658" y="278.5" font-size="19" fill="#924708" font-weight="700" text-anchor="middle">作品</text>
 <text x="768" y="162" font-size="24" fill="#192e43" font-weight="700" text-anchor="start">只能玩</text>
@@ -38,9 +38,9 @@
 <path d="M1096 132H1250L1272 154V320H1096Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M1250 132V154H1272" fill="none" stroke="#40566b" stroke-width="2"/>
 <text x="1108" y="157" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">编辑器 0.2.html</text>
 <rect x="1106" y="168" width="156" height="91.625" fill="#e6f0fd" rx="4" stroke="#215b99" stroke-width="1"/>
-<text x="1184" y="220.8125" font-size="19" fill="#215b99" font-weight="700" text-anchor="middle">编辑器</text>
+<text x="1184" y="220.8125" font-size="19" fill="#215b99" font-weight="700" text-anchor="middle">编辑器的壳</text>
 <rect x="1106" y="265.625" width="156" height="38.375" fill="#dbf2eb" rx="4" stroke="#08685e" stroke-width="1"/>
-<text x="1184" y="291.8125" font-size="19" fill="#08685e" font-weight="700" text-anchor="middle">播放器</text>
+<text x="1184" y="291.8125" font-size="19" fill="#08685e" font-weight="700" text-anchor="middle">运行时</text>
 <text x="1294" y="162" font-size="24" fill="#192e43" font-weight="700" text-anchor="start">这一版的编辑器</text>
 <text x="1294" y="199" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">在「导出」里主动选</text>
 <text x="1294" y="238" font-size="22" fill="#215b99" font-weight="700" text-anchor="start">约 0.8 MB</text>
@@ -54,7 +54,7 @@
 <path d="M232 408H360L382 430V520H232Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M360 408V430H382" fill="none" stroke="#40566b" stroke-width="2"/>
 <text x="244" y="433" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">编辑器 0.2</text>
 <rect x="242" y="444" width="130" height="60" fill="#e6f0fd" rx="4" stroke="#215b99" stroke-width="1"/>
-<text x="307" y="481" font-size="19" fill="#215b99" font-weight="700" text-anchor="middle">编辑器</text>
+<text x="307" y="481" font-size="19" fill="#215b99" font-weight="700" text-anchor="middle">编辑器的壳</text>
 <text x="405" y="471" font-size="30" fill="#40566b" font-weight="700" text-anchor="middle">+</text>
 <path d="M428 408H556L578 430V520H428Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M556 408V430H578" fill="none" stroke="#40566b" stroke-width="2"/>
 <text x="440" y="433" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">作品 0.2</text>
@@ -77,14 +77,14 @@
 <rect x="232" y="562" width="346" height="68" fill="#f0eaf8" rx="5" stroke="#713c88" stroke-width="2"/>
 <text x="405" y="603" font-size="21" fill="#713c88" font-weight="700" text-anchor="middle">莉莉娜 5.0</text>
 <path d="M503 522V552" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<text x="610" y="588" font-size="19" fill="#192e43" font-weight="600" text-anchor="start">把 0.2 的作品拿给 5.0：读得懂就开，读不懂就拒开，说明原因，原件不动。</text>
-<text x="610" y="618" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">0.2 当成另一个平行宇宙的 alien 写的。5.0 里没有兼容分支，没有转换。</text>
+<text x="610" y="588" font-size="19" fill="#192e43" font-weight="600" text-anchor="start">把 0.2 的作品拿给 5.0 怎么办，正在重谈。能读通，意思也可能已经变了。</text>
+<text x="610" y="618" font-size="18" fill="#40566b" font-weight="500" text-anchor="start">不变的：原件不动，5.0 里没有兼容分支，也不写死规则去转换。</text>
 <rect x="23" y="656" width="1574" height="38" fill="#dbf2eb" rx="0" stroke="none" stroke-width="1"/>
 <text x="37" y="682" font-size="19" fill="#08685e" font-weight="600" text-anchor="start">两条线互不认识，所以 5.0 可以随便吃书，0.2 的游戏一样能接着做。</text>
 <rect x="22" y="711" width="1576" height="484" fill="#fff" rx="4" stroke="#cad6df" stroke-width="1"/>
 <rect x="22" y="711" width="1576" height="42" fill="#08685e" rx="4" stroke="none" stroke-width="1"/>
 <text x="37" y="740" font-size="22" fill="white" font-weight="700" text-anchor="start">莉莉娜随时可以从底层推翻，人手里那份原件要保住</text>
-<text x="1584" y="739" font-size="17" fill="white" font-weight="600" text-anchor="end">仓主定的方向，Codex 整理成规范</text>
+<text x="1584" y="739" font-size="17" fill="white" font-weight="600" text-anchor="end">仓主定的方向，Codex 整理。怎样算读得懂，重谈中</text>
 <path d="M44 772H152L174 794V884H44Z" fill="white" stroke="#40566b" stroke-width="2" stroke-linejoin="round"/><path d="M152 772V794H174" fill="none" stroke="#40566b" stroke-width="2"/>
 <text x="56" y="797" font-size="17" fill="#40566b" font-weight="700" text-anchor="start">一份作品</text>
 <rect x="54" y="808" width="110" height="60" fill="#fff0dc" rx="4" stroke="#924708" stroke-width="1"/>
