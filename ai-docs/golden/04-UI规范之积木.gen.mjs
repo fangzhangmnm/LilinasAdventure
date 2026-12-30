@@ -108,17 +108,20 @@ FROG=(x,m,c)=>`<circle cx="${x-4.4}" cy="${m-4.6}" r="3.4" ${W1}/><circle cx="${
 FISH=(x,m,c)=>`<ellipse cx="${x-1.6}" cy="${m}" rx="7.4" ry="5.6" ${W1}/><path d="M${x+3.6} ${m}l6.4 -5.4v10.8Z" ${W1}/><circle cx="${x-5}" cy="${m-1}" r="1.2" fill="${c}"/>`,
 SNAIL=(x,m,c)=>`<path d="M${x-9.5} ${m+7.5}H${x+5}q4 0 4 -4V${m-3}" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M${x+8} ${m-4}l-2 -4.5M${x+9.6} ${m-4}l1.6 -4.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><circle cx="${x-2}" cy="${m-.6}" r="6.6" fill="#fff"/><path d="M${x-2} ${m-.6}a1.6 1.6 0 0 1 2.4 1.6a3 3 0 0 1 -5.6 .2a4 4 0 0 1 4 -5" fill="none" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/>`,
 ELEPHANT=(x,m,c)=>`<ellipse cx="${x-6.6}" cy="${m-2}" rx="4.8" ry="6" ${W1}/><ellipse cx="${x+6.6}" cy="${m-2}" rx="4.8" ry="6" ${W1}/><path d="M${x-5} ${m-4}a5 5 0 0 1 10 0q0 4.4 -2.4 5.6V${m+7}q0 1.4 1.8 1.2v2.6q-5.6 .6 -5.6 -3.4V${m+1.6}q-3.8 -1.2 -3.8 -5.6Z" fill="#fff" stroke="${c}" stroke-width="1.3"/><circle cx="${x-2.3}" cy="${m-3.4}" r="1.1" fill="${c}"/><circle cx="${x+2.3}" cy="${m-3.4}" r="1.1" fill="${c}"/>`;
+// 有名字的哑变量的点：实心、空心、带圈实心、带圈空心
+const spot=(rings,full)=>(x,m)=>{const core=rings?3:4.8;return (full?`<circle cx="${x}" cy="${m}" r="${core}" fill="#fff"/>`:`<circle cx="${x}" cy="${m}" r="${core-.4}" fill="none" stroke="#fff" stroke-width="${rings?1.6:2.2}"/>`)+(rings?`<circle cx="${x}" cy="${m}" r="7" fill="none" stroke="#fff" stroke-width="1.6"/>`:'')};
+const SPOTS=[spot(0,true),spot(0,false),spot(1,true),spot(1,false)];
 const ANIMALS=[BEAR,CAT,BUNNY,DUCK,FROG,FISH,SNAIL,ELEPHANT];
 let rings=0;
 /** 沿着轮廓往里 3 描一圈白：两道描边都裁在轮廓里面 */
 const ring=(d,c)=>{const id=`r${rings++}`;return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" fill="none" stroke="#fff" stroke-width="9"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5.6"/></g>`};
 // 三个齿孔。头尾留 5.15、中间留 3.05，白圈在四角和在齿孔之间就缩得一样多
 const TEETH=(k)=>`v${5.15*k}`+[3.05,3.05,5.15].map(q=>`a2.6 2.6 0 0 0 0 ${5.2*k}v${q*k}`).join(''),lock=(x,y)=>[`<rect x="${x+1}" y="${y+8}" width="12" height="9" rx="2" fill="#fff"/><path d="M${x+3.5} ${y+8}v-2.5a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.2"/>`,14];
-/** 一块变量：whose = 哑 / 自己 / 全局 / 外来。哑变量是长圆，有名字的带一个点，没有名字的是第 o 只动物；全局和外来的是邮票，外来的里面描一圈白。返回 [图, 宽] */
+/** 一块变量：whose = 哑 / 自己 / 全局 / 外来。哑变量是长圆，有名字的带第 o 种点，没有名字的是第 o 只动物；全局和外来的是邮票，外来的里面描一圈白。返回 [图, 宽] */
 const variable=(whose,colour,s,ic,o=0)=>(x,m)=>{
  const mute=whose==='哑',in1=whose==='外来',stamp=in1||whose==='全局',h=mute?30:32,l=mute?(s||ic?24:15):in1?14:10,rr=mute?(s||ic?11:15):in1?14:10,[ig,iw]=ic?ic(x+l,m-9):['',0],iw2=ic?iw+(s?6:0):0,w=Math.max(mute?30:28,l+iw2+width(s,16)+rr),a=m-h/2,b=m+h/2,r=mute?15:8;
  const c=(dx,dy)=>`a${r} ${r} 0 0 1 ${dx*r} ${dy*r}`,d=stamp?`M${x} ${a}h${w}${TEETH(1)}h${-w}${TEETH(-1)}Z`:`M${x+r} ${a}H${x+w-r}${c(1,1)}V${b-r}${c(-1,1)}H${x+r}${c(-1,-1)}V${a+r}${c(1,-1)}Z`;
- return [`<path d="${d}" fill="${colour}" stroke="${dark(/^#/.test(colour)?colour:'#7a4a9a',.68)}" stroke-width="1.2"/>`+(in1?ring(d,colour):'')+(!mute?'':s||o<0?`<circle cx="${x+14}" cy="${m}" r="4.6" fill="#fff"/>`:ANIMALS[o](x+15,m,colour))+ig+t(x+l+iw2+(w-l-rr-iw2-width(s,16))/2,m+5.5,s,{size:16,fill:'#fff',weight:700}),w]};
+ return [`<path d="${d}" fill="${colour}" stroke="${dark(/^#/.test(colour)?colour:'#7a4a9a',.68)}" stroke-width="1.2"/>`+(in1?ring(d,colour):'')+(!mute?'':s?SPOTS[o](x+14,m):ANIMALS[o](x+15,m,colour))+ig+t(x+l+iw2+(w-l-rr-iw2-width(s,16))/2,m+5.5,s,{size:16,fill:'#fff',weight:700}),w]};
 /** 一块指令，外来的里面描一圈白 */
 const order=(c,s,foreign,ic)=>(x,m)=>{const iw=ic?26:0,w=width(s,16)+28+iw,d=`M${x} ${m-19}q0 -4 4 -4${NOTCH}H${x+w-4}q4 0 4 4V${m+17}q0 4 -4 4H${x+4}q-4 0 -4 -4Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(/^#/.test(c)?c:'#7a4a9a',.78)}"/>`+(foreign?ring(d,c):'')+(ic?ic(x+14,m+5):'')+t(x+14+iw,m+10.5,s,{size:16,fill:'#fff',weight:700}),w]};
 const at=(p,x,m)=>p(x,m)[0];
@@ -137,7 +140,7 @@ const NOW='#3d7a4b',PLAN='#8a5a14',SX=48;
 // ---- 谁的
 let y=S2+380;
 o+=t(SX,y,'轮廓：在哪里算数',{size:24,weight:700})+tag(SX+208,y-2,'程序还没改',PLAN);
-[[['哑',SCI,''],['哑',MINE,'高度',null,2]],[['自己',OWN,'血量'],['自己',OWN,'x'],['自己',OWN,'重力',lock]],[['全局',ALL,'最高分'],['全局',ALL,'难度']],[['外来',VEND,'温度'],['外来',SCI,'泡利 y']]].forEach((two,k)=>{
+[[['哑',SCI,''],['哑',MINE,'高度']],[['自己',OWN,'血量'],['自己',OWN,'x'],['自己',OWN,'重力',lock]],[['全局',ALL,'最高分'],['全局',ALL,'难度']],[['外来',VEND,'温度'],['外来',SCI,'泡利 y']]].forEach((two,k)=>{
  const top=y+24+k*88,m=top+43;o+=`<path d="M${SX} ${top}H840" stroke="#dcd8cc"/>`;let x=SX;for(const q of two){const [g,w]=variable(...q)(x,m);o+=g;x+=w+10}
  const [a,b,c]=[['哑变量：圆的，没名字的是小动物，有名字的带点','只在发它的那块积木里算数。','同一只就是同一个来源。'],['莉莉娜自己的：圆角小块','变量板上的，每个克隆各有一份。','常量也是橙色，前面加一把小锁：不能改。'],['全局的：邮票，深红','只有一份，改了大家都看得见。',''],['外来的：邮票，里面描一圈白','先导入才用得了。颜色由那一家自己定。','']][k];
  o+=t(270,m-14,a,{size:19,weight:700})+t(270,m+9,b,{size:16})+t(270,m+31,c,{size:16,fill:grey})});
@@ -154,20 +157,22 @@ rowsOf.forEach((r,k)=>{const m=y+104+k*48;o+=t(TX,m+6,r,{size:18,weight:700});
   const [,w]=icon(r,i)(0,0);o+=rect(cx-w/2-10,m-17,w+20,34,8,OWN,dark(OWN,.68))+icon(r,i)(cx-w/2,m-9)[0]})});
 {const m=y+104,cx=TX+130+4*cw+30;o+=t(cx+18,y+70,'列表',{size:15,fill:'#8a8981',weight:700,anchor:'middle'})+rect(cx-1,m-17,38,34,8,OWN,dark(OWN,.68))+icon('',"列")(cx+9,m-9)[0]+t(cx-18,m+44,'每一项可以',{size:14,fill:grey})+t(cx-18,m+64,'不一样',{size:14,fill:grey});}
 {const m=y+318;o+=`<path d="M${TX} ${m-32}H1712" stroke="#dcd8cc"/>`+t(TX,m+6,'合起来看',{size:16,fill:grey});let x=TX+92;
- for(const [q,why] of [[variable('哑',MINE,'角度',icon('数',0),3),'参数，一个数'],[variable('自己',OWN,'地图',icon('数',2)),'自己的，一张表'],[variable('外来',SCI,'泡利 y',icon('复数',2)),'科学计算的，复矩阵'],[variable('自己',OWN,'背包',icon('','列')),'自己的，列表']]){const [g,w]=q(x,m);o+=g+t(x,m+38,why,{size:14,fill:grey});x+=Math.max(w,width(why,14))+34}}
+ for(const [q,why] of [[variable('哑',MINE,'角度',icon('数',0)),'参数，一个数'],[variable('自己',OWN,'地图',icon('数',2)),'自己的，一张表'],[variable('外来',SCI,'泡利 y',icon('复数',2)),'科学计算的，复矩阵'],[variable('自己',OWN,'背包',icon('','列')),'自己的，列表']]){const [g,w]=q(x,m);o+=g+t(x,m+38,why,{size:14,fill:grey});x+=Math.max(w,width(why,14))+34}}
 ['图标只说两件事：有几维，格子里是数、复数还是真假。没有角标的格子就是数。','大小（[3, 4]）和精度（float32、int8）不画，点「看这块」时用字写出来。','要某种类型的槽，空着时在槽里淡淡地印同一个图标。','没定：声明写在板上还是别处；装错了是拦住、转换，还是由柚月提醒。'].forEach((s,i)=>{o+=`<circle cx="${TX+5}" cy="${y+396+i*28}" r="3.5" fill="${OWN}"/>`+t(TX+20,y+402+i*28,s,{size:16})});
 // ---- 哑变量的小动物
 y+=574;
 const big=(parts,outer=false)=>(x,m)=>{const [g,end]=row(x+40,m,parts,7),w=end-x+12,k=outer?25:18,d=`M${x+8} ${m-k}h${w-16}q8 0 8 8v${2*k-16}q0 8 -8 8h${16-w}q-8 0 -8 -8v${16-2*k}q0 -8 8 -8Z`;return [`<path d="${d}" fill="${SCI}" stroke="${dark(SCI,.72)}"/>`+(outer?ring(d,SCI):'')+t(x+24,m+9,'Σ',{size:26,fill:'#fff',weight:700,anchor:'middle'})+g,w]};
 const D=(o,q='i')=>variable('哑',dark(SCI,.82),q,null,o);
 o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'哑变量的小动物',{size:24,weight:700})+tag(SX+184,y-2,'程序还没改',PLAN);
-o+=big([D(0,''),word('×'),D(0,'')],true)(SX,y+48)[0]+t(SX,y+100,'没名字：小动物。',{size:16});
-o+=big([D(0,''),big([D(1,''),word('×'),D(0,'')])],true)(260,y+48)[0]+t(260,y+100,'套几层也认得出谁是谁。',{size:16});
-o+=big([D(0,'i'),word('×'),D(0,'i')],true)(530,y+48)[0]+variable('哑',dark(MINE,.8),'高度')(748,y+48)[0]+t(530,y+100,'有名字：点加名字。',{size:16});
-ANIMALS.forEach((_,i)=>{o+=variable('哑',dark(SCI,.82),'',null,i)(860+i*36,y+48)[0]});
-o+=t(860,y+100,'发一只，避开同一段里用着的。',{size:16});
-['名字由做那块积木的人起，vendor 的由 vendor 起。软件不替人起。','求和、循环出厂没有名字，用的人点一下可以写。','动物全白，颜色留给来历。每只的轮廓要有一处别人没有。'].forEach((q,i)=>{o+=t(1190,y+36+i*25,q,{size:16})});
-o+=t(1190,y+111,'没定：发到哪只存不存；用完了怎么办；有名字的重名。',{size:16,fill:'#8a5a14'});
+const OPS=SC.运算,op=(...parts)=>(x,m)=>{const [g,e]=row(x+10,m,parts,7),w=e-x+10,k=18;return [rect(x,m-k,w,2*k,8,OPS,dark(OPS,.72))+g,w]};
+const nest=(a,b)=>big([D(a[0],a[1]),op(D(a[0],a[1]),word('×'),big([D(b[0],b[1]),D(b[0],b[1])]))],true);
+o+=nest([0,''],[1,''])(SX,y+48)[0]+t(SX,y+100,'没名字：小动物。同一只就是同一个来源。',{size:16});
+o+=nest([0,'i'],[1,'i'])(400,y+48)[0]+t(400,y+100,'有名字：点加名字。重名又套着，里面的换一种点。',{size:16});
+SPOTS.forEach((_,i)=>{o+=D(i,'i')(850+i*54,y+32)[0]});
+o+=t(1072,y+38,'从外往里依次用，第四种以后不再变',{size:16});
+ANIMALS.forEach((_,i)=>{o+=variable('哑',dark(SCI,.82),'',null,i)(850+i*36,y+72)[0]});
+o+=t(1148,y+78,'发一只，避开同时用着的。全白，颜色留给来历',{size:16});
+o+=t(850,y+111,'名字由做那块积木的人起，软件不替人起。求和、循环出厂没有名字，用的人点一下可以写。',{size:16,fill:grey});
 // ---- 颜色
 y+=172;
 o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'方向定了，程序还没改',PLAN);
