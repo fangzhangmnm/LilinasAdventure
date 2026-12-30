@@ -180,7 +180,8 @@ export declare class ProjectError extends Error {
 }
 export declare function walkBlocks(blocks: BlockState[]): Generator<BlockState>;
 /** Read a project strictly: anything this version cannot read is an error with a reason, nothing is patched up. */
-export declare function parseProject(text: string, knownBlocks: ReadonlySet<string>): Project;
+/** `knownBlocks`: the types a script may have in it; null: they are not looked up. */
+export declare function parseProject(text: string, knownBlocks: ReadonlySet<string> | null): Project;
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */
 export declare function isNewerMinor(formatVersion: string): boolean;
 /** JSON has no Infinity or NaN: a variable that is one is written as { number: "NaN" }. */

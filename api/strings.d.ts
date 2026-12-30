@@ -1,4 +1,4 @@
-import type { Language } from "./view.ts";
+import { type Language } from "./view.ts";
 import { type Words } from "./words/zh.ts";
 export declare const LANGUAGE: Language;
 export declare const T: Words;

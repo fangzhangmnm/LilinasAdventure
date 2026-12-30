@@ -272,6 +272,9 @@ export declare const zh: {
     savedBut: (said: string, why: string) => string;
     saveFileFailed: string;
     exportTitle: string;
+    exportPlay: string;
+    exportPlayBody: string;
+    exportName: string;
     exportEditor: string;
     exportEditorBody: (v: string) => string;
     exportEditorStem: string;
@@ -280,6 +283,10 @@ export declare const zh: {
     exportOtherVersion: string;
     exportFailed: string;
     openFailed: string;
+    playBegin: string;
+    playAgain: string;
+    playerEmpty: string;
+    playerBroken: (why: string) => string;
     newerMinor: string;
     autosaveFailed: string;
     badSave: (why: string) => string;
