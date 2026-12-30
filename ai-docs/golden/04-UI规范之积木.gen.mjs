@@ -1,10 +1,10 @@
 // 画「UI规范之积木」规范页。底色取程序的 STANDS，控件的画法取 src/control-looks.ts，和程序是同一份。
 // 运行：node ai-docs/golden/04-UI规范之积木.gen.mjs。Claude Code · 2026-12-29（美东）
 import { writeFileSync } from 'node:fs';
-import { STANDS } from '../../src/shelves.ts';
+import { ORIGINS, STANDS } from '../../src/shelves.ts';
 import { zh } from '../../src/words/zh.ts';
 import { PRESS_HIGH, RIM_HIGH, lookOf } from '../../src/control-looks.ts';
-const W=1760,H=1130,TALL=2730,C=STANDS.control,V=STANDS.state,I=STANDS.input,L=STANDS.looks,R=STANDS.custom;
+const W=1760,H=1130,TALL=2756,C=STANDS.control,V=STANDS.state,I=STANDS.input,L=STANDS.looks,R=STANDS.custom;
 const dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const width=(s,size)=>[...s].reduce((w,c)=>w+(c.charCodeAt(0)>255||c==='×'?1:.56),0)*size;
@@ -130,7 +130,7 @@ const variable=(whose,colour,s,ic,o=0)=>(x,m)=>{
 const order=(c,s,foreign,ic)=>(x,m)=>{const iw=ic?26:0,w=width(s,16)+28+iw,d=`M${x} ${m-19}q0 -4 4 -4${NOTCH}H${x+w-4}q4 0 4 4V${m+17}q0 4 -4 4H${x+4}q-4 0 -4 -4Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(/^#/.test(c)?c:'#7a4a9a',.78)}"/>`+(foreign?ring(d,c):'')+(ic?ic(x+14,m+5):'')+t(x+14+iw,m+10.5,s,{size:16,fill:'#fff',weight:700}),w]};
 const at=(p,x,m)=>p(x,m)[0];
 // Scratch 3 的配色，只有运算改成青绿（Scratch 是 #59c059）
-const SC={动作:'#4c97ff',外观:'#9966ff',声音:'#cf63cf',事件:'#ffbf00',控制:'#ffab19',侦测:'#5cb1d6',运算:'#2fae93',变量:'#ff8c1a',自制积木:'#ff6680'},OWN=SC.变量,ALL='#b8324a',MINE=SC.自制积木,SCI='#66738c';
+const Q=ORIGINS,SC={动作:Q.motion,外观:Q.looks,声音:Q.sound,事件:Q.event,控制:Q.control,侦测:Q.sensing,运算:Q.operator,变量:Q.variable,自制积木:Q.custom},OWN=SC.变量,ALL=Q.shared,MINE=SC.自制积木,SCI=Q.science;
 const tag=(x,y,s,c)=>rect(x,y-15,width(s,13)+14,21,10,'none',c)+t(x+7,y,s,{size:13,fill:c,weight:700});
 const NOW='#3d7a4b',PLAN='#8a5a14',SX=48;
 // ---- 总原则：信道从显眼到不显眼，规则从严到松
@@ -176,10 +176,11 @@ SPOTS.forEach((_,i)=>{o+=D(i,'i')(850+i*54,y+32)[0]});
 o+=t(1072,y+38,'从外往里依次用，第四种以后不再变',{size:16});
 ANIMALS.forEach((_,i)=>{o+=variable('哑',dark(SCI,.82),'',null,i)(850+i*36,y+72)[0]});
 o+=t(1294,y+78,'发编号，避开还没用完的。第 13 号又从熊开始',{size:16});
-o+=t(850,y+111,'动物全白，颜色留给来历。名字由做那块积木的人起，软件不替人起。求和、循环出厂没有名字，用的人点一下可以写。',{size:16,fill:grey});
+o+=t(850,y+111,'动物全白，颜色留给来历。名字由做那块积木的人起，软件不替人起。求和、循环出厂没有名字，用的人点一下可以写。',{size:16,fill:grey})
+ +t(850,y+137,'同时用着的超过 12 个，柚月提一句「给它起个名字吧」。暂定，以后可以改。',{size:16,fill:grey});
 // ---- 颜色
-y+=172;
-o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'方向定了，程序还没改',PLAN);
+y+=198;
+o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'颜色做了，白圈和图标还没做',NOW);
 const stand=(k)=>zh.stands[k];
 o+=t(SX,y+44,'第一方：照 Scratch 的九种，运算改青绿，加一种全局的深红',{size:18,weight:700});
 [['动作',['motion']],['外观',['looks','talk','camera']],['声音',['sound']],['事件',['message']],['控制',['control','life']],['侦测',['input','touch']],['运算',['logic','words']],['变量',['state']],['自制积木',['custom']],['全局',null]].forEach(([n,ks],i)=>{

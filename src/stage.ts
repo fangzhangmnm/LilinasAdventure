@@ -1,6 +1,7 @@
 // The stage: draws the VM on a canvas, as the player sees it or as the place where things are put, and turns touches into
 // mouse and click for the project, or into dragging sprites and moving about. Which of the two it is, is asked, not known here.
 // created 2026-12-25 by Claude Code
+import { ORIGINS } from "./shelves.ts";
 import { enlarged } from "./crisp.ts";
 import { type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
 import type { Variable } from "./project.ts";
@@ -138,9 +139,9 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     if (marks && from) { look(from); drawFrames(vm, marks.sprite); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
-    if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), textOf(vm.valueOf(v)).slice(0, 24), y);
+    if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), textOf(vm.valueOf(v)).slice(0, 24), y, false, v.spriteId === null ? ORIGINS.shared : ORIGINS.variable);
     y = 6;
-    if (hooks.readouts("messages") && vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? "#f07f2e" : "#a9adb8");
+    if (hooks.readouts("messages") && vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? ORIGINS.event : "#a9adb8");
   }
 
   /** A big cell is a screen, and one of them is the screen the camera sees at 0, 0. */
@@ -260,7 +261,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     g.fillStyle = "#2b2f3a"; g.textBaseline = "middle"; g.textAlign = "left";
     lines.forEach((l, i) => g.fillText(l, x + pad, y + pad - 3 + lh * (i + 0.5)));
   }
-  function drawReadout(name: string, value: string, y: number, right = false, colour = "#f07f2e"): number {
+  function drawReadout(name: string, value: string, y: number, right: boolean, colour: string): number {
     g.font = `13px ${FONT}`;
     g.textBaseline = "middle"; g.textAlign = "left";
     const nw = g.measureText(name).width, vw = Math.max(26, g.measureText(value).width + 12);

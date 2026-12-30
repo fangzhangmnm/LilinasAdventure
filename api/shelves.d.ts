@@ -19,33 +19,48 @@ export interface Supplier {
     key: keyof typeof T.suppliers;
     stands: Shelf[];
 }
-/** Whose colour is whose. */
+/** Where a block comes from: that is what its colour says (ai-docs/golden/04-UI规范之积木.svg). The first nine are Scratch's, but for `operator`; `science` is one colour for all of it. */
+export declare const ORIGINS: {
+    readonly motion: "#4c97ff";
+    readonly looks: "#9966ff";
+    readonly sound: "#cf63cf";
+    readonly event: "#ffbf00";
+    readonly control: "#ffab19";
+    readonly sensing: "#5cb1d6";
+    readonly operator: "#2fae93";
+    readonly variable: "#ff8c1a";
+    readonly custom: "#ff6680";
+    readonly shared: "#b8324a";
+    readonly science: "#66738c";
+    readonly embedded: "#5f7285";
+};
+/** Whose colour is whose. Stands of one origin have one colour and stay stands of their own. */
 export declare const STANDS: {
-    readonly talk: "#35ab8e";
-    readonly motion: "#4c8ff0";
-    readonly looks: "#9270e6";
-    readonly touch: "#e8716b";
-    readonly camera: "#e0608a";
-    readonly input: "#4aa8cf";
-    readonly sound: "#cc62c8";
-    readonly control: "#f29c27";
-    readonly state: "#f07f2e";
-    readonly logic: "#4fb45c";
-    readonly words: "#2fa593";
-    readonly custom: "#e8505b";
-    readonly life: "#7a6fd8";
-    readonly message: "#e3ae0b";
-    readonly arithmetic: "#7b8897";
-    readonly algebra: "#8b8474";
-    readonly trigonometry: "#6c8d89";
-    readonly counting: "#917f8b";
-    readonly complex: "#7a80a1";
-    readonly calculus: "#8d7a6c";
-    readonly statistics: "#728b77";
-    readonly matrices: "#6c869f";
-    readonly nature: "#987c73";
-    readonly random: "#837e99";
-    readonly beyond: "#7e8683";
+    readonly talk: "#9966ff";
+    readonly motion: "#4c97ff";
+    readonly looks: "#9966ff";
+    readonly touch: "#5cb1d6";
+    readonly camera: "#9966ff";
+    readonly input: "#5cb1d6";
+    readonly sound: "#cf63cf";
+    readonly control: "#ffab19";
+    readonly state: "#ff8c1a";
+    readonly logic: "#2fae93";
+    readonly words: "#2fae93";
+    readonly custom: "#ff6680";
+    readonly life: "#ffab19";
+    readonly message: "#ffbf00";
+    readonly arithmetic: "#66738c";
+    readonly algebra: "#66738c";
+    readonly trigonometry: "#66738c";
+    readonly counting: "#66738c";
+    readonly complex: "#66738c";
+    readonly calculus: "#66738c";
+    readonly statistics: "#66738c";
+    readonly matrices: "#66738c";
+    readonly nature: "#66738c";
+    readonly random: "#66738c";
+    readonly beyond: "#66738c";
     readonly embedded: "#5f7285";
 };
 export declare const SOON = "LA_SOON";

@@ -1,5 +1,6 @@
 // The page on which a block is made or changed: its words and parameters in a row, as on the block.
 // created 2026-12-26 by Claude Code
+import { ORIGINS } from "./shelves.ts";
 import { el, sheet } from "./dialogs.ts";
 import { type ParamKind, type Procedure, isParam } from "./procedures.ts";
 import { T } from "./strings.ts";
@@ -13,6 +14,7 @@ export function editProcedure(title: string, was: Procedure, local = false): Pro
     box.classList.add("wide", "procedure");
     let answer: Procedure | null = null;
     const face = el("div", "face"), add = el("div", "adders");
+    face.style.background = ORIGINS.custom;
     const items: { chip: HTMLElement; input: HTMLInputElement; param?: { id: string; kind: ParamKind } }[] = [];
     const no = el("button", "btn", T.cancel), yes = el("button", "btn main", T.ok);
 

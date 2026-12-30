@@ -3,239 +3,239 @@
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex　991 卡西欧 fx-991ES PLUS 也有</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.90    ·    01 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.91    ·    01 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
 <text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
 <text x="527" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">7 个展位</text>
 <rect x="22" y="101" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="101" width="9" height="27" rx="0" fill="#35ab8e" stroke="none"/>
-<circle cx="46" cy="114.5" r="7.5" fill="#35ab8e"/>
+<rect x="22" y="101" width="9" height="27" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="46" cy="114.5" r="7.5" fill="#9966ff"/>
 <text x="61" y="121" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对话</text>
 <g data-demo="56,0" aria-label="试一试对话泡泡">
 <rect x="22" y="128" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="128" width="4" height="29" rx="0" fill="#35ab8e" stroke="none"/>
-<circle cx="39" cy="143" r="5" fill="#35ab8e" stroke="#35ab8e" stroke-width="1.6"/>
+<rect x="22" y="128" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="143" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="148" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对话泡泡</text>
 <text x="170" y="148" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">说 / 说几秒 / 说到泡泡被点击</text>
 </g>
 <g>
 <rect x="22" y="157" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="157" width="4" height="29" rx="0" fill="#35ab8e" stroke="none"/>
-<circle cx="39" cy="172" r="5" fill="white" stroke="#35ab8e" stroke-width="1.6"/>
+<rect x="22" y="157" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="172" r="5" fill="white" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="177" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">对话框</text>
 <text x="170" y="177" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">ADV 底部对话框 / NVL 整页文字</text>
 </g>
 <g>
 <rect x="22" y="186" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="186" width="4" height="29" rx="0" fill="#35ab8e" stroke="none"/>
-<circle cx="39" cy="201" r="5" fill="white" stroke="#35ab8e" stroke-width="1.6"/>
+<rect x="22" y="186" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="201" r="5" fill="white" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="206" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">对话框配置</text>
 <text x="170" y="206" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">头像（自己的造型）/ 颜色</text>
 </g>
 <g>
 <rect x="22" y="215" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="215" width="4" height="29" rx="0" fill="#35ab8e" stroke="none"/>
-<circle cx="39" cy="230" r="5" fill="white" stroke="#35ab8e" stroke-width="1.6"/>
+<rect x="22" y="215" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="230" r="5" fill="white" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="235" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">问玩家</text>
 <text x="170" y="235" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">询问并等待 / choices</text>
 </g>
 <rect x="22" y="244" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="244" width="9" height="27" rx="0" fill="#4c8ff0" stroke="none"/>
-<circle cx="46" cy="257.5" r="7.5" fill="#4c8ff0"/>
+<rect x="22" y="244" width="9" height="27" rx="0" fill="#4c97ff" stroke="none"/>
+<circle cx="46" cy="257.5" r="7.5" fill="#4c97ff"/>
 <text x="61" y="264" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">动作</text>
 <g data-demo="57,0" aria-label="试一试左转右转移动">
 <rect x="22" y="271" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="271" width="4" height="29" rx="0" fill="#4c8ff0" stroke="none"/>
-<circle cx="39" cy="286" r="5" fill="#4c8ff0" stroke="#4c8ff0" stroke-width="1.6"/>
+<rect x="22" y="271" width="4" height="29" rx="0" fill="#4c97ff" stroke="none"/>
+<circle cx="39" cy="286" r="5" fill="#4c97ff" stroke="#4c97ff" stroke-width="1.6"/>
 <text x="52" y="291" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">左转右转移动</text>
 <text x="170" y="291" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">低幼糖</text>
 </g>
 <g data-demo="59,1" aria-label="试一试移到">
 <rect x="22" y="300" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="300" width="4" height="29" rx="0" fill="#4c8ff0" stroke="none"/>
-<circle cx="39" cy="315" r="5" fill="#4c8ff0" stroke="#4c8ff0" stroke-width="1.6"/>
+<rect x="22" y="300" width="4" height="29" rx="0" fill="#4c97ff" stroke="none"/>
+<circle cx="39" cy="315" r="5" fill="#4c97ff" stroke="#4c97ff" stroke-width="1.6"/>
 <text x="52" y="320" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">移到</text>
 <text x="170" y="320" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x y / 对象</text>
 </g>
 <g data-demo="60,0" aria-label="试一试面向">
 <rect x="22" y="329" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="329" width="4" height="29" rx="0" fill="#4c8ff0" stroke="none"/>
-<circle cx="39" cy="344" r="5" fill="#4c8ff0" stroke="#4c8ff0" stroke-width="1.6"/>
+<rect x="22" y="329" width="4" height="29" rx="0" fill="#4c97ff" stroke="none"/>
+<circle cx="39" cy="344" r="5" fill="#4c97ff" stroke="#4c97ff" stroke-width="1.6"/>
 <text x="52" y="349" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">面向</text>
 <text x="170" y="349" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">方位角 / x y / 对象</text>
 </g>
 <g data-demo="61,0" aria-label="试一试x y">
 <rect x="22" y="358" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="358" width="4" height="29" rx="0" fill="#4c8ff0" stroke="none"/>
-<circle cx="39" cy="373" r="5" fill="#4c8ff0" stroke="#4c8ff0" stroke-width="1.6"/>
+<rect x="22" y="358" width="4" height="29" rx="0" fill="#4c97ff" stroke="none"/>
+<circle cx="39" cy="373" r="5" fill="#4c97ff" stroke="#4c97ff" stroke-width="1.6"/>
 <text x="52" y="378" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">x y</text>
 <text x="170" y="378" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">设为 / 增加</text>
 </g>
 <g data-demo="66,0" aria-label="试一试大小">
 <rect x="22" y="387" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="387" width="4" height="29" rx="0" fill="#4c8ff0" stroke="none"/>
-<circle cx="39" cy="402" r="5" fill="#4c8ff0" stroke="#4c8ff0" stroke-width="1.6"/>
+<rect x="22" y="387" width="4" height="29" rx="0" fill="#4c97ff" stroke="none"/>
+<circle cx="39" cy="402" r="5" fill="#4c97ff" stroke="#4c97ff" stroke-width="1.6"/>
 <text x="52" y="407" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">大小</text>
 <text x="170" y="407" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">设为 / 增加</text>
 </g>
 <g data-demo="62,0" aria-label="试一试旋转方式">
 <rect x="22" y="416" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="416" width="4" height="29" rx="0" fill="#4c8ff0" stroke="none"/>
-<circle cx="39" cy="431" r="5" fill="#4c8ff0" stroke="#4c8ff0" stroke-width="1.6"/>
+<rect x="22" y="416" width="4" height="29" rx="0" fill="#4c97ff" stroke="none"/>
+<circle cx="39" cy="431" r="5" fill="#4c97ff" stroke="#4c97ff" stroke-width="1.6"/>
 <text x="52" y="436" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">旋转方式</text>
 <text x="170" y="436" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">左右翻转 / 自由旋转 / 不旋转</text>
 </g>
 <g data-demo="63,0" aria-label="试一试读自己">
 <rect x="22" y="445" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="445" width="4" height="29" rx="0" fill="#4c8ff0" stroke="none"/>
-<circle cx="39" cy="460" r="5" fill="#4c8ff0" stroke="#4c8ff0" stroke-width="1.6"/>
+<rect x="22" y="445" width="4" height="29" rx="0" fill="#4c97ff" stroke="none"/>
+<circle cx="39" cy="460" r="5" fill="#4c97ff" stroke="#4c97ff" stroke-width="1.6"/>
 <text x="52" y="465" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">读自己</text>
 <text x="170" y="465" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x / y / 方向 / 大小</text>
 </g>
 <rect x="22" y="474" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="474" width="9" height="27" rx="0" fill="#9270e6" stroke="none"/>
-<circle cx="46" cy="487.5" r="7.5" fill="#9270e6"/>
+<rect x="22" y="474" width="9" height="27" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="46" cy="487.5" r="7.5" fill="#9966ff"/>
 <text x="61" y="494" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">外观</text>
 <g data-demo="64,0" aria-label="试一试显示与隐藏">
 <rect x="22" y="501" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="501" width="4" height="29" rx="0" fill="#9270e6" stroke="none"/>
-<circle cx="39" cy="516" r="5" fill="#9270e6" stroke="#9270e6" stroke-width="1.6"/>
+<rect x="22" y="501" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="516" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="521" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">显示与隐藏</text>
 <text x="170" y="521" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示 / 隐藏</text>
 </g>
 <g data-demo="65,0" aria-label="试一试切换造型">
 <rect x="22" y="530" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="530" width="4" height="29" rx="0" fill="#9270e6" stroke="none"/>
-<circle cx="39" cy="545" r="5" fill="#9270e6" stroke="#9270e6" stroke-width="1.6"/>
+<rect x="22" y="530" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="545" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="550" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">切换造型</text>
 <text x="170" y="550" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">名字 / 下标 / 文字 / 下一个</text>
 </g>
 <g data-demo="63,4" aria-label="试一试造型编号">
 <rect x="22" y="559" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="559" width="4" height="29" rx="0" fill="#9270e6" stroke="none"/>
-<circle cx="39" cy="574" r="5" fill="#9270e6" stroke="#9270e6" stroke-width="1.6"/>
+<rect x="22" y="559" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="574" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="579" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">造型编号</text>
 <text x="170" y="579" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">读编号</text>
 </g>
 <g>
 <rect x="22" y="588" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="588" width="4" height="29" rx="0" fill="#9270e6" stroke="none"/>
-<circle cx="39" cy="603" r="5" fill="white" stroke="#9270e6" stroke-width="1.6"/>
+<rect x="22" y="588" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="603" r="5" fill="white" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="608" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">角色变形</text>
 <text x="170" y="608" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">鱼眼 / 漩涡 / 像素化 / 马赛克</text>
 </g>
 <g>
 <rect x="22" y="617" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="617" width="4" height="29" rx="0" fill="#9270e6" stroke="none"/>
-<circle cx="39" cy="632" r="5" fill="white" stroke="#9270e6" stroke-width="1.6"/>
+<rect x="22" y="617" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="632" r="5" fill="white" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="637" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">转场</text>
 <text x="170" y="637" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">整个画面的 gallery</text>
 </g>
 <rect x="22" y="646" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="646" width="9" height="27" rx="0" fill="#e8716b" stroke="none"/>
-<circle cx="46" cy="659.5" r="7.5" fill="#e8716b"/>
+<rect x="22" y="646" width="9" height="27" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="46" cy="659.5" r="7.5" fill="#5cb1d6"/>
 <text x="61" y="666" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">碰撞</text>
 <g data-demo="67,0" aria-label="试一试碰到">
 <rect x="22" y="673" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="673" width="4" height="29" rx="0" fill="#e8716b" stroke="none"/>
-<circle cx="39" cy="688" r="5" fill="#e8716b" stroke="#e8716b" stroke-width="1.6"/>
+<rect x="22" y="673" width="4" height="29" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="39" cy="688" r="5" fill="#5cb1d6" stroke="#5cb1d6" stroke-width="1.6"/>
 <text x="52" y="693" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">碰到</text>
 <text x="170" y="693" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">对象 / x y / 碰撞箱定义</text>
 </g>
 <rect x="22" y="702" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="702" width="9" height="27" rx="0" fill="#e0608a" stroke="none"/>
-<circle cx="46" cy="715.5" r="7.5" fill="#e0608a"/>
+<rect x="22" y="702" width="9" height="27" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="46" cy="715.5" r="7.5" fill="#9966ff"/>
 <text x="61" y="722" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">镜头</text>
 <g data-demo="72,0" aria-label="试一试摄像机移到">
 <rect x="22" y="729" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="729" width="4" height="29" rx="0" fill="#e0608a" stroke="none"/>
-<circle cx="39" cy="744" r="5" fill="#e0608a" stroke="#e0608a" stroke-width="1.6"/>
+<rect x="22" y="729" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="744" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="749" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机移到</text>
 <text x="170" y="749" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x y / 对象</text>
 </g>
 <g data-demo="72,2" aria-label="试一试摄像机跟随">
 <rect x="22" y="758" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="758" width="4" height="29" rx="0" fill="#e0608a" stroke="none"/>
-<circle cx="39" cy="773" r="5" fill="#e0608a" stroke="#e0608a" stroke-width="1.6"/>
+<rect x="22" y="758" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="773" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="778" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机跟随</text>
 <text x="170" y="778" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">对象</text>
 </g>
 <g data-demo="73,0" aria-label="试一试摄像机坐标">
 <rect x="22" y="787" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="787" width="4" height="29" rx="0" fill="#e0608a" stroke="none"/>
-<circle cx="39" cy="802" r="5" fill="#e0608a" stroke="#e0608a" stroke-width="1.6"/>
+<rect x="22" y="787" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="802" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
 <text x="52" y="807" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机坐标</text>
 <text x="170" y="807" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x / y</text>
 </g>
 <rect x="22" y="816" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="816" width="9" height="27" rx="0" fill="#4aa8cf" stroke="none"/>
-<circle cx="46" cy="829.5" r="7.5" fill="#4aa8cf"/>
+<rect x="22" y="816" width="9" height="27" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="46" cy="829.5" r="7.5" fill="#5cb1d6"/>
 <text x="61" y="836" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">输入</text>
 <g data-demo="74,0" aria-label="试一试当按下">
 <rect x="22" y="843" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="843" width="4" height="29" rx="0" fill="#4aa8cf" stroke="none"/>
-<circle cx="39" cy="858" r="5" fill="#4aa8cf" stroke="#4aa8cf" stroke-width="1.6"/>
+<rect x="22" y="843" width="4" height="29" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="39" cy="858" r="5" fill="#5cb1d6" stroke="#5cb1d6" stroke-width="1.6"/>
 <text x="52" y="863" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">当按下</text>
 <text x="170" y="863" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">键 / 手柄（帽子，暂放这里）</text>
 </g>
 <g data-demo="75,0" aria-label="试一试当被点击">
 <rect x="22" y="872" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="872" width="4" height="29" rx="0" fill="#4aa8cf" stroke="none"/>
-<circle cx="39" cy="887" r="5" fill="#4aa8cf" stroke="#4aa8cf" stroke-width="1.6"/>
+<rect x="22" y="872" width="4" height="29" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="39" cy="887" r="5" fill="#5cb1d6" stroke="#5cb1d6" stroke-width="1.6"/>
 <text x="52" y="892" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">当被点击</text>
 <text x="170" y="892" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">左键 / 中键 / 右键（帽子，暂放）</text>
 </g>
 <g data-demo="76,0" aria-label="试一试正按着吗">
 <rect x="22" y="901" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="901" width="4" height="29" rx="0" fill="#4aa8cf" stroke="none"/>
-<circle cx="39" cy="916" r="5" fill="#4aa8cf" stroke="#4aa8cf" stroke-width="1.6"/>
+<rect x="22" y="901" width="4" height="29" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="39" cy="916" r="5" fill="#5cb1d6" stroke="#5cb1d6" stroke-width="1.6"/>
 <text x="52" y="921" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">正按着吗</text>
 <text x="170" y="921" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">键 / 鼠标 / 手柄</text>
 </g>
 <g data-demo="77,0" aria-label="试一试读数值">
 <rect x="22" y="930" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="930" width="4" height="29" rx="0" fill="#4aa8cf" stroke="none"/>
-<circle cx="39" cy="945" r="5" fill="#4aa8cf" stroke="#4aa8cf" stroke-width="1.6"/>
+<rect x="22" y="930" width="4" height="29" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="39" cy="945" r="5" fill="#5cb1d6" stroke="#5cb1d6" stroke-width="1.6"/>
 <text x="52" y="950" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">读数值</text>
 <text x="170" y="950" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">鼠标 x、y / 手柄摇杆</text>
 </g>
 <rect x="22" y="959" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="959" width="9" height="27" rx="0" fill="#cc62c8" stroke="none"/>
-<circle cx="46" cy="972.5" r="7.5" fill="#cc62c8"/>
+<rect x="22" y="959" width="9" height="27" rx="0" fill="#cf63cf" stroke="none"/>
+<circle cx="46" cy="972.5" r="7.5" fill="#cf63cf"/>
 <text x="61" y="979" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">声音</text>
 <g data-demo="80,0" aria-label="试一试播放">
 <rect x="22" y="986" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="986" width="4" height="29" rx="0" fill="#cc62c8" stroke="none"/>
-<circle cx="39" cy="1001" r="5" fill="#cc62c8" stroke="#cc62c8" stroke-width="1.6"/>
+<rect x="22" y="986" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
+<circle cx="39" cy="1001" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
 <text x="52" y="1006" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">播放</text>
 <text x="170" y="1006" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">不等 / 等播完</text>
 </g>
 <g data-demo="79,0" aria-label="试一试停止声音">
 <rect x="22" y="1015" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1015" width="4" height="29" rx="0" fill="#cc62c8" stroke="none"/>
-<circle cx="39" cy="1030" r="5" fill="#cc62c8" stroke="#cc62c8" stroke-width="1.6"/>
+<rect x="22" y="1015" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
+<circle cx="39" cy="1030" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
 <text x="52" y="1035" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">停止声音</text>
 <text x="170" y="1035" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">停一个</text>
 </g>
 <g data-demo="81,0" aria-label="试一试音效">
 <rect x="22" y="1044" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1044" width="4" height="29" rx="0" fill="#cc62c8" stroke="none"/>
-<circle cx="39" cy="1059" r="5" fill="#cc62c8" stroke="#cc62c8" stroke-width="1.6"/>
+<rect x="22" y="1044" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
+<circle cx="39" cy="1059" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
 <text x="52" y="1064" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">音效</text>
 <text x="170" y="1064" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">音调 / 左右平衡，增加或设为</text>
 </g>
 <g data-demo="82,0" aria-label="试一试清除音效">
 <rect x="22" y="1073" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1073" width="4" height="29" rx="0" fill="#cc62c8" stroke="none"/>
-<circle cx="39" cy="1088" r="5" fill="#cc62c8" stroke="#cc62c8" stroke-width="1.6"/>
+<rect x="22" y="1073" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
+<circle cx="39" cy="1088" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
 <text x="52" y="1093" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">清除音效</text>
 <text x="170" y="1093" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">全部还原</text>
 </g>
 <g data-demo="83,0" aria-label="试一试音量">
 <rect x="22" y="1102" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1102" width="4" height="29" rx="0" fill="#cc62c8" stroke="none"/>
-<circle cx="39" cy="1117" r="5" fill="#cc62c8" stroke="#cc62c8" stroke-width="1.6"/>
+<rect x="22" y="1102" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
+<circle cx="39" cy="1117" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
 <text x="52" y="1122" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">音量</text>
 <text x="170" y="1122" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">增加 / 设为 / 读</text>
 </g>
@@ -244,214 +244,214 @@
 <text x="33" y="1164" font-size="19" fill="white" font-weight="700" text-anchor="start">基本语言</text>
 <text x="527" y="1163" font-size="15" fill="white" font-weight="550" text-anchor="end">5 个展位</text>
 <rect x="22" y="1174" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="1174" width="9" height="27" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="46" cy="1187.5" r="7.5" fill="#f29c27"/>
+<rect x="22" y="1174" width="9" height="27" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="46" cy="1187.5" r="7.5" fill="#ffab19"/>
 <text x="61" y="1194" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">控制结构</text>
 <g data-demo="1,0" aria-label="试一试如果">
 <rect x="22" y="1201" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1201" width="4" height="29" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="39" cy="1216" r="5" fill="#f29c27" stroke="#f29c27" stroke-width="1.6"/>
+<rect x="22" y="1201" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="39" cy="1216" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="52" y="1221" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">如果</text>
 <text x="170" y="1221" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">if / else if / else</text>
 </g>
 <g data-demo="2,0" aria-label="试一试switch">
 <rect x="22" y="1230" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1230" width="4" height="29" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="39" cy="1245" r="5" fill="#f29c27" stroke="#f29c27" stroke-width="1.6"/>
+<rect x="22" y="1230" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="39" cy="1245" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="52" y="1250" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">switch</text>
 <text x="170" y="1250" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">看一个值，按它选一段 / 可加否则</text>
 </g>
 <g data-demo="0,0" aria-label="试一试重复">
 <rect x="22" y="1259" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1259" width="4" height="29" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="39" cy="1274" r="5" fill="#f29c27" stroke="#f29c27" stroke-width="1.6"/>
+<rect x="22" y="1259" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="39" cy="1274" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="52" y="1279" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">重复</text>
 <text x="170" y="1279" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">forever / for n 次</text>
 </g>
 <g>
 <rect x="22" y="1288" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1288" width="4" height="29" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="39" cy="1303" r="5" fill="white" stroke="#f29c27" stroke-width="1.6"/>
+<rect x="22" y="1288" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="39" cy="1303" r="5" fill="white" stroke="#ffab19" stroke-width="1.6"/>
 <text x="52" y="1308" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">for i</text>
 <text x="170" y="1308" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">i 从…到… / 再加步长</text>
 </g>
 <g>
 <rect x="22" y="1317" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1317" width="4" height="29" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="39" cy="1332" r="5" fill="white" stroke="#f29c27" stroke-width="1.6"/>
+<rect x="22" y="1317" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="39" cy="1332" r="5" fill="white" stroke="#ffab19" stroke-width="1.6"/>
 <text x="52" y="1337" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">foreach</text>
 <text x="170" y="1337" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">item in 列表</text>
 </g>
 <g data-demo="0,2" aria-label="试一试while">
 <rect x="22" y="1346" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1346" width="4" height="29" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="39" cy="1361" r="5" fill="#f29c27" stroke="#f29c27" stroke-width="1.6"/>
+<rect x="22" y="1346" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="39" cy="1361" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="52" y="1366" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">while</text>
 <text x="170" y="1366" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">while 先查 / do until 先做</text>
 </g>
 <g data-demo="4,0" aria-label="试一试做一段">
 <rect x="22" y="1375" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1375" width="4" height="29" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="39" cy="1390" r="5" fill="#f29c27" stroke="#f29c27" stroke-width="1.6"/>
+<rect x="22" y="1375" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="39" cy="1390" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="52" y="1395" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">做一段</text>
 <text x="170" y="1395" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">do with variables</text>
 </g>
 <g data-demo="5,0" aria-label="试一试return">
 <rect x="22" y="1404" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1404" width="4" height="29" rx="0" fill="#f29c27" stroke="none"/>
-<circle cx="39" cy="1419" r="5" fill="#f29c27" stroke="#f29c27" stroke-width="1.6"/>
+<rect x="22" y="1404" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="39" cy="1419" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="52" y="1424" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">return</text>
 <text x="170" y="1424" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">只离开这一层</text>
 </g>
 <rect x="22" y="1433" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="1433" width="9" height="27" rx="0" fill="#f07f2e" stroke="none"/>
-<circle cx="46" cy="1446.5" r="7.5" fill="#f07f2e"/>
+<rect x="22" y="1433" width="9" height="27" rx="0" fill="#ff8c1a" stroke="none"/>
+<circle cx="46" cy="1446.5" r="7.5" fill="#ff8c1a"/>
 <text x="61" y="1453" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">值与状态</text>
 <g data-demo="6,0" aria-label="试一试板">
 <rect x="22" y="1460" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1460" width="4" height="29" rx="0" fill="#f07f2e" stroke="none"/>
-<circle cx="39" cy="1475" r="5" fill="#f07f2e" stroke="#f07f2e" stroke-width="1.6"/>
+<rect x="22" y="1460" width="4" height="29" rx="0" fill="#ff8c1a" stroke="none"/>
+<circle cx="39" cy="1475" r="5" fill="#ff8c1a" stroke="#ff8c1a" stroke-width="1.6"/>
 <text x="52" y="1480" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">板</text>
 <text x="170" y="1480" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">变量板 / 导入板 / 常量板</text>
 </g>
 <g data-demo="9,0" aria-label="试一试改变量">
 <rect x="22" y="1489" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1489" width="4" height="29" rx="0" fill="#f07f2e" stroke="none"/>
-<circle cx="39" cy="1504" r="5" fill="#f07f2e" stroke="#f07f2e" stroke-width="1.6"/>
+<rect x="22" y="1489" width="4" height="29" rx="0" fill="#ff8c1a" stroke="none"/>
+<circle cx="39" cy="1504" r="5" fill="#ff8c1a" stroke="#ff8c1a" stroke-width="1.6"/>
 <text x="52" y="1509" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">改变量</text>
 <text x="170" y="1509" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">设为 / 增加</text>
 </g>
 <g data-demo="85,0" aria-label="试一试舞台读数">
 <rect x="22" y="1518" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1518" width="4" height="29" rx="0" fill="#f07f2e" stroke="none"/>
-<circle cx="39" cy="1533" r="5" fill="#f07f2e" stroke="#f07f2e" stroke-width="1.6"/>
+<rect x="22" y="1518" width="4" height="29" rx="0" fill="#ff8c1a" stroke="none"/>
+<circle cx="39" cy="1533" r="5" fill="#ff8c1a" stroke="#ff8c1a" stroke-width="1.6"/>
 <text x="52" y="1538" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">舞台读数</text>
 <text x="170" y="1538" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示变量 / 隐藏变量</text>
 </g>
 <rect x="22" y="1547" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="1547" width="9" height="27" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="46" cy="1560.5" r="7.5" fill="#4fb45c"/>
+<rect x="22" y="1547" width="9" height="27" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="46" cy="1560.5" r="7.5" fill="#2fae93"/>
 <text x="61" y="1567" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">运算与条件</text>
 <g data-demo="10,0" aria-label="试一试四则运算">
 <rect x="22" y="1574" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1574" width="4" height="29" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1589" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1574" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1589" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1594" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">四则运算</text>
 <text x="170" y="1594" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">+ / − / × / ÷</text>
 </g>
 <g data-demo="30,0" aria-label="试一试乘方">
 <rect x="22" y="1603" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1603" width="4" height="29" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1618" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1603" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1618" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1623" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">乘方</text>
 <text x="170" y="1623" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">a 的 b 次方</text>
 </g>
 <g data-demo="22,0" aria-label="试一试整除与余数">
 <rect x="22" y="1632" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1632" width="4" height="29" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1647" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1632" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1647" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1652" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">整除与余数</text>
 <text x="170" y="1652" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">商 / 余数</text>
 </g>
 <g data-demo="11,0" aria-label="试一试比较">
 <rect x="22" y="1661" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1661" width="4" height="29" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1676" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1661" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1676" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1681" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">比较</text>
 <text x="170" y="1681" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">&gt; / &lt; / = / ≠ / ≥ / ≤ / ≈</text>
 </g>
 <g data-demo="12,0" aria-label="试一试逻辑">
 <rect x="22" y="1690" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1690" width="4" height="51" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1705" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1690" width="4" height="51" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1705" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1710" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">逻辑</text>
 <text x="170" y="1710" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">and / or / not / xor / nand</text>
 <text x="170" y="1732" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">nor / xnor</text>
 </g>
 <g data-demo="3,0" aria-label="试一试按条件取值">
 <rect x="22" y="1741" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1741" width="4" height="29" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1756" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1741" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1756" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1761" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">按条件取值</text>
 <text x="170" y="1761" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">满足取 A，否则取 B</text>
 </g>
 <g data-demo="20,0" aria-label="试一试取整全家">
 <rect x="22" y="1770" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1770" width="4" height="51" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1785" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1770" width="4" height="51" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1785" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1790" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">取整全家</text>
 <text x="170" y="1790" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">round / floor / ceil / trunc</text>
 <text x="170" y="1812" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">fract</text>
 </g>
 <g data-demo="29,0" aria-label="试一试大小与绝对值">
 <rect x="22" y="1821" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1821" width="4" height="29" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1836" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1821" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1836" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1841" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">大小与绝对值</text>
 <text x="170" y="1841" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">min / max / clamp / abs</text>
 </g>
 <g data-demo="53,0" aria-label="试一试随机数">
 <rect x="22" y="1850" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1850" width="4" height="29" rx="0" fill="#4fb45c" stroke="none"/>
-<circle cx="39" cy="1865" r="5" fill="#4fb45c" stroke="#4fb45c" stroke-width="1.6"/>
+<rect x="22" y="1850" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1865" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1870" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">随机数</text>
 <text x="170" y="1870" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">两端之间取整数或小数</text>
 </g>
 <rect x="22" y="1879" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="1879" width="9" height="27" rx="0" fill="#2fa593" stroke="none"/>
-<circle cx="46" cy="1892.5" r="7.5" fill="#2fa593"/>
+<rect x="22" y="1879" width="9" height="27" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="46" cy="1892.5" r="7.5" fill="#2fae93"/>
 <text x="61" y="1899" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">文字</text>
 <g data-demo="18,0" aria-label="试一试连接">
 <rect x="22" y="1906" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1906" width="4" height="29" rx="0" fill="#2fa593" stroke="none"/>
-<circle cx="39" cy="1921" r="5" fill="#2fa593" stroke="#2fa593" stroke-width="1.6"/>
+<rect x="22" y="1906" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1921" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1926" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">连接</text>
 <text x="170" y="1926" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">cat</text>
 </g>
 <g data-demo="19,0" aria-label="试一试模板">
 <rect x="22" y="1935" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1935" width="4" height="29" rx="0" fill="#2fa593" stroke="none"/>
-<circle cx="39" cy="1950" r="5" fill="#2fa593" stroke="#2fa593" stroke-width="1.6"/>
+<rect x="22" y="1935" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1950" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1955" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">模板</text>
 <text x="170" y="1955" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">format</text>
 </g>
 <g data-demo="15,0" aria-label="试一试截取">
 <rect x="22" y="1964" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1964" width="4" height="29" rx="0" fill="#2fa593" stroke="none"/>
-<circle cx="39" cy="1979" r="5" fill="#2fa593" stroke="#2fa593" stroke-width="1.6"/>
+<rect x="22" y="1964" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="1979" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="1984" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">截取</text>
 <text x="170" y="1984" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">substr / head / tail / 长度</text>
 </g>
 <g data-demo="16,0" aria-label="试一试找">
 <rect x="22" y="1993" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1993" width="4" height="51" rx="0" fill="#2fa593" stroke="none"/>
-<circle cx="39" cy="2008" r="5" fill="#2fa593" stroke="#2fa593" stroke-width="1.6"/>
+<rect x="22" y="1993" width="4" height="51" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="2008" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="2013" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">找</text>
 <text x="170" y="2013" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">in / startswith / endswith / find</text>
 <text x="170" y="2035" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">count</text>
 </g>
 <g data-demo="17,0" aria-label="试一试改">
 <rect x="22" y="2044" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="2044" width="4" height="29" rx="0" fill="#2fa593" stroke="none"/>
-<circle cx="39" cy="2059" r="5" fill="#2fa593" stroke="#2fa593" stroke-width="1.6"/>
+<rect x="22" y="2044" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="2059" r="5" fill="#2fae93" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="2064" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">改</text>
 <text x="170" y="2064" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">replace / upper / lower / strip</text>
 </g>
 <g>
 <rect x="22" y="2073" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="2073" width="4" height="29" rx="0" fill="#2fa593" stroke="none"/>
-<circle cx="39" cy="2088" r="5" fill="white" stroke="#2fa593" stroke-width="1.6"/>
+<rect x="22" y="2073" width="4" height="29" rx="0" fill="#2fae93" stroke="none"/>
+<circle cx="39" cy="2088" r="5" fill="white" stroke="#2fae93" stroke-width="1.6"/>
 <text x="52" y="2093" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">拆开与连起来</text>
 <text x="170" y="2093" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">split / join，要列表</text>
 </g>
 <rect x="22" y="2102" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="2102" width="9" height="27" rx="0" fill="#e8505b" stroke="none"/>
-<circle cx="46" cy="2115.5" r="7.5" fill="#e8505b"/>
+<rect x="22" y="2102" width="9" height="27" rx="0" fill="#ff6680" stroke="none"/>
+<circle cx="46" cy="2115.5" r="7.5" fill="#ff6680"/>
 <text x="61" y="2122" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">自制积木</text>
 <g>
 <rect x="22" y="2129" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="2129" width="4" height="29" rx="0" fill="#e8505b" stroke="none"/>
-<circle cx="39" cy="2144" r="5" fill="#e8505b" stroke="#e8505b" stroke-width="1.6"/>
+<rect x="22" y="2129" width="4" height="29" rx="0" fill="#ff6680" stroke="none"/>
+<circle cx="39" cy="2144" r="5" fill="#ff6680" stroke="#ff6680" stroke-width="1.6"/>
 <text x="52" y="2149" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">定义与调用</text>
 <text x="170" y="2149" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">随作品出现</text>
 </g>
@@ -475,367 +475,367 @@
 <text x="563" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">科学计算</text>
 <text x="1057" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">11 个展位</text>
 <rect x="552" y="101" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="101" width="9" height="27" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="576" cy="114.5" r="7.5" fill="#7b8897"/>
+<rect x="552" y="101" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="114.5" r="7.5" fill="#66738c"/>
 <text x="591" y="121" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">算术</text>
 <g data-demo="10,0" aria-label="试一试四则运算">
 <rect x="552" y="128" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="128" width="4" height="29" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="569" cy="143" r="5" fill="#7b8897" stroke="#7b8897" stroke-width="1.6"/>
+<rect x="552" y="128" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="143" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="148" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">四则运算</text>
 <text x="700" y="148" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">+ / − / × / ÷</text>
 <text x="1060" y="147" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="10,3" aria-label="试一试分数线">
 <rect x="552" y="157" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="157" width="4" height="29" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="569" cy="172" r="5" fill="white" stroke="#7b8897" stroke-width="1.6"/>
-<path d="M 569 167 A 5 5 0 0 0 569 177 Z" fill="#7b8897"/>
+<rect x="552" y="157" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="172" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
+<path d="M 569 167 A 5 5 0 0 0 569 177 Z" fill="#66738c"/>
 <text x="582" y="177" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">分数线</text>
 <text x="700" y="177" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">上下排，不要带分数</text>
 <text x="1060" y="176" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="21,0" aria-label="试一试符号">
 <rect x="552" y="186" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="186" width="4" height="29" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="569" cy="201" r="5" fill="#7b8897" stroke="#7b8897" stroke-width="1.6"/>
+<rect x="552" y="186" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="201" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="206" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">符号</text>
 <text x="700" y="206" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">负号 / abs / sign</text>
 <text x="1060" y="205" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="23,0" aria-label="试一试百分号">
 <rect x="552" y="215" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="215" width="4" height="29" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="569" cy="230" r="5" fill="#7b8897" stroke="#7b8897" stroke-width="1.6"/>
+<rect x="552" y="215" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="230" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="235" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">百分号</text>
 <text x="700" y="235" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">后缀，等于除以 100</text>
 <text x="1060" y="234" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="20,0" aria-label="试一试取整全家">
 <rect x="552" y="244" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="244" width="4" height="29" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="569" cy="259" r="5" fill="#7b8897" stroke="#7b8897" stroke-width="1.6"/>
+<rect x="552" y="244" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="259" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="264" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">取整全家</text>
 <text x="700" y="264" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">再加按位数舍入 Rnd</text>
 <text x="1060" y="263" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="22,0" aria-label="试一试整数">
 <rect x="552" y="273" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="273" width="4" height="29" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="569" cy="288" r="5" fill="#7b8897" stroke="#7b8897" stroke-width="1.6"/>
+<rect x="552" y="273" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="288" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="293" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">整数</text>
 <text x="700" y="293" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">余数 / gcd / lcm</text>
 </g>
 <g data-demo="26,0" aria-label="试一试度分秒">
 <rect x="552" y="302" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="302" width="4" height="29" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="569" cy="317" r="5" fill="#7b8897" stroke="#7b8897" stroke-width="1.6"/>
+<rect x="552" y="302" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="317" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="322" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">度分秒</text>
 <text x="700" y="322" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">60 进位的输入和互转</text>
 <text x="1060" y="321" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="27,0" aria-label="试一试进位制">
 <rect x="552" y="331" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="331" width="4" height="29" rx="0" fill="#7b8897" stroke="none"/>
-<circle cx="569" cy="346" r="5" fill="#7b8897" stroke="#7b8897" stroke-width="1.6"/>
+<rect x="552" y="331" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="346" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="351" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">进位制</text>
 <text x="700" y="351" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">二 / 八 / 十 / 十六，逐位逻辑</text>
 <text x="1060" y="350" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <rect x="552" y="360" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="360" width="9" height="27" rx="0" fill="#8b8474" stroke="none"/>
-<circle cx="576" cy="373.5" r="7.5" fill="#8b8474"/>
+<rect x="552" y="360" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="373.5" r="7.5" fill="#66738c"/>
 <text x="591" y="380" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">代数</text>
 <g data-demo="30,1" aria-label="试一试根">
 <rect x="552" y="387" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="387" width="4" height="29" rx="0" fill="#8b8474" stroke="none"/>
-<circle cx="569" cy="402" r="5" fill="#8b8474" stroke="#8b8474" stroke-width="1.6"/>
+<rect x="552" y="387" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="402" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="407" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">根</text>
 <text x="700" y="407" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">平方根 / 立方根 / n 次根</text>
 <text x="1060" y="406" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="30,0" aria-label="试一试幂">
 <rect x="552" y="416" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="416" width="4" height="29" rx="0" fill="#8b8474" stroke="none"/>
-<circle cx="569" cy="431" r="5" fill="#8b8474" stroke="#8b8474" stroke-width="1.6"/>
+<rect x="552" y="416" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="431" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="436" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">幂</text>
 <text x="700" y="436" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">平方 / 立方 / n 次方 / 倒数</text>
 <text x="1060" y="435" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="31,0" aria-label="试一试指数">
 <rect x="552" y="445" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="445" width="4" height="29" rx="0" fill="#8b8474" stroke="none"/>
-<circle cx="569" cy="460" r="5" fill="#8b8474" stroke="#8b8474" stroke-width="1.6"/>
+<rect x="552" y="445" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="460" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="465" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">指数</text>
 <text x="700" y="465" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">e^ / 10^ / a^</text>
 <text x="1060" y="464" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="31,3" aria-label="试一试对数">
 <rect x="552" y="474" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="474" width="4" height="29" rx="0" fill="#8b8474" stroke="none"/>
-<circle cx="569" cy="489" r="5" fill="#8b8474" stroke="#8b8474" stroke-width="1.6"/>
+<rect x="552" y="474" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="489" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="494" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对数</text>
 <text x="700" y="494" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ln / log10 / log₂ / 任意底</text>
 <text x="1060" y="493" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="39,0" aria-label="试一试常数">
 <rect x="552" y="503" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="503" width="4" height="29" rx="0" fill="#8b8474" stroke="none"/>
-<circle cx="569" cy="518" r="5" fill="#8b8474" stroke="#8b8474" stroke-width="1.6"/>
+<rect x="552" y="503" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="518" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="523" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">常数</text>
 <text x="700" y="523" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">π / e / φ / √2 / γ</text>
 <text x="1060" y="522" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g>
 <rect x="552" y="532" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="532" width="4" height="29" rx="0" fill="#8b8474" stroke="none"/>
-<circle cx="569" cy="547" r="5" fill="white" stroke="#8b8474" stroke-width="1.6"/>
+<rect x="552" y="532" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="547" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="552" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">解方程</text>
 <text x="700" y="552" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">二、三元一次 / 二次 / 三次</text>
 <text x="1060" y="551" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <rect x="552" y="561" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="561" width="9" height="27" rx="0" fill="#6c8d89" stroke="none"/>
-<circle cx="576" cy="574.5" r="7.5" fill="#6c8d89"/>
+<rect x="552" y="561" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="574.5" r="7.5" fill="#66738c"/>
 <text x="591" y="581" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">三角与坐标</text>
 <g data-demo="32,0" aria-label="试一试三角函数">
 <rect x="552" y="588" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="588" width="4" height="29" rx="0" fill="#6c8d89" stroke="none"/>
-<circle cx="569" cy="603" r="5" fill="#6c8d89" stroke="#6c8d89" stroke-width="1.6"/>
+<rect x="552" y="588" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="603" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="608" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">三角函数</text>
 <text x="700" y="608" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">sin cos tan 和反函数，cot sec csc</text>
 <text x="1060" y="607" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="37,0" aria-label="试一试双曲函数">
 <rect x="552" y="617" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="617" width="4" height="29" rx="0" fill="#6c8d89" stroke="none"/>
-<circle cx="569" cy="632" r="5" fill="#6c8d89" stroke="#6c8d89" stroke-width="1.6"/>
+<rect x="552" y="617" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="632" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="637" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">双曲函数</text>
 <text x="700" y="637" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">sinh cosh tanh 和反函数</text>
 <text x="1060" y="636" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="38,0" aria-label="试一试角度单位">
 <rect x="552" y="646" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="646" width="4" height="29" rx="0" fill="#6c8d89" stroke="none"/>
-<circle cx="569" cy="661" r="5" fill="#6c8d89" stroke="#6c8d89" stroke-width="1.6"/>
+<rect x="552" y="646" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="661" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="666" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">角度单位</text>
 <text x="700" y="666" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">度 / 弧度 / 百分度</text>
 <text x="1060" y="665" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="34,0" aria-label="试一试直角与极坐标">
 <rect x="552" y="675" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="675" width="4" height="29" rx="0" fill="#6c8d89" stroke="none"/>
-<circle cx="569" cy="690" r="5" fill="#6c8d89" stroke="#6c8d89" stroke-width="1.6"/>
+<rect x="552" y="675" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="690" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="695" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">直角与极坐标</text>
 <text x="700" y="695" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Pol / Rec / atan2 / hypot</text>
 <text x="1060" y="694" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <rect x="552" y="704" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="704" width="9" height="27" rx="0" fill="#917f8b" stroke="none"/>
-<circle cx="576" cy="717.5" r="7.5" fill="#917f8b"/>
+<rect x="552" y="704" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="717.5" r="7.5" fill="#66738c"/>
 <text x="591" y="724" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">排列组合</text>
 <g data-demo="43,0" aria-label="试一试阶乘">
 <rect x="552" y="731" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="731" width="4" height="29" rx="0" fill="#917f8b" stroke="none"/>
-<circle cx="569" cy="746" r="5" fill="#917f8b" stroke="#917f8b" stroke-width="1.6"/>
+<rect x="552" y="731" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="746" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="751" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">阶乘</text>
 <text x="700" y="751" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">n! / n!!</text>
 <text x="1060" y="750" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="44,0" aria-label="试一试选取">
 <rect x="552" y="760" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="760" width="4" height="29" rx="0" fill="#917f8b" stroke="none"/>
-<circle cx="569" cy="775" r="5" fill="#917f8b" stroke="#917f8b" stroke-width="1.6"/>
+<rect x="552" y="760" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="775" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="780" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">选取</text>
 <text x="700" y="780" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">nPr / nCr</text>
 <text x="1060" y="779" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <rect x="552" y="789" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="789" width="9" height="27" rx="0" fill="#7a80a1" stroke="none"/>
-<circle cx="576" cy="802.5" r="7.5" fill="#7a80a1"/>
+<rect x="552" y="789" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="802.5" r="7.5" fill="#66738c"/>
 <text x="591" y="809" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">复数</text>
 <g>
 <rect x="552" y="816" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="816" width="4" height="29" rx="0" fill="#7a80a1" stroke="none"/>
-<circle cx="569" cy="831" r="5" fill="white" stroke="#7a80a1" stroke-width="1.6"/>
+<rect x="552" y="816" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="831" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="836" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">写法</text>
 <text x="700" y="836" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">i / r∠θ</text>
 <text x="1060" y="835" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g>
 <rect x="552" y="845" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="845" width="4" height="29" rx="0" fill="#7a80a1" stroke="none"/>
-<circle cx="569" cy="860" r="5" fill="white" stroke="#7a80a1" stroke-width="1.6"/>
+<rect x="552" y="845" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="860" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="865" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">取一部分</text>
 <text x="700" y="865" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">实部 / 虚部 / 模 / 辐角 / 共轭</text>
 <text x="1060" y="864" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g>
 <rect x="552" y="874" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="874" width="4" height="29" rx="0" fill="#7a80a1" stroke="none"/>
-<circle cx="569" cy="889" r="5" fill="white" stroke="#7a80a1" stroke-width="1.6"/>
+<rect x="552" y="874" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="889" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="894" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">复球谐</text>
 <text x="700" y="894" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">实球谐的复数变体</text>
 </g>
 <rect x="552" y="903" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="903" width="9" height="27" rx="0" fill="#8d7a6c" stroke="none"/>
-<circle cx="576" cy="916.5" r="7.5" fill="#8d7a6c"/>
+<rect x="552" y="903" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="916.5" r="7.5" fill="#66738c"/>
 <text x="591" y="923" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">微积分</text>
 <g data-demo="40,0" aria-label="试一试逐项">
 <rect x="552" y="930" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="930" width="4" height="29" rx="0" fill="#8d7a6c" stroke="none"/>
-<circle cx="569" cy="945" r="5" fill="#8d7a6c" stroke="#8d7a6c" stroke-width="1.6"/>
+<rect x="552" y="930" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="945" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="950" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">逐项</text>
 <text x="700" y="950" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Σ / Π</text>
 <text x="1060" y="949" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="41,0" aria-label="试一试数值微积分">
 <rect x="552" y="959" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="959" width="4" height="29" rx="0" fill="#8d7a6c" stroke="none"/>
-<circle cx="569" cy="974" r="5" fill="#8d7a6c" stroke="#8d7a6c" stroke-width="1.6"/>
+<rect x="552" y="959" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="974" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="979" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">数值微积分</text>
 <text x="700" y="979" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">∫ 定积分 / d/dx 某点导数</text>
 <text x="1060" y="978" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="42,0" aria-label="试一试求根">
 <rect x="552" y="988" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="988" width="4" height="29" rx="0" fill="#8d7a6c" stroke="none"/>
-<circle cx="569" cy="1003" r="5" fill="#8d7a6c" stroke="#8d7a6c" stroke-width="1.6"/>
+<rect x="552" y="988" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1003" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1008" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">求根</text>
 <text x="700" y="1008" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">SOLVE，从初值找一个</text>
 <text x="1060" y="1007" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g>
 <rect x="552" y="1017" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1017" width="4" height="29" rx="0" fill="#8d7a6c" stroke="none"/>
-<circle cx="569" cy="1032" r="5" fill="white" stroke="#8d7a6c" stroke-width="1.6"/>
+<rect x="552" y="1017" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1032" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1037" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">函数表</text>
 <text x="700" y="1037" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">x 从…到…，步长</text>
 <text x="1060" y="1036" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g>
 <rect x="552" y="1046" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1046" width="4" height="29" rx="0" fill="#8d7a6c" stroke="none"/>
-<circle cx="569" cy="1061" r="5" fill="white" stroke="#8d7a6c" stroke-width="1.6"/>
+<rect x="552" y="1046" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1061" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1066" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">数列</text>
 <text x="700" y="1066" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">仓主新加，形式没定</text>
 </g>
 <rect x="552" y="1075" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="1075" width="9" height="27" rx="0" fill="#728b77" stroke="none"/>
-<circle cx="576" cy="1088.5" r="7.5" fill="#728b77"/>
+<rect x="552" y="1075" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="1088.5" r="7.5" fill="#66738c"/>
 <text x="591" y="1095" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">统计学</text>
 <g>
 <rect x="552" y="1102" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1102" width="4" height="29" rx="0" fill="#728b77" stroke="none"/>
-<circle cx="569" cy="1117" r="5" fill="white" stroke="#728b77" stroke-width="1.6"/>
+<rect x="552" y="1102" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1117" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1122" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">一组数</text>
 <text x="700" y="1122" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">个数 / 和 / 平均 / 标准差 / 最值</text>
 <text x="1060" y="1121" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g>
 <rect x="552" y="1131" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1131" width="4" height="29" rx="0" fill="#728b77" stroke="none"/>
-<circle cx="569" cy="1146" r="5" fill="white" stroke="#728b77" stroke-width="1.6"/>
+<rect x="552" y="1131" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1146" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1151" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">两组数与回归</text>
 <text x="700" y="1151" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">直线、二次、对数、指数等七种</text>
 <text x="1060" y="1150" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="45,0" aria-label="试一试正态分布">
 <rect x="552" y="1160" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1160" width="4" height="29" rx="0" fill="#728b77" stroke="none"/>
-<circle cx="569" cy="1175" r="5" fill="#728b77" stroke="#728b77" stroke-width="1.6"/>
+<rect x="552" y="1160" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1175" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1180" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">正态分布</text>
 <text x="700" y="1180" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">P / Q / R</text>
 <text x="1060" y="1179" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <rect x="552" y="1189" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="1189" width="9" height="27" rx="0" fill="#6c869f" stroke="none"/>
-<circle cx="576" cy="1202.5" r="7.5" fill="#6c869f"/>
+<rect x="552" y="1189" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="1202.5" r="7.5" fill="#66738c"/>
 <text x="591" y="1209" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">矢量和矩阵</text>
 <g>
 <rect x="552" y="1216" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1216" width="4" height="29" rx="0" fill="#6c869f" stroke="none"/>
-<circle cx="569" cy="1231" r="5" fill="white" stroke="#6c869f" stroke-width="1.6"/>
+<rect x="552" y="1216" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1231" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1236" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">向量</text>
 <text x="700" y="1236" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">点乘 / 叉乘 / 长度</text>
 <text x="1060" y="1235" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="94,0" aria-label="试一试矩阵">
 <rect x="552" y="1245" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1245" width="4" height="29" rx="0" fill="#6c869f" stroke="none"/>
-<circle cx="569" cy="1260" r="5" fill="white" stroke="#6c869f" stroke-width="1.6"/>
+<rect x="552" y="1245" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1260" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1265" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">矩阵</text>
 <text x="700" y="1265" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">乘 / 行列式 / 转置 / 逆</text>
 <text x="1060" y="1264" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <rect x="552" y="1274" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="1274" width="9" height="27" rx="0" fill="#987c73" stroke="none"/>
-<circle cx="576" cy="1287.5" r="7.5" fill="#987c73"/>
+<rect x="552" y="1274" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="1287.5" r="7.5" fill="#66738c"/>
 <text x="591" y="1294" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">理化生</text>
 <g data-demo="46,0" aria-label="试一试物理化学常数">
 <rect x="552" y="1301" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1301" width="4" height="29" rx="0" fill="#987c73" stroke="none"/>
-<circle cx="569" cy="1316" r="5" fill="#987c73" stroke="#987c73" stroke-width="1.6"/>
+<rect x="552" y="1301" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1316" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1321" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">物理化学常数</text>
 <text x="700" y="1321" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">991 有 40 个</text>
 <text x="1060" y="1320" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="47,0" aria-label="试一试单位换算">
 <rect x="552" y="1330" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1330" width="4" height="29" rx="0" fill="#987c73" stroke="none"/>
-<circle cx="569" cy="1345" r="5" fill="#987c73" stroke="#987c73" stroke-width="1.6"/>
+<rect x="552" y="1330" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1345" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1350" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">单位换算</text>
 <text x="700" y="1350" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">991 有 40 条</text>
 <text x="1060" y="1349" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g data-demo="87,0" aria-label="试一试激活函数和兄弟">
 <rect x="552" y="1359" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1359" width="4" height="51" rx="0" fill="#987c73" stroke="none"/>
-<circle cx="569" cy="1374" r="5" fill="#987c73" stroke="#987c73" stroke-width="1.6"/>
+<rect x="552" y="1359" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1374" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1379" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">激活函数和兄弟</text>
 <text x="700" y="1379" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">神经 / 生化 / 金融 / 机械 / 材料</text>
 <text x="700" y="1401" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">生态</text>
 </g>
 <rect x="552" y="1410" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="1410" width="9" height="27" rx="0" fill="#837e99" stroke="none"/>
-<circle cx="576" cy="1423.5" r="7.5" fill="#837e99"/>
+<rect x="552" y="1410" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="1423.5" r="7.5" fill="#66738c"/>
 <text x="591" y="1430" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">随机数与密码学</text>
 <g data-demo="53,0" aria-label="试一试随机数">
 <rect x="552" y="1437" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1437" width="4" height="29" rx="0" fill="#837e99" stroke="none"/>
-<circle cx="569" cy="1452" r="5" fill="#837e99" stroke="#837e99" stroke-width="1.6"/>
+<rect x="552" y="1437" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1452" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1457" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">随机数</text>
 <text x="700" y="1457" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">随机整数 / 随机小数</text>
 <text x="1060" y="1456" font-size="12" fill="#44576a" font-weight="600" text-anchor="end">991</text>
 </g>
 <g>
 <rect x="552" y="1466" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1466" width="4" height="29" rx="0" fill="#837e99" stroke="none"/>
+<rect x="552" y="1466" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
 <text x="569" y="1486" font-size="14" fill="#44576a" font-weight="700" text-anchor="middle">C</text>
 <text x="582" y="1486" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">种子、hash、base64、RSA</text>
 <text x="802" y="1486" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">留给 Codex</text>
 </g>
 <rect x="552" y="1495" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="1495" width="9" height="27" rx="0" fill="#7e8683" stroke="none"/>
-<circle cx="576" cy="1508.5" r="7.5" fill="#7e8683"/>
+<rect x="552" y="1495" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="1508.5" r="7.5" fill="#66738c"/>
 <text x="591" y="1515" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">991 之外</text>
 <g data-demo="36,0" aria-label="试一试着色器常用">
 <rect x="552" y="1522" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1522" width="4" height="29" rx="0" fill="#7e8683" stroke="none"/>
-<circle cx="569" cy="1537" r="5" fill="#7e8683" stroke="#7e8683" stroke-width="1.6"/>
+<rect x="552" y="1522" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1537" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1542" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">着色器常用</text>
 <text x="700" y="1542" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">lerp / step / smoothstep</text>
 </g>
 <g data-demo="48,0" aria-label="试一试特殊函数">
 <rect x="552" y="1551" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1551" width="4" height="29" rx="0" fill="#7e8683" stroke="none"/>
-<circle cx="569" cy="1566" r="5" fill="#7e8683" stroke="#7e8683" stroke-width="1.6"/>
+<rect x="552" y="1551" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1566" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1571" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">特殊函数</text>
 <text x="700" y="1571" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Γ / Β / erf / 贝塞尔 / 实球谐</text>
 </g>
 <g>
 <rect x="552" y="1580" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1580" width="4" height="29" rx="0" fill="#7e8683" stroke="none"/>
+<rect x="552" y="1580" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
 <text x="569" y="1600" font-size="14" fill="#44576a" font-weight="700" text-anchor="middle">C</text>
 <text x="582" y="1600" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">张量和缩并</text>
 <text x="700" y="1600" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">留给 Codex</text>
@@ -845,87 +845,87 @@
 <text x="1093" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">面向对象与协程</text>
 <text x="1587" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">2 个展位</text>
 <rect x="1082" y="101" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="1082" y="101" width="9" height="27" rx="0" fill="#7a6fd8" stroke="none"/>
-<circle cx="1106" cy="114.5" r="7.5" fill="#7a6fd8"/>
+<rect x="1082" y="101" width="9" height="27" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="1106" cy="114.5" r="7.5" fill="#ffab19"/>
 <text x="1121" y="121" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">生命周期</text>
 <g data-demo="55,0" aria-label="试一试上场时">
 <rect x="1082" y="128" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="1082" y="128" width="4" height="29" rx="0" fill="#7a6fd8" stroke="none"/>
-<circle cx="1099" cy="143" r="5" fill="#7a6fd8" stroke="#7a6fd8" stroke-width="1.6"/>
+<rect x="1082" y="128" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="1099" cy="143" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="1112" y="148" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">上场时</text>
 <text x="1230" y="148" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">角色或场景上场</text>
 </g>
 <g data-demo="68,0" aria-label="试一试生成">
 <rect x="1082" y="157" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="1082" y="157" width="4" height="29" rx="0" fill="#7a6fd8" stroke="none"/>
-<circle cx="1099" cy="172" r="5" fill="#7a6fd8" stroke="#7a6fd8" stroke-width="1.6"/>
+<rect x="1082" y="157" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="1099" cy="172" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="1112" y="177" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">生成</text>
 <text x="1230" y="177" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">我的位置 / 相对位置 / 绝对位置</text>
 </g>
 <g data-demo="69,0" aria-label="试一试删除此克隆体">
 <rect x="1082" y="186" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="1082" y="186" width="4" height="29" rx="0" fill="#7a6fd8" stroke="none"/>
-<circle cx="1099" cy="201" r="5" fill="#7a6fd8" stroke="#7a6fd8" stroke-width="1.6"/>
+<rect x="1082" y="186" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="1099" cy="201" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="1112" y="206" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">删除此克隆体</text>
 <text x="1230" y="206" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">移除正在运行的克隆体</text>
 </g>
 <g data-demo="70,0" aria-label="试一试上场与下场">
 <rect x="1082" y="215" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="1082" y="215" width="4" height="29" rx="0" fill="#7a6fd8" stroke="none"/>
-<circle cx="1099" cy="230" r="5" fill="#7a6fd8" stroke="#7a6fd8" stroke-width="1.6"/>
+<rect x="1082" y="215" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="1099" cy="230" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="1112" y="235" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">上场与下场</text>
 <text x="1230" y="235" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">上场 / 下场</text>
 </g>
 <g data-demo="71,0" aria-label="试一试切换场景">
 <rect x="1082" y="244" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="1082" y="244" width="4" height="29" rx="0" fill="#7a6fd8" stroke="none"/>
-<circle cx="1099" cy="259" r="5" fill="#7a6fd8" stroke="#7a6fd8" stroke-width="1.6"/>
+<rect x="1082" y="244" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="1099" cy="259" r="5" fill="#ffab19" stroke="#ffab19" stroke-width="1.6"/>
 <text x="1112" y="264" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">切换场景</text>
 <text x="1230" y="264" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">更换正在演出的场景</text>
 </g>
 <g>
 <rect x="1082" y="273" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="1082" y="273" width="4" height="29" rx="0" fill="#7a6fd8" stroke="none"/>
-<circle cx="1099" cy="288" r="5" fill="white" stroke="#7a6fd8" stroke-width="1.6"/>
+<rect x="1082" y="273" width="4" height="29" rx="0" fill="#ffab19" stroke="none"/>
+<circle cx="1099" cy="288" r="5" fill="white" stroke="#ffab19" stroke-width="1.6"/>
 <text x="1112" y="293" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">……的……</text>
 <text x="1230" y="293" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">别的角色的坐标和变量（accessor）</text>
 </g>
 <rect x="1082" y="302" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="1082" y="302" width="9" height="27" rx="0" fill="#e3ae0b" stroke="none"/>
-<circle cx="1106" cy="315.5" r="7.5" fill="#e3ae0b"/>
+<rect x="1082" y="302" width="9" height="27" rx="0" fill="#ffbf00" stroke="none"/>
+<circle cx="1106" cy="315.5" r="7.5" fill="#ffbf00"/>
 <text x="1121" y="322" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">协程和消息</text>
 <g data-demo="49,0" aria-label="试一试等待">
 <rect x="1082" y="329" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="1082" y="329" width="4" height="29" rx="0" fill="#e3ae0b" stroke="none"/>
-<circle cx="1099" cy="344" r="5" fill="#e3ae0b" stroke="#e3ae0b" stroke-width="1.6"/>
+<rect x="1082" y="329" width="4" height="29" rx="0" fill="#ffbf00" stroke="none"/>
+<circle cx="1099" cy="344" r="5" fill="#ffbf00" stroke="#ffbf00" stroke-width="1.6"/>
 <text x="1112" y="349" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">等待</text>
 <text x="1230" y="349" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">秒数 / 条件 / 下一次广播</text>
 </g>
 <g data-demo="52,0" aria-label="试一试允许打断">
 <rect x="1082" y="358" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="1082" y="358" width="4" height="29" rx="0" fill="#e3ae0b" stroke="none"/>
-<circle cx="1099" cy="373" r="5" fill="#e3ae0b" stroke="#e3ae0b" stroke-width="1.6"/>
+<rect x="1082" y="358" width="4" height="29" rx="0" fill="#ffbf00" stroke="none"/>
+<circle cx="1099" cy="373" r="5" fill="#ffbf00" stroke="#ffbf00" stroke-width="1.6"/>
 <text x="1112" y="378" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">允许打断</text>
 <text x="1230" y="378" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">收到指定广播就放弃这一段</text>
 </g>
 <g data-demo="50,0" aria-label="试一试收到消息时">
 <rect x="1082" y="387" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="1082" y="387" width="4" height="29" rx="0" fill="#e3ae0b" stroke="none"/>
-<circle cx="1099" cy="402" r="5" fill="#e3ae0b" stroke="#e3ae0b" stroke-width="1.6"/>
+<rect x="1082" y="387" width="4" height="29" rx="0" fill="#ffbf00" stroke="none"/>
+<circle cx="1099" cy="402" r="5" fill="#ffbf00" stroke="#ffbf00" stroke-width="1.6"/>
 <text x="1112" y="407" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">收到消息时</text>
 <text x="1230" y="407" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">启动一段接收脚本</text>
 </g>
 <g data-demo="51,0" aria-label="试一试广播">
 <rect x="1082" y="416" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="1082" y="416" width="4" height="29" rx="0" fill="#e3ae0b" stroke="none"/>
-<circle cx="1099" cy="431" r="5" fill="#e3ae0b" stroke="#e3ae0b" stroke-width="1.6"/>
+<rect x="1082" y="416" width="4" height="29" rx="0" fill="#ffbf00" stroke="none"/>
+<circle cx="1099" cy="431" r="5" fill="#ffbf00" stroke="#ffbf00" stroke-width="1.6"/>
 <text x="1112" y="436" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">广播</text>
 <text x="1230" y="436" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">发送 / 并等待 / 只给自己</text>
 </g>
 <g data-demo="86,0" aria-label="试一试舞台读数">
 <rect x="1082" y="445" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="1082" y="445" width="4" height="29" rx="0" fill="#e3ae0b" stroke="none"/>
-<circle cx="1099" cy="460" r="5" fill="#e3ae0b" stroke="#e3ae0b" stroke-width="1.6"/>
+<rect x="1082" y="445" width="4" height="29" rx="0" fill="#ffbf00" stroke="none"/>
+<circle cx="1099" cy="460" r="5" fill="#ffbf00" stroke="#ffbf00" stroke-width="1.6"/>
 <text x="1112" y="465" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">舞台读数</text>
 <text x="1230" y="465" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示广播 / 隐藏广播</text>
 </g>

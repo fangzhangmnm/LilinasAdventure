@@ -377,9 +377,9 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .source .help { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
 
 /* the page where a block is made */
-.procedure .face { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 12px; border-radius: 12px; background: #e8505b; }
+.procedure .face { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 12px; border-radius: 12px; }
 .procedure .chip { display: inline-flex; align-items: center; height: 40px; max-width: 100%; }
-.procedure .chip input { font: inherit; font-size: 16px; height: 36px; min-width: 0; padding: 0 10px; box-sizing: content-box; border: 0; border-radius: 6px; background: #d43f4a; color: #fff; -webkit-user-select: text; user-select: text; }
+.procedure .chip input { font: inherit; font-size: 16px; height: 36px; min-width: 0; padding: 0 10px; box-sizing: content-box; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .14); color: #fff; -webkit-user-select: text; user-select: text; }
 .procedure .chip.value input { border-radius: 18px; background: #fff; color: var(--ink); }
 .procedure .chip.boolean input { padding: 0 18px; border-radius: 0; background: #fff; color: var(--ink); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%); }
 .procedure .drop { width: 30px; height: 40px; border: 0; background: none; color: #fff; font-size: 20px; }

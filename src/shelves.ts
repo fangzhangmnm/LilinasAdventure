@@ -1,7 +1,7 @@
 // What is in the palette, and where: suppliers, each with its stands, each with rows of blocks that can take each other's place. As the owner said it on
 // 2026-12-29 (ai-docs/talk/20261229-palette.md); ai-docs/golden shows the whole of it and its generator says when that and this are not the same.
-// A stand has a colour, and a block has the colour of the stand it is at home in, wherever else it is shown. Two suppliers may use the same colour, and each
-// has a manner of its own: the sciences are in greys.
+// A stand has a colour, and a block has the colour of the stand it is at home in, wherever else it is shown. The colour says where a block comes from,
+// so stands of one origin share it: all of the sciences are one grey.
 // `soon`: thought of and not made. It is there to be seen, and cannot be taken out, found by typing or saved.
 // No Blockly in here: what the blocks are is in block-defs.ts. The blocks a person made come in where `own` stands (procedure-blocks.ts).
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
@@ -17,14 +17,20 @@ export type Stand = keyof typeof STANDS;
 export interface Shelf { key: Stand; contents: Item[] }
 export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 
-/** Whose colour is whose. */
+/** Where a block comes from: that is what its colour says (ai-docs/golden/04-UI规范之积木.svg). The first nine are Scratch's, but for `operator`; `science` is one colour for all of it. */
+export const ORIGINS = {
+  motion: "#4c97ff", looks: "#9966ff", sound: "#cf63cf", event: "#ffbf00", control: "#ffab19", sensing: "#5cb1d6", operator: "#2fae93", variable: "#ff8c1a", custom: "#ff6680",
+  shared: "#b8324a", science: "#66738c", embedded: "#5f7285",
+} as const;
+const O = ORIGINS;
+/** Whose colour is whose. Stands of one origin have one colour and stay stands of their own. */
 export const STANDS = {
-  talk: "#35ab8e", motion: "#4c8ff0", looks: "#9270e6", touch: "#e8716b", camera: "#e0608a", input: "#4aa8cf", sound: "#cc62c8",
-  control: "#f29c27", state: "#f07f2e", logic: "#4fb45c", words: "#2fa593", custom: "#e8505b",
-  life: "#7a6fd8", message: "#e3ae0b",
-  arithmetic: "#7b8897", algebra: "#8b8474", trigonometry: "#6c8d89", counting: "#917f8b", complex: "#7a80a1", calculus: "#8d7a6c",
-  statistics: "#728b77", matrices: "#6c869f", nature: "#987c73", random: "#837e99", beyond: "#7e8683",
-  embedded: "#5f7285",
+  talk: O.looks, motion: O.motion, looks: O.looks, touch: O.sensing, camera: O.looks, input: O.sensing, sound: O.sound,
+  control: O.control, state: O.variable, logic: O.operator, words: O.operator, custom: O.custom,
+  life: O.control, message: O.event,
+  arithmetic: O.science, algebra: O.science, trigonometry: O.science, counting: O.science, complex: O.science, calculus: O.science,
+  statistics: O.science, matrices: O.science, nature: O.science, random: O.science, beyond: O.science,
+  embedded: O.embedded,
 } as const;
 
 export const SOON = "LA_SOON";
