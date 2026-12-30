@@ -81,7 +81,7 @@ rules.forEach((s,i)=>{o+=`<circle cx="${X+5}" cy="${908+i*30}" r="3.5" fill="${C
 o+=`<path d="M48 ${H-104}H${W-48}" stroke="#d9d6cc"/>`+t(48,H-66,'新加一种控件之前',{size:18,weight:700})+t(230,H-66,'先看它属于填、挑、拿、点里的哪一种，用那一种已有的画法。按钮不用白底：白底看上去像可以打字。',{size:17})+t(48,H-34,'颜色都从积木的底色算：凸的亮一档，凹的深一档，边再深一档。没有渐变，没有虚影。',{size:17,fill:'#6b6a64'});
 
 // ==== 下半页：形状、类型图标、颜色。早期，会很快吃书 ====
-const grey='#6b6a64',S2=1196,VEND='#1f7f86';
+const grey='#6b6a64',S2=1196,VEND='#a0522d';
 o+=rect(0,1130,W,TALL-1130,0,'#f3f1ea')+t(48,S2,'形状和颜色',{size:32,weight:700})+`<g transform="rotate(-2 372 ${S2-11})">`+rect(244,S2-34,236,38,6,'none','#c2412d','stroke-width="2.5"')+t(362,S2-8,'早期，会很快吃书',{size:21,fill:'#c2412d',weight:700,anchor:'middle'})+'</g>';
 o+=t(48,S2+48,'语言里越严的规则，用越显眼的信道。',{size:22,weight:700})+t(436,S2+48,'颜色例外：图好认、好看，让它说来历。',{size:18,fill:grey});
 // 小图标，18 × 18，左上角 (x, y)
@@ -114,8 +114,8 @@ const variable=(whose,colour,s,ic,o=0)=>(x,m)=>{
 /** 一块指令，外来的里面描一圈白 */
 const order=(c,s,foreign,ic)=>(x,m)=>{const iw=ic?26:0,w=width(s,16)+28+iw,d=`M${x} ${m-19}q0 -4 4 -4${NOTCH}H${x+w-4}q4 0 4 4V${m+17}q0 4 -4 4H${x+4}q-4 0 -4 -4Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(/^#/.test(c)?c:'#7a4a9a',.78)}"/>`+(foreign?ring(d,c):'')+(ic?ic(x+14,m+5):'')+t(x+14+iw,m+10.5,s,{size:16,fill:'#fff',weight:700}),w]};
 const at=(p,x,m)=>p(x,m)[0];
-// Scratch 3 的配色
-const SC={动作:'#4c97ff',外观:'#9966ff',声音:'#cf63cf',事件:'#ffbf00',控制:'#ffab19',侦测:'#5cb1d6',运算:'#59c059',变量:'#ff8c1a',自制积木:'#ff6680'},OWN=SC.变量,ALL='#b8324a',MINE=SC.自制积木,SCI='#66738c';
+// Scratch 3 的配色，只有运算改成青绿（Scratch 是 #59c059）
+const SC={动作:'#4c97ff',外观:'#9966ff',声音:'#cf63cf',事件:'#ffbf00',控制:'#ffab19',侦测:'#5cb1d6',运算:'#2fae93',变量:'#ff8c1a',自制积木:'#ff6680'},OWN=SC.变量,ALL='#b8324a',MINE=SC.自制积木,SCI='#66738c';
 const tag=(x,y,s,c)=>rect(x,y-15,width(s,13)+14,21,10,'none',c)+t(x+7,y,s,{size:13,fill:c,weight:700});
 const NOW='#3d7a4b',PLAN='#8a5a14',SX=48;
 // ---- 总原则：信道从显眼到不显眼，规则从严到松
@@ -157,12 +157,12 @@ o+=big([D(0),word('² + 1')],true)(SX,y+48)[0]+t(SX,y+100,'平时全用圆点。
 o+=big([D(0),word('×'),big([D(3),word('+'),D(0)])],true)(330,y+48)[0]+t(330,y+100,'套在一起又重名，里面那个才换一种点。',{size:16});
 DOTS.slice(0,5).forEach((_,i)=>{o+=variable('哑',dark(SCI,.82),'',null,i)(720+i*38,y+48)[0]});
 o+=t(720,y+100,'依次用这几种，按套了几层算，不用存。',{size:16});
-o+=t(1130,y+38,'搁置：儿童风的点、每个一种颜色',{size:16,fill:grey})+t(1130,y+64,'观望：收起来只剩一个点',{size:16,fill:grey})+t(1130,y+100,'计算图、张量网络以后用别的机制画，不走这里。',{size:16,fill:grey});
+o+=t(1130,y+38,'搁置：儿童风的点、每个一种颜色',{size:16,fill:grey})+t(1130,y+64,'在谈：收起来只剩一个点，要连线',{size:16,fill:grey})+t(1130,y+100,'计算图、张量网络以后用别的机制画，不走这里。',{size:16,fill:grey});
 // ---- 颜色
 y+=172;
 o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'方向定了，程序还没改',PLAN);
 const stand=(k)=>zh.stands[k];
-o+=t(SX,y+44,'第一方：照 Scratch 的九种，加一种全局的深红',{size:18,weight:700});
+o+=t(SX,y+44,'第一方：照 Scratch 的九种，运算改青绿，加一种全局的深红',{size:18,weight:700});
 [['动作',['motion']],['外观',['looks','talk','camera']],['声音',['sound']],['事件',['message']],['控制',['control','life']],['侦测',['input','touch']],['运算',['logic','words']],['变量',['state']],['自制积木',['custom']],['全局',null]].forEach(([n,ks],i)=>{
  const c=SC[n]??ALL,x=SX+(i%2)*400,m=y+84+Math.floor(i/2)*50;o+=rect(x,m-18,112,36,6,c,dark(c,.78))+t(x+56,m+5.5,n,{size:16,fill:'#fff',weight:700,anchor:'middle'})+t(x+128,m+6,ks?ks.map(stand).join('、')+(n==='声音'?'、震动':''):'全局变量',{size:16,fill:grey})});
 o+=t(SX,y+348,'灰字是现在的展位。展位还是分开的，只合并颜色。',{size:16,fill:grey});
@@ -171,5 +171,5 @@ const KX=930,valueOf=(c,q)=>(x,m)=>{const w=width(q,16)+24,d=`M${x+8} ${m-16}h${
 o+=`<path d="M900 ${y-12}V${y+368}" stroke="#d3cfc2"/>`+t(KX,y+44,'外来的：里面描一圈白，颜色随那一家',{size:18,weight:700});
 [[valueOf(SCI,'算术平均'),variable('外来',SCI,'泡利 y'),'科学计算算外来的，十一个展位一种颜色，不带图标'],[order(VEND,'点亮小灯',true,leaf),variable('外来',VEND,'温度',(x,y)=>[leaf(x,y+9),18]),'指令和变量可以带自家的图标，也可以不带'],[order('url(#rainbow)','撒星星',true),variable('外来','url(#rainbow)','魔力'),'有白圈就不怕撞色，彩虹也行。同一家套在一起，只描最外面一圈']].forEach(([a,b,why],i)=>{const m=y+84+i*54;const [g,w]=a(KX,m);o+=g+at(b,KX+w+10,m)+t(KX+262,m+6,why,{size:16})});
 {const m=y+262;o+=`<path d="M${KX} ${m-38}H1712" stroke="#dcd8cc"/>`+t(KX,m,'2D 和 3D 都是接上来的引擎：同色，各带图标',{size:18,weight:700});const flat=(x,m)=>`<rect x="${x+1.5}" y="${m-7}" width="15" height="14" rx="1.5" fill="none" stroke="#fff" stroke-width="1.9"/>`;let x=KX;for(const p of [order(SC.动作,'移动 10 步',false,flat),order(SC.动作,'移动 10 步',false,cube),order(SC.控制,'等 1 秒')]){const [g,w]=p(x,m+38);o+=g;x+=w+12}o+=t(x+6,m+48,'语言自己的不带图标',{size:16});}
-o+=t(KX,y+362,'没定：运算用什么绿；输入和声音两个引擎共用，要不要图标。',{size:16,fill:'#8a5a14'});
+o+=t(KX,y+362,'没定：输入和声音两个引擎共用，要不要图标。',{size:16,fill:'#8a5a14'});
 writeFileSync(new URL('./04-UI规范之积木.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${TALL}" width="${W}" height="${TALL}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>UI规范之积木</title>\n${o}\n</svg>\n`);
