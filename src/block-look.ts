@@ -6,11 +6,13 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
+import { RING, TICK, teeth } from "./control-looks.ts";
 import { refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { isBoard as boardType } from "./project.ts";
+import { originOf } from "./shelves.ts";
 
-const Z = Blockly.zelos;
+const Z = Blockly.zelos, { createSvgElement } = Blockly.utils.dom, { Svg } = Blockly.utils;
 export const RENDERER = "lilina";
 
 /** How far the inside of a loop is moved in with bars, and the notch that holds a block to the next one: where it starts and how
@@ -35,10 +37,8 @@ function endsBody(b: Blockly.BlockSvg): boolean {
 
 /** A row of 32-unit fields and sockets, with 4 above and 4 below. */
 const HEIGHT = 40;
-/** Which shape a value has says what kind of value it is. All there is to that is this table: by what Blockly checks (output, setCheck), and the rest. */
-const SHAPE_OF: Readonly<Record<string, "round" | "pointed">> = { Boolean: "pointed" }, OTHERWISE = "round";
-/** Without bars: how far the corners or the tips go in, and what is left between the edge and words, a value of its own shape, another value. In Scratch both ends are half as wide as the block is high. */
-const ENDS = { round: { cap: 8, words: 8, same: 4, other: 6 }, pointed: { cap: 10, words: 12, same: 8, other: 12 } };
+/** Without bars: how far the corners go in, and what is left between the edge and words, another value. In Scratch both ends are half as wide as the block is high. A question has the shape of any other value; an empty socket that asks for one says so with a tick. */
+const ENDS = { cap: 8, words: 8, value: 4 };
 /** A number or a text that is written in is at least this much wider than its two ends: a finger has to hit it. */
 const FINGER = 16;
 
@@ -62,11 +62,10 @@ class Info extends LinesInfo {
     const T = Blockly.blockRendering.Types, out = this.outputConnection;
     if (bars || !elem || !out) return super.getNegativeSpacing_(elem);
     if (this.inputRows.length > 1) return 0;
-    const kind = out.shape.type === this.constants_.SHAPES.HEXAGONAL ? "pointed" : "round", { cap, words, same, other } = ENDS[kind];
+    const { cap, words, value } = ENDS;
     if (T.isField(elem)) return cap - (bareMenu((elem as Blockly.blockRendering.Field).field) ? 0 : words); // that one has 8 of its own at each end
     if (!T.isInlineInput(elem)) return super.getNegativeSpacing_(elem);
-    const { connectedBlock: held, shape } = elem as Blockly.blockRendering.InlineInput, inner = held ? (held.pathObject as Blockly.zelos.PathObject).outputShapeType : (shape as { type: number }).type;
-    return cap - (inner === out.shape.type ? same : other);
+    return cap - value;
   }
   /** What is written on the head of a board stands between its shoulders. */
   protected override addElemSpacing_(): void {
@@ -101,14 +100,54 @@ function layer(b: Blockly.BlockSvg): number {
   return p && !b.isShadow() && p.getColour() === b.getColour() ? layer(p) + 1 : 0;
 }
 
+/** Whether it has a white line inside its edge: one of that origin that is in no other value of the same one. */
+function ringed(b: Blockly.BlockSvg): boolean {
+  const origin = originOf(b.getStyleName());
+  if (!origin?.ring || b.isShadow() || b.isInsertionMarker()) return false;
+  for (let p = b.outputConnection?.isConnected() ? b.getParent() : null; p; p = p.outputConnection?.isConnected() ? p.getParent() : null) if (originOf(p.getStyleName()) === origin) return false;
+  return true;
+}
+let rings = 0;
 class Path extends Z.PathObject {
+  private ticks: SVGPathElement | null = null;
+  private ring: SVGGElement | null = null;
+  /** Where the empty sockets for questions have their middle. */
+  tick(at: readonly { x: number; y: number }[]): void {
+    if (!at.length) { this.ticks?.remove(); this.ticks = null; return; }
+    this.ticks ??= createSvgElement(Svg.PATH, { class: "la-tick" }, this.svgRoot);
+    this.ticks.setAttribute("d", at.map(({ x, y }) => `M ${x} ${y} ${TICK}`).join(" "));
+  }
+  /** Over everything that is in the block: a value in it is as high as it is, and would cut the line in two. */
+  frame(b: Blockly.BlockSvg): void {
+    if (!ringed(b)) { this.ring?.remove(); this.ring = null; return; }
+    if (!this.ring) {
+      const id = `la-ring-${++rings}`, clip = createSvgElement(Svg.CLIPPATH, { id }, this.ring = createSvgElement(Svg.G, { class: "la-ring" }));
+      createSvgElement(Svg.PATH, {}, clip);
+      const inside = createSvgElement(Svg.G, { "clip-path": `url(#${id})` }, this.ring);
+      createSvgElement(Svg.PATH, { stroke: "#fff", "stroke-width": 2 * RING.to }, inside);
+      createSvgElement(Svg.PATH, { stroke: b.getColour(), "stroke-width": 2 * RING.from }, inside);
+    }
+    for (const p of this.ring.querySelectorAll("path")) p.setAttribute("d", this.svgPath.getAttribute("d") ?? "");
+    this.svgRoot.append(this.ring);
+  }
   override applyColour(block: Blockly.BlockSvg): void {
     super.applyColour(block);
     if (layer(block) % 2) this.svgPath.setAttribute("fill", Blockly.utils.colour.blend("#000000", block.getColour(), SHADE) ?? block.getColour());
+    this.frame(block);
   }
 }
 
 class Drawer extends LinesDrawer {
+  private asks: { x: number; y: number }[] = [];
+  override drawInlineInput_(input: Blockly.blockRendering.InlineInput): void {
+    super.drawInlineInput_(input);
+    if (!input.connectedBlock && !this.info_.isInsertionMarker && input.input.connection?.getCheck()?.includes("Boolean")) this.asks.push({ x: input.xPos + input.width / 2, y: input.centerline });
+  }
+  override draw(): void {
+    super.draw();
+    const path = this.block_.pathObject as Path;
+    path.tick(this.asks); path.frame(this.block_);
+  }
   /** A board is no script and must not look like one: over its shoulders stands a plate with its name, as wide as the board, where an event has a bow at its left end. */
   protected override drawTop_(): void {
     if (!isBoard(this.block_)) { super.drawTop_(); return; }
@@ -161,22 +200,21 @@ class Drawer extends LinesDrawer {
 }
 
 type Shape = ReturnType<Blockly.zelos.ConstantProvider["makeRounded"]>;
+type Dynamic = Extract<Shape, { isDynamic: true }>;
 class Constants extends Z.ConstantProvider {
+  /** The outline of a value whose origin has the edge of a stamp. */
+  private stamped!: Shape;
   override init(): void { this.fit(); super.init(); }
   override shapeFor(c: Blockly.RenderedConnection): ReturnType<Blockly.zelos.ConstantProvider["shapeFor"]> {
     if (c.type !== Blockly.ConnectionType.INPUT_VALUE && c.type !== Blockly.ConnectionType.OUTPUT_VALUE) return super.shapeFor(c);
-    return this.shapeOf(c.getCheck() ?? c.targetConnection?.getCheck() ?? []);
-  }
-  shapeOf(checks: readonly string[]): Shape {
-    return (checks.map((q) => SHAPE_OF[q]).find(Boolean) ?? OTHERWISE) === "pointed" ? this.HEXAGONAL! : this.ROUNDED!;
+    return c.type === Blockly.ConnectionType.OUTPUT_VALUE && originOf(c.getSourceBlock().getStyleName())?.stamp ? this.stamped : this.ROUNDED!;
   }
   private capped<T>(cap: number, make: () => T): T {
     const was = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;
     if (!bars) this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH = cap;
     try { return make(); } finally { this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH = was; }
   }
-  protected override makeHexagonal(): Shape { return this.capped(ENDS.pointed.cap, () => super.makeHexagonal()); }
-  protected override makeRounded(): Shape { return this.capped(ENDS.round.cap, () => super.makeRounded()); }
+  protected override makeRounded(): Shape { return this.capped(ENDS.cap, () => super.makeRounded()); }
   /** The measures for with or without bars. */
   fit(): void {
     const m = bars ? SCRATCH : PLAIN;
@@ -185,8 +223,9 @@ class Constants extends Z.ConstantProvider {
     this.NOTCH_WIDTH = m.notchWidth;
     this.FIELD_DROPDOWN_SVG_ARROW_PADDING = m.arrow - this.FIELD_DROPDOWN_SVG_ARROW_SIZE;
     this.NOTCH = this.makeNotch();
-    this.HEXAGONAL = this.makeHexagonal();
     this.ROUNDED = this.makeRounded();
+    const cap = ENDS.cap;
+    this.stamped = { ...(this.ROUNDED as Dynamic), width: () => cap, pathRightDown: (h) => `h ${cap} ${teeth(h, true)} h ${-cap}`, pathUp: (h) => `h ${-cap} ${teeth(h, false)} h ${cap}` };
     this.MIN_BLOCK_WIDTH = bars ? 8 : FINGER;
     this.STATEMENT_INPUT_NOTCH_OFFSET = m.notch + this.CORNER_RADIUS;
   }
@@ -199,12 +238,6 @@ class Renderer extends LinesRenderer {
   override makePathObject(root: SVGElement, style: Blockly.Theme.BlockStyle): Blockly.zelos.PathObject { return new Path(root, style, this.getConstants()); }
 }
 Blockly.blockRendering.register(RENDERER, Renderer);
-
-/** The outline of a value of this kind, for what only looks like a block. */
-export function outlineOf(checks: readonly string[], field: Blockly.Field, w: number, h: number): string {
-  const s = (field.getConstants() as Constants).shapeOf(checks) as unknown as Record<"width" | "pathRightDown" | "pathUp", (h: number) => number | string>, end = Number(s.width(h));
-  return `M ${end} 0 H ${w - end} ${s.pathRightDown(h)} H ${end} ${s.pathUp(h)} Z`;
-}
 
 /** With or without the bar that closes a loop or an if, and how far its inside is moved in. Before the workspace is made: how it starts. No block moves away for it. */
 export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {

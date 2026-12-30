@@ -1,9 +1,10 @@
 // 画「UI规范之积木」规范页。底色取程序的 STANDS，控件的画法取 src/control-looks.ts，和程序是同一份。
 // 运行：node ai-docs/golden/04-UI规范之积木.gen.mjs。Claude Code · 2026-12-29（美东）
 import { writeFileSync } from 'node:fs';
-import { ORIGINS, STANDS } from '../../src/shelves.ts';
+import { ORIGINS } from '../../src/origins.ts';
+import { STANDS } from '../../src/shelves.ts';
 import { zh } from '../../src/words/zh.ts';
-import { PRESS_HIGH, RIM_HIGH, lookOf } from '../../src/control-looks.ts';
+import { LOCK, PRESS_HIGH, RIM_HIGH, RING, TICK, lookOf, teeth } from '../../src/control-looks.ts';
 const W=1760,H=1130,TALL=2756,C=STANDS.control,V=STANDS.state,I=STANDS.input,L=STANDS.looks,R=STANDS.custom;
 const dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -14,7 +15,7 @@ const rect=(x,y,w,h,r,fill,stroke='none',more='')=>`<rect x="${x}" y="${y}" widt
 const word=(s)=>(x,m)=>[t(x,m+5.5,s,{size:16,fill:'#fff',weight:700}),width(s,16)];
 const slot=(s,round=8)=>(x,m)=>{const w=Math.max(32,width(s,15)+20);return [rect(x,m-16,w,32,round,'#fff')+t(x+w/2,m+5.5,s,{size:15,fill:'#575e75',weight:600,anchor:'middle'}),w]};
 /** 问句，或者（没有字）空的条件槽 */
-const cond=(c,s='')=>(x,m)=>{const w=s?width(s,16)+20:38;return [rect(x,m-16,w,32,8,s?I:dark(c,.75),s?dark(I,.8):'none')+(s?word(s)(x+10,m)[0]:`<path d="M${x+12} ${m}l5 5 9 -11" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`),w]};
+const cond=(c,s='')=>(x,m)=>{const w=s?width(s,16)+20:38;return [rect(x,m-16,w,32,8,s?I:dark(c,.75),s?dark(I,.8):'none')+(s?word(s)(x+10,m)[0]:`<path d="M${x+19} ${m}${TICK}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`),w]};
 const menu=(c,s)=>(x,m)=>{const w=width(s,16)+26;return [rect(x,m-16,w,32,4,c,dark(c,.72))+t(x+9,m+5.5,s,{size:16,fill:'#fff',weight:700})+`<path d="M${x+w-11} ${m+12}h7v-7z" fill="#fff"/>`,w]};
 const control=(kind,colour,s,{h=32,r=8,pad=20,ink='#fff'}={})=>(x,m)=>{const q=lookOf(kind,colour),w=Math.max(kind==='value'?44:24,[...s].length>1?width(s,16)+pad:0),box=(dy,fill,stroke,more)=>rect(x,m-h/2+dy,w,h,r,fill,stroke,more);
  return [(q.rim?box(RIM_HIGH,q.rim,q.rim,''):'')+box(0,q.face,q.edge,`fill-opacity="${q.faceOpacity}" stroke-opacity="${q.edgeOpacity}" stroke-dasharray="${q.dash}"`)+t(x+w/2,m+5.5,s,{size:16,fill:ink,weight:700,anchor:'middle'}),w]};
@@ -38,7 +39,7 @@ const LX=48,A=300,B=640;
 o+=t(LX,142,'样子',{size:15,fill:'#8a8981',weight:700})+t(A,142,'是什么',{size:15,fill:'#8a8981',weight:700})+t(B,142,'怎么画，点了会怎样',{size:15,fill:'#8a8981',weight:700});
 const kinds=[
  ['填',C,[word('等'),slot('0.5'),word('秒')],'填值的槽','白底深字，没有边。','点了打字，也能放进一块积木。'],
- ['填',C,[word('如果'),cond(C)],'空的条件槽','凹下去：比积木深，没有边，淡印一个 ✓。程序现在还是六角。','不能打字，等一个问句。'],
+ ['填',C,[word('如果'),cond(C)],'空的条件槽','凹下去：比积木深，没有边，淡印一个 ✓。','不能打字，等一个问句。'],
  ['填',V,[value('10')],'板上现在的值','白底，边是积木的深色。','点了改成别的值。'],
  ['挑',I,[word('按下'),menu(I,'空格'),word('键？')],'下拉','和积木同色，深边，右下角一个小三角。','点了从几样里挑一样。'],
  ['拿',V,[name(V,'血量')],'能拖下来的名字','凸起来：比积木亮，深边，底下露一条厚边。','拖走得到一块「血量」，原处还在。'],
@@ -118,19 +119,18 @@ CRAB=(x,m,c)=>`<ellipse cx="${x}" cy="${m+2.6}" rx="6.6" ry="4.6" ${W1}/><path d
 const ANIMALS=[BEAR,CAT,BUNNY,DUCK,FROG,FISH,SNAIL,ELEPHANT,PIG,TURTLE,WHALE,CRAB];
 let rings=0;
 /** 沿着轮廓往里 3 描一圈白：两道描边都裁在轮廓里面 */
-const ring=(d,c)=>{const id=`r${rings++}`;return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" fill="none" stroke="#fff" stroke-width="9"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5.6"/></g>`};
-// 三个齿孔。头尾留 5.15、中间留 3.05，白圈在四角和在齿孔之间就缩得一样多
-const TEETH=(k)=>`v${5.15*k}`+[3.05,3.05,5.15].map(q=>`a2.6 2.6 0 0 0 0 ${5.2*k}v${q*k}`).join(''),lock=(x,y)=>[`<rect x="${x+1}" y="${y+8}" width="12" height="9" rx="2" fill="#fff"/><path d="M${x+3.5} ${y+8}v-2.5a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.2"/>`,14];
+const ring=(d,c)=>{const id=`r${rings++}`;return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" fill="none" stroke="#fff" stroke-width="${2*RING.to}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${2*RING.from}"/></g>`};
+const lock=(x,y)=>[`<path transform="translate(${x} ${y})" d="${LOCK}" fill="#fff"/>`,14];
 /** 一块变量：whose = 哑 / 自己 / 全局 / 外来。哑变量是长圆，有名字的带第 o 种点，没有名字的是第 o 只动物；全局和外来的是邮票，外来的里面描一圈白。返回 [图, 宽] */
 const variable=(whose,colour,s,ic,o=0)=>(x,m)=>{
  const mute=whose==='哑',in1=whose==='外来',stamp=in1||whose==='全局',h=mute?30:32,l=mute?(s||ic?24:15):in1?14:10,rr=mute?(s||ic?11:15):in1?14:10,[ig,iw]=ic?ic(x+l,m-9):['',0],iw2=ic?iw+(s?6:0):0,w=Math.max(mute?30:28,l+iw2+width(s,16)+rr),a=m-h/2,b=m+h/2,r=mute?15:8;
- const c=(dx,dy)=>`a${r} ${r} 0 0 1 ${dx*r} ${dy*r}`,d=stamp?`M${x} ${a}h${w}${TEETH(1)}h${-w}${TEETH(-1)}Z`:`M${x+r} ${a}H${x+w-r}${c(1,1)}V${b-r}${c(-1,1)}H${x+r}${c(-1,-1)}V${a+r}${c(1,-1)}Z`;
+ const c=(dx,dy)=>`a${r} ${r} 0 0 1 ${dx*r} ${dy*r}`,d=stamp?`M${x} ${a}h${w}${teeth(32,true)}h${-w}${teeth(32,false)}Z`:`M${x+r} ${a}H${x+w-r}${c(1,1)}V${b-r}${c(-1,1)}H${x+r}${c(-1,-1)}V${a+r}${c(1,-1)}Z`;
  return [`<path d="${d}" fill="${colour}" stroke="${dark(/^#/.test(colour)?colour:'#7a4a9a',.68)}" stroke-width="1.2"/>`+(in1?ring(d,colour):'')+(!mute?'':s?SPOTS[o](x+14,m):ANIMALS[o](x+15,m,colour))+ig+t(x+l+iw2+(w-l-rr-iw2-width(s,16))/2,m+5.5,s,{size:16,fill:'#fff',weight:700}),w]};
 /** 一块指令，外来的里面描一圈白 */
 const order=(c,s,foreign,ic)=>(x,m)=>{const iw=ic?26:0,w=width(s,16)+28+iw,d=`M${x} ${m-19}q0 -4 4 -4${NOTCH}H${x+w-4}q4 0 4 4V${m+17}q0 4 -4 4H${x+4}q-4 0 -4 -4Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(/^#/.test(c)?c:'#7a4a9a',.78)}"/>`+(foreign?ring(d,c):'')+(ic?ic(x+14,m+5):'')+t(x+14+iw,m+10.5,s,{size:16,fill:'#fff',weight:700}),w]};
 const at=(p,x,m)=>p(x,m)[0];
 // Scratch 3 的配色，只有运算改成青绿（Scratch 是 #59c059）
-const Q=ORIGINS,SC={动作:Q.motion,外观:Q.looks,声音:Q.sound,事件:Q.event,控制:Q.control,侦测:Q.sensing,运算:Q.operator,变量:Q.variable,自制积木:Q.custom},OWN=SC.变量,ALL=Q.shared,MINE=SC.自制积木,SCI=Q.science;
+const Q=Object.fromEntries(Object.entries(ORIGINS).map(([k,v])=>[k,v.colour])),SC={动作:Q.motion,外观:Q.looks,声音:Q.sound,事件:Q.event,控制:Q.control,侦测:Q.sensing,运算:Q.operator,变量:Q.variable,自制积木:Q.custom},OWN=SC.变量,ALL=Q.shared,MINE=SC.自制积木,SCI=Q.science;
 const tag=(x,y,s,c)=>rect(x,y-15,width(s,13)+14,21,10,'none',c)+t(x+7,y,s,{size:13,fill:c,weight:700});
 const NOW='#3d7a4b',PLAN='#8a5a14',SX=48;
 // ---- 总原则：信道从显眼到不显眼，规则从严到松
@@ -143,13 +143,13 @@ const NOW='#3d7a4b',PLAN='#8a5a14',SX=48;
  rowsP.forEach(([g,n,w,h],k)=>{const m=top+56+k*52;o+=`<path d="M48 ${m-26}H1230" stroke="#dcd8cc"/>`+g(48,m)+t(300,m+6,n,{size:19,weight:700})+t(470,m+6,w,{size:17})+t(860,m+6,h,{size:17})});}
 // ---- 谁的
 let y=S2+380;
-o+=t(SX,y,'轮廓：在哪里算数',{size:24,weight:700})+tag(SX+208,y-2,'程序还没改',PLAN);
+o+=t(SX,y,'轮廓：在哪里算数',{size:24,weight:700})+tag(SX+208,y-2,'哑变量还没改，别的做了',NOW);
 [[['哑',SCI,''],['哑',MINE,'高度']],[['自己',OWN,'血量'],['自己',OWN,'x'],['自己',OWN,'重力',lock]],[['全局',ALL,'最高分'],['全局',ALL,'难度']],[['外来',VEND,'温度'],['外来',SCI,'泡利 y']]].forEach((two,k)=>{
  const top=y+24+k*88,m=top+43;o+=`<path d="M${SX} ${top}H840" stroke="#dcd8cc"/>`;let x=SX;for(const q of two){const [g,w]=variable(...q)(x,m);o+=g;x+=w+10}
  const [a,b,c]=[['哑变量：圆的，没名字的是小动物，有名字的带点','只在发它的那块积木里算数。','同一只就是同一个来源。'],['莉莉娜自己的：圆角小块','变量板上的，每个克隆各有一份。','常量也是橙色，前面加一把小锁：不能改。'],['全局的：邮票，深红','只有一份，改了大家都看得见。',''],['外来的：邮票，里面描一圈白','先导入才用得了。颜色由那一家自己定。','']][k];
  o+=t(270,m-14,a,{size:19,weight:700})+t(270,m+9,b,{size:16})+t(270,m+31,c,{size:16,fill:grey})});
 {const top=y+24+352,m=top+36;o+=`<path d="M${SX} ${top}H840" stroke="#dcd8cc"/>`+t(SX,m+6,'去掉颜色也要分得出',{size:16,fill:grey});let x=270;for(const [w0,q] of [['哑',''],['自己','x'],['全局','x'],['外来','x'],['哑','变量'],['自己','变量'],['全局','变量'],['外来','变量']]){const [g,w]=variable(w0,'#85837b',q)(x,m);o+=g;x+=w+12}}
-{const top=y+24+424,m=top+40,empty=(x)=>rect(x,m-16,38,32,8,dark(SC.控制,.75))+`<g opacity=".55">${tick(x+11,m-7,1.2)}</g>`;o+=`<path d="M${SX} ${top}H840" stroke="#dcd8cc"/>`+rect(SX,m-16,76,32,8,SC.侦测,dark(SC.侦测,.78))+t(SX+38,m+5.5,'碰到墙',{size:16,fill:'#fff',weight:700,anchor:'middle'})+empty(SX+86)+t(270,m-6,'问句不另做形状，和普通的值一样',{size:19,weight:700})+t(270,m+18,'空的条件槽淡印一个 ✓。和 Scratch 的六角不一样。',{size:16});}
+{const top=y+24+424,m=top+40,empty=(x)=>rect(x,m-16,38,32,8,dark(SC.控制,.75))+`<path d="M${x+19} ${m}${TICK}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;o+=`<path d="M${SX} ${top}H840" stroke="#dcd8cc"/>`+rect(SX,m-16,76,32,8,SC.侦测,dark(SC.侦测,.78))+t(SX+38,m+5.5,'碰到墙',{size:16,fill:'#fff',weight:700,anchor:'middle'})+empty(SX+86)+t(270,m-6,'问句不另做形状，和普通的值一样',{size:19,weight:700})+t(270,m+18,'空的条件槽淡印一个 ✓。和 Scratch 的六角不一样。',{size:16});}
 // ---- 装什么
 const TX=900,cw=112;
 o+=`<path d="M868 ${y-20}V${y+508}" stroke="#d3cfc2"/>`+t(TX,y,'小图标：装什么',{size:24,weight:700})+tag(TX+184,y-2,'同意了，等类型谈定再做',NOW);
@@ -180,7 +180,7 @@ o+=t(850,y+111,'动物全白，颜色留给来历。名字由做那块积木的�
  +t(850,y+137,'同时用着的超过 12 个，柚月提一句「给它起个名字吧」。暂定，以后可以改。',{size:16,fill:grey});
 // ---- 颜色
 y+=198;
-o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'颜色做了，白圈和图标还没做',NOW);
+o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'颜色和白圈做了，图标还没做',NOW);
 const stand=(k)=>zh.stands[k];
 o+=t(SX,y+44,'第一方：照 Scratch 的九种，运算改青绿，加一种全局的深红',{size:18,weight:700});
 [['动作',['motion']],['外观',['looks','talk','camera']],['声音',['sound']],['事件',['message']],['控制',['control','life']],['侦测',['input','touch']],['运算',['logic','words']],['变量',['state']],['自制积木',['custom']],['全局',null]].forEach(([n,ks],i)=>{

@@ -1,3 +1,4 @@
+import { type Origin } from "./origins.ts";
 import { T } from "./strings.ts";
 type Json = Record<string, unknown>;
 export interface Item {
@@ -10,7 +11,6 @@ export interface Item {
     callbackkey?: string;
     "web-class"?: string;
 }
-export type Stand = keyof typeof STANDS;
 export interface Shelf {
     key: Stand;
     contents: Item[];
@@ -19,50 +19,40 @@ export interface Supplier {
     key: keyof typeof T.suppliers;
     stands: Shelf[];
 }
-/** Where a block comes from: that is what its colour says (ai-docs/golden/04-UI规范之积木.svg). The first nine are Scratch's, but for `operator`; `science` is one colour for all of it. */
-export declare const ORIGINS: {
-    readonly motion: "#4c97ff";
-    readonly looks: "#9966ff";
-    readonly sound: "#cf63cf";
-    readonly event: "#ffbf00";
-    readonly control: "#ffab19";
-    readonly sensing: "#5cb1d6";
-    readonly operator: "#2fae93";
-    readonly variable: "#ff8c1a";
-    readonly custom: "#ff6680";
-    readonly shared: "#b8324a";
-    readonly science: "#66738c";
-    readonly embedded: "#5f7285";
+/** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
+declare const HOME: {
+    readonly talk: "looks";
+    readonly motion: "motion";
+    readonly looks: "looks";
+    readonly touch: "sensing";
+    readonly camera: "looks";
+    readonly input: "sensing";
+    readonly sound: "sound";
+    readonly control: "control";
+    readonly state: "variable";
+    readonly logic: "operator";
+    readonly words: "operator";
+    readonly custom: "custom";
+    readonly life: "control";
+    readonly message: "event";
+    readonly arithmetic: "science";
+    readonly algebra: "science";
+    readonly trigonometry: "science";
+    readonly counting: "science";
+    readonly complex: "science";
+    readonly calculus: "science";
+    readonly statistics: "science";
+    readonly matrices: "science";
+    readonly nature: "science";
+    readonly random: "science";
+    readonly beyond: "science";
+    readonly embedded: "embedded";
 };
-/** Whose colour is whose. Stands of one origin have one colour and stay stands of their own. */
-export declare const STANDS: {
-    readonly talk: "#9966ff";
-    readonly motion: "#4c97ff";
-    readonly looks: "#9966ff";
-    readonly touch: "#5cb1d6";
-    readonly camera: "#9966ff";
-    readonly input: "#5cb1d6";
-    readonly sound: "#cf63cf";
-    readonly control: "#ffab19";
-    readonly state: "#ff8c1a";
-    readonly logic: "#2fae93";
-    readonly words: "#2fae93";
-    readonly custom: "#ff6680";
-    readonly life: "#ffab19";
-    readonly message: "#ffbf00";
-    readonly arithmetic: "#66738c";
-    readonly algebra: "#66738c";
-    readonly trigonometry: "#66738c";
-    readonly counting: "#66738c";
-    readonly complex: "#66738c";
-    readonly calculus: "#66738c";
-    readonly statistics: "#66738c";
-    readonly matrices: "#66738c";
-    readonly nature: "#66738c";
-    readonly random: "#66738c";
-    readonly beyond: "#66738c";
-    readonly embedded: "#5f7285";
-};
+export type Stand = keyof typeof HOME;
+/** The colour of each stand. */
+export declare const STANDS: Record<Stand, string>;
+/** The origin of a block, by the name of its style: that of its stand, or of an origin that has no stand. Not of what is typed into. */
+export declare function originOf(style: string): Origin | undefined;
 export declare const SOON = "LA_SOON";
 export type Soon = keyof typeof T.soon;
 /** Which one it is, if it is one of those. */

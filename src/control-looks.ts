@@ -1,4 +1,4 @@
-// What stands on a block and is no block itself, by what one can do with it. The one place that says how each looks; controls.ts draws it, and so does the page
+// What stands on a block and is no block itself, by what one can do with it, and the marks that say where a block comes from. The one place that says how each looks; controls.ts draws it, and so does the page
 // ai-docs/golden/04-UI规范之积木.svg. All colours come out of the colour they stand on. created 2026-12-29 by Claude Code
 /** value: can be changed, white. piece: comes off when it is dragged, so it stands out: lighter, and with a rim under it. press: does something, and says so in words. sign: a + or a − alone, which adds a line or takes its own away; no ring round it, ⊕ is something else. absent: not there yet. */
 export type Kind = "value" | "piece" | "press" | "sign" | "absent";
@@ -6,6 +6,19 @@ export interface Look { face: string; faceOpacity: number; edge: string; edgeOpa
 
 /** How far the rim shows under a piece, how high a button is drawn; it can be hit over the whole height of a line. */
 export const RIM_HIGH = 2.5, PRESS_HIGH = 24;
+
+/** The edge of what comes from elsewhere, a stamp's: three holes, over a height `h`, on the right side going down or on the left going up. */
+export function teeth(h: number, down: boolean): string {
+  const k = (down ? h : -h) / 32, r = Math.abs(k) * 2.6;
+  return `v ${5.15 * k} ` + [3.05, 3.05, 5.15].map((v) => `a ${r} ${r} 0 0 0 0 ${5.2 * k} v ${v * k} `).join("");
+}
+export const stamp = (x: number, y: number, w: number, h: number): string => `M ${x} ${y} h ${w} ${teeth(h, true)} h ${-w} ${teeth(h, false)} z`;
+/** The white line inside a block of another supplier: from where to where it goes, counted from the edge. */
+export const RING = { from: 1.4, to: 2.8 };
+/** A padlock, 14 wide and 18 high: this cannot be changed. */
+export const LOCK = "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";
+/** What an empty socket for a question has in it, about its middle. */
+export const TICK = "m -6 0 l 4.2 4.6 l 7.8 -9.6";
 
 /** `share` of `into` in `colour`, both #rrggbb. */
 export function mix(colour: string, into: string, share: number): string {

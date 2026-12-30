@@ -12,7 +12,8 @@ import { registerProcedureBlocks } from "./procedure-blocks.ts";
 import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SWITCH, needsScene } from "./project.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
-import { type Item, ORIGINS, STANDS, SUPPLIERS, type Shelf, standOfFn } from "./shelves.ts";
+import { ORIGINS } from "./origins.ts";
+import { type Item, STANDS, SUPPLIERS, type Shelf, standOfFn } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
@@ -362,7 +363,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));
 
 /** What is not at a stand of its own: the names and the boards of shared variables and of constants (board-blocks.ts). */
-const COLOURS = { ...STANDS, shared: ORIGINS.shared, constant: "#b98052", value: "#ffffff" } as const;
+const COLOURS = { ...STANDS, shared: ORIGINS.shared.colour, constant: ORIGINS.constant.colour, value: "#ffffff" } as const;
 type Look = keyof typeof COLOURS;
 
 export function makeTheme(): Blockly.Theme {

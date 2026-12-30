@@ -18,9 +18,10 @@ import * as Blockly from "blockly/core";
 import { SHOULDER } from "./block-look.ts";
 import { ask, choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
-import { Control } from "./controls.ts";
+import { Control, LOCK_ROOM, drawLock } from "./controls.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, cellsOf, isBoard, isCellBlock } from "./project.ts";
+import { originOf } from "./shelves.ts";
 import { T } from "./strings.ts";
 
 /** What Blockly calls the type of a constant. A variable has none. */
@@ -122,6 +123,18 @@ class NameOnly extends Blockly.FieldVariable {
   protected override createSVGArrow_(): void {}
   protected override createTextArrow_(): void {}
   override isClickable(): boolean { return false; }
+  /** The block itself is what the name stands on: no frame in between. */
+  override initView(): void { super.initView(); this.fieldGroup_?.classList.add("la-bare"); }
+  /** With a padlock in front, where its origin has one. */
+  protected override render_(): void {
+    super.render_();
+    if (!originOf(this.getSourceBlock()?.getStyleName() ?? "")?.lock || !this.fieldGroup_ || !this.textElement_) return;
+    const x = Number(this.textElement_.getAttribute("x"));
+    this.textElement_.setAttribute("x", String(x + LOCK_ROOM));
+    this.size_ = new Size(this.size_.width + LOCK_ROOM, this.size_.height);
+    this.borderRect_?.setAttribute("width", String(this.size_.width));
+    drawLock(this.fieldGroup_, x, this.size_.height);
+  }
   /** What is shared has another colour than what is the sprite's own. */
   protected override doValueUpdate_(id: string): void {
     super.doValueUpdate_(id);

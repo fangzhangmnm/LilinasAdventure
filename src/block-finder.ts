@@ -12,8 +12,10 @@ import { CURVES, CURVE_BLOCK, isCurve } from "./calc.ts";
 import { fnWords } from "./fn-names.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
+import { LOCK } from "./control-looks.ts";
 import { el } from "./dialogs.ts";
 import type { BlockState } from "./project.ts";
+import { originOf } from "./shelves.ts";
 import { T, otherNames } from "./strings.ts";
 import { OTHER, SwapField } from "./swap-field.ts";
 import { MENU } from "./vm.ts";
@@ -23,7 +25,7 @@ import { MENU } from "./vm.ts";
 interface Pick { slots: string[]; field: string; value: string }
 /** `block`: the one in the palette that is copied. `piece`: there is none, this is made instead. */
 interface Row { block: Block | null; piece: BlockState | null; colour: string; round: boolean; pick: Pick | null; parts: Part[]; note: string[] }
-type Part = { kind: "word" | "slot" | "gate" | "choice"; text: string } | { kind: "image"; src: string };
+type Part = { kind: "word" | "slot" | "gate" | "choice" | "lock"; text: string } | { kind: "image"; src: string };
 
 const WIDTH = 340, HEIGHT = 380;
 /** Not things to pick: they ask for a name, or change the variable itself. */
@@ -90,7 +92,7 @@ function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
 function readBoards(ws: Blockly.WorkspaceSvg): Named<Row>[] {
   return boardsOf(ws).flatMap((b) => cellsOn(b).map((id) => {
     const text = ws.getVariableMap().getVariableById(id)?.getName() ?? "";
-    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), round: true, pick: null, parts: [{ kind: "choice" as const, text }], note: [] }, picks: [] };
+    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), round: true, pick: null, parts: [...(originOf(b.getStyleName())?.lock ? [{ kind: "lock" as const, text: "" }] : []), { kind: "choice" as const, text }], note: [] }, picks: [] };
   }));
 }
 
@@ -157,7 +159,8 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       const e = el("div", "finder-row"), b = el("span", `finder-block${row.round ? " round" : ""}`);
       b.style.background = row.colour;
       for (const p of row.parts) {
-        if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else b.append(el("span", p.kind, p.text));
+        if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else if (p.kind === "lock") { const s = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.SVG, { class: "lock", width: 14, height: 18 }, b); Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { d: LOCK, fill: "#fff" }, s); }
+        else b.append(el("span", p.kind, p.text));
       }
       e.append(b, el("small", "", row.note.join(", ")));
       e.addEventListener("pointermove", () => { if (i !== picked) mark(i, false); });

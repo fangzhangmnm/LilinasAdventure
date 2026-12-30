@@ -2533,10 +2533,10 @@ async function open(viewport, touch, locale = "zh-CN") {
     await page.screenshot({ path: `tmp/constants-loose-${how}.png` });
     await tap(page.locator("#undo"));
     await hand.drag(await middle(on(".la-cell", "B")), await target()); assert.equal((await set()).inputs.CELL.block.fields.VAR.id, "H");
-    { const r = await word("设为"); await hand.drag(await middle(on(".la-cell")), { x: r.x + r.width + 22, y: r.y + 8 }); }
+    { const r = await word("设为"); await hand.drag(await middle(on(".la-cell")), { x: r.x + r.width + 31, y: r.y + 8 }); } // its padlock makes it 18 wider, half of that to the left
     assert.deepEqual([(await set()).inputs.VALUE.block.type, (await set()).inputs.VALUE.block.fields.VAR.id], ["data_constant", base.id]);
     // and into what a new one is given
-    { const r = await page.locator(`${WS} .la_birthvalue`).last().boundingBox(); await hand.drag(await middle(on(".la-cell")), { x: r.x + r.width / 2, y: r.y + r.height / 2 }); }
+    { const r = await page.locator(`${WS} .la_birthvalue`).last().boundingBox(); await hand.drag(await middle(on(".la-cell")), { x: r.x + r.width / 2 + 9, y: r.y + r.height / 2 }); }
     { const hat = (await blocks()).find((b) => b.type === "event_onstage"); assert.equal(hat.next.block.inputs.DO.block.next.block.inputs.GIVE_H.block?.type, "data_constant"); }
     await tap(page.locator("#undo"));
 

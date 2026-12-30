@@ -4,7 +4,6 @@
 // A "do" is both in one: it says what it is called and what it knows by name, and has the sockets for what those are.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
-import { outlineOf } from "./block-look.ts";
 import { Control } from "./controls.ts";
 import { toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
@@ -69,7 +68,6 @@ class ParamField extends Control {
   readonly param: Param;
   constructor(param: Param) { super("piece", param.name); this.param = param; }
   protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-param"); }
-  protected override outline(w: number, h: number): string { return outlineOf(this.param.kind === "boolean" ? ["Boolean"] : [], this, w, h); }
 }
 class NamesDrag extends Blockly.dragging.BlockDragStrategy {
   protected override getTargetBlock(): Blockly.BlockSvg {

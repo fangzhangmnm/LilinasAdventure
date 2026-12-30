@@ -1,0 +1,18 @@
+// Where a block comes from, and everything that shows it: one line for each. Who draws asks for the line of a block and does what it says, without knowing which origin
+// it is; nobody works it out from a colour or a type. What the marks look like is in control-looks.ts; which stand is of which origin, in shelves.ts.
+// The page is ai-docs/golden/04-UI规范之积木.svg. No Blockly in here. created 2026-12-30 by Claude Code
+
+/** `stamp`: its names have the edge of a stamp. `ring`: a white line inside the edge. `lock`: a padlock in front of its names. */
+export interface Origin { colour: string; stamp?: true; ring?: true; lock?: true }
+const table = <K extends string>(t: Record<K, Origin>): Readonly<Record<K, Origin>> => t;
+
+/** The first nine are Scratch's colours, but for `operator`. */
+export const ORIGINS = table({
+  motion: { colour: "#4c97ff" }, looks: { colour: "#9966ff" }, sound: { colour: "#cf63cf" },
+  event: { colour: "#ffbf00" }, control: { colour: "#ffab19" }, sensing: { colour: "#5cb1d6" },
+  operator: { colour: "#2fae93" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" },
+  constant: { colour: "#ff8c1a", lock: true },
+  shared: { colour: "#b8324a", stamp: true },
+  science: { colour: "#66738c", ring: true },
+  embedded: { colour: "#5f7285", ring: true },
+});

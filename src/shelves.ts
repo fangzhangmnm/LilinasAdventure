@@ -6,6 +6,7 @@
 // No Blockly in here: what the blocks are is in block-defs.ts. The blocks a person made come in where `own` stands (procedure-blocks.ts).
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
 import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
+import { ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
 import { BOARD, CONSTANT_BOARD, IF, IMPORT_BOARD, SWITCH } from "./project.ts";
 import { T } from "./strings.ts";
@@ -13,25 +14,26 @@ import { SLOT } from "./vm.ts";
 
 type Json = Record<string, unknown>;
 export interface Item { kind: "block" | "label" | "button" | "own"; type?: string; inputs?: Record<string, Json>; fields?: Json; extraState?: Json; text?: string; callbackkey?: string; "web-class"?: string }
-export type Stand = keyof typeof STANDS;
 export interface Shelf { key: Stand; contents: Item[] }
 export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 
-/** Where a block comes from: that is what its colour says (ai-docs/golden/04-UI规范之积木.svg). The first nine are Scratch's, but for `operator`; `science` is one colour for all of it. */
-export const ORIGINS = {
-  motion: "#4c97ff", looks: "#9966ff", sound: "#cf63cf", event: "#ffbf00", control: "#ffab19", sensing: "#5cb1d6", operator: "#2fae93", variable: "#ff8c1a", custom: "#ff6680",
-  shared: "#b8324a", science: "#66738c", embedded: "#5f7285",
-} as const;
-const O = ORIGINS;
-/** Whose colour is whose. Stands of one origin have one colour and stay stands of their own. */
-export const STANDS = {
-  talk: O.looks, motion: O.motion, looks: O.looks, touch: O.sensing, camera: O.looks, input: O.sensing, sound: O.sound,
-  control: O.control, state: O.variable, logic: O.operator, words: O.operator, custom: O.custom,
-  life: O.control, message: O.event,
-  arithmetic: O.science, algebra: O.science, trigonometry: O.science, counting: O.science, complex: O.science, calculus: O.science,
-  statistics: O.science, matrices: O.science, nature: O.science, random: O.science, beyond: O.science,
-  embedded: O.embedded,
-} as const;
+/** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
+const HOME = {
+  talk: "looks", motion: "motion", looks: "looks", touch: "sensing", camera: "looks", input: "sensing", sound: "sound",
+  control: "control", state: "variable", logic: "operator", words: "operator", custom: "custom",
+  life: "control", message: "event",
+  arithmetic: "science", algebra: "science", trigonometry: "science", counting: "science", complex: "science", calculus: "science",
+  statistics: "science", matrices: "science", nature: "science", random: "science", beyond: "science",
+  embedded: "embedded",
+} as const satisfies Record<string, keyof typeof ORIGINS>;
+export type Stand = keyof typeof HOME;
+/** The colour of each stand. */
+export const STANDS = Object.fromEntries(Object.entries(HOME).map(([stand, origin]) => [stand, ORIGINS[origin].colour])) as Record<Stand, string>;
+/** The origin of a block, by the name of its style: that of its stand, or of an origin that has no stand. Not of what is typed into. */
+export function originOf(style: string): Origin | undefined {
+  const name = style.replace(/_(block|hat)$/, "");
+  return ORIGINS[(HOME[name as Stand] ?? name) as keyof typeof ORIGINS];
+}
 
 export const SOON = "LA_SOON";
 export type Soon = keyof typeof T.soon;
