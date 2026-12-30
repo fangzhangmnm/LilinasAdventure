@@ -20,7 +20,6 @@ export function paint(root: SVGElement, outline: string, kind: Kind, colour: str
   for (const [k, v] of Object.entries({ d: outline, fill: look.rim, stroke: look.rim })) rim.setAttribute(k, v);
   return face;
 }
-export function unpaint(root: SVGElement): void { for (const e of root.querySelectorAll(":scope > .la-face, :scope > .la-rim")) e.remove(); }
 
 /** A padlock in front of the words, and the room it takes with the gap after it. */
 export const LOCK_ROOM = 18;

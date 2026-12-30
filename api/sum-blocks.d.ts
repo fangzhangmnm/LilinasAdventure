@@ -1,9 +1,12 @@
 import * as Blockly from "blockly/core";
 import { type BlockState } from "./project.ts";
-/** Every piece shows the letter of its block as it is now. */
-export declare function nameIndices(ws: Blockly.Workspace): void;
+/** The numbers of those that have no name now. */
+export declare const numbersOn: (ws: Blockly.Workspace, but?: Blockly.Block) => Set<number>;
 /** A copy counts for itself: its sums, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
     Every copy, to this sprite or another one, comes through here before it is put on a workspace. What is copied
-    together goes in together: a call then belongs to the definition that was copied with it. */
-export declare function freshCopy(states: BlockState[]): BlockState[];
+    together goes in together: a call then belongs to the definition that was copied with it. `taken`: the numbers of the nameless where it goes;
+    what is copied keeps its own unless it is one of those. */
+export declare function freshCopy(states: BlockState[], taken: ReadonlySet<number>): BlockState[];
+/** For copies that are put on this workspace later, one after the other. */
+export declare function copier(ws: Blockly.Workspace): (b: BlockState) => BlockState;
 export declare function registerSumBlocks(): void;

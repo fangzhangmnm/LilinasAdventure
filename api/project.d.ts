@@ -1,7 +1,7 @@
 import { type CollisionShape, type Point, type RotationStyle } from "./geometry.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.37.0";
+export declare const FORMAT_VERSION = "1.38.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -28,10 +28,14 @@ export interface BlockState {
 }
 /** Blocks with a letter that counts from FROM to TO in what is in EACH. True: added up, false: multiplied. */
 export declare const SUMS: Readonly<Record<string, boolean>>;
+export declare const LETTERED: readonly string[];
 export declare const hasLetter: (type: string) => boolean;
 export declare const INDEX_BLOCK = "op_index";
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export declare const indexOf: (b: BlockState) => string | undefined;
+/** The number of one that has no name. */
+export declare const numberOf: (b: BlockState) => number | undefined;
+export declare const numbersIn: (blocks: BlockState[]) => Set<number>;
 export interface BlocksState {
     languageVersion: number;
     blocks: BlockState[];

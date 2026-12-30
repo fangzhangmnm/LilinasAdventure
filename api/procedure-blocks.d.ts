@@ -1,12 +1,13 @@
 import * as Blockly from "blockly/core";
+import { type Giver } from "./dummies.ts";
 import { type Param, type Part, type Procedure } from "./procedures.ts";
 import { type BlockState } from "./project.ts";
 export declare const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
-export type Definition = Blockly.BlockSvg & {
+export type Definition = Blockly.BlockSvg & Giver & {
     procedure?: Procedure;
 };
 /** Has sockets for parameters. */
-type Holder = Blockly.BlockSvg & {
+type Holder = Blockly.BlockSvg & Giver & {
     /** What was typed into sockets that went away, in case they come back. */
     typed?: Map<string, Blockly.serialization.blocks.State>;
 };

@@ -321,6 +321,8 @@ export declare const zh: {
     warnDigits: (got: string, base: string) => string;
     warnNaN: string;
     warnBlockNoResult: string;
+    animals: string[];
+    nameIt: string;
     warnOutside: string;
     warnNoDefinition: string;
     warnParamOutside: string;
