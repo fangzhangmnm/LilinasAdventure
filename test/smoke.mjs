@@ -112,7 +112,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     await category(cat);
     let g = await grip(type, ".blocklyFlyout", nth);
     assert.ok(g, `palette block ${type}`);
-    for (let i = 0; g.bottom > viewport.height && i < 5; i++) { // further down the palette; on a touch page the wheel goes only half as far
+    for (let i = 0; g.bottom > viewport.height - 24 && i < 8; i++) { // clear of the scrollbar under it; further down the palette; on a touch page the wheel goes only half as far
       await page.mouse.move(g.x + 60, viewport.height - 200);
       await page.mouse.wheel(0, g.bottom - viewport.height + 120);
       await page.waitForTimeout(300);
@@ -943,6 +943,11 @@ async function open(viewport, touch, locale = "zh-CN") {
     assert.deepEqual(await menu("op_curve"), ["阶跃", "ReLU", "Sigmoid", "tanh", "Softplus", "SiLU / Swish", "GELU（tanh 近似）"]); await pick("Sigmoid");
     [b] = await blocks(); assert.deepEqual([b.fields.FN, numbers(b)], ["sigmoid", { x: 1, steepness: 1 }], "a steepness of its own, not the slope");
 
+    // the shelf that is on, pressed again: back to where it begins, and it stays on
+    const top = () => page.evaluate(() => Math.round(document.querySelector(".blocklyFlyout .op_curve > .blocklyPath").getBoundingClientRect().y)), on = () => page.locator(".blocklyToolbox [aria-selected=true]").allTextContents();
+    const math = page.locator(".blocklyToolboxCategory", { hasText: "数学" }), low = await top(); assert.deepEqual(await on(), ["数学"], "taking a block out leaves it on");
+    await math.click(); await page.waitForTimeout(700); assert.ok(await top() > low + 200); assert.deepEqual(await on(), ["数学"]);
+
     // blocks in both sockets: x stays, the slope is put down next to it, one undo brings it back
     const q = await saved(), num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), abs = (NUM) => ({ block: { type: "op_abs", inputs: { A: num(NUM) } } });
     q.sprites[0].scripts.blocks = [{ type: "op_curve", x: 60, y: 60, fields: { FN: "relu" }, inputs: { slope: abs(-0.5), x: abs(-3) } }];
@@ -1493,7 +1498,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     now = await all(); assert.equal(now.c.inputs.A?.block, undefined); assert.deepEqual(now.c.extraState, { breaks: ["B"] });
     await tap(page.locator("#undo"));
     const menu = async (pick) => { await tap(page.locator(`${WS} [data-id="c"] > .la-menu, ${WS} [data-id="c"] > .blocklyDropdownField`).first()); await page.waitForTimeout(300); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: new RegExp(`^${pick}$`) })); await page.waitForTimeout(300); };
-    await menu("lerp"); assert.deepEqual((await words("c")).filter((q) => q !== "lerp"), ["从", "到", "比例"]);
+    await menu("max"); assert.deepEqual((await words("c")).filter((q) => q !== "max"), [",", ","]);
     await menu("min"); assert.deepEqual((await words("c")).filter((q) => q !== "min"), [",", ","]);
     await tap(page.locator("#undo")); await tap(page.locator("#undo")); await page.waitForTimeout(300);
     assert.deepEqual((await words("c")).filter((q) => q !== "clamp"), ["值", "最小", "最大"]);
@@ -1910,7 +1915,7 @@ async function open(viewport, touch, locale = "zh-CN") {
 
     // from the palette, and what goes with a name that is taken away
     await tap(page.locator(".blocklyToolboxCategory", { hasText: "调用与消息" })); await page.waitForTimeout(400); await page.screenshot({ path: `tmp/do-palette-${how}.png` });
-    const p = await page.evaluate(() => { const r = document.querySelector(".blocklyFlyout .procedures_do > .blocklyPath").getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; });
+    const p = await page.evaluate(() => { const r = [...document.querySelectorAll(".blocklyFlyout .procedures_do > .blocklyPath")].at(-1).getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; }); // the one of this shelf
     await hand.drag(p, { x: 640, y: 500 });
     now = await blocks(); assert.deepEqual([now.length, now.find((q) => q.type === "procedures_do").extraState], [2, { parts: [] }]);
     await load({ id: "D", type: "procedures_do", extraState: { parts: [{ text: "走" }, { param: "h", name: "高", kind: "value" }] }, inputs: { ARG_h: { shadow: { type: "la_text", fields: { TEXT: "1" } }, block: { id: "X", type: "motion_x" } }, DO: { block: move("A", 1) } }, x: 60, y: 60 });

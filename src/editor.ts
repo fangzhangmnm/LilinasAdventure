@@ -23,7 +23,7 @@ import { foldNames, sheet } from "./source-field.ts";
 import { letVariablesIntoText } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
 import { middleButtonPans } from "./pan.ts";
-import { PALETTE, letPaletteWiden, registerPalette } from "./palette.ts";
+import { PALETTE, SHELF_LIST, letPaletteWiden, registerPalette } from "./palette.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { SHELVES } from "./shelves.ts";
@@ -105,7 +105,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     renderer: RENDERER,
     theme: makeTheme(),
     media: "./vendor/blockly-media/",
-    plugins: { flyoutsVerticalToolbox: PALETTE, metricsManager: "ContinuousMetrics", toolbox: "ContinuousToolbox", connectionPreviewer: RENDERER },
+    plugins: { flyoutsVerticalToolbox: PALETTE, metricsManager: "ContinuousMetrics", toolbox: SHELF_LIST, connectionPreviewer: RENDERER },
     sounds: false,
     trashcan: false,
     comments: false,

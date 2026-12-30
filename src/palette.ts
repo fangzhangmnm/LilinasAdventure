@@ -1,11 +1,11 @@
 // The palette of blocks: as wide as the person wants it, not as wide as its widest block. What does not fit is scrolled to sideways: the scrollbar under
 // it, a trackpad, or Shift and the wheel. Its right edge is taken hold of; how wide it is is remembered on this device (view.ts), not in the project.
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code
-import { ContinuousFlyout } from "@blockly/continuous-toolbox";
+import { ContinuousFlyout, ContinuousToolbox } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 
-export const PALETTE = "LilinaPalette";
+export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList";
 /** CSS pixels. To begin with most blocks fit; the least still shows what a block is. */
 const USUAL = 190, LEAST = 90;
 /** What is left for the scripts, whatever is asked for. */
@@ -55,10 +55,22 @@ class Palette extends ContinuousFlyout {
 }
 let edge = (): void => {};
 
+/** The names on the left. The palette never closes, so one of them is always the one it shows: pressing that one goes back to where it begins. */
+class ShelfList extends ContinuousToolbox {
+  override clearSelection(): void { /* the plugin's own would leave none, and the first one after the next block taken out */ }
+  protected override onClick_(e: PointerEvent): void {
+    const before = this.getSelectedItem();
+    super.onClick_(e);
+    const pressed = this.getToolboxItemById((e.target as Element).getAttribute("id") ?? "");
+    if (before && pressed === before) this.getFlyout().scrollToCategory(before);
+  }
+}
+
 /** Before the workspace is made. `width`: null, as usual. */
 export function registerPalette(width: number | null): void {
   wanted = width ?? USUAL;
   Blockly.registry.register(Blockly.registry.Type.FLYOUTS_VERTICAL_TOOLBOX, PALETTE, Palette, true);
+  Blockly.registry.register(Blockly.registry.Type.TOOLBOX, SHELF_LIST, ShelfList, true);
 }
 /** The edge to take hold of. Twice on it: as wide as usual again. `changed` is told once, on letting go. */
 export function letPaletteWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg, label: string, changed: (width: number | null) => void): void {
