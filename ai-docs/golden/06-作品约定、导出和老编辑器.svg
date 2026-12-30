@@ -195,8 +195,8 @@
 <rect x="22" y="1031" width="1576" height="42" fill="#215b99" rx="4" stroke="none" stroke-width="1"/>
 <text x="37" y="1060" font-size="22" fill="white" font-weight="700" text-anchor="start">先后</text>
 <text x="1584" y="1059" font-size="17" fill="white" font-weight="600" text-anchor="end">导出单的刀表</text>
-<rect x="44" y="1088" width="232" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
-<text x="160" y="1116" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">1  拿出跑作品的模块</text>
+<rect x="44" y="1088" width="232" height="42" fill="#dbf2eb" rx="5" stroke="#08685e" stroke-width="2"/>
+<text x="160" y="1116" font-size="18" fill="#08685e" font-weight="700" text-anchor="middle">1  拿出跑作品的模块 ✓</text>
 <path d="M276 1109H328" fill="none" stroke="#40566b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="336" y="1088" width="204" height="42" fill="#e6f0fd" rx="5" stroke="#215b99" stroke-width="2"/>
 <text x="438" y="1116" font-size="18" fill="#215b99" font-weight="700" text-anchor="middle">2  播放器</text>

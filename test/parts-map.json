@@ -68,6 +68,7 @@
     "src/sprite-drag.ts": ["scene"],
     "src/sprite-places.ts": ["copy", "scene"],
     "src/sprite-sheet.ts": ["game", "spawn"],
+    "src/runtime.ts": ["game", "stage", "film"],
     "src/stage.ts": ["stage", "game"],
     "src/storage.ts": ["pc"],
     "src/strings.ts": ["english"],
@@ -90,7 +91,7 @@
     "text": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
     "copy": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
     "board": { "state": "flaky", "note": "复制粘贴变量板那几步有时红（a variable is on one board、what was found is one more block that names it）。v0.2.84 和 v0.2.85 同时各跑四轮，两版都是前两轮绿、后两轮红，单独跑也红过；和哪一版无关，原因没查（2026-12-29）" },
-    "game": { "state": "flaky", "note": "「播放声音直到播完」按真的钟算，机器忙的时候红，单跑绿（2026-12-29）" },
+    "game": { "state": "flaky", "note": "「播放声音直到播完」按真的钟算，机器忙的时候红，单跑绿（2026-12-29）。「加声音」里试听那一处也是：和 stage、film、scene 四个一起跑时每次都红在 listened to，v0.2.105 和 v0.2.106 一样，单跑绿（2026-12-30）" },
     "lines": { "state": "known-red", "note": "按住 Shift 选两块一起拖走，第一块没有单独放下，接到了下面那一叠上（test/lines.mjs「two that hang by themselves」）。2026-12-29 发现，v0.2.69 之后的 6d282a7 上就红，不是 v0.2.70 带来的；还没查，没有人修" }
   }
 }

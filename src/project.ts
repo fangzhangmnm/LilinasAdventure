@@ -176,6 +176,8 @@ export interface SpriteState {
   visible: boolean;
   scripts: BlocksState;
 }
+/** The app is called the same in every project, whatever a file has for it. */
+export const nameOf = (s: SpriteState): string => (s.kind === "app" ? T.app : s.name);
 const RANK: Readonly<Record<SpriteKind, number>> = { sprite: 0, scene: 1, app: 2 };
 /** Sprites from back to front, then the scenes, then the app: whoever is in front has the first turn, so a scene starts before those in it. */
 export function addInOrder<S extends { kind: SpriteKind }>(list: S[], s: S): void {

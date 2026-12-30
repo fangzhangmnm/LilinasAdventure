@@ -8,13 +8,16 @@
   │                               └ 双击积木 ───────────→ vm.toggleStack / runLoose / report
   ├─ 舞台   → stage.ts ─ 游戏视图：鼠标在哪、按没按、点到谁 → vm
   │                    └ 编辑器视图：拖角色 → vm 的位置；点角色 → 打开它的脚本；拖空地、两指、右下角的缩放钮 → 只动编辑器自己看的地方
-  ├─ 按键   → app.ts（键盘、屏幕按键）────────────────→ vm.keyDown / keyUp
-  ├─ 手柄   → app.ts 的 frame() 每次先问 pad.ts ───────→ vm.padIs（新按下的启动帽子）
+  ├─ 按键   → runtime.ts（键盘、屏幕按键）────────────→ vm.keyDown / keyUp（Tab、Esc 是编辑器的，在 app.ts）
+  ├─ 手柄   → runtime.ts 的 frame() 每次先问 pad.ts ───→ vm.padIs（新按下的启动帽子）
   └─ 箱子里的格子 → sprite-sheet.ts（加角色、改名、造型、声音）─ pictures.ts（图片 → PNG 和碰撞用的格子）、audio.ts（音频文件 → 解码好的声音）→ app.ts → project 和 vm
-app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() → stage.draw() → 场景卡上的旗、箱子里的格子、亮起来的积木
-声音：vm.ts 说「放哪个、多响、什么调、偏哪边」→ app.ts 的 speaker 找到解码好的那份 → audio.ts（Web Audio）
+runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() → 有东西变了才 stage.draw() → app.ts afterFrame()：场景卡上的旗、箱子里的格子、亮起来的积木、录像、自动存
+声音：vm.ts 说「放哪个、多响、什么调、偏哪边」→ runtime.ts load() 接上的那一路找到解码好的那份 → audio.ts（Web Audio）
+读：文字 → project.ts parseProject → runtime.ts load()（造型、声音解码，建 vm，有一张图读不出就抛，屏幕上什么都没动）→ app.ts present()
 存：app.ts snapshot() = project 的脚本、造型和声音 + vm 的位置、大小、音量、变量、摄像机 → project.ts writeProject → storage.ts
 ```
+
+**运行时**：`runtime.ts` 管一份作品怎么跑起来，编辑器和导出的播放器都用它，两边玩起来一样。它不知道编辑器、卡片、录像、存档和窗。编辑器多要的从钩子上接：每一帧之后、一帧太久时问人、人在别的窗里时不收按键、舞台上拖角色和平移缩放（`stage.ts` 的 `Editing`）。
 
 **谁是正本**：打开着的时候，位置、方向、大小、造型、显示、音量、变量的值、摄像机归 `vm.ts`；脚本、名字、造型图、声音、帧率归 `project`。克隆体只活在 `vm.ts` 里，不存。只在存的时候合到一起。Blockly 的工作区只是把当前角色的脚本画出来。
 
@@ -53,14 +56,14 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 | 从板上拖名字 | `board-blocks.ts BoardDrag.getTargetBlock()`：按下的地方在名字上 → `drag-piece.ts pieceOver()` 在名字上新放一块 `data_get`，接着拖的是它，板子不动。和自制积木定义上的参数片同一套 |
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
 | 变量名小积木块丢在板上 | 拖着时 `held()` 看手里那块的中间落在哪块板上，亮边（`aim()`）→ 松手 `dropOn()` 在同一个撤销步里：别的板去掉它，这块板按松手的高度放进那一行，小积木块删掉 |
-| 板上的值跟着变 | `app.ts frame()` 里有东西变了 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
+| 板上的值跟着变 | `app.ts afterFrame()` 里画过新的一帧 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
 | 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。装不下的横着滚：底下的滚动条、触控板、Shift 加滚轮；点分类回到左端。点两下变回平常的宽度 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |
 | 常量板：新建、改数、改名、删 | 和变量板同一套（`board-blocks.ts`，`forConstants()` 分叉）。新建 = Blockly 变量表里类型为 `constant` 的一项 → `app.ts variables()` 记成 `constant: true`。改数 = `boards.edit()` 只收数，写进 `Variable.value`，各只实例都读这一格。改名、删走 `rename()`、`remove()`：在用就不删，移到第一处 |
 | 导入、移除导入全局变量 | 导入板上按「导入」或名字的菜单 → `change()` 改 `extraState.cells`，一个 `mutation` 事件。移除时 `dropImport()` 先数这份脚本里的 `data_get`，有用处就不动，点亮并移到眼前 |
 | 指或点导入板上的一格 | `usesOf()` 找这份脚本里所有指着它的 `data_get` → 加 `la-used` 描边。鼠标指着就亮；点右边的「读写 n 处」钉住、屏外的挪到刚好看得见，再点到下一处。随这个角色的积木数涨 |
 | 来了用着未导入的全局变量的积木（粘贴、从别处来） | `editor.ts report()` 上报之前查 `missingImports()` → 有就停下上报，`boards.mayImport()` 问 → 导入：`importHere()` 接在粘贴那一个撤销步里；取消：撤销粘贴。拖给别的角色在 `app.ts give()` 里先问，再放 |
-| 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`frame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
+| 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`afterFrame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
 | 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（超过 480 × 360 格的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
@@ -113,7 +116,7 @@ app.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() 
 - 「可以被…打断」（`control_interruptible`）的嘴单独占一格，记着哪条消息、开始时这个角色已经收到过几次（`Call.until`）；它算下面那一格（脚本或自制积木）的一部分。`step()` 每次接着跑之前从最外面那张嘴看起，次数变了就把它和它上面的全拿掉（`leave()`，和异常拆栈一样），从这块积木下面接着跑。广播那几块发完先回到 `step()`（`"sent"`），所以里面自己发的也当场算。拿掉一格时把它的生成器关掉，「说…秒」靠这个收气泡。只拆这一条脚本，用广播另开的不管。
 - 「退出」和「执行…并 return」都先离开所在的嘴，再离开嘴所在的那一格。
 - 「执行…并 return」（`TAIL_CALL`，`tailCall()`）不往上放，顶掉最上面那一个，所以换多少次都不变深。每一格记着这一帧里在这里开始过哪些自制积木（`Call.began`），又跳回其中一个就等下一帧。
-- 「运行时不刷新屏幕」：循环转一圈不等下一帧，里面调用的也算，同一帧里跑满 500 毫秒（`WARP_TIME`）让出来，下一帧接着。等待、滑行、改音量这些照样占帧。app.ts「一帧超过 1 秒停下来问人」没有动：一条脚本最多占半秒，两条以上一起跑满才会碰到。
+- 「运行时不刷新屏幕」：循环转一圈不等下一帧，里面调用的也算，同一帧里跑满 500 毫秒（`WARP_TIME`）让出来，下一帧接着。等待、滑行、改音量这些照样占帧。「一帧超过 1 秒停下来问人」（runtime.ts 量，app.ts 问）没有动：一条脚本最多占半秒，两条以上一起跑满才会碰到。
 - 没勾时，自己调用自己（往外看 5 层）等下一帧。
 
 **积木接在右边**（`block-lines.ts`，[工单](workorders/ux.md)第 12 刀）：运行还是照 `next` 和嘴，解释器不知道这回事。站在右边的那块在 `extraState` 里记 `sameLine: true`：在普通积木后面 = 站在前一块右边；一张嘴里的每一块都带着 = 全站在头的右边，下面不画嘴。右边只能是一行普通积木，带嘴的总是起一行（`fits()`，挂在 Blockly 的落点检查上）。换行由人定，不自动折行。一行里顶边对齐，行高取最高的那块，别的拉到一样高。

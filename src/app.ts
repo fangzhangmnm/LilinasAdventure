@@ -2,7 +2,7 @@
 // scripts, names, costumes and sounds; snapshot() puts the two together for saving.
 // created 2026-12-25 by Claude Code
 import { createAnnouncer, inSight } from "./announcer.ts";
-import { decode, fromAudioFile, listenIn, play, wakeOnPress } from "./audio.ts";
+import { fromAudioFile, listenIn, play } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
 import { CONSTANT, type Kind, boards } from "./board-blocks.ts";
 import * as Blockly from "blockly/core";
@@ -13,11 +13,10 @@ import { ANIMALS } from "./dummy-looks.ts";
 import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setStageSize, setStageView, setScene } from "./editor-state.ts";
-import { type CollisionShape, type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
-import { readPads } from "./pad.ts";
-import { type Picture, fromFile, load, turnedRound } from "./pictures.ts";
+import { type CollisionShape, type Point, STAGE_H, STAGE_W, isBlank, makeMask, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
+import { fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { openExport, saveBeforeUpdate } from "./export-window.ts";
 import { isSingleFile, keepOwnFiles, ownFile } from "./own-files.ts";
@@ -28,7 +27,8 @@ import { showPicture } from "./crisp.ts";
 import { PLAIN, nextColour } from "./scene-colours.ts";
 import { createCardDrag } from "./sprite-drag.ts";
 import { addSpriteSheet, icon, spriteSheet } from "./sprite-sheet.ts";
-import { MOST_SCREENS, createStage } from "./stage.ts";
+import { type Game, createRuntime, isTyping, load, loadSound } from "./runtime.ts";
+import { MOST_SCREENS } from "./stage.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "./starter.ts";
@@ -42,47 +42,32 @@ import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
-import { MENU, type Speaker, Vm, type VmSprite, type Voice } from "./vm.ts";
+import { MENU, type Vm, type VmSprite, type Voice } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 writePage();
 
+// of the game that runtime.ts runs
 let project: Project;
 let vm: Vm;
-let images = new Map<string, HTMLImageElement>();
-let masks = new Map<string, CostumeMask>(); // the VM reads this same map
-/** null: this device cannot play it. It stays in the project all the same. */
-let buffers = new Map<string, AudioBuffer | null>();
-const speaker: Speaker = { play: (id, tone) => { const b = buffers.get(id); return b ? play(b, tone) : null; } };
+let images: Game["images"], masks: Game["masks"], buffers: Game["sounds"];
 let openSprite = "";
 /** The clone of the open sprite that was tapped on the stage: the boards show what that one has. null: the sprite itself. */
 let watched: VmSprite | null = null;
 /** Why autosave is off right now, if it is. */
 let paused: "bad-save" | "other-tab" | null = null;
 let saveTimer = 0;
-let repaint = true;
+function repaint(): void { runtime.redraw(); }
 
 // ---- project <-> screen --------------------------------------------------------------------------------
 
-async function loadArt(p: Project): Promise<Map<string, Picture>> {
-  const art = new Map<string, Picture>();
-  for (const c of p.costumes) art.set(c.id, await load(c));
-  return art;
-}
-
-const loadSound = (s: Sound): Promise<AudioBuffer | null> => decode(s).catch(() => null);
-
-async function present(p: Project): Promise<void> {
-  const art = await loadArt(p); // may throw: nothing on screen has changed yet
-  const nextBuffers = new Map(await Promise.all(p.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
-  const nextMasks = new Map([...art].map(([id, a]) => [id, a.mask]));
-  const next = new Vm(p, nextMasks, Math.random, speaker);
-  vm?.stopAll(); // what the old one was playing
-  next.onDiagnostic = diagnostics.add;
+function present(game: Game): void {
+  runtime.use(game);
   diagnostics.clear();
   watched = null;
-  project = p; vm = next; masks = nextMasks; buffers = nextBuffers;
-  images = new Map([...art].map(([id, a]) => [id, a.image]));
+  ({ project, vm, images, masks, sounds: buffers } = game);
+  vm.onDiagnostic = diagnostics.add;
+  const p = project;
   for (const s of p.sprites) learnProcedures(s.scripts.blocks);
   const opening = p.sprites.find((s) => s.kind === "scene")!.id;
   setScene(opening);
@@ -146,20 +131,17 @@ async function mayReplace(title: string): Promise<boolean> {
   ]);
   return a === "file" ? saveToFile() : a === "go";
 }
-async function openText(text: string): Promise<Project | null> {
-  try {
-    const p = parseProject(text, KNOWN_BLOCKS);
-    await loadArt(p);
-    return p;
-  } catch (e) {
+async function openText(text: string): Promise<Game | null> {
+  try { return await load(parseProject(text, KNOWN_BLOCKS)); }
+  catch (e) {
     await choose(T.openFailed, (e as Error).message, [{ label: T.ok, value: 1, kind: "main" }]);
     return null;
   }
 }
 /** A project the person chose replaces whatever autosave was waiting on. */
-async function take(p: Project): Promise<void> {
-  await present(p);
-  if (isNewerMinor(p.formatVersion)) toast(T.newerMinor);
+function take(game: Game): void {
+  present(game);
+  if (isNewerMinor(project.formatVersion)) toast(T.newerMinor);
   changed();
 }
 
@@ -238,7 +220,7 @@ const pasted = new Map<string, string>();
 /** The one of the open sprite whose values are shown: itself, or the clone of it that was tapped. */
 const looked = (): VmSprite => (watched && watched.id === openSprite && vm.has(watched) ? watched : vm.sprite(openSprite));
 /** A tap on a card is the sprite itself; a tap on the stage is whichever was under it. */
-function watch(at: VmSprite | null): void { watched = at?.clone ? at : null; repaint = true; }
+function watch(at: VmSprite | null): void { watched = at?.clone ? at : null; repaint(); }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
 const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
 boards.all = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(textOf(vm.valueIn(looked(), v))), kind: kindOf(v) }]) : []);
@@ -277,7 +259,7 @@ boards.edit = (id) => void (async () => {
     if (text === null || game !== vm || vm.variables.get(id) !== v) return;
     if (n === null || !Number.isFinite(n)) { toast(T.constantNumber(v.name)); return; }
     v.value = n;
-    repaint = true;
+    repaint();
     changed();
     return;
   }
@@ -285,7 +267,7 @@ boards.edit = (id) => void (async () => {
   if (text === null) return;
   if (game !== vm || (v.spriteId !== null && !vm.has(one)) || vm.variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
   vm.setValueIn(one, v, readTyped(text));
-  repaint = true;
+  repaint();
   changed();
 })();
 
@@ -301,8 +283,6 @@ const longName = (s: SpriteState): string => {
   const scene = s.parentId === null || s.parentId === openScene() ? undefined : project.sprites.find((q) => q.id === s.parentId);
   return scene ? T.inScene(scene.name, nameOf(s)) : nameOf(s);
 };
-/** The app is called the same in every project, whatever a file has for it. */
-const nameOf = (s: SpriteState): string => (s.kind === "app" ? T.app : s.name);
 /** What a block brought from elsewhere points at stays in its menu. */
 const withHeld = (list: SpriteState[], held: string): [string, string][] => {
   const other = list.some((s) => s.id === held) ? undefined : project.sprites.find((s) => s.id === held);
@@ -365,7 +345,6 @@ Blockly.dialog.setAlert((message, done) => void choose("", message, [{ label: T.
 Blockly.dialog.setConfirm((message, done) => void choose<boolean>("", message, [{ label: T.cancel, value: false }, { label: T.ok, value: true, kind: "main" }]).then((v) => done(v === true)));
 Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).then(done));
 
-wakeOnPress();
 project = newProject(); // menus need something to look at while Blockly starts
 /** Then editor.setView: the place of the scripts on the page changes and their size does not, so nothing else tells Blockly. */
 function placeStage(view: View): void { document.body.classList.toggle("stage-left", view.stage === "left"); }
@@ -415,7 +394,7 @@ const editor = createEditor($("blockly"), {
         nextOwner = null;
       }
     }
-    repaint = true;
+    repaint();
     changed();
     return true;
   },
@@ -450,10 +429,10 @@ const editor = createEditor($("blockly"), {
     s.scripts = { ...s.scripts, blocks: [...s.scripts.blocks, copy!] };
     vm.setScripts(to, s.scripts.blocks);
     toast(T.given(nameOf(s)));
-    repaint = true;
+    repaint();
     changed();
   },
-  runStack: (top) => { diagnostics.clear(); vm.toggleStack(openSprite, top); repaint = true; },
+  runStack: (top) => { diagnostics.clear(); vm.toggleStack(openSprite, top); repaint(); },
   runPalette: (block) => { diagnostics.clear(); vm.runLoose(openSprite, block); },
   runReporter: (block, at) => { diagnostics.clear(); answer(textOf(vm.report(openSprite, block, looked())), at); }, // as the boards: of the one that is looked at
 });
@@ -489,7 +468,7 @@ function openScripts(spriteId: string): void {
   setPlaces();
   for (const c of $("cast").querySelectorAll<HTMLElement>("[data-id]")) c.classList.toggle("on", c.dataset.id === spriteId);
   showWhose();
-  repaint = true; // its frame on the stage
+  repaint(); // its frame on the stage
   showHint();
 }
 /** Everybody whose card is in sight and gets a copy, and the scenes whose boxes are shut. */
@@ -543,7 +522,7 @@ function peek(scene: string): void {
   for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, back, { capture: true, signal: over.signal });
 }
 /** A green flag: that scene is played, or (null) the game from the start. */
-function playFrom(scene: string | null): void { showStage("game"); unstick(); diagnostics.clear(); vm.greenFlag(scene); cue = true; repaint = true; }
+function playFrom(scene: string | null): void { showStage("game"); unstick(); diagnostics.clear(); vm.greenFlag(scene); cue = true; repaint(); }
 /** Two taps this close (ms) on one card go to where it is on the stage. */
 const TWICE = 400;
 let tapped = { id: "", at: 0 };
@@ -607,7 +586,7 @@ function buildCards(): void {
     addCard(T.addSprite, () => addSpriteSheet(STARTER_ART, { builtIn: (i) => void addBuiltIn(i), blank: () => void addSprite(T.blankSprite, [blankCostume(T.blankCostume)]), pictures: (files) => void addFromPictures(files) })));
   setPlaces();
   showWhose();
-  repaint = true;
+  repaint();
 }
 $("flag-scene").querySelector("span")!.textContent = T.flagSceneShort;
 $("flag-scene").addEventListener("click", () => { if (!editor.busy()) playFrom(editorState().scene); });
@@ -670,7 +649,7 @@ createCardDrag($("sprites"), $("scenes"), {
     unstick();
     vm.place(s, Math.round(where.x), Math.round(where.y));
     if (!s.onStage) { diagnostics.clear(); vm.comeOn(id); } // only that starts anything
-    repaint = true;
+    repaint();
     changed();
   },
 });
@@ -712,7 +691,7 @@ function showWhose(): void {
 // ---- sprites and costumes ----------------------------------------------------------------------------------
 
 async function setPicture(c: Costume): Promise<void> {
-  const a = await load(c);
+  const a = await loadPicture(c);
   images.set(c.id, a.image);
   masks.set(c.id, a.mask);
 }
@@ -741,7 +720,7 @@ async function readPictures(files: File[]): Promise<Costume[]> {
     try {
       const { costume, shrunk } = await fromFile(f);
       out.push(costume);
-      if (shrunk) { const a = await load(costume); toast(T.pictureShrunk(f.name, a.mask.w, a.mask.h)); }
+      if (shrunk) { const a = await loadPicture(costume); toast(T.pictureShrunk(f.name, a.mask.w, a.mask.h)); }
     } catch { toast(T.pictureFailed(f.name)); }
   }
   return out;
@@ -752,7 +731,7 @@ async function addFromPictures(files: File[]): Promise<void> { for (const c of a
 function setShapes(c: Costume, shapes: CollisionShape[]): void {
   c.shapes = shapes;
   masks.set(c.id, { ...masks.get(c.id)!, shapes });
-  repaint = true;
+  repaint();
 }
 function editCollision(s: SpriteState, c: Costume, done: () => void): void {
   const m = masks.get(c.id)!, others = s.costumeIds.filter((id) => id !== c.id).map((id) => project.costumes.find((q) => q.id === id)!);
@@ -923,52 +902,45 @@ function editSprite(s: SpriteState): void {
   });
 }
 
-const stage = createStage($<HTMLCanvasElement>("stage"), {
-  vm: () => vm,
-  image: (id) => images.get(id)!,
-  can,
-  scene: () => editorState().scene,
-  camera,
-  present: standsHere,
-  marks: () => (editorState().stageView === "game" ? null : { sprite: standsHere(looked()) ? looked() : null, shapeColour: $("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null }),
-  picked: (s) => { if (!can("pickSprite") || editor.busy()) return; if (s.id !== openSprite) openScripts(s.id); watch(s); },
-  label: (v) => (v.spriteId === null ? v.name : T.variableLabel(nameOf(project.sprites.find((s) => s.id === v.spriteId)!), v.name)),
-  moved: (done) => { repaint = true; if (done) changed(); },
-  overBox(s, at) {
-    const over = !s.clone && at !== null && within($("folder").getBoundingClientRect(), at); // clones have no place in it
-    const binned = over && overBin(at);
-    $("folder").classList.toggle("into", over && !binned);
-    $("bin").classList.toggle("into", binned);
-    showOutside(at && s);
-    return over;
+const runtime = createRuntime($<HTMLCanvasElement>("stage"), {
+  buttons: document.querySelectorAll<HTMLElement>("#pad button"),
+  away: () => windowOpen(),
+  after: afterFrame,
+  slow(ms) {
+    bar("slow", T.slow((ms / 1000).toFixed(1), vm.sprites.length - project.sprites.length), [
+      { label: T.slowStop, run: () => { vm.stopAll(); unstick(); repaint(); } }, { label: T.slowGo, run: () => unstick(ms * 3) },
+    ]);
   },
-  boxed(s, at) { if (overBin(at)) { throwAway(s.id); return; } unstick(); diagnostics.clear(); vm.goOff(s.id); },
   readouts: (of) => look[of] === "shown",
-  looked: () => { repaint = true; },
+  editing: {
+    can,
+    scene: () => editorState().scene,
+    camera,
+    present: standsHere,
+    marks: () => (editorState().stageView === "game" ? null : { sprite: standsHere(looked()) ? looked() : null, shapeColour: $("shapes").getAttribute("aria-pressed") === "true" ? (id) => categoryColour(project.collisionCategories, id) : null }),
+    picked: (s) => { if (!can("pickSprite") || editor.busy()) return; if (s.id !== openSprite) openScripts(s.id); watch(s); },
+    moved: (done) => { repaint(); if (done) changed(); },
+    overBox(s, at) {
+      const over = !s.clone && at !== null && within($("folder").getBoundingClientRect(), at); // clones have no place in it
+      const binned = over && overBin(at);
+      $("folder").classList.toggle("into", over && !binned);
+      $("bin").classList.toggle("into", binned);
+      showOutside(at && s);
+      return over;
+    },
+    boxed(s, at) { if (overBin(at)) { throwAway(s.id); return; } unstick(); diagnostics.clear(); vm.goOff(s.id); },
+    looked: repaint,
+  },
 });
+const { stage } = runtime;
 
 // ---- time ------------------------------------------------------------------------------------------------
 
-let last = 0, owed = 0, unsaved = false, glowing = false;
-/** Clones have no limit; a frame that takes this long (ms) stops the clock and asks instead of freezing the page. */
-const PATIENCE = 1000;
-let patience = PATIENCE, stuck = false;
-function unstick(more = PATIENCE): void { stuck = false; patience = more; document.getElementById("bar-slow")?.remove(); }
-function frame(now: number): void {
-  requestAnimationFrame(frame);
-  const step = 1000 / vm.framesPerSecond, began = performance.now();
-  owed += Math.min(100, now - last);
-  last = now;
-  let ran = false, stepped = false;
-  if (stuck) owed = 0;
-  else if (!document.querySelector("dialog[open]")) vm.padIs(readPads());
-  while (owed >= step - 2) { stepped = true; ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
-  const lit = vm.messagesShown && vm.sentMessages().some((m) => m.lit), wentOut = glowing && !lit; // nothing may be running any more by then
-  glowing = lit;
-  if (watched && !vm.has(watched)) { watched = null; repaint = true; toast(T.boardLeft(nameOf(current()))); } // said, and nothing typed for it goes to another
-  if (ran || repaint || wentOut) {
-    repaint = false;
-    stage.draw();
+let unsaved = false;
+function unstick(more?: number): void { runtime.goOn(more); document.getElementById("bar-slow")?.remove(); }
+function afterFrame({ ran, stepped, drawn }: { ran: boolean; stepped: boolean; drawn: boolean }): void {
+  if (watched && !vm.has(watched)) { watched = null; repaint(); toast(T.boardLeft(nameOf(current()))); } // said, and nothing typed for it goes to another
+  if (drawn) {
     paintCards();
     editor.paintBoards();
     const at = stage.where();
@@ -984,13 +956,6 @@ function frame(now: number): void {
   if (recording && stepped) { stage.drawOn(recording.canvas); keepPicture(); }
   // after the step: scripts have put everything in its place, so the first picture is the game's own
   if (ready && stepped && (ran || cue)) void roll(ready);
-  const took = performance.now() - began;
-  if (vm.running && !stuck && took > patience) {
-    stuck = true;
-    bar("slow", T.slow((took / 1000).toFixed(1), vm.sprites.length - project.sprites.length), [
-      { label: T.slowStop, run: () => { vm.stopAll(); unstick(); repaint = true; } }, { label: T.slowGo, run: () => unstick(took * 3) },
-    ]);
-  }
   announcer.look();
   // scripts move things about; that is saved once they have come to rest
   unsaved ||= ran;
@@ -1097,46 +1062,21 @@ function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
 
 // ---- keys and buttons --------------------------------------------------------------------------------------
 
-const ARROWS: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", " ": "space" };
-function keyName(e: KeyboardEvent): string | null {
-  const named = ARROWS[e.key] ?? (e.code === "Space" ? "space" : undefined);
-  if (named) return named;
-  const k = e.key.toLowerCase();
-  if (/^[a-z0-9]$/.test(k)) return k;
-  return /^(?:Key([A-Z])|Digit(\d))$/.exec(e.code)?.slice(1).find(Boolean)?.toLowerCase() ?? null; // an input method swallowed the letter
-}
-const typing = (e: Event): boolean => !!document.querySelector("dialog[open]") || (e.target instanceof Element && !!e.target.closest("input, textarea, [contenteditable=true]"));
-function listenForKeys(): void {
-  window.addEventListener("keydown", (e: KeyboardEvent) => {
-    if (e.key === "Escape" && can("leaveLargeStage")) { enlarge(false); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
-    if (e.key === "Tab" && !e.shiftKey && can("findBlocks")) { e.preventDefault(); if (!e.repeat) editor.find(); return; }
-    const key = keyName(e);
-    if (!key) return;
-    if (key === "space" && e.target instanceof HTMLButtonElement) return; // a focused button is pressed with the space bar
-    if (ARROWS[e.key]) e.preventDefault();
-    vm.keyDown(key);
-  }, { capture: true });
-  window.addEventListener("keyup", (e: KeyboardEvent) => { const key = keyName(e); if (key) vm.keyUp(key); }, { capture: true });
-  window.addEventListener("blur", () => vm.releaseKeys());
-}
-// after a click the space bar belongs to the game again
-document.addEventListener("click", (e) => { if (e.detail > 0 && e.target instanceof Element) (e.target.closest("button") as HTMLButtonElement | null)?.blur(); });
-
-for (const b of document.querySelectorAll<HTMLButtonElement>("#pad button")) {
-  const key = b.dataset.key!;
-  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); vm.keyDown(key); });
-  const up = (): void => { b.classList.remove("down"); vm.keyUp(key); };
-  b.addEventListener("pointerup", up);
-  b.addEventListener("pointercancel", up);
-  b.addEventListener("contextmenu", (e) => e.preventDefault());
-}
+// those of the game: runtime.ts
+const windowOpen = (): boolean => document.querySelector("dialog[open]") !== null;
+window.addEventListener("keydown", (e: KeyboardEvent) => {
+  if ($("app").inert) return;
+  if (e.key === "Escape" && can("leaveLargeStage")) { enlarge(false); return; }
+  if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || windowOpen() || isTyping(e) || !can("findBlocks")) return;
+  e.preventDefault();
+  if (!e.repeat) editor.find();
+}, { capture: true });
 
 /** After the state of the stage changed: styles.css has laid it out anew. */
 function stageChanged(): void {
   for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === editorState().stageView));
   stage.resize();
-  repaint = true;
+  repaint();
 }
 function enlarge(on: boolean): void { setStageSize(on ? "large" : "small"); stageChanged(); }
 function showStage(view: StageView): void { setStageView(view); stageChanged(); }
@@ -1152,7 +1092,7 @@ $("follow").addEventListener("click", () => stage.follow());
 $("zoom-out").addEventListener("click", () => stage.setScreens(stage.screens() + 1));
 $("zoom-in").addEventListener("click", () => stage.setScreens(stage.screens() - 1));
 $("flag").addEventListener("click", () => playFrom(null));
-$("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint = true; });
+$("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint(); });
 $("fps").addEventListener("click", () => void (async () => {
   if (recording) return; // it is a clock now
   const kind = (n: FramesPerSecond) => (project.framesPerSecond === n ? "main" as const : undefined);
@@ -1163,25 +1103,25 @@ $("fps").addEventListener("click", () => void (async () => {
   changed();
 })());
 $("shapes").textContent = T.collision;
-$("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); repaint = true; });
+$("shapes").addEventListener("click", () => { const b = $("shapes"); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); repaint(); });
 $("film").addEventListener("click", () => void film());
 $("big").addEventListener("click", () => enlarge(editorState().stageSize === "small"));
 $("view").textContent = T.view;
 createViewWindow($("view"), look, (chosen) => {
   const view = { ...chosen, palette: look.palette }; // that one is not chosen there
   const words = view.language !== look.language && view.language !== LANGUAGE; // chosen just now, and not what the page says already
-  look = view; writeView(view); placeStage(view); editor.setView(view); repaint = true;
+  look = view; writeView(view); placeStage(view); editor.setView(view); repaint();
   if (words) void reloadWithWords();
 });
 $("undo").addEventListener("click", () => editor.undo());
 $("redo").addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());
 $("take-away").addEventListener("click", openExport);
-$("new").addEventListener("click", () => void (async () => { if (await mayReplace(T.newTitle)) await take(newProject()); })());
+$("new").addEventListener("click", () => void (async () => { if (await mayReplace(T.newTitle)) take(await load(newProject())); })());
 $("open").addEventListener("click", () => void (async () => {
   const file = await pickFile();
-  const p = file && (await openText(await file.text()));
-  if (p && (await mayReplace(T.openTitle))) await take(p);
+  const game = file && (await openText(await file.text()));
+  if (game && (await mayReplace(T.openTitle))) take(game);
 })());
 
 const offerUpdate = (): void => void bar("update", T.updateReady, [
@@ -1216,39 +1156,36 @@ $("about").addEventListener("click", () => void (async () => {
 
 async function start(): Promise<void> {
   const saved = readSlot();
-  let first = project;
   if (saved !== null) {
-    try { first = parseProject(saved, KNOWN_BLOCKS); await present(first); }
+    try { present(await load(parseProject(saved, KNOWN_BLOCKS))); }
     catch (e) {
       paused = "bad-save";
-      first = newProject();
-      await present(first);
+      present(await load(newProject()));
       bar("slot", T.badSave((e as Error).message), [
         { label: T.badSaveExport, run: () => void saveFile(fileName(T.fileStem), saved), keep: true },
         { label: T.badSaveDrop, run: () => { paused = null; saveNow(); } },
       ]);
     }
-  } else await present(first);
+  } else present(await load(project));
   // until here there is no VM: #app starts out inert in index.html, and nobody listens to the keyboard
   $("app").inert = false;
-  listenForKeys();
-  if (isNewerMinor(first.formatVersion)) toast(T.newerMinor);
+  runtime.start();
+  if (isNewerMinor(project.formatVersion)) toast(T.newerMinor);
 
   onOtherTab((text) => {
     paused = "other-tab";
     bar("slot", T.otherTab, [
-      { label: T.otherTabTheirs, run: () => void (async () => { const p = await openText(text); if (p) { paused = null; await present(p); } })() },
+      { label: T.otherTabTheirs, run: () => void (async () => { const game = await openText(text); if (game) { paused = null; present(game); } })() },
       { label: T.otherTabMine, run: () => { paused = null; saveNow(); } },
     ]);
   });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (recording) { left = true; recording.stop(); } vm.releaseKeys(); flush(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (recording) { left = true; recording.stop(); } flush(); } });
   window.addEventListener("pagehide", flush);
 
   new ResizeObserver(() => editor.resize()).observe($("code"));
   new ResizeObserver(() => stage.resize()).observe($("stagebox"));
   const url = new URL(location.href);
   if (url.searchParams.has("reset")) { toast(T.resetDone(APP_VERSION)); url.searchParams.delete("reset"); history.replaceState(null, "", url); }
-  requestAnimationFrame((t) => { last = t; frame(t); });
   setTimeout(() => void keepOwnFiles().catch(() => {}), 10_000); // out of the way of the start; when it does not work out, saving the editor says so
 }
 void start();

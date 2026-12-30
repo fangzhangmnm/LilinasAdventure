@@ -14,6 +14,11 @@ export interface StageHooks {
   image: (costumeId: string) => HTMLImageElement;
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
+  /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
+  readouts: (of: "variables" | "messages") => boolean;
+}
+/** Of the editor: putting things in place. */
+export interface Editing {
   can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
   /** The scene that is being put together. Each is looked at in its own way. */
   scene: () => string;
@@ -31,11 +36,12 @@ export interface StageHooks {
   overBox: (s: VmSprite, at: Point | null) => boolean;
   /** It was let go there, over the box, and is back where it stood before. */
   boxed: (s: VmSprite, at: Point) => void;
-  /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
-  readouts: (of: "variables" | "messages") => boolean;
   /** Nothing in the project changed, but the picture or where() did. */
   looked: () => void;
 }
+const nothing = (): void => {};
+/** Nobody puts anything in place: the pointer is the game's. */
+const ONLY_PLAYED: Editing = { can: (a) => a === "playPointer", scene: () => "", camera: () => ({ x: 0, y: 0 }), present: () => false, marks: () => null, picked: nothing, moved: nothing, overBox: () => false, boxed: nothing, looked: nothing };
 export interface Marks {
   /** The sprite whose scripts are open, or the clone of it that is looked at; null: they are those of a scene or of the app. */
   sprite: VmSprite | null;
@@ -79,7 +85,8 @@ const FINE = 60, FINE_ROOM = 12;
 /** How long (ms) the frame of the one that was looked for is wide, or thin, and how many times. */
 const BLINK = 130, BLINKS = 6;
 
-export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage {
+export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing = ONLY_PLAYED): Stage {
+  const hooks = { ...game, ...editing };
   let g = canvas.getContext("2d")!;
   /** Pixels of the canvas for one unit of the stage, and for one CSS pixel. */
   let scale = 1, dense = 1;
@@ -105,7 +112,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
 
   function draw(): void {
     const marks = hooks.marks();
-    paint(marks ? editorEye() : null, marks, hooks.present);
+    if (marks) paint(editorEye(), marks, hooks.present); else paint(null, null, vmHas);
   }
   /** What the player sees, whatever is on the screen here. */
   function drawOn(other: HTMLCanvasElement): void {

@@ -18,7 +18,7 @@ itch 那一份做小、做快 = [社交分享](social-share.md)第 6 刀。JIT �
 <!-- pwa-workorder:v1 -->
 | 刀号 | 状态 | 前置 | 标题 |
 | --- | --- | --- | --- |
-| 1 | todo | - | 把一份作品跑起来的那一段从 app.ts 拿出来，编辑器照旧用它 |
+| 1 | done | - | 把一份作品跑起来的那一段从 app.ts 拿出来，编辑器照旧用它 |
 | 2 | todo | 1 | 播放器：第二个入口，只有舞台 |
 | 3 | done | - | 把一组文件和一份作品写成一个 HTML：纯函数加单测 |
 | 4 | todo | 2,3 | 「导出」小窗，存只能玩的 HTML，照 itch 的环境测 |
@@ -81,6 +81,29 @@ itch 那一份做小、做快 = [社交分享](social-share.md)第 6 刀。JIT �
 - 现在这些在 `app.ts`：`present()` 的前半、`speaker`、`frame()` 的节拍部分、`keyName()`、`listenForKeys()`、屏幕按键那一段。
 - 照家族的规矩先写提案的 `.h`，再动手。
 - 验收：`npm test` 和改到的界面测试段绿；新加一条不开浏览器的测试，同一串按键和拍数喂进去，每一拍解释器的状态和整理之前一样。
+
+**提案的接口**（Claude Code · 2026-12-30，动手之前写的）。文件叫 `src/runtime.ts`，运行时。舞台也由它建，编辑器的那一半钩子（拖角色、平移缩放、多画的框）从 `stage.ts` 的 `StageHooks` 里分成单独的 `Editing`，不给就是只能玩。变量读数上叫什么名字，两边一样，也归它。
+
+```ts
+interface Game { project; vm; images; masks; sounds }        // 一份读好的作品，编辑器改造型和声音改的就是这几张表
+function load(p: Project): Promise<Game>;                    // 有一张图读不出就抛，这时什么都还没换
+interface RuntimeHooks {
+  buttons?;                                                  // 屏幕按键，data-key
+  away?: () => boolean;                                      // 人在别的窗里：按键和手柄不归游戏
+  after?: (f: { ran; stepped; drawn }) => void;              // 每一帧走完、画完以后
+  slow?: (ms) => void;                                       // 一帧太久，钟停下等 goOn()；不给就不问，接着跑
+  readouts?;                                                 // 变量、广播的读数显示不显示，不给就照作品
+  editing?: Editing;
+}
+interface Runtime { stage; use(game); redraw(); start(); goOn(patience?) }
+function createRuntime(canvas, hooks?): Runtime;
+```
+
+**做了**（Claude Code · 2026-12-30，v0.2.106）：[runtime.ts](../../src/runtime.ts)，接口照上面。`app.ts` 少了约一百行。
+
+- 打开文件现在只读一遍图和声音，原来先读一遍试、点了头再读一遍。别的行为没有变。
+- 不开浏览器的测试在 `test/runtime.test.mjs`：同一份作品喂同一串按键和帧，九百帧里每一帧的状态都和整理之前的写法一样（那一段旧写法抄在测试里），30 和 60 帧各一遍。
+- 跑了快档和界面段 `ipad pc game stage film science scene early sizes frozen update board constants imports`，都绿。`game` 并行时会红一处、单跑绿，上一版也一样，记在底账里。没有整跑。
 
 ## 第 2 刀
 
