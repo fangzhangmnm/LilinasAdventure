@@ -40,7 +40,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指拖 → `stage.ts moveEye()`：手下面的那一点跟着手走；舞台右下角「－」「＋」→ `setScreens()`：一次看 1、2、3、4 屏，中间不动。滚轮和两指捏都不缩放 → 换掉 `eyes` 里这一场的那一份（看哪里、多大；每一场各记各的），不碰作品的摄像机，不存。没有那一份 = 跟着这一场的摄像机；「跟上摄像机」就是把它删掉 |
 | 画舞台 | `frame()` 里有东西变了才画 → `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图里每个角色用自己那个场景的摄像机画（`vm.cameraOf()`），什么都不多画；编辑器视图整张用一双眼睛看一个场景，多画栅格、碰撞框、这一场的摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
 | 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和交给 `stage.ts` 的钩子）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
-| 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `frame()` 里有积木跑起来的第一拍，或者按了绿旗 → `roll()` → `record.ts` 开录：一张 960 × 720 的画布，`frame()` 每一拍用 `stage.drawOn()` 在上面照舞台重画一遍 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候 `keepPicture()` 每秒把舞台按 480 × 360 另画 30 张，交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
+| 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `frame()` 里有积木跑起来的第一拍，或者按了绿旗 → `roll()` → `record.ts` 开录：一张画布（短边 720，长边最多 1280，照作品的舞台比例，`filmSize()`），`frame()` 每一拍用 `stage.drawOn()` 在上面照舞台重画一遍 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候 `keepPicture()` 每秒把舞台按长边 480 另画 30 张（`gifSize()`），交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
 | 绿旗 | `vm.greenFlag()` = 从头开始：全停，所有场景下场，排在最前面的那一场算在场，再启动在戏里的每个「当我上场时」（`event_onstage`）和老作品里的「当场景开始时」（`event_flag`），导演的先。带一个场景的 id = `playOnly()`：这一场上场，别的在场的场景都下场，导演不动，和积木「现在演的换成 X」走同一条 |
 | 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
 | 变量拖到模板的字上，从字里拖出来 | `source-drop.ts` 接在 Blockly 的拖动上：手下面是模板的白底，就不找槽，画一条竖线（字和字之间）或者描红框（已有的空，同名的一起）→ 放手 → `source-field.ts insert()`：插一个同名的空或填那个空，变量接进它的槽。从字里的框开始拖 → `TextDrag.getTargetBlock()` 把槽里那块交给手，积木不动；放到同一段字的别处 = 那个空搬过去。都是一步撤销。变量、自制积木的参数、求和的字母才这样，别的积木照旧进右边的槽 |
@@ -57,14 +57,18 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
 | 变量名小积木块丢在板上 | 拖着时 `held()` 看手里那块的中间落在哪块板上，亮边（`aim()`）→ 松手 `dropOn()` 在同一个撤销步里：别的板去掉它，这块板按松手的高度放进那一行，小积木块删掉 |
 | 板上的值跟着变 | `app.ts afterFrame()` 里画过新的一帧 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
-| 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。装不下的横着滚：底下的滚动条、触控板、Shift 加滚轮；点分类回到左端。点两下变回平常的宽度 |
+| 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。装不下的横着滚：底下的滚动条、触控板、Shift 加滚轮；点分类回到左端。点两下变回平常的宽度。拖的手法在 `drag-edge.ts`，和下一行共用 |
+| 拖积木区和舞台之间的分界 | `split.ts letSplitMove()` → 改 `#app` 上的一个比例（横屏 `--beside`、竖屏 `--above`），最窄多少在 `styles.css` → 舞台重新量大小，积木区和积木栏跟着变 → 松手记进 `View.beside` / `View.above`（这台设备，横竖各记各的）。点两下回到平常的样子 |
+| 积木区占满全屏、退回 | 积木区顶上那条最右边的钮 → `app.ts showWhole()` → `editor-state.ts setScriptsSize()`：`body` 上的类 `scripts`，版面在 `styles.css`。全屏时撤销和重做挪到那一条上。不进作品 |
+| 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`vm.stage` 跟着换 → `stage.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
+| 整理积木 | 空地上的右键菜单（手指是长按）→ `tidy.ts tidyScripts()`：量每一叠的外框 → `pack.ts pack()`：左边、顶上差不多齐的算一列、一行，然后各列朝左、各行朝上压紧，左右和上下的先后不变，不重叠 → 一起搬，一步撤销 → 视野移到左上角。随这个角色的叠数涨 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |
 | 常量板：新建、改数、改名、删 | 和变量板同一套（`board-blocks.ts`，`forConstants()` 分叉）。新建 = Blockly 变量表里类型为 `constant` 的一项 → `app.ts variables()` 记成 `constant: true`。改数 = `boards.edit()` 只收数，写进 `Variable.value`，各只实例都读这一格。改名、删走 `rename()`、`remove()`：在用就不删，移到第一处 |
 | 导入、移除导入全局变量 | 导入板上按「导入」或名字的菜单 → `change()` 改 `extraState.cells`，一个 `mutation` 事件。移除时 `dropImport()` 先数这份脚本里的 `data_get`，有用处就不动，点亮并移到眼前 |
 | 指或点导入板上的一格 | `usesOf()` 找这份脚本里所有指着它的 `data_get` → 加 `la-used` 描边。鼠标指着就亮；点右边的「读写 n 处」钉住、屏外的挪到刚好看得见，再点到下一处。随这个角色的积木数涨 |
 | 来了用着未导入的全局变量的积木（粘贴、从别处来） | `editor.ts report()` 上报之前查 `missingImports()` → 有就停下上报，`boards.mayImport()` 问 → 导入：`importHere()` 接在粘贴那一个撤销步里；取消：撤销粘贴。拖给别的角色在 `app.ts give()` 里先问，再放 |
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`afterFrame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
-| 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（超过 480 × 360 格的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
+| 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（格子比作品的舞台还多的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
 | 新建、改名、删碰撞类别 | 画框那一页，或者积木菜单最后一项「新类别…」→ `project.collisionCategories`。框或积木还在用的不删，说出是谁 |

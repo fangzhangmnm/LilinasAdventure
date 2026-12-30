@@ -65,6 +65,8 @@
     "src/selection.ts": ["copy", "pen"],
     "src/shelves.ts": ["curves", "find"],
     "src/split.ts": ["sizes"],
+    "src/pack.ts": [],
+    "src/tidy.ts": ["palette"],
     "src/stage-sheet.ts": ["game"],
     "src/source-drop.ts": ["text"],
     "src/source-field.ts": ["text"],

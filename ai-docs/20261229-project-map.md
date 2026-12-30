@@ -41,7 +41,7 @@
 | --- | --- |
 | 加积木 | [定义和积木栏](../src/block-defs.ts)、[中英文](../src/words/)的 `blocks` 和搜索别名 `also`、[解释器](../src/vm.ts)、[单元测试](../test/vm.test.mjs)。 |
 | 数学 | [运算](../src/calc.ts)。三角、指数等用[精确数学](../src/exact-math/exact.ts)，从三维[同步](../scripts/pull-exact-math.sh)，不在本仓改。张量、复数和矩阵只从 [src/tensor/index.ts](../src/tensor/index.ts) 拿，见[张量单](workorders/tensor.md)。 |
-| 舞台与素材 | 舞台 480 × 360，造型自带像素比例。一拍一帧，作品选 30 或 60 帧，不补间，克隆不设上限。每张画朝右，方向 90。改 `assets/` 的画后用 `python3 tools/make-art.py`，朝左的在导入时翻面。 |
+| 舞台与素材 | 舞台大小由作品定（`stage`，新作品 480 × 360），造型自带像素比例。一拍一帧，作品选 30 或 60 帧，不补间，克隆不设上限。每张画朝右，方向 90。改 `assets/` 的画后用 `python3 tools/make-art.py`，朝左的在导入时翻面。 |
 | 声音 | 每个声音归一个角色。解释器定时，[播放器](../src/audio.ts)出声。自带音由 `tools/make-sounds.py` 生成。测试静音，听感归仓主。录舞台时取播放声音，不开麦克风。 |
 | 界面 | 文案用 [T](../src/strings.ts)，中英文两张表同步。语言和设备看法进「视图」，不翻译作品里的名字。用[应用对话框](../src/dialogs.ts)。依赖在 `vendor-pkgs/` 和 `vendor/`，不连 CDN，CSP 见 [index.html](../index.html)。 |
 | 流程与交付 | 改流程同提交更新[操作路径](20261225-pipelines.md)。`api/` 由 `bash scripts/gen-api.sh` 生成。版本、命令和测试结果查[本仓分档](20261226-test-tiers.md)。 |

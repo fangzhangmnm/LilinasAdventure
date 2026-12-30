@@ -45,6 +45,7 @@ export const en: Words = {
   given: (name) => `Copied to “${name}”.`,
   hintFind: "Press Tab, or right-click an empty spot, to find a block by typing. Drag on an empty spot to select several blocks; hold Shift to add more. Drag with the middle mouse button to pan.",
   findBlock: "Type to find a block",
+  tidyBlocks: "Tidy the blocks",
   findNothing: "No matching blocks.",
   pos: (x, y) => `x ${x}  y ${y}`,
 
