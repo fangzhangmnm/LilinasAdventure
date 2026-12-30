@@ -105,7 +105,8 @@ const DOTS=[(x,m)=>`<circle cx="${x}" cy="${m}" r="5" fill="#fff"/>`,(x,m)=>`<ci
 let rings=0;
 /** 沿着轮廓往里 3 描一圈白：两道描边都裁在轮廓里面 */
 const ring=(d,c)=>{const id=`r${rings++}`;return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" fill="none" stroke="#fff" stroke-width="9"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5.6"/></g>`};
-const TEETH=(k)=>`v${(32/3-6.4)/2*k}a3.2 3.2 0 0 0 0 ${6.4*k}v${(32/3-6.4)/2*k}`.repeat(3),lock=(x,y)=>[`<rect x="${x+1}" y="${y+8}" width="12" height="9" rx="2" fill="#fff"/><path d="M${x+3.5} ${y+8}v-2.5a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.2"/>`,14];
+// 三个齿孔。头尾留 5.15、中间留 3.05，白圈在四角和在齿孔之间就缩得一样多
+const TEETH=(k)=>`v${5.15*k}`+[3.05,3.05,5.15].map(q=>`a2.6 2.6 0 0 0 0 ${5.2*k}v${q*k}`).join(''),lock=(x,y)=>[`<rect x="${x+1}" y="${y+8}" width="12" height="9" rx="2" fill="#fff"/><path d="M${x+3.5} ${y+8}v-2.5a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.2"/>`,14];
 /** 一块变量：whose = 哑 / 自己 / 全局 / 外来。哑变量是长圆，o 是第几种点；全局和外来的是邮票，外来的里面描一圈白。返回 [图, 宽] */
 const variable=(whose,colour,s,ic,o=0)=>(x,m)=>{
  const mute=whose==='哑',in1=whose==='外来',stamp=in1||whose==='全局',h=mute?28:32,l=mute?(s||ic?23:14):in1?14:10,rr=mute?(s||ic?11:14):in1?14:10,[ig,iw]=ic?ic(x+l,m-9):['',0],iw2=ic?iw+(s?6:0):0,w=Math.max(28,l+iw2+width(s,16)+rr),a=m-h/2,b=m+h/2,r=mute?14:8;
