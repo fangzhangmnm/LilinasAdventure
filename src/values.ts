@@ -1,11 +1,17 @@
 // The three kinds of value, as in Scratch, and reading a number out of one.
 // created 2026-12-26 by Claude Code
+import { numberText } from "./number-text.ts";
+
 export type Value = number | string | boolean;
 
-/** The number this stands for, or null when it does not stand for one. Scratch would quietly say 0 there. */
+/** What it says when it is said, or put into text. */
+export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : String(v));
+
+/** The number this stands for, or null when it is no number at all but words. NaN is what a calculation came to, and stays that. */
 export function readNumber(v: Value): number | null {
   if (typeof v === "boolean") return v ? 1 : 0;
-  const n = typeof v === "string" ? (v.trim() === "" ? NaN : Number(v)) : v;
+  if (typeof v === "number") return v;
+  const n = v.trim() === "" ? NaN : Number(v);
   return Number.isNaN(n) ? null : n;
 }
 

@@ -26,7 +26,7 @@ test("none is the same: the default, if there is one", () => {
 });
 test("the value is worked out once, however many cases there are", () => {
   let asked = 0;
-  const b = pick({ block: { type: "op_random", inputs: { A: num(1), B: num(3) } } }, [[text("7"), 1], [text("8"), 1], [text("9"), 1]], 5);
+  const b = pick({ block: { type: "op_randomint", inputs: { A: num(1), B: num(3) } } }, [[text("7"), 1], [text("8"), 1], [text("9"), 1]], 5);
   const vm = new Vm({ ...oneScene(sprite([{ type: "event_onstage", next: { block: b } }])), variables: [], messages: [], sounds: [], framesPerSecond: 30 }, new Map(), () => { asked++; return 0; });
   vm.greenFlag(); vm.tick();
   assert.deepEqual([asked, vm.sprite("A").y], [1, 5]);

@@ -25,7 +25,8 @@
 //   op_realharmonic: inputs A (l), B (m), C (θ), D (φ), radians; which convention is in numeric.ts.
 //   op_gate: field GATE, "xor", "nand", "nor" or "xnor". op_length, op_part (field SIDE, "first" or "last"; B, how many), op_substring (from B to C, both
 //     included): of the text A, counted in code points, the first being 1.
-//   op_random01: from 0 up to but not 1.
+//   op_randomint: a whole number from A to B, both included; both have to be whole. op_randomreal: anything from A to B.
+//   op_approx: inputs A and B; which are close enough is in numeric.ts.
 //   looks_sayuntilclick: until the next press on the stage, anywhere. looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
 //     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
 //   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
@@ -85,7 +86,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.32.0";
+export const FORMAT_VERSION = "1.33.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

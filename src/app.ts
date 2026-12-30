@@ -34,9 +34,9 @@ import { writePage } from "./page-text.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
-import { readFraction, readNumber } from "./values.ts";
+import { readFraction, readNumber, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
-import { MENU, type Speaker, Vm, type VmSprite, type Voice, type Warning, show } from "./vm.ts";
+import { MENU, type Speaker, Vm, type VmSprite, type Voice, type Warning } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 writePage();
@@ -235,7 +235,7 @@ const looked = (): VmSprite => (watched && watched.id === openSprite && vm.has(w
 function watch(at: VmSprite | null): void { watched = at?.clone ? at : null; repaint = true; }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
 const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
-boards.all = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(show(vm.valueIn(looked(), v))), kind: kindOf(v) }]) : []);
+boards.all = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(textOf(vm.valueIn(looked(), v))), kind: kindOf(v) }]) : []);
 boards.shared = (id) => vm?.variables.get(id)?.spriteId === null;
 /** Whose scripts import it. What the open one imports is asked of the editor: the project hears of changes there a moment later. */
 const importers = (id: string): SpriteState[] => project.sprites.filter((s) => (s.id === openSprite ? editor.imports() : importsOf(s.scripts.blocks)).has(id));
@@ -448,7 +448,7 @@ const editor = createEditor($("blockly"), {
   },
   runStack: (top) => { forgive(); vm.toggleStack(openSprite, top); repaint = true; },
   runPalette: (block) => { forgive(); vm.runLoose(openSprite, block); },
-  runReporter: (block, at) => { forgive(); answer(show(vm.report(openSprite, block, looked())), at); }, // as the boards: of the one that is looked at
+  runReporter: (block, at) => { forgive(); answer(textOf(vm.report(openSprite, block, looked())), at); }, // as the boards: of the one that is looked at
 });
 
 /** What blocks complained about since things last started. The scripts go on all the same. */

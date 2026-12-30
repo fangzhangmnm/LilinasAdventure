@@ -44,12 +44,12 @@ const broadcast = (type: string): Item => b(type, { MESSAGE: { shadow: { type: "
 const play = (type: string): Item => b(type, { SOUND: { shadow: { type: "la_sound" } } });
 
 /** Small ones that stand side by side, as many as there is room for. */
-export const ABREAST: readonly (readonly string[])[] = [["op_add", "op_subtract", "op_multiply", "op_divide"], ["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne"]];
+export const ABREAST: readonly (readonly string[])[] = [["op_add", "op_subtract", "op_multiply", "op_divide"], ["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne", "op_approx"]];
 const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) })];
 const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
 const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
 const power = (x: number, y: number): Item => b("op_power", { A: n(x), B: n(y) });
-const mod = b("op_mod", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), random = b("op_random", { A: n(1), B: n(10) });
+const mod = b("op_mod", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), random = b("op_randomint", { A: n(1), B: n(10) });
 const S = T.sections;
 
 export const SUPPLIERS: readonly Supplier[] = [
@@ -140,7 +140,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
         .flatMap((field) => [heading(S[field]), curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)]),
     ] },
-    { key: "random", contents: [random, b("op_random01"), soon("cryptography")] },
+    { key: "random", contents: [random, b("op_randomreal", { A: n(0), B: n(1) }), soon("cryptography")] },
     { key: "beyond", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), soon("tensors")] },
   ] },
   { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },

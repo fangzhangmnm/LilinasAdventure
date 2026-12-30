@@ -132,42 +132,61 @@ const NODES = [0.9914553711208126, 0.9491079123427585, 0.8648644233597691, 0.741
 const WEIGHTS = [0.022935322010529224, 0.06309209262997856, 0.10479001032225019, 0.14065325971552592, 0.1690047266392679, 0.19035057806478542, 0.20443294007529889], MIDDLE = 0.20948214108472782;
 const COARSE = [0, 0.1294849661688697, 0, 0.27970539148927664, 0, 0.3818300505051189, 0], COARSE_MIDDLE = 0.4179591836734694;
 /** One stretch with 15 points, and how far the 7 points among them are from it (Gauss and Kronrod). */
-function stretch(f: F, a: number, b: number): { a: number; b: number; y: number; off: number } {
+function stretch(f: F, a: number, b: number): { a: number; b: number; y: number; off: number; /** With every y as if above 0. */ size: number } {
   const c = (a + b) / 2, h = (b - a) / 2, m = f(c);
-  let fine = m * MIDDLE, coarse = m * COARSE_MIDDLE;
-  NODES.forEach((x, i) => { const y = f(c - h * x) + f(c + h * x); fine += y * WEIGHTS[i]!; coarse += y * COARSE[i]!; });
-  return { a, b, y: fine * h, off: Math.abs((fine - coarse) * h) };
+  let fine = m * MIDDLE, coarse = m * COARSE_MIDDLE, size = Math.abs(m) * MIDDLE;
+  NODES.forEach((x, i) => { const l = f(c - h * x), r = f(c + h * x); fine += (l + r) * WEIGHTS[i]!; coarse += (l + r) * COARSE[i]!; size += (Math.abs(l) + Math.abs(r)) * WEIGHTS[i]!; });
+  return { a, b, y: fine * h, off: Math.abs((fine - coarse) * h), size: size * Math.abs(h) };
 }
-/** The worst stretch is halved until all of them together are close enough. The ends themselves are never asked. */
-const MOST_STRETCHES = 150, CLOSE = 1e-10, CLOSE_ENOUGH = 1e-6;
-export function integral(f: F, from: number, to: number): number {
+/** The worst stretch is halved until all of them together are close enough, measured by the size of what is added up and not by 1. The ends themselves are
+    never asked. `unsure`: it was 0 at every point, or it is less close than it should be. */
+const FIRST_STRETCHES = 8, MOST_STRETCHES = 150, CLOSE = 1e-10, CLOSE_ENOUGH = 1e-6;
+export function integral(f: F, from: number, to: number, unsure: () => void = () => {}): number {
   if (!Number.isFinite(from) || !Number.isFinite(to)) return NaN;
   if (from === to) return 0;
-  const parts = [stretch(f, from, to)];
+  const at = (i: number): number => (i === FIRST_STRETCHES ? to : from + ((to - from) * i) / FIRST_STRETCHES);
+  const parts = Array.from({ length: FIRST_STRETCHES }, (_, i) => stretch(f, at(i), at(i + 1)));
   for (;;) {
-    const y = parts.reduce((n, p) => n + p.y, 0), off = parts.reduce((n, p) => n + p.off, 0);
+    const all = (of: "y" | "off" | "size"): number => parts.reduce((n, p) => n + p[of], 0), y = all("y"), off = all("off"), size = all("size");
     if (!Number.isFinite(y)) return NaN;
-    if (off <= CLOSE * Math.max(1, Math.abs(y))) return y;
-    if (parts.length >= MOST_STRETCHES) return off <= CLOSE_ENOUGH * Math.max(1, Math.abs(y)) ? y : NaN;
+    if (size === 0) { unsure(); return 0; }
+    if (off <= CLOSE * size) return y;
+    if (parts.length >= MOST_STRETCHES) { if (off > CLOSE_ENOUGH * size) return NaN; unsure(); return y; }
     const [worst] = parts.splice(parts.reduce((w, p, i) => (p.off > parts[w]!.off ? i : w), 0), 1), c = (worst!.a + worst!.b) / 2;
     parts.push(stretch(f, worst!.a, c), stretch(f, c, worst!.b));
   }
 }
-/** From two points on each side. */
+/** From two points on each side: first very near for the size of x, then farther out, as long as that only takes away noise. */
 export function derivative(f: F, x: number): number {
-  const h = 2 ** -10 * Math.max(1, Math.abs(x));
-  return (8 * (f(x + h) - f(x - h)) - (f(x + 2 * h) - f(x - 2 * h))) / (12 * h);
+  const slope = (h: number): { y: number; noise: number } => {
+    const [a, b, c, d] = [f(x - 2 * h), f(x - h), f(x + h), f(x + 2 * h)] as [number, number, number, number];
+    return { y: (8 * (c - b) - (d - a)) / (12 * h), noise: (Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d)) * 2 ** -51) / h };
+  };
+  const farthest = 2 ** -10 * Math.max(1, Math.abs(x));
+  let h = x === 0 ? 2 ** -100 : 2 ** -10 * Math.abs(x), best = slope(h);
+  while (h < farthest) {
+    h = Math.min(8 * h, farthest);
+    const next = slope(h);
+    if (!(Math.abs(next.y - best.y) <= best.noise)) break;
+    best = next;
+  }
+  return best.y;
 }
-/** One x where f is 0, by Newton's way from `start`. There may be others. */
+/** One x where f is 0, by Newton's way from `start`. There may be others. Close enough is measured by the size of x. */
 export function solve(f: F, start: number): number {
-  let x = start;
+  let x = start, step = Infinity;
   for (let i = 0; i < 100; i++) {
     const y = f(x);
-    if (Math.abs(y) < 1e-14) return x;
-    const step = y / derivative(f, x);
+    if (y === 0) return x;
+    step = y / derivative(f, x);
     if (!Number.isFinite(step)) return NaN;
     x -= step;
-    if (Math.abs(step) <= 1e-13 * Math.max(1, Math.abs(x))) return x;
+    if (Math.abs(step) <= 1e-13 * Math.abs(x)) return x;
   }
-  return Math.abs(f(x)) < 1e-10 ? x : NaN;
+  if (Math.abs(x) <= 1e-10 * Math.abs(start) && f(0) === 0) return 0; // on its way there, and it would never arrive
+  return Math.abs(step) <= 1e-9 * Math.abs(x) ? x : NaN;
 }
+
+/** Whether they are the same but for the last half of their digits: Julia's isapprox, with what it starts from. Measured by the larger of the two alone,
+    so that a very small number is not taken for 0. */
+export const isApprox = (a: number, b: number): boolean => a === b || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 2 ** -26 * Math.max(Math.abs(a), Math.abs(b)));

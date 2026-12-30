@@ -53,7 +53,7 @@ export function doodleJump() {
       b("event_flag"), b("looks_hide"), set(next, -150), b("motion_goto", { X: 0, Y: -150 }), b("control_clone", {}, { TARGET: "_self_" }),
       b("control_forever", { DO: [
         b("control_repeatuntil", { COND: op("op_gt", get(next), op("op_add", b("camera_y"), 220)), DO: [
-          change(next, op("op_random", 50, 90)), b("motion_goto", { X: op("op_random", -200, 200), Y: get(next) }), b("control_clone", {}, { TARGET: "_self_" }),
+          change(next, op("op_randomint", 50, 90)), b("motion_goto", { X: op("op_randomint", -200, 200), Y: get(next) }), b("control_clone", {}, { TARGET: "_self_" }),
         ] }),
       ] }),
     ]),

@@ -64,8 +64,8 @@ export function sceneJump() {
   layer.scripts.blocks = [at(40, 40, [
     b("event_onstage"), b("control_cloneabsolute", { X: 0, Y: FIRST }, { TARGET: platform.id }), set(next, FIRST),
     b("control_forever", { DO: [
-      change(next, op("op_random", 50, 90)), b("control_waituntil", { COND: op("op_lt", get(next), op("op_add", b("camera_y"), 220)) }),
-      b("control_cloneabsolute", { X: op("op_random", -200, 200), Y: get(next), [GIVE + width.id]: op("op_random", 75, 100) }, { TARGET: platform.id }),
+      change(next, op("op_randomint", 50, 90)), b("control_waituntil", { COND: op("op_lt", get(next), op("op_add", b("camera_y"), 220)) }),
+      b("control_cloneabsolute", { X: op("op_randomint", -200, 200), Y: get(next), [GIVE + width.id]: op("op_randomint", 75, 100) }, { TARGET: platform.id }),
     ] }),
   ])];
   platform.scripts.blocks = [at(40, 40, [

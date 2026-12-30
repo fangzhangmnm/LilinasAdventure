@@ -2109,9 +2109,9 @@ async function open(viewport, touch, locale = "zh-CN") {
     await pick("锤子"); let b = await block(); assert.deepEqual([b.fields.TARGET, Object.keys(b.inputs).sort()], [hammer.id, ["GIVE_S"]]); assert.ok((await words()).includes("速度"));
     await tap(page.locator("#undo")); b = await block(); assert.deepEqual([b.fields.TARGET, b.inputs.GIVE_L.shadow.fields.TEXT, b.inputs.GIVE_S], ["_self_", "3", undefined]);
     // a block in the socket is put down next to it, not lost, and undo puts it back
-    { const r = await socket().boundingBox(); await take("运算与条件", "op_random", { x: r.x + 4, y: r.y + 2 }); }
-    b = await block(); assert.equal(b.inputs.GIVE_L.block?.type, "op_random"); const filled = b.inputs;
-    await pick("锤子"); let q = await now(); assert.deepEqual(q.sprites[0].scripts.blocks.map((t) => t.type).sort(), ["data_board", "event_onstage", "op_random"]);
+    { const r = await socket().boundingBox(); await take("运算与条件", "op_randomint", { x: r.x + 4, y: r.y + 2 }); }
+    b = await block(); assert.equal(b.inputs.GIVE_L.block?.type, "op_randomint"); const filled = b.inputs;
+    await pick("锤子"); let q = await now(); assert.deepEqual(q.sprites[0].scripts.blocks.map((t) => t.type).sort(), ["data_board", "event_onstage", "op_randomint"]);
     await tap(page.locator("#undo")); assert.deepEqual((await block()).inputs, filled); assert.equal((await now()).sprites[0].scripts.blocks.length, 2);
     // stored, opened and loaded again it is the same, and there is nothing in the file about how it looks
     assert.equal((await block()).extraState, undefined);
@@ -2120,7 +2120,7 @@ async function open(viewport, touch, locale = "zh-CN") {
     // given to another sprite, "myself" is that one: it gets a variable of the same name that can be given as well
     { const r = await page.locator(`${WS} [data-id="F"] > .blocklyPath`).boundingBox(); const card = page.locator("#sprites .card", { hasText: "锤子" }); await hand.carry({ x: r.x + 6, y: r.y + 30 }, async (move) => move(await middle(card))); }
     q = await now(); const own = q.variables.find((t) => t.name === "层" && t.spriteId === hammer.id), theirs = [...walkBlocks(q.sprites[1].scripts.blocks)].find((t) => t.type === "control_clone");
-    assert.ok(own?.atBirth, "declared there too"); assert.equal(theirs.inputs[`GIVE_${own.id}`].block.type, "op_random"); assert.equal(theirs.inputs.GIVE_L, undefined); assert.equal(q.sprites[0].scripts.blocks.length, 2);
+    assert.ok(own?.atBirth, "declared there too"); assert.equal(theirs.inputs[`GIVE_${own.id}`].block.type, "op_randomint"); assert.equal(theirs.inputs.GIVE_L, undefined); assert.equal(q.sprites[0].scripts.blocks.length, 2);
     assert.deepEqual(q.sprites[1].scripts.blocks.filter((t) => t.type === "data_board").map((t) => t.extraState.cells), [["S", own.id]], "on the board of the same title there");
     await tap(page.locator("#sprites .card", { hasText: "锤子" })); await page.waitForTimeout(400); assert.equal(await page.locator(`${WS} .la-lost`).count(), 0);
     // the palette: one hat for coming on stage, the two from before not; its block that makes one has the sockets of who is open

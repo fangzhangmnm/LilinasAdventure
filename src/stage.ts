@@ -5,7 +5,8 @@ import { enlarged } from "./crisp.ts";
 import { type CostumeMask, type Point, STAGE_H, STAGE_W, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
 import type { Variable } from "./project.ts";
 import { T } from "./strings.ts";
-import { type Vm, type VmSprite, show } from "./vm.ts";
+import { type Vm, type VmSprite } from "./vm.ts";
+import { textOf } from "./values.ts";
 
 export interface StageHooks {
   vm: () => Vm;
@@ -137,7 +138,7 @@ export function createStage(canvas: HTMLCanvasElement, hooks: StageHooks): Stage
     if (marks && from) { look(from); drawFrames(vm, marks.sprite); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
-    if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), show(vm.valueOf(v)).slice(0, 24), y);
+    if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), textOf(vm.valueOf(v)).slice(0, 24), y);
     y = 6;
     if (hooks.readouts("messages") && vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? "#f07f2e" : "#a9adb8");
   }

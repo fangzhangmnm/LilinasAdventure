@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { APP_VERSION } from "../src/version.ts";
-import { show, Vm } from "../src/vm.ts";
+import { textOf } from "../src/values.ts";
+import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
 import { oneScene } from "./one-scene.mjs";
 
@@ -418,7 +419,7 @@ test("variables are shared, saying and comparing work, division by zero does not
 });
 
 test("random is inclusive; stop this script; stop all from inside a script", () => {
-  const roll = block("op_random", { A: 1, B: 6 });
+  const roll = block("op_randomint", { A: 1, B: 6 });
   assert.equal(make([], [], [], () => 0).report("A", roll), 1);
   assert.equal(make([], [], [], () => 0.999).report("A", roll), 6);
   const one = make([flag(block("control_stop", {}, { WHAT: "this" }), block("motion_changex", { DX: 5 }))], [flag(block("control_wait", { SECS: 1 }), block("motion_changex", { DX: 5 }))]);
@@ -688,5 +689,25 @@ test("a number that is said, as on a Casio 991", () => {
   vm.greenFlag(); run(vm, 2);
   assert.equal(vm.sprites.find((s) => s.id === "A").bubble, "1.380649×10⁻²³");
   for (const [v, text] of [[0.12389120743891263e-23, "1.238912074×10⁻²⁴"], [-1 / 300, "-3.333333333×10⁻³"], [6.02214076e23, "6.02214076×10²³"], [1e10, "1×10¹⁰"], [9999999999, "9999999999"],
-    [0, "0"], [0.01, "0.01"], [0.00999999999999, "0.01"], [1 / 3, "0.3333333333"], [0.1 + 0.2, "0.3"], [2 + 2 ** -51, "2"], [299792458.125, "299792458.1"], [2.5, "2.5"], [7, "7"], [-7, "-7"], [Infinity, "Infinity"], ["0.001", "0.001"]]) assert.equal(show(v), text);
+    [0, "0"], [0.01, "0.01"], [0.00999999999999, "0.01"], [1 / 3, "0.3333333333"], [0.1 + 0.2, "0.3"], [2 + 2 ** -51, "2"], [299792458.125, "299792458.1"], [2.5, "2.5"], [7, "7"], [-7, "-7"], [Infinity, "Infinity"], ["0.001", "0.001"]]) assert.equal(textOf(v), text);
+});
+
+test("+ is for numbers: words count as 0 and it is said; NaN goes on, and no comparison with it holds but ≠", () => {
+  const nan = () => op("divide", 0, 0);
+  const told = (b) => { const [y, w] = heard(b); return [y, w.length]; };
+  assert.deepEqual(told(op("add", "abc", 1)), [1, 1]); assert.deepEqual(told(op("add", "2", "3")), [5, 0]);
+  for (const b of [nan(), op("add", nan(), 1), block("op_round", { A: nan() }), block("op_fn2", { A: 0, B: nan() }, { FN: "step" }), block("op_format", { SLOT_x: nan() }, { TEMPLATE: "{x:.1f}" })]) { const [y, w] = heard(b); assert.equal(String(y), "NaN"); assert.equal(w.length, 1); }
+  for (const [type, yes] of [["equals", false], ["gt", false], ["lt", false], ["ge", false], ["le", false], ["approx", false], ["ne", true]]) for (const other of [5, nan(), "abc"]) assert.equal(heard(op(type, nan(), other))[0], yes, type);
+  assert.equal(heard(op("approx", op("add", 0.1, 0.2), 0.3))[0], true);
+});
+test("random: whole numbers want whole ends, and say so; fractions take any", () => {
+  const roll = (type, A, B, r) => make([], [], [], () => r).report("A", block(type, { A, B }));
+  assert.equal(roll("op_randomreal", 0, 1e-7, 0.5), 5e-8); assert.equal(roll("op_randomreal", 0, 2, 0.75), 1.5); assert.equal(roll("op_randomint", 6, 1, 0), 1);
+  const [y, told] = heard(block("op_randomint", { A: 0, B: 1.5 })); assert.ok(Number.isNaN(y)); assert.match(told[0].text, /整数/);
+});
+test("a number that is put into text is written like one that is said; a format of its own has all the digits", () => {
+  const k = 1.380649e-23;
+  assert.equal(heard(op("join", "k=", k))[0], "k=1.380649×10⁻²³"); assert.equal(heard(op("join", 1 / 3, ""))[0], "0.3333333333");
+  const fill = (TEMPLATE, x) => heard(block("op_format", { SLOT_x: x }, { TEMPLATE }))[0];
+  assert.equal(fill("{x}", k), "1.380649×10⁻²³"); assert.equal(fill("{x:,}", 12345678901), "12,345,678,901"); assert.equal(fill("{x:.12f}", 1 / 3), "0.333333333333");
 });

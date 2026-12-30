@@ -2,7 +2,8 @@
 // Only a small part of Python's format spec is taken over; anything else is refused while it is being written.
 // created 2026-12-26 by Claude Code
 import { T } from "./strings.ts";
-import { type Value, readNumber } from "./values.ts";
+import { numberText } from "./number-text.ts";
+import { type Value, readNumber, textOf } from "./values.ts";
 
 export interface Spec { fill: string; align: "<" | ">" | "^" | null; sign: "+" | " " | "-"; width: number; comma: boolean; digits: number | null; kind: "f" | "%" | null; numeric: boolean }
 export type Piece = string | { slot: string; spec: Spec | null };
@@ -77,7 +78,7 @@ function format(v: Value, spec: Spec, notNumber: () => void): string {
     const x = n ?? Number(v === true), size = Math.abs(x);
     const minus = x < 0 || Object.is(x, -0);
     sign = minus ? "-" : spec.sign === "-" ? "" : spec.sign;
-    body = !Number.isFinite(x) || !spec.kind ? String(size) : spec.kind === "f" ? size.toFixed(spec.digits ?? 6) : (size * 100).toFixed(spec.digits ?? 6);
+    body = !Number.isFinite(x) || !spec.kind ? (spec.comma ? String(size) : numberText(size)) : spec.kind === "f" ? size.toFixed(spec.digits ?? 6) : (size * 100).toFixed(spec.digits ?? 6);
     if (spec.comma) body = body.replace(/^\d+/, (d) => d.replace(/\B(?=(\d{3})+$)/g, ","));
     if (spec.kind === "%") body += "%";
   }
@@ -94,6 +95,6 @@ export function fill(t: Template, value: (slot: string) => Value, notNumber: (sl
   return t.pieces.map((p) => {
     if (typeof p === "string") return p;
     const v = got.get(p.slot)!;
-    return p.spec ? format(v, p.spec, () => notNumber(p.slot, v)) : String(v);
+    return p.spec ? format(v, p.spec, () => notNumber(p.slot, v)) : textOf(v);
   }).join("");
 }

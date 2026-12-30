@@ -40,12 +40,12 @@ import {
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type SwitchShape } from "./project.ts";
-import { derivative, fromBase, integral, solve } from "./numeric.ts";
+import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
-import { type Value, readFraction, readNumber } from "./values.ts";
+import { type Value, readFraction, readNumber, textOf } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -153,19 +153,13 @@ function typedFraction(program: Program, id: string): number | null {
 }
 /** There is one value of it, not one in each clone. */
 const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
-/** For bubbles and variable readouts, not for what is reckoned with. As on a Casio 991 (Norm 1): ten digits, and × 10 to a power below 0.01 and from 10^10 on. */
-export function show(v: Value): string {
-  if (typeof v !== "number" || v === 0 || !Number.isFinite(v)) return String(v);
-  const x = Number(v.toPrecision(10)), size = Math.abs(x);
-  if (size >= 0.01 && size < 1e10) return String(x);
-  const [digits, power] = x.toExponential().split("e") as [string, string];
-  return `${digits}×10${[...power.replace("+", "")].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)])).join("")}`;
-}
+/** NaN when one of them is: then no comparison holds, and ≠ does. */
 function compare(a: Value, b: Value): number {
+  if (Number.isNaN(a) || Number.isNaN(b)) return NaN;
   const blank = (v: Value) => typeof v === "string" && v.trim() === "";
   const na = Number(a), nb = Number(b);
   if (blank(a) || blank(b) || Number.isNaN(na) || Number.isNaN(nb)) {
-    const sa = String(a).toLowerCase(), sb = String(b).toLowerCase();
+    const sa = textOf(a).toLowerCase(), sb = textOf(b).toLowerCase();
     return sa < sb ? -1 : sa > sb ? 1 : 0;
   }
   return na === nb ? 0 : na - nb;
@@ -173,7 +167,7 @@ function compare(a: Value, b: Value): number {
 
 /** One of these by its name, or else by its number, round and round. */
 function named(own: readonly string[], all: readonly { id: string; name: string }[], what: Value): string | undefined {
-  const name = String(what), count = parseInt(name, 10);
+  const name = textOf(what), count = parseInt(name, 10);
   return own.find((o) => all.some((q) => q.id === o && q.name === name)) ?? own[(((count - 1) % own.length) + own.length) % own.length];
 }
 
@@ -638,7 +632,7 @@ export class Vm {
   private *statement(t: Thread, id: string, n: Node): Script {
     const s = t.sprite;
     const val = (name: string): Value => this.input(t, id, name);
-    const number = (name: string): number => toNumber(val(name));
+    const number = (name: string): number => { const v = val(name); if (Number.isNaN(v)) this.warn(s, id, "NaN", T.warnNaN); return toNumber(v); };
     const still = (): boolean => !t.dead && (t.program()?.nodes.has(id) ?? false);
     const move = (x: number, y: number): void => this.place(s, x, y);
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
@@ -691,16 +685,16 @@ export class Vm {
       case "motion_bounce": return this.bounce(s);
       case "motion_rotationstyle": s.rotationStyle = n.fields.STYLE as RotationStyle; return;
 
-      case "looks_say": { const v = val("TEXT"); s.bubble = v === "" ? null : show(v); return; }
+      case "looks_say": { const v = val("TEXT"); s.bubble = v === "" ? null : textOf(v); return; }
       case "looks_sayfor": {
         const v = val("TEXT"), secs = number("SECS");
-        const mine = v === "" ? null : show(v);
+        const mine = v === "" ? null : textOf(v);
         s.bubble = mine;
         try { yield* this.pause(secs); } finally { if (s.bubble === mine) s.bubble = null; }
         return;
       }
       case "looks_sayuntilclick": {
-        const v = val("TEXT"), mine = v === "" ? null : show(v);
+        const v = val("TEXT"), mine = v === "" ? null : textOf(v);
         s.bubble = s.bursts = mine;
         try { do yield; while (still() && mine !== null && s.bubble === mine); } finally { if (s.bubble === mine) s.bubble = null; } // over as well when it says something else by now
         return;
@@ -827,7 +821,7 @@ export class Vm {
       }
 
       case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, c, this.input(t, id, "VALUE", true)); return; }
-      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, c, toNumber(this.read(s, c)) + number("VALUE")); return; }
+      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]])); return; }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
       default: return; // a loose reporter, or a board: nothing to do
     }
@@ -898,7 +892,7 @@ export class Vm {
   /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
   private broadcast(t: Thread, id: string, to: readonly VmSprite[]): Thread[] {
     const program = t.program(), child = program?.nodes.get(program.nodes.get(id)?.inputs.MESSAGE ?? "");
-    const name = child?.type === "la_message" ? null : String(this.input(t, id, "MESSAGE"));
+    const name = child?.type === "la_message" ? null : textOf(this.input(t, id, "MESSAGE"));
     const message = name === null ? child!.fields.MESSAGE : this.messages.find((m) => sameName(m.name, name))?.id;
     if (message === undefined) return [];
     const key = String(message), was = this.sent.get(key);
@@ -997,6 +991,7 @@ export class Vm {
     const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : ""; };
     const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typedFraction(program, c) : null) ?? val(name); };
     const number = (name: string): number => toNumber(val(name));
+    const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]));
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
     switch (n.type) {
       case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && readFraction(v)?.value) || toNumber(v); }
@@ -1024,24 +1019,26 @@ export class Vm {
       case "sensing_mousey": return this.pointerOf(s).y;
       case "camera_x": return this.cameraOf(s).x;
       case "camera_y": return this.cameraOf(s).y;
-      case "op_add": return number("A") + number("B");
-      case "op_subtract": return number("A") - number("B");
-      case "op_multiply": return number("A") * number("B");
-      case "op_divide": return number("A") / number("B");
-      case "op_mod": return mod(number("A"), number("B"));
-      case "op_round": return Math.round(number("A"));
-      case "op_random": {
-        const va = val("A"), vb = val("B"), a = toNumber(va), b = toNumber(vb), lo = Math.min(a, b), hi = Math.max(a, b);
-        const fraction = (v: Value): boolean => String(v).includes(".");
-        return fraction(va) || fraction(vb) ? lo + this.random() * (hi - lo) : lo + Math.floor(this.random() * (hi - lo + 1));
+      case "op_add": return reckon((a, b) => a + b, "A", "B");
+      case "op_subtract": return reckon((a, b) => a - b, "A", "B");
+      case "op_multiply": return reckon((a, b) => a * b, "A", "B");
+      case "op_divide": return reckon((a, b) => a / b, "A", "B");
+      case "op_mod": return reckon(mod, "A", "B");
+      case "op_round": return reckon(Math.round, "A");
+      case "op_randomint": { // whole numbers, both ends included
+        const y = reckon((a, b) => (Number.isSafeInteger(a) && Number.isSafeInteger(b) ? Math.min(a, b) + Math.floor(this.random() * (Math.abs(b - a) + 1)) : Infinity), "A", "B");
+        if (y !== Infinity) return y;
+        this.warn(s, id, "result", T.warnNotWhole);
+        return NaN;
       }
-      case "op_random01": return this.random();
+      case "op_randomreal": return reckon((a, b) => a + this.random() * (b - a), "A", "B");
       case "op_gt": return compare(either("A"), either("B")) > 0;
       case "op_lt": return compare(either("A"), either("B")) < 0;
       case "op_equals": return compare(either("A"), either("B")) === 0;
       case "op_ge": return compare(either("A"), either("B")) >= 0;
       case "op_le": return compare(either("A"), either("B")) <= 0;
       case "op_ne": return compare(either("A"), either("B")) !== 0;
+      case "op_approx": return reckon((a, b) => Number(isApprox(a, b)), "A", "B") === 1;
       case "op_choose": return val(toBool(val("COND")) ? "A" : "B"); // the other one is not worked out
       case "op_and": return toBool(val("A")) && toBool(val("B"));
       case "op_or": return toBool(val("A")) || toBool(val("B"));
@@ -1050,14 +1047,14 @@ export class Vm {
         const a = toBool(val("A")), b = toBool(val("B")), gate = n.fields.GATE;
         return gate === "xor" ? a !== b : gate === "xnor" ? a === b : gate === "nand" ? !(a && b) : !(a || b);
       }
-      case "op_length": return [...String(val("A"))].length;
+      case "op_length": return [...textOf(val("A"))].length;
       case "op_part": {
-        const all = [...String(val("A"))], many = clamp(Math.round(number("B")), 0, all.length);
+        const all = [...textOf(val("A"))], many = clamp(Math.round(number("B")), 0, all.length);
         return (n.fields.SIDE === "last" ? all.slice(all.length - many) : all.slice(0, many)).join("");
       }
-      case "op_substring": return [...String(val("A"))].slice(Math.max(0, Math.round(number("B")) - 1), Math.max(0, Math.round(number("C")))).join("");
+      case "op_substring": return [...textOf(val("A"))].slice(Math.max(0, Math.round(number("B")) - 1), Math.max(0, Math.round(number("C")))).join("");
       case "op_frombase": { const y = fromBase(String(val("A")), Number(n.fields.FN)); if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult); return y; }
-      case "op_join": return String(val("A")) + String(val("B"));
+      case "op_join": return textOf(val("A")) + textOf(val("B"));
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
       case "op_sum": case "op_product": case "op_integral": case "op_derivative": case "op_solve": {
         const asNumber = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
@@ -1065,7 +1062,7 @@ export class Vm {
         const each = (k: number): number => { at.k = k; return asNumber("EACH", T.sumEach); };
         this.counting.push(at); // the ends were worked out before: the letter means nothing there
         try {
-          const y = range ? (n.type === "op_integral" ? integral(each, ...range) : series(SUMS[n.type]!, ...range, each)) : (n.type === "op_solve" ? solve : derivative)(each, where);
+          const y = range ? (n.type === "op_integral" ? integral(each, ...range, () => this.warn(s, id, "unsure", T.warnUnsure)) : series(SUMS[n.type]!, ...range, each)) : (n.type === "op_solve" ? solve : derivative)(each, where);
           if (y === null) this.warn(s, id, "result", T.warnBounds); else if (Number.isNaN(y)) this.warn(s, id, "result", n.type === "op_solve" ? T.warnNoRoot : T.warnBlockNoResult);
           return y ?? NaN;
         } finally { this.counting.pop(); }
@@ -1084,15 +1081,16 @@ export class Vm {
       default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.fields.FN, val) : ""; }
     }
   }
-  /** Unlike + - × ÷, which are Scratch's, these say so when something is no number. */
   private calculated(s: VmSprite, id: string, c: Calc, fn: unknown, val: (name: string) => Value): Value {
     const run = runOf(c, fn);
     if (!run) throw new Error(`no function ${String(fn)}`);
-    const y = run(...inputsOf(c, fn).map((name, i) => {
-      const v = val(name), x = readNumber(v);
-      if (x === null) this.notNumber(s, id, T.nthSlot(i + 1), v);
-      return x ?? 0;
-    }));
+    return this.reckon(s, id, run, inputsOf(c, fn).map((name, i) => [T.nthSlot(i + 1), val(name)]));
+  }
+  /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
+  private reckon(s: VmSprite, id: string, run: (...x: number[]) => number | string, given: readonly (readonly [string, Value])[]): Value {
+    const x = given.map(([slot, v]) => { const n = readNumber(v); if (n === null) this.notNumber(s, id, slot, v); return n ?? 0; });
+    if (x.some(Number.isNaN)) return NaN;
+    const y = run(...x);
     if (Number.isNaN(y)) this.warn(s, id, "result", T.warnBlockNoResult);
     return y;
   }
@@ -1104,7 +1102,7 @@ export class Vm {
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = String(got);
-    this.warn(s, blockId, `slot ${slot}`, typeof got === "number" ? T.warnNaN(name) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, words.length > 20 ? `${words.slice(0, 20)}…` : words));
+    this.warn(s, blockId, `slot ${slot}`, words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, words.length > 20 ? `${words.slice(0, 20)}…` : words));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;

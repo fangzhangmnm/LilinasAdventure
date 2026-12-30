@@ -80,7 +80,7 @@ test("at least, at most, not equal; words too, as with > < =", () => {
   assert.deepEqual(all(1, 2), [false, true, true]); assert.deepEqual(all("7/7", 1), [true, true, false]); assert.deepEqual(all("b", "A"), [true, false, true]); assert.deepEqual(all("Go", "go"), [true, true, false]);
 });
 test("if - then - otherwise hands over whatever is there, and works out one side only", () => {
-  let calls = 0; const vm = make([], () => { calls++; return 0; }), pick = (COND, A, B) => vm.report("A", block("op_choose", { COND, A, B })), chance = () => block("op_random", { A: 1, B: 2 });
+  let calls = 0; const vm = make([], () => { calls++; return 0; }), pick = (COND, A, B) => vm.report("A", block("op_choose", { COND, A, B })), chance = () => block("op_randomint", { A: 1, B: 2 });
   const yes = block("op_gt", { A: 2, B: 1 }), no = block("op_lt", { A: 2, B: 1 });
   assert.equal(pick(yes, 5, chance()), 5); assert.equal(calls, 0); assert.equal(pick(no, 5, chance()), 1); assert.equal(calls, 1); assert.equal(pick(yes, "左", 1), "左");
   assert.equal(vm.report("A", block("op_choose", { A: 5, B: 6 })), 6); assert.deepEqual(vm.said, []);

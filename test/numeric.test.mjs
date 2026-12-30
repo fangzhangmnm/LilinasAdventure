@@ -1,7 +1,7 @@
 // Numbers that take more than a line to work out, against known values. created 2026-12-29 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BITS, NORMAL, besselJ, beta, bitNot, combinations, derivative, erf, erfc, factorial, fromBase, fromDms, gamma, gcd, integral, lcm, permutations, quotient, realHarmonic, roundTo, solve, toBase, toDms } from "../src/numeric.ts";
+import { BITS, NORMAL, besselJ, beta, bitNot, combinations, derivative, erf, erfc, factorial, fromBase, fromDms, gamma, gcd, integral, isApprox, lcm, permutations, quotient, realHarmonic, roundTo, solve, toBase, toDms } from "../src/numeric.ts";
 import { mod } from "../src/calc.ts";
 import { CONVERSIONS, PHYSICAL } from "../src/quantities.ts";
 
@@ -41,6 +41,17 @@ test("of an expression", () => {
   assert.ok(Number.isNaN(integral((x) => 1 / x, 0, 1))); assert.ok(Number.isNaN(integral((x) => x, 0, Infinity)));
   near(derivative(Math.sin, 1), Math.cos(1), 1e-11); near(derivative((x) => x ** 3, 100), 30000, 1e-10);
   near(solve((x) => x * x - 2, 1), Math.SQRT2); near(solve((x) => Math.cos(x) - x, 1), 0.7390851332151607, 1e-12); near(solve((x) => (x - 1) ** 2, 3), 1, 1e-5); assert.ok(Number.isNaN(solve((x) => x * x + 1, 1)));
+});
+test("of an expression whose numbers are very small: near enough is measured by them, not by 1", () => {
+  const kT = 1.380649e-23 * 300, boltzmann = (E) => Math.exp(-E / kT);
+  near(derivative(boltzmann, kT), -Math.exp(-1) / kT, 1e-11); near(derivative(boltzmann, 0), -1 / kT, 1e-11); near(derivative((x) => x ** 3, 1e-9), 3e-18, 1e-11); near(derivative(Math.exp, 1e-9), 1, 1e-8); near(derivative((x) => x + 1e6, 0), 1);
+  near(solve((x) => x - 1.6e-19, 0), 1.6e-19); near(solve((x) => x * x - 1e-20, 1), 1e-10); assert.equal(solve((x) => x * x, 1), 0); assert.ok(Number.isNaN(solve((x) => Math.exp(-x), 0)));
+  let unsure = 0; const area = (f, from, to) => integral(f, from, to, () => unsure++), bump = (at, width) => (x) => Math.exp(-(((x - at) / width) ** 2));
+  near(area((x) => 1e-12 * bump(1, 0.01)(x), 0, 50), 1e-14 * Math.sqrt(Math.PI), 1e-9); near(area(bump(300, 0.1), 0, 1000), 0.1 * Math.sqrt(Math.PI), 1e-9); assert.ok(Math.abs(area(Math.sin, -3, 3)) < 1e-15); assert.equal(unsure, 0);
+  assert.equal(area(bump(300.1, 0.001), 0, 1000), 0); assert.equal(unsure, 1);
+});
+test("about the same: measured by the larger one, so that a small number is not 0", () => {
+  for (const [a, b, same] of [[0.1 + 0.2, 0.3, true], [2 + 2 ** -51, 2, true], [1.380649e-23, 0, false], [1.380649e-23, 1.3806e-23, false], [1, 1 + 1e-9, true], [1, 1.0000001, false], [0, 0, true], [Infinity, Infinity, true], [Infinity, 1, false], [NaN, NaN, false], [-1, 1, false]]) assert.equal(isApprox(a, b), same, `${a} ${b}`);
 });
 test("quantities: forty of each, there and back, and what is worked out agrees with the published digits", () => {
   assert.equal(Object.keys(PHYSICAL).length, 40); assert.equal(Object.keys(CONVERSIONS).length, 40);

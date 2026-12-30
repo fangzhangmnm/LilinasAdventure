@@ -26,7 +26,7 @@ group('导入板','手动导入全局变量。还没有连线也保留导入并�
 group('常量板','同种角色共享，作者可调，脚本只读。',['data_constantboard|常量板||constant']);
 group('改变量','两个动作可复用同一个目标和数值。保留变量小积木，切换的是动作。',['data_setcell|设为|[数=10]|set','data_changecell|增加|[数=10]|change']);
 group('四则运算','保留左右两棵算式，换符号。',['op_add|＋||+ 加 add','op_subtract|−||- 减 subtract','op_multiply|×||* 乘 multiply','op_divide|÷||/ 除 divide']);
-group('比较','比较共用两个输入，外形始终表示真假。',['op_gt|>||大于','op_lt|<||小于','op_equals|=||等于','op_ge|≥||大于等于','op_le|≤||小于等于','op_ne|≠||不等于']);
+group('比较','比较共用两个输入，外形始终表示真假。',['op_gt|>||大于','op_lt|<||小于','op_equals|=||等于','op_ge|≥||大于等于','op_le|≤||小于等于','op_ne|≠||不等于','op_approx|≈||约等于 isapprox allclose']);
 group('组合条件','与、或都会按需检查右边的条件，左边已经决定结果就跳过右边。',['op_and|与||and','op_or|或||or']);
 group('条件取反','只有一个条件。',['op_not|不成立|[条件=已经落地]|not']);
 group('逻辑门','两个条件都会检查，不短路。',['op_gate|xor / nand / nor / xnor|[条件=左] [条件=右]|异或 与非 或非 同或']);
@@ -68,8 +68,8 @@ group('等待','时间、条件和消息都让当前脚本停一下。等待消�
 group('收到消息时','新脚本的入口。和脚本中途等消息分开。',['event_received|当接收到|[消息=开局]']);
 group('广播','同一条消息能唤起多段接收脚本。下拉试「广播」「广播并等待」和「广播给自己」，看接收者和下一句各有什么变化。',['event_broadcast|广播|[消息=开局]','event_broadcastwait|广播并等待|[消息=开局]','event_broadcastself|广播给自己|[消息=开局]']);
 group('允许打断','这段程序在里面等着的时候也可能被广播打断。循环的条件只在一圈的开头或末尾看。',['control_interruptible|可以被打断|收到 [消息=结束] 时']);
-group('随机数','两次输入相同也可能得出不同结果。换宿主要约定随机源。',['op_random|取随机数|从 [下界=1] 到 [上界=10]|random']);
-group('随机小数','0 到 1，含 0 不含 1。',['op_random01|0 到 1 的随机数||random']);
+group('随机数','两次输入相同也可能得出不同结果。换宿主要约定随机源。',['op_randomint|取随机整数|从 [下界=1] 到 [上界=10]|random']);
+group('随机小数','含下界。',['op_randomreal|取随机小数|从 [下界=0] 到 [上界=1]|random uniform']);
 group('上场时','当角色或场景上场时开始一段脚本。',['event_onstage|当我上场时||绿旗']);
 group('说话','选时长后显示秒数。说完再继续的行为要能从块面读出来。',['looks_say|说|[文字=你好！]|泡泡 say','looks_sayfor|说一会儿|[文字=你好！] [时长=2] 秒|泡泡','looks_sayuntilclick|说，等鼠标点破|[文字=你好！]|泡泡']);
 group('移动','沿当前方向走一段距离。',['motion_move|移动|[步数=10] 步']);

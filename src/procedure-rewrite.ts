@@ -125,7 +125,7 @@ export interface Inlined {
 }
 
 /** Gives the same whenever it is asked, as long as the custom block around it runs. */
-const steady = (arg: BlockState): boolean => [...walkBlocks([arg])].every((b) => /^(la|op|argument)_/.test(b.type) && b.type !== "op_random" && b.type !== "op_random01");
+const steady = (arg: BlockState): boolean => [...walkBlocks([arg])].every((b) => /^(la|op|argument)_/.test(b.type) && !b.type.startsWith("op_random"));
 /** Asked for once, before anything in the body has been done. */
 function asksOnceFirst(first: BlockState, param: string): boolean {
   if (["control_waituntil", "control_while", "control_dountil", "control_repeatuntil"].includes(first.type)) return false;
