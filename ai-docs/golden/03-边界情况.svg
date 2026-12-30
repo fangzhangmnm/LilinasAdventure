@@ -1,0 +1,665 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1602" width="1620" height="1602" role="img" aria-label="边界情况" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title>边界情况</title><desc>出处  src/vm.ts、values.ts、numeric.ts、number-text.ts  ·  没定的见 workorders/values-errors.md</desc><!-- Claude Code · 2026-12-29 美东 · 边界情况.gen.mjs -->
+<rect width="100%" height="100%" fill="#fbfbf8"/>
+<text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">边界情况</text>
+<text x="165" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">相等、NaN、空、无穷、真假、精度。粗字是解释器当场算出的答案，⚠ 表示同时出 warning。</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.81    ·    03</text>
+<path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
+<rect x="22" y="68" width="1576" height="62" rx="5" fill="#fbeeea" stroke="#a8322d"/>
+<text x="38" y="93" font-size="19" fill="#a8322d" font-weight="800" text-anchor="start">早期可以经常吃书。</text>
+<text x="222" y="93" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">这张图写的是今天的定义，不是承诺。觉得哪一格恶心就改，改了重新生成这张图，不留旧的写法，不迁就已有的作品。</text>
+<text x="222" y="117" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">数的写法现在照卡西欧 991，以后改成 Julia 的标准，到时候这里会有一批格子跟着变。</text>
+<rect x="22" y="144" width="888" height="35" rx="4" fill="#215da4" stroke="none"/>
+<text x="34" y="168" font-size="18" fill="white" font-weight="700" text-anchor="start">「=」两边放什么算相等</text>
+<rect x="22" y="179" width="888" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<text x="127" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">0</text>
+<text x="185" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">1</text>
+<text x="243" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">「」</text>
+<text x="301" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">「0」</text>
+<text x="359" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">「1」</text>
+<text x="417" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">「01」</text>
+<text x="475" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">真</text>
+<text x="533" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<text x="591" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">「true」</text>
+<text x="649" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">「A」</text>
+<text x="707" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">「a」</text>
+<text x="765" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">NaN</text>
+<text x="823" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">「NaN」</text>
+<text x="881" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">∞</text>
+<rect x="22" y="206" width="888" height="27" rx="0" fill="white" stroke="none"/>
+<text x="88" y="225" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">0</text>
+<rect x="106" y="209" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="127" y="225" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="185" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="280" y="209" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="301" y="225" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="359" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="512" y="209" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="533" y="225" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="591" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="225" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="233" width="888" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="88" y="252" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">1</text>
+<text x="127" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="164" y="236" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="185" y="252" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="243" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="338" y="236" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="359" y="252" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="396" y="236" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="417" y="252" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="454" y="236" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="475" y="252" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="533" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="252" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="260" width="888" height="27" rx="0" fill="white" stroke="none"/>
+<text x="88" y="279" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">「」</text>
+<text x="127" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="185" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="222" y="263" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="243" y="279" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="301" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="359" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="533" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="279" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="287" width="888" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="88" y="306" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">「0」</text>
+<rect x="106" y="290" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="127" y="306" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="185" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="280" y="290" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="301" y="306" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="359" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="512" y="290" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="533" y="306" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="591" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="306" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="314" width="888" height="27" rx="0" fill="white" stroke="none"/>
+<text x="88" y="333" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">「1」</text>
+<text x="127" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="164" y="317" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="185" y="333" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="243" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="338" y="317" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="359" y="333" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="396" y="317" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="417" y="333" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="454" y="317" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="475" y="333" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="533" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="333" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="341" width="888" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="88" y="360" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">「01」</text>
+<text x="127" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="164" y="344" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="185" y="360" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="243" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="338" y="344" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="359" y="360" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="396" y="344" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="417" y="360" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="454" y="344" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="475" y="360" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="533" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="360" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="368" width="888" height="27" rx="0" fill="white" stroke="none"/>
+<text x="88" y="387" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">真</text>
+<text x="127" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="164" y="371" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="185" y="387" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="243" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="338" y="371" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="359" y="387" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="396" y="371" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="417" y="387" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="454" y="371" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="475" y="387" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="533" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="570" y="371" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="591" y="387" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="649" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="387" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="395" width="888" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="88" y="414" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">假</text>
+<rect x="106" y="398" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="127" y="414" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="185" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="280" y="398" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="301" y="414" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="359" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="512" y="398" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="533" y="414" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="591" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="414" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="422" width="888" height="27" rx="0" fill="white" stroke="none"/>
+<text x="88" y="441" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">「true」</text>
+<text x="127" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="185" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="359" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="454" y="425" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="475" y="441" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="533" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="570" y="425" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="591" y="441" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="649" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="441" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="449" width="888" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="88" y="468" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">「A」</text>
+<text x="127" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="185" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="359" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="533" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="628" y="452" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="649" y="468" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="686" y="452" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="707" y="468" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="765" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="468" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="476" width="888" height="27" rx="0" fill="white" stroke="none"/>
+<text x="88" y="495" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">「a」</text>
+<text x="127" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="185" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="359" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="533" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="628" y="479" width="42" height="21" rx="4" fill="#f7d9a8" stroke="none"/>
+<text x="649" y="495" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="686" y="479" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="707" y="495" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="765" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="495" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="503" width="888" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="88" y="522" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">NaN</text>
+<text x="127" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="185" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="359" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="533" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="744" y="506" width="42" height="21" rx="4" fill="#f3c9c5" stroke="none"/>
+<text x="765" y="522" font-size="16" fill="#a8322d" font-weight="700" text-anchor="middle">≠</text>
+<text x="823" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="881" y="522" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="530" width="888" height="27" rx="0" fill="white" stroke="none"/>
+<text x="88" y="549" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">「NaN」</text>
+<text x="127" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="185" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="359" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="533" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="802" y="533" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="823" y="549" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<text x="881" y="549" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="22" y="557" width="888" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="88" y="576" font-size="14" fill="#192b40" font-weight="700" text-anchor="end">∞</text>
+<text x="127" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="185" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="243" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="301" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="359" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="417" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="475" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="533" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="591" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="649" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="707" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="765" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<text x="823" y="576" font-size="14" fill="#9aa8b4" font-weight="500" text-anchor="middle">·</text>
+<rect x="860" y="560" width="42" height="21" rx="4" fill="#d5e2f1" stroke="none"/>
+<text x="881" y="576" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">=</text>
+<rect x="22" y="584" width="888" height="82" rx="0" fill="#f6f2e8" stroke="none"/>
+<text x="34" y="607" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">两边都像数就按数比，不然都变成文字比，不分大小写。蓝 = 自己等于自己；黄 = 不是同一种值，却相等；红 = 自己不等于自己。</text>
+<text x="34" y="630" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">所以相等不能接力：1 = 真，真 =「true」，但 1 ≠「true」。空的不等于 0，也不等于假。</text>
+<text x="34" y="653" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">只有 NaN 不等于自己。文字「NaN」是普通文字，等于自己。</text>
+<rect x="924" y="144" width="674" height="35" rx="4" fill="#6f358c" stroke="none"/>
+<text x="936" y="168" font-size="18" fill="white" font-weight="700" text-anchor="start">同一个问题，别家怎么答</text>
+<rect x="924" y="179" width="674" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<text x="1115.8333333333333" y="198" font-size="14" fill="#6f358c" font-weight="700" text-anchor="middle">莉莉娜</text>
+<text x="1203.5" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">Scratch</text>
+<text x="1291.1666666666667" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">JS ==</text>
+<text x="1378.8333333333335" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">JS ===</text>
+<text x="1466.5" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">Python</text>
+<text x="1554.1666666666667" y="198" font-size="14" fill="#192b40" font-weight="700" text-anchor="middle">Julia</text>
+<rect x="924" y="206" width="674" height="27" rx="0" fill="white" stroke="none"/>
+<text x="934" y="225" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">1 =「1」</text>
+<text x="1115.8333333333333" y="225" font-size="15" fill="#6f358c" font-weight="700" text-anchor="middle">真</text>
+<text x="1203.5" y="225" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1291.1666666666667" y="225" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1378.8333333333335" y="225" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1466.5" y="225" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1554.1666666666667" y="225" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<rect x="924" y="233" width="674" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="934" y="252" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">1 = 真</text>
+<text x="1115.8333333333333" y="252" font-size="15" fill="#6f358c" font-weight="700" text-anchor="middle">真</text>
+<text x="1203.5" y="252" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1291.1666666666667" y="252" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1378.8333333333335" y="252" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1466.5" y="252" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1554.1666666666667" y="252" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<rect x="924" y="260" width="674" height="27" rx="0" fill="white" stroke="none"/>
+<text x="934" y="279" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">0 =「」</text>
+<text x="1115.8333333333333" y="279" font-size="15" fill="#6f358c" font-weight="700" text-anchor="middle">假</text>
+<text x="1203.5" y="279" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1291.1666666666667" y="279" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1378.8333333333335" y="279" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1466.5" y="279" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1554.1666666666667" y="279" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<rect x="924" y="287" width="674" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="934" y="306" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">「A」=「a」</text>
+<text x="1115.8333333333333" y="306" font-size="15" fill="#6f358c" font-weight="700" text-anchor="middle">真</text>
+<text x="1203.5" y="306" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1291.1666666666667" y="306" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1378.8333333333335" y="306" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1466.5" y="306" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1554.1666666666667" y="306" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<rect x="924" y="314" width="674" height="27" rx="0" fill="white" stroke="none"/>
+<text x="934" y="333" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">「01」=「1」</text>
+<text x="1115.8333333333333" y="333" font-size="15" fill="#6f358c" font-weight="700" text-anchor="middle">真</text>
+<text x="1203.5" y="333" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1291.1666666666667" y="333" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1378.8333333333335" y="333" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1466.5" y="333" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1554.1666666666667" y="333" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<rect x="924" y="341" width="674" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="934" y="360" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">NaN = NaN</text>
+<text x="1115.8333333333333" y="360" font-size="15" fill="#6f358c" font-weight="700" text-anchor="middle">假</text>
+<text x="1203.5" y="360" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1291.1666666666667" y="360" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1378.8333333333335" y="360" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1466.5" y="360" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1554.1666666666667" y="360" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<rect x="924" y="368" width="674" height="27" rx="0" fill="white" stroke="none"/>
+<text x="934" y="387" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">0 = −0</text>
+<text x="1115.8333333333333" y="387" font-size="15" fill="#6f358c" font-weight="700" text-anchor="middle">真</text>
+<text x="1203.5" y="387" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1291.1666666666667" y="387" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1378.8333333333335" y="387" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1466.5" y="387" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<text x="1554.1666666666667" y="387" font-size="15" fill="#192b40" font-weight="500" text-anchor="middle">真</text>
+<rect x="924" y="395" width="674" height="27" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="934" y="414" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">0.1+0.2 = 0.3</text>
+<text x="1115.8333333333333" y="414" font-size="15" fill="#6f358c" font-weight="700" text-anchor="middle">假</text>
+<text x="1203.5" y="414" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1291.1666666666667" y="414" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1378.8333333333335" y="414" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1466.5" y="414" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<text x="1554.1666666666667" y="414" font-size="15" fill="#44576a" font-weight="500" text-anchor="middle">假</text>
+<rect x="924" y="422" width="674" height="105" rx="0" fill="#f6f2e8" stroke="none"/>
+<text x="936" y="445" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">莉莉娜只有一种「=」，放得最宽，接近 JS 的 ==。</text>
+<text x="936" y="468" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">没有 ===（连种类也要一样），要不要做没定。</text>
+<text x="936" y="491" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">「≈」照 Julia 的 isapprox，只看相对误差：</text>
+<text x="936" y="514" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">0.1+0.2 ≈ 0.3 为真，1.380649×10⁻²³ ≈ 0 为假。</text>
+<rect x="924" y="541" width="674" height="35" rx="4" fill="#98520b" stroke="none"/>
+<text x="936" y="565" font-size="18" fill="white" font-weight="700" text-anchor="start">null、undefined、None</text>
+<rect x="924" y="576" width="674" height="105" rx="0" fill="#f6f2e8" stroke="none"/>
+<text x="936" y="599" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">没有这种值。值只有三种：数、文字、真假。</text>
+<text x="936" y="622" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">空的槽读出来是空文字「」，去算数当 0。</text>
+<text x="936" y="645" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">读一个已经不在的变量，得 0，没有 warning。</text>
+<text x="936" y="668" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">「没有数据」和 0 现在分不开，要不要加缺失值没定。</text>
+<rect x="22" y="695" width="516" height="35" rx="4" fill="#a8322d" stroke="none"/>
+<text x="34" y="719" font-size="18" fill="white" font-weight="700" text-anchor="start">NaN：没有算出数</text>
+<rect x="22" y="730" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="750" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">0 ÷ 0</text>
+<text x="234" y="750" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">NaN</text>
+<text x="281" y="750" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="750" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="759" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="779" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">√ −1</text>
+<text x="234" y="779" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">NaN</text>
+<text x="281" y="779" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="779" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="788" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="808" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ln −1</text>
+<text x="234" y="808" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">NaN</text>
+<text x="281" y="808" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="808" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="817" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="837" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">∞ − ∞</text>
+<text x="234" y="837" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">NaN</text>
+<text x="281" y="837" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="837" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="846" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="866" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">5 除以 0 的余数</text>
+<text x="234" y="866" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">NaN</text>
+<text x="281" y="866" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="866" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="875" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="895" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">0 ÷ 0 + 1</text>
+<text x="234" y="895" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">NaN</text>
+<text x="281" y="895" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="895" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">一路传下去</text>
+<rect x="22" y="904" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="924" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">NaN 的 0 次方</text>
+<text x="234" y="924" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">NaN</text>
+<text x="281" y="924" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="924" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">JS、Julia 得 1</text>
+<rect x="22" y="933" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="953" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">min(NaN, 1)</text>
+<text x="234" y="953" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">NaN</text>
+<text x="281" y="953" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="953" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="962" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="982" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">NaN &gt; 5</text>
+<text x="234" y="982" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">假</text>
+<text x="272" y="982" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="982" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="991" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="1011" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">NaN ≤ 5</text>
+<text x="234" y="1011" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">假</text>
+<text x="272" y="1011" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="1011" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">两个都不成立</text>
+<rect x="22" y="1020" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="1040" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">NaN ≠ NaN</text>
+<text x="234" y="1040" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">真</text>
+<text x="272" y="1040" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="1040" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">只有 ≠ 成立</text>
+<rect x="22" y="1049" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="1069" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果 NaN</text>
+<text x="234" y="1069" font-size="16" fill="#a8322d" font-weight="700" text-anchor="start">「不做」</text>
+<text x="294" y="1069" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="528" y="1069" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="1078" width="516" height="59" rx="0" fill="#f6f2e8" stroke="none"/>
+<text x="34" y="1101" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">只有最先算不出的那一块出 warning。</text>
+<text x="34" y="1124" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">移动、等待这类动作接到 NaN：当 0 做，出 warning。</text>
+<rect x="22" y="1151" width="516" height="35" rx="4" fill="#215da4" stroke="none"/>
+<text x="34" y="1175" font-size="18" fill="white" font-weight="700" text-anchor="start">无穷和负零</text>
+<rect x="22" y="1186" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="1206" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">1 ÷ 0</text>
+<text x="234" y="1206" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">∞</text>
+<text x="528" y="1206" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">不出 warning</text>
+<rect x="22" y="1215" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="1235" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">−1 ÷ 0</text>
+<text x="234" y="1235" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">−∞</text>
+<text x="528" y="1235" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="1244" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="1264" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">∞ = ∞</text>
+<text x="234" y="1264" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">真</text>
+<text x="528" y="1264" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="1273" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="1293" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">1 ÷ ∞</text>
+<text x="234" y="1293" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">0</text>
+<text x="528" y="1293" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="1302" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="1322" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ln 0</text>
+<text x="234" y="1322" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">−∞</text>
+<text x="528" y="1322" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="22" y="1331" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="1351" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">10 的 400 次方</text>
+<text x="234" y="1351" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">∞</text>
+<text x="528" y="1351" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">大过双精度</text>
+<rect x="22" y="1360" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="34" y="1380" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">0 × −1</text>
+<text x="234" y="1380" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">0</text>
+<text x="528" y="1380" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">其实是 −0</text>
+<rect x="22" y="1389" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="34" y="1409" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">1 ÷ (0 × −1)</text>
+<text x="234" y="1409" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">−∞</text>
+<text x="528" y="1409" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">这里露馅</text>
+<rect x="22" y="1418" width="516" height="36" rx="0" fill="#f6f2e8" stroke="none"/>
+<text x="34" y="1441" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">移到 ∞ 的位置：原地不动，不出 warning。</text>
+<rect x="552" y="695" width="516" height="35" rx="4" fill="#067165" stroke="none"/>
+<text x="564" y="719" font-size="18" fill="white" font-weight="700" text-anchor="start">文字拿去算数</text>
+<rect x="552" y="730" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="750" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「abc」+ 1</text>
+<text x="764" y="750" font-size="16" fill="#067165" font-weight="700" text-anchor="start">1</text>
+<text x="802" y="750" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="1058" y="750" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">当 0</text>
+<rect x="552" y="759" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="779" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「」+ 1</text>
+<text x="764" y="779" font-size="16" fill="#067165" font-weight="700" text-anchor="start">1</text>
+<text x="802" y="779" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="1058" y="779" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">当 0</text>
+<rect x="552" y="788" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="808" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「2」+「3」</text>
+<text x="764" y="808" font-size="16" fill="#067165" font-weight="700" text-anchor="start">5</text>
+<text x="1058" y="808" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">加号不拼文字</text>
+<rect x="552" y="817" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="837" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「 7 」+ 1</text>
+<text x="764" y="837" font-size="16" fill="#067165" font-weight="700" text-anchor="start">8</text>
+<text x="1058" y="837" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">两头的空格不管</text>
+<rect x="552" y="846" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="866" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「1e3」+ 1</text>
+<text x="764" y="866" font-size="16" fill="#067165" font-weight="700" text-anchor="start">1001</text>
+<text x="1058" y="866" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="552" y="875" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="895" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「0x10」+ 1</text>
+<text x="764" y="895" font-size="16" fill="#067165" font-weight="700" text-anchor="start">17</text>
+<text x="1058" y="895" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">按十六进制读</text>
+<rect x="552" y="904" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="924" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「1,000」+ 1</text>
+<text x="764" y="924" font-size="16" fill="#067165" font-weight="700" text-anchor="start">1</text>
+<text x="802" y="924" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="1058" y="924" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">千位逗号读不懂</text>
+<rect x="552" y="933" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="953" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「７」+ 1</text>
+<text x="764" y="953" font-size="16" fill="#067165" font-weight="700" text-anchor="start">1</text>
+<text x="802" y="953" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="1058" y="953" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">全角数字读不懂</text>
+<rect x="552" y="962" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="982" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「7/7」+ 1</text>
+<text x="764" y="982" font-size="16" fill="#067165" font-weight="700" text-anchor="start">1</text>
+<text x="802" y="982" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="1058" y="982" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">只有「=」和设为认</text>
+<rect x="552" y="991" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="1011" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「7/7」= 1</text>
+<text x="764" y="1011" font-size="16" fill="#067165" font-weight="700" text-anchor="start">真</text>
+<text x="1058" y="1011" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="552" y="1020" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="1040" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「Infinity」+ 1</text>
+<text x="764" y="1040" font-size="16" fill="#067165" font-weight="700" text-anchor="start">∞</text>
+<text x="1058" y="1040" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="552" y="1049" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="1069" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">真 + 真</text>
+<text x="764" y="1069" font-size="16" fill="#067165" font-weight="700" text-anchor="start">2</text>
+<text x="1058" y="1069" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">真当 1，假当 0</text>
+<rect x="552" y="1078" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="1098" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「true」+ 1</text>
+<text x="764" y="1098" font-size="16" fill="#067165" font-weight="700" text-anchor="start">1</text>
+<text x="802" y="1098" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="1058" y="1098" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">文字不当 1</text>
+<rect x="552" y="1107" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="1127" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">10⁻²³ 拼成文字 + 0</text>
+<text x="764" y="1127" font-size="16" fill="#067165" font-weight="700" text-anchor="start">0</text>
+<text x="802" y="1127" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="1058" y="1127" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">×10ⁿ 读不回来</text>
+<rect x="552" y="1136" width="516" height="36" rx="0" fill="#f6f2e8" stroke="none"/>
+<text x="564" y="1159" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">移动、等待这类动作接到文字：当 0 做，不出 warning。</text>
+<rect x="552" y="1186" width="516" height="35" rx="4" fill="#6f358c" stroke="none"/>
+<text x="564" y="1210" font-size="18" fill="white" font-weight="700" text-anchor="start">比大小</text>
+<rect x="552" y="1221" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="1241" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「10」&gt;「9」</text>
+<text x="764" y="1241" font-size="16" fill="#6f358c" font-weight="700" text-anchor="start">真</text>
+<text x="1058" y="1241" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">都像数，按数比</text>
+<rect x="552" y="1250" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="1270" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「10a」&gt;「9a」</text>
+<text x="764" y="1270" font-size="16" fill="#6f358c" font-weight="700" text-anchor="start">假</text>
+<text x="1058" y="1270" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">按文字比</text>
+<rect x="552" y="1279" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="1299" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「apple」&lt;「Banana」</text>
+<text x="764" y="1299" font-size="16" fill="#6f358c" font-weight="700" text-anchor="start">真</text>
+<text x="1058" y="1299" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">不分大小写</text>
+<rect x="552" y="1308" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="564" y="1328" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「abc」&gt; 5</text>
+<text x="764" y="1328" font-size="16" fill="#6f358c" font-weight="700" text-anchor="start">真</text>
+<text x="1058" y="1328" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">5 变成文字</text>
+<rect x="552" y="1337" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="564" y="1357" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">「」&lt; 0</text>
+<text x="764" y="1357" font-size="16" fill="#6f358c" font-weight="700" text-anchor="start">真</text>
+<text x="1058" y="1357" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">空文字排最前</text>
+<rect x="1082" y="695" width="516" height="35" rx="4" fill="#98520b" stroke="none"/>
+<text x="1094" y="719" font-size="18" fill="white" font-weight="700" text-anchor="start">什么算真</text>
+<rect x="1082" y="730" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="750" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果 0</text>
+<text x="1294" y="750" font-size="16" fill="#98520b" font-weight="700" text-anchor="start">「不做」</text>
+<text x="1588" y="750" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="1082" y="759" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="779" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果「」</text>
+<text x="1294" y="779" font-size="16" fill="#98520b" font-weight="700" text-anchor="start">「不做」</text>
+<text x="1588" y="779" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="1082" y="788" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="808" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果「0」</text>
+<text x="1294" y="808" font-size="16" fill="#98520b" font-weight="700" text-anchor="start">「不做」</text>
+<text x="1588" y="808" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="1082" y="817" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="837" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果「false」</text>
+<text x="1294" y="837" font-size="16" fill="#98520b" font-weight="700" text-anchor="start">「不做」</text>
+<text x="1588" y="837" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">不分大小写</text>
+<rect x="1082" y="846" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="866" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果「0.0」</text>
+<text x="1294" y="866" font-size="16" fill="#98520b" font-weight="700" text-anchor="start">「做」</text>
+<text x="1588" y="866" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">文字，不是 0</text>
+<rect x="1082" y="875" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="895" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果「 」</text>
+<text x="1294" y="895" font-size="16" fill="#98520b" font-weight="700" text-anchor="start">「做」</text>
+<text x="1588" y="895" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">一个空格</text>
+<rect x="1082" y="904" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="924" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果「假」</text>
+<text x="1294" y="924" font-size="16" fill="#98520b" font-weight="700" text-anchor="start">「做」</text>
+<text x="1588" y="924" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">只认 false</text>
+<rect x="1082" y="933" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="953" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">如果 −1</text>
+<text x="1294" y="953" font-size="16" fill="#98520b" font-weight="700" text-anchor="start">「做」</text>
+<text x="1588" y="953" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="1082" y="962" width="516" height="36" rx="0" fill="#f6f2e8" stroke="none"/>
+<text x="1094" y="985" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">算假的只有 0、NaN、空文字、「0」、「false」和假。</text>
+<rect x="1082" y="1012" width="516" height="35" rx="4" fill="#192b40" stroke="none"/>
+<text x="1094" y="1036" font-size="18" fill="white" font-weight="700" text-anchor="start">数的边角</text>
+<rect x="1082" y="1047" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="1067" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">0.1 + 0.2</text>
+<text x="1294" y="1067" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">0.3</text>
+<text x="1588" y="1067" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">显示 10 位</text>
+<rect x="1082" y="1076" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="1096" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">0.1 + 0.2 = 0.3</text>
+<text x="1294" y="1096" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">假</text>
+<text x="1588" y="1096" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">比的是全部位数</text>
+<rect x="1082" y="1105" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="1125" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">2⁵³ + 1 = 2⁵³</text>
+<text x="1294" y="1125" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">真</text>
+<text x="1588" y="1125" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">丢了个位</text>
+<rect x="1082" y="1134" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="1154" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">2.5 四舍五入</text>
+<text x="1294" y="1154" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">3</text>
+<text x="1588" y="1154" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">Python、Julia 得 2</text>
+<rect x="1082" y="1163" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="1183" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">−2.5 四舍五入</text>
+<text x="1294" y="1183" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">−2</text>
+<text x="1588" y="1183" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">一半往上</text>
+<rect x="1082" y="1192" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="1212" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">−7 除以 3 的余数</text>
+<text x="1294" y="1212" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">2</text>
+<text x="1588" y="1212" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">跟着除数的正负</text>
+<rect x="1082" y="1221" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="1241" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">7 除以 −3 的余数</text>
+<text x="1294" y="1241" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">−2</text>
+<text x="1588" y="1241" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="1082" y="1250" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="1270" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">−7 除以 3 的商</text>
+<text x="1294" y="1270" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">−3</text>
+<text x="1588" y="1270" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">往下取</text>
+<rect x="1082" y="1279" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="1299" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">0 的 0 次方</text>
+<text x="1294" y="1299" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">1</text>
+<text x="1588" y="1299" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="1082" y="1308" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="1328" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">−8 的 1/3 次方</text>
+<text x="1294" y="1328" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">NaN</text>
+<text x="1341" y="1328" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">⚠</text>
+<text x="1588" y="1328" font-size="14" fill="#44576a" font-weight="500" text-anchor="end"></text>
+<rect x="1082" y="1337" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1094" y="1357" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">−8 的立方根</text>
+<text x="1294" y="1357" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">−2</text>
+<text x="1588" y="1357" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">和上一行不同</text>
+<rect x="1082" y="1366" width="516" height="29" rx="0" fill="#eef3f6" stroke="none"/>
+<text x="1094" y="1386" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">171!</text>
+<text x="1294" y="1386" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">∞</text>
+<text x="1588" y="1386" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">大过双精度</text>
+<rect x="1082" y="1409" width="516" height="35" rx="4" fill="#a8322d" stroke="none"/>
+<text x="1094" y="1433" font-size="18" fill="white" font-weight="700" text-anchor="start">没定的</text>
+<rect x="1082" y="1444" width="516" height="105" rx="0" fill="#f6f2e8" stroke="none"/>
+<text x="1094" y="1467" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">要不要 ===，相等要不要能接力。</text>
+<text x="1094" y="1490" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">要不要缺失值。空槽是当 0、报错还是停。</text>
+<text x="1094" y="1513" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">动作接到文字要不要也出 warning。</text>
+<text x="1094" y="1536" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">列表、复数、矩阵有了以后，相等怎么算。</text>
+<path d="M 22 1563 L 1598 1563" fill="none" stroke="#192b40" stroke-width="1"/>
+<text x="22" y="1588" font-size="15" fill="#44576a" font-weight="500" text-anchor="start">出处  src/vm.ts、values.ts、numeric.ts、number-text.ts  ·  没定的见 workorders/values-errors.md</text>
+<text x="1598" y="1588" font-size="14" fill="#44576a" font-weight="500" text-anchor="end">Claude Code · 2026-12-29 美东</text>
+</svg>

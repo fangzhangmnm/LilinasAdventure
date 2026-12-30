@@ -7,6 +7,7 @@
 | 页 | 回答什么 | 核对哪里 |
 | --- | --- | --- |
 | [积木列表](01-积木列表.svg) | 每家供应商有哪些展位，展位里有哪些互换组？ | [积木栏](../../src/block-defs.ts)、[函数表](../../src/calc.ts)、[函数整理](../workorders/ux.md#第-3-刀) |
+| [边界情况](03-边界情况.svg) | 相等、NaN、空、无穷、真假、精度这些地方今天怎么算？**早期可以经常吃书**，图上写的不是承诺，哪一格不好就改。 | [解释器](../../src/vm.ts)、[值](../../src/values.ts)、[数值](../../src/numeric.ts)、[没定的](../workorders/values-errors.md) |
 | [语言特性](02-语言特性.svg) | 换宿主时保留什么，名字和接线怎样处理？ | [语言单](../workorders/language.md#语言核心与周边)、[解释器](../../src/vm.ts)、[接线规则原话](../talk/20261229-palette.md#循环和失去来源的线) |
 
 ## 手册试算的范围
@@ -38,10 +39,13 @@
 - [生成器](手册.gen.mjs)直接读版本、[函数表](../../src/calc.ts)和[积木栏清单](../../src/shelves.ts)，逐个展位核对注册表。积木栏加减、挪动积木，两边要一起改，否则生成时报错。核对只管有没有、在哪个展位，不证明每个槽或运行行为正确。[数学样例](math-check.mjs)另外核对编辑器和手册的曲线算出同样的数。（Claude Opus 5.6 · Claude Code · 2026-12-29（美东）改）
 - [交互模板](手册.template.html)管演示行为。两个 SVG 和手册 HTML 都由同一次命令生成，不手改。和 CatsUp 用 Python 出图的做法略有不同，本仓用 Node.js 直接读现有表。离线 HTML 内嵌相同的两幅图和试算代码，打印只出这两页。宣传时可以复用已核实的例子，另看发布授权。
 
+[边界情况](03-边界情况.svg)另有[生成器](边界情况.gen.mjs)，答案由解释器当场算，不手写。改了值、比较、数学积木的行为，重新生成，看哪几格变了。没有放进手册。（Claude Code · 2026-12-29（美东））
+
 在莉莉娜仓根运行，第一条生成，第二条核对生成物，第三条测数学样例。
 
 ```sh
 node ai-docs/golden/手册.gen.mjs
 node ai-docs/golden/手册.gen.mjs --check
+node ai-docs/golden/边界情况.gen.mjs [--check]
 node ai-docs/golden/math-check.mjs
 ```
