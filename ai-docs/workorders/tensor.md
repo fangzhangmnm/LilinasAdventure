@@ -508,3 +508,5 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 - 解方程只收方阵，不做最小二乘。
 - 旋转 10¹⁶ 弧度这类矩阵指数，结果仍会差很多，SciPy 和 Julia 也一样。
 - 换形状、取一行一列、把变量里的一格改掉，还是没有积木。
+
+**测试**（推之前）：单元测试 407 项全过，手册各页重新出图，`npm run lines` 过。界面跑了 matrix（新加的一段）、english、find、formula、instead、ipad、palette、pc、readings、table、tensors，都绿。formula 两段、ipad、pc 并跑时红在 page.reload 超过 30 秒，单跑绿。对拍环境 NumPy 2.5.4、SciPy 1.18.1、Julia 1.11.2，原有的参照和外库结果重跑后一个数没变。
