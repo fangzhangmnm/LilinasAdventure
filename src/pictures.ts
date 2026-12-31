@@ -3,6 +3,7 @@
 import { type CostumeMask, makeMask, opaqueIn } from "./geometry.ts";
 import { type Costume, IMAGE_TYPES } from "./project.ts";
 import { T } from "./strings.ts";
+import { SVG_TYPE, fineness, isSvg, mirroredSvg, readSvg, srcOf } from "./svg.ts";
 import type { Dots } from "./table-picture.ts";
 
 export interface Picture { image: HTMLImageElement; mask: CostumeMask }
@@ -40,13 +41,21 @@ function opaquePixels(img: HTMLImageElement, w: number, h: number): Uint8Array {
 }
 
 export async function load(c: Costume): Promise<Picture> {
-  const image = await decode(c.image), w = image.naturalWidth, h = image.naturalHeight;
+  const image = await decode(srcOf(c.image)), w = image.naturalWidth, h = image.naturalHeight;
   return { image, mask: makeMask(w, h, opaquePixels(image, w, h), c.unitsPerPixel, c.shapes, c.pixelated) };
+}
+
+/** The same for the thread of the game. An SVG is drawn anew, as fine as it may be needed. */
+export async function bitmapOf(c: Costume, image: HTMLImageElement): Promise<ImageBitmap> {
+  if (!isSvg(c.image)) return createImageBitmap(image);
+  const width = image.naturalWidth, height = image.naturalHeight, k = fineness({ width, height }, c.unitsPerPixel, c.pixelated);
+  return createImageBitmap(paint(image, Math.max(1, Math.round(width * k)), Math.max(1, Math.round(height * k))).canvas);
 }
 
 const typeOf = (address: string): string => /^data:([^;,]+)/.exec(address)?.[1] ?? "";
 /** The same picture looking the other way, with as many pixels, and written the same way where this browser can. */
 export async function turnedRound(c: Costume): Promise<string> {
+  if (isSvg(c.image)) return mirroredSvg(c.image);
   const img = await decode(c.image);
   return paint(img, img.naturalWidth, img.naturalHeight, true).canvas.toDataURL(c.pixelated ? "image/png" : typeOf(c.image), 0.92);
 }
@@ -59,7 +68,20 @@ export function pngOf({ width, height, data }: Dots): string {
 
 /** A picture that somebody chose, not yet a costume. */
 export interface Chosen { name: string; file: File; img: HTMLImageElement; width: number; height: number }
-export async function open(file: File): Promise<Chosen> {
+/** Without what stands in front of the <svg>, and with what is only an abbreviation there written out. */
+async function sourceOf(file: File): Promise<File> {
+  const text = new XMLSerializer().serializeToString(new DOMParser().parseFromString(await file.text(), SVG_TYPE).documentElement), size = readSvg(text);
+  if (typeof size === "string") throw new NotTaken(size);
+  return new File([text], file.name, { type: SVG_TYPE });
+}
+/** An SVG that no work can have in it. */
+export class NotTaken extends Error {}
+export async function open(chosen: File): Promise<Chosen> {
+  const file = chosen.type === SVG_TYPE || /\.svg$/i.test(chosen.name) ? await sourceOf(chosen) : chosen;
+  if (file.type === SVG_TYPE) {
+    const img = await decode(srcOf(await file.text()));
+    return { name: file.name.replace(/\.[^.]*$/, "") || T.starter.picture, file, img, width: img.naturalWidth, height: img.naturalHeight };
+  }
   const url = URL.createObjectURL(file);
   try {
     const img = await decode(url);
@@ -81,16 +103,17 @@ function lossy(p: Chosen, g: CanvasRenderingContext2D): string {
 const whole = ({ width, height }: Chosen): number => Math.min(1, Math.sqrt(MOST_PIXELS / (width * height)));
 const scaledTo = (p: Chosen, k: number): CanvasRenderingContext2D => paint(p.img, Math.max(1, Math.floor(p.width * k)), Math.max(1, Math.floor(p.height * k)));
 
+export const isVector = (p: Chosen): boolean => p.file.type === SVG_TYPE;
 /** The file as it is; of a kind that is not kept in works, the same picture written anew. */
 export async function untouched(p: Chosen, pixelated: boolean): Promise<Blob> {
-  if ((IMAGE_TYPES as readonly string[]).includes(p.file.type)) return p.file;
+  if (isVector(p) || (IMAGE_TYPES as readonly string[]).includes(p.file.type)) return p.file;
   const g = scaledTo(p, whole(p)), type = pixelated ? "image/png" : lossy(p, g);
   return blobOf(g, type === "image/webp" ? "image/png" : type, 0.92);
 }
-/** Not above MOST_BYTES: with some loss first, and then with fewer pixels until it is. */
+/** An SVG stays what it is. Any other is not above MOST_BYTES: with some loss first, and then with fewer pixels until it is. */
 export async function squeezed(p: Chosen): Promise<Blob> {
   const same = await untouched(p, false);
-  if (same.size <= MOST_BYTES) return same;
+  if (isVector(p) || same.size <= MOST_BYTES) return same;
   for (let k = whole(p); ;) {
     const g = scaledTo(p, k), b = await blobOf(g, lossy(p, g), 0.85);
     if (b.size <= MOST_BYTES || Math.max(g.canvas.width, g.canvas.height) === 1) return b;
@@ -105,6 +128,6 @@ const addressOf = (b: Blob): Promise<string> => new Promise((done, failed) => {
 });
 /** `wide`: in units of the stage, however many pixels are left. */
 export async function costumeOf(name: string, picture: Blob, wide: number, pixelated: boolean): Promise<Costume> {
-  const image = await addressOf(picture), { naturalWidth } = await decode(image);
+  const image = picture.type === SVG_TYPE ? await picture.text() : await addressOf(picture), { naturalWidth } = await decode(srcOf(image));
   return { id: crypto.randomUUID(), name, image, pixelated, unitsPerPixel: wide / naturalWidth, shapes: [] };
 }

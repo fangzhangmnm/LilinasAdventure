@@ -276,7 +276,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
       g.drawImage(smooth ?? image, (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
     };
     const seen = 1 - s.look.ghost / 100;
-    const unit = 1 / m.unitsPerPixel; // the mask has the pixels of the costume
+    const unit = costume.width / m.w / m.unitsPerPixel; // the mask has the pixels of the costume; what is drawn of an SVG has more
     if (seen) put(dressed(costume, s.look, unit), seen);
     if (seen && white) put(dressed(costume, s.look, unit, true), seen * white);
     g.restore();

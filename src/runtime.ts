@@ -11,7 +11,7 @@ import type { Inputs, News, Orders, Parts, Showing, Spot, Standing, Touch } from
 import type { CostumeMask, Point } from "./geometry.ts";
 import { keyName, scrolls } from "./keys.ts";
 import { type PadState, readPads, rumblePads } from "./pad.ts";
-import { load as loadPicture } from "./pictures.ts";
+import { bitmapOf, load as loadPicture } from "./pictures.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable, nameOf } from "./project.ts";
 import { type Eye, fromMiddle, inWorld, onPage } from "./stage-eye.ts";
 import { LANGUAGE } from "./strings.ts";
@@ -94,7 +94,7 @@ export async function load(project: Project): Promise<Game> {
 /** `picture`: the same as the image, for the thread. */
 export async function readCostume(c: Costume): Promise<{ image: HTMLImageElement; mask: CostumeMask; picture: ImageBitmap }> {
   const a = await loadPicture(c);
-  return { ...a, picture: await createImageBitmap(a.image) };
+  return { ...a, picture: await bitmapOf(c, a.image) };
 }
 
 /** It goes into a text. */

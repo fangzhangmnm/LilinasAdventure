@@ -1,7 +1,7 @@
 // The sheet that asks how large a picture is on the stage and how it is drawn there: when pictures are added, and later for one costume.
 // Pixel art says how many units a pixel is; any other picture how wide or how high it is, and the other side follows. It only asks. created 2026-12-31 by Claude Code
 import { el, sheet, toast } from "./dialogs.ts";
-import { type Chosen, MOST_BYTES, squeezed, untouched } from "./pictures.ts";
+import { type Chosen, MOST_BYTES, isVector, squeezed, untouched } from "./pictures.ts";
 import { fileSize } from "./storage.ts";
 import { T } from "./strings.ts";
 
@@ -99,7 +99,7 @@ export async function askPictures(all: readonly Chosen[]): Promise<{ picture: Bl
   const kept = (p: Chosen, pixelated: boolean): Promise<Blob> => (squeezing(pixelated) ? smaller(p) : untouched(p, pixelated));
   /** Which of them is too large to be taken. */
   const refused = async (pixelated: boolean): Promise<string | null> => {
-    for (const p of all) { const { size } = await kept(p, pixelated); if (size > MOST_BYTES) return (pixelated ? T.pixelsTooLarge : T.pictureTooLarge)(p.name, fileSize({ size }), fileSize({ size: MOST_BYTES })); }
+    for (const p of all) { const { size } = await kept(p, pixelated); if (size > MOST_BYTES) return (isVector(p) ? T.svgTooLarge : pixelated ? T.pixelsTooLarge : T.pictureTooLarge)(p.name, fileSize({ size }), fileSize({ size: MOST_BYTES })); }
     return null;
   };
   let now = false;

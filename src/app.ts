@@ -19,7 +19,7 @@ import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { loopSheet } from "./loop-sheet.ts";
 import { askPictures, askSize } from "./picture-sheet.ts";
-import { type Chosen, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
+import { type Chosen, NotTaken, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -43,6 +43,7 @@ import { fileName, fileSize, onOtherTab, pickFile, readSlot, readView, saveFile,
 import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
+import { srcOf } from "./svg.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import { nameOfBlock } from "./swap-field.ts";
 import { births } from "./spawn-blocks.ts";
@@ -779,7 +780,7 @@ async function addBuiltIn(i: number): Promise<void> {
 /** The pictures that can be read, the way the person wants them; the others are named. */
 async function readPictures(files: File[]): Promise<Costume[]> {
   const all: Chosen[] = [], out: Costume[] = [];
-  for (const f of files) try { all.push(await openPicture(f)); } catch { toast(T.pictureFailed(f.name)); }
+  for (const f of files) try { all.push(await openPicture(f)); } catch (e) { toast((e instanceof NotTaken ? T.svgFailed : T.pictureFailed)(f.name)); }
   try {
     const wanted = all.length ? await askPictures(all) : null;
     for (const [i, { picture, wide, pixelated }] of (wanted ?? []).entries()) out.push(await costumeOf(all[i]!.name, picture, wide, pixelated));
@@ -816,7 +817,7 @@ function removeCategory(id: string): void {
 function editCollision(s: SpriteState, c: Costume, done: () => void): void {
   const m = masks.get(c.id)!, others = s.costumeIds.filter((id) => id !== c.id).map((id) => project.costumes.find((q) => q.id === id)!);
   collisionSheet({
-    costumeName: c.name, image: c.image, pixelated: c.pixelated, width: m.w, height: m.h, unitsPerPixel: c.unitsPerPixel, box: isBlank(m) ? null : m.box,
+    costumeName: c.name, image: srcOf(c.image), pixelated: c.pixelated, width: m.w, height: m.h, unitsPerPixel: c.unitsPerPixel, box: isBlank(m) ? null : m.box,
     shapes: () => c.shapes,
     set: (shapes) => { setShapes(c, [...shapes]); changed(); done(); },
     categories: () => project.collisionCategories,
@@ -926,7 +927,7 @@ function editSprite(s: SpriteState): void {
     use: (id) => { putOn(id); redraw(); },
     turnRound: async (id) => { const c = costume(id); c.image = await turnedRound(c); c.shapes = mirroredShapes(c.shapes, masks.get(id)!.w); await setPicture(c); redraw(); },
     resize: async (id) => {
-      const c = costume(id), m = masks.get(id)!, now = await askSize({ name: c.name, src: c.image, width: m.w, height: m.h }, c);
+      const c = costume(id), m = masks.get(id)!, now = await askSize({ name: c.name, src: srcOf(c.image), width: m.w, height: m.h }, c);
       if (!now) return;
       Object.assign(c, now); await setPicture(c); redraw();
     },

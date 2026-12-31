@@ -536,6 +536,8 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { delete q.costumes[0].pixelated; }, /whether it is pixelated/);
   for (const image of ["data:image/gif;base64,AAAA", "data:image/jpeg;base64,", "https://a.b/c.png"]) refused((q) => { q.costumes[0].image = image; }, /embedded picture/);
   for (const t of ["jpeg", "webp"]) { const q = JSON.parse(text); q.costumes[0].image = `data:image/${t};base64,AAAA`; assert.equal(parseProject(JSON.stringify(q)).costumes[0].image, q.costumes[0].image); }
+  { const q = JSON.parse(text), svg = q.costumes[0].image = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h9v9z"/></svg>'; assert.equal(parseProject(JSON.stringify(q)).costumes[0].image, svg); }
+  refused((q) => { q.costumes[0].image = "<svg viewBox='0 0 9 9'></svg>"; }, /SVG of costume 1 has no xmlns/);
   refused((q) => { q.variables[1].spriteId = "gone"; }, /not in the file/);
   refused((q) => { q.variables[1].name = "score"; }, /same name/);
   refused((q) => { q.messages[1].name = "GO"; }, /same name/);

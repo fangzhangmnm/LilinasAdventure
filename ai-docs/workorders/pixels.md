@@ -11,6 +11,7 @@
 | 4 | review | - | 造型的像素变成数表 |
 | 5 | later | 1 | 配色接上 color ramp |
 | 7 | review | 3 | 图片的大小：像素化、宽高、压缩和上限 |
+| 8 | review | 7 | 造型可以是 SVG，存源码 |
 | 6 | later | - | 图像处理还要哪几块：裁切、缩放、卷积，和切片、机器学习一起想 |
 <!-- /pwa-workorder -->
 
@@ -119,6 +120,28 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 - **压缩**是临时做法：导入窗里的勾，默认不勾。先降质量到 0.85，还超就减像素，在舞台上一样大。没有透明的写成 JPEG，有透明的写成 WebP。写不了 WebP 的浏览器写 PNG。像素化的不给压。
 - 作品格式 1.56.0：造型的 `png` 改叫 `image`，收 PNG、JPEG、WebP，多一项必填的 `pixelated`。之前存的作品读不进来。
 
+## 第 8 刀
+
+> Claude Code · 2026-12-31（美东）。
+
+仓主：
+
+> 莉莉娜 加一个svg的图片存储支持吧，这样对擅长代码画图的genai可能比较友好，不容易超空间
+
+下面的做法是 Claude Code 定的。
+
+- **存源码**：造型的 `image` 直接写 `<svg …>…</svg>`，不转 base64，AI 能直接读写。`data:image/svg+xml` 不收，SVG 只有这一种写法。作品格式 1.57.0。
+- **要写明** `xmlns`，还有大小：`width` 和 `height` 都是像素就用它们，否则用 `viewBox` 的宽高，取整，每边最多 4096。没写大小的，各家浏览器算得不一样，不收。
+- **不收 `foreignObject`**：Safari 不让读这种图的像素，碰撞要读。
+- 1 格 = 1 个舞台单位，和别的图一样。位图按每单位 4 个像素画，角色放得很大时仍会糊。
+- 碰撞没放框时按 SVG 自己的格数取样，`viewBox` 很小又放大的，边缘会粗。
+- 不压缩，每张同样最多 500 KB。
+- 里面的字用设备上的字体，换台设备可能不一样。外面的图片和字体不会加载。
+
+```json
+{ "id": "ball", "name": "球", "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='tomato'/></svg>", "pixelated": false, "unitsPerPixel": 1, "shapes": [] }
+```
+
 ## 收工记录
 
 > Claude Code · 2026-12-31（美东）。第 1 至 4 刀一起做的，v0.2.137，作品格式 1.53.0。
@@ -137,3 +160,9 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 代码：窗在 [picture-sheet.ts](../../src/picture-sheet.ts)，读写和压缩在 [pictures.ts](../../src/pictures.ts)。
 
 **测试。** 合进 v0.2.141 以后：快档全过，界面 pixels、pc、ipad 全过。game 是合并前跑的，全过。只有 Chromium，用的是程序造的图，没有用真的手机照片。
+
+> Claude Code · 2026-12-31（美东）。第 8 刀，v0.2.144，作品格式 1.57.0。
+
+代码：收什么、多大、怎么翻在 [svg.ts](../../src/svg.ts)，不碰页面；解码和位图在 [pictures.ts](../../src/pictures.ts)。
+
+**测试。** 快档全过，界面 game、pixels、pc、ipad 全过。只有 Chromium，没有在 WebKit 上测。

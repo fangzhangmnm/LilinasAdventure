@@ -216,6 +216,8 @@ export const zh = {
   pictureIs: (w: number, h: number, size: string) => `${w} × ${h} 像素，${size}`,
   pictureTooLarge: (name: string, size: string, most: string) => `「${name}」有 ${size}，现在每张最多 ${most}。勾上「压缩」就能加。`,
   pixelsTooLarge: (name: string, size: string, most: string) => `「${name}」有 ${size}，现在每张最多 ${most}。像素化的图不能压缩。`,
+  svgTooLarge: (name: string, size: string, most: string) => `「${name}」有 ${size}，现在每张最多 ${most}。SVG 不能压缩。`,
+  svgFailed: (name: string) => `「${name}」没有加。SVG 要写明 xmlns，还有 width 和 height 或者 viewBox，每边最多 4096，里面不能有 foreignObject。`,
   squeeze: (size: string) => `压缩：每张不超过 ${size}，在舞台上一样大`,
   unitsLabel: (n: string) => `1 格 = ${n}`,
   stageSize: (w: string, h: string) => `在舞台上 ${w} × ${h}`,

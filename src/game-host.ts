@@ -164,8 +164,9 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     let both = asTables.get(pic);
     if (!both) asTables.set(pic, both = []);
     return both[gray ? 1 : 0] ??= (() => {
-      const { width, height } = pic, { pen } = newSheet(width, height, { willReadFrequently: true });
-      pen.drawImage(pic, 0, 0);
+      const { w: width, h: height } = masks.get(id)!, { pen } = newSheet(width, height, { willReadFrequently: true });
+      pen.imageSmoothingQuality = "high";
+      pen.drawImage(pic, 0, 0, width, height); // of an SVG the bitmap is finer
       const dots: Dots = { width, height, data: pen.getImageData(0, 0, width, height).data as Dots["data"] };
       return tableOf(dots, gray);
     })();

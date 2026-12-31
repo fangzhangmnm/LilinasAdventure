@@ -1142,6 +1142,20 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     { const c = (await saved()).costumes.find((q) => q.name === "照片"), [w] = await leftmost(c.image);
       assert.match(c.image, /^data:image\/jpeg/); assert.ok((c.image.length * 3) / 4 < 5.1e5); assert.ok(Math.abs(w * c.unitsPerPixel - 240) < 1e-6); assert.equal(c.pixelated, false); }
 
+    // an SVG is kept as its source, turned round as one, and drawn as large as its viewBox
+    const arrow = '<?xml version="1.0"?><!-- drawn by hand --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="20" height="20" fill="#f00"/><rect x="20" width="20" height="20" fill="#00f"/></svg>';
+    await u.edit("大旗");
+    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "箭.svg", mimeType: "image/svg+xml", buffer: Buffer.from(arrow) }, { name: "没大小.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') }], async (box) => {
+      assert.match(await page.locator("#toast").textContent(), /没大小.*viewBox/); assert.equal(await box.getByLabel("宽，舞台单位").inputValue(), "40");
+      await page.screenshot({ path: "tmp/picture-svg.png" });
+    });
+    const vector = async () => { await page.waitForTimeout(700); return (await saved()).costumes.find((q) => q.name === "箭"); }, seenOf = (c) => leftmost(`data:image/svg+xml,${encodeURIComponent(c.image)}`);
+    { const c = await vector(); assert.equal(c.image, arrow.slice(arrow.indexOf("<svg"))); assert.deepEqual([c.unitsPerPixel, c.pixelated], [1, false]); assert.deepEqual((await seenOf(c)).slice(2), [255, 0, 0]); }
+    await tap(page.locator('dialog [title="左右翻过来"]').last());
+    { const c = await vector(); assert.match(c.image, /^<svg .*scale\(-1 1\)/); assert.deepEqual((await seenOf(c)).slice(2), [0, 0, 255]); }
+    await page.screenshot({ path: "tmp/svg-costume.png" });
+    await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(700); await page.screenshot({ path: "tmp/svg-stage.png" });
+
     // a sprite without a picture; the first picture it gets is put on
     await tap(page.locator("#sprites .add"));
     await tap(page.locator(".gallery .btn", { hasText: "空角色" }));

@@ -6,6 +6,7 @@ import type { Costume, Sound, SpriteKind } from "./project.ts";
 import { SCENE_COLOURS } from "./scene-colours.ts";
 import { pngOf } from "./pictures.ts";
 import { pickPictures, pickSounds } from "./storage.ts";
+import { srcOf } from "./svg.ts";
 import type { Dots } from "./table-picture.ts";
 import { T } from "./strings.ts";
 
@@ -118,7 +119,7 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     list.replaceChildren(...h.costumes().map(({ costume: c, current, blank, width, height, shapes }) => {
       const line = el("div", `costume${current ? " on" : ""}`), about = el("div", "", c.name), tools = el("div", "do");
       const pic = button("", "", () => { h.use(c.id); draw(); }, c.name);
-      pic.append(picture(c.image, c.pixelated, blank));
+      pic.append(picture(srcOf(c.image), c.pixelated, blank));
       about.append(el("small", "", blank ? T.blankSize : T.stageSize(short(width), short(height))));
       tools.append(
         button(`btn${shapes ? " has" : ""}`, shapes ? `${T.collision} ${shapes}` : T.collision, () => h.collision(c.id, draw), T.collisionTitle(c.name)),

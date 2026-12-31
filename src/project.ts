@@ -155,6 +155,7 @@ import { checkProcedures } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
 import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts";
+import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
 import { type Value, isMany, readFraction } from "./values.ts";
@@ -162,7 +163,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.56.0";
+export const FORMAT_VERSION = "1.57.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -256,7 +257,7 @@ export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export interface Costume {
   id: string;
   name: string;
-  /** data:image/png;base64,... or another of IMAGE_TYPES. Drawn looking right. */
+  /** data:image/png;base64,... or another of IMAGE_TYPES; or an SVG as it is written, from <svg to </svg> (svg.ts says which are taken). Drawn looking right. */
   image: string;
   /** Pixel art: drawn large, each pixel is a square with sharp edges. Otherwise it is smooth. */
   pixelated: boolean;
@@ -500,7 +501,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     const at = `costume ${i + 1}`;
     if (!isObj(c)) return fail(`${at} is broken`);
     const image = str(c.image, `${at} image`), kind = IMAGE_TYPES.find((t) => image.startsWith(`data:${t};base64,`));
-    if (!kind || !/^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length))) fail(`${at} is not an embedded picture`);
+    if (isSvg(image)) { const size = readSvg(image); if (typeof size === "string") fail(`the SVG of ${at} ${size}`); } else if (!kind || !/^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length))) fail(`${at} is not an embedded picture`);
     if (typeof c.pixelated !== "boolean") return fail(`${at} does not say whether it is pixelated`);
     const unitsPerPixel = num(c.unitsPerPixel, `${at} unitsPerPixel`);
     if (!(unitsPerPixel > 0)) fail(`${at} unitsPerPixel is not above 0`);

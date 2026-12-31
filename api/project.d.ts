@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.56.0";
+export declare const FORMAT_VERSION = "1.57.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -77,7 +77,7 @@ export declare const IMAGE_TYPES: readonly ["image/png", "image/jpeg", "image/we
 export interface Costume {
     id: string;
     name: string;
-    /** data:image/png;base64,... or another of IMAGE_TYPES. Drawn looking right. */
+    /** data:image/png;base64,... or another of IMAGE_TYPES; or an SVG as it is written, from <svg to </svg> (svg.ts says which are taken). Drawn looking right. */
     image: string;
     /** Pixel art: drawn large, each pixel is a square with sharp edges. Otherwise it is smooth. */
     pixelated: boolean;

@@ -19,7 +19,9 @@ export function enlarged<P extends HTMLImageElement | ImageBitmap | Sheet>(pic: 
   if (!big) {
     const { sheet, pen } = newSheet(w * n, h * n);
     pen.imageSmoothingEnabled = false;
-    pen.drawImage(pic, 0, 0, w * n, h * n);
+    let dots: P | Sheet = pic;
+    if ("naturalWidth" in pic) { const own = newSheet(w, h); own.pen.drawImage(pic, 0, 0, w, h); dots = own.sheet; } // an SVG would come out smooth
+    pen.drawImage(dots, 0, 0, w * n, h * n);
     all.set(n, big = sheet);
   }
   return big;

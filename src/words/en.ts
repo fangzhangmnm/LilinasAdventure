@@ -209,6 +209,8 @@ export const en: Words = {
   pictureIs: (w, h, size) => `${w} × ${h} pixels, ${size}`,
   pictureTooLarge: (name, size, most) => `“${name}” is ${size}, and for now a picture can be ${most} at most. Tick “Compress” to add it.`,
   pixelsTooLarge: (name, size, most) => `“${name}” is ${size}, and for now a picture can be ${most} at most. Pixelated pictures cannot be compressed.`,
+  svgTooLarge: (name, size, most) => `“${name}” is ${size}, and for now a picture can be ${most} at most. An SVG cannot be compressed.`,
+  svgFailed: (name) => `“${name}” was not added. An SVG has to have its xmlns, and a width and height or a viewBox, 4096 at most for a side, and no foreignObject.`,
   squeeze: (size) => `Compress: no picture above ${size}, just as large on the stage`,
   unitsLabel: (n) => `1 pixel = ${n}`,
   stageSize: (w, h) => `${w} × ${h} on the stage`,
