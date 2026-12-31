@@ -40,6 +40,9 @@
 // the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
+import { compute, decode64, destinations, encode64, GameRandom } from "./information.ts";
+import { sha256 } from "./sha256.ts";
+import { gradients } from "./learning.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
@@ -59,6 +62,9 @@ import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
+function randomBetween(a: number, b: number, u: number): number {
+  return Number.isFinite(b - a) ? a + u * (b - a) : (1 - u) * a + u * b;
+}
 /** How long (s) the readout of a message stays lit after it was sent: a frame is too short to be seen. */
 const MESSAGE_LIT = 0.3;
 /** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
@@ -289,7 +295,8 @@ export class Vm {
   private readonly sounds: readonly Sound[];
   private readonly costumes: readonly { id: string; name: string }[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
-  private readonly random: () => number;
+  private readonly draws: GameRandom;
+  private readonly privateKeys = new Map<string, CryptoKey>();
   private readonly speaker: Speaker;
   /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
       Told every time it happens: what was told before is not kept here. */
@@ -316,7 +323,7 @@ export class Vm {
     this.messagesShown = p.messagesShown;
     this.sounds = p.sounds;
     this.costumes = p.costumes ?? [];
-    this.random = random;
+    this.draws = new GameRandom(random);
     this.speaker = speaker;
     this.framesPerSecond = p.framesPerSecond;
     this.stage = p.stage ?? USUAL_STAGE;
@@ -728,7 +735,47 @@ export class Vm {
     const move = (x: number, y: number): void => place(s, x, y);
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
 
+    if (destinations.includes(n.type)) {
+      const cell = this.cell(t, id, n);
+      if (!cell) return;
+      const target = this.variables.get(this.varId(cell))!;
+      const field = (name: string) => n.inputs[name] ? textOf(val(name)) : "";
+      const pending = compute(this.privateKeys, n.type, String(n.fields.FN), field("A"), field("KEY"), field("SIGNATURE"));
+      let answer: Awaited<typeof pending> | undefined;
+      void pending.then(v => { answer = v; });
+      // Only this thread waits. A stopped script, deleted block or rewired destination cannot write late.
+      while (still() && answer === undefined) yield;
+      if (!answer || !still() || t.program()!.nodes.get(id)!.type !== n.type) return;
+      const now = this.cell(t, id, t.program()!.nodes.get(id)!);
+      if (!now || this.varId(now) !== target.id || this.variables.get(target.id) !== target) return;
+      if (typeof answer === "string") {
+        this.warn(s, id, answer, T.cryptoFailure[answer]);
+        if (n.type === "crypto_verify") this.write(s, id, cell, false);
+      } else {
+        if (answer.key) this.privateKeys.set(String(answer.value), answer.key);
+        this.write(s, id, cell, answer.value);
+      }
+      return;
+    }
     switch (n.type) {
+      case "game_seed": {
+        const seed = readNumber(val("A"));
+        if (seed === null || !Number.isSafeInteger(seed)) this.warn(s, id, "seed", T.warnNeedsWhole(T.nthSlot(1)));
+        else this.draws.state = seed >>> 0;
+        return;
+      }
+      case "game_unseed": this.draws.state = null; return;
+      case "ml_train": {
+        const rate = readNumber(val("RATE")), g = this.gradients(s, t.program()!, n);
+        const updates = new Map<Variable, number>();
+        if (g && rate !== null) for (const [key, d] of g) {
+          const v = this.variables.get(key)!;
+          updates.set(v, readNumber(this.valueIn(s, v))! - rate * d);
+        }
+        if (!updates.size || ![...updates.values()].every(Number.isFinite)) this.warn(s, id, "gradient", T.warnGradient);
+        else for (const [v, value] of updates) this.setValueIn(s, v, this.into(s, id, v, value));
+        return;
+      }
       case ON_STAGE: case "event_flag": case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case "control_startasclone": case DEFINITION: return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
@@ -1094,7 +1141,7 @@ export class Vm {
   private target(s: VmSprite, blockId: string, what: unknown): { x: number; y: number } | null {
     const camera = this.middleFor(s);
     if (what === MENU.mouse) return this.pointerOf(s);
-    if (what === MENU.random) return { x: Math.round(camera.x + (this.random() - 0.5) * this.stage.width), y: Math.round(camera.y + (this.random() - 0.5) * this.stage.height) };
+    if (what === MENU.random) return { x: Math.round(camera.x + (this.draws.next() - 0.5) * this.stage.width), y: Math.round(camera.y + (this.draws.next() - 0.5) * this.stage.height) };
     const o = this.original(what);
     if (o && !this.together(o, s)) { this.warn(s, blockId, "elsewhere", T.warnElsewhere); return null; }
     if (!o) this.nobody(s, blockId);
@@ -1129,6 +1176,15 @@ export class Vm {
     if (!program) return "";
     if (!child) return this.sorry(t.sprite, id);
     return (literal ? typed(program, child) : null) ?? this.value(t.sprite, program, child);
+  }
+
+  private gradients(s: VmSprite, program: Program, n: Node): Map<string, number> | undefined {
+    return gradients(program.nodes, n.inputs.LOSS, id => readNumber(this.value(s, program, id)) ?? NaN, id => {
+      const node = program.nodes.get(id);
+      if (!node || !isCellBlock(node.type)) return;
+      const v = this.variables.get(this.varId(node));
+      return v && !v.constant ? v.id : undefined;
+    });
   }
 
   private value(s: VmSprite, program: Program, id: string): Value {
@@ -1183,13 +1239,34 @@ export class Vm {
       case "op_divide": return reckon((a, b) => a / b, "A", "B");
       case "op_mod": return reckon(mod, "A", "B");
       case "op_round": return reckon(Math.round, "A");
+      case "op_seed": return this.draws.state ?? "";
+      case "op_sha256": return sha256(textOf(val("A"))).digest;
+      case "op_sha256state": {
+        const message = textOf(val("A")), group = readNumber(val("GROUP")), round = readNumber(val("ROUND"));
+        const words = group !== null && round !== null ? sha256(message, { group, round }).words : undefined;
+        if (!words) this.warn(s, id, "round", T.warnRound);
+        return words ?? "";
+      }
+      case "op_encode64": return encode64(textOf(val("A")));
+      case "op_decode64": {
+        const input = textOf(val("A"));
+        try { return decode64(input); } catch { this.warn(s, id, "base64", T.warnBase64); return ""; }
+      }
+      case "op_weight": case "op_gradient": {
+        const cell = program.nodes.get(n.inputs.CELL ?? "");
+        if (!cell || !isCellBlock(cell.type)) { this.warn(s, id, "cell", T.warnNoCell); return NaN; }
+        if (n.type === "op_weight") return val(CELL);
+        const d = this.gradients(s, program, n)?.get(this.varId(cell));
+        if (d === undefined) this.warn(s, id, "gradient", T.warnGradient);
+        return d ?? NaN;
+      }
       case "op_randomint": { // whole numbers, both ends included
-        const y = reckon((a, b) => (Number.isSafeInteger(a) && Number.isSafeInteger(b) ? Math.min(a, b) + Math.floor(this.random() * (Math.abs(b - a) + 1)) : Infinity), "A", "B");
+        const y = reckon((a, b) => (Number.isSafeInteger(a) && Number.isSafeInteger(b) ? Math.min(a, b) + Math.floor(this.draws.next() * (Math.abs(b - a) + 1)) : Infinity), "A", "B");
         if (y !== Infinity) return y;
         this.warn(s, id, "result", T.warnNotWhole);
         return NaN;
       }
-      case "op_randomreal": return reckon((a, b) => a + this.random() * (b - a), "A", "B");
+      case "op_randomreal": return reckon((a, b) => randomBetween(a, b, this.draws.next()), "A", "B");
       case "op_gt": return ordered((c) => c > 0);
       case "op_lt": return ordered((c) => c < 0);
       case "op_equals": return isEqual(either("A"), either("B"));
@@ -1277,7 +1354,7 @@ export class Vm {
       x.push(held);
     }
     if (!x.every(Number.isFinite)) return NaN; // it knows what it knew, and goes on from there
-    const { now, out } = go(was?.now ?? null, x, was ? (this.frame - was.frame) / this.framesPerSecond : 0, this.random);
+    const { now, out } = go(was?.now ?? null, x, was ? (this.frame - was.frame) / this.framesPerSecond : 0, this.draws.next);
     if (typeof out === "number" && !Number.isFinite(out) || !now.every(Number.isFinite)) { s.memory.delete(id); this.warn(s, id, "result", T.warnBlockNoResult); return NaN; }
     s.memory.set(id, { fn, frame: this.frame, out, now });
     return out;

@@ -4,8 +4,9 @@ const ramp=(x,a=0)=>x>=0?x:a*x;
 const saturation=(x,V,K)=>V*x/(K+x);
 const curves={
  Step:(x,t)=>+(x>=t),ReLU:ramp,Sigmoid:(x,b)=>sigmoid(b*x),Tanh:Math.tanh,
- Softplus:(x,b)=>Math.max(x,0)+Math.log1p(Math.exp(-Math.abs(b*x)))/b,
+ Softplus:(x,b)=>b===0?NaN:(b>0?Math.max(x,0):Math.min(x,0))+Math.log1p(Math.exp(-Math.abs(b*x)))/b,
  SiLU:(x,b)=>x*sigmoid(b*x),
+ NormalGELU:x=>{let term=x,sum=x;for(let k=1;k<=80;k++){term*=x*x/(2*k+1);sum+=term}return x*(.5+Math.exp(-x*x/2)*sum/Math.sqrt(2*Math.PI))},
  GELU:x=>.5*x*(1+Math.tanh(Math.sqrt(2/Math.PI)*(x+.044715*x*x*x))),
  LIF:(x,t,r)=>x<=1?0:1000/(r+t*Math.log1p(1/(x-1))),
  Hill:(x,k,n)=>x**n/(x**n+k**n),Michaelis:saturation,

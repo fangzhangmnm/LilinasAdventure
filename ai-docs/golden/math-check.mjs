@@ -45,7 +45,7 @@ assert.deepEqual(probe('X',.5,0),['0','−i','−i','0']);
 assert.deepEqual(probe('Z',.5,0),['−i','0','0','i']);
 assert.deepEqual(probe('Z',0,0),['1','0','0','1']);
 console.log('通过曲线、实二阶矩阵指数与复 Clifford 反对易检查');
-// 编辑器里的十八条（src/calc.ts 的 CURVES）和样稿算出同样的数，起始值也一样。Claude Opus 5.6 · Claude Code · 2026-12-29
+// 编辑器里的曲线（src/calc.ts 的 CURVES）和样稿算出同样的数，起始值也一样。Claude Opus 5.6 · Claude Code · 2026-12-29
 const {CURVES}=await import('../../src/calc.ts');
 for(const e of items){
  const c=CURVES[e.code.split(':')[1]],[,lo,hi]=e.x,rest=e.params.map(p=>p[3]);

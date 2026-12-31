@@ -224,7 +224,13 @@ function useOf(ws: Blockly.WorkspaceSvg, variable: string): string {
   for (const b of uses) {
     const into = b.outputConnection?.targetConnection, type = into?.getParentInput()?.name === CELL ? into.getSourceBlock().type : "";
     if (type === "data_showcell" || type === "data_hidecell") how.show = true;
-    else { if (type !== "data_setcell") how.read = true; if (type) how.write = true; }
+    else if (type.startsWith("crypto_")) how.write = true;
+    else {
+      if (type !== "data_setcell") how.read = true;
+      if (type === "op_weight") {
+        for (let parent = b.getParent(); parent; parent = parent.getParent()) if (parent.type === "ml_train") how.write = true;
+      } else if (type && type !== "op_gradient") how.write = true;
+    }
   }
   return T.importUse(how, uses.length);
 }

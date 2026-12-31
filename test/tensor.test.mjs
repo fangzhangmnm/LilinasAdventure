@@ -182,3 +182,15 @@ test("a world in cells: the next one is reckoned from the last, which is still t
   for (let k = 0; k < 4; k++) world = next(world);
   same(world, shifted(shifted(glider, 0, 1), 1, 1)); assert.equal(T.sum(glider), 5);
 });
+
+test("length and direction survive extreme scales, including independent slices and complex components", () => {
+  const v = nested([[3e200, 4e200], [3e-200, 4e-200]]);
+  const [big, tiny] = rows(T.norm(v, 1));
+  assert.ok(Math.abs(big / 5e200 - 1) < 1e-15 && Math.abs(tiny / 5e-200 - 1) < 1e-15);
+  near(T.normalize(v), nested([[0.6, 0.8], [0.6, 0.8]]));
+  const z = nested([complex(3e-200, -4e-200), 0]);
+  near(T.normalize(z), nested([complex(0.6, -0.8), 0]));
+  near(T.normalize(nested([Number.MAX_VALUE, Number.MAX_VALUE])), nested([Math.SQRT1_2, Math.SQRT1_2]));
+  assert.equal(T.norm(T.full([2, 0], 0)), 0);
+  assert.equal(T.isApprox(1e-200, 2e-200), false);
+});
