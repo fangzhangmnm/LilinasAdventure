@@ -10,7 +10,7 @@ import { listen } from "./told.mjs";
 let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => paced({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
-const flag = (...bs) => stack(block("event_flag"), ...bs), received = (m, ...bs) => stack(block("event_received", {}, { MESSAGE: m }), ...bs);
+const flag = (...bs) => stack(block("event_onstage"), ...bs), received = (m, ...bs) => stack(block("event_received", {}, { MESSAGE: m }), ...bs);
 const define = (id, ...body) => stack(block("procedures_definition", {}, {}, { id, parts: [{ text: id }] }), ...body);
 const call = (procedure) => block("procedures_call", {}, {}, { procedure }), tail = (procedure) => block("procedures_tailcall", {}, {}, { procedure });
 const until = (m, ...bs) => block("control_interruptible", { DO: stack(...bs) }, { MESSAGE: m });

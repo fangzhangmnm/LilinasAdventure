@@ -1,4 +1,5 @@
 // Custom blocks, without a browser. The rules are those of scratch-vm (scratch3_procedures.js, sequencer.js). created 2026-12-26 by Claude Code
+import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -13,7 +14,7 @@ import { listen } from "./told.mjs";
 let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => paced({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
-const flag = (...bs) => stack(block("event_flag"), ...bs);
+const flag = (...bs) => stack(block("event_onstage"), ...bs);
 /** define("jump", { high: "value" }, ...body); parameters are called P_high */
 const define = (id, params, ...body) => stack(block("procedures_definition", {}, {}, { id, parts: [{ text: id }, ...Object.entries(params).map(([name, kind]) => ({ param: `P_${name}`, name, kind }))] }), ...body);
 const call = (procedure, args = {}) => block("procedures_call", Object.fromEntries(Object.entries(args).map(([k, v]) => [`ARG_P_${k}`, v])), {}, { procedure });
@@ -28,7 +29,7 @@ const V = { VAR: { id: "v1" } }, get = () => block("data_get", {}, V), set = (VA
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks) => ({ id, name: id, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
 function make(a, b = []) {
-  const vm = new Vm({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [{ id: "m1", name: "go" }], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]));
+  const vm = new Vm(withBorn({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [{ id: "m1", name: "go" }], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }), new Map([["c1", mask]]));
   vm.heard = []; listen(vm, vm.heard);
   vm.clock = () => 0;
   return vm;
@@ -93,7 +94,7 @@ test("stop this script inside a definition goes back to the call; stop all stops
 });
 
 test("only what says so takes time: loops that wait for nothing, calls, however deep, and waiting 0 seconds take none", () => {
-  const vm = make([flag(call("f"), repeat(2, dy(1))), define("f", {}, atOnce("control_repeat", { TIMES: 50, DO: call("g") }), atOnce("control_repeatuntil", { COND: block("op_gt", { A: get(), B: 9 }), DO: change(1) }), block("control_wait", { SECS: 0 })), define("g", {}, atOnce("control_repeat", { TIMES: 2, DO: dx(1) }))]);
+  const vm = make([flag(call("f"), repeat(2, dy(1))), define("f", {}, atOnce("control_repeat", { TIMES: 50, DO: call("g") }), atOnce("control_while", { COND: block("op_not", { A: block("op_gt", { A: get(), B: 9 }) }), DO: change(1) }), block("control_wait", { SECS: 0 })), define("g", {}, atOnce("control_repeat", { TIMES: 2, DO: dx(1) }))]);
   vm.greenFlag(); run(vm);
   assert.deepEqual([vm.sprite("A").x, v(vm), vm.sprite("A").y], [100, 10, 1]);
   const down = make([flag(call("f", { a: 4 })), define("f", { a: "value" }, block("control_if", { COND: block("op_gt", { A: param("a"), B: 0 }), DO: stack(dx(1), call("f", { a: block("op_subtract", { A: param("a"), B: 1 }) }), dy(param("a"))) }))]);
@@ -174,7 +175,7 @@ test("run and exit without a definition says so, and exits all the same", () => 
 });
 
 test("a clone uses the definitions of the sprite it comes from, on itself", () => {
-  const vm = make([flag(block("control_clone", {}, { TARGET: "_self_" })), stack(block("control_startasclone"), call("f", { a: 9 })), define("f", { a: "value" }, dx(param("a")))]);
+  const vm = make([flag(block("control_clone", {}, { TARGET: "_self_" })), stack(block("born"), call("f", { a: 9 })), define("f", { a: "value" }, dx(param("a")))]);
   vm.greenFlag(); run(vm, 2);
   assert.deepEqual(vm.sprites.filter((s) => s.kind === "sprite").map((s) => [s.clone, s.x]), [[true, 9], [false, 0], [false, 0]]);
 });

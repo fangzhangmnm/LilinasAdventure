@@ -9,21 +9,19 @@ const mask=(pixels,shapes=[])=>makeMask(2,2,Uint8Array.from(pixels),1,shapes);
 const box={category:'body',points:[{x:0,y:0},{x:2,y:0},{x:2,y:2},{x:0,y:2}]};
 const solid=mask([1,1,1,1]), framed=mask([0,0,0,0],[box]);
 const checker=mask([0,1,1,0]);
-function glide(){
+function waiting(){
   const project=newProject(), actor=project.sprites[0];
   project.framesPerSecond=4;
   Object.assign(actor,{x:0,y:0,visible:true});
   const vm=new Vm(project,new Map());
   const input=NUM=>({shadow:{type:'la_number',fields:{NUM}}});
-  const wait={type:'control_wait',inputs:{SECS:input(.5)},next:{block:{type:'looks_hide'}}};
-  vm.runLoose(actor.id,{type:'motion_glide',inputs:{X:input(8),Y:input(0),SECS:input(1)},next:{block:wait}});
-  const positions=[],visible=[];
-  for(let i=0;i<=6;i++){
+  vm.runLoose(actor.id,{type:'control_wait',inputs:{SECS:input(.5)},next:{block:{type:'looks_hide'}}});
+  const visible=[];
+  for(let i=0;i<=2;i++){
     vm.tick();
-    positions.push(vm.sprite(actor.id).x);
     visible.push(vm.sprite(actor.id).visible);
   }
-  return {positions,visible};
+  return visible;
 }
 export function checkGame(){
   const cases=[];
@@ -45,8 +43,7 @@ export function checkGame(){
   add('恰好够到','从 (−3, 0) 向右，长 2',[2,2],ray(-3,0,2));
   add('沿边擦过','从 (−3, 1) 向右，长 5',[null,null],ray(-3,1,5));
   add('内部发射','从 (0, 0) 向右，长 1',[0,0],ray(0,0,1));
-  const {positions,visible}=glide();
-  add('滑行位置','4 帧/秒，从 x=0 滑到 8，耗时 1 秒',[0,2,4,6,8],positions.slice(0,5));
-  add('等待结束','滑行后等 0.5 秒再隐藏，取第 4、5、6 帧可见性',[true,true,false],visible.slice(4));
+  const visible=waiting();
+  add('等待结束','4 帧/秒，等 0.5 秒再隐藏，看前三帧可见性',[true,true,false],visible);
   return cases;
 }

@@ -17,7 +17,7 @@ export function chain(...items) {
 }
 export const action = (id,name,BODY,OUT) => block("trial_action",{BODY,OUT},{NAME:name},id);
 export const add = (LIST,SLOT) => block("trial_add",{},{LIST,SLOT});
-export const born = (...items) => chain(block("control_startasclone"),...items);
+export const born = (...items) => chain(block("event_onstage"),...items);
 export const spawn = (TARGET,X=0,Y=0) => block("control_cloneabsolute",{X,Y},{TARGET});
 export const touch = () => block("sensing_touching",{},{TARGET:"player"});
 export const always = yes => block("op_equals",{A:1,B:yes?1:0});

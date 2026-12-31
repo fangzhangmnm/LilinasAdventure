@@ -20,10 +20,6 @@ test("a stand that has one of a group has the others too, or its list would offe
     for (const g of groups) if (!ABREAST.includes(g) && here.some((k) => g.includes(k))) for (const k of g) assert.ok(here.some((q) => g.includes(q) && typeOf(q) === typeOf(k)), `${s.key} has no ${k}`);
   }
 });
-test("the loop that is not offered any more can still be changed into the others", () => {
-  assert.ok(groupOf("control_repeatuntil").includes("control_while"));
-  assert.ok(!groupOf("control_repeatuntil").includes("control_repeatuntil"));
-});
 test("what is in an input goes to the one that means the same", () => {
   const map = (from, has, to, takes) => Object.fromEntries(carryOver(from, has, to, takes, value));
   assert.deepEqual(map("op_fn2:atan2", ["A", "B"], "op_fn2:hypot", ["A", "B"]), { A: "B", B: "A" }, "y stays y");
@@ -51,12 +47,11 @@ test("two variables are not the same thing", () => {
   assert.deepEqual(rewriteBranches({ type: "control_if", extraState: { cases: ["k"] }, inputs: { COND: is("a", "1"), CASE_k: y } }, "control_switch", copy).aside, ["COND", "CASE_k"]);
 });
 test("other conditions have no place in a switch: they are put aside, what is done stays", () => {
-  const cond = { block: { type: "sensing_mousedown" } }, to = rewriteBranches({ type: "control_ifelse", inputs: { COND: cond, DO: does("one"), ELSE: does("else") } }, "control_switch", copy);
+  const cond = { block: { type: "sensing_mousedown" } }, to = rewriteBranches({ type: "control_if", extraState: { default: true }, inputs: { COND: cond, DO: does("one"), ELSE: does("else") } }, "control_switch", copy);
   assert.deepEqual(to.aside, ["COND"]); assert.equal(to.extraState.default, true); assert.deepEqual(to.inputs[`DO_${to.extraState.cases[0]}`], does("one")); assert.deepEqual(to.inputs.ELSE, does("else"));
 });
-test("a switch without cases, and the old if with an else", () => {
+test("a switch without cases", () => {
   assert.deepEqual(rewriteBranches({ type: "control_switch", inputs: { VALUE: x("a") } }, "control_if", copy), { inputs: {}, extraState: {}, aside: ["VALUE"] });
-  assert.deepEqual(rewriteBranches({ type: "control_ifelse", inputs: { COND: is("a", "1") } }, "control_if", copy), { inputs: { COND: is("a", "1") }, extraState: { default: true }, aside: [] });
 });
 test("noise with more or fewer dimensions: the layers and the exponent stay what they are", () => {
   const over = (from, a, to, b) => Object.fromEntries(carryOver(from, [...a], to, [...b], () => true));

@@ -84,7 +84,7 @@
 //   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
 //     each pitch is heard by itself. sound_playnote: the same with an input NOTE, 24 to 96, semitones as MIDI counts them: at 60, middle C, the sound is heard as it was made. la_note:
 //     field NOTE, one of those as text. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
-//   A loop, which is control_forever, control_repeat, control_while, control_dountil, control_for and control_repeatuntil: field PACE says what a round takes. "none": nothing, all rounds are in the same frame unless something inside
+//   A loop, which is control_forever, control_repeat, control_while, control_dountil and control_for: field PACE says what a round takes. "none": nothing, all rounds are in the same frame unless something inside
 //     waits. "frame": as many frames as the input EVERY says, at least one. "beat": there is a line every so many beats, counted from the start of the game; the first round waits for one, and each of the
 //     others for the next that comes after its last one began. What is waited for inside a round is a part of what it takes. With "none" there is no EVERY.
 //   control_for: goes through numbers, along one axis or several. extraState { axes: ids }, 1 to 8, in order, the last one fastest; for each of them the field NAME_ and its id is the name of what counts there,
@@ -104,13 +104,11 @@
 //   procedures_do: extraState { parts }, there may be none; the blocks are in its input DO, and ARG_ and the id of a parameter is what that parameter is in there.
 //   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
 //   control_while, control_dountil: inputs COND and DO. The first asks before every round and goes on at yes; the second does DO once, then asks after every round and stops at yes.
-//   control_repeatuntil: not offered any more. Asks before every round and stops at yes. The same goes for motion_glide, sound_stopall, control_stop with WHAT "all"
-//     and motion_gototarget to "_random_": not offered, and they do what they always did.
+//   control_stop with WHAT "all" and motion_gototarget to "_random_": not offered any more, and they do what they always did.
 //   control_if, control_switch: extraState { cases: ids, default: true }; what is not there is none of them, and without either there is no extraState. An if has the inputs COND and DO, a switch
 //     VALUE; for each case CASE_ and its id, a condition or what the value is compared with, and DO_ and its id, the blocks; ELSE, with a default only. The first that holds, from the
 //     top, runs and no other; when none does, ELSE. Conditions after that one are not worked out. VALUE is worked out once, and compared as op_equals does; a la_text typed
 //     straight into it or into a case is read as in a comparison.
-//   control_ifelse: not offered any more. A control_if whose ELSE is there without being said; it may have cases as well.
 //   event_waitreceived, control_interruptible: field MESSAGE, the id of a message. The latter gives up what is in its input DO when that message is sent.
 //   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
 //   control_clone, control_clonerelative, control_cloneabsolute: field TARGET, the id of a sprite, or "_self_". The new one is born in the scene of whoever runs
@@ -121,8 +119,6 @@
 //     For any other variable the input does nothing.
 //   event_onstage: a hat. Runs when the one it belongs to comes on stage: with its scene, called on by a block or by hand (again as well, it then begins again),
 //     or just made by one of the three above.
-//   event_flag, control_startasclone: hats that are not offered any more. The first runs when event_onstage does, but not in one that was just made; the second
-//     only in one that was just made. They mean what they always did, and are not read as event_onstage.
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
 //   sensing_raycast: a statement: a straight line from the middle of whoever asks, inputs DIRECTION (degrees, as directions are) and LENGTH; the asker is not in its own way, clones
 //     of it are. Field TARGET, the id of a sprite, it or any clone of it, or "any"; field THEIRS, the id of a collision category, or "any". What is hidden is not in the way.
@@ -179,12 +175,12 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.61.0";
+export const FORMAT_VERSION = "1.62.0";
 
 /** The names of the inputs of a case are these and its id. */
-export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
+export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches { cases?: string[]; default?: true }
-export const isBranching = (type: string): boolean => type === IF || type === IF_ELSE || type === SWITCH;
+export const isBranching = (type: string): boolean => type === IF || type === SWITCH;
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -396,7 +392,7 @@ export interface Project {
 /** What a menu says when there is nothing to choose. */
 export const NOTHING = "-";
 /** The loops, the menu that says what a round of one takes, and the socket that says how many of those. */
-const LOOPS: ReadonlySet<string> = new Set(["control_forever", "control_repeat", "control_while", "control_dountil", FOR, "control_repeatuntil"]);
+const LOOPS: ReadonlySet<string> = new Set(["control_forever", "control_repeat", "control_while", "control_dountil", FOR]);
 export const isLoop = (type: string): boolean => LOOPS.has(type);
 export const PACE = "PACE", PACES = ["frame", "beat", "none"] as const, NO_PACE = "none", EVERY = "EVERY";
 /** Only what the director says of it counts: there is one tempo, for all. */
@@ -453,7 +449,7 @@ export const takesCell = (type: string): boolean => destinations.includes(type) 
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, "sensing_mousex", "sensing_mousey"]);
 
 const RAYS: ReadonlySet<string> = new Set([RAYCAST]);
 
@@ -643,7 +639,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         const { cases = [], default: otherwise } = isObj(b.extraState) ? b.extraState : {};
         if (!(Array.isArray(cases) && cases.every((q) => typeof q === "string" && q) && new Set(cases).size === cases.length)) return fail(`${at} has a ${b.type} whose cases are not ids, each of them once`);
         if (otherwise !== undefined && otherwise !== true) fail(`${at} has a ${b.type} whose default is not true`);
-        const known = new Set([...(b.type === SWITCH ? ["VALUE"] : ["COND", "DO"]), ...cases.flatMap((q: string) => [CASE + q, CASE_DO + q]), ...(otherwise || b.type === IF_ELSE ? [ELSE] : [])]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
+        const known = new Set([...(b.type === SWITCH ? ["VALUE"] : ["COND", "DO"]), ...cases.flatMap((q: string) => [CASE + q, CASE_DO + q]), ...(otherwise ? [ELSE] : [])]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (odd) fail(`${at} has a ${b.type} with something in a branch it does not have: ${odd}`);
       }
       const message = b.fields?.MESSAGE;

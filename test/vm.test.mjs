@@ -1,4 +1,5 @@
 // What the blocks do, without a browser. created 2026-12-25 by Claude Code
+import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -18,13 +19,13 @@ import { listen } from "./told.mjs";
 let made = 0;
 const block = (type, inputs = {}, fields = {}) => paced({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
-const flag = (...bs) => stack(block("event_flag"), ...bs);
+const flag = (...bs) => stack(block("event_onstage"), ...bs);
 const full = makeMask(32, 32, new Uint8Array(1024).fill(1), 3); // 96 x 96 stage units
 const sprite = (id, x, blocks, more = {}) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", soundIds: id === "A" ? ["s1", "s2"] : ["s3"], volume: 100, x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
 const messages = [{ id: "m1", name: "Go" }, { id: "m2", name: "停" }];
 const sounds = [{ id: "s1", name: "pop" }, { id: "s2", name: "7" }, { id: "s3", name: "pop" }].map((s) => ({ ...s, data: "data:audio/wav;base64,AAAA" }));
 const masks = new Map([["c1", full], ["c2", full]]);
-const make = (a, b = [], variables = [], random, more = {}, speaker) => new Vm({ ...oneScene(sprite("A", 0, a), sprite("B", 150, b)), variables, messages, sounds, framesPerSecond: 30, beatsPerMinute: 120, ...more }, masks, random, speaker);
+const make = (a, b = [], variables = [], random, more = {}, speaker) => new Vm(withBorn({ ...oneScene(sprite("A", 0, a), sprite("B", 150, b)), variables, messages, sounds, framesPerSecond: 30, beatsPerMinute: 120, ...more }), masks, random, speaker);
 /** Without the scene and the app. */
 const count = (vm) => vm.sprites.filter((s) => s.kind === "sprite").length;
 const run = (vm, ticks = 1) => { for (let i = 0; i < ticks; i++) vm.tick(); };
@@ -80,13 +81,10 @@ test("while asks first, do until does first", () => {
   assert.equal(at(block("control_dountil", { DO: x(5), COND: past(-1) })), 5, "once at least");
 });
 
-test("waiting and gliding take seconds", () => {
-  const vm = make([flag(block("motion_glide", { SECS: 1, X: 30, Y: -60 }), block("control_wait", { SECS: 0.5 }), block("looks_hide"))]);
-  vm.greenFlag(); run(vm, 16);
-  near(vm.sprite("A").x, 15);
-  run(vm, 15); near(vm.sprite("A").x, 30); near(vm.sprite("A").y, -60);
-  run(vm, 13); assert.equal(vm.sprite("A").visible, true);
-  run(vm, 2); assert.equal(vm.sprite("A").visible, false);
+test("waiting takes seconds", () => {
+  const vm = make([flag(block("control_wait", { SECS: 0.5 }), block("looks_hide"))]);
+  vm.greenFlag(); run(vm, 15); assert.equal(vm.sprite("A").visible, true);
+  run(vm, 1); assert.equal(vm.sprite("A").visible, false);
 });
 
 test("a held key repeats after a moment, and a running script is not restarted by its key", () => {
@@ -268,7 +266,7 @@ test("every picture looks right: 90 shows it as drawn in every rotation style", 
 test("a sprite without a picture: nothing touches it, no tap finds it, and it runs, talks and clones like any other", () => {
   const blank = makeMask(1, 1, new Uint8Array(1), 1);
   const s = { ...sprite("M", 0, [flag(block("looks_say", { TEXT: "hi" }), block("control_clone", {}, { TARGET: "_self_" }))]), costumeIds: ["none"], costumeId: "none" };
-  const vm = new Vm({ ...oneScene(sprite("A", 0, []), s), variables: [], messages, framesPerSecond: 30, beatsPerMinute: 120 }, new Map([...masks, ["none", blank]]));
+  const vm = new Vm(withBorn({ ...oneScene(sprite("A", 0, []), s), variables: [], messages, framesPerSecond: 30, beatsPerMinute: 120 }), new Map([...masks, ["none", blank]]));
   vm.greenFlag(); vm.tick();
   assert.equal(isBlank(blank), true); assert.equal(isBlank(full), false);
   assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "M" })), false);
@@ -317,7 +315,7 @@ test("waiting for a message: heard within the frame by those after the sender, i
   both.stopAll(); assert.equal(both.running, false);
   const late = make([flag(hear("m1"), log("A"))], [flag(block("control_waitframes", { FRAMES: 1 }), send("m1"))], [{ ...v1, value: "" }]);
   late.greenFlag(); run(late, 2); assert.equal(said(late), "A");
-  const clones = make([flag(block("control_clone", {}, { TARGET: "_self_" }), hear("m1"), change(1)), stack(block("control_startasclone"), hear("m1"), change(1))], [flag(block("control_wait", { SECS: 0.1 }), send("m1"))], [v1]);
+  const clones = make([flag(block("control_clone", {}, { TARGET: "_self_" }), hear("m1"), change(1)), stack(block("born"), hear("m1"), change(1))], [flag(block("control_wait", { SECS: 0.1 }), send("m1"))], [v1]);
   clones.greenFlag(); run(clones, 6); assert.equal(said(clones), 2);
 });
 
@@ -328,9 +326,9 @@ test("a message to myself: heard by the one that sends it, not by its clones, it
   const theirs = () => block("control_if", { COND: block("op_equals", { A: block("motion_x"), B: 50 }), DO: add(10) });
   const others = () => [on("m1", add(100)), flag(hear("m1"), add(100))];
   const clone = () => block("control_clone", {}, { TARGET: "_self_" }), pause = () => block("control_wait", { SECS: 0.1 });
-  const byOriginal = make([flag(clone(), pause(), self()), stack(block("control_startasclone"), block("motion_setx", { X: 50 }), hear("m1"), add(1000)), on("m1", mine(), theirs())], others(), [v1]);
+  const byOriginal = make([flag(clone(), pause(), self()), stack(block("born"), block("motion_setx", { X: 50 }), hear("m1"), add(1000)), on("m1", mine(), theirs())], others(), [v1]);
   byOriginal.greenFlag(); run(byOriginal, 10); assert.equal(said(byOriginal), 1);
-  const byClone = make([flag(clone(), hear("m1"), add(1000)), stack(block("control_startasclone"), block("motion_setx", { X: 50 }), pause(), self()), on("m1", mine(), theirs())], others(), [v1]);
+  const byClone = make([flag(clone(), hear("m1"), add(1000)), stack(block("born"), block("motion_setx", { X: 50 }), pause(), self()), on("m1", mine(), theirs())], others(), [v1]);
   byClone.greenFlag(); run(byClone, 10); assert.equal(said(byClone), 10);
   const waits = make([flag(hear("m1"), add(1)), flag(pause(), self())], others(), [v1]);
   waits.greenFlag(); run(waits, 10); assert.equal(said(waits), 1, "another script of the same one was waiting");
@@ -362,13 +360,6 @@ test("clones hear messages, and messages that chase each other leave every frame
   assert.ok(mad.sprites.length < 5000, `${mad.sprites.length} sprites`); assert.equal(mad.running, true);
 });
 
-test("bouncing turns round at the edge and stays on the stage", () => {
-  const vm = make([flag(block("control_forever", { DO: stack(block("motion_move", { STEPS: 40 }), block("motion_bounce")) }))]);
-  vm.greenFlag();
-  for (let i = 0; i < 40; i++) { vm.tick(); const b = bounds(vm.sprite("A"), full); assert.ok(b.left >= -240.001 && b.right <= 240.001); }
-  assert.ok([90, -90].includes(Math.round(vm.sprite("A").direction)));
-});
-
 test("the world goes on past the stage, and the edge is the edge of what the camera sees", () => {
   const edge = () => block("sensing_touching", {}, { TARGET: "_edge_" });
   const vm = make([flag(block("motion_goto", { X: 1000, Y: -900 }))]);
@@ -396,7 +387,7 @@ test("clones: same scripts, own pose, own values, gone on stop", () => {
   const set = (VALUE) => block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "o1" } }), VALUE }), read = () => block("data_get", {}, { VAR: { id: "o1" } });
   const vm = make([
     flag(set(1), block("control_clone", {}, { TARGET: "_self_" }), set(2), block("control_clone", {}, { TARGET: "_self_" }), set(9)),
-    stack(block("control_startasclone"), block("motion_sety", { Y: read() }), block("control_forever", { DO: block("motion_changey", { DY: 10 }) })),
+    stack(block("born"), block("motion_sety", { Y: read() }), block("control_forever", { DO: block("motion_changey", { DY: 10 }) })),
   ], [flag(block("control_clone", {}, { TARGET: "A" }))], [own]);
   assert.equal(vm.valueOf(vm.variables.get("o1")), 5);
   vm.greenFlag(); vm.tick();
@@ -411,7 +402,7 @@ test("clones: same scripts, own pose, own values, gone on stop", () => {
 
 test("touching any clone counts; deleting a clone ends its scripts and never deletes the sprite itself", () => {
   const vm = make([], [flag(block("motion_goto", { X: 900, Y: 0 }), block("control_clone", {}, { TARGET: "_self_" })),
-    stack(block("control_startasclone"), block("motion_goto", { X: 40, Y: 0 }), block("control_wait", { SECS: 0.1 }), block("control_deleteclone"))]);
+    stack(block("born"), block("motion_goto", { X: 40, Y: 0 }), block("control_wait", { SECS: 0.1 }), block("control_deleteclone"))]);
   const touch = block("sensing_touching", {}, { TARGET: "B" });
   vm.greenFlag(); vm.tick();
   assert.equal(vm.report("A", touch), true);
@@ -425,7 +416,7 @@ test("more than 300 clones, and clones that clone themselves still leave every f
   const vm = make([flag(block("control_repeat", { TIMES: 1000, DO: block("control_clone", {}, { TARGET: "_self_" }) }))]);
   vm.greenFlag(); run(vm, 1001);
   assert.equal(count(vm), 1002);
-  const mad = make([flag(block("control_clone", {}, { TARGET: "_self_" })), stack(block("control_startasclone"), block("control_clone", {}, { TARGET: "_self_" }), block("control_clone", {}, { TARGET: "_self_" }))]);
+  const mad = make([flag(block("control_clone", {}, { TARGET: "_self_" })), stack(block("born"), block("control_clone", {}, { TARGET: "_self_" }), block("control_clone", {}, { TARGET: "_self_" }))]);
   mad.greenFlag();
   // two generations a frame: those made in the last frame, and those made in this one
   const counts = [1, 2, 3, 4].map(() => { mad.tick(); return mad.sprites.filter((s) => s.id === "A").length; });
@@ -519,7 +510,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
     sounds, ...oneScene(sprite("A", 0, [flag(change(1)), { type: "data_board", id: "B", extraState: { cells: ["v2"] } }, imported]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
-  const known = new Set(["event_flag", "event_received", "data_board", "data_importboard", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory", "sensing_raycast"]);
+  const known = new Set(["event_onstage", "event_received", "data_board", "data_importboard", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory", "sensing_raycast"]);
   const text = writeProject(p);
   const { savedWith, ...rest } = JSON.parse(text);
   assert.equal(savedWith, APP_VERSION);
@@ -631,7 +622,7 @@ test("a sprite's sound starts over when played again, and twice in a frame is on
 });
 
 test("a clone takes the sound over, and whoever waited for it goes on", () => {
-  const [vm, played] = withSound([flag(block("control_waitframes", { FRAMES: 1 }), clone(), playOut(sound("s1")), change(1)), stack(block("control_startasclone"), block("control_wait", { SECS: 0.1 }), playIt(sound("s1")))]);
+  const [vm, played] = withSound([flag(block("control_waitframes", { FRAMES: 1 }), clone(), playOut(sound("s1")), change(1)), stack(block("born"), block("control_wait", { SECS: 0.1 }), playIt(sound("s1")))]);
   vm.greenFlag(); run(vm, 3);
   assert.equal(played.length, 1); assert.equal(vm.report("A", get()), 0);
   run(vm, 4);
@@ -649,7 +640,7 @@ test("volume and effects: within bounds, heard at once, all in one frame, copied
   const effect = (kind, what, v) => block(`sound_${kind}effect`, { VALUE: v }, { EFFECT: what });
   const [vm, played] = withSound([flag(
     playIt(sound("s1")), effect("set", "pitch", 100), effect("change", "pitch", 500), effect("set", "pan", -300), block("sound_setvolume", { VALUE: 50 }), block("sound_changevolume", { VALUE: -10 }),
-    clone(), block("sound_cleareffects"), playIt(sound("s2"))), stack(block("control_startasclone"), playIt(sound("s1")))]);
+    clone(), block("sound_cleareffects"), playIt(sound("s2"))), stack(block("born"), playIt(sound("s1")))]);
   vm.greenFlag(); run(vm, 1); assert.deepEqual(played[0].tone, [40, 0, 0], "all of it, cleared again at the end");
   assert.deepEqual(played.slice(1).map((v) => [v.id, ...v.tone]), [["s2", 40, 0, 0], ["s1", 40, 360, -100]]);
   assert.equal(vm.report("A", block("sound_volume")), 40);
@@ -659,16 +650,9 @@ test("volume and effects: within bounds, heard at once, all in one frame, copied
 });
 
 test("a clone that goes takes along what it was waiting for, not what it started", () => {
-  const [vm, played] = withSound([flag(clone()), stack(block("control_startasclone"), playIt(sound("s1")), playOut(sound("s2"))), stack(block("control_startasclone"), block("control_wait", { SECS: 0.1 }), block("control_deleteclone"))]);
+  const [vm, played] = withSound([flag(clone()), stack(block("born"), playIt(sound("s1")), playOut(sound("s2"))), stack(block("born"), block("control_wait", { SECS: 0.1 }), block("control_deleteclone"))]);
   vm.greenFlag(); run(vm, 10);
   assert.deepEqual(played.map((v) => [v.id, v.stopped]), [["s1", false], ["s2", true]]);
-});
-
-test("stop all sounds: silence, and the scripts go on", () => {
-  const [vm, played] = withSound([flag(playOut(sound("s1")), change(1))], [flag(playIt(sound("s3")), block("control_wait", { SECS: 0.1 }), block("sound_stopall"))]);
-  vm.greenFlag(); run(vm, 6);
-  assert.ok(played.length === 2 && played.every((v) => v.stopped));
-  assert.equal(vm.report("A", get()), 1);
 });
 
 const big = (type, index, FROM, TO, EACH, letter = "i") => ({ ...block(type, { FROM, TO, EACH }, { INDEX: letter }), extraState: { index } });
@@ -783,7 +767,7 @@ test("a loop in the file says what a round takes, and how many of those; nothing
   for (const fields of [{}, { PACE: "second" }]) assert.throws(() => read({ ...loop, fields }), /what a round of it takes/);
 });
 test("a block to the right of another runs like one under it, and the file keeps it there", () => {
-  const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_changecell", "data_get", "la_number", "data_importboard"]);
+  const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_onstage", "data_changecell", "data_get", "la_number", "data_importboard"]);
   const text = (own) => { const blocks = [...own, imported]; return writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [v1], messages }); };
   const script = flag(change(1), right(change(2)), change(4));
   const vm = make([flag(...[1, 2].map((n) => block("motion_changex", { DX: n })).map((q, i) => (i ? right(q) : q)), block("motion_changex", { DX: 4 }))]); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").x, 7);

@@ -155,7 +155,7 @@ test("a place takes one number: a table in there is refused, and that place alon
 
 test("a variable holds a table; a copy in the formula stays when the variable is given another one", () => {
   const give = (v) => block("data_setcell", { CELL: get(), VALUE: v }), first = give(table([2], { C0: 1, C1: 2 }));
-  const { vm, ask, said } = world([imported, { ...block("event_flag"), next: { block: first } }]);
+  const { vm, ask, said } = world([imported, { ...block("event_onstage"), next: { block: first } }]);
   vm.greenFlag(); vm.tick();
   const sum = () => op("op_add", get(), table([2], { C0: 1, C1: 2 }));
   assert.deepEqual(flat(ask(sum())), [2, 4]);
@@ -166,7 +166,7 @@ test("a variable holds a table; a copy in the formula stays when the variable is
 
 test("changing a variable by a table, and by something of another size", () => {
   const more = block("data_changecell", { CELL: get(), VALUE: table([2], { C0: 1, C1: 1 }) });
-  const { vm, said } = world([imported, { ...block("event_flag"), next: { block: more } }], [{ ...M, value: nested([1, 2]) }]);
+  const { vm, said } = world([imported, { ...block("event_onstage"), next: { block: more } }], [{ ...M, value: nested([1, 2]) }]);
   vm.greenFlag(); vm.tick();
   assert.deepEqual(flat(vm.variables.get("M").value), [2, 3]);
   assert.deepEqual(said, []);

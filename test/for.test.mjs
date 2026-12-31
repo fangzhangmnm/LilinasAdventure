@@ -12,7 +12,7 @@ import { listen } from "./told.mjs";
 let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => paced({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
-const flag = (...bs) => stack(block("event_flag"), ...bs), letter = (index) => block("op_index", {}, {}, { index }), op = (type, A, B) => block(type, { A, B });
+const flag = (...bs) => stack(block("event_onstage"), ...bs), letter = (index) => block("op_index", {}, {}, { index }), op = (type, A, B) => block(type, { A, B });
 const V = { VAR: { id: "v" } }, log = (...parts) => block("data_setcell", { CELL: block("data_get", {}, V), VALUE: parts.reduce((A, B) => op("op_join", op("op_join", A, block("la_text", {}, { TEXT: "," })), B), block("data_get", {}, V)) });
 /** `axes`: [letter, from, to, step]. */
 const each = (axes, body, PACE = "none") => block("control_for", { ...Object.fromEntries(axes.flatMap(([q, from, to, step = 1]) => [[`FROM_${q}`, from], [`TO_${q}`, to], [`STEP_${q}`, step]])), ...(body ? { DO: body } : {}) }, { PACE, ...Object.fromEntries(axes.map(([q]) => [`NAME_${q}`, q])) }, { axes: axes.map(([q]) => q) });

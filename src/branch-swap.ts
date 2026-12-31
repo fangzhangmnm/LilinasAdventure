@@ -1,7 +1,7 @@
 // An "if" written as a "switch", and the other way round. What is done in each branch stays with it, in the same order, and so does the "else".
 // Conditions become cases when all of them ask whether the same thing equals something; other conditions have no place in a switch. Every case becomes
 // such a condition, so what the switch looked at once is then there once for each of them. No Blockly in here. created 2026-12-29 by Claude Code
-import { type BlockState, type Branches, CASE, CASE_DO, ELSE, IF_ELSE, SWITCH, walkBlocks } from "./project.ts";
+import { type BlockState, type Branches, CASE, CASE_DO, ELSE, SWITCH, walkBlocks } from "./project.ts";
 
 type Input = NonNullable<BlockState["inputs"]>[string];
 interface Branch { id: string; asks?: Input; does?: Input }
@@ -25,7 +25,7 @@ function sameQuestion(asks: readonly (Input | undefined)[]): { value: Input; is:
 export function rewriteBranches(old: BlockState, to: string, copy: (b: BlockState) => BlockState): { inputs: Record<string, Input>; extraState: Record<string, unknown>; aside: string[] } {
   const { cases = [], default: said, ...rest } = (old.extraState ?? {}) as Branches & Record<string, unknown>, has = old.inputs ?? {};
   const given = Object.fromEntries(Object.entries(has).filter(([, v]) => v !== undefined));
-  const otherwise = said || old.type === IF_ELSE, was = old.type === SWITCH, aside: string[] = [];
+  const was = old.type === SWITCH, aside: string[] = [];
   const later: Branch[] = cases.map((id) => ({ id, asks: given[CASE + id], does: given[CASE_DO + id] }));
   let branches: Branch[] = was ? later : [{ id: crypto.randomUUID(), asks: given.COND, does: given.DO }, ...later];
   const inputs: Record<string, Input> = {}, put = (name: string, q: Input | undefined): void => { if (q) inputs[name] = q; };
@@ -42,5 +42,5 @@ export function rewriteBranches(old: BlockState, to: string, copy: (b: BlockStat
   if (to !== SWITCH) { const first = branches.shift()!; put("COND", first.asks); put("DO", first.does); }
   for (const q of branches) { put(CASE + q.id, q.asks); put(CASE_DO + q.id, q.does); }
   put(ELSE, given[ELSE]);
-  return { inputs, extraState: { ...rest, ...(branches.length ? { cases: branches.map((q) => q.id) } : {}), ...(otherwise ? { default: true } : {}) }, aside };
+  return { inputs, extraState: { ...rest, ...(branches.length ? { cases: branches.map((q) => q.id) } : {}), ...(said ? { default: true } : {}) }, aside };
 }
