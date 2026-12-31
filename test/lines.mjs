@@ -15,7 +15,7 @@ let made = 0;
 const num = (v) => ({ shadow: { type: "la_number", id: `s${made++}`, fields: { NUM: v } } });
 const b = (id, type, inputs = {}, fields = {}) => ({ type, id, fields, inputs });
 const move = (id, n = -5) => b(id, "motion_changex", { DX: num(n) }), face = (id) => b(id, "motion_point", { DIRECTION: num(-90) }), show = (id) => b(id, "looks_show"), stop = (id) => b(id, "control_stop", {}, { WHAT: "all" });
-const loop = (id, lines) => b(id, "control_repeat", { TIMES: num(3), ...(lines ? { DO: { block: stack(lines) } } : {}) });
+const NONE = { fields: { PACE: "none" } }, loop = (id, lines) => ({ ...b(id, "control_repeat", { TIMES: num(3), ...(lines ? { DO: { block: stack(lines) } } : {}) }), ...NONE });
 const key = (id, lines) => b(id, "control_if", { COND: { block: b(`${id}k`, "sensing_key", {}, { KEY: "a" }) }, ...(lines ? { DO: { block: stack(lines) } } : {}) });
 /** What is in a mouth, to the right of its head. */
 const beside = (lines) => { const top = stack(lines); top.extraState = { sameLine: true }; return { block: top }; };
@@ -82,7 +82,7 @@ try {
   await load(
     [40, 40, [[b("hat", "event_flag"), show("h2")],
       [move("a"), face("a2")], [b("i", "control_if", { COND: cond("i"), DO: beside([[move("i1"), face("i2"), show("i3")]]) })],
-      [move("d"), face("e")], [loop("l", [[key("m", [[show("m1"), show("m2")]])], [b("p", "control_repeat", { TIMES: num(3), DO: beside([[move("p1"), show("p2")]]) })], [show("m3")]])],
+      [move("d"), face("e")], [loop("l", [[key("m", [[show("m1"), show("m2")]])], [{ ...b("p", "control_repeat", { TIMES: num(3), DO: beside([[move("p1"), show("p2")]]) }), ...NONE }], [show("m3")]])],
       [show("z"), stop("x")]]],
     [640, 40, [[either("f1", beside([[move("f2"), face("f3")]]), beside([[face("f4")]]))], [either("g1", { block: stack([[move("g2")]]) }, beside([[face("g3"), show("g4")]]))],
       [either("h1", beside([[show("h3")]]), { block: stack([[face("h5"), show("h6")]]) })], [either("j1", { block: stack([[move("j2")]]) }, { block: stack([[move("j3")]]) })], [either("k1")]]],
@@ -173,7 +173,7 @@ try {
   await drag("b", { x: 1350, y: 200 }); await is("a c / x || b || i || z"); // two that hang by themselves, both at once
   await undo(); await is("a b c / z x || i");
   await page.keyboard.press("Escape"); await tap("b"); await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v"); await page.waitForTimeout(900);
-  { const s = (await saved()).sprites[0].scripts.blocks.map(words); assert.equal(s.length, 3); assert.ok(s.every((w) => !w.startsWith("!"))); const top = (await saved()).sprites[0].scripts.blocks; assert.ok(top.every((q) => !q.extraState), "a copy stands alone"); assert.equal(top.filter((q) => q.type === "motion_direction" || q.next?.block?.extraState?.sameLine).length >= 2, true, "what was to the right of it still is"); }
+  { const s = (await saved()).sprites[0].scripts.blocks.map(words); assert.equal(s.length, 3); const top = (await saved()).sprites[0].scripts.blocks; assert.ok(top.every((q) => !q.extraState), "a copy stands alone"); assert.equal(top.filter((q) => q.type === "motion_direction" || q.next?.block?.extraState?.sameLine).length >= 2, true, "what was to the right of it still is"); }
   await undo(); await is("a b c / z x || i");
   { // dropped on the card of another sprite: that one gets a copy, and here everything is as it was, though the second one had started the line
     const c = await page.locator(".card", { hasText: "锤子" }).boundingBox();

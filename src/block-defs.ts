@@ -15,7 +15,7 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
@@ -26,6 +26,7 @@ import { ownFile } from "./own-files.ts";
 import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfFn } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerDummies } from "./dummies.ts";
+import { registerForBlocks } from "./for-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
@@ -309,6 +310,8 @@ const DEFS: Json[] = [
   def("control_while", "control", "do", T.blocks.control_while, [value("COND", "Boolean"), ...pace, body("DO")], paced),
   def("control_dountil", "control", "do", T.blocks.control_dountil, [...pace, body("DO"), value("COND", "Boolean")], paced),
   // not in the palette since 0.2.79: it asks first, as "while" does, and stops at yes; projects that have it go on as before
+  def(FOR, "control", "do", T.blocks.control_for, [...pace, body("DO")], { ...paced, mutator: "la_for" }),
+  def(BREAK, "control", "end", T.blocks.control_break),
   def("control_repeatuntil", "control", "do", T.blocks.control_repeatuntil, [value("COND", "Boolean"), ...pace, body("DO")], paced),
   def("control_stop", "control", "end", "%1", [menu("WHAT", "nothing", [[T.menu.exit, "this"]], [], [[T.menu.stopAll, "all"]])]),
 
@@ -553,6 +556,7 @@ export function defineBlocks(): void {
   registerFormulaBlocks();
   registerTableBlocks();
   registerMadeTables();
+  registerForBlocks();
   registerFnNames();
   registerCurveBlocks();
   registerProcedureBlocks();

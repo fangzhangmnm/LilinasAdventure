@@ -50,7 +50,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, FILL, FILLED, INDEX_AT, MOST_PLACES, RANDOM_TABLE, SIZE, SUMS, TABLE, TABULATE, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, MOST_PLACES, RANDOM_TABLE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { hasNaN, manyOf } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
@@ -262,12 +262,14 @@ type Script = Generator<void | "call" | Call | "sent" | "late" | "return", void,
 interface Call {
   run: Script;
   program: () => Program | undefined;
-  /** What it was called with, by parameter, and what the "do" around the block that is running knows by name. */
+  /** What it was called with, by parameter, and what the "do" and the loops that count around the block that is running know by name. */
   args: ReadonlyMap<string, Value>;
   /** The custom block; nothing goes by it, it says where a script is. */
   procedure: string | null;
   /** Of a mouth: the message it is given up for, and how many of those had been heard when it began. It belongs to the script or custom block below it. */
   until: { message: string; heard: number } | null;
+  /** How many loops of this script or custom block the block that is running is in. */
+  loops: number;
 }
 interface Thread {
   sprite: VmSprite;
@@ -280,6 +282,8 @@ interface Thread {
   calls: Call[];
   /** Those of the calls that can be interrupted, in the same order. */
   mouths: Call[];
+  /** On the way out of the innermost loop. */
+  breaking: boolean;
   /** The beat it waited for last, which hardly ever comes right on a frame, and the frame it came in. */
   due: number;
   dueIn: number;
@@ -662,8 +666,8 @@ export class Vm {
     return started;
   }
   private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
-    const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], due: 0, dueIn: -1, dead: false };
-    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, until: null });
+    const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], breaking: false, due: 0, dueIn: -1, dead: false };
+    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, until: null, loops: 0 });
     return t;
   }
   /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
@@ -747,6 +751,7 @@ export class Vm {
       const n: Node | undefined = t.program()?.nodes.get(id);
       if (!n) return; // the block was taken away while running
       yield* this.statement(t, id, n);
+      if (t.breaking) return;
       id = t.program()?.nodes.get(id)?.next ?? null;
     }
   }
@@ -755,31 +760,77 @@ export class Vm {
     const first = t.program()?.nodes.get(id)?.inputs[name];
     if (first) yield* this.stack(t, first);
   }
-  /** A loop, whichever: `more` says whether there is another round after so many. What a round takes at least is in its menu, looked up fresh every time. */
-  private *loop(t: Thread, id: string, more: (rounds: number) => boolean): Script {
+  /** A loop, whichever: `more` says whether there is another round after so many; null: not found out yet, ask again. What a round takes at least is in its menu, looked up fresh every time. */
+  private *loop(t: Thread, id: string, more: (rounds: number) => boolean | null): Script {
+    const c = t.calls[t.calls.length - 1]!;
+    c.loops++;
+    yield* this.rounds(t, id, more);
+    c.loops--;
+    t.breaking = false;
+  }
+  private *rounds(t: Thread, id: string, more: (rounds: number) => boolean | null): Script {
     const s = t.sprite, node = (): Node | undefined => (t.dead ? undefined : t.program()?.nodes.get(id));
     const every = (n: Node, as: (x: number) => number): number => {
       const x = this.takenAs(s, id, n, "EVERY", this.numberIn(s, id, n, "EVERY", this.input(t, id, "EVERY")), as);
       if (x === Infinity) this.warn(s, id, "forever", T.warnForever);
       return x;
     };
+    const self = this;
+    function* another(i: number): Generator<void | "late", boolean, void> {
+      let is = more(i);
+      while (is === null) { yield* self.look(t, id) as Generator<void | "late", void, void>; is = node() ? more(i) : false; }
+      return is;
+    }
     for (let i = 0, n = node(); n; i++, n = node()) {
       const pace = n.fields.PACE;
       if (pace === "beat") {
         const beats = every(n, (x) => Math.max(LEAST_BEATS, x));
         if (i === 0) yield* this.toLine(t, node, beats, -1);
-        if (!node() || !more(i)) return;
+        if (!node() || !(yield* another(i))) return;
         const line = this.beat.line(beats);
         yield* this.inside(t, id, "DO");
+        if (t.breaking) return;
         yield* this.toLine(t, node, beats, line);
       } else {
-        if (!more(i)) return;
+        if (!(yield* another(i))) return;
         const until = pace === "frame" ? this.frame + every(n, (x) => Math.max(1, Math.round(x))) : 0;
         yield* this.inside(t, id, "DO");
+        if (t.breaking) return;
         if (pace === "frame") while (node() && this.frame < until) yield;
         else yield* this.look(t, id);
       }
     }
+  }
+  /** Every number along every axis of a loop that counts, the last axis fastest; `at` is told where each of them stands. An axis is worked out when it begins, with those above it where they are. One that has
+      nothing in it is passed over one at a time, for there may be no end of those. */
+  private through(t: Thread, id: string, n: Node, at: Map<string, Value>): () => boolean | null {
+    const s = t.sprite, open: { from: number; step: number; rounds: number; k: number }[] = [];
+    const stand = (): void => { const d = open.length - 1, { from, step, k } = open[d]!; at.set(n.axes[d]!, k ? from + k * step : from); };
+    const begin = (axis: string): void => {
+      const [from, to, step] = [FROM, TO, STRIDE].map((q) => this.numberIn(s, id, n, q + axis, this.input(t, id, q + axis))) as [number, number, number];
+      let rounds = 0;
+      if (step === 0) this.warn(s, id, "result", T.warnForStep);
+      else if (!Number.isFinite(from) || !Number.isFinite(step)) this.warn(s, id, "result", T.warnForEnds);
+      else { const far = (to - from) / step; rounds = far < 0 ? 0 : Math.floor(far + 1e-9 * Math.max(1, far)) + 1; } // 0 to 0.3 by 0.1 has 0.3 in it
+      open.push({ from, step, rounds, k: 0 });
+    };
+    /** From the innermost one outwards, the first that is not over yet. */
+    const on = (): boolean => {
+      for (let q; (q = open.at(-1)); ) {
+        if (++q.k < q.rounds) { stand(); return true; }
+        open.pop();
+        at.delete(n.axes[open.length]!);
+      }
+      return false;
+    };
+    return () => {
+      if (open.length === n.axes.length && !on()) return false;
+      while (open.length < n.axes.length) {
+        begin(n.axes[open.length]!);
+        if (open.at(-1)!.rounds > 0) stand(); else return on() ? null : false;
+      }
+      return true;
+    };
   }
   /** Until one of the lines so many beats apart comes that is later than that one; not at all when it just did. What waits for beats after that counts them from the line. */
   private *toLine(t: Thread, there: () => unknown, beats: number, after: number): Script {
@@ -1013,6 +1064,16 @@ export class Vm {
       case "control_while": return yield* this.loop(t, id, () => truth("COND"));
       case "control_dountil": return yield* this.loop(t, id, (i) => i === 0 || !truth("COND"));
       case "control_repeatuntil": return yield* this.loop(t, id, () => !truth("COND"));
+      case FOR: {
+        const c = t.calls[t.calls.length - 1]!, outside = c.args, at = new Map(outside);
+        this.args = c.args = at; // the same one in every round: nothing that was begun in a round is left when the next one comes
+        yield* this.loop(t, id, this.through(t, id, n, at));
+        this.args = c.args = outside;
+        return;
+      }
+      case BREAK:
+        if (t.calls[t.calls.length - 1]!.loops) t.breaking = true; else this.warn(s, id, "outside", T.warnBreakOutside);
+        return;
       case "control_waituntil":
         while (still() && !truth("COND")) yield;
         return;
@@ -1133,7 +1194,7 @@ export class Vm {
       yield; // never resumed
     }
     yield* this.look(t, id);
-    t.calls.push({ run: this.stack(t, p.topId), program, args, procedure: p.id, until: null });
+    t.calls.push({ run: this.stack(t, p.topId), program, args, procedure: p.id, until: null, loops: 0 });
     yield "call";
   }
 
@@ -1145,7 +1206,7 @@ export class Vm {
     const to = this.callee(t, id, n);
     if (!to) { yield "return"; return; }
     yield* this.look(t, id);
-    yield { run: this.stack(t, to.p.topId), program: to.program, args: to.args, procedure: to.p.id, until: null }; // never resumed
+    yield { run: this.stack(t, to.p.topId), program: to.program, args: to.args, procedure: to.p.id, until: null, loops: 0 }; // never resumed
   }
 
   /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
@@ -1451,6 +1512,8 @@ export class Vm {
       }
       case "op_index": {
         for (let i = this.counting.length - 1; i >= 0; i--) if (this.counting[i]!.index === n.index) return this.counting[i]!.k;
+        const k = this.args.get(n.index ?? "");
+        if (k !== undefined) return k;
         this.warn(s, id, "outside", T.warnOutside);
         return 0;
       }

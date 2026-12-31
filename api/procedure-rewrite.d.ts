@@ -8,6 +8,10 @@ export declare const hasExit: (first: BlockState) => boolean;
 export declare const hasTailCall: (first: BlockState) => boolean;
 /** Whatever is done in these blocks, the script they are in is over after them. */
 export declare function endsInExit(first: BlockState): boolean;
+/** It is over for a loop that is not among these blocks. */
+export declare function breaksOut(first: BlockState): boolean;
+/** What a piece stands for, a parameter or the letter of a loop. */
+export declare const nameIn: (b: BlockState) => string | undefined;
 export interface Segment {
     /** What it is called, and what it knows by name. */
     parts: Part[];
