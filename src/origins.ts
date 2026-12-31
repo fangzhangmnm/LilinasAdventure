@@ -18,8 +18,9 @@ export const ORIGINS = table({
   constant: { colour: "#ff8c1a", lock: true },
   shared: { colour: "#b8324a", stamp: true },
   science: { colour: "#66738c", ring: true },
-  ai: { colour: "#5f7285", ring: true },
-  embedded: { colour: "#5f7285", ring: true },
+  learning: { colour: "#e8512f", ring: true },
+  ai: { colour: "#3d5fd9", ring: true },
+  embedded: { colour: "#4a9a2f", ring: true },
 });
 /** What is written on a block of it is of this colour. */
 export const inkOf = (o: Origin | null | undefined): string => o?.ink ?? "#ffffff";

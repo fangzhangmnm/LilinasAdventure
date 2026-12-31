@@ -23,7 +23,7 @@ import { SUPPLIER_NAME } from "./palette.ts";
 import { FRAME, mix } from "./control-looks.ts";
 import { ORIGINS } from "./origins.ts";
 import { ownFile } from "./own-files.ts";
-import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfFn } from "./shelves.ts";
+import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfCurve, standOfFn } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerDummies } from "./dummies.ts";
 import { registerForBlocks } from "./for-blocks.ts";
@@ -100,8 +100,8 @@ class MenuField extends Blockly.FieldDropdown {
   protected override doValueUpdate_(value: string): void {
     super.doValueUpdate_(value);
     const block = this.getSourceBlock();
-    if (this.name === "FN" && block && /^op_fn\d$/.test(block.type)) {
-      const style = `${standOfFn(value)}_block`;
+    if (this.name === "FN" && block && (/^op_fn\d$/.test(block.type) || block.type === CURVE_BLOCK)) {
+      const style = `${isCurve(value) ? standOfCurve(value) : standOfFn(value)}_block`;
       if (block.getStyleName() !== style) block.setStyle(style);
     }
     (this.getSourceBlock() as (Blockly.Block & { reshape?: () => void }) | null)?.reshape?.();
@@ -383,11 +383,11 @@ const DEFS: Json[] = [
   def("crypto_verify", "information", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY"), cell]),
   def("crypto_encrypt", "information", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY"), cell]),
   def("crypto_decrypt", "information", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY"), cell]),
-  def("op_weight", "information", "number", T.blocks.op_weight, [cell]),
-  def("op_squareloss", "information", "number", T.blocks.op_squareloss, [value("A"), value("B")]),
-  def("op_binaryloss", "information", "number", T.blocks.op_binaryloss, [value("A"), value("B")]),
-  def("op_gradient", "information", "number", T.blocks.op_gradient, [value("LOSS"), cell]),
-  def("ml_train", "information", "do", T.blocks.ml_train, [value("LOSS"), value("RATE")]),
+  def("op_weight", "learning", "number", T.blocks.op_weight, [cell]),
+  def("op_squareloss", "learning", "number", T.blocks.op_squareloss, [value("A"), value("B")]),
+  def("op_binaryloss", "learning", "number", T.blocks.op_binaryloss, [value("A"), value("B")]),
+  def("op_gradient", "learning", "number", T.blocks.op_gradient, [value("LOSS"), cell]),
+  def("ml_train", "learning", "do", T.blocks.ml_train, [value("LOSS"), value("RATE")]),
   def("op_randomint", "logic", "number", T.blocks.op_randomint, [value("A"), value("B")]),
   def("op_randomreal", "information", "number", T.blocks.op_randomreal, [value("A"), value("B")]),
   def("op_gt", "logic", "boolean", "%1 > %2", [value("A"), value("B")]),

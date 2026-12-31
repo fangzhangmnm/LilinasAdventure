@@ -5,7 +5,7 @@
 // `soon`: thought of and not made. It is there to be seen, and cannot be taken out, found by typing or saved.
 // No Blockly in here: what the blocks are is in block-defs.ts. The blocks a person made come in where `own` stands (procedure-blocks.ts).
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
-import { CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
+import { CURVES, CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
 import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH, TABLE } from "./project.ts";
@@ -23,7 +23,7 @@ const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "lifecycle", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
   arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", graphics: "science", information: "science",
-  learning: "science", signals: "science", ai: "ai", embedded: "embedded",
+  signals: "science", learning: "learning", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */
@@ -173,10 +173,6 @@ export const SUPPLIERS: readonly Supplier[] = [
       fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn2", "pingpong", 3, 2),
       b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0), C: n(1), D: n(1) }), b("op_noise1", { A: n(0.5), B: n(1), C: n(1) }), b("op_noise3", { A: n(0.5), B: n(0), C: n(0), D: n(1), E: n(1) }), b("op_noise4", { A: n(0.5), B: n(0), C: n(0), D: n(0), E: n(1), F: n(1) }),
     ] },
-    { key: "learning", contents: [
-      curve("relu"), b("op_weight"), b("op_squareloss", { A: n(0.8), B: n(1) }), b("op_binaryloss", { A: n(2), B: n(1) }),
-      b("op_gradient"), b("ml_train", { RATE: n(0.1) }),
-    ] },
     { key: "signals", contents: FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })) },
     { key: "information", contents: [
       heading(S.random), random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),
@@ -187,12 +183,20 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("crypto_encrypt", { A: t("abc"), KEY: t("") }), b("crypto_decrypt", { A: t(""), KEY: t("") }),
     ] },
   ] },
+  { key: "learning", stands: [
+    { key: "learning", contents: [
+      curve("relu"), b("op_weight"), b("op_squareloss", { A: n(0.8), B: n(1) }), b("op_binaryloss", { A: n(2), B: n(1) }),
+      b("op_gradient"), b("ml_train", { RATE: n(0.1) }),
+    ] },
+  ] },
   // not learning: nothing is trained here, a big model made by others is asked
   { key: "ai", stands: [{ key: "ai", contents: [soon("ai")] }] },
   { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },
 ];
 export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);
 
+/** Where the curves of a field are at home: what a neural network is made of is of the learning. Those of one menu are of one field. */
+export const standOfCurve = (FN: CurveName): Stand => (CURVES[FN].field === "neuron" ? "learning" : "nature");
 /** Where the functions of op_fn1, op_fn2 and op_fn3 are at home. Those of one menu are all in one place. */
 export function standOfFn(FN: string): Stand {
   if (["trunc", "fract", "round", "min", "max", "clamp"].includes(FN)) return "logic";
