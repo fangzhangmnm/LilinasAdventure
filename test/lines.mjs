@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { serve } from "./server.mjs";
 import { newProject } from "../src/starter.ts";
 import { writeProject } from "../src/project.ts";
+import { paced } from "./paced.mjs";
 
 const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url.replace(/\.claude\/worktrees\/[^/]+\//, "")))("playwright");
 await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
@@ -13,7 +14,7 @@ const server = await serve(), browser = await chromium.launch({ args: ["--mute-a
 
 let made = 0;
 const num = (v) => ({ shadow: { type: "la_number", id: `s${made++}`, fields: { NUM: v } } });
-const b = (id, type, inputs = {}, fields = {}) => ({ type, id, fields, inputs });
+const b = (id, type, inputs = {}, fields = {}) => paced({ type, id, fields, inputs });
 const move = (id, n = -5) => b(id, "motion_changex", { DX: num(n) }), face = (id) => b(id, "motion_point", { DIRECTION: num(-90) }), show = (id) => b(id, "looks_show"), stop = (id) => b(id, "control_stop", {}, { WHAT: "all" });
 const loop = (id, lines) => b(id, "control_repeat", { TIMES: num(3), ...(lines ? { DO: { block: stack(lines) } } : {}) });
 const key = (id, lines) => b(id, "control_if", { COND: { block: b(`${id}k`, "sensing_key", {}, { KEY: "a" }) }, ...(lines ? { DO: { block: stack(lines) } } : {}) });

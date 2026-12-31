@@ -1,7 +1,7 @@
 {
   "format": "lilinas-adventure-project",
-  "formatVersion": "1.50.0",
-  "framesPerSecond": 30,
+  "formatVersion": "1.54.0",
+  "framesPerSecond": 30,"beatsPerMinute":120,
   "stage": {
     "width": 480,
     "height": 360
