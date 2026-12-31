@@ -21,20 +21,26 @@ export function wrongButton(b: BlockState): string | null {
 
 /** By PLOTTED. NaN: there was nothing, and there is a hole in the line. */
 export type Row = readonly number[];
+let made = 0;
 /** Since it was last cleared; then there is a new one of these. */
 export class Plot {
   /** All that came, of which only the last are kept. */
   count = 0;
   private rows: Row[] = [];
+  /** Another one whenever there is something else in it, and in no other of these. */
+  stamp = made++;
+  private readonly held = new Set<string>();
   add(...rows: readonly Row[]): void {
-    this.count += rows.length;
-    for (const r of rows) this.rows.push(r);
+    this.count += rows.length; this.stamp = made++;
+    for (const r of rows) { this.rows.push(r); for (const c of CHANNELS) if (!Number.isNaN(r[Number(c)])) this.held.add(c); }
     if (this.rows.length > 2 * KEPT) this.rows.splice(0, this.rows.length - KEPT);
   }
   /** The last `n` of them, as far as they are kept. */
   last(n = KEPT): readonly Row[] { const k = Math.min(n, KEPT); return k > 0 ? this.rows.slice(-k) : []; }
   /** Of a channel, "1" and so on. */
   values(channel: string, rows = this.last()): number[] { return rows.map((r) => r[Number(channel)]!); }
+  /** Whether there is anything of that channel. */
+  has(channel: string): boolean { return this.held.has(channel); }
   /** The copy hears what is new. */
   hear({ count, rows }: PlotNews): void { this.add(...rows); this.count = count; }
 }

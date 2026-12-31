@@ -21,7 +21,7 @@ import { loopSheet } from "./loop-sheet.ts";
 import { askPictures, askSize } from "./picture-sheet.ts";
 import { type Chosen, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { openExport, saveBeforeUpdate } from "./export-window.ts";
 import { isSingleFile, keepOwnFiles, ownFile } from "./own-files.ts";
@@ -45,6 +45,7 @@ import { createViewWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
 import { srcOf } from "./svg.ts";
 import { LANGUAGE, T } from "./strings.ts";
+import { scopes } from "./scope-blocks.ts";
 import { nameOfBlock } from "./swap-field.ts";
 import { births } from "./spawn-blocks.ts";
 import { withoutLost } from "./output-blocks.ts";
@@ -241,6 +242,7 @@ const valueOf = (v: Variable): Variable["value"] => (watched === null ? undefine
 function watch(born: number | null): void { watched = born; repaint(); }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
 const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
+scopes.press = (plot, what) => { runtime.order.pressPlot(plot, what, watched); };
 boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(glance(valueOf(v))), kind: kindOf(v) }]));
 boards.shared = (id) => variables.get(id)?.spriteId === null;
 boards.holds = (id) => variables.get(id)?.holds;

@@ -19,6 +19,7 @@ import type { PalettePlace, View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures, ownBlocks } from "./procedure-blocks.ts";
 import { type BlockState, type BlocksState, CELL, FORMULA, SCOPE, elementName, isBoard, isBranching, variableOf, walkBlocks } from "./project.ts";
+import { layButtons, setUpPlots } from "./plot-blocks.ts";
 import { feedScopes, paintScopes, playScopes, scopeReads, setUpScopes } from "./scope-blocks.ts";
 import type { Read, Showing } from "./game-talk.ts";
 import { createSelection } from "./selection.ts";
@@ -147,6 +148,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   setUpProcedures(ws);
   setUpBoards(host, ws);
   setUpScopes(host, ws);
+  setUpPlots(ws);
   setUpOutputs(ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   let palette: unknown = null;
@@ -289,6 +291,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
         syncProcedures(ws);
         syncSpawns(ws);
         paintBoards(ws);
+        layButtons(ws);
         foldNames(ws);
       } finally { Blockly.Events.enable(); }
       ws.clearUndo();
