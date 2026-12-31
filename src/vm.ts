@@ -37,6 +37,9 @@
 // The block in there is not asked for its value. With nothing in the socket they do nothing, and say so.
 // By hand: valueIn() and setValueIn() read and write what one sprite or clone has, that one alone. Clones are counted as they are made, so that the editor can
 // say which one it looks at; scripts cannot ask for that number.
+// Sprites as values: "me" is the very one that runs the script, and stays that one whatever it is called and wherever it goes. Who is on the stage is held by it, and one more time by every variable and every parameter it is in
+// (holders.ts), those of others that are off the stage too. One that left the stage does nothing any more and is not touched; whoever has it can still read it, as it was then. It is over when the last one lets go: the variable is
+// given something else, the call comes to its end or is cut off. What the page is told holds nothing.
 // Blocks that remember (timed.ts): each keeps what it knows for itself, in every sprite and clone separately, and it is gone when everything stops or that one leaves
 // the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // created 2026-12-25 by Claude Code
@@ -61,10 +64,12 @@ import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
 import { type Go, type Out, type Parameter, SYSTEMS, TIMED, TIMED_BLOCK, isSystem, isTimed, normal } from "./timed.ts";
+import { Holders } from "./holders.ts";
 import { belongs } from "./holds.ts";
+import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, Painted, decadesOf, pictureSize } from "./table-picture.ts";
-import { type Many, type Value, glance, hasAxes, isEqual, isMany, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { type Actor, type Many, type Value, glance, hasAxes, isActor, isEqual, isMany, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -193,7 +198,7 @@ export function flatten(blocks: BlockState[]): Program {
 }
 
 export function toNumber(v: Value): number {
-  if (isMany(v)) return 0;
+  if (typeof v === "object") return 0;
   if (typeof v === "number") return Number.isNaN(v) ? 0 : v;
   if (typeof v === "boolean") return v ? 1 : 0;
   const n = Number(v.trim() === "" ? 0 : v);
@@ -203,7 +208,7 @@ export function toNumber(v: Value): number {
 const short = (words: string): string => (words.length > 20 ? `${words.slice(0, 20)}…` : words);
 const clamp = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n));
 export function toBool(v: Value): boolean {
-  if (isMany(v)) return false;
+  if (typeof v === "object") return false;
   if (typeof v === "boolean") return v;
   if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
   return v !== "" && v !== "0" && v.toLowerCase() !== "false";
@@ -219,6 +224,8 @@ const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
 export interface VmSprite extends Pose, Tone {
   /** The sprite it is, or was cloned from. */
   id: string;
+  /** Its own id, which no other has, no clone and no original: Actor.actor. */
+  actor: string;
   kind: SpriteKind;
   clone: boolean;
   /** The scene a sprite is in; null: this is a scene, or the app. */
@@ -274,6 +281,8 @@ interface Call {
   procedure: string | null;
   /** Of a mouth: the message it is given up for, and how many of those had been heard when it began. It belongs to the script or custom block below it. */
   until: { message: string; heard: number } | null;
+  /** The sprites in `args` that it holds, one entry for each time, those of the innermost block last. Of a mouth: only what came in there. */
+  held: string[];
   /** How many loops of this script or custom block the block that is running is in. */
   loops: number;
 }
@@ -305,6 +314,10 @@ const NO_ARGS: ReadonlyMap<string, Value> = new Map();
 export class Vm {
   /** Sprites and their clones, bottom layer first; then the scenes, then the app. */
   readonly sprites: VmSprite[] = [];
+  /** These, and those that left and are still in a variable or a parameter. */
+  private readonly holders = new Holders<VmSprite>((s) => { for (const v of s.own.values()) this.letGo(v); this.onEnd(s); });
+  /** Nobody holds this one any more. */
+  onEnd: (s: VmSprite) => void = () => {};
   /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
   readonly variables = new Map<string, Variable>();
   framesPerSecond: number;
@@ -396,22 +409,32 @@ export class Vm {
   setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); }
 
   addSprite(s: SpriteState): void {
-    addInOrder(this.sprites, {
-      id: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
+    const one: VmSprite = {
+      id: s.id, actor: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
       size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, painted: null, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
-    });
+    };
+    addInOrder(this.sprites, one);
+    this.holders.add(one.actor, one);
     this.setScripts(s.id, s.scripts.blocks);
   }
   removeSprite(id: string): void {
     for (const s of this.sprites.filter((q) => q.id === id)) this.remove(s);
     for (const p of this.playing.values()) if (p.by.id === id) p.voice.stop();
     this.programs.delete(id);
-    this.letGo(id);
-    for (const v of [...this.variables.values()]) if (v.spriteId === id) this.variables.delete(v.id);
+    this.unfollow(id);
+    for (const v of [...this.variables.values()]) if (v.spriteId === id) this.dropVariable(v.id);
   }
   setVariable(v: Variable): void {
     this.variables.set(v.id, v);
-    for (const s of this.sprites) if (s.id === v.spriteId && !v.constant) s.own.set(v.id, v.value);
+    v.value = this.known(v.value);
+    if (isOne(v)) this.hold(v.value); else for (const s of this.sprites) if (s.id === v.spriteId) this.keep(s, v, v.value);
+  }
+  dropVariable(id: string): void {
+    const v = this.variables.get(id);
+    if (!v) return;
+    this.variables.delete(id);
+    if (isOne(v)) { this.letGo(v.value); return; }
+    for (const s of [...this.holders.all()]) { const was = s.own.get(id); if (s.own.delete(id)) this.letGo(was!); }
   }
   /** For saving: poses and values as they are now. */
   state(): { messagesShown: boolean; variables: Variable[] } {
@@ -426,7 +449,40 @@ export class Vm {
   /** What this one has for it: a clone has its own of what belongs to its sprite. Scripts read the same way. */
   valueIn(s: VmSprite, v: Variable): Value { return isOne(v) ? v.value : s.own.get(v.id) ?? 0; }
   /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
-  setValueIn(s: VmSprite, v: Variable, value: Value): void { if (isOne(v)) v.value = value; else s.own.set(v.id, value); }
+  setValueIn(s: VmSprite, v: Variable, value: Value): void {
+    const to = this.known(value);
+    if (!isOne(v)) { this.keep(s, v, to); return; }
+    const was = v.value;
+    this.hold(to); // before the old one is let go of: it can be the same
+    v.value = to;
+    this.letGo(was);
+  }
+  private keep(s: VmSprite, v: Variable, value: Value): void {
+    const was = s.own.get(v.id);
+    this.hold(value);
+    s.own.set(v.id, value);
+    if (was !== undefined) this.letGo(was);
+  }
+
+  // ---- sprites as values: who is held ------------------------------------------------------------------
+
+  private hold(v: Value): void { if (isActor(v) && !v.lost) this.holders.hold(v.actor); }
+  private letGo(v: Value): void { if (isActor(v) && !v.lost) this.holders.letGo(v.actor); }
+  /** One that comes from outside, out of a file or from the page, may be of somebody who is not here. */
+  private known(v: Value): Value { return isActor(v) && !v.lost && !this.holders.get(v.actor) ? { actor: v.actor, of: v.of, lost: true } : v; }
+  /** Whom it is about, on the stage or not. */
+  whoIs(v: Actor): VmSprite | undefined { return v.lost ? undefined : this.holders.get(v.actor); }
+  /** This level of a script knows these from now on, and holds the sprites among them. */
+  private bind(c: Call, values: Iterable<Value>): void { for (const v of values) if (isActor(v) && !v.lost && this.holders.hold(v.actor)) c.held.push(v.actor); }
+  /** All but the first so many of those are over. */
+  private unbind(c: Call, but = 0): void { while (c.held.length > but) this.holders.letGo(c.held.pop()!); }
+  /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
+  private end(t: Thread): void { t.dead = true; for (const c of t.calls) this.unbind(c); }
+  /** The stage has nothing to do with these any more. */
+  private dismiss(gone: ReadonlySet<VmSprite>): void {
+    this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((s) => !gone.has(s)));
+    for (const s of gone) this.holders.letGo(s.actor);
+  }
   /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
   has(s: VmSprite): boolean { return this.sprites.includes(s); }
 
@@ -471,13 +527,13 @@ export class Vm {
     if (to === s.goesWith) return;
     const { x, y } = this.placeFor({ ...s, goesWith: to }, s);
     s.goesWith = to; s.x = x; s.y = y;
-    if (to === "screen" && !s.clone && this.follows.get(s.parent!) === s.id) { this.letGo(s.id); this.warn(s, id, "camera", T.warnFollowsScreen); }
+    if (to === "screen" && !s.clone && this.follows.get(s.parent!) === s.id) { this.unfollow(s.id); this.warn(s, id, "camera", T.warnFollowsScreen); }
   }
   /** From back to front: those that go with the screen are in front of all the others. */
   inOrder(): VmSprite[] { return [...this.sprites.filter((s) => s.goesWith === "scene"), ...this.sprites.filter((s) => s.goesWith === "screen")]; }
   private together(a: VmSprite, b: VmSprite): boolean { return this.sceneOf(a) === this.sceneOf(b); }
   /** No camera goes with this one any more. */
-  private letGo(id: string): void { for (const [scene, who] of this.follows) if (who === id) this.follows.delete(scene); }
+  private unfollow(id: string): void { for (const [scene, who] of this.follows) if (who === id) this.follows.delete(scene); }
 
   /** Topmost visible sprite that is seen at this place of the scene, by the same rule as touching the pointer. Later sprites are drawn on top.
       A place is only one within one scene: `among` picks out those that are in it. */
@@ -530,7 +586,7 @@ export class Vm {
     this.takeOff(s);
     s.onStage = was;
     const to = this.sprite(sceneId);
-    if (to !== s.parent) this.letGo(id); // the camera stays behind with its scene
+    if (to !== s.parent) this.unfollow(id); // the camera stays behind with its scene
     s.parent = to;
   }
   /** This scene, and no other. It comes on before the others go off, so that there is no frame without any. */
@@ -548,14 +604,14 @@ export class Vm {
     s.onStage = false;
     const scene = s.kind === "scene", over = (q: VmSprite): boolean => (scene ? this.sceneOf(q) === s : q === s);
     // finished ones keep their place until the end of the tick
-    for (const t of this.threads) if (over(t.sprite)) t.dead = true;
+    for (const t of this.threads) if (over(t.sprite)) this.end(t);
     if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead);
     for (const p of this.playing.values()) if (over(p.by) && (scene || p.until)) p.voice.stop();
     for (const q of this.sprites) if (over(q)) { q.bubble = q.emphasis = null; q.memory.clear(); if (scene) this.plain(q); }
     if (!scene) return;
     this.pages.delete(s);
     this.follows.delete(s);
-    this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((q) => !(q.clone && over(q))));
+    this.dismiss(new Set(this.sprites.filter((q) => q.clone && over(q))));
   }
   /** Without what scripts gave it that is not in the file. */
   private plain(s: VmSprite): void {
@@ -564,7 +620,7 @@ export class Vm {
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
   stopAll(): void {
-    for (const t of this.threads) t.dead = true;
+    for (const t of this.threads) this.end(t);
     this.threads = [];
     this.follows.clear();
     const stay = this.sprites.filter((q) => !q.clone);
@@ -574,7 +630,7 @@ export class Vm {
     if (this.halfway !== null) { this.halfway = null; this.ticking = this.late = false; }
     this.hush();
     this.speaker.rumble?.(0, 0);
-    this.sprites.splice(0, this.sprites.length, ...stay);
+    this.dismiss(new Set(this.sprites.filter((q) => q.clone)));
     this.made = 0;
   }
   keyDown(key: string): void {
@@ -606,21 +662,23 @@ export class Vm {
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
-    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
+    const c: VmSprite = { ...of, actor: newId(), x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
+    this.holders.add(c.actor, c);
+    for (const v of c.own.values()) this.hold(v);
     this.startHats([ON_STAGE], [c], true, undefined, true);
   }
   private remove(s: VmSprite): void {
-    const i = this.sprites.indexOf(s);
-    if (i >= 0) this.sprites.splice(i, 1);
-    for (const t of this.threads) if (t.sprite === s) t.dead = true;
+    if (!this.has(s)) return;
+    for (const t of this.threads) if (t.sprite === s) this.end(t);
+    this.dismiss(new Set([s]));
     for (const p of this.playing.values()) if (p.by === s && p.until) p.voice.stop();
   }
 
   /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
   toggleStack(spriteId: string, topId: string): void {
     const old = this.threads.filter((t) => t.sprite.id === spriteId && !t.loose && t.topId === topId);
-    if (old.length) { for (const t of old) t.dead = true; if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead); return; }
+    if (old.length) { for (const t of old) this.end(t); if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead); return; }
     this.threads.push(this.thread(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false));
   }
   /** Double-tapping a block in the palette: run that one block. */
@@ -665,7 +723,7 @@ export class Vm {
         const i = place.get(s)?.get(top), old = i === undefined ? undefined : this.threads[i];
         if (old && !old.dead && !restart) continue;
         const t = this.thread(s, top, () => this.programs.get(s.id), false);
-        if (old) { old.dead = true; this.threads[i!] = t; } else this.threads.push(t);
+        if (old) { this.end(old); this.threads[i!] = t; } else this.threads.push(t);
         started.push(t);
       }
     }
@@ -673,7 +731,7 @@ export class Vm {
   }
   private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
     const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], breaking: false, due: 0, dueIn: -1, dead: false };
-    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, until: null, loops: 0 });
+    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, until: null, held: [], loops: 0 });
     return t;
   }
   /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
@@ -699,6 +757,7 @@ export class Vm {
     const c = t.calls.pop()!;
     if (c.until) t.mouths.pop();
     c.run.return(); // what it still has to put right, it does
+    this.unbind(c);
     return c;
   }
   /** Wherever one could go round and round within a frame. */
@@ -753,7 +812,7 @@ export class Vm {
 
   /** What comes out of the blocks in here is known until the end of it and no longer: the next round, and whoever comes after the branch, has nothing of it. */
   private *stack(t: Thread, first: string): Script {
-    const c = t.calls[t.calls.length - 1]!, outside = c.args;
+    const c = t.calls[t.calls.length - 1]!, outside = c.args, held = c.held.length;
     let id: string | null = first;
     try {
       while (id !== null && !t.dead) {
@@ -763,11 +822,12 @@ export class Vm {
         if (t.breaking) return;
         id = t.program()?.nodes.get(id)?.next ?? null;
       }
-    } finally { if (c.args !== outside) this.args = c.args = outside; }
+    } finally { if (c.args !== outside) this.args = c.args = outside; this.unbind(c, held); }
   }
   /** What came out of a block, in the order of its outputs. It belongs to this level of this script alone: another clone, another script or the same custom block further up has its own. */
   private give(t: Thread, n: Node, values: readonly Value[]): void {
     const c = t.calls[t.calls.length - 1]!, now = new Map(c.args);
+    this.bind(c, values);
     SEVERAL.get(n.type)!.outs.forEach(({ name }, i) => { const id = n.outs[name]; if (id !== undefined) now.set(id, values[i]!); });
     this.args = c.args = now;
   }
@@ -1109,16 +1169,18 @@ export class Vm {
       case "control_interruptible": {
         const first = n.inputs[MOUTH], c = t.calls[t.calls.length - 1]!, message = String(n.fields.MESSAGE);
         if (!first) return;
-        const mouth: Call = { ...c, run: this.stack(t, first), until: { message, heard: s.heard.get(message) ?? 0 } };
+        const mouth: Call = { ...c, held: [], run: this.stack(t, first), until: { message, heard: s.heard.get(message) ?? 0 } };
         t.calls.push(mouth); t.mouths.push(mouth);
         yield "call";
         return;
       }
       case DO: {
-        const c = t.calls[t.calls.length - 1]!, outside = c.args;
-        this.args = c.args = new Map([...outside, ...this.handed(t, id, n, n.locals)]);
+        const c = t.calls[t.calls.length - 1]!, outside = c.args, held = c.held.length, own = this.handed(t, id, n, n.locals);
+        this.bind(c, own.map(([, v]) => v));
+        this.args = c.args = new Map([...outside, ...own]);
         yield* this.inside(t, id, MOUTH);
         this.args = c.args = outside;
+        this.unbind(c, held);
         return;
       }
       case CALL: return yield* this.call(t, id, n);
@@ -1206,18 +1268,23 @@ export class Vm {
     return out;
   }
 
+  /** A custom block about to run. What it is called with is held from here on, before whoever called it lets go. */
+  private begun(t: Thread, { p, program, args }: NonNullable<ReturnType<Vm["callee"]>>): Call {
+    const c: Call = { run: this.stack(t, p.topId), program, args, procedure: p.id, until: null, held: [], loops: 0 };
+    this.bind(c, args.values());
+    return c;
+  }
   /** The custom block goes on top; this one goes on when that is over. */
   private *call(t: Thread, id: string, n: Node): Script {
+    yield* this.look(t, id); // before anything is worked out: what is, is held at once
     const to = this.callee(t, id, n);
     if (!to) return;
-    const { p, program, args } = to;
     if (t.calls.length > MAX_CALLS) {
       this.warn(t.sprite, id, "depth", T.warnTooDeep);
-      t.dead = true;
+      this.end(t);
       yield; // never resumed
     }
-    yield* this.look(t, id);
-    t.calls.push({ run: this.stack(t, p.topId), program, args, procedure: p.id, until: null, loops: 0 });
+    t.calls.push(this.begun(t, to));
     yield "call";
   }
 
@@ -1226,10 +1293,10 @@ export class Vm {
    * The mouths it stands in that can be interrupted are over too, like with any exit: a state has its own, and does not leave them behind for the next one.
    */
   private *tailCall(t: Thread, id: string, n: Node): Script {
+    yield* this.look(t, id);
     const to = this.callee(t, id, n);
     if (!to) { yield "return"; return; }
-    yield* this.look(t, id);
-    yield { run: this.stack(t, to.p.topId), program: to.program, args: to.args, procedure: to.p.id, until: null, loops: 0 }; // never resumed
+    yield this.begun(t, to); // never resumed
   }
 
   /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
@@ -1361,7 +1428,7 @@ export class Vm {
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]), undefined, manyOf(n.type));
     const ordered = (holds: (c: number) => boolean): boolean => {
       const c = order(either("A"), either("B"));
-      if (c === null) this.warn(s, id, "order", isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
+      if (c === null) this.warn(s, id, "order", isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
       return c !== null && holds(c);
     };
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
@@ -1394,6 +1461,8 @@ export class Vm {
       case "op_real": case "op_imag": case "op_modulus": case "op_angle": case "op_conj": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")]]);
       case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
+      case "actor_me": return { actor: s.actor, of: s.id };
+      case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
@@ -1466,6 +1535,7 @@ export class Vm {
       case "op_ne": return !isEqual(either("A"), either("B"));
       case "op_approx": {
         const a = either("A"), b = either("B");
+        if (isActor(a) || isActor(b)) { this.warn(s, id, "order", T.warnActorOrder); return false; }
         if (typeof a !== "string" && typeof b !== "string") return isMany(a) || isMany(b) ? isManyApprox(numeric(a), numeric(b)) : isApprox(Number(a), Number(b));
         this.warn(s, id, "order", T.warnNoApprox);
         return false;
@@ -1639,8 +1709,15 @@ export class Vm {
   private truth(s: VmSprite, id: string, v: Value): boolean {
     const holds = toBool(v);
     if (typeof v === "string") this.warn(s, id, "condition", T.warnCondition(short(v), holds));
-    else if (isMany(v)) this.warn(s, id, "condition", T.warnManyCondition(short(glance(v))));
+    else if (typeof v === "object") this.warn(s, id, "condition", T.warnManyCondition(short(glance(v))));
     return holds;
+  }
+  /** The sprite that a block is to read something of. When there is none it is said, and there is no answer. */
+  private whom(s: VmSprite, id: string, v: Value): VmSprite | undefined {
+    if (!isActor(v)) { this.warn(s, id, "actor", T.warnNoActor(short(glance(v)))); return undefined; }
+    const who = this.whoIs(v);
+    if (!who) this.warn(s, id, "actor", T.warnActorLost(textOf(v))); else if (who.kind !== "sprite") this.warn(s, id, "actor", T.warnActorNowhere(textOf(v))); else return who;
+    return undefined;
   }
   /** What a menu is set to is not there, or there was nothing to pick. */
   private nobody(s: VmSprite, id: string): void { this.warn(s, id, "nobody", T.warnNobody); }
@@ -1654,7 +1731,7 @@ export class Vm {
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = glance(got);
-    this.warn(s, blockId, `slot ${slot}`, isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
+    this.warn(s, blockId, `slot ${slot}`, isActor(got) ? T.warnActorSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;

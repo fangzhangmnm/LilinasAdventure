@@ -310,6 +310,8 @@ const DEFS: Json[] = [
   def("control_clone", "lifecycle", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self])], { mutator: "la_spawn" }),
   def("control_clonerelative", "lifecycle", "do", T.blocks.control_clonerelative, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
   def("control_cloneabsolute", "lifecycle", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
+  def("actor_me", "lifecycle", "number", T.blocks.actor_me),
+  def("actor_x", "lifecycle", "number", T.blocks.actor_x, [value("WHO")]),
   def("control_deleteclone", "lifecycle", "end", T.blocks.control_deleteclone),
 
   // not in Scratch: scene.md
