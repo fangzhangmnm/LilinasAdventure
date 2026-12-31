@@ -45,7 +45,7 @@ const PICTURES: Record<Stand, Draw> = {
   // a flask that bubbles
   nature: (c) => `<path d="M-2.4 -7.6V-2.6L-7.4 5.4Q-8.6 8.8 -5 8.8H5Q8.6 8.8 7.4 5.4L2.4 -2.6V-7.6Z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3.8 -8.6H3.8" ${fat(2.4)}/><circle cx="-2.4" cy="4.8" r="1.7" fill="${c}"/><circle cx="2.4" cy="5.8" r="1.1" fill="${c}"/><circle cx="1" cy="1.4" r="1.2" fill="${c}"/>`,
   // a graphics card with its two fans
-  graphics: (c) => `<path d="M-11 -7.4H-9.4V8.6" ${fat(1.8)}/><rect x="-7.6" y="-6.6" width="18.4" height="11.2" rx="1.8" fill="#fff"/><path d="M-5.6 4H3V7.4H-5.6Z" fill="#fff"/><path d="M-3.8 5.4V8M-1.3 5.4V8M1.2 5.4V8" ${cut(c, .9)}/>${[-2.8, 6].map((x) => `<g transform="translate(${x} -1)"><circle r="3.9" fill="${c}"/>${[0, 120, 240].map((a) => `<path d="M0 0Q-.4 -3 2.2 -3Q2.6 -.8 0 0Z" fill="#fff" stroke="#fff" stroke-width=".5" stroke-linejoin="round" transform="rotate(${a})"/>`).join("")}</g>`).join("")}`,
+  graphics: (c) => `<path d="M-11 -7.4H-9.4V8.6" ${fat(1.8)}/><rect x="-7.6" y="-6.6" width="18.4" height="11.2" rx="1.8" fill="#fff"/><path d="M-5.6 4H5V6.6H-5.6Z" fill="#fff"/>${[-2.8, 6].map((x) => `<g transform="translate(${x} -1)"><circle r="3.9" fill="${c}"/>${[0, 120, 240].map((a) => `<path d="M0 0Q-.4 -3 2.2 -3Q2.6 -.8 0 0Z" fill="#fff" stroke="#fff" stroke-width=".5" stroke-linejoin="round" transform="rotate(${a})"/>`).join("")}</g>`).join("")}`,
   // a screen with a nought and a one
   information: (c) => `<rect x="-9.6" y="-8.6" width="19.2" height="13.6" rx="3" fill="#fff"/><path d="M0 5V8M-4.4 8.6H4.4" ${fat(2.6)}/><ellipse cx="-3.2" cy="-1.8" rx="1.9" ry="3" ${cut(c, 1.6)}/><path d="M2.4 -3.8L4.2 -4.8V1.2" ${cut(c, 1.8)}/>`,
   // a chip that looks at you
