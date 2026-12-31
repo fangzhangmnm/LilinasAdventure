@@ -20,11 +20,9 @@ export interface Chosen {
     img: HTMLImageElement;
     width: number;
     height: number;
+    notes: string[];
 }
-/** An SVG that no work can have in it. */
-export declare class NotTaken extends Error {
-}
-export declare function open(chosen: File): Promise<Chosen>;
+export declare function open(file: File): Promise<Chosen>;
 export declare const close: (p: Chosen) => void;
 export declare const isVector: (p: Chosen) => boolean;
 /** The file as it is; of a kind that is not kept in works, the same picture written anew. */

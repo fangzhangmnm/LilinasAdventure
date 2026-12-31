@@ -1145,15 +1145,24 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // an SVG is kept as its source, turned round as one, and drawn as large as its viewBox
     const arrow = '<?xml version="1.0"?><!-- drawn by hand --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="20" height="20" fill="#f00"/><rect x="20" width="20" height="20" fill="#00f"/></svg>';
     await u.edit("大旗");
-    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "箭.svg", mimeType: "image/svg+xml", buffer: Buffer.from(arrow) }, { name: "没大小.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') }], async (box) => {
-      assert.match(await page.locator("#toast").textContent(), /没大小.*viewBox/); assert.equal(await box.getByLabel("宽，舞台单位").inputValue(), "40");
+    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "箭.svg", mimeType: "image/svg+xml", buffer: Buffer.from(arrow) }, { name: "空的.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') }], async (box) => {
+      assert.match(await page.locator("#toast").textContent(), /空的.*没有加/); assert.equal(await box.getByLabel("宽，舞台单位").inputValue(), "40");
       await page.screenshot({ path: "tmp/picture-svg.png" });
     });
     const vector = async () => { await page.waitForTimeout(700); return (await saved()).costumes.find((q) => q.name === "箭"); }, seenOf = (c) => leftmost(`data:image/svg+xml,${encodeURIComponent(c.image)}`);
-    { const c = await vector(); assert.equal(c.image, arrow.slice(arrow.indexOf("<svg"))); assert.deepEqual([c.unitsPerPixel, c.pixelated], [1, false]); assert.deepEqual((await seenOf(c)).slice(2), [255, 0, 0]); }
+    { const c = await vector(); assert.match(c.image, /^<svg xmlns="[^"]*" viewBox="0 0 40 20" width="40" height="20"><rect/); assert.deepEqual([c.unitsPerPixel, c.pixelated], [1, false]); assert.deepEqual((await seenOf(c)).slice(2), [255, 0, 0]); }
     await tap(page.locator('dialog [title="左右翻过来"]').last());
     { const c = await vector(); assert.match(c.image, /^<svg .*scale\(-1 1\)/); assert.deepEqual((await seenOf(c)).slice(2), [0, 0, 255]); }
     await page.screenshot({ path: "tmp/svg-costume.png" });
+    // as people have them: no xmlns and no quotes and no size; in millimetres; far too large, with a web page in it
+    const rough = { 手写: "<svg><style>rect { fill: #0f0 }</style><g transform='scale(2)'><rect x=10 y=5 width=20 height=10 stroke=red stroke-width=2 /></g><use xlink:href='#no'/></svg>",
+      毫米: '<svg xmlns="http://www.w3.org/2000/svg" width="25.4mm" viewBox="0 0 10 5"><rect width="10" height="5"/></svg>', 巨大: '<svg xmlns="http://www.w3.org/2000/svg" width="8192" height="100"><rect width="8192" height="100"/><foreignObject width="9" height="9"/></svg>' };
+    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), Object.entries(rough).map(([n, text]) => ({ name: `${n}.svg`, mimeType: "image/svg+xml", buffer: Buffer.from(text) })), async (box) => {
+      const said = await box.locator(".costume small").allTextContents();
+      assert.match(said[0], /^44 × 24 .*没写大小/); assert.match(said[1], /^96 × 48 [^。]*$/); assert.match(said[2], /^4096 × 50 .*foreignObject.*4096/); await page.screenshot({ path: "tmp/picture-svg-rough.png" });
+    });
+    await vector();
+    { const all = (await saved()).costumes; assert.match(all.find((c) => c.name === "手写").image, /^<svg [^>]*viewBox="18 8 44 24"/); assert.ok(!all.find((c) => c.name === "巨大").image.includes("foreignObject")); }
     await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(700); await page.screenshot({ path: "tmp/svg-stage.png" });
 
     // a sprite without a picture; the first picture it gets is put on

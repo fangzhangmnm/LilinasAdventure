@@ -3,7 +3,8 @@
 import { type CostumeMask, makeMask, opaqueIn } from "./geometry.ts";
 import { type Costume, IMAGE_TYPES } from "./project.ts";
 import { T } from "./strings.ts";
-import { SVG_TYPE, fineness, isSvg, mirroredSvg, readSvg, srcOf } from "./svg.ts";
+import { SVG_TYPE, fineness, isSvg, mirroredSvg, srcOf } from "./svg.ts";
+import { completed } from "./svg-file.ts";
 import type { Dots } from "./table-picture.ts";
 
 export interface Picture { image: HTMLImageElement; mask: CostumeMask }
@@ -67,25 +68,17 @@ export function pngOf({ width, height, data }: Dots): string {
 }
 
 /** A picture that somebody chose, not yet a costume. */
-export interface Chosen { name: string; file: File; img: HTMLImageElement; width: number; height: number }
-/** Without what stands in front of the <svg>, and with what is only an abbreviation there written out. */
-async function sourceOf(file: File): Promise<File> {
-  const text = new XMLSerializer().serializeToString(new DOMParser().parseFromString(await file.text(), SVG_TYPE).documentElement), size = readSvg(text);
-  if (typeof size === "string") throw new NotTaken(size);
-  return new File([text], file.name, { type: SVG_TYPE });
-}
-/** An SVG that no work can have in it. */
-export class NotTaken extends Error {}
-export async function open(chosen: File): Promise<Chosen> {
-  const file = chosen.type === SVG_TYPE || /\.svg$/i.test(chosen.name) ? await sourceOf(chosen) : chosen;
-  if (file.type === SVG_TYPE) {
-    const img = await decode(srcOf(await file.text()));
-    return { name: file.name.replace(/\.[^.]*$/, "") || T.starter.picture, file, img, width: img.naturalWidth, height: img.naturalHeight };
+export interface Chosen { name: string; file: File; img: HTMLImageElement; width: number; height: number; notes: string[] }
+export async function open(file: File): Promise<Chosen> {
+  const name = file.name.replace(/\.[^.]*$/, "") || T.starter.picture;
+  if (file.type === SVG_TYPE || /\.svg$/i.test(file.name)) {
+    const { text, notes } = completed(await file.text()), img = await decode(srcOf(text));
+    return { name, file: new File([text], file.name, { type: SVG_TYPE }), img, width: img.naturalWidth, height: img.naturalHeight, notes };
   }
   const url = URL.createObjectURL(file);
   try {
     const img = await decode(url);
-    return { name: file.name.replace(/\.[^.]*$/, "") || T.starter.picture, file, img, width: img.naturalWidth, height: img.naturalHeight };
+    return { name, file, img, width: img.naturalWidth, height: img.naturalHeight, notes: [] };
   } catch (e) { URL.revokeObjectURL(url); throw e; }
 }
 export const close = (p: Chosen): void => URL.revokeObjectURL(p.img.src);

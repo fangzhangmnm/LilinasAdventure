@@ -214,7 +214,10 @@ export declare const zh: {
     pictureTooLarge: (name: string, size: string, most: string) => string;
     pixelsTooLarge: (name: string, size: string, most: string) => string;
     svgTooLarge: (name: string, size: string, most: string) => string;
-    svgFailed: (name: string) => string;
+    noteStop: string;
+    svgMeasured: string;
+    svgSmaller: (most: number) => string;
+    svgWithoutPages: string;
     squeeze: (size: string) => string;
     unitsLabel: (n: string) => string;
     stageSize: (w: string, h: string) => string;

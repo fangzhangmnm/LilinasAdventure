@@ -85,7 +85,7 @@ export async function askPictures(all: readonly Chosen[]): Promise<{ picture: Bl
   let turn = 0;
   const drawn = (pixelated: boolean): void => {
     small.box.disabled = pixelated;
-    const mine = ++turn, sizes = all.map((p) => T.pictureIs(p.width, p.height, fileSize(p.file)));
+    const mine = ++turn, sizes = all.map((p) => [T.pictureIs(p.width, p.height, fileSize(p.file)), ...p.notes].join(T.noteStop));
     notes.forEach((n, i) => { n.textContent = sizes[i]!; });
     if (squeezing(pixelated)) void (async () => {
       for (const [i, p] of all.entries()) {

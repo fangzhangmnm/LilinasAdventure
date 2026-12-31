@@ -19,7 +19,7 @@ import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { loopSheet } from "./loop-sheet.ts";
 import { askPictures, askSize } from "./picture-sheet.ts";
-import { type Chosen, NotTaken, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
+import { type Chosen, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -780,7 +780,7 @@ async function addBuiltIn(i: number): Promise<void> {
 /** The pictures that can be read, the way the person wants them; the others are named. */
 async function readPictures(files: File[]): Promise<Costume[]> {
   const all: Chosen[] = [], out: Costume[] = [];
-  for (const f of files) try { all.push(await openPicture(f)); } catch (e) { toast((e instanceof NotTaken ? T.svgFailed : T.pictureFailed)(f.name)); }
+  for (const f of files) try { all.push(await openPicture(f)); } catch { toast(T.pictureFailed(f.name)); }
   try {
     const wanted = all.length ? await askPictures(all) : null;
     for (const [i, { picture, wide, pixelated }] of (wanted ?? []).entries()) out.push(await costumeOf(all[i]!.name, picture, wide, pixelated));

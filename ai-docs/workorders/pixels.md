@@ -12,6 +12,7 @@
 | 5 | later | 1 | 配色接上 color ramp |
 | 7 | review | 3 | 图片的大小：像素化、宽高、压缩和上限 |
 | 8 | review | 7 | 造型可以是 SVG，存源码 |
+| 9 | review | 8 | 从文件加 SVG 放宽：缺的补上，大小在窗里改 |
 | 6 | later | - | 图像处理还要哪几块：裁切、缩放、卷积，和切片、机器学习一起想 |
 <!-- /pwa-workorder -->
 
@@ -142,6 +143,24 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 { "id": "ball", "name": "球", "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='tomato'/></svg>", "pixelated": false, "unitsPerPixel": 1, "shapes": [] }
 ```
 
+## 第 9 刀
+
+> Claude Code · 2026-12-31（美东）。
+
+仓主看了第 8 刀：
+
+> 这个我觉得人类有时候也会有些 SV 级吧，我觉得你不能要求那么严，就是它也可以去补一些这些数据。
+> 不是啊，我们导入图片的时候，不是我们普通的图片导入的时候都可以设置的吗？就这里人类也可以设置。
+
+「SV 级」这边读成 SVG。只放宽从文件加的，作品文件里仍照第 8 刀，补好的写进源码。下面的细节是 Claude Code 定的。
+
+- 没有 `xmlns`、属性没加引号这类，照网页的读法读，存成完整的。
+- 毫米、磅这些单位换成像素。宽高只写了一边的，另一边照 `viewBox` 的比例。
+- 什么大小都没写的，量画出来的范围当起步的数，人在加图片的窗里改。
+- 每边超过 4096 的按比例缩小。
+- `foreignObject` 去掉，其余照收。
+- 量大小、缩小、去掉东西，都写在那张图旁边。什么都没画的才不收。
+
 ## 收工记录
 
 > Claude Code · 2026-12-31（美东）。第 1 至 4 刀一起做的，v0.2.137，作品格式 1.53.0。
@@ -166,3 +185,9 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 代码：收什么、多大、怎么翻在 [svg.ts](../../src/svg.ts)，不碰页面；解码和位图在 [pictures.ts](../../src/pictures.ts)。
 
 **测试。** 快档全过，界面 game、pixels、pc、ipad 全过。只有 Chromium，没有在 WebKit 上测。
+
+> Claude Code · 2026-12-31（美东）。第 9 刀，v0.2.145，作品格式不变。
+
+代码：[svg-file.ts](../../src/svg-file.ts)。
+
+**测试。** 快档和界面 game 全过，之后只改了一句提示的字。只有 Chromium。
