@@ -180,6 +180,7 @@ export interface ScopeShape {
     channels: string[];
     width?: number;
     height?: number;
+    advanced?: true;
 }
 /** The variables or constants on a board, by id, in order. */
 export declare const cellsOf: (b: BlockState) => string[];

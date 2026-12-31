@@ -32,6 +32,7 @@ declare const HOME: {
     readonly logic: "operator";
     readonly words: "words";
     readonly custom: "custom";
+    readonly debug: "debug";
     readonly lifecycle: "lifecycle";
     readonly message: "event";
     readonly arithmetic: "science";

@@ -1,5 +1,6 @@
 // The picture of each stand of the palette, on its button (palette.ts). Drawn as the animals of dummy-looks.ts are: plump, all white, and what is inside it is cut out, so that
 // the colour of the stand shows through. Things and no animals: an animal is a dummy. No Blockly in here. created 2026-12-30 by Claude Code
+import { iconPath } from "./control-looks.ts";
 import type { Stand } from "./shelves.ts";
 
 /** `c` is what shows through. The middle is 0, 0, and it reaches about 10 each way. */
@@ -8,8 +9,8 @@ const cut = (c: string, width = 1.6): string => `stroke="${c}" stroke-width="${w
 const fat = (width: number): string => cut("#fff", width);
 
 const PICTURES: Record<Stand, Draw> = {
-  // a kite up there, on its line
-  motion: (c) => `<path d="M2 .4Q3.4 6.6 -2.4 6T-10 9.8" ${fat(1.5)}/><g transform="translate(4.4 -4.2) rotate(28)"><path d="M0 -5.4L4.8 -.8 0 5.6 -4.8 -.8Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M0 -6.2V6.4M-5.6 -.8H5.6" ${cut(c, 1.2)}/></g>`,
+  // a kite up there, on its line: the one that stands on the blocks of the engine in two dimensions
+  motion: () => `<g transform="scale(1.16) translate(-9.2 -9)"><path ${Object.entries(iconPath("flat")).map(([k, v]) => `${k}="${v}"`).join(" ")}/></g>`,
   // a bubble with three dots
   talk: (c) => `<path d="M-5 -8H5a5 5 0 0 1 5 5v2.4a5 5 0 0 1 -5 5H-.6L-5.6 8.8V4.3A5 5 0 0 1 -10 -.6V-3a5 5 0 0 1 5 -5Z" fill="#fff"/><circle cx="-4.6" cy="-1.8" r="1.4" fill="${c}"/><circle cy="-1.8" r="1.4" fill="${c}"/><circle cx="4.6" cy="-1.8" r="1.4" fill="${c}"/>`,
   // a shirt with a heart
@@ -30,6 +31,8 @@ const PICTURES: Record<Stand, Draw> = {
   words: () => `<g transform="translate(-12.2 -13.2)" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"><path d="M7.78 13.25 7.41 12.22Q11.11 11.98 11.11 9.88Q11.11 8.28 9.09 7.77Q8.2 10.34 6.94 11.56Q5.67 12.78 4.59 12.78Q3.84 12.78 3.3 12.2Q2.77 11.61 2.77 10.72Q2.77 8.28 5.72 7.11L5.77 5.52H3.23V4.48L4.78 4.58L5.86 4.53L6 3.17L7.03 3.22L6.89 4.48L11.3 4.39L11.34 5.38L6.8 5.52L6.75 6.78L7.97 6.64L8.39 6.69L8.48 6.12L9.52 6.36L9.38 6.83Q12.23 7.53 12.23 9.92Q12.23 12.59 7.78 13.25ZM8.11 7.62 6.7 7.81V9.03L6.56 10.58Q7.5 9.45 8.11 7.62ZM5.86 11.23Q5.72 10.44 5.72 8.14Q3.75 9.12 3.75 10.67Q3.75 11.09 4.05 11.45Q4.36 11.8 4.69 11.8Q5.2 11.8 5.86 11.23Z"/><path d="M10.78 13.94H15.81L14.88 12.53L15.71 11.94Q16.45 12.82 16.98 13.94H21.72V14.87H19.81Q19.42 16.73 18.57 18.09Q17.71 19.46 17.13 19.8Q18.89 21.12 21.77 22.15L21.18 23.22Q18.45 22.29 16.25 20.54Q14.2 22.05 11.17 23.17L10.49 22.24Q13.42 21.22 15.42 19.8Q13.42 17.85 12.59 14.87H10.78ZM13.66 14.87Q14.49 17.51 16.3 19.12Q18.11 17.56 18.74 14.87Z"/></g>`,
   // a piece of a puzzle
   custom: () => `<path d="M-8 -4.4h4.4a3 3 0 1 1 5.2 0H6V.2a3 3 0 1 1 0 5.2V9H-8V5.2a2.6 2.6 0 1 0 0 -4.8Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>`,
+  // a magnifying glass, and something that beats under it
+  debug: (c) => `<path d="M4.4 4.4L8.8 8.8" ${fat(4.2)}/><circle cx="-1.8" cy="-1.8" r="7.6" fill="#fff"/><path d="M-7 -1.4H-4.6L-2.8 -5L-.6 2L1 -1.4H3.4" ${cut(c, 1.7)}/>`,
   // an egg that opens
   lifecycle: (c) => `<path d="M0 -9.6C4.6 -9.6 7.6 -3 7.6 1.8A7.6 7.8 0 0 1 -7.6 1.8C-7.6 -3 -4.6 -9.6 0 -9.6Z" fill="#fff"/><path d="M-8.4 .2l3.6 2.4L-1.8 -1.2 1.4 2.4 4.4 -1 8.4 1.4" ${cut(c, 1.6)}/>`,
   // a letter

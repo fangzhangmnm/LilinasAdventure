@@ -116,7 +116,7 @@ const variable=(whose,origin,s,ic,o=0)=>(x,m)=>{
 const order=(c,s,foreign,ic)=>(x,m)=>{const iw=ic?26:0,w=width(s,16)+28+iw,d=`M${x} ${m-19}q0 -4 4 -4${NOTCH}H${x+w-4}q4 0 4 4V${m+17}q0 4 -4 4H${x+4}q-4 0 -4 -4Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(/^#/.test(c)?c:'#7a4a9a',.78)}"/>`+(foreign?ring(d,c):'')+(ic?ic(x+14,m+5):'')+t(x+14+iw,m+10.5,s,{size:16,fill:'#fff',weight:700}),w]};
 const at=(p,x,m)=>p(x,m)[0];
 // Scratch 3 的配色，运算改成青绿（Scratch 是 #59c059），对话、镜头、文字、生命周期另配
-const Q=Object.fromEntries(Object.entries(ORIGINS).map(([k,v])=>[k,v.colour])),SC={动作:Q.motion,外观:Q.looks,声音:Q.sound,事件:Q.event,控制:Q.control,侦测:Q.sensing,运算:Q.operator,变量:Q.variable,自制积木:Q.custom,对话:Q.talk,镜头:Q.camera,文字:Q.words,生命周期:Q.lifecycle},OWN=SC.变量,ALL=Q.shared,MINE=SC.自制积木,SCI=Q.science;
+const Q=Object.fromEntries(Object.entries(ORIGINS).map(([k,v])=>[k,v.colour])),SC={调试:Q.debug,动作:Q.motion,外观:Q.looks,声音:Q.sound,事件:Q.event,控制:Q.control,侦测:Q.sensing,运算:Q.operator,变量:Q.variable,自制积木:Q.custom,对话:Q.talk,镜头:Q.camera,文字:Q.words,生命周期:Q.lifecycle},OWN=SC.变量,ALL=Q.shared,MINE=SC.自制积木,SCI=Q.science;
 const tag=(x,y,s,c)=>rect(x,y-15,width(s,13)+14,21,10,'none',c)+t(x+7,y,s,{size:13,fill:c,weight:700});
 const NOW='#3d7a4b',PLAN='#8a5a14',SX=48;
 // ---- 总原则：信道从显眼到不显眼，规则从严到松
@@ -168,8 +168,8 @@ o+=t(850,y+111,'动物全白，颜色留给来历。名字由做那块积木的�
 y+=198;
 o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'做了',NOW);
 o+=t(SX,y+44,'自家的：一个颜色一个类，积木栏里就叫这个名字',{size:18,weight:700});
-[['动作','motion',''],['控制','control',''],['对话','talk','原来和外观同色'],['变量','state',''],['外观','looks',''],['运算','logic','不用 Scratch 的绿'],['镜头','camera','原来和外观同色'],['文字','words','原来和运算同色'],['声音','sound',''],['自制积木','custom',''],['侦测','sensing','碰撞、输入'],['生命周期','lifecycle','原来和控制同色'],['全局',null,'只有变量，不是一类'],['事件','message','积木栏里叫协程和消息']].forEach(([n,k,note],i)=>{
- const c=SC[n]??ALL,x=SX+(i%2)*400,m=y+84+Math.floor(i/2)*50;if(k&&n!=='事件'&&zh.stands[k]!==n)throw new Error(n+'：和积木栏的名字不一样');o+=rect(x,m-18,112,36,6,c,dark(c,.78))+t(x+56,m+5.5,n,{size:16,fill:'#fff',weight:700,anchor:'middle'})+t(x+128,m+6,note,{size:16,fill:grey})});
+[['动作','motion',''],['控制','control',''],['对话','talk','原来和外观同色'],['变量','state',''],['外观','looks',''],['运算','logic','不用 Scratch 的绿'],['镜头','camera','原来和外观同色'],['文字','words','原来和运算同色'],['声音','sound',''],['自制积木','custom',''],['调试','debug','看数值怎么变'],['侦测','sensing','碰撞、输入'],['生命周期','lifecycle','原来和控制同色'],['全局',null,'只有变量，不是一类'],['事件','message','积木栏里叫协程和消息']].forEach(([n,k,note],i)=>{
+ const c=SC[n]??ALL,x=SX+(i%2)*400,m=y+82+Math.floor(i/2)*45;if(k&&n!=='事件'&&zh.stands[k]!==n)throw new Error(n+'：和积木栏的名字不一样');o+=rect(x,m-18,112,36,6,c,dark(c,.78))+t(x+56,m+5.5,n,{size:16,fill:'#fff',weight:700,anchor:'middle'})+t(x+128,m+6,note,{size:16,fill:grey})});
 o+=t(SX,y+440,'自家的有三家：二维舞台、基本语言、面向对象与协程（基本语言的扩展包）。',{size:16,fill:grey})+t(SX,y+466,'积木栏的字：供应商 18，类 15，类里的小标题 13。上一层总比下一层大。',{size:16,fill:grey});
 const cube=(x,m)=>`<path d="M${x+9} ${m-9}l8 4.5v9l-8 4.5l-8 -4.5v-9ZM${x+1} ${m-4.5}l8 4.5l8 -4.5M${x+9} ${m}v9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>`,leaf=(x,m)=>`<path d="M${x+2} ${m+8}C${x} ${m-6} ${x+8} ${m-9} ${x+18} ${m-8}C${x+18} ${m+3} ${x+12} ${m+8} ${x+2} ${m+8}L${x+11} ${m-2}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>`;
 const KX=930,valueOf=(c,q)=>(x,m)=>{const w=width(q,16)+24,d=`M${x+8} ${m-16}h${w-16}q8 0 8 8v16q0 8 -8 8h${16-w}q-8 0 -8 -8v-16q0 -8 8 -8Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(c,.72)}"/>`+ring(d,c)+t(x+12,m+5.5,q,{size:16,fill:'#fff',weight:700}),w]};

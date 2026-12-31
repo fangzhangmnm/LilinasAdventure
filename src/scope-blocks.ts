@@ -1,6 +1,6 @@
 // The oscilloscope: a block with a screen in its belly. Whatever is put in its sockets is worked out once a frame, for the one of the sprite that is looked at, as on the boards, and
 // drawn. It is for whoever makes the project: it is no script, nothing in the game hears of it, and what it has seen is not saved. How that is kept and worked out is in scope.ts.
-// Everything on it stays where it is: what does not count right now is dim and not gone. The corner of the screen is pulled to make it larger; a mouse over the screen, or a finger on it, reads off what was there.
+// At first there is little on it; the rest comes with a button, and is there or not for each of them. What is there stays where it is: what does not count right now is dim and not gone. The corner of the screen is pulled to make it larger; a mouse over the screen, or a finger on it, reads off what was there.
 // Saved: see signal_scope in project.ts. created 2026-12-30 by Claude Code
 import * as Blockly from "blockly/core";
 import { boards, step } from "./board-blocks.ts";
@@ -162,7 +162,7 @@ class Screen extends Blockly.Field<string> {
     if (!socketsFull(b) && !b.isInFlyout && !shown.count) text(ROOM.left + w / 2, ROOM.top + h / 2, T.scope.empty, "middle", "say");
 
     const grip = b.isInFlyout ? "" : `<path class="grip" d="M${width - 5} ${height - 17}q-1 11 -12 12"/>`;
-    root.innerHTML = `<path class="la-glass" d="${roundedBox(0, 0, width, height, 20)}"/><path class="tube" d="${roundedBox(CASE, CASE, width - 2 * CASE, height - 2 * CASE, 14)}"/><path class="shine" d="M${CASE + 7} ${CASE + 19}q1 -11 12 -12"/><svg x="${ROOM.left}" y="${ROOM.top - 2}" width="${w}" height="${h + 4}" viewBox="${ROOM.left} ${ROOM.top - 2} ${w} ${h + 4}">${lines.join("")}</svg>${runners.join("")}${texts.join("")}${grip}`;
+    root.innerHTML = `<path class="la-glass" d="${roundedBox(0, 0, width, height, 20)}"/><path class="tube" d="${roundedBox(CASE, CASE, width - 2 * CASE, height - 2 * CASE, 14)}"/><path class="shine" d="M${CASE + 5} ${CASE + 13}q0 -8 8 -8"/><svg x="${ROOM.left}" y="${ROOM.top - 2}" width="${w}" height="${h + 4}" viewBox="${ROOM.left} ${ROOM.top - 2} ${w} ${h + 4}">${lines.join("")}</svg>${runners.join("")}${texts.join("")}${grip}`;
     this.sayReadings(b, values, stretch, read, rate);
   }
   private sayReadings(b: Scope, values: Map<string, number[]>, _: Stretch, read: Map<string, number> | null, rate: number): void {
@@ -185,7 +185,7 @@ function sample(): Trace {
 
 // ---- how it is laid out ------------------------------------------------------------------------------------
 
-const HEAD = "HEAD", GLASS = "GLASS", ADD = "ADD", LESS = "LESS_", LOOK = "LOOK", UPRIGHT = "UPRIGHT", SET_OFF = "SET_OFF", SCREEN = "SCREEN", HOLD = "HOLD", WHOSE = "WHOSE", MORE = "MORE";
+const HEAD = "HEAD", GLASS = "GLASS", ADD = "ADD", LESS = "LESS_", LOOK = "LOOK", UPRIGHT = "UPRIGHT", SET_OFF = "SET_OFF", SCREEN = "SCREEN", TOOLS = "TOOLS", FULL = "FULL", HOLD = "HOLD", WHOSE = "WHOSE", MORE = "MORE";
 const menu = (name: keyof typeof SCOPE_MENUS): Blockly.FieldDropdown => new Blockly.FieldDropdown(SCOPE_MENUS[name].map((k): [string, string] => [(T.scope.menus[name] as Record<string, string>)[k]!, k]));
 const label = (text: string): Blockly.FieldLabel => new Blockly.FieldLabel(text);
 const between = (low: number, high: number) => (v: number): number => Math.min(high, Math.max(low, v));
@@ -195,16 +195,33 @@ function build(b: Scope): void {
   const on = (run: () => void) => (): void => { if (!b.isInFlyout) { run(); paint(b); } };
   b.appendEndRowInput(HEAD).appendField(label(T.scope.name)).appendField(label(""), WHOSE)
     .appendField(new Control("press", T.scope.hold, on(() => { if (b.trace.held) b.trace.run(); else b.trace.hold(); })), HOLD)
-    .appendField(new Control("press", T.scope.once, on(() => b.trace.run(true)))).appendField(new Control("press", T.scope.clear, on(() => b.trace.clear())));
+    .appendField(new Control("press", T.scope.more, () => unfold(b)), FULL);
   b.appendEndRowInput(GLASS).appendField(new Screen(), SCREEN);
-  b.appendEndRowInput(ADD).appendField(new Control("sign", "＋", () => more(b)), MORE).appendField(label(T.scope.read)).appendField(menu("READ"), "READ");
+  b.appendEndRowInput(ADD).appendField(new Control("sign", "＋", () => more(b)), MORE);
+  b.appendEndRowInput(TOOLS).appendField(label(T.scope.read)).appendField(menu("READ"), "READ")
+    .appendField(new Control("press", T.scope.once, on(() => b.trace.run(true)))).appendField(new Control("press", T.scope.clear, on(() => b.trace.clear())));
   b.appendEndRowInput(LOOK).appendField(menu("VIEW"), "VIEW").appendField(number(4, between(LEAST_SECONDS, MOST_SECONDS)), "SECONDS").appendField(label(T.scope.seconds));
   b.appendEndRowInput(UPRIGHT).appendField(label(T.scope.range)).appendField(menu("RANGE"), "RANGE").appendField(number(-1), "LOW").appendField(label(T.scope.to)).appendField(number(1), "HIGH");
   b.appendEndRowInput(SET_OFF).appendField(label(T.scope.trigger)).appendField(menu("TRIGGER"), "TRIGGER").appendField(number(0), "LEVEL");
 }
-/** A line for each channel. */
+/** What only shows when it is asked for. It counts all the same: what was set stays set. */
+const FOLDED = [TOOLS, LOOK, UPRIGHT, SET_OFF];
+function unfold(b: Scope): void {
+  if (b.isInFlyout) return;
+  step(() => {
+    const before = written(b.shape), { advanced, ...rest } = b.shape;
+    b.shape = advanced ? rest : { ...rest, advanced: true };
+    quietly(() => lay(b));
+    tell(b, before);
+  });
+  paint(b);
+}
+/** A line for each channel, and the rest when it is asked for. */
 function lay(b: Scope): void {
   const want = b.shape.channels;
+  for (const name of FOLDED) b.getInput(name)!.setVisible(!!b.shape.advanced);
+  (b.getField(FULL) as Control).show(b.shape.advanced ? T.scope.fewer : T.scope.more);
+  if (b.rendered) b.queueRender();
   for (const i of [...b.inputList]) for (const start of [CHANNEL, LESS]) if (i.name.startsWith(start) && !want.includes(i.name.slice(start.length))) b.removeInput(i.name);
   for (const c of want) {
     if (!b.getInput(CHANNEL + c)) {
@@ -328,7 +345,7 @@ export function registerScopeBlocks(): void {
     saveExtraState(this: Scope): ScopeShape { return { ...this.shape, channels: [...this.shape.channels] }; },
     loadExtraState(this: Scope, s: ScopeShape) {
       quietly(() => {
-        resize(this, { channels: [...s.channels], ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}) });
+        resize(this, { channels: [...s.channels], ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}), ...(s.advanced ? { advanced: true } : {}) });
         lay(this);
       });
     },

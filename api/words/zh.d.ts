@@ -428,6 +428,8 @@ export declare const zh: {
         run: string;
         once: string;
         clear: string;
+        more: string;
+        fewer: string;
         read: string;
         seconds: string;
         range: string;
@@ -991,6 +993,7 @@ export declare const zh: {
         logic: string;
         words: string;
         custom: string;
+        debug: string;
         lifecycle: string;
         message: string;
         talk: string;

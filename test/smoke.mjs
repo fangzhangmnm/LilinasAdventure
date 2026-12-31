@@ -1258,14 +1258,17 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const box = (css) => page.evaluate((q) => { const { x, y, width, height } = document.querySelector(q).getBoundingClientRect(); return { x, y, width, height }; }, `${WS} .signal_scope ${css}`), mid = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
     const press = async (words, nth = 0) => { const r = await page.locator(`${WS} .signal_scope > .la-control`, { hasText: words }).nth(nth).boundingBox(); await hand.press(mid(r)); }, waves = () => page.locator(`${WS} .wave`).evaluateAll((all) => all.map((e) => e.getAttribute("d").length)), said = () => page.locator(`${WS} .la-reading`).allTextContents(), title = () => page.locator(`${WS} .la-screen .say`).allTextContents();
 
-    await take("侦测", "signal_scope", { x: 480, y: 80 }); await page.waitForTimeout(600);
+    await take("调试", "signal_scope", { x: 480, y: 80 }); await page.waitForTimeout(600);
     await page.screenshot({ path: "tmp/scope-palette.png" });
     { const [b] = await now(); assert.deepEqual([b.extraState, b.inputs.CH_1.block.type, b.inputs.CH_2.block.type], [{ channels: ["1", "2"] }, "motion_x", "motion_y"]); } assert.deepEqual(await said(), ["−80", "0"], "where she stands"); assert.deepEqual(await title(), []);
+    const rows = () => page.locator(`${WS} .signal_scope > .blocklyField:visible`).allTextContents().then((all) => all.join()); assert.doesNotMatch(await rows(), /不触发|随时间/); const small = await onCode("signal_scope");
+    await press("高级"); assert.match(await rows(), /不触发/); assert.ok((await onCode("signal_scope")).bottom > small.bottom + 60); assert.equal((await now())[0].extraState.advanced, true); await page.screenshot({ path: "tmp/scope-advanced.png" });
+    await press("收起"); assert.doesNotMatch(await rows(), /不触发/); assert.deepEqual((await now())[0].extraState, { channels: ["1", "2"] }); await page.screenshot({ path: "tmp/scope-simple.png" });
     await hand.press(mid(await box(".la-glass"))); await hand.press(mid(await box(".la-glass"))); assert.equal(await page.locator(".la-running").count(), 0, "tapped twice it is no script");
 
     // blocks that remember go into it, and it draws without anything running
     const q = await saved(), num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), timed = (FN, inputs) => ({ block: { type: "op_timed", fields: { FN }, inputs } }), sine = timed("sine", { frequency: num(1) });
-    q.sprites[0].scripts.blocks = [{ type: "signal_scope", id: "scope", x: 40, y: 40, extraState: { channels: ["1", "2"] }, fields: { SECONDS: 2, READ: "span" }, inputs: { CH_1: sine, CH_2: timed("low_pass", { x: timed("square", { frequency: num(1) }), cutoff: num(2) }) } }];
+    q.sprites[0].scripts.blocks = [{ type: "signal_scope", id: "scope", x: 40, y: 40, extraState: { channels: ["1", "2"], advanced: true }, fields: { SECONDS: 2, READ: "span" }, inputs: { CH_1: sine, CH_2: timed("low_pass", { x: timed("square", { frequency: num(1) }), cutoff: num(2) }) } }];
     await openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(3000);
     assert.ok((await waves()).every((n) => n > 200), String(await waves())); assert.match((await said())[0], /^1\.989$/); await page.screenshot({ path: "tmp/scope-time.png" });
     const where = await box(".la-screen + *, .la-screen"), still = await box(".la-glass"); await page.waitForTimeout(400); assert.deepEqual(await box(".la-glass"), still, "nothing moves while it runs"); assert.ok(where.width);

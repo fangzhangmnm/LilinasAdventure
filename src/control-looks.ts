@@ -17,14 +17,14 @@ export const stamp = (x: number, y: number, w: number, h: number): string => `M 
 export const RING = { from: 1.4, to: 2.8 };
 /** A padlock: see ICONS. */
 const LOCK = "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";
-/** The small white pictures in front of words, 18 high and `wide`. lock: this cannot be changed. number, text, boolean: what it was said to hold (holds.ts). flat: it comes with the engine in two dimensions. */
-interface Icon { wide: number; d: string; solid?: true }
+/** The small white pictures in front of words, 18 high and `wide`. lock: this cannot be changed. number, text, boolean: what it was said to hold (holds.ts). flat: it comes with the engine in two dimensions, a kite, the one on the button of motion (stand-looks.ts). `line`: how thick it is drawn, 1.9 if it does not say. */
+interface Icon { wide: number; d: string; solid?: true; line?: number }
 const ICONS = {
-  lock: { wide: 14, d: LOCK, solid: true },
+  lock: { wide: 14, d: LOCK, solid: true, line: 0 },
   number: { wide: 13, d: "M 5 3 L 3.4 15 M 10 3 L 8.4 15 M 1.4 6.8 H 12 M 0.8 11.4 H 11.4" },
   text: { wide: 16, d: "M 8 1.8 V 4.6 M 1.4 5.4 H 14.6 M 11.6 5.6 Q 9.4 12.4 1.8 15.8 M 4.4 5.6 Q 6.6 12.4 14.2 15.8" },
   boolean: { wide: 13, d: "M 1.2 9.8 L 5 13.8 L 11.8 4.6" },
-  flat: { wide: 15, d: "M 2.6 3 H 12.4 A 1.4 1.4 0 0 1 13.8 4.4 V 13.6 A 1.4 1.4 0 0 1 12.4 15 H 2.6 A 1.4 1.4 0 0 1 1.2 13.6 V 4.4 A 1.4 1.4 0 0 1 2.6 3 Z" },
+  flat: { wide: 18, d: "M 14.35 4.46 L 17.32 6.04 L 15.86 1.62 Z M 13.63 5.83 L 16.69 7.46 L 11.45 9.92 Z M 12.26 5.1 L 9.19 3.47 L 10.09 9.19 Z M 12.99 3.73 L 10.03 2.16 L 14.5 .9 Z M 10.58 9.42 Q 11.68 14.28 7.17 13.82 Q 1.93 13.28 .28 17.3 L .92 17.56 Q 2.37 14.01 7.1 14.5 Q 12.57 15.07 11.26 9.27 Z", solid: true, line: 0.6 },
 } as const satisfies Record<string, Icon>;
 export type IconName = keyof typeof ICONS;
 /** Between a picture and the words after it. */
@@ -33,8 +33,8 @@ export const AFTER_ICON = 4;
 export const roomOf = (icon: IconName | undefined): number => (icon ? ICONS[icon].wide + AFTER_ICON : 0);
 /** The path that draws it, from its upper left corner. */
 export function iconPath(icon: IconName): Readonly<Record<string, string>> {
-  const { d, solid }: Icon = ICONS[icon];
-  return { d, ...(solid ? { fill: "#fff", stroke: "none" } : { fill: "none", stroke: "#fff" }), "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" };
+  const { d, solid, line = 1.9 }: Icon = ICONS[icon];
+  return { d, fill: solid ? "#fff" : "none", stroke: line ? "#fff" : "none", "stroke-width": String(line), "stroke-linecap": "round", "stroke-linejoin": "round" };
 }
 /** Three dots one above the other, about their middle: taken hold of there, a thing changes its place and does not come off. What comes off stands out instead. */
 export const GRIP = [-5.5, 0, 5.5].map((y) => `M -1.5 ${y} a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0 z`).join(" ");

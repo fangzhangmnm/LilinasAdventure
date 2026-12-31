@@ -21,7 +21,7 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
-  control: "control", state: "variable", logic: "operator", words: "words", custom: "custom",
+  control: "control", state: "variable", logic: "operator", words: "words", custom: "custom", debug: "debug",
   lifecycle: "lifecycle", message: "event",
   arithmetic: "science", functions: "science", higher: "science", probability: "science", nature: "science", graphics: "science", information: "science",
   embedded: "embedded",
@@ -87,7 +87,6 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.input),
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
       b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),
-      heading(S.watch), { ...b(SCOPE, { CH_1: { block: { type: "motion_x" } }, CH_2: { block: { type: "motion_y" } } }), extraState: { channels: ["1", "2"] } }, // where the player is
     ] },
   ] },
   { key: "basic", stands: [
@@ -112,6 +111,9 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("op_replace", { A: t(T.samples.pie), B: t(T.samples.apple), C: t(T.samples.pear) }), b("op_recase", { A: t("Hello") }), soon("textLists"),
     ] },
     { key: "custom", contents: [{ kind: "own" }] },
+    { key: "debug", contents: [
+      { ...b(SCOPE, { CH_1: { block: { type: "motion_x" } }, CH_2: { block: { type: "motion_y" } } }), extraState: { channels: ["1", "2"] } }, // where the player is
+    ] },
   ] },
   { key: "objects", stands: [
     { key: "lifecycle", contents: [

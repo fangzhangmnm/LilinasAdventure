@@ -433,7 +433,7 @@ export const en: Words = {
   sinDegrees: "sin degrees",
 
   scope: {
-    name: "Oscilloscope", hold: "Hold", run: "Run", once: "Single", clear: "Clear", read: "read", seconds: "seconds", range: "vertical", to: "to", trigger: "trigger",
+    name: "Oscilloscope", hold: "Hold", run: "Run", once: "Single", clear: "Clear", more: "Advanced", fewer: "Less", read: "read", seconds: "seconds", range: "vertical", to: "to", trigger: "trigger",
     held: "held", waiting: "waiting for a screen", noTrigger: "not triggered yet", empty: "Put the blocks to look at into the sockets below", needsTwo: "X-Y needs two channels: the first goes right, the others up",
     full: (n: number) => `At most ${n} channels.`,
     menus: {
@@ -651,7 +651,7 @@ export const en: Words = {
   physical: { light_speed: "speed of light", vacuum_permittivity: "vacuum permittivity", vacuum_permeability: "vacuum permeability", vacuum_impedance: "vacuum impedance", gravitational: "gravitational constant", standard_gravity: "standard gravity", standard_atmosphere: "standard atmosphere", planck: "Planck constant", reduced_planck: "reduced Planck constant", elementary_charge: "elementary charge", fine_structure: "fine-structure constant", rydberg: "Rydberg constant", flux_quantum: "flux quantum", conductance_quantum: "conductance quantum", avogadro: "Avogadro constant", boltzmann: "Boltzmann constant", gas: "gas constant", faraday: "Faraday constant", molar_volume: "molar volume of ideal gas (0 °C, 100 kPa)", celsius_zero: "zero Celsius", stefan_boltzmann: "Stefan–Boltzmann constant", first_radiation: "first radiation constant", second_radiation: "second radiation constant", electron_mass: "electron mass", proton_mass: "proton mass", neutron_mass: "neutron mass", muon_mass: "muon mass", atomic_mass: "atomic mass constant", bohr_radius: "Bohr radius", electron_radius: "classical electron radius", electron_compton: "electron Compton wavelength", proton_compton: "proton Compton wavelength", neutron_compton: "neutron Compton wavelength", bohr_magneton: "Bohr magneton", nuclear_magneton: "nuclear magneton", electron_moment: "electron magnetic moment", proton_moment: "proton magnetic moment", neutron_moment: "neutron magnetic moment", muon_moment: "muon magnetic moment", proton_gyromagnetic: "proton gyromagnetic ratio" },
   units: { in: "in", cm: "cm", ft: "ft", m: "m", yd: "yd", mile: "mi", km: "km", nmi: "nautical mile", pc: "parsec", acre: "acre", m2: "m²", gal_us: "gallon (US)", l: "L", gal_uk: "gallon (UK)", oz: "oz", g: "g", lb: "lb", kg: "kg", atm: "atm", pa: "Pa", mmhg: "mmHg", kgf_cm2: "kgf/cm²", psi: "psi", kpa: "kPa", kgf_m: "kgf·m", j: "J", cal15: "cal (15 °C)", hp: "hp", kw: "kW", km_h: "km/h", m_s: "m/s", f: "°F", c: "°C" },
   suppliers: { basic: "Basic language", objects: "Objects and coroutines", stage: "2D stage", science: "Scientific computing", embedded: "Embedded" },
-  stands: { control: "Control", state: "Variables", logic: "Operators", words: "Text", custom: "My blocks", lifecycle: "Lifecycle", message: "Coroutines and messages", talk: "Dialogue", motion: "Motion", looks: "Looks", camera: "Camera", sound: "Sound", sensing: "Sensing", arithmetic: "Arithmetic", functions: "Functions", higher: "Higher mathematics", probability: "Probability and statistics", nature: "Natural sciences", graphics: "Computer graphics", information: "Information science", embedded: "No stands yet" },
+  stands: { control: "Control", state: "Variables", logic: "Operators", words: "Text", custom: "My blocks", debug: "Debug", lifecycle: "Lifecycle", message: "Coroutines and messages", talk: "Dialogue", motion: "Motion", looks: "Looks", camera: "Camera", sound: "Sound", sensing: "Sensing", arithmetic: "Arithmetic", functions: "Functions", higher: "Higher mathematics", probability: "Probability and statistics", nature: "Natural sciences", graphics: "Computer graphics", information: "Information science", embedded: "No stands yet" },
   shortStands: { state: "Vars", logic: "Ops", custom: "My blocks", lifecycle: "Lifecycle", message: "Msgs", talk: "Talk", sensing: "Sense", arithmetic: "Arith", functions: "Func", higher: "Higher", probability: "Stats", nature: "Nature", graphics: "CG", information: "Info", embedded: "None yet" },
   shortSuppliers: { basic: "Basic", objects: "Objects", stage: "2D stage", science: "Science", embedded: "Chips" },
   soon: {
@@ -690,7 +690,7 @@ export const en: Words = {
     tensors: "tensors and contraction",
     embedded: "not discussed yet",
   },
-  sections: { touch: "Collision", input: "Input", watch: "Watch values change", algebra: "Algebra", trigonometry: "Trigonometry and coordinates", complex: "Complex numbers", calculus: "Calculus", matrices: "Vectors and matrices", special: "Special functions", tensors: "Tensors", counting: "Combinatorics", statistics: "Statistics", random: "Random numbers", cryptography: "Cryptography" },
+  sections: { touch: "Collision", input: "Input", algebra: "Algebra", trigonometry: "Trigonometry and coordinates", complex: "Complex numbers", calculus: "Calculus", matrices: "Vectors and matrices", special: "Special functions", tensors: "Tensors", counting: "Combinatorics", statistics: "Statistics", random: "Random numbers", cryptography: "Cryptography" },
   also: {
     op_realharmonic: "SH, Ylm, atomic orbital, lighting",
     "op_fn1:sin": "sine, rad",

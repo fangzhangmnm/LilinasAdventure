@@ -23,6 +23,7 @@ declare const ICONS: {
         readonly wide: 14;
         readonly d: "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";
         readonly solid: true;
+        readonly line: 0;
     };
     readonly number: {
         readonly wide: 13;
@@ -37,8 +38,10 @@ declare const ICONS: {
         readonly d: "M 1.2 9.8 L 5 13.8 L 11.8 4.6";
     };
     readonly flat: {
-        readonly wide: 15;
-        readonly d: "M 2.6 3 H 12.4 A 1.4 1.4 0 0 1 13.8 4.4 V 13.6 A 1.4 1.4 0 0 1 12.4 15 H 2.6 A 1.4 1.4 0 0 1 1.2 13.6 V 4.4 A 1.4 1.4 0 0 1 2.6 3 Z";
+        readonly wide: 18;
+        readonly d: "M 14.35 4.46 L 17.32 6.04 L 15.86 1.62 Z M 13.63 5.83 L 16.69 7.46 L 11.45 9.92 Z M 12.26 5.1 L 9.19 3.47 L 10.09 9.19 Z M 12.99 3.73 L 10.03 2.16 L 14.5 .9 Z M 10.58 9.42 Q 11.68 14.28 7.17 13.82 Q 1.93 13.28 .28 17.3 L .92 17.56 Q 2.37 14.01 7.1 14.5 Q 12.57 15.07 11.26 9.27 Z";
+        readonly solid: true;
+        readonly line: 0.6;
     };
 };
 export type IconName = keyof typeof ICONS;

@@ -445,7 +445,7 @@ export const zh = {
 
   /** The oscilloscope. */
   scope: {
-    name: "示波器", hold: "停住", run: "继续", once: "单次", clear: "清空", read: "读数", seconds: "秒", range: "纵轴", to: "到", trigger: "触发",
+    name: "示波器", hold: "停住", run: "继续", once: "单次", clear: "清空", more: "高级", fewer: "收起", read: "读数", seconds: "秒", range: "纵轴", to: "到", trigger: "触发",
     held: "已停住", waiting: "等一屏", noTrigger: "还没触发", empty: "把要看的积木放进下面的插口", needsTwo: "X-Y 要两路：第一路横着，其余竖着",
     full: (n: number) => `最多 ${n} 路。`,
     menus: {
@@ -674,7 +674,7 @@ export const zh = {
   physical: { light_speed: "光速", vacuum_permittivity: "真空电容率", vacuum_permeability: "真空磁导率", vacuum_impedance: "真空波阻抗", gravitational: "引力常数", standard_gravity: "标准重力加速度", standard_atmosphere: "标准大气压", planck: "普朗克常数", reduced_planck: "约化普朗克常数", elementary_charge: "元电荷", fine_structure: "精细结构常数", rydberg: "里德伯常数", flux_quantum: "磁通量子", conductance_quantum: "电导量子", avogadro: "阿伏伽德罗常数", boltzmann: "玻尔兹曼常数", gas: "气体常数", faraday: "法拉第常数", molar_volume: "理想气体摩尔体积（0℃、100kPa）", celsius_zero: "摄氏零点", stefan_boltzmann: "斯特藩-玻尔兹曼常数", first_radiation: "第一辐射常数", second_radiation: "第二辐射常数", electron_mass: "电子质量", proton_mass: "质子质量", neutron_mass: "中子质量", muon_mass: "μ子质量", atomic_mass: "原子质量常数", bohr_radius: "玻尔半径", electron_radius: "经典电子半径", electron_compton: "电子康普顿波长", proton_compton: "质子康普顿波长", neutron_compton: "中子康普顿波长", bohr_magneton: "玻尔磁子", nuclear_magneton: "核磁子", electron_moment: "电子磁矩", proton_moment: "质子磁矩", neutron_moment: "中子磁矩", muon_moment: "μ子磁矩", proton_gyromagnetic: "质子旋磁比" } satisfies Record<PhysicalName, string>,
   units: { in: "英寸", cm: "厘米", ft: "英尺", m: "米", yd: "码", mile: "英里", km: "千米", nmi: "海里", pc: "秒差距", acre: "英亩", m2: "平方米", gal_us: "加仑（美）", l: "升", gal_uk: "加仑（英）", oz: "盎司", g: "克", lb: "磅", kg: "千克", atm: "标准大气压", pa: "帕", mmhg: "毫米汞柱", kgf_cm2: "千克力/平方厘米", psi: "psi", kpa: "千帕", kgf_m: "千克力·米", j: "焦", cal15: "卡（15℃）", hp: "马力（英制）", kw: "千瓦", km_h: "千米/时", m_s: "米/秒", f: "华氏度", c: "摄氏度" } satisfies Record<UnitName, string>,
   suppliers: { basic: "基本语言", objects: "面向对象与协程", stage: "二维舞台", science: "科学计算", embedded: "嵌入式" },
-  stands: { control: "控制", state: "变量", logic: "运算", words: "文字", custom: "自制积木", lifecycle: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", camera: "镜头", sound: "声音", sensing: "侦测", arithmetic: "算术", functions: "函数", higher: "高等数学", probability: "概率统计", nature: "理化生", graphics: "图形学", information: "信息科学", embedded: "还没有展位" },
+  stands: { control: "控制", state: "变量", logic: "运算", words: "文字", custom: "自制积木", debug: "调试", lifecycle: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", camera: "镜头", sound: "声音", sensing: "侦测", arithmetic: "算术", functions: "函数", higher: "高等数学", probability: "概率统计", nature: "理化生", graphics: "图形学", information: "信息科学", embedded: "还没有展位" },
   /** On the narrow buttons of the palette, where the whole name has no room. */
   shortStands: {} as Partial<Record<string, string>>,
   shortSuppliers: {} as Partial<Record<string, string>>,
@@ -715,7 +715,7 @@ export const zh = {
     embedded: "还没谈",
   },
   /** The headings in the palette. */
-  sections: { touch: "碰撞", input: "输入", watch: "看数值怎么变", algebra: "代数", trigonometry: "三角与坐标", complex: "复数", calculus: "微积分", matrices: "矢量和矩阵", special: "特殊函数", tensors: "张量", counting: "排列组合", statistics: "统计学", random: "随机数", cryptography: "密码学" },
+  sections: { touch: "碰撞", input: "输入", algebra: "代数", trigonometry: "三角与坐标", complex: "复数", calculus: "微积分", matrices: "矢量和矩阵", special: "特殊函数", tensors: "张量", counting: "排列组合", statistics: "统计学", random: "随机数", cryptography: "密码学" },
   /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
   also: {
     op_realharmonic: "球谐函数, 球面谐波, 原子轨道, 环境光照, SH",
