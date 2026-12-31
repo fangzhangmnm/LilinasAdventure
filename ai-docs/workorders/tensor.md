@@ -350,7 +350,7 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 - 公式里的像素图不写用的是哪种色标。
 - 积木「用数表当造型」的 Log 只有 2、3、4、6、8 几档。
 
-**测试**（推之前）：单元测试 398 项全过。界面跑了 copy、english、formula、ipad、pc、pixels、readings、scales（新加的一段）、sizes、table、tensors，都绿，sizes 是合并 v0.2.142 之前跑的。像素的读数多了模长和相位，readings、tensors 里的旧断言照着改。`npm run lines` 里删掉一条碰上随机编号就会红的断言。
+**测试**（推之前）：单元测试 398 项全过。界面跑了 copy、english、formula、ipad、pc、pixels、readings、scales（新加的一段）、sizes、table、tensors，都绿，sizes 是合并 v0.2.142 之前跑的。像素的读数多了模长和相位，readings、tensors 里的旧断言照着改。`npm run lines` 里删掉一条碰上随机编号就会红的断言，单跑绿。
 
 ## 第 10 刀
 
