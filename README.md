@@ -28,4 +28,4 @@ npm run smoke          # 无头浏览器里真拖真点一遍
 
 ## License
 
-[MITNC-1.0](LICENSE) (https://github.com/the-shop/mitnc). [Blockly](https://github.com/RaspberryPiFoundation/blockly) is Apache-2.0 ([text](vendor/blockly-media/LICENSE)). Not affiliated with the Scratch Foundation.
+[MITNC-1.0](LICENSE) (https://github.com/the-shop/mitnc). [Blockly](https://github.com/RaspberryPiFoundation/blockly) is Apache-2.0 ([text](vendor/blockly-media/LICENSE)). The two letters on the Text button are outlines from Droid Sans Fallback, also Apache-2.0. Not affiliated with the Scratch Foundation.

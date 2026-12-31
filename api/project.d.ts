@@ -1,7 +1,8 @@
 import { type CollisionShape, type Point, type RotationStyle, type Size } from "./geometry.ts";
+import { type Holds } from "./holds.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.40.0";
+export declare const FORMAT_VERSION = "1.41.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -112,6 +113,8 @@ export interface Variable {
     /** A constant: a number that belongs to one kind of sprite. It is the same for the sprite and all its clones, whoever makes the project changes it on its board,
         and scripts only read it. It has no readout (shown is false) and is not said at birth. */
     constant?: true;
+    /** What it was said to hold (holds.ts). Not there: anything. Something else can be in it all the same, and is not changed. Not on a constant, which is always a number. */
+    holds?: Holds;
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
 export interface Message {

@@ -90,6 +90,16 @@ export declare const zh: {
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
     boardCellBody: string;
+    holds: {
+        any: string;
+        number: string;
+        text: string;
+        boolean: string;
+    };
+    holdsNow: (what: string) => string;
+    holdsTitle: (name: string) => string;
+    holdsBody: string;
+    warnHolds: (name: string, what: string, got: string) => string;
     boardKept: string;
     boardValueTitle: (name: string) => string;
     boardGone: (name: string) => string;
@@ -811,7 +821,7 @@ export declare const zh: {
         logic: string;
         words: string;
         custom: string;
-        life: string;
+        lifecycle: string;
         message: string;
         talk: string;
         motion: string;

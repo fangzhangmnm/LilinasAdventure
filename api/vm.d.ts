@@ -282,6 +282,8 @@ export declare class Vm {
     private hush;
     private read;
     private write;
+    /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
+    private into;
     /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
     private cell;
     private varId;

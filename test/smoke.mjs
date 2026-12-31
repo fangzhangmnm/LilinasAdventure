@@ -2592,6 +2592,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     let got = await blocks();
     assert.deepEqual(got.map((b) => [b.type, b.fields?.VAR?.id]), [["data_board", undefined], ["data_board", undefined], ["data_get", "H"], ["data_get", "H"]]);
     assert.deepEqual(await board(), ["战斗", "血量", "10"], "the board is as it was");
+    // what it is to hold is said at its name; then the picture of that is in front of the name, on the board and on every block. Blocks of the stage have one of their own
+    const pictures = () => page.locator(`${WS} :is(.la-cell, .data_get > g) > .la-icon`).count(), holds = async (what) => {
+      await hand.press(await middle(tile("血量"))); await page.waitForTimeout(300); await tap(page.locator("dialog .btn", { hasText: "装什么" })); await page.waitForTimeout(300);
+      await page.screenshot({ path: `tmp/board-holds-${how}.png` }); await tap(page.locator("dialog .btn", { hasText: what })); await page.waitForTimeout(300);
+      return [await pictures(), (await now()).variables.find((q) => q.id === "H").holds];
+    };
+    assert.equal(await pictures(), 0); assert.deepEqual(await holds(/^数$/), [3, "number"]); await page.screenshot({ path: `tmp/board-held-${how}.png` });
+    assert.deepEqual(await holds(/^真假$/), [3, "boolean"]); assert.deepEqual(await holds(/^什么都能装$/), [0, undefined]);
     // tapped, a value is asked for; what is typed is what the sprite has, and what is saved
     await hand.press(await middle(value(0))); await page.waitForTimeout(300);
     assert.equal(await page.locator("dialog input").inputValue(), "10");
@@ -3279,7 +3287,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await page.screenshot({ path: `tmp/english-${name}-about.png` });
       await page.keyboard.press("Escape"); await page.waitForTimeout(200);
       if (name === "pc") {
-        for (const c of ["Control", "Vars", "My blocks", "Life", "Motion", "Sound", "Higher", "None yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
+        for (const c of ["Control", "Vars", "My blocks", "Lifecycle", "Motion", "Sound", "Higher", "None yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
         await page.mouse.move(700, 300); await page.keyboard.press("Tab"); await page.waitForSelector(".finder"); await left("finder");
         await page.screenshot({ path: "tmp/english-find.png" });
         await page.keyboard.type("重复"); // by the words of the other language as well

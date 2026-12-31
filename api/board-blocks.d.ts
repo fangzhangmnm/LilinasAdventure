@@ -1,4 +1,6 @@
 import * as Blockly from "blockly/core";
+import { type IconName } from "./control-looks.ts";
+import { type Holds } from "./holds.ts";
 import { type BlockState } from "./project.ts";
 /** What Blockly calls the type of a constant. A variable has none. */
 export declare const CONSTANT = "constant";
@@ -13,6 +15,9 @@ export declare const boards: {
         kind: Kind;
     }>;
     shared: (_variable: string) => boolean;
+    /** What it was said to hold; undefined: anything. And to say so. */
+    holds: (_variable: string) => Holds | undefined;
+    setHolds: (_variable: string, _holds: Holds | undefined) => void;
     /** Whose scripts import this one, by name, those that are open among them. */
     importers: (_variable: string) => string[];
     /** Blocks came that use shared variables of these names which are not imported here. Whether to import them; if not, the blocks go again. */
@@ -43,6 +48,8 @@ export declare const cellsOn: (b: Board) => string[];
 export declare const importsOn: (ws: Blockly.Workspace) => Set<string>;
 /** What names this one, which is on a board of that type. */
 export declare const nameBlock: (variable: string, board: string) => BlockState;
+/** What stands in front of its name, wherever that is written: on this block, or in a list. */
+export declare const iconOf: (variable: string, on: Blockly.Block | null) => IconName | undefined;
 /** After blocks or variables came, went or changed, and every frame in which something may have: whose they are, and what each is. Not while a block is in the hand. The one in the palette is only there to be taken. */
 export declare function paintBoards(ws: Blockly.WorkspaceSvg): void;
 /** One step of the undo list, or part of the one that is being made. */

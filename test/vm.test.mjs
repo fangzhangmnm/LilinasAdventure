@@ -792,3 +792,15 @@ test("the stage of the project is what the camera sees: its edge, and a random p
     [[960, 720], [1280, 720], [720, 1280], [1280, 720], [1280, 384]].map(([width, height]) => ({ width, height })));
   assert.deepEqual([gifSize({ width: 480, height: 360 }), gifSize({ width: 640, height: 360 })], [{ width: 480, height: 360 }, { width: 480, height: 270 }]);
 });
+
+test("what a variable was said to hold keeps nothing out: what does not belong is said", () => {
+  const set = (holds, value) => {
+    const vm = make([flag(block("data_setcell", { CELL: get(), VALUE: value }))], [], [{ ...v1, ...(holds ? { holds } : {}) }]), told = [];
+    listen(vm, told, (w) => w.why); vm.greenFlag(); run(vm, 2);
+    return [vm.valueOf(vm.variables.get("v1")), ...told];
+  };
+  const words = (TEXT) => block("la_text", {}, { TEXT }), joined = (a) => block("op_join", { A: words(a), B: words("") }), yes = block("op_equals", { A: 1, B: 1 });
+  assert.deepEqual(set("number", words("猫")), ["猫", "holds"]); assert.deepEqual(set("number", joined("12")), ["12"]); assert.deepEqual(set("number", yes), [true]);
+  assert.deepEqual(set("boolean", joined("true")), ["true", "holds"]); assert.deepEqual(set("boolean", yes), [true]);
+  assert.deepEqual(set("text", 5), [5]); assert.deepEqual(set(undefined, words("猫")), ["猫"]);
+});

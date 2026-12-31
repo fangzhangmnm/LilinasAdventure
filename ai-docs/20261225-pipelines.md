@@ -55,6 +55,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 新建、改名、删变量 | 全局的在全局变量导入板上按「＋」（新建并导入），只归一个角色的在变量板上按「＋」，都走 `boards.name(哪一种)`，只问名字→ Blockly 的变量表 → `app.ts variables()`；全局变量有任何角色导入着就不让删（零接线也算），说出是谁；编辑器撤销那一步。编辑器的变量表里仍有全部全局变量，导没导入另看导入板。改名、删除的入口是板上的名字和变量名小积木块的右键菜单，两处都叫 Blockly 自己的 `Variables.renameVariable` / `deleteVariable` |
 | 从板上拖名字 | `board-blocks.ts BoardDrag.getTargetBlock()`：按下的地方在名字上 → `drag-piece.ts pieceOver()` 在名字上新放一块 `data_get`，接着拖的是它，板子不动。和自制积木定义上的参数片同一套 |
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
+| 说好一个变量装什么 | 板上点名字 → 「装什么」→ `board-blocks.ts pickHolds()` → `app.ts boards.setHolds()` 记进变量的 `holds`，现在的值不动，不进撤销。脚本往里装时 `vm.ts into()` 问 `holds.ts belongs()`，不合就提醒一句，照样装 |
 | 变量名小积木块丢在板上 | 拖着时 `held()` 看手里那块的中间落在哪块板上，亮边（`aim()`）→ 松手 `dropOn()` 在同一个撤销步里：别的板去掉它，这块板按松手的高度放进那一行，小积木块删掉 |
 | 板上的值跟着变 | `app.ts afterFrame()` 里画过新的一帧 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
 | 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。拉过了最窄或最宽，边还跟着手再走一点，越拉越沉，松手弹回（`letPaletteWiden()` 的 `pull()` / `spring()`，弹的时候只改宽度，不重排积木）。装不下的横着滚：在空处拖、触控板、Shift 加滚轮，没有滚动条；点分类回到左端。点两下变回平常的宽度。拖的手法在 `drag-edge.ts`，和下一行共用 |
@@ -105,7 +106,9 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 
 **响应曲线**：`calc.ts CURVES` 一条一行（学科、算式、参数名和起始值）→ `curve-blocks.ts` 照选中的那条摆槽，槽名就是参数名 → `vm.ts calculated()` 按 `inputsOf()` 的先后取数。换曲线：没有了的槽里的积木先放到旁边，再换；和换「生成」的对象同一个办法。读文件时，曲线不认识的名字、不收的槽，拒开。
 
-**哑变量**（求和这一类的下标、自制积木和「做」的参数）：给出它的积木有 `dummies()`（id、名字、编号、在哪个口里算数），用它的那片有 `dummyId()`。每来一批事件，`dummies.ts nameDummies()` 走一遍整个工作区，让每片下标和参数照来源现在的名字和样子显示，不存。没名字的是动物，`dummy-looks.ts` 按编号对出是哪一只；有名字的带点，外面套着几层同名的就换第几种点。
+**哑变量**（求和这一类的下标、自制积木和「做」的参数）：给出它的积木有 `dummies()`（id、名字、编号、在哪个口里算数），用它的那片有 `dummyId()`。每来一批事件，`dummies.ts nameDummies()` 走一遍整个工作区，让每片下标和参数照来源现在的名字和样子显示，不存。没名字的是动物，`dummy-looks.ts` 按编号对出是哪一只；有名字的带点，外面套着几层同名的就换第几种点。 参数说好只装真假的，点后面多一个 ✓。
+
+**字前面的小图标**：长什么样只写在 `control-looks.ts` 的 `ICONS`，`controls.ts drawIcon()` 画，规范页也从那里取。画哪一枚各问一处：引擎的问 `origins.ts` 的 `engine`，积木定义登记时由 `block-defs.ts withEngine()` 统一加上；变量、常量的问 `board-blocks.ts iconOf()`，板上的名字、拿下来的小块、搜索列表都用它。
 
 **求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认。没名字时 `extraState.number` 存编号：新放一块、去掉名字、复制时，取这个角色里没用着的最小一个（`freeNumber()`）。没名字的超过动物的只数，`app.ts suggestName()` 让柚月提一句。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。 积分、导数、求根是同一套下标，取样和收敛在 `numeric.ts`，积分最多取 150 段，每段 15 点。
 

@@ -66,6 +66,7 @@ const box = (w: number, h: number): string => `M 0 0 h ${w} v ${h} h ${-w} z`;
 /** Makes a field as large as its letters. After Blockly has measured it: what is typed into is laid out anew each time its size is asked for. */
 function fit(f: Blockly.Field, small: boolean): Blockly.utils.Size | null {
   const root = f.getSvgRoot(), text = root?.querySelector<SVGTextElement>(":scope > text");
+  if (root?.querySelector(":scope > .la-icon") && !text) return (f as unknown as { size_: Blockly.utils.Size }).size_ = new Blockly.utils.Size(0, LINE[small ? 1 : 0]); // nothing but a picture, and there are none in print
   if (!root || !text) return null;
   const said = (text.textContent ?? "").replace(/^-(?=$|[\d.])/, "−"), h = LINE[small ? 1 : 0], slanted = root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
   if (text.textContent !== said) (text.lastChild ?? text).nodeValue = said;

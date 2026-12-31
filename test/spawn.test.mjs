@@ -92,3 +92,9 @@ test("in the file: said at the variable, only of a sprite's own; what is given c
   const refused = (more, why) => { p.variables = [{ ...v, ...more }]; assert.throws(() => parseProject(writeProject(p), known), why); };
   refused({ atBirth: false }, /atBirth is not true/); refused({ spriteId: null }, /not a sprite's own/); refused({ spriteId: scene.id }, /not a sprite's own/);
 });
+
+test("what a variable was said to hold is in the file, for any but a constant", () => {
+  const p = newProject(), v = { id: "v", name: "名", value: 0, shown: false, spriteId: null }, read = (q) => { p.variables = [q]; return parseProject(writeProject(p), new Set()).variables; };
+  assert.deepEqual(read({ ...v, holds: "text" }), [{ ...v, holds: "text" }]); assert.deepEqual(read(v), [v]);
+  assert.throws(() => read({ ...v, holds: "list" }), /holds/); assert.throws(() => read({ ...v, spriteId: p.sprites[0].id, constant: true, holds: "number" }), /holds/);
+});

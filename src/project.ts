@@ -87,6 +87,7 @@
 // created 2026-12-25 by Claude Code
 import { calcOf, inputsOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
+import { type Holds, isHolds } from "./holds.ts";
 import { checkProcedures } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
@@ -94,7 +95,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.40.0";
+export const FORMAT_VERSION = "1.41.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -201,6 +202,8 @@ export interface Variable {
   /** A constant: a number that belongs to one kind of sprite. It is the same for the sprite and all its clones, whoever makes the project changes it on its board,
       and scripts only read it. It has no readout (shown is false) and is not said at birth. */
   constant?: true;
+  /** What it was said to hold (holds.ts). Not there: anything. Something else can be in it all the same, and is not changed. Not on a constant, which is always a number. */
+  holds?: Holds;
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
 export interface Message { id: string; name: string }
@@ -355,7 +358,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       num(value, `${at}, a constant, value`);
       if (v.spriteId === null || v.shown !== false || v.atBirth) fail(`${at} is a constant and is shared, shown or said at birth`);
     }
-    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true } : {}) };
+    if (v.holds !== undefined && (!isHolds(v.holds) || v.constant)) fail(`${at} holds something else than it can`);
+    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true } : {}), ...(isHolds(v.holds) ? { holds: v.holds } : {}) };
   });
   unique(variables.map((v) => v.id), "variables");
 

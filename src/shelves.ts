@@ -21,7 +21,7 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
   control: "control", state: "variable", logic: "operator", words: "words", custom: "custom",
-  life: "life", message: "event",
+  lifecycle: "lifecycle", message: "event",
   arithmetic: "science", functions: "science", higher: "science", probability: "science", nature: "science", graphics: "science", information: "science",
   embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
@@ -112,7 +112,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "custom", contents: [{ kind: "own" }] },
   ] },
   { key: "objects", stands: [
-    { key: "life", contents: [
+    { key: "lifecycle", contents: [
       b("event_onstage"),
       b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
       b("scene_enter"), b("scene_leave"), b("scene_switch"), soon("ofOther"),

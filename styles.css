@@ -386,7 +386,7 @@ body.scripts #code { grid-row: 1; }
 .la-sign > text { font-size: 20px; }
 @media (hover: hover) { .la-press:hover > .la-face, .la-sign:hover > .la-face { fill-opacity: .2; } }
 .la-press:active > .la-face, .la-sign:active > .la-face { fill-opacity: .32; }
-.la-lock { fill: #fff; pointer-events: none; }
+.la-icon { pointer-events: none; }
 .la-tick { fill: none; stroke: #fff; stroke-opacity: .5; stroke-width: 2.6px; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .la-ring { pointer-events: none; }
 .la-ring g path { fill: none; }
@@ -478,7 +478,7 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-paper.la-inner > .blocklyPath:not(.blocklyPathSelected) { fill: color-mix(in srgb, var(--formula), #000 11%) !important; }
 .la-paper > .blocklyOutlinePath { fill: #fff; fill-opacity: .16; }
 .la-paper > g > rect, .la-paper > g > .la-face { fill: transparent !important; stroke: none !important; }
-.la-paper > g > .la-rim, .la-paper > g > .la-corner, .la-paper > g > .la-grip { display: none; }
+.la-paper > g > .la-rim, .la-paper > g > .la-corner, .la-paper > g > .la-grip, .la-paper > g > .la-icon { display: none; }
 .la-paper > g > .la-plate { pointer-events: none; }
 .la-silent > :not(.la-more) { display: none; }
 .la-silent:not(.la-arrow) { pointer-events: none; }

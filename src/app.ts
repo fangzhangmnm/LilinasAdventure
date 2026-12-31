@@ -175,7 +175,7 @@ const ownNamed = (like: Variable, spriteId: string): Variable | undefined => [..
 function makeOwn(like: Variable, spriteId: string): Variable {
   let { name } = like;
   for (let n = 2; nameTaken(name, spriteId); n++) name = `${like.name}${n}`;
-  const v: Variable = { id: crypto.randomUUID(), name, spriteId, ...(like.constant ? { value: like.value, shown: false, constant: true } : { value: 0, shown: true }) };
+  const v: Variable = { id: crypto.randomUUID(), name, spriteId, ...(like.constant ? { value: like.value, shown: false, constant: true } : { value: 0, shown: true }), ...(like.holds ? { holds: like.holds } : {}) };
   vm.setVariable(v);
   return v;
 }
@@ -234,6 +234,13 @@ const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)
 const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
 boards.all = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(textOf(vm.valueIn(looked(), v))), kind: kindOf(v) }]) : []);
 boards.shared = (id) => vm?.variables.get(id)?.spriteId === null;
+boards.holds = (id) => vm?.variables.get(id)?.holds;
+boards.setHolds = (id, holds) => {
+  const v = vm.variables.get(id);
+  if (!v || v.holds === holds) return;
+  if (holds) v.holds = holds; else delete v.holds;
+  changed();
+};
 /** Whose scripts import it. What the open one imports is asked of the editor: the project hears of changes there a moment later. */
 const importers = (id: string): SpriteState[] => project.sprites.filter((s) => (s.id === openSprite ? editor.imports() : importsOf(s.scripts.blocks)).has(id));
 boards.importers = (id) => importers(id).map(nameOf);
@@ -387,7 +394,7 @@ const editor = createEditor($("blockly"), {
       const user = name === undefined ? userOf((b) => variableOf(b) === v.id, openSprite) ?? userOf((b) => givenBy(b).includes(v.id)) : undefined;
       if (user) { toast(T.variableKept(v.name, nameOf(user))); return false; }
     }
-    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true, shown: false, value: v.value } : {}) }); vm.variables.delete(v.id); }
+    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}), ...(v.holds ? { holds: v.holds } : {}), ...(v.constant ? { constant: true, shown: false, value: v.value } : {}) }); vm.variables.delete(v.id); }
     for (const [id, name] of names) {
       const v = vm.variables.get(id);
       if (v && seen.includes(v)) v.name = name;
