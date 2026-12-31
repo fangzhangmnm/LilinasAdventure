@@ -39,7 +39,8 @@
 
 | 改动 | 落点 |
 | --- | --- |
-| 加积木 | [定义和积木栏](../src/block-defs.ts)、[中英文](../src/words/)的 `blocks` 和搜索别名 `also`、[解释器](../src/vm.ts)、[单元测试](../test/vm.test.mjs)。 |
+| 加积木 | [定义](../src/block-defs.ts)、[摆在积木栏哪一类](../src/shelves.ts)、[清单](golden/registry.mjs)（和积木栏对不上时生成器会报）、[中英文](../src/words/)的 `blocks` 和搜索别名 `also`、[解释器](../src/vm.ts)、[单元测试](../test/vm.test.mjs)。 |
+| 积木的分类、颜色和样子 | 先看[积木列表](golden/01-积木列表.svg)和[UI规范之积木](golden/04-UI规范之积木.svg)。自家的一个颜色一个类，科学计算同一种灰，[仓主怎么定的](talk/20261229-palette.md#一个颜色一个类)。分类只写在[积木栏](../src/shelves.ts)，颜色只写在[来历表](../src/origins.ts)，控件画法只写在[画法表](../src/control-looks.ts)。 |
 | 数学 | [运算](../src/calc.ts)。三角、指数等用[精确数学](../src/exact-math/exact.ts)，从三维[同步](../scripts/pull-exact-math.sh)，不在本仓改。张量、复数和矩阵只从 [src/tensor/index.ts](../src/tensor/index.ts) 拿，见[张量单](workorders/tensor.md)。 |
 | 舞台与素材 | 舞台大小由作品定（`stage`，新作品 480 × 360），造型自带像素比例。一拍一帧，作品选 30 或 60 帧，不补间，克隆不设上限。每张画朝右，方向 90。改 `assets/` 的画后用 `python3 tools/make-art.py`，朝左的在导入时翻面。 |
 | 声音 | 每个声音归一个角色。解释器定时，[播放器](../src/audio.ts)出声。自带音由 `tools/make-sounds.py` 生成。测试静音，听感归仓主。录舞台时取播放声音，不开麦克风。 |
