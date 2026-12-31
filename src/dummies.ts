@@ -21,7 +21,7 @@ export type Piece = Blockly.Block & { dummyId?: () => string | null };
 
 /** What a piece says when what it came from is gone. */
 const LOST = "?";
-const callOf = (d: Dummy): string => d.name || T.animals[animalOf(d.number ?? 1)]!;
+const callOf = (d: Dummy): string => d.name || T.animals[animalOf(d.number ?? 1)];
 
 /** How many around it are called the same: it is told apart from those by its dot. */
 function depth(giver: Blockly.Block, name: string): number {

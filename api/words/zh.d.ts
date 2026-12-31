@@ -1,3 +1,4 @@
+import type { Animal } from "../animals.ts";
 export declare const zh: {
     /** What this language calls itself. */
     languageName: string;
@@ -517,7 +518,7 @@ export declare const zh: {
         invalid: string;
     };
     warnBlockNoResult: string;
-    animals: string[];
+    animals: Readonly<Record<Animal, string>>;
     nameIt: string;
     warnOutside: string;
     outputsCut: (n: number, names: readonly string[]) => string;

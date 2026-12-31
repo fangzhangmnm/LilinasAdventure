@@ -59,5 +59,5 @@ const named=(i,x,y,s)=>{const w=wd(s,17)+40;return `<rect x="${x}" y="${y-16}" w
 o+=t(48,Y+38,'有名字的：同心圆点加名字',{z:18,w:700});['x','x','x','x'].forEach((n,i)=>{o+=named(i,48+i*62,Y+72,n)});o+=named(0,330,Y+72,'损失')+named(0,420,Y+72,'回答')
  +t(48,Y+116,'同名的换一圈，四种。名字不同的不用换。',{f:'#4a4d52'})
  +t(700,Y+38,'没名字的：动物',{z:18,w:700});for(let i=0;i<12;i++)o+=animal(i,717+i*46,Y+72,16);
-o+=t(700,Y+116,'十二只，先发没在用的，用完从头轮。网络里的层默认没有名字，所以都是动物。',{f:'#4a4d52'})+t(48,H-52,'出处：ai-docs/talk/20261229-palette.md「机器学习自成一家」。张量网络和量子计算另见第 13 页。Claude Code · 2026-12-31（美东）',{z:14,f:'#8a8981'});
+o+=t(700,Y+116,ANIMALS.length+' 只，这是前十二只。先发没在用的，用完从头轮。网络里的层默认没有名字，所以都是动物。',{f:'#4a4d52'})+t(48,H-52,'出处：ai-docs/talk/20261229-palette.md「机器学习自成一家」。张量网络和量子计算另见第 13 页。Claude Code · 2026-12-31（美东）',{z:14,f:'#8a8981'});
 writeFileSync(new URL('./12-UI规范之机器学习.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>UI规范之机器学习</title>\n<defs><linearGradient id="sil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SILVER[0]}"/><stop offset="1" stop-color="${SILVER[1]}"/></linearGradient></defs>\n${o}\n</svg>\n`);

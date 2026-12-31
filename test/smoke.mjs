@@ -10,6 +10,7 @@ import { launcher, run } from "./parts.mjs";
 import { doodleJump } from "./doodle-jump.mjs";
 import { sceneJump } from "./scene-jump.mjs";
 import { walkBlocks, writeProject } from "../src/project.ts";
+import { ANIMALS } from "../src/dummy-looks.ts";
 import { newProject } from "../src/starter.ts";
 import { tabulate } from "../src/tensor/index.ts";
 import { groupOf, keysOf } from "../src/swap-groups.ts";
@@ -1625,15 +1626,15 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.screenshot({ path: `tmp/sum-open-${name}.png` });
 
     await page.keyboard.press("Escape");
-    // one name inside the same name has another dot. The thirteenth nameless one: Yuzuki says it once
+    // one name inside the same name has another dot. One nameless one more than there are animals: Yuzuki says it once
     const called = (INDEX, index, inner) => ({ type: "op_sum", fields: { INDEX }, extraState: { index }, inputs: { FROM: n(1), TO: n(2), EACH: { ...n(0), block: inner } } }), piece = (index) => ({ type: "op_index", extraState: { index } });
     p.sprites[0].scripts.blocks = [{ ...called("n", "a", called("n", "b", { type: "op_add", inputs: { A: { ...n(0), block: piece("a") }, B: { ...n(0), block: piece("b") } } })), x: 40, y: 20 },
-      ...Array.from({ length: 12 }, (_, k) => ({ ...called("", `n${k}`, piece(`n${k}`)), extraState: { index: `n${k}`, number: k + 1 }, x: 40, y: 90 + 60 * k }))];
+      ...Array.from({ length: ANIMALS.length }, (_, k) => ({ ...called("", `n${k}`, piece(`n${k}`)), extraState: { index: `n${k}`, number: k + 1 }, x: 40, y: 90 + 60 * k }))];
     await u.openText(JSON.stringify(p)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(1000);
-    const givers = await marks("op_sum"), dots = await marks("op_index"); assert.notEqual(givers[0], givers[1]); assert.deepEqual([...dots].sort(), [...givers].sort()); assert.equal(new Set(dots).size, 14);
+    const givers = await marks("op_sum"), dots = await marks("op_index"); assert.notEqual(givers[0], givers[1]); assert.deepEqual([...dots].sort(), [...givers].sort()); assert.equal(new Set(dots).size, ANIMALS.length + 2);
     await page.screenshot({ path: `tmp/sum-animals-${name}.png` });
     assert.equal(await page.locator("#says .say, #bars .bar").count(), 0);
-    await take("高等数学", "op_sum", { x: 620, y: 200 }); assert.equal((await blocks()).at(-1).extraState.number, 13);
+    await take("高等数学", "op_sum", { x: 620, y: 200 }); assert.equal((await blocks()).at(-1).extraState.number, ANIMALS.length + 1);
     assert.match(await page.locator("#says .say, #bars .bar").first().textContent(), /给它起个名字吧/); assert.equal(await page.locator(`${WS} .la-warned`).count(), 0);
     await page.screenshot({ path: `tmp/sum-hint-${name}.png` });
     assert.deepEqual(u.errors, []);

@@ -23,7 +23,7 @@
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
 //   op_timed: the same with a name in timed.ts. What it gives depends on what was in its inputs before; that is remembered while the project runs and is not in the file.
 //     An input for a condition that there is nothing in is no.
-//   op_sum, op_product: field INDEX, the name of what counts, which may be empty: then extraState has a number as well, a whole one from 1, and it is shown as an animal,
+//   op_sum, op_product: field INDEX, the name of what counts, which may be empty: then extraState has a number as well, a whole one from 1, and it is shown as an animal, the one that is in that place now,
 //     by dummy-looks.ts; with a name there is no number. op_index is what counts in use. All three have extraState { index: id }; an op_index means the
 //     innermost sum or product around it with the same id, or a line of an op_textbook with that id.
 //   op_textbook: input BODY, and its value is that of the block. extraState { where: ids } for its "where x = …", in order, none without it; for each of them the

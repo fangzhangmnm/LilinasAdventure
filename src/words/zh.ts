@@ -1,6 +1,7 @@
 // Every word the app says, in Chinese: the one place for it. What there is to say is decided here; en.ts has to say the same (its type is Words).
 // Names in a new project (starter) are only what it begins with: from then on they belong to the project, and no language changes them.
 // created 2026-12-28 by Claude Code, out of strings.ts and block-defs.ts
+import type { Animal } from "../animals.ts";
 import type { CurveName } from "../calc.ts";
 import type { PhysicalName, UnitName } from "../quantities.ts";
 
@@ -515,7 +516,14 @@ export const zh = {
     invalid: "运算失败。请检查密钥用途、Base64 和输入内容。",
   },
   warnBlockNoResult: "这块积木现在算不出数，比如 0 除以 0、负数开平方、负数取对数，或者超出了它能算的范围。",
-  animals: ["小熊", "小猫", "小兔", "小鸭", "青蛙", "小鱼", "蜗牛", "大象", "小猪", "乌龟", "鲸鱼", "螃蟹"],
+  animals: {
+    cat: "小猫", duck: "小鸭", dog: "狗", fish: "小鱼", bunny: "小兔", bird: "小鸟", bear: "小熊", rooster: "公鸡", pig: "小猪", frog: "青蛙", elephant: "大象", butterfly: "蝴蝶", monkey: "猴子", turtle: "乌龟", lion: "狮子",
+    bee: "蜜蜂", cow: "牛", snail: "蜗牛", sheep: "绵羊", giraffe: "长颈鹿", tiger: "老虎", horse: "马", panda: "熊猫", penguin: "企鹅", dinosaur: "恐龙", crab: "螃蟹", mouse: "老鼠", caterpillar: "毛毛虫", fox: "狐狸", whale: "鲸鱼",
+    owl: "猫头鹰", ladybug: "瓢虫", deer: "鹿", snake: "蛇", squirrel: "松鼠", ant: "蚂蚁", hedgehog: "刺猬", swan: "天鹅", crocodile: "鳄鱼", zebra: "斑马", octopus: "章鱼", hippo: "河马", dolphin: "海豚", spider: "蜘蛛", kangaroo: "袋鼠",
+    shark: "鲨鱼", peacock: "孔雀", starfish: "海星", parrot: "鹦鹉", koala: "考拉", camel: "骆驼", dove: "鸽子", dragonfly: "蜻蜓", dragon: "龙", tadpole: "蝌蚪", swallow: "燕子", shrimp: "虾", seal: "海豹", tyrannosaurus: "霸王龙", jellyfish: "水母",
+    eagle: "老鹰", rhino: "犀牛", bat: "蝙蝠", triceratops: "三角龙", ostrich: "鸵鸟", seahorse: "海马", alpaca: "羊驼", flamingo: "火烈鸟", raccoon: "浣熊", pterosaur: "翼龙", crane: "鹤", walrus: "海象", stegosaurus: "剑龙", toucan: "大嘴鸟", mantis: "螳螂",
+    brachiosaurus: "腕龙", scorpion: "蝎子", mammoth: "猛犸象", chameleon: "变色龙", beetle: "独角仙", pelican: "鹈鹕", brontosaurus: "雷龙", hummingbird: "蜂鸟", nautilus: "鹦鹉螺", spinosaurus: "棘龙", anglerfish: "鮟鱇鱼", plesiosaur: "蛇颈龙", trilobite: "三叶虫", ibis: "朱鹮", anomalocaris: "奇虾",
+  } as Readonly<Record<Animal, string>>,
   nameIt: "给它起个名字吧",
   warnOutside: "这一片现在没有值：它不在给出它的那块积木管的地方，或者那块积木这一次还没有执行。当 0 算。",
   outputsCut: (n: number, names: readonly string[]) => `断开了 ${n} 处接线${names.length ? `（${names.join("、")}）` : ""}：给出它的那块积木不在上面了。撤销可以接回来。`,
