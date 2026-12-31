@@ -53,6 +53,10 @@ const PICTURES: Record<Stand, Draw> = {
   graphics: (c) => `<path d="M-11 -7.4H-9.4V8.6" ${fat(1.8)}/><rect x="-7.6" y="-6.6" width="18.4" height="11.2" rx="1.8" fill="#fff"/><path d="M-5.6 4H5V6.6H-5.6Z" fill="#fff"/>${[-2.8, 6].map((x) => `<g transform="translate(${x} -1)"><circle r="3.9" fill="${c}"/>${[0, 120, 240].map((a) => `<path d="M0 0Q-.4 -3 2.2 -3Q2.6 -.8 0 0Z" fill="#fff" stroke="#fff" stroke-width=".5" stroke-linejoin="round" transform="rotate(${a})"/>`).join("")}</g>`).join("")}`,
   // a screen with a nought and a one
   information: (c) => `<rect x="-9.6" y="-8.6" width="19.2" height="13.6" rx="3" fill="#fff"/><path d="M0 5V8M-4.4 8.6H4.4" ${fat(2.6)}/><ellipse cx="-3.2" cy="-1.8" rx="1.9" ry="3" ${cut(c, 1.6)}/><path d="M2.4 -3.8L4.2 -4.8V1.2" ${cut(c, 1.8)}/>`,
+  // a small network: two in, two between, one out
+  learning: () => `<path d="M-7.6 -5.4H0L7.6 0 0 5.4H-7.6L0 -5.4M-7.6 -5.4L0 5.4" ${fat(1.5)}/>${[[-7.6, -5.4], [-7.6, 5.4], [0, -5.4], [0, 5.4], [7.6, 0]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`).join("")}`,
+  // a robot that has something to say
+  ai: (c) => `<path d="M-2.6 -5V-8.4" ${fat(1.7)}/><circle cx="-2.6" cy="-9" r="1.8" fill="#fff"/><rect x="-9" y="-5.4" width="12.8" height="11.4" rx="3.6" fill="#fff"/><path d="M-10.4 -1V2" ${fat(1.8)}/><circle cx="-5.4" cy="-.8" r="1.5" fill="${c}"/><circle cx=".2" cy="-.8" r="1.5" fill="${c}"/><path d="M-5 3q2.4 1.6 4.8 0" ${cut(c, 1.4)}/><path d="M6.8 -11Q7.3 -6.7 11.4 -6Q7.3 -5.3 6.8 -1Q6.3 -5.3 2.2 -6Q6.3 -6.7 6.8 -11Z" fill="#fff" stroke="${c}" stroke-width=".8"/>`,
   // a chip that looks at you
   embedded: (c) => `<path d="M-3.6 -9.4V9.4M0 -9.4V9.4M3.6 -9.4V9.4M-9.4 -3.6H9.4M-9.4 0H9.4M-9.4 3.6H9.4" ${fat(1.6)}/><rect x="-6.6" y="-6.6" width="13.2" height="13.2" rx="2.8" fill="#fff"/><circle cx="-2.6" cy="-1" r="1.2" fill="${c}"/><circle cx="2.6" cy="-1" r="1.2" fill="${c}"/><path d="M-1.8 2.4q1.8 1.4 3.6 0" ${cut(c, 1.2)}/>`,
 };

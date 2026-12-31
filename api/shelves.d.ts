@@ -42,6 +42,8 @@ declare const HOME: {
     readonly nature: "science";
     readonly graphics: "science";
     readonly information: "science";
+    readonly learning: "science";
+    readonly ai: "ai";
     readonly embedded: "embedded";
 };
 export type Stand = keyof typeof HOME;
