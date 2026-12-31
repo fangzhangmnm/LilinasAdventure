@@ -20,7 +20,7 @@ import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures, ownBlocks } from "./procedure-blocks.ts";
 import { type BlockState, type BlocksState, CELL, FORMULA, SCOPE, elementName, isBoard, isBranching, variableOf, walkBlocks } from "./project.ts";
 import { feedScopes, paintScopes, playScopes, scopeReads, setUpScopes } from "./scope-blocks.ts";
-import type { Value } from "./values.ts";
+import type { Read, Showing } from "./game-talk.ts";
 import { createSelection } from "./selection.ts";
 import { isTable, unfoldAround } from "./table-blocks.ts";
 import { letTablesCopy } from "./table-copy.ts";
@@ -94,11 +94,11 @@ export interface Editor {
   /** The boards show whose variables they are and what each is right now. */
   paintBoards: () => void;
   paintScopes: () => void;
-  /** The game began, or was stopped. */
-  playScopes: (on: boolean) => void;
+  /** The game began, or was stopped. `clone`: one was looked at, and is gone with that. */
+  playScopes: (on: boolean, clone?: boolean) => void;
   /** scope-blocks.ts. */
-  scopeReads: () => [block: string, input: string][];
-  feedScopes: (who: string, rate: number, of: readonly (readonly [block: string, input: string])[], rows: readonly (readonly (Value | null)[])[]) => void;
+  scopeReads: () => Omit<Showing["reads"], "list">;
+  feedScopes: (who: string, rate: number, of: Showing["reads"]["of"], rows: readonly Read[]) => void;
 }
 
 /** Two taps within this long (ms) and this near (px) are a double tap. Not "on the same block": the edges of nested blocks
@@ -343,7 +343,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     imports: () => importsOn(ws),
     paintBoards: () => paintBoards(ws),
     paintScopes: () => paintScopes(ws),
-    playScopes: (on) => playScopes(ws, on),
+    playScopes: (on, clone) => playScopes(ws, on, clone),
     scopeReads: () => scopeReads(ws),
     feedScopes: (who, rate, of, rows) => feedScopes(ws, who, rate, of, rows),
   };

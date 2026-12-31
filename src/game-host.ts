@@ -2,8 +2,9 @@
 // The same in the editor and in the player, so that it is the same game in both. created 2026-12-30 by Claude Code, out of runtime.ts
 import { type Port, answer, caller } from "./calls.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
-import type { Inputs, News, Now, Orders, Parts, Showing } from "./game-talk.ts";
+import type { Inputs, News, Now, Orders, Parts, Read, Showing } from "./game-talk.ts";
 import type { CostumeMask, Size } from "./geometry.ts";
+import { Teller } from "./plot.ts";
 import type { Variable } from "./project.ts";
 import { type Stage, createStage } from "./stage.ts";
 import { T } from "./strings.ts";
@@ -37,7 +38,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   let last = 0, owed = 0, wanted = true, glowing = false, moved = false, patience = PATIENCE, stuck = false, resting = false, going = false;
   let film: Filming | null = null;
   let carried: VmSprite | null = null;
-  let rows: (Value | null)[][] = [];
+  let rows: Read[] = [];
+  const teller = new Teller();
 
   // ---- sounds: the page plays them ----
   const voices = new Map<number, { done: boolean }>();
@@ -103,8 +105,10 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     rows = [];
   }
   function read(): void {
-    const { of } = showing.reads, who = of.length ? one() : undefined;
-    if (who) rows.push(of.map(([block, input]) => vm.readSocket(who, block, input)));
+    const { of, plots } = showing.reads, who = of.length || plots.length ? one() : undefined;
+    if (!who) return;
+    const drawn = teller.news(who, plots, (plot) => vm.plotIn(who, plot));
+    if (of.length || drawn.length) rows.push({ drawn, values: of.map(([block, input]) => vm.readSocket(who, block, input)) });
   }
 
   // ---- the clock ----
@@ -183,13 +187,13 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       vm.pixelsOf = pixelsOf;
       vm.onDiagnostic = (d) => { const key = [d.who, d.where, d.why].join("\n"); if (!said.has(key)) { said.add(key); say.wrong(d); } };
       said.clear();
-      looked = carried = null; rows = [];
+      looked = carried = null; rows = []; teller.forget();
       stage = newStage();
       goOn();
       go();
     },
     show(to) {
-      if (to.reads.list !== showing?.reads.list) rows = [];
+      if (to.reads.list !== showing?.reads.list) { rows = []; teller.forget(); }
       if (to.open !== showing?.open || to.born !== showing.born) looked = to.born === null ? null : vm.sprites.find((s) => s.id === to.open && s.born === to.born) ?? null;
       showing = to;
     },
@@ -229,6 +233,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       const v = vm.variables.get(id), s = born === null ? original(showing.open) : looked && looked.born === born && vm.has(looked) ? looked : undefined;
       if (v && (v.spriteId === null || v.constant)) v.value = value; else if (v && s) vm.setValueIn(s, v, value);
     },
+    pressPlot(plot, what, born) { const s = born === null ? original(showing.open) : looked?.born === born ? one() : undefined; if (s) vm.pressPlot(s, plot, what); },
     greenFlag(scene) { vm.greenFlag(scene); if (film) film.cue = true; },
     stopAll: () => vm.stopAll(),
     toggleStack: (id, top) => vm.toggleStack(id, top),

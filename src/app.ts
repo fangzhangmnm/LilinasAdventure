@@ -484,7 +484,7 @@ function forgetWrong(): void { diagnostics.clear(); runtime.order.forgetWrong();
 /** With more nameless ones than there are animals two of them look the same. Said once for each that comes after that. */
 const suggested = new Set<string>();
 function suggestName(blocks: BlockState[]): void {
-  const nameless = [...walkBlocks(blocks)].filter((b) => numberOf(b) !== undefined), last = nameless.sort((a, b) => numberOf(b)! - numberOf(a)!)[0];
+  const nameless = [...walkBlocks(blocks)].filter((b) => hasLetter(b.type) && numberOf(b) !== undefined), last = nameless.sort((a, b) => numberOf(b)! - numberOf(a)!)[0];
   if (nameless.length <= ANIMALS.length || !last?.id || suggested.has(last.id)) return;
   suggested.add(last.id);
   diagnostics.add({ severity: "hint", who: openSprite, where: last.id, why: "nameless", text: T.nameIt });
@@ -729,10 +729,10 @@ function paintCards(): void {
 /** Of the scene that is put together. */
 const camera = (): Point => spriteOf(editorState().scene).camera!;
 /** The game is told how it is looked at, and what is to be read for the scopes. */
-let reads = { list: 0, of: [] as Showing["reads"]["of"] }, readKey = "";
+let reads: Showing["reads"] = { list: 0, of: [], plots: [] }, readKey = "";
 function showGame(): void {
-  const of = editor.scopeReads(), key = JSON.stringify([openSprite, watched, of]);
-  if (key !== readKey) { readKey = key; reads = { list: reads.list + 1, of }; }
+  const what = editor.scopeReads(), key = JSON.stringify([openSprite, watched, what]);
+  if (key !== readKey) { readKey = key; reads = { list: reads.list + 1, ...what }; }
   runtime.show({
     may: { playPointer: can("playPointer"), dragSprite: can("dragSprite"), moveEye: can("moveEye") },
     scene: editorState().stageView === "game" ? null : editorState().scene,
@@ -1200,7 +1200,7 @@ $("follow").addEventListener("click", () => runtime.order.follow());
 $("zoom-out").addEventListener("click", () => runtime.order.zoom(1));
 $("zoom-in").addEventListener("click", () => runtime.order.zoom(-1));
 $("flag").addEventListener("click", () => playFrom(null));
-$("stop").addEventListener("click", () => { recording?.stop(); unstick(); runtime.order.stopAll(); editor.playScopes(false); });
+$("stop").addEventListener("click", () => { recording?.stop(); unstick(); runtime.order.stopAll(); editor.playScopes(false, watched !== null); });
 $("settings").addEventListener("click", () => void (async () => {
   if (recording) return; // it is a clock now
   const set = await askStage(project);

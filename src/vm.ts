@@ -39,6 +39,8 @@
 // say which one it looks at; scripts cannot ask for that number.
 // Blocks that remember (timed.ts): each keeps what it knows for itself, in every sprite and clone separately, and it is gone when everything stops or that one leaves
 // the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
+// Scopes that are drawn on by hand (plot.ts): each sprite and clone has rows of its own on each of them. A script adds one when it comes to the button of a scope, with what is in the sockets of the button
+// right then; by hand it is what is in those of the scope. The green flag clears them, stopping leaves them. Nothing in a script reads them.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
 import { ciphers, compute, decode64, encode64, GameRandom } from "./information.ts";
@@ -50,12 +52,13 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Asked, TOGETHER, hasNaN, manyOf, ranged, reshaped, withHabits } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
+import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
@@ -144,7 +147,7 @@ interface Node {
   next: string | null;
   /** Of a sum or product and the letters that belong to it. */
   index: string | undefined;
-  /** Of a call: the custom block. Of a piece of a parameter: the parameter. */
+  /** Of a call: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
   ref: string;
   /** Of a "do": what it knows by name. */
   locals: readonly Param[];
@@ -163,21 +166,23 @@ interface Node {
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure { topId: string }
-export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined> }
+/** `scopes`: the block of each, by the id its buttons know it by. */
+export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined>; scopes: Map<string, string> }
 
 const NO_LOCALS: readonly Param[] = [], NO_CASES: readonly string[] = [], NO_AXES: readonly number[] = [], NO_PLACES: readonly Place[] = [];
 const placesOf = (b: BlockState): readonly Place[] => { const shape = shapeOfTable(b); return Object.keys(b.inputs ?? {}).flatMap((input) => { const at = placeNamed(input, shape); return at ? [{ input, at }] : []; }).sort((a, z) => inOrder(a.at, z.at)); };
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
-  const nodes = new Map<string, Node>();
+  const nodes = new Map<string, Node>(), scopes = new Map<string, string>();
   let made = 0;
   const add = (b: BlockState): string => {
     let first = "";
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : 0, outs: outsOf(cur) };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : isButton(cur.type) ? plotOf(cur)! : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : 0, outs: outsOf(cur) };
       nodes.set(id, node);
+      if (cur.type === SCOPE) scopes.set(plotOf(cur)!, id);
       if (prev) prev.next = id; else first = id;
       prev = node;
       for (const [name, c] of Object.entries(cur.inputs ?? {})) {
@@ -189,7 +194,7 @@ export function flatten(blocks: BlockState[]): Program {
   };
   const tops = blocks.map(add), procedures = new Map<string, Defined>();
   blocks.forEach((b, i) => { if (b.type === DEFINITION) { const p = readProcedure(b); procedures.set(p.id, { ...p, topId: tops[i]! }); } });
-  return { nodes, tops, procedures };
+  return { nodes, tops, procedures, scopes };
 }
 
 export function toNumber(v: Value): number {
@@ -367,6 +372,8 @@ export class Vm {
   private said = 0;
   /** By who cast them and in which block: those of the last frame it cast any in. Only to be seen. */
   private readonly rays = new Map<VmSprite, Map<string, { frame: number; list: Cast[] }>>();
+  /** By whose they are and which scope: what was drawn on it by hand. */
+  private plots = new WeakMap<VmSprite, Map<string, Plot>>();
   /** By scene: what stands on its page, the latest last. */
   private readonly pages = new Map<VmSprite, Line[]>();
 
@@ -511,6 +518,7 @@ export class Vm {
   /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
       With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
   greenFlag(sceneId: string | null = null): void {
+    this.plots = new WeakMap();
     this.sent.clear();
     if (sceneId !== null) { this.playOnly(this.sprite(sceneId)); return; }
     this.stopAll();
@@ -641,6 +649,32 @@ export class Vm {
     if (!program || !child) return null;
     this.args = NO_ARGS;
     return this.value(s, program, child);
+  }
+
+  /** What this one has on that scope; undefined: nothing was ever drawn, or not since the flag. */
+  plotIn(s: VmSprite, plot: string): Plot | undefined { return this.plots.get(s)?.get(plot); }
+  /** By hand, on the scope itself. */
+  pressPlot(s: VmSprite, plot: string, what: "step" | "clear"): void {
+    const id = this.programs.get(s.id)?.scopes.get(plot);
+    if (id !== undefined) { if (what === "clear") this.wipe(s, plot); else this.plot(s, id, plot, (name) => this.readSocket(s, id, name)); }
+  }
+  /** Another one, also when there was nothing on it: whoever looks hears of it. */
+  private wipe(s: VmSprite, plot: string): Plot {
+    const own = this.plots.get(s) ?? new Map<string, Plot>(), fresh = new Plot();
+    this.plots.set(s, own.set(plot, fresh));
+    return fresh;
+  }
+  /** One row. Each socket is asked once, null: there is nothing in it. Without anything that goes to the right it is the how-manieth it is, from 0. */
+  private plot(s: VmSprite, id: string, plot: string, ask: (name: string) => Value | null): void {
+    const given = PLOTTED.map(ask);
+    if (given.slice(1).every((v) => v === null)) { this.warn(s, id, "plot", T.warnPlotNothing); return; }
+    const on = this.plotIn(s, plot) ?? this.wipe(s, plot);
+    on.add(given.map((v, i) => {
+      if (v === null) return i ? NaN : on.count;
+      const x = typeof v === "boolean" ? Number(v) : readNumber(v);
+      if (x === null) this.notNumber(s, id, T.scope.sockets[i]!, v);
+      return x ?? NaN;
+    }));
   }
 
   private fireKey(key: string): void {
@@ -1160,6 +1194,10 @@ export class Vm {
       case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
       case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
       case OFFSET_XY: { const { distance, direction, dx, dy } = this.apart(s, { x: number("X"), y: number("Y") }); this.give(t, n, [distance, direction, dx, dy]); return; }
+      case PLOT_STEP: case PLOT_CLEAR:
+        if (!this.programs.get(s.id)?.scopes.has(n.ref)) this.warn(s, id, "scope", T.warnNoScope);
+        else if (n.type === PLOT_CLEAR) this.wipe(s, n.ref); else this.plot(s, id, n.ref, (q) => (n.inputs[q] === undefined ? null : this.input(t, id, q, true)));
+        return;
       default: { // a loose reporter, or a board: nothing to do
         if (isSystem(n.type)) {
           const made = this.remembered(s, id, n, n.type, SYSTEMS[n.type], val), at = n.type === "system_lockin" ? 1 : -1; // its phase, the way its menu says

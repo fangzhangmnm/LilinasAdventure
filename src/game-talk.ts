@@ -7,6 +7,7 @@ import type { Sheet } from "./canvas.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { CollisionShape, CostumeMask, Point, Size } from "./geometry.ts";
 import type { PadState } from "./pad.ts";
+import type { PlotNews } from "./plot.ts";
 import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
 import type { Eye } from "./stage-eye.ts";
 import type { Dots } from "./table-picture.ts";
@@ -39,8 +40,8 @@ export interface Showing {
   /** The sprite whose scripts are open, "" for nobody, and which of its clones is looked at: VmSprite.born; null: itself. */
   open: string;
   born: number | null;
-  /** The sockets that are read after every frame of the game, and a number that says which list this is. */
-  reads: { list: number; of: readonly (readonly [block: string, input: string])[] };
+  /** The sockets that are read after every frame of the game, the scopes whose rows are told (plot.ts), and a number that says which list this is: with another one all of them are told anew. */
+  reads: { list: number; of: readonly (readonly [block: string, input: string])[]; plots: readonly string[] };
 }
 
 /** What the game is to do, or has to know from now on. These are counted: see Inputs.turn. */
@@ -63,6 +64,8 @@ export interface Orders {
   wear(id: string, costume: string): void;
   /** What the open sprite has for it, or the clone of it that is looked at, if that is still there; of a shared one or a constant there is one for all. */
   setValue(variable: string, value: Value, born: number | null): void;
+  /** A button of a scope, pressed by hand, for the open sprite or the clone that is looked at. */
+  pressPlot(plot: string, what: "step" | "clear", born: number | null): void;
   greenFlag(scene: string | null): void;
   stopAll(): void;
   toggleStack(spriteId: string, top: string): void;
@@ -124,8 +127,9 @@ export interface Standing {
   /** Where the pointer is in the world. */
   where: Point | null;
 }
-/** What was in each of the sockets, in the order of Showing.reads: a row for every frame of the game. */
-export interface Rows { list: number; rows: (Value | null)[][] }
+/** Of one frame of the game: what became of the rows of the scopes in it, and then what was in each of the sockets at its end, in the order of Showing.reads. */
+export interface Read { drawn: PlotNews[]; values: (Value | null)[] }
+export interface Rows { list: number; rows: Read[] }
 
 export interface News {
   /** All orders up to this one have been heard. What is said from here on knows of them. */
