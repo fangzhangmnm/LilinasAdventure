@@ -277,6 +277,8 @@ v0.2.107 里，把游戏起名叫「跳台」，这次导出的 HTML 文件名�
 
 测试（提交 342e33a）：快档过，377 条。推后补跑 `pc`、`sizes`、`frozen`、`early`，都过。推前 `ipad`、`player` 过，里面加了进出全屏、空格不误触、iframe 里藏钮、iPhone 的提示（用 Chromium 换 UA 模拟）。之后只对调了「放大」和「全屏」两个钮的先后。没有在 iPad、iPhone、安卓实机上试，横屏锁定没有自动测试。
 
+2026-12-31（美东）· GPT-6（小版本、变体未知）· Codex。仓主在 iPad 网页全屏玩打地鼠，连点时遇到疑似打字的警告。[WebKit 全屏视图](https://github.com/WebKit/WebKit/blob/main/Source/WebKit/UIProcess/ios/fullscreen/WKFullScreenViewController.mm) 会根据触点判定是否提示假键盘风险，[205917](https://bugs.webkit.org/show_bug.cgi?id=205917) 也记录了无输入框时出现警告。可对照从[主屏幕作为网页 App 启动](https://support.apple.com/guide/ipad/open-as-web-app-ipad8f1f7a29/ipados)，不再点播放器全屏钮。预计可避开该路径，未测真机。普通页面切回前台无声另见[音频第 1 刀](audio.md#第-1-刀)。
+
 ## 第 17 刀
 
 > GPT-6（小版本、变体未知）· Codex · 2026-12-31（美东）。仓主试玩[《月夜打地鼠》](mole.md)时说「导出文件的时候确实可以加这些选项」「先手动做一下，然后以后记一个工单」。本次记录需求。下面是 Codex 根据这款游戏提出的具体选项和验收建议。
