@@ -15,7 +15,7 @@ import { type Value, readFraction, readNumber } from "./values.ts";
 const { createSvgElement } = Blockly.utils.dom, { Size, Svg } = Blockly.utils;
 /** Of the screen, in units of the workspace. */
 const USUAL = { width: 360, height: 236 }, SHOWN = { width: 228, height: 176 }, LEAST = { width: 240, height: 160 };
-/** Those of pyplot in their order, for the dark of the screen (#1d2433): lighter, and the green towards blue and the red darker, so that whoever does not see all colours tells them apart as well. Checked with the six checks of dataviz. */
+/** Those of pyplot in their order, for the dark of the screen (#262520): lighter, and the green towards blue and the red darker, so that whoever does not see all colours tells them apart as well. Checked with the six checks of dataviz. */
 const COLOURS: Readonly<Record<string, string>> = { "1": "#3d97e8", "2": "#e8780f", "3": "#35b06a", "4": "#d0354a", "5": "#a284ea", "6": "#d6479a" };
 /** Around the picture: the case, the numbers, and half a runner. */
 const ROOM = { left: 66, right: 24, top: 22, bottom: 48 };
@@ -25,8 +25,8 @@ const CASE = 7;
 /** Somebody small runs in front of each line, in its colour. It opens its mouth on the way up, is startled on the way down, and sleeps while the picture is held.
  *  `climb`: how far up it just went, in units of the workspace; null: it is asleep. */
 function runner(x: number, y: number, colour: string, climb: number | null, size = 9): string {
-  const eye = (side: number): string => climb === null ? `<path class="ink" d="M${side * 3.4 - 1.8} -1q1.8 1.8 3.6 0"/>` : `<circle cx="${side * 3.4}" cy="-1.6" r="2.5" fill="#fff"/><circle cx="${side * 3.4 + 0.7}" cy="${climb > 2 ? -2.4 : climb < -2 ? -0.7 : -1.6}" r="1.3" fill="#1d2433"/>`;
-  const mouth = climb === null ? '<path class="ink" d="M-1.5 4h3"/>' : climb > 2 ? '<path d="M-2.6 2.6h5.2a2.6 3 0 0 1 -5.2 0z" fill="#1d2433"/>' : climb < -2 ? '<circle cy="4.4" r="1.7" fill="#1d2433"/>' : '<path class="ink" d="M-2.4 3q2.4 2.6 4.8 0"/>';
+  const eye = (side: number): string => climb === null ? `<path class="ink" d="M${side * 3.4 - 1.8} -1q1.8 1.8 3.6 0"/>` : `<circle cx="${side * 3.4}" cy="-1.6" r="2.5" fill="#fff"/><circle cx="${side * 3.4 + 0.7}" cy="${climb > 2 ? -2.4 : climb < -2 ? -0.7 : -1.6}" r="1.3" fill="#262520"/>`;
+  const mouth = climb === null ? '<path class="ink" d="M-1.5 4h3"/>' : climb > 2 ? '<path d="M-2.6 2.6h5.2a2.6 3 0 0 1 -5.2 0z" fill="#262520"/>' : climb < -2 ? '<circle cy="4.4" r="1.7" fill="#262520"/>' : '<path class="ink" d="M-2.4 3q2.4 2.6 4.8 0"/>';
   return `<g class="la-runner" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size / 9})"><circle r="9" fill="${colour}" stroke="#fff" stroke-width="1.6"/>${eye(-1)}${eye(1)}${mouth}</g>`;
 }
 
@@ -61,7 +61,7 @@ class Reading extends Blockly.Field<string> {
   readonly channel: string;
   constructor(channel: string) { super(Blockly.Field.SKIP_SETUP); this.channel = channel; this.setValue("–"); }
   protected override initView(): void {
-    createSvgElement(Svg.PATH, { d: roundedBox(0, 1, READING, 30, 15), fill: "#1d2433" }, this.fieldGroup_);
+    createSvgElement(Svg.PATH, { d: roundedBox(0, 1, READING, 30, 15), fill: "#262520" }, this.fieldGroup_);
     const colour = COLOURS[this.channel]; // the step is no line: nobody runs in front of it
     if (colour) createSvgElement(Svg.G, {}, this.fieldGroup_).innerHTML = runner(15, 16, colour, 0, 10);
     this.createTextElement_();

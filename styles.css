@@ -500,19 +500,19 @@ body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: current
 .la-inked .blocklyMenuItemContent { color: inherit !important; }
 /* the oscilloscope: scope-blocks.ts */
 .la-screen path { fill: none; stroke: #fff; stroke-opacity: .13; stroke-width: 2px; stroke-linecap: round; stroke-dasharray: 0 7; }
-.la-screen path.la-glass { fill: #fbfcfe; stroke: #9aa2b0; stroke-opacity: 1; stroke-width: 2px; stroke-dasharray: none; }
-.la-screen path.tube { fill: #1d2433; stroke: none; }
+.la-screen path.la-glass { fill: #f4efda; stroke: #9a9684; stroke-opacity: 1; stroke-width: 2px; stroke-dasharray: none; }
+.la-screen path.tube { fill: #262520; stroke: none; }
 .la-screen path.shine { stroke-opacity: .5; stroke-width: 4px; stroke-dasharray: none; }
 .la-runner path { stroke: none; }
-.la-runner path.ink, .la-screen .la-runner path.ink { fill: none; stroke: #1d2433; stroke-opacity: 1; stroke-width: 1.6px; stroke-linecap: round; stroke-dasharray: none; }
-.la-screen .la-runner path:not(.ink) { fill: #1d2433; stroke: none; }
+.la-runner path.ink, .la-screen .la-runner path.ink { fill: none; stroke: #262520; stroke-opacity: 1; stroke-width: 1.6px; stroke-linecap: round; stroke-dasharray: none; }
+.la-screen .la-runner path:not(.ink) { fill: #262520; stroke: none; }
 .la-screen path.zero { stroke-opacity: .35; stroke-dasharray: none; }
 .la-screen path.wave { stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; stroke-linejoin: round; stroke-linecap: round; }
 .la-screen path.level { stroke-opacity: .6; stroke-dasharray: 5 6; }
 .la-screen path.cursor { stroke-opacity: .7; stroke-dasharray: none; }
-.la-screen path.grip { stroke: #767d87; stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; }
-.la-screen text { fill: #c3c8d4; font: 600 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
-.la-screen path.chip { fill: #3a4458; stroke: none; }
+.la-screen path.grip { stroke: #8a8672; stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; }
+.la-screen text { fill: #cfcab8; font: 600 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+.la-screen path.chip { fill: #4a473b; stroke: none; }
 .la-screen text.chip { fill: #fff; }
 .on-numbers .la-screen { cursor: pointer; }
 .la-screen text.say { fill: #fff; font-size: 17px; }
