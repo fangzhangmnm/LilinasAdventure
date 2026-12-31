@@ -21,6 +21,14 @@ export declare const LINEAR: Readonly<Record<string, How>>;
 export declare const PARTS: Readonly<Record<string, How>>;
 export declare const manyOf: (type: string, fn?: unknown) => How | undefined;
 export declare function withHabits(type: string, is: (field: string) => string): How | undefined;
+/** What a block with several outputs (outputs.ts) makes of the numbers in its sockets, `takes`, in order: as many as it has outputs, in that order. `is`: what is picked in a menu of it. */
+export interface Together {
+    takes: readonly string[];
+    asks?: Asked;
+    run: (x: readonly Numeric[], is: (field: string) => string) => readonly Numeric[];
+    unsure?: (x: readonly Numeric[], y: readonly Numeric[]) => Unsure | null;
+}
+export declare const TOGETHER: Map<string, Together>;
 /** The numbers of x as they are in another shape: along rows, the last axis fastest, or along columns, the first one fastest. */
 export declare function reshaped(x: Numeric, shape: readonly number[], byColumns: boolean): Numeric;
 /** Whether something in it has no value. */

@@ -22,6 +22,7 @@ import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { type IconName, roomOf } from "./control-looks.ts";
 import { Control, drawIcon } from "./controls.ts";
 import { HOLDS, type Holds } from "./holds.ts";
+import { mayGo } from "./output-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, TABLE, cellsOf, isBoard, isCellBlock } from "./project.ts";
 import { originOf } from "./shelves.ts";
@@ -468,6 +469,8 @@ export class ScriptsChecker extends LinesChecker {
     const other = socket === a ? b : a, block = other.getSourceBlock();
     return other === block.outputConnection && isCellBlock(block.type);
   }
+  /** What is in the hand goes nowhere where it would mean nothing. Only the hand is kept from it: what is read from a file or undone is as it was. */
+  override doDragChecks(a: Blockly.RenderedConnection, b: Blockly.RenderedConnection, distance: number): boolean { return super.doDragChecks(a, b, distance) && mayGo(a.getSourceBlock(), b.getSourceBlock()); }
 }
 
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables, or its imports, are on the board it was copied from. */

@@ -1,0 +1,20 @@
+import type { Holds } from "./holds.ts";
+import type { BlockState } from "./project.ts";
+/** `name`: what it goes by in the file, and in T.outputs. `holds`: the only thing it can be. */
+export interface Output {
+    name: string;
+    holds?: Holds;
+}
+/** What goes by nothing but the numbers in its sockets is worked out in many.ts, TOGETHER; whatever needs more than that, as a ray needs the others on the stage, in vm.ts. */
+export interface Several {
+    outs: readonly Output[];
+}
+export declare const RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen";
+/** By the type of the block. */
+export declare const SEVERAL: Map<string, Several>;
+export type Outs = Readonly<Record<string, string>>;
+/** The ids of what a block gives, by name. One that was run from the palette has none: nothing can ask for it. */
+export declare const outsOf: (b: BlockState) => Outs;
+export declare const freshOuts: (type: string) => Outs;
+/** What is wrong with those of one, if anything is. */
+export declare function wrongOuts(b: BlockState): string | null;

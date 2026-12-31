@@ -36,6 +36,7 @@ import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { SOON } from "./shelves.ts";
 import { nameDummies } from "./dummies.ts";
+import { setUpOutputs } from "./output-blocks.ts";
 
 /** A variable as Blockly has it. type: CONSTANT (board-blocks.ts), or nothing. */
 export interface Listed { id: string; name: string; type: string }
@@ -146,6 +147,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   setUpProcedures(ws);
   setUpBoards(host, ws);
   setUpScopes(host, ws);
+  setUpOutputs(ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   let palette: unknown = null;
   const setPalette = (next: unknown): void => { if (next !== palette) { palette = next; ws.updateToolbox(next as Blockly.utils.toolbox.ToolboxDefinition); } };

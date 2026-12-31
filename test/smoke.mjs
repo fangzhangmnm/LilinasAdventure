@@ -668,7 +668,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(300); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
     await page.locator("#stage").hover();
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
-    assert.equal(await rows.count(), 3, "variable, formula (分数线), and screen anchoring (分数)");
+    { const has = (await rows.allTextContents()).map((q) => q.includes("分数")); assert.deepEqual([has.slice(0, 3), has.slice(3).includes(true)], [[true, true, true], false], "variable, formula (分数线), and screen anchoring (分数), before those that have the two only apart from each other"); }
     assert.equal(await rows.filter({hasText:"跟着屏幕"}).count(), 1);
     assert.equal(await rows.filter({hasText:"分数线"}).count(), 1); assert.equal(await rows.first().textContent(), "分数", "the variable first");
     await page.keyboard.press("Escape"); assert.equal(await input.inputValue(), "");
@@ -2001,6 +2001,69 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await pick("control_while"); assert.deepEqual(Object.keys((await own()).find((b) => b.id === "R").inputs).sort(), ["DO", "EVERY"]);
     assert.deepEqual(u.errors, []);
   });
+  both("outputs", async (touch) => { // a block that gives several things: the row of tiles, what comes off it, where that may go, and what happens when the block goes away
+    const u = await open({ width: 1280, height: 860 }, touch), { page, hand, tap, take, saved, openText } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(5000);
+    const p = newProject(), [lilina] = p.sprites, only = (blocks) => writeProject({ ...p, sprites: p.sprites.map((s) => ({ ...s, scripts: { ...s.scripts, blocks: s === lilina ? blocks : [] } })), variables: [] });
+    const sure = async () => { const b = page.locator("dialog[open] .btn.danger"); if (await b.count()) await tap(b); await page.waitForTimeout(700); };
+    const on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`), of = (id, css) => on(`[data-id="${id}"] > ${css}`), tops = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, own = async () => [...walkBlocks(await tops())], find = async (id) => (await own()).find((b) => b.id === id);
+    const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, onto = async (tile, socket) => hand.drag(await middle(tile), await middle(socket)), edge = async (id) => { const r = await of(id, ".blocklyPath").first().boundingBox(); return { x: r.x + 6, y: r.y + 14 }; };
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), words = { shadow: { type: "la_text", fields: { TEXT: "" } } }, say = (id, more = {}) => ({ type: "looks_say", id, inputs: { TEXT: words }, ...more }), wire = (b, input = "TEXT") => b.inputs[input].block?.extraState.index;
+    const ray = (id, more = {}) => ({ type: "sensing_raycast", id, fields: { TARGET: "any", THEIRS: "any" }, extraState: { outs: { hit: `${id}h`, distance: `${id}d`, x: `${id}x`, y: `${id}y` } }, inputs: { DIRECTION: num(90), LENGTH: num(120) }, ...more }), next = (block) => ({ next: { block } });
+    const marks = (css) => on(`${css} > g > .la-mark`).evaluateAll((all) => all.map((g) => g.innerHTML.replace(/#(?!fff)\w{6}/g, "")));
+
+    // from the palette: every one that is taken has outputs of its own, and it has no mouth
+    await openText(only([])); await sure(); await take("侦测", "sensing_raycast", { x: 520, y: 160 }); await take("侦测", "sensing_raycast", { x: 520, y: 420 });
+    { const all = (await own()).filter((b) => b.type === "sensing_raycast"); assert.equal(new Set(all.flatMap((b) => Object.values(b.extraState.outs))).size, 8); assert.equal(await on(".sensing_raycast > .la-tile").count(), 8); }
+    await page.screenshot({ path: `tmp/outputs-palette-${how}.png` });
+
+    // four pieces off one row, one of them twice; what is below stays level with the block
+    await openText(only([{ type: "event_flag", id: "flag", x: 60, y: 40, ...next(say("up", next(ray("R", next({ type: "control_if", id: "if", inputs: { DO: { block: say("in") } }, ...next(say("a", next({ type: "motion_goto", id: "go", inputs: { X: num(0), Y: num(0) }, ...next(say("z")) }))) }))))) }])); await sure();
+    const tile = (id, i) => of(id, ".la-tile").nth(i), left = async (id) => (await of(id, ".blocklyPath").first().boundingBox()).x;
+    assert.equal(Math.round(await left("R")), Math.round(await left("a")));
+    { const to = await middle(of("if", ".la-tick")); await hand.drag(await middle(tile("R", 0)), { x: to.x + 16, y: to.y }); }
+    await onto(tile("R", 1), of("in", ".la_text")); await onto(tile("R", 2), of("go", ".la_number").nth(0)); await onto(tile("R", 3), of("go", ".la_number").last()); await onto(tile("R", 1), of("z", ".la_text"));
+    { const all = await own(), at = (id) => all.find((b) => b.id === id); assert.deepEqual([wire(at("if"), "COND"), wire(at("in")), wire(at("go"), "X"), wire(at("go"), "Y"), wire(at("z"))], ["Rh", "Rd", "Rx", "Ry", "Rd"]); assert.equal(all.filter((b) => b.type === "sensing_raycast").length, 1); assert.equal((await tops()).length, 1); }
+    assert.equal(await of("R", ".la-tile").count(), 4); await page.screenshot({ path: `tmp/outputs-wired-${how}.png` });
+
+    // above its block and in that block itself it goes into nothing: it is put down there
+    await onto(tile("R", 1), of("up", ".la_text")); assert.equal(wire(await find("up")), undefined); assert.equal((await tops()).length, 2); await tap(page.locator("#undo")); assert.equal((await tops()).length, 1);
+    await onto(tile("R", 1), of("R", ".la_number").nth(1)); assert.equal((await find("R")).inputs.LENGTH.block, undefined); await tap(page.locator("#undo")); await page.waitForTimeout(300);
+
+    // the lot runs
+    const at = await u.pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(500); assert.notDeepEqual(await u.pos("莉莉娜"), at); assert.equal(await page.locator("#says .say, #bars .bar").count(), 0);
+
+    // a second one of the same name goes in between: nothing is connected to another one by that, the dots tell them apart, and one can be taken instead of the other
+    const second = only([{ type: "event_flag", id: "flag", x: 60, y: 40, ...next(ray("R", next(say("a", { inputs: { TEXT: { ...words, block: { type: "op_index", id: "pa", extraState: { index: "Rx" } } } }, ...next(ray("S", next(say("b", { inputs: { TEXT: { ...words, block: { type: "op_add", id: "sum", inputs: { A: { ...num(1), block: { type: "op_index", id: "pb", extraState: { index: "Rx" } } }, B: num(5) } } } }, ...next(say("c")) })))) })))) }]);
+    await openText(second); await sure(); const first = await marks('[data-id="R"]'), other = await marks('[data-id="S"]'); assert.deepEqual([first.length, other.length], [4, 4]); assert.equal(first[2], first[3]); assert.notEqual(other[2], first[2]); assert.deepEqual([...new Set(await marks(".op_index"))], [first[2]]);
+    await onto(tile("S", 2), of("c", ".la_text")); assert.deepEqual([wire(await find("c")), (await marks(".op_index")).includes(other[2])], ["Sx", true]); await page.screenshot({ path: `tmp/outputs-two-${how}.png` });
+    const before = await tops();
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(500); assert.deepEqual(await tops(), before);
+
+    // a copy of it all goes by its own; a copy of what asks goes on asking the same one, once it is under it
+    const copy = async (id) => { await hand.press(await edge(id)); for (const key of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${key}`); await page.waitForTimeout(300); };
+    await copy("flag"); { const [one, two] = await tops(), ids = (b) => [...walkBlocks([b])].flatMap((q) => (q.type === "op_index" ? [q.extraState.index] : [])), outs = (b) => new Set([...walkBlocks([b])].flatMap((q) => Object.values(q.extraState?.outs ?? {}))); assert.equal(ids(two).length, 3); assert.ok(ids(two).every((q) => outs(two).has(q) && !outs(one).has(q))); assert.equal(outs(two).size, 8); }
+    await tap(page.locator("#undo")); assert.deepEqual(await tops(), before);
+
+    // the block goes away: only its pieces go, what is around them stays, it is said, and one undo brings all of it back
+    await hand.press(await edge("R")); await page.keyboard.press("Delete"); await page.waitForTimeout(400);
+    { const b = await find("b"); assert.equal(await find("R"), undefined); assert.equal(b.inputs.TEXT.block.type, "op_add"); assert.equal(b.inputs.TEXT.block.inputs.A.block, undefined); assert.equal((await find("a")).inputs.TEXT.block, undefined); assert.equal(wire(await find("c")), "Sx"); assert.match(await page.locator("#toast").textContent(), /断开了 2 处/); }
+    await page.screenshot({ path: `tmp/outputs-cut-${how}.png` });
+    await tap(page.locator("#undo")); assert.deepEqual(await tops(), before); await tap(page.locator("#redo")); assert.equal(wire(await find("c")), "Sx"); assert.equal((await own()).filter((b) => b.type === "op_index").length, 1); await tap(page.locator("#undo")); assert.deepEqual(await tops(), before);
+
+    // taken by its body the block comes along with what is under it; put aside, what asks keeps its piece, and asked there it has nothing
+    await hand.drag(await edge("c"), { x: 420, y: 700 }); assert.equal(wire(await find("c")), "Sx"); assert.equal((await tops()).length, 2);
+    await hand.twice(await middle(of("c", ".op_index > .blocklyPath"))); await page.waitForTimeout(400); await page.screenshot({ path: `tmp/outputs-lone-${how}.png` }); assert.ok((await on(".la-warned").count()) >= 1, "it says that it has nothing"); await tap(page.locator("#stop")).catch(() => {});
+
+    // a decomposition is one block with one menu for the order; all it gives goes by that
+    const table = { block: { type: "op_table", id: "M", extraState: { shape: [2, 2] }, inputs: { C0_1: num(2), C1_0: num(1) } } };
+    await openText(only([{ type: "event_flag", id: "flag", x: 60, y: 40, ...next({ type: "linear_svd", id: "D", extraState: { outs: { u: "Du", s: "Ds", vh: "Dv" } }, inputs: { A: table }, ...next(say("b", next({ type: "linear_eigen", id: "E", extraState: { outs: { values: "Ea", vectors: "Eb" } }, inputs: { A: { block: { ...table.block, id: "M2" } } }, ...next(say("a", next({ type: "motion_goto", id: "go", inputs: { X: { ...num(9), block: { type: "op_at", id: "at", extraState: { indices: 1 }, inputs: { A: { block: { type: "op_index", id: "pi", extraState: { index: "Ds" } } }, I0: num(0) } } }, Y: num(0) } }))) }))) }) }])); await sure();
+    assert.deepEqual([(await of("D", ".la-tile").allTextContents()).map((q) => q.trim()), (await of("E", ".la-tile").allTextContents()).map((q) => q.trim())], [["U", "奇异值", "V†"], ["特征值", "特征向量"]]);
+    await onto(tile("D", 1), of("a", ".la_text")); await onto(tile("D", 2), of("b", ".la_text")); assert.deepEqual([wire(await find("a")), wire(await find("b"))], ["Ds", "Dv"]); await tap(page.locator("#undo")); await page.waitForTimeout(300);
+    const reads = async () => { await tap(page.locator("#flag")); await page.waitForTimeout(500); return (await u.pos("莉莉娜"))[0]; };
+    assert.equal(await reads(), 2); { const menu = of("D", ".blocklyDropdownField:not(.la-swap)").first(); assert.match(await menu.textContent(), /从大到小/); await hand.press(await middle(menu)); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(1)); await page.waitForTimeout(400); }
+    assert.equal(await reads(), 1); assert.equal(await page.locator("#says .say, #bars .bar").count(), 0); await page.screenshot({ path: `tmp/outputs-svd-${how}.png` });
+    assert.deepEqual(u.errors, []);
+  });
   both("tensors", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";
     const num = (NUM) => ({ type: "la_number", fields: { NUM } }), p = newProject(), [lilina] = p.sprites;
@@ -2534,9 +2597,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(kept.find((b) => b.type === "sensing_touching").fields.TARGET, "_edge_");
     assert.equal(kept.find((b) => b.type === "sensing_touchingcategory").fields.MINE, id);
     // a ray is drawn where hitboxes are shown, and nowhere else
-    const w = await saved(), num = (v) => ({ shadow: { type: "la_number", fields: { NUM: v } } }), look = (DIRECTION, LENGTH) => ({ type: "sensing_ray", inputs: { DIRECTION: num(DIRECTION), LENGTH: num(LENGTH) }, fields: { TARGET: "any", THEIRS: "any" } });
+    const w = await saved(), num = (v) => ({ shadow: { type: "la_number", fields: { NUM: v } } }), look = (name, DIRECTION, LENGTH, more = {}) => ({ type: "sensing_raycast", extraState: { outs: Object.fromEntries(["hit", "distance", "x", "y"].map((q) => [q, `${name}${q}`])) }, inputs: { DIRECTION: num(DIRECTION), LENGTH: num(LENGTH) }, fields: { TARGET: "any", THEIRS: "any" }, ...more });
     w.sprites[0].x = -150; w.sprites[0].y = 0; w.sprites[1].x = 60; w.sprites[1].y = 0; w.sprites[1].onStage = true;
-    w.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: { type: "control_if", inputs: { COND: { block: look(90, 300) } }, next: { block: { type: "control_if", inputs: { COND: { block: look(30, 120) } } } } } } } } } }];
+    w.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: look("one", 90, 300, { next: { block: look("two", 30, 120) } }) } } } } }];
     await u.openText(JSON.stringify(w));
     if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
     await page.waitForTimeout(700);

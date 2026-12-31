@@ -52,8 +52,9 @@ import {
 } from "./geometry.ts";
 import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
-import { hasNaN, manyOf, reshaped, withHabits } from "./many.ts";
+import { type Asked, TOGETHER, hasNaN, manyOf, reshaped, withHabits } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
+import { type Outs, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
@@ -155,6 +156,8 @@ interface Node {
   axes: readonly string[];
   /** Of a block that is about one place: how many indices it has. */
   indices: number;
+  /** Of a block that gives several things: the ids of those, by name. */
+  outs: Outs;
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure { topId: string }
@@ -171,7 +174,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : 0 };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : 0, outs: outsOf(cur) };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -263,7 +266,7 @@ type Script = Generator<void | "call" | Call | "sent" | "late" | "return", void,
 interface Call {
   run: Script;
   program: () => Program | undefined;
-  /** What it was called with, by parameter, and what the "do" and the loops that count around the block that is running know by name. */
+  /** What it was called with, by parameter, what the "do" and the loops that count around the block that is running know by name, and what came out of the blocks before it that have outputs. */
   args: ReadonlyMap<string, Value>;
   /** The custom block; nothing goes by it, it says where a script is. */
   procedure: string | null;
@@ -746,15 +749,25 @@ export class Vm {
 
   // ---- statements ------------------------------------------------------------------------------------
 
+  /** What comes out of the blocks in here is known until the end of it and no longer: the next round, and whoever comes after the branch, has nothing of it. */
   private *stack(t: Thread, first: string): Script {
+    const c = t.calls[t.calls.length - 1]!, outside = c.args;
     let id: string | null = first;
-    while (id !== null && !t.dead) {
-      const n: Node | undefined = t.program()?.nodes.get(id);
-      if (!n) return; // the block was taken away while running
-      yield* this.statement(t, id, n);
-      if (t.breaking) return;
-      id = t.program()?.nodes.get(id)?.next ?? null;
-    }
+    try {
+      while (id !== null && !t.dead) {
+        const n: Node | undefined = t.program()?.nodes.get(id);
+        if (!n) return; // the block was taken away while running
+        yield* this.statement(t, id, n);
+        if (t.breaking) return;
+        id = t.program()?.nodes.get(id)?.next ?? null;
+      }
+    } finally { if (c.args !== outside) this.args = c.args = outside; }
+  }
+  /** What came out of a block, in the order of its outputs. It belongs to this level of this script alone: another clone, another script or the same custom block further up has its own. */
+  private give(t: Thread, n: Node, values: readonly Value[]): void {
+    const c = t.calls[t.calls.length - 1]!, now = new Map(c.args);
+    SEVERAL.get(n.type)!.outs.forEach(({ name }, i) => { const id = n.outs[name]; if (id !== undefined) now.set(id, values[i]!); });
+    this.args = c.args = now;
   }
   /** The blocks inside a C-shaped block, looked up fresh every time round. */
   private *inside(t: Thread, id: string, name: string): Script {
@@ -1156,7 +1169,21 @@ export class Vm {
       case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.input(t, id, "VALUE", true)); return; }
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
-      default: return; // a loose reporter, or a board: nothing to do
+      case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
+      default: { // a loose reporter, or a board: nothing to do
+        const how = TOGETHER.get(n.type);
+        if (!how) return;
+        const made = this.tried(s, id, { axes: true, asks: how.asks }, how.takes.map((name, i) => [T.nthSlot(i + 1), val(name)]), (x) => {
+          const all = how.run(x, (name) => habitOf(n.type, name, n.fields));
+          if (!x.some(hasNaN)) {
+            if (all.some(hasNaN)) this.warn(s, id, "result", T.warnBlockNoResult);
+            else { const why = how.unsure?.(x, all); if (why) this.warn(s, id, "unsure", T.warnUnsureOf[why]); }
+          }
+          return all;
+        });
+        this.give(t, n, SEVERAL.get(n.type)!.outs.map((_, i) => made?.[i] ?? NaN));
+        return;
+      }
     }
   }
 
@@ -1362,7 +1389,7 @@ export class Vm {
       if (c === null) this.warn(s, id, "order", isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
       return c !== null && holds(c);
     };
-    if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") || n.type === "sensing_ray" ? false : 0; }
+    if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
     switch (n.type) {
       case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && (readFraction(v) ?? readComplex(v))?.value) || toNumber(v); }
       case TABLE: {
@@ -1411,13 +1438,6 @@ export class Vm {
       case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": if (!this.original(n.fields.TARGET) && n.fields.TARGET !== MENU.edge && n.fields.TARGET !== MENU.mouse) this.nobody(s, id); return this.touching(s, n.fields.TARGET);
       case "sensing_touchingxy": return s.visible && this.inPlay(s) && hit(s, this.mask(s), number("X"), number("Y"));
-      case "sensing_ray": case "sensing_rayread": {
-        const direction = this.takenAs(s, id, n, "DIRECTION", number("DIRECTION"), (v) => (Number.isFinite(v) ? v : 0));
-        const length = this.takenAs(s, id, n, "LENGTH", number("LENGTH"), (v) => clamp(v, 0, LONGEST_RAY));
-        if (n.fields.TARGET !== MENU.anyone && !this.original(n.fields.TARGET)) this.nobody(s, id);
-        const { hit, to, reach } = this.cast(s, id, direction, length, n.fields.TARGET, n.fields.THEIRS);
-        return n.type === "sensing_ray" ? hit : n.fields.READ === "x" ? to.x : n.fields.READ === "y" ? to.y : reach;
-      }
       case "sensing_key": {
         const key = String(n.fields.KEY);
         return key === MENU.any ? this.held.size + this.tapped.size > 0 : this.held.has(key) || this.tapped.has(key);
@@ -1579,6 +1599,17 @@ export class Vm {
   }
   /** The same where something is complex or has axes. What cannot be done with it is said, and there is no result; it does not count as 0. */
   private reckoned(s: VmSprite, id: string, how: ReturnType<typeof manyOf>, given: readonly (readonly [string, Value])[]): Value {
+    return this.tried(s, id, how, given, (x) => {
+      const y = how!.run(...x);
+      if (!x.some(hasNaN)) {
+        if (hasNaN(y)) this.warn(s, id, "result", how!.lost ? T.warnLost[how!.lost] : T.warnBlockNoResult);
+        else { const why = how!.unsure?.(x, y); if (why) this.warn(s, id, "unsure", T.warnUnsureOf[why]); }
+      }
+      return y;
+    }) ?? NaN;
+  }
+  /** What is given, as numbers, and what is done with them; null, and that is said, when it cannot be. */
+  private tried<R>(s: VmSprite, id: string, how: { axes?: boolean; asks?: Asked } | undefined, given: readonly (readonly [string, Value])[], run: (x: (number | Many)[]) => R): R | null {
     let lost = false;
     const x = given.map(([slot, v]): number | Many => {
       if (isMany(v) && how && (how.axes || !hasAxes(v))) return v;
@@ -1586,18 +1617,11 @@ export class Vm {
       if (n === null) { this.notNumber(s, id, slot, v); lost ||= isMany(v); }
       return n ?? 0;
     });
-    if (lost) return NaN;
-    try {
-      const y = how!.run(...x);
-      if (!x.some(hasNaN)) {
-        if (hasNaN(y)) this.warn(s, id, "result", how!.lost ? T.warnLost[how!.lost] : T.warnBlockNoResult);
-        else { const why = how!.unsure?.(x, y); if (why) this.warn(s, id, "unsure", T.warnUnsureOf[why]); }
-      }
-      return y;
-    } catch (e) {
+    if (lost) return null;
+    try { return run(x); } catch (e) {
       if (!(e instanceof ShapeError)) throw e;
       this.warn(s, id, "shapes", how!.asks ? T.warnAsks[how!.asks](sizeText(shapeOf(x[0]!))) : T.warnShapes(x.map(shapeOf), e.axes));
-      return NaN;
+      return null;
     }
   }
   /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */
@@ -1665,6 +1689,13 @@ export class Vm {
   }
   /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
   private poseFor(s: VmSprite, o: VmSprite): Pose { return s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }; }
+  /** The ray that a block says. Its sockets are asked once each. */
+  private ray(s: VmSprite, id: string, n: Node, number: (name: string) => number): Cast {
+    const direction = this.takenAs(s, id, n, "DIRECTION", number("DIRECTION"), (v) => (Number.isFinite(v) ? v : 0));
+    const length = this.takenAs(s, id, n, "LENGTH", number("LENGTH"), (v) => clamp(v, 0, LONGEST_RAY));
+    if (n.fields.TARGET !== MENU.anyone && !this.original(n.fields.TARGET)) this.nobody(s, id);
+    return this.cast(s, id, direction, length, n.fields.TARGET, n.fields.THEIRS);
+  }
   /** The nearest there is on a straight line from its middle. It is not in its own way. */
   private cast(s: VmSprite, id: string, direction: number, length: number, what: unknown, theirs: unknown): Cast {
     const angle = ((90 - direction) * Math.PI) / 180, ray: Ray = { x: s.x, y: s.y, dx: cos(angle), dy: sin(angle), length };

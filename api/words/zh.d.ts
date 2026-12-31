@@ -520,6 +520,9 @@ export declare const zh: {
     animals: string[];
     nameIt: string;
     warnOutside: string;
+    outputsCut: (n: number, names: readonly string[]) => string;
+    /** What a block with several outputs calls each of them: outputs.ts. */
+    outputs: Readonly<Record<string, Readonly<Record<string, string>>>>;
     warnNoDefinition: string;
     warnParamOutside: string;
     warnTooDeep: string;
@@ -978,8 +981,7 @@ export declare const zh: {
         sound_rumble: string;
         motion_distance: string;
         motion_distancexy: string;
-        sensing_ray: string;
-        sensing_rayread: string;
+        sensing_raycast: string;
         looks_costume: string;
         looks_nextcostume: string;
         looks_changesize: string;
@@ -1070,6 +1072,8 @@ export declare const zh: {
         op_normalize: string;
         op_linearsolve: string;
         op_diagonal: string;
+        linear_svd: string;
+        linear_eigen: string;
         op_eigenvalues: string;
         op_eigenvectors: string;
         op_singularvalues: string;

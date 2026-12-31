@@ -47,6 +47,7 @@ import { srcOf } from "./svg.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import { nameOfBlock } from "./swap-field.ts";
 import { births } from "./spawn-blocks.ts";
+import { withoutLost } from "./output-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
@@ -437,6 +438,7 @@ const editor = createEditor($("blockly"), {
     const s = project.sprites.find((q) => q.id === to);
     if (!s) return;
     const [copy] = freshCopy([block], numbersIn(s.scripts.blocks)), had = importsOf(s.scripts.blocks);
+    withoutLost([copy!]);
     const need = [...new Set([...walkBlocks([copy!])].flatMap((b) => (b.type === NAME_BLOCK ? [variableOf(b)!] : [])))].filter((id) => boards.shared(id) && !had.has(id));
     if (need.length) {
       const names = need.map((id) => variables.get(id)!.name);

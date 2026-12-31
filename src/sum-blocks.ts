@@ -9,6 +9,7 @@ import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { DummyInput, type Giver, type Piece, nameDummies } from "./dummies.ts";
 import { freeNumber } from "./dummy-looks.ts";
 import { readyCalls } from "./procedure-blocks.ts";
+import { outsOf } from "./outputs.ts";
 import { renewProcedures } from "./procedures.ts";
 import { AXIS_NAME, type BlockState, FORMULA, FROM, INDEX_BLOCK, LETTERED, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
@@ -47,7 +48,7 @@ export class TileDrag extends LinesDrag {
   }
 }
 
-/** A copy counts for itself: its sums, the lines of its formulas and the axes of its tables and loops, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
+/** A copy counts for itself: its sums, the lines of its formulas, the axes of its tables and loops, the outputs of its blocks, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
     Every copy, to this sprite or another one, comes through here before it is put on a workspace. What is copied
     together goes in together: a call then belongs to the definition that was copied with it. `taken`: the numbers of the nameless where it goes;
     what is copied keeps its own unless it is one of those. */
@@ -62,6 +63,10 @@ export function freshCopy(states: BlockState[], taken: ReadonlySet<number>): Blo
     const { breaks } = b.extraState as { breaks?: string[] };
     b.extraState = { ...(b.extraState as object), [b.type === FORMULA ? "where" : "axes"]: own.map((id) => fresh.get(id)!), ...(breaks ? { breaks: breaks.map(to) } : {}) };
     for (const part of ["inputs", "fields"] as const) if (b[part]) (b as Record<string, unknown>)[part] = Object.fromEntries(Object.entries(b[part]!).map(([k, v]) => [to(k), v]));
+  }
+  for (const b of all) {
+    const outs = Object.entries(outsOf(b)).map(([name, was]) => { const id = crypto.randomUUID(); fresh.set(was, id); return [name, id] as const; });
+    if (outs.length) b.extraState = { ...(b.extraState as object), outs: Object.fromEntries(outs) };
   }
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { ...(b.extraState as object), index: id }; }
   for (const b of all) {

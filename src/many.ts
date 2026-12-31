@@ -52,6 +52,15 @@ const BY_HABIT: Readonly<Record<string, (is: (field: string) => string, ...x: Nu
   ...Object.fromEntries((["values", "left", "right"] as const).map((part, i) => [["op_singularvalues", "op_leftsingular", "op_rightsingular"][i]!, (is: (field: string) => string, x: Numeric) => { const found = svd(x); return is("SORT") === "ascending" ? sortedBy("descending", found[part], neg(found.values)) : found[part]; }])),
 };
 export function withHabits(type: string, is: (field: string) => string): How | undefined { const how = manyOf(type), by = BY_HABIT[type]; return how && by ? { ...how, run: (...x) => by(is, ...x) } : how; }
+/** What a block with several outputs (outputs.ts) makes of the numbers in its sockets, `takes`, in order: as many as it has outputs, in that order. `is`: what is picked in a menu of it. */
+export interface Together { takes: readonly string[]; asks?: Asked; run: (x: readonly Numeric[], is: (field: string) => string) => readonly Numeric[]; unsure?: (x: readonly Numeric[], y: readonly Numeric[]) => Unsure | null }
+/** What the blocks for one of the things each make of it: they are what goes together here, and one menu goes for all of them. The kernels work a matrix out once for all that is asked of it. */
+const each = (...types: string[]) => (x: readonly Numeric[], is: (field: string) => string): Numeric[] => types.map((type) => withHabits(type, is)!.run(...x));
+const singular = each("op_leftsingular", "op_singularvalues", "op_rightsingular");
+export const TOGETHER = new Map<string, Together>([
+  ["linear_svd", { takes: ["A"], asks: "matrix", run: (x, is) => { const [u, s, v] = singular(x, is); return [u!, s!, adjoint(v!)]; } }],
+  ["linear_eigen", { takes: ["A"], asks: "square", run: each("op_eigenvalues", "op_eigenvectors"), unsure: (x, y) => LINEAR.op_eigenvectors!.unsure!(x, y[1]!) }],
+]);
 /** The numbers of x as they are in another shape: along rows, the last axis fastest, or along columns, the first one fastest. */
 export function reshaped(x: Numeric, shape: readonly number[], byColumns: boolean): Numeric {
   if (!byColumns) return reshape(x, shape);

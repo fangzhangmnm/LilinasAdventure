@@ -9,6 +9,7 @@ import { CURVES, CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
 import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH, TABLE } from "./project.ts";
+import { EIGEN, RAYCAST, SVD } from "./outputs.ts";
 import { T } from "./strings.ts";
 import { FIELDS, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
@@ -91,7 +92,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     // the two hats are only here for the time being
     { key: "sensing", contents: [
       heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
-      b("sensing_ray", { DIRECTION: n(90), LENGTH: n(100) }), b("sensing_rayread", { DIRECTION: n(90), LENGTH: n(100) }),
+      b(RAYCAST, { DIRECTION: n(90), LENGTH: n(100) }),
       heading(S.input),
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
       b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),
@@ -157,7 +158,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"), b("op_diagonal"),
       heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), b("op_kron"), b("op_outer"),
       heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b("op_norm"), b("op_normalize"), b("op_expm"),
-      heading(S.spectrum), b("op_eigenvalues"), b("op_eigenvectors"), b("op_singularvalues"), b("op_leftsingular"), b("op_rightsingular"),
+      heading(S.spectrum), b(SVD), b(EIGEN), b("op_eigenvalues"), b("op_eigenvectors"), b("op_singularvalues"), b("op_leftsingular"), b("op_rightsingular"),
       heading(S.tensors), soon("tensors"),
     ] },
     { key: "probability", contents: [
