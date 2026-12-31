@@ -7,7 +7,7 @@
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, row } from "./boxes.ts";
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
-import { AXIS_NAME, FILLED, FORMULA, INDEX_AT, RANDOM_TABLE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { AXIS_NAME, FILLED, FORMULA, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { type Table, tableOnPaper } from "./table-look.ts";
 
 const Types = Blockly.blockRendering.Types;
@@ -115,7 +115,7 @@ class Parts {
         if (!i.connectedBlock) { i.width = 26; i.height = LINE[small ? 1 : 0]; }
         this.inputs.set(i.input.name, i); this.order.push(i);
       } else if (Types.isField(e)) {
-        const f = (e as Word).field, size = fit(f, small || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE);
+        const f = (e as Word).field, size = fit(f, small || !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}) || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE);
         if (size) { e.width = size.width; e.height = size.height; }
         this.signs.silent.add(f); if (f.name) this.words.set(f.name, e as Word); this.order.push(e as Word); }
     }
@@ -186,8 +186,8 @@ const series = (sign: string, w: number) => (p: Parts): Box => row(limits(p.know
 /** Whether one can see that this is no single number. What is in a variable one cannot. */
 function many(b: Blockly.Block | null): boolean {
   if (!b) return false;
-  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross", "op_kron", "op_outer", "op_linearsolve", "op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_normalize"].includes(b.type)) return true;
-  return /^op_(add|subtract|multiply|divide|negate)$/.test(b.type) && b.getChildren(false).some(many);
+  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross", "op_kron", "op_outer", "op_linearsolve", "op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", RESHAPE].includes(b.type)) return true;
+  return /^op_(add|subtract|multiply|divide|negate|real|imag|modulus|angle|conj)$/.test(b.type) && b.getChildren(false).some(many);
 }
 /** Whether a product can go without a sign here: what is at this end of a value does not run into what stands next to it. Two numbers do, a name of several letters does. */
 function clear(b: Blockly.Block | null, end: "left" | "right"): boolean {
@@ -217,17 +217,25 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_expm: (p) => { const exponent = p.in("A"); return row(p.known(p.text("e")), lowered(exponent, -(3 + exponent.down))); },
   op_det: (p) => named(p, "det"), op_trace: (p) => named(p, "tr"), op_normalize: (p) => named(p, "normalize"),
   op_norm: (p) => { const b = p.in("A"), up = Math.max(b.up, 12), down = Math.max(b.down, 12), bars = `m 2 ${-up} v ${up + down} m 4 ${-up - down} v ${up + down}`; return row(p.known(p.sign(8, up, down, bars)), b, p.sign(8, up, down, bars)); },
+  // the names they have in Julia
+  op_eigenvalues: (p) => under(named(p, "eigvals"), p.word("ORDER")), op_eigenvectors: (p) => under(named(p, "eigvecs"), stacked(p.word("ORDER"), p.word("SCALE"))), op_singularvalues: (p) => under(named(p, "svdvals"), p.word("SORT")), op_diagonal: (p) => named(p, "diagm"),
+  op_leftsingular: (p) => under(row(named(p, "svd"), p.text(".U")), p.word("SORT")), op_rightsingular: (p) => under(row(named(p, "svd"), p.text(".V")), p.word("SORT")),
+  op_real: (p) => named(p, "real"), op_imag: (p) => named(p, "imag"), op_angle: (p) => under(named(p, "angle"), p.word("RANGE")),
+  // |A| of a matrix would be read as its determinant: with a dot, as everywhere where it is one number after the other
+  op_modulus: (p) => (many(p.value("A")) ? named(p, "abs.") : between(p, p.in("A"), false, false)),
+  op_conj: (p) => { const b = p.in("A"), bar = p.known({ w: b.w, up: b.up + 4, down: 0, put: () => {} }); return { w: b.w, up: b.up + 4, down: b.down, put: (x, axis) => { b.put(x, axis); bar.put(x, axis); p.line(`M ${x + 2} ${axis - b.up - 2} h ${b.w - 4}`); } }; },
+  op_reshape: (p) => under(named(p, "reshape"), stacked(p.list(SIZE, "×", (q) => p.in(q)), p.word("FILL"))),
   op_sqrt: (p) => root(p, p.in("A"), null),
   op_root: (p) => root(p, p.in("A"), p.in("B")),
   op_abs: (p) => between(p, p.in("A"), false, false),
   // * and .* as in Julia: the one is of matrices, the other place by place
   op_matmul: (p) => row(p.in("A"), p.known(spaced(p.text("∗")), 3), p.in("B")),
-  op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, p.sign(10, up, down, end(1))); },
+  op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, under(p.sign(10, up, down, end(1)), p.word("LEFT"))); },
   op_cross: (p) => row(p.in("A"), p.known(spaced(p.text("×")), 3), p.in("B")),
   op_cross2: (p) => row(p.in("A"), p.known(spaced(row(p.text("×"), lowered(p.text("2", true), 8))), 3), p.in("B")),
   // the one matrix of both, and all products with the axes one after the other: ⊗ and ∘ as in Kolda and Bader 2009. The x of a x = b as in Julia
   op_kron: (p) => row(p.in("A"), p.known(spaced(p.text("⊗")), 3), p.in("B")),
-  op_outer: (p) => row(p.in("A"), p.known(spaced(p.text("∘")), 3), p.in("B")),
+  op_outer: (p) => row(p.in("A"), p.known(spaced(p.text("∘")), 3), under(p.in("B"), p.word("RIGHT"))),
   op_linearsolve: (p) => row(p.in("A"), p.known(spaced(p.text("\\")), 3), p.in("B")),
   // one place: M[i, j], as in Julia; and a copy with something else there
   op_at: (p) => row(p.in("A"), p.text("["), p.list(INDEX_AT, ","), p.text("]")),
@@ -254,6 +262,8 @@ function squared(p: Parts, b: Box): Box {
 }
 /** Lower, at its right. */
 const under = (b: Box, low: Box): Box => row(b, lowered(low, Math.max(6, b.down)));
+/** One below the other, both from the same edge. */
+const stacked = (top: Box, low: Box): Box => ({ w: Math.max(top.w, low.w), up: top.up, down: top.down + low.up + low.down, put: (x, axis) => { top.put(x, axis); low.put(x, axis + top.down + low.up); } });
 /** Round ones, as high as it is. */
 function brackets(p: Parts, b: Box): Box {
   const w = b.w + 14, bend = 5, side = (x: number, axis: number, to: number): string => `M ${x} ${axis - b.up + 2} q ${to * bend * 1.6} ${(b.up + b.down - 4) / 2} 0 ${b.up + b.down - 4}`;

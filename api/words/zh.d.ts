@@ -480,7 +480,11 @@ export declare const zh: {
         singular: string;
         directionless: string;
     };
-    warnNearlySingular: string;
+    warnUnsureOf: {
+        nearlySingular: string;
+        defective: string;
+    };
+    warnReshape: (has: string, places: number, size: string, wanted: number) => string;
     warnManyCondition: (got: string) => string;
     warnNobody: string;
     warnNoPicture: (got: string) => string;
@@ -1065,6 +1069,18 @@ export declare const zh: {
         op_norm: string;
         op_normalize: string;
         op_linearsolve: string;
+        op_diagonal: string;
+        op_eigenvalues: string;
+        op_eigenvectors: string;
+        op_singularvalues: string;
+        op_leftsingular: string;
+        op_rightsingular: string;
+        op_real: string;
+        op_imag: string;
+        op_modulus: string;
+        op_angle: string;
+        op_conj: string;
+        op_reshape: string;
         op_sum: string;
         op_product: string;
         data_setcell: string;
@@ -1118,6 +1134,8 @@ export declare const zh: {
     swapWho: string;
     /** What can be picked on a block. */
     logScale: (decades: number) => string;
+    /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
+    habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
         byPhase: string;
         inGray: string;
@@ -1346,7 +1364,6 @@ export declare const zh: {
         forEach: string;
         equations: string;
         complexNumber: string;
-        complexParts: string;
         table: string;
         sequence: string;
         oneVariable: string;
@@ -1368,6 +1385,7 @@ export declare const zh: {
         made: string;
         products: string;
         ofMatrix: string;
+        spectrum: string;
         special: string;
         tensors: string;
         counting: string;

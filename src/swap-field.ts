@@ -3,7 +3,7 @@
 // In the palette the group is one block, and picking another one there shows that.
 // Nothing of this is saved: a block is what its type says. created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
-import { type BlockState, EVERY, FOR, PACE, TO, isBranching, isLoop } from "./project.ts";
+import { type BlockState, EVERY, FOR, HABITS, PACE, TO, isBranching, isLoop } from "./project.ts";
 import { rewriteBranches } from "./branch-swap.ts";
 import { placeBeside } from "./procedure-swap.ts";
 import { SHELVES } from "./shelves.ts";
@@ -36,7 +36,7 @@ function nameOf(key: string): string {
   const args = argsOf(key), said = pieces(defs.get(key)!.message0).map((q) => {
     if (!isArg(q)) return { text: q.replace(/%%/g, "%").trim(), slot: false };
     const a = args[Number(q.slice(1)) - 1]!;
-    return a.menu === "sprites" ? { text: T.swapWho, slot: false } : { text: a.name !== PACE && ["input_value", "la_menu", "field_dropdown"].includes(a.type) ? "…" : "", slot: a.type === "input_value" };
+    return a.menu === "sprites" ? { text: T.swapWho, slot: false } : { text: a.name !== PACE && !(a.name! in (HABITS[key] ?? {})) && ["input_value", "la_menu", "field_dropdown"].includes(a.type) ? "…" : "", slot: a.type === "input_value" };
   }).filter((q) => q.text);
   while (said[0]?.slot) said.shift();
   while (said.at(-1)?.slot) said.pop();

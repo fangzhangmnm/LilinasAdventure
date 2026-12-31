@@ -43,6 +43,26 @@ add('inverse@near',near,near-1,near+1,near)
 for n in [3,4]:
     add(f'inverse@H{n}',*[1/(i+j+1) for i in range(n) for j in range(n)])
 
+# Eigenvalues and singular values against mpmath at two precisions.
+for key,x in dict(X=[0,1,1,0],general=[1,2,3,4],turn=[0,-1,1,0],shift=[0,0,1,1,0,0,0,1,0],jordan=[1,1,0,0,1,1,0,0,1],
+                  H4=samples['inverse@H4'],graded=[1,1e-6,1e-12,1e-6,1e-6,1e-12,1e-12,1e-12,1e-12]).items():
+    add('eigenvalues@'+key,*x)
+for key,x in dict(general=[1,2,3,4],near=samples['inverse@near'],H4=samples['inverse@H4'],graded=[1,1,1,1e-8,2e-8,3e-8,1e-16,3e-16,7e-16]).items():
+    add('singular@'+key,*x)
+def spectrum(name,x,precision):
+    with mp.workdps(precision):
+        n = isqrt(len(x))
+        A = mp.matrix([[mp.mpf(v) for v in x[i*n:i*n+n]] for i in range(n)])
+        if name=='singular':
+            return sorted((float(v) for v in mp.svd_r(A,compute_uv=False)),reverse=True)
+        # Exact zeros where the high-precision result is nothing but rounding.
+        values = [mp.chop(v,mp.mpf(10)**(-precision//4)) for v in mp.eig(A,left=False,right=False)]
+        order = sorted((float(mp.re(v)),float(mp.im(v))) for v in values)
+        return [v[0] for v in order]+[v[1] for v in order]
+def ordered(values):
+    order = sorted((float(v.real),float(v.imag)) for v in np.asarray(values,dtype=complex))
+    return [v[0] for v in order]+[v[1] for v in order]
+
 # How often a matrix is halved is asked of the program itself, so that the ideal column is of the same steps.
 half = json.loads(subprocess.check_output(['node','--input-type=module','-e',
     "import {halvings} from './src/tensor/linalg.ts'; import {nested} from './src/tensor/index.ts';"
@@ -115,6 +135,13 @@ for (key,x),j in zip(samples.items(),out,strict=True):
         square = np.array(x).reshape(isqrt(len(x)),-1)
         rows[key] = dict(x=x,ref=exact_inverse(x),julia=finite(map(float,j.split())),
                          numpy=inverted(np.linalg.inv,square),scipy=inverted(linalg.inv,square))
+        continue
+    if name in ('eigenvalues','singular'):
+        square = np.array(x).reshape(isqrt(len(x)),-1)
+        ref = spectrum(name,x,80)
+        assert ref == spectrum(name,x,120), key
+        f = (lambda m:ordered(m.eigvals(square))) if name=='eigenvalues' else (lambda m:(np.linalg.svd(square,compute_uv=False) if m is np.linalg else linalg.svdvals(square)).tolist())
+        rows[key] = dict(x=x,ref=ref,julia=list(map(float,j.split())),numpy=f(np.linalg),scipy=f(linalg))
         continue
     ref,s,rel = high(name,x,650 if name=='matrix' else 180,half.get(key))
     check,_,other = high(name,x,560 if name=='matrix' else 100,half.get(key))

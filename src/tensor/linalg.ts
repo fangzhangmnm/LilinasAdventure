@@ -10,11 +10,18 @@ import { abs, add, conj, max, mul, sub, sum } from "./elementwise.ts";
 import { matmul } from "./contract.ts";
 
 /** How many rows and columns it has. */
-function side(x: Value): number {
+export function side(x: Value): number {
   const shape = shapeOf(x), rank = shape.length, [n, m] = [shape[rank - 2], shape[rank - 1]];
   if (n === undefined || m === undefined) throw new ShapeError(`A square matrix has two axes, and [${shape}] has ${rank}`);
   if (n !== m) throw new ShapeError(`[${shape}] is not square: ${n} rows and ${m} columns`, [{ operand: 0, axis: rank - 2, length: n }, { operand: 0, axis: rank - 1, length: m }]);
   return n;
+}
+/** The numbers of a vector down the diagonal, and 0 beside it. The vector is the last axis. */
+export function diagonal(v: Value): Value {
+  const shape = shapeOf(v), n = shape.at(-1);
+  if (n === undefined) throw new ShapeError("A number is no vector: it has no axis to go along");
+  const spread = (from: Float64Array): Float64Array => { const to = new Float64Array(from.length * n); from.forEach((x, k) => { to[k * n + (k % n)] = x; }); return to; };
+  return value(spread(copied(re(v))), spread(copied(im(v))), [...shape, n], isComplex(v));
 }
 /** Transposed and conjugated: the inverse of a unitary one. */
 export const adjoint = (x: Value): Value => conj(transpose(x));
@@ -65,7 +72,7 @@ const joined = (a: Fine, b: Fine): Fine => [plus(a[0], b[0]), plus(a[1], b[1])],
 /** By x + iy. */
 const by = (a: Fine, x: number, y: number): Fine => (y === 0 ? [times(a[0], x), times(a[1], x)] : [minus(times(a[0], x), times(a[1], y)), plus(times(a[0], y), times(a[1], x))]);
 /** Two raised to this brings the largest of them to about 1. */
-function evening(...parts: readonly Float64Array[]): number {
+export function evening(...parts: readonly Float64Array[]): number {
   const most = parts.reduce((m, x) => x.reduce((q, v) => Math.max(q, Math.abs(v)), m), 0);
   return most > 0 && most < Infinity ? 2 ** -Math.max(-1000, Math.floor(M.log2(most))) : 1;
 }

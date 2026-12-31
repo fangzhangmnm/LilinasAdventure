@@ -193,6 +193,34 @@ test("up to three rows, what is nearly nothing is still right", () => {
   assert.ok(T.condition(hard, T.inverse(hard)) > 2 ** 52); assert.equal(T.condition(I, I), 1);
   same(T.kron(nested([1, 2]), nested([3, 4])), nested([3, 4, 6, 8])); wrong(() => T.kron(nested([1, 2]), I));
 });
+test("eigenvalues and eigenvectors: what the matrix does to each is to make it longer", () => {
+  for (const [m, isComplex] of [[X, false], [Y, true], [Z, false]]) { const { values, vectors } = T.eigen(m); assert.deepEqual(T.flat(values), [-1, 1]); assert.equal(T.isComplex(values), false); assert.equal(T.isComplex(vectors), isComplex); }
+  assert.deepEqual(T.flat(T.eigen(nested([[2, 1], [0, 1]])).values), [1, 2], "from the smallest, as Julia has them; NumPy leaves them as they come");
+  { const { values } = T.eigen(nested([[0, -1], [1, 0]])); assert.deepEqual(T.flat(values), [complex(0, -1), i], "the real part first, then the imaginary one"); }
+  for (let k = 0; k < 60; k++) {
+    const n = 1 + (k % 7), isComplex = k % 2 === 1, kind = k % 3, a = some([n, n], isComplex), m = kind === 0 ? a : kind === 1 ? plus(a, T.adjoint(a)) : T.tabulate([n, n], (r, c) => (r > c ? 0 : Math.round(random())));
+    const { values, vectors } = T.eigen(m), size = T.norm(m) || 1, all = T.flat(values).map((z) => (typeof z === "number" ? complex(z, 0) : z));
+    assert.ok(T.norm(T.sub(T.matmul(m, vectors), T.matmul(vectors, T.diagonal(values)))) <= 1e-13 * size, `${JSON.stringify(rows(m))}`);
+    for (let c = 0; c < n; c++) near(T.norm(T.slice(vectors, [null, c])), 1);
+    all.forEach((z, c) => c && assert.ok(all[c - 1].re < z.re || (all[c - 1].re === z.re && all[c - 1].im <= z.im)));
+    if (kind === 1) { assert.equal(T.isComplex(values), false); near(T.matmul(T.adjoint(vectors), vectors), T.identity(n)); }
+    if (!isComplex) for (const z of all) assert.ok(all.some((w) => w.re === z.re && w.im === -z.im), "of a real matrix they come in exact pairs");
+  }
+  { const { values, vectors } = T.eigen(T.stack([X, Z], 0)); assert.deepEqual([shapeOf(values), shapeOf(vectors)], [[2, 2], [2, 2, 2]]); same(T.slice(vectors, [0, null, null]), T.eigen(X).vectors); }
+  assert.ok(T.flat(T.eigen(nested([[NaN, 1], [1, 2]])).values).every(Number.isNaN)); wrong(() => T.eigen(nested([[1, 2, 3], [4, 5, 6]])));
+});
+test("singular values: the matrix again out of the three, and small ones that are right", () => {
+  for (let k = 0; k < 60; k++) {
+    const m = 1 + (k % 5), n = 1 + (k % 7), few = Math.min(m, n), a = k % 4 === 3 ? T.matmul(some([m, 1], true), some([1, n], true)) : some([m, n], k % 2 === 1), { values, left, right } = T.svd(a), all = T.flat(values);
+    assert.deepEqual([shapeOf(values), shapeOf(left), shapeOf(right)], [[few], [m, few], [n, few]]);
+    assert.ok(T.norm(T.sub(a, T.matmul(T.matmul(left, T.diagonal(values)), T.adjoint(right)))) <= 1e-13 * T.norm(a));
+    near(T.matmul(T.adjoint(left), left), T.identity(few)); near(T.matmul(T.adjoint(right), right), T.identity(few));
+    all.forEach((v, c) => assert.ok(v >= 0 && (!c || v <= all[c - 1]), "from the largest"));
+  }
+  const n = 2 ** 27; assert.deepEqual(T.flat(T.svd(nested([[n, n - 1], [n + 1, n]])).values), [2 * n, 1 / (2 * n)]);
+  assert.equal(T.at(T.svd(nested([[1, 2], [2, 4]])).values, [1]), 0, "no inverse, so nothing at all"); assert.deepEqual(T.flat(T.svd(nested([[0, 0], [0, 0]])).values), [0, 0]);
+  near(T.at(T.svd(nested([[1, 1], [1e-20, -1e-20]])).values, [1]), Math.SQRT2 * 1e-20, 1e-15);
+});
 test("the exponential of a matrix that is large only beside the diagonal", () => {
   for (const t of [2 ** 30, 2 ** 60, 1e100]) { same(T.expm(nested([[1, t], [0, 1]])), nested([[Math.E, Math.E * t], [0, Math.E]])); same(T.expm(nested([[1, 0], [t, 1]])), nested([[Math.E, 0], [Math.E * t, Math.E]])); }
   same(T.expm(nested([[0, 2 ** 60], [0, 0]])), nested([[1, 2 ** 60], [0, 1]]));

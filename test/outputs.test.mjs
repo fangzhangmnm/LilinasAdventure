@@ -7,7 +7,8 @@ import { makeMask } from "../src/geometry.ts";
 import { SEVERAL, outsOf } from "../src/outputs.ts";
 import { draftOf, fromBlocks, toProcedure } from "../src/procedure-rewrite.ts";
 import { parseProject, walkBlocks, writeProject } from "../src/project.ts";
-import { flat, fromFlat, fromParts, isComplex, largest, matmul, mul, norm, sub } from "../src/tensor/index.ts";
+import { TOGETHER } from "../src/many.ts";
+import { diagonal, flat, fromFlat, fromParts, isComplex, largest, matmul, mul, norm, sub } from "../src/tensor/index.ts";
 import { Vm } from "../src/vm.ts";
 import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
@@ -90,7 +91,7 @@ test("a decomposition: three outputs of the one that was worked out, whatever is
   // for tests alone, by the way every block takes that goes by its numbers only: A = [3i 0; 0 1; 0 0] in two ways that are as good, taken in turns, so that two that were not worked out together do not go together
   const c = (shape, re, im = re.map(() => 0)) => fromParts(shape, re, im), A = c([3, 2], [0, 0, 0, 1, 0, 0], [3, 0, 0, 0, 0, 0]), U = [0, 0, 0, 1, 0, 0], s = fromFlat([2], [3, 1]);
   const both = [[c([3, 2], U, [1, 0, 0, 0, 0, 0]), s, c([2, 2], [1, 0, 0, 1])], [c([3, 2], U, [-1, 0, 0, 0, 0, 0]), s, c([2, 2], [-1, 0, 0, 1])]];
-  let times = 0; SEVERAL.set("test_svd", { outs: [{ name: "U" }, { name: "s" }, { name: "Vh" }], takes: ["A"], asks: "matrix", run: () => both[times++ % 2] }); t.after(() => SEVERAL.delete("test_svd"));
+  let times = 0; SEVERAL.set("test_svd", { outs: [{ name: "U" }, { name: "s" }, { name: "Vh" }] }); TOGETHER.set("test_svd", { takes: ["A"], asks: "matrix", run: () => both[times++ % 2] }); t.after(() => { SEVERAL.delete("test_svd"); TOGETHER.delete("test_svd"); });
   const svd = (name) => block("test_svd", { A: named("log") }, {}, { outs: Object.fromEntries(["U", "s", "Vh"].map((q) => [q, `${name}.${q}`])) });
   const off = (u, sv, v) => norm(sub(matmul(mul(u, sv), v), A)), go = (...bs) => { times = 0; const vm = make([flag(...bs)]); vm.variables.get("log").value = A; vm.greenFlag(); vm.tick(); assert.deepEqual(vm.heard, []); return vm; };
   assert.equal(norm(sub(A, A)), 0); assert.ok(isComplex(flat(A)[0]));
@@ -100,7 +101,17 @@ test("a decomposition: three outputs of the one that was worked out, whatever is
   vm = go(svd("one"), svd("two"), set("r", out("two.Vh")), set("p", out("one.U")), set("q", out("two.U"))); assert.equal(times, 2);
   near(off(of(vm, "q"), s, of(vm, "r")), 0); near(off(of(vm, "p"), s, of(vm, "r")), 6);
   // what it cannot take is said once, and there is no result
-  vm = make([flag(svd("one"), set("p", out("one.U")))]); vm.variables.get("log").value = "abc"; times = 0; SEVERAL.get("test_svd").run = () => { times++; return both[0]; }; vm.greenFlag(); vm.tick(); assert.ok(vm.heard.length >= 1);
+  vm = make([flag(svd("one"), set("p", out("one.U")))]); vm.variables.get("log").value = "abc"; times = 0; TOGETHER.get("test_svd").run = () => { times++; return both[0]; }; vm.greenFlag(); vm.tick(); assert.ok(vm.heard.length >= 1);
+});
+
+test("the decompositions, by the kernels there are: what comes out of one goes together, whichever order its one menu says", () => {
+  const c = (shape, re, im) => fromParts(shape, re, im), A = c([3, 2], [0, 0, 0, 1, 0, 0], [3, 0, 0, 0, 0, 0]), H = c([2, 2], [2, 0, 0, -3], [0, -1, 1, 0]);
+  const made = (type, names, fields, x) => { const vm = make([flag(block(type, { A: named("log") }, fields, { outs: Object.fromEntries(names.map((q) => [q, `o.${q}`])) }), ...names.map((q, i) => set("pqr"[i], out(`o.${q}`))))]); vm.variables.get("log").value = x; vm.greenFlag(); vm.tick(); return [...names.map((_, i) => of(vm, "pqr"[i])), vm]; };
+  for (const SORT of ["descending", "ascending"]) { const [u, s, vh, vm] = made("linear_svd", ["u", "s", "vh"], { SORT }, A); assert.deepEqual(vm.heard, []); near(norm(sub(matmul(mul(u, s), vh), A)), 0); const [a, b] = flat(s); near(a, SORT === "ascending" ? 1 : 3); near(b, SORT === "ascending" ? 3 : 1); }
+  for (const ORDER of ["ascending", "descending", "magnitude"]) for (const SCALE of ["unit", "largest"]) { const [d, v, vm] = made("linear_eigen", ["values", "vectors"], { ORDER, SCALE }, H); assert.deepEqual(vm.heard, []); near(norm(sub(matmul(H, v), matmul(v, diagonal(d)))), 0); }
+  const [, , twice] = made("linear_eigen", ["values", "vectors"], {}, fromFlat([2, 2], [1, 1, 0, 1])); assert.equal(twice.heard.length, 1); assert.match(twice.heard[0], /不够数/);
+  const [none, , long] = made("linear_eigen", ["values", "vectors"], {}, A); assert.ok(Number.isNaN(none)); assert.equal(long.heard.length, 1); assert.match(long.heard[0], /行数和列数一样/);
+  assert.deepEqual(flat(made("linear_svd", ["u", "s", "vh"], {}, A)[1]).map(Math.round), [3, 1], "where the file says nothing, from the largest");
 });
 
 test("the file: every output has an id of its own; the piece in a custom block that is made of the rest is a parameter", async () => {
