@@ -102,7 +102,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const r = await locator.boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, 60);
   };
   /** Opens the window with the looks, picks one and shuts it again. */
-  const look = async (key, value) => { await tap(page.locator("#view")); await tap(page.locator(`.pick[data-key="${key}"] [data-value="${value}"]`)); await tap(page.locator(".axes-window .close")); };
+  const look = async (key, value) => { await tap(page.locator("#view")); await tap(page.locator(`.pick[data-key="${key}"] [data-value="${value}"]`)); await tap(page.locator(".view-window .close")); };
   /** A spot on the coloured part of a block, near its top left corner. */
   const grip = (type, where, nth = 0) => page.evaluate(([t, w, n]) => {
     const path = document.querySelectorAll(`${w} .${t} > .blocklyPath`)[n];
@@ -1828,6 +1828,12 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await roles("row", 0); await roles("column", 1); assert.equal((await result()).length, 64); await tap(panel.locator(".value-looks .btn").nth(1)); assert.deepEqual(await panel.locator("canvas").evaluate((c) => [c.width, c.height]), [64, 32]); assert.equal(await said(), `[3, 13, 2, 5] = ${number(3, 13, 2, 5)}`);
     { const r = await panel.locator(".value-dots").boundingBox(); await page.screenshot({ path: `tmp/tensors-four-pixels-${how}.png` }); await hand.press({ x: r.x + (20.5 / 64) * r.width, y: r.y + (7.5 / 32) * r.height }); assert.equal(await said(), `[7, 20, 2, 5] = ${number(7, 20, 2, 5)}`); const m = { x: r.x + r.width * 0.7, y: r.y + r.height / 2 }; await hand.drag(m, { x: m.x - 90, y: m.y }); const [, a, b] = /\[7, 20, (\d), (\d)\]/.exec(await said()); assert.equal(Number(a) + Number(b), 8, "a swipe turns the page"); }
     await shut();
+
+    // the example: a table of spins, and one of them turned over in a copy
+    await openText(await readFile(new URL("../experiments/tables/large.json", import.meta.url), "utf8")); await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(900); await page.screenshot({ path: `tmp/tensors-example-${how}.png` });
+    const held = async (n) => { await tap(on(".data_board > .la-value").nth(n)); await page.waitForTimeout(300); const q = await result(); await shut(); return q; };
+    await tap(page.locator("#flag")); await page.waitForTimeout(700);
+    { const [M, Trial] = [await held(0), await held(1)]; assert.equal(M.length, 64); assert.ok(M.every((x) => Math.abs(Number(x)) === 1)); assert.equal(M.filter((x, i) => x !== Trial[i]).length, 1); }
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

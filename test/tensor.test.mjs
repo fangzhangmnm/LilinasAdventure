@@ -48,6 +48,38 @@ test("functions of complex numbers", () => {
   same(T.pow(i, 2), -1); same(T.pow(complex(0, 0), 0), 1); same(T.tanh(complex(500, 1)), complex(1, 0));
   near(T.pow(i, i), complex(Math.exp(-Math.PI / 2), 0));
 });
+// ---- how complex numbers lie: re and im next to each other, as ComplexF64 in Julia ----------------------------------------
+const rowMajor = (shape) => shape.map((_, d) => shape.slice(d + 1).reduce((n, k) => n * k, 1));
+/** The numbers as they lie in memory, after making sure that they lie like that. */
+function pairs(z) {
+  assert.ok(T.isComplex(z)); assert.equal(z.re.data, z.im.data); assert.equal(z.im.offset - z.re.offset, 1);
+  for (const part of [z.re, z.im]) z.re.shape.forEach((n, d) => { if (n > 1) assert.equal(part.strides[d], 2 * rowMajor(z.re.shape)[d]); });
+  return [...z.re.data];
+}
+test("a new complex tensor lies as in Julia, however it was made", () => {
+  const z = T.complex, split = () => z(T.nested([1, 3]), T.nested([2, 4])), v = T.fromFlat([2], [z(1, 2), z(3, 4)]), m = T.tabulate([2, 3], (i, j) => z(i, j)), sq = T.nested([[z(2, 1), 1], [0, z(1, -1)]]);
+  assert.deepEqual(pairs(v), [1, 2, 3, 4]);
+  assert.deepEqual(pairs(T.add(v, 1)), [2, 2, 4, 4]); assert.deepEqual(pairs(T.add(split(), split())), [2, 4, 6, 8], "out of two that lie apart as well");
+  assert.deepEqual(pairs(T.mul(v, v)), [-3, 4, -7, 24]); assert.deepEqual(pairs(T.mul(v, 2)), [2, 4, 6, 8]); assert.deepEqual(pairs(T.conj(v)), [1, -2, 3, -4]); assert.deepEqual(pairs(T.neg(v)), [-1, -2, -3, -4]);
+  assert.deepEqual(pairs(T.matmul(T.identity(2), T.reshape(v, [2, 1]))), [1, 2, 3, 4]); assert.deepEqual(pairs(T.matmul(sq, sq)), [3, 4, 3, 0, 0, 0, 0, -2]);
+  assert.deepEqual(pairs(T.concat([v, T.nested([5])], 0)), [1, 2, 3, 4, 5, 0]); assert.deepEqual(pairs(T.replaced(v, [1], 7)), [1, 2, 7, 0]); assert.deepEqual(pairs(T.replaced(T.nested([1, 2]), [0], z(0, 1))), [0, 1, 2, 0]);
+  assert.deepEqual(pairs(T.scattered([3], z(0, 1), [[[1], 5]])), [0, 1, 5, 0, 0, 1]); assert.deepEqual(pairs(T.fromParts([2], [1, 3], [2, 4])), [1, 2, 3, 4]);
+  assert.deepEqual(pairs(T.sum(m, 0)), [1, 0, 1, 2, 1, 4]); assert.equal(pairs(T.mean(m, 1)).length, 4); assert.equal(pairs(T.reshape(T.transpose(m), [6])).length, 12);
+  for (const made of [T.div(m, z(0, 2)), T.div(m, 2), T.exp(m), T.pow(m, 2), T.outer(v, v), T.kron(sq, sq), T.inverse(sq), T.solve(sq, T.nested([1, 2])), T.expm(sq), T.normalize(m), T.stack([v, v], 0), T.adjoint(T.add(m, 0)) && T.add(T.adjoint(m), 0)]) pairs(made);
+  // the parts, and every other look, are in the same memory, and other shapes need no copy
+  const t = T.slice(T.transpose(m), [{ from: 1, count: 2 }, null]); for (const look of [t, T.reshape(m, [3, 2]), T.stretch(m, [4, 2, 3])]) assert.ok(T.re(look).data === m.re.data && T.im(look).data === m.re.data);
+  const sent = T.revived(structuredClone(m)); assert.deepEqual(pairs(sent), pairs(m)); assert.ok(T.isEqual(sent, m));
+});
+test("how they lie changes nothing: against two that lie apart", () => {
+  const z = T.complex, rnd = (k) => ((k * 7919) % 23) - 11, cells = [...Array(6).keys()], xs = cells.map(rnd), ys = cells.map((k) => rnd(k + 40));
+  const near = T.fromParts([2, 3], xs, ys), apart = z(T.fromFlat([2, 3], xs), T.fromFlat([2, 3], ys)); assert.notEqual(apart.re.data, apart.im.data);
+  const looks = [(x) => x, (x) => T.slice(T.transpose(x), [{ from: 1, count: 2 }, null]), (x) => T.slice(x, [1, { from: 2, count: 2, step: -1 }])];
+  for (const f of [...looks, ...looks.flatMap((l) => [(x) => T.conj(l(x)), (x) => T.mul(l(x), l(x)), (x) => T.sum(l(x), 0), (x) => T.exp(l(x)), (x) => T.reshape(l(x), [T.flat(l(x)).length])]), (x) => T.matmul(x, T.adjoint(x)), (x) => T.matmul(T.transpose(x), x)]) assert.ok(T.isSame(f(near), f(apart)));
+  assert.deepEqual([T.flat(near).map(T.re), T.flat(near).map(T.im)], [xs, ys]);
+  const v = T.fromFlat([2], [z(1, 2), z(3, 4)]), Y = T.nested([[0, z(0, -1)], [z(0, 1), 0]]);
+  assert.equal(T.re(T.dot(v, v)), 30); assert.ok(T.isEqual(T.matmul(Y, Y), T.identity(2))); assert.ok(T.isComplex(T.matmul(Y, Y)), "it stays complex, though every im is 0"); assert.deepEqual(pairs(T.matmul(Y, Y)), [1, 0, 0, 0, 0, 0, 1, 0]);
+});
+
 test("a view is a value: what it was taken from and it never change each other", () => {
   const a = nested([[1, 2, 3], [4, 5, 6]]), t = T.transpose(a);
   assert.deepEqual(rows(t), [[1, 4], [2, 5], [3, 6]]);

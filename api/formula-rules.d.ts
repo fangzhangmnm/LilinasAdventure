@@ -1,5 +1,7 @@
 /** Which sockets are written small, and with them all that is in there. */
 export declare const SMALL: Readonly<Record<string, readonly string[]>>;
+/** A name that ends in _ stands for all that begin like it. */
+export declare const isSmall: (type: string, input: string) => boolean;
 /** How firmly a value holds together, from a comparison to something that is closed by its own signs. */
 export declare const HOLDS: Readonly<Record<string, number>>;
 /** What a socket asks for: less than that is put in brackets. Those that are not here stand apart from everything, as what is over a line does. */

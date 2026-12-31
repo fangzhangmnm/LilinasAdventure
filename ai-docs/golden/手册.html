@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- 由手册.gen.mjs 生成，请修改模板或注册表。 -->
-<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。按 v0.2.135 的固定积木入口制作的独立讨论样稿。 -->
+<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。按 v0.2.137 的固定积木入口制作的独立讨论样稿。 -->
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -26,13 +26,13 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 .probeNest{background:#128674;border-radius:18px}.probeTree button{border:0;border-radius:14px;padding:5px 10px;color:white;background:transparent;min-height:40px;font-size:17px}.probeTree .atom{background:#effbf5;color:#064b40;font-size:21px;min-width:52px}
 .probeTree .selected,.probeTree.selected{outline:3px solid #ec992b;outline-offset:1px}.probeArea{display:grid;gap:13px;margin:17px 0 0}.probeResults{display:flex;gap:10px;flex-wrap:wrap}.probeBox{flex:1 1 180px;background:white;border:1px solid #afc7d0;border-radius:12px;padding:12px;min-width:0;overflow:auto}.probeBox small{display:block;font-size:13px;color:#506579}.probeBox .matrix{margin:13px auto}.probeBox strong{color:#056655}.probeBox.frozen{background:#f0f3f7}.probeBox.frozen strong{color:#41566e}.probeBox button{min-height:32px;font-size:13px}
 </style>
-<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>积木列表</button><button>语言特性</button><button>试积木</button></nav><div class="small">v0.2.135 · 独立样稿，不改作品</div></header>
+<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>积木列表</button><button>语言特性</button><button>试积木</button></nav><div class="small">v0.2.137 · 独立样稿，不改作品</div></header>
 <div id="maps" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 2609" width="1620" height="2609" role="img" aria-label="积木列表" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
 <title>积木列表</title><desc>和程序的积木栏逐个展位对过。已拿掉：停止全部脚本、停止所有声音、滑行到、移到随机位置、重复直到（换成 while 和 do until）。旧作品里的照样能跑。</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 手册.gen.mjs -->
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.135    ·    01 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.137    ·    01 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
 <text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
@@ -1238,7 +1238,7 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">语言特性</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">控制、值、消息和作用域放在一起读。下方区分仓主决定、当前实现和手册试验。</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.135    ·    02 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.137    ·    02 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="781" height="35" rx="4" fill="#215da4" stroke="none"/>
 <text x="34" y="92" font-size="19" fill="white" font-weight="700" text-anchor="start">语言核心   /   写下什么，按什么顺序做</text>
@@ -1836,7 +1836,7 @@ function paintExample(){
   if(s.lost&&!s.values['步数'])root.append(el('p',s.lost+' 的来源已消失。移动的步数槽留空，其余积木保留。','hint'))
  }
  $('explain').textContent=(local.length?'试案。把移动步数的「手填」改成接入 '+local.join(' 或 ')+'，再改成「一直重复」。局部名字只在本循环体内有来源。':item.hint||g.note);
- $('info').textContent=item.lab?'手册试算 · 尚未接入编辑器':(item.code.startsWith('plan:')?'循环语法试案 · v0.2.135 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
+ $('info').textContent=item.lab?'手册试算 · 尚未接入编辑器':(item.code.startsWith('plan:')?'循环语法试案 · v0.2.137 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
  $('why').textContent=cfg[0]+'  ·  '+cfg[2];$('desc').textContent=cfg[3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'')
 }
 function render(){paintShelf();paintExample()}

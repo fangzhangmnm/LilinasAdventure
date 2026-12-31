@@ -1,9 +1,9 @@
-import { type OfOne, type OfTwo, type Real, type Value } from "./tensor.ts";
+import { type Make, type OfOne, type OfTwo, type Real, type Value } from "./tensor.ts";
 /** f of the elements that stand in the same place. */
-export declare function map(f: (...x: number[]) => number, ...xs: readonly Real[]): Real;
+export declare const map: (f: (...x: number[]) => number, ...xs: readonly Real[]) => Real;
 export declare const add: OfTwo<[]>, sub: OfTwo<[]>;
 /** For every kind of product: written for real values, with this it is for complex ones as well. */
-export declare const product: <A extends unknown[]>(f: (a: Real, b: Real, ...rest: A) => Real) => OfTwo<A>;
+export declare const product: <A extends unknown[]>(f: (make: Make, a: Real, b: Real, ...rest: A) => Real) => OfTwo<A>;
 /** Element by element. The product of matrices is `matmul`. */
 export declare const mul: OfTwo<[]>;
 export declare const div: OfTwo;
@@ -22,7 +22,7 @@ export declare const sinh: OfOne<[]>, cosh: OfOne<[]>, tanh: OfOne<[]>;
 /** One axis or several; nothing said: all of them. */
 export type Axes = number | readonly number[];
 /** From `start` on, f takes in one element after the other. The axes it goes along are gone afterwards. */
-export declare function reduce(f: (all: number, x: number) => number, start: number, x: Real, axes?: Axes): Real;
+export declare const reduce: (f: (all: number, x: number) => number, start: number, x: Real, axes?: Axes) => Real;
 export declare const sum: OfOne<[axes?: Axes | undefined]>;
 export declare const mean: OfOne<[axes?: Axes | undefined]>;
 /** Of nothing at all: -Infinity and Infinity. */

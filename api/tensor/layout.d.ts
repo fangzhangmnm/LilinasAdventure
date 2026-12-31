@@ -21,8 +21,8 @@ export declare const sizeOf: (shape: Shape) => number;
 export declare function rowMajor(shape: Shape): number[];
 export declare function checkShape(shape: Shape): void;
 export declare function checkAxis(axis: number, rank: number): void;
-/** Without a gap and in order: read on from the offset and there is every element. */
-export declare function isPacked({ shape, strides }: Layout): boolean;
+/** In order and equally far apart: read on from the offset, every so many, and there is every element. How many that is; null: they do not lie like that. 1: without a gap; 2: half of a complex one (`pair` in tensor.ts). */
+export declare function spacing({ shape, strides }: Layout): number | null;
 /** What to keep of one axis. A number: only that index, and the axis is gone. from, count, step: so many of them, every step-th (below 0: backwards), and the
     axis stays, even with one left on it. null: all of it. */
 export type Cut = number | {

@@ -14,6 +14,8 @@ type Go = (was: Memory | null, x: readonly number[], dt: number, chance: () => n
 };
 /** Those of one field stand in one menu. */
 export declare const FIELDS: readonly ["control", "filter", "memory", "source", "system"];
+/** Normally distributed, around 0 with a spread of 1. */
+export declare const normal: (chance: () => number) => number;
 /** The names, and those of the inputs, are written in files. */
 export declare const TIMED: {
     /** The integral is of ki times the error, so that turning ki does not make it jump. */

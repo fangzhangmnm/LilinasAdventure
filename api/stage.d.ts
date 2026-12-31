@@ -1,5 +1,5 @@
 import { type Point } from "./geometry.ts";
-import type { Pen, Sheet } from "./canvas.ts";
+import { type Pen, type Sheet } from "./canvas.ts";
 import type { Touch } from "./game-talk.ts";
 import type { Variable } from "./project.ts";
 import { type Eye } from "./stage-eye.ts";

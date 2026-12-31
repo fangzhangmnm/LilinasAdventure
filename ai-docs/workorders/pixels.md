@@ -98,7 +98,7 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 
 ## 收工记录
 
-> Claude Code · 2026-12-31（美东）。第 1 至 4 刀一起做的，作品格式 1.53.0。
+> Claude Code · 2026-12-31（美东）。第 1 至 4 刀一起做的，v0.2.137，作品格式 1.53.0。
 
 - 代码：[table-picture.ts](../../src/table-picture.ts) 只算，配色用张量那边的 [tensor-colours.ts](../../src/tensor-colours.ts)。怎么走见[操作路径](../20261225-pipelines.md)的「用数表当造型」「存成造型」「造型的像素」三行。
 - 积木三块，都在「外观」：用数表当造型、同一块带「上限」、造型的像素。前两块在一个下拉框里换。Log 可选 2、3、4、6、8 个数量级。
@@ -107,4 +107,4 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 - 存成造型：存的是打开那一页时看见的那一张。游戏接着跑，不影响它。看着某只克隆体时存的是它的。
 - 半透明的像素经过画布，读出来和原图可能差一点。不透明的一样。
 
-**测试。** 快档 375 项全过。界面 pixels、ipad、pc 过，都是合进 main 之前在分支上跑的，只有 Chromium。
+**测试。** 合进 v0.2.136 以后：快档 377 项，界面 pixels、tensors、ipad、pc 全过。只有 Chromium。推后在后台补 game、spawn、collision、stage、player、board、scene、find、apart。
