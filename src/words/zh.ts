@@ -713,7 +713,7 @@ export const zh = {
     system_vanderpol: "Van der Pol 振子 非线性 μ %1 外力 %2",
     system_predation: "猎物和捕食者 猎物增长率 %1 捕食率 %2 捕食者死亡率 %3 转化率 %4 猎物起始 %5 捕食者起始 %6",
     system_epidemic: "SIR 传染 感染率 %1 康复率 %2 起始比例 %3",
-    plot_step: "%1 步进 横 %2", plot_clear: "%1 清零",
+    plot_step: "步进 %1 横 %2", plot_clear: "清零 %1",
     system_rlc: "RLC 电路 电源 V %1 电阻 Ω %2 电感 H %3 电容 F %4",
     system_pll: "锁相环 x %1 中心频率 Hz %2 带宽 Hz %3",
     system_lockin: "锁定放大 x %1 参考频率 Hz %2 时间常数 秒 %3 相位 %4",

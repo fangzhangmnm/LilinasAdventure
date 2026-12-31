@@ -692,7 +692,7 @@ export const en: Words = {
     system_vanderpol: "Van der Pol oscillator nonlinearity μ %1 drive %2",
     system_predation: "prey and predators prey growth rate %1 predation rate %2 predator death rate %3 conversion %4 prey at the start %5 predators at the start %6",
     system_epidemic: "SIR epidemic infection rate %1 recovery rate %2 share at the start %3",
-    plot_step: "%1 step across %2", plot_clear: "%1 clear",
+    plot_step: "step %1 across %2", plot_clear: "clear %1",
     system_rlc: "RLC circuit source V %1 resistance Ω %2 inductance H %3 capacitance F %4",
     system_pll: "phase-locked loop x %1 center frequency Hz %2 bandwidth Hz %3",
     system_lockin: "lock-in amplifier x %1 reference frequency Hz %2 time constant seconds %3 phase %4",

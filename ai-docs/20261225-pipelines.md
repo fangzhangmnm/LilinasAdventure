@@ -89,7 +89,10 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拖示波器的右下角 | `scope-blocks.ts` 的屏先接手 → 边拖边排 → 松手一个 `mutation` 事件，存进 `extraState.width`、`height`，一步撤销。「高级」折叠走同一种事件 |
 | 往示波器里放变量、拿出来 | 六个输入一直都在，`lay()` 只让有东西的和第一个空的看得见。不另记一份，所以撤销只有拖积木那一步 |
 | 点示波器边上的数 | `setUpScopes()` 认出按在哪一边 → `goOn()` 换 `SECONDS` 或 `RANGE`、`LOW`、`HIGH` 这几个字段，一步撤销 |
-| 绿旗、全部停下时的示波器 | `app.ts` → `editor.playScopes()`：绿旗清空重画，停下就定格 |
+| 绿旗、全部停下时的示波器 | `app.ts` → `editor.playScopes()`：绿旗清空重画，停下就定格。手动画图停下不算定格，点都还在，还能接着点「步进」；看的是克隆体就定格，它已经没了 |
+| 手动画图：脚本走到「步进」「清零」 | `vm.ts` 走到 `plot_step` 当场求横槽和各条纵槽，各一次 → 加进这个实例自己的 `Plot`（`plot.ts`），看不看都加 → 一帧走完 `game-host.ts` 的 `Teller` 只挑眼前那一只新添的行，跟着这一帧的状态送过来 → `feedScopes()` 抄进页面那一份 → `paintScopes()`。随这一帧添的行数涨，最后留 7200 行。清零是换一个空的 `Plot`。换一只看、停住以后继续，整份重发一次 |
+| 手动画图：人点「步进」「清零」 | `scopes.press`（`app.ts`）→ 命令 `pressPlot` → `vm.pressPlot()` 在眼前那一只身上读面板接着的数，读一次，然后和上一行走同一条路。手动画图的面板不在每拍要读的名单里 |
+| 从示波器上拖「步进」「清零」 | `scope-blocks.ts ButtonDrag` 认出按在哪个按钮上 → `pieceOver()` 铸一块 `plot_step` 或 `plot_clear`，带上那台的 `plot` 身份 → 照常拖。动物由 `nameDummies()` 画，来源不在就是「?」。整组复制在 `freshCopy()` 换新身份，单独复制的仍指原来那台 |
 | 换「随时间」那类积木的菜单 | 和响应曲线同一套（`curve-blocks.ts`）：同名的槽留着，没有的拿掉，一步撤销。有哪些、各有哪些槽，只写在 `timed.ts` 的 `TIMED` |
 | 常量板：新建、改数、改名、删 | 和变量板同一套（`board-blocks.ts`，`forConstants()` 分叉）。新建 = Blockly 变量表里类型为 `constant` 的一项 → `app.ts variables()` 记成 `constant: true`。改数 = `boards.edit()` 只收数，写进 `Variable.value`，各只实例都读这一格。改名、删走 `rename()`、`remove()`：在用就不删，移到第一处 |
 | 导入、移除导入全局变量 | 导入板上按「导入」或名字的菜单 → `change()` 改 `extraState.cells`，一个 `mutation` 事件。移除时 `dropImport()` 先数这份脚本里的 `data_get`，有用处就不动，点亮并移到眼前 |

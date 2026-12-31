@@ -15,12 +15,13 @@ import { renewProcedures } from "./procedures.ts";
 import { AXIS_NAME, type BlockState, FORMULA, FROM, INDEX_BLOCK, LETTERED, SCOPE, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
 
-type Sum = Blockly.BlockSvg & Giver & { index?: string; number?: number };
+/** An oscilloscope has it with the rest of what it is. */
+type Sum = Blockly.BlockSvg & Giver & { index?: string; number?: number; shape?: { number?: number } };
 type Index = Blockly.BlockSvg & Piece & { index?: string };
 
 /** The numbers of those that have no name now. */
 export const numbersOn = (ws: Blockly.Workspace, but?: Blockly.Block): Set<number> =>
-  new Set([...LETTERED, SCOPE].flatMap((type) => ws.getBlocksByType(type, false) as Sum[]).flatMap((b) => (b === but || b.isInsertionMarker() || b.getFieldValue("INDEX") ? [] : b.number ?? [])));
+  new Set([...LETTERED, SCOPE].flatMap((type) => ws.getBlocksByType(type, false) as Sum[]).flatMap((b) => (b === but || b.isInsertionMarker() || b.getFieldValue("INDEX") ? [] : b.number ?? b.shape?.number ?? [])));
 
 class TileField extends DummyInput {
   static override fromJson(options: object): TileField { return new TileField((options as { text: string }).text); }
