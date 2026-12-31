@@ -1,11 +1,13 @@
 import { type Point } from "./geometry.ts";
 import type { Variable } from "./project.ts";
-import { type Vm, type VmSprite } from "./vm.ts";
+import type { Vm, VmSprite } from "./vm.ts";
 export interface StageHooks {
     vm: () => Vm;
     image: (costumeId: string) => HTMLImageElement;
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
+    /** What to call whoever says something; nothing: it is told, by a scene. */
+    nameOf: (spriteId: string) => string;
     /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
     readouts: (of: "variables" | "messages") => boolean;
 }

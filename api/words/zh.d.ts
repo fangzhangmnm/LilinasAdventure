@@ -706,6 +706,7 @@ export declare const zh: {
     addCase: string;
     /** What is filled in on the blocks in the palette. The template has the slot in it. */
     samples: {
+        thought: string;
         pie: string;
         apple: string;
         pear: string;
@@ -750,6 +751,21 @@ export declare const zh: {
         motion_direction: string;
         looks_sayfor: string;
         looks_say: string;
+        looks_think: string;
+        looks_thinkfor: string;
+        looks_thinkuntilclick: string;
+        looks_speechway: string;
+        looks_newpage: string;
+        looks_portrait: string;
+        looks_speechcolour: string;
+        looks_changelook: string;
+        looks_setlook: string;
+        looks_clearlooks: string;
+        looks_emphasize: string;
+        sound_playloop: string;
+        sound_playpitch: string;
+        sound_rumble: string;
+        motion_distance: string;
         looks_costume: string;
         looks_nextcostume: string;
         looks_changesize: string;
@@ -856,6 +872,16 @@ export declare const zh: {
     swapWho: string;
     /** What can be picked on a block. */
     menu: {
+        ghost: string;
+        brightness: string;
+        hue: string;
+        saturation: string;
+        inBubble: string;
+        inBox: string;
+        onPage: string;
+        noPortrait: string;
+        ink: string;
+        paper: string;
         contains: string;
         startsWith: string;
         endsWith: string;
@@ -1014,30 +1040,44 @@ export declare const zh: {
     /** On the narrow buttons of the palette, where the whole name has no room. */
     shortStands: Partial<Record<string, string>>;
     shortSuppliers: Partial<Record<string, string>>;
+    emphases: {
+        flash: string;
+        shake: string;
+        pop: string;
+        hop: string;
+    };
+    speechColours: {
+        "#212529": string;
+        "#ffffff": string;
+        "#868e96": string;
+        "#e03131": string;
+        "#e8590c": string;
+        "#fcc419": string;
+        "#2f9e44": string;
+        "#0c8599": string;
+        "#1971c2": string;
+        "#6741d9": string;
+        "#f06595": string;
+        "#ffe3e3": string;
+        "#fff3bf": string;
+        "#d3f9d8": string;
+        "#d0ebff": string;
+        "#e5dbff": string;
+        "#ffdeeb": string;
+    };
     soon: {
+        shaders: string;
         askPlayer: string;
         choices: string;
-        thought: string;
-        distance: string;
-        ghost: string;
-        brightness: string;
         pen: string;
-        soundLoop: string;
-        soundPitch: string;
-        vibration: string;
         lists: string;
         timer: string;
         stopOthers: string;
         textLists: string;
         ofOther: string;
-        warps: string;
-        transitions: string;
         complexHarmonic: string;
         forI: string;
         forEach: string;
-        dialogBox: string;
-        textScreen: string;
-        dialogLook: string;
         equations: string;
         complexNumber: string;
         complexParts: string;
