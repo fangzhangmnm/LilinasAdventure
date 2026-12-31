@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.51.0";
+export declare const FORMAT_VERSION = "1.52.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -67,6 +67,13 @@ export interface Sound {
     name: string;
     /** data:audio/...;base64,... An audio file exactly as it was brought in. */
     data: string;
+    /** What sound_playloop plays over and over. It begins at the beginning of the file, and from `to` it goes back to `from`. None: all of it, from its end back to its beginning. */
+    loop?: LoopRegion;
+}
+/** In seconds of the sound at its own speed, 0 <= from < to. */
+export interface LoopRegion {
+    from: number;
+    to: number;
 }
 /** A scene has sprites in it; the app is around everything. Both are sprites themselves, without a picture of their own. */
 export type SpriteKind = "sprite" | "scene" | "app";

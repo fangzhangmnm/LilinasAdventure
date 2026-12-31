@@ -40,7 +40,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const start = AudioBufferSourceNode.prototype.start;
     window.heard = [];
     AudioBufferSourceNode.prototype.start = function (...a) {
-      const h = { seconds: this.buffer.duration, rate: this.playbackRate.value, state: this.context.state, ended: false };
+      const h = { seconds: this.buffer.duration, rate: this.playbackRate.value, state: this.context.state, ended: false, loop: this.loop && [this.loopStart, this.loopEnd], at: a[1] };
       window.heard.push(h);
       this.addEventListener("ended", () => { h.ended = true; });
       return start.apply(this, a);
@@ -3441,6 +3441,44 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
+  part("loops", async () => { // where a sound loops: dragged, typed, listened to, saved, and played like that by the block
+    const u = await open({ width: 390, height: 844 }, true), { page, tap, hand, saved, openText } = u;
+    const rate = 8000, n = rate * 4, wav = Buffer.alloc(44 + n * 2); // four seconds that get louder each second
+    wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(n * 2, 40);
+    for (let i = 0; i < n; i++) wav.writeInt16LE(Math.round(Math.sin(i / 6) * 7000 * (1 + Math.floor(i / rate))), 44 + i * 2);
+    const q = newProject(), her = q.sprites.find((s) => s.name === "莉莉娜"), id = her.soundIds[0], one = () => saved().then((p) => p.sounds.find((s) => s.id === id));
+    q.sounds.find((s) => s.id === id).data = `data:audio/wav;base64,${wav.toString("base64")}`;
+    her.scripts.blocks = [{ type: "event_flag", x: 40, y: 40, next: { block: { type: "sound_playloop", inputs: { SOUND: { shadow: { type: "la_sound", fields: { SOUND: id } } } } } } }];
+    await openText(JSON.stringify(q));
+    if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(800); }
+    const heard = () => page.evaluate(() => window.heard.at(-1)), flag = () => tap(page.locator("#flag"));
+    await u.edit("莉莉娜"); await page.waitForTimeout(300);
+    const loop = page.locator(".costume.sound .btn", { hasText: "循环" }), window_ = page.locator("dialog").last(), end = (name) => window_.locator(".btn", { hasText: name });
+    await loop.scrollIntoViewIfNeeded(); await tap(loop); await page.waitForTimeout(300);
+    assert.equal(await end("循环整个声音").isDisabled(), true);
+    const r = await window_.locator(".loop-view").first().boundingBox(), y = r.y + 40;
+    await hand.drag({ x: r.x + 4, y }, { x: r.x + 4 + r.width / 4, y });
+    await page.waitForTimeout(600);
+    assert.ok(Math.abs((await one()).loop.from - 1) < 0.03, JSON.stringify((await one()).loop)); assert.equal((await one()).loop.to, 4);
+    await tap(end("循环终点")); await page.locator("dialog.ask input").fill("3"); await tap(page.locator("dialog.ask .btn.main")); await page.waitForTimeout(600);
+    assert.equal((await one()).loop.to, 3);
+    // the wave under the finger goes with it: to the left on the right side is later
+    const j = await window_.locator(".loop-view.join").boundingBox(), from = (await one()).loop.from;
+    await hand.drag({ x: j.x + j.width * 0.9, y: j.y + 40 }, { x: j.x + j.width * 0.7, y: j.y + 40 }); await page.waitForTimeout(600);
+    assert.ok(Math.abs((await one()).loop.from - from - 0.1) < 0.01, `${from} → ${(await one()).loop.from}`);
+    await tap(end("听接头")); await page.waitForTimeout(200);
+    const { from: a, to: b } = (await one()).loop, near = (x, w) => assert.ok(Math.abs(x - w) < 0.001, `${x}, not ${w}`);
+    let h = await heard(); near(h.loop[0], a); near(h.loop[1], b); near(h.at, Math.max(a, b - 2)); assert.equal(h.ended, false);
+    await page.screenshot({ path: "tmp/loops.png" });
+    await tap(window_.locator(".btn.main")); await page.waitForFunction(() => window.heard.at(-1).ended, null, { timeout: 5000 }); // shut: silent
+    assert.match(await loop.getAttribute("class"), /has/);
+    await page.screenshot({ path: "tmp/loops-row.png" });
+    await page.locator("dialog .sheet-row .btn.main").scrollIntoViewIfNeeded(); await tap(page.locator("dialog .sheet-row .btn.main")); await flag(); await page.waitForTimeout(400);
+    h = await heard(); near(h.loop[0], a); near(h.loop[1], b); assert.equal(h.at, 0, "from the beginning of the sound"); assert.equal(h.ended, false);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
   part("film", async () => { // the stage as a video: fixed size, with sound, whatever happens to the stage on screen
     const u = await open({ width: 1133, height: 744 }, false);
     const { page, tap, take, onCode, hand } = u, button = page.locator("#film");

@@ -540,6 +540,8 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { q.sprites[0].soundIds.push("s3"); }, /same id/);
   refused((q) => { q.sprites[0].volume = 101; }, /between 0 and 100/);
   refused((q) => { q.sounds[0].data = "https://example.com/a.mp3"; }, /not an embedded audio file/);
+  const looped = structuredClone(p); looped.sounds[0].loop = { from: 0.5, to: 2 }; assert.deepEqual(parseProject(writeProject(looped), known).sounds[0].loop, { from: 0.5, to: 2 });
+  for (const loop of [{ from: 2, to: 2 }, { from: -1, to: 2 }, null, { from: 1 }]) refused((q) => { q.sounds[0].loop = loop; }, /sound 1 loop/);
   refused((q) => { q.collisionCategories = []; }, /no collision categories/);
   refused((q) => { q.collisionCategories[1].name = "身体"; }, /same name/);
   refused((q) => { delete q.costumes[0].shapes[0].category; }, /no category/);
@@ -889,6 +891,36 @@ test("a pitch for this time only: several at once, the sprite's own underneath, 
   vm.greenFlag(); run(vm, 3);
   assert.deepEqual(played.map((v) => v.tone[1]), [30, 50, 10]); assert.ok(played.every((v) => !v.stopped));
   run(vm, 5); assert.equal(played.length, 4); assert.equal(played[3].tone[1], 50); assert.ok(played.every((v) => v.stopped));
+});
+
+test("a note: the sound as it was made at 60, a semitone for each one up or down", () => {
+  const at = (n) => block("sound_playnote", { SOUND: sound("s1"), NOTE: n }), menu = (NOTE) => block("la_note", {}, { NOTE });
+  const [vm, played] = withSound([flag(at(menu("60")), at(menu("72")), at(48), at(61.5), at(200))]);
+  const said = []; listen(vm, said); vm.greenFlag(); run(vm, 1);
+  assert.deepEqual(played.map((v) => v.tone[1]), [0, 120, -120, 15, 360]); assert.equal(said.length, 1, "200 is taken as 96, and that is said");
+});
+
+test("beats do not drift: neither the ends of frames nor loops add anything", () => {
+  const beat = (n) => block("control_waitbeats", { BEATS: n }), tempo = (n) => block("control_settempo", { TEMPO: n });
+  const frames = (...body) => { // in which frames v1 changes
+    const vm = make([flag(...body)], [], [v1]), at = []; vm.greenFlag();
+    for (let f = 1, was = 0; f <= 400; f++) { vm.tick(); const now = vm.variables.get("v1").value; if (now !== was) at.push(f); was = now; }
+    return at;
+  };
+  const even = (at, step) => at.forEach((f, i) => assert.ok(Math.abs(f - at[0] - i * step) <= 0.51, `${at}`));
+  const at = frames(block("control_repeat", { TIMES: 16, DO: stack(change(1), beat(0.5)) })); // 120 in a minute: 7.5 frames
+  assert.equal(at.length, 16); even(at, 7.5);
+  even(frames(tempo(100), block("control_repeat", { TIMES: 12, DO: stack(change(1), beat(0.25), beat(0.75)) })), 18);
+  // loops in loops keep up with the same thing written out
+  const loops = frames(block("control_repeat", { TIMES: 3, DO: block("control_repeat", { TIMES: 3, DO: stack(change(1), beat(0.5)) }) })), plain = frames(...Array.from({ length: 9 }, () => [change(1), beat(0.5)]).flat());
+  assert.deepEqual(loops, plain);
+  // after something else that took long it is counted from there
+  const late = frames(beat(1), block("control_wait", { SECS: 1 }), change(1), beat(1), change(1)); assert.equal(late[1] - late[0], 15);
+});
+
+test("the tempo is that of everything, within bounds, and starts over with the flag", () => {
+  const tempo = (n) => block("control_settempo", { TEMPO: n }), vm = make([flag(tempo(90))], [flag(block("control_wait", { SECS: 0.1 }), tempo(9000))]), now = () => vm.report("A", block("control_tempo"));
+  assert.equal(now(), 120); vm.greenFlag(); run(vm, 1); assert.equal(now(), 90); assert.equal(vm.report("B", block("control_tempo")), 90); run(vm, 5); assert.equal(now(), 500); vm.stopAll(); assert.equal(now(), 120);
 });
 
 test("gamepads shake as hard and as long as they can, and stop with everything", () => {

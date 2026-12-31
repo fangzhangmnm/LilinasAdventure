@@ -105,6 +105,12 @@ export const slotName = (slot: string): string => (slot.startsWith("#") ? T.name
 
 const NO_SPEAKER: Speaker = { play: () => null };
 const MAX_PITCH = 360; // three octaves
+/** The note at which a sound is heard as it was made: middle C, as MIDI counts them. The built-in instruments are tuned to it. */
+export const MIDDLE_C = 60;
+/** Beats in a minute, until a script says otherwise; as in a MIDI file that does not say. And how few and how many there can be, as in Scratch. */
+const FIRST_TEMPO = 120, TEMPI = [20, 500] as const;
+/** How late (s) a script may come back for its next beats and still have them counted from where the last ones were to end. */
+const LATE = 0.1;
 const MAX_PAN = 100;
 /** Gamepads take no more at once. In seconds. */
 const MAX_RUMBLE = 5;
@@ -266,6 +272,10 @@ interface Thread {
   calls: Call[];
   /** Those of the calls that can be interrupted, in the same order. */
   mouths: Call[];
+  /** When the beats it waited for last were over, in frames; hardly ever a whole one. */
+  beat: number | null;
+  /** The frame it went on in then. */
+  beatOver: number;
   /** When it first went on without waiting for the next frame, in this frame. */
   warpSince: number | null;
   dead: boolean;
@@ -301,6 +311,8 @@ export class Vm {
   /** The last playing of each sound, by sprite and sound. */
   private readonly playing = new Map<string, Playing>();
   private frame = 0;
+  /** Of everything that runs: what plays together keeps the same time. */
+  private tempo = FIRST_TEMPO;
   private ticking = false;
   private readonly messages: readonly Message[];
   messagesShown: boolean;
@@ -525,6 +537,7 @@ export class Vm {
     const stay = this.sprites.filter((q) => !q.clone);
     for (const s of stay) { this.plain(s); s.memory.clear(); }
     this.pages.clear();
+    this.tempo = FIRST_TEMPO;
     this.hush();
     this.speaker.rumble?.(0, 0);
     this.sprites.splice(0, this.sprites.length, ...stay);
@@ -625,7 +638,7 @@ export class Vm {
     return started;
   }
   private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
-    const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], warpSince: null, dead: false };
+    const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], beat: null, beatOver: 0, warpSince: null, dead: false };
     t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, warp: false, began: new Map(), until: null });
     return t;
   }
@@ -708,8 +721,23 @@ export class Vm {
     const first = t.program()?.nodes.get(id)?.inputs[name];
     if (first) yield* this.stack(t, first);
   }
+  /** Once round a loop. A round that ended with beats has taken its time: the next one is on that beat and not a frame after it. */
+  private *round(t: Thread, id: string): Script {
+    const began = this.frame;
+    yield* this.inside(t, id, "DO");
+    if (!(began < this.frame && t.beatOver === this.frame)) yield* this.turn(t);
+  }
   private *pause(seconds: number): Script {
     for (let i = Math.max(1, Math.round(seconds * this.framesPerSecond)); i > 0; i--) yield;
+  }
+
+  /** Beats one after the other do not add up what each is off by for ending with a frame, nor a frame that something in between took. */
+  private *beats(t: Thread, count: number): Script {
+    const began = t.beat !== null && this.frame - t.beat <= LATE * this.framesPerSecond ? t.beat : this.frame;
+    t.beat = began + count * 60 / this.tempo * this.framesPerSecond;
+    const over = Math.round(t.beat);
+    do yield; while (this.frame < over);
+    t.beatOver = this.frame;
   }
 
   /** What stands on the page of this scene. */
@@ -740,8 +768,8 @@ export class Vm {
     const val = (name: string): Value => this.input(t, id, name);
     const number = (name: string): number => this.numberIn(s, id, n, name, val(name));
     const truth = (name: string): boolean => this.truth(s, id, val(name));
-    const seconds = (): number => {
-      const x = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => Math.max(0, v));
+    const seconds = (slot = "SECS"): number => {
+      const x = this.takenAs(s, id, n, slot, number(slot), (v) => Math.max(0, v));
       if (x === Infinity) this.warn(s, id, "forever", T.warnForever);
       return x;
     };
@@ -887,6 +915,7 @@ export class Vm {
       }
       case "sound_playloop": this.startSound(t, id, false, true); return;
       case "sound_playpitch": this.startSound(t, id, false, false, clamp(number("PITCH"), -MAX_PITCH, MAX_PITCH)); return;
+      case "sound_playnote": this.startSound(t, id, false, false, (this.takenAs(s, id, n, "NOTE", number("NOTE"), (v) => clamp(v, MIDDLE_C - MAX_PITCH / 10, MIDDLE_C + MAX_PITCH / 10)) - MIDDLE_C) * 10); return;
       case "sound_stop": { const sound = this.soundFor(t, id); for (const p of this.playing.values()) if (p.by.id === s.id && p.sound === sound) p.voice.stop(); return; }
       case "sound_rumble": {
         const strength = this.takenAs(s, id, n, "STRENGTH", number("STRENGTH"), (v) => clamp(v, 0, 100)), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => clamp(v, 0, MAX_RUMBLE));
@@ -912,20 +941,25 @@ export class Vm {
         const secs = seconds();
         return yield* secs > 0 ? this.pause(secs) : this.turn(t);
       }
+      case "control_waitbeats": {
+        const count = seconds("BEATS");
+        return yield* count > 0 ? this.beats(t, count) : this.turn(t);
+      }
+      case "control_settempo": this.tempo = this.takenAs(s, id, n, "TEMPO", number("TEMPO"), (v) => clamp(v, ...TEMPI)); return;
       case "control_repeat":
-        for (let i = this.takenAs(s, id, n, "TIMES", number("TIMES"), (v) => Math.max(0, Math.round(v))); i > 0 && still(); i--) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+        for (let i = this.takenAs(s, id, n, "TIMES", number("TIMES"), (v) => Math.max(0, Math.round(v))); i > 0 && still(); i--) { yield* this.round(t, id); }
         return;
       case "control_forever":
-        while (still()) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+        while (still()) { yield* this.round(t, id); }
         return;
       case "control_while":
-        while (still() && truth("COND")) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+        while (still() && truth("COND")) { yield* this.round(t, id); }
         return;
       case "control_dountil":
-        do { yield* this.inside(t, id, "DO"); yield* this.turn(t); } while (still() && !truth("COND"));
+        do { yield* this.round(t, id); } while (still() && !truth("COND"));
         return;
       case "control_repeatuntil":
-        while (still() && !truth("COND")) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+        while (still() && !truth("COND")) { yield* this.round(t, id); }
         return;
       case "control_waituntil":
         while (still() && !truth("COND")) yield;
@@ -1233,6 +1267,8 @@ export class Vm {
       }
       case "motion_distancexy": { const x = number("X") - s.x, y = number("Y") - s.y; return Math.sqrt(x * x + y * y); }
       case "looks_size": return s.size;
+      case "la_note": return Number(n.fields.NOTE);
+      case "control_tempo": return this.tempo;
       case "sound_volume": return s.volume;
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
       case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);

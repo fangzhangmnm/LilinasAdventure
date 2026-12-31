@@ -80,7 +80,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
     { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
     { key: "sound", contents: [
-      play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), play("sound_stop"),
+      play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), b("sound_playnote", { SOUND: { shadow: { type: "la_sound" } }, NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } } }), play("sound_stop"),
       b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
       b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), b("sound_rumble", { STRENGTH: n(100), SECS: n(0.2) }),
     ] },
@@ -120,7 +120,8 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("op_replace", { A: t(T.samples.pie), B: t(T.samples.apple), C: t(T.samples.pear) }), b("op_recase", { A: t("Hello") }), soon("textLists"),
     ] },
     { key: "message", contents: [
-      b("control_wait", { SECS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
+      b("control_wait", { SECS: n(1) }), b("control_waitbeats", { BEATS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
+      b("control_settempo", { TEMPO: n(120) }), b("control_tempo"),
       b("event_received"), broadcast("event_broadcast"), broadcast("event_broadcastwait"), broadcast("event_broadcastself"),
       b("event_showmessages"), b("event_hidemessages"), soon("timer"), soon("stopOthers"),
     ] },

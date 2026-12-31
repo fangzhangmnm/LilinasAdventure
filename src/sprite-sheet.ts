@@ -60,6 +60,8 @@ export interface SpriteSheetHooks {
   sounds: () => { sound: Sound; seconds: number | null }[];
   hear: (s: Sound) => void;
   renameSound: (id: string, name: string) => void;
+  /** Open the sheet for where it loops. */
+  loop: (id: string, done: () => void) => void;
   removeSound: (id: string) => void;
   addSounds: (files: File[]) => Promise<void>;
   addBuiltInSound: (index: number) => Promise<void>;
@@ -128,8 +130,10 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     heard.replaceChildren(...h.sounds().map(({ sound: s, seconds }) => {
       const line = el("div", "costume sound"), about = el("div", "", s.name), tools = el("div", "do"), listen = button("btn", icon("play"), () => h.hear(s), T.hear);
       about.append(el("small", "", seconds === null ? T.unplayable : T.seconds(seconds.toFixed(seconds < 10 ? 1 : 0))));
-      listen.disabled = seconds === null;
+      const loop = button(`btn${s.loop ? " has" : ""}`, T.loop, () => h.loop(s.id, draw), T.loopTitle(s.name));
+      listen.disabled = loop.disabled = seconds === null;
       tools.append(
+        loop,
         button("btn", icon("pencil"), () => void ask(T.soundTitle, s.name).then((text) => { const v = text?.trim(); if (v && v !== s.name) { h.renameSound(s.id, v); draw(); } }), T.rename),
         button("btn danger", icon("trash-can"), () => { h.removeSound(s.id); draw(); }, T.remove));
       line.append(listen, about, tools);

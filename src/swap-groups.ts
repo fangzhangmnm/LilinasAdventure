@@ -21,14 +21,14 @@ const GROUPS: readonly (readonly string[])[] = [
   ["looks_changelook", "looks_setlook"],
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_x", "camera_y"],
   ["event_key", "event_pad"], ["event_click", "event_clickbutton"], ["sensing_key", "sensing_mousedown", "sensing_pad"], ["sensing_mousex", "sensing_mousey", "sensing_axis"],
-  ["sound_play", "sound_playuntildone", "sound_playloop", "sound_playpitch"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
+  ["sound_play", "sound_playuntildone", "sound_playloop", "sound_playpitch", "sound_playnote"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
   ["control_if", "control_switch"], ["control_forever", "control_repeat", "control_while", "control_dountil"],
   ["data_setcell", "data_changecell"], ["data_showcell", "data_hidecell"],
   ["op_mod", "op_quotient"], ["op_and", "op_or", "op_gate:xor", "op_gate:nand", "op_gate:nor", "op_gate:xnor"],
   ["op_round", "op_floor", "op_ceil", "op_fn1:trunc", "op_fn1:fract"], ["op_fn2:min", "op_fn2:max", "op_fn3:min", "op_fn3:max", "op_fn3:clamp"], ["op_abs", "op_fn1:sign"],
   ["op_randomint", "op_randomreal"], ["op_part", "op_substring"], ["op_find", "op_count"],
   ["control_clone", "control_clonerelative", "control_cloneabsolute"], ["scene_enter", "scene_leave"],
-  ["control_wait", "control_waituntil", "event_waitreceived"], ["event_broadcast", "event_broadcastwait", "event_broadcastself"], ["event_showmessages", "event_hidemessages"],
+  ["control_wait", "control_waitbeats", "control_waituntil", "event_waitreceived"], ["event_broadcast", "event_broadcastwait", "event_broadcastself"], ["event_showmessages", "event_hidemessages"],
   ["op_dms", "op_todms"], ["op_tobase", "op_frombase"], ["op_bits:and", "op_bits:or", "op_bits:xor", "op_bits:xnor", "op_bitnot"],
   ["op_sqrt", "op_root"], ["op_fn1:exp", "op_fn1:ln", "op_fn1:log", "op_log"],
   ["op_degrees", "op_gradians", "op_fromradians"], ["op_fn2:atan2", "op_fn2:hypot", "op_fn3:hypot"],
@@ -53,10 +53,14 @@ const MEANS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 export const meaningOf = (key: string, input: string): string => MEANS[key]?.[input] ?? input;
 
+/** Numbers on different scales: 20 is so much higher, and also a very low note. */
+const UNLIKE = [["PITCH", "NOTE"]] as const;
+const unlike = (a: string, b: string): boolean => UNLIKE.some((q) => q.some((x) => x === a) && q.some((x) => x === b));
+
 /** From the inputs of one to those of another: name to name. When each has a single value and they are called differently, it is that. */
 export function carryOver(from: string, has: readonly string[], to: string, takes: readonly string[], value: (type: string, input: string) => boolean): Map<string, string> {
   const map = new Map(has.flatMap((a): [string, string][] => { const b = takes.find((q) => meaningOf(to, q) === meaningOf(from, a)); return b === undefined ? [] : [[a, b]]; }));
   const left = has.filter((q) => value(typeOf(from), q)), right = takes.filter((q) => value(typeOf(to), q));
-  if (left.length === 1 && right.length === 1 && !map.has(left[0]!)) map.set(left[0]!, right[0]!);
+  if (left.length === 1 && right.length === 1 && !map.has(left[0]!) && !unlike(left[0]!, right[0]!)) map.set(left[0]!, right[0]!);
   return map;
 }

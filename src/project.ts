@@ -62,7 +62,9 @@
 //     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
 //   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other. motion_distancexy: to the place X, Y in the scene.
 //   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
-//     each pitch is heard by itself. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
+//     each pitch is heard by itself. sound_playnote: the same with an input NOTE, 24 to 96, semitones as MIDI counts them: at 60, middle C, the sound is heard as it was made. la_note:
+//     field NOTE, one of those as text. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
+//   control_waitbeats: input BEATS. control_settempo: input TEMPO, beats in a minute, 20 to 500, for the whole project while it runs; it is 120 to begin with and not in the file. control_tempo says it.
 //   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
 //     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
 //   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
@@ -141,7 +143,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.51.0";
+export const FORMAT_VERSION = "1.52.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -205,7 +207,11 @@ export interface Sound {
   name: string;
   /** data:audio/...;base64,... An audio file exactly as it was brought in. */
   data: string;
+  /** What sound_playloop plays over and over. It begins at the beginning of the file, and from `to` it goes back to `from`. None: all of it, from its end back to its beginning. */
+  loop?: LoopRegion;
 }
+/** In seconds of the sound at its own speed, 0 <= from < to. */
+export interface LoopRegion { from: number; to: number }
 /** A scene has sprites in it; the app is around everything. Both are sprites themselves, without a picture of their own. */
 export type SpriteKind = "sprite" | "scene" | "app";
 export type Anchor = "scene" | "screen";
@@ -392,6 +398,12 @@ function readValue(v: unknown, at: string): Value {
   const value = anyNumber(v);
   return typeof value === "number" || typeof value === "string" || typeof value === "boolean" ? value : fail(`${at} has no value`);
 }
+function loopOf(q: unknown, at: string): LoopRegion {
+  if (!isObj(q)) return fail(`${at} is broken`);
+  const from = num(q.from, `${at} from`), to = num(q.to, `${at} to`);
+  if (!(from >= 0 && from < to)) fail(`${at} does not go from one place to a later one`);
+  return { from, to };
+}
 /** Read a project strictly: anything this version cannot read is an error with a reason, nothing is patched up. */
 /** `knownBlocks`: the types a script may have in it; null: they are not looked up. */
 export function parseProject(text: string, knownBlocks: ReadonlySet<string> | null): Project {
@@ -438,7 +450,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     if (!isObj(c)) return fail(`${at} is broken`);
     const data = str(c.data, `${at} data`);
     if (!/^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(data)) fail(`${at} is not an embedded audio file`);
-    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), data };
+    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), data, ...(c.loop === undefined ? {} : { loop: loopOf(c.loop, `${at} loop`) }) };
   });
   unique(sounds.map((c) => c.id), "sounds");
   const soundIds = new Set(sounds.map((c) => c.id));

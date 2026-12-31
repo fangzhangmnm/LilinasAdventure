@@ -44,6 +44,8 @@ export interface Speaker {
 /** Sockets that grow out of what is written on a block are called this and then their name. */
 export declare const SLOT = "SLOT_";
 export declare const slotName: (slot: string) => string;
+/** The note at which a sound is heard as it was made: middle C, as MIDI counts them. The built-in instruments are tuned to it. */
+export declare const MIDDLE_C = 60;
 /** Where things are said. */
 export type Way = "bubble" | "box" | "page";
 /** How one says things: where, with which costume as a portrait, in which colours. */
@@ -174,6 +176,8 @@ export declare class Vm {
     /** The last playing of each sound, by sprite and sound. */
     private readonly playing;
     private frame;
+    /** Of everything that runs: what plays together keeps the same time. */
+    private tempo;
     private ticking;
     private readonly messages;
     messagesShown: boolean;
@@ -332,7 +336,11 @@ export declare class Vm {
     private stack;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
+    /** Once round a loop. A round that ended with beats has taken its time: the next one is on that beat and not a frame after it. */
+    private round;
     private pause;
+    /** Beats one after the other do not add up what each is off by for ending with a frame, nor a frame that something in between took. */
+    private beats;
     /** What stands on the page of this scene. */
     pageOf(scene: VmSprite): readonly Line[];
     /** The emphasis it is in the middle of, and how much of that is over, 0 to 1. */

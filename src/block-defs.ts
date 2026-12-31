@@ -31,7 +31,7 @@ import { TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
 import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
 import { readComplex, readFraction } from "./values.ts";
-import { MENU } from "./vm.ts";
+import { MENU, MIDDLE_C } from "./vm.ts";
 
 /** What a function is called on its block, where that is not its name in files. A logarithm always says its base there. */
 const FN_LABELS: Readonly<Record<string, string>> = { sin: T.sinRadians, sind: T.inDegrees("sin"), cosd: T.inDegrees("cos"), tand: T.inDegrees("tan"), log: "log10", gamma: "Γ", beta: "Β", besselj: "Bessel J" };
@@ -187,6 +187,12 @@ const tile: Json = { type: "la_tile", name: "INDEX", text: "" };
 const dummy: Json = { type: "la_dummy", name: "NAME" };
 const BASES = (["2", "8", "16"] as const).map((k): [string, string] => [T.bases[k], k]);
 
+/** An octave down from middle C to an octave up, each with its number, its name and how it is sung. */
+const NOTES = Array.from({ length: 25 }, (_, i): [string, string] => {
+  const note = MIDDLE_C - 12 + i, [name, sung = ""] = (["C do", "C♯", "D re", "D♯", "E mi", "F fa", "F♯", "G sol", "G♯", "A la", "A♯", "B si"] as const)[note % 12]!.split(" ");
+  return [`${note} ${name}${Math.floor(note / 12) - 1} ${sung}`.trim(), String(note)];
+});
+
 const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
   { type: "la_text", message0: "%1", args0: [{ type: "field_input", name: "TEXT", text: "" }], output: "String", style: "value_block" },
@@ -262,6 +268,7 @@ const DEFS: Json[] = [
   def("sound_play", "sound", "do", T.blocks.sound_play, [value("SOUND")]),
   def("sound_playloop", "sound", "do", T.blocks.sound_playloop, [value("SOUND")]),
   def("sound_playpitch", "sound", "do", T.blocks.sound_playpitch, [value("SOUND"), value("PITCH")]),
+  def("sound_playnote", "sound", "do", T.blocks.sound_playnote, [value("SOUND"), value("NOTE")]),
   def("sound_rumble", "sound", "do", T.blocks.sound_rumble, [value("STRENGTH"), value("SECS")]),
   def("sound_stop", "sound", "do", T.blocks.sound_stop, [value("SOUND")]),
   def("sound_stopall", "sound", "do", T.blocks.sound_stopall),
@@ -272,8 +279,12 @@ const DEFS: Json[] = [
   def("sound_setvolume", "sound", "do", T.blocks.sound_setvolume, [value("VALUE")]),
   def("sound_volume", "sound", "number", T.blocks.sound_volume),
   { type: "la_sound", message0: "%1", args0: [menu("SOUND", "sounds")], output: "String", style: "sound_block" },
+  { type: "la_note", message0: "%1", args0: [menu("NOTE", "nothing", NOTES)], output: "Number", style: "sound_block" },
 
   def("control_wait", "message", "do", T.blocks.control_wait, [value("SECS")]),
+  def("control_waitbeats", "message", "do", T.blocks.control_waitbeats, [value("BEATS")]),
+  def("control_settempo", "message", "do", T.blocks.control_settempo, [value("TEMPO")]),
+  def("control_tempo", "message", "number", T.blocks.control_tempo),
   def("control_repeat", "control", "do", T.blocks.control_repeat, [value("TIMES"), eol, body("DO")]),
   def("control_forever", "control", "end", T.blocks.control_forever, [eol, body("DO")]),
   // their branches come and go: branch-blocks.ts. The second is not in the palette since 0.2.81: the first can have an "else"

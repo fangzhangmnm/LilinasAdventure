@@ -217,6 +217,18 @@ export declare const zh: {
     putIn: string;
     fromFiles: string;
     hear: string;
+    loop: string;
+    loopTitle: (name: string) => string;
+    loopEnds: {
+        from: string;
+        to: string;
+    };
+    loopBefore: string;
+    loopAfter: string;
+    loopJoin: string;
+    loopHush: string;
+    loopAll: string;
+    loopBody: string;
     rename: string;
     renameThis: (name: string) => string;
     soundTitle: string;
@@ -756,6 +768,12 @@ export declare const zh: {
         bang: string;
         won: string;
         lost: string;
+        piano: string;
+        xylophone: string;
+        flute: string;
+        kick: string;
+        snare: string;
+        hihat: string;
         category: string;
         message: string;
         picture: string;
@@ -845,6 +863,7 @@ export declare const zh: {
         looks_emphasize: string;
         sound_playloop: string;
         sound_playpitch: string;
+        sound_playnote: string;
         sound_rumble: string;
         motion_distance: string;
         motion_distancexy: string;
@@ -868,6 +887,9 @@ export declare const zh: {
         sound_setvolume: string;
         sound_volume: string;
         control_wait: string;
+        control_waitbeats: string;
+        control_settempo: string;
+        control_tempo: string;
         control_repeat: string;
         control_forever: string;
         control_if: string;
