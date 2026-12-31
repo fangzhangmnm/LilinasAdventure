@@ -65,7 +65,10 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 整理积木 | 空地上的右键菜单（手指是长按）→ `tidy.ts tidyScripts()`：量每一叠的外框 → `pack.ts pack()`：左边、顶上差不多齐的算一列、一行，然后各列朝左、各行朝上压紧，左右和上下的先后不变，不重叠 → 一起搬，一步撤销 → 视野移到左上角。随这个角色的叠数涨 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |
 | 示波器画线 | 游戏每走一拍 `vm.onTick` → `editor.feedScopes()` 对眼前这只角色的每台示波器调 `vm.readSocket()` 读各个输入 → `scope-blocks.ts` 里那一条 `Trace`（`scope.ts`）。画在 `app.ts afterFrame()`：这一帧走过拍才 `paintScopes()`。存点数随屏上的秒数和帧率涨，和作品大小无关。画出来的线不进作品，换一只角色看就从头画 |
-| 拖示波器的右下角 | `scope-blocks.ts` 的屏先接手 → 边拖边排 → 松手一个 `mutation` 事件，存进 `extraState.width`、`height`，一步撤销。加减输入走同一种事件 |
+| 拖示波器的右下角 | `scope-blocks.ts` 的屏先接手 → 边拖边排 → 松手一个 `mutation` 事件，存进 `extraState.width`、`height`，一步撤销。「高级」折叠走同一种事件 |
+| 往示波器里放变量、拿出来 | 六个输入一直都在，`lay()` 只让有东西的和第一个空的看得见。不另记一份，所以撤销只有拖积木那一步 |
+| 点示波器边上的数 | `setUpScopes()` 认出按在哪一边 → `goOn()` 换 `SECONDS` 或 `RANGE`、`LOW`、`HIGH` 这几个字段，一步撤销 |
+| 绿旗、全部停下时的示波器 | `app.ts` → `editor.playScopes()`：绿旗清空重画，停下就定格 |
 | 换「随时间」那类积木的菜单 | 和响应曲线同一套（`curve-blocks.ts`）：同名的槽留着，没有的拿掉，一步撤销。有哪些、各有哪些槽，只写在 `timed.ts` 的 `TIMED` |
 | 常量板：新建、改数、改名、删 | 和变量板同一套（`board-blocks.ts`，`forConstants()` 分叉）。新建 = Blockly 变量表里类型为 `constant` 的一项 → `app.ts variables()` 记成 `constant: true`。改数 = `boards.edit()` 只收数，写进 `Variable.value`，各只实例都读这一格。改名、删走 `rename()`、`remove()`：在用就不删，移到第一处 |
 | 导入、移除导入全局变量 | 导入板上按「导入」或名字的菜单 → `change()` 改 `extraState.cells`，一个 `mutation` 事件。移除时 `dropImport()` 先数这份脚本里的 `data_get`，有用处就不动，点亮并移到眼前 |

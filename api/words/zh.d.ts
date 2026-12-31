@@ -432,6 +432,8 @@ export declare const zh: {
         fewer: string;
         read: string;
         seconds: string;
+        short: string;
+        long: string;
         range: string;
         to: string;
         trigger: string;
@@ -440,7 +442,6 @@ export declare const zh: {
         noTrigger: string;
         empty: string;
         needsTwo: string;
-        full: (n: number) => string;
         menus: {
             VIEW: {
                 time: string;

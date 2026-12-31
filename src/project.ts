@@ -80,9 +80,9 @@
 //     them or not: blocks of these scripts name no shared variable that is not imported, and one that is imported and not used is in order. A shared variable is on
 //     at most one such board of the same scripts, and on those of any number of sprites; it is the same one, with one value, for all of them.
 // Only for reading; what runs is the same with and without:
-//   signal_scope: stands by itself, and what is in it is only worked out to be looked at. extraState { channels, width, height, advanced }: channels are the ones it has, some of "1" to "4", each
-//     once, at least one; what is drawn for each is in the input CH_ and its number. width and height of the screen, above 0, in units of the workspace; not there: the usual ones.
-//     Fields: VIEW, "time", "xy" (the first channel to the right, the others up) or "spectrum"; SECONDS, how much is on the screen, 0.1 to 60; RANGE, "auto" or "fixed", then from LOW
+//   signal_scope: stands by itself, and what is in it is only worked out to be looked at. What is drawn is in the inputs CH_1 to CH_6, each a line of its own.
+//     extraState { width, height, advanced }, or none: width and height of the screen, above 0, in units of the workspace; not there: the usual ones.
+//     Fields: VIEW, "time", "xy" (the first that has something in it to the right, the others up) or "spectrum"; SECONDS, how much is on the screen, 0.1 to 60; RANGE, "auto" or "fixed", then from LOW
 //     to HIGH; TRIGGER, "none", "rise" or "fall", of the first channel through LEVEL; READ, what is said of each: "now", "min", "max", "mean", "span" or "hz".
 //     advanced: true: the block shows all of these fields. Without it they are not seen, and mean the same. What it has drawn is not in the file.
 //   width: a number above 0 in the extraState of a board, of any of the three kinds: at least this wide, in units of the workspace. Not there: as wide as what is on it.
@@ -105,7 +105,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.42.0";
+export const FORMAT_VERSION = "1.43.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -268,15 +268,14 @@ export const isBoard = (type: string): boolean => type === BOARD || type === CON
 /** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
 export const SCOPE = "signal_scope";
 export const SCOPE_MENUS = { VIEW: ["time", "xy", "spectrum"], RANGE: ["auto", "fixed"], TRIGGER: ["none", "rise", "fall"], READ: ["now", "min", "max", "mean", "span", "hz"] } as const;
-export interface ScopeShape { channels: string[]; width?: number; height?: number; advanced?: true }
+export interface ScopeShape { width?: number; height?: number; advanced?: true }
 /** What is wrong with one, if anything is. */
 function wrongScope(b: BlockState): string | null {
-  const { channels, width = 1, height = 1, advanced } = isObj(b.extraState) ? b.extraState : {};
-  if (!(Array.isArray(channels) && channels.length && channels.every((c) => (CHANNELS as readonly unknown[]).includes(c)) && new Set(channels).size === channels.length)) return "channels are not some of 1 to 4, each of them once";
+  const { width = 1, height = 1, advanced } = isObj(b.extraState) ? b.extraState : {};
   if (![width, height].every((v) => typeof v === "number" && v > 0)) return "screen is not above 0 in width and height";
   if (advanced !== undefined && advanced !== true) return "advanced is not true";
-  const odd = Object.keys(b.inputs ?? {}).find((k) => !channels.some((c) => CHANNEL + String(c) === k));
-  if (odd) return `inputs have one it has no channel for: ${odd}`;
+  const odd = Object.keys(b.inputs ?? {}).find((k) => !CHANNELS.some((c) => CHANNEL + c === k));
+  if (odd) return `inputs have one that there is no channel for: ${odd}`;
   for (const [name, list] of Object.entries(SCOPE_MENUS)) if (b.fields?.[name] !== undefined && !(list as readonly unknown[]).includes(b.fields[name])) return `${name} is not one this version knows`;
   for (const name of ["SECONDS", "LOW", "HIGH", "LEVEL"]) {
     const v = b.fields?.[name], n = typeof v === "string" ? readFraction(v)?.value : v;

@@ -399,7 +399,7 @@ body.scripts #code { grid-row: 1; }
 .widening, .widening * { cursor: ew-resize !important; }
 /* the oscilloscope: scope-blocks.ts */
 .la-screen path { fill: none; stroke: #fff; stroke-opacity: .13; stroke-width: 2px; stroke-linecap: round; stroke-dasharray: 0 7; }
-.la-screen path.la-glass { fill: #ffe9b8; stroke: #1d2433; stroke-opacity: 1; stroke-width: 2.5px; stroke-dasharray: none; }
+.la-screen path.la-glass { fill: #eef1f5; stroke: #1d2433; stroke-opacity: 1; stroke-width: 2.5px; stroke-dasharray: none; }
 .la-screen path.tube { fill: #1d2433; stroke: none; }
 .la-screen path.shine { stroke-opacity: .5; stroke-width: 4px; stroke-dasharray: none; }
 .la-runner path { stroke: none; }
@@ -409,8 +409,11 @@ body.scripts #code { grid-row: 1; }
 .la-screen path.wave { stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; stroke-linejoin: round; stroke-linecap: round; }
 .la-screen path.level { stroke-opacity: .6; stroke-dasharray: 5 6; }
 .la-screen path.cursor { stroke-opacity: .7; stroke-dasharray: none; }
-.la-screen path.grip { stroke: #b07a1c; stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; }
+.la-screen path.grip { stroke: #767d87; stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; }
 .la-screen text { fill: #c3c8d4; font: 600 11px system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+.la-screen path.chip { fill: #3a4458; stroke: none; }
+.la-screen text.chip { fill: #fff; }
+.on-numbers .la-screen { cursor: pointer; }
 .la-screen text.say { fill: #fff; font-size: 12px; }
 .la-reading > text { fill: #fff !important; font-size: 13px !important; font-variant-numeric: tabular-nums; text-anchor: end; dominant-baseline: central; }
 .la-idle { opacity: .4; }

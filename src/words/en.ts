@@ -433,11 +433,10 @@ export const en: Words = {
   sinDegrees: "sin degrees",
 
   scope: {
-    name: "Oscilloscope", hold: "Hold", run: "Run", once: "Single", clear: "Clear", more: "Advanced", fewer: "Less", read: "read", seconds: "seconds", range: "vertical", to: "to", trigger: "trigger",
-    held: "held", waiting: "waiting for a screen", noTrigger: "not triggered yet", empty: "Put the blocks to look at into the sockets below", needsTwo: "X-Y needs two channels: the first goes right, the others up",
-    full: (n: number) => `At most ${n} channels.`,
+    name: "Oscilloscope", hold: "Hold", run: "Run", once: "Single", clear: "Clear", more: "Advanced", fewer: "Less", read: "read", seconds: "seconds", short: "s", long: "length", range: "height", to: "to", trigger: "trigger",
+    held: "held", waiting: "waiting for a screen", noTrigger: "not triggered yet", empty: "Drop a variable in, press the flag", needsTwo: "Drop in one more: the first goes across, the second up",
     menus: {
-      VIEW: { time: "over time", xy: "X-Y", spectrum: "spectrum" }, RANGE: { auto: "automatic", fixed: "fixed" }, TRIGGER: { none: "none", rise: "rising through", fall: "falling through" },
+      VIEW: { time: "over time", xy: "Lissajous", spectrum: "spectrum" }, RANGE: { auto: "automatic", fixed: "fixed" }, TRIGGER: { none: "none", rise: "rising through", fall: "falling through" },
       READ: { now: "now", min: "minimum", max: "maximum", mean: "mean", span: "peak to peak", hz: "frequency" },
     },
   },

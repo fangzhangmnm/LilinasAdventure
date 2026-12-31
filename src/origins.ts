@@ -13,7 +13,7 @@ export const ORIGINS = table({
   // the engine in two dimensions. Sound, and what is heard of keys and the mouse, any engine would have: whether those get a picture is not settled
   motion: { colour: "#4c97ff", engine: "flat" }, looks: { colour: "#9966ff", engine: "flat" }, sound: { colour: "#cf63cf" },
   event: { colour: "#ffbf00" }, control: { colour: "#ffab19" }, sensing: { colour: "#5cb1d6" },
-  operator: { colour: "#2fae93" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" }, debug: { colour: "#6f9a28" },
+  operator: { colour: "#2fae93" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" }, debug: { colour: "#8f959d" },
   talk: { colour: "#7446d8", engine: "flat" }, camera: { colour: "#8d7fc4", engine: "flat" }, words: { colour: "#1d8576" }, lifecycle: { colour: "#bf860b" },
   constant: { colour: "#ff8c1a", lock: true },
   shared: { colour: "#b8324a", stamp: true },

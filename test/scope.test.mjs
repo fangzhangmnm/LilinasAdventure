@@ -114,13 +114,14 @@ test("what is read off, spectra, round numbers and outlines", () => {
   assert.equal(outline((i) => i, (i) => [1, 2, NaN, 3][i], 4), "M0 1h.01L1 2M3 3h.01"); assert.equal(outline((i) => i / 10, (i) => (i === 5 ? 99 : 0), 10), "M0 0h.01V0V99V0");
 });
 test("a socket is read for whoever is asked, and an empty one is nothing", () => {
-  const b = block("signal_scope", { CH_1: read("v") }, {}, { extraState: { channels: ["1", "3"] } }), vm = make([b]), one = vm.sprite("A"); let asked = 0; vm.onTick = () => asked++;
+  const b = block("signal_scope", { CH_1: read("v") }, {}), vm = make([b]), one = vm.sprite("A"); let asked = 0; vm.onTick = () => asked++;
   assert.equal(vm.readSocket(one, b.id, "CH_1"), 1); assert.equal(vm.readSocket(one, b.id, "CH_3"), null); assert.equal(vm.readSocket(one, "gone", "CH_1"), null); ticks(vm, 3); assert.equal(asked, 3); assert.deepEqual(vm.said, []);
 });
 test("a scope or a block that remembers which this version cannot read is refused", () => {
-  const open = (b) => parseProject(writeProject(project([b]))), scope = (extraState, fields = {}, inputs = {}) => block("signal_scope", inputs, fields, { extraState }), ok = { channels: ["1", "4"], width: 400, height: 99.5 };
+  const open = (b) => parseProject(writeProject(project([b]))), scope = (extraState, fields = {}, inputs = {}) => block("signal_scope", inputs, fields, { extraState }), ok = { width: 400, height: 99.5, advanced: true };
+  open(scope(undefined, {}, { CH_1: 1, CH_6: 2 }));
   open(scope(ok, { VIEW: "xy", SECONDS: "1/2", LOW: -3 }, { CH_4: 5 }));
-  for (const [bad, why] of [[scope(undefined), /channels/], [scope({ channels: [] }), /channels/], [scope({ channels: ["5"] }), /channels/], [scope({ channels: ["1", "1"] }), /channels/], [scope({ ...ok, height: 0 }), /screen/], [scope(ok, {}, { CH_2: 1 }), /CH_2/], [scope(ok, { VIEW: "3d" }), /VIEW/], [scope(ok, { SECONDS: 61 }), /SECONDS/], [scope(ok, { LEVEL: "x" }), /LEVEL/]]) assert.throws(() => open(bad), why);
+  for (const [bad, why] of [[scope({ advanced: false }), /advanced/], [scope({ ...ok, height: 0 }), /screen/], [scope(ok, {}, { CH_7: 1 }), /CH_7/], [scope(ok, { VIEW: "3d" }), /VIEW/], [scope(ok, { SECONDS: 61 }), /SECONDS/], [scope(ok, { LEVEL: "x" }), /LEVEL/]]) assert.throws(() => open(bad), why);
   for (const [k, t] of Object.entries(TIMED)) open(timed(k, Object.fromEntries(t.inputs.map((q) => [q.name, typeof q.start === "number" ? q.start : block("op_not", {})]))));
   assert.throws(() => open(timed("nothing", {})), /function/); assert.throws(() => open(timed("sine", { x: 1 })), /does not take: x/);
 });

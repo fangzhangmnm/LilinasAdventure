@@ -539,7 +539,7 @@ function peek(scene: string): void {
   for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, back, { capture: true, signal: over.signal });
 }
 /** A green flag: that scene is played, or (null) the game from the start. */
-function playFrom(scene: string | null): void { showStage("game"); unstick(); diagnostics.clear(); vm.greenFlag(scene); cue = true; repaint(); }
+function playFrom(scene: string | null): void { showStage("game"); unstick(); diagnostics.clear(); vm.greenFlag(scene); editor.playScopes(true); cue = true; repaint(); }
 /** Two taps this close (ms) on one card go to where it is on the stage. */
 const TWICE = 400;
 let tapped = { id: "", at: 0 };
@@ -1111,7 +1111,7 @@ $("follow").addEventListener("click", () => stage.follow());
 $("zoom-out").addEventListener("click", () => stage.setScreens(stage.screens() + 1));
 $("zoom-in").addEventListener("click", () => stage.setScreens(stage.screens() - 1));
 $("flag").addEventListener("click", () => playFrom(null));
-$("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint(); });
+$("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); editor.playScopes(false); repaint(); });
 $("settings").addEventListener("click", () => void (async () => {
   if (recording) return; // it is a clock now
   const set = await askStage(project);

@@ -18,7 +18,7 @@ import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures, ownBlocks } from "./procedure-blocks.ts";
 import { type BlockState, type BlocksState, SCOPE, isBoard, isBranching, walkBlocks } from "./project.ts";
-import { feedScopes, paintScopes, setUpScopes } from "./scope-blocks.ts";
+import { feedScopes, paintScopes, playScopes, setUpScopes } from "./scope-blocks.ts";
 import type { Value } from "./values.ts";
 import { createSelection } from "./selection.ts";
 import { foldNames, sheet } from "./source-field.ts";
@@ -81,6 +81,8 @@ export interface Editor {
   /** The boards show whose variables they are and what each is right now. */
   paintBoards: () => void;
   paintScopes: () => void;
+  /** The game began, or was stopped. */
+  playScopes: (on: boolean) => void;
   /** A frame of the game went by: feedScopes() in scope-blocks.ts. */
   feedScopes: (who: object, rate: number, read: (block: string, input: string) => Value | null) => void;
 }
@@ -296,6 +298,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     imports: () => importsOn(ws),
     paintBoards: () => paintBoards(ws),
     paintScopes: () => paintScopes(ws),
+    playScopes: (on) => playScopes(ws, on),
     feedScopes: (who, rate, read) => feedScopes(ws, who, rate, read),
   };
 }

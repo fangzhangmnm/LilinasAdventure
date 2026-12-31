@@ -1,9 +1,9 @@
-// What an oscilloscope keeps and works out: the last values of up to four channels, one for each frame of the game, which stretch of them is on the screen, and what
+// What an oscilloscope keeps and works out: the last values of up to six channels, one for each frame of the game, which stretch of them is on the screen, and what
 // can be read off it. No Blockly and no page in here; the block is in scope-blocks.ts. Nothing of this is saved, and nothing in a script can see it.
 // Its time is counted in frames of the game: while the game stands still, so does this. created 2026-12-30 by Claude Code
 
-/** The jacks on the block. Each has its number and its colour for good: when one is taken away the others stay what they are. */
-export const CHANNELS = ["1", "2", "3", "4"] as const;
+/** The sockets of the block. Each has its number and its colour for good: when one is emptied the others stay what they are. */
+export const CHANNELS = ["1", "2", "3", "4", "5", "6"] as const;
 export const CHANNEL = "CH_";
 /** The longest a screen can be, in seconds, and the shortest. */
 export const MOST_SECONDS = 60, LEAST_SECONDS = 0.1;

@@ -54,6 +54,8 @@ export interface Editor {
     /** The boards show whose variables they are and what each is right now. */
     paintBoards: () => void;
     paintScopes: () => void;
+    /** The game began, or was stopped. */
+    playScopes: (on: boolean) => void;
     /** A frame of the game went by: feedScopes() in scope-blocks.ts. */
     feedScopes: (who: object, rate: number, read: (block: string, input: string) => Value | null) => void;
 }

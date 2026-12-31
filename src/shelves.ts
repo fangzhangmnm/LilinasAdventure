@@ -112,7 +112,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "custom", contents: [{ kind: "own" }] },
     { key: "debug", contents: [
-      { ...b(SCOPE, { CH_1: { block: { type: "motion_x" } }, CH_2: { block: { type: "motion_y" } } }), extraState: { channels: ["1", "2"] } }, // where the player is
+      b(SCOPE),
     ] },
   ] },
   { key: "objects", stands: [

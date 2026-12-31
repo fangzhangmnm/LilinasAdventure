@@ -9,15 +9,14 @@ import { toast } from "./dialogs.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { SCOPE, SCOPE_MENUS, type ScopeShape } from "./project.ts";
 import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, type Readings, type Setting, type Stretch, Trace, type Trigger, marks, outline, rangeOf, readingsOf, spectrumOf } from "./scope.ts";
-import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { type Value, readFraction, readNumber } from "./values.ts";
 
 const { createSvgElement } = Blockly.utils.dom, { Size, Svg } = Blockly.utils;
 /** Of the screen, in units of the workspace. */
 const USUAL = { width: 320, height: 190 }, SHOWN = { width: 230, height: 130 }, LEAST = { width: 230, height: 120 };
-/** On the dark of the screen (#1d2433), checked with the six checks of dataviz: they are told apart by those who do not see all colours as well. */
-const COLOURS: Readonly<Record<string, string>> = { "1": "#3987e5", "2": "#d95926", "3": "#199e70", "4": "#c98500" };
+/** Those of pyplot in their order, for the dark of the screen (#1d2433): lighter, and the green towards blue and the red darker, so that whoever does not see all colours tells them apart as well. Checked with the six checks of dataviz. */
+const COLOURS: Readonly<Record<string, string>> = { "1": "#3d97e8", "2": "#e8780f", "3": "#35b06a", "4": "#d0354a", "5": "#a284ea", "6": "#d6479a" };
 /** Around the picture: the case, the numbers, and half a runner. */
 const ROOM = { left: 52, right: 24, top: 19, bottom: 30 };
 /** How thick the case is. */
@@ -100,21 +99,23 @@ class Screen extends Blockly.Field<string> {
     const b = this.scope, root = this.inside;
     if (!root || !b?.shape) return;
     const { width, height } = sizeOf(b), view = String(b.getFieldValue("VIEW")), setting = settingOf(b), shown = b.isInFlyout ? sample() : b.trace, rate = rateOf(b);
-    const key = JSON.stringify([width, height, view, setting, b.getFieldValue("RANGE"), numberOn(b, "LOW"), numberOn(b, "HIGH"), b.getFieldValue("READ"), b.shape.channels, shown.count, shown.held, shown.waiting, rate, this.cursor, socketsFull(b)]);
+    const key = JSON.stringify([width, height, view, setting, b.getFieldValue("RANGE"), numberOn(b, "LOW"), numberOn(b, "HIGH"), b.getFieldValue("READ"), usedOf(b), shown.count, shown.held, shown.waiting, rate, this.cursor]);
     if (!anew && key === this.drawn) return;
     this.drawn = key;
-    const channels = b.shape.channels, first = channels[0]!, w = width - ROOM.left - ROOM.right, h = height - ROOM.top - ROOM.bottom, stretch = shown.stretch(setting, first);
+    const channels = b.isInFlyout ? ["1", "2"] : usedOf(b), first = channels[0] ?? "1", w = width - ROOM.left - ROOM.right, h = height - ROOM.top - ROOM.bottom, stretch = shown.stretch(setting, first);
     const lines: string[] = [], texts: string[] = [], runners: string[] = [], fixed = b.getFieldValue("RANGE") === "fixed" && numberOn(b, "HIGH") > numberOn(b, "LOW");
     const text = (x: number, y: number, words: string, anchor = "middle", kind = ""): void => { texts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${kind}">${words}</text>`); };
     const values = new Map(channels.map((c) => [c, shown.values(c, stretch)]));
     const range = (all: Iterable<number>): [number, number] => (fixed ? [numberOn(b, "LOW"), numberOn(b, "HIGH")] : rangeOf(all));
     const flat = [...values.values()].flat();
+    /** The two that a tap changes: how high at the left, how long at the right. */
+    const low = numberOn(b, "LOW"), high = numberOn(b, "HIGH"), tall = !fixed ? T.scope.menus.RANGE.auto : low === -high ? `±${brief(high)}` : T.scope.menus.RANGE.fixed, long = `${brief(numberOn(b, "SECONDS"))} ${T.scope.short}`;
+    const chip = { left: width - CORNER.touch - 46 }, chips = ([[CASE + 4, 38, tall], [chip.left, 44, long]] as const).map(([x, wide, words]) => `<path class="chip" d="${roundedBox(x, height - 26, wide, 17, 8.5)}"/><text class="chip" x="${x + wide / 2}" y="${height - 13.5}" text-anchor="middle">${words}</text>`);
     /** The lines behind the picture, and the numbers on them. */
     const grid = (x: [number, number], y: [number, number], unit: string): { x: (v: number) => number; y: (v: number) => number } => {
       const at = { x: (v: number): number => ROOM.left + ((v - x[0]) / (x[1] - x[0])) * w, y: (v: number): number => ROOM.top + h - ((v - y[0]) / (y[1] - y[0])) * h };
       for (const v of marks(y[0], y[1], Math.max(2, h / 34), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${ROOM.left} ${at.y(v).toFixed(1)}h${w}"/>`); text(ROOM.left - 8, at.y(v) + 3.5, brief(v), "end"); }
-      for (const v of marks(x[0], x[1], Math.max(2, w / 60), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${at.x(v).toFixed(1)} ${ROOM.top}v${h}"/>`); if (at.x(v) < ROOM.left + w - 34) text(at.x(v), height - 13, brief(v)); }
-      text(width - 22, height - 13, unit, "end");
+      for (const v of marks(x[0], x[1], Math.max(2, w / 60), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${at.x(v).toFixed(1)} ${ROOM.top}v${h}"/>`); if (at.x(v) > ROOM.left + 14 && at.x(v) < chip.left - 14) text(at.x(v), height - 13, brief(v) + unit); }
       return at;
     };
     const draw = (channel: string, d: string): void => { lines.push(`<path class="wave" style="stroke:${COLOURS[channel]}" d="${d}"/>`); };
@@ -125,15 +126,15 @@ class Screen extends Blockly.Field<string> {
     let read: Map<string, number> | null = null;
 
     if (view === "xy") {
-      const [, ...others] = channels, xs = values.get(first)!, at = grid(rangeOf(xs), range(others.flatMap((c) => values.get(c)!)), "");
+      const [, ...others] = channels, xs = values.get(first) ?? [], at = grid(range(xs), range(others.flatMap((c) => values.get(c)!)), "");
       for (const c of others) {
         const ys = values.get(c)!;
         draw(c, outline((i) => at.x(xs[i]!), (i) => at.y(ys[i]!), xs.length, false));
         run(c, at.x(xs.at(-1)!), at.y(ys.at(-1)!), at.y(ys.at(-3)!));
       }
-      if (!others.length) text(ROOM.left + w / 2, ROOM.top + h / 2, T.scope.needsTwo, "middle", "say");
+      if (channels.length === 1) text(ROOM.left + w / 2, ROOM.top + h / 2, T.scope.needsTwo, "middle", "say");
     } else if (view === "spectrum") {
-      const all = new Map(channels.map((c) => [c, spectrumOf(values.get(c)!, rate)])), at = grid([0, rate / 2], range([0, ...[...all.values()].flatMap((s) => s.size)]), "Hz");
+      const all = new Map(channels.map((c) => [c, spectrumOf(values.get(c)!, rate)])), at = grid([0, rate / 2], range([0, ...[...all.values()].flatMap((s) => s.size)]), " Hz");
       for (const [c, s] of all) draw(c, outline((i) => at.x(i * s.step), (i) => at.y(s.size[i]!), s.size.length));
       for (const [c, s] of all) { const top = s.size.reduce((best, v, i) => (v > s.size[best]! ? i : best), 0); if (s.size[top]! > 0) run(c, at.x(top * s.step), at.y(s.size[top]!)); } // on the highest top
       if (this.cursor !== null) {
@@ -142,7 +143,7 @@ class Screen extends Blockly.Field<string> {
         cursorAt(this.cursor, `${brief(Number(f.toPrecision(3)))} Hz`);
       }
     } else {
-      const zero = stretch.at ?? stretch.to - 1, seconds = (i: number): number => (stretch.from + i - zero) / rate, at = grid([seconds(0), seconds(setting.frames - 1)], range(flat), "s");
+      const zero = stretch.at ?? stretch.to - 1, seconds = (i: number): number => (stretch.from + i - zero) / rate, at = grid([seconds(0), seconds(setting.frames - 1)], range(flat), "");
       for (const [c, v] of values) draw(c, outline((i) => at.x(seconds(i)), (i) => at.y(v[i]!), v.length));
       for (const [c, v] of values) { let i = v.length - 1; while (i > 0 && !Number.isFinite(v[i]!)) i--; if (v.length) run(c, at.x(seconds(i)), at.y(v[i]!), at.y(v[Math.max(0, i - 2)]!)); }
       if (setting.trigger !== "none") lines.push(`<path class="level" d="M${ROOM.left} ${at.y(setting.level).toFixed(1)}h${w}"/>`);
@@ -158,22 +159,24 @@ class Screen extends Blockly.Field<string> {
       text(x + (share > 0.75 ? -5 : 5), ROOM.top + 12, words, share > 0.75 ? "end" : "start", "say");
     }
     const state = shown.held ? T.scope.held : shown.waiting ? T.scope.waiting : setting.trigger !== "none" && stretch.at === null && shown.count > setting.frames ? T.scope.noTrigger : "";
-    if (state && this.cursor === null) text(ROOM.left + 5, ROOM.top + 12, state, "start", "say");
-    if (!socketsFull(b) && !b.isInFlyout && !shown.count) text(ROOM.left + w / 2, ROOM.top + h / 2, T.scope.empty, "middle", "say");
+    if (state && channels.length && this.cursor === null) text(ROOM.left + 5, ROOM.top + 12, state, "start", "say");
+    if (!channels.length) text(ROOM.left + w / 2, ROOM.top + h / 2 - 12, T.scope.empty, "middle", "say");
 
     const grip = b.isInFlyout ? "" : `<path class="grip" d="M${width - 5} ${height - 17}q-1 11 -12 12"/>`;
-    root.innerHTML = `<path class="la-glass" d="${roundedBox(0, 0, width, height, 20)}"/><path class="tube" d="${roundedBox(CASE, CASE, width - 2 * CASE, height - 2 * CASE, 14)}"/><path class="shine" d="M${CASE + 5} ${CASE + 13}q0 -8 8 -8"/><svg x="${ROOM.left}" y="${ROOM.top - 2}" width="${w}" height="${h + 4}" viewBox="${ROOM.left} ${ROOM.top - 2} ${w} ${h + 4}">${lines.join("")}</svg>${runners.join("")}${texts.join("")}${grip}`;
+    root.innerHTML = `<path class="la-glass" d="${roundedBox(0, 0, width, height, 20)}"/><path class="tube" d="${roundedBox(CASE, CASE, width - 2 * CASE, height - 2 * CASE, 14)}"/><path class="shine" d="M${CASE + 5} ${CASE + 13}q0 -8 8 -8"/><svg x="${ROOM.left}" y="${ROOM.top - 2}" width="${w}" height="${h + 4}" viewBox="${ROOM.left} ${ROOM.top - 2} ${w} ${h + 4}">${lines.join("")}</svg>${runners.join("")}${texts.join("")}${chips.join("")}${grip}`;
     this.sayReadings(b, values, stretch, read, rate);
   }
   private sayReadings(b: Scope, values: Map<string, number[]>, _: Stretch, read: Map<string, number> | null, rate: number): void {
     const which = String(b.getFieldValue("READ")) as keyof Readings;
     for (const f of b.getFields()) if (f instanceof Reading) {
+      if (!values.has(f.channel)) { f.say(""); continue; }
       const v = read ? read.get(f.channel) ?? NaN : readingsOf(values.get(f.channel) ?? [], rate)[which];
       f.say(brief(v) + (!read && which === "hz" && Number.isFinite(v) ? " Hz" : ""));
     }
   }
 }
-const socketsFull = (b: Scope): boolean => b.shape.channels.some((c) => !!b.getInputTargetBlock(CHANNEL + c));
+/** The channels something is in. */
+const usedOf = (b: Scope): string[] => CHANNELS.filter((c) => !!b.getInputTargetBlock(CHANNEL + c));
 /** What the one in the palette shows: somebody who walks to and fro and hops. */
 let example: Trace | null = null;
 function sample(): Trace {
@@ -185,7 +188,7 @@ function sample(): Trace {
 
 // ---- how it is laid out ------------------------------------------------------------------------------------
 
-const HEAD = "HEAD", GLASS = "GLASS", ADD = "ADD", LESS = "LESS_", LOOK = "LOOK", UPRIGHT = "UPRIGHT", SET_OFF = "SET_OFF", SCREEN = "SCREEN", TOOLS = "TOOLS", FULL = "FULL", HOLD = "HOLD", WHOSE = "WHOSE", MORE = "MORE";
+const HEAD = "HEAD", GLASS = "GLASS", ROW = "ROW_", LOOK = "LOOK", UPRIGHT = "UPRIGHT", SET_OFF = "SET_OFF", SCREEN = "SCREEN", TOOLS = "TOOLS", FULL = "FULL", HOLD = "HOLD", WHOSE = "WHOSE";
 const menu = (name: keyof typeof SCOPE_MENUS): Blockly.FieldDropdown => new Blockly.FieldDropdown(SCOPE_MENUS[name].map((k): [string, string] => [(T.scope.menus[name] as Record<string, string>)[k]!, k]));
 const label = (text: string): Blockly.FieldLabel => new Blockly.FieldLabel(text);
 const between = (low: number, high: number) => (v: number): number => Math.min(high, Math.max(low, v));
@@ -193,14 +196,14 @@ const between = (low: number, high: number) => (v: number): number => Math.min(h
 function build(b: Scope): void {
   const number = (start: number, check?: (v: number) => number): Blockly.FieldNumber => { const f = Blockly.fieldRegistry.fromJson({ type: "la_num", value: start }) as Blockly.FieldNumber; if (check) f.setValidator((v) => check(typeof v === "string" ? readFraction(v)?.value ?? 1 : v)); return f; };
   const on = (run: () => void) => (): void => { if (!b.isInFlyout) { run(); paint(b); } };
-  b.appendEndRowInput(HEAD).appendField(label(T.scope.name)).appendField(label(""), WHOSE)
+  b.appendEndRowInput(HEAD).appendField(label(T.scope.name)).appendField(menu("VIEW"), "VIEW").appendField(label(""), WHOSE)
     .appendField(new Control("press", T.scope.hold, on(() => { if (b.trace.held) b.trace.run(); else b.trace.hold(); })), HOLD)
     .appendField(new Control("press", T.scope.more, () => unfold(b)), FULL);
   b.appendEndRowInput(GLASS).appendField(new Screen(), SCREEN);
-  b.appendEndRowInput(ADD).appendField(new Control("sign", "＋", () => more(b)), MORE);
+  for (const c of CHANNELS) { b.appendValueInput(CHANNEL + c).appendField(new Reading(c)); b.appendEndRowInput(ROW + c); }
   b.appendEndRowInput(TOOLS).appendField(label(T.scope.read)).appendField(menu("READ"), "READ")
     .appendField(new Control("press", T.scope.once, on(() => b.trace.run(true)))).appendField(new Control("press", T.scope.clear, on(() => b.trace.clear())));
-  b.appendEndRowInput(LOOK).appendField(menu("VIEW"), "VIEW").appendField(number(4, between(LEAST_SECONDS, MOST_SECONDS)), "SECONDS").appendField(label(T.scope.seconds));
+  b.appendEndRowInput(LOOK).appendField(label(T.scope.long)).appendField(number(5, between(LEAST_SECONDS, MOST_SECONDS)), "SECONDS").appendField(label(T.scope.seconds));
   b.appendEndRowInput(UPRIGHT).appendField(label(T.scope.range)).appendField(menu("RANGE"), "RANGE").appendField(number(-1), "LOW").appendField(label(T.scope.to)).appendField(number(1), "HIGH");
   b.appendEndRowInput(SET_OFF).appendField(label(T.scope.trigger)).appendField(menu("TRIGGER"), "TRIGGER").appendField(number(0), "LEVEL");
 }
@@ -216,50 +219,36 @@ function unfold(b: Scope): void {
   });
   paint(b);
 }
-/** A line for each channel, and the rest when it is asked for. */
+/** One line for each that has something in it and one more, and the rest when it is asked for. All of them are always there; the others are not seen. */
 function lay(b: Scope): void {
-  const want = b.shape.channels;
-  for (const name of FOLDED) b.getInput(name)!.setVisible(!!b.shape.advanced);
-  (b.getField(FULL) as Control).show(b.shape.advanced ? T.scope.fewer : T.scope.more);
-  if (b.rendered) b.queueRender();
-  for (const i of [...b.inputList]) for (const start of [CHANNEL, LESS]) if (i.name.startsWith(start) && !want.includes(i.name.slice(start.length))) b.removeInput(i.name);
-  for (const c of want) {
-    if (!b.getInput(CHANNEL + c)) {
-      b.appendValueInput(CHANNEL + c).appendField(new Reading(c));
-      b.appendEndRowInput(LESS + c).appendField(new Control("sign", "−", () => less(b, c)), `MINUS_${c}`);
-    }
-    b.moveInputBefore(CHANNEL + c, ADD); b.moveInputBefore(LESS + c, ADD);
-  }
+  const free = CHANNELS.find((c) => !b.getInputTargetBlock(CHANNEL + c)), advanced = !!b.shape.advanced;
+  const show = (name: string, seen: boolean): boolean => { const i = b.getInput(name)!, was = i.isVisible(); if (was !== seen) i.setVisible(seen); return was !== seen; };
+  const all = [...CHANNELS.flatMap((c) => [CHANNEL, ROW].map((k) => show(k + c, c === free || !!b.getInputTargetBlock(CHANNEL + c)))), ...FOLDED.map((name) => show(name, advanced))];
+  (b.getField(FULL) as Control).show(advanced ? T.scope.fewer : T.scope.more);
+  if (all.includes(true) && b.rendered) b.queueRender();
 }
 const written = (s: ScopeShape): string => JSON.stringify(s);
 function tell(b: Scope, before: string): void {
   Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, before, written(b.shape)));
 }
-function change(b: Scope, channels: string[]): void {
+/** What a tap on the numbers goes through: how long the screen is, in seconds, and how far up and down it goes; after the last of those, as far as is needed again. */
+const LENGTHS = [1, 2, 5, 10, 30, 60], HEIGHTS = [1, 10, 100, 250, 1000];
+function goOn(b: Scope, side: "time" | "height"): void {
   step(() => {
-    setAside(b, new Set(channels.map((c) => CHANNEL + c)));
-    const before = written(b.shape);
-    b.shape = { ...b.shape, channels };
-    quietly(() => lay(b));
-    tell(b, before);
+    if (side === "time") { const now = numberOn(b, "SECONDS"); b.setFieldValue(LENGTHS.find((v) => v > now) ?? LENGTHS[0]!, "SECONDS"); return; }
+    const now = b.getFieldValue("RANGE") === "auto" ? 0 : Math.max(Math.abs(numberOn(b, "LOW")), Math.abs(numberOn(b, "HIGH"))), next = HEIGHTS.find((v) => v > now);
+    b.setFieldValue(next ? "fixed" : "auto", "RANGE");
+    if (next) { b.setFieldValue(-next, "LOW"); b.setFieldValue(next, "HIGH"); }
   });
   paint(b);
 }
-/** The lowest number that is free: the others keep theirs, and their colour. */
-function more(b: Scope): void {
-  if (b.isInFlyout) return;
-  const free = CHANNELS.find((c) => !b.shape.channels.includes(c));
-  if (free) change(b, [...b.shape.channels, free].sort()); else toast(T.scope.full(CHANNELS.length));
-}
-function less(b: Scope, channel: string): void { if (!b.isInFlyout && b.shape.channels.length > 1) change(b, b.shape.channels.filter((c) => c !== channel)); }
 
 function paint(b: Scope): void {
   if (b.isDeadOrDying()) return;
+  lay(b);
   const view = b.getFieldValue("VIEW"), dim = (name: string, idle: boolean): void => { b.getField(name)?.getSvgRoot()?.classList.toggle("la-idle", idle); };
   for (const name of ["LOW", "HIGH"]) dim(name, b.getFieldValue("RANGE") === "auto");
   dim("TRIGGER", view !== "time"); dim("LEVEL", view !== "time" || b.getFieldValue("TRIGGER") === "none");
-  dim(MORE, b.shape.channels.length === CHANNELS.length);
-  for (const c of b.shape.channels) dim(`MINUS_${c}`, b.shape.channels.length === 1);
   (b.getField(SCREEN) as Screen | null)?.paint();
   quietly(() => {
     (b.getField(HOLD) as Control | null)?.show(b.trace.held ? T.scope.run : T.scope.hold);
@@ -270,17 +259,22 @@ function paint(b: Scope): void {
 /** After each frame, and when something on one of them has changed. */
 export function paintScopes(ws: Blockly.WorkspaceSvg): void { if (!ws.isDragging()) for (const b of scopesOf(ws)) paint(b); }
 
+/** The game begins: they draw from the left. It was stopped: what they have stands still, to be looked at. */
+export function playScopes(ws: Blockly.WorkspaceSvg, on: boolean): void { for (const b of scopesOf(ws)) { if (on) b.trace.run(); else if (usedOf(b).length) b.trace.hold(); paint(b); } }
+
 /** One frame of the game went by. `who`: whose values they are; those of another one are not drawn on with them. `read`: what is in a socket right now; null: nothing. */
 export function feedScopes(ws: Blockly.WorkspaceSvg, who: object, rate: number, read: (block: string, input: string) => Value | null): void {
   for (const b of scopesOf(ws)) {
     if (b.trace.held) continue;
     if (b.of !== who || b.rate !== rate) { b.trace.clear(); b.of = who; b.rate = rate; }
     const values = new Map<string, number>();
-    for (const c of b.shape.channels) {
+    const used = usedOf(b);
+    if (!used.length) { b.trace.clear(); continue; }
+    for (const c of used) {
       const v = read(b.id, CHANNEL + c);
       if (v !== null) values.set(c, typeof v === "boolean" ? Number(v) : readNumber(v) ?? NaN);
     }
-    if (values.size || b.trace.count) b.trace.push(values, settingOf(b), b.shape.channels[0]!);
+    if (values.size || b.trace.count) b.trace.push(values, settingOf(b), used[0]!);
   }
 }
 
@@ -288,8 +282,27 @@ export function feedScopes(ws: Blockly.WorkspaceSvg, who: object, rate: number, 
 
 /** The corner is taken hold of from this far (units): a finger needs more. */
 const CORNER = { mouse: 18, touch: 34 };
+/** The numbers beside the picture: a tap on them changes how much is on it. */
+const sideAt = (e: PointerEvent, s: Screen): "time" | "height" | null => { const { x, y, height } = s.point(e); return x < ROOM.left - 2 ? "height" : y > height - ROOM.bottom ? "time" : null; };
+/** A value that is let go anywhere on one goes in, into the first socket that is free: nobody has to aim. In one step with the drag. */
+function letIn(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
+  if (e.type !== Blockly.Events.BLOCK_DRAG || (e as Blockly.Events.BlockDrag).isStart) return;
+  const one = ws.getBlockById((e as Blockly.Events.BlockDrag).blockId ?? ""), out = one?.outputConnection;
+  if (!one || !out || out.isConnected()) return;
+  const { left, right, top, bottom } = one.getBoundingRectangle(), x = (left + right) / 2, y = (top + bottom) / 2;
+  for (const b of scopesOf(ws)) {
+    const free = CHANNELS.map((c) => b.getInput(CHANNEL + c)!.connection!).find((c) => !c.isConnected());
+    if (!free || !b.getBoundingRectangle().contains(x, y) || !ws.connectionChecker.canConnect(out, free, false)) continue;
+    const was = Blockly.Events.getGroup();
+    Blockly.Events.setGroup(e.group);
+    try { free.connect(out); } finally { Blockly.Events.setGroup(was); }
+    paint(b);
+    return;
+  }
+}
 /** Once per workspace. */
 export function setUpScopes(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
+  ws.addChangeListener((e) => letIn(ws, e));
   const at = (e: Event): Screen | null => {
     const glass = e.target instanceof Element ? e.target.closest(".la-screen") : null;
     if (!glass || glass.closest(".blocklyFlyout")) return null;
@@ -304,22 +317,24 @@ export function setUpScopes(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
     const s = at(e);
     if (s !== over) leave();
     host.classList.toggle("sizing", !!s && corner(e, s));
-    if (s) { over = s; s.aim(e); }
+    host.classList.toggle("on-numbers", !!s && !corner(e, s) && !!sideAt(e, s));
+    if (s) { over = s; s.aim(sideAt(e, s) ? null : e); }
   });
-  host.addEventListener("pointerleave", () => { leave(); host.classList.remove("sizing"); });
+  host.addEventListener("pointerleave", () => { leave(); host.classList.remove("sizing", "on-numbers"); });
   host.addEventListener("pointerdown", (e) => {
     const s = e.button || ws.isDragging() ? null : at(e);
     if (!s) return;
-    const sizes = corner(e, s);
-    if (!sizes && e.pointerType === "mouse") { leave(); return; } // the mouse reads without pressing, and drags the block
+    const sizes = corner(e, s), side = sizes ? null : sideAt(e, s);
+    if (!sizes && !side && e.pointerType === "mouse") { leave(); return; } // the mouse reads without pressing, and drags the block
     e.preventDefault(); e.stopPropagation(); // Blockly would drag the block
     Blockly.hideChaff();
     Blockly.getFocusManager().focusNode(s.getSourceBlock() as Scope); // Ctrl+Z is for these blocks now
     const b = s.getSourceBlock() as Scope, before = written(b.shape), from = sizeOf(b), done = new AbortController(), on = { capture: true, signal: done.signal };
-    if (sizes) host.classList.add("sizing"); else s.aim(e);
+    if (sizes) host.classList.add("sizing"); else if (!side) s.aim(e);
     window.addEventListener("pointermove", (m) => {
       if (m.pointerId !== e.pointerId) return;
       m.stopPropagation();
+      if (side) return;
       if (!sizes) { s.aim(m); return; }
       const to = (was: number, by: number, least: number): number => Math.round(Math.max(least, was + by / ws.scale));
       resize(b, { ...b.shape, width: to(from.width, m.clientX - e.clientX, LEAST.width), height: to(from.height, m.clientY - e.clientY, LEAST.height) });
@@ -328,7 +343,8 @@ export function setUpScopes(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
       if (m.pointerId !== e.pointerId) return;
       done.abort(); host.classList.remove("sizing");
       if (b.isDeadOrDying()) return;
-      if (!sizes) s.aim(null); else if (before !== written(b.shape)) step(() => tell(b, before));
+      if (side) { if (m.type === "pointerup" && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 8) goOn(b, side); }
+      else if (!sizes) s.aim(null); else if (before !== written(b.shape)) step(() => tell(b, before));
     };
     window.addEventListener("pointerup", end, on);
     window.addEventListener("pointercancel", end, on);
@@ -342,12 +358,12 @@ function resize(b: Scope, shape: ScopeShape): void {
 
 export function registerScopeBlocks(): void {
   Blockly.Extensions.registerMutator("la_scope", {
-    saveExtraState(this: Scope): ScopeShape { return { ...this.shape, channels: [...this.shape.channels] }; },
+    saveExtraState(this: Scope): ScopeShape | null { return Object.keys(this.shape).length ? { ...this.shape } : null; },
     loadExtraState(this: Scope, s: ScopeShape) {
       quietly(() => {
-        resize(this, { channels: [...s.channels], ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}), ...(s.advanced ? { advanced: true } : {}) });
+        resize(this, { ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}), ...(s.advanced ? { advanced: true } : {}) });
         lay(this);
       });
     },
-  }, function (this: Scope) { this.shape = { channels: ["1"] }; this.trace = new Trace(); quietly(() => { build(this); lay(this); }); });
+  }, function (this: Scope) { this.shape = {}; this.trace = new Trace(); quietly(() => { build(this); lay(this); }); });
 }

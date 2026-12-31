@@ -1,5 +1,5 @@
-/** The jacks on the block. Each has its number and its colour for good: when one is taken away the others stay what they are. */
-export declare const CHANNELS: readonly ["1", "2", "3", "4"];
+/** The sockets of the block. Each has its number and its colour for good: when one is emptied the others stay what they are. */
+export declare const CHANNELS: readonly ["1", "2", "3", "4", "5", "6"];
 export declare const CHANNEL = "CH_";
 /** The longest a screen can be, in seconds, and the shortest. */
 export declare const MOST_SECONDS = 60, LEAST_SECONDS = 0.1;
