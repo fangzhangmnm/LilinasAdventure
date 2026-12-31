@@ -209,7 +209,6 @@ const DEFS: Json[] = [
   def("motion_x", "motion", "number", T.blocks.motion_x),
   def("motion_y", "motion", "number", T.blocks.motion_y),
   def("motion_direction", "motion", "number", T.blocks.motion_direction),
-  def("motion_distance", "motion", "number", T.blocks.motion_distance, [target(MOUSE)]),
 
   def("looks_sayfor", "talk", "do", T.blocks.looks_sayfor, [value("TEXT"), value("SECS")]),
   def("looks_say", "talk", "do", T.blocks.looks_say, [value("TEXT")]),
@@ -284,6 +283,7 @@ const DEFS: Json[] = [
   def("sensing_touching", "sensing", "boolean", T.blocks.sensing_touching, [menu("TARGET", "sprites", [MOUSE], [], [[T.menu.edge, MENU.edge]])]),
   def("sensing_touchingcategory", "sensing", "boolean", T.blocks.sensing_touchingcategory, [collisionCategory("MINE"), target(), collisionCategory("THEIRS")]),
   def("sensing_touchingxy", "sensing", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
+  def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE)]),
   def("sensing_key", "sensing", "boolean", T.blocks.sensing_key, [choice("KEY", KEYS)]),
   def("sensing_mousedown", "sensing", "boolean", T.blocks.sensing_mousedown),
   def("sensing_mousex", "sensing", "number", T.blocks.sensing_mousex),

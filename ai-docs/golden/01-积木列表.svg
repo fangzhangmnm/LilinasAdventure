@@ -3,7 +3,7 @@
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.127    ·    01 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.128    ·    01 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
 <text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
@@ -68,192 +68,192 @@
 <text x="52" y="351" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">跟着场景还是屏幕</text>
 <text x="170" y="351" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">场景 / 屏幕</text>
 </g>
-<g data-demo="73,0" aria-label="试一试距离">
-<rect x="22" y="360" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="360" width="4" height="29" rx="0" fill="#4c97ff" stroke="none"/>
-<circle cx="39" cy="375" r="5" fill="#4c97ff" stroke="#4c97ff" stroke-width="1.6"/>
-<text x="52" y="380" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">距离</text>
-<text x="170" y="380" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">到某个角色</text>
-</g>
-<rect x="22" y="389" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="389" width="9" height="27" rx="0" fill="#7446d8" stroke="none"/>
-<circle cx="46" cy="402.5" r="7.5" fill="#7446d8"/>
-<text x="61" y="409" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对话</text>
+<rect x="22" y="360" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="22" y="360" width="9" height="27" rx="0" fill="#7446d8" stroke="none"/>
+<circle cx="46" cy="373.5" r="7.5" fill="#7446d8"/>
+<text x="61" y="380" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对话</text>
 <g data-demo="68,0" aria-label="试一试对话泡泡">
+<rect x="22" y="387" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="387" width="4" height="29" rx="0" fill="#7446d8" stroke="none"/>
+<circle cx="39" cy="402" r="5" fill="#7446d8" stroke="#7446d8" stroke-width="1.6"/>
+<text x="52" y="407" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对话泡泡</text>
+<text x="170" y="407" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">说 / 说几秒 / 说到泡泡被点击</text>
+</g>
+<g data-demo="68,3" aria-label="试一试思考泡泡">
 <rect x="22" y="416" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
 <rect x="22" y="416" width="4" height="29" rx="0" fill="#7446d8" stroke="none"/>
 <circle cx="39" cy="431" r="5" fill="#7446d8" stroke="#7446d8" stroke-width="1.6"/>
-<text x="52" y="436" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对话泡泡</text>
-<text x="170" y="436" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">说 / 说几秒 / 说到泡泡被点击</text>
-</g>
-<g data-demo="68,3" aria-label="试一试思考泡泡">
-<rect x="22" y="445" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="445" width="4" height="29" rx="0" fill="#7446d8" stroke="none"/>
-<circle cx="39" cy="460" r="5" fill="#7446d8" stroke="#7446d8" stroke-width="1.6"/>
-<text x="52" y="465" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">思考泡泡</text>
-<text x="170" y="465" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">想 / 想几秒 / 想到泡泡被点击</text>
+<text x="52" y="436" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">思考泡泡</text>
+<text x="170" y="436" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">想 / 想几秒 / 想到泡泡被点击</text>
 </g>
 <g data-demo="69,0" aria-label="试一试说话的样子">
-<rect x="22" y="474" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="474" width="4" height="51" rx="0" fill="#7446d8" stroke="none"/>
-<circle cx="39" cy="489" r="5" fill="#7446d8" stroke="#7446d8" stroke-width="1.6"/>
-<text x="52" y="494" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">说话的样子</text>
-<text x="170" y="494" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">放在泡泡、ADV、NVL / 头像 / 颜色</text>
-<text x="170" y="516" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">换新的一页</text>
+<rect x="22" y="445" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="445" width="4" height="51" rx="0" fill="#7446d8" stroke="none"/>
+<circle cx="39" cy="460" r="5" fill="#7446d8" stroke="#7446d8" stroke-width="1.6"/>
+<text x="52" y="465" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">说话的样子</text>
+<text x="170" y="465" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">放在泡泡、ADV、NVL / 头像 / 颜色</text>
+<text x="170" y="487" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">换新的一页</text>
+</g>
+<g>
+<rect x="22" y="496" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="22" y="496" width="4" height="29" rx="0" fill="#7446d8" stroke="none"/>
+<circle cx="39" cy="511" r="5" fill="white" stroke="#7446d8" stroke-width="1.6"/>
+<text x="52" y="516" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">问玩家</text>
+<text x="170" y="516" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">打字，返回答案</text>
 </g>
 <g>
 <rect x="22" y="525" width="516" height="29" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="525" width="4" height="29" rx="0" fill="#7446d8" stroke="none"/>
 <circle cx="39" cy="540" r="5" fill="white" stroke="#7446d8" stroke-width="1.6"/>
-<text x="52" y="545" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">问玩家</text>
-<text x="170" y="545" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">打字，返回答案</text>
+<text x="52" y="545" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">选项</text>
+<text x="170" y="545" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">choices，像 switch</text>
 </g>
-<g>
-<rect x="22" y="554" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="554" width="4" height="29" rx="0" fill="#7446d8" stroke="none"/>
-<circle cx="39" cy="569" r="5" fill="white" stroke="#7446d8" stroke-width="1.6"/>
-<text x="52" y="574" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">选项</text>
-<text x="170" y="574" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">choices，像 switch</text>
-</g>
-<rect x="22" y="583" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="583" width="9" height="27" rx="0" fill="#9966ff" stroke="none"/>
-<circle cx="46" cy="596.5" r="7.5" fill="#9966ff"/>
-<text x="61" y="603" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">外观</text>
+<rect x="22" y="554" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="22" y="554" width="9" height="27" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="46" cy="567.5" r="7.5" fill="#9966ff"/>
+<text x="61" y="574" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">外观</text>
 <g data-demo="83,0" aria-label="试一试显示与隐藏">
+<rect x="22" y="581" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="22" y="581" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="596" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
+<text x="52" y="601" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">显示与隐藏</text>
+<text x="170" y="601" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示 / 隐藏</text>
+</g>
+<g data-demo="84,0" aria-label="试一试切换造型">
 <rect x="22" y="610" width="516" height="29" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="610" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
 <circle cx="39" cy="625" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
-<text x="52" y="630" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">显示与隐藏</text>
-<text x="170" y="630" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">显示 / 隐藏</text>
+<text x="52" y="630" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">切换造型</text>
+<text x="170" y="630" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">名字 / 下标 / 文字 / 下一个</text>
 </g>
-<g data-demo="84,0" aria-label="试一试切换造型">
+<g data-demo="82,4" aria-label="试一试造型编号">
 <rect x="22" y="639" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
 <rect x="22" y="639" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
 <circle cx="39" cy="654" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
-<text x="52" y="659" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">切换造型</text>
-<text x="170" y="659" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">名字 / 下标 / 文字 / 下一个</text>
-</g>
-<g data-demo="82,4" aria-label="试一试造型编号">
-<rect x="22" y="668" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="668" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
-<circle cx="39" cy="683" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
-<text x="52" y="688" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">造型编号</text>
-<text x="170" y="688" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">读编号</text>
+<text x="52" y="659" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">造型编号</text>
+<text x="170" y="659" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">读编号</text>
 </g>
 <g data-demo="70,0" aria-label="试一试图形特效">
-<rect x="22" y="697" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="697" width="4" height="51" rx="0" fill="#9966ff" stroke="none"/>
-<circle cx="39" cy="712" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
-<text x="52" y="717" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">图形特效</text>
-<text x="170" y="717" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">虚像 / 亮度 / 色相</text>
-<text x="170" y="739" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">饱和度，照 WeebPaint 的调色</text>
+<rect x="22" y="668" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="668" width="4" height="51" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="683" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
+<text x="52" y="688" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">图形特效</text>
+<text x="170" y="688" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">虚像 / 亮度 / 色相</text>
+<text x="170" y="710" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">饱和度，照 WeebPaint 的调色</text>
 </g>
 <g data-demo="72,0" aria-label="试一试强调">
-<rect x="22" y="748" width="516" height="51" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="748" width="4" height="51" rx="0" fill="#9966ff" stroke="none"/>
-<circle cx="39" cy="763" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
-<text x="52" y="768" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">强调</text>
-<text x="170" y="768" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">闪白 / 抖动 / 放大</text>
-<text x="170" y="790" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">跳，角色或整个画面</text>
+<rect x="22" y="719" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="22" y="719" width="4" height="51" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="734" r="5" fill="#9966ff" stroke="#9966ff" stroke-width="1.6"/>
+<text x="52" y="739" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">强调</text>
+<text x="170" y="739" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">闪白 / 抖动 / 放大</text>
+<text x="170" y="761" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">跳，角色或整个画面</text>
+</g>
+<g>
+<rect x="22" y="770" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="770" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
+<circle cx="39" cy="785" r="5" fill="white" stroke="#9966ff" stroke-width="1.6"/>
+<text x="52" y="790" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">画笔</text>
+<text x="170" y="790" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">落笔 / 抬笔 / 图章，跟着世界走</text>
 </g>
 <g>
 <rect x="22" y="799" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
 <rect x="22" y="799" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
 <circle cx="39" cy="814" r="5" fill="white" stroke="#9966ff" stroke-width="1.6"/>
-<text x="52" y="819" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">画笔</text>
-<text x="170" y="819" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">落笔 / 抬笔 / 图章，跟着世界走</text>
+<text x="52" y="819" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">自己画特效</text>
+<text x="170" y="819" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">shader graph</text>
 </g>
-<g>
-<rect x="22" y="828" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="828" width="4" height="29" rx="0" fill="#9966ff" stroke="none"/>
-<circle cx="39" cy="843" r="5" fill="white" stroke="#9966ff" stroke-width="1.6"/>
-<text x="52" y="848" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">自己画特效</text>
-<text x="170" y="848" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">shader graph</text>
-</g>
-<rect x="22" y="857" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="857" width="9" height="27" rx="0" fill="#8d7fc4" stroke="none"/>
-<circle cx="46" cy="870.5" r="7.5" fill="#8d7fc4"/>
-<text x="61" y="877" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">镜头</text>
+<rect x="22" y="828" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="22" y="828" width="9" height="27" rx="0" fill="#8d7fc4" stroke="none"/>
+<circle cx="46" cy="841.5" r="7.5" fill="#8d7fc4"/>
+<text x="61" y="848" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">镜头</text>
 <g data-demo="91,0" aria-label="试一试摄像机移到">
+<rect x="22" y="855" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="855" width="4" height="29" rx="0" fill="#8d7fc4" stroke="none"/>
+<circle cx="39" cy="870" r="5" fill="#8d7fc4" stroke="#8d7fc4" stroke-width="1.6"/>
+<text x="52" y="875" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机移到</text>
+<text x="170" y="875" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x y / 对象</text>
+</g>
+<g data-demo="91,2" aria-label="试一试摄像机跟随">
 <rect x="22" y="884" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
 <rect x="22" y="884" width="4" height="29" rx="0" fill="#8d7fc4" stroke="none"/>
 <circle cx="39" cy="899" r="5" fill="#8d7fc4" stroke="#8d7fc4" stroke-width="1.6"/>
-<text x="52" y="904" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机移到</text>
-<text x="170" y="904" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x y / 对象</text>
+<text x="52" y="904" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机跟随</text>
+<text x="170" y="904" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">对象</text>
 </g>
-<g data-demo="91,2" aria-label="试一试摄像机跟随">
+<g data-demo="92,0" aria-label="试一试摄像机坐标">
 <rect x="22" y="913" width="516" height="29" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="913" width="4" height="29" rx="0" fill="#8d7fc4" stroke="none"/>
 <circle cx="39" cy="928" r="5" fill="#8d7fc4" stroke="#8d7fc4" stroke-width="1.6"/>
-<text x="52" y="933" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机跟随</text>
-<text x="170" y="933" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">对象</text>
+<text x="52" y="933" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机坐标</text>
+<text x="170" y="933" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x / y</text>
 </g>
-<g data-demo="92,0" aria-label="试一试摄像机坐标">
-<rect x="22" y="942" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="942" width="4" height="29" rx="0" fill="#8d7fc4" stroke="none"/>
-<circle cx="39" cy="957" r="5" fill="#8d7fc4" stroke="#8d7fc4" stroke-width="1.6"/>
-<text x="52" y="962" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">摄像机坐标</text>
-<text x="170" y="962" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">x / y</text>
-</g>
-<rect x="22" y="971" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="971" width="9" height="27" rx="0" fill="#cf63cf" stroke="none"/>
-<circle cx="46" cy="984.5" r="7.5" fill="#cf63cf"/>
-<text x="61" y="991" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">声音</text>
+<rect x="22" y="942" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="22" y="942" width="9" height="27" rx="0" fill="#cf63cf" stroke="none"/>
+<circle cx="46" cy="955.5" r="7.5" fill="#cf63cf"/>
+<text x="61" y="962" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">声音</text>
 <g data-demo="99,0" aria-label="试一试播放">
+<rect x="22" y="969" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="22" y="969" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
+<circle cx="39" cy="984" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
+<text x="52" y="989" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">播放</text>
+<text x="170" y="989" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">不等 / 等播完 / 循环 / 带音调</text>
+</g>
+<g data-demo="98,0" aria-label="试一试停止声音">
 <rect x="22" y="998" width="516" height="29" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="998" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
 <circle cx="39" cy="1013" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
-<text x="52" y="1018" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">播放</text>
-<text x="170" y="1018" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">不等 / 等播完 / 循环 / 带音调</text>
+<text x="52" y="1018" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">停止声音</text>
+<text x="170" y="1018" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">停一个</text>
 </g>
-<g data-demo="98,0" aria-label="试一试停止声音">
+<g data-demo="100,0" aria-label="试一试音效">
 <rect x="22" y="1027" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
 <rect x="22" y="1027" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
 <circle cx="39" cy="1042" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
-<text x="52" y="1047" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">停止声音</text>
-<text x="170" y="1047" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">停一个</text>
+<text x="52" y="1047" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">音效</text>
+<text x="170" y="1047" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">音调 / 左右平衡，增加或设为</text>
 </g>
-<g data-demo="100,0" aria-label="试一试音效">
+<g data-demo="101,0" aria-label="试一试清除音效">
 <rect x="22" y="1056" width="516" height="29" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="1056" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
 <circle cx="39" cy="1071" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
-<text x="52" y="1076" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">音效</text>
-<text x="170" y="1076" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">音调 / 左右平衡，增加或设为</text>
+<text x="52" y="1076" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">清除音效</text>
+<text x="170" y="1076" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">全部还原</text>
 </g>
-<g data-demo="101,0" aria-label="试一试清除音效">
+<g data-demo="102,0" aria-label="试一试音量">
 <rect x="22" y="1085" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
 <rect x="22" y="1085" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
 <circle cx="39" cy="1100" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
-<text x="52" y="1105" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">清除音效</text>
-<text x="170" y="1105" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">全部还原</text>
+<text x="52" y="1105" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">音量</text>
+<text x="170" y="1105" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">增加 / 设为 / 读</text>
 </g>
-<g data-demo="102,0" aria-label="试一试音量">
+<g data-demo="74,0" aria-label="试一试手柄震动">
 <rect x="22" y="1114" width="516" height="29" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="1114" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
 <circle cx="39" cy="1129" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
-<text x="52" y="1134" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">音量</text>
-<text x="170" y="1134" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">增加 / 设为 / 读</text>
+<text x="52" y="1134" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">手柄震动</text>
+<text x="170" y="1134" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">强弱 / 秒数</text>
 </g>
-<g data-demo="74,0" aria-label="试一试手柄震动">
-<rect x="22" y="1143" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="22" y="1143" width="4" height="29" rx="0" fill="#cf63cf" stroke="none"/>
-<circle cx="39" cy="1158" r="5" fill="#cf63cf" stroke="#cf63cf" stroke-width="1.6"/>
-<text x="52" y="1163" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">手柄震动</text>
-<text x="170" y="1163" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">强弱 / 秒数</text>
-</g>
-<rect x="22" y="1172" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="22" y="1172" width="9" height="27" rx="0" fill="#5cb1d6" stroke="none"/>
-<circle cx="46" cy="1185.5" r="7.5" fill="#5cb1d6"/>
-<text x="61" y="1192" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">侦测</text>
-<rect x="22" y="1199" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
-<rect x="22" y="1199" width="4" height="24" rx="0" fill="#5cb1d6" stroke="none"/>
-<text x="52" y="1216" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">碰撞</text>
+<rect x="22" y="1143" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="22" y="1143" width="9" height="27" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="46" cy="1156.5" r="7.5" fill="#5cb1d6"/>
+<text x="61" y="1163" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">侦测</text>
+<rect x="22" y="1170" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
+<rect x="22" y="1170" width="4" height="24" rx="0" fill="#5cb1d6" stroke="none"/>
+<text x="52" y="1187" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">碰撞</text>
 <g data-demo="86,0" aria-label="试一试碰到">
+<rect x="22" y="1194" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="22" y="1194" width="4" height="29" rx="0" fill="#5cb1d6" stroke="none"/>
+<circle cx="39" cy="1209" r="5" fill="#5cb1d6" stroke="#5cb1d6" stroke-width="1.6"/>
+<text x="52" y="1214" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">碰到</text>
+<text x="170" y="1214" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">对象 / x y / 碰撞箱定义</text>
+</g>
+<g data-demo="73,0" aria-label="试一试距离">
 <rect x="22" y="1223" width="516" height="29" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="1223" width="4" height="29" rx="0" fill="#5cb1d6" stroke="none"/>
 <circle cx="39" cy="1238" r="5" fill="#5cb1d6" stroke="#5cb1d6" stroke-width="1.6"/>
-<text x="52" y="1243" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">碰到</text>
-<text x="170" y="1243" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">对象 / x y / 碰撞箱定义</text>
+<text x="52" y="1243" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">距离</text>
+<text x="170" y="1243" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">到某个角色</text>
 </g>
 <rect x="22" y="1252" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
 <rect x="22" y="1252" width="4" height="24" rx="0" fill="#5cb1d6" stroke="none"/>
