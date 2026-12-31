@@ -1,5 +1,6 @@
 // The picture of each stand of the palette, on its button (palette.ts). Drawn as the animals of dummy-looks.ts are: plump, all white, and what is inside it is cut out, so that
 // the colour of the stand shows through. Things and no animals: an animal is a dummy. No Blockly in here. created 2026-12-30 by Claude Code
+import { iconPath } from "./control-looks.ts";
 import type { Stand } from "./shelves.ts";
 
 /** `c` is what shows through. The middle is 0, 0, and it reaches about 10 each way. */
@@ -8,8 +9,8 @@ const cut = (c: string, width = 1.6): string => `stroke="${c}" stroke-width="${w
 const fat = (width: number): string => cut("#fff", width);
 
 const PICTURES: Record<Stand, Draw> = {
-  // a kite up there, on its line
-  motion: (c) => `<path d="M2 .4Q3.4 6.6 -2.4 6T-10 9.8" ${fat(1.5)}/><g transform="translate(4.4 -4.2) rotate(28)"><path d="M0 -5.4L4.8 -.8 0 5.6 -4.8 -.8Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M0 -6.2V6.4M-5.6 -.8H5.6" ${cut(c, 1.2)}/></g>`,
+  // a kite up there, on its line: the one that stands on the blocks of the engine in two dimensions
+  motion: () => `<g transform="scale(1.16) translate(-9.2 -9)"><path ${Object.entries(iconPath("flat")).map(([k, v]) => `${k}="${v}"`).join(" ")}/></g>`,
   // a bubble with three dots
   talk: (c) => `<path d="M-5 -8H5a5 5 0 0 1 5 5v2.4a5 5 0 0 1 -5 5H-.6L-5.6 8.8V4.3A5 5 0 0 1 -10 -.6V-3a5 5 0 0 1 5 -5Z" fill="#fff"/><circle cx="-4.6" cy="-1.8" r="1.4" fill="${c}"/><circle cy="-1.8" r="1.4" fill="${c}"/><circle cx="4.6" cy="-1.8" r="1.4" fill="${c}"/>`,
   // a shirt with a heart
