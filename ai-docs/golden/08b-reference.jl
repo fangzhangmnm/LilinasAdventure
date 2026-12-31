@@ -1,0 +1,14 @@
+# GPT-6（小版本、变体未知）· Codex · 2026-12-30（美东）
+using LinearAlgebra
+println(VERSION)
+for line in eachline()
+    name, args... = split(line)
+    x = parse.(Float64,args)
+    if name == "matrix"
+        y = exp([x[1] x[2]; x[3] x[4]])
+        println(join(repr.([y[1,1],y[1,2],y[2,1],y[2,2]]), " "))
+    else
+        f = name == "pow" ? (^) : name == "atan2" ? atan : getfield(Base,Symbol(name))
+        println(repr(f(x...)))
+    end
+end

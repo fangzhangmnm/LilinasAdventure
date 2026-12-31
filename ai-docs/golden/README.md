@@ -14,6 +14,8 @@
 | [作品约定、导出和老编辑器](06-作品约定、导出和老编辑器.svg) | 莉莉娜随时可以从底层推翻，读不懂的作品怎么办，哪些不用背、哪些要守住？导出的三种文件各装什么，到 5.0 怎么继续用 0.2 的编辑器？ | [导出单](../workorders/export-html.md)、[作品约定](../20261229-project-map.md#作品约定)、家族根 `ai-docs/20261229-prototype-persistence.md`。[生成器](06-作品约定、导出和老编辑器.gen.mjs)从导出单读刀的先后和状态，刀表改了就重新生成。（Claude Code · 2026-12-30（美东）） |
 | [UI规范之公式](07-UI规范之公式.svg) | 放进公式的积木怎么排？字多大，层级怎么看出来，哪里自己加括号，乘号什么时候不写，手指按哪里？ | [规则表](../../src/formula-rules.ts)（页和程序读同一份）、[画法](../../src/formula-look.ts)。由[单独的生成器](07-UI规范之公式.gen.mjs)出图。（Claude Code · 2026-12-30） |
 | [科学计算的精确和近似](08-科学计算的精确和近似.svg) | binary64 数值检查表。实现用什么算法、哪些地方近似、固定输入下各方偏离参照多少？ | [张量单第 5 刀](../workorders/tensor.md#第-5-刀)、[生成器](08-科学计算的精确和近似.gen.mjs)、[对拍与复验](#第-08-页对拍)。 |
+| [近似算法登记表](08b-近似算法登记表.svg) | 科学计算各算法在哪里实现？采用哪些近似和阈值，参考过哪些代码，和谁对拍过？ | [登记表源文件](08b-methods.mjs)、[维护与出处](#近似算法登记) |
+| [矩阵指数与基础函数对拍](08c-矩阵指数与基础函数对拍.svg) | 同样的缩放次数，理想 Padé 与双精度程序各偏差多少？基础函数和 SIR 实测如何？ | [对拍数据](08b-reference.json)、[两页生成器](08b-近似算法登记表.gen.mjs) |
 
 
 ## 手册试算的范围
@@ -86,3 +88,31 @@ diff -u ai-docs/golden/08-reference.json tmp/08-reference.json
 Python 脚本同时调用 Julia。复核原始差异后，用新结果更新 `08-reference.json`，再用上面的生成命令出图。不同平台和库版本的末位可能不同。E 行以精确整数、分数或解析特值求参照，M 行用 mpmath 两档精度交叉核对，后者没有严格误差界。列间一致不参与参照的选取。正负零分开。非零同号有限数用 binary64 编码的有向间隔数，跨零或偏差超过 999999 个间隔时直接列值。这里的切换只管列宽。
 
 外库各按脚本指明的函数或组合式计算。NumPy 的 Sigmoid 和 tanh 版 GELU、Julia 的 Φ、Sigmoid、Softplus 与两种 GELU、SciPy 的正态版 GELU 和交叉熵用组合式。Julia 的组合数用整数，结果转双精度。积分都没传断点。空项未测。参照和误差只对应表列输入，不能外推函数的全域精度。
+
+### 近似算法登记
+
+> GPT-6（小版本、变体未知）· Codex · 2026-12-31（美东）。[仓主原话](../talk/20261230-explode.md#近似算法登记)要求所有近似算法必须登记，希望尽量溯源、记录对拍对象。
+
+莉莉娜科学计算新增或修改近似算法，同次更新 [08b](08b-methods.mjs)。按算法分组，列具体入口、近似式或方法、适用分支、阈值和停止条件、实现出处、对拍用例。共用算法可引用已有行。把函数的数学近似、浮点运算误差与离散模型的假设分开写。来源只到论文就记论文，未查到代码出处就明写。对拍栏由两份结果文件中的实测列生成，空项保留。对拍对象可以是库的一条函数或一段组合式，调用以脚本为准。
+
+| 实现 | 可核对的来源 | 对拍依据 |
+| --- | --- | --- |
+| [基础数学](../../src/exact-math/exact.ts) | [复制脚本](../../scripts/pull-exact-math.sh)取自 CatsUp `e20aedeb2` 的 `src/utilities/exact-math/exact.ts`。去除莉莉娜首行，与[源文件校验值](../../src/exact-math/SHA256)相符。上游归属按文件分段注释，F 对应 [Sun fdlibm](https://netlib.org/fdlibm/)，B 对应 [FreeBSD msun](https://github.com/freebsd/freebsd-src/tree/main/lib/msun/src)。exp(1) 的常量分支注明参考 V8 的 `src/base/ieee754.cc`。hypot 是 CatsUp 自写。未独立核实上游每一版的逐行对应。 | 08c 基础核直接调用本仓实现，NumPy 与 Julia 逐函数对拍。 |
+| [矩阵指数](../../src/tensor/linalg.ts#L85) | 本仓 `7d861a5`，源码注明 [Higham 2005](https://eprints.maths.manchester.ac.uk/634/1/high05e.pdf)。固定 13 阶，未发现移植外库代码的证据。[Al-Mohy 与 Higham 2009](https://eprints.maths.manchester.ac.uk/1300/1/alhi09a.pdf)讨论过度缩放，作为复核参考。 | SciPy 1.18.1 的 `scipy/linalg/_matfuncs.py` 中 expm 说明采用 2009 年算法。Julia 1.11.2 的 [LinearAlgebra/src/dense.jl](https://github.com/JuliaLang/julia/blob/v1.11.2/stdlib/LinearAlgebra/src/dense.jl#L622) 有 Hermitian 分支和矩阵平衡，按范数选阶。均实测。 |
+| [特殊函数与数值方法](../../src/numeric.ts) | 本仓 `abe4ad9`、`b29bb69` 等。Lanczos 系数和 Gauss–Kronrod 节点未查到直接取自哪一代码库。 | 08 的 [Python](08-reference.py) 与 [Julia](08-reference.jl) 记录具体函数和组合式。 |
+| [时序](../../src/timed.ts)、[曲线](../../src/calc.ts)、[反传](../../src/learning.ts)、[展开式](../../src/definitions.ts) | 本仓 `3e85a6b`、`d4a0e26`、`563f520`、`41f7343` 等。公式与领域参考见上文，未推定移植关系。 | SIR 的 RK4 对解析解和 SciPy solve_ivp 的 DOP853。其余照表中用例。 |
+
+**复验。** [Python](08b-reference.py) 调用 [Julia](08b-reference.jl) 获取外库实测，并以有理数核对 Padé 匹配阶数。08c 矩阵的理想列使用高精度系数和高精度运算，缩放次数与本仓复算一致。它和按 binary64 参照统计的外库误差不能直接相减来分解舍入误差。脚本分别在 560、650 位精度求解，核对理想误差的五位有效数字和参照矩阵的双精度结果。没有宣称全域误差界。
+
+在莉莉娜仓根运行，外部数值环境同第 08 页。更换参照前核对差异。生成器读取已存结果，实时运行莉莉娜。TSV 中矩阵按行展平。
+
+```sh
+mkdir -p tmp
+python3 ai-docs/golden/08b-reference.py > tmp/08b-reference.json
+diff -u ai-docs/golden/08b-reference.json tmp/08b-reference.json
+node ai-docs/golden/08b-近似算法登记表.gen.mjs
+node ai-docs/golden/08b-近似算法登记表.gen.mjs --check --tsv > tmp/08b-values.tsv
+node test/approximations.test.mjs
+```
+
+[登记检查](../../test/approximations.test.mjs)比对表列模块的导出项、积木与菜单变体，另查 [12 个计算文件](08b-sources.mjs)的代码标记是否与出图时相同。新增独立计算模块时将其接入检查。检查发现变化后按实际改动更新登记，是否使用了新近似、来源是否可靠仍需读代码判断。

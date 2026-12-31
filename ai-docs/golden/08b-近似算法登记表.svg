@@ -1,0 +1,540 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" width="1980" height="2905" viewBox="0 0 1980 2905" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title id="title">近似算法登记表</title>
+<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-30（美东） -->
+<metadata id="implementations">{"exact-math/exact":"60741bbecb65ff69eac5abadc0d648aef4d135723f45b58bbe30a099e4e4ef92","numeric":"1d012540aacaa8ecb0aa4dec16ca2e80af5fda02af678f6ef6b9600ccf0b9898","calc":"24da7503796fb88d2bbbacee2d3f0d5f0a2d8c61fbad0b114f856047f39fb308","definitions":"32515657c9d0b809bbab2952492c55a5d26fa4a0f46f852c4400402ba953739b","quantities":"9fbe9d19c8e12bf97fe9a02400b42dc620feb1f69271c40e540eb8ca9af5efc8","learning":"005f4042dd12bacb705db9b74398ec9a65996fe06ee77130229e4f832a543c43","timed":"f78850732aa836c6ca63a895c602a45c6332d86bef610a2fe73e7c1ea26814a9","number-text":"10742912c189ffbc6458f4c5be9192203fc8c538be16a33519d0e69373c1d986","tensor/complex":"f84903b3db6a2540bbb1b9f4055e395af65189e6abea562d281b8dfac49e2b71","tensor/linalg":"cfcd1b7e2308814c85096cba6ff110f18d12cd1fb3f7dc8b50e1b896d6613c5d","tensor/contract":"2b356a3453ff863578b82e252bbfc95ad3a06b65e887ccd47401e0defbbf3330","tensor/elementwise":"6fd9583d3f5b224b255c3ffcb6a7b4532a809df21546db5f33d18c74051ddb1e"}</metadata>
+<rect width="1980" height="2905" fill="#f8faf9"/>
+<text x="28" y="54" data-width="1000" font-size="34" fill="#172e44" font-weight="800">近似算法登记表</text>
+<text x="1569" y="52" data-width="315" font-size="21" fill="#38546b" font-weight="650">莉莉娜    /    科学计算现状</text>
+<text x="1890" y="54" data-width="65" font-size="31" fill="#205795" font-weight="800">08b</text>
+<rect x="28" y="72" width="1924" height="2" fill="#172e44"/>
+<text x="28" y="108" data-width="1924" font-size="18" fill="#38546b" font-weight="500">范围    科学计算内核、曲线、训练与时序模型。并列登记有舍入风险的直接算法。来源栏标实现谱系或论文，提交号指本仓，外库未考表示未确认代码移植。</text>
+<text x="28" y="144" data-width="1924" font-size="18" fill="#38546b" font-weight="500">对拍    N = NumPy，S = SciPy，J = Julia。只覆盖末栏列出的用例，— 表示未登记外库实测。基础核、matrix 和 sir_infected 查 08c，其余查 08。</text>
+<rect x="28" y="154" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="182" data-width="1896" font-size="20" fill="white" font-weight="700">01    矩阵与张量    /    src/tensor/{linalg,contract,elementwise}.ts</text>
+<rect x="28" y="194" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="219" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="219" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="194" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="219" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="194" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="219" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="194" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="230" width="1924" height="36" fill="white"/>
+<text x="40" y="255" data-width="294" font-size="18" fill="#172e44" font-weight="650">矩阵指数 expm</text>
+<text x="357" y="255" data-width="820" font-size="18" fill="#38546b" font-weight="500">固定 [13/13] Padé，按列和范数缩放，解 (V−U)Y=V+U，再平方 s 次。见 08c。</text>
+<rect x="345" y="230" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="255" data-width="373" font-size="18" fill="#172e44" font-weight="500">Higham 2005 · 7d861a5</text>
+<rect x="1188" y="230" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="255" data-width="345" font-size="18" fill="#006b62" font-weight="500">matrix · SJ</text>
+<rect x="1584" y="230" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="266" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="291" data-width="294" font-size="18" fill="#172e44" font-weight="650">行列式 det</text>
+<text x="357" y="291" data-width="820" font-size="18" fill="#38546b" font-weight="500">1 至 3 阶直接展开，4 阶起列主元消元。乘积与相减均为双精度。</text>
+<rect x="345" y="266" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="291" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 7d861a5</text>
+<rect x="1188" y="266" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="291" data-width="345" font-size="18" fill="#006b62" font-weight="500">det · NSJ</text>
+<rect x="1584" y="266" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="302" width="1924" height="36" fill="white"/>
+<text x="40" y="327" data-width="294" font-size="18" fill="#172e44" font-weight="650">线性求解与逆</text>
+<text x="357" y="327" data-width="820" font-size="18" fill="#38546b" font-weight="500">逐列选模最大主元，消元回代。主元或行列式为 0 判奇异，≤3 阶另查展开值。</text>
+<rect x="345" y="302" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="327" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 7d861a5</text>
+<rect x="1188" y="302" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="327" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="302" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="338" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="363" data-width="294" font-size="18" fill="#172e44" font-weight="650">缩并、矩阵乘、点积</text>
+<text x="357" y="363" data-width="820" font-size="18" fill="#38546b" font-weight="500">贪心最小化中间元素净增量，逐项乘加。dot 共轭左项，dotu 不共轭。</text>
+<rect x="345" y="338" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="363" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 7d861a5 / a6c353f</text>
+<rect x="1188" y="338" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="363" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="338" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="374" width="1924" height="36" fill="white"/>
+<text x="40" y="399" data-width="294" font-size="18" fill="#172e44" font-weight="650">范数、归一化</text>
+<text x="357" y="399" data-width="820" font-size="18" fill="#38546b" font-weight="500">逐切片按实部、虚部绝对值最大者缩放，平方求和后开方。方向在缩放域算。</text>
+<rect x="345" y="374" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="399" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 563f520</text>
+<rect x="1188" y="374" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="399" data-width="345" font-size="18" fill="#006b62" font-weight="500">norm/tiny · NSJ</text>
+<rect x="1584" y="374" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="410" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="435" data-width="294" font-size="18" fill="#172e44" font-weight="650">归约</text>
+<text x="357" y="435" data-width="820" font-size="18" fill="#38546b" font-weight="500">按遍历顺序逐项累积，均值除以归约项数。普通求和无补偿。</text>
+<rect x="345" y="410" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="435" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 7d861a5</text>
+<rect x="1188" y="410" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="435" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="410" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="446" width="1924" height="36" fill="white"/>
+<text x="40" y="471" data-width="294" font-size="18" fill="#172e44" font-weight="650">张量 ≈</text>
+<text x="357" y="471" data-width="820" font-size="18" fill="#38546b" font-weight="500">先精确比，等形时比较差的范数与较大范数 × relative，默认 2⁻²⁶。</text>
+<rect x="345" y="446" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="471" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · Julia 语义参照</text>
+<rect x="1188" y="446" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="471" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="446" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="494" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="522" data-width="1896" font-size="20" fill="white" font-weight="700">02    基础数学    /    src/exact-math/exact.ts    ·    CatsUp e20aedeb2    ·    F = fdlibm 5.3，B = FreeBSD msun</text>
+<rect x="28" y="534" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="559" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="559" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="534" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="559" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="534" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="559" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="534" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="570" width="1924" height="36" fill="white"/>
+<text x="40" y="595" data-width="294" font-size="18" fill="#172e44" font-weight="650">sin / cos</text>
+<text x="357" y="595" data-width="820" font-size="18" fill="#38546b" font-weight="500">分段减 π/2，核多项式 13 / 14 次。|x| ≥ 3294198 时先对 binary64 的 2π 取模。</text>
+<rect x="345" y="570" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="595" data-width="373" font-size="18" fill="#172e44" font-weight="500">F k_sin / k_cos + CatsUp</text>
+<rect x="1188" y="570" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="595" data-width="345" font-size="18" fill="#006b62" font-weight="500">sin/cos · NJ</text>
+<rect x="1584" y="570" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="606" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="631" data-width="294" font-size="18" fill="#172e44" font-weight="650">tan</text>
+<text x="357" y="631" data-width="820" font-size="18" fill="#38546b" font-weight="500">同一约角。13 项正切系数，约 0.6744 起转到 π/4 附近的差，奇象限用负倒数。</text>
+<rect x="345" y="606" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="631" data-width="373" font-size="18" fill="#172e44" font-weight="500">F k_tan + CatsUp</text>
+<rect x="1188" y="606" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="631" data-width="345" font-size="18" fill="#006b62" font-weight="500">tan · NJ</text>
+<rect x="1584" y="606" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="642" width="1924" height="36" fill="white"/>
+<text x="40" y="667" data-width="294" font-size="18" fill="#172e44" font-weight="650">atan / atan2</text>
+<text x="357" y="667" data-width="820" font-size="18" fill="#38546b" font-weight="500">按 0、½、1、1½、∞ 分段变换，11 项奇次修正。atan2 单独还原象限。</text>
+<rect x="345" y="642" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="667" data-width="373" font-size="18" fill="#172e44" font-weight="500">F s_atan / e_atan2</text>
+<rect x="1188" y="642" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="667" data-width="345" font-size="18" fill="#006b62" font-weight="500">atan/atan2 · NJ</text>
+<rect x="1584" y="642" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="678" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="703" data-width="294" font-size="18" fill="#172e44" font-weight="650">asin / acos</text>
+<text x="357" y="703" data-width="820" font-size="18" fill="#38546b" font-weight="500">小区间有理式，|x| ≥ ½ 时用半角和平方根，接近端点时分拆尾差。</text>
+<rect x="345" y="678" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="703" data-width="373" font-size="18" fill="#172e44" font-weight="500">F e_asin / e_acos</text>
+<rect x="1188" y="678" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="703" data-width="345" font-size="18" fill="#006b62" font-weight="500">asin/acos · NJ</text>
+<rect x="1584" y="678" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="714" width="1924" height="36" fill="white"/>
+<text x="40" y="739" data-width="294" font-size="18" fill="#172e44" font-weight="650">exp</text>
+<text x="357" y="739" data-width="820" font-size="18" fill="#38546b" font-weight="500">按 ln 2 约化，5 系数有理重构。|x| &lt; 2⁻²⁸ 取 1+x，x=1 单列常数。</text>
+<rect x="345" y="714" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="739" data-width="373" font-size="18" fill="#172e44" font-weight="500">F e_exp + V8 特例</text>
+<rect x="1188" y="714" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="739" data-width="345" font-size="18" fill="#006b62" font-weight="500">exp · NJ</text>
+<rect x="1584" y="714" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="750" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="775" data-width="294" font-size="18" fill="#172e44" font-weight="650">expm1</text>
+<text x="357" y="775" data-width="820" font-size="18" fill="#38546b" font-weight="500">ln 2 高低位约化，5 系数修正，按指数分段还原。|x| &lt; 2⁻⁵⁴ 返回 x。</text>
+<rect x="345" y="750" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="775" data-width="373" font-size="18" fill="#172e44" font-weight="500">F s_expm1 + B</text>
+<rect x="1188" y="750" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="775" data-width="345" font-size="18" fill="#006b62" font-weight="500">expm1 · NJ</text>
+<rect x="1584" y="750" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="786" width="1924" height="36" fill="white"/>
+<text x="40" y="811" data-width="294" font-size="18" fill="#172e44" font-weight="650">ln / log1p</text>
+<text x="357" y="811" data-width="820" font-size="18" fill="#38546b" font-weight="500">按 2 的幂归一化，用 s=f/(2+f) 的 7 系数核。log1p 补偿 1+x 的舍入。</text>
+<rect x="345" y="786" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="811" data-width="373" font-size="18" fill="#172e44" font-weight="500">F e_log / s_log1p + B</text>
+<rect x="1188" y="786" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="811" data-width="345" font-size="18" fill="#006b62" font-weight="500">log/log1p · NJ</text>
+<rect x="1584" y="786" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="822" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="847" data-width="294" font-size="18" fill="#172e44" font-weight="650">log₂ / log₁₀</text>
+<text x="357" y="847" data-width="820" font-size="18" fill="#38546b" font-weight="500">提取二进制指数。log₂ 用拆分的倒 ln 2，log₁₀ 合并 ln 尾数与分拆常数。</text>
+<rect x="345" y="822" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="847" data-width="373" font-size="18" fill="#172e44" font-weight="500">B e_log2 / F e_log10</text>
+<rect x="1188" y="822" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="847" data-width="345" font-size="18" fill="#006b62" font-weight="500">log2/log10 · NJ</text>
+<rect x="1584" y="822" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="858" width="1924" height="36" fill="white"/>
+<text x="40" y="883" data-width="294" font-size="18" fill="#172e44" font-weight="650">pow</text>
+<text x="357" y="883" data-width="820" font-size="18" fill="#38546b" font-weight="500">分拆 log₂ 与乘积后作指数还原；大指数且底数绝对值近 1 时用局部展开。</text>
+<rect x="345" y="858" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="883" data-width="373" font-size="18" fill="#172e44" font-weight="500">F e_pow + CatsUp</text>
+<rect x="1188" y="858" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="883" data-width="345" font-size="18" fill="#006b62" font-weight="500">pow · NJ</text>
+<rect x="1584" y="858" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="894" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="919" data-width="294" font-size="18" fill="#172e44" font-weight="650">cbrt</text>
+<text x="357" y="919" data-width="820" font-size="18" fill="#38546b" font-weight="500">指数位初估，4 次多项式修正，截短中间值后作一次有理迭代。</text>
+<rect x="345" y="894" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="919" data-width="373" font-size="18" fill="#172e44" font-weight="500">B s_cbrt</text>
+<rect x="1188" y="894" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="919" data-width="345" font-size="18" fill="#006b62" font-weight="500">cbrt · NJ</text>
+<rect x="1584" y="894" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="930" width="1924" height="36" fill="white"/>
+<text x="40" y="955" data-width="294" font-size="18" fill="#172e44" font-weight="650">hypot 2 / 3 元</text>
+<text x="357" y="955" data-width="820" font-size="18" fill="#38546b" font-weight="500">按二次幂缩放，拆分乘积、补偿求和，平方根残差修正一次。</text>
+<rect x="345" y="930" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="955" data-width="373" font-size="18" fill="#172e44" font-weight="500">CatsUp 自写 · Dekker</text>
+<rect x="1188" y="930" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="955" data-width="345" font-size="18" fill="#006b62" font-weight="500">hypot · NJ</text>
+<rect x="1584" y="930" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="966" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="991" data-width="294" font-size="18" fill="#172e44" font-weight="650">sinh / cosh</text>
+<text x="357" y="991" data-width="820" font-size="18" fill="#38546b" font-weight="500">近零用 expm1，|x| ≥ 22 舍去负指数项，临近溢出改用半指数乘积。</text>
+<rect x="345" y="966" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="991" data-width="373" font-size="18" fill="#172e44" font-weight="500">F e_sinh / e_cosh</text>
+<rect x="1188" y="966" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="991" data-width="345" font-size="18" fill="#006b62" font-weight="500">sinh/cosh · NJ</text>
+<rect x="1584" y="966" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1002" width="1924" height="36" fill="white"/>
+<text x="40" y="1027" data-width="294" font-size="18" fill="#172e44" font-weight="650">tanh</text>
+<text x="357" y="1027" data-width="820" font-size="18" fill="#38546b" font-weight="500">|x| &lt; 2⁻²⁸ 返回 x，至 22 用 expm1 分段，≥22 饱和到 ±1。</text>
+<rect x="345" y="1002" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1027" data-width="373" font-size="18" fill="#172e44" font-weight="500">F s_tanh + B</text>
+<rect x="1188" y="1002" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1027" data-width="345" font-size="18" fill="#006b62" font-weight="500">tanh · NJ</text>
+<rect x="1584" y="1002" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1038" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1063" data-width="294" font-size="18" fill="#172e44" font-weight="650">asinh / acosh / atanh</text>
+<text x="357" y="1063" data-width="820" font-size="18" fill="#38546b" font-weight="500">按绝对值切换 log1p 与 log。前两项在约 2²⁸ 以上用 ln|x|+ln 2。</text>
+<rect x="345" y="1038" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1063" data-width="373" font-size="18" fill="#172e44" font-weight="500">F s_asinh / e_acosh / e_atanh</text>
+<rect x="1188" y="1038" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1063" data-width="345" font-size="18" fill="#006b62" font-weight="500">asinh/acosh/atanh · NJ</text>
+<rect x="1584" y="1038" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1086" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="1114" data-width="1896" font-size="20" fill="white" font-weight="700">03    特殊函数和数值方法    /    src/numeric.ts</text>
+<rect x="28" y="1126" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="1151" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="1151" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="1126" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1151" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="1126" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1151" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="1126" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1162" width="1924" height="36" fill="white"/>
+<text x="40" y="1187" data-width="294" font-size="18" fill="#172e44" font-weight="650">erf / erfc</text>
+<text x="357" y="1187" data-width="820" font-size="18" fill="#38546b" font-weight="500">|x| &lt; 2 的 erf 同号级数，项 ≤ 和 × 1e−17 停。erfc 在 [2,27.5] 用 120 层连分式，更大取 0。</text>
+<rect x="345" y="1162" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1187" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 外部库未考</text>
+<rect x="1188" y="1162" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1187" data-width="345" font-size="18" fill="#006b62" font-weight="500">erf/erfc · SJ</text>
+<rect x="1584" y="1162" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1198" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1223" data-width="294" font-size="18" fill="#172e44" font-weight="650">正态分布 P / Q / R</text>
+<text x="357" y="1223" data-width="820" font-size="18" fill="#38546b" font-weight="500">左右尾分别用 erfc(∓t/√2)/2，中间面积用 |erf(t/√2)|/2。</text>
+<rect x="345" y="1198" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1223" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 依赖上项</text>
+<rect x="1188" y="1198" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1223" data-width="345" font-size="18" fill="#006b62" font-weight="500">normal · SJ</text>
+<rect x="1584" y="1198" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1234" width="1924" height="36" fill="white"/>
+<text x="40" y="1259" data-width="294" font-size="18" fill="#172e44" font-weight="650">Γ</text>
+<text x="357" y="1259" data-width="820" font-size="18" fill="#38546b" font-weight="500">正整数转阶乘，非整数 x &lt; ½ 用反射，x &lt; −150 转对数域。其余 Lanczos 8 项，g=7。</text>
+<rect x="345" y="1234" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1259" data-width="373" font-size="18" fill="#172e44" font-weight="500">Lanczos · 系数库未考</text>
+<rect x="1188" y="1234" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1259" data-width="345" font-size="18" fill="#006b62" font-weight="500">gamma · SJ</text>
+<rect x="1584" y="1234" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1270" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1295" data-width="294" font-size="18" fill="#172e44" font-weight="650">B</text>
+<text x="357" y="1295" data-width="820" font-size="18" fill="#38546b" font-weight="500">正参且和 &lt;100、较小项 &gt;1e−140 时用 Γ 比。其余正参用递推或合并 Lanczos 对数。</text>
+<rect x="345" y="1270" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1295" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 外部库未考</text>
+<rect x="1188" y="1270" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1295" data-width="345" font-size="18" fill="#006b62" font-weight="500">beta · SJ</text>
+<rect x="1584" y="1270" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1306" width="1924" height="36" fill="white"/>
+<text x="40" y="1331" data-width="294" font-size="18" fill="#172e44" font-weight="650">Jₙ(x)</text>
+<text x="357" y="1331" data-width="820" font-size="18" fill="#38546b" font-weight="500">整数阶，|n|、|x| ≤ 10000。积分中点数 ceil(|n|+|x|)+40，x=0 单列。</text>
+<rect x="345" y="1306" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1331" data-width="373" font-size="18" fill="#172e44" font-weight="500">贝塞尔积分 · 本仓</text>
+<rect x="1188" y="1306" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1331" data-width="345" font-size="18" fill="#006b62" font-weight="500">j · SJ</text>
+<rect x="1584" y="1306" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1342" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1367" data-width="294" font-size="18" fill="#172e44" font-weight="650">实球谐</text>
+<text x="357" y="1367" data-width="820" font-size="18" fill="#38546b" font-weight="500">归一化递推，起点 l=|m|，最高 10000。无 Condon–Shortley 相位，正 m 用 cos，负 m 用 sin。</text>
+<rect x="345" y="1342" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1367" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 外部库未考</text>
+<rect x="1188" y="1342" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1367" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="1342" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1378" width="1924" height="36" fill="white"/>
+<text x="40" y="1403" data-width="294" font-size="18" fill="#172e44" font-weight="650">定积分</text>
+<text x="357" y="1403" data-width="820" font-size="18" fill="#38546b" font-weight="500">Gauss–Kronrod 7/15，8 段起，误差最大段二分，阈值 1e−10，150 段时超过 1e−6 返 NaN。</text>
+<rect x="345" y="1378" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1403" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 节点库未考</text>
+<rect x="1188" y="1378" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1403" data-width="345" font-size="18" fill="#006b62" font-weight="500">area/pulse · SJ</text>
+<rect x="1584" y="1378" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1414" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1439" data-width="294" font-size="18" fill="#172e44" font-weight="650">数值导数</text>
+<text x="357" y="1439" data-width="820" font-size="18" fill="#38546b" font-weight="500">四点中心差分。h 从 |x|·2⁻¹⁰ 或零点 2⁻¹⁰⁰ 起，按 8 倍扩步，变化超过噪声估计即停。</text>
+<rect x="345" y="1414" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1439" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 外部库未考</text>
+<rect x="1188" y="1414" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1439" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="1414" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1450" width="1924" height="36" fill="white"/>
+<text x="40" y="1475" data-width="294" font-size="18" fill="#172e44" font-weight="650">数值求根</text>
+<text x="357" y="1475" data-width="820" font-size="18" fill="#38546b" font-weight="500">牛顿法，至多 100 步。常规相对步长 1e−13，末次 1e−9，另查近零根。</text>
+<rect x="345" y="1450" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1475" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 外部库未考</text>
+<rect x="1188" y="1450" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1475" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="1450" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1486" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1511" data-width="294" font-size="18" fill="#172e44" font-weight="650">商、舍入、角度、≈</text>
+<text x="357" y="1511" data-width="820" font-size="18" fill="#38546b" font-weight="500">商从余数反推，roundTo 十进制移位，角秒输出到 0.01″，≈ 默认相对容差 2⁻²⁶。</text>
+<rect x="345" y="1486" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1511" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 见 08 第 04 栏</text>
+<rect x="1188" y="1486" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1511" data-width="345" font-size="18" fill="#006b62" font-weight="500">q · NJ</text>
+<rect x="1584" y="1486" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1522" width="1924" height="36" fill="white"/>
+<text x="40" y="1547" data-width="294" font-size="18" fill="#172e44" font-weight="650">整数运算</text>
+<text x="357" y="1547" data-width="820" font-size="18" fill="#38546b" font-weight="500">阶乘、排列用浮点连乘，组合取较短边逐步乘除。gcd 取余，lcm 先除后乘。</text>
+<rect x="345" y="1522" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1547" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · binary64</text>
+<rect x="1188" y="1522" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1547" data-width="345" font-size="18" fill="#006b62" font-weight="500">comb · SJ</text>
+<rect x="1584" y="1522" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1570" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="1598" data-width="1896" font-size="20" fill="white" font-weight="700">04    复数    /    src/tensor/complex.ts    ·    初等函数沿用基础数学核</text>
+<rect x="28" y="1610" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="1635" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="1635" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="1610" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1635" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="1610" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1635" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="1610" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1646" width="1924" height="36" fill="white"/>
+<text x="40" y="1671" data-width="294" font-size="18" fill="#172e44" font-weight="650">复乘 / 复除</text>
+<text x="357" y="1671" data-width="820" font-size="18" fill="#38546b" font-weight="500">乘法直接展开。除法按分母分量绝对值分支，先求小分量与大分量之比。</text>
+<rect x="345" y="1646" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1671" data-width="373" font-size="18" fill="#172e44" font-weight="500">Smith 法 · 7d861a5</text>
+<rect x="1188" y="1646" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1671" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="1646" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1682" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1707" data-width="294" font-size="18" fill="#172e44" font-weight="650">log / sqrt / pow</text>
+<text x="357" y="1707" data-width="820" font-size="18" fill="#38546b" font-weight="500">主值分支。平方根用模与实部重建。纯实整数指数 |n| ≤ 1024 时平方乘，否则走 exp(w log z)。</text>
+<rect x="345" y="1682" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1707" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 7d861a5</text>
+<rect x="1188" y="1682" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1707" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="1682" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1718" width="1924" height="36" fill="white"/>
+<text x="40" y="1743" data-width="294" font-size="18" fill="#172e44" font-weight="650">exp / sin / cos / sinh / cosh</text>
+<text x="357" y="1743" data-width="820" font-size="18" fill="#38546b" font-weight="500">实虚部分解，调用实数 exp、三角和双曲核。大参数可能产生溢出乘零。</text>
+<rect x="345" y="1718" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1743" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 7d861a5</text>
+<rect x="1188" y="1718" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1743" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="1718" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1754" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1779" data-width="294" font-size="18" fill="#172e44" font-weight="650">复 tanh / tan</text>
+<text x="357" y="1779" data-width="820" font-size="18" fill="#38546b" font-weight="500">|Re z| &gt; 20 时实部取符号，虚部取 2sin(2y)exp(−2|x|)。tan z = −i tanh(iz)。</text>
+<rect x="345" y="1754" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1779" data-width="373" font-size="18" fill="#172e44" font-weight="500">源码注明 Kahan · 7d861a5</text>
+<rect x="1188" y="1754" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1779" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="1754" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1802" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="1830" data-width="1896" font-size="20" fill="white" font-weight="700">05    标量、训练与展开式    /    src/{calc,learning,definitions,quantities,number-text}.ts</text>
+<rect x="28" y="1842" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="1867" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="1867" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="1842" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1867" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="1842" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1867" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="1842" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1878" width="1924" height="36" fill="white"/>
+<text x="40" y="1903" data-width="294" font-size="18" fill="#172e44" font-weight="650">根、幂、对数、连加乘</text>
+<text x="357" y="1903" data-width="820" font-size="18" fill="#38546b" font-weight="500">二次根用 Math.sqrt，三次根用 cbrt，其余用 pow。对数底 2 与 10 特化。连加乘按索引顺序。</text>
+<rect x="345" y="1878" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1903" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 见基础数学</text>
+<rect x="1188" y="1878" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1903" data-width="345" font-size="18" fill="#006b62" font-weight="500">mod · NJ</text>
+<rect x="1584" y="1878" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1914" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1939" data-width="294" font-size="18" fill="#172e44" font-weight="650">角度与单参函数</text>
+<text x="357" y="1939" data-width="820" font-size="18" fill="#38546b" font-weight="500">角度正弦先按 360° 折回，再乘 π/180。余切、正割、余割直接取倒数。其余调用上述核。</text>
+<rect x="345" y="1914" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1939" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 见 01–03</text>
+<rect x="1188" y="1914" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1939" data-width="345" font-size="18" fill="#006b62" font-weight="500">sind · SJ</text>
+<rect x="1584" y="1914" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1950" width="1924" height="36" fill="white"/>
+<text x="40" y="1975" data-width="294" font-size="18" fill="#172e44" font-weight="650">双参函数</text>
+<text x="357" y="1975" data-width="820" font-size="18" fill="#38546b" font-weight="500">转入对应初等核、整数运算或特殊函数。</text>
+<rect x="345" y="1950" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="1975" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 见 02–03</text>
+<rect x="1188" y="1950" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="1975" data-width="345" font-size="18" fill="#006b62" font-weight="500">j/beta · SJ    hypot · NJ</text>
+<rect x="1584" y="1950" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1986" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2011" data-width="294" font-size="18" fill="#172e44" font-weight="650">插值、三元斜边</text>
+<text x="357" y="2011" data-width="820" font-size="18" fill="#38546b" font-weight="500">lerp 用 a+(b−a)t，smoothstep 截到 [0,1] 后用 t²(3−2t)。三元斜边共用 hypot 核。</text>
+<rect x="345" y="1986" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2011" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 插值定义</text>
+<rect x="1188" y="1986" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2011" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="1986" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2022" width="1924" height="36" fill="white"/>
+<text x="40" y="2047" data-width="294" font-size="18" fill="#172e44" font-weight="650">两种 GELU</text>
+<text x="357" y="2047" data-width="820" font-size="18" fill="#38546b" font-weight="500">正态版 xΦ(x)。tanh 版以 √(2/π)(x+0.044715x³) 为参数，独立模型近似。</text>
+<rect x="345" y="2022" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2047" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 外部库未考</text>
+<rect x="1188" y="2022" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2047" data-width="345" font-size="18" fill="#006b62" font-weight="500">gelu · SJ    tanh · NJ</text>
+<rect x="1584" y="2022" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2058" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2083" data-width="294" font-size="18" fill="#172e44" font-weight="650">激活曲线</text>
+<text x="357" y="2083" data-width="820" font-size="18" fill="#38546b" font-weight="500">Sigmoid 依符号改写，Softplus 提取线性项再用 log1p。SiLU 乘 Sigmoid，tanh 用实核。</text>
+<rect x="345" y="2058" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2083" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 563f520 核查点</text>
+<rect x="1188" y="2058" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2083" data-width="345" font-size="18" fill="#006b62" font-weight="500">sigmoid/soft · NSJ</text>
+<rect x="1584" y="2058" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2094" width="1924" height="36" fill="white"/>
+<text x="40" y="2119" data-width="294" font-size="18" fill="#172e44" font-weight="650">其他非线性曲线</text>
+<text x="357" y="2119" data-width="820" font-size="18" fill="#38546b" font-weight="500">LIF 用 log1p，Hill 用幂，折现和松弛用 exp，共振用 hypot，Weibull 用 −expm1。</text>
+<rect x="345" y="2094" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2119" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · 见基础数学</text>
+<rect x="1188" y="2094" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2119" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2094" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2130" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2155" data-width="294" font-size="18" fill="#172e44" font-weight="650">代数曲线</text>
+<text x="357" y="2155" data-width="820" font-size="18" fill="#38546b" font-weight="500">按模型公式直接计算。无独立的截断或迭代。</text>
+<rect x="345" y="2130" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2155" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · calc.ts</text>
+<rect x="1188" y="2130" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2155" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2130" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2166" width="1924" height="36" fill="white"/>
+<text x="40" y="2191" data-width="294" font-size="18" fill="#172e44" font-weight="650">梯度和损失</text>
+<text x="357" y="2191" data-width="820" font-size="18" fill="#38546b" font-weight="500">标量反向模式，tanh 版 GELU 对近似式求导。|x| 在 0 取 0，ReLU 在 0 取负侧斜率。</text>
+<rect x="345" y="2166" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2191" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 563f520</text>
+<rect x="1188" y="2166" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2191" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2166" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2202" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2227" data-width="294" font-size="18" fill="#172e44" font-weight="650">平方误差 / 二元交叉熵</text>
+<text x="357" y="2227" data-width="820" font-size="18" fill="#38546b" font-weight="500">误差平方直接乘。交叉熵按 logit 符号拆出线性项，再加 log1p(exp(−|x|))。</text>
+<rect x="345" y="2202" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2227" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 563f520</text>
+<rect x="1188" y="2202" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2227" data-width="345" font-size="18" fill="#006b62" font-weight="500">bce · S</text>
+<rect x="1584" y="2202" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2238" width="1924" height="36" fill="white"/>
+<text x="40" y="2263" data-width="294" font-size="18" fill="#172e44" font-weight="650">物理常数与单位</text>
+<text x="357" y="2263" data-width="820" font-size="18" fill="#38546b" font-weight="500">表列小数、定义量及派生式均转双精度；实测常数有效位见原表。换算用比例或仿射式。</text>
+<rect x="345" y="2238" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2263" data-width="373" font-size="18" fill="#172e44" font-weight="500">源码注明 CODATA / NIST</text>
+<rect x="1188" y="2238" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2263" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2238" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2274" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2299" data-width="294" font-size="18" fill="#172e44" font-weight="650">数字转文字</text>
+<text x="357" y="2299" data-width="820" font-size="18" fill="#38546b" font-weight="500">最多 10 位有效数字；舍入后绝对值在 [0.01,1e10) 用普通记法，否则用科学记法。</text>
+<rect x="345" y="2274" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2299" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 b29bb69</text>
+<rect x="1188" y="2274" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2299" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2274" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2322" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="2350" data-width="1896" font-size="20" fill="white" font-weight="700">06    时序模型    /    src/timed.ts    ·    输入按调用时刻采样</text>
+<rect x="28" y="2362" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="2387" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="2387" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="2362" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2387" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="2362" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2387" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="2362" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2398" width="1924" height="36" fill="white"/>
+<text x="40" y="2423" data-width="294" font-size="18" fill="#172e44" font-weight="650">非线性系统 RK4</text>
+<text x="357" y="2423" data-width="820" font-size="18" fill="#38546b" font-weight="500">四阶显式法。子步数 min(2000, ceil(dt·max(120, fast)))，Van der Pol 的 fast=8μ，其余为 0。</text>
+<rect x="345" y="2398" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2423" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2398" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2423" data-width="345" font-size="18" fill="#006b62" font-weight="500">sir_infected · S</text>
+<rect x="1584" y="2398" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2434" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2459" data-width="294" font-size="18" fill="#172e44" font-weight="650">弹簧跟随 / RLC</text>
+<text x="357" y="2459" data-width="820" font-size="18" fill="#38546b" font-weight="500">按阻尼分支求常输入解。r=√|ω²−a²|，r·dt &lt; 1e−6 时用临界阻尼极限。</text>
+<rect x="345" y="2434" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2459" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2434" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2459" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2434" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2470" width="1924" height="36" fill="white"/>
+<text x="40" y="2495" data-width="294" font-size="18" fill="#172e44" font-weight="650">PID / 积累 / 变化率</text>
+<text x="357" y="2495" data-width="820" font-size="18" fill="#38546b" font-weight="500">积分用梯形，微分用后向一阶差分；PID 对 Ki·误差积累。</text>
+<rect x="345" y="2470" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2495" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2470" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2495" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2470" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2506" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2531" data-width="294" font-size="18" fill="#172e44" font-weight="650">低通、高通、滑动平均</text>
+<text x="357" y="2531" data-width="820" font-size="18" fill="#38546b" font-weight="500">指数衰减按当前样值保持。高通取输入减低通。滑动窗口按时长加权，左端按重合量截取。</text>
+<rect x="345" y="2506" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2531" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2506" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2531" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2506" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2542" width="1924" height="36" fill="white"/>
+<text x="40" y="2567" data-width="294" font-size="18" fill="#172e44" font-weight="650">标量 Kalman</text>
+<text x="357" y="2567" data-width="820" font-size="18" fill="#38546b" font-weight="500">过程方差按 dt 增长，观测噪声按样本计算，分母为 0 时增益置 1。</text>
+<rect x="345" y="2542" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2567" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2542" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2567" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2542" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2578" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2603" data-width="294" font-size="18" fill="#172e44" font-weight="650">延迟与保持</text>
+<text x="357" y="2603" data-width="820" font-size="18" fill="#38546b" font-weight="500">延迟在相邻样本间线性插值。限速和峰值按 dt 更新，去抖阈值减 1e−9 秒，迟滞和保持按采样判定。</text>
+<rect x="345" y="2578" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2603" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2578" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2603" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2578" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2614" width="1924" height="36" fill="white"/>
+<text x="40" y="2639" data-width="294" font-size="18" fill="#172e44" font-weight="650">波形、包络</text>
+<text x="357" y="2639" data-width="820" font-size="18" fill="#38546b" font-weight="500">频率梯形积分，相位按圈取小数；四种波形逐点求值，未带限。ADSR 分段线性。</text>
+<rect x="345" y="2614" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2639" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2614" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2639" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2614" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2650" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2675" data-width="294" font-size="18" fill="#172e44" font-weight="650">有色噪声</text>
+<text x="357" y="2675" data-width="820" font-size="18" fill="#38546b" font-weight="500">Box–Muller 取正态样本，指数自回归。粉噪声用 8 路等权近似，时间常数 2ⁱ/60 秒，i=0…7。</text>
+<rect x="345" y="2650" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2675" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2650" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2675" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2650" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2686" width="1924" height="36" fill="white"/>
+<text x="40" y="2711" data-width="294" font-size="18" fill="#172e44" font-weight="650">LIF 电压和脉冲</text>
+<text x="357" y="2711" data-width="820" font-size="18" fill="#38546b" font-weight="500">分段常电流，解析计算到阈时间，每次调用最多处理 1000 个脉冲。</text>
+<rect x="345" y="2686" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2711" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2686" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2711" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2686" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2722" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2747" data-width="294" font-size="18" fill="#172e44" font-weight="650">锁相环、锁相放大</text>
+<text x="357" y="2747" data-width="820" font-size="18" fill="#38546b" font-weight="500">PLL 用指数均方估计及显式相位、频率更新，系数 1.4。锁相放大做正交混频与指数低通。</text>
+<rect x="345" y="2722" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="2747" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="2722" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="2747" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="2722" width="1" height="36" fill="#cfdae3"/>
+<text x="28" y="2796" data-width="1924" font-size="18" fill="#38546b" font-weight="500">展开式    src/definitions.ts · 41f7343。直接执行积木表达式，沿用上列算子；erf 和 Jₙ 的展开式改用定积分。普通计算和展开式分列对照，见 08。</text>
+<text x="28" y="2832" data-width="1924" font-size="18" fill="#38546b" font-weight="500">代码谱系    CatsUp src/utilities/exact-math/exact.ts 与本仓去除首行的文件字节一致。F、B 和 V8 为该文件标明的参考，未核实的上游版本不推定。</text>
+<rect x="28" y="2852" width="1924" height="2" fill="#172e44"/>
+<text x="28" y="2883" data-width="1924" font-size="18" fill="#38546b" font-weight="500">对拍环境    NumPy 2.5.4    /    SciPy 1.18.1    /    Julia 1.11.2 / SpecialFunctions 2.5.0 / QuadGK 2.11.2    /    mpmath 1.4.1          原始记录    08-reference.json  ·  08b-reference.json</text>
+</svg>

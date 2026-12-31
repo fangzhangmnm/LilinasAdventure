@@ -6,7 +6,7 @@
 
 - **接任务**按[项目地图](ai-docs/20261229-project-map.md)找专题，到[原工单](ai-docs/workorders/)查进度、前置和验收。接续按家族规则。
 - **谈设计**按[讨论索引](ai-docs/talk/README.md)当轮续记。区分仓主决定、AI 方案和程序现状。谈定后回原单，入口只按类别指路。
-- **做研究**看[实验原则](ai-docs/talk/20261229-variable-board.md#研究什么就验证什么)和[科学计算案例](ai-docs/workorders/ml.md#科学计算测试案例)。
+- **做研究**看[实验原则](ai-docs/talk/20261229-variable-board.md#研究什么就验证什么)和[科学计算案例](ai-docs/workorders/ml.md#科学计算测试案例)。科学计算的所有近似算法都要[登记](ai-docs/golden/README.md#近似算法登记)，尽量追到参考代码和实测对拍对象。
 - **改程序**查[施工入口](ai-docs/20261229-project-map.md#施工从哪里接)和[作品约定](ai-docs/20261229-project-map.md#作品约定)。改流程同提交更新[操作路径](ai-docs/20261225-pipelines.md)。**施工和写方案时完全不顾虑老作品**，见[分工](ai-docs/workorders/old-works.md#分工)。
 - **测试与发版**查[测试分档](ai-docs/20261226-test-tiers.md)和[发布约定](ai-docs/20261226-test-tiers.md#版本与发布)。正式发布须仓主明确批准本次和目标。
 
