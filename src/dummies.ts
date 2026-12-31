@@ -2,10 +2,11 @@
 // Here is how both are drawn, and that every one of them shows what its source is called now. What gives them, and what they are worth, is none of this file's business: a block says so with `dummies` and `dummyId`.
 // created 2026-12-30 by Claude Code, out of what sum-blocks.ts and procedure-blocks.ts each did for their own
 import * as Blockly from "blockly/core";
-import { type IconName, lookOf, roomOf } from "./control-looks.ts";
+import { type IconName, roomOf } from "./control-looks.ts";
 import { drawIcon, paint, roundedBox } from "./controls.ts";
 import { type Mark, animalOf, drawingOf } from "./dummy-looks.ts";
 import type { Holds } from "./holds.ts";
+import { dummyOn } from "./origins.ts";
 import { T } from "./strings.ts";
 
 const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Size, Svg } = Blockly.utils;
@@ -66,7 +67,7 @@ function draw(root: SVGElement, mark: Mark | null, icon: IconName | undefined, w
   if (raised) paint(root, roundedBox(from, 0, w, h, h / 2), "dummy", colour);
   const g = root.querySelector<SVGGElement>(":scope > .la-mark") ?? createSvgElement(Svg.G, { class: "la-mark" }, root);
   g.setAttribute("transform", `translate(${from + (alone ? h / 2 : DOT)} ${h / 2})${alone ? ` scale(${GROWN})` : ""}`);
-  g.innerHTML = mark ? drawingOf(mark)(0, 0, raised ? lookOf("dummy", colour).face : colour) : "";
+  g.innerHTML = mark ? drawingOf(mark)(0, 0, raised ? dummyOn(colour).face : colour) : "";
   drawIcon(root, alone ? undefined : icon, from + before, h);
   return { width: w + 2 * from, words: from + start };
 }

@@ -158,6 +158,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **哑变量**（求和这一类的下标、自制积木和「做」的参数）：给出它的积木有 `dummies()`（id、名字、编号、在哪个口里算数），用它的那片有 `dummyId()`。每来一批事件，`dummies.ts nameDummies()` 走一遍整个工作区，让每片下标和参数照来源现在的名字和样子显示，不存。没名字的是动物，`dummy-looks.ts` 按编号对出是哪一只；有名字的带点，外面套着几层同名的就换第几种点。 参数说好只装真假的，点后面多一个 ✓。
 
+**一家的样子**：`origins.ts` 里一家一行（底色、渐变、描边、圈、便签、深色字）→ `block-defs.ts makeTheme()` 给 Blockly 纯色和描边 → `block-look.ts` 的 `Path.applyColour()` 换上渐变和便签，`frame()` 描圈，`Drawer.drawTop_()` 折角。积木栏的图标和搜索框是网页，用 `paintOf()`。公式里的一律照公式印。随块数涨，每块只看自己那一家。（Claude Code · 2026-12-31（美东））
+
 **字前面的小图标**：长什么样只写在 `control-looks.ts` 的 `ICONS`，`controls.ts drawIcon()` 画，规范页也从那里取。画哪一枚各问一处：引擎的问 `origins.ts` 的 `engine`，积木定义登记时由 `block-defs.ts withEngine()` 统一加上；变量、常量的问 `board-blocks.ts iconOf()`，板上的名字、拿下来的小块、搜索列表都用它。
 
 **求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认。没名字时 `extraState.number` 存编号：新放一块、去掉名字、复制时，取这个角色里没用着的最小一个（`freeNumber()`）。没名字的超过动物的只数，`app.ts suggestName()` 让柚月提一句。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。 积分、导数、求根是同一套下标，取样和收敛在 `numeric.ts`，积分最多取 150 段，每段 15 点。

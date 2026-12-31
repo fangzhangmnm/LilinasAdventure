@@ -7,6 +7,7 @@ import { el } from "./dialogs.ts";
 import { letEdgeMove } from "./drag-edge.ts";
 import { CALL, TAIL_CALL } from "./procedures.ts";
 import { FOR, IF, isBoard, isSpawn } from "./project.ts";
+import { paintOf } from "./origins.ts";
 import { ABREAST, type Stand, originOf } from "./shelves.ts";
 import { pictureOf } from "./stand-looks.ts";
 import { T } from "./strings.ts";
@@ -273,7 +274,11 @@ class StandButton extends ContinuousCategory {
   private get stand(): Stand { return (this.toolboxItemDef_ as { categorystyle: string }).categorystyle.replace(/_category$/, "") as Stand; }
   override createIconDom_(): Element {
     const icon = super.createIconDom_();
-    icon.classList.toggle("light", !!originOf(`${this.stand}_block`)?.ink);
+    const origin = originOf(`${this.stand}_block`)!, { light } = origin;
+    icon.classList.toggle("light", !!light);
+    icon.classList.toggle("note", !!origin.note);
+    (icon as HTMLElement).style.background = paintOf(origin);
+    if (light) (icon as HTMLElement).style.setProperty("--edge", light.edge);
     icon.innerHTML = pictureOf(this.stand, this.colour_);
     return icon;
   }

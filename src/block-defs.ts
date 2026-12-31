@@ -22,7 +22,6 @@ import { EIGEN, RAYCAST, SVD } from "./outputs.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
-import { FRAME, mix } from "./control-looks.ts";
 import { ORIGINS } from "./origins.ts";
 import { ownFile } from "./own-files.ts";
 import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfCurve, standOfFn } from "./shelves.ts";
@@ -506,8 +505,8 @@ export function makeTheme(): Blockly.Theme {
   const blockStyles: Record<string, Blockly.Theme.BlockStyle> = {};
   const categoryStyles: Record<string, Blockly.Theme.CategoryStyle> = {};
   for (const [name, colour] of Object.entries(COLOURS)) {
-    const ink = originOf(`${name}_block`)?.ink, darker = (by: number): string => Blockly.utils.colour.blend("#000000", colour, by)!;
-    const look = { colourPrimary: colour, colourSecondary: darker(0.1), colourTertiary: ink ? mix(colour, ink, FRAME.share) : darker(name === "value" ? 0.2 : 0.26) }, dummy = originOf(`${name}_dummy`)?.colour;
+    const light = originOf(`${name}_block`)?.light, darker = (by: number): string => Blockly.utils.colour.blend("#000000", colour, by)!;
+    const look = { colourPrimary: colour, colourSecondary: darker(0.1), colourTertiary: light?.edge ?? darker(name === "value" ? 0.2 : 0.26) }, dummy = originOf(`${name}_dummy`)?.colour;
     if (dummy) blockStyles[`${name}_dummy`] = { ...look, colourPrimary: dummy, hat: "" };
     blockStyles[`${name}_block`] = { ...look, hat: "" };
     blockStyles[`${name}_hat`] = { ...look, hat: "cap" };

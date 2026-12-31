@@ -2,7 +2,7 @@
 // created 2026-12-29 by Claude Code, out of board-blocks.ts
 import * as Blockly from "blockly/core";
 import { AFTER_ICON, type IconName, type Kind, PRESS_HIGH, RIM_HIGH, compact, iconPath, lookOf, roomOf, stamp, vendorsShown } from "./control-looks.ts";
-import { inkOf } from "./origins.ts";
+import { dummyOn, inkOf } from "./origins.ts";
 import { originOf } from "./shelves.ts";
 
 const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Rect, Size, Svg } = Blockly.utils;
@@ -11,7 +11,7 @@ export const roundedBox = (x: number, y: number, w: number, h: number, r: number
 
 /** Puts it behind the words in `root`, or changes what is there. */
 export function paint(root: SVGElement, outline: string, kind: Kind, colour: string): SVGPathElement {
-  const look = lookOf(kind, colour, "currentColor"), face = root.querySelector<SVGPathElement>(":scope > .la-face") ?? createSvgElement(Svg.PATH, { class: "la-face" });
+  const look = kind === "dummy" ? dummyOn(colour) : lookOf(kind, colour, "currentColor"), face = root.querySelector<SVGPathElement>(":scope > .la-face") ?? createSvgElement(Svg.PATH, { class: "la-face" });
   if (!face.parentNode) root.prepend(face);
   for (const [k, v] of Object.entries({ d: outline, fill: look.face, "fill-opacity": look.faceOpacity, stroke: look.edge, "stroke-opacity": look.edgeOpacity, "stroke-dasharray": look.dash })) face.setAttribute(k, String(v));
   let rim = root.querySelector<SVGPathElement>(":scope > .la-rim");

@@ -7,7 +7,7 @@ import type { Stand } from "./shelves.ts";
 /** `c` is what shows through. The middle is 0, 0, and it reaches about 10 each way. */
 type Draw = (c: string) => string;
 const cut = (c: string, width = 1.6): string => `stroke="${c}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-const INK = inkOf(ORIGINS.debug);
+const INK = inkOf(ORIGINS.debug), BLUE = ORIGINS.learning.light!.mark, PLUM = ORIGINS.ai.light!.mark; // of those whose colour is a light one, on which white is not seen
 const fat = (width: number): string => cut("#fff", width);
 
 const PICTURES: Record<Stand, Draw> = {
@@ -56,11 +56,15 @@ const PICTURES: Record<Stand, Draw> = {
   // a screen with a nought and a one
   information: (c) => `<rect x="-9.6" y="-8.6" width="19.2" height="13.6" rx="3" fill="#fff"/><path d="M0 5V8M-4.4 8.6H4.4" ${fat(2.6)}/><ellipse cx="-3.2" cy="-1.8" rx="1.9" ry="3" ${cut(c, 1.6)}/><path d="M2.4 -3.8L4.2 -4.8V1.2" ${cut(c, 1.8)}/>`,
   // a small network: two in, two between, one out
-  learning: () => `<path d="M-7.6 -5.4H0L7.6 0 0 5.4H-7.6L0 -5.4M-7.6 -5.4L0 5.4" ${fat(1.5)}/>${[[-7.6, -5.4], [-7.6, 5.4], [0, -5.4], [0, 5.4], [7.6, 0]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`).join("")}`,
+  learning: () => `<path d="M-7.6 -5.4H0L7.6 0 0 5.4H-7.6L0 -5.4M-7.6 -5.4L0 5.4" ${cut(BLUE, 1.5)}/>${[[-7.6, -5.4], [-7.6, 5.4], [0, -5.4], [0, 5.4], [7.6, 0]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${BLUE}"/>`).join("")}`,
   // rough on the left, smooth on the right
   signals: () => `<path d="M-10.6 1L-8.8 -5.4L-7 3.6L-5.2 -6.6L-3.4 4.4L-1.6 -2C0 -8.6 2.8 -8.6 4.4 0S8.6 8.4 10.6 1" ${fat(2.5)}/>`,
-  // somebody big, soft and clean, who waves: two eyes on one line
-  ai: (c) => `<path d="M-3.3 6V9.4M3.3 6V9.4" ${fat(4.8)}/><path d="M-6 -1Q-9.6 1 -9 5M6 0Q9.6 -1.4 9.6 -6" ${fat(4)}/><path d="M0 -4C5 -4 7.4 -1 7.4 2.8S4.8 8.8 0 8.8S-7.4 6.8 -7.4 2.8S-5 -4 0 -4Z" fill="#fff" stroke="${c}"/><ellipse cy="-6.6" rx="5.6" ry="4" fill="#fff" stroke="${c}" stroke-width="1.1"/><path d="M-2.6 -6.6H2.6" ${cut(c, 0.9)}/><circle cx="-2.6" cy="-6.6" r="1.2" fill="${c}"/><circle cx="2.6" cy="-6.6" r="1.2" fill="${c}"/>`,
+  // somebody big, soft and clean, who waves: white all over with a thin line around, and two eyes on one line
+  ai: () => {
+    const legs = "M-3.3 6V9.2M3.3 6V9.2", arms = "M-6 -1Q-9.4 1 -8.8 4.8M6 0Q9.4 -1.4 9.4 -5.8", body = '<path d="M0 -4C5 -4 7.4 -1 7.4 2.8S4.8 8.8 0 8.8S-7.4 6.8 -7.4 2.8S-5 -4 0 -4Z"', head = '<ellipse cy="-6.6" rx="5.6" ry="4"';
+    const limbs = (more: number, c: string): string => `<path d="${legs}" ${cut(c, 4.2 + more)}/><path d="${arms}" ${cut(c, 3.4 + more)}/>`;
+    return `${limbs(1.8, PLUM)}${body} fill="${PLUM}" stroke="${PLUM}" stroke-width="1.8"/>${limbs(0, "#fff")}${body} fill="#fff"/>${head} fill="#fff" stroke="${PLUM}" stroke-width=".9"/><path d="M-2.6 -6.6H2.6" ${cut(PLUM, 0.9)}/><circle cx="-2.6" cy="-6.6" r="1.2" fill="${PLUM}"/><circle cx="2.6" cy="-6.6" r="1.2" fill="${PLUM}"/>`;
+  },
   // a chip that looks at you
   embedded: (c) => `<path d="M-3.6 -9.4V9.4M0 -9.4V9.4M3.6 -9.4V9.4M-9.4 -3.6H9.4M-9.4 0H9.4M-9.4 3.6H9.4" ${fat(1.6)}/><rect x="-6.6" y="-6.6" width="13.2" height="13.2" rx="2.8" fill="#fff"/><circle cx="-2.6" cy="-1" r="1.2" fill="${c}"/><circle cx="2.6" cy="-1" r="1.2" fill="${c}"/><path d="M-1.8 2.4q1.8 1.4 3.6 0" ${cut(c, 1.2)}/>`,
 };
