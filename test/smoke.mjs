@@ -849,6 +849,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700);
     assert.ok(Math.abs(await inset() - 2 * one) < 1);
     await look("indent", "1");
+    // the picture of the vendor: with it and without, and the block is narrower by it
+    await load([{ id: "K", type: "looks_show", x: 60, y: 60 }]);
+    const wide1 = async () => (await page.locator('[data-id="K"] > .blocklyPath').boundingBox()).width, pictures = page.locator('[data-id="K"] .la-icon:visible'), full = await wide1();
+    assert.equal(await pictures.count(), 1);
+    await look("vendors", "hidden"); await page.waitForTimeout(400);
+    assert.equal(await pictures.count(), 0); assert.ok(await wide1() < full - 2, `${full}, then ${await wide1()}`);
+    await look("vendors", "shown"); await page.waitForTimeout(400);
+    assert.equal(await pictures.count(), 1); assert.equal(await wide1(), full);
 
     await look("stage", "left"); await page.waitForTimeout(400); // the cards are on the far side of the palette then, where dropping deletes
     // onto the card of the other sprite: a copy there, everything as it was here; its own variables become the other one's own
@@ -1328,7 +1336,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const file = await now(); await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700); assert.deepEqual(await now(), file);
 
     // a menu of them has only those of one kind, and a scope holds one that asks a question
-    await take("信息科学", "op_timed", { x: 480, y: (await onCode("signal_scope")).bottom + 50 }, 2); assert.equal((await now()).at(-1).fields.FN, "accumulate"); await page.locator(`${WS} > g > .op_timed > .blocklyField`).first().click(); await page.waitForTimeout(300);
+    await take("信号处理", "op_timed", { x: 480, y: (await onCode("signal_scope")).bottom + 50 }, 2); assert.equal((await now()).at(-1).fields.FN, "accumulate"); await page.locator(`${WS} > g > .op_timed > .blocklyField`).first().click(); await page.waitForTimeout(300);
     assert.deepEqual((await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents()).map((t) => t.trim()), ["随时间积分", "每秒变化", "延时", "采样保持", "峰值保持"]);
     await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "采样保持" }).click(); assert.deepEqual([(await now()).at(-1).fields.FN, Object.keys((await now()).at(-1).inputs)], ["sample_hold", ["x"]]); await page.screenshot({ path: "tmp/scope-timed.png" });
   });
@@ -1597,6 +1605,34 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const all = await blocks(); assert.equal(all.length, 2); assert.equal(new Set(all.flatMap((b) => b.extraState.where)).size, 4);
     for (const b of all) { assert.equal(b.inputs.BODY.block.inputs.B.block.extraState.index, b.extraState.where[0]); assert.deepEqual(Object.values(b.fields), ["x", "y"]); assert.deepEqual(b.extraState.breaks, [`WHERE_${b.extraState.where[1]}`]); }
     await page.reload(); await page.waitForSelector("#app:not([inert])"); assert.deepEqual(await blocks(), all);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  // ---- a block of the sciences taken apart: its formula in its place, what was in it after it ----
+  both("explode", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, saved, tap } = u, name = touch ? "touch" : "mouse", on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`);
+    const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    const menu = async (css) => { const r = await on(`${css} > .blocklyPath`).first().boundingBox(), g = { x: (css === ".op_add" ? r.x + r.width - 3 : r.x + (css === ".op_curve" ? 26 : 4)), y: r.y + r.height / 2 }; if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" }); await page.waitForTimeout(200); return page.locator(".blocklyContextMenu .blocklyMenuItem"); };
+    const apart = async (css) => { await (await menu(css)).filter({ hasText: "炸开" }).click(); return blocks(); };
+    const put = async (list) => { const q = await saved(); q.sprites[0].scripts.blocks = list; await u.openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(900); };
+    await u.take("算术", "op_textbook", { x: 420, y: 200 }); await page.waitForTimeout(700); // so that there is something saved
+    // inside another block, with a block in it
+    await put([{ type: "op_add", x: 30, y: 60, inputs: { B: num(1), A: { ...num(0), block: { type: "op_curve", fields: { FN: "silu" }, inputs: { x: { ...num(1), block: { type: "op_abs", inputs: { A: num(-3) } } }, steepness: num(2) } } } } }]);
+    const was = await blocks();
+    let [sum, more] = await apart(".op_curve"); const f = sum.inputs.A.block;
+    assert.equal(more, undefined); assert.equal(f.type, "op_textbook"); assert.deepEqual(Object.values(f.fields), ["x", "陡度"]); assert.equal(f.inputs[`WHERE_${f.extraState.where[0]}`].block.type, "op_abs");
+    assert.deepEqual(await on(".op_index text").allTextContents(), ["x", "x", "陡度"]); await page.screenshot({ path: `tmp/explode-silu-${name}.png` });
+    // and once more, what it was made of
+    [sum] = await apart(".op_curve"); assert.equal(JSON.stringify(sum).split('"op_textbook"').length, 2, "one formula, not one in the other"); assert.equal(await on(".op_curve").count(), 0); await page.screenshot({ path: `tmp/explode-twice-${name}.png` });
+    for (let i = 0; i < 2; i++) { await tap(page.locator("#undo")); await page.waitForTimeout(300); } { const bare = (l) => JSON.parse(JSON.stringify(l, (k, v) => (k === "id" ? undefined : v))); assert.deepEqual(bare(await blocks()), bare(was), "one undo each"); }
+    assert.equal(await (await menu(".op_add")).filter({ hasText: "炸开" }).count(), 0, "a plus is made of nothing"); await page.keyboard.press("Escape");
+    if (!touch) { // how they look
+      const one = (type, FN, inputs, i) => ({ type, x: 20, y: 40 + i * 110, ...(FN ? { fields: { FN } } : {}), inputs });
+      await put([one("op_fn1", "erf", { A: num(1) }, 0), one("op_curve", "lif_rate", { current: num(2), timeConstant: num(20), refractory: num(2) }, 1), one("op_curve", "resonance", { frequencyRatio: num(1), dampingRatio: num(0.2) }, 2), one("op_fn3", "smoothstep", { A: num(0), B: num(1), C: num(0.5) }, 3), one("op_choosing", "permutations", { A: num(5), B: num(2) }, 4)]);
+      for (const css of [".op_fn1", ".op_curve", ".op_curve", ".op_fn3", ".op_choosing"]) await apart(css);
+      await page.screenshot({ path: "tmp/explode-looks.png" });
+    }
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

@@ -30,6 +30,7 @@ export declare const zh: {
     followWhat: string;
     followTitle: string;
     screens: (n: number) => string;
+    viewVendors: string;
     viewStage: string;
     viewLeft: string;
     viewRight: string;
@@ -131,6 +132,7 @@ export declare const zh: {
     nowHeld: string;
     nowFree: string;
     messageShared: string;
+    explode: string;
     inlineProcedure: string;
     inlineTitle: (name: string) => string;
     inlineBody: (n: number) => string;
@@ -1055,6 +1057,7 @@ export declare const zh: {
         objects: string;
         stage: string;
         science: string;
+        ai: string;
         embedded: string;
     };
     stands: {
@@ -1079,6 +1082,9 @@ export declare const zh: {
         nature: string;
         graphics: string;
         information: string;
+        signals: string;
+        learning: string;
+        ai: string;
         embedded: string;
     };
     /** On the narrow buttons of the palette, where the whole name has no room. */
@@ -1132,11 +1138,11 @@ export declare const zh: {
         vector: string;
         matrix: string;
         tensors: string;
+        ai: string;
         embedded: string;
     };
     /** The headings in the palette. */
     sections: {
-        learning: string;
         encoding: string;
         touch: string;
         input: string;

@@ -12,6 +12,8 @@ export interface View {
   blocks: "scratch" | "python";
   /** How far that inside is moved in without the bar, in characters. */
   indent: number;
+  /** The picture of its vendor in front of a block: `engine` in origins.ts. */
+  vendors: "hidden" | "shown";
   /** On which side the stage is while the screen is wider than high; otherwise it is on top. */
   stage: "left" | "right";
   /** The readouts of variables on the stage: none at all, or those the project shows. The project itself is not changed. */
@@ -28,7 +30,7 @@ export interface View {
   above: number | null;
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, stage: "left", variables: "hidden", messages: "hidden", palette: null, shelf: null, beside: null, above: null };
+export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, vendors: "shown", stage: "left", variables: "hidden", messages: "hidden", palette: null, shelf: null, beside: null, above: null };
 
 /** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
 const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
@@ -46,6 +48,7 @@ export function parseView(text: string | null): View {
     language: v?.language === "zh" || v?.language === "en" ? v.language : usualLanguage(),
     blocks: v?.blocks === "scratch" || v?.blocks === "python" ? v.blocks : USUAL_VIEW.blocks,
     indent: INDENTS.find((n) => n === v?.indent) ?? USUAL_VIEW.indent,
+    vendors: v?.vendors === "hidden" || v?.vendors === "shown" ? v.vendors : USUAL_VIEW.vendors,
     stage: v?.stage === "left" || v?.stage === "right" ? v.stage : USUAL_VIEW.stage,
     variables: v?.variables === "hidden" || v?.variables === "shown" ? v.variables : USUAL_VIEW.variables,
     messages: v?.messages === "hidden" || v?.messages === "shown" ? v.messages : USUAL_VIEW.messages,

@@ -10,6 +10,7 @@ import { ScriptsChecker, boards, importHere, importsOn, missingImports, paintBoa
 import { createFinder } from "./block-finder.ts";
 import { letLineUp, letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
+import { letBlocksOpen } from "./explode.ts";
 import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
 import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
@@ -93,12 +94,13 @@ export interface Editor {
     lie so close together that a finger hits one and then the other. */
 const DOUBLE_TAP = 500, NEAR = 24;
 
-const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.indent });
+const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.indent, vendors: v.vendors === "shown" });
 
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale({ zh, en }[LANGUAGE] as unknown as { [key: string]: string });
   defineBlocks();
   letHatsHaveAliases();
+  letBlocksOpen();
   letBreakBefore(NAMED);
   letSideBySide(Object.keys(Blockly.Blocks), handOf);
   letLineUp(Object.keys(Blockly.Blocks).filter(isBranching));

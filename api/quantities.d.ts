@@ -48,7 +48,8 @@ export type UnitName = (typeof PAIRS)[number][0 | 1] | "km_h" | "m_s" | "f" | "c
 export interface Conversion {
     from: UnitName;
     to: UnitName;
-    run: (x: number) => number;
+    run: (x: number) => number; /** The same, written for definitions.ts. */
+    is: string;
 }
 /** By "from-to". */
 export declare const CONVERSIONS: Readonly<Record<string, Conversion>>;

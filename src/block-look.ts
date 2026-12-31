@@ -6,7 +6,7 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { type LinesConnection, LinesDrawer, LinesInfo, LinesPreviewer, LinesRenderer, lineOf } from "./block-lines.ts";
-import { RING, TICK, setCompact, teeth } from "./control-looks.ts";
+import { RING, TICK, setCompact, showVendors, teeth } from "./control-looks.ts";
 import { type Signs, dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
@@ -23,9 +23,9 @@ export const RENDERER = "lilina";
 const SCRATCH = { indent: 16, notch: 12, notchWidth: 36, arrow: 20 }, PLAIN = { notch: 4, notchWidth: 24, arrow: 0 };
 /** One character, in the units of the workspace. */
 const CHARACTER = 16;
-/** `indent`: how many characters the inside is moved in without bars. */
-export interface Look { bars: boolean; indent: number }
-let bars = false, indent = 1;
+/** `indent`: how many characters the inside is moved in without bars. `vendors`: the picture of its vendor in front of a block. */
+export interface Look { bars: boolean; indent: number; vendors: boolean }
+let bars = false, indent = 1, vendors = true;
 
 /** On the last line inside a loop or an if. */
 function endsBody(b: Blockly.BlockSvg): boolean {
@@ -58,6 +58,12 @@ class Info extends LinesInfo {
   /** In a formula: written as in a textbook (formula-look.ts), and always with short ends. */
   private readonly paper = onPaper(this.block_);
   signs: Signs | null = null;
+  /** What is not shown takes no room. */
+  override createRows_(): void {
+    super.createRows_();
+    const { Types } = Blockly.blockRendering;
+    for (const row of this.inputRows) row.elements = row.elements.filter((e) => !Types.isField(e) || (e as Blockly.blockRendering.Field).field.isVisible());
+  }
   override measure(): void {
     dress(this.block_);
     super.measure();
@@ -112,7 +118,7 @@ class Info extends LinesInfo {
 /** A value that is a menu and nothing else, as a variable is: its name stands on the block itself, without a frame in between. */
 function bareMenu(f: Blockly.Field): boolean {
   const b = f.getSourceBlock();
-  return !bars && f instanceof Blockly.FieldDropdown && !!b?.outputConnection && !b.isShadow() && b.inputList.length === 1 && !b.inputList[0]!.connection && b.inputList[0]!.fieldRow.length === 1;
+  return !bars && f instanceof Blockly.FieldDropdown && !!b?.outputConnection && !b.isShadow() && b.inputList.length === 1 && !b.inputList[0]!.connection && b.inputList[0]!.fieldRow.filter((q) => q.isVisible()).length === 1;
 }
 
 /** How many blocks of its own colour a block sits in, one directly in the other. */
@@ -304,10 +310,11 @@ Blockly.blockRendering.register(RENDERER, Renderer);
 
 /** With or without the bar that closes a loop or an if, and how far its inside is moved in. Before the workspace is made: how it starts. No block moves away for it. */
 export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {
-  if (ws && look.bars === bars && (bars || look.indent === indent)) return;
-  ({ bars, indent } = look);
-  setCompact(!bars);
+  if (ws && look.bars === bars && look.vendors === vendors && (bars || look.indent === indent)) return;
+  ({ bars, indent, vendors } = look);
+  setCompact(!bars); showVendors(vendors);
   document.documentElement.classList.toggle("la-compact", !bars);
+  document.documentElement.classList.toggle("la-no-vendors", !vendors); // Blockly draws nothing again that is not visible, and leaves what was drawn
   if (!ws) return;
   dropKept(ws);
   const palette = ws.getFlyout()?.getWorkspace(); // it keeps its blocks and uses them again

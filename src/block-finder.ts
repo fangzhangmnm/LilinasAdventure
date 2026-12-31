@@ -60,7 +60,7 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
   return b.inputList.flatMap((i) => {
     const named = fn === null ? null : fnWords(i, fn);
     const parts = named !== null ? (named ? [{ kind: "word" as const, text: named }] : []) : i.fieldRow.flatMap((f): Part[] => {
-      if (f instanceof IconField) return [{ kind: "icon", icon: f.icon }];
+      if (f instanceof IconField) return f.isVisible() ? [{ kind: "icon", icon: f.icon }] : [];
       if (f instanceof Blockly.FieldImage) return [{ kind: "image", src: String(f.getValue()) }];
       if (f instanceof Blockly.FieldDropdown && !(f instanceof SwapField)) {
         const mine = chosen && chosen.pick.field === f.name && chosen.pick.slots.join() === slots.join();

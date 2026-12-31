@@ -60,6 +60,12 @@ export declare function iconPath(icon: IconName, ink?: string): Readonly<Record<
 export declare const GRIP: string;
 /** What an empty socket for a question has in it, about its middle. */
 export declare const TICK = "m -6 0 l 4.2 4.6 l 7.8 -9.6";
+/** Without the bars of Scratch (setLook in block-look.ts) the ends of values are short, and there is less room around what is written. */
+export declare const compact: () => boolean;
+export declare function setCompact(yes: boolean): void;
+/** Whether the picture of its vendor stands in front of a block. */
+export declare const vendorsShown: () => boolean;
+export declare function showVendors(yes: boolean): void;
 /** `share` of `into` in `colour`, both #rrggbb. */
 export declare function mix(colour: string, into: string, share: number): string;
 /** `ink`: what words on this block are written in. */

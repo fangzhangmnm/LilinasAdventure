@@ -5,12 +5,13 @@ export declare const roundedBox: (x: number, y: number, w: number, h: number, r:
 export declare function paint(root: SVGElement, outline: string, kind: Kind, colour: string): SVGPathElement;
 /** The small picture in front of the words, or none any more. How much room it takes: roomOf. */
 export declare function drawIcon(root: SVGElement, icon: IconName | undefined, x: number, h: number): void;
-/** Such a picture as the first thing on a block. Nothing happens when it is tapped, and it says nothing. Like words, it may stand below the notch. */
+/** The picture of its vendor, the first thing on a block; not there when this device does not want them (view.ts). Nothing happens when it is tapped, and it says nothing. Like words, it may stand below the notch. */
 export declare class IconField extends Blockly.FieldLabel {
     static fromJson(options: object): IconField;
     readonly icon: IconName;
     constructor(icon: IconName);
     initView(): void;
+    isVisible(): boolean;
     protected updateSize_(): void;
 }
 /** A menu on a light block: it opens in the colour of its block, and is written in its ink. */

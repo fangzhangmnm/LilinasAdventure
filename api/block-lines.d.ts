@@ -2,13 +2,18 @@ import * as Blockly from "blockly/core";
 type Block = Blockly.BlockSvg & {
     sameLine?: boolean;
 };
+type Conn = Blockly.RenderedConnection;
+type Side = "right" | "below";
+interface Candidate {
+    local: Conn;
+    neighbour: Conn;
+    distance: number;
+    side?: Side; /** From here to there, once the hand has moved by `delta`. */
+    gap?: (delta: Point) => number;
+}
 interface Point {
     x: number;
     y: number;
-}
-/** A previewer that measures from where everything was before the outline got room (`still`), or from where it is now. */
-export interface Still {
-    still?: boolean;
 }
 export interface Line {
     start: Block;
@@ -62,12 +67,65 @@ export declare class LinesRenderer extends Blockly.zelos.Renderer {
     protected makeRenderInfo_(b: Blockly.BlockSvg): LinesInfo;
     protected makeDrawer_(b: Blockly.BlockSvg, info: Blockly.blockRendering.RenderInfo): LinesDrawer;
 }
-/** Every plain block of these types that can come after another one can also stand to the right of it. */
-export declare function letSideBySide(types: Iterable<string>): void;
+type Search = Blockly.RenderedConnection["closest"];
+export declare class LinesConnection extends Blockly.RenderedConnection {
+    /** Asked for the nearest place, while there is one, instead of Blockly's list of them. */
+    nearest: Search | null;
+    closest(...a: Parameters<Search>): ReturnType<Search>;
+    /** Runs for every block once it is drawn, whether anything hangs on it or not, and the first of a line is drawn last. */
+    tightenEfficiently(): void;
+}
+/** Every plain block of these types that can come after another one can also stand to the right of it. `hand`: what drags it, unless it says so itself. */
+export declare function letSideBySide(types: Iterable<string>, hand?: (b: Blockly.BlockSvg) => LinesDrag): void;
 /** Before `gone` is taken out from in front of `next`: what stood to the right of it takes its place, at the start of a line if it was there. */
 export declare function takePlace(next: Block, gone: Block): void;
 /** `b`, or the block it is a value in, is now written on several lines: it has a line to itself, and what stood to the right of it starts the next one. */
 export declare function ownLine(b: Blockly.BlockSvg): void;
 /** A copy that starts a stack is to the right of nothing. */
 export declare function standAlone(copy: object): void;
+/** Which connections may meet while a block is dragged. */
+export declare class LinesChecker extends Blockly.ConnectionChecker {
+    doDragChecks(a: Conn, b: Conn, distance: number): boolean;
+}
+/** Blockly's strategy with what is private there and needed here. */
+declare class Inside implements Blockly.IDragStrategy {
+    constructor(block: Blockly.BlockSvg);
+    protected block: Blockly.BlockSvg;
+    protected connectionCandidate: Candidate | null;
+    protected connectionPreviewer: Blockly.IConnectionPreviewer | null;
+    isMovable(): boolean;
+    startDrag(e?: PointerEvent | KeyboardEvent): Blockly.IDraggable;
+    drag(to: Blockly.utils.Coordinate, e?: PointerEvent | KeyboardEvent): void;
+    endDrag(e: PointerEvent | KeyboardEvent | undefined, how: Blockly.DragDisposition): void;
+    revertDrag(): void;
+    protected getTargetBlock(): Blockly.BlockSvg;
+    protected getSearchRadius(): number;
+    protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
+    protected currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean;
+    protected applyConnections(c: Candidate): void;
+}
+declare const Strategy: typeof Inside;
+export declare class LinesDrag extends Strategy {
+    /** The places to the right of something, as they were before the outline got room. */
+    private places;
+    /** The side that the place found last is on. */
+    get side(): Side | undefined;
+    startDrag(e?: PointerEvent | KeyboardEvent): Blockly.IDraggable;
+    protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
+    protected currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean;
+    protected applyConnections(c: Candidate): void;
+    endDrag(e: PointerEvent | KeyboardEvent | undefined, how: Blockly.DragDisposition): void;
+    revertDrag(): void;
+}
+/** Tells the drawing which side what is held would be on, and that the same two connections on the other side are something else. */
+export declare class LinesPreviewer extends Blockly.InsertionMarkerPreviewer {
+    /** The hand is measured from where everything was before the outline got room; or from where it is now. */
+    readonly still: boolean;
+    private readonly held;
+    private now;
+    private showing;
+    constructor(held: Blockly.BlockSvg);
+    previewConnection(local: Conn, at: Conn): void;
+    hidePreview(): void;
+}
 export {};

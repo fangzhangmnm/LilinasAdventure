@@ -47,6 +47,10 @@ let short = true;
 /** Without the bars of Scratch (setLook in block-look.ts) the ends of values are short, and there is less room around what is written. */
 export const compact = (): boolean => short;
 export function setCompact(yes: boolean): void { short = yes; }
+let vendors = true;
+/** Whether the picture of its vendor stands in front of a block. */
+export const vendorsShown = (): boolean => vendors;
+export function showVendors(yes: boolean): void { vendors = yes; }
 
 /** `share` of `into` in `colour`, both #rrggbb. */
 export function mix(colour: string, into: string, share: number): string {

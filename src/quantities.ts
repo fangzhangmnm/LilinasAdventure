@@ -26,11 +26,13 @@ const PAIRS = [
   ["atm", "pa", 101325], ["mmhg", "pa", 133.322387415], ["kgf_cm2", "pa", 98066.5], ["psi", "kpa", 6.894757293168361], ["kgf_m", "j", 9.80665], ["cal15", "j", 4.1858], ["hp", "kw", 0.7456998715822702],
 ] as const;
 export type UnitName = (typeof PAIRS)[number][0 | 1] | "km_h" | "m_s" | "f" | "c";
-export interface Conversion { from: UnitName; to: UnitName; run: (x: number) => number }
-const there = (from: UnitName, to: UnitName, run: (x: number) => number): [string, Conversion] => [`${from}-${to}`, { from, to, run }];
+export interface Conversion { from: UnitName; to: UnitName; run: (x: number) => number; /** The same, written for definitions.ts. */ is: string }
+const there = (from: UnitName, to: UnitName, run: (x: number) => number, is: string): [string, Conversion] => [`${from}-${to}`, { from, to, run, is }];
+/** Its digits, never with an e: 3.0856775814913673e13. */
+const plain = (n: number): string => n.toLocaleString("en", { useGrouping: false, maximumFractionDigits: 20 });
 /** By "from-to". */
 export const CONVERSIONS: Readonly<Record<string, Conversion>> = Object.fromEntries([
-  ...PAIRS.flatMap(([a, b, n]) => [there(a, b, (x) => x * n), there(b, a, (x) => x / n)]),
-  there("km_h", "m_s", (x) => x / 3.6), there("m_s", "km_h", (x) => x * 3.6),
-  there("f", "c", (x) => ((x - 32) * 5) / 9), there("c", "f", (x) => (x * 9) / 5 + 32),
+  ...PAIRS.flatMap(([a, b, n]) => [there(a, b, (x) => x * n, `x * ${plain(n)}`), there(b, a, (x) => x / n, `x / ${plain(n)}`)]),
+  there("km_h", "m_s", (x) => x / 3.6, "x / 3.6"), there("m_s", "km_h", (x) => x * 3.6, "x * 3.6"),
+  there("f", "c", (x) => ((x - 32) * 5) / 9, "(x - 32) * 5 / 9"), there("c", "f", (x) => (x * 9) / 5 + 32, "x * 9 / 5 + 32"),
 ]);

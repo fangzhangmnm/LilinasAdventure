@@ -34,6 +34,7 @@ export function createViewWindow(button: HTMLElement, start: View, change: (view
   const repaint = (): void => { for (const p of paint) p(); };
   row("blocks", T.viewBlocks, [{ value: "scratch", label: T.viewScratch }, { value: "python", label: T.viewPython }]);
   row("indent", T.viewIndent, INDENTS.map((n) => ({ value: n, label: T.viewCharacters(n) })), () => view.blocks === "scratch");
+  row("vendors", T.viewVendors, [{ value: "hidden", label: T.readoutsHidden }, { value: "shown", label: T.readoutsShown }]);
   const upright = matchMedia("(max-aspect-ratio: 1/1)"); // as in styles.css: the stage is on top then
   row("stage", T.viewStage, [{ value: "left", label: T.viewLeft }, { value: "right", label: T.viewRight }], () => upright.matches);
   row("variables", T.viewVariables, [{ value: "hidden", label: T.readoutsHidden }, { value: "shown", label: T.readoutsShown }]);
