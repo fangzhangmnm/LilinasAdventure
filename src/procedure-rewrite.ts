@@ -11,7 +11,7 @@ type Socket = { block?: BlockState; shadow?: BlockState };
 const socketsOf = (b: BlockState): [string, Socket][] => Object.entries(b.inputs ?? {});
 const stackOf = (first: BlockState): BlockState[] => { const all = [first]; for (let b = first.next?.block; b; b = b.next?.block) all.push(b); return all; };
 
-/** "Exit" ends a custom block when it is in one, and the whole script when it is not. So does "run and exit", after what it runs. */
+/** "Exit" ends a custom block when it is in one, and the whole script when it is not. A tail call hands the rest of that turn to its destination. */
 const isPlainExit = (b: BlockState): boolean => b.type === "control_stop" && b.fields?.WHAT === "this";
 const isExit = (b: BlockState): boolean => b.type === TAIL_CALL || isPlainExit(b);
 export const hasExit = (first: BlockState): boolean => [...walkBlocks([first])].some(isExit);
@@ -60,7 +60,7 @@ export const fromDo = (b: BlockState): Segment => ({ parts: readDo(b), given: gi
     block; what can be done about that without changing the blocks in the middle is done here. */
 export function fromCall(under: BlockState | undefined, p: Procedure, call: BlockState, last: boolean): Segment {
   let body = under ? withoutExit(structuredClone(under)) : null;
-  if (!last) { // the script goes on after a call, and is over after "run and exit"
+  if (!last) { // the script goes on after a call, and ends here after a tail call
     const end = body && stackOf(body).at(-1)!;
     if (call.type !== TAIL_CALL) { if (end?.type === TAIL_CALL) end.type = CALL; }
     else if (!end || !isEnd(end)) {
