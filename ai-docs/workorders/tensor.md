@@ -315,7 +315,7 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 
 ### 收工记录
 
-> Claude Code · 2026-12-31（美东），v0.2.142。作品格式没有为它改。
+> Claude Code · 2026-12-31（美东），v0.2.143。作品格式没有为它改。
 
 **一份配色。** 值变颜色只有 `src/tensor-colours.ts` 的 `colourOf()` 一处，Linear 与 Log 的换算也在里面。结果窗、数表积木和[用数表当造型](pixels.md#第-1-刀)都用它。V = 1，H 是相位，S 照上面试做的式子。
 
@@ -349,6 +349,8 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 - 积木上的像素图最多看 256 × 256，不能放大。
 - 公式里的像素图不写用的是哪种色标。
 - 积木「用数表当造型」的 Log 只有 2、3、4、6、8 几档。
+
+**测试**（推之前）：单元测试 398 项全过。界面跑了 copy、english、formula、ipad、pc、pixels、readings、scales（新加的一段）、sizes、table、tensors，都绿，sizes 是合并 v0.2.142 之前跑的。像素的读数多了模长和相位，readings、tensors 里的旧断言照着改。`npm run lines` 里删掉一条碰上随机编号就会红的断言。
 
 ## 第 10 刀
 

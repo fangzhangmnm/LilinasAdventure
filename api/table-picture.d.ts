@@ -35,6 +35,7 @@ export declare class Painted {
     private felt?;
     constructor(table: Value, how: How);
     get dots(): Dots;
+    /** At size 100 a place is one unit: how large it is, the size of the sprite says. */
     get mask(): CostumeMask;
 }
 /** Rows, columns and red, green, blue and how opaque; or, in gray, rows and columns of how bright. From 0 to 1, as they are written in the picture (sRGB). */

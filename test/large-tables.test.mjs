@@ -1,6 +1,7 @@
 // Tables that are worked out, one place of a table, and looking at a part of a large one: what comes out, how often something is worked out or drawn, and how much is read.
 // By hand in the browser: the part "tensors" of smoke.mjs. created 2026-12-31 by Claude Code
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { NO_NUMBER, colourOf, polarOf, scaled } from "../src/tensor-colours.ts";
@@ -101,7 +102,7 @@ test("random: one of its own for each place, out of the random numbers of this g
 });
 
 test("written into a file and read again: what works a table out, and the numbers themselves", () => {
-  const file = (blocks, value = 0) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 1, shapes: [] }], sounds: [], variables: names.map((id) => ({ id, name: id, value: id === "M" ? value : 0, shown: false, spriteId: null })), messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([imported, ...blocks])) });
+  const file = (blocks, value = 0) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes: [{ id: "c", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 1, shapes: [] }], sounds: [], variables: names.map((id) => ({ id, name: id, value: id === "M" ? value : 0, shown: false, spriteId: null })), messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([imported, ...blocks])) });
   const again = (p) => parseProject(writeProject(p), null), result = world().ask(sized("op_randomtable", [2, 3], {}, { FN: "rand" }));
   const blocks = [sized("op_randomtable", [2, 3], {}, { FN: "rand" }), sized("op_tabulate", [2, 3], { EACH: letter(0) }), sized("op_filled", [1], { VALUE: 0 }), pick(table([2]), 1), put(table([64, 64], { C63_0: 1, FILL: "i" }), 2, 0, 0)], back = again(file(blocks, result));
   assert.deepEqual(back.sprites[0].scripts.blocks.slice(1), JSON.parse(JSON.stringify(blocks))); assert.ok(isEqual(back.variables[0].value, result));
@@ -200,4 +201,9 @@ test("the values by themselves: all of a small one, and of a large one what is d
   assert.deepEqual([big.shape, big.fill, Object.fromEntries(big.cells)], [[64, 64], 0, { C0_0: 1, C1_1: 1, C2_2: 1 }]);
   assert.equal(takenFrom(tabulate([64, 64], (i, j) => i + 100 * j)), null, "too many that are different");
   assert.deepEqual(shapeOf(tabulate([2, 2, 2], () => 1)), takenFrom(tabulate([2, 2, 2], () => 1)).shape); assert.equal(textOf(nested([1, 2])), "[1, 2]");
+});
+
+test("the examples open in the version they come with", () => {
+  const all = new URL("../experiments/tables/", import.meta.url);
+  for (const name of readdirSync(all).filter((f) => f.endsWith(".json"))) assert.ok(parseProject(readFileSync(new URL(name, all), "utf8")).sprites.length, name);
 });

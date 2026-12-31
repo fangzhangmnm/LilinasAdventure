@@ -26,7 +26,8 @@ export interface SpriteSheetHooks {
     }[];
     use: (id: string) => void;
     turnRound: (id: string) => Promise<void>;
-    setUnits: (id: string, units: number) => Promise<void>;
+    /** Ask how large it is and whether it is pixel art. */
+    resize: (id: string) => Promise<void>;
     /** Open the sheet for its collision shapes. */
     collision: (id: string, done: () => void) => void;
     removeCostume: (id: string) => void;

@@ -23,7 +23,7 @@ function button(cls: string, label: string | SVGSVGElement, run: () => void, tit
   b.addEventListener("click", run);
   return b;
 }
-function picture(png: string, blank = false): HTMLImageElement { const i = el("img", blank ? "blank" : ""); showPicture(i, png); i.alt = ""; return i; }
+function picture(src: string, pixelated = true, blank = false): HTMLImageElement { const i = el("img", blank ? "blank" : ""); showPicture(i, src, pixelated); i.alt = ""; return i; }
 
 /** The file chooser has to open from the tap itself, so the pictures are picked in here. */
 export function addSpriteSheet(builtIn: readonly { name: string; costumes: Costume[] }[], add: { builtIn: (index: number) => void; blank: () => void; pictures: (files: File[]) => void }): void {
@@ -35,7 +35,7 @@ export function addSpriteSheet(builtIn: readonly { name: string; costumes: Costu
     b.append(pic, el("span", "", name));
     gallery.append(b);
   };
-  builtIn.forEach((a, i) => offer(a.name, picture(a.costumes[0]!.png), () => add.builtIn(i)));
+  builtIn.forEach((a, i) => offer(a.name, picture(a.costumes[0]!.image), () => add.builtIn(i)));
   offer(T.blankSprite, el("span", "blank"), add.blank);
   body.append(gallery, el("p", "", ""), el("p", "", T.addSpriteBody));
   row.append(button("btn", T.cancel, () => box.close()),
@@ -53,7 +53,8 @@ export interface SpriteSheetHooks {
   costumes: () => { costume: Costume; current: boolean; blank: boolean; width: number; height: number; shapes: number }[];
   use: (id: string) => void;
   turnRound: (id: string) => Promise<void>;
-  setUnits: (id: string, units: number) => Promise<void>;
+  /** Ask how large it is and whether it is pixel art. */
+  resize: (id: string) => Promise<void>;
   /** Open the sheet for its collision shapes. */
   collision: (id: string, done: () => void) => void;
   removeCostume: (id: string) => void;
@@ -117,17 +118,11 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     list.replaceChildren(...h.costumes().map(({ costume: c, current, blank, width, height, shapes }) => {
       const line = el("div", `costume${current ? " on" : ""}`), about = el("div", "", c.name), tools = el("div", "do");
       const pic = button("", "", () => { h.use(c.id); draw(); }, c.name);
-      pic.append(picture(c.png, blank));
+      pic.append(picture(c.image, c.pixelated, blank));
       about.append(el("small", "", blank ? T.blankSize : T.stageSize(short(width), short(height))));
       tools.append(
         button(`btn${shapes ? " has" : ""}`, shapes ? `${T.collision} ${shapes}` : T.collision, () => h.collision(c.id, draw), T.collisionTitle(c.name)),
-        button("btn", T.unitsLabel(short(c.unitsPerPixel)), () => void (async () => {
-          const text = await ask(T.unitsPerPixel, String(c.unitsPerPixel));
-          if (text === null) return;
-          const n = Number(text);
-          if (!(n > 0) || !Number.isFinite(n)) { toast(T.notANumber); return; }
-          await h.setUnits(c.id, n); draw();
-        })(), T.unitsPerPixel),
+        button("btn", c.pixelated ? T.unitsLabel(short(c.unitsPerPixel)) : T.size, () => void h.resize(c.id).then(draw), T.pictureSize(c.name)),
         button("btn", icon("flip-horizontal"), () => void h.turnRound(c.id).then(draw), T.turnRound),
         button("btn danger", icon("trash-can"), () => { h.removeCostume(c.id); draw(); }, T.remove));
       line.append(pic, about, tools);

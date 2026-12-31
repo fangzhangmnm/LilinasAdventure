@@ -7,7 +7,8 @@ import { type Param, type Procedure } from "./procedures.ts";
 import { Painted } from "./table-picture.ts";
 import { type Value } from "./values.ts";
 export declare const MIN_SIZE = 5;
-export declare const MAX_SIZE = 1000;
+/** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
+export declare const MAX_SIZE = 100000;
 /** Fixed words in menus. Everything else in a menu is an id. */
 export declare const MENU: {
     readonly edge: "_edge_";

@@ -509,11 +509,11 @@ test("costumes and clicks", () => {
 });
 
 test("project files: round trip, and a clear refusal for what cannot be read", () => {
-  const png = "data:image/png;base64,AAAA";
+  const picture = { image: "data:image/png;base64,AAAA", pixelated: true };
   const p = {
     format: FORMAT, formatVersion: FORMAT_VERSION,
     framesPerSecond: 60, beatsPerMinute: 120, stage: { width: 640, height: 360 }, messagesShown: false,
-    costumes: [{ id: "c1", name: "one", png, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", png, unitsPerPixel: 0.25, shapes: [] }],
+    costumes: [{ id: "c1", name: "one", ...picture, unitsPerPixel: 3, shapes: [rect("k1", 0, 0, 4, 2)] }, { id: "c2", name: "two", ...picture, unitsPerPixel: 0.25, shapes: [] }],
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
     sounds, ...oneScene(sprite("A", 0, [flag(change(1)), { type: "data_board", id: "B", extraState: { cells: ["v2"] } }, imported]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
@@ -533,6 +533,9 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   for (const [k, n] of [["width", 0], ["height", 359.5], ["width", undefined]]) refused((q) => { q.stage[k] = n; }, new RegExp(`stage ${k} is not`));
   const bare = structuredClone(p); delete bare.stage; assert.deepEqual(parseProject(JSON.stringify(bare), known).stage, { width: 480, height: 360 }); // every stage was, before it was written
   refused((q) => { q.costumes[0].unitsPerPixel = 0; }, /not above 0/);
+  refused((q) => { delete q.costumes[0].pixelated; }, /whether it is pixelated/);
+  for (const image of ["data:image/gif;base64,AAAA", "data:image/jpeg;base64,", "https://a.b/c.png"]) refused((q) => { q.costumes[0].image = image; }, /embedded picture/);
+  for (const t of ["jpeg", "webp"]) { const q = JSON.parse(text); q.costumes[0].image = `data:image/${t};base64,AAAA`; assert.equal(parseProject(JSON.stringify(q)).costumes[0].image, q.costumes[0].image); }
   refused((q) => { q.variables[1].spriteId = "gone"; }, /not in the file/);
   refused((q) => { q.variables[1].name = "score"; }, /same name/);
   refused((q) => { q.messages[1].name = "GO"; }, /same name/);
@@ -562,7 +565,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   // whatever is not there is missed: nothing has a value that is not written
   for (const k of ["framesPerSecond", "beatsPerMinute", "messages", "messagesShown", "sounds", "collisionCategories", "costumes", "variables"]) refused((q) => { delete q[k]; }, new RegExp(k));
   for (const k of ["soundIds", "volume", "kind", "parentId", "onStage", "visible"]) refused((q) => { delete q.sprites[0][k]; }, new RegExp(`sprite 1 .*${k}`));
-  for (const k of ["unitsPerPixel", "shapes"]) refused((q) => { delete q.costumes[1][k]; }, new RegExp(`costume 2 ${k}`));
+  for (const k of ["image", "unitsPerPixel", "shapes"]) refused((q) => { delete q.costumes[1][k]; }, new RegExp(`costume 2 ${k}`));
   refused((q) => { delete q.variables[0].spriteId; }, /variable 1 spriteId/);
   // and what the file says of its version, as long as it is this major one, changes nothing
   for (const formatVersion of ["1.0.0", "1.19.0", "1.99.0"]) assert.deepEqual(parseProject(JSON.stringify({ ...rest, formatVersion }), known), { ...rest, formatVersion });
@@ -750,7 +753,7 @@ test("each button of the mouse, and a gamepad: once when pressed, held for as lo
 });
 test("a file with a sum: its letters need an index each; one whose sum is gone is let in", () => {
   const known = new Set(["op_sum", "op_product", "op_index", "la_number"]);
-  const text = (...blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [], messages });
+  const text = (...blocks) => writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [], messages });
   const s = big("op_sum", "x", 1, 3, letter("x"));
   const lost = letter("gone");
   assert.deepEqual(parseProject(text(s, lost), known).sprites[0].scripts.blocks, [s, lost]);
@@ -763,14 +766,14 @@ test("a file with a sum: its letters need an index each; one whose sum is gone i
 });
 test("a file with a formula: each of its lines has a name, and nothing is in a line it does not have", () => {
   const known = new Set(["op_textbook", "op_index", "la_number"]);
-  const read = (b) => parseProject(writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, [b]), sprite("B", 0, [])), variables: [], messages }), known).sprites[0].scripts.blocks;
+  const read = (b) => parseProject(writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, [b]), sprite("B", 0, [])), variables: [], messages }), known).sprites[0].scripts.blocks;
   const f = formula(letter("a"), ["a", "x", 1]);
   assert.deepEqual(read(f), [f]); { const plain = formula(1); assert.deepEqual(read(plain), [plain]); }
   assert.throws(() => read({ ...f, fields: { NAME_a: " " } }), /without a name/); assert.throws(() => read({ ...f, extraState: { where: ["a", "a"] } }), /each of them once/); assert.throws(() => read({ ...f, extraState: undefined }), /a line it does not have/);
 });
 test("a loop in the file says what a round takes, and how many of those; nothing else is read", () => {
   const known = new Set(["control_forever", "la_number"]);
-  const read = (b) => parseProject(writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, [b]), sprite("B", 0, [])), variables: [], messages }), known).sprites[0].scripts.blocks;
+  const read = (b) => parseProject(writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, [b]), sprite("B", 0, [])), variables: [], messages }), known).sprites[0].scripts.blocks;
   const loop = block("control_forever"), { EVERY } = loop.inputs;
   for (const PACE of ["frame", "beat"]) { const b = { ...loop, fields: { PACE } }; assert.deepEqual(read(b), [b]); assert.throws(() => read({ ...b, inputs: {} }), /every how many/); }
   const none = { ...loop, fields: { PACE: "none" }, inputs: {} }; assert.deepEqual(read(none), [none]); assert.throws(() => read({ ...none, inputs: { EVERY } }), /waits for nothing/);
@@ -778,7 +781,7 @@ test("a loop in the file says what a round takes, and how many of those; nothing
 });
 test("a block to the right of another runs like one under it, and the file keeps it there", () => {
   const right = (b) => ({ ...b, extraState: { sameLine: true } }), known = new Set(["event_flag", "data_changecell", "data_get", "la_number", "data_importboard"]);
-  const text = (own) => { const blocks = [...own, imported]; return writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [v1], messages }); };
+  const text = (own) => { const blocks = [...own, imported]; return writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, blocks), sprite("B", 0, [])), variables: [v1], messages }); };
   const script = flag(change(1), right(change(2)), change(4));
   const vm = make([flag(...[1, 2].map((n) => block("motion_changex", { DX: n })).map((q, i) => (i ? right(q) : q)), block("motion_changex", { DX: 4 }))]); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").x, 7);
   assert.deepEqual(parseProject(text([script]), known).sprites[0].scripts.blocks, [script, imported]);

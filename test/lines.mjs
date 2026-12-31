@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { serve } from "./server.mjs";
 import { newProject } from "../src/starter.ts";
 import { writeProject } from "../src/project.ts";
+import { paced } from "./paced.mjs";
 
 const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url.replace(/\.claude\/worktrees\/[^/]+\//, "")))("playwright");
 await mkdir(new URL("../tmp", import.meta.url), { recursive: true });
@@ -13,9 +14,9 @@ const server = await serve(), browser = await chromium.launch({ args: ["--mute-a
 
 let made = 0;
 const num = (v) => ({ shadow: { type: "la_number", id: `s${made++}`, fields: { NUM: v } } });
-const b = (id, type, inputs = {}, fields = {}) => ({ type, id, fields, inputs });
+const b = (id, type, inputs = {}, fields = {}) => paced({ type, id, fields, inputs });
 const move = (id, n = -5) => b(id, "motion_changex", { DX: num(n) }), face = (id) => b(id, "motion_point", { DIRECTION: num(-90) }), show = (id) => b(id, "looks_show"), stop = (id) => b(id, "control_stop", {}, { WHAT: "all" });
-const NONE = { fields: { PACE: "none" } }, loop = (id, lines) => ({ ...b(id, "control_repeat", { TIMES: num(3), ...(lines ? { DO: { block: stack(lines) } } : {}) }), ...NONE });
+const loop = (id, lines) => b(id, "control_repeat", { TIMES: num(3), ...(lines ? { DO: { block: stack(lines) } } : {}) });
 const key = (id, lines) => b(id, "control_if", { COND: { block: b(`${id}k`, "sensing_key", {}, { KEY: "a" }) }, ...(lines ? { DO: { block: stack(lines) } } : {}) });
 /** What is in a mouth, to the right of its head. */
 const beside = (lines) => { const top = stack(lines); top.extraState = { sameLine: true }; return { block: top }; };
@@ -82,7 +83,7 @@ try {
   await load(
     [40, 40, [[b("hat", "event_flag"), show("h2")],
       [move("a"), face("a2")], [b("i", "control_if", { COND: cond("i"), DO: beside([[move("i1"), face("i2"), show("i3")]]) })],
-      [move("d"), face("e")], [loop("l", [[key("m", [[show("m1"), show("m2")]])], [{ ...b("p", "control_repeat", { TIMES: num(3), DO: beside([[move("p1"), show("p2")]]) }), ...NONE }], [show("m3")]])],
+      [move("d"), face("e")], [loop("l", [[key("m", [[show("m1"), show("m2")]])], [b("p", "control_repeat", { TIMES: num(3), DO: beside([[move("p1"), show("p2")]]) })], [show("m3")]])],
       [show("z"), stop("x")]]],
     [640, 40, [[either("f1", beside([[move("f2"), face("f3")]]), beside([[face("f4")]]))], [either("g1", { block: stack([[move("g2")]]) }, beside([[face("g3"), show("g4")]]))],
       [either("h1", beside([[show("h3")]]), { block: stack([[face("h5"), show("h6")]]) })], [either("j1", { block: stack([[move("j2")]]) }, { block: stack([[move("j3")]]) })], [either("k1")]]],

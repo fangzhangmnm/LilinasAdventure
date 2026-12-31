@@ -191,7 +191,7 @@ test("the app has the first turn: it can say who begins, whatever was on stage w
 });
 
 test("in the file: every sprite in a scene, one app, at least one scene; anything else is refused with the reason", () => {
-  const costumes = [{ id: "c1", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }];
+  const costumes = [{ id: "c1", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] }];
   const p = { format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes, sounds: [], variables: [], messages: [], messagesShown: true, collisionCategories: [{ id: "k", name: "k" }],
     sprites: [inside("S", "A", [change("S"), enter("_scene_"), leave("A"), enter("S")], off), scene("R", [], { camera: { x: 1, y: 2 } }), scene("S", [], { camera: { x: -3, y: 4.5 }, colour: "#e8657f" }), app()] };
   const known = new Set(["scene_enter", "scene_leave", "scene_switch"]), read = (q) => parseProject(JSON.stringify(q), known);

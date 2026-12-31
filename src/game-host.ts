@@ -61,6 +61,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     const s = createStage(canvas, {
       vm: () => vm,
       image: (id) => pictures.get(id)!,
+      pixelated: (id) => masks.get(id)!.pixelated,
       label: (v) => (v.spriteId === null ? v.name : T.variableLabel(nameOf(v.spriteId), v.name)),
       nameOf: (id) => (names.get(id)?.kind === "sprite" ? nameOf(id) : ""),
       readouts: (of) => showing.readouts[of],

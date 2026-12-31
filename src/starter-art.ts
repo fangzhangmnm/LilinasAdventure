@@ -9,28 +9,32 @@ export const STARTER_ART: { name: string; costumes: Costume[] }[] = [
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a01",
         "name": T.starter.stand,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB5UlEQVR42o2TMWhTURSGvxdK11C8hUcQdHlCQyOhQ+FJfNIipEMhHcTBDA6d2kXa5ySB4OCkScjSdKiDQiC+LhY6dBAaRZQmS0ogQ5NFaNPQxiGZuh0H8555MRUPXO49937nP+ce7tUAdGUIQDKsKDa6AHS6TY0R05UhybACoNjo0uk2tQk3ECARjwK1AYCMCiTDasBAsfEJgAlXzdl4yP0XW8A6AL1szhcc3FwgEY8OGCB3B4CAbZlyfnny5wB4H8+NJqeXPfT555cn2JYpGoBtmfLm8zeeP7hHL3vI6V4FgJuJeQCfH9xcwGUzX75r2nCDAKJrb70swwLuen8p4muy5gYvH9Q92Im0eVwPeUJOpE3s3Q/mXz7z9vaXInS6TS0wfK9KOu+tn3zY4ONa8PdIvebr01uc7lV8DEDAzV5J57k42gFgMjbD4vSUBy1OTzEZmwHg4miHSjrP8kEdXRkScMsOzZkA1AqrrBR6qN2MJ6B2M6wUetQKqwCE5kyvsb4GDvsiImepWTlLzYqIyDiGcaYrQ2zLFNsype+U5Kp9LLZlynUB2ri3/qq0zc+tpA+8sV7k9t1HY/+IT6BcbXllu1autv5ZxV8iujKk75SkXG1J3ymJu8f/mq4MuWofy/B8HfsLAl7qOtMRWTkAAAAASUVORK5CYII=",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB5UlEQVR42o2TMWhTURSGvxdK11C8hUcQdHlCQyOhQ+FJfNIipEMhHcTBDA6d2kXa5ySB4OCkScjSdKiDQiC+LhY6dBAaRZQmS0ogQ5NFaNPQxiGZuh0H8555MRUPXO49937nP+ce7tUAdGUIQDKsKDa6AHS6TY0R05UhybACoNjo0uk2tQk3ECARjwK1AYCMCiTDasBAsfEJgAlXzdl4yP0XW8A6AL1szhcc3FwgEY8OGCB3B4CAbZlyfnny5wB4H8+NJqeXPfT555cn2JYpGoBtmfLm8zeeP7hHL3vI6V4FgJuJeQCfH9xcwGUzX75r2nCDAKJrb70swwLuen8p4muy5gYvH9Q92Im0eVwPeUJOpE3s3Q/mXz7z9vaXInS6TS0wfK9KOu+tn3zY4ONa8PdIvebr01uc7lV8DEDAzV5J57k42gFgMjbD4vSUBy1OTzEZmwHg4miHSjrP8kEdXRkScMsOzZkA1AqrrBR6qN2MJ6B2M6wUetQKqwCE5kyvsb4GDvsiImepWTlLzYqIyDiGcaYrQ2zLFNsype+U5Kp9LLZlynUB2ri3/qq0zc+tpA+8sV7k9t1HY/+IT6BcbXllu1autv5ZxV8iujKk75SkXG1J3ymJu8f/mq4MuWofy/B8HfsLAl7qOtMRWTkAAAAASUVORK5CYII=",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       },
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a02",
         "name": T.starter.walk1,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB0ElEQVR42o2TMWgTURjHfxeKaxCfcAQHlxMMjYQOhZN6UhHSoZBFHMzYqV2kvU5SCA5uJiFL61AHhUC8LhY6dBBaHZRel5RAhqaL0KahPYdk6va55J136Sl+y3vf9/7///d/H+8ZAKayBKCUVTQ6AQD9oGswFqaypJRVADQ6Af2ga0xoIkCxkAdaIwAyLlDKqhEGGp0vAExoNW/5KY9erQNLAAyqtRg5vTJLsZAfYYDaPQBSrmPL+eXxnwPgY6E23pxBdS+Wn18e4zq2GACuY8vbr99ZffyQQXWP020fgDvFaYBYnl6ZRWMr334YRnRAAPnF92GXqIDe78zlYkM2NHl+tx2CvVyP5+1MKOTlesx8+Mn065dhbWcuRz/oGqnovfxyPUZ68WmZz4tpbszcZ7XrcbrtxzAAKd3dL9e5ONiMHT65ffPa/uJgE79cZ363jaksSWnbmSkbgNbGQmhfbVVCAbVVobWxAEBmyg4HGxtgNBcROVublLO1SRERScKQFKayxHVscR1bhl5TrnpH4jq2/I1gJL31N813/FovxYC3lhrcffAs8Y9cc6Bt69g/PPmni0QRU1ky9Jqyf3giQ68pusb/hqksueodSXRNwv0GovLjkad3/XQAAAAASUVORK5CYII=",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB0ElEQVR42o2TMWgTURjHfxeKaxCfcAQHlxMMjYQOhZN6UhHSoZBFHMzYqV2kvU5SCA5uJiFL61AHhUC8LhY6dBBaHZRel5RAhqaL0KahPYdk6va55J136Sl+y3vf9/7///d/H+8ZAKayBKCUVTQ6AQD9oGswFqaypJRVADQ6Af2ga0xoIkCxkAdaIwAyLlDKqhEGGp0vAExoNW/5KY9erQNLAAyqtRg5vTJLsZAfYYDaPQBSrmPL+eXxnwPgY6E23pxBdS+Wn18e4zq2GACuY8vbr99ZffyQQXWP020fgDvFaYBYnl6ZRWMr334YRnRAAPnF92GXqIDe78zlYkM2NHl+tx2CvVyP5+1MKOTlesx8+Mn065dhbWcuRz/oGqnovfxyPUZ68WmZz4tpbszcZ7XrcbrtxzAAKd3dL9e5ONiMHT65ffPa/uJgE79cZ363jaksSWnbmSkbgNbGQmhfbVVCAbVVobWxAEBmyg4HGxtgNBcROVublLO1SRERScKQFKayxHVscR1bhl5TrnpH4jq2/I1gJL31N813/FovxYC3lhrcffAs8Y9cc6Bt69g/PPmni0QRU1ky9Jqyf3giQ68pusb/hqksueodSXRNwv0GovLjkad3/XQAAAAASUVORK5CYII=",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       },
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a03",
         "name": T.starter.walk2,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB0ElEQVR42o2TMUgbURjHfxekayhe4QgdulzBYEpwEK7YK5ZCHIQspUMzOulS9JyKEDp0axKyaAcdWgik51LBwaGg7dDiuSQEMhiXgp5Br0MyZfu65F1z8Sz94MH73vf//7//+3hPAzB0UwAKaZ1aOwCgG3Q0xsLQTSmkdQBq7YBu0NEmFBEgn8sCjSEAGRcopPUhBmrtrwBMKDV39TlP3mwCKwD0ypUIObk2Tz6XHWKAykMAEo5tyeX16d8C8ClXGW9Or3wYyS+vT3FsSzQAx7bk/bcfrD99TK98yPmeB8D9/CxAJE+uzaOwpe8/NW10QADZ5Z2wy6iA2u8vZCJD1hR58aAVgt2Mz8tWKhRyMz5zH38x+/Z1eLa/kKEbdLTE6L28YjVCevV5lS/LSe7MTbHecTnf8yIYgITq7hWrXB1vR4rP7t29sb863sYrVlk8aGHopiSU7dSMBUBjaym0r++WQgF9t0RjawmA1IwVDjYywNFcRORiY1ouNqZFRCQOQ1wYuimObYljW9J36zLwm+LYltxG0OLe+rv6B35vFiLAyZUaDx69iP0jNxwo2yqOTs7+6SJWZOA3pe/W5ejkTPpuXQzd/H8BJaLWwG/eSv4DRlfjkSf22McAAAAASUVORK5CYII=",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB0ElEQVR42o2TMUgbURjHfxekayhe4QgdulzBYEpwEK7YK5ZCHIQspUMzOulS9JyKEDp0axKyaAcdWgik51LBwaGg7dDiuSQEMhiXgp5Br0MyZfu65F1z8Sz94MH73vf//7//+3hPAzB0UwAKaZ1aOwCgG3Q0xsLQTSmkdQBq7YBu0NEmFBEgn8sCjSEAGRcopPUhBmrtrwBMKDV39TlP3mwCKwD0ypUIObk2Tz6XHWKAykMAEo5tyeX16d8C8ClXGW9Or3wYyS+vT3FsSzQAx7bk/bcfrD99TK98yPmeB8D9/CxAJE+uzaOwpe8/NW10QADZ5Z2wy6iA2u8vZCJD1hR58aAVgt2Mz8tWKhRyMz5zH38x+/Z1eLa/kKEbdLTE6L28YjVCevV5lS/LSe7MTbHecTnf8yIYgITq7hWrXB1vR4rP7t29sb863sYrVlk8aGHopiSU7dSMBUBjaym0r++WQgF9t0RjawmA1IwVDjYywNFcRORiY1ouNqZFRCQOQ1wYuimObYljW9J36zLwm+LYltxG0OLe+rv6B35vFiLAyZUaDx69iP0jNxwo2yqOTs7+6SJWZOA3pe/W5ejkTPpuXQzd/H8BJaLWwG/eSv4DRlfjkSf22McAAAAASUVORK5CYII=",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       },
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a04",
         "name": T.starter.walk3,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAByUlEQVR42o2TP0hbURTGfy9I11B6C4/QocsrNJgSHIRX7CsWIQ5CFunQjE66FH1ORQgdujUJWbSDDhUC6XOp4OBQUDu0+FwigQzGpaAx6OsQJ7fTJfc1L77+OdM593zfd757uNcAMJUlAIW0otYKAOgGbYOhMJUlhbQCoNYK6AZtY0QTAfK5LNDoA5BhgUJa9TFQa30BYESreYtTPHuzCiwA0CtXIuTk0iT5XLaPASqPAEi4ji0XVye/G8BmrjI8nF55L1JfXJ3gOrYYAK5jy/uDbyw/f0qvvMfZtg/Ag/w4QKROLk2isaWv3w1jcEEA2fmNcMqggM53pjORJRuaPLPbDMFepsPLZioU8jIdJj7+YPzt6/BsZzpDN2gbicF7+cVqhPTq0yKf55PcmXjMctvjbNuPYAASerpfrHJ5uB5pvrh/91Z+ebiOX6wys9vEVJYktO3UmA1AY20utK+2SqGA2irRWJsDIDVmh4uNLHCwFhE5XxmV85VRERGJwxAXprLEdWxxHVuuvbrcdI7FdWz5E8GIe+vv6h/4uVqIAO8t1Hj4ZDb2j9xyoG3r2D86/auLWBFTWXLt1WX/6FR0/d8CWuSmc/xP0i9xkNyggNUeUQAAAABJRU5ErkJggg==",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAByUlEQVR42o2TP0hbURTGfy9I11B6C4/QocsrNJgSHIRX7CsWIQ5CFunQjE66FH1ORQgdujUJWbSDDhUC6XOp4OBQUDu0+FwigQzGpaAx6OsQJ7fTJfc1L77+OdM593zfd757uNcAMJUlAIW0otYKAOgGbYOhMJUlhbQCoNYK6AZtY0QTAfK5LNDoA5BhgUJa9TFQa30BYESreYtTPHuzCiwA0CtXIuTk0iT5XLaPASqPAEi4ji0XVye/G8BmrjI8nF55L1JfXJ3gOrYYAK5jy/uDbyw/f0qvvMfZtg/Ag/w4QKROLk2isaWv3w1jcEEA2fmNcMqggM53pjORJRuaPLPbDMFepsPLZioU8jIdJj7+YPzt6/BsZzpDN2gbicF7+cVqhPTq0yKf55PcmXjMctvjbNuPYAASerpfrHJ5uB5pvrh/91Z+ebiOX6wys9vEVJYktO3UmA1AY20utK+2SqGA2irRWJsDIDVmh4uNLHCwFhE5XxmV85VRERGJwxAXprLEdWxxHVuuvbrcdI7FdWz5E8GIe+vv6h/4uVqIAO8t1Hj4ZDb2j9xyoG3r2D86/auLWBFTWXLt1WX/6FR0/d8CWuSmc/xP0i9xkNyggNUeUQAAAABJRU5ErkJggg==",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       }
@@ -42,21 +46,24 @@ export const STARTER_ART: { name: string; costumes: Costume[] }[] = [
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a11",
         "name": T.starter.hammerUp,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR42mNgoBAwInMkRFT/v3hzm1FCRPU/NsUwuRdvbjNiGCAhovr/+etbDJKiagxnM9ix2mY84ycDTA3MEBZ0RdFaIgx9h7A7N1qLF0OMBZtCf3cDrAZs3HkBQ4yJ0kDEcMHSa28YGBguMBTZfUYR7zvEy7D02huGHprFAjqQEFH9H60lAncVsiaiw8Df3QBngOKNBXyhPvhcgBdIiKj+xxUjgwcAAG9pRPDmuntLAAAAAElFTkSuQmCC",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR42mNgoBAwInMkRFT/v3hzm1FCRPU/NsUwuRdvbjNiGCAhovr/+etbDJKiagxnM9ix2mY84ycDTA3MEBZ0RdFaIgx9h7A7N1qLF0OMBZtCf3cDrAZs3HkBQ4yJ0kDEcMHSa28YGBguMBTZfUYR7zvEy7D02huGHprFAjqQEFH9H60lAncVsiaiw8Df3QBngOKNBXyhPvhcgBdIiKj+xxUjgwcAAG9pRPDmuntLAAAAAElFTkSuQmCC",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       },
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a12",
         "name": T.starter.hammerSlanted,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2ElEQVR42mNgoCWQEFH9T5Hm/////yfLEJjmYjvL/xIiqngNYcKm+fnrWwwl9lYMDAwMDGcz2BnOZrDj9A4jNgOitUQY/N0NGBgYGBg27rzAUGT3mYGBgYHBeMZPhhdvbjPidcGLN7cZl157A+f7uxsw9B3ihbsG3SVMuPym/P0wVkPQY4cRX0CezWBnuMtpCxfbuPMCAwMDA0PPwWMMkqJqDC/e3GZkwqU5WkuEwXjGTxSXoGvGafOh1kx41MGisdjOknC6gCnEpohQesCwmazUR1HaHzAAADC6aHCxDrGNAAAAAElFTkSuQmCC",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2ElEQVR42mNgoCWQEFH9T5Hm/////yfLEJjmYjvL/xIiqngNYcKm+fnrWwwl9lYMDAwMDGcz2BnOZrDj9A4jNgOitUQY/N0NGBgYGBg27rzAUGT3mYGBgYHBeMZPhhdvbjPidcGLN7cZl157A+f7uxsw9B3ihbsG3SVMuPym/P0wVkPQY4cRX0CezWBnuMtpCxfbuPMCAwMDA0PPwWMMkqJqDC/e3GZkwqU5WkuEwXjGTxSXoGvGafOh1kx41MGisdjOknC6gCnEpohQesCwmazUR1HaHzAAADC6aHCxDrGNAAAAAElFTkSuQmCC",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       },
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a13",
         "name": T.starter.hammerFlat,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAj0lEQVR42mNgGGjASIwiCRHV/+hiL97cJkovg4SI6n9sAGYo0S6I1hKB85deewN3AROxmv3dDRj83Q0YGBgYGM5msMO9xULIrwwMDAxFdp8Z7uKwgAndplWFLgzINCHARGk0siBHy9JrDP+XXtsDDag9pBmAK24lRFT/9x3iZfB3pzAh4YpG+iUkspMyzQEAC/NiZK9hvbIAAAAASUVORK5CYII=",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAj0lEQVR42mNgGGjASIwiCRHV/+hiL97cJkovg4SI6n9sAGYo0S6I1hKB85deewN3AROxmv3dDRj83Q0YGBgYGM5msMO9xULIrwwMDAxFdp8Z7uKwgAndplWFLgzINCHARGk0siBHy9JrDP+XXtsDDag9pBmAK24lRFT/9x3iZfB3pzAh4YpG+iUkspMyzQEAC/NiZK9hvbIAAAAASUVORK5CYII=",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       }
@@ -68,7 +75,8 @@ export const STARTER_ART: { name: string; costumes: Costume[] }[] = [
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a21",
         "name": T.starter.platform,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAHCAYAAAAMPr0FAAAAtUlEQVR42rWSIQ7CQBRE3yYcgVQQVKnCkDRruABBotGcokH3FOjqStITIDaEGhRbRSo2q7FFlL8JgtSUUfNnJj8/k6/4YDZddIyA1lsFMJGlh/OadJ5wfT5CKJ0nAF+a6L9ypy1d661SsnQsGOO4HW1/sTEOrSOMcQBoHYWQzMKHfN+8CFVkPiY3DZmPAchNg+gyCx/yy0tNASjpeL+M2G1WvVnVgQuGtLKqASjujtZbpf71FW/dZmDqm3TDzgAAAABJRU5ErkJggg==",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAHCAYAAAAMPr0FAAAAtUlEQVR42rWSIQ7CQBRE3yYcgVQQVKnCkDRruABBotGcokH3FOjqStITIDaEGhRbRSo2q7FFlL8JgtSUUfNnJj8/k6/4YDZddIyA1lsFMJGlh/OadJ5wfT5CKJ0nAF+a6L9ypy1d661SsnQsGOO4HW1/sTEOrSOMcQBoHYWQzMKHfN+8CFVkPiY3DZmPAchNg+gyCx/yy0tNASjpeL+M2G1WvVnVgQuGtLKqASjujtZbpf71FW/dZmDqm3TDzgAAAABJRU5ErkJggg==",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       }
@@ -80,14 +88,16 @@ export const STARTER_ART: { name: string; costumes: Costume[] }[] = [
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a31",
         "name": T.starter.slimeDown,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkElEQVR42mNgGAU0B/+hGCdgwqd5zm1nhjm3nRnwGcKET/PeZ58Y9j77hNcQJnyaGRgYGJyl+BgYGBhwGoLTC8vtTzMwMDAw7H32iSFFdS/RYYBiOzLY++wTQ+RBUwxXMKIbAFXEQMBlcH0s2BQd3KmCVbO9+x2CXmBcbn8aq0J79zsYtmPzAnICwgYYqZ5UAZ2COHamWOZYAAAAAElFTkSuQmCC",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkElEQVR42mNgGAU0B/+hGCdgwqd5zm1nhjm3nRnwGcKET/PeZ58Y9j77hNcQJnyaGRgYGJyl+BgYGBhwGoLTC8vtTzMwMDAw7H32iSFFdS/RYYBiOzLY++wTQ+RBUwxXMKIbAFXEQMBlcH0s2BQd3KmCVbO9+x2CXmBcbn8aq0J79zsYtmPzAnICwgYYqZ5UAZ2COHamWOZYAAAAAElFTkSuQmCC",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       },
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a32",
         "name": T.starter.slimeUp,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhElEQVR42mNgGPbgPxTjBEz4NM+57cww57YzAz5DmPBp3vvsE8PeZ5/wGsJEqR+Z8NnOwMDA4CzFx8DAwIDTFThdsNz+NAMDAwPD3mefGFJU95IViCgA5iJ0wIjNC5EHTfG5CkUPCy4bD+5UQeHbu98h2guMMP8Tsh2XF5BTIbFqBxAAAGMtLhi2qhvpAAAAAElFTkSuQmCC",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhElEQVR42mNgGPbgPxTjBEz4NM+57cww57YzAz5DmPBp3vvsE8PeZ5/wGsJEqR+Z8NnOwMDA4CzFx8DAwIDTFThdsNz+NAMDAwPD3mefGFJU95IViCgA5iJ0wIjNC5EHTfG5CkUPCy4bD+5UQeHbu98h2guMMP8Tsh2XF5BTIbFqBxAAAGMtLhi2qhvpAAAAAElFTkSuQmCC",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       }
@@ -99,14 +109,16 @@ export const STARTER_ART: { name: string; costumes: Costume[] }[] = [
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a41",
         "name": T.starter.coinFront,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVR42mNgGGjAiEfuPzHqcRnwf0OdEYZgQNM5DD3YDPj//88lhq8f16MI7pm4EashjNg0Pz9Yw7ClYRdc0KfBjYHPwBinIcia/z/b6/d/li3H/2d7/eAYxv/ytvH/hjqj/8jhw0RMSPs0uOGUQzEA3d/EABZ8kujhQNAF2JyOrPHThbOEY+HZXj+ctks5byIuHcAMQQbYNONNiSQm+wEEAPpOUwMWg22iAAAAAElFTkSuQmCC",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVR42mNgGGjAiEfuPzHqcRnwf0OdEYZgQNM5DD3YDPj//88lhq8f16MI7pm4EashjNg0Pz9Yw7ClYRdc0KfBjYHPwBinIcia/z/b6/d/li3H/2d7/eAYxv/ytvH/hjqj/8jhw0RMSPs0uOGUQzEA3d/EABZ8kujhQNAF2JyOrPHThbOEY+HZXj+ctks5byIuHcAMQQbYNONNiSQm+wEEAPpOUwMWg22iAAAAAElFTkSuQmCC",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       },
       {
         "id": "4d0f5a7e-0b1c-4b7e-9a51-6d1f0c2e7a42",
         "name": T.starter.coinSide,
-        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAASElEQVR42mNgGOzgPxTjBEz4NP//c4nhy9tGBnyGMBFywqcLZxnIdQFRAK8BXz+uZzh18MkAuoCQ/2nvgoE3gFAMUCUpDzwAALJQF8+U5i3zAAAAAElFTkSuQmCC",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAASElEQVR42mNgGOzgPxTjBEz4NP//c4nhy9tGBnyGMBFywqcLZxnIdQFRAK8BXz+uZzh18MkAuoCQ/2nvgoE3gFAMUCUpDzwAALJQF8+U5i3zAAAAAElFTkSuQmCC",
+        "pixelated": true,
         "unitsPerPixel": 3,
         "shapes": []
       }

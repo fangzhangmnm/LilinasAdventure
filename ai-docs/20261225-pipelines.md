@@ -96,11 +96,11 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 指或点导入板上的一格 | `usesOf()` 找这份脚本里所有指着它的 `data_get` → 加 `la-used` 描边。鼠标指着就亮；点右边的「读写 n 处」钉住、屏外的挪到刚好看得见，再点到下一处。随这个角色的积木数涨 |
 | 来了用着未导入的全局变量的积木（粘贴、从别处来） | `editor.ts report()` 上报之前查 `missingImports()` → 有就停下上报，`boards.mayImport()` 问 → 导入：`importHere()` 接在粘贴那一个撤销步里；取消：撤销粘贴。拖给别的角色在 `app.ts give()` 里先问，再放 |
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`afterFrame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
-| 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（格子比作品的舞台还多的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
+| 加角色、加造型 | 自带的画，或从文件：`pictures.ts open()` 逐个解码 → `picture-sheet.ts askPictures()` 问像素化、多大、压不压缩 → `untouched()` 原样，或 `squeezed()` 重写到上限以内（随像素数涨）→ 超过上限的说一声，窗不关 → `costumeOf()` → `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | 用数表当造型 | `vm.ts paint()`：形状画不成图就说一声、不换 → `VmSprite.painted` 记下数表和配色（`table-picture.ts Painted`），这时还没算颜色 → 有人画它、碰它时才算，一份只算一次，随格数涨 → `stage.ts sheetOf()` 变成画布，之后和造型走同一条路（特效、`crisp.ts`、碰撞）。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。不进文件，不告诉页面 |
-| 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏要那一刻的像素，有就多一行 → 按下存的就是看见的那一张：`pictures.ts fromDots()` 变成 PNG → 之后和加造型一样。看着克隆体时要的是它的 |
+| 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏要那一刻的像素，有就多一行 → 按下存的就是看见的那一张：`pictures.ts pngOf()` 变成 PNG，1 格 = 1，勾着像素化 → 之后和加造型一样。看着克隆体时要的是它的 |
 | 造型的像素 | `vm.ts` 问 `pixelsOf()` → `game-host.ts` 把造型画到画布上读回来，`table-picture.ts tableOf()` 变成数表。一张造型的颜色和黑白各只读一次，随像素数涨 |
-| 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
+| 翻面、改大小、改像素化 | 换造型自己的 `image`，或 `picture-sheet.ts askSize()` 问出的 `unitsPerPixel` 和 `pixelated` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
 | 新建、改名、删碰撞类别 | 全部在导演那一页（`sprite-sheet.ts` 的 `categories`）；画框那一页和积木菜单最后一项「新类别…」只能新建 → `project.collisionCategories`，整个作品一份。框或积木还在用的不删，说出是谁 |
 | 射线 | 积木 → `vm.ts cast()`：场上每个角色问一次 `geometry.ts rayHit()`（框 = 直线切凸多边形，照画来判 = 一格一格走过像素），取最近的 → 记进 `rays`（每块积木只留最后一帧射的）→ 开着「碰撞框」时 `stage.ts drawRay()` 画 `vm.casts()`；没有脚本在跑时靠 `vm.moving` 画到它消失。随场上角色的个数涨 |
@@ -223,7 +223,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **场景在编辑器里**（v0.2.60，[工单](workorders/scene.md)最后一节；`app.ts`）：全是正方形的卡，边长 `--s`。上面一排（`#scenes`：导演、各个场景、加场景）横着滑；下面是开着的那一场的箱子（`#folder`：标题条上是场景名和「演这一场」，`#sprites` 里是这一场的角色和「加角色」）。`buildCards()` 整个重排，`paintCards()` 每帧只改变了的。
 - 一样规矩：单击 = 选中 = 积木区是谁的（`tapCard()` → `openScripts()`）。选中的卡有一道黄圈，编辑器视图里她身上也是。开着哪一场的箱子 = `editor-state.ts` 的 `scene`，不存：选中场景或者里面的角色就是那一场；选中导演时不变。游戏从一场换到另一场时 `followGame()` 只翻箱子（`turnTo()`），不换脚本；手按着页面时等松手。双击在台上的角色 → `stage.find()`：编辑器视图挪过去，框闪几下。
-- 卡上、顶上那一条、造型窗里的小图，拖在手里的图，还有舞台上的角色都经过 `crisp.ts`：先把每一格放大成 n × n（n = 刚好够的整数），再平滑缩到要的大小。格子一样大，只有交界处混色；正好整数倍时不混。超过 8 倍，或者放大后超过 400 万像素的，照旧直接最近邻。
+- 卡上、顶上那一条、造型窗里的小图，拖在手里的图，还有舞台上的角色，勾了像素化的都经过 `crisp.ts`（没勾的直接交给浏览器平滑缩放）：先把每一格放大成 n × n（n = 刚好够的整数），再平滑缩到要的大小。格子一样大，只有交界处混色；正好整数倍时不混。超过 8 倍，或者放大后超过 400 万像素的，照旧直接最近邻。
 - 积木区顶上一条（`#strip`，`showWhose()`）：画、名字、所在的场景、改名的铅笔（导演没有；和「编辑」窗里改名字同一条 `rename()`），右边「编辑」（现在选中的那一个的窗）和「视图」。
 - 颜色：场景的 `colour`（可有可无，`scene-colours.ts`），卡、箱子、顶上那一条由它在 `styles.css` 里算出深浅。没写的当 `PLAIN`，不往里写。新场景拿用得最少的那一种，在「编辑」里换。导演是蓝的，不进作品。
 - 开场 = 排在最前面的场景，卡上有个小三角。拖卡排序（`sprite-drag.ts`，场景一排、箱子里各一份）→ 拖着时只改 CSS 的 `order`，放手 `sortCards()` → `project.ts reorder()` 和 `vm.sort()`。角色的先后就是谁盖住谁，靠后的在前面。

@@ -317,6 +317,10 @@ body.scripts #code { grid-row: 1; }
 .costume .btn svg { width: 18px; height: 18px; }
 @media (max-width: 600px) { .costume:not(.sound) .do { grid-column: 1 / -1; justify-content: flex-end; } }
 .costume .btn.has { background: #dbe8fd; }
+.picture-sizes .field { width: 5.5em; height: auto; margin: 0; font-size: 16px; padding: 7px 8px; text-align: center; }
+.picture-sizes .option .field { width: 5.5em; height: auto; }
+.picture-sizes .field:disabled, .picture-sizes .option:has(:disabled) { color: var(--soft); background: none; }
+.picture-sizes .do { align-items: center; }
 .costume.sound { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .costume.sound > button:first-child { width: 40px; height: 40px; }
 .btn:disabled { opacity: .35; }
@@ -332,7 +336,8 @@ body.scripts #code { grid-row: 1; }
 /* Collision shapes over a picture (collision-sheet.ts) */
 .collision { max-height: calc(100dvh - 24px); overflow: auto; }
 .collision-view { display: block; width: 100%; height: min(46dvh, 340px); border: 1px solid var(--line); border-radius: 12px; background: #e6f3fb; touch-action: none; }
-.collision-view image { image-rendering: pixelated; pointer-events: none; }
+.collision-view image { pointer-events: none; }
+.collision-view image.pixelated { image-rendering: pixelated; }
 .collision-view .picture-edge { fill: #fff8; stroke: #b9c3cf; pointer-events: none; }
 .collision-view polygon { fill-opacity: .16; cursor: move; }
 .collision-view polygon.on { fill-opacity: .34; }
