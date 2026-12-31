@@ -3315,7 +3315,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const g = await grip("sensing_touchingcategory", ".blocklyFlyout"); assert.ok(g.left < left && g.right <= usual, "scrolled to its end");
     await u.category("声音"); await u.category("侦测"); assert.ok(Math.abs((await grip("sensing_touchingcategory", ".blocklyFlyout")).left - left) < 2);
     // what is planned is there to be seen: not taken out, not found
-    await u.category("控制"); const planned = await page.locator(".la-soon-forI").boundingBox(); await hand.drag({ x: planned.x + 20, y: planned.y + 10 }, { x: planned.x + 420, y: planned.y + 60 }); await hand.press({ x: planned.x + 20, y: planned.y + 10 });
+    await u.category("控制"); const planned = () => page.locator(".la-soon-forEach").boundingBox(); { const q = await planned(); await hand.drag({ x: q.x + 20, y: q.y + 10 }, { x: q.x + 420, y: q.y + 60 }); } await page.waitForTimeout(300); { const q = await planned(); await hand.press({ x: q.x + 20, y: q.y + 10 }); } // a finger may have scrolled it
     assert.equal(await page.locator(".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas > .blocklyDraggable").count(), 0); assert.equal(await page.locator("dialog[open]").count(), 0);
     const [plus, minus] = [await grip("op_add", ".blocklyFlyout"), await grip("op_subtract", ".blocklyFlyout")]; assert.ok(Math.abs(plus.top - minus.top) < 2 && minus.left > plus.right, "side by side");
     await pull(60); assert.ok(Math.abs(await right() - usual - 60) < 4);

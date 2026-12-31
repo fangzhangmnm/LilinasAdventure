@@ -112,4 +112,4 @@
 - **没做**：foreach，等列表。以后一行要不要也能写「取自列表」，没定。还有「跳过这一圈」（continue）。
 - 落点：[for-blocks.ts](../../src/for-blocks.ts)、[vm.ts](../../src/vm.ts) 的 `through()`。
 
-**验收。** 快档 395 项全绿，其中 [test/for.test.mjs](../../test/for.test.mjs) 11 项。界面 `for` 一段，手指和鼠标都绿，红线 `ipad`、`pc` 绿。推后补跑碰到的几段，结果另记。
+**验收。** 快档 395 项全绿，其中 [test/for.test.mjs](../../test/for.test.mjs) 11 项。界面 `for` 一段，手指和鼠标都绿，红线 `ipad`、`pc` 绿。推后补跑 `find`、`copy`、`player`、`pace`、`sum`、`custom`、`swap`、`do`、`palette`、`tensors`、`branches-mouse`、`interrupt-mouse`，都绿。`tensors` 在 v0.2.140 就红，两份数表例子缺每分钟多少拍，补上就绿，例子由数表那边提交。
