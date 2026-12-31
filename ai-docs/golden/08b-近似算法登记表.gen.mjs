@@ -8,7 +8,6 @@ import * as T from '../../src/tensor/index.ts';
 import {implementationIds} from './08b-sources.mjs';
 import {runInNewContext} from 'node:vm';
 import {spectrumOf} from '../../src/scope.ts';
-import {makeMask,hit,overlaps} from '../../src/geometry.ts';
 import {TIMED} from '../../src/timed.ts';
 
 checkCoverage();
@@ -44,10 +43,6 @@ for(const [key,r] of Object.entries(extra.scope)){
 }
 const gap=spectrumOf([1,-1,1,-1,NaN,1,-1,1,-1],8);
 checks.push(['FFT 交替样本中间插入 NaN','9 个时刻',gap.step+' Hz / 末格 '+gap.size.at(-1),'删去缺失点后按连续 8 点处理']);
-const mask=makeMask(2,2,Uint8Array.of(0,1,1,0),1);
-const pose={x:0,y:0,size:10,direction:90,rotationStyle:'none'};
-checks.push(['同位 2×2 掩码 [0,1;1,0] × 10%','重叠面积 0.02',String(overlaps(pose,mask,pose,mask)),
-  '点选 (0.05,0.05) = '+hit(pose,mask,.05,.05)+'，重叠检查取网格中心']);
 const gelu=first.rows.gelu;
 checks.push(['手册 NormalGELU(−3)',gelu.ref,handbook.curves.NormalGELU(-3),'SciPy '+gelu.scipy+' / Julia '+gelu.julia]);
 const tsv=process.argv.includes('--tsv');
@@ -118,7 +113,7 @@ function evidence(item){
 }
 const title='近似算法登记表';
 head(title,'08b');
-line('范围    科学计算内核、曲线、训练与时序模型。并列登记有舍入风险的直接算法。来源栏标实现谱系或论文，提交号指本仓，外库未考表示未确认代码移植。');
+line('范围    科学计算、训练、时序模型和测量。共用算法优先登记在此，游戏行为另见 09。来源栏标实现谱系或论文，提交号指本仓，外库未考表示未确认代码移植。');
 line('对拍    N = NumPy，S = SciPy，J = Julia。只覆盖末栏列出的用例，— 表示未登记外库实测。基础核、矩阵指数、SIR、手册和频谱查 08c，其余查 08。');
 const cols=[L,345,1188,1584];
 for(const g of groups){
@@ -175,7 +170,7 @@ scalar.forEach((r,i)=>{
 y+=12;
 line('¹ 该列仅 SIR 使用 SciPy，其余使用 NumPy。三角函数以弧度输入，大角度约化分支的高字阈值 0x414921fb 对应 3294198。');
 y+=12;
-band('03    观测值、碰撞采样与手册实现    /    实测原值');
+band('03    示波器测量与手册计算    /    实测原值');
 const qc=[L,525,921,1288];
 row(qc,['检查项','参照或输入','本仓结果','复核'], -1);
 checks.forEach((r,i)=>row(qc,r,i,[ink,mid,teal,mid]));

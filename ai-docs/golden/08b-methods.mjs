@@ -15,10 +15,8 @@ import * as Qty from '../../src/quantities.ts';
 import * as Text from '../../src/number-text.ts';
 
 import * as Scope from '../../src/scope.ts';
-import * as Geo from '../../src/geometry.ts';
-import * as Looks from '../../src/looks.ts';
 import {mixed} from './08b-sources.mjs';
-const tables={Scope,Geo,Looks,M,Num,Calc,Timed,Linear,Complex,Elem,Contract,Learn,Qty,Text,
+const tables={Scope,M,Num,Calc,Timed,Linear,Complex,Elem,Contract,Learn,Qty,Text,
   Curve:Calc.CURVES,Time:Timed.TIMED,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
 const groups=[];
 function section(label){groups.push({label,items:[]})}
@@ -94,33 +92,20 @@ section('07    示波器和信号测量    /    src/{scope,scope-blocks}.ts');
 row('Scope','Trace Steps','时序与步数降采样','时间轴保留 7200 帧，触发前留 floor(0.2n) 帧。步轴满 7200 点保留偶数索引，同步覆盖，倒退清空。','本仓 f7585db');
 row('Scope','readingsOf','幅值、均值、频率估计','极值和均值只计有限值。低于极值中点减 0.1 倍极差后检测上穿；相邻点线性插值，首末上穿估频。','本仓 f7585db');
 row('Scope','spectrumOf','频谱与幅度','剔除非有限点，n≥4 时去均值，加周期 Hann 窗，补零至 2 的幂，基 2 FFT。全部频格乘 2/窗权和。','本仓 f7585db · Math 核','interior nyquist');
-row('Scope','marks rangeOf outline','坐标与绘图抽稀','1、2、5 乘十的幂取刻度，边界修正 1e−9。同列可只留极值和末值，坐标舍入到 0.1。','本仓 f7585db');
-row('Path','scope-blocks','光标与读数','窗口至少 2 帧，光标取最近样点或频格。常规至多 5 位有效数字，非零绝对值 <1e−3 或 ≥1e6 用 2 位。','scope-blocks.ts · brief');
-section('08    运行时采样、舞台与几何    /    src/{vm,game-host,information,pictures,geometry}.ts');
-row('Path','game-host vm','时钟与状态更新','宿主每次计入 0…100 ms，提前量 2 ms。时序块同帧复用，Δt=帧号差/fps；首次为 0。','game-host.frame / vm.remembered');
-row('Path','vm','等待、滑行与反弹','等待和滑行按秒数乘帧率取最近整数，至少一帧。滑行线性插值，反弹法向分量绝对值下限 0.2。','vm.ts · motion_glide / bounce');
+row('Path','scope-blocks','光标与采样','窗口至少 2 帧。光标取最近样点或频格，秒取 3 位小数，Hz 标光标频率 3 位有效数字。','scope-blocks.ts · paint');
+row('Path','scope-blocks','读数舍入','常规至多 5 位有效数字，非零绝对值 <1e−3 或 ≥1e6 用 2 位。','scope-blocks.ts · brief');
+section('08    科学模型共用的时间步与随机采样    /    src/{vm,information}.ts');
+row('Path','vm','模型时间步','时序块同帧复用，Δt=帧号差/fps，首次为 0。输入钳位到参数范围，非有限输入不更新状态。','vm.ts · remembered');
 row('Path','information vm','随机采样与区间映射','无种子用宿主源，有种子取 32 位格点。整数按 floor(u·区间大小) 分桶，实数跨度溢出改加权和。','GameRandom · Mulberry32');
-row('Path','pictures','图像到碰撞掩码','等比缩至舞台内，α ≥128 算实。长边 ≤64 时每像素 3 单位，否则 120/长边取三位小数。','pictures.ts · 1397634');
-row('Geo','orientation pixelSize toStage hit bounds touchesEdge','姿态、点选与边界','反投影像素向下取整，凸形看叉积符号。触边取掩码包围框四角变换后的轴对齐外框。','geometry.ts · fd71601');
-row('Geo','overlaps isConvex','形状与像素重叠','凸形分离轴容差 1e−9·(|nₓ|+|nᵧ|)。像素取网格中心，步距目标 clamp(小像素边长/2, 0.5, 2)。','geometry.ts · overlaps');
-row('Geo','rayHit','射线','凸形半平面裁剪，像素按网格穿越。SLACK=1e−9，近乎平行时按速度缩放；脚本射线最长 1e6。','geometry.ts · fd71601');
 section('09    手册里的独立数学实现    /    ai-docs/golden/{neurons,matrices}.js');
 row('Path','neurons.js','手册曲线与正态 GELU','正态版从 x 起递推 80 次。tanh 版用 0.044715。Sigmoid 直接求指数，Hill 直接作幂之比。','neurons.js · 563f520','gelu');
 row('Path','matrices.js','手册 2×2 实矩阵指数','m=tr(A)/2，(A−mI)²=qI。√|q| < 1e−5 时系数取 1+q/6+q²/120，其余按符号用 sin 或 sinh 比值。','matrices.js · 538b464','matrix');
-row('Path','neurons.js matrices.js','手册曲线与复数显示','曲线 601 点等距采样，数值格式化到 5 位有效数字。泡利矩阵演示中绝对值 <1e−14 的分量显示为 0。','本仓 · fmt / probeValues');
-section('10    图像、音频与导出采样    /    src/{looks,audio,record,gif}.ts');
-row('Looks','recolour dressed','色相和亮度','色相取整度，饱和度以 0.2126R+0.7152G+0.0722B 为轴，色相矩阵另用三位系数；写回 8 位钳位。','源码注明 WeebPaint HSB');
-row('Looks','reshape tallOf emphasisAt','变形与动画','旋涡和鱼眼反查后向下取整。像素化和拼贴按 α 加权。拉伸用 2 的幂，动作按帧采样。','looks.ts · fc8390f');
-row('Path','audio','音频采样与平滑','48 kHz 解码，速率 2^(pitch/120)。音量声像时间常数 6.25 ms，停播 5 ms，25 ms 切断。','audio.ts · Web Audio');
-row('Path','record gif','录像和 GIF','录像短边 720、长边 1280 取小倍率，尺寸取偶。GIF 长边 480，最多 16 帧估色板，时标 10 ms。','record.ts / gif.ts · gifenc');
-row('Path','gif','GIF 颜色量化','默认 63 色，RGB565 分桶，PNN 合并，保留一项作未变像素。','vendor/gifenc · pnnquant2.js');
+row('Path','neurons.js matrices.js','手册有效数字与复数读数','数值格式化到 5 位有效数字。泡利矩阵演示中绝对值 <1e−14 的分量显示为 0。','本仓 · fmt / probeValues');
 
 export {groups};
 // Non-numerical dispatch, direct operations, or aliases to the registered kernels above.
 const covered={
-  Scope:'CHANNEL CHANNELS KEPT LEAST_SECONDS MOST_SECONDS STEP',
-  Geo:'USUAL_STAGE isBlank makeMask mirroredShapes outline shapesFor view wrapDirection',
-  Looks:'EMPHASES PLAIN within',
+  Scope:'CHANNEL CHANNELS KEPT LEAST_SECONDS MOST_SECONDS STEP marks rangeOf outline',
   Linear:'adjoint',Num:'BITS bitNot fromBase toBase',Calc:'CALCS CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
   Elem:'abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
   Timed:'FIELDS TIMED TIMED_BLOCK goesByMenu isTimed parametersOf timedOf',
