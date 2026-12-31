@@ -15,6 +15,7 @@
 // shared variable is deleted only when no scripts import it.
 // created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
+import { LinesChecker, LinesDrag } from "./block-lines.ts";
 import { SHOULDER } from "./block-look.ts";
 import { ask, choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
@@ -154,7 +155,7 @@ class NameOnly extends Blockly.FieldVariable {
   }
 }
 
-class BoardDrag extends Blockly.dragging.BlockDragStrategy {
+class BoardDrag extends LinesDrag {
   protected override getTargetBlock(): Blockly.BlockSvg {
     if (!this.block.isInFlyout) for (const f of this.block.getFields()) {
       const tile = f instanceof NameTile && f.kind === "piece" ? f.getSvgRoot() : null;
@@ -459,6 +460,16 @@ export function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
   document.addEventListener("pointermove", () => { if (ws.isDragging()) aim(ws, held(ws, ws.getTopBlocks(false).find((b) => b.isDragging()) ?? null)?.board ?? null); });
 }
 
+/** Only a block that names a variable fits into this socket, and that block fits wherever a value goes. One that names a constant goes into no socket like that. */
+export class ScriptsChecker extends LinesChecker {
+  override doTypeChecks(a: Blockly.Connection, b: Blockly.Connection): boolean {
+    const socket = [a, b].find((c) => c.getCheck()?.includes(NAMES));
+    if (!socket) return super.doTypeChecks(a, b);
+    const other = socket === a ? b : a, block = other.getSourceBlock();
+    return other === block.outputConnection && isCellBlock(block.type);
+  }
+}
+
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables, or its imports, are on the board it was copied from. */
 export function emptyBoards(blocks: BlockState[]): void { for (const b of blocks) if (isBoard(b.type)) { const { width } = (b.extraState ?? {}) as { width?: number }; if (width) b.extraState = { width }; else delete b.extraState; } }
 
@@ -468,16 +479,6 @@ export function registerBoardBlocks(): void {
     saveExtraState(this: Board, full?: boolean) { return stateOf(full ? this.cells ?? [] : cellsOn(this), this.asked); }, // full: for the undo list
     loadExtraState(this: Board, s: { cells?: string[]; width?: number }) { this.cells = [...(s.cells ?? [])]; lay(this); setWidth(this, s.width); },
   }, function (this: Board) { this.cells = []; build(this); this.setDragStrategy(new BoardDrag(this)); });
-
-  // only a block that names a variable fits into this socket, and that block fits wherever a value goes. One that names a constant goes into no socket like that
-  const checker = Blockly.ConnectionChecker.prototype as unknown as { doTypeChecks(this: unknown, a: Blockly.Connection, b: Blockly.Connection): boolean };
-  const types = checker.doTypeChecks;
-  checker.doTypeChecks = function (a, b) {
-    const socket = [a, b].find((c) => c.getCheck()?.includes(NAMES));
-    if (!socket) return types.call(this, a, b);
-    const other = socket === a ? b : a, block = other.getSourceBlock();
-    return other === block.outputConnection && isCellBlock(block.type);
-  };
 
   const menu = Blockly.ContextMenuRegistry.registry, model = (b: Blockly.Block | undefined) => (b?.type === NAME_BLOCK || b?.type === CONSTANT_BLOCK ? scriptsOf(b).getVariableMap().getVariableById(named(b)) : null);
   if (!menu.getItem("la_rename_board")) menu.register({

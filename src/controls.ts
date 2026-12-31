@@ -1,8 +1,7 @@
 // Draws what stands on a block and is no block itself. Who puts one there says which kind it is, what is written on it and what a tap does; how it looks is in control-looks.ts.
 // created 2026-12-29 by Claude Code, out of board-blocks.ts
 import * as Blockly from "blockly/core";
-import { compact, vendorsShown } from "./block-look.ts";
-import { AFTER_ICON, type IconName, type Kind, PRESS_HIGH, RIM_HIGH, iconPath, lookOf, roomOf, stamp } from "./control-looks.ts";
+import { AFTER_ICON, type IconName, type Kind, PRESS_HIGH, RIM_HIGH, compact, iconPath, lookOf, roomOf, stamp, vendorsShown } from "./control-looks.ts";
 import { inkOf } from "./origins.ts";
 import { originOf } from "./shelves.ts";
 

@@ -1,4 +1,5 @@
 import * as Blockly from "blockly/core";
+import { LinesChecker } from "./block-lines.ts";
 import { type IconName } from "./control-looks.ts";
 import { type Holds } from "./holds.ts";
 import { type BlockState } from "./project.ts";
@@ -60,6 +61,10 @@ export declare function missingImports(ws: Blockly.Workspace): string[];
 export declare function importHere(ws: Blockly.WorkspaceSvg, variables: string[], group: string): void;
 /** Once per workspace. */
 export declare function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void;
+/** Only a block that names a variable fits into this socket, and that block fits wherever a value goes. One that names a constant goes into no socket like that. */
+export declare class ScriptsChecker extends LinesChecker {
+    doTypeChecks(a: Blockly.Connection, b: Blockly.Connection): boolean;
+}
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables, or its imports, are on the board it was copied from. */
 export declare function emptyBoards(blocks: BlockState[]): void;
 export declare function registerBoardBlocks(): void;

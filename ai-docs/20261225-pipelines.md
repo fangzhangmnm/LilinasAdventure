@@ -151,7 +151,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 - 排：一行里画完最左边那块（它最后画）之后，`settle()` 把这一行最后一块下面的接点重新放好，后面整串跟着走。`stackSize()` 给外面那张嘴报大小。右边的肚子是头那一行里留出来的一块地方，积木的底色铺到它上面，露出 8；原版画法下面和右边也包（`LinesInfo.closed`，Python 风格关掉）。只有行首那块有下面的凸起，肚子里的没有。行首最后才画，那时才知道整行多高：左边矮的在自己画的时候就看得见右边，右边矮的由 `fill()` 再画一遍。
 - 拖：Blockly 每块只有一个往下接的点。`sidePlaces()` 另外找三种落点：一行最后一块的右边、空嘴的头的右边、一整叠的左边，和 Blockly 自己找到的比谁近。插在一行中间用的是原来那个接点。碰的积木多少随当前角色的积木总数涨，每动一下算一遍。一次拖好几叠时，每一叠各有一个预览。
 - 改换行 = 一个 `mutation` 事件，和那次拖动是同一步撤销。从中间抽走一块时，右边那块顶上它的位置（`takePlace()`，`selection.ts` 抽一组时也叫它）；复制出来的一叠，最上面那块不带这个记号（`standAlone()`）。
-- 不认识角色和舞台，别的 Blockly 编辑器能直接拿去用。`block-look.ts` 的画法接在它的 `LinesRenderer` 上面。改了 Blockly 里没有开口子的十一个函数，名单在文件里的 `inner`，少一个打开就报错。升 Blockly 时核。
+- 不认识角色和舞台，别的 Blockly 编辑器能直接拿去用。`block-look.ts` 的画法接在它的 `LinesRenderer` 上面。Blockly 自己的类一个都不改：每块积木在 `init` 时混进四个方法（`members`），拖拽是 `LinesDrag`（各种积木自己的拖法都继承它），接线检查是 `LinesChecker`，落点预览是 `LinesPreviewer`，后两个在注入时交给 Blockly，商城跟着用。`LinesDrag` 还用到 Blockly 拖拽里三个不对外的方法和两个字段，方法少一个打开就报错。升 Blockly 时核这五样。
 
 **参数断行**（`param-lines.ts` 管状态和样子，`param-drag.ts` 管手，[工单](workorders/ux.md)第 17 刀）：正本是积木 `extraState` 里的 `breaks`，一串输入的名字。哪些积木的哪些参数能断 = `block-defs.ts` 的 `NAMED`，还要前面有字。
 - 排：`block-lines.ts` 问 `startsRow()` 要不要换行，`adjustXPosition_()` 把名字和槽对成一列。断了行的积木（或者里面有断行的值）不和别的站一行：`low()`。

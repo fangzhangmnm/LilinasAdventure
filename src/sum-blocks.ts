@@ -3,6 +3,7 @@
 // Saved in extraState: { index: id }, on the sum and on its pieces, and the number on a sum without a name. How they look, and that pieces follow: dummies.ts.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { LinesDrag } from "./block-lines.ts";
 import { emptyBoards } from "./board-blocks.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { DummyInput, type Giver, type Piece, nameDummies } from "./dummies.ts";
@@ -30,7 +31,7 @@ class TileField extends DummyInput {
 }
 
 /** Dragged by one of its tiles, a block stays and a piece comes off. */
-export class TileDrag extends Blockly.dragging.BlockDragStrategy {
+export class TileDrag extends LinesDrag {
   protected override getTargetBlock(): Blockly.BlockSvg {
     const block = this.block as Blockly.BlockSvg & Giver;
     if (block.isInFlyout) return super.getTargetBlock();

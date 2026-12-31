@@ -5,8 +5,8 @@
 // Uses things Blockly marks as protected (finalize..._, draw..._, make..._): look at them again when Blockly is upgraded. Written against 13.5.1.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
-import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
-import { RING, TICK, teeth } from "./control-looks.ts";
+import { type LinesConnection, LinesDrawer, LinesInfo, LinesPreviewer, LinesRenderer, lineOf } from "./block-lines.ts";
+import { RING, TICK, setCompact, showVendors, teeth } from "./control-looks.ts";
 import { type Signs, dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
@@ -26,9 +26,6 @@ const CHARACTER = 16;
 /** `indent`: how many characters the inside is moved in without bars. `vendors`: the picture of its vendor in front of a block. */
 export interface Look { bars: boolean; indent: number; vendors: boolean }
 let bars = false, indent = 1, vendors = true;
-export const vendorsShown = (): boolean => vendors;
-/** Without bars the ends of values are short as well, and there is less room around what is written. */
-export const compact = (): boolean => !bars;
 
 /** On the last line inside a loop or an if. */
 function endsBody(b: Blockly.BlockSvg): boolean {
@@ -315,6 +312,7 @@ Blockly.blockRendering.register(RENDERER, Renderer);
 export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {
   if (ws && look.bars === bars && look.vendors === vendors && (bars || look.indent === indent)) return;
   ({ bars, indent, vendors } = look);
+  setCompact(!bars); showVendors(vendors);
   document.documentElement.classList.toggle("la-compact", !bars);
   document.documentElement.classList.toggle("la-no-vendors", !vendors); // Blockly draws nothing again that is not visible, and leaves what was drawn
   if (!ws) return;
@@ -339,15 +337,15 @@ function readPlaces(ws: Blockly.WorkspaceSvg): NonNullable<typeof places> {
 /** Blockly shows where a held block would land with a grey copy, and everything below makes room. Without bars the end of a body
     and the place after its loop are at one height, a step to the side of each other: when the first gets room the second runs away
     from the hand. So the hand is compared with the places as they were before anything made room. */
-class Previewer extends Blockly.InsertionMarkerPreviewer {
-  private readonly top: Blockly.RenderedConnection | null;
-  readonly still = !bars; // block-lines.ts goes by it
+class Previewer extends LinesPreviewer {
+  private readonly top: LinesConnection | null;
+  override readonly still = !bars;
   constructor(held: Blockly.BlockSvg) {
     super(held);
     places = null;
-    this.top = bars ? null : held.previousConnection;
+    this.top = bars ? null : held.previousConnection as LinesConnection | null;
     const top = this.top;
-    if (top) top.closest = (limit, by) => {
+    if (top) top.nearest = (limit, by) => {
       let connection: Blockly.RenderedConnection | null = null, radius = limit;
       for (const p of places ??= readPlaces(held.workspace)) {
         const d = Math.hypot(top.x + by.x - p.x, top.y + by.y - p.y);
@@ -357,7 +355,7 @@ class Previewer extends Blockly.InsertionMarkerPreviewer {
     };
   }
   override dispose(): void {
-    if (this.top) delete (this.top as Partial<Blockly.RenderedConnection>).closest;
+    if (this.top) this.top.nearest = null;
     super.dispose();
   }
 }

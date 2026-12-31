@@ -6,9 +6,6 @@ export interface Look {
     indent: number;
     vendors: boolean;
 }
-export declare const vendorsShown: () => boolean;
-/** Without bars the ends of values are short as well, and there is less room around what is written. */
-export declare const compact: () => boolean;
 /** Of the head of a board: how far the shoulders reach in and down, and how round they are. The owner had three shapes to choose from (GPT-6.3 Astra, 2026-12-29); this is the first. */
 export declare const SHOULDER: {
     in: number;

@@ -4,6 +4,7 @@
 // A "do" is both in one: it says what it is called and what it knows by name, and has the sockets for what those are.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { LinesDrag } from "./block-lines.ts";
 import { toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./dummies.ts";
@@ -73,7 +74,7 @@ class ParamField extends DummyField {
 }
 /** The parameters a block gives, and where they count. */
 const given = (b: Blockly.Block, within: string | null) => (): Dummy[] => [...b.getFields()].flatMap((f) => (f instanceof ParamField ? [{ id: f.param.param, name: f.param.name, tile: f, within, ...(f.param.kind === "boolean" ? { holds: "boolean" } : {}) }] : []));
-class NamesDrag extends Blockly.dragging.BlockDragStrategy {
+class NamesDrag extends LinesDrag {
   protected override getTargetBlock(): Blockly.BlockSvg {
     for (const f of this.block.getFields()) {
       const tile = f instanceof ParamField ? f.getSvgRoot() : null;
