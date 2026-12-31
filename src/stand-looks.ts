@@ -18,12 +18,12 @@ const PICTURES: Record<Stand, Draw> = {
   camera: (c) => `<circle cx="-5.2" cy="-5" r="3.8" fill="#fff"/><circle cx="2" cy="-5.6" r="3.2" fill="#fff"/><rect x="-9.4" y="-2.4" width="14" height="10.8" rx="2.6" fill="#fff"/><path d="M5.6 2.4L10 -.4V6.8L5.6 4Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="-5.2" cy="-5" r="1.2" fill="${c}"/><circle cx="2" cy="-5.6" r="1" fill="${c}"/><circle cx="-2.4" cy="3" r="2.5" ${cut(c, 1.5)}/>`,
   // a loudspeaker
   sound: () => `<path d="M-9 -2.8h3.4L.4 -7.6V7.6L-5.6 2.8H-9Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M4 -3.2q2.2 3.2 0 6.4M7 -6q4.2 6 0 12" ${fat(2)}/>`,
-  // a hand that points
-  sensing: (c) => `<path d="M-2.6 -8.2V3" ${fat(4)}/><path d="M-4.6 0H4.6a3.4 3.4 0 0 1 3.4 3.4V5a5 5 0 0 1 -5 5H-.6q-2.4 0 -4 -2L-8.4 3.4q-.8 -1.6 .6 -2.4t3.2 .6Z" fill="#fff"/><path d="M1.2 -.6V2.8M4.6 0V3" ${cut(c, 1.2)}/>`,
-  // the way parts
-  control: () => `<path d="M0 9.4V3.4Q0 -.6 -5.6 -3.4M0 3.4Q0 -.6 5.6 -3.4" ${fat(3.6)}/><path d="M-9.8 -7.4L-3 -7.6 -6.8 -.6ZM9.8 -7.4L3 -7.6 6.8 -.6Z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>`,
-  // x =
-  state: () => `<path d="M-8.4 -5.6L-1.6 5.6M-1.6 -5.6L-8.4 5.6M3 -2.4H8.8M3 2.6H8.8" ${fat(3)}/>`,
+  // a finger that touches something, and a ripple
+  sensing: () => `<path d="M-7.6 -2.2A7.6 7.6 0 1 1 7.6 -2.2" ${fat(1.9)}/><path d="M-.2 -3.6V4" ${fat(4)}/><path d="M-2.2 1.2H4.2a3.2 3.2 0 0 1 3.2 3.2V6a4.4 4.4 0 0 1 -4.4 4.4H.2q-2 0 -3.4 -1.6L-6.8 4.8q-.8 -1.4 .4 -2.2t2.8 .4L-2.2 4Z" fill="#fff"/>`,
+  // a flow chart: where it begins, a question, on or back again. Not the same on both sides: that looked like a robot that walks
+  control: () => `<rect x="-7.8" y="-11" width="8" height="4" rx="2" fill="#fff"/><path d="M-3.8 -5.4L1.2 -.8 -3.8 3.8 -8.8 -.8Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><rect x="-7.8" y="6.4" width="8" height="4.8" rx="1.4" fill="#fff"/><path d="M-3.8 -7V-5M-3.8 3.6V7M1 -.8H8.4V-9H4.6" ${fat(1.8)}/><path d="M2 -9L5.6 -11.6V-6.4Z" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>`,
+  // a notebook, and a pencil that writes in it
+  state: (c) => `<rect x="-8.8" y="-9.6" width="15.4" height="19.2" rx="2.4" fill="#fff"/><path d="M-10.2 -5.4H-6.8M-10.2 0H-6.8M-10.2 5.4H-6.8" ${cut(c, 3.4)}/><path d="M-10.4 -5.4H-7M-10.4 0H-7M-10.4 5.4H-7" ${fat(1.5)}/><path d="M-3.8 -4.8H3M-3.8 -.6H.4" ${cut(c, 1.7)}/><g transform="translate(4 4.4) rotate(45)"><path d="M-2 -8.4h4V1.4L0 5.4 -2 1.4Z" fill="#fff" stroke="${c}" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke"/><path d="M-2 -5.6H2" ${cut(c, 1.3)}/></g>`,
   // the four of them
   logic: () => `<path d="M-5.2 -8.4V-2M-8.4 -5.2H-2M2 -5.2H8.4M-7.6 2.8L-2.8 7.6M-2.8 2.8L-7.6 7.6M2 5.2H8.4" ${fat(2.6)}/><circle cx="5.2" cy="1.9" r="1.4" fill="#fff"/><circle cx="5.2" cy="8.5" r="1.4" fill="#fff"/>`,
   // two letters of two languages, as on "translate" and "lyrics-bubble" of the family's icons: outlines out of Droid Sans Fallback (Apache-2.0)
