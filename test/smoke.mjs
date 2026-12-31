@@ -3482,6 +3482,47 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     }
   });
 
+  // ---- the game and the editor, each in its own time ----
+  part("apart", async () => {
+    const { page, context, openText, pos, errors } = await open({ width: 1366, height: 860 }, false), at = async () => (await pos("莉莉娜"))[0];
+    const of = (blocks) => { const p = newProject(); p.sprites[0].x = -200; p.sprites[0].scripts.blocks = blocks; p.sprites[1].scripts.blocks = []; return writeProject(p); };
+    const go = (...DO) => ({ id: "go", type: "event_onstage", x: 40, y: 40, next: { block: { id: "round", type: "control_forever", inputs: { DO: { block: DO.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null) } } } } });
+    const step = { id: "step", type: "motion_changex", inputs: { DX: { shadow: { type: "la_number", fields: { NUM: 1 } } } } };
+
+    // the page is at something for a second and hears nothing: the game went on all the while. It goes 30 steps a second.
+    await openText(of([go(step)])); await page.locator("#flag").click(); await page.waitForTimeout(500);
+    const before = await at();
+    const [ms, after] = await page.evaluate(async () => {
+      const began = performance.now(); while (performance.now() - began < 1000);
+      const ms = performance.now() - began; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return [ms, Number(document.querySelector("#sprites .card small").textContent.match(/-?\d+/)[0])];
+    });
+    assert.ok(after - before > 25, `${after - before} steps in ${ms} ms`);
+    await page.locator("#stop").click(); await page.waitForTimeout(200);
+    const still = await at(); await page.waitForTimeout(300); assert.equal(await at(), still, "stop is heard after that");
+
+    // a script that takes half a second for each frame, and before the first picture there are two of them: the editor goes on as ever, until it is told of it
+    const busy = { id: "D", type: "procedures_definition", x: 40, y: 300, extraState: { id: "D", parts: [{ text: "忙" }], warp: true }, next: { block: { id: "endless", type: "control_forever", inputs: { DO: { block: { id: "turn", type: "motion_turnright", inputs: { DEGREES: { shadow: { type: "la_number", fields: { NUM: 1 } } } } } } } } } };
+    await openText(of([go({ id: "call", type: "procedures_call", extraState: { procedure: "D" } }), busy])); await page.locator("dialog .danger").click(); await page.waitForTimeout(500);
+    const [longest, frames, whose] = await page.evaluate(async () => {
+      const turn = () => new Promise((r) => requestAnimationFrame(r)), began = performance.now();
+      document.querySelector("#flag").click();
+      let last = began, longest = 0, frames = 0, whose = "";
+      while (!document.querySelector("#bar-slow") && last - began < 8000) {
+        await turn(); const now = performance.now(); longest = Math.max(longest, now - last); last = now; frames++;
+        if (frames === 10) [...document.querySelectorAll("#sprites .card")].find((c) => c.textContent.includes("锤子")).click();
+        if (frames === 12) whose = document.querySelector("#whose b").textContent;
+      }
+      return [longest, frames, whose];
+    });
+    assert.ok(frames > 40 && longest < 250, `${frames} frames of the page, the longest ${longest} ms`);
+    assert.equal(whose, "锤子", "a press is answered at once");
+    await page.locator("#bar-slow button", { hasText: "停" }).click(); await page.waitForTimeout(700);
+    assert.equal(await page.locator("#bar-slow").count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   part("sizes", async () => {
   for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
     const u = await open({ width: w, height: h }, true);

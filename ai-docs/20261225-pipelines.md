@@ -1,26 +1,35 @@
 # 一个动作经过哪些文件
 
-> Claude Code · 2026-12-25 · as-of v0.2.59；变量板那几行和那一节 as-of v0.2.74（2026-12-29）
+> Claude Code · 2026-12-25 · as-of v0.2.59；变量板那几行和那一节 as-of v0.2.74（2026-12-29）；总图、两边怎么说话、运行时那几节 as-of v0.2.129（2026-12-30）
 
 ```
+页面这一侧                                                           游戏那一侧（Web Worker，game-thread.ts → game-host.ts）
 手指 / 鼠标 / 键盘
-  ├─ 积木区 → editor.ts（Blockly）─ 积木变了 ─→ app.ts ─→ project（脚本的正本）─→ vm.setScripts
-  │                               └ 双击积木 ───────────→ vm.toggleStack / runLoose / report
-  ├─ 舞台   → stage.ts ─ 游戏视图：鼠标在哪、按没按、点到谁 → vm
-  │                    └ 编辑器视图：拖角色 → vm 的位置；点角色 → 打开它的脚本；拖空地、两指、右下角的缩放钮 → 只动编辑器自己看的地方
-  ├─ 按键   → runtime.ts（键盘、屏幕按键）────────────→ vm.keyDown / keyUp（Tab、Esc 是编辑器的，在 app.ts）
-  ├─ 手柄   → runtime.ts 的 frame() 每次先问 pad.ts ───→ vm.padIs（新按下的启动帽子）
-  └─ 箱子里的格子 → sprite-sheet.ts（加角色、改名、造型、声音）─ pictures.ts（图片 → PNG 和碰撞用的格子）、audio.ts（音频文件 → 解码好的声音）→ app.ts → project 和 vm
-runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() → 有东西变了才 stage.draw() → app.ts afterFrame()：场景卡上的旗、箱子里的格子、亮起来的积木、录像、自动存
-手柄震动：vm.ts → runtime.ts load() 接上的那一路 → pad.ts rumblePads()
-声音：vm.ts 说「放哪个、多响、什么调、偏哪边、循不循环」→ runtime.ts load() 接上的那一路找到解码好的那份 → audio.ts（Web Audio）
-读：文字 → project.ts parseProject → runtime.ts load()（造型、声音解码，建 vm，有一张图读不出就抛，屏幕上什么都没动）→ app.ts present()
-存：app.ts snapshot() = project 的脚本、造型和声音 + vm 的位置、大小、音量、变量、摄像机 → project.ts writeProject → storage.ts
+  ├─ 积木区 → editor.ts（Blockly）─ 积木变了 ─→ app.ts ─→ project ─→ order.scripts ──→ vm.setScripts
+  │                               └ 双击积木 ─→ order.toggleStack / runLoose、report ─→ vm 里同名的
+  ├─ 舞台   → runtime.ts：在画布的哪一点、哪个钮、第几根手指 ───→ input.touch ──→ stage.ts ─ 游戏视图：鼠标在哪、按没按、点到谁 → vm
+  │                                                                               └ 编辑器视图：拖角色 → vm 的位置；点角色 → 说 picked；拖空地、两指 → 只动编辑器自己看的地方
+  ├─ 按键   → runtime.ts（键盘、屏幕按键）─→ input.keyDown / keyUp ──→ vm（Tab、Esc 是编辑器的，在 app.ts）
+  ├─ 手柄   → runtime.ts 每帧先问 pad.ts，变了才说 ─→ input.pads ───→ vm.padIs（新按下的启动帽子）
+  └─ 箱子里的格子 → sprite-sheet.ts（加角色、改名、造型、声音）─ pictures.ts、audio.ts → app.ts → project ─→ order.parts、costume、addSprite…
+
+                                                                     frame()：每秒 30 或 60 拍 vm.tick() → 有东西变了才 stage.draw() → tell()
+app.ts afterFrame()：场景卡上的旗、箱子里的格子、                 ←── news.frame：每个本体的姿势、每个变量的值、谁在跑、示波器读到的数
+  亮起来的积木、变量板、示波器、自动存
+audio.ts（Web Audio）、pad.ts rumblePads()                          ←── news.play / tune / hush / rumble
+读：文字 → project.ts parseProject → runtime.ts load()（造型、声音解码，有一张图读不出就抛，屏幕上什么都没动）→ order.use（建 vm 和舞台）→ app.ts present()
+存：app.ts snapshot() = project（姿势是游戏上一次说的）+ 变量 → project.ts writeProject → storage.ts
 ```
 
-**运行时**：`runtime.ts` 管一份作品怎么跑起来，编辑器和导出的播放器都用它，两边玩起来一样。它不知道编辑器、卡片、录像、存档和窗。编辑器多要的从钩子上接：每一帧之后、一帧太久时问人、人在别的窗里时不收按键、舞台上拖角色和平移缩放（`stage.ts` 的 `Editing`）。
+**两边怎么说话**（v0.2.129，[工单](workorders/ux.md)第 42 刀）：话的单子在 `game-talk.ts`，`Orders` 和 `Inputs` 是页面叫游戏做的，`News` 是游戏说的。`calls.ts` 把一口气叫的几条合成一个消息，那边也一口气听完。没有返回值，要答的（`report`）另说一条。图和画布交过去就不在这边了，别的都是抄一份。
+- 每条 `Orders` 前面带一个号（`turn`），游戏听到就回同一个号（`heard`）。号没追上的时候，游戏说的状态是下命令之前的，页面不收，等它再说一次。所以页面改了 `project` 又下了命令，不会被旧的盖回去。换了作品以后，上一份作品说的话都不听。
+- 游戏画过一帧就把本体的姿势和变量的值全说一遍，随角色数和变量数涨，和积木、克隆体的多少无关。
+- 只在两种时候慢下来：页面卡住时，声音、手柄、按键和录像跟着晚（它们在页面这边），游戏照走；游戏一帧算太久时，舞台和变量板跟着晚，编辑器照常能用。
+- 下文写 `vm.某某()` 而由编辑器发起的，都是经 `runtime.order` 里同名的一条过去。
 
-**谁是正本**：打开着的时候，位置、方向、大小、造型、显示、音量、变量的值、摄像机归 `vm.ts`；脚本、名字、造型图、声音、帧率归 `project`。克隆体只活在 `vm.ts` 里，不存。只在存的时候合到一起。Blockly 的工作区只是把当前角色的脚本画出来。
+**运行时**：`runtime.ts` 是页面这一侧，编辑器和导出的播放器都用它，两边玩起来一样。它不知道编辑器、卡片、录像、存档和窗。编辑器多要的从钩子上接：每一帧之后、一帧太久时问人、人在别的窗里时不收按键、舞台上拖角色和平移缩放。线程的程序由 `scripts/build.sh` 先打成一段文字放进 `build/game.txt`，再包进页面的程序里，所以导出的单个文件断网也能开。
+
+**谁是正本**：打开着的时候，位置、方向、大小、造型、显示、音量、变量的值、摄像机归 `vm.ts`，页面上 `project` 里的是它上一次说的那一份；脚本、名字、造型图、声音、帧率归 `project`。克隆体只活在 `vm.ts` 里，不存。只在存的时候合到一起。Blockly 的工作区只是把当前角色的脚本画出来。
 
 | 动作 | 走哪条 |
 | --- | --- |
@@ -32,19 +41,19 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 复制一块积木 | 右键「复制」、Ctrl+D、Ctrl+C：连下面的一起（`selection.ts`，照 Scratch）。右键和 Ctrl+D 复制的由 `carry.ts` 挂在鼠标上，再按一下放下，和打字找到的积木走同一条；手指点的放在旁边。按着 Ctrl 拖 = 只拿走这一块，Blockly 自带 |
 | 一次动好几块 | `selection.ts`：按着 Shift 点 = 加一块或去掉一块，鼠标左键或者笔在空地上拖 = 拉框，重新选；手指、笔长按亮着的 = 出菜单，管所有亮着的；按着 Shift 从哪里开始拖都是拉框，加到已经选的上面；点页面上别的地方就放开。亮着的连同嵌在里面的一起动，下面没亮的留下、接回去。拖 = `carry.ts` 给每一叠一个 `Dragger`；Delete、Ctrl+C / X / V / A 也认亮着的。撤销一步。拖到一半按 Esc，先放回去，再把拆开的那一步撤掉。只动工作区，之后照「拖、改、删积木」那一行 |
 | 积木拖到别的角色的卡上 | `sprite-places.ts`：箱子里每个别的角色的卡、开着箱子的那张场景卡、导演的卡，都是 Blockly 的一个拖放目标 → `app.ts give()`：换新 id，只归本角色的变量换成那边同名的那个（没有就新建，从 0 开始）→ 加进那边的脚本。拖的那一份回原位；刚从积木栏拿的和刚复制的没有原位，就没了。这一步不在编辑器的撤销里 |
-| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。六行：积木、缩进、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量、广播（两样读数，`stage.ts` 每次画之前问 `readouts()`，缺省都不显示；录舞台也照它；作品里的 `shown`、`messagesShown` 不动）、语言，合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
+| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。六行：积木、缩进、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量、广播（两样读数，经 `runtime.show()` 告诉 `stage.ts`，缺省都不显示；录舞台也照它；作品里的 `shown`、`messagesShown` 不动）、语言，合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
 | 「视图」窗里换语言 | 记进 `View.language` → `app.ts reloadWithWords()`：先存作品，再刷新页面；没有自动保存时先问。刷新以后 `strings.ts` 读一次 `View.language`（没选过跟浏览器），从 `words/` 挑一张表给出 `T`；`page-text.ts writePage()` 照 `index.html` 上的 `data-text`、`data-title` 填字，`editor.ts` 换 Blockly 自带的那一份字。作品一个字不动：积木存的是类型名 |
 | 「视图」窗里换积木或缩进 | `block-look.ts setLook()`：换尺寸，工作区和积木栏的积木全部重画，不进作品、不进撤销 |
 | 点积木 | 单击只选中（嵌在里面的也能单独选），500 毫秒内在差不多同一个地方（24 像素内）、同一叠上再点一下才跑：积木区 = 整叠，积木栏 = 那一块，报数的 = 冒出答案。Scratch 是单击就跑，仓主 2026-12-26 改成双击 |
 | 换角色 | 点一下任何一张卡（角色、场景、导演），或者在编辑器视图里点、拖舞台上的角色（克隆体算本体；游戏视图里不换，问的是下面那张表）→ `app.ts openScripts()`：她在的那一场的箱子跟着打开 → `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始。导演用另一份积木栏（`DIRECTOR_TOOLBOX`） |
 | 换舞台的视图 | 舞台上沿的两个页签；按哪一面旗都到游戏视图；换作品、双击在台上的角色的卡到编辑器视图 → `app.ts showStage()` → `editor-state.ts setStageView()` → `stageChanged()`：页签、`stage.resize()`。双击积木、按停止不换。不存 |
 | 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：放大的只有游戏视图，缩回来还是游戏视图 → `stageChanged()`。`body` 上的 `play`（放大）和 `editing`（编辑器视图）两个类由 `editor-state.ts` 生成，版面在 `styles.css` |
-| 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指拖 → `stage.ts moveEye()`：手下面的那一点跟着手走；舞台右下角「－」「＋」→ `setScreens()`：一次看 1、2、3、4 屏，中间不动。滚轮和两指捏都不缩放 → 换掉 `eyes` 里这一场的那一份（看哪里、多大；每一场各记各的），不碰作品的摄像机，不存。没有那一份 = 跟着这一场的摄像机；「跟上摄像机」就是把它删掉 |
-| 画舞台 | `frame()` 里有东西变了才画 → `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图里每个角色用自己那个场景的摄像机画（`vm.cameraOf()`），什么都不多画；编辑器视图整张用一双眼睛看一个场景，多画栅格、碰撞框、这一场的摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
+| 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指拖 → `stage.ts moveEye()`：手下面的那一点跟着手走；舞台右下角「－」「＋」→ `order.zoom()` → `stage.ts zoom()`：一次看 1、2、3、4 屏，中间不动。滚轮和两指捏都不缩放 → 换掉 `eyes` 里这一场的那一份（看哪里、多大；每一场各记各的），不碰作品的摄像机，不存。没有那一份 = 跟着这一场的摄像机；「跟上摄像机」就是把它删掉 |
+| 画舞台 | `game-host.ts frame()` 里有东西变了才画，画在页面交过来的那张画布上（OffscreenCanvas）→ `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图里每个角色用自己那个场景的摄像机画（`vm.cameraOf()`），什么都不多画；编辑器视图整张用一双眼睛看一个场景，多画栅格、碰撞框、这一场的摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
 | 画特效和强调 | `stage.ts drawSprite()`：造型先过 `looks.ts dressed()`（先 `recolour()` 亮度、色相、饱和度，再 `reshape()` 旋涡和鱼眼、像素化、马赛克；算好的留着，一张造型最多留 24 份，第一次算碰造型的每个像素），再过 `crisp.ts` 放大，虚像是画的时候的透明度。强调 = `vm.emphasisOf()` 说做到几成 → `emphasisAt()` 给偏多少、多大、多白；场景自己的强调套在它里面每个角色外面。谁先画按 `vm.inOrder()`，跟着屏幕的在后面、也就是在上面；从哪里看按 `vm.middleFor()`，跟着屏幕的不过摄像机。没有脚本在跑时靠 `vm.moving` 让 `frame()` 接着画 |
 | 说话 | `vm.ts speak()`：六块说和想都走这里，按角色的 `speech.way` 记成 `bubble`，或者加进这个场景的那一页 → `stage.ts drawSpeech()` → `speech.ts`：泡泡跟着角色，对话框和整页画在这个场景的屏幕上 → 点舞台先问 `answers`（等人点的对话框和整页，点哪都算）→ `vm.clickBubble()` |
-| 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和交给 `stage.ts` 的钩子）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
-| 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `frame()` 里有积木跑起来的第一拍，或者按了绿旗 → `roll()` → `record.ts` 开录：一张画布（短边 720，长边最多 1280，照作品的舞台比例，`filmSize()`），`frame()` 每一拍用 `stage.drawOn()` 在上面照舞台重画一遍 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候 `keepPicture()` 每秒把舞台按长边 480 另画 30 张（`gifSize()`），交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
+| 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和经 `runtime.show()` 交给 `stage.ts` 的那几条）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
+| 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `aim()` 告诉游戏要多大的画（短边 720，长边最多 1280，照作品的舞台比例，`filmSize()`）→ 有积木跑起来的第一拍，或者按了绿旗起，`game-host.ts shoot()` 每一拍用 `stage.drawOn()` 照舞台重画一张送过来 → 第一张到了就 `roll()`，`record.ts` 开录；路上最多 4 张，再多的不画 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候每秒另送 30 张长边 480 的（`gifSize()`），`takePicture()` 交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
 | 绿旗 | `vm.greenFlag()` = 从头开始：全停，所有场景下场，排在最前面的那一场算在场，再启动在戏里的每个「当我上场时」（`event_onstage`）和老作品里的「当场景开始时」（`event_flag`），导演的先。带一个场景的 id = `playOnly()`：这一场上场，别的在场的场景都下场，导演不动，和积木「现在演的换成 X」走同一条 |
 | 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
 | 变量拖到模板的字上，从字里拖出来 | `source-drop.ts` 接在 Blockly 的拖动上：手下面是模板的白底，就不找槽，画一条竖线（字和字之间）或者描红框（已有的空，同名的一起）→ 放手 → `source-field.ts insert()`：插一个同名的空或填那个空，变量接进它的槽。从字里的框开始拖 → `TextDrag.getTargetBlock()` 把槽里那块交给手，积木不动；放到同一段字的别处 = 那个空搬过去。都是一步撤销。变量、自制积木的参数、求和的字母才这样，别的积木照旧进右边的槽 |
@@ -67,10 +76,10 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 积木栏重新装（换角色、换变量） | `refreshPalette()` 等 0.1 秒 → `Palette.show()`：旧的交给 `keep()` 收着，`loadKept()` 按说法和菜单选项找回原来那块，找不到才新建 → 重排。新建的只随变了的积木涨，重排随整个商城涨 |
 | 拖积木区和舞台之间的分界 | `split.ts letSplitMove()` → 改 `#app` 上的一个比例（横屏 `--beside`、竖屏 `--above`），最窄多少在 `styles.css` → 舞台重新量大小，积木区和积木栏跟着变 → 松手记进 `View.beside` / `View.above`（这台设备，横竖各记各的）。点两下回到平常的样子 |
 | 积木区占满全屏、退回 | 积木区顶上那条最右边的钮 → `app.ts showWhole()` → `editor-state.ts setScriptsSize()`：`body` 上的类 `scripts`，版面在 `styles.css`。全屏时撤销和重做挪到那一条上。不进作品 |
-| 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`vm.stage` 跟着换 → `stage.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
+| 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`order.settings` 告诉游戏 → `runtime.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
 | 整理积木 | 空地上的右键菜单（手指是长按）→ `tidy.ts tidyScripts()`：量每一叠的外框 → `pack.ts pack()`：左边、顶上差不多齐的算一列、一行，然后各列朝左、各行朝上压紧，左右和上下的先后不变，不重叠 → 一起搬，一步撤销 → 视野移到左上角。随这个角色的叠数涨 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |
-| 示波器画线 | 游戏每走一拍 `vm.onTick` → `editor.feedScopes()` 对眼前这只角色的每台示波器调 `vm.readSocket()` 读各个输入 → `scope-blocks.ts` 里那一条 `Trace`（`scope.ts`）。画在 `app.ts afterFrame()`：这一帧走过拍才 `paintScopes()`。存点数随屏上的秒数和帧率涨，和作品大小无关。画出来的线不进作品，换一只角色看就从头画 |
+| 示波器画线 | `editor.scopeReads()` 列出眼前这只角色的每台示波器要读哪几个插口，经 `runtime.show()` 告诉游戏 → 游戏每走一拍（`vm.onTick`）用 `vm.readSocket()` 读一行，跟着这一帧的状态送过来 → `editor.feedScopes()` → `scope-blocks.ts` 里那一条 `Trace`（`scope.ts`）。画在 `app.ts afterFrame()`：这一帧走过拍才 `paintScopes()`。存点数随屏上的秒数和帧率涨，和作品大小无关。画出来的线不进作品，换一只角色看就从头画 |
 | 拖示波器的右下角 | `scope-blocks.ts` 的屏先接手 → 边拖边排 → 松手一个 `mutation` 事件，存进 `extraState.width`、`height`，一步撤销。「高级」折叠走同一种事件 |
 | 往示波器里放变量、拿出来 | 六个输入一直都在，`lay()` 只让有东西的和第一个空的看得见。不另记一份，所以撤销只有拖积木那一步 |
 | 点示波器边上的数 | `setUpScopes()` 认出按在哪一边 → `goOn()` 换 `SECONDS` 或 `RANGE`、`LOW`、`HIGH` 这几个字段，一步撤销 |
@@ -91,7 +100,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 0.1.x 存的作品 | 照原样打开 → 弹框问要不要换成朝右的新画 → 同意了才按造型的 id 换掉图 |
 | 打开文件 | `project.ts parseProject`（逐项检查）→ 解码造型 → 都成了才换掉眼前的。解不了的声音不拦着打开：留在作品里，角色那一页写明放不了，积木放到它就直接往下走 |
 | 导出只能玩的 | 顶上「导出」→ `export-window.ts` 一打开就用现在的作品做好，写出大小；改名字重做一次 → 从 `ownFiles()` 里挑播放器的四个文件 → `singleFile()`，作品 JSON 原样放在 `lilinas-adventure-project` 那个标记里，页面的名字 = 打的名字 → `saveFile()`。碰的东西随作品大小涨 |
-| 玩导出的那一份 | `player.html` + `player.ts`（打成 `dist/player.mjs`，200 KB，没有 Blockly）：从标记里读作品 → `parseProject()`（不查积木认不认识）→ `runtime.ts`。先盖着一层「点一下开始」，点之前按键不归游戏；点了 = 从头那面绿旗。不碰任何存储，不连网，文字跟浏览器的语言（`<html data-language="browser">`）。读不出来就整页说原因 |
+| 玩导出的那一份 | `player.html` + `player.ts`（打成 `dist/player.mjs`，430 KB 上下，没有 Blockly；中英文的词表页面和线程各有一份）：从标记里读作品 → `parseProject()`（不查积木认不认识）→ `runtime.ts`。先盖着一层「点一下开始」，点之前按键不归游戏；点了 = 从头那面绿旗。不碰任何存储，不连网，文字跟浏览器的语言（没有人先写 `LILINA_LANGUAGE`）。读不出来就整页说原因 |
 | 导出这一版的编辑器 | 顶上「导出」→ `export-window.ts` 一打开就做，做好写出大小 → `own-files.ts ownFiles()`：先用留着的那一份，没有就照 `own-files.js` 的清单从网站取齐，前后各核对一次还是不是这一版 → `single-file.ts singleFile()` 写成一页 → `saveFile()`。不带作品。碰的东西随程序大小涨，和作品无关 |
 | 打开编辑器单文件 | 页面里的 `boot()`（`single-file.ts`）解开每个文件，把 `index.html` 摆上页面，再启动程序 → 之后和线上同一条路，自己的文件由 `ownFile()` 给 `data:` 地址，不注册 service worker，自动存的格子带版本 |
 | 新版本 | `pwa-shell.ts`：打开 3 秒后、回到前台、每十分钟，问一次网站的首页指的还是不是正在跑的这个程序（`own-files.ts siteMovedOn()`）→ 不是就出一条「有新版本」→「先存下这一版编辑器和作品」（`export-window.ts saveBeforeUpdate()`，两个文件）、「等会儿」、「刷新」（存 → `renewOwnFiles()` 把离线缓存整套换新 → 重新载入） |
@@ -101,7 +110,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 
 **用户代码的错**（v0.2.93，`diagnostics.ts` 记，`announcer.ts` 说）：只收作品里积木的错，莉莉娜程序自己的错不进来。
 
-1. 出错的那块照跑（当 0、得 NaN 或者什么都不做）。`vm.ts warn()` 每次都报，不记说过没有。每次报都要拼一次键、查一次表，随出错的次数涨。
+1. 出错的那块照跑（当 0、得 NaN 或者什么都不做）。`vm.ts warn()` 每次都报，不记说过没有；`game-host.ts` 同一条只往页面说一次，清单清掉（`forgetWrong`）以后重新说。每次报都要拼一次键、查一次表，随出错的次数涨。
 2. `diagnostics.add()` 按「谁、哪块、什么原因」只留一条，多出一条才把整份清单交给 `app.ts`。每条分 error 和 warning，现在报的全是 warning。
 3. `app.ts` 圈出积木，把清单交给 `announcer.hear()`。同一时间只有一个在说：积木在眼前就自己弹泡泡；看不见的由导演从卡片上说，带上谁的哪块；导演也看不见（舞台放大时）就用提示条，没有图标。
 4. 在不在眼前每帧看一次（`announcer.look()`），看的是屏幕上那一点最上面是不是它，随清单里还没答的条数涨。清单空着就不看。拖东西时不说。
@@ -144,7 +153,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 - 「可以被…打断」（`control_interruptible`）的嘴单独占一格，记着哪条消息、开始时这个角色已经收到过几次（`Call.until`）；它算下面那一格（脚本或自制积木）的一部分。`step()` 每次接着跑之前从最外面那张嘴看起，次数变了就把它和它上面的全拿掉（`leave()`，和异常拆栈一样），从这块积木下面接着跑。广播那几块发完先回到 `step()`（`"sent"`），所以里面自己发的也当场算。拿掉一格时把它的生成器关掉，「说…秒」靠这个收气泡。只拆这一条脚本，用广播另开的不管。
 - 「退出」和「执行…并 return」都先离开所在的嘴，再离开嘴所在的那一格。
 - 「执行…并 return」（`TAIL_CALL`，`tailCall()`）不往上放，顶掉最上面那一个，所以换多少次都不变深。每一格记着这一帧里在这里开始过哪些自制积木（`Call.began`），又跳回其中一个就等下一帧。
-- 「运行时不刷新屏幕」：循环转一圈不等下一帧，里面调用的也算，同一帧里跑满 500 毫秒（`WARP_TIME`）让出来，下一帧接着。等待、滑行、改音量这些照样占帧。「一帧超过 1 秒停下来问人」（runtime.ts 量，app.ts 问）没有动：一条脚本最多占半秒，两条以上一起跑满才会碰到。
+- 「运行时不刷新屏幕」：循环转一圈不等下一帧，里面调用的也算，同一帧里跑满 500 毫秒（`WARP_TIME`）让出来，下一帧接着。等待、滑行、改音量这些照样占帧。「一帧超过 1 秒停下来问人」（`game-host.ts` 量，app.ts 问）没有动：一条脚本最多占半秒，两条以上一起跑满才会碰到。
 - 没勾时，自己调用自己（往外看 5 层）等下一帧。
 
 **积木接在右边**（`block-lines.ts`，[工单](workorders/ux.md)第 12 刀）：运行还是照 `next` 和嘴，解释器不知道这回事。站在右边的那块在 `extraState` 里记 `sameLine: true`：在普通积木后面 = 站在前一块右边；一张嘴里的每一块都带着 = 全站在头的右边，下面不画嘴。右边只能是一行普通积木，带嘴的总是起一行（`fits()`，挂在 Blockly 的落点检查上）。换行由人定，不自动折行。一行里顶边对齐，行高取最高的那块，别的拉到一样高。

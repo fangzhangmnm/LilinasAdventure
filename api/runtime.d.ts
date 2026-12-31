@@ -1,47 +1,77 @@
-import type { CostumeMask } from "./geometry.ts";
-import { type Project, type Sound } from "./project.ts";
-import { type Editing, type Stage, type StageHooks } from "./stage.ts";
-import { Vm } from "./vm.ts";
-/** A project that is ready to run. The VM and the stage read these same maps: whoever changes a costume or a sound changes it here. */
+import { type Port } from "./calls.ts";
+import type { Diagnostic } from "./diagnostics.ts";
+import type { Inputs, News, Orders, Showing, Standing } from "./game-talk.ts";
+import type { CostumeMask, Point } from "./geometry.ts";
+import { type BlockState, type Costume, type Project, type Sound, type Variable } from "./project.ts";
+import type { Value } from "./values.ts";
+/** A project that is ready to run. */
 export interface Game {
+    /** Poses in it are as the game last said. */
     project: Project;
-    vm: Vm;
+    /** By id, the values too. This is what there is of them: project.variables is only how it was read. */
+    variables: Map<string, Variable>;
     /** By costume. */
     images: Map<string, HTMLImageElement>;
     masks: Map<string, CostumeMask>;
     /** By sound. null: this device cannot play it. It stays in the project all the same. */
     sounds: Map<string, AudioBuffer | null>;
+    /** For the thread, once. */
+    pictures: Map<string, ImageBitmap>;
 }
-export interface RuntimeHooks extends Partial<Pick<StageHooks, "readouts">> {
+/** After each frame of the screen. */
+export interface Round {
+    /** The game said how it stands. */
+    told: boolean;
+    /** Scripts did something. */
+    ran: boolean;
+    /** What was in the sockets that Showing.reads asks for, a row for each frame of the game. */
+    rows: (Value | null)[][];
+}
+export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "boxed" | "slow" | "picture">> {
     /** They are keys on the screen, each named in its data-key. */
     buttons?: Iterable<HTMLElement>;
     /** Somebody is at something else than the game just now: neither keys nor gamepads are for it. */
     away?: () => boolean;
-    /** After each frame of the screen. `ran`: something of the project was running. `stepped`: the game went on by a frame or more. `drawn`: there is a new picture. */
-    after?: (frame: {
-        ran: boolean;
-        stepped: boolean;
-        drawn: boolean;
-    }) => void;
-    /** A frame took this long (ms) and the time stands still until goOn(). Without this nobody is asked, and the game goes on as fast as it can. */
-    slow?: (ms: number) => void;
-    /** What the stage does for whoever puts things in place. Without it the stage is only played. */
-    editing?: Editing;
+    after?: (round: Round) => void;
+    /** Something went wrong in a block. Said once until runtime.forgetWrong(). */
+    wrong?: (d: Diagnostic) => void;
+    /** That place on the page is over the box, where what is let go goes back in. */
+    overBox?: (at: Point) => boolean;
 }
 export interface Runtime {
-    readonly stage: Stage;
     /** From now on this one runs. What the one before was playing is cut off. */
     use: (game: Game) => void;
-    /** Something changed that no script did: a new picture with the next frame. */
-    redraw: () => void;
     /** Time runs and the keys are heard from here on. Not before there is a game. */
     start: () => void;
-    /** After slow(). The next time it is said when a frame takes longer than this (ms). */
-    goOn: (patience?: number) => void;
+    /** What the game is to do. It does so when it comes to it; how things stand then is in `now` and in the project. */
+    readonly order: Orders;
+    readonly input: Pick<Inputs, "goOn" | "film" | "taken" | "filmEnd">;
+    /** As it was said last. */
+    readonly now: Standing;
+    /** What there is on the stage besides the game, and what is to be told. What has not changed is not said again. */
+    show: (now: Showing) => void;
+    /** After names, lists or variables of the project have changed. */
+    tellParts: () => void;
+    /** What this reporter block says right now. */
+    report: (block: BlockState) => Promise<string>;
+    /** The size of the canvas on the page may have changed. */
+    resize: () => void;
+    /** Where in the world that place on the page is; null: it is not on the stage. */
+    at: (client: Point) => Point | null;
+    /** Where on the page that place in the world is, on the stage or past its edge. */
+    onPage: (p: Point) => Point;
+    /** CSS pixels for one unit of the world. */
+    unit: () => number;
 }
 export declare const loadSound: (s: Sound) => Promise<AudioBuffer | null>;
 /** Throws when a picture cannot be read. */
 export declare function load(project: Project): Promise<Game>;
+/** `picture`: the same as the image, for the thread. */
+export declare function readCostume(c: Costume): Promise<{
+    image: HTMLImageElement;
+    mask: CostumeMask;
+    picture: ImageBitmap;
+}>;
 /** It goes into a text. */
 export declare const isTyping: (e: Event) => boolean;
-export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, after, slow, readouts, editing }?: RuntimeHooks): Runtime;
+export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, overBox, after, wrong, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;

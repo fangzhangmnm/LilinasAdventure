@@ -56,7 +56,8 @@ export async function decode(s: Pick<Sound, "data">): Promise<AudioBuffer> {
   return buffer;
 }
 
-export function play(buffer: AudioBuffer, tone: Tone, loop = false): Voice {
+/** `ended`: it was played to its end. Not said when it was stopped. */
+export function play(buffer: AudioBuffer, tone: Tone, loop = false, ended = (): void => {}): Voice {
   const c = context(), source = c.createBufferSource(), gain = c.createGain(), side = c.createStereoPanner();
   let done = false, aside: boolean | null = null;
   side.channelCount = 1; // as in Scratch, a sound moved to a side becomes mono first; in the middle it stays as it was made
@@ -64,7 +65,7 @@ export function play(buffer: AudioBuffer, tone: Tone, loop = false): Voice {
   source.buffer = buffer;
   source.loop = loop;
   source.connect(gain);
-  source.addEventListener("ended", () => { done = true; gain.disconnect(); side.disconnect(); });
+  source.addEventListener("ended", () => { gain.disconnect(); side.disconnect(); if (done) return; done = true; ended(); });
   const set = (t: Tone): void => {
     source.playbackRate.value = 2 ** (t.pitch / 120);
     gain.gain.setTargetAtTime(t.volume / 100, c.currentTime, FADE / 4);

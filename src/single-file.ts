@@ -28,7 +28,7 @@ const HOW = `How to take this apart without a browser: every file of the program
 Copy what is between the tags, then: base64 -d < copied | gunzip`;
 
 /** Nothing in the page may go to the network. */
-const RULES = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; manifest-src data:; base-uri 'none'; form-action 'none'";
+const RULES = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; manifest-src data:; worker-src blob:; base-uri 'none'; form-action 'none'";
 
 const escaped = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const inComment = (s: string): string => s.replace(/-(?=-)/g, "- "); // two of them could end the comment

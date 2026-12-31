@@ -33,7 +33,7 @@ export const INDENTS: readonly number[] = [1, 1.5, 2];
 export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, vendors: "shown", stage: "left", variables: "hidden", messages: "hidden", palette: null, shelf: null, beside: null, above: null };
 
 /** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
-const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+export const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
 
 function placeIn(said: unknown): PalettePlace | null {
   const p = said as Partial<Record<keyof PalettePlace, unknown>> | null | undefined;

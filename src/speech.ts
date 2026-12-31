@@ -1,10 +1,11 @@
 // Draws what is said: in a bubble at whoever says it, in the box at the bottom of the screen (as in an ADV), or on the page that covers it (NVL). Who says what, and
 // which of the three, is in vm.ts. Everything here is in units of the stage, y down. created 2026-12-30 by Claude Code; the bubble is from stage.ts
+import type { Pen } from "./canvas.ts";
 import type { Size } from "./geometry.ts";
 import type { Line, Speech } from "./vm.ts";
 
 export const FONT = "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
-type G = CanvasRenderingContext2D;
+type G = Pen;
 export interface Box { x: number; y: number; w: number; h: number }
 /** Draws that costume into the square. */
 export type Portrait = (costumeId: string, x: number, y: number, side: number) => void;

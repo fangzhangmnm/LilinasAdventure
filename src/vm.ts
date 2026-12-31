@@ -292,7 +292,7 @@ export class Vm {
   messagesShown: boolean;
   /** By id, in the order they were first sent since the flag: how many times, to anyone, and in which frame last. */
   private readonly sent = new Map<string, { times: number; frame: number }>();
-  private readonly sounds: readonly Sound[];
+  private readonly sounds: readonly Pick<Sound, "id" | "name">[];
   private readonly costumes: readonly { id: string; name: string }[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
   private readonly draws: GameRandom;
@@ -317,7 +317,7 @@ export class Vm {
   private readonly pages = new Map<VmSprite, Line[]>();
 
   /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
-  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes" | "stage">>, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "stage">> & { sounds: readonly Pick<Sound, "id" | "name">[]; costumes?: readonly { id: string; name: string }[] }, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
     this.masks = masks;
     this.messages = p.messages;
     this.messagesShown = p.messagesShown;

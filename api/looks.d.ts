@@ -1,3 +1,4 @@
+import { type Sheet } from "./canvas.ts";
 /** All 0: as the costume is. The last four move the pixels about within the picture and mean what they mean in Scratch: pixelate, tenths of a unit that a square is wide;
     mosaic, one more copy each way for every 10; whirl, degrees that the middle is turned; fisheye, -100 or more, the middle swollen or, below 0, shrunk. stretch: see tallOf. */
 export interface Look {
@@ -31,8 +32,8 @@ export interface Offset {
 }
 /** `t`: how much of it is over, 0 to 1. At both ends of all but the flash nothing is to be seen of it. */
 export declare function emphasisAt(how: Emphasis, t: number): Offset;
-export type Picture = HTMLImageElement | HTMLCanvasElement;
+export type Picture = ImageBitmap | Sheet;
 /** The picture with this look, all but how see-through it is; itself when there is nothing to change. Whole numbers are enough to see by.
     `unit`: how many of its pixels are one unit at size 100. `white`: all of it white, as see-through as it is. */
-export declare function dressed(pic: HTMLImageElement, look: Look, unit: number, white?: boolean): Picture;
+export declare function dressed(pic: ImageBitmap, look: Look, unit: number, white?: boolean): Picture;
 export {};

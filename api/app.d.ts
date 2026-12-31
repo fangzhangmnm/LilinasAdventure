@@ -1,1 +1,1 @@
-export {};
+import "./chosen-language.ts";

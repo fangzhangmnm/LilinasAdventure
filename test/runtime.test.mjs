@@ -1,9 +1,11 @@
-// The clock and the keys of runtime.ts, without a browser: fed the same frames and the same keys, a game goes the way it went when app.ts still did
-// this itself (v0.2.105, kept here as it was). created 2026-12-30 by Claude Code
+// The clock and the keys of runtime.ts and game-host.ts, without a browser: fed the same frames and the same keys, a game goes the way it went when app.ts still did
+// this itself (v0.2.105, kept here as it was), and the project on the page is as the game says it is. created 2026-12-30 by Claude Code
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { posix } from "node:path";
 import { test } from "node:test";
+import { createHost } from "../src/game-host.ts";
 import { makeMask } from "../src/geometry.ts";
 import { Vm } from "../src/vm.ts";
 import { sceneJump } from "./scene-jump.mjs";
@@ -22,25 +24,55 @@ class Element extends Target {
 }
 class HTMLButtonElement extends Element {}
 class TextBox extends Element { closest() { return this; } }
-let next = null, pads = [];
+let onScreen = null, pads = [];
 const page = new Target(), window = new Target();
 Object.assign(globalThis, {
   window, document: page, Element, HTMLButtonElement, addEventListener() {}, ResizeObserver: class { observe() {} },
-  AudioContext: class { state = "running"; }, requestAnimationFrame: (run) => { next = run; },
+  AudioContext: class { state = "running"; }, requestAnimationFrame: (run) => { onScreen = run; },
 });
 Object.defineProperty(globalThis, "navigator", { value: { language: "zh", getGamepads: () => pads }, configurable: true });
 const pen = new Proxy({}, { get: (_, name) => (name === "measureText" ? () => ({ width: 10 }) : () => {}), set: () => true });
-const canvas = () => Object.assign(new Element(), { getContext: () => pen, width: 480, height: 360, clientWidth: 480 });
+// the thread is not started from its text here
+registerHooks({
+  resolve: (name, from, next) => (name.endsWith(".txt") ? { url: new URL(name, from.parentURL).href, shortCircuit: true } : next(name, from)),
+  load: (url, how, next) => (url.endsWith(".txt") ? { format: "module", source: "export default ''", shortCircuit: true } : next(url, how)),
+});
 const { createRuntime } = await import("../src/runtime.ts");
 
+// ---- the two sides, and what is on its way between them ----
+/** `late`: nothing arrives by itself, but with deliver(). */
+function line({ late = false } = {}) {
+  const waiting = [], ends = [{ onmessage: null }, { onmessage: null }];
+  const deliver = () => { for (const go of waiting.splice(0)) go(); };
+  ends.forEach((end, i) => { end.said = []; end.postMessage = (m) => { end.said.push(...m); waiting.push(() => ends[1 - i].onmessage({ data: m })); if (!late) deliver(); }; });
+  return { page: ends[0], game: ends[1], deliver };
+}
+const settle = () => new Promise((done) => { setImmediate(done); });
+/** A page with a game, and the screen of both. */
+function setUp(hooks = {}, how = {}) {
+  for (const on of [window, page]) on.heard = {};
+  const l = line(how), sheet = { getContext: () => pen, width: 480, height: 360 };
+  let next = null;
+  createHost(l.game, (run) => { next = run; });
+  const runtime = createRuntime(Object.assign(new Element(), { transferControlToOffscreen: () => sheet, clientWidth: 480, getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 360 }) }), hooks, l.page);
+  return {
+    runtime, line: l,
+    async start(p) { runtime.use(p); runtime.start(); await settle(); },
+    /** The game has a frame, then the page. */
+    async frame(t) { next(t); await settle(); onScreen(t); await settle(); },
+  };
+}
+
 // ---- games that differ in nothing ----
+const seeded = () => { let seed = 7; return () => (seed = (seed * 16807) % 2147483647) / 2147483647; };
 function game(project) {
-  let seed = 7;
   const solid = (w, h, k) => makeMask(w, h, new Uint8Array(w * h).fill(1), k);
   const masks = new Map(project.costumes.map((c) => [c.id, c.name === "平台" ? solid(22, 7, 3) : c.name === "空" ? makeMask(1, 1, new Uint8Array(1), 1) : solid(16, 16, 3)]));
-  return { project, masks, vm: new Vm(project, masks, () => (seed = (seed * 16807) % 2147483647) / 2147483647), images: new Map(project.costumes.map((c) => [c.id, { naturalWidth: 0, naturalHeight: 0 }])), sounds: new Map() };
+  return { project, masks, variables: new Map(project.variables.map((v) => [v.id, { ...v }])), images: new Map(), pictures: new Map(project.costumes.map((c) => [c.id, { width: 0, height: 0, close() {} }])), sounds: new Map() };
 }
-const state = ({ vm }) => JSON.stringify([vm.running, vm.sprites.map((s) => [s.id, s.x, s.y, s.direction, s.size, s.visible, s.costumeId, s.onStage, s.bubble]), [...vm.variables.values()].map((v) => v.value), vm.sentMessages()]);
+const POSE = (s) => [s.id, s.x, s.y, s.direction, s.size, s.visible, s.costumeId, s.onStage];
+const inside = (vm) => JSON.stringify([vm.running, vm.sprites.filter((s) => s.clone).length, vm.sprites.filter((s) => !s.clone).map(POSE), [...vm.variables.values()].map((v) => vm.valueOf(v))]);
+const onPage = (runtime, g) => JSON.stringify([runtime.now.running, runtime.now.clones, g.project.sprites.map(POSE), [...g.variables.values()].map((v) => v.value)]);
 
 const ROUND = (p) => p.sprites.find((s) => s.name === "一局").id;
 
@@ -63,19 +95,19 @@ function before(vm) {
   };
 }
 
-for (const fps of [30, 60]) test(`the same frames and keys: the same game after every frame, at ${fps}`, () => {
-  const p = Object.assign(sceneJump(), { framesPerSecond: fps }), a = game(structuredClone(p)), b = game(structuredClone(p)), old = before(a.vm), left = new HTMLButtonElement(), frames = [];
+for (const fps of [30, 60]) test(`the same frames and keys: the same game after every frame, at ${fps}`, async () => {
+  const p = Object.assign(sceneJump(), { framesPerSecond: fps }), mine = game(structuredClone(p)), vm = new Vm(structuredClone(p), mine.masks, seeded()), old = before(vm), left = new HTMLButtonElement(), rounds = [], random = Math.random;
   left.dataset.key = "left";
-  const runtime = createRuntime(canvas(), { buttons: [left], after: (f) => frames.push(f) });
-  runtime.use(b);
-  runtime.start();
+  const u = setUp({ buttons: [left], after: (r) => rounds.push(r) }), { runtime } = u;
+  Math.random = seeded();
+  try { await u.start(mine); } finally { Math.random = random; }
   const down = (more) => { old.down(window.fire("keydown", { code: "", ...more })); }, up = (more) => { old.up(window.fire("keyup", { code: "", ...more })); };
   let t = 1000;
-  const go = next; old.start(t); go(t); old.frame(t);
-  for (const g of [a, b]) g.vm.greenFlag();
+  old.start(t); await u.frame(t); old.frame(t);
+  vm.greenFlag(); runtime.order.greenFlag(null);
   const seen = new Set();
   for (let i = 1; i < 900; i++) {
-    if (i % 250 === 20) for (const g of [a, b]) g.vm.greenFlag(ROUND(p));
+    if (i % 250 === 20) { vm.greenFlag(ROUND(p)); runtime.order.greenFlag(ROUND(p)); }
     if (i === 60) down({ key: "ArrowRight" });
     if (i === 80) up({ key: "ArrowRight" });
     if (i === 100) down({ key: "Process", code: "KeyA" });
@@ -83,59 +115,81 @@ for (const fps of [30, 60]) test(`the same frames and keys: the same game after 
     if (i === 120) down({ key: "a", ctrlKey: true });
     if (i === 130) down({ key: " ", target: new HTMLButtonElement() });
     if (i === 140) { down({ key: " " }); up({ key: " " }); }
-    if (i === 150) { left.fire("pointerdown"); a.vm.keyDown("left"); }
-    if (i === 185) { left.fire("pointerup"); a.vm.keyUp("left"); }
+    if (i === 150) { left.fire("pointerdown"); vm.keyDown("left"); }
+    if (i === 185) { left.fire("pointerup"); vm.keyUp("left"); }
     if (i === 200) down({ key: "ArrowLeft" });
-    if (i === 210) { window.fire("blur"); a.vm.releaseKeys(); }
+    if (i === 210) { window.fire("blur"); vm.releaseKeys(); }
+    await settle();
     t += i === 300 ? 5000 : i % 7 ? 16.7 : 31; // the page was away for five seconds; and frames are not all as long as each other
-    next(t); old.frame(t);
-    assert.equal(state(b), state(a), `frame ${i}`);
-    seen.add(state(b));
+    await u.frame(t); old.frame(t);
+    assert.equal(onPage(runtime, mine), inside(vm), `frame ${i}`);
+    seen.add(inside(vm));
   }
   assert.ok(seen.size > 100, "it was a game that moves");
-  assert.equal(frames.length, 900);
-  assert.ok(frames.some((f) => f.drawn && f.ran) && (fps === 60 || frames.some((f) => !f.stepped)));
-  runtime.stage.draw();
+  assert.equal(rounds.length, 900);
+  assert.ok(rounds.some((r) => r.told && r.ran) && rounds.some((r) => !r.told));
 });
 
-test("keys are the game's only while nobody is at something else", () => {
+test("keys are the game's only while nobody is at something else", async () => {
   let away = false;
-  const g = game(sceneJump()), got = [], keyDown = g.vm.keyDown.bind(g.vm);
-  g.vm.keyDown = (key) => { got.push(key); keyDown(key); };
-  for (const type of Object.keys(window.heard)) delete window.heard[type];
-  const runtime = createRuntime(canvas(), { away: () => away });
-  runtime.use(g); runtime.start();
+  const u = setUp({ away: () => away });
+  await u.start(game(sceneJump()));
   assert.ok(window.fire("keydown", { key: "ArrowDown", code: "" }).prevented, "the page does not scroll");
   window.fire("keydown", { key: "b", code: "KeyB", target: new TextBox() });
   away = true;
   window.fire("keydown", { key: "ArrowDown", code: "" });
   away = false;
   window.fire("keydown", { key: "Escape", code: "Escape" });
-  assert.deepEqual(got, ["down"]);
+  await settle();
+  assert.deepEqual(u.line.page.said.filter(([name]) => name === "keyDown"), [["keyDown", "down"]]);
 });
 
-test("a frame that takes too long: it is asked once, and time stands still until the answer", () => {
-  const g = game(sceneJump()), asked = [], now = performance.now;
-  const runtime = createRuntime(canvas(), { slow: (ms) => asked.push(ms) });
-  runtime.use(g); runtime.start();
-  g.vm.greenFlag(ROUND(g.project));
+test("a frame that takes too long: it is asked once, and time stands still until the answer", async () => {
+  const asked = [], { now } = performance, { tick } = Vm.prototype, g = game(sceneJump()), u = setUp({ slow: (ms) => asked.push(ms) });
+  await u.start(g);
   let clock = 0, ticks = 0;
-  const tick = g.vm.tick.bind(g.vm);
-  g.vm.tick = () => { ticks++; clock += 1500; return tick(); };
+  Vm.prototype.tick = function () { ticks++; clock += 1500; return tick.call(this); };
   performance.now = () => clock;
   try {
-    next(0); next(100);
+    u.runtime.order.greenFlag(ROUND(g.project)); await settle();
+    await u.frame(0); await u.frame(100);
     assert.equal(ticks, 1); assert.deepEqual(asked, [1500]);
-    next(200); next(300);
+    await u.frame(200); await u.frame(300);
     assert.equal(ticks, 1);
-    runtime.goOn(4500);
-    next(400);
+    u.runtime.input.goOn(4500); await settle();
+    await u.frame(400);
     assert.equal(ticks, 4); assert.equal(asked.length, 1, "it may take that long now");
-  } finally { performance.now = now; }
+  } finally { performance.now = now; Vm.prototype.tick = tick; }
 });
 
-test("what is only for playing takes neither Blockly nor anything of the editor along, and nothing of the device's storage", () => {
-  const seen = new Set(), outside = new Set(), todo = ["player.ts"];
+test("what the game said before it heard of the last order is not taken over; then it says it anew", async () => {
+  const g = game(sceneJump()), u = setUp({}, { late: true }), both = async () => { u.line.deliver(); await settle(); u.line.deliver(); await settle(); };
+  await u.start(g); await both(); await u.frame(0); await both(); await u.frame(40); await both();
+  const v = [...g.variables.values()].find((q) => q.spriteId === null), s = g.project.sprites[0], own = v.value;
+  u.runtime.order.stopAll(); // a new picture is on its way
+  await settle(); u.line.deliver(); await u.frame(80); // said, and not here yet
+  v.value = 77; s.x = 33; // changed on the page
+  u.runtime.order.setValue(v.id, 77, null); u.runtime.order.place(s.id, 33, 44);
+  await both();
+  assert.deepEqual([v.value, s.x], [77, 33], `not ${own} again`);
+  await u.frame(120); await both();
+  assert.deepEqual([v.value, s.x, s.y], [77, 33, 44]);
+});
+
+test("another project: what the one before still had to say is not heard", async () => {
+  const wrong = [], a = game(sceneJump()), b = game(sceneJump()), u = setUp({ wrong: (d) => wrong.push(d.text) }, { late: true });
+  await u.start(a); u.line.deliver(); await settle();
+  u.line.game.postMessage([["wrong", { text: "of a" }]]);
+  u.runtime.use(b);
+  for (let i = 0; i < 2; i++) { u.line.deliver(); await settle(); }
+  u.line.game.postMessage([["wrong", { text: "of b" }]]);
+  u.line.deliver();
+  assert.deepEqual(wrong, ["of b"]);
+});
+
+/** Every file that is loaded with this one, and what is not in src/. */
+function loadedWith(...todo) {
+  const seen = new Set(), outside = new Set();
   for (let f; (f = todo.pop());) {
     if (seen.has(f)) continue;
     seen.add(f);
@@ -145,8 +199,19 @@ test("what is only for playing takes neither Blockly nor anything of the editor 
       if (from.startsWith(".") && !to.startsWith("..")) todo.push(to); else outside.add(from);
     }
   }
-  assert.deepEqual([...outside], ["../own-files.js"]);
-  for (const f of ["app.ts", "editor.ts", "block-defs.ts", "dialogs.ts", "editor-state.ts", "export-window.ts", "pwa-shell.ts", "record.ts"]) assert.ok(!seen.has(f), f);
-  assert.ok(seen.has("vm.ts"));
-  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 300e3);
+  return { seen, outside: [...outside] };
+}
+test("what is only for playing takes neither Blockly nor anything of the editor along, and nothing of the device's storage", () => {
+  const { seen, outside } = loadedWith("player.ts");
+  assert.deepEqual(outside.sort(), ["../build/game.txt", "../own-files.js"]);
+  for (const f of ["app.ts", "editor.ts", "block-defs.ts", "dialogs.ts", "editor-state.ts", "export-window.ts", "pwa-shell.ts", "record.ts", "storage.ts"]) assert.ok(!seen.has(f), f);
+  // the words are in it twice, for the page and for the thread: half of the whole
+  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 450e3);
+});
+test("the thread of the game has no page: it takes nothing along that needs one", () => {
+  const { seen, outside } = loadedWith("game-thread.ts");
+  assert.deepEqual(outside, []);
+  assert.ok(seen.has("vm.ts") && seen.has("stage.ts"));
+  for (const f of ["runtime.ts", "own-files.ts", "storage.ts", "audio.ts", "pad.ts", "pictures.ts", "crisp-page.ts", "dialogs.ts"]) assert.ok(!seen.has(f), f);
+  for (const f of seen) if (f !== "strings.ts" && f !== "canvas.ts" && f !== "view.ts") assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ""), /\b(?:document|window|localStorage)\./, f);
 });

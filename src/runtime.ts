@@ -1,137 +1,272 @@
-// Runs a project: reads its pictures and sounds, builds the interpreter, keeps the time, draws the stage, and hands over what the player does with
-// keys, buttons on the screen, gamepads and the pointer. The editor and the player both run a game with this and with nothing else, so that it is the
-// same game in both. What is around the game it does not know: cards, films, windows, where a project comes from and where it goes.
-// created 2026-12-30 by Claude Code, out of app.ts
+// Runs a project: reads its pictures and sounds, starts the thread the game is in (game-host.ts), and hands over what the player does with keys, buttons on
+// the screen, gamepads and the pointer. The sounds are played here. The editor and the player both run a game with this and with nothing else, so that it is
+// the same game in both. What is around the game it does not know: cards, films, windows, where a project comes from and where it goes.
+// The project on this side is kept as the game says it is (game-talk.ts). What was said before the game heard of the last order is not taken over: it did not
+// know yet, and says it anew once it does. created 2026-12-30 by Claude Code, out of app.ts
+import GAME from "../build/game.txt"; // of game-thread.ts, by scripts/build.sh: in here, so that it is there wherever this is, and of the same version
 import { decode, play, wakeOnPress } from "./audio.ts";
-import type { CostumeMask } from "./geometry.ts";
-import { readPads, rumblePads } from "./pad.ts";
+import { type Port, answer, caller } from "./calls.ts";
+import type { Diagnostic } from "./diagnostics.ts";
+import type { Inputs, News, Orders, Parts, Showing, Spot, Standing, Touch } from "./game-talk.ts";
+import type { CostumeMask, Point } from "./geometry.ts";
+import { keyName, scrolls } from "./keys.ts";
+import { type PadState, readPads, rumblePads } from "./pad.ts";
 import { load as loadPicture } from "./pictures.ts";
-import { type Project, type Sound, nameOf } from "./project.ts";
-import { type Editing, type Stage, type StageHooks, createStage } from "./stage.ts";
-import { T } from "./strings.ts";
-import { Vm } from "./vm.ts";
+import { type BlockState, type Costume, type Project, type Sound, type Variable, nameOf } from "./project.ts";
+import { type Eye, fromMiddle, inWorld, onPage } from "./stage-eye.ts";
+import { LANGUAGE } from "./strings.ts";
+import type { Value } from "./values.ts";
+import type { Voice } from "./vm.ts";
 
-/** A project that is ready to run. The VM and the stage read these same maps: whoever changes a costume or a sound changes it here. */
+/** A project that is ready to run. */
 export interface Game {
+  /** Poses in it are as the game last said. */
   project: Project;
-  vm: Vm;
+  /** By id, the values too. This is what there is of them: project.variables is only how it was read. */
+  variables: Map<string, Variable>;
   /** By costume. */
   images: Map<string, HTMLImageElement>;
   masks: Map<string, CostumeMask>;
   /** By sound. null: this device cannot play it. It stays in the project all the same. */
   sounds: Map<string, AudioBuffer | null>;
+  /** For the thread, once. */
+  pictures: Map<string, ImageBitmap>;
 }
-export interface RuntimeHooks extends Partial<Pick<StageHooks, "readouts">> {
+/** After each frame of the screen. */
+export interface Round {
+  /** The game said how it stands. */
+  told: boolean;
+  /** Scripts did something. */
+  ran: boolean;
+  /** What was in the sockets that Showing.reads asks for, a row for each frame of the game. */
+  rows: (Value | null)[][];
+}
+export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "boxed" | "slow" | "picture">> {
   /** They are keys on the screen, each named in its data-key. */
   buttons?: Iterable<HTMLElement>;
   /** Somebody is at something else than the game just now: neither keys nor gamepads are for it. */
   away?: () => boolean;
-  /** After each frame of the screen. `ran`: something of the project was running. `stepped`: the game went on by a frame or more. `drawn`: there is a new picture. */
-  after?: (frame: { ran: boolean; stepped: boolean; drawn: boolean }) => void;
-  /** A frame took this long (ms) and the time stands still until goOn(). Without this nobody is asked, and the game goes on as fast as it can. */
-  slow?: (ms: number) => void;
-  /** What the stage does for whoever puts things in place. Without it the stage is only played. */
-  editing?: Editing;
+  after?: (round: Round) => void;
+  /** Something went wrong in a block. Said once until runtime.forgetWrong(). */
+  wrong?: (d: Diagnostic) => void;
+  /** That place on the page is over the box, where what is let go goes back in. */
+  overBox?: (at: Point) => boolean;
 }
 export interface Runtime {
-  readonly stage: Stage;
   /** From now on this one runs. What the one before was playing is cut off. */
   use: (game: Game) => void;
-  /** Something changed that no script did: a new picture with the next frame. */
-  redraw: () => void;
   /** Time runs and the keys are heard from here on. Not before there is a game. */
   start: () => void;
-  /** After slow(). The next time it is said when a frame takes longer than this (ms). */
-  goOn: (patience?: number) => void;
+  /** What the game is to do. It does so when it comes to it; how things stand then is in `now` and in the project. */
+  readonly order: Orders;
+  readonly input: Pick<Inputs, "goOn" | "film" | "taken" | "filmEnd">;
+  /** As it was said last. */
+  readonly now: Standing;
+  /** What there is on the stage besides the game, and what is to be told. What has not changed is not said again. */
+  show: (now: Showing) => void;
+  /** After names, lists or variables of the project have changed. */
+  tellParts: () => void;
+  /** What this reporter block says right now. */
+  report: (block: BlockState) => Promise<string>;
+  /** The size of the canvas on the page may have changed. */
+  resize: () => void;
+  /** Where in the world that place on the page is; null: it is not on the stage. */
+  at: (client: Point) => Point | null;
+  /** Where on the page that place in the world is, on the stage or past its edge. */
+  onPage: (p: Point) => Point;
+  /** CSS pixels for one unit of the world. */
+  unit: () => number;
 }
 
 export const loadSound = (s: Sound): Promise<AudioBuffer | null> => decode(s).catch(() => null);
 
 /** Throws when a picture cannot be read. */
 export async function load(project: Project): Promise<Game> {
-  const images = new Map<string, HTMLImageElement>(), masks = new Map<string, CostumeMask>();
-  for (const c of project.costumes) { const { image, mask } = await loadPicture(c); images.set(c.id, image); masks.set(c.id, mask); }
+  const images = new Map<string, HTMLImageElement>(), masks = new Map<string, CostumeMask>(), pictures = new Map<string, ImageBitmap>();
+  for (const c of project.costumes) { const { image, mask, picture } = await readCostume(c); images.set(c.id, image); masks.set(c.id, mask); pictures.set(c.id, picture); }
   const sounds = new Map(await Promise.all(project.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
-  const vm = new Vm(project, masks, Math.random, { play: (id, tone, loop) => { const b = sounds.get(id); return b ? play(b, tone, loop) : null; }, rumble: rumblePads });
-  return { project, vm, images, masks, sounds };
+  return { project, variables: new Map(project.variables.map((v) => [v.id, { ...v }])), images, masks, sounds, pictures };
+}
+/** `picture`: the same as the image, for the thread. */
+export async function readCostume(c: Costume): Promise<{ image: HTMLImageElement; mask: CostumeMask; picture: ImageBitmap }> {
+  const a = await loadPicture(c);
+  return { ...a, picture: await createImageBitmap(a.image) };
 }
 
-const NAMED: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", " ": "space" };
-/** What scripts call that key; null: they have no name for it. */
-function keyName(e: KeyboardEvent): string | null {
-  const named = NAMED[e.key] ?? (e.code === "Space" ? "space" : undefined);
-  if (named) return named;
-  const k = e.key.toLowerCase();
-  if (/^[a-z0-9]$/.test(k)) return k;
-  return /^(?:Key([A-Z])|Digit(\d))$/.exec(e.code)?.slice(1).find(Boolean)?.toLowerCase() ?? null; // an input method swallowed the letter
-}
 /** It goes into a text. */
 export const isTyping = (e: Event): boolean => e.target instanceof Element && !!e.target.closest("input, textarea, [contenteditable=true]");
 
-/** Clones have no limit; a frame that takes this long (ms) stops the clock and asks instead of freezing the page. */
-const PATIENCE = 1000;
+/** As the player has it: the game, all of it, and nobody at work on it. */
+const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [] } };
+/** That of the player. */
+const EYE: Eye = { x: 0, y: 0, zoom: 1 };
 
-export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, after, slow, readouts = () => true, editing }: RuntimeHooks = {}): Runtime {
+function startThread(): Port {
+  const thread = new Worker(URL.createObjectURL(new Blob([GAME], { type: "text/javascript" })), { name: LANGUAGE });
+  thread.addEventListener("error", (e) => reportError(new Error(`in the game: ${e.message}`)));
+  return thread;
+}
+
+export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, overBox = () => false, after, wrong, ...hooks }: RuntimeHooks = {}, thread = startThread()): Runtime {
   let game!: Game;
-  let last = 0, owed = 0, wanted = true, glowing = false, moved = false;
-  let patience = PATIENCE, stuck = false;
-  const stage = createStage(canvas, {
-    vm: () => game.vm,
-    image: (id) => game.images.get(id)!,
-    label: (v) => (v.spriteId === null ? v.name : T.variableLabel(nameOf(game.project.sprites.find((s) => s.id === v.spriteId)!), v.name)),
-    nameOf: (id) => { const s = game.project.sprites.find((q) => q.id === id); return s?.kind === "sprite" ? nameOf(s) : ""; },
-    readouts,
-  }, editing);
+  const input = caller<Inputs>(thread);
+  /** How many orders there were, how many of them the game has heard, and what the count was when this game came and when what went wrong was forgotten. */
+  let orders = 0, heard = 0, came = 0, forgot = 0;
+  const order = new Proxy({} as Orders, { get: (_, name) => (...given: unknown[]): void => { input.turn(++orders); (input as unknown as Record<string, (...given: unknown[]) => void>)[name as string]!(...given); if (name === "forgetWrong") forgot = orders; } });
+  const now: Standing = { running: false, sprites: [], variables: [], messagesShown: false, clones: 0, tops: new Set(), own: null, carried: null, eye: EYE, following: true, where: null };
+  let round: Round = { told: false, ran: false, rows: [] };
+  let showing = PLAYED, shown = "";
+  input.begin(canvas.transferControlToOffscreen(), !!hooks.slow);
   wakeOnPress();
 
-  function frame(now: number): void {
-    requestAnimationFrame(frame);
-    const { vm } = game, step = 1000 / vm.framesPerSecond, began = performance.now();
-    owed += Math.min(100, now - last);
-    last = now;
-    let ran = false, stepped = false;
-    if (stuck) owed = 0;
-    else if (!away()) vm.padIs(readPads());
-    while (owed >= step - 2) { stepped = true; ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
-    const lit = vm.messagesShown && vm.sentMessages().some((m) => m.lit), wentOut = glowing && !lit; // nothing may be running any more by then
-    glowing = lit;
-    const { moving } = vm, drawn = ran || wanted || wentOut || moving || moved; // moved: once more when it is over
-    moved = moving;
-    wanted = false;
-    if (drawn) stage.draw();
-    after?.({ ran, stepped, drawn });
-    const took = performance.now() - began;
-    if (slow && vm.running && !stuck && took > patience) { stuck = true; slow(took); }
+  // ---- what the game says ----
+  const voices = new Map<number, Voice>(), asked = new Map<number, (says: string) => void>();
+  let questions = 0;
+  /** Of the game that is here. What the one before had to say is over. */
+  const ours = <A extends unknown[]>(run: ((...given: A) => void) | undefined) => (...given: A): void => { if (heard >= came) run?.(...given); };
+  answer<News>(thread, {
+    heard(n) { heard = n; },
+    frame: ours((to, { list, rows }, ran) => {
+      round.ran ||= ran;
+      if (list === showing.reads.list) round.rows.push(...rows);
+      if (heard < orders) return;
+      round.told = true;
+      Object.assign(now, to);
+      const { project, variables } = game, sprites = new Map(project.sprites.map((s) => [s.id, s]));
+      for (const { goesWith, ...pose } of to.sprites) {
+        const s = sprites.get(pose.id);
+        if (!s) continue;
+        Object.assign(s, pose);
+        if (goesWith === "screen") s.goesWith = goesWith; else delete s.goesWith;
+      }
+      for (const { id, value, shown } of to.variables) { const v = variables.get(id); if (v) { v.value = value; v.shown = shown; } }
+      project.messagesShown = to.messagesShown;
+    }),
+    wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
+    reported(n, says) { asked.get(n)?.(says); asked.delete(n); },
+    play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop, () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
+    tune(n, tone) { voices.get(n)?.set(tone); },
+    hush(n) { voices.get(n)?.stop(); voices.delete(n); },
+    rumble: ours(rumblePads),
+    slow: ours(hooks.slow),
+    picked: ours(hooks.picked),
+    moved: ours(hooks.moved),
+    boxed: ours(hooks.boxed),
+    picture: (...given) => hooks.picture?.(...given),
+  });
+
+  // ---- the pointer ----
+  const size = () => game.project.stage;
+  function spot(e: MouseEvent): Spot { const page = { x: e.clientX, y: e.clientY }; return { page, on: fromMiddle(page, canvas.getBoundingClientRect(), size()) }; }
+  const touch = (what: Touch["what"], e: MouseEvent & { pointerId?: number; pointerType?: string }): void => {
+    const at = spot(e);
+    input.touch({ what, id: e.pointerId ?? 0, type: e.pointerType ?? "mouse", button: e.button, at, overBox: what === "up" && overBox(at.page) });
+  };
+  function hearPointer(): void {
+    canvas.addEventListener("mousedown", (e) => {
+      if (e.button === 1 && showing.may.moveEye) e.preventDefault(); // the browser would scroll by itself
+      // the other buttons of the mouse in the game. Not by pointerdown: that is not said again while one button is held
+      if (!showing.may.playPointer || (e.button !== 1 && e.button !== 2)) return;
+      e.preventDefault();
+      touch("click", e);
+    });
+    canvas.addEventListener("contextmenu", (e) => { if (showing.may.playPointer) e.preventDefault(); });
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button > (showing.may.playPointer ? 0 : 1)) return;
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      touch("down", e);
+    });
+    canvas.addEventListener("pointermove", (e) => touch("move", e));
+    canvas.addEventListener("pointerup", (e) => touch("up", e));
+    canvas.addEventListener("pointercancel", (e) => touch("cancel", e));
+    canvas.addEventListener("pointerleave", (e) => touch("leave", e));
   }
 
-  function start(): void {
+  // ---- the keys ----
+  function hearKeys(): void {
     window.addEventListener("keydown", (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || away() || isTyping(e)) return;
       const key = keyName(e);
       if (!key) return;
       if (key === "space" && e.target instanceof HTMLButtonElement) return; // a focused button is pressed with the space bar
-      if (NAMED[e.key]) e.preventDefault();
-      game.vm.keyDown(key);
+      if (scrolls(e)) e.preventDefault();
+      input.keyDown(key);
     }, { capture: true });
-    window.addEventListener("keyup", (e: KeyboardEvent) => { const key = keyName(e); if (key) game.vm.keyUp(key); }, { capture: true });
-    window.addEventListener("blur", () => game.vm.releaseKeys());
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") game.vm.releaseKeys(); });
+    window.addEventListener("keyup", (e: KeyboardEvent) => { const key = keyName(e); if (key) input.keyUp(key); }, { capture: true });
+    window.addEventListener("blur", () => input.releaseKeys());
     // after a click the space bar belongs to the game again
     document.addEventListener("click", (e) => { if (e.detail > 0 && e.target instanceof Element) (e.target.closest("button") as HTMLButtonElement | null)?.blur(); });
     for (const b of buttons) {
-      const key = b.dataset.key!, up = (): void => { b.classList.remove("down"); game.vm.keyUp(key); };
-      b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); game.vm.keyDown(key); });
+      const key = b.dataset.key!, up = (): void => { b.classList.remove("down"); input.keyUp(key); };
+      b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); input.keyDown(key); });
       b.addEventListener("pointerup", up);
       b.addEventListener("pointercancel", up);
       b.addEventListener("contextmenu", (e) => e.preventDefault());
     }
-    requestAnimationFrame((t) => { last = t; frame(t); });
+  }
+  let pads = "";
+  function tellPads(): void {
+    const p: PadState = readPads(), said = JSON.stringify([[...p.held], p.sticks]);
+    if (said === pads) return;
+    pads = said;
+    input.pads(p);
   }
 
-  const goOn = (more = PATIENCE): void => { stuck = false; patience = more; };
+  function frame(): void {
+    requestAnimationFrame(frame);
+    if (!away()) tellPads();
+    const it = heard < orders ? { ...round, told: false } : round; // it is about to say it anew
+    round = { told: false, ran: false, rows: [] };
+    after?.(it);
+  }
+  const parts = (): Parts => ({
+    sprites: game.project.sprites.map((s) => ({ id: s.id, name: nameOf(s), kind: s.kind, costumeIds: s.costumeIds, soundIds: s.soundIds })),
+    variables: [...game.variables.values()],
+    messages: game.project.messages,
+    costumes: game.project.costumes.map(({ id, name }) => ({ id, name })),
+    sounds: game.project.sounds.map(({ id, name }) => ({ id, name, plays: !!game.sounds.get(id) })),
+  });
+  let room = "";
+  function show(to: Showing): void {
+    const said = JSON.stringify(to);
+    if (said === shown) return;
+    shown = said; showing = to;
+    order.show(to);
+  }
   return {
-    stage, start, goOn,
-    redraw: () => { wanted = true; },
-    use(next) { game?.vm.stopAll(); game = next; wanted = true; goOn(); },
+    order, input, now, show,
+    use(next) {
+      game = next;
+      const { sprites, messagesShown, framesPerSecond, stage } = game.project;
+      order.use({ sprites, messagesShown, framesPerSecond, stage }, parts(), game.pictures, game.masks);
+      came = orders;
+      if (!shown) show(PLAYED);
+      game.pictures = new Map(); // they are over there now
+      Object.assign(now, { running: false, clones: 0, tops: new Set(), own: null, carried: null, eye: EYE, following: true, where: null });
+    },
+    start() {
+      hearPointer(); hearKeys();
+      const seen = (): void => { const hidden = document.visibilityState === "hidden"; if (hidden) input.releaseKeys(); input.rest(hidden); };
+      document.addEventListener("visibilitychange", seen);
+      seen();
+      requestAnimationFrame(frame);
+    },
+    tellParts() { order.parts(parts()); },
+    report: (block) => new Promise((done) => { asked.set(++questions, done); input.report(questions, block); }),
+    resize() {
+      const { width, height } = size();
+      document.documentElement.style.setProperty("--ratio", String(width / height)); // the page makes room for it by this
+      const w = canvas.clientWidth, dpr = Math.min(3, devicePixelRatio || 1);
+      if (!w || room === `${w} ${dpr}`) return;
+      room = `${w} ${dpr}`;
+      input.room(w, dpr);
+    },
+    at(client) {
+      const p = fromMiddle(client, canvas.getBoundingClientRect(), size()), { width, height } = size();
+      return Math.abs(p.x) <= width / 2 && Math.abs(p.y) <= height / 2 ? inWorld(now.eye, p) : null;
+    },
+    onPage: (p) => onPage(now.eye, p, canvas.getBoundingClientRect(), size()),
+    unit: () => (canvas.clientWidth / size().width) * now.eye.zoom,
   };
 }

@@ -11,16 +11,16 @@ const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getEl
 writePage();
 /** Until the first press nothing is the game's: a browser gives a page no sound before that, nor the keys to a frame. */
 let playing = false;
-const runtime = createRuntime($<HTMLCanvasElement>("stage"), { buttons: document.querySelectorAll<HTMLElement>("#pad button"), away: () => !playing });
 
 async function start(): Promise<void> {
   const text = document.getElementById(PROJECT_TAG)?.textContent;
   if (!text) throw new Error(T.playerEmpty);
   const game = await load(parseProject(text, null)); // the editor that wrote it knew its blocks
+  const runtime = createRuntime($<HTMLCanvasElement>("stage"), { buttons: document.querySelectorAll<HTMLElement>("#pad button"), away: () => !playing }); // a browser from before threads could draw says so here
   runtime.use(game);
   runtime.start();
-  new ResizeObserver(() => runtime.stage.resize()).observe($("stage"));
-  const begin = (): void => { playing = true; $("cover").hidden = true; game.vm.greenFlag(); };
+  new ResizeObserver(() => runtime.resize()).observe($("stage"));
+  const begin = (): void => { playing = true; $("cover").hidden = true; runtime.order.greenFlag(null); };
   $("cover").querySelector("b")!.textContent = document.title;
   $("cover").hidden = false;
   $("cover").addEventListener("click", begin);

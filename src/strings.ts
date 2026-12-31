@@ -2,15 +2,14 @@
 // The words = words/zh.ts and words/en.ts. Which one = view.ts. It holds until the page is loaded again.
 // Another language: its table in words/, a line in TABLES, Blockly's own words in editor.ts.
 // created 2026-12-25 by Claude Code
-import { readView } from "./storage.ts";
-import { type Language, parseView } from "./view.ts";
+import { type Language, usualLanguage } from "./view.ts";
 import { en } from "./words/en.ts";
 import { type Words, zh } from "./words/zh.ts";
 
 const TABLES: Readonly<Record<Language, Words>> = { zh, en };
-/** A page with nothing to choose in it says so, and goes by the browser: player.html. */
-const chosenHere = typeof document === "undefined" || document.documentElement?.dataset.language !== "browser";
-export const LANGUAGE: Language = (chosenHere ? readView() : parseView(null)).language;
+/** On the page of the editor chosen-language.ts says it; the thread the game runs in is called by it (runtime.ts). Where nothing is said, and in the player nothing is, it is that of the browser. */
+const here = globalThis as { LILINA_LANGUAGE?: string; name?: string }, said = typeof document === "undefined" ? here.name : here.LILINA_LANGUAGE;
+export const LANGUAGE: Language = said === "zh" || said === "en" ? said : usualLanguage();
 export const T: Words = TABLES[LANGUAGE];
 export const LANGUAGES = (Object.keys(TABLES) as Language[]).map((value) => ({ value, label: TABLES[value].languageName }));
 

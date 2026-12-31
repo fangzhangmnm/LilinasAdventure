@@ -157,7 +157,7 @@
 | 39 | done | 38 | 换角色、换场景不再重做整个商城：没变的积木留着用 |
 | 40 | done | 39 | 积木引擎：对 Blockly 的改写全部收成继承和正式接口 |
 | 41 | done | - | 机器学习、AI、信号处理各成一类；视图里能不显示供应商图标 |
-| 42 | active | 40 | 编辑器和游戏互不阻塞：游戏搬到另一个线程 |
+| 42 | done | 40 | 编辑器和游戏互不阻塞：游戏搬到另一个线程 |
 <!-- /pwa-workorder -->
 
 ## 第 1 刀
@@ -846,11 +846,24 @@ Claude Fable 5.2 · Claude Code · 2026-12-27 记。
 - 还靠着 Blockly 拖拽里不对外的三个方法和两个字段（正式的口只能整个换掉拖拽，不能只换找落点那一步）。方法少一个打开就报错，升 Blockly 时核。
 - 顺手修好一处：找落点用的位置表原来会留到下一次拖动，现在每次拖动重新量。
 
-跑过（v0.2.126，提交前）：`npm test` 304 条全过；`lines` 绿；`ipad`、`pc`、`palette`、`copy`、`text`、`scope` 绿。并入主线之前另跑过 `board`、`constants`、`imports`、`sum`、`formula`、`custom`、`instead`、`params`、`spawn`，都绿。换角色的耗时和改之前一样。
+跑过（v0.2.126，提交前）：`npm test` 304 条全过；`lines` 绿；`ipad`、`pc`、`palette`、`copy`、`text`、`scope` 绿。并入主线之前另跑过 `board`、`constants`、`imports`、`sum`、`formula`、`custom`、`instead`、`params`、`spawn`，都绿。换角色的耗时和改之前一样。推后在 `3943555` 的副本上整批 62 段全绿。
 
 ## 第 42 刀
 
-> Claude Code · 2026-12-30。仓主「两件你按顺序做，开工」里的第二件。
+**做了**（Claude Code · 2026-12-30，v0.2.129）。仓主「两件你按顺序做，开工」里的第二件。
+
+- 解释器、时钟和画舞台搬进 Web Worker（[game-host.ts](../../src/game-host.ts)、[game-thread.ts](../../src/game-thread.ts)）。[runtime.ts](../../src/runtime.ts) 是页面这一侧，编辑器和导出的播放器共用。两边能说的话全在 [game-talk.ts](../../src/game-talk.ts)，怎么走见[两边怎么说话](../20261225-pipelines.md)。
+- 页面卡住一秒：以前游戏只走 3 步，现在照走 30 步上下。脚本一帧要算一秒多：以前编辑器跟着不动，现在照常点得动，「全部停下」有效。
+- 留在页面这边的：声音、键盘、手柄、指针、录像的编码。页面卡住时这几样会晚。声音没有办法搬，浏览器只在页面里给 Web Audio。
+
+Claude Code 自己定的：
+
+- 游戏每画一帧把本体的姿势和变量的值全说一遍，不挑变了的说。少一套「哪些变过」的账。
+- 没有留「浏览器不支持就在页面里跑」的第二条路。要 OffscreenCanvas 的 2D 画布，Safari 从 16.4 起有。再旧的打不开，播放器会显示打不开的说明。
+- 线程的程序包在页面的程序里，不另放一个文件，导出的单个文件断网也能开。代价是两种语言的词表各有两份，`dist/player.mjs` 从 250 KB 上下涨到 430 KB 上下，`test/runtime.test.mjs` 里的上限从 300 KB 改到 450 KB。
+- 安全规则（CSP）加了 `worker-src blob:`，`index.html`、`player.html` 和导出的单个文件都有。
+
+跑过（v0.2.129，提交前，在副本上）：`npm test` 308 条全过；整批 63 段全绿，新的一段是 `apart`，同一段放到 v0.2.126 上是红的。只有 Chromium。
 
 ## 以后做：编辑也变成窗
 

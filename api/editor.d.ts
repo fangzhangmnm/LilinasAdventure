@@ -58,7 +58,8 @@ export interface Editor {
     paintScopes: () => void;
     /** The game began, or was stopped. */
     playScopes: (on: boolean) => void;
-    /** A frame of the game went by: feedScopes() in scope-blocks.ts. */
-    feedScopes: (who: object, rate: number, read: (block: string, input: string) => Value | null) => void;
+    /** scope-blocks.ts. */
+    scopeReads: () => [block: string, input: string][];
+    feedScopes: (who: string, rate: number, of: readonly (readonly [block: string, input: string])[], rows: readonly (readonly (Value | null)[])[]) => void;
 }
 export declare function createEditor(host: HTMLElement, hooks: EditorHooks): Editor;

@@ -1,18 +1,19 @@
 import { type Point } from "./geometry.ts";
+import type { Pen, Sheet } from "./canvas.ts";
+import type { Touch } from "./game-talk.ts";
 import type { Variable } from "./project.ts";
+import { type Eye } from "./stage-eye.ts";
 import type { Vm, VmSprite } from "./vm.ts";
 export interface StageHooks {
     vm: () => Vm;
-    image: (costumeId: string) => HTMLImageElement;
+    image: (costumeId: string) => ImageBitmap;
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
     /** What to call whoever says something; nothing: it is told, by a scene. */
     nameOf: (spriteId: string) => string;
     /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
     readouts: (of: "variables" | "messages") => boolean;
-}
-/** Of the editor: putting things in place. */
-export interface Editing {
+    /** playPointer: the pointer is the game's. The others are for putting things in place. */
     can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
     /** The scene that is being put together. Each is looked at in its own way. */
     scene: () => string;
@@ -24,11 +25,11 @@ export interface Editing {
     marks: () => Marks | null;
     /** The pointer was let go of the sprite, or the clone of one, it went down on, dragged or not. */
     picked: (sprite: VmSprite) => void;
-    /** A sprite was moved by hand; `done` on release. */
-    moved: (done: boolean) => void;
-    /** The sprite is in the hand, which is there on the page (null: it is in no hand any more). true: that is over its box. */
-    overBox: (s: VmSprite, at: Point | null) => boolean;
-    /** It was let go there, over the box, and is back where it stood before. */
+    /** The sprite is in the hand; null: it is in no hand any more. */
+    carried: (s: VmSprite | null) => void;
+    /** A sprite was moved by hand, and let go. */
+    moved: () => void;
+    /** It was let go over the box, there on the page, and is back where it stood before. */
     boxed: (s: VmSprite, at: Point) => void;
     /** Nothing in the project changed, but the picture or where() did. */
     looked: () => void;
@@ -41,29 +42,21 @@ export interface Marks {
 }
 export interface Stage {
     draw: () => void;
-    /** The same picture on another canvas, at that canvas's own size. */
-    drawOn: (other: HTMLCanvasElement) => void;
-    resize: () => void;
+    /** What the player sees, whatever is on the screen here, on another canvas, at that canvas's own size. */
+    drawOn: (sheet: Sheet, pen: Pen) => void;
+    /** So wide it is on the page, in CSS pixels, with so many real ones to each. */
+    room: (width: number, dpr: number) => void;
+    touch: (t: Touch) => void;
     /** Look where the camera of the scene looks, and go on doing so until the view is moved by hand. */
     follow: () => void;
-    /** The same for every scene: another project is here. */
-    forget: () => void;
     /** Put this one in the middle of the view, and let its frame blink. */
     find: (s: VmSprite) => void;
-    /** Where in the world that place on the page is, while things are put in place; null: it is not on the stage. */
-    at: (client: Point) => Point | null;
-    /** Where on the page that place in the world is, on the stage or past its edge. */
-    onPage: (p: Point) => Point;
-    /** CSS pixels for one unit of the world, while things are put in place. */
-    unit: () => number;
+    /** What the scene that is put together is looked at with. */
+    eye: () => Eye;
     following: () => boolean;
-    /** How many screens are looked at, across: 1, 2, 3 or 4. */
-    screens: () => number;
-    /** One more or one less. Nothing else zooms: not the wheel, not two fingers. */
-    setScreens: (n: number) => void;
+    /** One screen more to be looked at across, or one less, from 1 to MOST_SCREENS. Nothing else zooms: not the wheel, not two fingers. */
+    zoom: (by: 1 | -1) => void;
     /** Where in the world the pointer is, while things are put in place; null: it is not on the stage. */
     where: () => Point | null;
 }
-/** Screens across, one step at a time: enough to find what is off the stage, and never bigger than in the game. */
-export declare const MOST_SCREENS = 4;
-export declare function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing?: Editing): Stage;
+export declare function createStage(canvas: Sheet, hooks: StageHooks): Stage;

@@ -1,0 +1,166 @@
+import type { Sheet } from "./canvas.ts";
+import type { Diagnostic } from "./diagnostics.ts";
+import type { CollisionShape, CostumeMask, Point, Size } from "./geometry.ts";
+import type { PadState } from "./pad.ts";
+import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
+import type { Eye } from "./stage-eye.ts";
+import type { Value } from "./values.ts";
+import type { Tone } from "./vm.ts";
+/** A place, on the page in CSS pixels, and on the stage from its middle, y up, past its edge as well. */
+export interface Spot {
+    page: Point;
+    on: Point;
+}
+/** What a hand does on the stage. click: with one of the other buttons of the mouse, in the game. */
+export interface Touch {
+    what: "down" | "move" | "up" | "cancel" | "leave" | "click";
+    id: number;
+    type: string;
+    button: number;
+    at: Spot;
+    overBox: boolean;
+}
+/** Everything about the names and the lists. The whole of it goes over whenever something in it has changed. */
+export interface Parts {
+    sprites: Pick<SpriteState, "id" | "name" | "kind" | "costumeIds" | "soundIds">[];
+    /** One that is new begins with the value it has here. The others keep theirs. */
+    variables: Variable[];
+    messages: Project["messages"];
+    costumes: {
+        id: string;
+        name: string;
+    }[];
+    /** `plays`: this device can. */
+    sounds: {
+        id: string;
+        name: string;
+        plays: boolean;
+    }[];
+}
+/** How the stage is looked at, and what is to be told about besides the poses and the values. */
+export interface Showing {
+    may: Readonly<Record<"playPointer" | "dragSprite" | "moveEye", boolean>>;
+    /** The scene that is being put together; null: only what the player sees. */
+    scene: string | null;
+    /** The colours of the collision categories, by id, while their shapes are shown. */
+    shapes: Readonly<Record<string, string>> | null;
+    readouts: Readonly<Record<"variables" | "messages", boolean>>;
+    /** The sprite whose scripts are open, "" for nobody, and which of its clones is looked at: VmSprite.born; null: itself. */
+    open: string;
+    born: number | null;
+    /** The sockets that are read after every frame of the game, and a number that says which list this is. */
+    reads: {
+        list: number;
+        of: readonly (readonly [block: string, input: string])[];
+    };
+}
+/** What the game is to do, or has to know from now on. These are counted: see Inputs.turn. */
+export interface Orders {
+    /** Another project. The pictures and the masks are by costume. */
+    use(project: Pick<Project, "sprites" | "messagesShown" | "framesPerSecond" | "stage">, parts: Parts, pictures: Map<string, ImageBitmap>, masks: Map<string, CostumeMask>): void;
+    show(now: Showing): void;
+    parts(now: Parts): void;
+    settings(now: {
+        framesPerSecond: FramesPerSecond;
+        stage: Size;
+    }): void;
+    scripts(spriteId: string, blocks: BlockState[]): void;
+    costume(id: string, picture: ImageBitmap, mask: CostumeMask): void;
+    shapes(costumeId: string, shapes: readonly CollisionShape[]): void;
+    addSprite(s: SpriteState): void;
+    removeSprite(id: string): void;
+    sort(ids: string[]): void;
+    moveTo(id: string, scene: string): void;
+    comeOn(id: string): void;
+    goOff(id: string): void;
+    place(id: string, x: number, y: number): void;
+    wear(id: string, costume: string): void;
+    /** What the open sprite has for it, or the clone of it that is looked at, if that is still there; of a shared one or a constant there is one for all. */
+    setValue(variable: string, value: Value, born: number | null): void;
+    greenFlag(scene: string | null): void;
+    stopAll(): void;
+    toggleStack(spriteId: string, top: string): void;
+    runLoose(spriteId: string, block: BlockState): void;
+    /** Things that go wrong are said once. From here on they are said again. */
+    forgetWrong(): void;
+    follow(): void;
+    find(id: string): void;
+    zoom(by: 1 | -1): void;
+}
+/** What the game takes note of as it goes. */
+export interface Inputs {
+    /** First of all. `asks`: a frame that takes too long stops the time, and News.slow is said. */
+    begin(canvas: Sheet, asks: boolean): void;
+    /** The how-manieth order comes next. */
+    turn(n: number): void;
+    room(width: number, dpr: number): void;
+    touch(t: Touch): void;
+    keyDown(key: string): void;
+    keyUp(key: string): void;
+    releaseKeys(): void;
+    pads(now: PadState): void;
+    /** That sound was played to its end. */
+    ended(voice: number): void;
+    /** Nobody sees the page: the game stands still. */
+    rest(on: boolean): void;
+    /** After News.slow. It is said again when a frame takes longer than this (ms). */
+    goOn(patience?: number): void;
+    /** What this reporter block says, in the open sprite or the clone that is looked at. */
+    report(n: number, block: BlockState): void;
+    /** From the first frame in which something runs, or the green flag, there are pictures of these two sizes: one for each frame of the game, one 30 times a second for so long (ms). */
+    film(size: Size, small: Size, long: number): void;
+    /** That picture was taken: there can be more. */
+    taken(): void;
+    filmEnd(): void;
+}
+/** What scripts and hands change of a sprite. Never one of a clone. */
+export type Now = Pick<SpriteState, "id" | "onStage" | "x" | "y" | "direction" | "rotationStyle" | "size" | "visible" | "costumeId" | "volume" | "goesWith" | "camera">;
+/** How the game stands. */
+export interface Standing {
+    /** Scripts are running. */
+    running: boolean;
+    sprites: Now[];
+    variables: {
+        id: string;
+        value: Value;
+        shown: boolean;
+    }[];
+    messagesShown: boolean;
+    clones: number;
+    /** The scripts of the open sprite that are running, by the block on top. */
+    tops: ReadonlySet<string>;
+    /** What the clone that is looked at has of its own, by variable; null: none is looked at, or it is gone. */
+    own: ReadonlyMap<string, Value> | null;
+    /** The one that is dragged on the stage. */
+    carried: (Now & {
+        clone: boolean;
+    }) | null;
+    eye: Eye;
+    /** It is that of the camera. */
+    following: boolean;
+    /** Where the pointer is in the world. */
+    where: Point | null;
+}
+/** What was in each of the sockets, in the order of Showing.reads: a row for every frame of the game. */
+export interface Rows {
+    list: number;
+    rows: (Value | null)[][];
+}
+export interface News {
+    /** All orders up to this one have been heard. What is said from here on knows of them. */
+    heard(n: number): void;
+    /** Something changed, or was read. `ran`: scripts did something in it. */
+    frame(now: Standing, rows: Rows, ran: boolean): void;
+    wrong(d: Diagnostic): void;
+    reported(n: number, says: string): void;
+    play(voice: number, sound: string, tone: Tone, loop: boolean): void;
+    tune(voice: number, tone: Tone): void;
+    hush(voice: number): void;
+    rumble(strength: number, seconds: number): void;
+    slow(ms: number, clones: number): void;
+    picked(id: string, born: number | null): void;
+    moved(): void;
+    boxed(id: string, at: Point): void;
+    /** Of the film. The small one is RGBA. */
+    picture(big: ImageBitmap, small: ArrayBuffer | null): void;
+}

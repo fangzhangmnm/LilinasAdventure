@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# src/app.ts -> dist/lilinas-adventure-<hash>.mjs, and points index.html at it; src/player.ts -> dist/player.mjs, which goes along as one of its files (own-files.js). created 2026-12-25 by Claude Code (from the sibling Lecture Slop)
+# src/game-thread.ts -> build/game.txt, the thread the game runs in, which goes into both of the others as a text (runtime.ts). src/app.ts -> dist/lilinas-adventure-<hash>.mjs, and points index.html at it; src/player.ts -> dist/player.mjs, which goes along as one of its files (own-files.js). created 2026-12-25 by Claude Code (from the sibling Lecture Slop)
 # Edit src/ -> bash scripts/build.sh -> commit -> push main (= /dev/). The bundle name must match the pattern in service-worker.js.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,10 +27,11 @@ bash scripts/license-lock.sh
 ./node_modules/.bin/tsc --noEmit -p tsconfig.json
 python3 tools/inline-sprites.py --check
 
-mkdir -p dist
+mkdir -p dist build
 # src/exact-math is after fdlibm, which asks for this to stay with it
 SUN="/* exact-math, after fdlibm: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved. Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted, provided that this notice is preserved. */"
-bundle() { "$ESBUILD" "$1" --bundle --format=esm --target=es2020 --minify --legal-comments=eof --banner:js="$SUN" --log-level=warning --outfile="$2"; }
+bundle() { "$ESBUILD" "$1" --bundle --format="${3:-esm}" --target=es2020 --minify --legal-comments=eof --banner:js="$SUN" --log-level=warning --outfile="$2"; }
+bundle src/game-thread.ts build/game.txt iife
 bundle src/player.ts dist/player.mjs
 bundle src/app.ts dist/tmp.mjs
 HASH=$(sha256sum dist/tmp.mjs | cut -c1-12)

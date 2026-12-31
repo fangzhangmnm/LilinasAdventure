@@ -1,7 +1,8 @@
+import type { Pen } from "./canvas.ts";
 import type { Size } from "./geometry.ts";
 import type { Line, Speech } from "./vm.ts";
 export declare const FONT = "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
-type G = CanvasRenderingContext2D;
+type G = Pen;
 export interface Box {
     x: number;
     y: number;

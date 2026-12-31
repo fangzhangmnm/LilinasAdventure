@@ -30,5 +30,7 @@ export interface View {
 }
 export declare const INDENTS: readonly number[];
 export declare const USUAL_VIEW: Readonly<Omit<View, "language">>;
+/** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
+export declare const usualLanguage: () => Language;
 /** What is not there, or is none of the choices, is as usual. */
 export declare function parseView(text: string | null): View;

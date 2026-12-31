@@ -1,6 +1,6 @@
 // The sheets behind the sprite cards: add a sprite, and change one (name, costumes, sounds, delete).
 // They only show and ask; app.ts owns what happens. created 2026-12-25 by Claude Code
-import { showPicture } from "./crisp.ts";
+import { showPicture } from "./crisp-page.ts";
 import { ask, el, sheet, toast } from "./dialogs.ts";
 import type { Costume, Sound, SpriteKind } from "./project.ts";
 import { SCENE_COLOURS } from "./scene-colours.ts";

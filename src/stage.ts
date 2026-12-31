@@ -1,28 +1,30 @@
 // The stage: draws the VM on a canvas, as the player sees it or as the place where things are put, and turns touches into
 // mouse and click for the project, or into dragging sprites and moving about. Which of the two it is, is asked, not known here.
+// It is where the VM is, in a thread without a page: how big it is there, and what a hand does on it, it is told (game-talk.ts).
 // created 2026-12-25 by Claude Code
 import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
 import { type CostumeMask, type Point, type Size, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
+import type { Pen, Sheet } from "./canvas.ts";
+import type { Spot, Touch } from "./game-talk.ts";
 import { type Picture, dressed, emphasisAt, tallOf } from "./looks.ts";
 import type { Variable } from "./project.ts";
 import { type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage } from "./speech.ts";
+import { type Eye, MOST_SCREENS, inWorld, screensOf } from "./stage-eye.ts";
 import { T } from "./strings.ts";
 import type { Vm, VmSprite, Way } from "./vm.ts";
 import { textOf } from "./values.ts";
 
 export interface StageHooks {
   vm: () => Vm;
-  image: (costumeId: string) => HTMLImageElement;
+  image: (costumeId: string) => ImageBitmap;
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
   /** What to call whoever says something; nothing: it is told, by a scene. */
   nameOf: (spriteId: string) => string;
   /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
   readouts: (of: "variables" | "messages") => boolean;
-}
-/** Of the editor: putting things in place. */
-export interface Editing {
+  /** playPointer: the pointer is the game's. The others are for putting things in place. */
   can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
   /** The scene that is being put together. Each is looked at in its own way. */
   scene: () => string;
@@ -34,18 +36,15 @@ export interface Editing {
   marks: () => Marks | null;
   /** The pointer was let go of the sprite, or the clone of one, it went down on, dragged or not. */
   picked: (sprite: VmSprite) => void;
-  /** A sprite was moved by hand; `done` on release. */
-  moved: (done: boolean) => void;
-  /** The sprite is in the hand, which is there on the page (null: it is in no hand any more). true: that is over its box. */
-  overBox: (s: VmSprite, at: Point | null) => boolean;
-  /** It was let go there, over the box, and is back where it stood before. */
+  /** The sprite is in the hand; null: it is in no hand any more. */
+  carried: (s: VmSprite | null) => void;
+  /** A sprite was moved by hand, and let go. */
+  moved: () => void;
+  /** It was let go over the box, there on the page, and is back where it stood before. */
   boxed: (s: VmSprite, at: Point) => void;
   /** Nothing in the project changed, but the picture or where() did. */
   looked: () => void;
 }
-const nothing = (): void => {};
-/** Nobody puts anything in place: the pointer is the game's. */
-const ONLY_PLAYED: Editing = { can: (a) => a === "playPointer", scene: () => "", camera: () => ({ x: 0, y: 0 }), present: () => false, marks: () => null, picked: nothing, moved: nothing, overBox: () => false, boxed: nothing, looked: nothing };
 export interface Marks {
   /** The sprite whose scripts are open, or the clone of it that is looked at; null: they are those of a scene or of the app. */
   sprite: VmSprite | null;
@@ -54,43 +53,32 @@ export interface Marks {
 }
 export interface Stage {
   draw: () => void;
-  /** The same picture on another canvas, at that canvas's own size. */
-  drawOn: (other: HTMLCanvasElement) => void;
-  resize: () => void;
+  /** What the player sees, whatever is on the screen here, on another canvas, at that canvas's own size. */
+  drawOn: (sheet: Sheet, pen: Pen) => void;
+  /** So wide it is on the page, in CSS pixels, with so many real ones to each. */
+  room: (width: number, dpr: number) => void;
+  touch: (t: Touch) => void;
   /** Look where the camera of the scene looks, and go on doing so until the view is moved by hand. */
   follow: () => void;
-  /** The same for every scene: another project is here. */
-  forget: () => void;
   /** Put this one in the middle of the view, and let its frame blink. */
   find: (s: VmSprite) => void;
-  /** Where in the world that place on the page is, while things are put in place; null: it is not on the stage. */
-  at: (client: Point) => Point | null;
-  /** Where on the page that place in the world is, on the stage or past its edge. */
-  onPage: (p: Point) => Point;
-  /** CSS pixels for one unit of the world, while things are put in place. */
-  unit: () => number;
+  /** What the scene that is put together is looked at with. */
+  eye: () => Eye;
   following: () => boolean;
-  /** How many screens are looked at, across: 1, 2, 3 or 4. */
-  screens: () => number;
-  /** One more or one less. Nothing else zooms: not the wheel, not two fingers. */
-  setScreens: (n: number) => void;
+  /** One screen more to be looked at across, or one less, from 1 to MOST_SCREENS. Nothing else zooms: not the wheel, not two fingers. */
+  zoom: (by: 1 | -1) => void;
   /** Where in the world the pointer is, while things are put in place; null: it is not on the stage. */
   where: () => Point | null;
 }
-/** What is looked at: the middle, and how big it is next to the stage of the game. */
-interface Eye extends Point { zoom: number }
 
 const TAP_SLOP = 5;
-/** Screens across, one step at a time: enough to find what is off the stage, and never bigger than in the game. */
-export const MOST_SCREENS = 4;
 /** Units between the lines of the fine grid, and how many CSS pixels apart they must be to be drawn. It divides the usual screen both ways. */
 const FINE = 60, FINE_ROOM = 12;
 /** How long (ms) the frame of the one that was looked for is wide, or thin, and how many times. */
 const BLINK = 130, BLINKS = 6;
 
-export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing = ONLY_PLAYED): Stage {
-  const hooks = { ...game, ...editing };
-  let g = canvas.getContext("2d")!;
+export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
+  let g = (canvas as OffscreenCanvas).getContext("2d")! as Pen;
   /** Pixels of the canvas for one unit of the stage, and for one CSS pixel. */
   let scale = 1, dense = 1;
   /** By scene. None: it follows the camera of the scene. */
@@ -103,27 +91,26 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
   let eye: Eye = { x: 0, y: 0, zoom: 1 };
 
   const size = (): Size => hooks.vm().stage;
-  function resize(): void {
-    document.documentElement.style.setProperty("--ratio", String(size().width / size().height)); // the page makes room for it by this
-    const w = canvas.clientWidth;
-    if (!w) return;
-    const dpr = Math.min(3, devicePixelRatio || 1);
-    const { width, height } = size();
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.max(1, Math.round((w * dpr * height) / width));
-    scale = canvas.width / width;
-    dense = canvas.width / w;
-    draw();
+  let wide = 0, sharp = 1;
+  function room(width: number, dpr: number): void { [wide, sharp] = [width, dpr]; hooks.looked(); }
+  /** Setting its size empties a canvas, so not before there is something to draw on it. */
+  function fit(): void {
+    if (!wide) return;
+    const { width, height } = size(), w = Math.round(wide * sharp), h = Math.max(1, Math.round((wide * sharp * height) / width));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    scale = w / width;
+    dense = w / wide;
   }
 
   function draw(): void {
+    fit();
     const marks = hooks.marks();
     if (marks) paint(editorEye(), marks, hooks.present); else paint(null, null, vmHas);
   }
-  /** What the player sees, whatever is on the screen here. */
-  function drawOn(other: HTMLCanvasElement): void {
+  function drawOn(sheet: Sheet, pen: Pen): void {
     const kept = [g, scale] as const;
-    [g, scale] = [other.getContext("2d")!, other.width / size().width];
+    [g, scale] = [pen, sheet.width / size().width];
     try { paint(null, null, vmHas); } finally { [g, scale] = kept; }
   }
 
@@ -273,7 +260,7 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
 
   /** The costume as it is in the file, as big as goes into the square, in the middle of it. */
   const portrait: Portrait = (costumeId, x, y, side) => {
-    const pic = hooks.image(costumeId), k = side / Math.max(pic.naturalWidth, pic.naturalHeight), w = pic.naturalWidth * k, h = pic.naturalHeight * k;
+    const pic = hooks.image(costumeId), k = side / Math.max(pic.width, pic.height), w = pic.width * k, h = pic.height * k;
     const smooth = enlarged(pic, k * Math.abs(g.getTransform().a));
     g.save();
     g.imageSmoothingEnabled = smooth !== null;
@@ -313,140 +300,119 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
 
   // ---- pointer ---------------------------------------------------------------------------------------
 
-  /** On the stage, from its middle, y up; at its edge when the pointer is past it. */
-  const local = (e: MouseEvent): Point => inside({ x: e.clientX, y: e.clientY });
-  const inside = (client: Point): Point => {
-    const p = away(client), clamp = (v: number, m: number) => Math.min(m, Math.max(-m, v));
+  /** On the stage, also when the pointer is past its edge. */
+  const inside = ({ on: p }: Spot): Point => {
+    const clamp = (v: number, m: number) => Math.min(m, Math.max(-m, v));
     return { x: clamp(p.x, size().width / 2), y: clamp(p.y, size().height / 2) };
   };
-  const away = (client: Point): Point => {
-    const r = canvas.getBoundingClientRect();
-    return { x: ((client.x - r.left) / r.width - 0.5) * size().width, y: (0.5 - (client.y - r.top) / r.height) * size().height };
-  };
-  const world = (p: Point): Point => { const { x, y, zoom } = editorEye(); return { x: x + p.x / zoom, y: y + p.y / zoom }; };
-  const tellGame = (e: MouseEvent): void => { const p = local(e), { mouse } = hooks.vm(); mouse.x = p.x; mouse.y = p.y; };
+  const world = (p: Point): Point => inWorld(editorEye(), p);
+  const tellGame = (at: Spot): void => { Object.assign(hooks.vm().mouse, inside(at)); };
 
-  /** What was under `from` is now under `to`. */
-  function moveEye(from: Point, to: Point): void {
-    const { x, y, zoom } = editorEye(), a = away(from), b = away(to);
+  /** What was under `a` is now under `b`. */
+  function moveEye(a: Point, b: Point): void {
+    const { x, y, zoom } = editorEye();
     eyes.set(hooks.scene(), { x: x + (a.x - b.x) / zoom, y: y + (a.y - b.y) / zoom, zoom });
     hooks.looked();
   }
 
   /** The sprite in the hand goes where the hand is, there on the stage. */
   const bring = (d: { sprite: VmSprite; dx: number; dy: number }, to: Point): void => { const p = world(to); hooks.vm().place(d.sprite, Math.round(p.x + d.dx), Math.round(p.y + d.dy)); };
+  const far = (a: Spot, b: Spot): boolean => Math.hypot(a.page.x - b.page.x, a.page.y - b.page.y) >= TAP_SLOP;
 
   /** The pointer the project holds for its mouse button. What a press is, is settled when it begins. */
   let playing: number | null = null;
-  let drag: { pointer: number; type: string; sprite: VmSprite; dx: number; dy: number; start: Point; from: Point; last: Point; moved: boolean } | null = null;
+  let drag: { pointer: number; type: string; sprite: VmSprite; dx: number; dy: number; start: Point; from: Spot; last: Spot; moved: boolean } | null = null;
   /** The pointer, or the two fingers, that move the view, and where they were last. */
-  const grips = new Map<number, Point>();
+  const grips = new Map<number, Spot>();
   let gripType = "", panning = false;
   /** Where the pointer was last while things are put in place. */
   let hover: Point | null = null;
 
   /** The middle between the fingers, or where the one pointer is. */
-  const grasp = (): Point => { const l = [...grips.values()]; return { x: l.reduce((n, q) => n + q.x, 0) / l.length, y: l.reduce((n, q) => n + q.y, 0) / l.length }; };
+  const grasp = (): Point => { const l = [...grips.values()]; return { x: l.reduce((n, q) => n + q.on.x, 0) / l.length, y: l.reduce((n, q) => n + q.on.y, 0) / l.length }; };
 
-  canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && hooks.can("moveEye")) e.preventDefault(); }); // the browser would scroll by itself
-  // the other buttons of the mouse in the game. Not by pointerdown: that is not said again while one button is held
-  canvas.addEventListener("mousedown", (e) => {
-    if (!hooks.can("playPointer") || (e.button !== 1 && e.button !== 2)) return;
-    e.preventDefault();
-    tellGame(e);
-    const vm = hooks.vm(), s = vm.spriteUnderPointer();
-    if (s) vm.clickSprite(s, e.button === 1 ? "middle" : "right");
-  });
-  canvas.addEventListener("contextmenu", (e) => { if (hooks.can("playPointer")) e.preventDefault(); });
-  canvas.addEventListener("pointerdown", (e) => {
-    const at = { x: e.clientX, y: e.clientY }, vm = hooks.vm(), mouse = e.pointerType === "mouse";
-    if (playing !== null || (mouse && e.button > 1)) return;
+  function down({ id, type, button, at }: Touch): void {
+    const vm = hooks.vm(), mouse = type === "mouse";
+    if (playing !== null) return;
     if (hooks.can("playPointer")) {
-      if (drag || grips.size || (mouse && e.button !== 0)) return;
-      e.preventDefault();
-      canvas.setPointerCapture(e.pointerId);
-      playing = e.pointerId;
-      tellGame(e);
+      if (drag || grips.size) return;
+      playing = id;
+      tellGame(at);
       vm.mouseDown();
-      const p = local(e), over = [...answers].reverse().find(({ eye: e, box: q }) => { if (!q) return true; const x = e.x + p.x / e.zoom - q.x, y = -e.y - p.y / e.zoom - q.y; return x >= 0 && x <= q.w && y >= 0 && y <= q.h; });
+      const p = inside(at), over = [...answers].reverse().find(({ eye: e, box: q }) => { if (!q) return true; const x = e.x + p.x / e.zoom - q.x, y = -e.y - p.y / e.zoom - q.y; return x >= 0 && x <= q.w && y >= 0 && y <= q.h; });
       if (over && vm.clickBubble(over.sprite)) return;
       const s = vm.spriteUnderPointer();
       if (s) vm.clickSprite(s);
       return;
     }
     if (drag || grips.size) { // a second finger: from now on the two of them move the view
-      if (e.pointerType !== "touch" || (drag?.type ?? gripType) !== "touch" || grips.size > 1 || !hooks.can("moveEye")) return;
-      if (drag) { grips.set(drag.pointer, drag.last); gripType = "touch"; if (drag.moved) { bring(drag, inside(drag.last)); hooks.overBox(drag.sprite, null); hooks.moved(true); } drag = null; }
+      if (type !== "touch" || (drag?.type ?? gripType) !== "touch" || grips.size > 1 || !hooks.can("moveEye")) return;
+      if (drag) { grips.set(drag.pointer, drag.last); gripType = "touch"; if (drag.moved) { bring(drag, inside(drag.last)); hooks.carried(null); hooks.moved(); } drag = null; }
       panning = true;
     }
-    e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
-    hover = local(e);
+    hover = inside(at);
     hooks.looked();
-    const p = world(hover), s = grips.size || (mouse && e.button === 1) ? null : vm.spriteAt(p.x, p.y, hooks.present);
-    if (s && hooks.can("dragSprite")) drag = { pointer: e.pointerId, type: e.pointerType, sprite: s, dx: s.x - p.x, dy: s.y - p.y, start: { x: s.x, y: s.y }, from: at, last: at, moved: false };
-    else if (hooks.can("moveEye")) { grips.set(e.pointerId, at); gripType = e.pointerType; }
-  });
-  canvas.addEventListener("pointermove", (e) => {
-    if (hooks.can("playPointer")) { if (playing === null || playing === e.pointerId) tellGame(e); return; }
-    const at = { x: e.clientX, y: e.clientY };
-    if (drag ? drag.pointer === e.pointerId : !grips.size || grips.has(e.pointerId)) { hover = local(e); hooks.looked(); }
-    if (drag?.pointer === e.pointerId) {
+    const p = world(hover), s = grips.size || (mouse && button === 1) ? null : vm.spriteAt(p.x, p.y, hooks.present);
+    if (s && hooks.can("dragSprite")) drag = { pointer: id, type, sprite: s, dx: s.x - p.x, dy: s.y - p.y, start: { x: s.x, y: s.y }, from: at, last: at, moved: false };
+    else if (hooks.can("moveEye")) { grips.set(id, at); gripType = type; }
+  }
+  function move({ id, at }: Touch): void {
+    if (hooks.can("playPointer")) { if (playing === null || playing === id) tellGame(at); return; }
+    if (drag ? drag.pointer === id : !grips.size || grips.has(id)) { hover = inside(at); hooks.looked(); }
+    if (drag?.pointer === id) {
       drag.last = at;
-      if (!drag.moved && Math.hypot(at.x - drag.from.x, at.y - drag.from.y) < TAP_SLOP) return;
+      if (!drag.moved && !far(at, drag.from)) return;
       drag.moved = true;
-      bring(drag, away(at)); // also past the edge: only let go there does it stay on the stage
-      hooks.overBox(drag.sprite, at);
-      hooks.moved(false);
+      bring(drag, at.on); // also past the edge: only let go there does it stay on the stage
+      hooks.carried(drag.sprite);
       return;
     }
-    const last = grips.get(e.pointerId);
-    if (!last || (!panning && Math.hypot(at.x - last.x, at.y - last.y) < TAP_SLOP)) return;
+    const last = grips.get(id);
+    if (!last || (!panning && !far(at, last))) return;
     panning = true;
     const before = grasp();
-    grips.set(e.pointerId, at);
+    grips.set(id, at);
     moveEye(before, grasp());
-  });
-  const release = (e: PointerEvent): void => {
-    if (playing === e.pointerId) { playing = null; hooks.vm().mouseUp(); return; }
-    if (grips.delete(e.pointerId)) { panning &&= grips.size > 0; return; }
-    if (drag?.pointer !== e.pointerId) return;
+  }
+  /** `cut`: it was taken away, not let go. */
+  function release({ id, overBox }: Touch, cut: boolean): void {
+    if (playing === id) { playing = null; hooks.vm().mouseUp(); return; }
+    if (grips.delete(id)) { panning &&= grips.size > 0; return; }
+    if (drag?.pointer !== id) return;
     const held = drag, { sprite, moved, start, last } = held;
     drag = null;
     if (moved) {
-      const over = hooks.overBox(sprite, last);
-      hooks.overBox(sprite, null);
-      if (over && e.type === "pointerup") { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite, last); } else bring(held, inside(last));
-      hooks.moved(true);
+      hooks.carried(null);
+      if (overBox && !sprite.clone && !cut) { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite, last.page); } else bring(held, inside(last)); // a clone has no place in the box
+      hooks.moved();
     }
-    if (e.type === "pointerup") hooks.picked(sprite);
-  };
-  canvas.addEventListener("pointerup", release);
-  canvas.addEventListener("pointercancel", release);
-  canvas.addEventListener("pointerleave", () => { if (hover) { hover = null; hooks.looked(); } });
-  const screens = (): number => Math.round(1 / editorEye().zoom);
+    if (!cut) hooks.picked(sprite);
+  }
+  function touch(t: Touch): void {
+    switch (t.what) {
+      case "down": down(t); return;
+      case "move": move(t); return;
+      case "up": case "cancel": release(t, t.what === "cancel"); return;
+      case "leave": if (hover) { hover = null; hooks.looked(); } return;
+      case "click": { // the other buttons of the mouse, in the game
+        tellGame(t.at);
+        const vm = hooks.vm(), s = vm.spriteUnderPointer();
+        if (s) vm.clickSprite(s, t.button === 1 ? "middle" : "right");
+      }
+    }
+  }
   /** The middle stays where it is. */
-  function setScreens(n: number): void {
+  function zoom(by: 1 | -1): void {
+    const eye = editorEye(), n = screensOf(eye) + by;
     if (n < 1 || n > MOST_SCREENS) return;
-    eyes.set(hooks.scene(), { ...editorEye(), zoom: 1 / n });
+    eyes.set(hooks.scene(), { ...eye, zoom: 1 / n });
     hooks.looked();
   }
-
   function find(s: VmSprite): void {
     eyes.set(hooks.scene(), { x: s.x, y: s.y, zoom: editorEye().zoom });
     found = { sprite: s, since: performance.now() };
     for (let i = 0; i <= BLINKS; i++) setTimeout(hooks.looked, i * BLINK + 5);
   }
-  function at(client: Point): Point | null {
-    const p = away(client);
-    return Math.abs(p.x) <= size().width / 2 && Math.abs(p.y) <= size().height / 2 ? world(p) : null;
-  }
 
-  function onPage(p: Point): Point {
-    const r = canvas.getBoundingClientRect(), { x, y, zoom } = editorEye();
-    return { x: r.left + (((p.x - x) * zoom) / size().width + 0.5) * r.width, y: r.top + (0.5 - ((p.y - y) * zoom) / size().height) * r.height };
-  }
-
-  return { draw, drawOn, resize, find, at, onPage, unit: () => (canvas.clientWidth / size().width) * editorEye().zoom,
-    follow: () => { eyes.delete(hooks.scene()); hooks.looked(); }, forget: () => { eyes.clear(); found = null; hooks.looked(); }, following: () => !eyes.has(hooks.scene()), screens, setScreens, where: () => (hover ? world(hover) : null) };
+  return { draw, drawOn, room, touch, find, zoom, eye: editorEye, follow: () => { eyes.delete(hooks.scene()); hooks.looked(); }, following: () => !eyes.has(hooks.scene()), where: () => (hover ? world(hover) : null) };
 }

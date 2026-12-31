@@ -1,6 +1,7 @@
 // How a sprite is shown beyond its pose: see-through, brighter, in other colours, and the short emphases. Only what is seen: where it is and what it touches stays.
 // The colours are worked out as in WeebPaint (src/backend/filters/hsb-kernel.ts there, its linear saturation), not by turning HSV as Scratch does: brightness is a
 // factor up to twice as bright and from there on goes to white, saturation goes towards or away from the luminance, and turning the hue keeps the luminance. created 2026-12-30 by Claude Code
+import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 
 /** All 0: as the costume is. The last four move the pixels about within the picture and mean what they mean in Scratch: pixelate, tenths of a unit that a square is wide;
     mosaic, one more copy each way for every 10; whirl, degrees that the middle is turned; fisheye, -100 or more, the middle swollen or, below 0, shrunk. stretch: see tallOf. */
@@ -95,21 +96,21 @@ export function emphasisAt(how: Emphasis, t: number): Offset {
   }
 }
 
-export type Picture = HTMLImageElement | HTMLCanvasElement;
+export type Picture = ImageBitmap | Sheet;
 /** So many of one picture are kept: a colour that goes round and round is worked out once for each step it stops at, up to here. */
 const KEPT = 24;
-const made = new WeakMap<Picture, Map<string, HTMLCanvasElement>>();
-function kept(pic: HTMLImageElement, key: string, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void): Picture {
-  const w = pic.naturalWidth, h = pic.naturalHeight;
+const made = new WeakMap<Picture, Map<string, Sheet>>();
+function kept(pic: ImageBitmap, key: string, paint: (g: Pen, w: number, h: number) => void): Picture {
+  const w = pic.width, h = pic.height;
   if (!w || !h) return pic;
   let all = made.get(pic);
   if (!all) made.set(pic, all = new Map());
   let it = all.get(key);
   if (!it) {
-    it = Object.assign(document.createElement("canvas"), { width: w, height: h });
-    const g = it.getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(pic, 0, 0);
-    paint(g, w, h);
+    const { sheet, pen } = newSheet(w, h, { willReadFrequently: true });
+    pen.drawImage(pic, 0, 0);
+    paint(pen, w, h);
+    it = sheet;
     if (all.size >= KEPT) all.delete(all.keys().next().value!);
   } else all.delete(key); // to the end: the one that goes is the one that was not used for longest
   all.set(key, it);
@@ -117,7 +118,7 @@ function kept(pic: HTMLImageElement, key: string, paint: (g: CanvasRenderingCont
 }
 /** The picture with this look, all but how see-through it is; itself when there is nothing to change. Whole numbers are enough to see by.
     `unit`: how many of its pixels are one unit at size 100. `white`: all of it white, as see-through as it is. */
-export function dressed(pic: HTMLImageElement, look: Look, unit: number, white = false): Picture {
+export function dressed(pic: ImageBitmap, look: Look, unit: number, white = false): Picture {
   const [brightness, saturation, hue] = white ? [0, 0, 0] : [Math.round(look.brightness), Math.round(look.saturation), turn(look.hue)];
   const shape: Shape = { pixelate: Math.round(look.pixelate), mosaic: Math.round(look.mosaic / 10) * 10, whirl: Math.round(look.whirl), fisheye: Math.round(look.fisheye) };
   const colours = brightness || saturation || hue, moved = shape.pixelate || shape.mosaic || shape.whirl || shape.fisheye;

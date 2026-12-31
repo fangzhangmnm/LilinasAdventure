@@ -34,7 +34,7 @@ type Scope = Blockly.BlockSvg & {
   shape: ScopeShape;
   trace: Trace;
   /** Whose values are in the trace, and how many frames a second there were. */
-  of?: object;
+  of?: string;
   rate?: number;
 };
 const scopesOf = (ws: Blockly.Workspace): Scope[] => (ws.getBlocksByType(SCOPE, false) as Scope[]).filter((b) => !b.isInsertionMarker());
@@ -283,8 +283,17 @@ export function paintScopes(ws: Blockly.WorkspaceSvg): void { if (!ws.isDragging
 /** The game begins: they draw from the left. It was stopped: what they have stands still, to be looked at. */
 export function playScopes(ws: Blockly.WorkspaceSvg, on: boolean): void { for (const b of scopesOf(ws)) { if (on) b.trace.run(); else if (usedOf(b).length) b.trace.hold(); paint(b); } }
 
-/** One frame of the game went by. `who`: whose values they are; those of another one are not drawn on with them. `read`: what is in a socket right now; null: nothing. */
-export function feedScopes(ws: Blockly.WorkspaceSvg, who: object, rate: number, read: (block: string, input: string) => Value | null): void {
+/** The sockets of those that draw on, which are to be read after every frame of the game. */
+export const scopeReads = (ws: Blockly.WorkspaceSvg): [block: string, input: string][] => scopesOf(ws).filter((b) => !b.trace.held).flatMap((b) => {
+  const used = usedOf(b).map((c) => CHANNEL + c);
+  return [...used, ...(used.length && b.getInputTargetBlock(STEP) ? [STEP] : [])].map((input): [string, string] => [b.id, input]);
+});
+/** Frames of the game went by. `who`: whose values they are; those of another one are not drawn on with them. `rows`: for each frame what was in the sockets `of`, in that order; null: nothing. */
+export function feedScopes(ws: Blockly.WorkspaceSvg, who: string, rate: number, of: readonly (readonly [block: string, input: string])[], rows: readonly (readonly (Value | null)[])[]): void {
+  const at = new Map(of.map(([block, input], i) => [`${block} ${input}`, i]));
+  for (const row of rows) feed(ws, who, rate, (block, input) => row[at.get(`${block} ${input}`) ?? -1] ?? null);
+}
+function feed(ws: Blockly.WorkspaceSvg, who: string, rate: number, read: (block: string, input: string) => Value | null): void {
   for (const b of scopesOf(ws)) {
     if (b.trace.held) continue;
     if (b.of !== who || b.rate !== rate) { b.trace.clear(); b.of = who; b.rate = rate; }

@@ -1,6 +1,6 @@
 import type { Diagnostic } from "./diagnostics.ts";
 import { type Bounds, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
-import { type Anchor, type BlockState, type Project, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
+import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
 import { type Emphasis, type Look } from "./looks.ts";
 import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
@@ -191,7 +191,13 @@ export declare class Vm {
     /** By scene: what stands on its page, the latest last. */
     private readonly pages;
     /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
-    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes" | "stage">>, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "stage">> & {
+        sounds: readonly Pick<Sound, "id" | "name">[];
+        costumes?: readonly {
+            id: string;
+            name: string;
+        }[];
+    }, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;

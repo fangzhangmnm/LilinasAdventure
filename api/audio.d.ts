@@ -9,7 +9,8 @@ export declare function listenIn(): Promise<{
 export declare function wakeOnPress(): void;
 /** Throws when this device cannot read it. */
 export declare function decode(s: Pick<Sound, "data">): Promise<AudioBuffer>;
-export declare function play(buffer: AudioBuffer, tone: Tone, loop?: boolean): Voice;
+/** `ended`: it was played to its end. Not said when it was stopped. */
+export declare function play(buffer: AudioBuffer, tone: Tone, loop?: boolean, ended?: () => void): Voice;
 /** The file as it is, ready for the project. Throws when this device cannot read it. */
 export declare function fromAudioFile(file: File): Promise<{
     sound: Sound;
