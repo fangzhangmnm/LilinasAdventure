@@ -12,6 +12,8 @@ import type { BlockState } from "./project.ts";
 import { canInline, canOpenCall, canWrap, inlineProcedure, isUnit, makeDo, makeMessage, makeProcedure, movable } from "./procedure-swap.ts";
 import { freshCopy, numbersOn } from "./sum-blocks.ts";
 import { T } from "./strings.ts";
+import { isTable, shareScale } from "./table-blocks.ts";
+import type { Table } from "./table-look.ts";
 
 /** Blocks that hang together, from the top one down. */
 type Run = Block[];
@@ -256,6 +258,13 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
   }));
   // what is lit; or, as in duplicating, a block and what is below it; a "do" by itself
   const chosen = (s: Blockly.ContextMenuRegistry.Scope): Run | null => (!s.block ? null : amongLit(s) ? one() : movable(about(s.block as Block)));
+  /** The tables among what is lit, wherever they are in it. */
+  const litTables = (s: Blockly.ContextMenuRegistry.Scope): Table[] => (amongLit(s) ? [...new Set([...lit].flatMap((b) => b.getDescendants(true)))].filter(isTable) : []);
+  menu.register({
+    id: "la_share_scale", weight: 0.43, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: (s) => T.scaleShare(litTables(s).length),
+    preconditionFn: (s) => (litTables(s).length > 1 ? "enabled" : "hidden"),
+    callback: (s) => shareScale(litTables(s)),
+  });
   menu.register({
     id: "la_make_do", weight: 1.4, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.makeDo,
     preconditionFn: (s) => { const run = chosen(s); return run && canWrap(run) ? "enabled" : "hidden"; },

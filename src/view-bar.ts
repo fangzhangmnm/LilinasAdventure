@@ -56,7 +56,7 @@ export function stayInside(box: HTMLElement): void {
 let own: { box: HTMLElement; off: AbortController } | null = null;
 export function closeBar(): void { own?.off.abort(); own?.box.remove(); own = null; }
 /** One in a window of its own, until something else is pressed. `below`: what else is in it. */
-export function openBar(bar: Bar, near: DOMRect, ...below: HTMLElement[]): void {
+export function openBar(bar: Pick<Bar, "box">, near: DOMRect, ...below: HTMLElement[]): void {
   closeBar();
   const box = el("div", "value-panel axes-window"), off = new AbortController();
   box.setAttribute("role", "dialog"); box.setAttribute("aria-label", T.lookPlaces);

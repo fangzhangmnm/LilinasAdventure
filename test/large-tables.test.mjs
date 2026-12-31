@@ -3,11 +3,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
-import { NO_NUMBER, colourOf } from "../src/tensor-colours.ts";
+import { NO_NUMBER, colourOf, polarOf, scaled } from "../src/tensor-colours.ts";
 import { DOTS, NUMBERS, frameAt, frameOf, framedRound, goTo, inFrame, moved, partIn, partOf, placeAt, rowAndColumn, turned, viewOf, withRole, wordsIn, wordsOf } from "../src/tensor-view.ts";
 import { Tensor } from "../src/tensor/tensor.ts";
 import { at, complex, flat, isEqual, nested, permute, shapeOf, tabulate } from "../src/tensor/index.ts";
 import { takenFrom } from "../src/value-panel.ts";
+import { readingOf } from "../src/value-sheet.ts";
 import { shortText } from "../src/number-text.ts";
 import { exactElement, shortElement, textOf } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
@@ -172,6 +173,26 @@ test("2 × 2 × 2 × 2, page by page, is all of it once", () => {
 test("colours: 0 is white, the largest is full, the hue is the phase, and what is no number is grey", () => {
   assert.deepEqual([colourOf(1, 0, 1), colourOf(-1, 0, 1), colourOf(0, 0, 1), colourOf(0, 0, 0)], [[255, 0, 0], [0, 255, 255], [255, 255, 255], [255, 255, 255]]);
   assert.deepEqual(colourOf(NaN, 0, 1), NO_NUMBER); assert.deepEqual(colourOf(2, 0, 4), [255, 128, 128]);
+});
+
+/** Hue in degrees and saturation, with full value, as every textbook has it: by sixths of a turn. */
+function hsv(h, s) {
+  const c = s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = 1 - c, [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h / 60) % 6];
+  return [r, g, b].map((v) => 255 * (v + m));
+}
+test("colours: the angle is the hue and the size the saturation, linear or by powers of ten, as HSV has it", () => {
+  for (const decades of [0, 1, 4, 8]) for (const size of [1, 0.5, 0.01, 1e-4, 3]) for (let h = 0; h < 360; h += 7) {
+    const [x, y] = [size * Math.cos((h * Math.PI) / 180), size * Math.sin((h * Math.PI) / 180)], r = Math.min(1, size), want = hsv(h, decades ? Math.log10(1 + (10 ** decades - 1) * r) / decades : r);
+    colourOf(x, y, 1, decades).forEach((v, k) => assert.ok(Math.abs(v - want[k]) <= 0.5 + 1e-6, `${decades} ${size} ${h}: ${v} ${want[k]}`));
+  }
+  assert.ok(Math.abs(scaled(0.01, 4) - 0.501) < 5e-4); assert.deepEqual([scaled(0, 4), scaled(1, 4), scaled(0.3, 0)], [0, 1, 0.3]);
+  assert.deepEqual(colourOf(0, 0, 0, 4), [255, 255, 255]); assert.deepEqual(colourOf(100, 0, 1, 4), [255, 0, 0]);
+});
+
+test("the size and the angle: a quarter each, and 0 has none", () => {
+  assert.deepEqual([[2, 0], [0, 2], [-2, 0], [0, -2], [-2, -0]].map(([x, y]) => polarOf(x, y)), [0, 90, 180, 270, 180].map((angle) => ({ size: 2, angle })));
+  assert.deepEqual(polarOf(0, 0), { size: 0, angle: null }); assert.equal(polarOf(NaN, 0), null);
+  assert.equal(readingOf([0, 1], complex(1, -1e-20), true).endsWith("0°"), true); assert.equal(readingOf([0, 1], -2, false), "[0, 1] = −2");
 });
 
 test("the values by themselves: all of a small one, and of a large one what is different from most of it", () => {

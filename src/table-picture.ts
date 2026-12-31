@@ -3,7 +3,9 @@
 // What the owner chose: ai-docs/workorders/pixels.md; the colours of numbers: tensor-colours.ts. created 2026-12-31 by Claude Code
 import { type CostumeMask, makeMask, opaqueIn, usualUnits } from "./geometry.ts";
 import { type Real, type Shape, type Value, copied, generated, im, isComplex, largest, re, shapeOf } from "./tensor/index.ts";
-import { colourOf } from "./tensor-colours.ts";
+import { colourOf, scaled } from "./tensor-colours.ts";
+
+export { scaled };
 
 /** RGBA, row by row. */
 export interface Dots { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer> }
@@ -22,8 +24,6 @@ export function pictureSize(shape: Shape): { width: number; height: number; part
   if (!height || !width || shape.length > 3) return null;
   return parts === undefined ? { width, height, parts: 0 } : parts === 3 || parts === 4 ? { width, height, parts } : null;
 }
-/** 0 to 1, to 0 to 1. */
-export const scaled = (r: number, decades: number): number => (decades ? Math.log10(1 + (10 ** decades - 1) * r) / decades : r);
 const within = (x: number): number => Math.min(1, Math.max(0, x));
 
 export function dotsOf(table: Value, { colours, decades, most }: How): Dots {
@@ -52,8 +52,7 @@ export function dotsOf(table: Value, { colours, decades, most }: How): Dots {
     for (let i = 0; i < x.length; i++) {
       const a = x[i]!, b = y ? y[i]! : 0;
       if (Number.isNaN(a) || Number.isNaN(b)) continue;
-      const r = decades && top > 0 ? Math.min(1, Math.hypot(a, b) / top) : 0, k = r > 0 && r < 1 ? scaled(r, decades) / r : 1; // the angle stays
-      data.set(colourOf(a * k, b * k, top), 4 * i);
+      data.set(colourOf(a, b, top, decades), 4 * i);
       data[4 * i + 3] = 255;
     }
   }

@@ -6,11 +6,12 @@
 import { el } from "./dialogs.ts";
 import { MOST_AXES, MOST_PLACES, elementName, placesOfShape } from "./project.ts";
 import { T } from "./strings.ts";
-import { dotsOf } from "./tensor-colours.ts";
+import { type Scale, dotsOf } from "./tensor-colours.ts";
 import { goTo, inFrame, moved, viewOf, wordsIn } from "./tensor-view.ts";
+import { scaleBar } from "./scale-bar.ts";
 import { type Scalar, at as elementAt, flat, isComplex, largest, shapeOf } from "./tensor/index.ts";
-import { type Many, elementText, exactElement, sizeText, typedElement } from "./values.ts";
-import { createSheet } from "./value-sheet.ts";
+import { type Many, sizeText, typedElement } from "./values.ts";
+import { createSheet, readingOf } from "./value-sheet.ts";
 import { type Bar, closeBar, openBar, setNear, stayInside, viewBar } from "./view-bar.ts";
 
 /** As many numbers can be put into a table by hand or taken into one: each of them is a block. */
@@ -50,13 +51,18 @@ export function takenFrom(value: Many): Taken | null {
 
 /** Room for the numbers, whatever else is in the window. */
 const room = (): { width: number; height: number } => ({ width: Math.min(700, innerWidth - 46), height: Math.max(130, Math.min(470, innerHeight - 270)) });
+/** How sizes become colours, for every result that is looked at from now on: one that is held stays the same from one result to the next, so that they can be compared. */
+let scale: Scale = { decades: 0, lock: null };
+/** As large as a dot can be made. */
+const LARGEST_DOT = 48;
 export function showValue({ value, says, still, source, take }: Shown, near: DOMRect): void {
   closePanel();
   const shape = shapeOf(value), box = el("div", "value-panel"), when = says(new Date().toLocaleTimeString([], { hourCycle: "h23" }));
   box.setAttribute("role", "dialog"); box.setAttribute("aria-label", T.resultTitle);
   const button = (text: string, cls: string, run: () => void, title = ""): HTMLButtonElement => { const b = el("button", `btn ${cls}`, text); b.type = "button"; if (title) { b.title = title; b.setAttribute("aria-label", title); } b.addEventListener("click", run); return b; };
-  let view = viewOf(shape), pixels = false, most: number | null = null, picked = false;
-  const sheet = createSheet(value, room, { pick: (at) => { const same = picked && String(at) === String(view.at); view = goTo(view, shape, at); picked = !same; draw(true); }, turn, slid: tell, dots: (part) => dotsOf(part, most ??= largest(value)) });
+  let view = viewOf(shape), pixels = false, largestOf: number | null = null, dot: number | null = null, picked = false;
+  const most = (): number => scale.lock ?? (largestOf ??= largest(value));
+  const sheet = createSheet(value, room, { pick: (at) => { const same = picked && String(at) === String(view.at); view = goTo(view, shape, at); picked = !same; draw(true); }, turn, slid: tell, dots: (part) => dotsOf(part, most(), scale.decades) });
 
   // what it is, and how it is looked at
   const head = el("div", "value-head"), stale = el("span", "value-stale", T.resultStale), looks = el("span", "value-looks"), asNumbers = button(T.lookNumbers, "", () => { pixels = false; draw(true); }), asPixels = button(T.lookPixels, "", () => { pixels = true; draw(true); });
@@ -79,7 +85,12 @@ export function showValue({ value, says, still, source, take }: Shown, near: DOM
   map.addEventListener("pointermove", (e) => { if (map.hasPointerCapture(e.pointerId)) toMap(e); });
 
   // what can be done with it, and what is in the place that was picked
-  const scale = el("p", "value-scale"), row = el("div", "value-row"), said = el("p", "value-said");
+  const tones = el("div", "value-scale"), zoom = el("span", "scale-kind"), larger = button("＋", "zoom-more", () => { dot = Math.min(LARGEST_DOT, 2 * sheet.dot()); draw(true); }, T.zoomMore);
+  const smaller = button("−", "zoom-less", () => { const d = Math.floor(sheet.dot() / 2); dot = d > sheet.fit() ? d : null; draw(true); }, T.zoomLess);
+  zoom.append(el("span", "scale-many", T.zoomWord), smaller, larger);
+  const tone = scaleBar(() => ({ ...scale, most: pixels ? most() : 0 }), (to) => { scale = to; draw(false); }, [zoom]);
+  tones.append(tone.box);
+  const row = el("div", "value-row"), said = el("p", "value-said");
   row.append(button(T.resultSource, "", () => { const got = source(picked ? view.at : null); if (got !== "found") said.textContent = got === "whole" ? T.resultNoSource : T.resultGone; }),
     button(T.resultTake, "", () => { const taken = takenFrom(value); if (taken) take(taken); else said.textContent = T.resultCannotTake(MOST_TAKEN); }));
 
@@ -94,22 +105,22 @@ export function showValue({ value, says, still, source, take }: Shown, near: DOM
     which.textContent = wordsIn(view, shape, sheet.frame());
     home.disabled = !picked || inFrame(view, sheet.frame());
     if (view.page !== null) { back.disabled = view.at[view.page] === 0; on.disabled = view.at[view.page] === shape[view.page]! - 1; }
-    said.textContent = picked ? T.resultAt(view.at.join(", "), exactElement(elementAt(value, view.at)).replaceAll("-", "−")) : when;
+    said.textContent = picked ? readingOf(view.at, elementAt(value, view.at), pixels) : when;
     said.classList.toggle("on", picked);
   }
   function draw(to: boolean): void {
-    sheet.draw({ view, picked, pixels }, to && picked);
-    where.hidden &&= !pages && sheet.whole(); // once there it stays, so that nothing moves when one goes from the numbers to the picture
-    map.hidden &&= sheet.whole();
+    sheet.draw({ view, picked, pixels, dot }, to && picked);
+    where.hidden &&= !pages && sheet.whole() && !(pixels && sheet.zooms()); // once there it stays, so that nothing moves when one goes from the numbers to the picture
+    map.hidden &&= sheet.whole() && !(pixels && sheet.zooms());
     for (const [b, yes] of [[asNumbers, !pixels], [asPixels, pixels]] as const) { b.classList.toggle("on", yes); b.setAttribute("aria-pressed", String(yes)); }
-    scale.hidden = !pixels;
-    if (pixels) scale.textContent = T.lookScale(elementText(most!));
+    tones.hidden = !pixels;
+    if (pixels) { tone.show(); smaller.disabled = dot === null; larger.disabled = !sheet.zooms() || sheet.dot() >= LARGEST_DOT; }
     tell();
     if (box.isConnected) stayInside(box);
   }
   where.hidden = map.hidden = true;
   draw(false);
-  box.append(head, where, sheet.box, scale, row, said);
+  box.append(head, where, sheet.box, tones, row, said);
   document.body.append(box);
   setNear(box, near);
   open = { box, stale, still };

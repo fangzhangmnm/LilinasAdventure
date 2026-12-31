@@ -406,7 +406,18 @@ body.scripts #code { grid-row: 1; }
 .value-dots { position: relative; border: 1px solid var(--line); cursor: crosshair; box-sizing: content-box; }
 .value-dots canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .value-mark { position: absolute; box-sizing: border-box; border: 2px solid #111; outline: 1.5px solid #fff; pointer-events: none; }
-.value-scale { margin: 0 0 6px; color: #6b7180; }
+.value-scale { margin: 0 0 8px; }
+/* the scale of the colours: scale-bar.ts */
+.scale-bar { display: grid; gap: 6px; }
+.scale-row { display: flex; align-items: center; gap: 14px; }
+.scale-kind { display: inline-flex; align-items: center; gap: 3px; }
+.scale-kind .btn.on { background: #e7f1fb; color: #14548f; }
+.scale-less, .scale-more, .zoom-less, .zoom-more { min-width: 34px; }
+.scale-many { color: #6b7180; min-width: 68px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.zoom-less, .scale-kind > .scale-many:first-child { min-width: 34px; }
+.scale-key { display: inline-flex; gap: 10px; color: #293853; }
+.scale-key > span { display: inline-flex; align-items: center; gap: 4px; }
+.scale-key i { width: 12px; height: 12px; border: 1px solid #c9cfda; border-radius: 3px; }
 .value-row { display: flex; gap: 6px; }
 /* it may take another line, and there is nothing below it that would move */
 .value-said { margin: 6px 0 0; color: #6b7180; overflow-wrap: anywhere; width: 0; min-width: 100%; font-variant-numeric: tabular-nums; }

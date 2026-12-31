@@ -6,10 +6,13 @@
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word, finish, row } from "./boxes.ts";
 import { FILL, elementName } from "./project.ts";
+import type { Scale } from "./tensor-colours.ts";
 import { NUMBERS, type View, frameOf, placesSeen } from "./tensor-view.ts";
 
 /** `picked`: a place was gone to, and is marked. */
-export type Table = Blockly.BlockSvg & { shape: readonly number[]; view: View; pixels: boolean; folded: boolean; picked: boolean };
+export type Table = Blockly.BlockSvg & { shape: readonly number[]; view: View; pixels: boolean; folded: boolean; picked: boolean; scale: Shared };
+/** The scale of the colours, and all the tables that have it together. */
+export interface Shared { now: Scale; of: Set<Table> }
 export const HEAD = "HEAD", PAGE = "PAGE", PICTURE = "PICTURE";
 const Types = Blockly.blockRendering.Types;
 
@@ -49,7 +52,7 @@ function gridOf(b: Table, { sockets, words }: ReturnType<typeof sorted>, signs: 
     return { w, up, down, put: (x, axis) => { inside.put(x + m.side, axis); signs.lines += side(x + 3, axis, m.turn) + side(x + w - 3, axis, -m.turn); } };
   };
   if (b.folded) return edge(shown(words.get(HEAD)![0]!));
-  if (b.pixels) { const [picture, said] = words.get(PICTURE)!, dots = edge(shown(picture!)); return m === GROUND ? { ...above(dots, shown(said!), 6) } : dots; }
+  if (b.pixels) { const [picture, tone, said] = words.get(PICTURE)!, dots = edge(shown(picture!)); return m === GROUND ? above(above(dots, shown(tone!), 6), shown(said!), 6) : dots; }
   const at = placesSeen(b.view, b.shape, NUMBERS), { rows, columns } = frameOf(b.view, b.shape, NUMBERS);
   const boxes = at.map((q): Box => {
     const name = elementName(q), socket = sockets.get(name)!, blank = words.get(name)?.[0];

@@ -6,11 +6,13 @@ import { el } from "./dialogs.ts";
 import { FAMILY } from "./formula-rules.ts";
 import { T } from "./strings.ts";
 import { type Frame, type View, frameAt, framedRound, inFrame, partIn, placeAt } from "./tensor-view.ts";
-import { type Scalar, type Value, at as elementAt, shapeOf } from "./tensor/index.ts";
+import { polarOf } from "./tensor-colours.ts";
+import { type Scalar, type Value, at as elementAt, im, re, shapeOf } from "./tensor/index.ts";
 import { type Many, elementText, exactElement, shortElement } from "./values.ts";
 
 /** `picked`: the place in the view was pressed, or gone to. */
-export interface Look { view: View; picked: boolean; pixels: boolean }
+/** `dot`: how large a dot is, null for as large as shows all of it, or as much as there can be. */
+export interface Look { view: View; picked: boolean; pixels: boolean; dot: number | null }
 export interface Doing {
   pick: (at: number[]) => void;
   /** A finger went sideways over what is all there. */
@@ -26,6 +28,11 @@ export interface Sheet {
   /** Puts the corner of the window at this row and column. */
   slideTo: (row: number, column: number) => void;
   frame: () => Frame;
+  /** How large a dot is right now, and how large when nobody makes it larger. */
+  dot: () => number;
+  fit: () => number;
+  /** There is something in making it larger: with a few numbers the dots are large as they are. */
+  zooms: () => boolean;
   /** All rows and columns are there. */
   whole: () => boolean;
 }
@@ -34,7 +41,7 @@ export interface Sheet {
 const PRINT = 16, PRINT_LINE = 22, BETWEEN = 14, BRACKETS = 22, SMALL = 14, LINE = 26, INDEX_LINE = 20;
 /** How wide the columns of a window can be: all alike, so that a number stays where it is while others come and go. They get wider when something does not fit, and never narrower. */
 const WIDTHS = [36, 48, 64, 84, 110, 140, 180, 220];
-const DOT = 40;
+const DOT = 40, LEAST_SIDE = 160;
 const pen = (): CanvasRenderingContext2D => (ruler ??= document.createElement("canvas").getContext("2d")!);
 let ruler: CanvasRenderingContext2D | undefined;
 const wide = (text: string, size: number): number => { const p = pen(); p.font = `${size}px ${FAMILY}`; return Math.ceil(p.measureText(text).width) + 1; };
@@ -48,11 +55,17 @@ function place(e: Element, text: string, at: readonly number[], on: boolean): vo
   e.replaceChildren(printed(i ? text.slice(0, -1) : text), ...(i ? [el("i", "", "i")] : []));
 }
 
+/** What a place says of itself: all its digits; in a picture also what its colour stands for. */
+export function readingOf(at: readonly number[], x: Scalar, pixels: boolean): string {
+  const said = T.resultAt(at.join(", "), printed(exactElement(x))), q = pixels ? polarOf(re(x) as number, im(x) as number) : null, angle = q?.angle == null ? null : Number(q.angle.toPrecision(4)) % 360;
+  return q ? `${said}　${T.resultPolar(elementText(q.size), angle === null ? null : String(angle))}` : said;
+}
+
 export function createSheet(value: Many, room: () => { width: number; height: number }, doing: Doing): Sheet {
   const shape = shapeOf(value), box = el("div", "value-sheet"), probe = el("div", "value-probe"), image = el("canvas", ""), mark = el("div", "value-mark"), dots = el("div", "value-dots");
   box.tabIndex = 0;
   probe.hidden = true;
-  let look: Look | null = null, frame: Frame = { top: 0, left: 0, rows: 0, columns: 0 }, cell = { width: 0, height: 0 }, column = 0, whole = true, was = "";
+  let look: Look | null = null, frame: Frame = { top: 0, left: 0, rows: 0, columns: 0 }, cell = { width: 0, height: 0 }, column = 0, fit = DOT, whole = true, was = "";
   const lengths = (v: View): [number, number] => [shape[v.row]!, v.column === null ? 1 : shape[v.column]!];
 
   /** The window as large as this, where it was or round the picked place. */
@@ -106,8 +119,17 @@ export function createSheet(value: Many, room: () => { width: number; height: nu
     });
     cell = { width: column, height: LINE };
   }
-  function pixels({ view, picked }: Look, to: boolean): void {
-    const [rows, columns] = lengths(view), { width, height } = room(), size = Math.max(1, Math.min(DOT, Math.floor(Math.min(height / rows, width / columns))));
+  function pixels({ view, picked, dot }: Look, to: boolean): void {
+    const [rows, columns] = lengths(view), most = room();
+    fit = Math.max(1, Math.min(DOT, Math.floor(Math.min(most.height / rows, most.width / columns))));
+    const size = dot ?? fit;
+    // however large the dots are, the picture has the same room, and what stands round it stays where it is
+    const [width, height] = [[columns, most.width], [rows, most.height]].map(([n, all]) => Math.min(all!, fit < DOT ? Math.max(n! * fit, LEAST_SIDE) : n! * fit)) as [number, number];
+    box.style.minWidth = `${width + 2}px`; box.style.minHeight = `${height + 2}px`;
+    if (size !== cell.width && cell.width === cell.height && frame.rows) { // larger or smaller, round the place that was picked, or round the middle
+      const n = { rows: Math.floor(height / size), columns: Math.floor(width / size) };
+      frame = picked ? framedRound(view, shape, n) : frameAt(view, shape, n, frame.top + (frame.rows - n.rows) / 2, frame.left + (frame.columns - n.columns) / 2);
+    }
     put(view, { rows: Math.floor(height / size), columns: Math.floor(width / size) }, to);
     const got = doing.dots(partIn(value, view, frame));
     image.width = got.width; image.height = got.height;
@@ -125,7 +147,10 @@ export function createSheet(value: Many, room: () => { width: number; height: nu
     probe.hidden = true;
     const kind = `${now.pixels} ${now.view.row} ${now.view.column}`, other = kind !== was;
     if (other) { was = kind; column = 0; if (!now.picked) frame = { ...frame, top: 0, left: 0 }; }
-    if (now.pixels) pixels(now, to || other && now.picked); else if (!print(now)) numbers(now, to || other && now.picked);
+    if (now.pixels) pixels(now, to || other && now.picked); else {
+      box.style.minWidth = box.style.minHeight = "";
+      if (!print(now)) numbers(now, to || other && now.picked);
+    }
     const [rows, columns] = lengths(now.view);
     whole = frame.rows === rows && frame.columns === columns;
     box.classList.toggle("slides", !whole);
@@ -153,7 +178,7 @@ export function createSheet(value: Many, room: () => { width: number; height: nu
     const at = e.pointerType === "touch" || e.buttons ? null : under(e);
     probe.hidden = !at;
     if (!at) return;
-    probe.textContent = T.resultAt(at.join(", "), printed(exactElement(elementAt(value, at) as Scalar)));
+    probe.textContent = readingOf(at, elementAt(value, at) as Scalar, look!.pixels);
     // next to the mouse; of a small matrix below all of it, where it is in front of no number
     const { offsetWidth: w, offsetHeight: h } = probe, r = box.getBoundingClientRect(), small = cell.width === 0;
     probe.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, small ? r.left + (r.width - w) / 2 : e.clientX + 14))}px`;
@@ -196,5 +221,5 @@ export function createSheet(value: Many, room: () => { width: number; height: nu
     const { view, picked } = look, [n, m] = lengths(view), i = view.at[view.row]! + (picked ? by[0] : 0), j = (view.column === null ? 0 : view.at[view.column]!) + (picked ? by[1] : 0);
     if (i >= 0 && j >= 0 && i < n && j < m) doing.pick(placeAt(view, i, j));
   });
-  return { box, draw, slideTo: slide, frame: () => frame, whole: () => whole };
+  return { box, draw, slideTo: slide, frame: () => frame, dot: () => cell.width, fit: () => fit, zooms: () => fit < DOT, whole: () => whole };
 }

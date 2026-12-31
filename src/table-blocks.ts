@@ -16,12 +16,14 @@ import { onPaper } from "./formula-look.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { type BlockState, FILL, MOST_AXES, MOST_PLACES, TABLE, elementName, inOrder, isShape, placeNamed } from "./project.ts";
 import { T } from "./strings.ts";
-import { HEAD, PAGE, PICTURE, type Table, placesOf } from "./table-look.ts";
+import { scaleBar, scaleText } from "./scale-bar.ts";
+import { HEAD, PAGE, PICTURE, type Shared, type Table, placesOf } from "./table-look.ts";
 import { type Colour, NOT_YET, colourOf } from "./tensor-colours.ts";
 import { DOTS, NUMBERS, type Reach, type View, fitted, frameOf, goTo, hasMore, onPage, placeAt, placesSeen, rowAndColumn, turned, viewOf, wordsOf } from "./tensor-view.ts";
 import { type Scalar, im, re } from "./tensor/index.ts";
 import { MOST_TAKEN } from "./value-panel.ts";
 import { elementText, readRows, sizeText, typedNumber, writtenNumber } from "./values.ts";
+import { readingOf } from "./value-sheet.ts";
 import { closeBar, openBar, viewBar } from "./view-bar.ts";
 
 type Block = Blockly.BlockSvg;
@@ -179,7 +181,7 @@ function draw(b: Table): void {
   if (!inputAt(b, HEAD)) {
     b.appendDummyInput(HEAD).appendField(new Size()).appendField(new Look()).appendField(new Fold());
     b.appendDummyInput(PAGE).appendField(new Turn(-1)).appendField(new Turn(1)).appendField(new Where());
-    b.appendDummyInput(PICTURE).appendField(new Picture()).appendField(new Said());
+    b.appendDummyInput(PICTURE).appendField(new Picture()).appendField(new Tone()).appendField(new Said());
   }
   const names = b.folded || b.pixels ? [] : placesSeen(b.view, b.shape, NUMBERS).map(elementName), seen = new Set(names), fill = inputAt(b, FILL);
   if (!keepsFill(b)) { if (fill) b.removeInput(FILL); } else if (!fill) newFill(b);
@@ -195,7 +197,11 @@ function draw(b: Table): void {
   tell(b);
 }
 /** What is written on it about what is in it. */
-function tell(b: Table): void { for (const i of b.inputList) for (const f of i.fieldRow) if (f instanceof Size || f instanceof Where || f instanceof Picture || f instanceof Look) f.tell(); }
+function tell(b: Table): void {
+  for (const i of b.inputList) for (const f of i.fieldRow) if (f instanceof Size || f instanceof Where || f instanceof Picture || f instanceof Tone || f instanceof Look) f.tell();
+  for (const q of together(b.scale)) if (q !== b && q.pixels) recolour(q); // its largest number may be the largest of them all
+}
+function recolour(b: Table): void { quietly(() => { for (const f of b.inputList.find((i) => i.name === PICTURE)?.fieldRow ?? []) if (f instanceof Picture || f instanceof Tone) f.tell(); }); void b.queueRender(); }
 function redraw(b: Table): void { quietly(() => draw(b)); void b.queueRender(); }
 /** Another part of it, or another way to look at it. Nothing is changed by it. */
 function lookAt(b: Table, v: View, picked = b.picked): void { b.view = v; b.picked = picked; redraw(b); }
@@ -262,6 +268,38 @@ function openAxes(b: Table, at: Blockly.Field): void {
   openBar(bar, new DOMRect(r.left, r.top, r.right - r.left, r.bottom - r.top), ...(filled.length ? [list] : []));
 }
 
+// ---- the scale of the colours --------------------------------------------------
+
+const alone = (b: Table): Shared => ({ now: { decades: 0, lock: null }, of: new Set([b]) });
+/** Those that are still there. */
+const together = (s: Shared): Table[] => [...s.of].filter((b) => !b.isDeadOrDying());
+const sizeOf = (x: Scalar | null): number => { const q = x === null ? 0 : Math.hypot(re(x) as number, im(x) as number); return Number.isFinite(q) ? q : 0; };
+/** The largest that was typed into it. */
+const largestIn = (b: Table): number => filledIn(b).reduce((m, { child }) => Math.max(m, sizeOf(written(child))), sizeOf(written(inputAt(b, FILL)?.connection?.targetBlock() ?? null)));
+const mostOf = (s: Shared): number => s.now.lock ?? together(s).reduce((m, b) => Math.max(m, largestIn(b)), 0);
+/** One scale for all of these, the one that the first of them has; or, for one, a scale of its own that begins as that. All are shown as pictures, for that is what it is about. */
+export function shareScale(tables: readonly Table[]): void {
+  const one: Shared = { now: tables[0]!.scale.now, of: new Set(tables) };
+  for (const b of tables) { const was = b.scale; b.scale = one; was.of.delete(b); for (const q of together(was)) recolour(q); }
+  for (const b of tables) { b.folded = false; b.pixels = true; redraw(b); }
+}
+/** Which scale it is, below the picture. Tapped, it can be changed. */
+class Tone extends Control {
+  constructor() { super("press", "", (b, at) => openScale(b as Table, at)); }
+  protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-tone"); }
+  tell(): void { const { scale } = this.getSourceBlock() as Table; this.show(scaleText({ ...scale.now, most: mostOf(scale) }, together(scale).length)); }
+}
+function openScale(b: Table, at: Blockly.Field): void {
+  const r = at.getScaledBBox(), bar = scaleBar(() => ({ ...b.scale.now, most: mostOf(b.scale) }), (to) => { b.scale.now = to; for (const q of together(b.scale)) recolour(q); }), n = together(b.scale).length, below = el("div", "view-filled");
+  if (n > 1) {
+    const part = el("button", "btn scale-part", T.scalePart);
+    part.type = "button";
+    part.addEventListener("click", () => { closeBar(); if (!b.isDeadOrDying()) shareScale([b]); });
+    below.append(el("span", "view-long", T.scaleTogether(n)), part);
+  }
+  openBar(bar, new DOMRect(r.left, r.top, r.right - r.left, r.bottom - r.top), ...(n > 1 ? [below] : []));
+}
+
 /** What was typed into it as a picture, a dot for each place. Expressions are grey: nothing is worked out here. Tapped, a place is picked, and stays that when one goes back to the numbers. */
 const WIDE = 240, DOT = 24;
 class Picture extends Blockly.Field<string> {
@@ -285,8 +323,8 @@ class Picture extends Blockly.Field<string> {
     const b = this.getSourceBlock() as Table | null;
     if (!b?.pixels || !this.image) { this.drawn = ""; return; }
     const { rows, columns, top, left } = this.frame = frameOf(b.view, b.shape, DOTS), dot = this.dot = Math.max(1, Math.min(DOT, Math.floor(WIDE / Math.max(rows, columns))));
-    const filled = filledIn(b).map(({ at, child }) => ({ at, x: written(child) })), all = written(inputAt(b, FILL)?.connection?.targetBlock() ?? null), size = (x: Scalar | null): number => { const q = x === null ? 0 : Math.hypot(re(x) as number, im(x) as number); return Number.isFinite(q) ? q : 0; };
-    const most = filled.reduce((m, q) => Math.max(m, size(q.x)), size(all)), colour = (x: Scalar | null): Colour => (x === null ? NOT_YET : colourOf(re(x) as number, im(x) as number, most));
+    const filled = filledIn(b).map(({ at, child }) => ({ at, x: written(child) })), all = written(inputAt(b, FILL)?.connection?.targetBlock() ?? null);
+    const most = mostOf(b.scale), { decades } = b.scale.now, colour = (x: Scalar | null): Colour => (x === null ? NOT_YET : colourOf(re(x) as number, im(x) as number, most, decades));
     const here = filled.filter(({ at }) => onPage(b.view, at)).map(({ at, x }) => { const [i, j] = rowAndColumn(b.view, at); return { i: i - top, j: j - left, colour: colour(x) }; }).filter(({ i, j }) => i >= 0 && j >= 0 && i < rows && j < columns);
     const key = JSON.stringify([rows, columns, dot, colour(all), here]);
     if (key !== this.drawn) {
@@ -302,7 +340,7 @@ class Picture extends Blockly.Field<string> {
     for (const [k, v] of Object.entries({ x: (j - left) * dot - off, y: (i - top) * dot - off, width: large, height: large })) this.mark!.setAttribute(k, String(v));
     this.mark!.style.display = b.picked ? "" : "none";
     this.forceRerender();
-    (this.getParentInput().fieldRow[1] as Said).show(b, childAt(b, b.view.at), [all, ...filled.map((q) => q.x)].includes(null));
+    (this.getParentInput().fieldRow[2] as Said).show(b, childAt(b, b.view.at), [all, ...filled.map((q) => q.x)].includes(null));
   }
   protected override showEditor_(e?: Event): void {
     const b = this.getSourceBlock() as Table, r = this.image!.getBoundingClientRect(), { top, left, rows, columns } = this.frame;
@@ -315,7 +353,7 @@ class Said extends Blockly.FieldLabel {
   constructor() { super(" "); }
   show(b: Table, child: Block | null, odd: boolean): void {
     const x = written(child ?? inputAt(b, FILL)?.connection?.targetBlock() ?? null);
-    this.setValue(b.picked ? T.resultAt(b.view.at.join(", "), x === null ? T.tableExpression : elementText(x)) : odd ? T.lookNotYet : `[${b.view.at.map((_, d) => (d === b.view.row || d === b.view.column ? ":" : b.view.at[d])).join(", ")}]`);
+    this.setValue(b.picked ? x === null ? T.resultAt(b.view.at.join(", "), T.tableExpression) : readingOf(b.view.at, x, true) : odd ? T.lookNotYet : `[${b.view.at.map((_, d) => (d === b.view.row || d === b.view.column ? ":" : b.view.at[d])).join(", ")}]`);
   }
 }
 
@@ -429,7 +467,7 @@ export function registerTableBlocks(): void {
     saveExtraState(this: Table) { return { shape: [...this.shape] }; },
     loadExtraState(this: Table, s: { shape: number[] }) { this.shape = [...s.shape]; this.view = fitted(this.view, this.shape); this.folded = false; redraw(this); },
   }, function (this: Table) {
-    this.shape = [2, 2]; this.view = viewOf(this.shape); this.pixels = this.folded = this.picked = false;
+    this.shape = [2, 2]; this.view = viewOf(this.shape); this.pixels = this.folded = this.picked = false; this.scale = alone(this);
     // whoever asks for the socket of a place, a file or the undo list, gets one, seen or not
     const { getInput, setConnectionTracking } = this;
     this.getInput = (name) => {

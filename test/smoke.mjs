@@ -1837,6 +1837,58 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
+  // ---- how large a number is and how deep its colour: linear or logarithmic, up to the largest or to what is held, for one table and for several ----
+  both("scales", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";
+    const one = (NUM) => ({ block: { type: "la_number", fields: { NUM } } }), p = newProject(), [lilina] = p.sprites, WS = ".blocklySvg > .blocklyWorkspace";
+    const table = (id, x, y, shape, inputs) => ({ type: "op_table", id, x, y, extraState: { shape }, inputs });
+    lilina.scripts.blocks = [table("A", 20, 20, [2, 2], { C0_0: one(1), C0_1: one("i"), C1_0: one(-1), C1_1: one("-i") }), table("B", 200, 20, [2, 3], { C0_0: one(100), C0_1: one(1), C1_2: one(-0.01) }), table("O", 400, 20, [2, 2], {}), table("P", 20, 420, [3, 16, 16], { C0_0_0: one(4), C1_2_3: one(2) })];
+    let made = 0; for (const b of walkBlocks(lilina.scripts.blocks)) b.id ??= `made${made++}`;
+    await openText(writeProject(p)); await page.waitForTimeout(900);
+    const of = (id, css) => page.locator(`${WS} [data-id="${id}"] > ${css}`), blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, before = await blocks();
+    const panel = page.locator(".value-panel:not(.axes-window)"), run = async (id) => { const r = await of(id, ".blocklyPath").first().boundingBox(); await hand.twice({ x: r.x + 3, y: r.y + 60 }); await page.waitForTimeout(600); }, said = () => panel.locator(".value-said").textContent(), press = (css) => tap(panel.locator(css)), asPixels = () => tap(panel.locator(".value-looks .btn").nth(1));
+    const answer = async (text) => { await page.locator("dialog[open] input").fill(text); await tap(page.locator("dialog[open] .btn.main")); await page.waitForTimeout(300); };
+    /** The colours of the dots, as they are in the picture. */
+    const dots = () => panel.locator("canvas").evaluate((c) => { const copy = document.createElement("canvas"); copy.width = c.width; copy.height = c.height; const g = copy.getContext("2d", { willReadFrequently: true }); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; return Array.from({ length: c.width * c.height }, (_, i) => [...d.slice(4 * i, 4 * i + 3)].join()); });
+    const pick = async (i, j, rows, columns) => { const r = await panel.locator("canvas").boundingBox(); await hand.press({ x: r.x + ((j + 0.5) / columns) * r.width, y: r.y + ((i + 0.5) / rows) * r.height }); };
+
+    // four of one size, a quarter round each: and what is read says so
+    await run("A"); await asPixels(); assert.deepEqual(await dots(), ["255,0,0", "128,255,0", "0,255,255", "128,0,255"]);
+    for (const [i, j, text] of [[0, 0, "[0, 0] = 1　模长 1　相位 0°"], [0, 1, "[0, 1] = i　模长 1　相位 90°"], [1, 0, "[1, 0] = −1　模长 1　相位 180°"], [1, 1, "[1, 1] = −i　模长 1　相位 270°"]]) { await pick(i, j, 2, 2); assert.equal(await said(), text); }
+    await page.screenshot({ path: `tmp/scales-four-${how}.png` }); await press(".value-close");
+    // nothing but 0: white, no angle, and no limit to hold
+    await run("O"); await asPixels(); assert.deepEqual(await dots(), Array(4).fill("255,255,255")); await pick(0, 0, 2, 2); assert.equal(await said(), "[0, 0] = 0　模长 0"); assert.ok(await panel.locator(".scale-hold").isDisabled()); await press(".value-close");
+    // four powers of ten: linear the small ones are white, logarithmic they are not; the numbers stay as they are, and so do the buttons
+    await run("B"); await asPixels(); { const d = await dots(); assert.deepEqual([d[0], d[1], d[5]], ["255,0,0", "255,252,252", "255,255,255"]); }
+    const places = () => panel.locator(".btn").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; })), still = await places();
+    await pick(1, 2, 2, 3); const small = await said(); assert.equal(small, "[1, 2] = −0.01　模长 0.01　相位 180°"); await press(".scale-log"); assert.match(await panel.locator(".scale-many").first().textContent(), /^4 /); { const d = await dots(); assert.deepEqual([d[0], d[1]], ["255,0,0", "255,127,127"]); assert.notEqual(d[5], "255,255,255"); } assert.equal(await said(), small); assert.deepEqual(await places(), still);
+    await page.screenshot({ path: `tmp/scales-log-${how}.png` }); await press(".scale-more"); assert.match(await panel.locator(".scale-many").first().textContent(), /^5 /); await press(".scale-less"); assert.equal((await dots())[1], "255,127,127");
+    // held: above it nothing gets deeper, and the next result has the same limit
+    await press(".scale-most"); await answer("-3"); assert.match(await panel.locator(".scale-most").textContent(), /100/); await press(".scale-most"); await answer("1"); { const d = await dots(); assert.deepEqual([d[0], d[1]], ["255,0,0", "255,0,0"]); } await pick(0, 0, 2, 3); assert.equal(await said(), "[0, 0] = 100　模长 100　相位 0°"); await press(".scale-linear"); await press(".value-close");
+    await run("P"); await asPixels(); assert.match(await panel.locator(".scale-most").textContent(), /上限 1$/); await press(".scale-hold"); assert.match(await panel.locator(".scale-most").textContent(), /上限 4$/);
+    // the scale is that of all of it, on every page, and when it is larger
+    await pick(2, 3, 16, 16); const spots = await places(); await press(".zoom-more"); await press(".zoom-more"); assert.deepEqual(await places(), spots); assert.ok((await panel.locator("canvas").evaluate((c) => c.width)) < 16); assert.match(await said(), /^\[0, 2, 3\] = 0/); await tap(panel.locator(".value-turn").nth(1)); assert.match(await said(), /^\[1, 2, 3\] = 2/); assert.ok((await dots()).includes("255,128,128")); await page.screenshot({ path: `tmp/scales-large-${how}.png` });
+    await press(".zoom-less"); await press(".zoom-less"); assert.equal(await panel.locator("canvas").evaluate((c) => c.width), 16); assert.ok(await panel.locator(".zoom-less").isDisabled()); await press(".value-close");
+
+    // on the blocks themselves: each its own, then two of them together, then apart again
+    const plain = async (id) => (await of(id, ".la-tone").textContent()).replace(/[\u00a0\u3000]/g, " ").trim();
+    /** Of what is drawn on the block: the colour in the middle of a place. */
+    const drawn = (id, i, j, rows, columns) => of(id, "g > .la-picture").evaluate(async (e, [i, j, rows, columns]) => { const img = new Image(); img.src = e.getAttribute("href"); await img.decode(); const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); return [...g.getImageData(((j + 0.5) / columns) * c.width, ((i + 0.5) / rows) * c.height, 1, 1).data].slice(0, 3).join(); }, [i, j, rows, columns]);
+    await tap(of("A", ".la-look")); await tap(of("B", ".la-look")); await page.waitForTimeout(400); assert.deepEqual([await plain("A"), await plain("B")], ["Linear · 上限 1", "Linear · 上限 100"]); assert.equal(await drawn("A", 0, 0, 2, 2), "255,0,0");
+    if (!touch) {
+      const grip = async (id) => { const r = await of(id, ".blocklyPath").first().boundingBox(); return { x: r.x + 3, y: r.y + 60 }; };
+      await page.keyboard.down("Shift"); for (const id of ["A", "B"]) await hand.press(await grip(id)); await page.keyboard.up("Shift"); const g = await grip("A"); await page.mouse.click(g.x, g.y, { button: "right" }); await page.waitForTimeout(300); await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: "共用色标" })); await page.waitForTimeout(400);
+      assert.deepEqual([await plain("A"), await plain("B")], ["Linear · 上限 100 · 2 张共用", "Linear · 上限 100 · 2 张共用"]); assert.equal(await drawn("A", 0, 0, 2, 2), "255,252,252"); await page.keyboard.press("Escape"); await page.screenshot({ path: "tmp/scales-shared.png" });
+      const bar = page.locator(".axes-window"); await tap(of("A", ".la-tone")); await tap(bar.locator(".scale-log")); assert.equal(await plain("B"), "Log 4 · 上限 100 · 2 张共用"); assert.equal(await drawn("A", 0, 0, 2, 2), "255,127,127"); await page.screenshot({ path: "tmp/scales-window.png" });
+      await tap(bar.locator(".scale-hold")); assert.equal(await plain("B"), "Log 4 · 锁定 100 · 2 张共用"); await tap(bar.locator(".scale-hold")); await tap(bar.locator(".scale-part")); assert.deepEqual([await plain("A"), await plain("B")], ["Log 4 · 上限 1", "Log 4 · 上限 100"]); assert.equal(await drawn("A", 0, 0, 2, 2), "255,0,0");
+    }
+    assert.deepEqual(await blocks(), before, "to look at them another way changes nothing in the project");
+    // the example: right is red, up is i, and the further out the deeper
+    await openText(await readFile(new URL("../experiments/tables/scales.json", import.meta.url), "utf8")); await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(900); { const r = await page.locator(`${WS} .op_tabulate > .blocklyPath`).first().boundingBox(); await hand.twice({ x: r.x + 4, y: r.y + 8 }); } await page.waitForTimeout(500); await asPixels(); await press(".scale-hold"); { const d = await dots(), at = (i, j) => d[37 * i + j]; assert.equal(d.length, 37 * 37); assert.equal(at(18, 18), "255,255,255"); const [r, g, q] = at(18, 36).split(",").map(Number); assert.ok(r === 255 && g === q && g < 255); const [r2, g2] = at(0, 18).split(",").map(Number); assert.ok(g2 === 255 && r2 < 255); } await page.screenshot({ path: `tmp/scales-example-${how}.png` }); await press(".value-close");
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
   // ---- large tables, tables that are worked out, one place of a table ----
   both("tensors", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";
