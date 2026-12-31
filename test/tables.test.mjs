@@ -134,7 +134,7 @@ test("what came from another thread is a table again", () => {
 
 // ---- the file ----------------------------------------------------------------------------------------
 
-const file = (blocks, value = 0) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 1, shapes: [] }], sounds: [], variables: [{ ...M, value }], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([imported, ...blocks])) });
+const file = (blocks, value = 0) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes: [{ id: "c", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 1, shapes: [] }], sounds: [], variables: [{ ...M, value }], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([imported, ...blocks])) });
 const again = (p) => parseProject(writeProject(p), null);
 
 test("a variable with a table or a complex number in it is saved and opened as what it was", () => {

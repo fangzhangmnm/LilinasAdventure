@@ -7,6 +7,7 @@ import type { Vm, VmSprite } from "./vm.ts";
 export interface StageHooks {
     vm: () => Vm;
     image: (costumeId: string) => ImageBitmap;
+    pixelated: (costumeId: string) => boolean;
     /** What to call a variable in its readout. */
     label: (v: Variable) => string;
     /** What to call whoever says something; nothing: it is told, by a scene. */

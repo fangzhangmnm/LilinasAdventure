@@ -25,8 +25,8 @@ export const freshHolder = (kind: "scene" | "app", name: string, costume: Costum
 
 /** The costume of a sprite without a picture, as in Scratch: one see-through pixel. Nothing can touch it or press it. */
 export const blankCostume = (name: string): Costume => ({
-  id: crypto.randomUUID(), name, unitsPerPixel: 1, shapes: [],
-  png: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==",
+  id: crypto.randomUUID(), name, pixelated: true, unitsPerPixel: 1, shapes: [],
+  image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==",
 });
 
 export function newProject(): Project {

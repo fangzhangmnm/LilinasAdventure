@@ -99,6 +99,8 @@ export function emphasisAt(how: Emphasis, t: number): Offset {
 export type Picture = ImageBitmap | Sheet;
 /** So many of one picture are kept: a colour that goes round and round is worked out once for each step it stops at, up to here. */
 const KEPT = 24;
+/** Of a large picture fewer, so that together they have no more pixels than this. */
+const KEPT_PIXELS = 24e6;
 const made = new WeakMap<Picture, Map<string, Sheet>>();
 function kept(pic: Picture, key: string, paint: (g: Pen, w: number, h: number) => void): Picture {
   const w = pic.width, h = pic.height;
@@ -111,7 +113,7 @@ function kept(pic: Picture, key: string, paint: (g: Pen, w: number, h: number) =
     pen.drawImage(pic, 0, 0);
     paint(pen, w, h);
     it = sheet;
-    if (all.size >= KEPT) all.delete(all.keys().next().value!);
+    if (all.size >= Math.min(KEPT, Math.max(2, KEPT_PIXELS / (w * h)))) all.delete(all.keys().next().value!);
   } else all.delete(key); // to the end: the one that goes is the one that was not used for longest
   all.set(key, it);
   return it;

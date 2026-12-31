@@ -70,7 +70,7 @@ export const pickFile = async (): Promise<File | null> => (await pick(".json,app
 export const pickPictures = (): Promise<File[]> => pick("image/*", true);
 export const pickSounds = (): Promise<File[]> => pick("audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac", true);
 
-export const fileSize = (b: Blob): string => (b.size < 1e5 ? `${Math.ceil(b.size / 1000)} KB` : `${(b.size / 1e6).toFixed(2)} MB`);
+export const fileSize = (b: { size: number }): string => (b.size < 1e5 ? `${Math.ceil(b.size / 1000)} KB` : `${(b.size / 1e6).toFixed(2)} MB`);
 
 export function fileName(stem: string, ending = "json", now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");

@@ -83,7 +83,7 @@ test("blocks taken out of the loop get the letter handed over", () => {
   assert.equal(breaksOut(when(op("op_gt", 1, 0), out())), true); assert.equal(breaksOut(loop("control_forever", out())), false);
 });
 test("written into a file and read again; what does not fit is refused", () => {
-  const file = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes: [{ id: "c1", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 1, shapes: [] }], sounds: [], variables: [], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene({ id: "A", name: "A", costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } }) });
+  const file = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes: [{ id: "c1", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 1, shapes: [] }], sounds: [], variables: [], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene({ id: "A", name: "A", costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } }) });
   const again = (b) => parseProject(writeProject(file([b])), null).sprites[0].scripts.blocks[0], b = each([["i", 1, 3], ["j", letter("i"), 9, 2]], stack(dx(letter("j")), out()), "frame");
   assert.deepEqual(again(b), JSON.parse(JSON.stringify(b)));
   const no = (why, change) => { const q = structuredClone(b); change(q); assert.throws(() => again(q), why); };

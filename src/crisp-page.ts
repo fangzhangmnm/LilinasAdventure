@@ -22,8 +22,14 @@ function addressOf(big: HTMLCanvasElement): string {
   return url;
 }
 const rooms = new ResizeObserver((all) => { for (const e of all) fit(e.target as HTMLImageElement); });
-/** Shows the picture at `src` in `img`, at the size styles.css gives it, now and when that changes. */
-export function showPicture(img: HTMLImageElement, src: string): void {
+/** Shows the picture at `src` in `img`, at the size styles.css gives it, now and when that changes. What is not pixel art the browser does by itself. */
+export function showPicture(img: HTMLImageElement, src: string, pixelated = true): void {
+  if (!pixelated) {
+    if (shown.delete(img)) { rooms.unobserve(img); delete img.dataset.crisp; }
+    img.style.imageRendering = "auto";
+    if (img.getAttribute("src") !== src) img.src = src;
+    return;
+  }
   if (shown.get(img) === src) return;
   if (!shown.has(img)) { img.dataset.crisp = ""; rooms.observe(img); }
   shown.set(img, src);

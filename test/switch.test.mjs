@@ -32,7 +32,7 @@ test("the value is worked out once, however many cases there are", () => {
   assert.deepEqual([asked, vm.sprite("A").y], [1, 5]);
 });
 test("a file with a switch that does not hold together is refused", () => {
-  const costumes = [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }];
+  const costumes = [{ id: "c", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] }];
   const read = (b) => parseProject(JSON.stringify({ format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: "x", framesPerSecond: 30, beatsPerMinute: 120, costumes, sounds: [], variables: [], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([b])) }), new Set(["control_switch", "control_if", "control_ifelse", "op_lt", "la_text", "la_number", "motion_changey"]));
   const good = pick(num(1), [[text("1"), 1]], 2);
   read(good);

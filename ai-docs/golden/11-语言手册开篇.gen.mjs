@@ -72,7 +72,7 @@ function tx(x,y,s,size=22,c=ink,b=500,max=W-x-44,anchor='start',key=''){
 const ct=(x,y,s,size=22,c=ink,b=600,max=190,key)=>tx(x,y,s,size,c,b,max,'middle',key);
 const rule=(y,x=44,w=1352)=>path(`M${x} ${y}h${w}`);
 function art(i,x,y,size){
-  add(`<image x="${x}" y="${y}" width="${size}" height="${size}" style="image-rendering:pixelated" xlink:href="${STARTER_ART[i].costumes[0].png}"/>`);
+  add(`<image x="${x}" y="${y}" width="${size}" height="${size}" style="image-rendering:pixelated" xlink:href="${STARTER_ART[i].costumes[0].image}"/>`);
 }
 function tab(x,y,word,fg=teal,bg=teal2,w=84) {
   rect(x,y,w,32,bg,5);

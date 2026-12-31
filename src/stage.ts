@@ -19,6 +19,7 @@ import { glance } from "./values.ts";
 export interface StageHooks {
   vm: () => Vm;
   image: (costumeId: string) => ImageBitmap;
+  pixelated: (costumeId: string) => boolean;
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
   /** What to call whoever says something; nothing: it is told, by a scene. */
@@ -269,8 +270,8 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     g.scale(more, more);
     if (s.look.stretch) { const tall = tallOf(s.look), foot = (m.h / 2) * k; g.translate(0, foot); g.scale(1 / tall, tall); g.translate(0, -foot); } // it stays on its feet
     const put = (image: Picture, alpha: number): void => {
-      const smooth = enlarged(image, k * scale * eye.zoom);
-      g.imageSmoothingEnabled = smooth !== null;
+      const smooth = m.pixelated ? enlarged(image, k * scale * eye.zoom) : image;
+      g.imageSmoothingEnabled = smooth !== null; g.imageSmoothingQuality = m.pixelated ? "low" : "high";
       g.globalAlpha = alpha;
       g.drawImage(smooth ?? image, (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
     };
@@ -284,9 +285,9 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   /** The costume as it is in the file, as big as goes into the square, in the middle of it. */
   const portrait: Portrait = (costumeId, x, y, side) => {
     const pic = hooks.image(costumeId), k = side / Math.max(pic.width, pic.height), w = pic.width * k, h = pic.height * k;
-    const smooth = enlarged(pic, k * Math.abs(g.getTransform().a));
+    const pixelated = hooks.pixelated(costumeId), smooth = pixelated ? enlarged(pic, k * Math.abs(g.getTransform().a)) : pic;
     g.save();
-    g.imageSmoothingEnabled = smooth !== null;
+    g.imageSmoothingEnabled = smooth !== null; g.imageSmoothingQuality = pixelated ? "low" : "high";
     g.drawImage(smooth ?? pic, x + (side - w) / 2, y + (side - h) / 2, w, h);
     g.restore();
   };
