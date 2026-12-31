@@ -4,6 +4,7 @@ import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind
 import { type Emphasis, type Look } from "./looks.ts";
 import { type Outs } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
+import { Plot } from "./plot.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Out } from "./timed.ts";
 import { Painted } from "./table-picture.ts";
@@ -84,7 +85,7 @@ interface Node {
     next: string | null;
     /** Of a sum or product and the letters that belong to it. */
     index: string | undefined;
-    /** Of a call: the custom block. Of a piece of a parameter: the parameter. */
+    /** Of a call: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
     ref: string;
     /** Of a "do": what it knows by name. */
     locals: readonly Param[];
@@ -105,10 +106,12 @@ interface Node {
 interface Defined extends Procedure {
     topId: string;
 }
+/** `scopes`: the block of each, by the id its buttons know it by. */
 export interface Program {
     nodes: Map<string, Node>;
     tops: string[];
     procedures: Map<string, Defined>;
+    scopes: Map<string, string>;
 }
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export declare function flatten(blocks: BlockState[]): Program;
@@ -239,6 +242,8 @@ export declare class Vm {
     private said;
     /** By who cast them and in which block: those of the last frame it cast any in. Only to be seen. */
     private readonly rays;
+    /** By whose they are and which scope: what was drawn on it by hand. */
+    private plots;
     /** By scene: what stands on its page, the latest last. */
     private readonly pages;
     /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
@@ -373,6 +378,14 @@ export declare class Vm {
     report(spriteId: string, block: BlockState, asked?: VmSprite): Value;
     /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
     readSocket(s: VmSprite, blockId: string, name: string): Value | null;
+    /** What this one has on that scope; undefined: nothing was ever drawn, or not since the flag. */
+    plotIn(s: VmSprite, plot: string): Plot | undefined;
+    /** By hand, on the scope itself. */
+    pressPlot(s: VmSprite, plot: string, what: "step" | "clear"): void;
+    /** Another one, also when there was nothing on it: whoever looks hears of it. */
+    private wipe;
+    /** One row. Each socket is asked once, null: there is nothing in it. Without anything that goes to the right it is the how-manieth it is, from 0. */
+    private plot;
     private fireKey;
     /** Starts every script under a hat like these, and returns them. One that is still going starts over in its old place. */
     private startHats;

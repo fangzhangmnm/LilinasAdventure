@@ -1,6 +1,6 @@
 import type { PalettePlace, View } from "./view.ts";
 import { type BlockState, type BlocksState } from "./project.ts";
-import type { Value } from "./values.ts";
+import type { Read, Showing } from "./game-talk.ts";
 import { type PlaceList } from "./sprite-places.ts";
 /** A variable as Blockly has it. type: CONSTANT (board-blocks.ts), or nothing. */
 export interface Listed {
@@ -66,10 +66,10 @@ export interface Editor {
     /** The boards show whose variables they are and what each is right now. */
     paintBoards: () => void;
     paintScopes: () => void;
-    /** The game began, or was stopped. */
-    playScopes: (on: boolean) => void;
+    /** The game began, or was stopped. `clone`: one was looked at, and is gone with that. */
+    playScopes: (on: boolean, clone?: boolean) => void;
     /** scope-blocks.ts. */
-    scopeReads: () => [block: string, input: string][];
-    feedScopes: (who: string, rate: number, of: readonly (readonly [block: string, input: string])[], rows: readonly (readonly (Value | null)[])[]) => void;
+    scopeReads: () => Omit<Showing["reads"], "list">;
+    feedScopes: (who: string, rate: number, of: Showing["reads"]["of"], rows: readonly Read[]) => void;
 }
 export declare function createEditor(host: HTMLElement, hooks: EditorHooks): Editor;

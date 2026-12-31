@@ -416,6 +416,8 @@ export function pasteText(on: Table, at: readonly number[], text: string): void 
 /** What drags a table: over another one it aims at the places it would cover. */
 class TableDrag extends LinesDrag {
   private aim: { table: Table; at: [number, number] } | null = null;
+  /** It goes somewhere; nothing that lies about comes into its own places. */
+  protected override getLocalConnections(block: Block): Blockly.RenderedConnection[] { return [block.outputConnection as Blockly.RenderedConnection]; }
   private forget(): void { this.aim?.table.getSvgRoot()?.querySelector(":scope > .la-aim")?.remove(); this.aim = null; this.block.getSvgRoot()?.classList.remove("la-over-table"); }
   /** Its first place, over which of another one. */
   private over(): { table: Table; at: [number, number] } | null {

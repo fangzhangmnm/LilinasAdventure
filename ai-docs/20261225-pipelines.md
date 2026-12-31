@@ -89,7 +89,10 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拖示波器的右下角 | `scope-blocks.ts` 的屏先接手 → 边拖边排 → 松手一个 `mutation` 事件，存进 `extraState.width`、`height`，一步撤销。「高级」折叠走同一种事件 |
 | 往示波器里放变量、拿出来 | 六个输入一直都在，`lay()` 只让有东西的和第一个空的看得见。不另记一份，所以撤销只有拖积木那一步 |
 | 点示波器边上的数 | `setUpScopes()` 认出按在哪一边 → `goOn()` 换 `SECONDS` 或 `RANGE`、`LOW`、`HIGH` 这几个字段，一步撤销 |
-| 绿旗、全部停下时的示波器 | `app.ts` → `editor.playScopes()`：绿旗清空重画，停下就定格 |
+| 绿旗、全部停下时的示波器 | `app.ts` → `editor.playScopes()`：绿旗清空重画，停下就定格。手动画图停下不算定格，点都还在，还能接着点「步进」；看的是克隆体就定格，它已经没了 |
+| 手动画图：脚本走到「步进」「清零」 | `vm.ts` 走到 `plot_step` 当场求横槽和各条纵槽，各一次 → 加进这个实例自己的 `Plot`（`plot.ts`），看不看都加 → 一帧走完 `game-host.ts` 的 `Teller` 只挑眼前那一只新添的行，跟着这一帧的状态送过来 → `feedScopes()` 抄进页面那一份 → `paintScopes()`。随这一帧添的行数涨，最后留 7200 行。清零是换一个空的 `Plot`。换一只看、停住以后继续，整份重发一次 |
+| 手动画图：人点「步进」「清零」 | `scopes.press`（`app.ts`）→ 命令 `pressPlot` → `vm.pressPlot()` 在眼前那一只身上读面板接着的数，读一次，然后和上一行走同一条路。手动画图的面板不在每拍要读的名单里 |
+| 从示波器上拖「步进」「清零」 | `scope-blocks.ts ButtonDrag` 认出按在哪个按钮上 → `pieceOver()` 铸一块 `plot_step` 或 `plot_clear`，带上那台的 `plot` 身份 → 照常拖。动物由 `nameDummies()` 画，来源不在就是「?」。整组复制在 `freshCopy()` 换新身份，单独复制的仍指原来那台 |
 | 换「随时间」那类积木的菜单 | 和响应曲线同一套（`curve-blocks.ts`）：同名的槽留着，没有的拿掉，一步撤销。有哪些、各有哪些槽，只写在 `timed.ts` 的 `TIMED` |
 | 常量板：新建、改数、改名、删 | 和变量板同一套（`board-blocks.ts`，`forConstants()` 分叉）。新建 = Blockly 变量表里类型为 `constant` 的一项 → `app.ts variables()` 记成 `constant: true`。改数 = `boards.edit()` 只收数，写进 `Variable.value`，各只实例都读这一格。改名、删走 `rename()`、`remove()`：在用就不删，移到第一处 |
 | 导入、移除导入全局变量 | 导入板上按「导入」或名字的菜单 → `change()` 改 `extraState.cells`，一个 `mutation` 事件。移除时 `dropImport()` 先数这份脚本里的 `data_get`，有用处就不动，点亮并移到眼前 |
@@ -192,6 +195,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **积木接在右边**（`block-lines.ts`，[工单](workorders/ux.md)第 12 刀）：运行还是照 `next` 和嘴，解释器不知道这回事。站在右边的那块在 `extraState` 里记 `sameLine: true`：在普通积木后面 = 站在前一块右边；一张嘴里的每一块都带着 = 全站在头的右边，下面不画嘴。右边只能是一行普通积木，带嘴的总是起一行（`fits()`，挂在 Blockly 的落点检查上）。换行由人定，不自动折行。一行里顶边对齐，行高取最高的那块，别的拉到一样高。
 - 排：一行里画完最左边那块（它最后画）之后，`settle()` 把这一行最后一块下面的接点重新放好，后面整串跟着走。`stackSize()` 给外面那张嘴报大小。右边的肚子是头那一行里留出来的一块地方，积木的底色铺到它上面，露出 8；原版画法下面和右边也包（`LinesInfo.closed`，Python 风格关掉）。只有行首那块有下面的凸起，肚子里的没有。行首最后才画，那时才知道整行多高：左边矮的在自己画的时候就看得见右边，右边矮的由 `fill()` 再画一遍。
+- 拖一块比一行高的值（矩阵、多行公式）：Blockly 只量左边沿正中那一点离框多远，`LinesDrag.holeUnder()` 另认两种：手落在空框里，或者积木的左半边盖住空框，取离左边沿最近的。框的位置每次拖动只读一次，随当前角色的积木总数涨，之后每动一下过一遍这张名单。放着东西的框仍只认那一点。手里拿的是矩阵时，它自己的格子不吸散放的积木（`table-blocks.ts TableDrag.getLocalConnections()`）。
 - 拖：Blockly 每块只有一个往下接的点。`sidePlaces()` 另外找三种落点：一行最后一块的右边、空嘴的头的右边、一整叠的左边，和 Blockly 自己找到的比谁近。插在一行中间用的是原来那个接点。碰的积木多少随当前角色的积木总数涨，每动一下算一遍。一次拖好几叠时，每一叠各有一个预览。
 - 改换行 = 一个 `mutation` 事件，和那次拖动是同一步撤销。从中间抽走一块时，右边那块顶上它的位置（`takePlace()`，`selection.ts` 抽一组时也叫它）；复制出来的一叠，最上面那块不带这个记号（`standAlone()`）。
 - 不认识角色和舞台，别的 Blockly 编辑器能直接拿去用。`block-look.ts` 的画法接在它的 `LinesRenderer` 上面。Blockly 自己的类一个都不改：每块积木在 `init` 时混进四个方法（`members`），拖拽是 `LinesDrag`（各种积木自己的拖法都继承它），接线检查是 `LinesChecker`，落点预览是 `LinesPreviewer`，后两个在注入时交给 Blockly，商城跟着用。`LinesDrag` 还用到 Blockly 拖拽里三个不对外的方法和两个字段，方法少一个打开就报错。升 Blockly 时核这五样。

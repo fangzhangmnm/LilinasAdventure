@@ -102,7 +102,7 @@ section('07    示波器和信号测量    /    src/{scope,scope-blocks}.ts');
 row('Scope','Trace Steps','时序与步数降采样','时间轴保留 7200 帧，触发前留 floor(0.2n) 帧。步轴满 7200 点保留偶数索引，同步覆盖，倒退清空。','本仓 f7585db');
 row('Scope','readingsOf','幅值、均值、频率估计','极值和均值只计有限值。低于极值中点减 0.1 倍极差后检测上穿；相邻点线性插值，首末上穿估频。','本仓 f7585db');
 row('Scope','spectrumOf','频谱与幅度','剔除非有限点，n≥4 时去均值，加周期 Hann 窗，补零至 2 的幂，基 2 FFT。全部频格乘 2/窗权和。','本仓 f7585db · Math 核','interior nyquist');
-row('Path','scope-blocks','光标与采样','窗口至少 2 帧。光标取最近样点或频格，秒取 3 位小数，Hz 标光标频率 3 位有效数字。','scope-blocks.ts · paint');
+row('Path','scope-blocks','光标与采样','窗口至少 2 帧。光标取最近样点或频格，秒取 3 位小数，Hz 标光标频率 3 位有效数字。手动画图留最后 7200 行，照到的先后连。它和随步数都不报频率。','scope-blocks.ts · paint');
 row('Path','scope-blocks','读数舍入','常规至多 5 位有效数字，非零绝对值 <1e−3 或 ≥1e6 用 2 位。','scope-blocks.ts · brief');
 section('08    科学模型共用的时间步与随机采样    /    src/{vm,information}.ts');
 row('Path','vm','模型时间步','时序块同帧复用，Δt=帧号差/fps，首次为 0。输入钳位到参数范围，非有限输入不更新状态。','vm.ts · remembered');

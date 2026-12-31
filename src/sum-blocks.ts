@@ -8,18 +8,20 @@ import { emptyBoards } from "./board-blocks.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { DummyInput, type Giver, type Piece, nameDummies } from "./dummies.ts";
 import { freeNumber } from "./dummy-looks.ts";
+import { plotOf } from "./plot.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { outsOf } from "./outputs.ts";
 import { renewProcedures } from "./procedures.ts";
-import { AXIS_NAME, type BlockState, FORMULA, FROM, INDEX_BLOCK, LETTERED, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
+import { AXIS_NAME, type BlockState, FORMULA, FROM, INDEX_BLOCK, LETTERED, SCOPE, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
 
-type Sum = Blockly.BlockSvg & Giver & { index?: string; number?: number };
+/** An oscilloscope has it with the rest of what it is. */
+type Sum = Blockly.BlockSvg & Giver & { index?: string; number?: number; shape?: { number?: number } };
 type Index = Blockly.BlockSvg & Piece & { index?: string };
 
 /** The numbers of those that have no name now. */
 export const numbersOn = (ws: Blockly.Workspace, but?: Blockly.Block): Set<number> =>
-  new Set(LETTERED.flatMap((type) => ws.getBlocksByType(type, false) as Sum[]).flatMap((b) => (b === but || b.isInsertionMarker() || b.getFieldValue("INDEX") ? [] : b.number ?? [])));
+  new Set([...LETTERED, SCOPE].flatMap((type) => ws.getBlocksByType(type, false) as Sum[]).flatMap((b) => (b === but || b.isInsertionMarker() || b.getFieldValue("INDEX") ? [] : b.number ?? b.shape?.number ?? [])));
 
 class TileField extends DummyInput {
   static override fromJson(options: object): TileField { return new TileField((options as { text: string }).text); }
@@ -48,7 +50,7 @@ export class TileDrag extends LinesDrag {
   }
 }
 
-/** A copy counts for itself: its sums, the lines of its formulas, the axes of its tables and loops, the outputs of its blocks, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
+/** A copy counts for itself: its sums, the lines of its formulas, the axes of its tables and loops, the outputs of its blocks, its scopes, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
     Every copy, to this sprite or another one, comes through here before it is put on a workspace. What is copied
     together goes in together: a call then belongs to the definition that was copied with it. `taken`: the numbers of the nameless where it goes;
     what is copied keeps its own unless it is one of those. */
@@ -68,6 +70,8 @@ export function freshCopy(states: BlockState[], taken: ReadonlySet<number>): Blo
     const outs = Object.entries(outsOf(b)).map(([name, was]) => { const id = crypto.randomUUID(); fresh.set(was, id); return [name, id] as const; });
     if (outs.length) b.extraState = { ...(b.extraState as object), outs: Object.fromEntries(outs) };
   }
+  for (const b of all) if (b.type === SCOPE) fresh.set(plotOf(b)!, crypto.randomUUID());
+  for (const b of all) { const plot = fresh.get(plotOf(b) ?? ""); if (plot) b.extraState = { ...(b.extraState as object), plot }; } // a button copied without its scope stays one of that scope
   for (const b of all) { const id = fresh.get(indexOf(b) ?? ""); if (id) b.extraState = { ...(b.extraState as object), index: id }; }
   for (const b of all) {
     const had = numberOf(b);

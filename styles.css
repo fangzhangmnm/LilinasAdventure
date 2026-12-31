@@ -492,6 +492,8 @@ body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: current
 .la-ring g path { fill: none; }
 .la-mark { pointer-events: none; }
 .la-piece, .la-tile { cursor: grab; }
+/* a tap on it goes to the scope */
+.plot_step > .la-tile, .plot_clear > .la-tile { cursor: pointer; }
 /* what is wired to the import that is pointed at */
 .la-used > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
 .la-value, .la-press, .la-sign, .la-absent { cursor: pointer; }

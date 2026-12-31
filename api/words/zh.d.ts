@@ -531,6 +531,8 @@ export declare const zh: {
     outputsCut: (n: number, names: readonly string[]) => string;
     /** What a block with several outputs calls each of them: outputs.ts. */
     outputs: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    warnNoScope: string;
+    warnPlotNothing: string;
     warnNoDefinition: string;
     warnParamOutside: string;
     warnTooDeep: string;
@@ -632,12 +634,21 @@ export declare const zh: {
         step: string;
         needsStep: string;
         needsTwo: string;
+        press: string;
+        wipe: string;
+        across: string;
+        up: string;
+        plotEmpty: string[];
+        plotNeeds: string;
+        onlyLast: (n: number) => string;
+        sockets: string[];
         menus: {
             VIEW: {
                 time: string;
                 steps: string;
                 xy: string;
                 spectrum: string;
+                plot: string;
             };
             RANGE: {
                 auto: string;
@@ -900,6 +911,8 @@ export declare const zh: {
         system_vanderpol: string;
         system_predation: string;
         system_epidemic: string;
+        plot_step: string;
+        plot_clear: string;
         system_rlc: string;
         system_pll: string;
         system_lockin: string;

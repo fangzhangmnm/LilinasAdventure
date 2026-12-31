@@ -21,7 +21,7 @@ import { loopSheet } from "./loop-sheet.ts";
 import { askPictures, askSize } from "./picture-sheet.ts";
 import { type Chosen, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { openExport, saveBeforeUpdate } from "./export-window.ts";
 import { isSingleFile, keepOwnFiles, ownFile } from "./own-files.ts";
@@ -45,6 +45,7 @@ import { createViewWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
 import { srcOf } from "./svg.ts";
 import { LANGUAGE, T } from "./strings.ts";
+import { scopes } from "./scope-blocks.ts";
 import { nameOfBlock } from "./swap-field.ts";
 import { births } from "./spawn-blocks.ts";
 import { withoutLost } from "./output-blocks.ts";
@@ -241,6 +242,7 @@ const valueOf = (v: Variable): Variable["value"] => (watched === null ? undefine
 function watch(born: number | null): void { watched = born; repaint(); }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
 const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
+scopes.press = (plot, what) => { runtime.order.pressPlot(plot, what, watched); };
 boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(glance(valueOf(v))), kind: kindOf(v) }]));
 actors.nameOf = (id) => { const s = project.sprites.find((q) => q.id === id); return s && nameOf(s); };
 boards.shared = (id) => variables.get(id)?.spriteId === null;
@@ -485,7 +487,7 @@ function forgetWrong(): void { diagnostics.clear(); runtime.order.forgetWrong();
 /** With more nameless ones than there are animals two of them look the same. Said once for each that comes after that. */
 const suggested = new Set<string>();
 function suggestName(blocks: BlockState[]): void {
-  const nameless = [...walkBlocks(blocks)].filter((b) => numberOf(b) !== undefined), last = nameless.sort((a, b) => numberOf(b)! - numberOf(a)!)[0];
+  const nameless = [...walkBlocks(blocks)].filter((b) => hasLetter(b.type) && numberOf(b) !== undefined), last = nameless.sort((a, b) => numberOf(b)! - numberOf(a)!)[0];
   if (nameless.length <= ANIMALS.length || !last?.id || suggested.has(last.id)) return;
   suggested.add(last.id);
   diagnostics.add({ severity: "hint", who: openSprite, where: last.id, why: "nameless", text: T.nameIt });
@@ -730,10 +732,10 @@ function paintCards(): void {
 /** Of the scene that is put together. */
 const camera = (): Point => spriteOf(editorState().scene).camera!;
 /** The game is told how it is looked at, and what is to be read for the scopes. */
-let reads = { list: 0, of: [] as Showing["reads"]["of"] }, readKey = "";
+let reads: Showing["reads"] = { list: 0, of: [], plots: [] }, readKey = "";
 function showGame(): void {
-  const of = editor.scopeReads(), key = JSON.stringify([openSprite, watched, of]);
-  if (key !== readKey) { readKey = key; reads = { list: reads.list + 1, of }; }
+  const what = editor.scopeReads(), key = JSON.stringify([openSprite, watched, what]);
+  if (key !== readKey) { readKey = key; reads = { list: reads.list + 1, ...what }; }
   runtime.show({
     may: { playPointer: can("playPointer"), dragSprite: can("dragSprite"), moveEye: can("moveEye") },
     scene: editorState().stageView === "game" ? null : editorState().scene,
@@ -1201,7 +1203,7 @@ $("follow").addEventListener("click", () => runtime.order.follow());
 $("zoom-out").addEventListener("click", () => runtime.order.zoom(1));
 $("zoom-in").addEventListener("click", () => runtime.order.zoom(-1));
 $("flag").addEventListener("click", () => playFrom(null));
-$("stop").addEventListener("click", () => { recording?.stop(); unstick(); runtime.order.stopAll(); editor.playScopes(false); });
+$("stop").addEventListener("click", () => { recording?.stop(); unstick(); runtime.order.stopAll(); editor.playScopes(false, watched !== null); });
 $("settings").addEventListener("click", () => void (async () => {
   if (recording) return; // it is a clock now
   const set = await askStage(project);

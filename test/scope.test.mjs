@@ -6,6 +6,8 @@ import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Trace, marks, outline, rangeOf, readingsOf, spectrumOf } from "../src/scope.ts";
+import { KEPT } from "../src/scope.ts";
+import { Plot, Teller } from "../src/plot.ts";
 import { SEVERAL } from "../src/outputs.ts";
 import { SYSTEMS, SYSTEM_NAMES, TIMED } from "../src/timed.ts";
 import { Vm } from "../src/vm.ts";
@@ -132,14 +134,14 @@ test("what is read off, spectra, round numbers and outlines", () => {
   assert.equal(outline((i) => i, (i) => [1, 2, NaN, 3][i], 4), "M0 1h.01L1 2M3 3h.01"); assert.equal(outline((i) => i / 10, (i) => (i === 5 ? 99 : 0), 10), "M0 0h.01V0V99V0");
 });
 test("a socket is read for whoever is asked, and an empty one is nothing", () => {
-  const b = block("signal_scope", { CH_1: read("v") }, {}), vm = make([b]), one = vm.sprite("A"); let asked = 0; vm.onTick = () => asked++;
+  const b = block("signal_scope", { CH_1: read("v") }, {}, { extraState: { plot: "p", number: 1 } }), vm = make([b]), one = vm.sprite("A"); let asked = 0; vm.onTick = () => asked++;
   assert.equal(vm.readSocket(one, b.id, "CH_1"), 1); assert.equal(vm.readSocket(one, b.id, "CH_3"), null); assert.equal(vm.readSocket(one, "gone", "CH_1"), null); ticks(vm, 3); assert.equal(asked, 3); assert.deepEqual(vm.said, []);
 });
 test("a scope or a block that remembers which this version cannot read is refused", () => {
-  const open = (b) => parseProject(writeProject(project([b]))), scope = (extraState, fields = {}, inputs = {}) => block("signal_scope", inputs, fields, { extraState }), ok = { width: 400, height: 99.5, advanced: true };
+  const open = (b) => parseProject(writeProject(project([b]))), scope = (extraState, fields = {}, inputs = {}) => block("signal_scope", inputs, fields, { extraState: { plot: "p", number: 1, ...extraState } }), ok = { width: 400, height: 99.5, advanced: true };
   open(scope(undefined, {}, { CH_1: 1, CH_6: 2 }));
   open(scope(ok, { VIEW: "xy", SECONDS: "1/2", LOW: -3 }, { CH_4: 5 }));
-  for (const [bad, why] of [[scope({ advanced: false }), /advanced/], [scope({ ...ok, height: 0 }), /screen/], [scope(ok, {}, { CH_7: 1 }), /CH_7/], [scope(ok, { VIEW: "3d" }), /VIEW/], [scope(ok, { SECONDS: 61 }), /SECONDS/], [scope(ok, { LEVEL: "x" }), /LEVEL/]]) assert.throws(() => open(bad), why);
+  for (const [bad, why] of [[block("signal_scope"), /no id/], [scope({ number: 0 }), /number/], [scope({ advanced: false }), /advanced/], [scope({ ...ok, height: 0 }), /screen/], [scope(ok, {}, { CH_7: 1 }), /CH_7/], [scope(ok, { VIEW: "3d" }), /VIEW/], [scope(ok, { SECONDS: 61 }), /SECONDS/], [scope(ok, { LEVEL: "x" }), /LEVEL/]]) assert.throws(() => open(bad), why);
   for (const [k, t] of Object.entries(TIMED)) open(timed(k, Object.fromEntries(t.inputs.map((q) => [q.name, typeof q.start === "number" ? q.start : block("op_not", {})]))));
   assert.throws(() => open(timed("nothing", {})), /function/); assert.throws(() => open(timed("sine", { x: 1 })), /does not take: x/);
 });
@@ -159,4 +161,66 @@ test("a system as a block: a step in each frame, all of it from the same one, an
 });
 test("each of them has a name, and words in front of each of its inputs", () => {
   for (const w of [zh, en]) assert.deepEqual(Object.entries(w.timed).map(([k, c]) => [k, c.inputs.length]), Object.entries(TIMED).map(([k, c]) => [k, c.inputs.length]));
+});
+
+// ---- drawn on by hand -------------------------------------------------------------------------------------
+
+const scopeOf = (plot, inputs = {}) => block("signal_scope", inputs, { VIEW: "plot" }, { extraState: { plot, number: 1 } });
+const press = (plot, inputs) => block(inputs ? "plot_step" : "plot_clear", inputs ?? {}, {}, { extraState: { plot } });
+const chain = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
+const index = (id) => block("op_index", {}, {}, { extraState: { index: id } });
+const counted = (axis, to, body) => ({ ...block("control_for", { [`FROM_${axis}`]: 1, [`TO_${axis}`]: to, [`STEP_${axis}`]: 1, DO: body }, { PACE: "none", [`NAME_${axis}`]: "i" }, { extraState: { axes: [axis] } }) });
+const drawn = (vm, plot, s = vm.sprite("A")) => vm.plotIn(s, plot)?.last().map((r) => r.slice(0, 2)) ?? [];
+const run = (vm, b) => { vm.runLoose("A", b); vm.tick(); };
+
+test("four steps of training in one frame: each is drawn as it was then, and none is made for the drawing", () => {
+  const set = (VALUE) => block("data_setcell", { CELL: read("v"), VALUE }), square = () => block("op_squareloss", { A: block("op_weight", { CELL: read("v") }), B: 0 });
+  const train = block("ml_train", { LOSS: square(), RATE: 0.25 }, {}, { extraState: { outs: { loss: "l" } } });
+  const all = [scopeOf("p", { CH_1: square() }), { ...block("event_onstage"), next: { block: chain(press("p"), set(4), counted("i", 4, chain(train, press("p", { STEP: index("i"), CH_1: index("l") })))) } }];
+  const vm = make(all), seen = []; vm.onTick = () => seen.push(vm.readSocket(vm.sprite("A"), all[0].id, "CH_1"));
+  vm.greenFlag(); ticks(vm, 1); assert.equal(vm.running, false);
+  assert.deepEqual(drawn(vm, "p"), [[1, 16], [2, 4], [3, 1], [4, 0.25]]); assert.equal(vm.variables.get("v").value, 0.25); assert.deepEqual(seen, [0.0625]); assert.deepEqual(vm.said, []);
+  vm.variables.get("v").value = 7; ticks(vm, 3); assert.deepEqual(drawn(vm, "p").at(-1), [4, 0.25], "what is drawn stays"); vm.stopAll(); assert.equal(drawn(vm, "p").length, 4); vm.greenFlag(); assert.deepEqual(drawn(vm, "p"), []);
+});
+test("a closed triangle, whatever way it goes", () => {
+  const vm = make([scopeOf("p")]), corners = [[0, 0], [1, 0], [1, 1], [0, 0]];
+  run(vm, chain(...corners.map(([STEP, CH_1]) => press("p", { STEP, CH_1 })))); const rows = drawn(vm, "p"); assert.deepEqual(rows, corners);
+  assert.equal(outline((i) => rows[i][0], (i) => rows[i][1], rows.length, false), "M0 0h.01L1 0L1 1L0 0");
+});
+test("clearing is of one scope, in its turn, and what counts begins anew with it", () => {
+  const vm = make([scopeOf("p"), scopeOf("q")]), at = (plot, v) => press(plot, { CH_1: v });
+  run(vm, chain(at("p", 5), at("q", 6), press("p"), at("p", 7))); assert.deepEqual([drawn(vm, "p"), drawn(vm, "q")], [[[0, 7]], [[0, 6]]]);
+  run(vm, chain(at("p", 8), at("q", 9))); assert.deepEqual([drawn(vm, "p"), drawn(vm, "q")], [[[0, 7], [1, 8]], [[0, 6], [1, 9]]]);
+});
+test("several lines at once: what has nothing in it is a hole, each socket is asked once, and words are said", () => {
+  const vm = make([scopeOf("p")]); vm.variables.get("v").value = "abc";
+  run(vm, chain(press("p", { CH_1: 1, CH_3: 3 }), press("p", { CH_3: read("v") }))); assert.deepEqual(vm.plotIn(vm.sprite("A"), "p").last(), [[0, 1, NaN, 3, NaN, NaN, NaN], [1, NaN, NaN, NaN, NaN, NaN, NaN]]);
+  assert.equal(vm.said.length, 1); run(vm, press("p", { STEP: 4 })); assert.deepEqual(vm.said.at(-1).why, "plot"); assert.equal(vm.plotIn(vm.sprite("A"), "p").count, 2, "nothing to draw is no step");
+  let asked = 0; vm.pixelsOf = () => null; const noisy = make([scopeOf("p")]), was = noisy.value.bind(noisy); noisy.value = (s, p, id) => { if (p.nodes.get(id).type === "data_get") asked++; return was(s, p, id); }; run(noisy, press("p", { STEP: read("v"), CH_2: read("v") })); assert.equal(asked, 2);
+});
+test("by hand it is what the scope itself has in it, right now", () => {
+  const vm = make([scopeOf("p", { CH_1: read("v") }), scopeOf("empty")]), s = vm.sprite("A"); for (const v of [3, 1, 2]) { vm.variables.get("v").value = v; vm.pressPlot(s, "p", "step"); ticks(vm, 20); }
+  assert.deepEqual(drawn(vm, "p"), [[0, 3], [1, 1], [2, 2]]); vm.pressPlot(s, "p", "clear"); assert.deepEqual(drawn(vm, "p"), []); assert.deepEqual(vm.said, []);
+  vm.pressPlot(s, "empty", "step"); assert.deepEqual(vm.said.map((w) => w.why), ["plot"]); vm.pressPlot(s, "gone", "step");
+});
+test("a button whose scope is gone draws nowhere else, and finds it again when it is back", () => {
+  const b = scopeOf("p"), vm = make([b, scopeOf("q")]), at = press("p", { CH_1: 1 }); run(vm, at); vm.setScripts("A", [scopeOf("q")]); run(vm, at); run(vm, press("p"));
+  assert.deepEqual(vm.said.map((w) => w.why), ["scope", "scope"]); assert.deepEqual(drawn(vm, "q"), []); vm.setScripts("A", [b]); run(vm, at); assert.deepEqual(drawn(vm, "p"), [[0, 1], [1, 1]]);
+});
+test("two hats press the same one, each clone draws on its own", () => {
+  const hat = (type, v, fields = {}) => ({ ...block(type, {}, fields), next: { block: press("p", { CH_1: v }) } });
+  const vm = make([scopeOf("p"), { ...block("event_onstage"), next: { block: press("p", { CH_1: 1 }) } }, hat("event_key", 2, { KEY: "a" }), hat("born", 3), { ...block("event_key", {}, { KEY: "b" }), next: { block: block("control_clone", {}, { TARGET: "_self_" }) } }]);
+  vm.greenFlag(); ticks(vm, 1); vm.keyDown("a"); ticks(vm, 1); assert.deepEqual(drawn(vm, "p"), [[0, 1], [1, 2]]); vm.keyUp("a"); vm.keyDown("b"); ticks(vm, 2);
+  const clone = vm.sprites.find((s) => s.clone); assert.deepEqual([drawn(vm, "p"), drawn(vm, "p", clone)], [[[0, 1], [1, 2]], [[0, 3]]]);
+});
+test("whoever looks is told what is new, and all of it when it is another one", () => {
+  const t = new Teller(), who = {}, other = {}; let p; const hear = (of = who) => t.news(of, ["p"], () => p), row = (v) => [v, v, NaN, NaN, NaN, NaN, NaN], copy = new Plot();
+  assert.deepEqual(hear(), [{ plot: "p", anew: true, cleared: false, count: 0, rows: [] }]); assert.deepEqual(hear(), []);
+  p = new Plot(); p.add(row(1), row(2)); let [n] = hear(); assert.deepEqual([n.anew, n.cleared, n.rows.length], [true, true, 2]); copy.hear(n); p.add(row(3)); [n] = hear(); assert.deepEqual([n.anew, n.count, n.rows], [false, 3, [row(3)]]); copy.hear(n); assert.deepEqual(copy.last(), p.last());
+  p = new Plot(); p.add(row(9)); [n] = hear(); assert.deepEqual([n.cleared, n.rows], [true, [row(9)]], "cleared and drawn on in one frame"); [n] = hear(other); assert.deepEqual([n.anew, n.cleared], [true, false]); t.forget(); assert.equal(hear(other)[0].anew, true);
+  for (let i = 0; i < 3 * KEPT; i++) p.add(row(i)); assert.deepEqual([p.count, p.last().length, p.last()[0][0], p.values("1").at(-1), p.has("1"), p.has("2")], [3 * KEPT + 1, KEPT, 2 * KEPT, 3 * KEPT - 1, true, false]); assert.equal(hear(other)[0].rows.length, KEPT);
+});
+test("buttons in a file: whose they are has to be said, that scope may be gone, and two scopes are not the same one", () => {
+  const open = (...bs) => parseProject(writeProject(project(bs))), b = (extraState, inputs = {}) => ({ ...block("plot_step", inputs), extraState });
+  open(scopeOf("p"), press("p", { STEP: 1, CH_6: 2 }), press("p"), press("gone")); assert.throws(() => open(b({})), /which scope/); assert.throws(() => open(b({ plot: "p" }, { CH_7: 1 })), /CH_7/); assert.throws(() => open({ ...press("p"), inputs: { CH_1: { block: block("la_number", {}, { NUM: 1 }) } } }), /CH_1/); assert.throws(() => open(scopeOf("p"), scopeOf("p")), /scopes/);
 });

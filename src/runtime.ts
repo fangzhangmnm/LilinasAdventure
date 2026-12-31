@@ -7,7 +7,7 @@ import GAME from "../build/game.txt"; // of game-thread.ts, by scripts/build.sh:
 import { decode, play, wakeOnPress } from "./audio.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { Inputs, News, Orders, Parts, Showing, Spot, Standing, Touch } from "./game-talk.ts";
+import type { Inputs, News, Orders, Parts, Read, Showing, Spot, Standing, Touch } from "./game-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { keyName, scrolls } from "./keys.ts";
 import { type PadState, readPads, rumblePads } from "./pad.ts";
@@ -40,8 +40,8 @@ export interface Round {
   told: boolean;
   /** Scripts did something. */
   ran: boolean;
-  /** What was in the sockets that Showing.reads asks for, a row for each frame of the game. */
-  rows: (Value | null)[][];
+  /** What Showing.reads asks for, one for each frame of the game. */
+  rows: Read[];
 }
 export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "boxed" | "slow" | "picture">> {
   /** They are keys on the screen, each named in its data-key. */
@@ -101,7 +101,7 @@ export async function readCostume(c: Costume): Promise<{ image: HTMLImageElement
 export const isTyping = (e: Event): boolean => e.target instanceof Element && !!e.target.closest("input, textarea, [contenteditable=true]");
 
 /** As the player has it: the game, all of it, and nobody at work on it. */
-const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [] } };
+const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [], plots: [] } };
 /** That of the player. */
 const EYE: Eye = { x: 0, y: 0, zoom: 1 };
 
@@ -132,7 +132,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     heard(n) { heard = n; },
     frame: ours((to, { list, rows }, ran) => {
       round.ran ||= ran;
-      if (list === showing.reads.list) round.rows.push(...rows.map((r) => r.map(revived)));
+      if (list === showing.reads.list) round.rows.push(...rows.map(({ drawn, values }) => ({ drawn, values: values.map(revived) })));
       if (heard < orders) return;
       round.told = true;
       Object.assign(now, { ...to, own: to.own && new Map([...to.own].map(([id, v]) => [id, revived(v)])) });
