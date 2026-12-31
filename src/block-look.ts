@@ -181,7 +181,7 @@ class Path extends Z.PathObject {
   private folded: SVGPathElement | null = null;
   /** The corner of a note that is turned over, from there on its upper edge. */
   fold(x: number, y: number): void {
-    this.folded ??= createSvgElement(Svg.PATH, { class: "la-fold" }, this.svgRoot);
+    this.folded ??= createSvgElement(Svg.PATH, { class: "la-dogear" }, this.svgRoot);
     this.folded.setAttribute("d", `M ${x} ${y} ${FOLDED}`);
   }
   /** The ink, and the line inside the edge. That one is over everything that is in the block: a value in it is as high as it is, and would cut the line in two. */

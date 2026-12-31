@@ -20,6 +20,8 @@ export declare const LINEAR: Readonly<Record<string, How>>;
 /** Of each number by itself. */
 export declare const PARTS: Readonly<Record<string, How>>;
 export declare const manyOf: (type: string, fn?: unknown) => How | undefined;
+/** An angle the way a menu RANGE says. */
+export declare const ranged: (v: number, range: string) => number;
 export declare function withHabits(type: string, is: (field: string) => string): How | undefined;
 /** What a block with several outputs (outputs.ts) makes of the numbers in its sockets, `takes`, in order: as many as it has outputs, in that order. `is`: what is picked in a menu of it. */
 export interface Together {

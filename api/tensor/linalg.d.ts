@@ -12,6 +12,8 @@ export declare function det(a: Value): Value;
 /** The x for which a x = b. b is a matrix, of which each column is solved for, or a single axis: one column. NaN everywhere when the determinant is 0. */
 export declare function solve(a: Value, b: Value): Value;
 export declare const inverse: (a: Value) => Value;
+/** solve(a, b) and inverse(a), each to the last bit what it is alone. A single matrix is taken apart once for both. */
+export declare function solveBoth(a: Value, b: Value): readonly [Value, Value];
 /** How many times what is wrong in the numbers given can be made larger in the answer, by the inverse that was found: 1 at best; from 2^52 on not one digit has to be right. */
 export declare function condition(a: Value, inverted: Value): number;
 /** How often a square matrix is halved before. By its powers and not by its size alone (Al-Mohy and Higham 2009): a large number off the diagonal of a triangle makes it large and its powers

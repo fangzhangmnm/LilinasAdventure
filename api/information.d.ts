@@ -13,5 +13,6 @@ export type Answer = {
     key?: CryptoKey;
 };
 export type Failure = "unavailable" | "private" | "length" | "invalid";
-export declare const destinations: string[];
+/** What Web Crypto does: a statement each, that waits for it. */
+export declare const ciphers: string[];
 export declare function compute(keys: ReadonlyMap<string, CryptoKey>, type: string, fn: string, input: string, key: string, signature: string): Promise<Answer | Failure>;

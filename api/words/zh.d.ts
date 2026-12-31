@@ -660,10 +660,6 @@ export declare const zh: {
             name: string;
             inputs: string[];
         };
-        spring_follow: {
-            name: string;
-            inputs: string[];
-        };
         hysteresis: {
             name: string;
             inputs: string[];
@@ -733,46 +729,6 @@ export declare const zh: {
             inputs: string[];
         };
         wandering: {
-            name: string;
-            inputs: string[];
-        };
-        lif_voltage: {
-            name: string;
-            inputs: string[];
-        };
-        lif_spikes: {
-            name: string;
-            inputs: string[];
-        };
-        van_der_pol: {
-            name: string;
-            inputs: string[];
-        };
-        prey: {
-            name: string;
-            inputs: string[];
-        };
-        predator: {
-            name: string;
-            inputs: string[];
-        };
-        sir_infected: {
-            name: string;
-            inputs: string[];
-        };
-        rlc: {
-            name: string;
-            inputs: string[];
-        };
-        pll_wave: {
-            name: string;
-            inputs: string[];
-        };
-        pll_frequency: {
-            name: string;
-            inputs: string[];
-        };
-        lock_in: {
             name: string;
             inputs: string[];
         };
@@ -931,6 +887,14 @@ export declare const zh: {
         op_binaryloss: string;
         op_gradient: string;
         ml_train: string;
+        system_spring: string;
+        system_neuron: string;
+        system_vanderpol: string;
+        system_predation: string;
+        system_epidemic: string;
+        system_rlc: string;
+        system_pll: string;
+        system_lockin: string;
         op_textbook: string;
         event_onstage: string;
         event_key: string;
@@ -1396,6 +1360,7 @@ export declare const zh: {
         statistics: string;
         random: string;
         cryptography: string;
+        systems: string;
     };
     /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
     also: Readonly<Record<string, string | undefined>>;

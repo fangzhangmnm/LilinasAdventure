@@ -3,7 +3,7 @@
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.153    ·    01 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.155    ·    01 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
 <text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
@@ -781,7 +781,7 @@
 <rect x="552" y="2269" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
 <circle cx="569" cy="2284" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="2289" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">控制器</text>
-<text x="700" y="2289" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">PID / 限速 / 弹簧 / 滞回 / 去抖</text>
+<text x="700" y="2289" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">PID / 限速 / 滞回 / 去抖</text>
 </g>
 <g data-demo="74,0" aria-label="试一试滤波">
 <rect x="552" y="2298" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
@@ -810,8 +810,8 @@
 <rect x="552" y="2407" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
 <circle cx="569" cy="2422" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="2427" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">会动的系统</text>
-<text x="700" y="2427" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">LIF / Van der Pol / 捕食 / SIR</text>
-<text x="700" y="2449" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">RLC / 锁相</text>
+<text x="700" y="2427" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">弹簧 / LIF / Van der Pol / 捕食</text>
+<text x="700" y="2449" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">SIR / RLC / 锁相</text>
 </g>
 <rect x="552" y="2458" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
 <rect x="552" y="2458" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>

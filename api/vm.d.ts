@@ -5,6 +5,7 @@ import { type Emphasis, type Look } from "./looks.ts";
 import { type Outs } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
+import { type Out } from "./timed.ts";
 import { Painted } from "./table-picture.ts";
 import { type Value } from "./values.ts";
 export declare const MIN_SIZE = 5;
@@ -132,7 +133,7 @@ export interface VmSprite extends Pose, Tone {
     memory: Map<string, {
         fn: string;
         frame: number;
-        out: Value;
+        out: Out;
         now: readonly number[];
     }>;
     /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
