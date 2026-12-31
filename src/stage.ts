@@ -4,7 +4,7 @@
 import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
 import { type CostumeMask, type Point, type Size, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
-import { type Picture, coloured, emphasisAt, tallOf, whitened } from "./looks.ts";
+import { type Picture, dressed, emphasisAt, tallOf } from "./looks.ts";
 import type { Variable } from "./project.ts";
 import { type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage } from "./speech.ts";
 import { T } from "./strings.ts";
@@ -138,13 +138,18 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
       const k = scale * eye.zoom;
       g.setTransform(k, 0, 0, k, scale * (size().width / 2) - k * eye.x, scale * (size().height / 2) + k * eye.y);
     };
-    const lookAt = (s: VmSprite): void => look(from ?? through(vm.cameraOf(s)));
+    const lookAt = (s: VmSprite): void => {
+      if (!from) { look(through(vm.middleFor(s))); return; }
+      if (s.goesWith === "scene") { look(from); return; }
+      const c = vm.cameraOf(s); // it is where the camera shows it
+      look({ x: from.x - c.x, y: from.y - c.y, zoom: from.zoom });
+    };
     /** What is said stays where it is while the whole picture is emphasized. */
     const lookShaken = (s: VmSprite): void => {
       lookAt(s);
       const scene = s.parent, e = scene && vm.emphasisOf(scene);
       if (!e) return;
-      const { dx, dy, size: k } = emphasisAt(e.how, e.t), c = vm.cameraOf(s);
+      const { dx, dy, size: k } = emphasisAt(e.how, e.t), c = vm.middleFor(s);
       g.translate(c.x + dx, -c.y - dy); g.scale(k, k); g.translate(-c.x, c.y);
     };
     if (from) eye = from;
@@ -152,7 +157,7 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
     g.fillStyle = "#e6f3fb";
     g.fillRect(0, 0, size().width, size().height);
     if (marks) drawGrid();
-    const there = vm.sprites.filter((s) => s.kind !== "app" && present(s)), here = there.filter((s) => s.visible); // the app is nowhere
+    const there = vm.inOrder().filter((s) => s.kind !== "app" && present(s)), here = there.filter((s) => s.visible); // the app is nowhere
     for (const s of here) { lookShaken(s); drawSprite(vm, s); }
     for (const s of there) if (s.kind === "scene") {
       const e = vm.emphasisOf(s), white = e ? emphasisAt(e.how, e.t).white : 0;
@@ -160,7 +165,7 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
     }
     if (marks?.shapeColour) for (const s of here) { lookAt(s); drawShapes(vm, s, marks.shapeColour); }
     drawSpeech(vm, here, there, lookAt);
-    if (marks && from) { look(from); drawFrames(vm, marks.sprite); }
+    if (marks && from) { look(from); drawFrames(vm, marks.sprite, lookAt); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
     if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), textOf(vm.valueOf(v)).slice(0, 24), y, false, v.spriteId === null ? ORIGINS.shared.colour : ORIGINS.variable.colour);
@@ -187,16 +192,17 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
     lines(width, height, width / 2, height / 2, "rgba(58, 92, 125, .42)");
   }
   /** What the camera sees, and the sprite whose scripts are open. */
-  function drawFrames(vm: Vm, s: VmSprite | null): void {
+  function drawFrames(vm: Vm, s: VmSprite | null, lookAt: (s: VmSprite) => void): void {
     const px = dense / (scale * eye.zoom), v = view(hooks.camera(), size());
     g.lineWidth = 3 * px; g.strokeStyle = "#f07f2e";
     g.strokeRect(v.left, -v.top, v.right - v.left, v.top - v.bottom);
     const since = found ? performance.now() - found.since : Infinity;
     if (found && since < BLINKS * BLINK && hooks.present(found.sprite)) { // a hidden one too
+      lookAt(found.sprite);
       drawFrame(vm, found.sprite, px, Math.floor(since / BLINK) % 2 ? 3 : 7);
       if (found.sprite === s) return;
     }
-    if (s?.visible) drawFrame(vm, s, px, 3);
+    if (s?.visible) { lookAt(s); drawFrame(vm, s, px, 3); }
   }
   function drawFrame(vm: Vm, s: VmSprite, px: number, width: number): void {
     /** Like that around its card: yellow, with a dark edge. */
@@ -259,8 +265,9 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
       g.drawImage(smooth ?? image, (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
     };
     const seen = 1 - s.look.ghost / 100;
-    if (seen) put(coloured(costume, s.look), seen);
-    if (seen && white) put(whitened(costume), seen * white);
+    const unit = 1 / m.unitsPerPixel; // the mask has the pixels of the costume
+    if (seen) put(dressed(costume, s.look, unit), seen);
+    if (seen && white) put(dressed(costume, s.look, unit, true), seen * white);
     g.restore();
   }
 
@@ -285,7 +292,7 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
       answers.push({ sprite: s, eye, box: drawBubble(g, saidBy(vm, s), { left: b.left, right: b.right, top: -b.top }, { x: eye.x - w / 2, y: -eye.y - h / 2, w, h }, portrait) });
     }
     /** The corner of the screen of the scene this one is in becomes 0, 0. */
-    const enterScreen = (s: VmSprite): void => { lookAt(s); const c = vm.cameraOf(s); g.translate(c.x - size().width / 2, -c.y - size().height / 2); };
+    const enterScreen = (s: VmSprite): void => { lookAt(s); const c = vm.middleFor(s); g.translate(c.x - size().width / 2, -c.y - size().height / 2); };
     const latest = (way: Way): VmSprite | undefined => present.filter((s) => s.bubble !== null && s.speech.way === way).reduce<VmSprite | undefined>((a, s) => (a && a.spoke > s.spoke ? a : s), undefined);
     const reader = latest("page"), speaker = latest("box");
     for (const s of present) if (s.kind === "scene" && vm.pageOf(s).length) { enterScreen(s); drawPage(g, vm.pageOf(s), hooks.nameOf, !!reader && vm.waitsForPress(reader), size(), portrait); }

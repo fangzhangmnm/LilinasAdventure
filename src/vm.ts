@@ -46,8 +46,8 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
-import { EMPHASES, type Emphasis, type Look, PLAIN } from "./looks.ts";
+import { ANY_CATEGORY, type Anchor, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
@@ -186,6 +186,8 @@ export interface VmSprite extends Pose, Tone {
   parent: VmSprite | null;
   /** Of a scene: the point of it in the middle of the stage. */
   camera?: Point;
+  /** What x and y are a place in. */
+  goesWith: Anchor;
   /** Its own state; whether it takes part is inPlay(). */
   onStage: boolean;
   /** Values of the variables that belong to this sprite alone. */
@@ -330,7 +332,7 @@ export class Vm {
   addSprite(s: SpriteState): void {
     addInOrder(this.sprites, {
       id: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
+      size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     });
     this.setScripts(s.id, s.scripts.blocks);
   }
@@ -388,18 +390,36 @@ export class Vm {
     if (!camera) throw new Error(`no camera shows ${s.id}`);
     return camera;
   }
+  /** The place in the middle of the screen, as this one counts places. */
+  middleFor(s: VmSprite): Point { return s.goesWith === "screen" ? { x: 0, y: 0 } : this.cameraOf(s); }
+  /** Where `o` is, as `s`, of the same scene, counts places: where it is seen. */
+  private placeFor(s: VmSprite, o: VmSprite): Point {
+    if (s.goesWith === o.goesWith) return o;
+    const a = this.middleFor(s), b = this.middleFor(o);
+    return { x: o.x - b.x + a.x, y: o.y - b.y + a.y };
+  }
+  private goWith(s: VmSprite, id: string, to: Anchor): void {
+    if (s.kind !== "sprite") { this.warn(s, id, "scene", T.warnSceneStays); return; }
+    if (to === s.goesWith) return;
+    const { x, y } = this.placeFor({ ...s, goesWith: to }, s);
+    s.goesWith = to; s.x = x; s.y = y;
+    if (to === "screen" && !s.clone && this.follows.get(s.parent!) === s.id) { this.letGo(s.id); this.warn(s, id, "camera", T.warnFollowsScreen); }
+  }
+  /** From back to front: those that go with the screen are in front of all the others. */
+  inOrder(): VmSprite[] { return [...this.sprites.filter((s) => s.goesWith === "scene"), ...this.sprites.filter((s) => s.goesWith === "screen")]; }
   private together(a: VmSprite, b: VmSprite): boolean { return this.sceneOf(a) === this.sceneOf(b); }
   /** No camera goes with this one any more. */
   private letGo(id: string): void { for (const [scene, who] of this.follows) if (who === id) this.follows.delete(scene); }
 
-  /** Topmost visible sprite that is at this place, by the same rule as touching the pointer. Later sprites are drawn on top.
+  /** Topmost visible sprite that is seen at this place of the scene, by the same rule as touching the pointer. Later sprites are drawn on top.
       A place is only one within one scene: `among` picks out those that are in it. */
-  spriteAt(x: number, y: number, among: (s: VmSprite) => boolean = (s) => this.inPlay(s)): VmSprite | null { return this.topmost(() => ({ x, y }), among); }
+  spriteAt(x: number, y: number, among: (s: VmSprite) => boolean = (s) => this.inPlay(s)): VmSprite | null {
+    return this.topmost((s) => { if (s.goesWith === "scene") return { x, y }; const c = this.cameraOf(s); return { x: x - c.x, y: y - c.y }; }, among);
+  }
   /** The one the pointer is on in the game, each seen through its own camera. */
   spriteUnderPointer(): VmSprite | null { return this.topmost((s) => this.pointerOf(s), (s) => this.inPlay(s)); }
   private topmost(at: (s: VmSprite) => Point, among: (s: VmSprite) => boolean): VmSprite | null {
-    for (let i = this.sprites.length - 1; i >= 0; i--) {
-      const s = this.sprites[i]!;
+    for (const s of this.inOrder().reverse()) {
       if (!s.visible || s.kind === "app" || !among(s)) continue;
       const p = at(s);
       if (hit(s, this.mask(s), p.x, p.y)) return s;
@@ -409,7 +429,7 @@ export class Vm {
   /** Not a place (1 / 0 and the like): stay. */
   place(s: Point, x: number, y: number): void { if (Number.isFinite(x) && Number.isFinite(y)) { s.x = x; s.y = y; } }
   /** Where the pointer is for this one. */
-  pointerOf(s: VmSprite): Point { const { x, y } = this.cameraOf(s); return { x: this.mouse.x + x, y: this.mouse.y + y }; }
+  pointerOf(s: VmSprite): Point { const { x, y } = this.middleFor(s); return { x: this.mouse.x + x, y: this.mouse.y + y }; }
   private lookAt(s: VmSprite, x: number, y: number): void { if (x !== s.x || y !== s.y) this.face(s, 90 - (atan2(y - s.y, x - s.x) * 180) / Math.PI); }
   private face(s: VmSprite, direction: number): void { if (Number.isFinite(direction)) s.direction = wrapDirection(direction); }
 
@@ -755,6 +775,7 @@ export class Vm {
       case "motion_sety": return move(s.x, number("Y"));
       case "motion_bounce": return this.bounce(s);
       case "motion_rotationstyle": s.rotationStyle = n.fields.STYLE as RotationStyle; return;
+      case "motion_goeswith": this.goWith(s, id, n.fields.WITH === "screen" ? "screen" : "scene"); return;
 
       case "looks_say": case "looks_think": this.speak(s, val("TEXT"), n.type === "looks_think", false); return;
       case "looks_sayfor": case "looks_thinkfor": {
@@ -783,7 +804,7 @@ export class Vm {
       case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
       case "looks_changelook": case "looks_setlook": {
         const what = n.fields.LOOK as keyof Look, to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type === "looks_changelook" ? s.look[what] : 0);
-        s.look[what] = what === "hue" ? mod(to, 360) : clamp(to, what === "ghost" ? 0 : -100, 100);
+        s.look[what] = within(what, to);
         return;
       }
       case "looks_clearlooks": s.look = { ...PLAIN }; return;
@@ -858,7 +879,7 @@ export class Vm {
       case "control_clone": case "control_clonerelative": case "control_cloneabsolute": {
         const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
         if (!of) this.nobody(s, id); else if (of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else {
-          const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
+          const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : this.together(of, s) ? this.placeFor(of, s) : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
           const x = from.x + by.x, y = from.y + by.y;
           if (Number.isFinite(x) && Number.isFinite(y)) this.clone(of, s, x, y, this.given(t, id, n, of)); else this.warn(s, id, "infinite", T.warnNowhere);
         }
@@ -909,12 +930,13 @@ export class Vm {
         const who = this.original(n.fields.TARGET);
         if (!who) this.nobody(s, id);
         else if (!this.together(who, s)) this.warn(s, id, "elsewhere", T.warnElsewhere);
-        else { this.follows.delete(this.sceneOf(s)!); this.place(this.cameraOf(s), who.x, who.y); }
+        else { this.follows.delete(this.sceneOf(s)!); const p = this.placeFor({ ...who, goesWith: "scene" }, who); this.place(this.cameraOf(s), p.x, p.y); }
         return;
       }
       case "camera_follow": {
         const who = this.original(n.fields.TARGET);
         if (!who) { this.follows.delete(this.sceneOf(s)!); if (n.fields.TARGET !== MENU.none) this.nobody(s, id); }
+        else if (who.goesWith === "screen" && this.together(who, s)) this.warn(s, id, "camera", T.warnFollowsScreen);
         else if (this.together(who, s)) this.follows.set(this.sceneOf(s)!, who.id);
         else this.warn(s, id, "elsewhere", T.warnElsewhere);
         return;
@@ -1070,17 +1092,17 @@ export class Vm {
 
   private resize(s: VmSprite, size: number): void { s.size = clamp(size, MIN_SIZE, MAX_SIZE); }
   private target(s: VmSprite, blockId: string, what: unknown): { x: number; y: number } | null {
-    const camera = this.cameraOf(s);
+    const camera = this.middleFor(s);
     if (what === MENU.mouse) return this.pointerOf(s);
     if (what === MENU.random) return { x: Math.round(camera.x + (this.random() - 0.5) * this.stage.width), y: Math.round(camera.y + (this.random() - 0.5) * this.stage.height) };
     const o = this.original(what);
     if (o && !this.together(o, s)) { this.warn(s, blockId, "elsewhere", T.warnElsewhere); return null; }
     if (!o) this.nobody(s, blockId);
-    return o && o !== s ? o : null;
+    return o && o !== s ? this.placeFor(s, o) : null;
   }
   private bounce(s: VmSprite): void {
     const b = this.boundsOf(s);
-    const v = view(this.cameraOf(s), this.stage);
+    const v = view(this.middleFor(s), this.stage);
     const room = { left: b.left - v.left, right: v.right - b.right, bottom: b.bottom - v.bottom, top: v.top - b.top };
     const [edge, least] = (Object.entries(room) as [keyof typeof room, number][]).reduce((m, q) => (q[1] < m[1] ? q : m));
     if (least > 0) return;
@@ -1311,13 +1333,13 @@ export class Vm {
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;
-    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.cameraOf(s), this.stage));
+    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.middleFor(s), this.stage));
     if (what === MENU.mouse) { const p = this.pointerOf(s); return hit(s, this.mask(s), p.x, p.y); }
     return this.touchingCategory(s, what, ANY_CATEGORY, ANY_CATEGORY);
   }
   /** The sprite or any of its clones, in the same scene. */
   private touchingCategory(s: VmSprite, what: unknown, mine: unknown, theirs: unknown): boolean {
     const only = (category: unknown): string | undefined => (category === ANY_CATEGORY ? undefined : String(category));
-    return s.visible && this.inPlay(s) && this.sprites.some((o) => o.id === what && o !== s && this.together(o, s) && o.visible && this.inPlay(o) && overlaps(s, this.mask(s), o, this.mask(o), only(mine), only(theirs)));
+    return s.visible && this.inPlay(s) && this.sprites.some((o) => o.id === what && o !== s && this.together(o, s) && o.visible && this.inPlay(o) && overlaps(s, this.mask(s), s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }, this.mask(o), only(mine), only(theirs)));
   }
 }

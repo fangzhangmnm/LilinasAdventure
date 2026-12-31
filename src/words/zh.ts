@@ -380,6 +380,8 @@ export const zh = {
   warnNoPlaceValue: "导演不在场景里，没有位置和样子，这块当 0 算。",
   warnElsewhere: "选的角色在另一个场景里。每个场景有自己的坐标，两边对不上，什么都没做。",
   warnNoScene: "没有选换到哪个场景，什么都没换。",
+  warnFollowsScreen: "这个角色跟着屏幕，摄像机没法再跟着它。摄像机留在原地。",
+  warnSceneStays: "只有角色能跟着屏幕，场景自己不能。",
   warnNoClone: "场景和导演现在不能生成。",
   warnNotAtBirth: (name?: string) => `生成的角色没有声明“${name ?? "?"}”能在生成时填，这个值没有用上。`,
   warnNoCell: "这块的槽里没有变量，什么都没做。把变量的名字从变量板上拖进去。",
@@ -553,6 +555,7 @@ export const zh = {
     motion_sety: "将 y 坐标设为 %1",
     motion_bounce: "碰到边缘就反弹",
     motion_rotationstyle: "将旋转方式设为 %1",
+    motion_goeswith: "我跟着 %1",
     motion_x: "x 坐标",
     motion_y: "y 坐标",
     motion_direction: "方向（度）",
@@ -678,7 +681,7 @@ export const zh = {
   swapNames: { "op_fn3:min": "min（三个数）", "op_fn3:max": "max（三个数）", "op_fn3:hypot": "hypot（三个数）" } as Readonly<Record<string, string | undefined>>,
   swapWho: "角色",
   /** What can be picked on a block. */
-  menu: { ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", inBubble: "泡泡", inBox: "对话框 ADV", onPage: "整页 NVL", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
+  menu: { theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框 ADV", onPage: "整页 NVL", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */
   /** The sticks of a gamepad. */
   axes: { leftx: "左摇杆 x", lefty: "左摇杆 y", rightx: "右摇杆 x", righty: "右摇杆 y" },
@@ -729,8 +732,9 @@ export const zh = {
     looks_newpage: "NVL, 清空, clear",
     looks_portrait: "对话框, 立绘, 表情, galgame",
     looks_speechcolour: "对话框, 泡泡颜色, 文字颜色",
-    looks_changelook: "虚像, 透明, 亮度, 颜色, 色相, 饱和度, 拉伸, 压扁, 变形, Q弹, 果冻",
-    looks_setlook: "虚像, 透明, 亮度, 颜色, 色相, 饱和度, 拉伸, 压扁, 变形, Q弹, 果冻",
+    motion_goeswith: "跟着屏幕, 跟着场景, 跟着摄像机, 固定, 血条, 分数, 界面, HUD",
+    looks_changelook: "虚像, 透明, 亮度, 颜色, 色相, 饱和度, 拉伸, 压扁, 变形, Q弹, 果冻, 像素化, 马赛克, 打码, 旋涡, 漩涡, 鱼眼",
+    looks_setlook: "虚像, 透明, 亮度, 颜色, 色相, 饱和度, 拉伸, 压扁, 变形, Q弹, 果冻, 像素化, 马赛克, 打码, 旋涡, 漩涡, 鱼眼",
     looks_emphasize: "闪白, 抖动, 震屏, 弹一下, 跳一下, 转场",
     sound_playloop: "音乐, 背景音乐, BGM, loop",
     sound_playpitch: "变调, 音高, pitch",

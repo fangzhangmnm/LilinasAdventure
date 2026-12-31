@@ -151,7 +151,7 @@ const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites",
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
 const collisionCategory = (name: string): Json => menu(name, "categories", [[T.menu.any, ANY_CATEGORY]], [[T.newCategory, MENU.newCategory]]);
 const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
-const look = choice("LOOK", [[T.menu.ghost, "ghost"], [T.menu.brightness, "brightness"], [T.menu.hue, "hue"], [T.menu.saturation, "saturation"], [T.menu.stretch, "stretch"]]);
+const look = choice("LOOK", [[T.menu.ghost, "ghost"], [T.menu.brightness, "brightness"], [T.menu.hue, "hue"], [T.menu.saturation, "saturation"], [T.menu.stretch, "stretch"], [T.menu.pixelate, "pixelate"], [T.menu.mosaic, "mosaic"], [T.menu.whirl, "whirl"], [T.menu.fisheye, "fisheye"]]);
 /** Colours of the family's library (20260730 ColorNames, Open Color): dark ones to write with, light ones to write on. In the file they are what they are, and not a name. */
 const COLOURS_OF_SPEECH = (["#212529", "#ffffff", "#868e96", "#e03131", "#e8590c", "#fcc419", "#2f9e44", "#0c8599", "#1971c2", "#6741d9", "#f06595", "#ffe3e3", "#fff3bf", "#d3f9d8", "#d0ebff", "#e5dbff", "#ffdeeb"] as const).map((k): [string, string] => [T.speechColours[k], k]);
 const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
@@ -203,6 +203,7 @@ const DEFS: Json[] = [
   def("motion_sety", "motion", "do", T.blocks.motion_sety, [value("Y")]),
   // not in the palette since 0.2.19; projects that have it go on as before
   def("motion_bounce", "motion", "do", T.blocks.motion_bounce),
+  def("motion_goeswith", "motion", "do", T.blocks.motion_goeswith, [choice("WITH", [[T.menu.theScene, "scene"], [T.menu.theScreen, "screen"]])]),
   def("motion_rotationstyle", "motion", "do", T.blocks.motion_rotationstyle, [choice("STYLE", [[T.menu.leftRight, "left-right"], [T.menu.allAround, "all"], [T.menu.dontRotate, "none"]])]),
   def("motion_x", "motion", "number", T.blocks.motion_x),
   def("motion_y", "motion", "number", T.blocks.motion_y),

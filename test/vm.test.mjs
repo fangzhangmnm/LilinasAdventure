@@ -4,12 +4,13 @@ import { test } from "node:test";
 import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage, touchesEdge, view } from "../src/geometry.ts";
 import { filmSize, gifSize } from "../src/record.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
-import { PLAIN, emphasisAt, recolour, tallOf } from "../src/looks.ts";
+import { PLAIN, emphasisAt, recolour, reshape, tallOf } from "../src/looks.ts";
 import { MENU } from "../src/vm.ts";
 import { APP_VERSION } from "../src/version.ts";
 import { textOf } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
+import { newProject } from "../src/starter.ts";
 import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
 
@@ -841,7 +842,7 @@ test("looks: kept within bounds, handed to clones, gone when everything stops", 
   const vm = make([flag(set("set", "ghost", 70), set("change", "ghost", 50), set("set", "brightness", -300), set("change", "hue", -90), clone(), set("set", "ghost", 5))]);
   vm.greenFlag(); vm.tick();
   const [c, a] = vm.sprites.filter((s) => s.id === "A");
-  assert.deepEqual(a.look, { ghost: 5, brightness: -100, saturation: 0, hue: 270, stretch: 0 }); assert.deepEqual(c.look, { ...a.look, ghost: 100 });
+  assert.deepEqual(a.look, { ghost: 5, brightness: -100, saturation: 0, hue: 270, stretch: 0, pixelate: 0, mosaic: 0, whirl: 0, fisheye: 0 }); assert.deepEqual(c.look, { ...a.look, ghost: 100 });
   vm.stopAll(); assert.deepEqual(vm.sprite("A").look, PLAIN);
   assert.deepEqual([-100, 0, 100].map((stretch) => tallOf({ ...PLAIN, stretch })), [0.5, 1, 2]);
 });
@@ -849,10 +850,58 @@ test("looks: kept within bounds, handed to clones, gone when everything stops", 
 test("colours: brightness is a factor, no saturation is grey, a turned hue keeps the luminance, see-through stays", () => {
   const did = (px, look) => { const d = new Uint8ClampedArray(px); recolour(d, { ...PLAIN, ...look }); return [...d]; };
   assert.deepEqual(did([100, 50, 20, 128], { brightness: 50 }), [150, 75, 30, 128]);
+  assert.deepEqual(did([0, 50, 255, 128], { brightness: 200 }), [255, 255, 255, 128]); assert.deepEqual(did([0, 0, 0, 255], { brightness: 100 }), [0, 0, 0, 255]);
   assert.deepEqual(did([10, 20, 30, 255], { hue: 360 }), [10, 20, 30, 255]);
   const grey = did([200, 40, 90, 255], { saturation: -100 }); assert.ok(grey[0] === grey[1] && grey[1] === grey[2]);
   const luma = ([r, g, b]) => 0.213 * r + 0.715 * g + 0.072 * b, turned = did([120, 100, 110, 255], { hue: 90 }); assert.ok(Math.abs(luma(turned) - luma([120, 100, 110])) < 2);
   assert.notDeepEqual(turned, [120, 100, 110, 255]);
+});
+
+test("the four that move the pixels: nothing at 0, and each does what it is called", () => {
+  const w = 40, h = 20, px = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px.set([x * 6, y * 12, 0, 255], (y * w + x) * 4);
+  const none = { pixelate: 0, mosaic: 0, whirl: 0, fisheye: 0 }, did = (shape, from = px) => reshape(from, w, h, { ...none, ...shape }, 1), at = (d, x, y) => [...d.slice((y * w + x) * 4, (y * w + x) * 4 + 4)];
+  assert.deepEqual([...did({})], [...px]);
+  const colours = (d) => new Set(Array.from({ length: w * h }, (_, i) => String(at(d, i % w, Math.floor(i / w))))).size;
+  assert.ok(colours(did({ pixelate: 100 })) <= 15); assert.equal(colours(did({ pixelate: 1e9 })), 1);
+  const four = did({ mosaic: 10 }); assert.deepEqual(at(four, 3, 4), at(four, 23, 14)); assert.notDeepEqual(at(four, 3, 4), at(four, 13, 4));
+  assert.equal(did({ mosaic: 1e6 }).length, px.length);
+  const round = did({ whirl: 180 }); assert.deepEqual(at(round, 0, 0), at(px, 0, 0)); assert.ok(at(round, 21, 10)[0] < at(round, 18, 10)[0], "the middle is upside down");
+  const swollen = did({ fisheye: 100 }), shrunk = did({ fisheye: -50 }); assert.ok(at(swollen, 30, 10)[0] < at(px, 30, 10)[0]); assert.ok(at(shrunk, 30, 10)[0] > at(px, 30, 10)[0]);
+  const half = new Uint8ClampedArray(px.length); half.set([255, 0, 0, 255], 0);
+  assert.deepEqual(at(did({ pixelate: 1e9 }, half), 5, 5).slice(0, 3), [255, 0, 0], "what is not there to see has no colour");
+});
+
+test("going with the screen: seen where it was, in front, touched and pressed where it is seen, whatever the camera does", () => {
+  const set = (WITH) => block("motion_goeswith", {}, { WITH });
+  const vm = make([flag(set("screen"))], []), a = vm.sprite("A"), b = vm.sprite("B"), camera = vm.cameraOf(a);
+  Object.assign(camera, { x: 300, y: 40 }); vm.place(a, 310, 45); vm.place(b, 310, 45);
+  const near = vm.report("A", block("sensing_touching", {}, { TARGET: "B" }));
+  vm.greenFlag(); vm.tick();
+  assert.deepEqual([a.x, a.y, a.goesWith], [10, 5, "screen"]); assert.equal(near, true);
+  assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "B" })), true); assert.equal(vm.report("B", block("sensing_touching", {}, { TARGET: "A" })), true);
+  assert.equal(vm.report("A", block("motion_distance", {}, { TARGET: "B" })), 0); assert.equal(vm.report("B", block("motion_distance", {}, { TARGET: "A" })), 0);
+  assert.equal(vm.inOrder().at(-1).id, "A"); assert.equal(vm.spriteAt(310, 45).id, "A");
+  camera.x = 900;
+  assert.deepEqual([a.x, a.y], [10, 5]); assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "B" })), false);
+  Object.assign(vm.mouse, { x: 10, y: 5 }); assert.equal(vm.spriteUnderPointer().id, "A"); assert.equal(vm.report("A", block("sensing_mousex")), 10);
+  assert.equal(vm.report("A", block("sensing_touching", {}, { TARGET: "_edge_" })), false);
+});
+test("going with the screen: clones do too, back in the scene it is where it is seen, and no camera follows it", () => {
+  const set = (WITH) => block("motion_goeswith", {}, { WITH });
+  const vm = make([flag(set("screen"), block("control_clone", {}, { TARGET: "_self_" }), block("control_clone", {}, { TARGET: "B" }), block("camera_follow", {}, { TARGET: "A" }), block("camera_goto", { X: 50, Y: 0 }), set("scene"))], []);
+  vm.place(vm.sprite("A"), 20, 0); vm.cameraOf(vm.sprite("A")).x = 20;
+  vm.greenFlag(); vm.tick();
+  const mine = vm.sprites.find((s) => s.clone && s.id === "A"), other = vm.sprites.find((s) => s.clone && s.id === "B");
+  assert.deepEqual([mine.x, mine.goesWith], [0, "screen"]); assert.deepEqual([other.x, other.goesWith], [20, "scene"]);
+  assert.deepEqual([vm.sprite("A").x, vm.sprite("A").goesWith], [50, "scene"]);
+  vm.tick(); assert.equal(vm.cameraOf(vm.sprite("A")).x, 50);
+});
+
+test("the file says who goes with the screen, and nobody else", () => {
+  const p = JSON.parse(writeProject(parseProject(JSON.stringify(newProject())))), of = (q) => parseProject(JSON.stringify(q)).sprites[0].goesWith;
+  assert.equal(of(p), undefined); p.sprites[0].goesWith = "screen"; assert.equal(of(p), "screen");
+  p.sprites[0].goesWith = "scene"; assert.throws(() => of(p));
 });
 
 test("an emphasis is only to be seen, nobody waits for it, and it ends by itself", () => {

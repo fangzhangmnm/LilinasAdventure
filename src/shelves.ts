@@ -68,7 +68,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }),
       b("motion_point", { DIRECTION: n(90) }), b("motion_pointtowards"), b("motion_pointxy", { X: n(0), Y: n(0) }),
       b("motion_changex", { DX: n(10) }), b("motion_changey", { DY: n(10) }), b("motion_setx", { X: n(0) }), b("motion_sety", { Y: n(0) }),
-      b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }), b("motion_rotationstyle"),
+      b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }), b("motion_rotationstyle"), b("motion_goeswith"),
       b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"), b("motion_distance"),
     ] },
     { key: "talk", contents: [

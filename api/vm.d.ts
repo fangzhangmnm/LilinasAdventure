@@ -1,6 +1,6 @@
 import type { Diagnostic } from "./diagnostics.ts";
 import { type Bounds, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
-import { type BlockState, type Project, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
+import { type Anchor, type BlockState, type Project, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
 import { type Emphasis, type Look } from "./looks.ts";
 import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
@@ -95,6 +95,8 @@ export interface VmSprite extends Pose, Tone {
     parent: VmSprite | null;
     /** Of a scene: the point of it in the middle of the stage. */
     camera?: Point;
+    /** What x and y are a place in. */
+    goesWith: Anchor;
     /** Its own state; whether it takes part is inPlay(). */
     onStage: boolean;
     /** Values of the variables that belong to this sprite alone. */
@@ -224,10 +226,17 @@ export declare class Vm {
     private sceneOf;
     /** The camera that shows this one: its scene's. The app has none, and is nowhere to be seen. */
     cameraOf(s: VmSprite): Point;
+    /** The place in the middle of the screen, as this one counts places. */
+    middleFor(s: VmSprite): Point;
+    /** Where `o` is, as `s`, of the same scene, counts places: where it is seen. */
+    private placeFor;
+    private goWith;
+    /** From back to front: those that go with the screen are in front of all the others. */
+    inOrder(): VmSprite[];
     private together;
     /** No camera goes with this one any more. */
     private letGo;
-    /** Topmost visible sprite that is at this place, by the same rule as touching the pointer. Later sprites are drawn on top.
+    /** Topmost visible sprite that is seen at this place of the scene, by the same rule as touching the pointer. Later sprites are drawn on top.
         A place is only one within one scene: `among` picks out those that are in it. */
     spriteAt(x: number, y: number, among?: (s: VmSprite) => boolean): VmSprite | null;
     /** The one the pointer is on in the game, each seen through its own camera. */
