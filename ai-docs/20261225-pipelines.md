@@ -80,6 +80,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 积木栏重新装（换角色、换变量） | `refreshPalette()` 等 0.1 秒 → `Palette.show()`：旧的交给 `keep()` 收着，`loadKept()` 按说法和菜单选项找回原来那块，找不到才新建 → 重排。新建的只随变了的积木涨，重排随整个商城涨 |
 | 拖积木区和舞台之间的分界 | `split.ts letSplitMove()` → 改 `#app` 上的一个比例（横屏 `--beside`、竖屏 `--above`），最窄多少在 `styles.css` → 舞台重新量大小，积木区和积木栏跟着变 → 松手记进 `View.beside` / `View.above`（这台设备，横竖各记各的）。点两下回到平常的样子 |
 | 积木区占满全屏、退回 | 积木区顶上那条最右边的钮 → `app.ts showWhole()` → `editor-state.ts setScriptsSize()`：`body` 上的类 `scripts`，版面在 `styles.css`。全屏时撤销和重做挪到那一条上。不进作品 |
+| 真全屏、退回 | 舞台放大后那条上的「全屏」，或导出的那一份舞台右下角的钮 → `full-screen.ts`：整页 `requestFullscreen()`，浏览器给不了（iPhone、不许全屏的 iframe）就藏起钮。导出的那一份在舞台横着时再请系统锁成横屏，编辑器不锁（按键在舞台下面，横过来舞台更小）。编辑器里缩回舞台时一起退出；系统自己退出只改钮的样子。iPhone 上改说「添加到主屏幕」：编辑器头一次放大时弹一句，导出的那一份写在开始那一层，只在 https 又不在别人的 iframe 里时说。不进作品 |
 | 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`order.settings` 告诉游戏 → `runtime.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
 | 整理积木 | 空地上的右键菜单（手指是长按）→ `tidy.ts tidyScripts()`：量每一叠的外框 → `pack.ts pack()`：左边、顶上差不多齐的算一列、一行，然后各列朝左、各行朝上压紧，左右和上下的先后不变，不重叠 → 一起搬，一步撤销 → 视野移到左上角。随这个角色的叠数涨 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |

@@ -6,6 +6,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src blob:; base-uri 'none'; form-action 'none'" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="color-scheme" content="light" />
     <title>莉莉娜的大冒险</title>
     <style>
@@ -18,11 +19,13 @@
       #room { flex: 1 1 0; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
       #screen { position: relative; width: min(100cqw, calc(100cqh * var(--ratio, 1.3333))); }
       #stage { display: block; width: 100%; aspect-ratio: var(--ratio, 1.3333); touch-action: none; background: #e6f3fb; }
-      #again { position: absolute; right: 6px; bottom: 6px; width: 32px; height: 32px; border-radius: 8px; background: #fff; opacity: .35; }
-      #again:hover, #again:focus-visible, #again:active { opacity: 1; }
-      #again img { width: 20px; height: 20px; vertical-align: middle; }
+      #again, #full { position: absolute; right: 6px; bottom: 6px; width: 32px; height: 32px; border-radius: 8px; background: #fff; opacity: .35; }
+      #full { right: 44px; }
+      :is(#again, #full):is(:hover, :focus-visible, :active) { opacity: 1; }
+      :is(#again img, #full svg) { width: 20px; height: 20px; vertical-align: middle; }
       #cover { position: absolute; inset: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(255, 255, 255, .82); font-size: 18px; }
       #cover b { font-size: clamp(20px, 7cqw, 40px); max-width: 100%; overflow-wrap: anywhere; }
+      #cover small { font-size: 13px; line-height: 1.5; max-width: 24em; }
       #cover img { width: 56px; height: 56px; }
       #broken { margin: auto; max-width: 32em; padding: 24px; background: #fff; border-radius: 12px; line-height: 1.6; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
       #pad { display: none; flex: none; align-items: flex-end; justify-content: space-between; padding: 8px 14px 10px; }
@@ -49,7 +52,8 @@
         <div id="screen">
           <canvas id="stage"></canvas>
           <button id="again" data-title="playAgain"><img src="./assets/flag.svg" alt="" /></button>
-          <button id="cover" hidden><b></b><img src="./assets/flag.svg" alt="" /><span data-text="playBegin"></span></button>
+          <button id="cover" hidden><b></b><img src="./assets/flag.svg" alt="" /><span data-text="playBegin"></span><small id="home" data-text="fullHome" hidden></small></button>
+          <button id="full" data-title="fullTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg></button>
         </div>
       </div>
       <div id="pad">

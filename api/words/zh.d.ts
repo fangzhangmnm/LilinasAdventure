@@ -492,6 +492,9 @@ export declare const zh: {
     recordShort: string;
     enlargeStage: string;
     enlarge: string;
+    full: string;
+    fullTitle: string;
+    fullHome: string;
     scriptsLarge: string;
     scriptsSmall: string;
     splitEdge: string;
