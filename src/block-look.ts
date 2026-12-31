@@ -11,7 +11,7 @@ import { type Signs } from "./boxes.ts";
 import { dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
-import { FORMULA, TABLE, isBoard as boardType } from "./project.ts";
+import { TABLE, isBoard as boardType } from "./project.ts";
 import { type Table, layTable } from "./table-look.ts";
 import { ORIGINS, type Origin } from "./origins.ts";
 import { originOf } from "./shelves.ts";
@@ -142,8 +142,8 @@ const sheens = new Map<Origin, string>();
 }
 /** What a block is filled with when it lies in none of its own colour. */
 const paint = (b: Blockly.BlockSvg): string => sheens.get(originOf(b.getStyleName())!) ?? b.getColour();
-/** What is in a formula is print, and looks the same wherever it is from. */
-const printed = (b: Blockly.BlockSvg): boolean => onPaper(b) && b.type !== FORMULA;
+/** What is in a formula is print, and looks the same wherever it is from. As it was last drawn: to ask onPaper() would note down that it is drawn already for where it is now (formula-look.ts). */
+const printed = (b: Blockly.BlockSvg): boolean => b.getSvgRoot().classList.contains("la-paper");
 
 /** Whether it has a line inside its edge: one of that origin that is in no other value of the same one. */
 function ringed(b: Blockly.BlockSvg): boolean {
@@ -184,8 +184,10 @@ class Path extends Z.PathObject {
     this.folded ??= createSvgElement(Svg.PATH, { class: "la-fold" }, this.svgRoot);
     this.folded.setAttribute("d", `M ${x} ${y} ${FOLDED}`);
   }
-  /** Over everything that is in the block: a value in it is as high as it is, and would cut the line in two. */
+  /** The ink, and the line inside the edge. That one is over everything that is in the block: a value in it is as high as it is, and would cut the line in two. */
   frame(b: Blockly.BlockSvg): void {
+    const ink = printed(b) ? undefined : originOf(b.getStyleName())?.light?.ink; // what is drawn on it takes its colour from here, and a block in it has one of its own again
+    this.svgRoot.style.color = ink ?? ""; this.svgRoot.classList.toggle("la-light", !!ink);
     if (!ringed(b)) { this.ring?.remove(); this.ring = null; return; }
     if (!this.ring) {
       const id = `la-ring-${++rings}`, clip = createSvgElement(Svg.CLIPPATH, { id }, this.ring = createSvgElement(Svg.G, { class: "la-ring" }));
@@ -205,8 +207,6 @@ class Path extends Z.PathObject {
     if (layer(block) % 2) this.svgPath.setAttribute("fill", Blockly.utils.colour.blend("#000000", block.getColour(), SHADE) ?? block.getColour());
     else if (!block.isShadow()) this.svgPath.setAttribute("fill", paint(block));
     this.svgRoot.classList.toggle("la-note", !!originOf(block.getStyleName())?.note);
-    const ink = printed(block) ? undefined : originOf(block.getStyleName())?.light?.ink; // what is drawn on it takes its colour from here, and a block in it has one of its own again
-    this.svgRoot.style.color = ink ?? ""; this.svgRoot.classList.toggle("la-light", !!ink);
     this.frame(block);
   }
 }

@@ -25,6 +25,8 @@ export declare function withHabits(type: string, is: (field: string) => string):
 export interface Together {
     takes: readonly string[];
     asks?: Asked;
+    axes?: false;
+    lost?: Lost;
     run: (x: readonly Numeric[], is: (field: string) => string) => readonly Numeric[];
     unsure?: (x: readonly Numeric[], y: readonly Numeric[]) => Unsure | null;
 }

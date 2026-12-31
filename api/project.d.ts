@@ -3,9 +3,9 @@ import { type Holds } from "./holds.ts";
 import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.61.0";
+export declare const FORMAT_VERSION = "1.62.0";
 /** The names of the inputs of a case are these and its id. */
-export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
+export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
     cases?: string[];
     default?: true;
@@ -58,6 +58,8 @@ export declare const hasSizes: (type: string) => boolean;
 export declare const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
 export declare const axesOf: (b: BlockState) => readonly string[];
 /** One place of a table, by what its indices are worked out to be. */
+/** One line cast like RAYCAST, and one of the things it gives, for where a value is asked for: a condition, a sum. And the menus that say which one, on the distances and on this. */
+export declare const RAY = "sensing_ray", READ = "READ", MET = "MET";
 /** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
 export declare const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 export declare const habitOf: (type: string, field: string, fields: Readonly<Record<string, unknown>> | undefined) => string;

@@ -9,7 +9,7 @@ export interface Output {
 export interface Several {
     outs: readonly Output[];
 }
-export declare const RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen";
+export declare const RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar";
 /** By the type of the block. */
 export declare const SEVERAL: Map<string, Several>;
 export type Outs = Readonly<Record<string, string>>;
