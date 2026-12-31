@@ -105,7 +105,7 @@ const untitled = (b: Blockly.Block): string => ({ own: T.boardUntitled, constant
 class TitleField extends Blockly.FieldLabelSerializable {
   protected override getDisplayText_(): string {
     const text = this.getValue() ? super.getDisplayText_() : untitled(this.getSourceBlock()!), b = this.getSourceBlock() as Board | null, room = b?.asked && this.textElement_ ? roomForTitle(b) : Infinity;
-    if (this.wide(text) <= room) return text;
+    if (room === Infinity || this.wide(text) <= room) return text; // measuring asks the page for its styles
     let n = text.length - 1;
     while (n > 1 && this.wide(`${text.slice(0, n)}…`) > room) n--;
     return `${text.slice(0, n).trimEnd()}…`;

@@ -30,6 +30,7 @@ export declare const zh: {
     followWhat: string;
     followTitle: string;
     screens: (n: number) => string;
+    viewVendors: string;
     viewStage: string;
     viewLeft: string;
     viewRight: string;
@@ -1080,6 +1081,7 @@ export declare const zh: {
         nature: string;
         graphics: string;
         information: string;
+        signals: string;
         learning: string;
         ai: string;
         embedded: string;

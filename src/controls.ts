@@ -1,7 +1,7 @@
 // Draws what stands on a block and is no block itself. Who puts one there says which kind it is, what is written on it and what a tap does; how it looks is in control-looks.ts.
 // created 2026-12-29 by Claude Code, out of board-blocks.ts
 import * as Blockly from "blockly/core";
-import { compact } from "./block-look.ts";
+import { compact, vendorsShown } from "./block-look.ts";
 import { AFTER_ICON, type IconName, type Kind, PRESS_HIGH, RIM_HIGH, iconPath, lookOf, roomOf, stamp } from "./control-looks.ts";
 import { inkOf } from "./origins.ts";
 import { originOf } from "./shelves.ts";
@@ -29,12 +29,13 @@ export function drawIcon(root: SVGElement, icon: IconName | undefined, x: number
   const path = there ?? createSvgElement(Svg.PATH, { class: "la-icon" }, root);
   for (const [k, v] of Object.entries({ ...iconPath(icon, "currentColor"), transform: `translate(${x} ${h / 2 - 9})` })) path.setAttribute(k, v);
 }
-/** Such a picture as the first thing on a block. Nothing happens when it is tapped, and it says nothing. Like words, it may stand below the notch. */
+/** The picture of its vendor, the first thing on a block; not there when this device does not want them (view.ts). Nothing happens when it is tapped, and it says nothing. Like words, it may stand below the notch. */
 export class IconField extends Blockly.FieldLabel {
   static override fromJson(options: object): IconField { return new IconField((options as { icon: IconName }).icon); }
   readonly icon: IconName;
   constructor(icon: IconName) { super(""); this.icon = icon; }
-  override initView(): void {}
+  override initView(): void { this.fieldGroup_?.classList.add("la-vendor"); }
+  override isVisible(): boolean { return vendorsShown() && super.isVisible(); }
   protected override updateSize_(): void {
     const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT;
     if (this.fieldGroup_) drawIcon(this.fieldGroup_, this.icon, 0, h);

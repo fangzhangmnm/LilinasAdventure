@@ -78,7 +78,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .view-window header { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-right: -8px; cursor: move; touch-action: none; }
 .view-window h2 { margin: 0; font-size: 15px; font-weight: 650; }
 .view-window .close { width: 40px; height: 40px; font-size: 20px; color: var(--soft); }
-.view-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); align-items: center; column-gap: 8px; font-size: 14px; }
+.view-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; column-gap: 8px; font-size: 14px; }
 .view-row + .view-row { margin-top: 8px; }
 .pick { display: flex; padding: 3px; gap: 2px; background: #efede5; border: 1px solid var(--line); border-radius: 11px; }
 .pick button { flex: 1; height: 34px; border-radius: 8px; font-size: 14px; color: var(--soft); white-space: nowrap; }
@@ -396,6 +396,7 @@ body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: current
 @media (hover: hover) { .la-press:hover > .la-face, .la-sign:hover > .la-face { fill-opacity: .2; } }
 .la-press:active > .la-face, .la-sign:active > .la-face { fill-opacity: .32; }
 .la-icon { pointer-events: none; }
+.la-no-vendors .la-vendor { display: none; }
 .la-tick { fill: none; stroke: #fff; stroke-opacity: .5; stroke-width: 2.6px; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .la-ring { pointer-events: none; }
 .la-ring g path { fill: none; }

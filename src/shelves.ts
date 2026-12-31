@@ -24,7 +24,7 @@ const HOME = {
   control: "control", state: "variable", logic: "operator", words: "words", custom: "custom", debug: "debug",
   lifecycle: "lifecycle", message: "event",
   arithmetic: "science", functions: "science", higher: "science", probability: "science", nature: "science", graphics: "science", information: "science",
-  learning: "science", ai: "ai", embedded: "embedded",
+  learning: "science", signals: "science", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */
@@ -164,8 +164,8 @@ export const SUPPLIERS: readonly Supplier[] = [
       curve("relu"), b("op_weight"), b("op_squareloss", { A: n(0.8), B: n(1) }), b("op_binaryloss", { A: n(2), B: n(1) }),
       b("op_gradient"), b("ml_train", { RATE: n(0.1) }),
     ] },
+    { key: "signals", contents: FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })) },
     { key: "information", contents: [
-      ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
       heading(S.random), random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),
       heading(S.encoding), b("op_encode64", { A: t("abc") }), b("op_decode64", { A: t("YWJj") }),
       heading(S.cryptography), b("op_sha256", { A: t("abc") }), b("op_sha256state", { A: t("abc"), GROUP: n(1), ROUND: n(1) }),

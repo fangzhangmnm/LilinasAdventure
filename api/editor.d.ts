@@ -1,4 +1,4 @@
-import type { View } from "./view.ts";
+import type { PalettePlace, View } from "./view.ts";
 import { type BlockState, type BlocksState } from "./project.ts";
 import type { Value } from "./values.ts";
 import { type PlaceList } from "./sprite-places.ts";
@@ -13,6 +13,8 @@ export interface EditorHooks {
     view: View;
     /** The palette was made this wide (CSS pixels) by hand; null: as usual again. */
     palette: (width: number | null) => void;
+    /** The palette was scrolled to here. Told all the while it moves. */
+    shelf: (at: PalettePlace) => void;
     /** Scripts of the open sprite changed. */
     scripts: (scripts: BlocksState) => void;
     /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */

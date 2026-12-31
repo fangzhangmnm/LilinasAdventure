@@ -14,7 +14,7 @@ import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
 import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
 import { LANGUAGE, T } from "./strings.ts";
-import type { View } from "./view.ts";
+import type { PalettePlace, View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures, ownBlocks } from "./procedure-blocks.ts";
 import { type BlockState, type BlocksState, SCOPE, isBoard, isBranching, walkBlocks } from "./project.ts";
@@ -40,6 +40,8 @@ export interface EditorHooks {
   view: View;
   /** The palette was made this wide (CSS pixels) by hand; null: as usual again. */
   palette: (width: number | null) => void;
+  /** The palette was scrolled to here. Told all the while it moves. */
+  shelf: (at: PalettePlace) => void;
   /** Scripts of the open sprite changed. */
   scripts: (scripts: BlocksState) => void;
   /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
@@ -91,7 +93,7 @@ export interface Editor {
     lie so close together that a finger hits one and then the other. */
 const DOUBLE_TAP = 500, NEAR = 24;
 
-const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.indent });
+const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.indent, vendors: v.vendors === "shown" });
 
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale({ zh, en }[LANGUAGE] as unknown as { [key: string]: string });
@@ -107,7 +109,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.ShortcutRegistry.registry.reset();
   for (const register of [items.registerEscape, items.registerDelete, items.registerCopy, items.registerCut, items.registerPaste, items.registerUndo, items.registerRedo]) register();
   registerContinuousToolbox();
-  registerPalette(hooks.view.palette);
+  registerPalette(hooks.view.palette, hooks.view.shelf, hooks.shelf);
 
   Blockly.Scrollbar.scrollbarThickness = 12;
   const narrow = Math.min(innerWidth, innerHeight) < 600;
