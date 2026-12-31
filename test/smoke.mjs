@@ -3266,8 +3266,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(300);
     await page.screenshot({ path: `tmp/scene-title-${how}.png` });
     await tap(page.locator("#stage")); await page.waitForTimeout(500);
-    assert.deepEqual(await lit(), ["一局"]); assert.equal(await front(), "标题", "what is looked at is not what is played");
-    await turn("一局"); assert.deepEqual([await box(), await state("平台"), await state("莉莉娜")], [["平台", "铺台阶的", "莉莉娜"], "在箱子里", "在台上"]);
+    assert.deepEqual(await lit(), ["一局"]); assert.equal(await front(), "一局", "the box goes along with the game");
+    assert.deepEqual([await box(), await state("平台"), await state("莉莉娜")], [["平台", "铺台阶的", "莉莉娜"], "在箱子里", "在台上"]);
     await page.screenshot({ path: `tmp/scene-round-${how}.png` });
     await tap(page.locator("#stop"));
     q = await now(); // saved once it has come to rest
