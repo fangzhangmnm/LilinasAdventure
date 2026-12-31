@@ -2,6 +2,7 @@ import type { Diagnostic } from "./diagnostics.ts";
 import { type Bounds, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
 import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
 import { type Emphasis, type Look } from "./looks.ts";
+import { type Outs } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { Painted } from "./table-picture.ts";
@@ -96,6 +97,8 @@ interface Node {
     axes: readonly string[];
     /** Of a block that is about one place: how many indices it has. */
     indices: number;
+    /** Of a block that gives several things: the ids of those, by name. */
+    outs: Outs;
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure {
@@ -362,7 +365,10 @@ export declare class Vm {
      * those made by sprites that were already here run in it.
      */
     tick(): boolean;
+    /** What comes out of the blocks in here is known until the end of it and no longer: the next round, and whoever comes after the branch, has nothing of it. */
     private stack;
+    /** What came out of a block, in the order of its outputs. It belongs to this level of this script alone: another clone, another script or the same custom block further up has its own. */
+    private give;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
     /** A loop, whichever: `more` says whether there is another round after so many; null: not found out yet, ask again. What a round takes at least is in its menu, looked up fresh every time. */
@@ -436,6 +442,8 @@ export declare class Vm {
     private reckon;
     /** The same where something is complex or has axes. What cannot be done with it is said, and there is no result; it does not count as 0. */
     private reckoned;
+    /** What is given, as numbers, and what is done with them; null, and that is said, when it cannot be. */
+    private tried;
     /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */
     private sizes;
     /** The number in one place, or the same table with another number there. An index that is not there is said, and there is no result. */
@@ -457,6 +465,8 @@ export declare class Vm {
     private touching;
     /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
     private poseFor;
+    /** The ray that a block says. Its sockets are asked once each. */
+    private ray;
     /** The nearest there is on a straight line from its middle. It is not in its own way. */
     private cast;
     /** The rays to be seen now. One that is cast again takes the place of the one before. */

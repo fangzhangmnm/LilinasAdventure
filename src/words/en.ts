@@ -464,8 +464,8 @@ export const en: Words = {
     return `The sizes do not go together, so there is no result. ${sizes.map((q, i) => `The ${which(i)} is ${q.length ? q.join(" × ") : "a single number"}`).join(". ")}.${odd.length ? ` What does not match: ${odd.map((q) => `the ${side(q)} of the ${which(q.operand)}`).join(" and ")}.` : ""}`;
   },
   warnAsks: {
-    matrix: (got) => `It takes a table with rows and columns and got ${got}, so there is no result.`,
-    square: (got) => `It takes a matrix with as many rows as columns and got ${got}, so there is no result.`,
+    matrix: (got) => `It takes a table with rows and columns and got ${got || "a single number"}, so there is no result.`,
+    square: (got) => `It takes a matrix with as many rows as columns and got ${got || "a single number"}, so there is no result.`,
     axes: () => "It takes a vector or a matrix and got a single number, so there is no result.",
   },
   warnLost: { singular: "The determinant of this matrix is 0: it has no inverse, and the equations have no single solution.", directionless: "This vector has length 0, and so no direction." },

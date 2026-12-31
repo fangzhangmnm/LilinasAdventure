@@ -473,8 +473,8 @@ export const zh = {
     return `尺寸对不上，算不出来。${sizes.map((q, i) => `${which(i)}是${q.length ? ` ${q.join(" × ")}` : "单个数"}`).join("，")}。${odd.length ? `对不上的是${odd.map((q) => `${which(q.operand)}的 ${side(q)}`).join("和")}。` : ""}`;
   },
   warnAsks: {
-    matrix: (got: string) => `要一张有行有列的数表，接到的是 ${got}，算不出来。`,
-    square: (got: string) => `要行数和列数一样的矩阵，接到的是 ${got}，算不出来。`,
+    matrix: (got: string) => `要一张有行有列的数表，接到的是 ${got || "单个数"}，算不出来。`,
+    square: (got: string) => `要行数和列数一样的矩阵，接到的是 ${got || "单个数"}，算不出来。`,
     axes: () => "要矢量或者矩阵，接到的是单个数，算不出来。",
   },
   warnLost: { singular: "这个矩阵的行列式是 0，没有逆，方程也没有唯一的解。", directionless: "这个矢量的长度是 0，没有方向。" },

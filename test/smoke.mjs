@@ -2053,6 +2053,15 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // taken by its body the block comes along with what is under it; put aside, what asks keeps its piece, and asked there it has nothing
     await hand.drag(await edge("c"), { x: 420, y: 700 }); assert.equal(wire(await find("c")), "Sx"); assert.equal((await tops()).length, 2);
     await hand.twice(await middle(of("c", ".op_index > .blocklyPath"))); await page.waitForTimeout(400); await page.screenshot({ path: `tmp/outputs-lone-${how}.png` }); assert.ok((await on(".la-warned").count()) >= 1, "it says that it has nothing"); await tap(page.locator("#stop")).catch(() => {});
+
+    // a decomposition is one block with one menu for the order; all it gives goes by that
+    const table = { block: { type: "op_table", id: "M", extraState: { shape: [2, 2] }, inputs: { C0_1: num(2), C1_0: num(1) } } };
+    await openText(only([{ type: "event_flag", id: "flag", x: 60, y: 40, ...next({ type: "linear_svd", id: "D", extraState: { outs: { u: "Du", s: "Ds", vh: "Dv" } }, inputs: { A: table }, ...next(say("b", next({ type: "linear_eigen", id: "E", extraState: { outs: { values: "Ea", vectors: "Eb" } }, inputs: { A: { block: { ...table.block, id: "M2" } } }, ...next(say("a", next({ type: "motion_goto", id: "go", inputs: { X: { ...num(9), block: { type: "op_at", id: "at", extraState: { indices: 1 }, inputs: { A: { block: { type: "op_index", id: "pi", extraState: { index: "Ds" } } }, I0: num(0) } } }, Y: num(0) } }))) }))) }) }])); await sure();
+    assert.deepEqual([(await of("D", ".la-tile").allTextContents()).map((q) => q.trim()), (await of("E", ".la-tile").allTextContents()).map((q) => q.trim())], [["U", "奇异值", "V†"], ["特征值", "特征向量"]]);
+    await onto(tile("D", 1), of("a", ".la_text")); await onto(tile("D", 2), of("b", ".la_text")); assert.deepEqual([wire(await find("a")), wire(await find("b"))], ["Ds", "Dv"]); await tap(page.locator("#undo")); await page.waitForTimeout(300);
+    const reads = async () => { await tap(page.locator("#flag")); await page.waitForTimeout(500); return (await u.pos("莉莉娜"))[0]; };
+    assert.equal(await reads(), 2); { const menu = of("D", ".blocklyDropdownField:not(.la-swap)").first(); assert.match(await menu.textContent(), /从大到小/); await hand.press(await middle(menu)); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(1)); await page.waitForTimeout(400); }
+    assert.equal(await reads(), 1); assert.equal(await page.locator("#says .say, #bars .bar").count(), 0); await page.screenshot({ path: `tmp/outputs-svd-${how}.png` });
     assert.deepEqual(u.errors, []);
   });
   both("tensors", async (touch) => {

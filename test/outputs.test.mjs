@@ -111,6 +111,7 @@ test("the decompositions, by the kernels there are: what comes out of one goes t
   for (const ORDER of ["ascending", "descending", "magnitude"]) for (const SCALE of ["unit", "largest"]) { const [d, v, vm] = made("linear_eigen", ["values", "vectors"], { ORDER, SCALE }, H); assert.deepEqual(vm.heard, []); near(norm(sub(matmul(H, v), matmul(v, diagonal(d)))), 0); }
   const [, , twice] = made("linear_eigen", ["values", "vectors"], {}, fromFlat([2, 2], [1, 1, 0, 1])); assert.equal(twice.heard.length, 1); assert.match(twice.heard[0], /不够数/);
   const [none, , long] = made("linear_eigen", ["values", "vectors"], {}, A); assert.ok(Number.isNaN(none)); assert.equal(long.heard.length, 1); assert.match(long.heard[0], /行数和列数一样/);
+  assert.match(made("linear_eigen", ["values", "vectors"], {}, 5)[2].heard[0], /接到的是 单个数/);
   assert.deepEqual(flat(made("linear_svd", ["u", "s", "vh"], {}, A)[1]).map(Math.round), [3, 1], "where the file says nothing, from the largest");
 });
 

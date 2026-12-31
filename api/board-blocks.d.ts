@@ -64,6 +64,8 @@ export declare function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg)
 /** Only a block that names a variable fits into this socket, and that block fits wherever a value goes. One that names a constant goes into no socket like that. */
 export declare class ScriptsChecker extends LinesChecker {
     doTypeChecks(a: Blockly.Connection, b: Blockly.Connection): boolean;
+    /** What is in the hand goes nowhere where it would mean nothing. Only the hand is kept from it: what is read from a file or undone is as it was. */
+    doDragChecks(a: Blockly.RenderedConnection, b: Blockly.RenderedConnection, distance: number): boolean;
 }
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables, or its imports, are on the board it was copied from. */
 export declare function emptyBoards(blocks: BlockState[]): void;
