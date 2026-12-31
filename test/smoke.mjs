@@ -312,6 +312,32 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       assert.deepEqual(t.errors, []);
     }
 
+    // the whole screen, and back; in the frame above, which may not have it, there is no button for it
+    assert.equal(await host.game.locator("#full").isVisible(), false);
+    const wide = await visit(at.href), full = wide.game.locator("#full"), taken = () => wide.game.evaluate(() => document.fullscreenElement === document.documentElement);
+    await full.click(); await wide.page.waitForTimeout(500);
+    assert.equal(await taken(), true); assert.equal(await full.getAttribute("aria-pressed"), "true");
+    await wide.game.locator("#cover").click(); await wide.page.keyboard.press("Space"); await wide.page.waitForTimeout(200);
+    assert.equal(await taken(), true, "the space bar is the game's");
+    await wide.box(); await wide.page.screenshot({ path: "tmp/play-full.png" });
+    await full.click(); await wide.page.waitForTimeout(500);
+    assert.equal(await taken(), false); assert.equal(await full.getAttribute("aria-pressed"), "false");
+    assert.deepEqual(wide.errors, []);
+
+    // an iPhone has no whole screen for a page: no button, and how to be rid of the address bar, if the page is at an address
+    const iphone = { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" };
+    for (const [url, said] of [["https://play.test/", true], [at.href, false]]) {
+      const context = await browser.newContext({ locale: "zh-CN", deviceScaleFactor: 2, ...iphone }), page = await context.newPage();
+      await page.addInitScript(() => Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false }));
+      await page.route("https://play.test/", (r) => r.fulfill({ contentType: "text/html", body: html }));
+      await page.goto(url);
+      await page.locator("#cover").waitFor();
+      assert.equal(await page.locator("#full").isVisible(), false);
+      assert.equal(await page.locator("#home").isVisible(), said, url);
+      await page.screenshot({ path: `tmp/play-iphone-${said}.png` });
+      await context.close();
+    }
+
     // without a project, or with one that is none, it says so
     for (const [text, said] of [["", "这一页里没有作品"], ["{}", "打不开"]]) {
       const page = await browser.newPage({ locale: "zh-CN" });
@@ -535,7 +561,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator("#big"));
     await page.waitForTimeout(200);
     await page.screenshot({ path: "tmp/play.png" });
-    await tap(page.locator("#big"));
+    const taken = () => page.evaluate(() => document.fullscreenElement === document.documentElement);
+    await tap(page.locator("#full")); await page.waitForTimeout(500);
+    assert.equal(await taken(), true, "the whole screen");
+    await page.screenshot({ path: "tmp/play-full-editor.png" });
+    await tap(page.locator("#big")); await page.waitForTimeout(500);
+    assert.equal(await taken(), false, "small again, and out of the whole screen");
+    assert.equal(await page.locator("#full").isVisible(), false);
 
     // all of it is still there after a reload
     const before = await saved();

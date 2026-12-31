@@ -15,6 +15,7 @@ import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setScene, setScriptsSize, setStageSize, setStageView } from "./editor-state.ts";
 import type { Now, Showing } from "./game-talk.ts";
+import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { fromDots, fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
@@ -1157,7 +1158,13 @@ function stageChanged(): void {
   runtime.resize();
   repaint();
 }
-function enlarge(on: boolean): void { setStageSize(on ? "large" : "small"); stageChanged(); }
+const fullScreen = createFullScreen($("full"));
+let toldHome = false; // once is enough until the page is opened again
+function enlarge(on: boolean): void {
+  if (!on) fullScreen.leave(); // its button is only on the enlarged stage
+  setStageSize(on ? "large" : "small"); stageChanged();
+  if (on && !toldHome && homeScreenHelps()) { toldHome = true; toast(T.fullHome); }
+}
 function showStage(view: StageView): void { setStageView(view); stageChanged(); }
 for (const [view, label] of [["editor", T.stageEditor], ["game", T.stageGame]] as const) {
   const b = el("button", "", label);

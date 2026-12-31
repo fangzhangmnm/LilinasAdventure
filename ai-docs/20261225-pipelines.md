@@ -37,9 +37,9 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 打字找积木 | Tab、按着 Shift 点空地、空地上的右键菜单（手指是长按） → `block-finder.ts`：现读积木栏里的每一块（文字、槽、菜单里的每一项），`block-match.ts` 排先后（字面对得上的在前，拼音在后；拼音 = `pinyin.ts` 加一张「字 → 读音」的表，全拼、首字母、最后一个字没打完都行，多音字几个读音都认）→ 选中的那块由 Blockly 的 `Dragger` 从积木栏复制一份，挂在鼠标上，再按一下放下；从列表里直接拖出来也行。右键或 Esc 扔掉。挂着的时候 `ws.isDragging()` 算在拖。没有鼠标就放在小窗的位置。积木栏里有的就搜得到，英文名和别名写在 `block-defs.ts` 的 `src/words/` 里的 `also`，逗号隔开 |
 | 换成同组的另一块 | 点块上的字（`swap-field.ts SwapField`，不存盘；一块里本来就有函数菜单的，用那个菜单）→ `swapTo()`：`swap-groups.ts carryOver()` 按含义对槽 → 没处去的积木 `setAside()` 放旁边 → 存下来、拆掉、用同一个 id 造新的一块 → 接回外面和后面，接不上的放旁边。整个算一步撤销。在积木栏里点，只换那一组露哪一块（`palette.ts front()`） |
 | 填一张数表 | 点空格子打字 → `table-blocks.ts` 当场造一块数字接进那一格，Tab 走到下一格。粘贴制表符隔开的文字、从已有的数上往外铺，都走同一个铺开：从那一格起往右往下填，已有的表达式放到旁边，一步撤销，一次最多 256 个数。拖格子里的积木 = 移动；要复制，用 ⧉ 或者按着 Alt 拖（`table-copy.ts`），手里挂着副本可以连着放。右键改尺寸、「全填…」、折起。只有看得见的和填了东西的格子有槽，所以随看得见的格数和另填的格数涨，不随表的大小涨 |
-| 翻一张大表、切成像素、换行列 | 数表积木上的按钮（`table-look.ts`）或者结果窗（`value-panel.ts`）→ `tensor-view.ts` 算出新的 `View`：哪条轴当行、当列、翻页，加一个完整下标。点范围开 `view-bar.ts` 的小窗，每条轴一行 → 积木只补看得见的槽，结果窗用 `partOf()` 只读这一页。像素的颜色归 `tensor-colours.ts`，结果窗第一次切像素要扫一遍整张求最大模长。`View` 不进作品、不进撤销 |
+| 翻一张大表、切成像素、换行列 | 数表积木上的按钮（`table-look.ts`）或者结果窗（`value-panel.ts`）→ `tensor-view.ts` 算出新的 `View`：哪条轴当行、当列、翻页，加一个完整下标。点范围开 `view-bar.ts` 的小窗，每条轴一行 → 积木只补看得见的槽。结果窗停在哪另记一个 `Frame`，拖动、滚轮、按小图只改它，选中的格子不变，用 `partIn()` 只读窗口里的。像素的颜色归 `tensor-colours.ts`，结果窗第一次切像素要扫一遍整张求最大模长。`View` 不进作品、不进撤销 |
 | 全填、按下标算、每格各抽，取一格、换一格 | `made-tables.ts` 管积木上的轴和下标（＋、− 一步撤销，拿掉的槽里的积木放旁边）→ `vm.ts` 先算尺寸，再算格子：全填一次，按下标算和 randn、rand 随格数涨。取一格只读一个数。换一格抄一整张，随表的大小涨 |
-| 看一组数算出来是多少 | 双击数表、乘法或变量，或者点变量板上带轴的值 → `app.ts` 看到值带轴 → `value-panel.ts showValue()` 开面板：看值、找回写它的积木（`editor.ts written()`、`showWritten()`）、取一份值变成新的数表。脚本改了，`lookAgain()` 重对一遍，值不重算，只标出这块积木后来改过。随格子数涨 |
+| 看一组数算出来是多少 | 双击数表、乘法或变量，或者点变量板上带轴的值 → `app.ts` 看到值带轴 → `value-panel.ts showValue()` 开面板，里面的数由 `value-sheet.ts` 画：放得下就整张排出来，放不下就开一扇窗口拖着看。看值、找回写它的积木（`editor.ts written()`、`showWritten()`）、取一份值变成新的数表。脚本改了，`lookAgain()` 重对一遍，值不重算，只标出这块积木后来改过。随窗口里看得见的格子数涨，「取一份值」随整张涨 |
 | 炸开一块科学积木 | 右键（手指长按）→ `explode.ts open()`：存下来 → `definitions.ts explode()` 把 `DEFINITIONS` 里那一条式子读成积木，槽里的东西挪到公式的 `WHERE_`，本来就是名字的直接用那个名字，在公式里又没有新名字时不套公式 → 拆掉原来那块，接回原处，一步撤销。只随这一块里的积木数涨 |
 | 移动画布 | 滚轮、手指在空地上拖（Blockly 自带）；按住鼠标中键拖，压在积木上也一样（`pan.ts`）。手里挂着积木时中键不动作 |
 | 复制一块积木 | 右键「复制」、Ctrl+D、Ctrl+C：连下面的一起（`selection.ts`，照 Scratch）。右键和 Ctrl+D 复制的由 `carry.ts` 挂在鼠标上，再按一下放下，和打字找到的积木走同一条；手指点的放在旁边。按着 Ctrl 拖 = 只拿走这一块，Blockly 自带 |
@@ -80,6 +80,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 积木栏重新装（换角色、换变量） | `refreshPalette()` 等 0.1 秒 → `Palette.show()`：旧的交给 `keep()` 收着，`loadKept()` 按说法和菜单选项找回原来那块，找不到才新建 → 重排。新建的只随变了的积木涨，重排随整个商城涨 |
 | 拖积木区和舞台之间的分界 | `split.ts letSplitMove()` → 改 `#app` 上的一个比例（横屏 `--beside`、竖屏 `--above`），最窄多少在 `styles.css` → 舞台重新量大小，积木区和积木栏跟着变 → 松手记进 `View.beside` / `View.above`（这台设备，横竖各记各的）。点两下回到平常的样子 |
 | 积木区占满全屏、退回 | 积木区顶上那条最右边的钮 → `app.ts showWhole()` → `editor-state.ts setScriptsSize()`：`body` 上的类 `scripts`，版面在 `styles.css`。全屏时撤销和重做挪到那一条上。不进作品 |
+| 真全屏、退回 | 舞台放大后那条上的「全屏」，或导出的那一份舞台右下角的钮 → `full-screen.ts`：整页 `requestFullscreen()`，浏览器给不了（iPhone、不许全屏的 iframe）就藏起钮。导出的那一份在舞台横着时再请系统锁成横屏，编辑器不锁（按键在舞台下面，横过来舞台更小）。编辑器里缩回舞台时一起退出；系统自己退出只改钮的样子。iPhone 上改说「添加到主屏幕」：编辑器头一次放大时弹一句，导出的那一份写在开始那一层，只在 https 又不在别人的 iframe 里时说。不进作品 |
 | 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`order.settings` 告诉游戏 → `runtime.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
 | 整理积木 | 空地上的右键菜单（手指是长按）→ `tidy.ts tidyScripts()`：量每一叠的外框 → `pack.ts pack()`：左边、顶上差不多齐的算一列、一行，然后各列朝左、各行朝上压紧，左右和上下的先后不变，不重叠 → 一起搬，一步撤销 → 视野移到左上角。随这个角色的叠数涨 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |

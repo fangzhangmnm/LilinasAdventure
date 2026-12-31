@@ -370,6 +370,8 @@ export declare const zh: {
     axisNot: (length: number) => string;
     pageBack: string;
     pageOn: string;
+    axesAt: (ranges: string) => string;
+    axesNot: (ranges: string) => string;
     lookPlaces: string;
     lookFilled: (n: number) => string;
     lookFilledMore: (n: number) => string;
@@ -392,7 +394,7 @@ export declare const zh: {
     resultOf: (what: string, time: string) => string;
     resultHeld: (what: string, time: string) => string;
     resultStale: string;
-    resultPick: string;
+    resultBack: string;
     resultAt: (at: string, value: string) => string;
     resultSource: string;
     resultNoSource: string;
@@ -492,6 +494,9 @@ export declare const zh: {
     recordShort: string;
     enlargeStage: string;
     enlarge: string;
+    full: string;
+    fullTitle: string;
+    fullHome: string;
     scriptsLarge: string;
     scriptsSmall: string;
     splitEdge: string;

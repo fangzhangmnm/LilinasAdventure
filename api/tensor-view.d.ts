@@ -43,7 +43,14 @@ export declare function placesSeen(v: View, shape: Shape, reach: Reach): number[
 export declare const hasMore: (shape: Shape, reach: Reach) => boolean;
 /** The next page, or the one before. With two axes the pages are the stretches, one next to the other and then the ones below. At the end it stays where it is. */
 export declare function turned(v: View, shape: Shape, by: 1 | -1, reach: Reach): View;
+/** So large at most, with that corner as near as there is room for it. */
+export declare function frameAt(v: View, shape: Shape, { rows, columns }: Pick<Frame, "rows" | "columns">, top: number, left: number): Frame;
+/** With the place in the middle, as far as that goes. */
+export declare const framedRound: (v: View, shape: Shape, size: Pick<Frame, "rows" | "columns">) => Frame;
+export declare const inFrame: (v: View, { top, left, rows, columns }: Frame) => boolean;
 /** The index, with a stretch where there is one and ":" where there is all of an axis. */
 export declare const wordsOf: (v: View, shape: Shape, reach: Reach) => string;
+export declare const wordsIn: (v: View, shape: Shape, { top, left, rows, columns }: Frame) => string;
 /** What is seen, as rows and columns. The rest is not touched. */
-export declare function partOf(x: Value, v: View, reach: Reach): Value;
+export declare const partOf: (x: Value, v: View, reach: Reach) => Value;
+export declare function partIn(x: Value, v: View, { top, left, rows, columns }: Frame): Value;

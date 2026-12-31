@@ -43,7 +43,7 @@ export interface Editor {
         block: string;
     } | {
         variable: string;
-    }, at: readonly number[]) => "found" | "whole" | "gone";
+    }, at: readonly number[] | null) => "found" | "whole" | "gone";
     /** Puts down a block where it is seen, and picks it. */
     put: (block: BlockState) => void;
     /** The block as it is drawn, in the open scripts or in the palette; null: it is in neither. */

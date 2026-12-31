@@ -7,8 +7,12 @@ export declare const isMany: (v: Value) => v is Many;
 export declare const hasAxes: (v: Value) => v is Many;
 /** One of many as it stands in its place: that all of them are complex is said elsewhere. */
 export declare const elementText: (x: Scalar) => string;
+/** Where there is little room for it. */
+export declare const shortElement: (x: Scalar) => string;
 /** As it can be typed again, to the last digit. */
 export declare const typedElement: (x: Scalar) => string;
+/** All its digits, to be read. */
+export declare const exactElement: (x: Scalar) => string;
 export declare const sizeText: (shape: readonly number[]) => string;
 /** Where there is room for a few letters only. */
 export declare function glance(v: Value): string;

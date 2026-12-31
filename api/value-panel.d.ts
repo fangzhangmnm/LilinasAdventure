@@ -7,13 +7,13 @@ export interface Taken {
     cells: ReadonlyMap<string, number | string>;
     fill?: number | string;
 }
-/** One axis or more. `still`: whether what it came from is as it was. `source`: shows the block that this place was written in; says what it found. `take`: puts down a table with these in it. */
+/** One axis or more. `still`: whether what it came from is as it was. `source`: shows the block that this place was written in, or without a place the one for all of them; says what it found. `take`: puts down a table with these in it. */
 export interface Shown {
     value: Many;
     /** Whose it is and when, in words. */
     says: (time: string) => string;
     still: () => boolean;
-    source: (at: readonly number[]) => "found" | "whole" | "gone";
+    source: (at: readonly number[] | null) => "found" | "whole" | "gone";
     take: (taken: Taken) => void;
 }
 export declare function closePanel(): void;

@@ -53,6 +53,7 @@
     "src/formula-look.ts": ["formula", "table"],
     "src/formula-rules.ts": ["formula", "table"],
     "src/fn-names.ts": ["params"],
+    "src/full-screen.ts": ["player", "stage"],
     "src/geometry.ts": ["collision"],
     "src/gif.ts": ["film"],
     "src/hat-alias.ts": ["alias"],
