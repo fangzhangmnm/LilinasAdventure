@@ -100,7 +100,7 @@ export type Picture = ImageBitmap | Sheet;
 /** So many of one picture are kept: a colour that goes round and round is worked out once for each step it stops at, up to here. */
 const KEPT = 24;
 const made = new WeakMap<Picture, Map<string, Sheet>>();
-function kept(pic: ImageBitmap, key: string, paint: (g: Pen, w: number, h: number) => void): Picture {
+function kept(pic: Picture, key: string, paint: (g: Pen, w: number, h: number) => void): Picture {
   const w = pic.width, h = pic.height;
   if (!w || !h) return pic;
   let all = made.get(pic);
@@ -118,7 +118,7 @@ function kept(pic: ImageBitmap, key: string, paint: (g: Pen, w: number, h: numbe
 }
 /** The picture with this look, all but how see-through it is; itself when there is nothing to change. Whole numbers are enough to see by.
     `unit`: how many of its pixels are one unit at size 100. `white`: all of it white, as see-through as it is. */
-export function dressed(pic: ImageBitmap, look: Look, unit: number, white = false): Picture {
+export function dressed(pic: Picture, look: Look, unit: number, white = false): Picture {
   const [brightness, saturation, hue] = white ? [0, 0, 0] : [Math.round(look.brightness), Math.round(look.saturation), turn(look.hue)];
   const shape: Shape = { pixelate: Math.round(look.pixelate), mosaic: Math.round(look.mosaic / 10) * 10, whirl: Math.round(look.whirl), fisheye: Math.round(look.fisheye) };
   const colours = brightness || saturation || hue, moved = shape.pixelate || shape.mosaic || shape.whirl || shape.fisheye;

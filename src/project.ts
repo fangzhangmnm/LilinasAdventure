@@ -64,6 +64,10 @@
 //     "pixelate", "mosaic" (0 or more), "whirl" (degrees) or "fisheye" (-100 or more), and input VALUE; what they do is in looks.ts. looks_clearlooks: all of them 0.
 //     looks_emphasize: field HOW, "flash", "shake", "pop" or "hop", and input SECS; the script does not wait for it.
 //     In the scripts of a scene it is one of the whole picture. Nothing of this changes where one is or what it touches.
+//   looks_table, looks_tableupto: input TABLE, rows x columns, or rows x columns x 3 or 4, which is red, green, blue and how opaque, 0 to 1 each. Fields COLOURS, "phase" or "gray", and
+//     SCALE, "linear" or "log" and how many powers of ten, 2, 3, 4, 6 or 8; input MOST of the second is the number with the full colour. A place is a pixel. It is worn instead of the costume
+//     until another one is put on or everything stops, and is not in the file. looks_pixels: fields COSTUME, the id of a costume, and AS, "colour", rows x columns x 4, or "gray", rows x columns,
+//     0 to 1. What the colours are is in table-picture.ts.
 //   motion_goeswith: field WITH, "scene" or "screen": what x and y are a place in from now on. It stays where it is seen; the numbers change. Kept like the pose: the sprite has
 //     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
 //   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other. motion_distancexy: to the place X, Y in the scene.
@@ -147,7 +151,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.52.0";
+export const FORMAT_VERSION = "1.53.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

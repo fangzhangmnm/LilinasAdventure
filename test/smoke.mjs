@@ -1710,6 +1710,44 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
+  // ---- a table as the costume, kept as one, and a costume read as a table ----
+  both("pixels", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch), { page, tap, saved, openText, edit } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(5000);
+    const num = (NUM) => ({ block: { type: "la_number", fields: { NUM } } }), p = newProject(), lilina = p.sprites.find((s) => s.name === "莉莉娜"), [first] = lilina.costumeIds;
+    const index = (id) => ({ block: { type: "op_index", extraState: { index: id } } });
+    // 2 rows, 3 columns: what is on the left is red, in the middle white, on the right cyan
+    const table = { type: "op_tabulate", extraState: { axes: ["i", "j"] }, fields: { NAME_i: "i", NAME_j: "j" }, inputs: { EACH: { block: { type: "op_subtract", inputs: { A: num(1), B: index("j") } } }, SIZE_i: num(2), SIZE_j: num(3) } };
+    const look = (TABLE, id) => ({ type: "looks_table", id, fields: { COLOURS: "phase", SCALE: "linear" }, inputs: { TABLE: { block: TABLE } } });
+    lilina.scripts.blocks = [
+      { type: "event_onstage", x: 40, y: 40, next: { block: look(table, "W") } },
+      { type: "event_key", x: 40, y: 260, fields: { KEY: "space" }, next: { block: look({ type: "looks_pixels", fields: { COSTUME: first, AS: "colour" } }, "R") } },
+    ];
+    await openText(writeProject(p));
+    /** Every pixel of an embedded picture. */
+    const pixels = (png) => page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); const g = Object.assign(document.createElement("canvas"), { width: i.width, height: i.height }).getContext("2d"); g.drawImage(i, 0, 0); return { size: [i.width, i.height], data: [...g.getImageData(0, 0, i.width, i.height).data] }; }, png);
+    const mine = async () => { const q = await saved(), s = q.sprites.find((o) => o.id === lilina.id); return { worn: s.costumeId, all: s.costumeIds.map((id) => q.costumes.find((c) => c.id === id)) }; };
+    const keep = page.locator("dialog .btn", { hasText: "存成造型" }), close = () => tap(page.locator("dialog .sheet-row .btn.main"));
+
+    await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "nothing to keep before it runs"); await close();
+    const had = (await mine()).all.length;
+    await tap(page.locator("#flag")); await page.waitForTimeout(400); await page.screenshot({ path: `tmp/pixels-worn-${how}.png` });
+    assert.equal((await mine()).all.length, had, "running it changes no project");
+    await edit("莉莉娜"); await keep.waitFor(); await page.screenshot({ path: `tmp/pixels-sheet-${how}.png` });
+    await tap(keep); await page.waitForTimeout(800); assert.equal(await keep.count(), 0); await page.screenshot({ path: `tmp/pixels-kept-${how}.png` }); await close();
+    let now = await mine(); const made = now.all.at(-1);
+    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "数表 1", 40, made.id]);
+    const row = [255, 0, 0, 255, 255, 255, 255, 255, 0, 255, 255, 255]; assert.deepEqual(await pixels(made.png), { size: [3, 2], data: [...row, ...row] });
+
+    // her first costume, read as a table and worn again, is the same picture where there is anything to see
+    await page.keyboard.press("Space"); await page.waitForTimeout(400);
+    await edit("莉莉娜"); await tap(keep); await page.waitForTimeout(800); await close();
+    now = await mine(); const [was, is] = [await pixels(now.all.find((c) => c.id === first).png), await pixels(now.all.at(-1).png)];
+    assert.equal(now.all.at(-1).name, "数表 2"); assert.deepEqual(is, was);
+    await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await close();
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
   // ---- large tables, tables that are worked out, one place of a table ----
   both("tensors", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";

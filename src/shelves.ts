@@ -76,7 +76,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("looks_think", { TEXT: t(T.samples.thought) }), b("looks_thinkfor", { TEXT: t(T.samples.thought), SECS: n(2) }), b("looks_thinkuntilclick", { TEXT: t(T.samples.thought) }),
       b("looks_speechway", undefined, { WAY: "box" }), b("looks_newpage"), b("looks_portrait"), b("looks_speechcolour"), soon("askPlayer"), soon("choices"),
     ] },
-    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), 
+    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_table"), b("looks_tableupto", { MOST: n(1) }), b("looks_pixels"), 
       b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
     { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
     { key: "sound", contents: [

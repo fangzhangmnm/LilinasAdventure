@@ -5,11 +5,12 @@
 import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
 import { type CostumeMask, type Point, type Size, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
-import type { Pen, Sheet } from "./canvas.ts";
+import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 import type { Spot, Touch } from "./game-talk.ts";
 import { type Picture, dressed, emphasisAt, tallOf } from "./looks.ts";
 import type { Variable } from "./project.ts";
 import { type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage } from "./speech.ts";
+import { type Painted } from "./table-picture.ts";
 import { type Eye, MOST_SCREENS, inWorld, screensOf } from "./stage-eye.ts";
 import { T } from "./strings.ts";
 import type { Cast, Vm, VmSprite, Way } from "./vm.ts";
@@ -249,10 +250,20 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     g.restore();
   }
 
+  const sheets = new WeakMap<Painted, Sheet>();
+  function sheetOf(p: Painted): Sheet {
+    let it = sheets.get(p);
+    if (!it) {
+      const { width, height, data } = p.dots, { sheet, pen } = newSheet(width, height);
+      pen.putImageData(new ImageData(data, width, height), 0, 0);
+      sheets.set(p, it = sheet);
+    }
+    return it;
+  }
   function drawSprite(vm: Vm, s: VmSprite): void {
     const m = vm.mask(s), k = pixelSize(s, m);
     g.save();
-    const costume = hooks.image(s.costumeId), e = s.kind === "scene" ? null : vm.emphasisOf(s), { dx, dy, size: more, white } = emphasisAt(e?.how ?? "flash", e?.t ?? 1);
+    const costume = s.painted ? sheetOf(s.painted) : hooks.image(s.costumeId), e = s.kind === "scene" ? null : vm.emphasisOf(s), { dx, dy, size: more, white } = emphasisAt(e?.how ?? "flash", e?.t ?? 1);
     g.translate(dx, -dy);
     enter(s);
     g.scale(more, more);

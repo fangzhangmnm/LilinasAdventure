@@ -93,6 +93,9 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 来了用着未导入的全局变量的积木（粘贴、从别处来） | `editor.ts report()` 上报之前查 `missingImports()` → 有就停下上报，`boards.mayImport()` 问 → 导入：`importHere()` 接在粘贴那一个撤销步里；取消：撤销粘贴。拖给别的角色在 `app.ts give()` 里先问，再放 |
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`afterFrame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
 | 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（格子比作品的舞台还多的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
+| 用数表当造型 | `vm.ts paint()`：形状画不成图就说一声、不换 → `VmSprite.painted` 记下数表和配色（`table-picture.ts Painted`），这时还没算颜色 → 有人画它、碰它时才算，一份只算一次，随格数涨 → `stage.ts sheetOf()` 变成画布，之后和造型走同一条路（特效、`crisp.ts`、碰撞）。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。不进文件，不告诉页面 |
+| 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏要那一刻的像素，有就多一行 → 按下存的就是看见的那一张：`pictures.ts fromDots()` 变成 PNG → 之后和加造型一样。看着克隆体时要的是它的 |
+| 造型的像素 | `vm.ts` 问 `pixelsOf()` → `game-host.ts` 把造型画到画布上读回来，`table-picture.ts tableOf()` 变成数表。一张造型的颜色和黑白各只读一次，随像素数涨 |
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
 | 新建、改名、删碰撞类别 | 全部在导演那一页（`sprite-sheet.ts` 的 `categories`）；画框那一页和积木菜单最后一项「新类别…」只能新建 → `project.collisionCategories`，整个作品一份。框或积木还在用的不删，说出是谁 |

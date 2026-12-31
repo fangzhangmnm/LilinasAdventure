@@ -31,6 +31,7 @@ import { WAY } from "./swap-groups.ts";
 import { TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
 import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
+import { DECADES } from "./table-picture.ts";
 import { readComplex, readFraction } from "./values.ts";
 import { MENU } from "./vm.ts";
 
@@ -180,6 +181,8 @@ const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
 const look = choice("LOOK", [[T.menu.ghost, "ghost"], [T.menu.brightness, "brightness"], [T.menu.hue, "hue"], [T.menu.saturation, "saturation"], [T.menu.stretch, "stretch"], [T.menu.pixelate, "pixelate"], [T.menu.mosaic, "mosaic"], [T.menu.whirl, "whirl"], [T.menu.fisheye, "fisheye"]]);
 /** Colours of the family's library (20260730 ColorNames, Open Color): dark ones to write with, light ones to write on. In the file they are what they are, and not a name. */
 const COLOURS_OF_SPEECH = (["#212529", "#ffffff", "#868e96", "#e03131", "#e8590c", "#fcc419", "#2f9e44", "#0c8599", "#1971c2", "#6741d9", "#f06595", "#ffe3e3", "#fff3bf", "#d3f9d8", "#d0ebff", "#e5dbff", "#ffdeeb"] as const).map((k): [string, string] => [T.speechColours[k], k]);
+const COLOURING = choice("COLOURS", [[T.menu.byPhase, "phase"], [T.menu.inGray, "gray"]]);
+const SCALE = choice("SCALE", [[T.menu.linear, "linear"], ...DECADES.map((d): [string, string] => [T.logScale(d), `log${d}`])]);
 const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
 const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 
@@ -252,6 +255,10 @@ const DEFS: Json[] = [
   def("looks_costume", "looks", "do", T.blocks.looks_costume, [menu("COSTUME", "costumes")]),
   def("looks_nextcostume", "looks", "do", T.blocks.looks_nextcostume),
   def("looks_costumeby", "looks", "do", T.blocks.looks_costumeby, [value("COSTUME")]),
+  // a table of numbers as the costume, and the pixels of a costume as a table: table-picture.ts
+  def("looks_table", "looks", "do", T.blocks.looks_table, [value("TABLE"), COLOURING, SCALE]),
+  def("looks_tableupto", "looks", "do", T.blocks.looks_tableupto, [value("TABLE"), COLOURING, SCALE, value("MOST")]),
+  def("looks_pixels", "looks", "number", T.blocks.looks_pixels, [menu("COSTUME", "costumes"), choice("AS", [[T.menu.inColour, "colour"], [T.menu.inGray, "gray"]])]),
   def("looks_changesize", "motion", "do", T.blocks.looks_changesize, [value("DELTA")]),
   def("looks_setsize", "motion", "do", T.blocks.looks_setsize, [value("SIZE")]),
   def("looks_show", "looks", "do", T.blocks.looks_show),

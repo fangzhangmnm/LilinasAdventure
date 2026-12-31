@@ -1,8 +1,9 @@
 // Pictures: from a file or a costume to pixels, and back to an embedded PNG.
 // created 2026-12-25 by Claude Code
-import { type CostumeMask, type Size, makeMask } from "./geometry.ts";
+import { type CostumeMask, type Size, makeMask, opaqueIn, tableUnits, usualUnits } from "./geometry.ts";
 import type { Costume } from "./project.ts";
 import { T } from "./strings.ts";
+import type { Dots } from "./table-picture.ts";
 
 export interface Picture { image: HTMLImageElement; mask: CostumeMask }
 
@@ -24,9 +25,7 @@ function paint(img: HTMLImageElement, w: number, h: number, mirror = false): Can
 export async function load(c: Costume): Promise<Picture> {
   const image = await decode(c.png), w = image.naturalWidth, h = image.naturalHeight;
   const px = paint(image, w, h).getImageData(0, 0, w, h).data;
-  const opaque = new Uint8Array(w * h);
-  for (let i = 0; i < opaque.length; i++) opaque[i] = px[i * 4 + 3]! >= 128 ? 1 : 0;
-  return { image, mask: makeMask(w, h, opaque, c.unitsPerPixel, c.shapes) };
+  return { image, mask: makeMask(w, h, opaqueIn(px), c.unitsPerPixel, c.shapes) };
 }
 
 /** The same picture looking the other way. */
@@ -35,21 +34,25 @@ export async function turnedRound(png: string): Promise<string> {
   return paint(img, img.naturalWidth, img.naturalHeight, true).canvas.toDataURL("image/png");
 }
 
-/** Pixel art up to this many pixels a side comes in with dots as big as Lilina's. */
-const SMALL = 64;
-/** Anything finer comes in this many stage units long; the person can change it. */
-const LONG_SIDE = 120;
+export function pngOf({ width, height, data }: Dots): string {
+  const g = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d")!;
+  g.putImageData(new ImageData(data, width, height), 0, 0);
+  return g.canvas.toDataURL("image/png");
+}
+
+/** A costume of just these pixels, as large as the table was. */
+export const fromDots = (dots: Dots, name: string): Costume => ({ id: crypto.randomUUID(), name, png: pngOf(dots), shapes: [], unitsPerPixel: tableUnits(dots.width, dots.height) });
 
 /** `shrunk`: it had more pixels than the stage has units, and was scaled down to fit. */
 export async function fromFile(file: File, stage: Size): Promise<{ costume: Costume; shrunk: boolean }> {
   const url = URL.createObjectURL(file);
   try {
     const img = await decode(url), k = Math.min(1, stage.width / img.naturalWidth, stage.height / img.naturalHeight);
-    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k)), long = Math.max(w, h);
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
     return {
       costume: {
         id: crypto.randomUUID(), name: file.name.replace(/\.[^.]*$/, "") || T.starter.picture, png: paint(img, w, h).canvas.toDataURL("image/png"), shapes: [],
-        unitsPerPixel: long <= SMALL ? 3 : Number((LONG_SIDE / long).toFixed(3)),
+        unitsPerPixel: usualUnits(w, h),
       },
       shrunk: k < 1,
     };
