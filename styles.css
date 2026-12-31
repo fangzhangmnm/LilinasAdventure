@@ -501,7 +501,6 @@ body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: current
 /* the oscilloscope: scope-blocks.ts */
 .la-screen path { fill: none; stroke: #a9c3d1; stroke-width: 1.2px; stroke-linecap: round; }
 .la-screen path.la-glass, .la-page { fill: #fffefa; stroke: #b5af99; stroke-width: 1.5px; }
-.la-screen path.hole { fill: #ece6cf; stroke: #b5af99; stroke-width: 1px; }
 .la-screen path.square { stroke: #dbe7ed; stroke-width: 1px; }
 .la-runner path { stroke: none; }
 .la-runner path.ink, .la-screen .la-runner path.ink { fill: none; stroke: #262520; stroke-opacity: 1; stroke-width: 1.6px; stroke-linecap: round; stroke-dasharray: none; }

@@ -9,7 +9,7 @@ import { type Stage, createStage } from "./stage.ts";
 import { T } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
 import { type Dots, tableOf } from "./table-picture.ts";
-import { type Value, glance } from "./values.ts";
+import { type Value, actors, glance } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
 
 /** Clones have no limit, nor have rounds of a loop; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. Without anybody to ask it is worked on until it is done, with a look at what the page says in between. */
@@ -56,6 +56,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   /** On the stage of the editor: who is out of the box in front, whether that scene is played or not. Nothing of another scene, whose places are not in it. */
   const present = (s: VmSprite): boolean => (showing.scene === null ? vm.inPlay(s) : s.kind === "sprite" && s.onStage && s.parent!.id === showing.scene);
 
+  actors.nameOf = (id) => (names.has(id) ? nameOf(id) : undefined);
   const nameOf = (id: string): string => { const s = names.get(id); return s?.kind === "app" ? T.app : s?.name ?? ""; };
   const newStage = (): Stage => {
     const s = createStage(canvas, {
@@ -196,9 +197,9 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     parts(p) {
       know(p);
       const there = new Map(known(p.variables).map((v) => [v.id, v])), costumes = new Set(p.costumes.map((c) => c.id));
-      for (const [id, v] of vm.variables) {
+      for (const [id, v] of [...vm.variables]) {
         const to = there.get(id);
-        if (!to) { vm.variables.delete(id); continue; }
+        if (!to) { vm.dropVariable(id); continue; }
         v.name = to.name;
         if (to.atBirth) v.atBirth = true; else delete v.atBirth;
         if (to.holds) v.holds = to.holds; else delete v.holds;
@@ -225,9 +226,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     place: (id, x, y) => vm.place(vm.sprite(id), x, y),
     wear: (id, costume) => wear(vm.sprite(id), costume),
     setValue(id, given, born) {
-      const value = revived(given);
-      const v = vm.variables.get(id), s = born === null ? original(showing.open) : looked && looked.born === born && vm.has(looked) ? looked : undefined;
-      if (v && (v.spriteId === null || v.constant)) v.value = value; else if (v && s) vm.setValueIn(s, v, value);
+      const v = vm.variables.get(id), one = v && (v.spriteId === null || v.constant), s = one ? vm.sprites[0] : born === null ? original(showing.open) : looked && looked.born === born && vm.has(looked) ? looked : undefined; // of what there is one of, whoever is asked says the same
+      if (v && s) vm.setValueIn(s, v, revived(given));
     },
     greenFlag(scene) { vm.greenFlag(scene); if (film) film.cue = true; },
     stopAll: () => vm.stopAll(),

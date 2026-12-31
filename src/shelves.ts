@@ -102,7 +102,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "lifecycle", contents: [
       b("event_onstage"),
       b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
-      b("scene_enter"), b("scene_leave"), b("scene_switch"), soon("ofOther"),
+      b("scene_enter"), b("scene_leave"), b("scene_switch"), b("actor_me"), b("actor_x"), soon("ofOther"),
     ] },
     { key: "control", contents: [
       b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },

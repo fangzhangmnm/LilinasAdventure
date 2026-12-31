@@ -72,7 +72,7 @@ const length = (s: string): number => [...s].length;
 function format(v: Value, spec: Spec, notNumber: () => void): string {
   const n = typeof v === "boolean" ? null : readNumber(v);
   let sign = "", body: string;
-  if (n === null && !spec.numeric) body = String(v);
+  if (n === null && !spec.numeric) body = textOf(v);
   else {
     if (n === null && typeof v !== "boolean") notNumber();
     const x = n ?? Number(v === true), size = Math.abs(x);
