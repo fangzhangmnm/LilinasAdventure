@@ -13,6 +13,11 @@
 // What blocks have besides what Blockly writes for any block:
 //   la_number: NUM may also be a fraction as it was typed, "7/7". A la_text typed straight into data_setcell, a comparison, op_choose or an argument of a custom block is
 //     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. What is equal and what goes first: values.ts.
+//   game_seed takes A. op_seed reports the next seed, or empty text when using the host stream.
+//   op_sha256state observes a group (from 1) and a round (0 to 64) of the computation in op_sha256.
+//   crypto_* write CELL. FN chooses a hash or key purpose. A is text, KEY an SPKI public key, SIGNATURE a PSS signature.
+//     Binary fields use Base64. No private keys are stored in the project.
+//   ml_train takes RATE and LOSS. op_weight marks a CELL in that expression. op_gradient takes LOSS and CELL.
 //   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
@@ -107,6 +112,7 @@
 //     not there, or has no words in front of it, means nothing. A block that has any, or with such a value in it, has a line of the script to itself.
 //   alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words of whoever made it.
 // created 2026-12-25 by Claude Code
+import { destinations, hashes, purposes } from "./information.ts";
 import { calcOf, inputsOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
@@ -120,7 +126,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.45.0";
+export const FORMAT_VERSION = "1.46.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -311,7 +317,7 @@ export const variableOf = (b: BlockState): string | undefined => (b.fields?.VAR 
 export const CELL = "CELL";
 export const NAME_BLOCK = "data_get";
 export const isCellBlock = (type: string): boolean => type === NAME_BLOCK;
-export const takesCell = (type: string): boolean => type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell";
+export const takesCell = (type: string): boolean => destinations.includes(type) || type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell";
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
@@ -438,6 +444,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         const source = str(b.fields?.TEMPLATE, `${at} ${b.type}`);
         try { readTemplate(source); } catch (e) { fail(`${at} has ${JSON.stringify(source)}: ${(e as Error).message}`); }
       }
+      const options = b.type === "crypto_hash" ? hashes : b.type === "crypto_key" ? purposes : null;
+      if (options && !options.includes(String(b.fields?.FN))) fail(`${at} uses an unknown algorithm in ${b.type}`);
       const calc = calcOf(b.type);
       if (calc && !runOf(calc, b.fields?.FN)) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
       const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k));

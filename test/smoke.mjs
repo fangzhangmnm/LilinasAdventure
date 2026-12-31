@@ -632,7 +632,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(300); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
     await page.locator("#stage").hover();
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
-    assert.equal(await rows.count(), 2, "and the formula, for its 分数线"); assert.equal(await rows.first().textContent(), "分数", "the variable first");
+    assert.equal(await rows.count(), 3, "variable, formula (分数线), and screen anchoring (分数)");
+    assert.equal(await rows.filter({hasText:"跟着屏幕"}).count(), 1);
+    assert.equal(await rows.filter({hasText:"分数线"}).count(), 1); assert.equal(await rows.first().textContent(), "分数", "the variable first");
     await page.keyboard.press("Escape"); assert.equal(await input.inputValue(), "");
     await page.keyboard.type("赋值"); await page.keyboard.press("Enter"); await page.waitForTimeout(500);
     assert.ok((await blocks()).some((b) => b.type === "data_setcell"));
@@ -1342,7 +1344,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     let [b] = await blocks(); assert.deepEqual([b.fields.FN, numbers(b)], ["relu", { x: 1, slope: 0 }]); assert.equal(await say("op_curve"), "1");
     await page.screenshot({ path: "tmp/curves-palette.png" });
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .blocklyBlockCanvas > .blocklyDraggable")].filter((g) => /\(0, ?0\)/.test(g.getAttribute("transform") ?? "")).length), 0, "no block is left over in the corner of the palette");
-    assert.deepEqual(await menu("op_curve"), ["阶跃", "ReLU", "Sigmoid", "tanh", "Softplus", "SiLU / Swish", "GELU（tanh 近似）"]); await pick("Sigmoid");
+    assert.deepEqual(await menu("op_curve"), ["阶跃", "ReLU", "Sigmoid", "tanh", "Softplus", "SiLU / Swish", "GELU（正态分布）", "GELU（tanh 近似）"]); await pick("Sigmoid");
     [b] = await blocks(); assert.deepEqual([b.fields.FN, numbers(b)], ["sigmoid", { x: 1, steepness: 1 }], "a steepness of its own, not the slope");
 
     // the shelf that is on, pressed again: back to where it begins, and it stays on
@@ -1367,7 +1369,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // by its name, by what it is about, and a block that is in several parts of the palette once
     await page.mouse.move(900, 700);
     const find = async (text) => { await page.keyboard.press("Tab"); await page.keyboard.type(text); await page.waitForTimeout(200); const rows = await page.locator(".finder-row .finder-block").allTextContents(); await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); return rows; };
-    assert.match((await find("人脑"))[0], /LIF 放电频率/); assert.match((await find("米氏"))[0], /米氏酶速率底物浓度2极限速率2/); assert.equal((await find("神经元")).length, 10);
+    assert.match((await find("人脑"))[0], /LIF 放电频率/); assert.match((await find("米氏"))[0], /米氏酶速率底物浓度2极限速率2/); const neurons = await find("神经元");
+    assert.equal(neurons.length, 11); assert.equal(neurons.filter(t => t.includes("GELU")).length, 2);
+    assert.match((await find("SHA256"))[0], /SHA-256/);
+    assert.match((await find("梯度下降"))[0], /训练一步/);
     assert.equal((await find("乘")).filter((t) => /×/.test(t)).length, 1); assert.match((await find("mix"))[0], /lerp/);
 
     assert.deepEqual(u.errors, []);

@@ -1,6 +1,7 @@
 // The blocks: words, shapes and colours. What they do is in vm.ts, which of them are in the palette and where in shelves.ts.
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
+import { hashes, purposes } from "./information.ts";
 import { CURVES, CURVE_BLOCK, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
 import { registerBranchBlocks } from "./branch-blocks.ts";
 import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
@@ -295,6 +296,24 @@ const DEFS: Json[] = [
   def("op_subtract", "logic", "number", "%1 - %2", [value("A"), value("B")]),
   def("op_multiply", "logic", "number", "%1 × %2", [value("A"), value("B")]),
   def("op_divide", "logic", "number", "%1 ÷ %2", [value("A"), value("B")]),
+  def("game_seed", "information", "do", T.blocks.game_seed, [value("A")]),
+  def("game_unseed", "information", "do", T.blocks.game_unseed),
+  def("op_seed", "information", "number", T.blocks.op_seed),
+  def("op_encode64", "information", "number", T.blocks.op_encode64, [value("A")]),
+  def("op_decode64", "information", "number", T.blocks.op_decode64, [value("A")]),
+  def("op_sha256", "information", "number", T.blocks.op_sha256, [value("A")]),
+  def("op_sha256state", "information", "number", T.blocks.op_sha256state, [value("A"), value("GROUP"), value("ROUND")]),
+  def("crypto_hash", "information", "do", T.blocks.crypto_hash, [choice("FN", hashes.map(k => [k, k])), value("A"), cell]),
+  def("crypto_key", "information", "do", T.blocks.crypto_key, [choice("FN", purposes.map(k => [k, k])), cell]),
+  def("crypto_sign", "information", "do", T.blocks.crypto_sign, [value("A"), value("KEY"), cell]),
+  def("crypto_verify", "information", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY"), cell]),
+  def("crypto_encrypt", "information", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY"), cell]),
+  def("crypto_decrypt", "information", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY"), cell]),
+  def("op_weight", "information", "number", T.blocks.op_weight, [cell]),
+  def("op_squareloss", "information", "number", T.blocks.op_squareloss, [value("A"), value("B")]),
+  def("op_binaryloss", "information", "number", T.blocks.op_binaryloss, [value("A"), value("B")]),
+  def("op_gradient", "information", "number", T.blocks.op_gradient, [value("LOSS"), cell]),
+  def("ml_train", "information", "do", T.blocks.ml_train, [value("LOSS"), value("RATE")]),
   def("op_randomint", "logic", "number", T.blocks.op_randomint, [value("A"), value("B")]),
   def("op_randomreal", "information", "number", T.blocks.op_randomreal, [value("A"), value("B")]),
   def("op_gt", "logic", "boolean", "%1 > %2", [value("A"), value("B")]),
