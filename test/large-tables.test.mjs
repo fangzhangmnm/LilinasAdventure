@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { NO_NUMBER, colourOf } from "../src/tensor-colours.ts";
-import { DOTS, NUMBERS, frameOf, goTo, moved, partOf, placeAt, rowAndColumn, turned, viewOf, withRole, wordsOf } from "../src/tensor-view.ts";
+import { DOTS, NUMBERS, frameAt, frameOf, framedRound, goTo, inFrame, moved, partIn, partOf, placeAt, rowAndColumn, turned, viewOf, withRole, wordsIn, wordsOf } from "../src/tensor-view.ts";
 import { Tensor } from "../src/tensor/tensor.ts";
-import { at, flat, isEqual, nested, permute, shapeOf, tabulate } from "../src/tensor/index.ts";
+import { at, complex, flat, isEqual, nested, permute, shapeOf, tabulate } from "../src/tensor/index.ts";
 import { takenFrom } from "../src/value-panel.ts";
-import { textOf } from "../src/values.ts";
+import { shortText } from "../src/number-text.ts";
+import { exactElement, shortElement, textOf } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
 import { oneScene } from "./one-scene.mjs";
 
@@ -144,6 +145,21 @@ test("a page is asked for as it is seen, whatever is not seen", () => {
   const shape = [1000, 1000], { x, reads } = counting(shape), v = goTo(viewOf(shape), shape, [500, 999]);
   assert.deepEqual(frameOf(v, shape, NUMBERS), { top: 496, left: 992, rows: 8, columns: 8 }); flat(partOf(x, v, NUMBERS)); assert.equal(reads.n, 64);
   assert.equal(wordsOf(v, shape, NUMBERS), "[496–503, 992–999]"); reads.n = 0; assert.equal(flat(partOf(x, v, DOTS)).length, 256 * 256); assert.equal(reads.n, 256 * 256);
+});
+
+test("4096 × 4096 through a window: it stands anywhere, with the place that was picked in it or not, and what is in it is all that is read", () => {
+  const shape = [4096, 4096], { x, reads } = counting(shape), size = { rows: 17, columns: 18 }, v = goTo(viewOf(shape), shape, [4095, 4094]), there = framedRound(v, shape, size);
+  assert.deepEqual(there, { top: 4079, left: 4078, ...size }); assert.ok(inFrame(v, there)); assert.equal(reads.n, 0); assert.equal(at(partIn(x, v, there), [16, 16]), 4095 * 4096 + 4094); assert.equal(reads.n, 1); flat(partIn(x, v, there)); assert.equal(reads.n, 1 + 17 * 18);
+  assert.equal(wordsIn(v, shape, there), "[4079–4095, 4078–4095]");
+  const away = frameAt(v, shape, size, 100.4, -30); assert.deepEqual(away, { top: 100, left: 0, ...size }); assert.ok(!inFrame(v, away)); assert.deepEqual(v.at, [4095, 4094]); assert.deepEqual(framedRound(v, shape, size), there);
+  // smaller than the window: all of it, and it cannot be slid
+  const four = [4, 4]; assert.deepEqual(frameAt(viewOf(four), four, size, 9, 9), { top: 0, left: 0, rows: 4, columns: 4 }); assert.equal(wordsIn(viewOf(four), four, frameAt(viewOf(four), four, size, 9, 9)), "[:, :]");
+  const long = [100]; assert.deepEqual(framedRound(goTo(viewOf(long), long, [50]), long, size), { top: 42, left: 0, rows: 17, columns: 1 });
+});
+
+test("where there is little room a number has four digits, and never fewer than in front of its point", () => {
+  assert.deepEqual([0, 5, -7, 131071, 777777.125, 1234567, -0.123456789, 0.5, 7.676940394683165e-14, 98765.4321, 1e300, NaN, -Infinity].map(shortText), ["0", "5", "-7", "131071", "777777", "1234567", "-0.1235", "0.5", "7.677×10⁻¹⁴", "98765", "1×10³⁰⁰", "NaN", "-Infinity"]);
+  assert.equal(shortElement(complex(1 / 3, -2 / 3)), "0.3333-0.6667i"); assert.equal(exactElement(complex(3, 0)), "3"); assert.equal(exactElement(complex(0, -1)), "-i");
 });
 
 test("2 × 2 × 2 × 2, page by page, is all of it once", () => {

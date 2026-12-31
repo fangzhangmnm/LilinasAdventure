@@ -13,7 +13,13 @@ export function viewBar(shape: Shape, first: View, change: (v: View) => void): B
   const to = (v: View): void => { view = v; draw(); change(v); };
   const button = (text: string, cls: string, run: () => void, says = ""): HTMLButtonElement => { const b = el("button", `btn ${cls}`, text); b.type = "button"; if (says) { b.title = says; b.setAttribute("aria-label", says); } b.addEventListener("click", run); return b; };
   function draw(): void {
-    box.replaceChildren(...shape.flatMap((length, d) => {
+    const all = button(`[${view.at.join(", ")}]`, "view-all", () => void ask(T.axesAt(shape.map((n) => `0–${n - 1}`).join(", ")), view.at.join(", ")).then((text) => {
+      if (text === null) return;
+      const at = text.trim().replace(/^\[|\]$/g, "").trim().split(/\s*[,，]\s*|\s+/).map((q) => (/^\d+$/.test(q) ? Number(q) : NaN));
+      if (at.length !== shape.length || !at.every((i, d) => i < shape[d]!)) { toast(T.axesNot(shape.map((n) => `0–${n - 1}`).join(", "))); return; }
+      to(goTo(view, shape, at));
+    }), T.axesAt(shape.map((n) => `0–${n - 1}`).join(", ")));
+    box.replaceChildren(...(shape.length > 1 ? [all] : []), ...shape.flatMap((length, d) => {
       const name = el("span", "view-axis", T.axis(d)), long = el("span", "view-long", T.axisLong(length)), roles = el("span", "view-roles"), step = el("span", "view-step");
       if (shape.length > 1) for (const [role, words] of [["row", T.axisRow], ["column", T.axisColumn], ...(shape.length > 2 ? [["page", T.axisPage] as const] : [])] as const) {
         const b = button(words, view[role] === d ? "on" : "", () => to(withRole(view, role, d)));
@@ -40,6 +46,12 @@ export function setNear(box: HTMLElement, near: DOMRect): void {
   const { offsetWidth: w, offsetHeight: h } = box, below = near.bottom + 10;
   box.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, near.left))}px`;
   box.style.top = `${Math.max(8, below + h < innerHeight - 8 ? below : near.top - h - 10 > 8 ? near.top - h - 10 : innerHeight - h - 8)}px`;
+}
+/** It has become larger: moved so far that all of it is on the page. */
+export function stayInside(box: HTMLElement): void {
+  const r = box.getBoundingClientRect();
+  if (r.right > innerWidth - 8) box.style.left = `${Math.max(8, innerWidth - 8 - r.width)}px`;
+  if (r.bottom > innerHeight - 8) box.style.top = `${Math.max(8, innerHeight - 8 - r.height)}px`;
 }
 let own: { box: HTMLElement; off: AbortController } | null = null;
 export function closeBar(): void { own?.off.abort(); own?.box.remove(); own = null; }

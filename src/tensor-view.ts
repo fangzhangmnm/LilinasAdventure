@@ -67,16 +67,28 @@ export function turned(v: View, shape: Shape, by: 1 | -1, reach: Reach): View {
   }
   return v;
 }
+
+// A window that is slid over the page: it stands anywhere, and the place that was picked may be outside of it.
+/** So large at most, with that corner as near as there is room for it. */
+export function frameAt(v: View, shape: Shape, { rows, columns }: Pick<Frame, "rows" | "columns">, top: number, left: number): Frame {
+  const n = shape[v.row]!, m = v.column === null ? 1 : shape[v.column]!, r = Math.max(1, Math.min(n, rows)), c = Math.max(1, Math.min(m, columns));
+  return { top: Math.max(0, Math.min(n - r, Math.round(top))), left: Math.max(0, Math.min(m - c, Math.round(left))), rows: r, columns: c };
+}
+/** With the place in the middle, as far as that goes. */
+export const framedRound = (v: View, shape: Shape, size: Pick<Frame, "rows" | "columns">): Frame => { const [i, j] = rowAndColumn(v, v.at); return frameAt(v, shape, size, i - Math.floor(size.rows / 2), j - Math.floor(size.columns / 2)); };
+export const inFrame = (v: View, { top, left, rows, columns }: Frame): boolean => { const [i, j] = rowAndColumn(v, v.at); return i >= top && i < top + rows && j >= left && j < left + columns; };
+
 /** The index, with a stretch where there is one and ":" where there is all of an axis. */
-export const wordsOf = (v: View, shape: Shape, reach: Reach): string => `[${shape.map((n, d) => {
+export const wordsOf = (v: View, shape: Shape, reach: Reach): string => wordsIn(v, shape, frameOf(v, shape, reach));
+export const wordsIn = (v: View, shape: Shape, { top, left, rows, columns }: Frame): string => `[${shape.map((n, d) => {
   if (d !== v.row && d !== v.column) return v.at[d];
-  const { from, count } = stretchOf(n, v.at[d]!, reach);
+  const [from, count] = d === v.row ? [top, rows] : [left, columns];
   return count === n ? ":" : `${from}–${from + count - 1}`;
 }).join(", ")}]`;
 
 /** What is seen, as rows and columns. The rest is not touched. */
-export function partOf(x: Value, v: View, reach: Reach): Value {
-  const { top, left, rows, columns } = frameOf(v, shapeOf(x), reach);
+export const partOf = (x: Value, v: View, reach: Reach): Value => partIn(x, v, frameOf(v, shapeOf(x), reach));
+export function partIn(x: Value, v: View, { top, left, rows, columns }: Frame): Value {
   const part = slice(x, v.at.map((i, d) => (d === v.row ? { from: top, count: rows } : d === v.column ? { from: left, count: columns } : i)));
   return v.column === null ? reshape(part, [rows, 1]) : v.row > v.column ? permute(part, [1, 0]) : part;
 }

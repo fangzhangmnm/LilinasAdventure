@@ -76,8 +76,8 @@ class Blank extends Blockly.FieldTextInput {
   /** Nobody is to hear of what is in here: only of the number that it becomes. */
   override setValue(v: unknown): void { super.setValue(v, false); }
   override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-blank"); }
-  protected override getDisplayText_(): string { return this.getValue() || (onPaper(this.table) ? (inputAt(this.table, FILL) ? "·" : "0") : " "); }
-  /** On the ground there is nothing to read, in a formula a 0, and it moves from one to the other. */
+  protected override getDisplayText_(): string { return this.getValue() || (onPaper(this.table) ? (inputAt(this.table, FILL) ? "·" : "0") : "·"); }
+  /** On the ground there is a dot, in a formula a 0, and it moves from one to the other. */
   override getSize(): Blockly.utils.Size { this.isDirty_ = true; return super.getSize(); }
   protected override updateSize_(): void {
     super.updateSize_();

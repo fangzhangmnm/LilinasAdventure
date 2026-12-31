@@ -1,6 +1,6 @@
 // What a value can be: a number, words, yes or no, as in Scratch, and many numbers at once or a complex one, which is reckoned with in tensor/. And reading a number out of one.
 // created 2026-12-26 by Claude Code
-import { numberText } from "./number-text.ts";
+import { numberText, shortText } from "./number-text.ts";
 import { type Complex, type Nested, type Scalar, type Tensor, complex, isEqual as same, rows, shapeOf } from "./tensor/index.ts";
 
 /** A complex number, or numbers along axes: a vector, a matrix. Plain numbers are never one of these. */
@@ -17,8 +17,12 @@ const complexText = (z: Complex<number>, write: (n: number) => string): string =
 };
 /** One of many as it stands in its place: that all of them are complex is said elsewhere. */
 export const elementText = (x: Scalar): string => (typeof x === "number" ? numberText(x) : x.im === 0 ? numberText(x.re) : complexText(x, numberText));
+/** Where there is little room for it. */
+export const shortElement = (x: Scalar): string => (typeof x === "number" ? shortText(x) : x.im === 0 ? shortText(x.re) : complexText(x, shortText));
 /** As it can be typed again, to the last digit. */
 export const typedElement = (x: Scalar): string => (typeof x === "number" ? String(x) : complexText(x, String));
+/** All its digits, to be read. */
+export const exactElement = (x: Scalar): string => typedElement(typeof x !== "number" && x.im === 0 ? x.re : x);
 export const sizeText = (shape: readonly number[]): string => shape.join(" × ");
 const nestedText = (x: Nested): string => (Array.isArray(x) ? `[${x.map(nestedText).join(", ")}]` : elementText(x as Scalar));
 /** Where there is room for a few letters only. */

@@ -79,6 +79,7 @@ row('Learn','gradients','梯度和损失','标量反向模式，tanh 版 GELU �
 row('Blocks','op_squareloss op_binaryloss','平方误差 / 二元交叉熵','误差平方直接乘。交叉熵按 logit 符号拆出线性项，再加 log1p(exp(−|x|))。','本仓 563f520','bce');
 row('Qty','PHYSICAL CONVERSIONS','物理常数与单位','表列小数、定义量及派生式均转双精度；实测常数有效位见原表。换算用比例或仿射式。','源码注明 CODATA / NIST');
 row('Text','numberText','数字转文字','最多 10 位有效数字；舍入后绝对值在 [0.01,1e10) 用普通记法，否则用科学记法。','本仓 b29bb69');
+row('Text','shortText','运行结果格子里的短写','上面的文字超过 7 个字符时改用 4 位有效数字，小数点前的位数更多时按那么多位。指向或点选显示全部位数。','本仓 v0.2.139');
 section('06    时序模型    /    src/timed.ts    ·    输入按调用时刻采样');
 row('Time','van_der_pol prey predator sir_infected','非线性系统 RK4','四阶显式法。子步数 min(2000, ceil(dt·max(120, fast)))，Van der Pol 的 fast=8μ，其余为 0。','本仓 3e85a6b','sir_infected');
 row('Time','spring_follow rlc','弹簧跟随 / RLC','按阻尼分支求常输入解。r=√|ω²−a²|，r·dt < 1e−6 时用临界阻尼极限。','本仓 3e85a6b');

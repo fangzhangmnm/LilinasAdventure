@@ -11,3 +11,9 @@ export function numberText(n: number): string {
   const [digits, power] = x.toExponential().split("e") as [string, string];
   return `${digits}×10${[...power.replace("+", "")].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)])).join("")}`;
 }
+
+/** The same where there is little room: whole if that is no more than seven letters, else four digits, and never less than all those in front of the point. */
+export function shortText(n: number): string {
+  const all = numberText(n);
+  return all.length <= 7 || !Number.isFinite(n) ? all : numberText(Number(n.toPrecision(Math.min(DIGITS, Math.max(4, Math.floor(Math.log10(Math.abs(n))) + 1)))));
+}
