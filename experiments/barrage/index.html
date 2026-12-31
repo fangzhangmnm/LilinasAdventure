@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- GPT-6 (minor version and variant unknown) · Codex · 2026-12-31 ET -->
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>莉莉娜 · 谁让地刺动了？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ef;color:#1f353c;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1250px;margin:auto;padding:23px 26px}h1{font-size:27px;line-height:1.3;letter-spacing:-1px;margin:3px 0 8px}h2{font-size:16px;margin:0}
+header small,.tag{color:#37665f;font-size:12px;font-weight:700;letter-spacing:.12em}
+header p{margin:3px 0 14px;color:#495d66}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+section{background:#fff;border-radius:14px;border:1px solid #d7dfda;overflow:hidden;min-width:0}
+.body{padding:16px 18px}nav, .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+nav{padding:12px;border-bottom:1px solid #d7dfda}
+button{font:inherit;border:1px solid #c5d2cc;cursor:pointer;background:white;color:#1d4948;padding:6px 12px;border-radius:9px;font-weight:600;touch-action:manipulation}
+button:hover{background:#e8f5f0}button[aria-pressed=true],#step{background:#195b53;color:white;border-color:#195b53}
+button:disabled{opacity:.48;cursor:default}#step{padding:8px 20px}
+#space{height:430px;width:100%;position:relative}#space .blocklyMainBackground{stroke:none}
+#info{font-size:14px;line-height:1.7;margin:0;background:#f8faf8;padding:13px 16px;min-height:78px;border-top:1px solid #d7dfda}
+#time{margin-left:auto;font-size:14px;color:#52656c}#count{margin-left:auto}
+#theme{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:14px 0}
+#theme b{font-size:15px}#theme button{font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;font-variant-numeric:tabular-nums;margin:10px 0}
+th,td{padding:7px;border-bottom:1px solid #dee5e3}th{font-weight:500;font-size:13px;color:#4e6468}td:first-child,th:first-child{text-align:left}
+.list{display:flex;gap:7px;flex-wrap:wrap;align-items:baseline;padding:4px 0;font-size:14px}
+.list b{min-width:64px}.pill{padding:1px 7px;border-radius:6px;background:#e0f0ec;color:#18483e}
+#log{padding-left:22px;font-size:14px;line-height:1.9;margin:7px 0 0}
+.coord{font-size:13px;display:inline-block;color:#476964;font-variant-numeric:tabular-nums}#log b{color:#9c402c}.divider{border:0;border-top:1px solid #dfe7e4;margin:15px 0}
+.extra{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+details{margin:17px 1px;color:#405761;font-size:14px}summary{font-weight:bold;cursor:pointer}
+#why{font-size:13px;color:#556f71;margin:5px 0 0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#0d8378}.spike{background:#d96639}.dust{background:#7d57aa}
+@media(max-width:950px){.grid{grid-template-columns:1fr}main{max-width:750px;padding:15px}#space{height:320px}}
+@media(max-width:540px){main{padding:10px}nav{gap:4px;padding:8px}.body{padding:12px}button{font-size:14px;padding:6px 9px}#space{height:320px}#info{min-height:0}#count{width:100%}#step{padding:7px 13px}th,td{padding:5px}.tag{letter-spacing:0}#time{margin-left:2px}header p{font-size:14px}}
+</style>
+<main>
+<header><small>莉莉娜　／　语言实验　01</small><h1>谁让地刺动了？</h1>
+<p>先走一步，看看画笔和地刺谁会退场。再交换顺序重跑第一步。玩家在原点，三种角色共用一段遍历积木。</p></header>
+<div class="grid">
+<section>
+<nav id="pages"><button data-page="S">导演</button><button data-page="ink">画笔</button><button data-page="spike">地刺</button><button data-page="dust">尘粒</button><span id="count" class="tag"></span></nav>
+<div id="space"></div>
+<p id="info"></p>
+</section>
+<section class="body">
+<div class="row"><button id="step">走一步</button><button id="reset">重来</button><span id="time"></span></div>
+<div id="theme"><b id="order"></b><button id="swap">交换顺序并重来</button></div>
+<div id="members"></div>
+<table><thead><tr><th>实例</th><th>x</th><th>y</th><th>大小</th><th>命中次数</th></tr></thead><tbody id="actors"></tbody></table>
+<div class="extra"><button id="spawn">生成画笔再遍历</button><button id="fast">把画笔的步长换成 5</button></div>
+<p id="why"></p>
+<hr class="divider"><h2>这一拍发生了什么</h2><small>方括号记录作答时的坐标。上表显示整拍结束的位置。</small><ol id="log"></ol>
+</section>
+</div>
+<details><summary>这页实际跑了哪些积木？</summary>
+<p>这里用莉莉娜现有的 VM 执行生成、出生帽子、碰撞、移动、变量、条件和参数读取。实验加了五种块，分别是动作定义、把自己的动作加入列表、逐项遍历、调用本项并取得回答、移除本项。列表存储复用上一次实验。每张表开始时各取一次快照。</p>
+<p>上方是实际执行的积木树，用 Blockly 只读显示，文字与样式为实验简写。右侧按钮由宿主控制实验初值、执行一拍、对调两段积木、生成角色及更换动作定义。页面不读写作品。这里只接收一段确定能当场回答的积木，没实现通用函数类型、编辑器拖接或持久化。</p>
+<p>每次作答时，观察器把当时的坐标存成一份数值向量，用莉莉娜的张量库显示坐标、算到原点的距离。这一步由宿主记录，动作本身只交回是或否。</p>
+<p>碰撞用边长 4 的实心方块。地刺每次升 6 格，先升就错开玩家。命中时只累计碰撞次数。若笔的位置达到 10 或尘粒缩到 40，它们也会离开弹幕表。离开这张表不会销毁角色。</p>
+</details></main>
+<script>/* BUNDLE */</script></html>
