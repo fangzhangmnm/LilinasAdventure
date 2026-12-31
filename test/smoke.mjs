@@ -2614,7 +2614,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
   // ---- a custom block that is run in place of the one it stands in ----
   both("exit", async (touch) => {
-    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, tap, saved, openText } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace";
+    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, tap, category, saved, openText } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace";
     const blocks = async () => { await page.waitForTimeout(800); return (await saved()).sprites[0].scripts.blocks; };
     const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), stack = (...list) => list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null);
     const move = (id, n) => ({ id, type: "motion_changex", inputs: { DX: num(n) } }), when = (id, ...list) => ({ id, type: "control_if", inputs: { COND: { block: { id: `${id}n`, type: "op_not" } }, DO: { block: stack(...list) } } });
@@ -2635,12 +2635,12 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // two states that hand over to each other: both blocks are in the palette, side by side
     await load({ ...stack({ id: "F", type: "event_flag" }, { id: "c", type: "procedures_call", extraState: { procedure: "PD" } }), x: 40, y: 40 }, { ...define("D", "巡逻", move("A", 3)), x: 40, y: 200 }, { ...define("E", "追", move("B", 4)), x: 40, y: 400 });
-    await tap(page.locator(".blocklyToolboxCategory", { hasText: "自制积木" })); await page.waitForTimeout(400);
+    await category("自制积木");
     const offered = await page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .procedures_call, .blocklyFlyout .procedures_tailcall")].map((g) => g.textContent.replace(/\s/g, "")));
     assert.deepEqual(offered, ["巡逻", "执行巡逻并return", "追", "执行追并return"]);
     await page.screenshot({ path: `tmp/exit-palette-${how}.png` });
     for (const [i, under] of [[1, "A"], [0, "B"]]) {
-      await tap(page.locator(".blocklyToolboxCategory", { hasText: "自制积木" })); await page.waitForTimeout(400);
+      await category("自制积木");
       const from = await page.evaluate((n) => { const r = document.querySelectorAll(".blocklyFlyout .procedures_tailcall > .blocklyPath")[n].getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; }, i);
       const to = await page.evaluate(([w, id]) => { const r = document.querySelector(`${w} [data-id="${id}"] > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.bottom + 14 }; }, [WS, under]);
       await hand.drag(from, to);
