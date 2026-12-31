@@ -1,19 +1,20 @@
 // Where a block comes from, and everything that shows it: one line for each. Who draws asks for the line of a block and does what it says, without knowing which origin
 // it is; nobody works it out from a colour or a type. What the marks look like is in control-looks.ts; which stand is of which origin, in shelves.ts.
 // The page is ai-docs/golden/04-UI规范之积木.svg. No Blockly in here. created 2026-12-30 by Claude Code
-import { lookOf } from "./control-looks.ts";
+import { type IconName, lookOf } from "./control-looks.ts";
 
-/** `stamp`: its names have the edge of a stamp. `ring`: a white line inside the edge. `lock`: a padlock in front of its names. `pill`: round at both ends. */
-export interface Origin { colour: string; stamp?: true; ring?: true; lock?: true; pill?: true }
+/** `stamp`: its names have the edge of a stamp. `ring`: a white line inside the edge. `lock`: a padlock in front of its names. `pill`: round at both ends. `engine`: the picture in front of its blocks, of the engine they come with; the language itself has none. */
+export interface Origin { colour: string; engine?: IconName; stamp?: true; ring?: true; lock?: true; pill?: true }
 const table = <K extends string>(t: Record<K, Origin>): Readonly<Record<K, Origin>> => t;
 
 /** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next four were
  * parts of one of those, and are a darker or a greyer one beside it. What comes from outside has one colour for all of its classes. */
 export const ORIGINS = table({
-  motion: { colour: "#4c97ff" }, looks: { colour: "#9966ff" }, sound: { colour: "#cf63cf" },
+  // the engine in two dimensions. Sound, and what is heard of keys and the mouse, any engine would have: whether those get a picture is not settled
+  motion: { colour: "#4c97ff", engine: "flat" }, looks: { colour: "#9966ff", engine: "flat" }, sound: { colour: "#cf63cf" },
   event: { colour: "#ffbf00" }, control: { colour: "#ffab19" }, sensing: { colour: "#5cb1d6" },
   operator: { colour: "#2fae93" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" },
-  talk: { colour: "#7446d8" }, camera: { colour: "#8d7fc4" }, words: { colour: "#1d8576" }, life: { colour: "#bf860b" },
+  talk: { colour: "#7446d8", engine: "flat" }, camera: { colour: "#8d7fc4", engine: "flat" }, words: { colour: "#1d8576" }, lifecycle: { colour: "#bf860b" },
   constant: { colour: "#ff8c1a", lock: true },
   shared: { colour: "#b8324a", stamp: true },
   science: { colour: "#66738c", ring: true },

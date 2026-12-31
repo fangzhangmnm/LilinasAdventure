@@ -15,11 +15,21 @@ import { type Value, readFraction, readNumber } from "./values.ts";
 
 const { createSvgElement } = Blockly.utils.dom, { Size, Svg } = Blockly.utils;
 /** Of the screen, in units of the workspace. */
-const USUAL = { width: 320, height: 170 }, SHOWN = { width: 230, height: 110 }, LEAST = { width: 220, height: 90 };
+const USUAL = { width: 320, height: 190 }, SHOWN = { width: 230, height: 130 }, LEAST = { width: 230, height: 120 };
 /** On the dark of the screen (#1d2433), checked with the six checks of dataviz: they are told apart by those who do not see all colours as well. */
 const COLOURS: Readonly<Record<string, string>> = { "1": "#3987e5", "2": "#d95926", "3": "#199e70", "4": "#c98500" };
-/** Around the picture: room for the numbers. */
-const ROOM = { left: 44, right: 10, top: 8, bottom: 20 };
+/** Around the picture: the case, the numbers, and half a runner. */
+const ROOM = { left: 52, right: 24, top: 19, bottom: 30 };
+/** How thick the case is. */
+const CASE = 7;
+
+/** Somebody small runs in front of each line, in its colour. It opens its mouth on the way up, is startled on the way down, and sleeps while the picture is held.
+ *  `climb`: how far up it just went, in units of the workspace; null: it is asleep. */
+function runner(x: number, y: number, colour: string, climb: number | null, size = 9): string {
+  const eye = (side: number): string => climb === null ? `<path class="ink" d="M${side * 3.4 - 1.8} -1q1.8 1.8 3.6 0"/>` : `<circle cx="${side * 3.4}" cy="-1.6" r="2.5" fill="#fff"/><circle cx="${side * 3.4 + 0.7}" cy="${climb > 2 ? -2.4 : climb < -2 ? -0.7 : -1.6}" r="1.3" fill="#1d2433"/>`;
+  const mouth = climb === null ? '<path class="ink" d="M-1.5 4h3"/>' : climb > 2 ? '<path d="M-2.6 2.6h5.2a2.6 3 0 0 1 -5.2 0z" fill="#1d2433"/>' : climb < -2 ? '<circle cy="4.4" r="1.7" fill="#1d2433"/>' : '<path class="ink" d="M-2.4 3q2.4 2.6 4.8 0"/>';
+  return `<g class="la-runner" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size / 9})"><circle r="9" fill="${colour}" stroke="#fff" stroke-width="1.6"/>${eye(-1)}${eye(1)}${mouth}</g>`;
+}
 
 type Scope = Blockly.BlockSvg & {
   shape: ScopeShape;
@@ -50,12 +60,12 @@ class Reading extends Blockly.Field<string> {
   readonly channel: string;
   constructor(channel: string) { super(Blockly.Field.SKIP_SETUP); this.channel = channel; this.setValue("–"); }
   protected override initView(): void {
-    createSvgElement(Svg.PATH, { d: roundedBox(0, 5, 88, 22, 5), fill: "#1d2433" }, this.fieldGroup_);
-    createSvgElement(Svg.RECT, { x: 6, y: 11, width: 10, height: 10, rx: 2, fill: COLOURS[this.channel]! }, this.fieldGroup_);
+    createSvgElement(Svg.PATH, { d: roundedBox(0, 4, 92, 24, 12), fill: "#1d2433" }, this.fieldGroup_);
+    createSvgElement(Svg.G, {}, this.fieldGroup_).innerHTML = runner(12, 16, COLOURS[this.channel]!, 0, 8);
     this.createTextElement_();
     this.fieldGroup_!.classList.add("la-reading");
   }
-  protected override updateSize_(): void { this.size_ = new Size(88, 32); this.textElement_?.setAttribute("x", "82"); this.textElement_?.setAttribute("y", "17"); }
+  protected override updateSize_(): void { this.size_ = new Size(92, 32); this.textElement_?.setAttribute("x", "84"); this.textElement_?.setAttribute("y", "17"); }
   /** Not through setValue: that would lay out the block again, sixty times a second. */
   say(text: string): void { if (this.textContent_ && this.textContent_.nodeValue !== text) this.textContent_.nodeValue = text; }
   protected override render_(): void { const was = this.textContent_?.nodeValue; super.render_(); if (this.textContent_ && was) this.textContent_.nodeValue = was; }
@@ -94,7 +104,7 @@ class Screen extends Blockly.Field<string> {
     if (!anew && key === this.drawn) return;
     this.drawn = key;
     const channels = b.shape.channels, first = channels[0]!, w = width - ROOM.left - ROOM.right, h = height - ROOM.top - ROOM.bottom, stretch = shown.stretch(setting, first);
-    const lines: string[] = [], texts: string[] = [], fixed = b.getFieldValue("RANGE") === "fixed" && numberOn(b, "HIGH") > numberOn(b, "LOW");
+    const lines: string[] = [], texts: string[] = [], runners: string[] = [], fixed = b.getFieldValue("RANGE") === "fixed" && numberOn(b, "HIGH") > numberOn(b, "LOW");
     const text = (x: number, y: number, words: string, anchor = "middle", kind = ""): void => { texts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${kind}">${words}</text>`); };
     const values = new Map(channels.map((c) => [c, shown.values(c, stretch)]));
     const range = (all: Iterable<number>): [number, number] => (fixed ? [numberOn(b, "LOW"), numberOn(b, "HIGH")] : rangeOf(all));
@@ -102,12 +112,16 @@ class Screen extends Blockly.Field<string> {
     /** The lines behind the picture, and the numbers on them. */
     const grid = (x: [number, number], y: [number, number], unit: string): { x: (v: number) => number; y: (v: number) => number } => {
       const at = { x: (v: number): number => ROOM.left + ((v - x[0]) / (x[1] - x[0])) * w, y: (v: number): number => ROOM.top + h - ((v - y[0]) / (y[1] - y[0])) * h };
-      for (const v of marks(y[0], y[1], Math.max(2, h / 34), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${ROOM.left} ${at.y(v).toFixed(1)}h${w}"/>`); text(ROOM.left - 5, at.y(v) + 3.5, brief(v), "end"); }
-      for (const v of marks(x[0], x[1], Math.max(2, w / 60), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${at.x(v).toFixed(1)} ${ROOM.top}v${h}"/>`); if (at.x(v) < ROOM.left + w - 34) text(at.x(v), height - 6, brief(v)); }
-      text(width - 18, height - 6, unit, "end");
+      for (const v of marks(y[0], y[1], Math.max(2, h / 34), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${ROOM.left} ${at.y(v).toFixed(1)}h${w}"/>`); text(ROOM.left - 8, at.y(v) + 3.5, brief(v), "end"); }
+      for (const v of marks(x[0], x[1], Math.max(2, w / 60), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${at.x(v).toFixed(1)} ${ROOM.top}v${h}"/>`); if (at.x(v) < ROOM.left + w - 34) text(at.x(v), height - 13, brief(v)); }
+      text(width - 22, height - 13, unit, "end");
       return at;
     };
     const draw = (channel: string, d: string): void => { lines.push(`<path class="wave" style="stroke:${COLOURS[channel]}" d="${d}"/>`); };
+    /** `before`: how high it was a moment ago. What is off the picture waits at its edge. */
+    const run = (channel: string, x: number, y: number, before = y): void => {
+      if (Number.isFinite(x) && Number.isFinite(y)) runners.push(runner(Math.min(ROOM.left + w, Math.max(ROOM.left, x)), Math.min(ROOM.top + h, Math.max(ROOM.top, y)), COLOURS[channel]!, shown.held ? null : Number.isFinite(before) ? before - y : 0));
+    };
     let read: Map<string, number> | null = null;
 
     if (view === "xy") {
@@ -115,13 +129,13 @@ class Screen extends Blockly.Field<string> {
       for (const c of others) {
         const ys = values.get(c)!;
         draw(c, outline((i) => at.x(xs[i]!), (i) => at.y(ys[i]!), xs.length, false));
-        const x = at.x(xs[xs.length - 1]!), y = at.y(ys[ys.length - 1]!);
-        if (Number.isFinite(x) && Number.isFinite(y)) lines.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${COLOURS[c]}"/>`);
+        run(c, at.x(xs.at(-1)!), at.y(ys.at(-1)!), at.y(ys.at(-3)!));
       }
       if (!others.length) text(ROOM.left + w / 2, ROOM.top + h / 2, T.scope.needsTwo, "middle", "say");
     } else if (view === "spectrum") {
       const all = new Map(channels.map((c) => [c, spectrumOf(values.get(c)!, rate)])), at = grid([0, rate / 2], range([0, ...[...all.values()].flatMap((s) => s.size)]), "Hz");
       for (const [c, s] of all) draw(c, outline((i) => at.x(i * s.step), (i) => at.y(s.size[i]!), s.size.length));
+      for (const [c, s] of all) { const top = s.size.reduce((best, v, i) => (v > s.size[best]! ? i : best), 0); if (s.size[top]! > 0) run(c, at.x(top * s.step), at.y(s.size[top]!)); } // on the highest top
       if (this.cursor !== null) {
         const f = (this.cursor * rate) / 2;
         read = new Map([...all].map(([c, s]) => [c, s.size[Math.min(s.size.length - 1, Math.round(f / s.step))] ?? NaN]));
@@ -130,6 +144,7 @@ class Screen extends Blockly.Field<string> {
     } else {
       const zero = stretch.at ?? stretch.to - 1, seconds = (i: number): number => (stretch.from + i - zero) / rate, at = grid([seconds(0), seconds(setting.frames - 1)], range(flat), "s");
       for (const [c, v] of values) draw(c, outline((i) => at.x(seconds(i)), (i) => at.y(v[i]!), v.length));
+      for (const [c, v] of values) { let i = v.length - 1; while (i > 0 && !Number.isFinite(v[i]!)) i--; if (v.length) run(c, at.x(seconds(i)), at.y(v[i]!), at.y(v[Math.max(0, i - 2)]!)); }
       if (setting.trigger !== "none") lines.push(`<path class="level" d="M${ROOM.left} ${at.y(setting.level).toFixed(1)}h${w}"/>`);
       if (this.cursor !== null) {
         const i = Math.round(this.cursor * (setting.frames - 1));
@@ -146,8 +161,8 @@ class Screen extends Blockly.Field<string> {
     if (state && this.cursor === null) text(ROOM.left + 5, ROOM.top + 12, state, "start", "say");
     if (!socketsFull(b) && !b.isInFlyout && !shown.count) text(ROOM.left + w / 2, ROOM.top + h / 2, T.scope.empty, "middle", "say");
 
-    const grip = b.isInFlyout ? "" : `<path class="grip" d="M${width - 4} ${height - 14}l-10 10M${width - 4} ${height - 8}l-4 4"/>`;
-    root.innerHTML = `<path class="la-glass" d="${roundedBox(0, 0, width, height, 8)}"/><svg x="${ROOM.left}" y="${ROOM.top - 2}" width="${w}" height="${h + 4}" viewBox="${ROOM.left} ${ROOM.top - 2} ${w} ${h + 4}">${lines.join("")}</svg>${texts.join("")}${grip}`;
+    const grip = b.isInFlyout ? "" : `<path class="grip" d="M${width - 5} ${height - 17}q-1 11 -12 12"/>`;
+    root.innerHTML = `<path class="la-glass" d="${roundedBox(0, 0, width, height, 20)}"/><path class="tube" d="${roundedBox(CASE, CASE, width - 2 * CASE, height - 2 * CASE, 14)}"/><path class="shine" d="M${CASE + 7} ${CASE + 19}q1 -11 12 -12"/><svg x="${ROOM.left}" y="${ROOM.top - 2}" width="${w}" height="${h + 4}" viewBox="${ROOM.left} ${ROOM.top - 2} ${w} ${h + 4}">${lines.join("")}</svg>${runners.join("")}${texts.join("")}${grip}`;
     this.sayReadings(b, values, stretch, read, rate);
   }
   private sayReadings(b: Scope, values: Map<string, number[]>, _: Stretch, read: Map<string, number> | null, rate: number): void {
@@ -159,12 +174,12 @@ class Screen extends Blockly.Field<string> {
   }
 }
 const socketsFull = (b: Scope): boolean => b.shape.channels.some((c) => !!b.getInputTargetBlock(CHANNEL + c));
-/** What the one in the palette shows. */
+/** What the one in the palette shows: somebody who walks to and fro and hops. */
 let example: Trace | null = null;
 function sample(): Trace {
   if (example) return example;
   example = new Trace();
-  for (let i = 0; i < 600; i++) example.push(new Map([["1", Math.sin(i / 14)]]), { frames: 2, trigger: "none", level: 0 }, "1");
+  for (let i = 0; i < 600; i++) example.push(new Map([["1", 90 * Math.sin(i / 38)], ["2", Math.max(0, 70 * Math.sin(i / 13))]]), { frames: 2, trigger: "none", level: 0 }, "1");
   return example;
 }
 

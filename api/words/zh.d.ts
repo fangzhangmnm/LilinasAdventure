@@ -90,6 +90,16 @@ export declare const zh: {
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
     boardCellBody: string;
+    holds: {
+        any: string;
+        number: string;
+        text: string;
+        boolean: string;
+    };
+    holdsNow: (what: string) => string;
+    holdsTitle: (name: string) => string;
+    holdsBody: string;
+    warnHolds: (name: string, what: string, got: string) => string;
     boardKept: string;
     boardValueTitle: (name: string) => string;
     boardGone: (name: string) => string;
@@ -411,6 +421,176 @@ export declare const zh: {
     /** The two sines say on the block what they take. */
     sinRadians: string;
     sinDegrees: string;
+    /** The oscilloscope. */
+    scope: {
+        name: string;
+        hold: string;
+        run: string;
+        once: string;
+        clear: string;
+        read: string;
+        seconds: string;
+        range: string;
+        to: string;
+        trigger: string;
+        held: string;
+        waiting: string;
+        noTrigger: string;
+        empty: string;
+        needsTwo: string;
+        full: (n: number) => string;
+        menus: {
+            VIEW: {
+                time: string;
+                xy: string;
+                spectrum: string;
+            };
+            RANGE: {
+                auto: string;
+                fixed: string;
+            };
+            TRIGGER: {
+                none: string;
+                rise: string;
+                fall: string;
+            };
+            READ: {
+                now: string;
+                min: string;
+                max: string;
+                mean: string;
+                span: string;
+                hz: string;
+            };
+        };
+    };
+    /** What remembers (TIMED in timed.ts), written like the curves below. */
+    timed: {
+        pid: {
+            name: string;
+            inputs: string[];
+        };
+        slew: {
+            name: string;
+            inputs: string[];
+        };
+        spring_follow: {
+            name: string;
+            inputs: string[];
+        };
+        hysteresis: {
+            name: string;
+            inputs: string[];
+        };
+        debounce: {
+            name: string;
+            inputs: string[];
+        };
+        low_pass: {
+            name: string;
+            inputs: string[];
+        };
+        high_pass: {
+            name: string;
+            inputs: string[];
+        };
+        moving_average: {
+            name: string;
+            inputs: string[];
+        };
+        kalman: {
+            name: string;
+            inputs: string[];
+        };
+        accumulate: {
+            name: string;
+            inputs: string[];
+        };
+        rate: {
+            name: string;
+            inputs: string[];
+        };
+        delay: {
+            name: string;
+            inputs: string[];
+        };
+        sample_hold: {
+            name: string;
+            inputs: string[];
+        };
+        peak_hold: {
+            name: string;
+            inputs: string[];
+        };
+        sine: {
+            name: string;
+            inputs: string[];
+        };
+        square: {
+            name: string;
+            inputs: string[];
+        };
+        triangle: {
+            name: string;
+            inputs: string[];
+        };
+        sawtooth: {
+            name: string;
+            inputs: string[];
+        };
+        adsr: {
+            name: string;
+            inputs: string[];
+        };
+        pink_noise: {
+            name: string;
+            inputs: string[];
+        };
+        wandering: {
+            name: string;
+            inputs: string[];
+        };
+        lif_voltage: {
+            name: string;
+            inputs: string[];
+        };
+        lif_spikes: {
+            name: string;
+            inputs: string[];
+        };
+        van_der_pol: {
+            name: string;
+            inputs: string[];
+        };
+        prey: {
+            name: string;
+            inputs: string[];
+        };
+        predator: {
+            name: string;
+            inputs: string[];
+        };
+        sir_infected: {
+            name: string;
+            inputs: string[];
+        };
+        rlc: {
+            name: string;
+            inputs: string[];
+        };
+        pll_wave: {
+            name: string;
+            inputs: string[];
+        };
+        pll_frequency: {
+            name: string;
+            inputs: string[];
+        };
+        lock_in: {
+            name: string;
+            inputs: string[];
+        };
+    };
     /** Response curves (CURVES in calc.ts): their names in the menu, and what stands in front of each input, in the order it has there. */
     curves: {
         step: {
@@ -811,7 +991,7 @@ export declare const zh: {
         logic: string;
         words: string;
         custom: string;
-        life: string;
+        lifecycle: string;
         message: string;
         talk: string;
         motion: string;
@@ -868,7 +1048,7 @@ export declare const zh: {
         tensors: string;
         embedded: string;
     };
-    /** The headings over the curves. */
+    /** The headings in the palette. */
     sections: {
         touch: string;
         input: string;
@@ -883,13 +1063,6 @@ export declare const zh: {
         statistics: string;
         random: string;
         cryptography: string;
-        neuron: string;
-        physiology: string;
-        biochemistry: string;
-        finance: string;
-        mechanics: string;
-        materials: string;
-        ecology: string;
     };
     /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
     also: Readonly<Record<string, string | undefined>>;

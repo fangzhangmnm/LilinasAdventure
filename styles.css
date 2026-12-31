@@ -386,7 +386,7 @@ body.scripts #code { grid-row: 1; }
 .la-sign > text { font-size: 20px; }
 @media (hover: hover) { .la-press:hover > .la-face, .la-sign:hover > .la-face { fill-opacity: .2; } }
 .la-press:active > .la-face, .la-sign:active > .la-face { fill-opacity: .32; }
-.la-lock { fill: #fff; pointer-events: none; }
+.la-icon { pointer-events: none; }
 .la-tick { fill: none; stroke: #fff; stroke-opacity: .5; stroke-width: 2.6px; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .la-ring { pointer-events: none; }
 .la-ring g path { fill: none; }
@@ -398,16 +398,19 @@ body.scripts #code { grid-row: 1; }
 .la-taking > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
 .widening, .widening * { cursor: ew-resize !important; }
 /* the oscilloscope: scope-blocks.ts */
-.la-glass { fill: #1d2433; }
-.la-screen path { fill: none; stroke: #fff; stroke-opacity: .13; }
-.la-screen path.la-glass { fill: #1d2433; stroke: none; }
-.la-screen path.zero { stroke-opacity: .3; }
-.la-screen path.wave { stroke-opacity: 1; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
-.la-screen path.level { stroke-opacity: .55; stroke-dasharray: 5 4; }
-.la-screen path.cursor { stroke-opacity: .7; }
-.la-screen path.grip { stroke-opacity: .6; stroke-width: 2px; stroke-linecap: round; }
-.la-screen circle { stroke: #1d2433; stroke-width: 2px; }
-.la-screen text { fill: #c3c8d4; font: 11px system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+.la-screen path { fill: none; stroke: #fff; stroke-opacity: .13; stroke-width: 2px; stroke-linecap: round; stroke-dasharray: 0 7; }
+.la-screen path.la-glass { fill: #ffe9b8; stroke: #1d2433; stroke-opacity: 1; stroke-width: 2.5px; stroke-dasharray: none; }
+.la-screen path.tube { fill: #1d2433; stroke: none; }
+.la-screen path.shine { stroke-opacity: .5; stroke-width: 4px; stroke-dasharray: none; }
+.la-runner path { stroke: none; }
+.la-runner path.ink, .la-screen .la-runner path.ink { fill: none; stroke: #1d2433; stroke-opacity: 1; stroke-width: 1.6px; stroke-linecap: round; stroke-dasharray: none; }
+.la-screen .la-runner path:not(.ink) { fill: #1d2433; stroke: none; }
+.la-screen path.zero { stroke-opacity: .35; stroke-dasharray: none; }
+.la-screen path.wave { stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; stroke-linejoin: round; stroke-linecap: round; }
+.la-screen path.level { stroke-opacity: .6; stroke-dasharray: 5 6; }
+.la-screen path.cursor { stroke-opacity: .7; stroke-dasharray: none; }
+.la-screen path.grip { stroke: #b07a1c; stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; }
+.la-screen text { fill: #c3c8d4; font: 600 11px system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
 .la-screen text.say { fill: #fff; font-size: 12px; }
 .la-reading > text { fill: #fff !important; font-size: 13px !important; font-variant-numeric: tabular-nums; text-anchor: end; dominant-baseline: central; }
 .la-idle { opacity: .4; }
@@ -493,7 +496,7 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-paper.la-inner > .blocklyPath:not(.blocklyPathSelected) { fill: color-mix(in srgb, var(--formula), #000 11%) !important; }
 .la-paper > .blocklyOutlinePath { fill: #fff; fill-opacity: .16; }
 .la-paper > g > rect, .la-paper > g > .la-face { fill: transparent !important; stroke: none !important; }
-.la-paper > g > .la-rim, .la-paper > g > .la-corner, .la-paper > g > .la-grip { display: none; }
+.la-paper > g > .la-rim, .la-paper > g > .la-corner, .la-paper > g > .la-grip, .la-paper > g > .la-icon { display: none; }
 .la-paper > g > .la-plate { pointer-events: none; }
 .la-silent > :not(.la-more) { display: none; }
 .la-silent:not(.la-arrow) { pointer-events: none; }

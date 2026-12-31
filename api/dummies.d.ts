@@ -1,14 +1,17 @@
 import * as Blockly from "blockly/core";
+import { type IconName } from "./control-looks.ts";
 import { type Mark } from "./dummy-looks.ts";
+import type { Holds } from "./holds.ts";
 /** What shows a mark: a tile, or what is written on a piece. */
 export interface Marked {
-    showMark: (mark: Mark | null) => void;
+    showMark: (mark: Mark | null, icon?: IconName) => void;
 }
-/** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. */
+/** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. `holds`: the only thing it can be. */
 export interface Dummy {
     id: string;
     name: string;
     number?: number;
+    holds?: Holds;
     tile: Marked;
     within: string | null;
 }
@@ -27,9 +30,10 @@ export declare class DummyField extends Blockly.Field<string> implements Marked 
     EDITABLE: boolean;
     SERIALIZABLE: boolean;
     private mark;
+    private icon;
     private readonly colour;
     constructor(text: string, colour?: string);
-    showMark(mark: Mark | null): void;
+    showMark(mark: Mark | null, icon?: IconName): void;
     protected getDisplayText_(): string;
     protected initView(): void;
     protected updateSize_(): void;

@@ -80,6 +80,13 @@ export interface VmSprite extends Pose, Tone {
     onStage: boolean;
     /** Values of the variables that belong to this sprite alone. */
     own: Map<string, Value>;
+    /** What its blocks that remember know, by the id of the block: what they are, the frame of the last step, what it gave, and what they go on from. */
+    memory: Map<string, {
+        fn: string;
+        frame: number;
+        out: Value;
+        now: readonly number[];
+    }>;
     /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
     heard: Map<string, number>;
     costumeIds: string[];
@@ -135,6 +142,8 @@ export declare class Vm {
     /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
         Told every time it happens: what was told before is not kept here. */
     onDiagnostic: (d: Diagnostic) => void;
+    /** At the end of every frame, before what was pressed in it is forgotten. */
+    onTick: () => void;
     /** What the custom block running right now was called with. */
     private args;
     /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -234,6 +243,8 @@ export declare class Vm {
     runLoose(spriteId: string, block: BlockState): void;
     /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
     report(spriteId: string, block: BlockState, asked?: VmSprite): Value;
+    /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
+    readSocket(s: VmSprite, blockId: string, name: string): Value | null;
     private fireKey;
     /** Starts every script under a hat like these, and returns them. One that is still going starts over in its old place. */
     private startHats;
@@ -282,6 +293,8 @@ export declare class Vm {
     private hush;
     private read;
     private write;
+    /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
+    private into;
     /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
     private cell;
     private varId;
@@ -290,6 +303,8 @@ export declare class Vm {
     private bounce;
     private input;
     private value;
+    /** One step of a block that remembers. How long it was since the last one is said here and nowhere else: provisional, see timed.ts. */
+    private remembered;
     private calculated;
     /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
     private reckon;

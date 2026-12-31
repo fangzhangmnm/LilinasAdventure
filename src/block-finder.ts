@@ -7,12 +7,13 @@
 // the boards of these scripts, so a shared one only when it is imported, and what is picked is the block that names one.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
-import { boardsOf, cellsOn, nameBlock } from "./board-blocks.ts";
+import { boardsOf, cellsOn, iconOf, nameBlock } from "./board-blocks.ts";
 import { wordsOf } from "./curve-blocks.ts";
 import { fnWords } from "./fn-names.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
-import { LOCK } from "./control-looks.ts";
+import { type IconName, iconPath, roomOf } from "./control-looks.ts";
+import { IconField } from "./controls.ts";
 import { el } from "./dialogs.ts";
 import { type BlockState, SCOPE } from "./project.ts";
 import { originOf } from "./shelves.ts";
@@ -26,7 +27,7 @@ import { MENU } from "./vm.ts";
 interface Pick { slots: string[]; field: string; value: string }
 /** `block`: the one in the palette that is copied. `piece`: there is none, this is made instead. */
 interface Row { block: Block | null; piece: BlockState | null; colour: string; round: boolean; pick: Pick | null; parts: Part[]; note: string[] }
-type Part = { kind: "word" | "slot" | "gate" | "choice" | "lock"; text: string } | { kind: "image"; src: string };
+type Part = { kind: "word" | "slot" | "gate" | "choice"; text: string } | { kind: "icon"; icon: IconName } | { kind: "image"; src: string };
 
 const WIDTH = 340, HEIGHT = 380;
 /** Not things to pick: they ask for a name, or change the variable itself. */
@@ -58,6 +59,7 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
   return b.inputList.flatMap((i) => {
     const named = fn === null ? null : fnWords(i, fn);
     const parts = named !== null ? (named ? [{ kind: "word" as const, text: named }] : []) : i.fieldRow.flatMap((f): Part[] => {
+      if (f instanceof IconField) return [{ kind: "icon", icon: f.icon }];
       if (f instanceof Blockly.FieldImage) return [{ kind: "image", src: String(f.getValue()) }];
       if (f instanceof Blockly.FieldDropdown && !(f instanceof SwapField)) {
         const mine = chosen && chosen.pick.field === f.name && chosen.pick.slots.join() === slots.join();
@@ -73,7 +75,7 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
   });
 }
 
-const words = (parts: Part[], kinds: string[]): string => parts.map((p) => (p.kind !== "image" && kinds.includes(p.kind) ? p.text : "")).filter(Boolean).join(T.gap);
+const words = (parts: Part[], kinds: string[]): string => parts.map((p) => ("text" in p && kinds.includes(p.kind) ? p.text : "")).filter(Boolean).join(T.gap);
 
 /** Everything in the palette, from top to bottom; what is in several parts of it, once. */
 function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
@@ -95,8 +97,8 @@ function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
 /** The variables and constants on the boards of these scripts, each as the block that names it. */
 function readBoards(ws: Blockly.WorkspaceSvg): Named<Row>[] {
   return boardsOf(ws).flatMap((b) => cellsOn(b).map((id) => {
-    const text = ws.getVariableMap().getVariableById(id)?.getName() ?? "";
-    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), round: true, pick: null, parts: [...(originOf(b.getStyleName())?.lock ? [{ kind: "lock" as const, text: "" }] : []), { kind: "choice" as const, text }], note: [] }, picks: [] };
+    const text = ws.getVariableMap().getVariableById(id)?.getName() ?? "", icon = iconOf(id, b);
+    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), round: true, pick: null, parts: [...(icon ? [{ kind: "icon" as const, icon }] : []), { kind: "choice" as const, text }], note: [] }, picks: [] };
   }));
 }
 
@@ -163,7 +165,7 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       const e = el("div", "finder-row"), b = el("span", `finder-block${row.round ? " round" : ""}`);
       b.style.background = row.colour;
       for (const p of row.parts) {
-        if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else if (p.kind === "lock") { const s = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.SVG, { class: "lock", width: 14, height: 18 }, b); Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { d: LOCK, fill: "#fff" }, s); }
+        if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else if (p.kind === "icon") { const s = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.SVG, { class: "icon", width: roomOf(p.icon), height: 18 }, b); Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, iconPath(p.icon), s); }
         else b.append(el("span", p.kind, p.text));
       }
       e.append(b, el("small", "", row.note.join(", ")));

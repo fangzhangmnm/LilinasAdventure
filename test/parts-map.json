@@ -25,6 +25,7 @@
     "src/block-match.ts": ["find"],
     "src/board-blocks.ts": ["board", "constants", "imports"],
     "src/control-looks.ts": ["board", "branches"],
+    "src/holds.ts": ["board"],
     "src/origins.ts": ["board", "branches"],
     "src/dummies.ts": ["sum", "custom"],
     "src/dummy-looks.ts": ["sum"],

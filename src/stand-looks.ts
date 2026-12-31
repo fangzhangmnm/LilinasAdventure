@@ -18,20 +18,20 @@ const PICTURES: Record<Stand, Draw> = {
   camera: (c) => `<circle cx="-5.2" cy="-5" r="3.8" fill="#fff"/><circle cx="2" cy="-5.6" r="3.2" fill="#fff"/><rect x="-9.4" y="-2.4" width="14" height="10.8" rx="2.6" fill="#fff"/><path d="M5.6 2.4L10 -.4V6.8L5.6 4Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="-5.2" cy="-5" r="1.2" fill="${c}"/><circle cx="2" cy="-5.6" r="1" fill="${c}"/><circle cx="-2.4" cy="3" r="2.5" ${cut(c, 1.5)}/>`,
   // a loudspeaker
   sound: () => `<path d="M-9 -2.8h3.4L.4 -7.6V7.6L-5.6 2.8H-9Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M4 -3.2q2.2 3.2 0 6.4M7 -6q4.2 6 0 12" ${fat(2)}/>`,
-  // a hand that points
-  sensing: (c) => `<path d="M-2.6 -8.2V3" ${fat(4)}/><path d="M-4.6 0H4.6a3.4 3.4 0 0 1 3.4 3.4V5a5 5 0 0 1 -5 5H-.6q-2.4 0 -4 -2L-8.4 3.4q-.8 -1.6 .6 -2.4t3.2 .6Z" fill="#fff"/><path d="M1.2 -.6V2.8M4.6 0V3" ${cut(c, 1.2)}/>`,
-  // round and round
-  control: () => `<path d="M6.4 -3.6A7.2 7.2 0 1 0 7 2.6" ${fat(3.4)}/><path d="M8.4 -8.4V-1.6H1.6Z" fill="#fff" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>`,
-  // a jar, and there is an x in it
-  state: (c) => `<rect x="-6.4" y="-9.4" width="12.8" height="3.8" rx="1.6" fill="#fff"/><path d="M-5.4 -4.6H5.4Q8.6 -3 8.6 0V5.6a3.6 3.6 0 0 1 -3.6 3.6H-5A3.6 3.6 0 0 1 -8.6 5.6V0Q-8.6 -3 -5.4 -4.6Z" fill="#fff"/><path d="M-2.6 -.4L2.6 5M2.6 -.4L-2.6 5" ${cut(c, 2)}/>`,
+  // a finger that touches something, and a ripple
+  sensing: () => `<path d="M-7.6 -2.2A7.6 7.6 0 1 1 7.6 -2.2" ${fat(1.9)}/><path d="M-.2 -3.6V4" ${fat(4)}/><path d="M-2.2 1.2H4.2a3.2 3.2 0 0 1 3.2 3.2V6a4.4 4.4 0 0 1 -4.4 4.4H.2q-2 0 -3.4 -1.6L-6.8 4.8q-.8 -1.4 .4 -2.2t2.8 .4L-2.2 4Z" fill="#fff"/>`,
+  // a flow chart: where it begins, a question, on or back again. Not the same on both sides: that looked like a robot that walks
+  control: () => `<rect x="-7.8" y="-11" width="8" height="4" rx="2" fill="#fff"/><path d="M-3.8 -5.4L1.2 -.8 -3.8 3.8 -8.8 -.8Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><rect x="-7.8" y="6.4" width="8" height="4.8" rx="1.4" fill="#fff"/><path d="M-3.8 -7V-5M-3.8 3.6V7M1 -.8H8.4V-9H4.6" ${fat(1.8)}/><path d="M2 -9L5.6 -11.6V-6.4Z" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>`,
+  // a notebook, and a pencil that writes in it
+  state: (c) => `<rect x="-8.8" y="-9.6" width="15.4" height="19.2" rx="2.4" fill="#fff"/><path d="M-10.2 -5.4H-6.8M-10.2 0H-6.8M-10.2 5.4H-6.8" ${cut(c, 3.4)}/><path d="M-10.4 -5.4H-7M-10.4 0H-7M-10.4 5.4H-7" ${fat(1.5)}/><path d="M-3.8 -4.8H3M-3.8 -.6H.4" ${cut(c, 1.7)}/><g transform="translate(4 4.4) rotate(45)"><path d="M-2 -8.4h4V1.4L0 5.4 -2 1.4Z" fill="#fff" stroke="${c}" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke"/><path d="M-2 -5.6H2" ${cut(c, 1.3)}/></g>`,
   // the four of them
   logic: () => `<path d="M-5.2 -8.4V-2M-8.4 -5.2H-2M2 -5.2H8.4M-7.6 2.8L-2.8 7.6M-2.8 2.8L-7.6 7.6M2 5.2H8.4" ${fat(2.6)}/><circle cx="5.2" cy="1.9" r="1.4" fill="#fff"/><circle cx="5.2" cy="8.5" r="1.4" fill="#fff"/>`,
-  // a tile with a letter
-  words: (c) => `<rect x="-8.8" y="-8.8" width="17.6" height="17.6" rx="4" fill="#fff"/><path d="M-4.4 5L0 -5.2L4.4 5M-2.8 1.8H2.8" ${cut(c, 2.2)}/>`,
+  // two letters of two languages, as on "translate" and "lyrics-bubble" of the family's icons: outlines out of Droid Sans Fallback (Apache-2.0)
+  words: () => `<g transform="translate(-12.2 -13.2)" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"><path d="M7.78 13.25 7.41 12.22Q11.11 11.98 11.11 9.88Q11.11 8.28 9.09 7.77Q8.2 10.34 6.94 11.56Q5.67 12.78 4.59 12.78Q3.84 12.78 3.3 12.2Q2.77 11.61 2.77 10.72Q2.77 8.28 5.72 7.11L5.77 5.52H3.23V4.48L4.78 4.58L5.86 4.53L6 3.17L7.03 3.22L6.89 4.48L11.3 4.39L11.34 5.38L6.8 5.52L6.75 6.78L7.97 6.64L8.39 6.69L8.48 6.12L9.52 6.36L9.38 6.83Q12.23 7.53 12.23 9.92Q12.23 12.59 7.78 13.25ZM8.11 7.62 6.7 7.81V9.03L6.56 10.58Q7.5 9.45 8.11 7.62ZM5.86 11.23Q5.72 10.44 5.72 8.14Q3.75 9.12 3.75 10.67Q3.75 11.09 4.05 11.45Q4.36 11.8 4.69 11.8Q5.2 11.8 5.86 11.23Z"/><path d="M10.78 13.94H15.81L14.88 12.53L15.71 11.94Q16.45 12.82 16.98 13.94H21.72V14.87H19.81Q19.42 16.73 18.57 18.09Q17.71 19.46 17.13 19.8Q18.89 21.12 21.77 22.15L21.18 23.22Q18.45 22.29 16.25 20.54Q14.2 22.05 11.17 23.17L10.49 22.24Q13.42 21.22 15.42 19.8Q13.42 17.85 12.59 14.87H10.78ZM13.66 14.87Q14.49 17.51 16.3 19.12Q18.11 17.56 18.74 14.87Z"/></g>`,
   // a piece of a puzzle
   custom: () => `<path d="M-8 -4.4h4.4a3 3 0 1 1 5.2 0H6V.2a3 3 0 1 1 0 5.2V9H-8V5.2a2.6 2.6 0 1 0 0 -4.8Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>`,
   // an egg that opens
-  life: (c) => `<path d="M0 -9.6C4.6 -9.6 7.6 -3 7.6 1.8A7.6 7.8 0 0 1 -7.6 1.8C-7.6 -3 -4.6 -9.6 0 -9.6Z" fill="#fff"/><path d="M-8.4 .2l3.6 2.4L-1.8 -1.2 1.4 2.4 4.4 -1 8.4 1.4" ${cut(c, 1.6)}/>`,
+  lifecycle: (c) => `<path d="M0 -9.6C4.6 -9.6 7.6 -3 7.6 1.8A7.6 7.8 0 0 1 -7.6 1.8C-7.6 -3 -4.6 -9.6 0 -9.6Z" fill="#fff"/><path d="M-8.4 .2l3.6 2.4L-1.8 -1.2 1.4 2.4 4.4 -1 8.4 1.4" ${cut(c, 1.6)}/>`,
   // a letter
   message: (c) => `<rect x="-9.8" y="-6.8" width="19.6" height="13.8" rx="3" fill="#fff"/><path d="M-7.4 -4L0 1.8 7.4 -4" ${cut(c, 1.8)}/>`,
   // a pocket calculator

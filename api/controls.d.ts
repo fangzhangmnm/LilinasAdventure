@@ -1,11 +1,19 @@
 import * as Blockly from "blockly/core";
-import { type Kind } from "./control-looks.ts";
+import { type IconName, type Kind } from "./control-looks.ts";
 export declare const roundedBox: (x: number, y: number, w: number, h: number, r: number) => string;
 /** Puts it behind the words in `root`, or changes what is there. */
 export declare function paint(root: SVGElement, outline: string, kind: Kind, colour: string): SVGPathElement;
-/** A padlock in front of the words, and the room it takes with the gap after it. */
-export declare const LOCK_ROOM = 18;
-export declare function drawLock(root: SVGElement, x: number, h: number): void;
+/** The small picture in front of the words, or none any more. How much room it takes: roomOf. */
+export declare function drawIcon(root: SVGElement, icon: IconName | undefined, x: number, h: number): void;
+/** Such a picture as the first thing on a block. Nothing happens when it is tapped, and it says nothing. Like words, it may stand below the notch. */
+export declare class IconField extends Blockly.FieldLabel {
+    static fromJson(options: object): IconField;
+    readonly icon: IconName;
+    constructor(icon: IconName);
+    initView(): void;
+    protected updateSize_(): void;
+}
+export declare function registerIcons(): void;
 export declare class Control extends Blockly.Field<string> {
     EDITABLE: boolean;
     SERIALIZABLE: boolean;
@@ -15,8 +23,10 @@ export declare class Control extends Blockly.Field<string> {
     private readonly tap;
     constructor(kind: Kind, text: string, tap?: (b: Blockly.BlockSvg, at: Control) => void, variable?: string);
     show(text: string): void;
-    /** What is called by its name has the marks of where it comes from. */
+    /** What is called by its name has the edge of where it comes from. */
     private get marks();
+    /** What stands in front of the words. */
+    protected icon(): IconName | undefined;
     private get lead();
     protected words(): number;
     /** With the room at both ends. */

@@ -72,7 +72,7 @@ class ParamField extends DummyField {
   protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-param"); }
 }
 /** The parameters a block gives, and where they count. */
-const given = (b: Blockly.Block, within: string | null) => (): Dummy[] => [...b.getFields()].flatMap((f) => (f instanceof ParamField ? [{ id: f.param.param, name: f.param.name, tile: f, within }] : []));
+const given = (b: Blockly.Block, within: string | null) => (): Dummy[] => [...b.getFields()].flatMap((f) => (f instanceof ParamField ? [{ id: f.param.param, name: f.param.name, tile: f, within, ...(f.param.kind === "boolean" ? { holds: "boolean" } : {}) }] : []));
 class NamesDrag extends Blockly.dragging.BlockDragStrategy {
   protected override getTargetBlock(): Blockly.BlockSvg {
     for (const f of this.block.getFields()) {

@@ -49,6 +49,7 @@ import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { TIMED, TIMED_BLOCK, isTimed } from "./timed.ts";
+import { belongs } from "./holds.ts";
 import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
@@ -831,8 +832,8 @@ export class Vm {
         return;
       }
 
-      case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, c, this.input(t, id, "VALUE", true)); return; }
-      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]])); return; }
+      case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.input(t, id, "VALUE", true)); return; }
+      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]])); return; }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
       default: return; // a loose reporter, or a board: nothing to do
     }
@@ -857,7 +858,7 @@ export class Vm {
       const q = name.startsWith(GIVE) ? t.program()?.nodes.get(child) : undefined;
       if (!q || (q.type === BIRTH_VALUE && q.fields.TEXT === "")) continue;
       const v = this.variables.get(name.slice(GIVE.length));
-      if (v?.atBirth && v.spriteId === of.id) out.push([v.id, this.input(t, id, name, true)]); else this.warn(t.sprite, id, name, T.warnNotAtBirth(v?.name));
+      if (v?.atBirth && v.spriteId === of.id) out.push([v.id, this.into(t.sprite, id, v, this.input(t, id, name, true))]); else this.warn(t.sprite, id, name, T.warnNotAtBirth(v?.name));
     }
     return out;
   }
@@ -955,9 +956,14 @@ export class Vm {
     const v = this.variables.get(this.varId(n));
     return v ? this.valueIn(s, v) : 0;
   }
-  private write(s: VmSprite, n: Node, value: Value): void {
+  private write(s: VmSprite, id: string, n: Node, value: Value): void {
     const v = this.variables.get(this.varId(n));
-    if (v) this.setValueIn(s, v, value);
+    if (v) this.setValueIn(s, v, this.into(s, id, v, value));
+  }
+  /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
+  private into(s: VmSprite, id: string, v: Variable, value: Value): Value {
+    if (v.holds && !belongs(value, v.holds)) this.warn(s, id, "holds", T.warnHolds(v.name, T.holds[v.holds], short(textOf(value))));
+    return value;
   }
   /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
   private cell(t: Thread, id: string, n: Node): Node | undefined {

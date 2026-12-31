@@ -22,7 +22,7 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
   control: "control", state: "variable", logic: "operator", words: "words", custom: "custom",
-  life: "life", message: "event",
+  lifecycle: "lifecycle", message: "event",
   arithmetic: "science", functions: "science", higher: "science", probability: "science", nature: "science", graphics: "science", information: "science",
   embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
@@ -87,6 +87,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.input),
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
       b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),
+      heading(S.watch), { ...b(SCOPE, { CH_1: { block: { type: "motion_x" } }, CH_2: { block: { type: "motion_y" } } }), extraState: { channels: ["1", "2"] } }, // where the player is
     ] },
   ] },
   { key: "basic", stands: [
@@ -113,7 +114,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "custom", contents: [{ kind: "own" }] },
   ] },
   { key: "objects", stands: [
-    { key: "life", contents: [
+    { key: "lifecycle", contents: [
       b("event_onstage"),
       b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
       b("scene_enter"), b("scene_leave"), b("scene_switch"), soon("ofOther"),
@@ -155,7 +156,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "graphics", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5)] },
     { key: "information", contents: [
-      b(SCOPE), ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
+      ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
       heading(S.random), random, randomReal,
       heading(S.cryptography), soon("cryptography"),
     ] },

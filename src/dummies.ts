@@ -2,17 +2,18 @@
 // Here is how both are drawn, and that every one of them shows what its source is called now. What gives them, and what they are worth, is none of this file's business: a block says so with `dummies` and `dummyId`.
 // created 2026-12-30 by Claude Code, out of what sum-blocks.ts and procedure-blocks.ts each did for their own
 import * as Blockly from "blockly/core";
-import { lookOf } from "./control-looks.ts";
-import { paint, roundedBox } from "./controls.ts";
+import { type IconName, lookOf, roomOf } from "./control-looks.ts";
+import { drawIcon, paint, roundedBox } from "./controls.ts";
 import { type Mark, animalOf, drawingOf } from "./dummy-looks.ts";
+import type { Holds } from "./holds.ts";
 import { T } from "./strings.ts";
 
 const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Size, Svg } = Blockly.utils;
 
 /** What shows a mark: a tile, or what is written on a piece. */
-export interface Marked { showMark: (mark: Mark | null) => void }
-/** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. */
-export interface Dummy { id: string; name: string; number?: number; tile: Marked; within: string | null }
+export interface Marked { showMark: (mark: Mark | null, icon?: IconName) => void }
+/** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. `holds`: the only thing it can be. */
+export interface Dummy { id: string; name: string; number?: number; holds?: Holds; tile: Marked; within: string | null }
 export type Giver = Blockly.Block & { dummies?: () => Dummy[] };
 /** `dummyId` is null on a piece that does not know yet. */
 export type Piece = Blockly.Block & { dummyId?: () => string | null };
@@ -33,11 +34,11 @@ function depth(giver: Blockly.Block, name: string): number {
 
 /** Every tile and every piece shows its source as that is now. After anything on the workspace has changed. */
 export function nameDummies(ws: Blockly.Workspace): void {
-  const all = ws.getAllBlocks(false), known = new Map<string, { text: string; mark: Mark }>();
+  const all = ws.getAllBlocks(false), known = new Map<string, { text: string; mark: Mark; holds: Holds | undefined }>();
   for (const b of all as Giver[]) if (b.dummies && !b.isInsertionMarker()) for (const d of b.dummies()) {
     const mark = d.name ? { spot: depth(b, d.name) } : { animal: d.number ?? 1 };
-    known.set(d.id, { text: callOf(d), mark });
-    d.tile.showMark(mark);
+    known.set(d.id, { text: callOf(d), mark, holds: d.holds });
+    d.tile.showMark(mark, d.holds);
   }
   Blockly.Events.disable(); // follows from the source: undoing what happened there undoes this
   try {
@@ -45,7 +46,7 @@ export function nameDummies(ws: Blockly.Workspace): void {
       const id = b.dummyId?.();
       if (id === undefined || id === null) continue;
       const field = b.getField("NAME") as DummyField, it = known.get(id);
-      field.showMark(it?.mark ?? null);
+      field.showMark(it?.mark ?? null, it?.holds);
       if (field.getValue() !== (it?.text ?? LOST)) field.setValue(it?.text ?? LOST);
     }
   } finally { Blockly.Events.enable(); }
@@ -59,12 +60,13 @@ const same = (a: Mark | null, b: Mark | null): boolean => JSON.stringify(a) === 
 
 interface Laid { width: number; words: number }
 /** `raised`: the tile on the block that gives it; otherwise the block behind it is the shape. `colour`: of the origin, or of that block. */
-function draw(root: SVGElement, mark: Mark | null, words: number, h: number, colour: string, raised: boolean): Laid {
-  const alone = !!mark && "animal" in mark, from = raised && alone ? HOLD : 0, start = mark ? WORDS : END, w = alone ? h : start + words + END;
+function draw(root: SVGElement, mark: Mark | null, icon: IconName | undefined, words: number, h: number, colour: string, raised: boolean): Laid {
+  const alone = !!mark && "animal" in mark, from = raised && alone ? HOLD : 0, before = mark ? WORDS : END, start = before + (alone ? 0 : roomOf(icon)), w = alone ? h : start + words + END;
   if (raised) paint(root, roundedBox(from, 0, w, h, h / 2), "dummy", colour);
   const g = root.querySelector<SVGGElement>(":scope > .la-mark") ?? createSvgElement(Svg.G, { class: "la-mark" }, root);
   g.setAttribute("transform", `translate(${from + (alone ? h / 2 : DOT)} ${h / 2})${alone ? ` scale(${GROWN})` : ""}`);
   g.innerHTML = mark ? drawingOf(mark)(0, 0, raised ? lookOf("dummy", colour).face : colour) : "";
+  drawIcon(root, alone ? undefined : icon, from + before, h);
   return { width: w + 2 * from, words: from + start };
 }
 
@@ -74,6 +76,7 @@ export class DummyField extends Blockly.Field<string> implements Marked {
   override EDITABLE = false;
   override SERIALIZABLE = false;
   private mark: Mark | null = { animal: 1 };
+  private icon: IconName | undefined;
   private readonly colour: string | undefined;
   constructor(text: string, colour?: string) {
     super(Blockly.Field.SKIP_SETUP);
@@ -81,7 +84,7 @@ export class DummyField extends Blockly.Field<string> implements Marked {
     if (text) this.mark = { spot: 0 };
     this.setValue(text);
   }
-  showMark(mark: Mark | null): void { if (!same(mark, this.mark)) { this.mark = mark; this.forceRerender(); } }
+  showMark(mark: Mark | null, icon?: IconName): void { if (!same(mark, this.mark) || icon !== this.icon) { this.mark = mark; this.icon = icon; this.forceRerender(); } }
   protected override getDisplayText_(): string { return this.mark && "animal" in this.mark ? "" : super.getDisplayText_(); }
   protected override initView(): void {
     this.createTextElement_();
@@ -90,7 +93,7 @@ export class DummyField extends Blockly.Field<string> implements Marked {
   protected override updateSize_(): void {
     if (!this.fieldGroup_ || !this.textElement_) return;
     const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, words = getTextWidth(this.textElement_);
-    const laid = draw(this.fieldGroup_, this.mark, words, h, this.colour ?? (this.getSourceBlock() as Blockly.BlockSvg).getColour(), !!this.colour);
+    const laid = draw(this.fieldGroup_, this.mark, this.icon, words, h, this.colour ?? (this.getSourceBlock() as Blockly.BlockSvg).getColour(), !!this.colour);
     this.size_ = new Size(laid.width, h);
     this.positionTextElement_(laid.words, words);
   }
@@ -116,7 +119,7 @@ export abstract class DummyInput extends Blockly.FieldTextInput implements Marke
     const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, text = this.getText(), words = text ? getTextWidth(this.textElement_) : 0;
     // by what is written, at once: what is around it is only looked at afterwards
     const mark: Mark | null = text ? (this.mark && "spot" in this.mark ? this.mark : { spot: 0 }) : this.mark && "animal" in this.mark ? this.mark : { animal: 1 };
-    const laid = draw(this.fieldGroup_, mark, words, h, this.colour(), true);
+    const laid = draw(this.fieldGroup_, mark, undefined, words, h, this.colour(), true);
     this.size_ = new Size(laid.width, h);
     this.positionTextElement_(laid.words, words);
     this.positionBorderRect_();

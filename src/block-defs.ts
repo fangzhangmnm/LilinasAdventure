@@ -5,6 +5,7 @@ import { CURVES, CURVE_BLOCK, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
 import { registerBranchBlocks } from "./branch-blocks.ts";
 import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
 import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
+import { registerIcons } from "./controls.ts";
 import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
 import { registerFormulaBlocks } from "./formula-blocks.ts";
 import { registerFnNames } from "./fn-names.ts";
@@ -163,10 +164,10 @@ const DEFS: Json[] = [
   // what stands in the socket for a variable given at birth: spawn-blocks.ts
   { type: BIRTH_VALUE, message0: "%1", args0: [{ type: "la_birth", name: "TEXT", text: "" }], output: "String", style: "value_block" },
 
-  def("event_onstage", "life", "hat", T.blocks.event_onstage, [flag]),
+  def("event_onstage", "lifecycle", "hat", T.blocks.event_onstage, [flag]),
   // these two are not in the palette since 0.2.66: the one above is both. Projects that have them go on as before
-  def("event_flag", "life", "hat", T.blocks.event_flag, [flag]),
-  def("control_startasclone", "life", "hat", T.blocks.control_startasclone),
+  def("event_flag", "lifecycle", "hat", T.blocks.event_flag, [flag]),
+  def("control_startasclone", "lifecycle", "hat", T.blocks.control_startasclone),
   def("event_key", "sensing", "hat", T.blocks.event_key, [choice("KEY", KEYS)]),
   def("event_click", "sensing", "hat", T.blocks.event_click),
   def("event_clickbutton", "sensing", "hat", T.blocks.event_clickbutton, [choice("BUTTON", [[T.menu.leftButton, "left"], [T.menu.middleButton, "middle"], [T.menu.rightButton, "right"]])]),
@@ -242,15 +243,15 @@ const DEFS: Json[] = [
   def("control_repeatuntil", "control", "do", T.blocks.control_repeatuntil, [value("COND", "Boolean"), eol, body("DO")]),
   def("control_stop", "control", "end", "%1", [menu("WHAT", "nothing", [[T.menu.exit, "this"]], [], [[T.menu.stopAll, "all"]])]),
 
-  def("control_clone", "life", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self])], { mutator: "la_spawn" }),
-  def("control_clonerelative", "life", "do", T.blocks.control_clonerelative, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
-  def("control_cloneabsolute", "life", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
-  def("control_deleteclone", "life", "end", T.blocks.control_deleteclone),
+  def("control_clone", "lifecycle", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self])], { mutator: "la_spawn" }),
+  def("control_clonerelative", "lifecycle", "do", T.blocks.control_clonerelative, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
+  def("control_cloneabsolute", "lifecycle", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
+  def("control_deleteclone", "lifecycle", "end", T.blocks.control_deleteclone),
 
   // not in Scratch: scene.md
-  def("scene_enter", "life", "do", T.blocks.scene_enter, [stager]),
-  def("scene_leave", "life", "do", T.blocks.scene_leave, [stager]),
-  def("scene_switch", "life", "end", T.blocks.scene_switch, [menu("TARGET", "scenes")]),
+  def("scene_enter", "lifecycle", "do", T.blocks.scene_enter, [stager]),
+  def("scene_leave", "lifecycle", "do", T.blocks.scene_leave, [stager]),
+  def("scene_switch", "lifecycle", "end", T.blocks.scene_switch, [menu("TARGET", "scenes")]),
 
   def("camera_goto", "camera", "do", T.blocks.camera_goto, [eol, value("X"), value("Y")]),
   def("camera_gototarget", "camera", "do", T.blocks.camera_gototarget, [target()]),
@@ -332,7 +333,7 @@ const DEFS: Json[] = [
   def("op_fn3", "logic", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
   def(TIMED_BLOCK, "information", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
-  { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "information_block", mutator: "la_scope" },
+  { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "sensing_block", mutator: "la_scope" },
   def("op_choose", "logic", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "higher", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "higher", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
@@ -408,7 +409,7 @@ export const OWN_CATEGORY = "LA_OWN";
 
 /** A name over nothing is left out. */
 const stand = ({ key, contents }: Shelf, keep: (q: Item) => boolean): object => ({
-  kind: "category", name: T.stands[key], categorystyle: `${key}_category`, ...(contents.some((q) => q.kind === "own") ? { custom: OWN_CATEGORY } : { contents: contents.filter(keep).filter((q, i, all) => q.kind !== "label" || (all[i + 1] ?? q).kind !== "label") }),
+  kind: "category", name: T.stands[key], categorystyle: `${key}_category`, ...(contents.some((q) => q.kind === "own") ? { custom: OWN_CATEGORY } : { contents: contents.filter(keep).map((q) => (q.inputs ? { ...q, inputs: Object.fromEntries(Object.entries(q.inputs).filter(([, v]) => !v.block || keep(v.block as Item))) } : q)).filter((q, i, all) => q.kind !== "label" || (all[i + 1] ?? q).kind !== "label") }),
 });
 const toolbox = (keep: (q: Item) => boolean): { kind: string; contents: object[] } => ({
   kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => [{ kind: SUPPLIER_NAME, name: T.suppliers[s.key], short: T.shortSuppliers[s.key] }, ...s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }).map((q) => stand(q, keep))]),
@@ -418,6 +419,12 @@ export const TOOLBOX = toolbox(() => true);
 /** The director is in no scene: only what works without a place, looks and clones. A stand with nothing left on it but what is planned is not there. */
 export const DIRECTOR_TOOLBOX = toolbox((q) => !needsScene(q.type ?? ""));
 
+/** The picture of its engine in front of each block that comes with one: origins.ts. */
+function withEngine(d: Json): Json {
+  const engine = originOf(String(d.style))?.engine;
+  return engine ? { ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [{ type: "la_icon", icon: engine }, ...(d.args0 as Json[])] } : d;
+}
+
 let defined = false;
 export function defineBlocks(): void {
   if (defined) return;
@@ -425,6 +432,7 @@ export function defineBlocks(): void {
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();
+  registerIcons();
   registerDummies();
   registerSumBlocks();
   registerFormulaBlocks();
@@ -435,5 +443,5 @@ export function defineBlocks(): void {
   registerBoardBlocks();
   registerBranchBlocks();
   registerScopeBlocks();
-  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay));
+  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withEngine));
 }

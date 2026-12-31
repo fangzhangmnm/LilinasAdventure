@@ -17,7 +17,7 @@
 | 编辑、显示和画造型 | [手指和笔的优先级](workorders/ux.md)见触屏试用反馈。[界面风格](workorders/ux.md#第-29-刀)管卡片、钮、窗等，仓主的作品不在此列。[画造型](workorders/paint.md)、[调试和可见性](workorders/visibility.md)、[隐含行为普查](workorders/implicit.md)。画造型、背景、图层、特效、倾斜和压感见[待仓主定的边界](workorders/play.md#第-30-刀)。 |
 | 老作品进新版 | [老作品单](workorders/old-works.md)：施工时不顾虑，做完追加一行，转换另开会话写。[来由](talk/20261230-old-works.md)。 |
 | 导出与保存 | [导出 HTML](workorders/export-html.md)区分播放器与留下一版可用的编辑器。后者是灾难备份，一个 HTML，不带作品。[视频和 GIF](workorders/social-share.md)、[时间机器与部分持久化](workorders/time-machine.md)另列。 |
-| 科学计算原型 | [神经网络与声音处理两个用例](workorders/ml.md#科学计算测试案例)，[虚拟仪器的时间问题](talk/20261229-sound-switch.md#虚拟仪器和内部状态)。 |
+| 科学计算原型 | [示波器和有记忆的积木](workorders/scope.md)，[神经网络与声音处理两个用例](workorders/ml.md#科学计算测试案例)，[虚拟仪器的时间问题](talk/20261229-sound-switch.md#虚拟仪器和内部状态)。 |
 | 外部设备与其他方向 | [海上女霸王](workorders/sea-queen.md)含[串口与 USB](workorders/sea-queen.md#第-13-刀)。另见[糖](workorders/adult.md)和[早期游戏单](workorders/game.md)。小孩与大人二分及 2.x 的旧计划已撤回。 |
 
 ## 作品约定

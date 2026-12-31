@@ -1,7 +1,8 @@
 import { type CollisionShape, type Point, type RotationStyle, type Size } from "./geometry.ts";
+import { type Holds } from "./holds.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.40.0";
+export declare const FORMAT_VERSION = "1.42.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -112,6 +113,8 @@ export interface Variable {
     /** A constant: a number that belongs to one kind of sprite. It is the same for the sprite and all its clones, whoever makes the project changes it on its board,
         and scripts only read it. It has no readout (shown is false) and is not said at birth. */
     constant?: true;
+    /** What it was said to hold (holds.ts). Not there: anything. Something else can be in it all the same, and is not changed. Not on a constant, which is always a number. */
+    holds?: Holds;
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
 export interface Message {
@@ -165,6 +168,19 @@ export declare const CONSTANT_BLOCK = "data_constant";
 /** The same for the shared variables that these scripts import. They are named by a NAME_BLOCK. */
 export declare const IMPORT_BOARD = "data_importboard";
 export declare const isBoard: (type: string) => boolean;
+/** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
+export declare const SCOPE = "signal_scope";
+export declare const SCOPE_MENUS: {
+    readonly VIEW: readonly ["time", "xy", "spectrum"];
+    readonly RANGE: readonly ["auto", "fixed"];
+    readonly TRIGGER: readonly ["none", "rise", "fall"];
+    readonly READ: readonly ["now", "min", "max", "mean", "span", "hz"];
+};
+export interface ScopeShape {
+    channels: string[];
+    width?: number;
+    height?: number;
+}
 /** The variables or constants on a board, by id, in order. */
 export declare const cellsOf: (b: BlockState) => string[];
 /** The shared variables that these scripts import, by id. Read off what was declared, not off what is used. */
