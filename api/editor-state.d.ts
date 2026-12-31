@@ -8,7 +8,7 @@ export interface EditorState {
     readonly stageSize: StageSize;
     /** Large: the scripts have the whole page, and the stage and the cards are not to be seen. */
     readonly scriptsSize: StageSize;
-    /** The scene whose box is open, and which the editor's stage shows. The scripts are its own or of someone in it, or the director's, who is in none. Not saved, and it says nothing of what is being played. */
+    /** The scene whose box is open, and which the editor's stage shows. The scripts are its own or of someone in it, or the director's, who is in none; or of another scene, after the game went on to this one. Not saved. */
     readonly scene: string;
 }
 export type EditorAction = 

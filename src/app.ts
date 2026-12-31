@@ -74,6 +74,7 @@ function present(game: Game): void {
   for (const s of p.sprites) learnProcedures(s.scripts.blocks);
   const opening = p.sprites.find((s) => s.kind === "scene")!.id;
   setScene(opening);
+  onNow = scenesOn();
   openSprite = p.sprites.find(isIn(opening))?.id ?? opening;
   if (recording && (recording.stage.width !== p.stage.width || recording.stage.height !== p.stage.height)) recording.stop(); // the film keeps its size
   showSettings();
@@ -365,11 +366,12 @@ Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).
 project = newProject(); // menus need something to look at while Blockly starts
 /** Then editor.setView: the place of the scripts on the page changes and their size does not, so nothing else tells Blockly. */
 function placeStage(view: View): void { document.body.classList.toggle("stage-left", view.stage === "left"); placeSplit(document.querySelector("main")!, view); }
-let look = readView();
+let look = readView(), lookTimer = 0;
 placeStage(look);
 const editor = createEditor($("blockly"), {
   view: look,
   palette(width) { look = { ...look, palette: width }; writeView(look); },
+  shelf(at) { look = { ...look, shelf: at }; clearTimeout(lookTimer); lookTimer = window.setTimeout(() => writeView(look), 300); },
   scripts(scripts) {
     const foreign = ownBirths([...scripts.blocks], openSprite, scripts.blocks), repoint = foreign || pasted.size > 0;
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableOf(b) ?? ""); if (id) b.fields!.VAR = { id }; }
@@ -538,6 +540,23 @@ function peek(scene: string): void {
   const over = new AbortController(), back = (): void => { over.abort(); setTimeout(() => { peeking = false; if (editorState().scene !== home) turnTo(home); }); };
   for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, back, { capture: true, signal: over.signal });
 }
+/** The scenes that are played, as of the last frame; and the one the box still has to go to. */
+let onNow: ReadonlySet<string> = new Set(), jumpedTo: string | null = null;
+const scenesOn = (): Set<string> => new Set(vm.sprites.filter((s) => s.kind === "scene" && s.onStage).map((s) => s.id));
+/** The game went from one scene to another: the box, and the editor's stage, go along. The scripts stay whose they are. A scene that only joins those that are played is no such
+    jump. What a hand is at on the page is not taken from under it: until it lets go the box waits. */
+let handOn = false;
+function followGame(): void {
+  const now = scenesOn(), came = [...now].filter((id) => !onNow.has(id));
+  if (came.length && ![...onNow].some((id) => now.has(id))) jumpedTo = came.at(-1)!;
+  onNow = now;
+  if (jumpedTo === null || handOn || peeking || editor.busy()) return;
+  const to = jumpedTo;
+  jumpedTo = null;
+  if (now.has(to) && to !== editorState().scene) turnTo(to);
+}
+document.addEventListener("pointerdown", (e) => { handOn = !(editorState().stageView === "game" && e.target instanceof Element && e.target.closest("#stage, #pad")); }, true); // those play the game
+for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, () => setTimeout(() => { handOn = false; }), true); // after the click
 /** A green flag: that scene is played, or (null) the game from the start. */
 function playFrom(scene: string | null): void { showStage("game"); unstick(); diagnostics.clear(); vm.greenFlag(scene); editor.playScopes(true); cue = true; repaint(); }
 /** Two taps this close (ms) on one card go to where it is on the stage. */
@@ -957,6 +976,7 @@ let unsaved = false;
 function unstick(more?: number): void { runtime.goOn(more); document.getElementById("bar-slow")?.remove(); }
 function afterFrame({ ran, stepped, drawn }: { ran: boolean; stepped: boolean; drawn: boolean }): void {
   if (watched && !vm.has(watched)) { watched = null; repaint(); toast(T.boardLeft(nameOf(current()))); } // said, and nothing typed for it goes to another
+  if (stepped || drawn) followGame();
   if (drawn) {
     paintCards();
     editor.paintBoards();
@@ -1137,7 +1157,7 @@ $("split").title = T.splitEdge;
 letSplitMove(document.querySelector("main")!, $("side"), $("split"), () => look, (split) => { look = { ...look, ...split }; writeView(look); });
 $("view").textContent = T.view;
 createViewWindow($("view"), look, (chosen) => {
-  const view = { ...chosen, palette: look.palette, beside: look.beside, above: look.above }; // those are not chosen there
+  const view = { ...chosen, palette: look.palette, shelf: look.shelf, beside: look.beside, above: look.above }; // those are not chosen there
   const words = view.language !== look.language && view.language !== LANGUAGE; // chosen just now, and not what the page says already
   look = view; writeView(view); placeStage(view); editor.setView(view); repaint();
   if (words) void reloadWithWords();

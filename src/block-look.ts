@@ -8,7 +8,7 @@ import * as Blockly from "blockly/core";
 import { LinesDrawer, LinesInfo, LinesRenderer, lineOf } from "./block-lines.ts";
 import { RING, TICK, teeth } from "./control-looks.ts";
 import { type Signs, dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
-import { refreshPalette } from "./palette.ts";
+import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { isBoard as boardType } from "./project.ts";
 import { ORIGINS } from "./origins.ts";
@@ -310,6 +310,7 @@ export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {
   ({ bars, indent } = look);
   document.documentElement.classList.toggle("la-compact", !bars);
   if (!ws) return;
+  dropKept(ws);
   const palette = ws.getFlyout()?.getWorkspace(); // it keeps its blocks and uses them again
   for (const w of palette ? [ws, palette] : [ws]) {
     (w.getRenderer().getConstants() as Constants).fit();
