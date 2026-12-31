@@ -109,6 +109,20 @@ group('会自己动的系统','每一拍往前解一步微分方程：神经元�
  'op_timed:pll_frequency|锁相环频率|[x=0] [中心频率 Hz=1] [带宽 Hz=0.2]|pll frequency PLL 测频',
  'op_timed:lock_in|锁定放大|[x=0] [参考频率 Hz=1] [时间常数 秒=2]|lock in 锁相放大 相敏检波']);
 group('随机数','两次输入相同也可能得出不同结果。换宿主要约定随机源。',['op_randomint|取随机整数|从 [下界=1] 到 [上界=10]|random']);
+group('游戏种子','同一个种子重放同一串游戏随机数，种子按低 32 位取值。没有设种子时读到空文字。',[
+ 'game_seed|游戏随机种子设为|[种子=42]|seed','op_seed|下一次的游戏种子||state','game_unseed|恢复系统随机数||random'
+]);
+group('文字编码','文字用 UTF-8。',['op_encode64|Base64 编码|[文字=abc]','op_decode64|Base64 解码|[文字=YWJj]']);
+group('摘要','UTF-8 文字算出十六进制摘要。',['op_sha256|SHA-256 摘要|[文字=abc]','op_sha256state|SHA-256 轮状态|[文字=abc] 第 [组=1] 组 第 [轮=1] 轮 a…h','crypto_hash|系统 SHA-256 / 384 / 512|[文字=abc] 存入 [变量=摘要]|hash']);
+group('公钥','为签名和加密分别生成密钥对。公钥可保存，私钥随当前打开的作品关闭而消失。',[
+ 'crypto_key|生成 RSA 密钥对|公钥存入 [变量=公钥]','crypto_sign|RSA-PSS 签名|[文字=abc] 用 [公钥=签名公钥] 存入 [变量=签名]',
+ 'crypto_verify|RSA-PSS 验证|[文字=abc] 签名 [签名=签名] 公钥 [公钥=签名公钥] 存入 [变量=有效]',
+ 'crypto_encrypt|RSA-OAEP 加密|[文字=abc] 公钥 [公钥=加密公钥] 存入 [变量=密文]','crypto_decrypt|RSA-OAEP 解密|[文字=密文] 用 [公钥=加密公钥] 存入 [变量=原文]'
+]);
+group('学习','把要更新的变量放入权重。训练一步会把同名权重的梯度加起来，同时更新。',[
+ 'op_weight|权重|[变量=w]','op_squareloss|平方误差|[预测=0.8] 目标 [目标=1]','op_binaryloss|二元交叉熵|logit [预测=2] 目标 [目标=1]',
+ 'op_gradient|梯度|[损失=平方误差] 对权重 [变量=w]','ml_train|训练一步|损失 [损失=平方误差] 学习率 [速率=0.1]|SGD'
+]);
 group('随机小数','含下界。',['op_randomreal|取随机小数|从 [下界=0] 到 [上界=1]|random uniform']);
 group('上场时','当角色或场景上场时开始一段脚本。',['event_onstage|当我上场时||绿旗']);
 group('说话','选时长后显示秒数。说完再继续的行为要能从块面读出来。',['looks_say|说|[文字=你好！]|泡泡 say','looks_sayfor|说一会儿|[文字=你好！] [时长=2] 秒|泡泡','looks_sayuntilclick|说，等鼠标点破|[文字=你好！]|泡泡','looks_think|想|[文字=嗯……]|思考 think','looks_thinkfor|想一会儿|[文字=嗯……] [时长=2] 秒|思考','looks_thinkuntilclick|想，等鼠标点破|[文字=嗯……]|思考']);
@@ -150,7 +164,7 @@ group('读音量','取值和修改分开。',['sound_volume|音量']);
 group('变量读数','显示和隐藏同一变量的舞台读数。',['data_showcell|显示变量|[变量=分数]','data_hidecell|隐藏变量|[变量=分数]']);
 group('广播读数','舞台上的广播观察工具。',['event_showmessages|显示广播','event_hidemessages|隐藏广播']);
 // 样稿里的名字对应程序里的名字（src/calc.ts 的 CURVES）。Claude Opus 5.6 · Claude Code · 2026-12-29，曲线接进编辑器时加。
-const curveIds={"Step": "step", "ReLU": "relu", "Sigmoid": "sigmoid", "Tanh": "tanh", "Softplus": "softplus", "SiLU": "silu", "GELU": "gelu_tanh", "LIF": "lif_rate", "Hill": "hill", "Michaelis": "michaelis_menten", "Call": "call_payoff", "Discount": "discount", "Spring": "spring", "Resonance": "resonance", "Relax": "maxwell", "Weibull": "weibull", "Holling": "holling2", "Growth": "logistic_growth"};
+const curveIds={"Step": "step", "ReLU": "relu", "Sigmoid": "sigmoid", "Tanh": "tanh", "Softplus": "softplus", "SiLU": "silu", "NormalGELU": "gelu", "GELU": "gelu_tanh", "LIF": "lif_rate", "Hill": "hill", "Michaelis": "michaelis_menten", "Call": "call_payoff", "Discount": "discount", "Spring": "spring", "Resonance": "resonance", "Relax": "maxwell", "Weibull": "weibull", "Holling": "holling2", "Growth": "logistic_growth"};
 // [name, display, input [meaning,min,max,initial,step], parameters, equation, interpretation, search terms]
 function curves(name,table){
  groups.push({name,note:'',items:table.map(([fn,label,x,params,formula,hint,alias=''])=>({
@@ -165,7 +179,8 @@ curves('神经激活',[
  ['Tanh','tanh',signed,[],'tanh(x) = 2 sigmoid(2x) − 1','正负对称，零点不偏移。也能从双曲函数找到。','双曲正切'],
  ['Softplus','Softplus',signed,[['锐度 β',.2,10,1,.1]],'ln(1 + exp(βx)) / β','调大 β，弯道越来越像 ReLU 的折角。斜率是 sigmoid(βx)。'],
  ['SiLU','SiLU / Swish',signed,[['陡度 β',0,5,1,.1]],'x · sigmoid(βx)','β = 1 是 SiLU。试负半轴，看看开关怎样由输入本身控制。','Swish'],
- ['GELU','GELU（tanh 近似）',signed,[],'x · Φ(x)    Φ 为标准正态累积分布函数','与 SiLU 对照。手册采用 tanh 近似，正式算子应区分精确式与近似式。']
+ ['NormalGELU','GELU（正态分布）',signed,[],'x · Φ(x)','Φ 为标准正态累积分布函数。'],
+ ['GELU','GELU（tanh 近似）',signed,[],'x · (1 + tanh(√(2/π) · (x + 0.044715x³))) / 2','与正态分布版对照。']
 ]);
 curves('神经生理',[
  ['LIF','LIF 放电频率',['相对电流 x',0,5,2,.01],[['膜时间常数 ms',5,40,20,1],['不应期 ms',1,10,2,.5]],'x ≤ 1 时为 0，否则为 1000 / (tᵣ + τ ln(x/(x−1))) Hz','恒定电流除以阈电流，复位到静息电位。纵轴是长时间平均每秒放电数。不应期限制最高频率。简化模型，未拟合人脑数据。','人脑 神经元 神经科学 频率 f-I 积分发放 脉冲']
@@ -271,14 +286,14 @@ const suppliers=[
   ['生命周期',['上场时|角色或场景上场|1|上场时','生成|我的位置 / 相对位置 / 绝对位置|1|生成','删除此克隆体|移除正在运行的克隆体|1|删除此克隆体','上场与下场|上场 / 下场|1|上场与下场','切换场景|更换正在演出的场景|1|切换场景','……的……|别的角色的坐标和变量（accessor）|0||ofOther']],
   ['协程和消息',['等待|秒数 / 条件 / 下一次广播|1|等待','允许打断|收到指定广播就放弃这一段|1|允许打断','收到消息时|启动一段接收脚本|1|收到消息时','广播|发送 / 并等待 / 只给自己|1|广播','舞台读数|显示广播 / 隐藏广播|1|广播读数','计时器|仓主在想|0||timer','停止其他脚本|先看允许打断够不够|0||stopOthers']]
  ]],
- ['科学计算','#5d6b7a','可移植库','按数学含义找函数，选好再给出对应的输入。只依赖输入，换宿主不变。求和、求积还要借用语言绑定下标。',[
+ ['科学计算','#5d6b7a','可移植库','按数学含义找函数，选好再给出对应的输入。求和、求积借用语言绑定下标。训练会更新变量，密码学使用宿主的 Web Crypto。',[
   ['算术',['四则运算|+ / − / × / ÷|1*|四则运算','公式|里面照教科书排：分数线 / 根号 / 上标，可加 where|1*|公式','符号|负号 / abs / sign|1*|符号与绝对值','百分号|后缀，等于除以 100|1*|百分号','取整全家|再加按位数舍入 Rnd|1*|取整与拆数,按位数舍入','整数|余数 / gcd / lcm|1|余数,公约数与公倍数','度分秒|60 进位的输入和互转|1*|度分秒','进位制|二 / 八 / 十 / 十六，逐位逻辑|1*|进位制,逐位逻辑']],
   ['函数',['#代数','根|平方根 / 立方根 / n 次根|1*|幂与根@op_sqrt','幂|平方 / 立方 / n 次方 / 倒数|1*|幂与根@op_power','指数|e^ / 10^ / a^|1*|指数与对数','对数|ln / log10 / log₂ / 任意底|1*|指数与对数@op_log','常数|π / e / φ / √2 / γ|1*|数学常数','解方程|二、三元一次 / 二次 / 三次|0*||equations','#三角与坐标','三角函数|sin cos tan 和反函数，cot sec csc|1*|三角函数,按度的正弦','双曲函数|sinh cosh tanh 和反函数|1*|双曲函数','角度单位|度 / 弧度 / 百分度|1*|角度换算','直角与极坐标|Pol / Rec / atan2 / hypot|1*|方向与长度,极坐标','#复数','写法|i / r∠θ|0*||complexNumber','取一部分|实部 / 虚部 / 模 / 辐角 / 共轭|0*||complexParts','复球谐|实球谐的复数变体|0||complexHarmonic']],
   ['高等数学',['#微积分','逐项|Σ / Π|1*|求和与求积','数值微积分|∫ 定积分 / d/dx 某点导数|1*|数值微积分','求根|SOLVE，从初值找一个|1*|求根','函数表|x 从…到…，步长|0*||table','数列|仓主新加，形式没定|0||sequence','#矢量和矩阵','向量|点乘 / 叉乘 / 长度|0*||vector','矩阵|乘 / 行列式 / 转置 / 逆|0*|矩阵与表象|matrix','#特殊函数','特殊函数|Γ / Β / erf / 贝塞尔 / 实球谐|1|特殊函数','#张量','张量和缩并|留给 Codex|c||tensors']],
   ['概率统计',['#排列组合','阶乘|n! / n!!|1*|阶乘','选取|nPr / nCr|1*|选取','#统计学','一组数|个数 / 和 / 平均 / 标准差 / 最值|0*||oneVariable','两组数与回归|直线、二次、对数、指数等七种|0*||regression','正态分布|P / Q / R|1*|正态分布']],
   ['理化生',['物理化学常数|光速、普朗克常数等 40 个|1*|理化常数','单位换算|长度、质量、压强等 40 条|1*|单位换算','激活函数和兄弟|神经 / 生化 / 金融 / 机械 / 材料 / 生态|1|神经激活,神经生理,生物化学,金融,机械,材料,生态']],
   ['图形学',['着色器常用|lerp / step / smoothstep|1|插值与阶跃']],
-  ['信息科学',['控制器|PID / 限速 / 弹簧 / 滞回 / 去抖|1|控制器','滤波|低通 / 高通 / 移动平均 / Kalman|1|随时间滤波','记住过去|积分 / 变化率 / 延时 / 采样保持 / 峰值|1|随时间记住','信号源|四种波形 / 包络 / 噪声|1|信号源','会动的系统|LIF / Van der Pol / 捕食 / SIR / RLC / 锁相|1|会自己动的系统','#随机数','随机数|随机整数 / 随机小数|1*|随机数,随机小数','#密码学','种子、hash、base64、RSA|留给 Codex|c||cryptography']],
+  ['信息科学',['控制器|PID / 限速 / 弹簧 / 滞回 / 去抖|1|控制器','滤波|低通 / 高通 / 移动平均 / Kalman|1|随时间滤波','记住过去|积分 / 变化率 / 延时 / 采样保持 / 峰值|1|随时间记住','信号源|四种波形 / 包络 / 噪声|1|信号源','会动的系统|LIF / Van der Pol / 捕食 / SIR / RLC / 锁相|1|会自己动的系统','#机器学习','激活|ReLU / Sigmoid / tanh / GELU 等|1|神经激活','训练|权重 / 损失 / 梯度 / 训练一步|1|学习','#随机数','随机数|随机整数 / 随机小数|1*|随机数,随机小数','游戏种子|设定 / 读取 / 恢复系统随机数|1|游戏种子','#编码','Base64|编码 / 解码|1|文字编码','#密码学','摘要|SHA-256 逐轮 / 系统 SHA-2|1|摘要','RSA|生成密钥 / 签名 / 验签 / 加密 / 解密|1|公钥']],
  ]],
  ['嵌入式','#486175','宿主','还没谈。',[['还没有展位',['还没谈||0||embedded']]]]
 ];

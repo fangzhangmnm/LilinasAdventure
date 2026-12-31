@@ -1,4 +1,9 @@
 export type Language = "zh" | "en";
+/** Where the palette is scrolled to: the key of a stand (shelves.ts), which may be gone by now, and how far under its beginning, in the palette's own units. */
+export interface PalettePlace {
+    stand: string;
+    down: number;
+}
 export interface View {
     /** Of everything the app says, the blocks as well. Nothing in a project changes with it. Holds from the next loading of the page on. */
     language: Language;
@@ -14,6 +19,8 @@ export interface View {
     messages: "hidden" | "shown";
     /** How wide the palette is, in CSS pixels; null: as usual. Set at its edge and not in the window. */
     palette: number | null;
+    /** The same place whosever scripts are open. null: at the top. Set by scrolling it and not in the window. */
+    shelf: PalettePlace | null;
     /** How much of the page the stage and the cards have beside the scripts, 0 to 1: of its width, and of its height on an upright screen. null: as usual. Set at
         the edge between them (split.ts) and not in the window. */
     beside: number | null;

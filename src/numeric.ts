@@ -48,7 +48,7 @@ export function combinations(n: number, r: number): number {
   return all;
 }
 
-/** Bit by bit, on whole numbers of any size: a negative one goes on with 1s to the left without end. */
+/** Bit by bit, on safe whole numbers, without truncating to 32 bits: a negative one goes on with 1s to the left without end. */
 const bits = (run: (a: bigint, b: bigint) => bigint) => (a: number, b: number): number => (whole(a, b) ? Number(run(BigInt(a), BigInt(b))) : NaN);
 export const BITS = { and: bits((a, b) => a & b), or: bits((a, b) => a | b), xor: bits((a, b) => a ^ b), xnor: bits((a, b) => ~(a ^ b)) };
 export const bitNot = (a: number): number => (whole(a) ? -a - 1 : NaN);
@@ -56,7 +56,9 @@ export const bitNot = (a: number): number => (whole(a) ? -a - 1 : NaN);
 export const toBase = (x: number, base: number): string | number => (whole(x) ? x.toString(base).toUpperCase() : NaN);
 export function fromBase(text: string, base: number): number {
   const t = text.trim().toLowerCase(), digits = "0123456789abcdef".slice(0, base);
-  return new RegExp(`^-?[${digits}]+$`).test(t) ? parseInt(t, base) : NaN;
+  if (!new RegExp(`^-?[${digits}]+$`).test(t)) return NaN;
+  const n = parseInt(t, base);
+  return Number.isSafeInteger(n) ? n : NaN;
 }
 /** Degrees, minutes and seconds; a minus sign on the degrees is for all three. */
 export const fromDms = (d: number, m: number, s: number): number => (d < 0 || Object.is(d, -0) ? -1 : 1) * (Math.abs(d) + m / 60 + s / 3600);
@@ -96,14 +98,27 @@ const lnGamma = (x: number): number => { const { sum, t } = lanczos(x); return M
 export function gamma(x: number): number {
   if (x === Infinity) return x;
   if (Number.isInteger(x)) return x > 0 ? factorial(x - 1, 1) : NaN;
-  if (x < 0.5) return Math.PI / (M.sin(Math.PI * x) * gamma(1 - x));
+  if (x < 0.5) {
+    const k = Math.round(x), sine = (k % 2 ? -1 : 1) * M.sin(Math.PI * (x - k));
+    return x < -150 ? Math.PI * M.exp(-lnGamma(1 - x)) / sine : Math.PI / (sine * gamma(1 - x));
+  }
   const { sum, t } = lanczos(x), half = M.pow(t, (x - 0.5) / 2); // in two halves: it would be too large before it is made small again
   return half * M.exp(-t) * half * sum;
 }
-export const beta = (a: number, b: number): number => (a >= 0.5 && b >= 0.5 && a + b > 100 ? M.exp(lnGamma(a) + lnGamma(b) - lnGamma(a + b)) : (gamma(a) * gamma(b)) / gamma(a + b));
+export function beta(a: number, b: number): number {
+  if (!(a > 0 && b > 0)) return gamma(a) * gamma(b) / gamma(a + b);
+  const x = Math.min(a, b), y = Math.max(a, b);
+  if (x + y < 100 && x > 1e-140) return gamma(x) * gamma(y) / gamma(x + y);
+  if (y < 0.5) return (1 + x / y) * beta(x, y + 1);
+  // Combine the two large logarithms before subtracting. Γ(x+1) = x Γ(x).
+  const small = x < 0.5 ? lnGamma(1 + x) - M.log(x) : lnGamma(x);
+  const { sum, t } = lanczos(y);
+  return M.exp(small + M.log(sum / lanczos(x + y).sum) + x - x * M.log(t) - (x + y - 0.5) * M.log1p(x / t));
+}
 /** The Bessel function of the first kind Jn(x), for a whole n: Bessel's own integral, which adding up at even steps gives to the last digits. */
 export function besselJ(n: number, x: number): number {
   if (!whole(n) || !Number.isFinite(x) || Math.abs(n) > 10000 || Math.abs(x) > 10000) return NaN;
+  if (x === 0) return n === 0 ? 1 : 0;
   const steps = Math.ceil(Math.abs(n) + Math.abs(x)) + 40;
   let all = 0;
   for (let i = 0; i < steps; i++) { const a = (Math.PI * (i + 0.5)) / steps; all += M.cos(n * a - x * M.sin(a)); }

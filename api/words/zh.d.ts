@@ -354,6 +354,15 @@ export declare const zh: {
     warnNeedsWhole: (slot: string) => string;
     warnDigits: (got: string, base: string) => string;
     warnNaN: string;
+    warnGradient: string;
+    warnRound: string;
+    warnBase64: string;
+    cryptoFailure: {
+        unavailable: string;
+        private: string;
+        length: string;
+        invalid: string;
+    };
     warnBlockNoResult: string;
     animals: string[];
     nameIt: string;
@@ -624,6 +633,10 @@ export declare const zh: {
             name: string;
             inputs: string[];
         };
+        gelu: {
+            name: string;
+            inputs: string[];
+        };
         gelu_tanh: {
             name: string;
             inputs: string[];
@@ -724,6 +737,24 @@ export declare const zh: {
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
     formulaAnd: string;
     blocks: {
+        game_seed: string;
+        game_unseed: string;
+        op_seed: string;
+        op_encode64: string;
+        op_decode64: string;
+        op_sha256: string;
+        op_sha256state: string;
+        crypto_hash: string;
+        crypto_key: string;
+        crypto_sign: string;
+        crypto_verify: string;
+        crypto_encrypt: string;
+        crypto_decrypt: string;
+        op_weight: string;
+        op_squareloss: string;
+        op_binaryloss: string;
+        op_gradient: string;
+        ml_train: string;
         op_textbook: string;
         event_onstage: string;
         event_flag: string;
@@ -1100,12 +1131,13 @@ export declare const zh: {
         regression: string;
         vector: string;
         matrix: string;
-        cryptography: string;
         tensors: string;
         embedded: string;
     };
     /** The headings in the palette. */
     sections: {
+        learning: string;
+        encoding: string;
         touch: string;
         input: string;
         algebra: string;

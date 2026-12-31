@@ -96,7 +96,7 @@
     "src/diagnostics.ts": ["text"],
     "src/announcer.ts": ["text"]
   },
-  "noBrowser": ["src/calc.ts", "src/scope.ts", "src/timed.ts", "src/numeric.ts", "src/number-text.ts", "src/quantities.ts", "src/exact-math/", "src/tensor/", "src/ids.ts", "src/pinyin.ts", "src/pinyin-table.ts", "src/starter.ts", "src/starter-art.ts", "src/starter-sounds.ts", "src/values.ts", "src/words/", "test/", "experiments/collections/", "tools/", "scripts/", "assets/", "bump.sh", "package.json", "package-lock.json", "tsconfig.json", "icon.svg", "icon-192.png", "icon-512.png"],
+  "noBrowser": ["src/sha256.ts", "src/information.ts", "src/learning.ts", "src/calc.ts", "src/scope.ts", "src/timed.ts", "src/numeric.ts", "src/number-text.ts", "src/quantities.ts", "src/exact-math/", "src/tensor/", "src/ids.ts", "src/pinyin.ts", "src/pinyin-table.ts", "src/starter.ts", "src/starter-art.ts", "src/starter-sounds.ts", "src/values.ts", "src/words/", "test/", "experiments/collections/", "tools/", "scripts/", "assets/", "bump.sh", "package.json", "package-lock.json", "tsconfig.json", "icon.svg", "icon-192.png", "icon-512.png"],
   "generated": ["src/version.ts", "api/", "dist/", "ai-docs/", "AGENTS.md", "CLAUDE.md", "README.md", "LICENSE", "private/", "tmp/", ".claude/", ".gitignore", ".npmrc", ".github/"],
   "ledger": {
     "find": { "state": "flaky", "note": "和别的段一起跑时红过两次，红在不同的地方，单跑都绿；没有查原因（2026-12-29）" },

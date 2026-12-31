@@ -170,7 +170,8 @@ export declare class Vm {
     private readonly sounds;
     private readonly costumes;
     private readonly masks;
-    private readonly random;
+    private readonly draws;
+    private readonly privateKeys;
     private readonly speaker;
     /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
         Told every time it happens: what was told before is not kept here. */
@@ -362,6 +363,7 @@ export declare class Vm {
     private target;
     private bounce;
     private input;
+    private gradients;
     private value;
     /** One step of a block that remembers. How long it was since the last one is said here and nowhere else: provisional, see timed.ts. */
     private remembered;
