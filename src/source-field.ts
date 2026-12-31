@@ -4,6 +4,7 @@
 // It can be dragged out of any of these holes: they are one slot, so all of them are empty then.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
+import { LinesDrag } from "./block-lines.ts";
 import { pressedOn } from "./drag-piece.ts";
 import { isParamBlock } from "./procedures.ts";
 import { CONSTANT_BLOCK, INDEX_BLOCK, NAME_BLOCK } from "./project.ts";
@@ -243,7 +244,7 @@ export function foldNames(ws: Blockly.WorkspaceSvg): void {
 /** Which hole of which text a block in the hand came from. */
 export const cameFrom = new WeakMap<Blockly.BlockSvg, { field: SourceField; from: number }>();
 /** A drag that begins on a name in the text takes the name out; the block stays where it is. */
-class TextDrag extends Blockly.dragging.BlockDragStrategy {
+class TextDrag extends LinesDrag {
   private out: Blockly.BlockSvg | null = null;
   protected override getTargetBlock(): Blockly.BlockSvg {
     this.out = null;

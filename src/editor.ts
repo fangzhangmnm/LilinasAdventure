@@ -6,7 +6,7 @@ import * as Blockly from "blockly/core";
 import * as en from "blockly/msg/en";
 import * as zh from "blockly/msg/zh-hans";
 import { DIRECTOR_TOOLBOX, NAMED, OWN_CATEGORY, TOOLBOX, defineBlocks, makeTheme } from "./block-defs.ts";
-import { boards, importHere, importsOn, missingImports, paintBoards, setUpBoards } from "./board-blocks.ts";
+import { ScriptsChecker, boards, importHere, importsOn, missingImports, paintBoards, setUpBoards } from "./board-blocks.ts";
 import { createFinder } from "./block-finder.ts";
 import { letLineUp, letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
@@ -22,7 +22,7 @@ import { feedScopes, paintScopes, playScopes, setUpScopes } from "./scope-blocks
 import type { Value } from "./values.ts";
 import { createSelection } from "./selection.ts";
 import { foldNames, sheet } from "./source-field.ts";
-import { letVariablesIntoText } from "./source-drop.ts";
+import { handOf } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
 import { ownFile } from "./own-files.ts";
 import { letTidy } from "./tidy.ts";
@@ -100,10 +100,9 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   defineBlocks();
   letHatsHaveAliases();
   letBreakBefore(NAMED);
-  letSideBySide(Object.keys(Blockly.Blocks));
+  letSideBySide(Object.keys(Blockly.Blocks), handOf);
   letLineUp(Object.keys(Blockly.Blocks).filter(isBranching));
   sheet.open = editSource;
-  letVariablesIntoText();
   // Keys belong to the game: keep the editing shortcuts, drop Blockly's arrow-key navigation.
   const items = Blockly.ShortcutItems;
   Blockly.ShortcutRegistry.registry.reset();
@@ -119,7 +118,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     renderer: RENDERER,
     theme: makeTheme(),
     media: "data:,", // no folder: the two files of it that are ever seen are named where they show, here below and in styles.css
-    plugins: { flyoutsVerticalToolbox: PALETTE, metricsManager: "ContinuousMetrics", toolbox: SHELF_LIST, connectionPreviewer: RENDERER },
+    plugins: { flyoutsVerticalToolbox: PALETTE, metricsManager: "ContinuousMetrics", toolbox: SHELF_LIST, connectionPreviewer: RENDERER, connectionChecker: ScriptsChecker },
     sounds: false,
     trashcan: false,
     comments: false,
