@@ -1,16 +1,18 @@
 // The palette of blocks: as wide as the person wants it, not as wide as its widest block. What does not fit is scrolled to sideways: the scrollbar under
-// it, a trackpad, or Shift and the wheel. Its right edge is taken hold of; how wide it is is remembered on this device (view.ts), not in the project.
+// it, a trackpad, or Shift and the wheel. Its right edge is taken hold of; how wide it is and where it is scrolled to is remembered on this device (view.ts), not in the project.
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code
-import { ContinuousCategory, ContinuousFlyout, ContinuousToolbox } from "@blockly/continuous-toolbox";
+import { ContinuousCategory, ContinuousFlyout, ContinuousToolbox, RecyclableBlockFlyoutInflater } from "@blockly/continuous-toolbox";
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { letEdgeMove } from "./drag-edge.ts";
-import { IF } from "./project.ts";
+import { CALL, TAIL_CALL } from "./procedures.ts";
+import { IF, isBoard, isSpawn } from "./project.ts";
 import { ABREAST, type Stand, originOf } from "./shelves.ts";
 import { pictureOf } from "./stand-looks.ts";
 import { T } from "./strings.ts";
-import { inPalette, keyOfBlock } from "./swap-field.ts";
+import { SWAP, inPalette, keyOfBlock } from "./swap-field.ts";
 import { WAY, groupOf, typeOf, wayOf } from "./swap-groups.ts";
+import type { PalettePlace } from "./view.ts";
 
 export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
 /** CSS pixels. To begin with most blocks fit; the least still shows what a block is. */
@@ -34,15 +36,77 @@ function groupOfItem(e: unknown): readonly string[] | undefined {
 const picked = new Map<readonly string[], string>();
 const behind = (e: unknown): boolean => e instanceof Blockly.BlockSvg && e.getSvgRoot().classList.contains(BEHIND);
 
+/** What the menus on it offer that are made anew each time: they may ask the project, or go by whose scripts are open. null: more of it than its menus does, such as the variables there are. */
+function menusSay(b: Blockly.Block): string | null {
+  if (isBoard(b.type) || isSpawn(b.type) || b.type === CALL || b.type === TAIL_CALL) return null;
+  let all = "";
+  for (const input of b.inputList) {
+    for (const f of input.fieldRow) {
+      if (f.referencesVariables()) return null;
+      if (f instanceof Blockly.FieldDropdown && f.isOptionListDynamic() && f.name !== SWAP) all += JSON.stringify(f.getOptions(false));
+    }
+    const inside = input.connection?.targetBlock(), more = inside ? menusSay(inside) : "";
+    if (more === null) return null;
+    all += more;
+  }
+  return all;
+}
+/** Filling the palette again takes what is there already, if it would come out the same: making all of it takes a quarter of a second, and a game may be running. `said`: of each one, what
+    the palette says of it and what its menus said when it was made. `kept`: those that are not in the palette now, off the page, by the former. A thing nobody can tell this of is made
+    again every time. (The plugin's own way knows a block by its type alone; here a type is there more than once.) */
+const said = new WeakMap<object, { key: string; menus: string }>(), kept = new Map<string, Blockly.FlyoutItem[]>();
+/** Of one kind. The same block of several sprites differs in its menus. */
+const MOST_KEPT = 6;
+const rootOf = (item: Blockly.FlyoutItem): Element => { const e = item.getElement(); return e instanceof Blockly.BlockSvg ? e.getSvgRoot() : e.getFocusableElement(); };
+const menusOf = (item: Blockly.FlyoutItem): string | null => { const e = item.getElement(); return e instanceof Blockly.BlockSvg ? menusSay(e) : ""; };
+type Load = (info: object, flyout: Blockly.IFlyout) => Blockly.FlyoutItem;
+function loadKept(kind: string, info: object, flyout: Blockly.IFlyout, load: Load): Blockly.FlyoutItem {
+  const key = kind + JSON.stringify({ ...info, enabled: undefined }), list = kept.get(key) ?? []; // Blockly writes `enabled` into it
+  const at = list.findIndex((q) => said.get(q.getElement())!.menus === menusOf(q));
+  if (at >= 0) {
+    const [old] = list.splice(at, 1), root = rootOf(old!);
+    if (!root.isConnected) flyout.getWorkspace().getCanvas().append(root);
+    return old!;
+  }
+  const item = load(info, flyout), menus = menusOf(item);
+  if (menus !== null) said.set(item.getElement(), { key, menus });
+  return item;
+}
+/** Whether it is kept. */
+function keep(item: Blockly.FlyoutItem): boolean {
+  const key = said.get(item.getElement())?.key;
+  if (key !== undefined) kept.set(key, [...(kept.get(key) ?? []), item]);
+  return key !== undefined;
+}
+class KeepingBlocks extends RecyclableBlockFlyoutInflater {
+  override load(info: object, flyout: Blockly.IFlyout): Blockly.FlyoutItem { return loadKept("block", info, flyout, (i, f) => super.load(i, f)); }
+  override disposeItem(item: Blockly.FlyoutItem): void { if (!keep(item)) super.disposeItem(item); }
+}
+class KeepingButtons extends Blockly.ButtonFlyoutInflater {
+  override load(info: object, flyout: Blockly.IFlyout): Blockly.FlyoutItem { return loadKept("button", info, flyout, (i, f) => super.load(i, f)); }
+  override disposeItem(item: Blockly.FlyoutItem): void { if (!keep(item)) super.disposeItem(item); }
+}
+class KeepingLabels extends Blockly.LabelFlyoutInflater {
+  override load(info: object, flyout: Blockly.IFlyout): Blockly.FlyoutItem { return loadKept("label", info, flyout, (i, f) => super.load(i, f)); }
+  override disposeItem(item: Blockly.FlyoutItem): void { if (!keep(item)) super.disposeItem(item); }
+}
+
 let wanted = USUAL;
+/** Where it is scrolled to, one place for all scripts; and who is told when a person scrolls it. */
+let place: PalettePlace | null = null, scrolled = (_: PalettePlace): void => {};
 /** How far the hand is past the widest or the narrowest it can be, CSS pixels; 0 when nobody holds the edge. The edge gives way, less and less, and never more than GIVE. */
 let past = 0;
 const GIVE = 70, stretched = (d: number): number => Math.sign(d) * GIVE * (1 - 1 / (Math.abs(d) / (GIVE * 1.8) + 1));
 class Palette extends ContinuousFlyout {
   override init(target: Blockly.WorkspaceSvg): void {
     super.init(target);
-    this.setRecyclingEnabled(false); // it keeps one block of a type and knows it by the type alone: here the same type is there more than once, with other things on it
     const inside = this.getWorkspace();
+    inside.addChangeListener((e) => {
+      if (e.type === Blockly.Events.VIEWPORT_CHANGE) this.notePlace();
+      if (e.type !== Blockly.Events.BLOCK_CHANGE) return;
+      const b = inside.getBlockById((e as Blockly.Events.BlockChange).blockId ?? "")?.getRootBlock();
+      if (b) said.delete(b); // changed in the palette: it is made again
+    });
     inside.scrollbar?.dispose(); // that one only goes up and down
     inside.scrollbar = new Blockly.ScrollbarPair(inside, true, true, "blocklyFlyoutScrollbar", this.SCROLLBAR_MARGIN);
     inside.scrollbar.setContainerVisible(false);
@@ -79,6 +143,39 @@ class Palette extends ContinuousFlyout {
     this.whole = (widest + this.MARGIN * 1.5 + this.tabWidth_) * this.workspace_.scale;
     this.fit();
     edge();
+  }
+  /** Filled again: not a scroll of a person's, and what stands where may have changed. */
+  override show(what: Blockly.utils.toolbox.FlyoutDefinition | string): void {
+    super.show(what);
+    this.dropKept(MOST_KEPT);
+    for (const item of [...kept.values()].flat()) rootOf(item).remove();
+    this.toPlace();
+  }
+  /** The oldest go, until there are this many of a kind. */
+  dropKept(most: number): void {
+    for (const list of kept.values()) for (const item of list.splice(0, Math.max(0, list.length - most))) { said.delete(item.getElement()); this.getInflaterForType(item.getType())?.disposeItem(item); }
+  }
+  private stands(): [Stand, number][] {
+    const at = (this as unknown as { scrollPositions: Map<string, number> }).scrollPositions;
+    return (Object.keys(T.stands) as Stand[]).flatMap((k): [Stand, number][] => { const y = at.get(T.stands[k]); return y === undefined ? [] : [[k, y]]; }).sort((a, b) => a[1] - b[1]);
+  }
+  /** What toPlace() last set, in units of its own. Being there is nothing new. */
+  private put = 0;
+  private notePlace(): void {
+    const y = -this.workspace_.scrollY / this.workspace_.scale;
+    if (Math.abs(y - this.put) < 1) return;
+    const [stand, top] = this.stands().filter(([, t]) => t <= y + 1).at(-1) ?? [];
+    if (stand === undefined) return;
+    this.put = y;
+    place = { stand, down: Math.max(0, Math.round(y - top!)) };
+    scrolled(place);
+  }
+  /** The director has fewer stands. Without the one it was at it stays where it is, and that is not remembered. */
+  private toPlace(): void {
+    const top = this.stands().find(([k]) => k === place?.stand)?.[1];
+    if (place && top !== undefined) this.workspace_.scrollbar?.setY((top + place.down) * this.workspace_.scale);
+    this.put = -this.workspace_.scrollY / this.workspace_.scale;
+    (this as unknown as { selectCategoryByScrollPosition: (y: number) => void }).selectCategoryByScrollPosition(-this.workspace_.scrollY); // the names on the left may be new ones
   }
   /** As wide as all that is in it, in CSS pixels. */
   private whole = 0;
@@ -199,6 +296,8 @@ export function resizeWithPalette(ws: Blockly.WorkspaceSvg): void {
   if ((ws.getFlyout() as Palette).fit()) Blockly.svgResize(ws);
   edge();
 }
+/** Before all blocks get another look: those off the page cannot be measured. */
+export function dropKept(ws: Blockly.WorkspaceSvg): void { (ws.getFlyout() as Palette | null)?.dropKept(0); }
 export function refreshPalette(ws: Blockly.WorkspaceSvg): void { (ws.getToolbox() as ShelfList | null)?.refresh(); }
 inPalette.show = (b, key) => {
   const group = groupOf(key);
@@ -208,14 +307,15 @@ inPalette.show = (b, key) => {
     if (b.isDeadOrDying()) return;
     (b.workspace.targetWorkspace!.getFlyout() as Palette).again();
     const near = (q: Blockly.BlockSvg): number => Blockly.utils.Coordinate.distance(q.getRelativeToSurfaceXY(), b.getRelativeToSurfaceXY()); // it can be in several stands
-    const front = (b.workspace as Blockly.WorkspaceSvg).getTopBlocks(false).filter((q) => !behind(q) && keyOfBlock(q) === key).sort((p, q) => near(p) - near(q))[0];
+    const front = (b.workspace as Blockly.WorkspaceSvg).getTopBlocks(false).filter((q) => !behind(q) && q.getSvgRoot().isConnected && keyOfBlock(q) === key).sort((p, q) => near(p) - near(q))[0];
     if (front) Blockly.getFocusManager().focusNode(front);
   });
 };
 
-/** Before the workspace is made. `width`: null, as usual. */
-export function registerPalette(width: number | null): void {
-  wanted = width ?? USUAL;
+/** Before the workspace is made. `width`: null, as usual; `at`: null, from the top. `moved` is told where it is after every scroll. */
+export function registerPalette(width: number | null, at: PalettePlace | null, moved: (at: PalettePlace) => void): void {
+  wanted = width ?? USUAL; place = at; scrolled = moved;
+  for (const [kind, inflater] of [["block", KeepingBlocks], ["button", KeepingButtons], ["label", KeepingLabels]] as const) Blockly.registry.register(Blockly.registry.Type.FLYOUT_INFLATER, kind, inflater, true);
   Blockly.registry.register(Blockly.registry.Type.FLYOUTS_VERTICAL_TOOLBOX, PALETTE, Palette, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX, SHELF_LIST, ShelfList, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, SUPPLIER_NAME, SupplierName, true);

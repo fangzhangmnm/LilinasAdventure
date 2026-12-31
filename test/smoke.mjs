@@ -2885,6 +2885,36 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(500); assert.ok(Math.abs(await right() - usual - 60) < 4, "remembered");
     await pull(-1000); assert.ok(await right() - left > 40, "never quite shut");
     await page.locator(".palette-edge").dispatchEvent("dblclick"); await page.waitForTimeout(200); assert.ok(Math.abs(await right() - usual) < 2);
+    // one place for everybody's scripts, also past the director, who has fewer stands, and after a reload
+    const height = async () => { await page.waitForTimeout(500); return (await grip("sound_play", ".blocklyFlyout")).top; }, card = (name) => u.tap(page.locator(".card", { hasText: name }));
+    await u.category("声音"); await page.mouse.move(left + 20, 400); await page.mouse.wheel(0, 60); const there = await height(); assert.ok(there < 300, `scrolled to: ${there}`);
+    for (const who of ["锤子", "导演", "莉莉娜"]) { await card(who); if (who !== "导演") assert.ok(Math.abs(await height() - there) < 3, who); else await page.waitForTimeout(500); }
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); assert.ok(Math.abs(await height() - there) < 3, "remembered");
+    // what is there already is used again, and what goes by whose scripts are open is not another's
+    const marks = () => page.evaluate(() => { const l = [...document.querySelectorAll(".blocklyFlyout .blocklyBlockCanvas > .blocklyDraggable")], old = l.filter((e) => e.marked).length; for (const e of l) e.marked = true; return [old, l.length]; });
+    const costume = () => page.locator(".blocklyFlyout .looks_costume").first().textContent();
+    await card("莉莉娜"); await page.waitForTimeout(500); const own = await costume(); await marks();
+    await card("锤子"); await page.waitForTimeout(500); const other = await costume(), [old, all] = await marks(); assert.notEqual(other, own); assert.ok(old > all * 0.8 && old < all, `${old} of ${all}`);
+    await card("莉莉娜"); await page.waitForTimeout(500); assert.equal(await costume(), own); assert.equal((await marks())[1], all);
+    assert.deepEqual(u.errors, []); await u.context.close();
+  });
+
+  both("follow", async (touch) => {
+    const u = await open({ width: 1133, height: 744 }, touch), { page, tap } = u;
+    const now = async () => { await page.waitForTimeout(400); return page.evaluate(() => [document.querySelector(".tab.front span").textContent, [...document.querySelectorAll(".tab")].find((e) => !/^没/.test(e.querySelector("i").textContent)).querySelector("span").textContent, document.querySelector("#whose b").textContent]); };
+    const q = JSON.parse(writeProject(sceneJump())), hammer = q.sprites.find((s) => s.name === "锤子");
+    await u.openText(JSON.stringify(q)); if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
+    await tap(page.locator("#flag")); assert.deepEqual(await now(), ["标题", "标题", "锤子"]);
+    const r = await page.locator("#stage").boundingBox(), start = () => u.hand.press({ x: r.x + (hammer.x / q.stage.width + 0.5) * r.width, y: r.y + (0.5 - hammer.y / q.stage.height) * r.height }, 80);
+    // the game goes to another scene: the box with it, the scripts not
+    await start(); assert.deepEqual(await now(), ["一局", "一局", "锤子"]);
+    // looked at another one meanwhile: that stays, until the game goes on again
+    await tap(page.locator(".tab", { hasText: "标题" })); assert.deepEqual(await now(), ["标题", "一局", "标题"]);
+    await tap(page.locator(".tab", { hasText: "一局" })); await page.locator("#flag").evaluate((e) => e.click()); assert.deepEqual(await now(), ["标题", "标题", "一局"]);
+    // not while a hand is on the page: when it lets go
+    const hand = (type) => page.evaluate((t) => { document.querySelector("#sprites").dispatchEvent(new PointerEvent(t, { bubbles: true })); }, type);
+    await start(); await hand("pointerdown"); await page.locator("#flag").evaluate((e) => e.click()); assert.deepEqual((await now()).slice(0, 2), ["一局", "标题"]);
+    await hand("pointerup"); assert.deepEqual((await now()).slice(0, 2), ["标题", "标题"]);
     assert.deepEqual(u.errors, []); await u.context.close();
   });
 

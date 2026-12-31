@@ -62,6 +62,8 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 变量名小积木块丢在板上 | 拖着时 `held()` 看手里那块的中间落在哪块板上，亮边（`aim()`）→ 松手 `dropOn()` 在同一个撤销步里：别的板去掉它，这块板按松手的高度放进那一行，小积木块删掉 |
 | 板上的值跟着变 | `app.ts afterFrame()` 里画过新的一帧 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
 | 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。拉过了最窄或最宽，边还跟着手再走一点，越拉越沉，松手弹回（`letPaletteWiden()` 的 `pull()` / `spring()`，弹的时候只改宽度，不重排积木）。装不下的横着滚：在空处拖、触控板、Shift 加滚轮，没有滚动条；点分类回到左端。点两下变回平常的宽度。拖的手法在 `drag-edge.ts`，和下一行共用 |
+| 滚积木栏 | `palette.ts notePlace()`：在哪个分类、往下多少 → `app.ts` 停下 0.3 秒后记进 `View.shelf`（这台设备，不分角色）。积木栏重新装完 `toPlace()` 放回那里；导演没有那一类时停在原处，不改记着的 |
+| 积木栏重新装（换角色、换变量） | `refreshPalette()` 等 0.1 秒 → `Palette.show()`：旧的交给 `keep()` 收着，`loadKept()` 按说法和菜单选项找回原来那块，找不到才新建 → 重排。新建的只随变了的积木涨，重排随整个商城涨 |
 | 拖积木区和舞台之间的分界 | `split.ts letSplitMove()` → 改 `#app` 上的一个比例（横屏 `--beside`、竖屏 `--above`），最窄多少在 `styles.css` → 舞台重新量大小，积木区和积木栏跟着变 → 松手记进 `View.beside` / `View.above`（这台设备，横竖各记各的）。点两下回到平常的样子 |
 | 积木区占满全屏、退回 | 积木区顶上那条最右边的钮 → `app.ts showWhole()` → `editor-state.ts setScriptsSize()`：`body` 上的类 `scripts`，版面在 `styles.css`。全屏时撤销和重做挪到那一条上。不进作品 |
 | 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`vm.stage` 跟着换 → `stage.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
@@ -183,7 +185,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 - 数组里的先后是角色、场景、app（`project.ts addInOrder()`）：前面的先轮到，所以 app 先于场景，场景先于里面的角色。角色之间谁在前面不受影响。
 
 **场景在编辑器里**（v0.2.60，[工单](workorders/scene.md)最后一节；`app.ts`）：全是正方形的卡，边长 `--s`。上面一排（`#scenes`：导演、各个场景、加场景）横着滑；下面是开着的那一场的箱子（`#folder`：标题条上是场景名和「演这一场」，`#sprites` 里是这一场的角色和「加角色」）。`buildCards()` 整个重排，`paintCards()` 每帧只改变了的。
-- 一样规矩：单击 = 选中 = 积木区是谁的（`tapCard()` → `openScripts()`）。选中的卡有一道黄圈，编辑器视图里她身上也是。开着哪一场的箱子 = `editor-state.ts` 的 `scene`，不存：选中场景或者里面的角色就是那一场；选中导演时不变。双击在台上的角色 → `stage.find()`：编辑器视图挪过去，框闪几下。
+- 一样规矩：单击 = 选中 = 积木区是谁的（`tapCard()` → `openScripts()`）。选中的卡有一道黄圈，编辑器视图里她身上也是。开着哪一场的箱子 = `editor-state.ts` 的 `scene`，不存：选中场景或者里面的角色就是那一场；选中导演时不变。游戏从一场换到另一场时 `followGame()` 只翻箱子（`turnTo()`），不换脚本；手按着页面时等松手。双击在台上的角色 → `stage.find()`：编辑器视图挪过去，框闪几下。
 - 卡上、顶上那一条、造型窗里的小图，拖在手里的图，还有舞台上的角色都经过 `crisp.ts`：先把每一格放大成 n × n（n = 刚好够的整数），再平滑缩到要的大小。格子一样大，只有交界处混色；正好整数倍时不混。超过 8 倍，或者放大后超过 400 万像素的，照旧直接最近邻。
 - 积木区顶上一条（`#strip`，`showWhose()`）：画、名字、所在的场景、改名的铅笔（导演没有；和「编辑」窗里改名字同一条 `rename()`），右边「编辑」（现在选中的那一个的窗）和「视图」。
 - 颜色：场景的 `colour`（可有可无，`scene-colours.ts`），卡、箱子、顶上那一条由它在 `styles.css` 里算出深浅。没写的当 `PLAIN`，不往里写。新场景拿用得最少的那一种，在「编辑」里换。导演是蓝的，不进作品。
