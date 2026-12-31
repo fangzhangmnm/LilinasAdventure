@@ -209,9 +209,9 @@ test("a button whose scope is gone draws nowhere else, and finds it again when i
 });
 test("two hats press the same one, each clone draws on its own", () => {
   const hat = (type, v, fields = {}) => ({ ...block(type, {}, fields), next: { block: press("p", { CH_1: v }) } });
-  const vm = make([scopeOf("p"), { ...block("event_onstage"), next: { block: press("p", { CH_1: 1 }) } }, hat("event_key", 2, { KEY: "a" }), { ...block("event_key", {}, { KEY: "b" }), next: { block: block("control_clone", {}, { TARGET: "_self_" }) } }]);
+  const vm = make([scopeOf("p"), { ...block("event_onstage"), next: { block: press("p", { CH_1: 1 }) } }, hat("event_key", 2, { KEY: "a" }), hat("born", 3), { ...block("event_key", {}, { KEY: "b" }), next: { block: block("control_clone", {}, { TARGET: "_self_" }) } }]);
   vm.greenFlag(); ticks(vm, 1); vm.keyDown("a"); ticks(vm, 1); assert.deepEqual(drawn(vm, "p"), [[0, 1], [1, 2]]); vm.keyUp("a"); vm.keyDown("b"); ticks(vm, 2);
-  const clone = vm.sprites.find((s) => s.clone); assert.deepEqual([drawn(vm, "p"), drawn(vm, "p", clone)], [[[0, 1], [1, 2]], [[0, 1]]]);
+  const clone = vm.sprites.find((s) => s.clone); assert.deepEqual([drawn(vm, "p"), drawn(vm, "p", clone)], [[[0, 1], [1, 2]], [[0, 3]]]);
 });
 test("whoever looks is told what is new, and all of it when it is another one", () => {
   const t = new Teller(), who = {}, other = {}; let p; const hear = (of = who) => t.news(of, ["p"], () => p), row = (v) => [v, v, NaN, NaN, NaN, NaN, NaN], copy = new Plot();

@@ -18,6 +18,7 @@
 | 9 | done | 8 | do block：起名字、局部变量和初始值，和自制积木、广播给自己互转 |
 | 10 | done | 9 | 可以被某个广播打断的一段 |
 | 11 | discuss | 10 | 归属：例程和协程谁和谁一起死 |
+| 12 | done | 8 | 把尾调用的积木文字改成「跳转到」 |
 <!-- /pwa-workorder -->
 
 **2026-12-27 下午起，第 7、11 刀里打断和归属这条线并到[场景单](scene.md)谈**（仓主当天的话）。谈到哪、定了什么、还有哪些没谈，在下面「现在的理解」一节。
@@ -677,6 +678,16 @@ try / catch：
 - 人类两派。归对象：Scratch、Unity，协程属于角色，开它的人不管。归开它的那一段：结构化并发，Trio 的 nursery 是一个块，孩子没做完块不结束，块被取消孩子一起取消（[Smith 2018](https://vorpus.org/blog/notes-on-structured-concurrency-or-go-statement-considered-harmful/)，他把随手另开一个任务比作 goto）。Haskell 新开的线程继承开它的人的屏蔽状态（[Parallel and Concurrent Programming in Haskell 第 9 章](https://oreilly.com/library/view/parallel-and-concurrent/9781449335939/ch09.html)）。
 
 问仓主的一题：「广播」是不是分成两样，通知（收的人各管各的）和开一条自己的协程（归开它的那一段）。[场景](scene.md)单里仓主问过「广播和函数调用的区别是什么？」，是同一题，只在一处定。
+
+## 第 12 刀
+
+> GPT-6（小版本、变体未知）· Codex · 2026-12-31（美东）。仓主指着「执行 积木名称 并 return」说「这个应该是跳转到」。
+
+「巡逻」仍是普通调用。末尾的那块写「跳转到 巡逻」，目标和参数沿用自制积木的样子。同步相关提示、手册和界面测试。仍按第 8 刀的尾调用执行，文件和 VM 不变。下文历次讨论保留当时的用词。
+
+**核对。** 基于 `dbdd606`。英文选用「jump to」，旧说法留作搜索别名。甲调用乙，乙跳转到丙，丙结束后回到甲。按钮能否从定义帽子递走另见[讨论](../talk/20261229-calls.md#从定义帽子上递走动作)。
+
+**测试。** `bash scripts/build.sh`、手册生成与 `--check` 通过。`npm test` 的 36 个测试文件中 35 个直接通过，沙箱拦了 `tiers.test.mjs` 调 Git，单独在沙箱外复跑该文件三项通过。`npm run smoke -- exit interrupt english` 五段通过，含鼠标与模拟触屏。未测真机，未跑其余浏览器段。
 
 ## 第 8 刀
 

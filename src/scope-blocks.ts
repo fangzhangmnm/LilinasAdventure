@@ -26,10 +26,10 @@ const { createSvgElement } = Blockly.utils.dom, { Size, Svg } = Blockly.utils;
 const USUAL = { width: 360, height: 236 }, SHOWN = { width: 228, height: 176 }, LEAST = { width: 240, height: 160 };
 /** Those of pyplot in their order, as pens on the paper of the screen (#fffefa): the light ones darker, and the green towards blue and the red darker, so that whoever does not see all colours tells them apart as well. Checked with the six checks of dataviz. */
 export const COLOURS: Readonly<Record<string, string>> = { "1": "#1a73c7", "2": "#d2650a", "3": "#249c5a", "4": "#b8243a", "5": "#8a68dc", "6": "#cf4393" };
-/** Around the picture: the holes of the pad, the numbers, and half a runner. */
-const ROOM = { left: 66, right: 24, top: 22, bottom: 48 };
-/** The screen is a page of squared paper out of a pad: how far apart its holes are, and into how many squares the room between two numbers goes. */
-const HOLES = 18, SQUARES = 5;
+/** Around the picture: the numbers, and half a runner. */
+const ROOM = { left: 66, right: 24, top: 14, bottom: 48 };
+/** The screen is a page of squared paper: into how many squares the room between two numbers goes. */
+const SQUARES = 5;
 
 /** Somebody small runs in front of each line, in its colour. It opens its mouth on the way up, is startled on the way down, and sleeps while the picture is held.
  *  `climb`: how far up it just went, in units of the workspace; null: it is asleep. */
@@ -212,9 +212,8 @@ class Screen extends Blockly.Field<string> {
     if (state && (channels.length || plotted) && this.cursor === null) text(ROOM.left + 5, ROOM.top + 16, state, "start", "say");
     if (!channels.length && !plotted) text(ROOM.left + w / 2, ROOM.top + h / 2 - 12, T.scope.empty, "middle", "say");
 
-    const n = Math.floor((width - 16) / HOLES), holes = Array.from({ length: n }, (_, i) => `M${width / 2 + (i - (n - 1) / 2) * HOLES - 3} 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0`).join("");
     const grip = b.isInFlyout ? "" : `<path class="grip" d="M${width - 5} ${height - 17}q-1 11 -12 12"/>`;
-    root.innerHTML = `<path class="la-glass" d="${roundedBox(0, 0, width, height, 6)}"/><path class="hole" d="${holes}"/><svg x="${ROOM.left}" y="${ROOM.top - 2}" width="${w}" height="${h + 4}" viewBox="${ROOM.left} ${ROOM.top - 2} ${w} ${h + 4}">${lines.join("")}</svg>${runners.join("")}${texts.join("")}${chips.join("")}${grip}`;
+    root.innerHTML = `<path class="la-glass" d="${roundedBox(0, 0, width, height, 6)}"/><svg x="${ROOM.left}" y="${ROOM.top - 2}" width="${w}" height="${h + 4}" viewBox="${ROOM.left} ${ROOM.top - 2} ${w} ${h + 4}">${lines.join("")}</svg>${runners.join("")}${texts.join("")}${chips.join("")}${grip}`;
     this.sayReadings(b, values, read, clocked ? rate : NaN);
   }
   /** `rate`: how many there are in a second; NaN: they do not come evenly in time, and there is no frequency to them. */

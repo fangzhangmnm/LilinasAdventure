@@ -107,8 +107,7 @@ export declare const zh: {
     boardGone: (name: string) => string;
     boardLeft: (sprite: string) => string;
     define: string;
-    tailCallBefore: string;
-    tailCallAfter: string;
+    jumpTo: string;
     doBlock: string;
     makeDo: string;
     editDo: string;

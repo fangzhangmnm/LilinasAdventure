@@ -3004,7 +3004,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await load({ ...stack({ id: "F", type: "event_onstage" }, { id: "c", type: "procedures_call", extraState: { procedure: "PD" } }), x: 40, y: 40 }, { ...define("D", "巡逻", move("A", 3)), x: 40, y: 200 }, { ...define("E", "追", move("B", 4)), x: 40, y: 400 });
     await category("自制积木");
     const offered = await page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .procedures_call, .blocklyFlyout .procedures_tailcall")].map((g) => g.textContent.replace(/\s/g, "")));
-    assert.deepEqual(offered, ["巡逻", "执行巡逻并return", "追", "执行追并return"]);
+    assert.deepEqual(offered, ["巡逻", "跳转到巡逻", "追", "跳转到追"]);
     await page.screenshot({ path: `tmp/exit-palette-${how}.png` });
     for (const [i, under] of [[1, "A"], [0, "B"]]) {
       await category("自制积木");
@@ -3027,7 +3027,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const made = find(now, "I").inputs.DO.block, body = now.find((q) => q.type === "procedures_definition").next.block;
     assert.deepEqual([types(made), types(body)], [["procedures_tailcall"], ["motion_changex"]]);
     assert.equal(await page.locator("#bar-swap").count(), 0);
-    assert.equal((await wordsOn(`${WS} [data-id="${made.id}"]`)).replace(/\s/g, ""), "执行走并return");
+    assert.equal((await wordsOn(`${WS} [data-id="${made.id}"]`)).replace(/\s/g, ""), "跳转到走");
     await page.screenshot({ path: `tmp/exit-made-${how}.png` });
     await menu(made.id, "拆开这块自制积木");
     now = await blocks();
@@ -3177,7 +3177,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     let now = await blocks(); const made = find(now, "U").inputs.DO.block;
     assert.deepEqual([types(made), now.map(types).sort()], ["call,stop", ["definition,changex,wait", "onstage,interruptible,changey"]]); assert.equal(await page.locator("#bar-swap").count(), 0);
     await menu(made.id, "拆开这块自制积木"); assert.equal(types(find(await blocks(), "U").inputs.DO.block), "changex,wait,stop"); assert.equal(await page.locator("#bar-swap").count(), 0);
-    // "run and exit" is out of it before it runs: taken apart, the blocks are in it, and that is told. A message is out of its reach
+    // "jump to" is out of it before it runs: taken apart, the blocks are in it, and that is told. A message is out of its reach
     await load({ ...stack({ id: "F", type: "event_onstage" }, until("U", { id: "T", type: "procedures_tailcall", extraState: { procedure: "PD" } }), move("Y", 10, "y")), x: 40, y: 40 }, { ...define("D", "走", move("A", 1)), x: 40, y: 300 });
     await menu("T", "拆开这块自制积木"); now = await blocks();
     assert.equal(types(find(now, "U").inputs.DO.block), "changex,stop"); assert.match(await page.locator("#bar-swap").textContent(), /跟着被打断/);

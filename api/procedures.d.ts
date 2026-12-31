@@ -1,7 +1,7 @@
 import type { BlockState } from "./project.ts";
 export declare const DEFINITION = "procedures_definition";
 export declare const CALL = "procedures_call";
-/** "Run and exit": the custom block takes the place of whatever this stands in, so nothing is under it and nothing is come back to. */
+/** "Jump to" replaces the current call. Its destination returns directly to the caller. */
 export declare const TAIL_CALL = "procedures_tailcall";
 /** "Do": a custom block written where it is used. It says what it is called and what it knows by name, what those are to begin with stands
     in its sockets, and the blocks are in its mouth. It changes nothing for them: an exit in it exits whatever it stands in. */
