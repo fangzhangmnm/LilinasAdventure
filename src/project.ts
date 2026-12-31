@@ -40,10 +40,13 @@
 //   looks_speechway: field WAY, where this one says and thinks things from now on: "bubble", "box" at the bottom of the screen, or "page", which covers the screen and where lines
 //     stay until looks_newpage. looks_portrait: field COSTUME, the id of a costume, shown next to what is said, or "_none_". looks_speechcolour: fields WHAT, "ink" or "paper", and
 //     COLOUR, "#rrggbb". All of it is as at first again when everything stops: a bubble, no portrait, dark on white.
-//   looks_changelook, looks_setlook: field LOOK, "ghost" (0 to 100, how see-through), "brightness", "saturation" (-100 to 100), "stretch" (-100 to 100: 2^(it / 100) times as high and
-//     as many times less wide, its lower edge stays) or "hue" (degrees), and input VALUE; what they do to
-//     the colours is in looks.ts. looks_clearlooks: all five 0. looks_emphasize: field HOW, "flash", "shake", "pop" or "hop", and input SECS; the script does not wait for it.
+//   looks_changelook, looks_setlook: field LOOK, "ghost" (0 to 100, how see-through), "brightness" (-100 to 200, all white), "saturation" (-100 to 100), "hue" (degrees),
+//     "stretch" (-100 to 100: 2^(it / 100) times as high and as many times less wide, its lower edge stays),
+//     "pixelate", "mosaic" (0 or more), "whirl" (degrees) or "fisheye" (-100 or more), and input VALUE; what they do is in looks.ts. looks_clearlooks: all of them 0.
+//     looks_emphasize: field HOW, "flash", "shake", "pop" or "hop", and input SECS; the script does not wait for it.
 //     In the scripts of a scene it is one of the whole picture. Nothing of this changes where one is or what it touches.
+//   motion_goeswith: field WITH, "scene" or "screen": what x and y are a place in from now on. It stays where it is seen; the numbers change. Kept like the pose: the sprite has
+//     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
 //   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other.
 //   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
 //     each pitch is heard by itself. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
@@ -117,7 +120,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.44.0";
+export const FORMAT_VERSION = "1.45.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -170,6 +173,7 @@ export interface Sound {
 }
 /** A scene has sprites in it; the app is around everything. Both are sprites themselves, without a picture of their own. */
 export type SpriteKind = "sprite" | "scene" | "app";
+export type Anchor = "scene" | "screen";
 export interface SpriteState {
   id: string;
   name: string;
@@ -194,6 +198,8 @@ export interface SpriteState {
   /** Degrees, 90 = right, 0 = up, -90 = left. */
   direction: number;
   rotationStyle: RotationStyle;
+  /** What its place is a place in: its scene, or the screen, from the middle of it, whatever the camera looks at. Of a sprite, and only written for "screen". */
+  goesWith?: Anchor;
   /** Percent of the size the costume gives itself. */
   size: number;
   visible: boolean;
@@ -499,7 +505,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     if (kind === "app" && !onStage) fail("the app is not on stage");
     return {
       id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: point(s.camera, `${at} camera`), ...(s.colour === undefined ? {} : { colour: colourOf(s.colour, `${at} colour`) }) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
-      x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, size,
+      x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, ...(s.goesWith === undefined ? {} : kind === "sprite" && s.goesWith === "screen" ? { goesWith: "screen" as const } : fail(`${at} goesWith is unknown`)), size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };
   });

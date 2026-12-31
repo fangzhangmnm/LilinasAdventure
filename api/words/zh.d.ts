@@ -366,6 +366,8 @@ export declare const zh: {
     warnNoPlaceValue: string;
     warnElsewhere: string;
     warnNoScene: string;
+    warnFollowsScreen: string;
+    warnSceneStays: string;
     warnNoClone: string;
     warnNotAtBirth: (name?: string) => string;
     warnNoCell: string;
@@ -749,6 +751,7 @@ export declare const zh: {
         motion_sety: string;
         motion_bounce: string;
         motion_rotationstyle: string;
+        motion_goeswith: string;
         motion_x: string;
         motion_y: string;
         motion_direction: string;
@@ -875,11 +878,17 @@ export declare const zh: {
     swapWho: string;
     /** What can be picked on a block. */
     menu: {
+        theScene: string;
+        theScreen: string;
         ghost: string;
         brightness: string;
         hue: string;
         saturation: string;
         stretch: string;
+        pixelate: string;
+        mosaic: string;
+        whirl: string;
+        fisheye: string;
         inBubble: string;
         inBox: string;
         onPage: string;

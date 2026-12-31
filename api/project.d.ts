@@ -2,7 +2,7 @@ import { type CollisionShape, type Point, type RotationStyle, type Size } from "
 import { type Holds } from "./holds.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.44.0";
+export declare const FORMAT_VERSION = "1.45.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -62,6 +62,7 @@ export interface Sound {
 }
 /** A scene has sprites in it; the app is around everything. Both are sprites themselves, without a picture of their own. */
 export type SpriteKind = "sprite" | "scene" | "app";
+export type Anchor = "scene" | "screen";
 export interface SpriteState {
     id: string;
     name: string;
@@ -86,6 +87,8 @@ export interface SpriteState {
     /** Degrees, 90 = right, 0 = up, -90 = left. */
     direction: number;
     rotationStyle: RotationStyle;
+    /** What its place is a place in: its scene, or the screen, from the middle of it, whatever the camera looks at. Of a sprite, and only written for "screen". */
+    goesWith?: Anchor;
     /** Percent of the size the costume gives itself. */
     size: number;
     visible: boolean;
