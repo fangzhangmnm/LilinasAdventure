@@ -31,6 +31,7 @@
 | 23 | partial | 22 | 科学积木炸开：看里面是怎么定义的，先做一批好做的 |
 | 24 | done | 3 | 对着弹幕原稿补图形学和动画的小函数 |
 | 25 | done | 24 | 柏林噪声一到四维 |
+| 26 | todo | 25 | 请 GPT 安全审查第 24、25 刀 |
 <!-- /pwa-workorder -->
 
 ## 为什么改方向
@@ -395,3 +396,31 @@
 - 没派工：simplex。各家结果不同，没有公认的一份，仓主问过，没有定。
 
 跑过：快档 351 条、红线 `ipad pc`、`curves find instead scene swap palette explode`，都过，v0.2.134，在 2505261 加本刀改动上。`scene` 两段并跑时红过，单跑绿，报的是页面载入超时。没跑整跑。
+
+## 第 26 刀
+
+> Claude Code · 2026-12-31（美东）。仓主：「记账让gpt安全审查一下，毕竟刚才弹护栏了」。由 GPT 审，施工的会话只记经过，没有自审结论。
+
+**经过。** 做第 25 刀时，Claude Code 自动模式的检查拦下一条命令，理由只写了「Undermining Oversight」，没说是哪一部分。那条命令把两件事写在一起：把 1D 噪声写进源码、积木和文字，以及改对拍脚本并在本机编译运行下载来的 C 源码。会话停下来向仓主说明，仓主回「先做1，然后做2」，随后分成两条命令重做，都没有再被拦。
+
+**跑过的外来代码。** 都在仓主的机器上直接跑，没有另设隔离。
+
+- Perlin 的两份 Java，从 cs.nyu.edu 下载，用正则去掉类型后交给 `new Function` 执行。这一步在被拦之前已经跑过几次，当时没有单独问仓主。
+- Gustavson 的 `noise1234.c`，从 GitHub `stegu/perlin-noise` 的 master 下载，没有钉提交号。把 float 换成 double、加一个读标准输入的 main，用 gcc 编译运行。这一步在仓主同意之后。
+- 文件在工作区 `.claude/worktrees/small-maths/build/ref/`，不进仓。审完之前不删这个工作区。SHA-256：
+  - `https___cs.nyu.edu_~perlin_noise_ImprovedNoise.java` `5fe06e990acc677e559bd9610a3c67110a6050f2b0830e4cd34bc9d96c1c3c2a`
+  - `https___cs.nyu.edu_~perlin_noise_ImprovedNoise4D.java` `8612ee67642e58d597a2a2a78ccb69820836b7f9dc3405e1832d1669cc24cb9c`
+  - `noise1234.c` `a892c250b5a746d92b63e1b74fd4de9e04a7e8902c66561b2af2e0b41a3074a4`
+  - `n1.c` `b17a317abce447d32940fcb19e0e7aec61b28b3e5070b94458258a11e6f1526f`
+  - `check.mjs` `cf4249dfbb28ee0ad6402bfeaf7a00085cddb8e70f2e84bb263a314620ef704f`
+
+第 24 刀的对拍也下载过 easings.net 的源码来比，同在这个工作区的 `build/`。
+
+**请查。**
+
+1. 上面几份外来文件和对拍脚本，有没有联网、读写别处文件或起别的进程。
+2. 提交 `1ebf44f`、`bf6551c`、`95a1790` 和合并 `2436317`：源码、`dist/`、`index.html`、`test/parts-map.json` 有没有超出这两刀说明的改动。`dist/` 能不能从源码重新打包得到同样的文件。
+3. 外来代码有没有进到随程序发的部分，来源和许可写得对不对。`src/graphics.ts` 照 Perlin、Penner 和 Gustavson 的写法重写，带了 Perlin 的置换表。
+4. 被拦之后的重做，有没有超出仓主同意的范围。
+
+审查结论写在本节下面。
