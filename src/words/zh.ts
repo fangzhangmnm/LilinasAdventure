@@ -110,8 +110,7 @@ export const zh = {
   boardLeft: (sprite: string) => `刚才看的那只克隆体不在了，变量板现在是「${sprite}」原型的。`,
 
   define: "定义",
-  tailCallBefore: "执行",
-  tailCallAfter: "并 return",
+  jumpTo: "跳转到",
   doBlock: "做",
   makeDo: "包成「做」",
   editDo: "改名字和局部变量",
@@ -134,8 +133,8 @@ export const zh = {
   messageStops: "里面有「return」：现在它只退出这几块，后面的积木照样跑。",
   messageParams: (names: string[]) => `里面用到的参数${quoted(names)}在「当接收到」下面没有值，会当成 0。`,
   messageFree: "外面的「可以被…打断」管不到挪出去的这几块，它们不会跟着被打断。",
-  nowHeld: "「执行…并 return」会先离开外面的「可以被…打断」；现在这几块留在里面，会跟着被打断。",
-  nowFree: "里面有「执行…并 return」：拆开以后，它会先离开外面的「可以被…打断」，执行的那一块不会跟着被打断。",
+  nowHeld: "「跳转到」会先离开外面的「可以被…打断」。现在这几块留在里面，会跟着被打断。",
+  nowFree: "拆开以后，「跳转到」会先离开外面的「可以被…打断」。跳到的积木不会跟着被打断。",
   messageShared: "这条消息本来就有积木在用，它们也会互相叫到。",
   explode: "炸开，看里面怎么定义",
   inlineProcedure: "拆开这块自制积木",
@@ -535,7 +534,7 @@ export const zh = {
     linear_svd: { u: "U", s: "奇异值", vh: "V†" }, linear_eigen: { values: "特征值", vectors: "特征向量" } } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   warnNoDefinition: "这块自制积木在这个角色里没有定义，什么都没做。",
   warnParamOutside: "这片参数不在它那块自制积木的定义里，也不在它那块「做」里，当 0 算。",
-  warnTooDeep: "自制积木一直在调用自己，套了十万层还没停。这个脚本先停了。最后一步换成「执行…并 return」就不会越套越深。",
+  warnTooDeep: "自制积木一直在调用自己，套了十万层还没停。这个脚本先停了。最后一步换成「跳转到」就不会越套越深。",
   warnAppStays: "导演不在哪个场景里，不上场也不下场。",
   warnNoPlace: "导演不在场景里，没有位置、样子、摄像机和克隆体，这块什么都没做。",
   warnNoPlaceValue: "导演不在场景里，没有位置和样子，这块当 0 算。",
@@ -1196,7 +1195,7 @@ export const zh = {
     data_constantboard: "常量板, 板子, 常量, 分组",
     data_importboard: "全局变量导入板, 导入板, 全局变量, 新建全局变量, 板子, 导入",
     procedures_do: "局部变量, 起名字, 分组",
-    procedures_tailcall: "执行并返回, 执行并退出, 跳转",
+    procedures_tailcall: "跳转到, 尾调用, 执行并返回, 执行并退出, 执行并 return",
   } as Readonly<Record<string, string | undefined>>,
 };
 export type Words = typeof zh;

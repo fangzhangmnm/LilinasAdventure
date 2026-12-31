@@ -39,7 +39,7 @@ function isLast(b: Blockly.Block): boolean {
   }
 }
 
-/** It stands in something that can be interrupted, in this script. An exit leaves that, and "run and exit" does so before it runs anything. */
+/** It stands in something that can be interrupted, in this script. An exit leaves that, and a tail call does so before entering the destination. */
 function isHeld(b: Blockly.Block): boolean {
   for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) if (c.type === "control_interruptible") return true;
   return false;

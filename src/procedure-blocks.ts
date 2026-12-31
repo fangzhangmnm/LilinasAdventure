@@ -27,7 +27,7 @@ type Holder = Blockly.BlockSvg & Giver & {
   typed?: Map<string, Blockly.serialization.blocks.State>;
 };
 export type Do = Holder & { parts?: Part[] };
-/** Of either kind: one that is come back from, or "run and exit". */
+/** Of either kind: a regular call or a tail call. */
 export type Call = Holder & {
   calls?: string;
   /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
@@ -124,7 +124,7 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
     the first one as well, unless the name of the block, which is the first thing written, says it already. */
 function drawCall(b: Call): void {
   const parts = shapes.get(b.calls ?? "")?.parts ?? [{ text: LOST }], several = paramsOf({ parts }).length > 1, want: Slot[] = [];
-  const before = b.type === TAIL_CALL ? [T.tailCallBefore] : [];
+  const before = b.type === TAIL_CALL ? [T.jumpTo] : [];
   let words: string[] = []; // since the last socket
   const socket = (name: string, label: string, param?: Param): void => { want.push({ name, label, param }); words = []; };
   for (const q of parts) {
@@ -139,7 +139,6 @@ function drawCall(b: Call): void {
   }
   if (!want.length) words.unshift(...before);
   for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) socket(ARG + id, words.join(" ") || LOST);
-  if (b.type === TAIL_CALL) words.push(T.tailCallAfter);
   if (words.length) want.push({ name: END, label: words.join(" ") });
   lay(b, want);
 }
