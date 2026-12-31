@@ -107,4 +107,4 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 - 存成造型：存的是打开那一页时看见的那一张。游戏接着跑，不影响它。看着某只克隆体时存的是它的。
 - 半透明的像素经过画布，读出来和原图可能差一点。不透明的一样。
 
-**测试。** 合进 v0.2.136 以后：快档 377 项，界面 pixels、tensors、ipad、pc 全过。只有 Chromium。推后在后台补 game、spawn、collision、stage、player、board、scene、find、apart。
+**测试。** 合进 v0.2.136 以后：快档 377 项，界面 pixels、tensors、ipad、pc 全过。只有 Chromium。推后在 fe4e22a 上补了 game、spawn、collision、stage、player、board、scene、find、apart，全过。
