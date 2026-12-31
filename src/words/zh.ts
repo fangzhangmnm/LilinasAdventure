@@ -135,6 +135,7 @@ export const zh = {
   nowHeld: "「执行…并 return」会先离开外面的「可以被…打断」；现在这几块留在里面，会跟着被打断。",
   nowFree: "里面有「执行…并 return」：拆开以后，它会先离开外面的「可以被…打断」，执行的那一块不会跟着被打断。",
   messageShared: "这条消息本来就有积木在用，它们也会互相叫到。",
+  explode: "炸开，看里面怎么定义",
   inlineProcedure: "拆开这块自制积木",
   inlineTitle: (name: string) => `拆开「${name}」？`,
   inlineBody: (n: number) => `有 ${n} 处在用它。全部拆开的话，定义也一起删掉。`,

@@ -128,6 +128,7 @@ export const en: Words = {
   nowHeld: "“run … and return” leaves the “until … interrupts” around it first; these blocks now stay inside and are interrupted with it.",
   nowFree: "There is a “run … and return” inside: once unwrapped, it leaves the “until … interrupts” around it first, and what it runs is not interrupted with it.",
   messageShared: "Other blocks already use this message; they will set each other off.",
+  explode: "Explode: see how it is defined",
   inlineProcedure: "Unwrap this custom block",
   inlineTitle: (name) => `Unwrap “${name}”?`,
   inlineBody: (n) => `It is used in ${count(n, "place")}. Unwrapping all of them also deletes the definition.`,

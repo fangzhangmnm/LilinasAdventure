@@ -132,6 +132,7 @@ export declare const zh: {
     nowHeld: string;
     nowFree: string;
     messageShared: string;
+    explode: string;
     inlineProcedure: string;
     inlineTitle: (name: string) => string;
     inlineBody: (n: number) => string;

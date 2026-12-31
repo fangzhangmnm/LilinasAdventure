@@ -10,6 +10,7 @@ import { boards, importHere, importsOn, missingImports, paintBoards, setUpBoards
 import { createFinder } from "./block-finder.ts";
 import { letLineUp, letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
+import { letBlocksOpen } from "./explode.ts";
 import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
 import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
@@ -99,6 +100,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale({ zh, en }[LANGUAGE] as unknown as { [key: string]: string });
   defineBlocks();
   letHatsHaveAliases();
+  letBlocksOpen();
   letBreakBefore(NAMED);
   letSideBySide(Object.keys(Blockly.Blocks));
   letLineUp(Object.keys(Blockly.Blocks).filter(isBranching));
