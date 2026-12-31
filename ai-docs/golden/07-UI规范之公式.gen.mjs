@@ -37,9 +37,9 @@ o+=paper(quad(true),L+8,228);
 assert.deepEqual([...FLAT],['op_power']);
 // 大小
 o+=head(L,400,'大小');
-const small={op_power:'指数',op_root:'根次',op_log:'底数',op_sum:'∑ 上下限',op_product:'∏ 上下限',op_integral:'∫ 上下限',op_derivative:'在哪一点求导'};
+const small={op_power:'指数',op_root:'根次',op_log:'底数',op_sum:'∑ 上下限',op_product:'∏ 上下限',op_integral:'∫ 上下限',op_derivative:'在哪一点求导',op_filled:'数表的尺寸',op_tabulate:'',op_randomtable:''};
 assert.deepEqual(Object.keys(SMALL).sort(),Object.keys(small).sort());
-o+=paper(row(say('Ag')),L+8,440)+t(L+80,446,`平常 ${LETTER[0]}，一行高 ${LINE[0]}`,{size:17})+paper(row(say('Ag',{k:1})),L+8,488)+t(L+80,494,`小字 ${LETTER[1]}，一行高 ${LINE[1]}`,{size:17})+t(L+300,446,`写成小字的：${Object.values(small).slice(0,4).join('、')}、`,{size:17})+t(L+300,472,Object.values(small).slice(4).join('、')+'，连同它们里面的。',{size:17})+t(L+300,498,'小字里不再变小。',{size:17,fill:grey});
+o+=paper(row(say('Ag')),L+8,440)+t(L+80,446,`平常 ${LETTER[0]}，一行高 ${LINE[0]}`,{size:17})+paper(row(say('Ag',{k:1})),L+8,488)+t(L+80,494,`小字 ${LETTER[1]}，一行高 ${LINE[1]}`,{size:17})+t(L+300,446,`写成小字的：${Object.values(small).slice(0,4).join('、')}、`,{size:17})+t(L+300,472,Object.values(small).slice(4).filter(Boolean).join('、')+'，连同它们里面的。',{size:17})+t(L+300,498,'小字里不再变小。',{size:17,fill:grey});
 // 乘号
 o+=head(L,570,'乘法不写叉');
 [[row(n('4'),v('a'),v('c')),'数字接字母，字母接字母，直接挨着'],[row(round(row(v('x'),op('+'),n('1'))),round(row(n('3'),op('−'),v('x')))),'括号接什么都可以挨着'],[row(n('3'),say('·'),n('4')),'右边以数字开头，点一个点'],[row(v('速度'),say('·'),v('t')),'名字不止一个字，点一个点'],[row(n('2'),say('·'),over(n('1'),n('2'))),'右边是分数，点一个点，不然像带分数']].forEach(([b,s],i)=>{const m=608+i*50+(i===4?14:0);o+=paper(b,L+8,m)+t(L+250,m+6,s,{size:17})});
@@ -57,7 +57,7 @@ o+=t(R,1186,'数表用方括号围起来，格子里不再加括号。点乘写 
 // 括号
 o+=head(R,150,'括号自己来');
 o+=t(R,182,'看不见框以后，先算后算靠括号。松的放进紧的里就加，只在需要时加。',{size:17});
-const names={0:'并且 或者 不成立',1:'= ≠ < ≤ > ≥ ≈',2:'加 减 负号 负数',3:'∑ ∏ ∫ d/dx','3.5':'矩阵乘 叉乘',4:'乘 log',5:'分数',6:'次方',9:'根号 绝对值 取整 点乘 数表，数字和名字'},levels=[...new Set(Object.values(HOLDS))].sort((a,b)=>a-b);
+const names={0:'并且 或者 不成立 换一格',1:'= ≠ < ≤ > ≥ ≈',2:'加 减 负号 负数',3:'∑ ∏ ∫ d/dx','3.5':'矩阵乘 叉乘',4:'乘 log',5:'分数',6:'次方',9:'根号 绝对值 取整 点乘 数表 取一格，数字和名字'},levels=[...new Set(Object.values(HOLDS))].sort((a,b)=>a-b);
 assert.deepEqual(levels,Object.keys(names).map(Number).sort((a,b)=>a-b));
 levels.forEach((k,i)=>{o+=t(R,218+i*26,(i?i===levels.length-1?'紧':'':'松'),{size:16,weight:700,fill:grey})+t(R+44,218+i*26,names[k],{size:17})});
 assert.equal(ASKS.op_subtract.B,3);

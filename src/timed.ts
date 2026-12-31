@@ -24,7 +24,7 @@ const left = (t: number, constant: number): number => (constant > 0 ? M.exp(-t /
 /** The same for a cutoff in Hz. */
 const past = (t: number, cutoff: number): number => M.exp(-TURN * cutoff * t);
 /** Normally distributed, around 0 with a spread of 1. */
-const normal = (chance: () => number): number => Math.sqrt(-2 * M.log(1 - chance())) * M.cos(TURN * chance());
+export const normal = (chance: () => number): number => Math.sqrt(-2 * M.log(1 - chance())) * M.cos(TURN * chance());
 /** One more step of a noise that forgets itself. It stays as wide as it is. */
 const drift = (z: number, t: number, constant: number, chance: () => number): number => { const k = left(t, constant); return z * k + Math.sqrt(1 - k * k) * normal(chance); };
 

@@ -49,7 +49,7 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, type Anchor, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, TABLE, elementName, placesIn, shapeOfTable, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, FILL, FILLED, INDEX_AT, MOST_PLACES, RANDOM_TABLE, SIZE, SUMS, TABLE, TABULATE, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { hasNaN, manyOf } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
@@ -57,10 +57,10 @@ import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
-import { TIMED, TIMED_BLOCK, isTimed } from "./timed.ts";
+import { TIMED, TIMED_BLOCK, isTimed, normal } from "./timed.ts";
 import { belongs } from "./holds.ts";
-import { type Scalar, ShapeError, fromFlat, isApprox as isManyApprox, shapeOf } from "./tensor/index.ts";
-import { type Many, type Value, hasAxes, isEqual, isMany, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { type Scalar, ShapeError, at as elementAt, full, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
+import { type Many, type Value, glance, hasAxes, isEqual, isMany, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -127,6 +127,7 @@ const LONGEST_RAY = 1e6;
 /** There is never room for more on a page. */
 const MOST_LINES = 100;
 
+interface Place { input: string; at: readonly number[] }
 interface Node {
   type: string;
   fields: Record<string, unknown>;
@@ -142,12 +143,19 @@ interface Node {
   cases: readonly string[];
   /** Of a table of numbers: how long its axes are. */
   shape: readonly number[];
+  /** Of a table: the places that something was put into, in the order of the places. */
+  places: readonly Place[];
+  /** Of a table that is worked out: the ids of its axes. */
+  axes: readonly string[];
+  /** Of a block that is about one place: how many indices it has. */
+  indices: number;
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure { topId: string }
 export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined> }
 
-const NO_LOCALS: readonly Param[] = [], NO_CASES: readonly string[] = [], NO_AXES: readonly number[] = [];
+const NO_LOCALS: readonly Param[] = [], NO_CASES: readonly string[] = [], NO_AXES: readonly number[] = [], NO_PLACES: readonly Place[] = [];
+const placesOf = (b: BlockState): readonly Place[] => { const shape = shapeOfTable(b); return Object.keys(b.inputs ?? {}).flatMap((input) => { const at = placeNamed(input, shape); return at ? [{ input, at }] : []; }).sort((a, z) => inOrder(a.at, z.at)); };
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
   const nodes = new Map<string, Node>();
@@ -157,7 +165,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : 0 };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -1139,7 +1147,7 @@ export class Vm {
   }
   /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
   private into(s: VmSprite, id: string, v: Variable, value: Value): Value {
-    if (v.holds && !belongs(value, v.holds)) this.warn(s, id, "holds", T.warnHolds(v.name, T.holds[v.holds], short(textOf(value))));
+    if (v.holds && !belongs(value, v.holds)) this.warn(s, id, "holds", T.warnHolds(v.name, T.holds[v.holds], short(glance(value))));
     return value;
   }
   /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
@@ -1220,7 +1228,21 @@ export class Vm {
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") || n.type === "sensing_ray" ? false : 0; }
     switch (n.type) {
       case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && (readFraction(v) ?? readComplex(v))?.value) || toNumber(v); }
-      case TABLE: return fromFlat(n.shape, placesIn(n.shape).map((at) => { const c = n.inputs[elementName(at)]; return c ? this.element(s, id, at, this.value(s, program, c)) : 0; }));
+      case TABLE: {
+        const one = (input: string, at: readonly number[] | null): Scalar => { const c = n.inputs[input]; return c ? this.element(s, id, at, this.value(s, program, c)) : 0; };
+        const elsewhere = one(FILL, null);
+        return scattered(n.shape, elsewhere, n.places.map(({ input, at }) => [at, one(input, at)] as const));
+      }
+      case FILLED: case TABULATE: case RANDOM_TABLE: {
+        const shape = this.sizes(s, id, n, val);
+        if (!shape) return NaN;
+        if (n.type === RANDOM_TABLE) return generated(shape, n.fields.FN === "randn" ? () => normal(this.draws.next) : this.draws.next);
+        if (n.type === FILLED) return full(shape, this.element(s, id, null, val("VALUE")));
+        const at = n.axes.map((index) => ({ index, k: 0 as Value }));
+        this.counting.push(...at); // how long the axes are was worked out before: there the letters mean nothing
+        try { return tabulate(shape, (...index) => { index.forEach((k, d) => { at[d]!.k = k; }); return this.element(s, id, index, val("EACH")); }); } finally { this.counting.length -= at.length; }
+      }
+      case AT: case WITH: return this.inPlace(s, id, n, val);
       case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": return this.reckoned(s, id, manyOf(n.type)!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case "motion_x": return s.x;
@@ -1422,10 +1444,27 @@ export class Vm {
       return NaN;
     }
   }
-  /** What stands in one place of a table: one number, and nothing else. */
-  private element(s: VmSprite, id: string, at: readonly number[], v: Value): Scalar {
+  /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */
+  private sizes(s: VmSprite, id: string, n: Node, val: (name: string) => Value): number[] | null {
+    const given = n.axes.map((q) => val(SIZE + q)), shape = given.map((v) => readNumber(v)), odd = shape.findIndex((x) => x === null || !Number.isSafeInteger(x) || x < 1);
+    if (odd >= 0) { this.warn(s, id, "size", T.warnSize(odd, short(glance(given[odd]!)))); return null; }
+    if (placesOfShape(shape as number[]) > MOST_PLACES) { this.warn(s, id, "size", T.warnTooMany(sizeText(shape as number[]), MOST_PLACES)); return null; }
+    return shape as number[];
+  }
+  /** The number in one place, or the same table with another number there. An index that is not there is said, and there is no result. */
+  private inPlace(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
+    const held = val("A"), given = Array.from({ length: n.indices }, (_, i) => val(INDEX_AT + i)), put = n.type === WITH ? this.element(s, id, null, val("VALUE")) : 0;
+    if (!hasAxes(held)) { this.warn(s, id, "axes", T.warnNoTable(short(textOf(held)))); return NaN; }
+    const shape = shapeOf(held), at = given.map((v) => readNumber(v));
+    if (shape.length !== at.length) { this.warn(s, id, "axes", T.warnIndices(sizeText(shape), shape.length, at.length)); return NaN; }
+    const odd = at.findIndex((x, d) => x === null || !Number.isInteger(x) || x < 0 || x >= shape[d]!);
+    if (odd >= 0) { this.warn(s, id, "index", T.warnIndex(odd, short(glance(given[odd]!)), shape[odd]!)); return NaN; }
+    return n.type === AT ? elementAt(held, at as number[]) : replaced(held, at as number[], put);
+  }
+  /** What stands in one place of a table: one number, and nothing else. `at`: null when it is one for many places. */
+  private element(s: VmSprite, id: string, at: readonly number[] | null, v: Value): Scalar {
     const x = isMany(v) && !hasAxes(v) ? v as Scalar : readNumber(v);
-    if (x === null) this.warn(s, id, `element ${at}`, T.warnElement(at.join(", "), hasAxes(v) ? sizeText(shapeOf(v)) : null, short(textOf(v))));
+    if (x === null) this.warn(s, id, `element ${at}`, T.warnElement(at?.join(", ") ?? null, hasAxes(v) ? sizeText(shapeOf(v)) : null, short(glance(v))));
     return x ?? (isMany(v) ? NaN : 0);
   }
   /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
@@ -1445,7 +1484,7 @@ export class Vm {
   private truth(s: VmSprite, id: string, v: Value): boolean {
     const holds = toBool(v);
     if (typeof v === "string") this.warn(s, id, "condition", T.warnCondition(short(v), holds));
-    else if (isMany(v)) this.warn(s, id, "condition", T.warnManyCondition(short(textOf(v))));
+    else if (isMany(v)) this.warn(s, id, "condition", T.warnManyCondition(short(glance(v))));
     return holds;
   }
   /** What a menu is set to is not there, or there was nothing to pick. */
@@ -1459,7 +1498,7 @@ export class Vm {
     return false;
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
-    const name = slotName(slot), words = textOf(got);
+    const name = slotName(slot), words = glance(got);
     this.warn(s, blockId, `slot ${slot}`, isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
   }
   private touching(s: VmSprite, what: unknown): boolean {

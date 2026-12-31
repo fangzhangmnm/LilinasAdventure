@@ -7,6 +7,7 @@
 // Every function gives a new value and leaves the ones it was given as they are. Values may lie in the same memory, and nobody can tell. How a variable holds a
 // value, and what assigning does, is not decided here; whoever wants to remember which came from which (derivatives) can do so from outside.
 // created 2026-12-30 by Claude Code
+import * as M from "../exact-math/exact.ts";
 import { type Cut, type Layout, type Shape, ShapeError, checkAxis, checkShape, commonShape, cut, isPacked, permuted, rowMajor, sizeOf, stretched, walk } from "./layout.ts";
 
 /** Real numbers along one axis or more. Never written into once it is made. From outside: `fromFlat`, `nested` and the rest make one, `at` and `flat` read it. */
@@ -114,6 +115,22 @@ export function tabulate(shape: Shape, f: (...index: number[]) => Scalar): Value
 export function full(shape: Shape, x: number): Real;
 export function full(shape: Shape, x: Scalar): Value;
 export function full(shape: Shape, x: Scalar): Value { checkShape(shape); return stretch(x, shape); }
+/** A number of its own for every place, asked for one after the other, the last axis fastest. */
+export function generated(shape: Shape, next: () => number): Real {
+  checkShape(shape);
+  const out = new Float64Array(sizeOf(shape));
+  for (let i = 0; i < out.length; i++) out[i] = next();
+  return packedReal(out, shape);
+}
+/** The same everywhere but in some places. A place that is named twice has what was said last. */
+export function scattered(shape: Shape, elsewhere: Scalar, places: readonly (readonly [index: readonly number[], x: Scalar])[]): Value {
+  checkShape(shape);
+  if (!places.length) return full(shape, elsewhere);
+  const strides = rowMajor(shape), at = places.map(([index]) => cut({ shape, strides, offset: 0 }, index).offset);
+  for (const [index] of places) if (index.length !== shape.length) throw new ShapeError(`${index.length} indices for ${shape.length} axes`);
+  const part = (of: (x: Scalar) => Real): Real => { const out = new Float64Array(sizeOf(shape)).fill(of(elsewhere) as number); places.forEach(([, x], i) => { out[at[i]!] = of(x) as number; }); return packedReal(out, shape); };
+  return isComplex(elsewhere) || places.some(([, x]) => isComplex(x)) ? new Complex(part(re), part(im)) : part(re);
+}
 export const identity = (n: number): Real => tabulate([n, n], (i, j) => (i === j ? 1 : 0)) as Real;
 
 // ---- reading -----------------------------------------------------------------------------------------
@@ -140,6 +157,29 @@ export function isEqual(a: Value, b: Value): boolean {
   if (p.length !== q.length || p.some((n, d) => n !== q[d])) return false;
   const same = (x: Real, y: Real): boolean => { const v = copied(y); return copied(x).every((u, i) => u === v[i]); };
   return same(re(a), re(b)) && ((!isComplex(a) && !isComplex(b)) || same(im(a), im(b)));
+}
+
+/** Whether anybody could tell them apart: the kind, the shape and every number, NaN being itself. */
+export function isSame(a: Value, b: Value): boolean {
+  const [p, q] = [shapeOf(a), shapeOf(b)];
+  if (a === b) return true;
+  if (isComplex(a) !== isComplex(b) || p.length !== q.length || p.some((n, d) => n !== q[d])) return false;
+  const alike = (x: Real, y: Real): boolean => {
+    const s = stored(x), t = stored(y);
+    let yes = true;
+    walk(p, [s, t], ([i, j], [di, dj], count) => { for (let k = 0; yes && k < count; k++) yes = Object.is(s.data[i! + k * di!], t.data[j! + k * dj!]); });
+    return yes;
+  };
+  return alike(re(a), re(b)) && (!isComplex(a) || alike(im(a), im(b)));
+}
+/** The largest absolute value among those that are finite; 0 when there is none. It goes over everything once and copies nothing. */
+export function largest(x: Value): number {
+  const a = stored(re(x)), b = isComplex(x) ? stored(x.im) : null;
+  let most = 0;
+  walk(a.shape, b ? [a, b] : [a], ([i, j], [di, dj], count) => {
+    for (let k = 0; k < count; k++) { const u = a.data[i! + k * di!]!, size = b ? M.hypot(u, b.data[j! + k * dj!]!) : Math.abs(u); if (size > most && size < Infinity) most = size; }
+  });
+  return most;
 }
 
 // ---- another shape, the same elements ----------------------------------------------------------------

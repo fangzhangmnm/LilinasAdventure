@@ -101,6 +101,7 @@ section('08    科学模型共用的时间步与随机采样    /    src/{vm,inf
 row('Path','vm','模型时间步','时序块同帧复用，Δt=帧号差/fps，首次为 0。输入钳位到参数范围，非有限输入不更新状态。','vm.ts · remembered');
 row('Path','information vm','随机采样与区间映射','无种子用宿主源，有种子取 32 位格点。整数按 floor(u·区间大小) 分桶，实数跨度溢出改加权和。','GameRandom · Mulberry32');
 section('09    手册里的独立数学实现    /    ai-docs/golden/{neurons,matrices}.js');
+row('Timed','normal','正态随机数 randn','Box–Muller：√(−2 ln(1−u))·cos(2πv)，每个数从这局的随机数源取两个均匀数 u、v。Julia、NumPy 用 Ziggurat，分布相同，同一种子抽出的数不同。','本仓 3e85a6b');
 row('Path','neurons.js','手册曲线与正态 GELU','正态版从 x 起递推 80 次。tanh 版用 0.044715。Sigmoid 直接求指数，Hill 直接作幂之比。','neurons.js · 563f520','gelu');
 row('Path','matrices.js','手册 2×2 实矩阵指数','m=tr(A)/2，(A−mI)²=qI。√|q| < 1e−5 时系数取 1+q/6+q²/120，其余按符号用 sin 或 sinh 比值。','matrices.js · 538b464','matrix');
 row('Path','neurons.js matrices.js','手册有效数字与复数读数','数值格式化到 5 位有效数字。泡利矩阵演示中绝对值 <1e−14 的分量显示为 0。','本仓 · fmt / probeValues');

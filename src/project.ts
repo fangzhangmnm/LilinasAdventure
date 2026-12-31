@@ -43,8 +43,14 @@
 //   op_has (field HOW, "in", "start" or "end"), op_find, op_count, op_replace: looks for the text B in the text A, capitals as they are; op_find gives the place of
 //     the first letter of it, from 1, or 0; op_replace puts C in all those places. op_recase: field HOW, "upper", "lower" or "strip", which takes the spaces off both ends.
 //   op_randomint: a whole number from A to B, both included; both have to be whole. op_randomreal: anything from A to B.
-//   op_table: numbers in places. extraState { shape }: [rows, columns], or [n], one after the other, which is a vector; 1 to 16 each. Its inputs are C and the indices of the place, from 0:
-//     C0_1 is in the first row, second column. Each holds what gives one number, complex or not. A place without an input is 0. That it is folded, or what can be seen of it, is not in the file.
+//   op_table: numbers in places. extraState { shape }: how long each axis is, 1 to 8 of them, the last two being rows and columns; [n] is a vector. All places together are 2^24 at most. Its inputs are
+//     C and the indices of the place, from 0: C0_1 is in the first row, second column. Each holds what gives one number, complex or not. A place without an input is what the input FILL gives,
+//     worked out once, and 0 without that. Whether it is folded, shown as numbers or as a picture, and which part of it can be seen, is not in the file.
+//   op_filled, op_tabulate, op_randomtable: tables that are worked out. extraState { axes: ids }, 1 to 8, in order; the input SIZE_ and the id is how long that axis is.
+//     op_filled: input VALUE, worked out once and then in every place. op_tabulate: input EACH, worked out for every place; for each axis the field NAME_ and its id is the name of the index
+//     along it, counted from 0, and an op_index with that id is where it stands. op_randomtable: a number of its own for every place; field FN, "rand", from 0 to below 1, or "randn", normal, mean 0, spread 1.
+//   op_at, op_with: extraState { indices: n }, 1 to 8. Input A is a table, I0, I1, … an index for each of its axes, whole and from 0. op_at is the number in that place. op_with is a new table,
+//     the same but for that place, where VALUE is; A stays as it was. An index that is not there has no result: nothing is rounded, and nothing goes round to the other end.
 //   op_matmul, op_dot, op_cross, op_cross2: inputs A and B. The product of matrices; of vectors, with the conjugate of A on the left; the vector product in three dimensions, and in two,
 //     which is one number. op_multiply is element by element. What each of them does is in tensor/, and which other blocks take many numbers in many.ts.
 //   op_approx: inputs A and B; which are close enough is in numeric.ts.
@@ -141,7 +147,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.51.0";
+export const FORMAT_VERSION = "1.52.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -171,17 +177,54 @@ export const FORMULA = "op_textbook", WHERE = "WHERE_", WHERE_NAME = "NAME_";
 export const linesOf = (b: BlockState): readonly string[] => (b.extraState as { where?: string[] } | undefined)?.where ?? [];
 /** Numbers in places, each place an input: `elementName` of where it is. */
 export const TABLE = "op_table";
-export const LONGEST_AXIS = 16;
+/** What is in the places nothing was put into. */
+export const FILL = "FILL";
+export const MOST_AXES = 8, MOST_PLACES = 2 ** 24;
+export const placesOfShape = (shape: readonly number[]): number => shape.reduce((n, length) => n * length, 1);
+export const isShape = (shape: unknown): shape is number[] => Array.isArray(shape) && shape.length >= 1 && shape.length <= MOST_AXES && shape.every((n) => Number.isInteger(n) && n >= 1) && placesOfShape(shape as number[]) <= MOST_PLACES;
 export const elementName = (at: readonly number[]): string => `C${at.join("_")}`;
 export const shapeOfTable = (b: BlockState): readonly number[] => (b.extraState as { shape: number[] }).shape;
-/** Every place there is, the last axis fastest. */
+/** The other way round; null: that is not the name of a place in there. */
+export function placeNamed(name: string, shape: readonly number[]): number[] | null {
+  if (!/^C\d+(?:_\d+)*$/.test(name)) return null;
+  const at = name.slice(1).split("_").map(Number);
+  return at.length === shape.length && at.every((i, d) => i < shape[d]!) && elementName(at) === name ? at : null;
+}
+/** The first axis counts most. */
+export const inOrder = (a: readonly number[], b: readonly number[]): number => { const d = a.findIndex((i, k) => i !== b[k]); return d < 0 ? 0 : a[d]! - b[d]!; };
+/** Every place there is, the last axis fastest. For small ones: it is a list of all of them. */
 export const placesIn = (shape: readonly number[]): number[][] => shape.reduce<number[][]>((all, n) => all.flatMap((at) => Array.from({ length: n }, (_, i) => [...at, i])), [[]]);
 /** What is wrong with one, if anything is. */
 function wrongTable(b: BlockState): string | null {
   const shape = isObj(b.extraState) ? b.extraState.shape : undefined;
-  if (!(Array.isArray(shape) && (shape.length === 1 || shape.length === 2) && shape.every((n) => Number.isInteger(n) && n >= 1 && n <= LONGEST_AXIS))) return `shape is not one or two whole numbers from 1 to ${LONGEST_AXIS}`;
-  const places = new Set(placesIn(shape as number[]).map(elementName)), odd = Object.keys(b.inputs ?? {}).find((k) => !places.has(k));
+  if (!isShape(shape)) return `shape is not 1 to ${MOST_AXES} whole numbers from 1, with ${MOST_PLACES} places at most`;
+  const odd = Object.keys(b.inputs ?? {}).find((k) => k !== FILL && !placeNamed(k, shape));
   return odd ? `inputs have one that is no place in it: ${odd}` : null;
+}
+/** Tables that are worked out: one value everywhere, one for each index, one drawn for each place. Each axis has an id. */
+export const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", SIZE = "SIZE_", AXIS_NAME = "NAME_";
+const HOLDS_BESIDES: Readonly<Record<string, readonly string[]>> = { [FILLED]: ["VALUE"], [TABULATE]: ["EACH"], [RANDOM_TABLE]: [] };
+export const hasSizes = (type: string): boolean => Object.hasOwn(HOLDS_BESIDES, type);
+export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) ? (b.extraState as { axes: string[] }).axes : []);
+/** One place of a table, by what its indices are worked out to be. */
+export const AT = "op_at", WITH = "op_with", INDEX_AT = "I";
+export const takesIndices = (type: string): boolean => type === AT || type === WITH;
+export const indicesOf = (b: BlockState): number => (b.extraState as { indices: number }).indices;
+/** Something in it is worked out again and again, for a letter that counts. */
+export const goesThrough = (type: string): boolean => hasLetter(type) || type === TABULATE;
+function wrongSizes(b: BlockState): string | null {
+  const axes = isObj(b.extraState) ? b.extraState.axes : undefined;
+  if (!(Array.isArray(axes) && axes.length >= 1 && axes.length <= MOST_AXES && axes.every((q) => typeof q === "string" && q) && new Set(axes).size === axes.length)) return `axes are not 1 to ${MOST_AXES} ids, each of them once`;
+  if (b.type === TABULATE && !axes.every((q) => { const name = b.fields?.[AXIS_NAME + q]; return typeof name === "string" && name.trim(); })) return "axes have one without a name";
+  if (b.type === RANDOM_TABLE && !["rand", "randn"].includes(String(b.fields?.FN))) return `numbers are drawn in a way this version does not know: ${String(b.fields?.FN)}`;
+  const odd = Object.keys(b.inputs ?? {}).find((k) => !HOLDS_BESIDES[b.type]!.includes(k) && !axes.some((q) => SIZE + q === k));
+  return odd ? `inputs have one it does not take: ${odd}` : null;
+}
+function wrongIndices(b: BlockState): string | null {
+  const n = isObj(b.extraState) ? b.extraState.indices : undefined;
+  if (!(Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MOST_AXES)) return `indices are not a whole number from 1 to ${MOST_AXES}`;
+  const known = new Set(["A", ...(b.type === WITH ? ["VALUE"] : []), ...Array.from({ length: n as number }, (_, i) => INDEX_AT + i)]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
+  return odd ? `inputs have one it does not take: ${odd}` : null;
 }
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export const indexOf = (b: BlockState): string | undefined => (b.extraState as { index?: string } | undefined)?.index;
@@ -501,6 +544,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       }
       if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
       if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
+      if (hasSizes(b.type) || takesIndices(b.type)) { const wrong = hasSizes(b.type) ? wrongSizes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);

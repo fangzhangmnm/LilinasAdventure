@@ -10,10 +10,11 @@ import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { registerIcons } from "./controls.ts";
 import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
 import { registerFormulaBlocks } from "./formula-blocks.ts";
+import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SCOPE, SWITCH, TABLE, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FILLED, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, RANDOM_TABLE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
@@ -323,12 +324,18 @@ const DEFS: Json[] = [
   def("op_subtract", "logic", "number", "%1 - %2", [value("A"), value("B")]),
   def("op_multiply", "logic", "number", "%1 × %2", [value("A"), value("B")]),
   def("op_divide", "logic", "number", "%1 ÷ %2", [value("A"), value("B")]),
-  def("op_matmul", "higher", "number", T.blocks.op_matmul, [value("A"), value("B")]),
-  def("op_dot", "higher", "number", T.blocks.op_dot, [value("A"), value("B")]),
-  def("op_cross", "higher", "number", T.blocks.op_cross, [value("A"), value("B")]),
-  def("op_cross2", "higher", "number", T.blocks.op_cross2, [value("A"), value("B")]),
+  def("op_matmul", "linear", "number", T.blocks.op_matmul, [value("A"), value("B")]),
+  def("op_dot", "linear", "number", T.blocks.op_dot, [value("A"), value("B")]),
+  def("op_cross", "linear", "number", T.blocks.op_cross, [value("A"), value("B")]),
+  def("op_cross2", "linear", "number", T.blocks.op_cross2, [value("A"), value("B")]),
   // its places come from its size: table-blocks.ts
-  def(TABLE, "higher", "number", "", [], { mutator: "la_table" }),
+  def(TABLE, "linear", "number", "", [], { mutator: "la_table" }),
+  // the rest of their sockets, one for each axis: made-tables.ts
+  def(FILLED, "linear", "number", T.blocks.op_filled, [value("VALUE")], { mutator: "la_axes" }),
+  def(TABULATE, "linear", "number", T.blocks.op_tabulate, [value("EACH")], { mutator: "la_axes" }),
+  def(RANDOM_TABLE, "linear", "number", T.blocks.op_randomtable, [choice("FN", [[T.menu.rand, "rand"], [T.menu.randn, "randn"]])], { mutator: "la_axes" }),
+  def(AT, "linear", "number", T.blocks.op_at, [value("A")], { mutator: "la_indices" }),
+  def(WITH, "linear", "number", T.blocks.op_with, [value("A")], { mutator: "la_indices" }),
   def("game_seed", "information", "do", T.blocks.game_seed, [value("A")]),
   def("game_unseed", "information", "do", T.blocks.game_unseed),
   def("op_seed", "information", "number", T.blocks.op_seed),
@@ -516,6 +523,7 @@ export function defineBlocks(): void {
   registerSumBlocks();
   registerFormulaBlocks();
   registerTableBlocks();
+  registerMadeTables();
   registerFnNames();
   registerCurveBlocks();
   registerProcedureBlocks();

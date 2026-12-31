@@ -22,7 +22,7 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "lifecycle", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
-  arithmetic: "science", functions: "science", higher: "science", probability: "science", nature: "science", graphics: "science", information: "science",
+  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", graphics: "science", information: "science",
   learning: "science", signals: "science", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
@@ -145,8 +145,12 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "higher", contents: [
       heading(S.calculus), b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
       b("op_integral", { FROM: n(0), TO: n(1), EACH: n(1) }), b("op_derivative", { AT: n(1), EACH: n(1) }), b("op_solve", { AT: n(1), EACH: n(0) }), soon("table"), soon("sequence"),
-      heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), soon("vector"), soon("matrix"),
       heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }),
+    ] },
+    { key: "linear", contents: [
+      heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"),
+      heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"),
+      heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), soon("vector"), soon("matrix"),
       heading(S.tensors), soon("tensors"),
     ] },
     { key: "probability", contents: [

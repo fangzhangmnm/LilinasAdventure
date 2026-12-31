@@ -379,6 +379,26 @@ body.scripts #code { grid-row: 1; }
 .value-place.on { border-color: #1971c2; box-shadow: 0 0 0 1px #1971c2; }
 .value-said { margin: 0 0 10px; overflow-wrap: anywhere; }
 .value-row { display: flex; gap: 8px; justify-content: flex-end; }
+.value-looks { display: flex; gap: 6px; margin-top: 8px; }
+.value-looks .btn.on, .view-roles .btn.on { background: #e7f1fb; border-color: #1971c2; color: #14548f; }
+.value-turn { min-width: 44px; }
+.value-turn:first-of-type { margin-left: auto; }
+.value-picture { margin: 10px 0; }
+.value-dots { position: relative; border: 1px solid var(--line); touch-action: pan-y; cursor: crosshair; box-sizing: content-box; }
+.value-dots canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.value-mark { position: absolute; box-sizing: border-box; border: 2px solid #111; outline: 1.5px solid #fff; pointer-events: none; }
+.value-scale { margin: 6px 0 0; color: #6b7180; font-size: 13px; }
+/* which part of many numbers is seen: view-bar.ts. The columns stay where they are, whatever is picked */
+.view-bar { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px 10px; align-items: center; margin-top: 10px; }
+.view-axis { font-weight: 600; white-space: nowrap; }
+.view-long { color: #6b7180; font-size: 13px; white-space: nowrap; }
+.view-roles, .view-step { display: flex; gap: 4px; }
+.view-step { justify-self: end; }
+.view-roles .btn, .view-step .btn { padding: 0 10px; min-height: 36px; }
+.view-at { min-width: 56px; font-variant-numeric: tabular-nums; }
+.axes-window .view-bar { margin-top: 0; }
+.view-filled { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; max-height: 30vh; overflow: auto; }
+.view-filled .btn { padding: 0 10px; min-height: 34px; font-variant-numeric: tabular-nums; }
 #fatal { position: fixed; z-index: 200; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); background: #b3261e; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
 .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: #fff; stroke: #d9d5c8; }
 .blocklyFlyoutButton .blocklyText { fill: var(--ink) !important; }
@@ -485,6 +505,8 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-paper > .la-blank > .blocklyText { fill-opacity: .55; }
 rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3px; pointer-events: none; }
 .la-over-table { opacity: .6; }
+.la-picture { image-rendering: pixelated; cursor: crosshair; }
+.la-picked { fill: none; stroke: #111; stroke-width: 2px; paint-order: stroke; outline: 1.5px solid #fff; pointer-events: none; }
 .la-copy { cursor: copy; }
 .la-copy-face { fill: #fff; stroke: #ffd43b; stroke-width: 2.5px; }
 .la-copy-line { fill: none; stroke: #4a4f5c; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }

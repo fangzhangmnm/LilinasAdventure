@@ -45,6 +45,8 @@ const PICTURES: Record<Stand, Draw> = {
   functions: (c) => `<rect x="-9" y="-9" width="18" height="18" rx="4" fill="#fff"/><path d="M-5.6 -6V5.6H6" ${cut(c, 1.4)}/><path d="M-3.4 3C-1 3 -.6 -4 1.4 -4S3.4 1 5.8 -1.6" ${cut(c, 1.8)}/>`,
   // an integral
   higher: () => `<path d="M5.4 -6.8Q4.6 -9 2.4 -8.6Q.4 -8.2 0 -4.6L0 4.6Q-.4 8.2 -2.4 8.6Q-4.6 9 -5.4 6.8" ${fat(3)}/><circle cx="5.4" cy="-6.4" r="1.9" fill="#fff"/><circle cx="-5.4" cy="6.4" r="1.9" fill="#fff"/>`,
+  // a matrix of two by two, with the diagonal in it
+  linear: () => `<path d="M-5.2 -8.8H-8.6V8.8H-5.2M5.2 -8.8H8.6V8.8H5.2" ${fat(2.4)}/><circle cx="-3" cy="-3.6" r="2.3" fill="#fff"/><circle cx="3" cy="3.6" r="2.3" fill="#fff"/><circle cx="3" cy="-3.6" r="1.1" fill="#fff"/><circle cx="-3" cy="3.6" r="1.1" fill="#fff"/>`,
   // a die
   probability: (c) => `<rect x="-8.2" y="-8.2" width="16.4" height="16.4" rx="4.4" fill="#fff" transform="rotate(-10)"/><g fill="${c}" transform="rotate(-10)"><circle cx="-4" cy="-4" r="1.6"/><circle cx="4" cy="-4" r="1.6"/><circle r="1.6"/><circle cx="-4" cy="4" r="1.6"/><circle cx="4" cy="4" r="1.6"/></g>`,
   // a flask that bubbles

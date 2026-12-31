@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { complex, flat, fromFlat, isEqual, nested, revived, shapeOf } from "../src/tensor/index.ts";
-import { cellsFor } from "../src/value-panel.ts";
+import { takenFrom } from "../src/value-panel.ts";
 import { elementText, glance, readComplex, readRows, textOf, typedElement } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
 import { oneScene } from "./one-scene.mjs";
@@ -150,9 +150,9 @@ test("what a table in the file has to be", () => {
   const t = table([2, 2], { C0_0: op("op_add", n(1), n(2)), C0_1: "-i" });
   assert.deepEqual(again(file([t])).sprites[0].scripts.blocks[1], JSON.parse(JSON.stringify(t)));
   const refuse = (why, blocks, value) => assert.throws(() => again(file(blocks, value)), why);
-  refuse(/shape/, [table([2, 17], {})]);
+  refuse(/shape/, [table([2 ** 13, 2 ** 13], {})]);
   refuse(/shape/, [table([0], {})]);
-  refuse(/shape/, [table([2, 2, 2], {})]);
+  refuse(/shape/, [table(Array(9).fill(1), {})]);
   refuse(/shape/, [block("op_table")]);
   refuse(/no place/, [table([2, 2], { C2_0: 1 })]);
   const raw = (value) => { const p = JSON.parse(writeProject(file([]))); p.variables[0].value = value; return () => parseProject(JSON.stringify(p), null); };
@@ -172,9 +172,9 @@ test("rows of numbers as others write them, and the first thing that is none", (
 });
 
 test("the values by themselves: as they would be typed, all the digits, and complex though there is no i to see", () => {
-  const cells = (v) => { const got = cellsFor(v); return got && Object.fromEntries(got); };
+  const cells = (v) => { const got = takenFrom(v); return got && Object.fromEntries(got.cells); };
   assert.deepEqual(cells(nested([[1, 0.1], [0, -3]])), { C0_0: 1, C0_1: 0.1, C1_0: 0, C1_1: -3 });
   assert.deepEqual(cells(nested([complex(0, -1), complex(2, 0)])), { C0: "-i", C1: 2 });
   assert.deepEqual(cells(nested([complex(1, 0), complex(0, 0)])), { C0: "1+0i", C1: 0 });
-  assert.equal(cells(nested([1, NaN])), null, "there is no typing that"); assert.equal(cells(nested(Array(17).fill(0))), null, "longer than a table is");
+  assert.equal(cells(nested([1, NaN])), null, "there is no typing that");
 });

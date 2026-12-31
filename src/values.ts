@@ -63,6 +63,9 @@ export function readComplex(typed: string): { text: string; value: Complex<numbe
 /** What somebody typed where only a number goes, as the block keeps it: a fraction and a complex number stay as they were typed. Null when it is none. */
 export const typedNumber = (typed: string): number | string | null => { const kept = readFraction(typed) ?? readComplex(typed), n = kept ? null : readNumber(typed); return kept ? kept.text : n !== null && Number.isFinite(n) ? n : null; };
 
+/** What a block with a number typed into it is worth. */
+export const writtenNumber = (kept: unknown): Scalar => (typeof kept === "number" ? kept : (readFraction(String(kept)) ?? readComplex(String(kept)))?.value ?? (Number(kept) || 0));
+
 const LITERAL = /^\s*-?(?:(?:0|[1-9]\d*)(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
     not come through here. */

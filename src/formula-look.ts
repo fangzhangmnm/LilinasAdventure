@@ -6,9 +6,9 @@
 // created 2026-12-30 by Claude Code
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, row } from "./boxes.ts";
-import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SIGN, SMALL, SUM, WORD } from "./formula-rules.ts";
-import { FORMULA, TABLE } from "./project.ts";
-import { PRINT, type Table, gridOf } from "./table-look.ts";
+import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
+import { AXIS_NAME, FILLED, FORMULA, INDEX_AT, RANDOM_TABLE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { type Table, tableOnPaper } from "./table-look.ts";
 
 const Types = Blockly.blockRendering.Types;
 
@@ -31,7 +31,7 @@ function within(b: Blockly.Block): number {
   for (let q: Blockly.Block | null = b; q && !at; ) {
     if (q.type === FORMULA) { at = IN; break; }
     const up: Blockly.Block | null = q.outputConnection?.targetBlock() ?? null, input = up?.getInputWithBlock(q)?.name;
-    if (up && input && SMALL[up.type]?.includes(input)) small = SCRIPT;
+    if (up && input && isSmall(up.type, input)) small = SCRIPT;
     q = up;
   }
   const parent = at ? b.outputConnection?.targetBlock() : null;
@@ -115,7 +115,7 @@ class Parts {
         if (!i.connectedBlock) { i.width = 26; i.height = LINE[small ? 1 : 0]; }
         this.inputs.set(i.input.name, i); this.order.push(i);
       } else if (Types.isField(e)) {
-        const f = (e as Word).field, size = fit(f, small || f.name === "INDEX" && under);
+        const f = (e as Word).field, size = fit(f, small || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE);
         if (size) { e.width = size.width; e.height = size.height; }
         this.signs.silent.add(f); if (f.name) this.words.set(f.name, e as Word); this.order.push(e as Word); }
     }
@@ -135,7 +135,9 @@ class Parts {
   value(name: string): Blockly.Block | null { return this.inputs.get(name)!.connectedBlock; }
   text(text: string, small = this.small): Box { const h = LINE[small ? 1 : 0] / 2; return { w: wide(text, small) + PAD, up: h, down: h, put: (x, axis) => { this.signs.letters.push({ text, x: x + PAD / 2, y: axis, small }); } }; }
   /** Its rows and columns, each empty place saying what it counts as. */
-  table(b: Table, info: Info): Box { return gridOf(b, info.inputRows.flatMap((r) => r.elements), this.signs, this.small ? { ...PRINT, h: LINE[1], column: 7 } : PRINT, boxOf); }
+  table(b: Table, info: Info): Box { return tableOnPaper(b, info.inputRows.flatMap((r) => r.elements), this.signs, this.small, LINE[1], boxOf); }
+  /** Those whose name begins like this, in order, with a sign between them. */
+  list(lead: string, sign: string, of: (name: string) => Box = (name) => this.in(name)): Box { return row(...[...this.inputs.keys()].filter((q) => q.startsWith(lead)).flatMap((q, i) => [...(i ? [this.text(sign)] : []), of(q)])); }
   letter(name: string): string { return this.words.get(name)!.field.getText(); }
 }
 /** With room on both sides of it. */
@@ -184,7 +186,7 @@ const series = (sign: string, w: number) => (p: Parts): Box => row(limits(p.know
 /** Whether one can see that this is no single number. What is in a variable one cannot. */
 function many(b: Blockly.Block | null): boolean {
   if (!b) return false;
-  if (b.type === TABLE || b.type === "op_matmul" || b.type === "op_cross") return true;
+  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross"].includes(b.type)) return true;
   return /^op_(add|subtract|multiply|divide|negate)$/.test(b.type) && b.getChildren(false).some(many);
 }
 /** Whether a product can go without a sign here: what is at this end of a value does not run into what stands next to it. Two numbers do, a name of several letters does. */
@@ -218,6 +220,13 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, p.sign(10, up, down, end(1))); },
   op_cross: (p) => row(p.in("A"), p.known(spaced(p.text("×")), 3), p.in("B")),
   op_cross2: (p) => row(p.in("A"), p.known(spaced(row(p.text("×"), lowered(p.text("2", true), 8))), 3), p.in("B")),
+  // one place: M[i, j], as in Julia; and a copy with something else there
+  op_at: (p) => row(p.in("A"), p.text("["), p.list(INDEX_AT, ","), p.text("]")),
+  op_with: (p) => row(p.in("A"), p.text("["), p.list(INDEX_AT, ","), p.text("]"), spaced(p.text("←")), p.in("VALUE")),
+  // tables that are worked out: what is in every place, and lower how long the axes are
+  op_filled: (p) => under(squared(p, p.in("VALUE")), p.list(SIZE, "×", (q) => p.in(q))),
+  op_randomtable: (p) => under(p.word("FN"), p.list(SIZE, "×")),
+  op_tabulate: (p) => under(squared(p, p.in("EACH")), p.list(SIZE, ",", (q) => row(p.word(AXIS_NAME + q.slice(SIZE.length)), p.text("<", true), p.in(q)))),
   op_floor: (p) => between(p, p.in("A"), true, false),
   op_ceil: (p) => between(p, p.in("A"), false, true),
   op_log: (p) => { const base = p.in("A"); return row(p.known(p.text("log")), closer(lowered(base, base.up - 1), 2), p.in("B")); },
@@ -225,6 +234,13 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_integral: (p) => row(upAndDown(p.known(p.sign(20, 28, 28, INTEGRAL)), p.in("TO"), p.in("FROM")), p.in("EACH"), p.text("d"), p.word("INDEX")),
   op_derivative: (p) => { const at = p.in("AT"), each = p.in("EACH"), h = Math.max(24, each.up), low = Math.max(24, each.down); return row(over(p, p.text("d"), row(p.text("d"), p.word("INDEX"))), each, p.sign(4, h, low, `m 2 ${-h} v ${h + low}`), lowered(row(p.text(`${p.letter("INDEX")} =`.trim(), true), at), Math.max(at.up, 10))); },
 };
+/** Between two square brackets. */
+function squared(p: Parts, b: Box): Box {
+  const w = b.w + 14, up = Math.max(12, b.up), down = Math.max(12, b.down), side = (x: number, axis: number, turn: number): string => `M ${x + turn} ${axis - up} h ${-turn} v ${up + down} h ${turn}`;
+  return { w, up: up + 1, down: down + 1, put: (x, axis) => { b.put(x + 7, axis); p.line(side(x + 3, axis, 4)); p.line(side(x + w - 3, axis, -4)); } };
+}
+/** Lower, at its right. */
+const under = (b: Box, low: Box): Box => row(b, lowered(low, Math.max(6, b.down)));
 /** Round ones, as high as it is. */
 function brackets(p: Parts, b: Box): Box {
   const w = b.w + 14, bend = 5, side = (x: number, axis: number, to: number): string => `M ${x} ${axis - b.up + 2} q ${to * bend * 1.6} ${(b.up + b.down - 4) / 2} 0 ${b.up + b.down - 4}`;

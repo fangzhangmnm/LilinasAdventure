@@ -45,8 +45,9 @@ import { nameOfBlock } from "./swap-field.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
+import { isSame } from "./tensor/index.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { glance, hasAxes, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type Many, glance, hasAxes, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -269,7 +270,9 @@ boards.rename = async (id) => {
   if (by) { sayTaken(by); return null; }
   return name;
 };
-const takeValues: Shown["take"] = (shape, cells) => editor.put(tableState(shape, cells));
+/** Still the same, to the last digit. */
+const isHeld = (now: Variable["value"], then: Many): boolean => isMany(now) && isSame(now, then);
+const takeValues: Shown["take"] = ({ shape, cells, fill }) => editor.put(tableState(shape, cells, fill));
 /** What is typed goes to the one that was looked at when the value was tapped, as "set" would put it there, and to nobody else: not when that one is gone by then. */
 boards.edit = (id) => void (async () => {
   const v = variables.get(id), one = watched, here = variables;
@@ -285,7 +288,7 @@ boards.edit = (id) => void (async () => {
   const held = valueOf(v);
   if (isMany(held) && hasAxes(held)) { // looked at, and not typed; over the stage, clear of the scripts
     const { left, top } = $("stage").getBoundingClientRect(), over = new DOMRect(left, top, 0, 0);
-    showValue({ value: held, says: (time) => T.resultHeld(v.name, time), still: () => variables.get(id) === v && textOf(valueOf(v)) === textOf(held), source: (q) => editor.showWritten({ variable: id }, q), take: takeValues }, over);
+    showValue({ value: held, says: (time) => T.resultHeld(v.name, time), still: () => variables.get(id) === v && isHeld(valueOf(v), held), source: (q) => editor.showWritten({ variable: id }, q), take: takeValues }, over);
     return;
   }
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
