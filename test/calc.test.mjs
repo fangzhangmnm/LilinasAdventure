@@ -48,7 +48,7 @@ test("a sum feeds a template, and follows the variable", () => {
 });
 test("what is no number counts as 0, the script goes on, and it is said once", () => {
   const bad = op("abs", ["abc"]);
-  const vm = make([{ ...block("event_flag"), next: { block: block("control_forever", { DO: block("motion_changex", { DX: op("add", [bad, 1]) }) }) } }]);
+  const vm = make([{ ...block("event_onstage"), next: { block: block("control_forever", { DO: block("motion_changex", { DX: op("add", [bad, 1]) }) }) } }]);
   vm.greenFlag(); for (let i = 0; i < 5; i++) vm.tick();
   assert.equal(vm.sprite("A").x, 5); assert.equal(vm.running, true);
   assert.equal(vm.said.length, 1); assert.equal(vm.said[0].where, bad.id); assert.match(vm.said[0].text, /接到的是文字“abc”/);
@@ -138,7 +138,7 @@ test("a number typed as a fraction", () => {
   for (const bad of ["1/0", "1/", "/2", "1/2/3", "1/-2", "a/b", "1"]) assert.equal(readFraction(bad), null, bad);
 });
 test("a number or a fraction typed where numbers and words both fit is a number; words stay words", () => {
-  const set = (v) => { const vm = make([{ ...block("event_flag"), next: { block: block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: v }) } }]); vm.greenFlag(); vm.tick(); return vm.report("A", gold()); };
+  const set = (v) => { const vm = make([{ ...block("event_onstage"), next: { block: block("data_setcell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: v }) } }]); vm.greenFlag(); vm.tick(); return vm.report("A", gold()); };
   assert.equal(set("7/7"), 1); assert.equal(set("-1/10"), -0.1); assert.equal(set("0/5"), 0);
   assert.equal(set("3"), 3); assert.equal(set("-.5e3"), -500); for (const w of ["007", "0x10", "1e999", "Infinity", "NaN", "true", "3 只", "1.", ""]) assert.equal(set(w), w); assert.equal(set(block("op_join", { A: "3", B: "" })), "3"); assert.equal(set("1/0"), "1/0"); assert.equal(set(block("op_join", { A: "7/", B: "7" })), "7/7");
   const vm = make();

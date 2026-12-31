@@ -21,7 +21,7 @@ const key = (id, lines) => b(id, "control_if", { COND: { block: b(`${id}k`, "sen
 /** What is in a mouth, to the right of its head. */
 const beside = (lines) => { const top = stack(lines); top.extraState = { sameLine: true }; return { block: top }; };
 const cond = (id) => ({ block: b(`${id}k`, "sensing_key", {}, { KEY: "a" }) });
-const either = (id, yes, no) => b(id, "control_ifelse", { COND: cond(id), ...(yes ? { DO: yes } : {}), ...(no ? { ELSE: no } : {}) });
+const either = (id, yes, no) => ({ ...b(id, "control_if", { COND: cond(id), ...(yes ? { DO: yes } : {}), ...(no ? { ELSE: no } : {}) }), extraState: { default: true } });
 /** Each inner list is one line. */
 function stack(lines) {
   const all = lines.flatMap((l) => l.map((q, i) => { if (i) q.extraState = { sameLine: true }; return q; }));
@@ -81,7 +81,7 @@ try {
 
   // ---- laid out from a file ----
   await load(
-    [40, 40, [[b("hat", "event_flag"), show("h2")],
+    [40, 40, [[b("hat", "event_onstage"), show("h2")],
       [move("a"), face("a2")], [b("i", "control_if", { COND: cond("i"), DO: beside([[move("i1"), face("i2"), show("i3")]]) })],
       [move("d"), face("e")], [loop("l", [[key("m", [[show("m1"), show("m2")]])], [b("p", "control_repeat", { TIMES: num(3), DO: beside([[move("p1"), show("p2")]]) })], [show("m3")]])],
       [show("z"), stop("x")]]],

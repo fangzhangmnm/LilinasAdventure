@@ -11,7 +11,7 @@ let made = 0;
 const num = (NUM) => block("la_number", {}, { NUM }), typed = (TEXT) => block(BIRTH_VALUE, {}, { TEXT }), text = (TEXT) => block("la_text", {}, { TEXT });
 const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? num(v) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
-const onstage = (...bs) => stack(block("event_onstage"), ...bs), flag = (...bs) => stack(block("event_flag"), ...bs), born = (...bs) => stack(block("control_startasclone"), ...bs);
+const onstage = (...bs) => stack(block("event_onstage"), ...bs);
 const VAR = (id) => ({ VAR: { id } }), get = (id) => block("data_get", {}, VAR(id)), set = (id, VALUE) => block("data_setcell", { CELL: get(id), VALUE }), add = (id, VALUE) => block("data_changecell", { CELL: get(id), VALUE });
 const give = (values) => Object.fromEntries(Object.entries(values).map(([id, v]) => [GIVE + id, v]));
 const clone = (TARGET, values = {}) => block("control_clone", give(values), { TARGET });
@@ -38,12 +38,6 @@ test("when I come on stage: from the beginning, called on, called on again, and 
   vm.greenFlag(); run(vm); assert.equal(value(vm, "n"), 223);
   const spawn = make([sprite("A", [onstage(add("n", 1))]), sprite("B", [onstage(wait(0.1), clone("A"))])], [shared("n")]);
   spawn.greenFlag(); run(spawn, 2); assert.equal(value(spawn, "n"), 1); run(spawn, 5); assert.equal(value(spawn, "n"), 2, "only the new one, not the original once more");
-});
-
-test("the two hats from before mean what they did, next to the new one and without it", () => {
-  const vm = make([sprite("A", [flag(add("n", 1), clone("_self_")), born(add("n", 10)), onstage(add("n", 100))])], [shared("n")]);
-  vm.greenFlag(); run(vm, 5); assert.deepEqual([value(vm, "n"), clones(vm, "A").length], [211, 1], "making oneself under the flag does not go on for ever");
-  vm.comeOn("A"); run(vm, 5); assert.equal(value(vm, "n"), 422);
 });
 
 test("what is given is there before any script of the new one, for all three blocks; the rest is as the original has it now", () => {

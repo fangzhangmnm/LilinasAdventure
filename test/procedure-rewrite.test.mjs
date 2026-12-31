@@ -11,6 +11,7 @@ import { oneScene } from "./one-scene.mjs";
 
 const shadow = (v) => ({ shadow: typeof v === "number" ? { type: "la_number", fields: { NUM: v } } : { type: "la_text", fields: { TEXT: v } } });
 const b = (type, inputs = {}, fields = {}, extraState) => paced({ type, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === "object" ? ("block" in v ? v : { block: v }) : shadow(v)])) });
+const IFELSE = (inputs) => b("control_if", inputs, {}, { default: true });
 const over = (block, v) => ({ block, ...shadow(v) }); // a block in a socket with something typed behind it
 const stack = (...q) => { for (let i = q.length - 2; i >= 0; i--) q[i].next = { block: q[i + 1] }; return q[0]; };
 const V = { VAR: { id: "v1" } }, get = () => b("data_get", {}, V), set = (VALUE) => b("data_setcell", { CELL: get(), VALUE });
@@ -37,8 +38,8 @@ function run(blocks, ticks = 5) {
 /** The same script, with the call and with the blocks in its place. */
 function same(body, args, p = P) {
   const c = call("p", args), out = inline(body, p, c, fresh, false);
-  const before = run([stack(b("event_flag"), structuredClone(c), dx(1000)), def(p, body)]);
-  assert.deepEqual(run([out.body ? stack(b("event_flag"), ...(() => { const all = []; for (let q = out.body; q; q = q.next?.block) all.push(q); return all; })(), dx(1000)) : stack(b("event_flag"), dx(1000))]), before);
+  const before = run([stack(b("event_onstage"), structuredClone(c), dx(1000)), def(p, body)]);
+  assert.deepEqual(run([out.body ? stack(b("event_onstage"), ...(() => { const all = []; for (let q = out.body; q; q = q.next?.block) all.push(q); return all; })(), dx(1000)) : stack(b("event_onstage"), dx(1000))]), before);
   return out;
 }
 
@@ -47,14 +48,14 @@ test("blocks become a custom block: the same runs, frame by frame", () => {
   const { procedure, from } = draftOf(body(), undefined, "走");
   const { definition, call: c } = extract(body(), procedure, from);
   assert.deepEqual(procedure.parts, [{ text: "走" }]);
-  assert.deepEqual(run([stack(b("event_flag"), c, dx(9)), definition]), run([stack(b("event_flag"), body(), ...[]), ].map((q) => { let e = q; while (e.next) e = e.next.block; e.next = { block: dx(9) }; return q; })));
+  assert.deepEqual(run([stack(b("event_onstage"), c, dx(9)), definition]), run([stack(b("event_onstage"), body(), ...[]), ].map((q) => { let e = q; while (e.next) e = e.next.block; e.next = { block: dx(9) }; return q; })));
 });
 
 test("out of a definition, the parameters that are used come along under ids of their own; one taken off is not handed on", () => {
   const body = dy(over(piece("a"), 10)), draft = draftOf(body, P, "x"), [, q] = draft.procedure.parts;
   assert.equal(draft.procedure.parts.length, 2); assert.equal(q.name, "高"); assert.notEqual(q.param, "a");
   const { definition, call: c } = extract(body, draft.procedure, draft.from);
-  assert.deepEqual(run([stack(b("event_flag"), call("p", { a: 7 })), def(P, c), definition]).at(-1), [0, 7, 0]);
+  assert.deepEqual(run([stack(b("event_onstage"), call("p", { a: 7 })), def(P, c), definition]).at(-1), [0, 7, 0]);
   assert.equal(body.inputs.DY.block.extraState.param, "a", "what it was made from is not touched");
   const less = extract(body, { ...draft.procedure, parts: [{ text: "x" }] }, draft.from);
   assert.deepEqual(less.call.inputs, {});
@@ -63,7 +64,7 @@ test("out of a definition, the parameters that are used come along under ids of 
 test("blocks become a message to oneself: they run in the same frame, after what the script goes on with", () => {
   const { hat, send } = toMessage(stack(dx(3), dy(2)), "m1");
   assert.deepEqual([hat.type, hat.fields.MESSAGE, send.type, send.inputs.MESSAGE.shadow.fields.MESSAGE], ["event_received", "m1", "event_broadcastself", "m1"]);
-  assert.deepEqual(run([stack(b("event_flag"), send, dx(9)), hat])[0], run([stack(b("event_flag"), dx(9), dx(3), dy(2))])[0]);
+  assert.deepEqual(run([stack(b("event_onstage"), send, dx(9)), hat])[0], run([stack(b("event_onstage"), dx(9), dx(3), dy(2))])[0]);
 });
 
 test("a parameter gives way to what was typed or put in the call", () => {
@@ -78,7 +79,7 @@ test("a parameter gives way to what was typed or put in the call", () => {
 });
 
 test("true and false: what was put in, or nothing", () => {
-  const body = () => b("control_ifelse", { COND: { block: flagPiece("c") }, DO: { block: dy(1) }, ELSE: { block: dy(2) } });
+  const body = () => IFELSE({ COND: { block: flagPiece("c") }, DO: { block: dy(1) }, ELSE: { block: dy(2) } });
   assert.deepEqual("COND" in same(body(), {}).body.inputs, false);
   same(body(), { c: b("op_gt", { A: 2, B: 1 }) });
   same(set(over(flagPiece("c"), "typed behind it")), {});
@@ -109,8 +110,8 @@ test("there and back is what it was", () => {
 
 // ---- run and exit ----
 
-const tail = (id, args) => ({ ...call(id, args), type: "procedures_tailcall" }), when = (...q) => b("control_ifelse", { COND: { block: b("op_not") }, DO: { block: stack(...q) } });
-const around = (...q) => [stack(b("event_flag"), call("o"), dx(1000)), def({ id: "o", parts: [{ text: "o" }] }, stack(...q))];
+const tail = (id, args) => ({ ...call(id, args), type: "procedures_tailcall" }), when = (...q) => IFELSE({ COND: { block: b("op_not") }, DO: { block: stack(...q) } });
+const around = (...q) => [stack(b("event_onstage"), call("o"), dx(1000)), def({ id: "o", parts: [{ text: "o" }] }, stack(...q))];
 const types = (first) => { const all = []; for (let q = first; q; q = q.next?.block) all.push(q.type); return all; };
 
 test("blocks that end in an exit become a custom block that is run with \"and exit\": nothing is different", () => {
@@ -149,7 +150,7 @@ test("taken apart: \"run and exit\" leaves an exit behind when something would r
 const make = (parts, given, ...body) => ({ type: "procedures_do", extraState: { parts }, inputs: { ...Object.fromEntries(Object.entries(b("", given).inputs).map(([k, v]) => [`ARG_${k}`, v])), ...(body.length ? { DO: { block: stack(...body) } } : {}) } });
 const HIGH = { param: "h", name: "高", kind: "value" }, FAST = { param: "f", name: "快", kind: "boolean" };
 /** In a custom block that has a parameter of its own, inside an if, with more after it. */
-const place = (...q) => [stack(b("event_flag"), set(3), call("o", { a: 4 }), dx(1000)), def({ ...P, id: "o" }, stack(when(...q), dx(50)))];
+const place = (...q) => [stack(b("event_onstage"), set(3), call("o", { a: 4 }), dx(1000)), def({ ...P, id: "o" }, stack(when(...q), dx(50)))];
 const bodies = {
   steps: () => stack(dy(over(piece("h"), 0)), b("control_repeat", { TIMES: 2, DO: { block: dx(over(piece("a"), 0)) } }), set(9), dy(over(piece("h"), 0))),
   leaves: () => stack(dy(over(piece("h"), 0)), stop()),
@@ -179,7 +180,7 @@ test("do: from the blocks and back; into a custom block, a message and out of a 
   }
   // under the hat it is still a "do" when it has something to know
   const { hat, send: go } = send(fromDo(make([{ text: "走" }, HIGH], { h: 7 }, dy(over(piece("h"), 0)))), "m1");
-  assert.deepEqual([types(hat), run([stack(b("event_flag"), go), hat])[0]], [["event_received", "procedures_do"], [0, 7, 0]]);
+  assert.deepEqual([types(hat), run([stack(b("event_onstage"), go), hat])[0]], [["event_received", "procedures_do"], [0, 7, 0]]);
   assert.deepEqual(types(send(fromDo(make([{ text: "走" }], {}, dy(1))), "m1").hat), ["event_received", "motion_changey"]);
 });
 
@@ -203,9 +204,9 @@ test("do: a copy knows its names by itself; a file with a broken one is refused"
 
 test("in something that can be interrupted: what ends in an exit can still be interrupted as a custom block, and after it is taken apart", () => {
   const until = (...q) => b("control_interruptible", { DO: { block: stack(...q) } }, { MESSAGE: "hit" }), wait = (SECS) => b("control_wait", { SECS });
-  const hit = (SECS) => stack(b("event_flag"), wait(SECS), b("event_broadcastself", { MESSAGE: b("la_message", {}, { MESSAGE: "hit" }) }));
+  const hit = (SECS) => stack(b("event_onstage"), wait(SECS), b("event_broadcastself", { MESSAGE: b("la_message", {}, { MESSAGE: "hit" }) }));
   const parts = (first) => { const all = []; for (let q = first; q; q = q.next?.block) all.push(q); return all; };
-  const script = (first, secs, ...more) => run([stack(b("event_flag"), until(...parts(structuredClone(first))), dy(1)), hit(secs), ...more], 12);
+  const script = (first, secs, ...more) => run([stack(b("event_onstage"), until(...parts(structuredClone(first))), dy(1)), hit(secs), ...more], 12);
   const body = () => stack(dx(1), wait(0.1), dx(10), stop());
   const { procedure, from } = draftOf(body(), undefined, "x"), { definition, call: c } = toProcedure(fromBlocks(body()), procedure, from, true);
   assert.deepEqual(parts(c).map((q) => q.type), ["procedures_call", "control_stop"]);

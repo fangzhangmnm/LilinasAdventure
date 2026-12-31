@@ -1,4 +1,5 @@
 // The oscilloscope (scope.ts) and the blocks that remember (timed.ts). created 2026-12-30 by Claude Code
+import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -65,7 +66,7 @@ const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "v", value: 1, shown: true, spriteId: null }],
   costumes: [{ id: "c", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] }],
   ...oneScene({ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks: [{ type: "data_importboard", extraState: { cells: ["v"] } }, ...blocks] } }) });
-const make = (blocks = []) => { const vm = new Vm(project(blocks), new Map([["c", mask]])); vm.said = []; listen(vm, vm.said, (w) => w); return vm; };
+const make = (blocks = []) => { const vm = new Vm(withBorn(project(blocks)), new Map([["c", mask]])); vm.said = []; listen(vm, vm.said, (w) => w); return vm; };
 const ticks = (vm, n) => { for (let i = 0; i < n; i++) vm.tick(); };
 
 test("a step a frame, however often it is asked, and all the time that went by since", () => {
@@ -75,9 +76,9 @@ test("a step a frame, however often it is asked, and all the time that went by s
 });
 test("each clone remembers for itself, from when it was born", () => {
   const sum = timed("accumulate", { x: 30 }), vm = make([
-    { ...block("event_flag"), next: { block: block("control_forever", { DO: { ...block("motion_setx", { X: sum }) } }) } },
+    { ...block("event_onstage"), next: { block: block("control_forever", { DO: { ...block("motion_setx", { X: sum }) } }) } },
     { ...block("event_key", {}, { KEY: "a" }), next: { block: { ...block("control_clone", {}, { TARGET: "_self_" }) } } },
-    { ...block("control_startasclone"), next: { block: block("control_forever", { DO: { ...block("motion_setx", { X: sum }) } }) } },
+    { ...block("born"), next: { block: block("control_forever", { DO: { ...block("motion_setx", { X: sum }) } }) } },
   ]);
   vm.greenFlag(); ticks(vm, 11); vm.keyDown("a"); vm.keyUp("a"); ticks(vm, 6);
   const [clone, own] = [true, false].map((c) => vm.sprites.find((s) => s.id === "A" && s.clone === c)); near(own.x, 16); near(clone.x, 5);

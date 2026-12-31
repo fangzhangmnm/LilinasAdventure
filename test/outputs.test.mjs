@@ -1,4 +1,5 @@
 // Blocks that give several things at once (outputs.ts): a ray, and a decomposition that stands in for any block that only goes by its numbers. created 2026-12-31 by Claude Code
+import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -16,7 +17,7 @@ import { listen } from "./told.mjs";
 let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => paced({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
-const flag = (...bs) => stack(block("event_flag"), ...bs), op = (type, A, B) => block(type, { A, B });
+const flag = (...bs) => stack(block("event_onstage"), ...bs), op = (type, A, B) => block(type, { A, B });
 /** Its outputs go by `${name}.hit` and so on. */
 const ray = (name, LENGTH = 200, DIRECTION = 90) => block("sensing_raycast", { DIRECTION, LENGTH }, { TARGET: "any", THEIRS: "any" }, { outs: Object.fromEntries(["hit", "distance", "x", "y"].map((q) => [q, `${name}.${q}`])) });
 const out = (index) => block("op_index", {}, {}, { index });
@@ -28,7 +29,7 @@ const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 function make(a, b = []) {
   const sprite = (id, x, blocks) => ({ id, name: id, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x, y: 0, direction: 90, rotationStyle: "none", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
   const variable = (id, value = "") => ({ id, name: id, value, shown: false, spriteId: null });
-  const vm = new Vm({ ...oneScene(sprite("A", 0, a), sprite("B", 150, b)), variables: ["log", "p", "q", "r", "s"].map((id) => variable(id)), messages: [{ id: "go", name: "go" }], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", makeMask(32, 32, new Uint8Array(1024).fill(1), 3)]]));
+  const vm = new Vm(withBorn({ ...oneScene(sprite("A", 0, a), sprite("B", 150, b)), variables: ["log", "p", "q", "r", "s"].map((id) => variable(id)), messages: [{ id: "go", name: "go" }], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }), new Map([["c1", makeMask(32, 32, new Uint8Array(1024).fill(1), 3)]]));
   vm.heard = []; listen(vm, vm.heard); vm.clock = () => 0;
   vm.casted = 0; const cast = vm.cast.bind(vm); vm.cast = (...x) => { vm.casted++; return cast(...x); };
   return vm;
@@ -61,14 +62,14 @@ test("a branch that was not taken, a round before this one and a block that has 
   const early = make([flag(log(out("one.hit")), ray("one"))]); early.greenFlag(); early.tick(); assert.deepEqual(logged(early), ["0"]); assert.equal(early.casted, 1);
   // connected to another one while it runs: that one is not run for it
   const live = make([flag(ray("one"), wait(1), log(out("one.x")))]); live.greenFlag(); live.tick(); const scripts = [flag(ray("one"), wait(1), log(out("two.x")))]; scripts[0].id = live.programs.get("A").tops[0];
-  const ids = [...live.programs.get("A").nodes.keys()]; for (let b = scripts[0], i = 0; b; b = b.next?.block) { b.id = [...ids].filter((k) => ["event_flag", "sensing_raycast", "control_waitframes", "data_setcell"].includes(live.programs.get("A").nodes.get(k).type))[i++]; }
+  const ids = [...live.programs.get("A").nodes.keys()]; for (let b = scripts[0], i = 0; b; b = b.next?.block) { b.id = [...ids].filter((k) => ["event_onstage", "sensing_raycast", "control_waitframes", "data_setcell"].includes(live.programs.get("A").nodes.get(k).type))[i++]; }
   live.setScripts("A", scripts); run(live, 2); assert.deepEqual(logged(live), ["0"]); assert.equal(live.casted, 1);
 });
 test("two clones, two scripts and a custom block inside itself each keep their own", () => {
-  const vm = make([stack(block("control_startasclone"), ray("one"), wait(2), log(out("one.x"))), flag(block("control_clone", {}, { TARGET: "_self_" }), wait(1), block("motion_changex", { DX: 10 }), block("control_clone", {}, { TARGET: "_self_" }))], []);
+  const vm = make([stack(block("born"), ray("one"), wait(2), log(out("one.x"))), flag(block("control_clone", {}, { TARGET: "_self_" }), wait(1), block("motion_changex", { DX: 10 }), block("control_clone", {}, { TARGET: "_self_" }))], []);
   vm.greenFlag(); run(vm, 2); vm.sprite("B").x = 500; run(vm, 5);
   assert.equal(vm.casted, 2); assert.equal(logged(vm).length, 2);
-  const two = make([flag(ray("one"), wait(2), set("p", out("one.x"))), stack(block("event_flag"), wait(1), ray("one", 50), wait(2), set("q", out("one.x")))]);
+  const two = make([flag(ray("one"), wait(2), set("p", out("one.x"))), stack(block("event_onstage"), wait(1), ray("one", 50), wait(2), set("q", out("one.x")))]);
   two.greenFlag(); run(two, 5); near(of(two, "p"), 102); near(of(two, "q"), 50);
   // it casts at 90, calls itself once, which casts a shorter one, and then asks its own again
   const n = () => block("argument_reporter_string_number", {}, {}, { param: "n" }), call = (v) => block("procedures_call", { ARG_n: v }, {}, { procedure: "f" });
@@ -113,6 +114,20 @@ test("the decompositions, by the kernels there are: what comes out of one goes t
   const [none, , long] = made("linear_eigen", ["values", "vectors"], {}, A); assert.ok(Number.isNaN(none)); assert.equal(long.heard.length, 1); assert.match(long.heard[0], /行数和列数一样/);
   assert.match(made("linear_eigen", ["values", "vectors"], {}, 5)[2].heard[0], /接到的是 单个数/);
   assert.deepEqual(flat(made("linear_svd", ["u", "s", "vh"], {}, A)[1]).map(Math.round), [3, 1], "where the file says nothing, from the largest");
+});
+
+test("what a function gives one at a time, a block with outputs gives at once, and to the last bit the same", () => {
+  const made = (type, names, inputs, fields = {}) => { const vm = make([flag(block(type, inputs, fields, { outs: Object.fromEntries(names.map((q) => [q, `o.${q}`])) }), ...names.map((q, i) => set("pqrs"[i], out(`o.${q}`))))]); vm.greenFlag(); vm.tick(); return [names.map((_, i) => of(vm, "pqrs"[i])), vm]; };
+  const asked = (type, inputs, fields = {}) => make([]).report("A", block(type, inputs, fields)), four = ["distance", "direction", "dx", "dy"];
+  assert.deepEqual(made("sensing_offset", four, {}, { TARGET: "B" })[0], four.map((READ) => asked("motion_distance", {}, { TARGET: "B", READ })));
+  assert.deepEqual(made("sensing_offsetxy", four, { X: -7, Y: 3 })[0], four.map((READ) => asked("motion_distancexy", { X: -7, Y: 3 }, { READ })));
+  const [gone, lost] = made("sensing_offset", four, {}, { TARGET: "nobody" }); assert.ok(gone.every(Number.isNaN)); assert.equal(lost.heard.length, 1);
+  assert.deepEqual(made("math_topolar", ["r", "theta"], { A: -3, B: -4 })[0], [asked("op_fn2", { A: -3, B: -4 }, { FN: "hypot" }), asked("op_fn2", { A: -4, B: -3 }, { FN: "atan2" })]);
+  assert.deepEqual(["radians0", "degrees", "degrees0"].map((RANGE) => made("math_topolar", ["r", "theta"], { A: 0, B: -4 }, { RANGE })[0][1]), [1.5 * Math.PI, -90, 270]);
+  assert.deepEqual(made("math_frompolar", ["x", "y"], { A: 5, B: 1 })[0], ["x", "y"].map((FN) => asked("op_polar", { A: 5, B: 1 }, { FN }))); assert.deepEqual(made("math_frompolar", ["x", "y"], { A: 5, B: 90 }, { ANGLE: "degrees" })[0], [0, 5]);
+  const v = () => block("op_table", { C0: 3, C1: 4 }, {}, { shape: [2] }), [[unit, length]] = made("linear_unit", ["unit", "length"], { A: v() }); assert.equal(length, 5); assert.deepEqual(flat(unit), flat(asked("op_normalize", { A: v() }))); assert.equal(length, asked("op_norm", { A: v() }));
+  const [zero, says] = made("linear_unit", ["unit", "length"], { A: block("op_table", {}, {}, { shape: [2] }) }); assert.equal(zero[1], 0); assert.ok(flat(zero[0]).every(Number.isNaN)); assert.equal(says.heard.length, 1); assert.match(says.heard[0], /没有方向/);
+  assert.match(made("math_topolar", ["r", "theta"], { A: v(), B: 1 })[1].heard[0], /./);
 });
 
 test("the file: every output has an id of its own; the piece in a custom block that is made of the rest is a parameter", async () => {

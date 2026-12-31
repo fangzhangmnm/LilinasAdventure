@@ -1,4 +1,5 @@
 // Scenes: who takes part, coming on stage and going off, and changing from one scene to another. created 2026-12-27 by Claude Code
+import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -13,8 +14,8 @@ import { listen } from "./told.mjs";
 let made = 0;
 const block = (type, inputs = {}, fields = {}) => paced({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
-const flag = (...bs) => stack(block("event_flag"), ...bs), received = (...bs) => stack(block("event_received", {}, { MESSAGE: "m1" }), ...bs);
-const key = (...bs) => stack(block("event_key", {}, { KEY: "a" }), ...bs), click = (...bs) => stack(block("event_click"), ...bs), born = (...bs) => stack(block("control_startasclone"), ...bs);
+const flag = (...bs) => stack(block("event_onstage"), ...bs), received = (...bs) => stack(block("event_received", {}, { MESSAGE: "m1" }), ...bs);
+const key = (...bs) => stack(block("event_key", {}, { KEY: "a" }), ...bs), click = (...bs) => stack(block("event_click"), ...bs), born = (...bs) => stack(block("born"), ...bs);
 const dx = (DX) => block("motion_changex", { DX }), dy = (DY) => block("motion_changey", { DY }), wait = (SECS) => block("control_wait", { SECS });
 const forever = (...bs) => block("control_forever", { DO: stack(...bs) }), clone = (TARGET) => block("control_clone", {}, { TARGET });
 const enter = (TARGET) => block("scene_enter", {}, { TARGET }), leave = (TARGET) => block("scene_leave", {}, { TARGET }), change = (TARGET) => block("scene_switch", {}, { TARGET });
@@ -34,7 +35,7 @@ function make(cast, variables = [], first = null) {
   const sprites = cast.some((s) => s.parentId === "O") ? [...cast, scene("O")] : [...cast].sort((a, b) => (b.id === first) - (a.id === first));
   const voices = [];
   const speaker = { play: () => { const v = { done: false, set() {}, stop() { v.done = true; } }; voices.push(v); return v; } };
-  const vm = new Vm({ sprites, variables, messages: [{ id: "m1", name: "开始" }], messagesShown: true, sounds: [{ id: "s1", name: "啵", data: "" }], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]), () => 0.5, speaker);
+  const vm = new Vm(withBorn({ sprites, variables, messages: [{ id: "m1", name: "开始" }], messagesShown: true, sounds: [{ id: "s1", name: "啵", data: "" }], framesPerSecond: 30, beatsPerMinute: 120 }), new Map([["c1", mask]]), () => 0.5, speaker);
   vm.voices = voices; vm.told = []; listen(vm, vm.told);
   return vm;
 }

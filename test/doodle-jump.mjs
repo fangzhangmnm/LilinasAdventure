@@ -1,5 +1,5 @@
 // Doodle Jump, put together from the app's own blocks: proof that the blocks are enough. The well-trodden Scratch way:
-// gravity on a speed variable, platforms as clones, a camera that only goes up. It keeps the two hats that are no longer in the palette, the flag and "when I start as a clone": projects that have them run as they did. created 2026-12-25 by Claude Code
+// gravity on a speed variable, platforms as clones, a camera that only goes up. A platform tells its clones apart from itself by a variable that whoever makes one gives a value to. created 2026-12-25 by Claude Code
 // `node test/doodle-jump.mjs > jump.json` writes it as a project file the app can open.
 import { freshSound, freshSprite, newProject } from "../src/starter.ts";
 import { STARTER_ART } from "../src/starter-art.ts";
@@ -33,10 +33,11 @@ export function doodleJump() {
   const speed = { id: "v-speed", name: "速度", value: 0, shown: false, spriteId: lilina.id };
   const next = { id: "v-next", name: "下一个", value: 0, shown: false, spriteId: platform.id };
   const score = { id: "v-score", name: "分数", value: 0, shown: true, spriteId: null };
-  p.variables = [score, speed, next];
+  const kid = { id: "v-kid", name: "是克隆体", value: 0, shown: false, spriteId: platform.id, atBirth: true };
+  p.variables = [score, speed, next, kid];
 
   lilina.scripts.blocks = [at(40, 40, [
-    b("event_flag"), set(speed, 0), set(score, 0), b("motion_goto", { X: 0, Y: -100 }), b("camera_goto", { X: 0, Y: 0 }),
+    b("event_onstage"), set(speed, 0), set(score, 0), b("motion_goto", { X: 0, Y: -100 }), b("camera_goto", { X: 0, Y: 0 }),
     b("control_forever", { EVERY: 1, DO: [
       change(speed, -1), b("motion_changey", { DY: get(speed) }),
       b("control_if", { COND: key("left"), DO: [b("motion_point", { DIRECTION: -90 }), b("motion_changex", { DX: -6 })] }),
@@ -48,19 +49,20 @@ export function doodleJump() {
       b("control_if", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)), DO: [b("looks_say", { TEXT: "再来！" }), play(over, "sound_playuntildone"), b("control_stop", {}, { WHAT: "all" })] }),
     ] }, { PACE: "frame" }),
   ])];
+  const another = () => b("control_clone", { [`GIVE_${kid.id}`]: b("la_number", {}, { NUM: 1 }) }, { TARGET: "_self_" });
   platform.scripts.blocks = [
-    at(40, 40, [
-      b("event_flag"), b("looks_hide"), set(next, -150), b("motion_goto", { X: 0, Y: -150 }), b("control_clone", {}, { TARGET: "_self_" }),
-      b("control_forever", { EVERY: 1, DO: [
-        b("control_repeatuntil", { COND: op("op_gt", get(next), op("op_add", b("camera_y"), 220)), DO: [
-          change(next, op("op_randomint", 50, 90)), b("motion_goto", { X: op("op_randomint", -200, 200), Y: get(next) }), b("control_clone", {}, { TARGET: "_self_" }),
-        ] }, { PACE: "none" }),
-      ] }, { PACE: "frame" }),
-    ]),
-    at(40, 620, [
-      b("control_startasclone"), b("looks_show"),
-      b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("control_deleteclone"),
-    ]),
+    at(40, 40, [b("event_onstage"), Object.assign(b("control_if", {
+      COND: op("op_equals", get(kid), 1),
+      DO: [b("looks_show"), b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("control_deleteclone")],
+      ELSE: [
+        b("looks_hide"), set(next, -150), b("motion_goto", { X: 0, Y: -150 }), another(),
+        b("control_forever", { EVERY: 1, DO: [
+          b("control_while", { COND: op("op_le", get(next), op("op_add", b("camera_y"), 220)), DO: [
+            change(next, op("op_randomint", 50, 90)), b("motion_goto", { X: op("op_randomint", -200, 200), Y: get(next) }), another(),
+          ] }, { PACE: "none" }),
+        ] }, { PACE: "frame" }),
+      ],
+    }), { extraState: { default: true } })]),
   ];
   for (const s of p.sprites) { // everyone's own variables are on a board
     const cells = p.variables.filter((v) => v.spriteId === s.id).map((v) => v.id);

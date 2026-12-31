@@ -16,7 +16,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["looks_say", "looks_sayfor", "looks_sayuntilclick", "looks_think", "looks_thinkfor", "looks_thinkuntilclick"],
   ["looks_speechway", "looks_portrait", "looks_speechcolour", "looks_newpage"],
   ["motion_turnright", "motion_turnleft"], ["motion_gototarget", "motion_goto"], ["motion_point", "motion_pointtowards", "motion_pointxy"],
-  ["motion_changex", "motion_changey", "motion_setx", "motion_sety"], ["looks_changesize", "looks_setsize"], ["motion_x", "motion_y", "motion_direction", "looks_size"], ["motion_distance", "motion_distancexy"],
+  ["motion_changex", "motion_changey", "motion_setx", "motion_sety"], ["looks_changesize", "looks_setsize"], ["motion_x", "motion_y", "motion_direction", "looks_size"], ["motion_distance", "motion_distancexy"], ["sensing_offset", "sensing_offsetxy"],
   ["looks_show", "looks_hide"], ["looks_costume", "looks_nextcostume", "looks_costumeby"], ["looks_table", "looks_tableupto"],
   ["looks_changelook", "looks_setlook"],
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_x", "camera_y"],
@@ -34,13 +34,11 @@ const GROUPS: readonly (readonly string[])[] = [
   ["op_degrees", "op_gradians", "op_fromradians"], ["op_fn2:atan2", "op_fn2:hypot", "op_fn3:hypot"],
   ["op_sum", "op_product"], ["op_matmul", "op_dot", "op_cross", "op_cross2", "op_kron", "op_outer"], ["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize"], ["op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular"], ["op_real", "op_imag", "op_modulus", "op_angle", "op_conj"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"], ["op_noise1", "op_noise", "op_noise3", "op_noise4"],
 ];
-/** Not offered any more, and still a way out of it where a block is one. */
-const FORMER: Readonly<Record<string, string>> = { control_repeatuntil: "control_while", control_ifelse: "control_if" };
 /** Those it can be changed into, itself among them; none when it stands alone. */
-export const groupOf = (key: string): readonly string[] | undefined => GROUPS.find((g) => g.includes(FORMER[key] ?? key));
+export const groupOf = (key: string): readonly string[] | undefined => GROUPS.find((g) => g.includes(key));
 /** Every one of a type that is in a group. */
 export const keysOf = (type: string): string[] => GROUPS.flat().filter((k) => typeOf(k) === type);
-export const grouped = (type: string): boolean => type in FORMER || GROUPS.some((g) => g.some((k) => typeOf(k) === type));
+export const grouped = (type: string): boolean => GROUPS.some((g) => g.some((k) => typeOf(k) === type));
 
 /** What an input means, where its name does not say it: what is in it goes to the input that means the same. Not to the one that happens to be in the same place. */
 const MEANS: Readonly<Record<string, Readonly<Record<string, string>>>> = {

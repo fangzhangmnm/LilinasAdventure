@@ -3,7 +3,7 @@
 // Nothing here goes by the shape of what it is given: × is always element by element, and the product of matrices is a block of its own. A function that somebody could take for that of the
 // matrix as a whole, exp or a power, is for one number, complex or not, and refuses a table until there are blocks that say which of the two they are.
 // created 2026-12-31 by Claude Code
-import { DEGREE } from "./calc.ts";
+import { DEGREE, FN1, FN2, calcOf } from "./calc.ts";
 import { type Value as Numeric, abs, add, adjoint, arg, condition, conj, cos, cosh, cross, cross2, det, diagonal, div, dot, dotu, byLargest, eigen, exp, expm, flat, im, inverse, isComplex, kron, log, map, matmul, mul, neg, norm, normalize, outer, permute, pow, re, reshape, shapeOf, sin, sinh, solve, sortedBy, type Order, sqrt, sub, svd, tan, tanh, trace, transpose } from "./tensor/index.ts";
 
 /** What a block that takes one thing asks it to be, said when it is not: rows and columns; as many rows as columns; anything but a single number. */
@@ -42,22 +42,28 @@ const MANY: Readonly<Record<string, How>> = {
   ...Object.fromEntries(Object.entries({ exp, ln: log, sin, cos, tan, sinh, cosh, tanh }).map(([k, f]) => [`op_fn1:${k}`, one(f)])),
 };
 export const manyOf = (type: string, fn?: unknown): How | undefined => { const key = fn === undefined ? type : `${type}:${String(fn)}`; return Object.hasOwn(MANY, key) ? MANY[key] : undefined; };
-const turned = (x: Numeric, degrees: boolean, from0: boolean): Numeric => map((v) => { const w = degrees ? v / DEGREE : v; return from0 && w < 0 ? w + (degrees ? 360 : 2 * Math.PI) : w; }, arg(x));
+/** An angle the way a menu RANGE says. */
+const ranged = (v: number, range: string): number => { const degrees = range.startsWith("degrees"), w = degrees ? v / DEGREE : v; return range.endsWith("0") && w < 0 ? w + (degrees ? 360 : 2 * Math.PI) : w; };
 /** Those there is more than one habit for (HABITS in project.ts), the way the menus on the block say. */
 const BY_HABIT: Readonly<Record<string, (is: (field: string) => string, ...x: Numeric[]) => Numeric>> = {
   op_dot: (is, a, b) => (is("LEFT") === "plain" ? dotu : dot)(a!, b!), op_outer: (is, a, b) => outer(a!, is("RIGHT") === "conjugate" ? conj(b!) : b!),
-  op_angle: (is, x) => turned(x!, is("RANGE").startsWith("degrees"), is("RANGE").endsWith("0")),
+  op_angle: (is, x) => map((v) => ranged(v, is("RANGE")), arg(x!)),
   op_eigenvalues: (is, x) => { const { values } = eigen(x!); return sortedBy(is("ORDER") as Order, values, values); },
   op_eigenvectors: (is, x) => { const { values, vectors } = eigen(x!), y = sortedBy(is("ORDER") as Order, vectors, values); return is("SCALE") === "largest" ? byLargest(y) : y; },
   ...Object.fromEntries((["values", "left", "right"] as const).map((part, i) => [["op_singularvalues", "op_leftsingular", "op_rightsingular"][i]!, (is: (field: string) => string, x: Numeric) => { const found = svd(x); return is("SORT") === "ascending" ? sortedBy("descending", found[part], neg(found.values)) : found[part]; }])),
 };
 export function withHabits(type: string, is: (field: string) => string): How | undefined { const how = manyOf(type), by = BY_HABIT[type]; return how && by ? { ...how, run: (...x) => by(is, ...x) } : how; }
 /** What a block with several outputs (outputs.ts) makes of the numbers in its sockets, `takes`, in order: as many as it has outputs, in that order. `is`: what is picked in a menu of it. */
-export interface Together { takes: readonly string[]; asks?: Asked; run: (x: readonly Numeric[], is: (field: string) => string) => readonly Numeric[]; unsure?: (x: readonly Numeric[], y: readonly Numeric[]) => Unsure | null }
+export interface Together { takes: readonly string[]; asks?: Asked; axes?: false; lost?: Lost; run: (x: readonly Numeric[], is: (field: string) => string) => readonly Numeric[]; unsure?: (x: readonly Numeric[], y: readonly Numeric[]) => Unsure | null }
 /** What the blocks for one of the things each make of it: they are what goes together here, and one menu goes for all of them. The kernels work a matrix out once for all that is asked of it. */
 const each = (...types: string[]) => (x: readonly Numeric[], is: (field: string) => string): Numeric[] => types.map((type) => withHabits(type, is)!.run(...x));
 const singular = each("op_leftsingular", "op_singularvalues", "op_rightsingular");
+const polar = calcOf("op_polar")!.fns as Readonly<Record<"x" | "y", (r: number, a: number) => number>>;
 export const TOGETHER = new Map<string, Together>([
+  // one number each, as the functions for one of the two take them
+  ["math_topolar", { takes: ["A", "B"], axes: false, run: (q, is) => { const [x, y] = q as number[]; return [FN2.hypot(x!, y!), ranged(FN2.atan2(y!, x!), is("RANGE"))]; } }],
+  ["math_frompolar", { takes: ["A", "B"], axes: false, run: (q, is) => { const [r, a] = q as number[]; return is("ANGLE") === "degrees" ? [r! * FN1.cosd(a!), r! * FN1.sind(a!)] : [polar.x(r!, a!), polar.y(r!, a!)]; } }],
+  ["linear_unit", { takes: ["A"], asks: "axes", lost: "directionless", run: ([x]) => [LINEAR.op_normalize!.run(x!), LINEAR.op_norm!.run(x!)] }],
   ["linear_svd", { takes: ["A"], asks: "matrix", run: (x, is) => { const [u, s, v] = singular(x, is); return [u!, s!, adjoint(v!)]; } }],
   ["linear_eigen", { takes: ["A"], asks: "square", run: each("op_eigenvalues", "op_eigenvectors"), unsure: (x, y) => LINEAR.op_eigenvectors!.unsure!(x, y[1]!) }],
 ]);

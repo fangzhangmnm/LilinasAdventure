@@ -933,8 +933,6 @@ export declare const zh: {
         ml_train: string;
         op_textbook: string;
         event_onstage: string;
-        event_flag: string;
-        control_startasclone: string;
         event_key: string;
         event_click: string;
         event_received: string;
@@ -949,14 +947,12 @@ export declare const zh: {
         motion_turnleft: string;
         motion_goto: string;
         motion_gototarget: string;
-        motion_glide: string;
         motion_point: string;
         motion_pointtowards: string;
         motion_changex: string;
         motion_setx: string;
         motion_changey: string;
         motion_sety: string;
-        motion_bounce: string;
         motion_rotationstyle: string;
         motion_goeswith: string;
         motion_x: string;
@@ -981,6 +977,12 @@ export declare const zh: {
         sound_rumble: string;
         motion_distance: string;
         motion_distancexy: string;
+        sensing_offset: string;
+        sensing_offsetxy: string;
+        sensing_ray: string;
+        math_topolar: string;
+        math_frompolar: string;
+        linear_unit: string;
         sensing_raycast: string;
         looks_costume: string;
         looks_nextcostume: string;
@@ -992,7 +994,6 @@ export declare const zh: {
         looks_size: string;
         sound_playuntildone: string;
         sound_play: string;
-        sound_stopall: string;
         sound_changeeffect: string;
         sound_seteffect: string;
         sound_cleareffects: string;
@@ -1008,11 +1009,9 @@ export declare const zh: {
         control_repeat: string;
         control_forever: string;
         control_if: string;
-        control_ifelse: string;
         control_switch: string;
         control_interruptible: string;
         control_waituntil: string;
-        control_repeatuntil: string;
         control_for: string;
         control_break: string;
         control_while: string;

@@ -15,10 +15,10 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, HABITS, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, HABITS, IF, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerOutputBlocks } from "./output-blocks.ts";
-import { EIGEN, RAYCAST, SVD } from "./outputs.ts";
+import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
@@ -212,9 +212,6 @@ const DEFS: Json[] = [
   { type: BIRTH_VALUE, message0: "%1", args0: [{ type: "la_birth", name: "TEXT", text: "" }], output: "String", style: "value_block" },
 
   def("event_onstage", "lifecycle", "hat", T.blocks.event_onstage, [flag]),
-  // these two are not in the palette since 0.2.66: the one above is both. Projects that have them go on as before
-  def("event_flag", "lifecycle", "hat", T.blocks.event_flag, [flag]),
-  def("control_startasclone", "lifecycle", "hat", T.blocks.control_startasclone),
   def("event_key", "sensing", "hat", T.blocks.event_key, [choice("KEY", KEYS)]),
   def("event_click", "sensing", "hat", T.blocks.event_click),
   def("event_clickbutton", "sensing", "hat", T.blocks.event_clickbutton, [choice("BUTTON", [[T.menu.leftButton, "left"], [T.menu.middleButton, "middle"], [T.menu.rightButton, "right"]])]),
@@ -234,8 +231,6 @@ const DEFS: Json[] = [
   def("motion_turnleft", "motion", "do", T.blocks.motion_turnleft, [value("DEGREES")]),
   def("motion_goto", "motion", "do", T.blocks.motion_goto, [eol, value("X"), value("Y")]),
   def("motion_gototarget", "motion", "do", T.blocks.motion_gototarget, [menu("TARGET", "sprites", [MOUSE], [], [[T.menu.randomPosition, MENU.random]])]),
-  // not in the palette since 0.2.79, nor is sound_stopall
-  def("motion_glide", "motion", "do", T.blocks.motion_glide, [value("SECS"), eol, value("X"), value("Y")]),
   def("motion_point", "motion", "do", T.blocks.motion_point, [value("DIRECTION")]),
   def("motion_pointtowards", "motion", "do", T.blocks.motion_pointtowards, [target(MOUSE)]),
   def("motion_pointxy", "motion", "do", T.blocks.motion_pointxy, [eol, value("X"), value("Y")]),
@@ -243,8 +238,6 @@ const DEFS: Json[] = [
   def("motion_setx", "motion", "do", T.blocks.motion_setx, [value("X")]),
   def("motion_changey", "motion", "do", T.blocks.motion_changey, [value("DY")]),
   def("motion_sety", "motion", "do", T.blocks.motion_sety, [value("Y")]),
-  // not in the palette since 0.2.19; projects that have it go on as before
-  def("motion_bounce", "motion", "do", T.blocks.motion_bounce),
   def("motion_goeswith", "motion", "do", T.blocks.motion_goeswith, [choice("WITH", [[T.menu.theScene, "scene"], [T.menu.theScreen, "screen"]])]),
   def("motion_rotationstyle", "motion", "do", T.blocks.motion_rotationstyle, [choice("STYLE", [[T.menu.leftRight, "left-right"], [T.menu.allAround, "all"], [T.menu.dontRotate, "none"]])]),
   def("motion_x", "motion", "number", T.blocks.motion_x),
@@ -286,7 +279,6 @@ const DEFS: Json[] = [
   def("sound_playnote", "sound", "do", T.blocks.sound_playnote, [value("SOUND"), value("NOTE")]),
   def("sound_rumble", "sound", "do", T.blocks.sound_rumble, [value("STRENGTH"), value("SECS")]),
   def("sound_stop", "sound", "do", T.blocks.sound_stop, [value("SOUND")]),
-  def("sound_stopall", "sound", "do", T.blocks.sound_stopall),
   def("sound_changeeffect", "sound", "do", T.blocks.sound_changeeffect, [effect, value("VALUE")]),
   def("sound_seteffect", "sound", "do", T.blocks.sound_seteffect, [effect, value("VALUE")]),
   def("sound_cleareffects", "sound", "do", T.blocks.sound_cleareffects),
@@ -304,18 +296,15 @@ const DEFS: Json[] = [
   def("control_beat", "message", "number", T.blocks.control_beat),
   def("control_repeat", "control", "do", T.blocks.control_repeat, [value("TIMES"), ...pace, body("DO")], paced),
   def("control_forever", "control", "end", T.blocks.control_forever, [...pace, body("DO")], paced),
-  // their branches come and go: branch-blocks.ts. The second is not in the palette since 0.2.81: the first can have an "else"
+  // their branches come and go: branch-blocks.ts.
   def(IF, "control", "do", T.blocks.control_if, [value("COND", "Boolean")], { mutator: "la_branches" }),
-  def(IF_ELSE, "control", "do", T.blocks.control_ifelse, [value("COND", "Boolean")], { mutator: "la_branches" }),
   def(SWITCH, "control", "do", T.blocks.control_switch, [value("VALUE")], { mutator: "la_branches" }),
   def("control_interruptible", "message", "do", T.blocks.control_interruptible, [message, eol, body("DO")]),
   def("control_waituntil", "message", "do", T.blocks.control_waituntil, [value("COND", "Boolean")]),
   def("control_while", "control", "do", T.blocks.control_while, [value("COND", "Boolean"), ...pace, body("DO")], paced),
   def("control_dountil", "control", "do", T.blocks.control_dountil, [...pace, body("DO"), value("COND", "Boolean")], paced),
-  // not in the palette since 0.2.79: it asks first, as "while" does, and stops at yes; projects that have it go on as before
   def(FOR, "control", "do", T.blocks.control_for, [...pace, body("DO")], { ...paced, mutator: "la_for" }),
   def(BREAK, "control", "end", T.blocks.control_break),
-  def("control_repeatuntil", "control", "do", T.blocks.control_repeatuntil, [value("COND", "Boolean"), ...pace, body("DO")], paced),
   def("control_stop", "control", "end", "%1", [menu("WHAT", "nothing", [[T.menu.exit, "this"]], [], [[T.menu.stopAll, "all"]])]),
 
   def("control_clone", "lifecycle", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self])], { mutator: "la_spawn" }),
@@ -339,8 +328,11 @@ const DEFS: Json[] = [
   def("sensing_touchingxy", "sensing", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
   // several outputs, in a row of their own: output-blocks.ts
   def(RAYCAST, "sensing", "do", T.blocks.sensing_raycast, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS")], { mutator: "la_outputs" }),
-  def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE)]),
-  def("motion_distancexy", "sensing", "number", T.blocks.motion_distancexy, [value("X"), value("Y")]),
+  def(RAY, "sensing", "number", T.blocks.sensing_ray, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS"), ...habits(RAY)]),
+  def(OFFSET, "sensing", "do", T.blocks.sensing_offset, [target(MOUSE)], { mutator: "la_outputs" }),
+  def(OFFSET_XY, "sensing", "do", T.blocks.sensing_offsetxy, [value("X"), value("Y")], { mutator: "la_outputs" }),
+  def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE), ...habits("motion_distance")]),
+  def("motion_distancexy", "sensing", "number", T.blocks.motion_distancexy, [value("X"), value("Y"), ...habits("motion_distancexy")]),
   def("sensing_key", "sensing", "boolean", T.blocks.sensing_key, [choice("KEY", KEYS)]),
   def("sensing_mousedown", "sensing", "boolean", T.blocks.sensing_mousedown),
   def("sensing_mousex", "sensing", "number", T.blocks.sensing_mousex),
@@ -366,6 +358,8 @@ const DEFS: Json[] = [
   def(TABLE, "linear", "number", "", [], { mutator: "la_table" }),
   // the rest of their sockets, one for each axis: made-tables.ts
   def(FILLED, "linear", "number", T.blocks.op_filled, [value("VALUE")], { mutator: "la_axes" }),
+  ...([TO_POLAR, FROM_POLAR] as const).map((type) => def(type, "functions", "do", T.blocks[type], [value("A"), value("B"), ...habits(type)], { mutator: "la_outputs" })),
+  def(UNIT, "linear", "do", T.blocks.linear_unit, [value("A")], { mutator: "la_outputs" }),
   ...([SVD, EIGEN] as const).map((type) => def(type, "linear", "do", T.blocks[type], [value("A"), ...habits(type)], { mutator: "la_outputs" })),
   def(RESHAPE, "linear", "number", T.blocks.op_reshape, [value("A"), ...habits(RESHAPE)], { mutator: "la_axes" }),
   def(TABULATE, "linear", "number", T.blocks.op_tabulate, [value("EACH")], { mutator: "la_axes" }),
@@ -489,9 +483,9 @@ const DEFS: Json[] = [
     Not the signs of arithmetic, and not the words inside one phrase ("a 除以 b 的余数"). */
 export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   [FORMULA]: "all",
-  motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
+  motion_goto: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 
@@ -549,7 +543,7 @@ function withEngine(d: Json): Json {
 /** With that in front of all else. */
 const led = (d: Json, by: Json): Json => ({ ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [by, ...(d.args0 as Json[])] });
 /** The blocks at which a script always waits, or may. A loop has the clock while its rounds take anything: pace-blocks.ts. */
-const WAITS: ReadonlySet<string> = new Set(["control_wait", "control_waitframes", "control_waitbeats", "control_waituntil", "event_waitreceived", "event_broadcastwait", "sound_playuntildone", "motion_glide",
+const WAITS: ReadonlySet<string> = new Set(["control_wait", "control_waitframes", "control_waitbeats", "control_waituntil", "event_waitreceived", "event_broadcastwait", "sound_playuntildone",
   "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", ...destinations]);
 const withClock = (d: Json): Json => (WAITS.has(String(d.type)) ? led(d, { type: "la_sign", icon: "clock" }) : d);
 

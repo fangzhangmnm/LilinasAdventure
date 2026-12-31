@@ -57,7 +57,7 @@ test("one flip of a spin is tried on a copy, and the old configuration is there 
   const energy = (id) => op("op_multiply", -1, op("op_add", op("op_multiply", pick(get(id), 0, 0), pick(get(id), 0, 1)), op("op_multiply", pick(get(id), 1, 0), pick(get(id), 1, 1))));
   const flip = (i, j) => [set("i", i), set("j", j), set("Trial", put(get("M"), op("op_negate", pick(get("M"), get("i"), get("j"))), get("i"), get("j"))),
     { ...block("control_if", { COND: op("op_lt", energy("Trial"), energy("M")) }), inputs: { COND: { block: op("op_lt", energy("Trial"), energy("M")) }, DO: { block: set("M", get("Trial")) } } }];
-  const go = (steps) => { const w = world([imported, { ...block("event_flag"), next: { block: row([set("M", table([2, 2], { C0_0: 1, C0_1: -1, C1_0: 1, C1_1: 1 })), ...steps]) } }]); w.vm.greenFlag(); w.vm.tick(); w.vm.tick(); assert.deepEqual(w.said, []); return w; };
+  const go = (steps) => { const w = world([imported, { ...block("event_onstage"), next: { block: row([set("M", table([2, 2], { C0_0: 1, C0_1: -1, C1_0: 1, C1_1: 1 })), ...steps]) } }]); w.vm.greenFlag(); w.vm.tick(); w.vm.tick(); assert.deepEqual(w.said, []); return w; };
   const taken = go(flip(0, 1)); assert.deepEqual([flat(taken.value("M")), flat(taken.value("Trial"))], [[1, 1, 1, 1], [1, 1, 1, 1]]);
   const refused = go(flip(1, 1)); assert.deepEqual([flat(refused.value("M")), flat(refused.value("Trial"))], [[1, -1, 1, 1], [1, -1, 1, -1]], "the old one is as it was");
 });
@@ -92,7 +92,7 @@ test("random: one of its own for each place, out of the random numbers of this g
   assert.deepEqual(flat(counted.ask(sized("op_randomtable", [2, 3], {}, { FN: "rand" }))), [1, 2, 3, 4, 5, 6].map((i) => i / 1000)); assert.equal(asked, 6);
   assert.equal(shapeOf(counted.ask(sized("op_randomtable", [2, 3], {}, { FN: "randn" }))).length, 2); assert.equal(asked, 6 + 12, "two for each that is normal");
   // M is drawn once and read by two; Trial is drawn after it
-  const roll = () => sized("op_randomtable", [2, 3], {}, { FN: "rand" }), script = [imported, { ...block("event_flag"), next: { block: row([block("game_seed", { A: 42 }), set("M", roll()), set("Trial", roll())]) } }];
+  const roll = () => sized("op_randomtable", [2, 3], {}, { FN: "rand" }), script = [imported, { ...block("event_onstage"), next: { block: row([block("game_seed", { A: 42 }), set("M", roll()), set("Trial", roll())]) } }];
   const go = () => { const w = world(script); w.vm.greenFlag(); w.vm.tick(); w.vm.tick(); return w; }, one = go(), two = go();
   assert.ok(isEqual(one.value("M"), two.value("M")) && isEqual(one.value("Trial"), two.value("Trial"))); assert.ok(!isEqual(one.value("M"), one.value("Trial")), "worked out again, it draws again");
   assert.deepEqual(flat(one.ask(get("M"))), flat(one.ask(get("M")))); assert.equal(one.ask(op("op_equals", get("M"), get("M"))), true);

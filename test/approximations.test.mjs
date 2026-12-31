@@ -18,7 +18,7 @@ test('numerical source changes are reflected in the algorithm register',()=>{
   assert.deepEqual(implementationIds(),recorded,'近似算法实现有改动。核对 ai-docs/golden/08b-methods.mjs 的算法、出处和对拍记录，再重新出图。');
 });
 
-test('科学登记跟踪模型时间和频谱，跳过游戏反弹和画线舍入',()=>{
+test('科学登记跟踪模型时间和频谱，跳过游戏动作和画线舍入',()=>{
   const root=new URL('../ai-docs/golden/08b-sources.mjs',import.meta.url);
   const original=implementationIds();
   for(const name of ['geometry','game-host','pictures','looks','audio','record','gif']){
@@ -33,7 +33,7 @@ test('科学登记跟踪模型时间和频谱，跳过游戏反弹和画线舍�
       return source.replace(target,'$& void 0;');
     });
   }
-  const presentation=change({'../../src/vm.ts':/private bounce\(.*\{\s*$/m,'../../src/scope.ts':/function outline\(.*\{\s*$/m});
+  const presentation=change({'../../src/vm.ts':/private remove\(.*\{\s*$/m,'../../src/scope.ts':/function outline\(.*\{\s*$/m});
   assert.deepEqual(presentation,original);
   const models=change({'../../src/vm.ts':/private remembered\(.*\{\s*$/m,'../../src/scope.ts':/function spectrumOf\(.*\{\s*$/m});
   assert.notEqual(models.vm,original.vm);

@@ -50,11 +50,11 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Asked, TOGETHER, hasNaN, manyOf, reshaped, withHabits } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
-import { type Outs, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
+import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
@@ -85,7 +85,7 @@ export const MAX_SIZE = 100000;
 export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", anyone: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;
 
 /** Coming on stage, whichever way; and the two hats from before, one for being there when the flag is pressed or being called on, one for being made. */
-const ON_STAGE = "event_onstage", CALLED = [ON_STAGE, "event_flag"], MADE = [ON_STAGE, "control_startasclone"];
+const ON_STAGE = "event_onstage";
 
 /** How a sound is played: volume 0 to 100, pitch in tenths of a semitone, pan from -100 (left) to 100 (right). */
 export interface Tone { volume: number; pitch: number; pan: number }
@@ -123,6 +123,8 @@ export interface Speech { way: Way; portrait: string | null; ink: string; paper:
 const FIRST_SPEECH: Readonly<Speech> = { way: "bubble", portrait: null, ink: "#2b2f3a", paper: "#ffffff" };
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
 export interface Line { who: string; text: string; thought: boolean; speech: Speech }
+/** Where something is from where it stands. */
+interface Apart { distance: number; direction: number; dx: number; dy: number }
 /** A ray that was cast: from where, to where it met something or ended, and where it would have ended. */
 export interface Cast { by: VmSprite; from: Point; to: Point; end: Point; reach: number; hit: boolean }
 /** How long (s) one is still to be seen when its block casts no other. */
@@ -514,7 +516,7 @@ export class Vm {
     this.stopAll();
     const opening = this.sprites.find((s) => s.kind === "scene"); // the first one
     for (const s of this.sprites) if (s.kind === "scene") s.onStage = s === opening;
-    this.startHats(CALLED, this.present(this.sprites), true);
+    this.startHats([ON_STAGE], this.present(this.sprites), true);
   }
   /** The order of the project after its cards changed places. Clones stay behind the one they were made of. */
   sort(ids: readonly string[]): void { this.sprites.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
@@ -539,7 +541,7 @@ export class Vm {
   private bringOn(s: VmSprite): void {
     this.takeOff(s);
     s.onStage = true;
-    this.startHats(CALLED, this.present(s.kind === "scene" ? this.sprites.filter((q) => this.sceneOf(q) === s) : [s]), true);
+    this.startHats([ON_STAGE], this.present(s.kind === "scene" ? this.sprites.filter((q) => this.sceneOf(q) === s) : [s]), true);
   }
   /** One sprite only leaves; a scene is over, with all that began in it. */
   private takeOff(s: VmSprite): void {
@@ -606,7 +608,7 @@ export class Vm {
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
     const c: VmSprite = { ...of, x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
-    this.startHats(MADE, [c], true);
+    this.startHats([ON_STAGE], [c], true, undefined, true);
   }
   private remove(s: VmSprite): void {
     const i = this.sprites.indexOf(s);
@@ -645,10 +647,10 @@ export class Vm {
     this.startHats(["event_key"], this.present(this.sprites), false, (n) => n.fields.KEY === key || n.fields.KEY === MENU.any);
   }
   /** Starts every script under a hat like these, and returns them. One that is still going starts over in its old place. */
-  private startHats(types: readonly string[], sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true): Thread[] {
+  private startHats(types: readonly string[], sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true, born = false): Thread[] {
     const place = new Map<VmSprite, Map<string, number>>();
     // a clone was just born: nothing of it can be there yet
-    if (types !== MADE) this.threads.forEach((t, i) => {
+    if (!born) this.threads.forEach((t, i) => {
       if (t.loose) return;
       const tops = place.get(t.sprite);
       if (tops) tops.set(t.topId, i); else place.set(t.sprite, new Map([[t.topId, i]]));
@@ -942,7 +944,7 @@ export class Vm {
         else for (const [v, value] of updates) this.setValueIn(s, v, this.into(s, id, v, value));
         return;
       }
-      case ON_STAGE: case "event_flag": case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case "control_startasclone": case DEFINITION: return;
+      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
       case "event_broadcastself": this.broadcast(t, id, [s]); yield "sent"; return;
@@ -976,18 +978,10 @@ export class Vm {
       case "motion_pointxy": return this.lookAt(s, number("X"), number("Y"));
       case "motion_goto": return move(number("X"), number("Y"));
       case "motion_gototarget": { const p = this.target(s, id, n.fields.TARGET); if (p) move(p.x, p.y); return; }
-      case "motion_glide": {
-        const secs = seconds(), steps = Math.max(1, Math.round(secs * this.framesPerSecond));
-        const x0 = s.x, y0 = s.y, x1 = number("X"), y1 = number("Y");
-        if (secs === 0) return move(x1, y1);
-        for (let i = 1; i <= steps; i++) { yield; move(x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps); }
-        return;
-      }
       case "motion_changex": return move(s.x + number("DX"), s.y);
       case "motion_setx": return move(number("X"), s.y);
       case "motion_changey": return move(s.x, s.y + number("DY"));
       case "motion_sety": return move(s.x, number("Y"));
-      case "motion_bounce": return this.bounce(s);
       case "motion_rotationstyle": s.rotationStyle = n.fields.STYLE as RotationStyle; return;
       case "motion_goeswith": this.goWith(s, id, n.fields.WITH === "screen" ? "screen" : "scene"); return;
 
@@ -1046,7 +1040,6 @@ export class Vm {
         this.speaker.rumble?.(secs ? strength / 100 : 0, secs);
         return;
       }
-      case "sound_stopall": return this.hush();
       case "sound_changeeffect": case "sound_seteffect": {
         const [what, most] = n.fields.EFFECT === "pan" ? ["pan", MAX_PAN] as const : ["pitch", MAX_PITCH] as const;
         s[what] = clamp((n.type === "sound_changeeffect" ? s[what] : 0) + number("VALUE"), -most, most);
@@ -1077,7 +1070,6 @@ export class Vm {
       case "control_forever": return yield* this.loop(t, id, () => true);
       case "control_while": return yield* this.loop(t, id, () => truth("COND"));
       case "control_dountil": return yield* this.loop(t, id, (i) => i === 0 || !truth("COND"));
-      case "control_repeatuntil": return yield* this.loop(t, id, () => !truth("COND"));
       case FOR: {
         const c = t.calls[t.calls.length - 1]!, outside = c.args, at = new Map(outside);
         this.args = c.args = at; // the same one in every round: nothing that was begun in a round is left when the next one comes
@@ -1091,7 +1083,7 @@ export class Vm {
       case "control_waituntil":
         while (still() && !truth("COND")) yield;
         return;
-      case "control_if": case "control_ifelse": {
+      case "control_if": {
         if (truth("COND")) return yield* this.inside(t, id, "DO");
         const holds = n.cases.find((q) => truth(CASE + q));
         return yield* this.inside(t, id, holds === undefined ? ELSE : CASE_DO + holds);
@@ -1170,13 +1162,15 @@ export class Vm {
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
       case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
+      case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
+      case OFFSET_XY: { const { distance, direction, dx, dy } = this.apart(s, { x: number("X"), y: number("Y") }); this.give(t, n, [distance, direction, dx, dy]); return; }
       default: { // a loose reporter, or a board: nothing to do
         const how = TOGETHER.get(n.type);
         if (!how) return;
-        const made = this.tried(s, id, { axes: true, asks: how.asks }, how.takes.map((name, i) => [T.nthSlot(i + 1), val(name)]), (x) => {
+        const made = this.tried(s, id, { axes: how.axes ?? true, asks: how.asks }, how.takes.map((name, i) => [T.nthSlot(i + 1), val(name)]), (x) => {
           const all = how.run(x, (name) => habitOf(n.type, name, n.fields));
           if (!x.some(hasNaN)) {
-            if (all.some(hasNaN)) this.warn(s, id, "result", T.warnBlockNoResult);
+            if (all.some(hasNaN)) this.warn(s, id, "result", how.lost ? T.warnLost[how.lost] : T.warnBlockNoResult);
             else { const why = how.unsure?.(x, all); if (why) this.warn(s, id, "unsure", T.warnUnsureOf[why]); }
           }
           return all;
@@ -1335,26 +1329,6 @@ export class Vm {
     if (!o) this.nobody(s, blockId);
     return o && o !== s ? this.placeFor(s, o) : null;
   }
-  private bounce(s: VmSprite): void {
-    const b = this.boundsOf(s);
-    const v = view(this.middleFor(s), this.stage);
-    const room = { left: b.left - v.left, right: v.right - b.right, bottom: b.bottom - v.bottom, top: v.top - b.top };
-    const [edge, least] = (Object.entries(room) as [keyof typeof room, number][]).reduce((m, q) => (q[1] < m[1] ? q : m));
-    if (least > 0) return;
-    const a = ((90 - s.direction) * Math.PI) / 180;
-    let dx = cos(a), dy = sin(a);
-    if (edge === "left") dx = Math.max(0.2, Math.abs(dx));
-    if (edge === "right") dx = -Math.max(0.2, Math.abs(dx));
-    if (edge === "bottom") dy = Math.max(0.2, Math.abs(dy));
-    if (edge === "top") dy = -Math.max(0.2, Math.abs(dy));
-    s.direction = wrapDirection(90 - (atan2(dy, dx) * 180) / Math.PI);
-    // turned: put it back inside
-    const c = this.boundsOf(s);
-    let { x, y } = s;
-    if (c.left < v.left) x += v.left - c.left; else if (c.right > v.right) x += v.right - c.right;
-    if (c.bottom < v.bottom) y += v.bottom - c.bottom; else if (c.top > v.top) y += v.top - c.top;
-    this.place(s, x, y);
-  }
 
   // ---- reporters -------------------------------------------------------------------------------------
 
@@ -1422,12 +1396,9 @@ export class Vm {
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
-      case "motion_distance": { // to the sprite itself, not to a clone of it, as "go to" and "point towards" have it
-        if (n.fields.TARGET === s.id && !s.clone) return 0;
-        const p = this.target(s, id, n.fields.TARGET);
-        return p ? Math.sqrt((p.x - s.x) * (p.x - s.x) + (p.y - s.y) * (p.y - s.y)) : NaN;
-      }
-      case "motion_distancexy": { const x = number("X") - s.x, y = number("Y") - s.y; return Math.sqrt(x * x + y * y); }
+      case "motion_distance": return this.apart(s, this.whereIs(s, id, n))[habitOf(n.type, READ, n.fields) as keyof Apart];
+      case "motion_distancexy": return this.apart(s, { x: number("X"), y: number("Y") })[habitOf(n.type, READ, n.fields) as keyof Apart];
+      case RAY: { const { hit, reach, to } = this.ray(s, id, n, number); return { hit, distance: reach, x: to.x, y: to.y }[habitOf(n.type, MET, n.fields) as "hit" | "distance" | "x" | "y"]; }
       case "looks_size": return s.size;
       case "la_note": return Number(n.fields.NOTE);
       case "control_tempo": return this.beat.tempo;
@@ -1690,6 +1661,14 @@ export class Vm {
   /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
   private poseFor(s: VmSprite, o: VmSprite): Pose { return s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }; }
   /** The ray that a block says. Its sockets are asked once each. */
+  /** Who is in its menu TARGET: the sprite itself, not a clone of it, as "go to" and "point towards" have it. */
+  private whereIs(s: VmSprite, id: string, n: Node): Point | null { return n.fields.TARGET === s.id && !s.clone ? s : this.target(s, id, n.fields.TARGET); }
+  /** From its middle to there. Where it is already, the direction is the one it has: pointing there changes nothing. */
+  private apart(s: VmSprite, p: Point | null): Apart {
+    if (!p) return { distance: NaN, direction: NaN, dx: NaN, dy: NaN };
+    const dx = p.x - s.x, dy = p.y - s.y;
+    return { distance: Math.sqrt(dx * dx + dy * dy), direction: dx || dy ? wrapDirection(90 - (atan2(dy, dx) * 180) / Math.PI) : s.direction, dx, dy };
+  }
   private ray(s: VmSprite, id: string, n: Node, number: (name: string) => number): Cast {
     const direction = this.takenAs(s, id, n, "DIRECTION", number("DIRECTION"), (v) => (Number.isFinite(v) ? v : 0));
     const length = this.takenAs(s, id, n, "LENGTH", number("LENGTH"), (v) => clamp(v, 0, LONGEST_RAY));

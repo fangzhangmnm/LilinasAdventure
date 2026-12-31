@@ -33,7 +33,7 @@ test("the value is worked out once, however many cases there are", () => {
 });
 test("a file with a switch that does not hold together is refused", () => {
   const costumes = [{ id: "c", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] }];
-  const read = (b) => parseProject(JSON.stringify({ format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: "x", framesPerSecond: 30, beatsPerMinute: 120, costumes, sounds: [], variables: [], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([b])) }), new Set(["control_switch", "control_if", "control_ifelse", "op_lt", "la_text", "la_number", "motion_changey"]));
+  const read = (b) => parseProject(JSON.stringify({ format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: "x", framesPerSecond: 30, beatsPerMinute: 120, costumes, sounds: [], variables: [], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([b])) }), new Set(["control_switch", "control_if", "op_lt", "la_text", "la_number", "motion_changey"]));
   const good = pick(num(1), [[text("1"), 1]], 2);
   read(good);
   read({ ...good, extraState: { default: true }, inputs: { VALUE: good.inputs.VALUE, ELSE: good.inputs.ELSE } });
@@ -42,7 +42,7 @@ test("a file with a switch that does not hold together is refused", () => {
   assert.throws(() => read({ ...good, extraState: { cases: ["k0"] } }), /ELSE/);
   assert.throws(() => read({ ...good, extraState: { cases: ["other"], default: true } }), /k0/);
   const old = when(0, [], undefined);
-  read(old); read({ ...old, type: "control_ifelse", inputs: { ...old.inputs, ELSE: up(1) } }); read(when(0, [[1, 1]], 2));
+  read(old); read(when(0, [[1, 1]], 2));
   assert.throws(() => read({ ...old, inputs: { ...old.inputs, ELSE: up(1) } }), /ELSE/);
   assert.throws(() => read({ ...when(0, [[1, 1]]), extraState: { default: true } }), /k0/);
 });
@@ -54,8 +54,6 @@ const when = (limit, more, otherwise) => ({
 });
 test("an if with more branches: the first condition that holds, from the top", () => {
   assert.deepEqual([y(when(40, [[50, 10]], 100)), y(when(10, [[20, 5], [50, 10], [60, 20]], 100)), y(when(10, [[20, 5]], 100)), y(when(10, [[20, 5]])), y(when(10, [], 100)), y(when(10, []))], [1, 10, 100, 0, 100, 0]);
-  const { extraState, ...old } = when(10, [], 100);
-  assert.equal(y({ ...old, type: "control_ifelse" }), 100, "the if … else of older files");
 });
 test("conditions after the one that holds are not worked out", () => {
   let asked = 0;

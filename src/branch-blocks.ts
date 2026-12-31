@@ -8,7 +8,7 @@ import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
 import { Control } from "./controls.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { type Branches, CASE, CASE_DO, ELSE, IF, IF_ELSE, SWITCH } from "./project.ts";
+import { type Branches, CASE, CASE_DO, ELSE, IF, SWITCH } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 
@@ -16,7 +16,6 @@ import { T } from "./strings.ts";
 interface Kind { head: readonly string[]; again: string; choice: string; typed: boolean }
 const KINDS: Readonly<Record<string, Kind>> = {
   [IF]: { head: ["COND", "DO"], again: T.elseIf, choice: T.elseIf, typed: false },
-  [IF_ELSE]: { head: ["COND", "DO"], again: T.elseIf, choice: T.elseIf, typed: false },
   [SWITCH]: { head: ["VALUE"], again: T.switchCase, choice: T.addCase, typed: true },
 };
 type Branching = Blockly.BlockSvg & {
@@ -27,9 +26,7 @@ type Branching = Blockly.BlockSvg & {
 /** Ends of lines, with nothing but words and a sign on them: written afresh every time. */
 const HEAD = "HEAD", THEN = "THEN_", OTHERWISE = "OTHERWISE";
 const casesOf = (s: Branches): readonly string[] => s.cases ?? [];
-/** An if from before the other kind could have an "else" always has one. */
-const hasElse = (b: Branching, s: Branches): boolean => b.type === IF_ELSE || !!s.default;
-const socketsOf = (b: Branching, s: Branches): Set<string> => new Set([...KINDS[b.type]!.head, ...casesOf(s).flatMap((id) => [CASE + id, CASE_DO + id]), ...(hasElse(b, s) ? [ELSE] : [])]);
+const socketsOf = (b: Branching, s: Branches): Set<string> => new Set([...KINDS[b.type]!.head, ...casesOf(s).flatMap((id) => [CASE + id, CASE_DO + id]), ...(s.default ? [ELSE] : [])]);
 const typedIn = (text: string): Blockly.serialization.blocks.State => ({ type: "la_text", fields: { TEXT: text } });
 const written = (b: Branching): string => JSON.stringify(b.saveExtraState!(true) ?? null).replace(/^null$/, "");
 
@@ -56,7 +53,7 @@ function draw(b: Branching): void {
   }
   if (!want.has(ELSE)) return;
   const line = b.appendDummyInput(OTHERWISE).appendField(T.otherwise);
-  if (b.type !== IF_ELSE) line.appendField(minus(() => ({ cases: [...casesOf(b.shape)] })));
+  line.appendField(minus(() => ({ cases: [...casesOf(b.shape)] })));
   mouth(ELSE);
 }
 
@@ -73,7 +70,7 @@ function change(b: Branching, to: Branches): void {
 /** The plus: one more branch; while there is no "else", it asks which of the two. */
 function grow(b: Branching, at: Blockly.Field): void {
   const more = (): void => change(b, { ...b.shape, cases: [...casesOf(b.shape), crypto.randomUUID()] });
-  if (hasElse(b, b.shape)) { more(); return; }
+  if (b.shape.default) { more(); return; }
   const menu = new Blockly.Menu(), pop = Blockly.DropDownDiv;
   menu.setRole(Blockly.utils.aria.Role.MENU);
   for (const [label, run] of [[KINDS[b.type]!.choice, more], [T.otherwise, () => change(b, { ...b.shape, default: true })]] as const) {

@@ -431,7 +431,6 @@ export declare class Vm {
     private varId;
     private resize;
     private target;
-    private bounce;
     private input;
     private gradients;
     private value;
@@ -466,6 +465,10 @@ export declare class Vm {
     /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
     private poseFor;
     /** The ray that a block says. Its sockets are asked once each. */
+    /** Who is in its menu TARGET: the sprite itself, not a clone of it, as "go to" and "point towards" have it. */
+    private whereIs;
+    /** From its middle to there. Where it is already, the direction is the one it has: pointing there changes nothing. */
+    private apart;
     private ray;
     /** The nearest there is on a straight line from its middle. It is not in its own way. */
     private cast;

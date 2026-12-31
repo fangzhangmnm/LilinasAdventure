@@ -21,7 +21,7 @@ const defs={
   trial_ask:["调用这一项　得到回答 %1","DO","step","#724e95"],
   trial_remove:["移除这一项","","step","#975036"],
   argument_reporter_boolean:["本次回答","","value","#724e95"],
-  control_startasclone:["当我作为克隆体出生","","start"],
+  event_onstage:["当我上场时","","start"],
   control_if:["如果 %1 %2","COND DO","step"],
   control_cloneabsolute:["生成 %1 到 %2 %3","TARGET X Y","step"],
   looks_changesize:["大小增加 %1","DELTA","step","#704e98"],
