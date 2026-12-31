@@ -6,7 +6,7 @@ import type { Holds } from "./holds.ts";
 export interface Marked {
     showMark: (mark: Mark | null, icon?: IconName) => void;
 }
-/** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. `holds`: the only thing it can be. */
+/** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. `holds`: the only thing it can be. `style`: of its pieces, where they are not what they always are. */
 export interface Dummy {
     id: string;
     name: string;
@@ -14,6 +14,7 @@ export interface Dummy {
     holds?: Holds;
     tile: Marked;
     within: string | null;
+    style?: string;
 }
 export type Giver = Blockly.Block & {
     dummies?: () => Dummy[];

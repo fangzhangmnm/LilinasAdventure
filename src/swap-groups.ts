@@ -22,7 +22,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_x", "camera_y"],
   ["event_key", "event_pad"], ["event_click", "event_clickbutton"], ["sensing_key", "sensing_mousedown", "sensing_pad"], ["sensing_mousex", "sensing_mousey", "sensing_axis"],
   ["sound_play", "sound_playuntildone", "sound_playloop", "sound_playpitch", "sound_playnote"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
-  ["control_if", "control_switch"], ["control_forever", "control_repeat", "control_while", "control_dountil"],
+  ["control_if", "control_switch"], ["control_forever", "control_repeat", "control_while", "control_dountil", "control_for"],
   ["data_setcell", "data_changecell"], ["data_showcell", "data_hidecell"],
   ["op_mod", "op_quotient"], ["op_and", "op_or", "op_gate:xor", "op_gate:nand", "op_gate:nor", "op_gate:xnor"],
   ["op_round", "op_floor", "op_ceil", "op_fn1:trunc", "op_fn1:fract"], ["op_fn2:min", "op_fn2:max", "op_fn3:min", "op_fn3:max", "op_fn3:clamp"], ["op_abs", "op_fn1:sign"],

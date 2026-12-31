@@ -15,20 +15,21 @@ import { T } from "./strings.ts";
 import { TileDrag } from "./sum-blocks.ts";
 
 type State = Blockly.serialization.blocks.State;
-type Block = Blockly.BlockSvg & Giver & {
+export type Block = Blockly.BlockSvg & Giver & {
   /** What was typed into sockets that went away, and what their axes were called, in case that is undone. */
   typed: Map<string, State>;
   called: Map<string, string>;
 };
-type Sized = Block & { axes: readonly string[] };
+export type Sized = Block & { axes: readonly string[] };
 type Placed = Block & { indices: number };
 
-const HEAD = "HEAD", LETTERS = ["i", "j", "k", "l", "m", "n", "p", "q"];
+export const HEAD = "HEAD";
+const LETTERS = ["i", "j", "k", "l", "m", "n", "p", "q"];
 const typedIn = (NUM: number): State => ({ type: "la_number", fields: { NUM } });
 const written = (b: Block): string => JSON.stringify(b.saveExtraState!(true));
 
 /** At the end of the block, always both, so that nothing moves; one that can do nothing now is faint. */
-class Sign extends Control {
+export class Sign extends Control {
   private readonly can: (b: Blockly.BlockSvg) => boolean;
   constructor(sign: string, says: string, can: (b: Blockly.BlockSvg) => boolean, tap: (b: Blockly.BlockSvg) => void) {
     super("sign", sign, (b) => { if (can(b)) tap(b); });
@@ -38,7 +39,7 @@ class Sign extends Control {
   protected override initView(): void { super.initView(); this.fieldGroup_!.classList.toggle("la-idle", !this.can(this.getSourceBlock() as Blockly.BlockSvg)); }
 }
 /** Takes away what is not wanted any more, and keeps what was typed there. */
-function clear(b: Block, want: ReadonlySet<string>): void {
+export function clear(b: Block, want: ReadonlySet<string>): void {
   for (const i of [...b.inputList]) {
     if (want.has(i.name)) continue;
     const shadow = i.connection?.getShadowState(true);
@@ -48,7 +49,7 @@ function clear(b: Block, want: ReadonlySet<string>): void {
   }
 }
 /** The socket of that name, after all that are there. */
-function socket(b: Block, name: string, first: number, ...words: (string | [Blockly.Field, string])[]): void {
+export function socket(b: Block, name: string, first: number, ...words: (string | [Blockly.Field, string])[]): void {
   if (!b.getInput(name)) {
     const i = b.appendValueInput(name);
     for (const w of words) if (typeof w === "string") i.appendField(w); else i.appendField(...w);
@@ -57,7 +58,7 @@ function socket(b: Block, name: string, first: number, ...words: (string | [Bloc
   b.moveInputBefore(name, null);
 }
 /** One step of the undo list. */
-function change(b: Block, keep: ReadonlySet<string>, to: () => void): void {
+export function change(b: Block, keep: ReadonlySet<string>, to: () => void): void {
   if (b.isInFlyout || b.isDeadOrDying()) return;
   step(() => {
     setAside(b, keep);
@@ -71,7 +72,7 @@ function change(b: Block, keep: ReadonlySet<string>, to: () => void): void {
 
 /** The sockets that are there whatever the axes are. */
 const besides = (b: Block): string[] => b.inputList.flatMap((i) => (i.name === HEAD || i.name.startsWith(SIZE) ? [] : [i.name]));
-const freeLetter = (b: Sized): string => { const used = new Set(b.axes.map((id) => b.getFieldValue(AXIS_NAME + id))); return LETTERS.find((q) => !used.has(q)) ?? LETTERS[0]!; };
+export const freeLetter = (b: Sized): string => { const used = new Set(b.axes.map((id) => b.getFieldValue(AXIS_NAME + id))); return LETTERS.find((q) => !used.has(q)) ?? LETTERS[0]!; };
 function drawSizes(b: Sized): void {
   clear(b, new Set([...besides(b), ...b.axes.map((id) => SIZE + id)]));
   b.axes.forEach((id, d) => socket(b, SIZE + id, 2, ...(b.type === TABULATE ? [[new NameField(b.called.get(AXIS_NAME + id) ?? freeLetter(b)) as Blockly.Field, AXIS_NAME + id] as [Blockly.Field, string], T.indexFrom] : [d ? "×" : T.sizesWords])));
@@ -80,12 +81,13 @@ function drawSizes(b: Sized): void {
 }
 function setAxes(b: Sized, to: readonly string[]): void { change(b, new Set([...besides(b), ...to.map((id) => SIZE + id)]), () => { b.axes = to; drawSizes(b); }); }
 /** Each one that is taken from the palette has axes of its own. */
-function renew(b: Sized): void {
+export function renew(b: Sized): void {
   const to = new Map(b.axes.map((id) => [id, crypto.randomUUID()]));
   for (const [id, fresh] of to) {
-    const i = b.getInput(SIZE + id)!;
-    i.name = SIZE + fresh;
-    for (const f of i.fieldRow) if (f.name === AXIS_NAME + id) f.name = AXIS_NAME + fresh;
+    for (const i of b.inputList) {
+      if (i.name.endsWith(`_${id}`)) i.name = i.name.slice(0, -id.length) + fresh;
+      for (const f of i.fieldRow) if (f.name === AXIS_NAME + id) f.name = AXIS_NAME + fresh;
+    }
   }
   b.axes = [...to.values()];
 }

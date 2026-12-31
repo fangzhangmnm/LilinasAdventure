@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.54.0";
+export declare const FORMAT_VERSION = "1.56.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -54,6 +54,8 @@ export declare const placesIn: (shape: readonly number[]) => number[][];
 /** Tables that are worked out: one value everywhere, one for each index, one drawn for each place. Each axis has an id. */
 export declare const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", SIZE = "SIZE_", AXIS_NAME = "NAME_";
 export declare const hasSizes: (type: string) => boolean;
+/** The loop that goes through numbers. Its axes have an id each, like those of a table, and what is said of an axis is in sockets of these names and the id. */
+export declare const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
 export declare const axesOf: (b: BlockState) => readonly string[];
 /** One place of a table, by what its indices are worked out to be. */
 export declare const AT = "op_at", WITH = "op_with", INDEX_AT = "I";
@@ -70,11 +72,15 @@ export interface BlocksState {
     languageVersion: number;
     blocks: BlockState[];
 }
+/** The pictures that a work can have in it. */
+export declare const IMAGE_TYPES: readonly ["image/png", "image/jpeg", "image/webp"];
 export interface Costume {
     id: string;
     name: string;
-    /** data:image/png;base64,... Drawn looking right. */
-    png: string;
+    /** data:image/png;base64,... or another of IMAGE_TYPES. Drawn looking right. */
+    image: string;
+    /** Pixel art: drawn large, each pixel is a square with sharp edges. Otherwise it is smooth. */
+    pixelated: boolean;
     /** Stage units covered by one pixel of the picture at size 100. */
     unitsPerPixel: number;
     /** What can be touched, pressed and dragged: convex polygons in pixels of the picture, from its top left, y down. None: the opaque pixels are. */

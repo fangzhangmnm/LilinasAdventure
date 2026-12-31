@@ -8,7 +8,7 @@
 import { CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH, TABLE } from "./project.ts";
+import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH, TABLE } from "./project.ts";
 import { T } from "./strings.ts";
 import { FIELDS, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
@@ -103,7 +103,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "control", contents: [
       b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },
-      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), soon("forI"), soon("forEach"),
+      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, soon("forEach"), b(BREAK),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),
     ] },
     { key: "state", contents: [

@@ -12,5 +12,7 @@ export declare const saveFile: (name: string, data: string | Blob) => Promise<"s
 export declare const pickFile: () => Promise<File | null>;
 export declare const pickPictures: () => Promise<File[]>;
 export declare const pickSounds: () => Promise<File[]>;
-export declare const fileSize: (b: Blob) => string;
+export declare const fileSize: (b: {
+    size: number;
+}) => string;
 export declare function fileName(stem: string, ending?: string, now?: Date): string;

@@ -12,7 +12,8 @@ export const categoryColour = (list: readonly CollisionCategory[], id: string): 
 
 export interface CollisionSheetHooks {
   costumeName: string;
-  png: string;
+  image: string;
+  pixelated: boolean;
   /** Of the picture, in its pixels; `box` is the opaque part, null when there is nothing to see. */
   width: number;
   height: number;
@@ -58,7 +59,7 @@ export function collisionSheet(h: CollisionSheetHooks): void {
   const clamp = (v: number, low: number, high: number): number => Math.min(high, Math.max(low, v));
 
   function drawView(): void {
-    const px = grain(), picture = svg("image", { href: h.png, x: 0, y: 0, width: h.width, height: h.height, preserveAspectRatio: "none" });
+    const px = grain(), picture = svg("image", { href: h.image, class: h.pixelated ? "pixelated" : "", x: 0, y: 0, width: h.width, height: h.height, preserveAspectRatio: "none" });
     const sheetOf = svg("rect", { x: 0, y: 0, width: h.width, height: h.height, class: "picture-edge", "stroke-width": px });
     const drawn = shapes.map((s, i) => svg("polygon", {
       points: s.points.map((q) => `${q.x},${q.y}`).join(" "), "data-shape": i, class: i === on ? "on" : "",

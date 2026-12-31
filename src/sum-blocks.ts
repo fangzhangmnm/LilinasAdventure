@@ -10,7 +10,7 @@ import { DummyInput, type Giver, type Piece, nameDummies } from "./dummies.ts";
 import { freeNumber } from "./dummy-looks.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { renewProcedures } from "./procedures.ts";
-import { AXIS_NAME, type BlockState, FORMULA, INDEX_BLOCK, LETTERED, SIZE, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
+import { AXIS_NAME, type BlockState, FORMULA, FROM, INDEX_BLOCK, LETTERED, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
 
 type Sum = Blockly.BlockSvg & Giver & { index?: string; number?: number };
@@ -47,7 +47,7 @@ export class TileDrag extends LinesDrag {
   }
 }
 
-/** A copy counts for itself: its sums, the lines of its formulas and the axes of its tables, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
+/** A copy counts for itself: its sums, the lines of its formulas and the axes of its tables and loops, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
     Every copy, to this sprite or another one, comes through here before it is put on a workspace. What is copied
     together goes in together: a call then belongs to the definition that was copied with it. `taken`: the numbers of the nameless where it goes;
     what is copied keeps its own unless it is one of those. */
@@ -57,7 +57,7 @@ export function freshCopy(states: BlockState[], taken: ReadonlySet<number>): Blo
   for (const b of all) {
     const own = b.type === FORMULA ? linesOf(b) : axesOf(b);
     if (!own.length) continue;
-    const to = (name: string): string => { for (const lead of [WHERE, WHERE_NAME, SIZE, AXIS_NAME]) if (name.startsWith(lead)) return lead + (fresh.get(name.slice(lead.length)) ?? name.slice(lead.length)); return name; };
+    const to = (name: string): string => { for (const lead of [WHERE, WHERE_NAME, SIZE, AXIS_NAME, FROM, TO, STRIDE]) if (name.startsWith(lead)) return lead + (fresh.get(name.slice(lead.length)) ?? name.slice(lead.length)); return name; };
     for (const id of own) fresh.set(id, crypto.randomUUID());
     const { breaks } = b.extraState as { breaks?: string[] };
     b.extraState = { ...(b.extraState as object), [b.type === FORMULA ? "where" : "axes"]: own.map((id) => fresh.get(id)!), ...(breaks ? { breaks: breaks.map(to) } : {}) };

@@ -18,7 +18,8 @@ import type { Now, Showing } from "./game-talk.ts";
 import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { loopSheet } from "./loop-sheet.ts";
-import { fromDots, fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
+import { askPictures, askSize } from "./picture-sheet.ts";
+import { type Chosen, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -593,7 +594,7 @@ function tapCard(s: SpriteState): void {
 }
 /** The director's own picture and colour: it is in no scene, and its costume is see-through. */
 const DIRECTOR = { picture: ownFile("./assets/director.png"), colour: "#4a78b8" };
-function face(src: string): HTMLImageElement { const i = el("img"); if (src) showPicture(i, src); i.alt = ""; i.draggable = false; return i; }
+function face(src: string, pixelated = true): HTMLImageElement { const i = el("img"); if (src) showPicture(i, src, pixelated); i.alt = ""; i.draggable = false; return i; }
 function card(s: SpriteState, cls: string): HTMLButtonElement {
   const b = el("button", `card${cls}${s.id === openSprite ? " on" : ""}`);
   b.dataset.id = s.id;
@@ -659,7 +660,7 @@ function sortCards(order: string[]): void {
 /** A sprite's picture as it will stand on the stage, held in the middle. */
 function pictureAt(s: Now, at: Point): HTMLElement {
   const m = masks.get(s.costumeId)!, k = pixelSize(s, m) * runtime.unit(), { mirror, angle } = orientation(s), i = el("img", isBlank(m) ? "standing blank" : "standing");
-  showPicture(i, images.get(s.costumeId)!.src); i.alt = "";
+  showPicture(i, images.get(s.costumeId)!.src, m.pixelated); i.alt = "";
   const w = isBlank(m) ? 24 : m.w * k, h = isBlank(m) ? 24 : m.h * k;
   Object.assign(i.style, { width: `${w}px`, height: `${h}px`, left: `${at.x - w / 2}px`, top: `${at.y - h / 2}px`, transform: `rotate(${angle}rad) scaleX(${mirror ? -1 : 1})` });
   return i;
@@ -712,10 +713,10 @@ function paintCards(): void {
     if (p.lit !== lit) { p.lit = lit; p.state.textContent = lit ? T.played : T.notPlayed; }
   }
   const worn = $("whose").querySelector<HTMLImageElement>("img.worn");
-  if (worn) showPicture(worn, images.get(current().costumeId)!.src);
+  if (worn) showPicture(worn, images.get(current().costumeId)!.src, masks.get(current().costumeId)!.pixelated);
   for (const [id, c] of cards) {
     const s = spriteOf(id), state = !s.onStage ? T.inBox : s.visible ? T.onStage : T.onStageHidden, pos = T.pos(String(Math.round(s.x)), String(Math.round(s.y)));
-    if (c.costume !== s.costumeId) { c.costume = s.costumeId; showPicture(c.img, images.get(s.costumeId)!.src); c.img.className = isBlank(masks.get(s.costumeId)!) ? "blank" : ""; }
+    if (c.costume !== s.costumeId) { c.costume = s.costumeId; showPicture(c.img, images.get(s.costumeId)!.src, masks.get(s.costumeId)!.pixelated); c.img.className = isBlank(masks.get(s.costumeId)!) ? "blank" : ""; }
     if (c.said === state + pos) continue;
     c.said = state + pos;
     c.card.classList.toggle("out", s.onStage);
@@ -739,7 +740,7 @@ function showGame(): void {
 }
 /** Over the scripts: whose they are, in the colour of the scene. */
 function showWhose(): void {
-  const s = current(), scene = scenes().find((q) => q.id === sceneOf(s)), pic = s.kind === "app" ? face(DIRECTOR.picture) : s.kind === "sprite" ? face(images.get(s.costumeId)!.src) : null;
+  const s = current(), scene = scenes().find((q) => q.id === sceneOf(s)), pic = s.kind === "app" ? face(DIRECTOR.picture) : s.kind === "sprite" ? face(images.get(s.costumeId)!.src, masks.get(s.costumeId)!.pixelated) : null;
   if (pic) pic.className = s.kind === "sprite" ? "worn" : "wide";
   $("strip").style.setProperty("--c", scene ? colourOf(scene) : DIRECTOR.colour);
   $("edit").title = T.editThis(nameOf(s));
@@ -775,16 +776,14 @@ async function addBuiltIn(i: number): Promise<void> {
   const a = STARTER_ART[i]!;
   await addSprite(a.name, a.costumes.map((c) => ({ ...c, id: crypto.randomUUID() })));
 }
-/** The pictures that can be read; the others are named. */
+/** The pictures that can be read, the way the person wants them; the others are named. */
 async function readPictures(files: File[]): Promise<Costume[]> {
-  const out: Costume[] = [];
-  for (const f of files) {
-    try {
-      const { costume, shrunk } = await fromFile(f, project.stage);
-      out.push(costume);
-      if (shrunk) { const a = await loadPicture(costume); toast(T.pictureShrunk(f.name, a.mask.w, a.mask.h)); }
-    } catch { toast(T.pictureFailed(f.name)); }
-  }
+  const all: Chosen[] = [], out: Costume[] = [];
+  for (const f of files) try { all.push(await openPicture(f)); } catch { toast(T.pictureFailed(f.name)); }
+  try {
+    const wanted = all.length ? await askPictures(all) : null;
+    for (const [i, { picture, wide, pixelated }] of (wanted ?? []).entries()) out.push(await costumeOf(all[i]!.name, picture, wide, pixelated));
+  } finally { all.forEach(closePicture); }
   return out;
 }
 async function addFromPictures(files: File[]): Promise<void> { for (const c of await readPictures(files)) await addSprite(c.name, [c]); }
@@ -817,7 +816,7 @@ function removeCategory(id: string): void {
 function editCollision(s: SpriteState, c: Costume, done: () => void): void {
   const m = masks.get(c.id)!, others = s.costumeIds.filter((id) => id !== c.id).map((id) => project.costumes.find((q) => q.id === id)!);
   collisionSheet({
-    costumeName: c.name, png: c.png, width: m.w, height: m.h, unitsPerPixel: c.unitsPerPixel, box: isBlank(m) ? null : m.box,
+    costumeName: c.name, image: c.image, pixelated: c.pixelated, width: m.w, height: m.h, unitsPerPixel: c.unitsPerPixel, box: isBlank(m) ? null : m.box,
     shapes: () => c.shapes,
     set: (shapes) => { setShapes(c, [...shapes]); changed(); done(); },
     categories: () => project.collisionCategories,
@@ -925,8 +924,12 @@ function editSprite(s: SpriteState): void {
       return { costume: c, current: s.costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel, shapes: c.shapes.length };
     }),
     use: (id) => { putOn(id); redraw(); },
-    turnRound: async (id) => { const c = costume(id); c.png = await turnedRound(c.png); c.shapes = mirroredShapes(c.shapes, masks.get(id)!.w); await setPicture(c); redraw(); },
-    setUnits: async (id, units) => { const c = costume(id); c.unitsPerPixel = units; await setPicture(c); redraw(); },
+    turnRound: async (id) => { const c = costume(id); c.image = await turnedRound(c); c.shapes = mirroredShapes(c.shapes, masks.get(id)!.w); await setPicture(c); redraw(); },
+    resize: async (id) => {
+      const c = costume(id), m = masks.get(id)!, now = await askSize({ name: c.name, src: c.image, width: m.w, height: m.h }, c);
+      if (!now) return;
+      Object.assign(c, now); await setPicture(c); redraw();
+    },
     removeCostume(id) {
       const user = userOf((b) => b.fields?.COSTUME === id);
       if (user) { toast(T.costumeKept(costume(id).name, nameOf(user))); return; }
@@ -944,7 +947,7 @@ function editSprite(s: SpriteState): void {
       const taken = new Set(s.costumeIds.map((id) => costume(id).name));
       let n = 1;
       while (taken.has(T.tableCostume(n))) n++;
-      const c = fromDots(dots, T.tableCostume(n));
+      const c: Costume = { id: crypto.randomUUID(), name: T.tableCostume(n), image: pngOf(dots), pixelated: true, unitsPerPixel: 1, shapes: [] };
       await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); putOn(c.id);
       redraw();
       toast(T.tableKept(c.name));

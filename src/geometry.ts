@@ -24,6 +24,8 @@ export interface CostumeMask {
   /** Stage units covered by one costume pixel at size 100. */
   unitsPerPixel: number;
   shapes: readonly CollisionShape[];
+  /** Its pixels are to be seen as squares when it is drawn large. */
+  pixelated: boolean;
 }
 
 export interface Point { x: number; y: number }
@@ -38,13 +40,13 @@ export interface Pose {
 
 export interface Bounds { left: number; right: number; bottom: number; top: number }
 
-export function makeMask(w: number, h: number, opaque: Uint8Array, unitsPerPixel: number, shapes: readonly CollisionShape[] = []): CostumeMask {
+export function makeMask(w: number, h: number, opaque: Uint8Array, unitsPerPixel: number, shapes: readonly CollisionShape[] = [], pixelated = true): CostumeMask {
   let x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (opaque[y * w + x]) {
     x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1);
   }
   if (x1 <= x0) { x0 = 0; y0 = 0; x1 = w; y1 = h; }
-  return { w, h, opaque, box: { x0, y0, x1, y1 }, unitsPerPixel, shapes };
+  return { w, h, opaque, box: { x0, y0, x1, y1 }, unitsPerPixel, shapes, pixelated };
 }
 
 /** Which pixels of an RGBA picture count as there. */
@@ -53,13 +55,6 @@ export function opaqueIn(px: Uint8ClampedArray): Uint8Array {
   for (let i = 0; i < opaque.length; i++) opaque[i] = px[i * 4 + 3]! >= 128 ? 1 : 0;
   return opaque;
 }
-/** Pixel art up to this many pixels a side comes in with dots as big as Lilina's. */
-const SMALL = 64;
-/** Anything finer comes in this many stage units long; the person can change it. */
-const LONG_SIDE = 120;
-/** Stage units for one pixel of a picture that says nothing about it. */
-export const usualUnits = (w: number, h: number): number => { const long = Math.max(w, h); return long <= SMALL ? 3 : Number((LONG_SIDE / long).toFixed(3)); };
-
 /** A costume with nothing to see on it. */
 export const isBlank = (c: CostumeMask): boolean => !c.opaque.includes(1);
 

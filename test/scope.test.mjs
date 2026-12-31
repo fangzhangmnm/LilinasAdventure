@@ -63,7 +63,7 @@ const block = (type, inputs = {}, fields = {}, more = {}) => paced({ type, id: `
 const timed = (FN, inputs) => block("op_timed", inputs, { FN }), read = (id) => block("data_get", {}, { VAR: { id } });
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "v", value: 1, shown: true, spriteId: null }],
-  costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }],
+  costumes: [{ id: "c", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] }],
   ...oneScene({ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks: [{ type: "data_importboard", extraState: { cells: ["v"] } }, ...blocks] } }) });
 const make = (blocks = []) => { const vm = new Vm(project(blocks), new Map([["c", mask]])); vm.said = []; listen(vm, vm.said, (w) => w); return vm; };
 const ticks = (vm, n) => { for (let i = 0; i < n; i++) vm.tick(); };

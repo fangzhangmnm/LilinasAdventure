@@ -74,9 +74,13 @@
 //   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
 //     each pitch is heard by itself. sound_playnote: the same with an input NOTE, 24 to 96, semitones as MIDI counts them: at 60, middle C, the sound is heard as it was made. la_note:
 //     field NOTE, one of those as text. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
-//   A loop, which is control_forever, control_repeat, control_while, control_dountil and control_repeatuntil: field PACE says what a round takes. "none": nothing, all rounds are in the same frame unless something inside
+//   A loop, which is control_forever, control_repeat, control_while, control_dountil, control_for and control_repeatuntil: field PACE says what a round takes. "none": nothing, all rounds are in the same frame unless something inside
 //     waits. "frame": as many frames as the input EVERY says, at least one. "beat": there is a line every so many beats, counted from the start of the game; the first round waits for one, and each of the
 //     others for the next that comes after its last one began. What is waited for inside a round is a part of what it takes. With "none" there is no EVERY.
+//   control_for: goes through numbers, along one axis or several. extraState { axes: ids }, 1 to 8, in order, the last one fastest; for each of them the field NAME_ and its id is the name of what counts there,
+//     and the inputs FROM_, TO_ and STEP_ and its id say from where, to where, that one included when it is come upon, and by how much, which may be less than 0. An op_index with that id, in what is in DO or in
+//     what an axis further down has, is where it stands. They are worked out when that axis begins: again for every number of the axes above it. A step of 0 has no rounds, nor has an end that lies the other way.
+//   control_break: the innermost loop it stands in is over, whatever its rounds take. Not in a loop, a custom block being a script of its own, it does nothing.
 //   Beats: beatsPerMinute in the project is how many there are in a minute, 20 to 500. control_settempo: input TEMPO, the same from now on until everything stops; only the director has it, for anyone else it does nothing.
 //     control_tempo says it, control_beat how many beats have begun. control_waitbeats: input BEATS. control_waitframes: input FRAMES. Nothing but these, and what says so in words, takes any time.
 //   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
@@ -158,7 +162,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.54.0";
+export const FORMAT_VERSION = "1.56.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -216,17 +220,20 @@ function wrongTable(b: BlockState): string | null {
 export const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", SIZE = "SIZE_", AXIS_NAME = "NAME_";
 const HOLDS_BESIDES: Readonly<Record<string, readonly string[]>> = { [FILLED]: ["VALUE"], [TABULATE]: ["EACH"], [RANDOM_TABLE]: [] };
 export const hasSizes = (type: string): boolean => Object.hasOwn(HOLDS_BESIDES, type);
-export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) ? (b.extraState as { axes: string[] }).axes : []);
+/** The loop that goes through numbers. Its axes have an id each, like those of a table, and what is said of an axis is in sockets of these names and the id. */
+export const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
+export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) || b.type === FOR ? (b.extraState as { axes: string[] }).axes : []);
 /** One place of a table, by what its indices are worked out to be. */
 export const AT = "op_at", WITH = "op_with", INDEX_AT = "I";
 export const takesIndices = (type: string): boolean => type === AT || type === WITH;
 export const indicesOf = (b: BlockState): number => (b.extraState as { indices: number }).indices;
 /** Something in it is worked out again and again, for a letter that counts. */
 export const goesThrough = (type: string): boolean => hasLetter(type) || type === TABULATE;
-function wrongSizes(b: BlockState): string | null {
+function wrongAxes(b: BlockState): string | null {
   const axes = isObj(b.extraState) ? b.extraState.axes : undefined;
   if (!(Array.isArray(axes) && axes.length >= 1 && axes.length <= MOST_AXES && axes.every((q) => typeof q === "string" && q) && new Set(axes).size === axes.length)) return `axes are not 1 to ${MOST_AXES} ids, each of them once`;
-  if (b.type === TABULATE && !axes.every((q) => { const name = b.fields?.[AXIS_NAME + q]; return typeof name === "string" && name.trim(); })) return "axes have one without a name";
+  if ((b.type === TABULATE || b.type === FOR) && !axes.every((q) => { const name = b.fields?.[AXIS_NAME + q]; return typeof name === "string" && name.trim(); })) return "axes have one without a name";
+  if (b.type === FOR) return null;
   if (b.type === RANDOM_TABLE && !["rand", "randn"].includes(String(b.fields?.FN))) return `numbers are drawn in a way this version does not know: ${String(b.fields?.FN)}`;
   const odd = Object.keys(b.inputs ?? {}).find((k) => !HOLDS_BESIDES[b.type]!.includes(k) && !axes.some((q) => SIZE + q === k));
   return odd ? `inputs have one it does not take: ${odd}` : null;
@@ -244,11 +251,15 @@ export const numberOf = (b: BlockState): number | undefined => (hasLetter(b.type
 export const numbersIn = (blocks: BlockState[]): Set<number> => new Set([...walkBlocks(blocks)].flatMap((b) => numberOf(b) ?? []));
 export interface BlocksState { languageVersion: number; blocks: BlockState[] }
 
+/** The pictures that a work can have in it. */
+export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export interface Costume {
   id: string;
   name: string;
-  /** data:image/png;base64,... Drawn looking right. */
-  png: string;
+  /** data:image/png;base64,... or another of IMAGE_TYPES. Drawn looking right. */
+  image: string;
+  /** Pixel art: drawn large, each pixel is a square with sharp edges. Otherwise it is smooth. */
+  pixelated: boolean;
   /** Stage units covered by one pixel of the picture at size 100. */
   unitsPerPixel: number;
   /** What can be touched, pressed and dragged: convex polygons in pixels of the picture, from its top left, y down. None: the opaque pixels are. */
@@ -359,7 +370,7 @@ export interface Project {
 /** What a menu says when there is nothing to choose. */
 export const NOTHING = "-";
 /** The loops, the menu that says what a round of one takes, and the socket that says how many of those. */
-const LOOPS: ReadonlySet<string> = new Set(["control_forever", "control_repeat", "control_while", "control_dountil", "control_repeatuntil"]);
+const LOOPS: ReadonlySet<string> = new Set(["control_forever", "control_repeat", "control_while", "control_dountil", FOR, "control_repeatuntil"]);
 export const isLoop = (type: string): boolean => LOOPS.has(type);
 export const PACE = "PACE", PACES = ["frame", "beat", "none"] as const, NO_PACE = "none", EVERY = "EVERY";
 /** Only what the director says of it counts: there is one tempo, for all. */
@@ -488,8 +499,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   const costumes = arr(raw.costumes, "costumes").map((c, i): Costume => {
     const at = `costume ${i + 1}`;
     if (!isObj(c)) return fail(`${at} is broken`);
-    const png = str(c.png, `${at} png`);
-    if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png)) fail(`${at} is not an embedded PNG`);
+    const image = str(c.image, `${at} image`), kind = IMAGE_TYPES.find((t) => image.startsWith(`data:${t};base64,`));
+    if (!kind || !/^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length))) fail(`${at} is not an embedded picture`);
+    if (typeof c.pixelated !== "boolean") return fail(`${at} does not say whether it is pixelated`);
     const unitsPerPixel = num(c.unitsPerPixel, `${at} unitsPerPixel`);
     if (!(unitsPerPixel > 0)) fail(`${at} unitsPerPixel is not above 0`);
     const shapes = arr(c.shapes, `${at} shapes`).map((q, j): CollisionShape => {
@@ -500,7 +512,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (!isConvex(points)) fail(`${which} is not a convex polygon`);
       return { category: q.category as string, points };
     });
-    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), png, unitsPerPixel, shapes };
+    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), image, pixelated: c.pixelated, unitsPerPixel, shapes };
   });
   unique(costumes.map((c) => c.id), "costumes");
   const costumeIds = new Set(costumes.map((c) => c.id));
@@ -573,7 +585,11 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       }
       if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
       if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
-      if (hasSizes(b.type) || takesIndices(b.type)) { const wrong = hasSizes(b.type) ? wrongSizes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
+      if (hasSizes(b.type) || takesIndices(b.type)) { const wrong = hasSizes(b.type) ? wrongAxes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
+      if (b.type === FOR) {
+        const wrong = wrongAxes(b), known = new Set(["DO", EVERY, ...(wrong ? [] : axesOf(b).flatMap((q) => [FROM + q, TO + q, STRIDE + q]))]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
+        if (wrong ?? odd) fail(`${at} has a ${b.type} whose ${wrong ?? `inputs have one it does not take: ${odd}`}`);
+      }
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);

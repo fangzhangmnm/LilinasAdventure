@@ -7,7 +7,8 @@ import { type Param, type Procedure } from "./procedures.ts";
 import { Painted } from "./table-picture.ts";
 import { type Value } from "./values.ts";
 export declare const MIN_SIZE = 5;
-export declare const MAX_SIZE = 1000;
+/** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
+export declare const MAX_SIZE = 100000;
 /** Fixed words in menus. Everything else in a menu is an id. */
 export declare const MENU: {
     readonly edge: "_edge_";
@@ -364,8 +365,12 @@ export declare class Vm {
     private stack;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
-    /** A loop, whichever: `more` says whether there is another round after so many. What a round takes at least is in its menu, looked up fresh every time. */
+    /** A loop, whichever: `more` says whether there is another round after so many; null: not found out yet, ask again. What a round takes at least is in its menu, looked up fresh every time. */
     private loop;
+    private rounds;
+    /** Every number along every axis of a loop that counts, the last axis fastest; `at` is told where each of them stands. An axis is worked out when it begins, with those above it where they are. One that has
+        nothing in it is passed over one at a time, for there may be no end of those. */
+    private through;
     /** Until one of the lines so many beats apart comes that is later than that one; not at all when it just did. What waits for beats after that counts them from the line. */
     private toLine;
     /** Nothing is 0; anything more is a frame at least. */
