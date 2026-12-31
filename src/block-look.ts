@@ -6,14 +6,14 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { type LinesConnection, LinesDrawer, LinesInfo, LinesPreviewer, LinesRenderer, lineOf } from "./block-lines.ts";
-import { RING, TICK, setCompact, showVendors, teeth } from "./control-looks.ts";
+import { FOLD, FOLDED, RING, TICK, setCompact, showVendors, teeth } from "./control-looks.ts";
 import { type Signs } from "./boxes.ts";
 import { dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
-import { TABLE, isBoard as boardType } from "./project.ts";
+import { FORMULA, TABLE, isBoard as boardType } from "./project.ts";
 import { type Table, layTable } from "./table-look.ts";
-import { ORIGINS } from "./origins.ts";
+import { ORIGINS, type Origin } from "./origins.ts";
 import { originOf } from "./shelves.ts";
 
 const Z = Blockly.zelos, { createSvgElement } = Blockly.utils.dom, { Svg } = Blockly.utils;
@@ -129,10 +129,26 @@ function layer(b: Blockly.BlockSvg): number {
   return p && !b.isShadow() && p.getColour() === b.getColour() ? layer(p) + 1 : 0;
 }
 
-/** Whether it has a white line inside its edge: one of that origin that is in no other value of the same one. */
+/** Those that go from one colour to the next, by the name of what paints them. One for the page: every drawing on it finds them, in the palette as among the scripts. */
+const sheens = new Map<Origin, string>();
+{
+  const svg = createSvgElement(Svg.SVG, { width: 0, height: 0, style: "position:absolute", "aria-hidden": "true" }, document.body), defs = createSvgElement(Svg.DEFS, {}, svg);
+  for (const [name, origin] of Object.entries(ORIGINS) as [string, Origin][]) {
+    if (!origin.sheen) continue;
+    const { stops, slant } = origin.sheen, id = `la-sheen-${name}`, sheen = createSvgElement(new Svg<SVGLinearGradientElement>("linearGradient"), { id, x1: 0, y1: 0, x2: slant ? 1 : 0, y2: slant ? 0.4 : 1 }, defs);
+    stops.forEach((c, i) => createSvgElement(new Svg("stop"), { offset: i / (stops.length - 1), "stop-color": c }, sheen));
+    sheens.set(origin, `url(#${id})`);
+  }
+}
+/** What a block is filled with when it lies in none of its own colour. */
+const paint = (b: Blockly.BlockSvg): string => sheens.get(originOf(b.getStyleName())!) ?? b.getColour();
+/** What is in a formula is print, and looks the same wherever it is from. */
+const printed = (b: Blockly.BlockSvg): boolean => onPaper(b) && b.type !== FORMULA;
+
+/** Whether it has a line inside its edge: one of that origin that is in no other value of the same one. */
 function ringed(b: Blockly.BlockSvg): boolean {
   const origin = originOf(b.getStyleName());
-  if (!origin?.ring || b.isShadow() || b.isInsertionMarker()) return false;
+  if (!origin?.ring || b.isShadow() || b.isInsertionMarker() || printed(b)) return false;
   for (let p = b.outputConnection?.isConnected() ? b.getParent() : null; p; p = p.outputConnection?.isConnected() ? p.getParent() : null) if (originOf(p.getStyleName()) === origin) return false;
   return true;
 }
@@ -162,6 +178,12 @@ class Path extends Z.PathObject {
     this.ticks ??= createSvgElement(Svg.PATH, { class: "la-tick" }, this.svgRoot);
     this.ticks.setAttribute("d", at.map(({ x, y }) => `M ${x} ${y} ${TICK}`).join(" "));
   }
+  private folded: SVGPathElement | null = null;
+  /** The corner of a note that is turned over, from there on its upper edge. */
+  fold(x: number, y: number): void {
+    this.folded ??= createSvgElement(Svg.PATH, { class: "la-fold" }, this.svgRoot);
+    this.folded.setAttribute("d", `M ${x} ${y} ${FOLDED}`);
+  }
   /** Over everything that is in the block: a value in it is as high as it is, and would cut the line in two. */
   frame(b: Blockly.BlockSvg): void {
     if (!ringed(b)) { this.ring?.remove(); this.ring = null; return; }
@@ -169,9 +191,11 @@ class Path extends Z.PathObject {
       const id = `la-ring-${++rings}`, clip = createSvgElement(Svg.CLIPPATH, { id }, this.ring = createSvgElement(Svg.G, { class: "la-ring" }));
       createSvgElement(Svg.PATH, {}, clip);
       const inside = createSvgElement(Svg.G, { "clip-path": `url(#${id})` }, this.ring);
-      createSvgElement(Svg.PATH, { stroke: "#fff", "stroke-width": 2 * RING.to }, inside);
-      createSvgElement(Svg.PATH, { stroke: b.getColour(), "stroke-width": 2 * RING.from }, inside);
+      createSvgElement(Svg.PATH, { "stroke-width": 2 * RING.to }, inside);
+      createSvgElement(Svg.PATH, { "stroke-width": 2 * RING.from }, inside);
     }
+    const [line, outside] = this.ring.querySelectorAll(":scope > g > path"); // its style may have changed: a menu that takes a function of somebody else
+    line!.setAttribute("stroke", originOf(b.getStyleName())!.ring!); outside!.setAttribute("stroke", paint(b));
     for (const p of this.ring.querySelectorAll("path")) p.setAttribute("d", this.svgPath.getAttribute("d") ?? "");
     this.svgRoot.append(this.ring);
   }
@@ -179,7 +203,9 @@ class Path extends Z.PathObject {
     super.applyColour(block);
     if (!block.getRootBlock().isDragging()) { this.svgRoot.classList.toggle("la-inner", shaded(block)); this.svgRoot.classList.toggle("la-flat", flat(block)); }
     if (layer(block) % 2) this.svgPath.setAttribute("fill", Blockly.utils.colour.blend("#000000", block.getColour(), SHADE) ?? block.getColour());
-    const ink = originOf(block.getStyleName())?.ink; // what is drawn on it takes its colour from here, and a block in it has one of its own again
+    else if (!block.isShadow()) this.svgPath.setAttribute("fill", paint(block));
+    this.svgRoot.classList.toggle("la-note", !!originOf(block.getStyleName())?.note);
+    const ink = printed(block) ? undefined : originOf(block.getStyleName())?.light?.ink; // what is drawn on it takes its colour from here, and a block in it has one of its own again
     this.svgRoot.style.color = ink ?? ""; this.svgRoot.classList.toggle("la-light", !!ink);
     this.frame(block);
   }
@@ -196,8 +222,16 @@ class Drawer extends LinesDrawer {
     const path = this.block_.pathObject as Path;
     path.tick(this.asks); path.reach(!this.info_.isInsertionMarker && tiny(this.block_) ? this.info_ : null); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
   }
+  private get note(): boolean { return !!originOf(this.block_.getStyleName())?.note; }
   /** A board is no script and must not look like one: over its shoulders stands a plate with its name, as wide as the board, where an event has a bow at its left end. */
   protected override drawTop_(): void {
+    if (this.note) { // the upper right corner is folded over
+      const { topRow, startY } = this.info_, r = this.constants_.CORNER_RADIUS, fold = topRow.xPos + topRow.width - FOLD;
+      this.positionPreviousConnection_();
+      this.outlinePath_ += `M ${topRow.xPos} ${startY + r} q 0 ${-r} ${r} ${-r} H ${fold} l ${FOLD} ${FOLD} `;
+      (this.block_.pathObject as Path).fold(fold, startY);
+      return;
+    }
     if (!isBoard(this.block_)) { super.drawTop_(); return; }
     const { topRow, startY } = this.info_, { in: x, down: y, corner: r } = SHOULDER, right = topRow.xPos + topRow.width;
     this.positionPreviousConnection_();
@@ -210,9 +244,10 @@ class Drawer extends LinesDrawer {
     const { width, startY } = this.info_, top = startY + SHOULDER.down + 5; // beside the title, where nothing else ever is
     this.outlinePath_ += ` M ${width - 7} ${top} v 12 M ${width - 4} ${top} v 12`;
   }
-  /** The right side of a board begins at the shoulder. */
+  /** The right side of a board begins at the shoulder, that of a note under the fold. */
   protected override drawRightSideRow_(row: Blockly.blockRendering.Row): void {
-    if (!isBoard(this.block_) || row.yPos + row.height > this.info_.startY + SHOULDER.down + SHOULDER.corner) super.drawRightSideRow_(row);
+    const begins = this.note ? FOLD : isBoard(this.block_) ? SHOULDER.down + SHOULDER.corner : -Infinity;
+    if (row.yPos + row.height > this.info_.startY + begins) super.drawRightSideRow_(row);
   }
   override layoutField_(info: Blockly.blockRendering.Icon | Blockly.blockRendering.Field): void {
     super.layoutField_(info);

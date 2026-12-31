@@ -48,7 +48,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .finder-row small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--soft); }
 .finder-block { flex: 0 0 auto; max-width: 78%; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-width: 0; min-height: 28px; padding: 3px 9px; border-radius: 5px; color: #fff; font-size: 14px; font-weight: 600; }
 .finder-block.round { border-radius: 14px; }
-.finder-block.light { box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 45%, #eff1f4); }
+.finder-block.light { box-shadow: inset 0 0 0 1.5px var(--edge); }
 .finder-block img { width: 18px; height: 18px; }
 .finder-block .slot, .finder-block .gate { min-width: 24px; height: 20px; padding: 0 7px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 400; line-height: 20px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .finder-block .gate { background: rgba(0, 0, 0, .2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 -8 16 16'%3E%3Cpath d='M-6 0l4.2 4.6 7.8-9.6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
@@ -273,7 +273,8 @@ body.scripts #code { grid-row: 1; }
 .blocklyToolboxCategoryLabel { font-size: 11px; white-space: normal; text-align: center; text-wrap: balance; line-height: 1.15; }
 :lang(en) .blocklyToolboxCategoryLabel { font-size: 10.5px; }
 .categoryBubble { display: grid; place-items: center; border: 0 !important; width: 30px !important; height: 30px !important; }
-.categoryBubble.light { box-shadow: inset 0 0 0 2px #9aa2b0; }
+.categoryBubble.light { box-shadow: inset 0 0 0 1.5px var(--edge); }
+.categoryBubble.note { box-shadow: none; outline: 1.5px dashed var(--edge); outline-offset: -1.5px; }
 .categoryBubble svg { width: 25px; height: 25px; }
 .blocklyToolboxSelected { background-color: #eef0f5 !important; }
 .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ink) !important; }
@@ -465,13 +466,19 @@ body.scripts #code { grid-row: 1; }
 /* what stands on them: how it looks is in control-looks.ts. White is for what can be changed */
 .la-hit { fill: #fff; fill-opacity: 0; }
 .la-control > text, .la-dummy > text { fill: currentColor !important; }
-/* what is written and drawn on a block: white, or the ink of a light one (origins.ts). A light one has a frame */
+/* what is written and drawn on a block: white, or the ink of a light one (origins.ts). */
 .blocklyDraggable { color: #fff; --turn: none; }
 .la-light { --turn: brightness(.35); }
-.la-light > .blocklyPath { stroke-width: 2.5px; }
+/* a piece of paper, and no part of the work: the oscilloscope */
+.la-note > .blocklyPath:not(.blocklyPathSelected) { stroke-width: 1.5px; stroke-dasharray: 5 4; }
+.la-fold { fill: #e6e1c8; stroke: #9a9684; stroke-linejoin: round; pointer-events: none; }
+/* an empty socket of a light one is a hollow, not a hole */
+.la-light > .blocklyOutlinePath { fill: currentColor; fill-opacity: .16; }
+.la-light > .la-tick { stroke: currentColor; }
 .la-light > .blocklyLabelField > .blocklyText { fill: currentColor !important; }
 body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: currentColor !important; }
 .blocklyDropdownText ~ image, .blocklyDropdownText ~ .blocklyDropdownArrow { filter: var(--turn); }
+.la-tile { color: #fff; }
 .la-tile > .blocklyFieldRect { fill: none !important; stroke: none !important; }
 .la-control.la-value > text { fill: var(--ink) !important; }
 .la-press > text, .la-sign > text { font-weight: 700; }
@@ -493,19 +500,19 @@ body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: current
 .la-inked .blocklyMenuItemContent { color: inherit !important; }
 /* the oscilloscope: scope-blocks.ts */
 .la-screen path { fill: none; stroke: #fff; stroke-opacity: .13; stroke-width: 2px; stroke-linecap: round; stroke-dasharray: 0 7; }
-.la-screen path.la-glass { fill: #fbfcfe; stroke: #9aa2b0; stroke-opacity: 1; stroke-width: 2px; stroke-dasharray: none; }
-.la-screen path.tube { fill: #1d2433; stroke: none; }
+.la-screen path.la-glass { fill: #f4efda; stroke: #9a9684; stroke-opacity: 1; stroke-width: 2px; stroke-dasharray: none; }
+.la-screen path.tube { fill: #262520; stroke: none; }
 .la-screen path.shine { stroke-opacity: .5; stroke-width: 4px; stroke-dasharray: none; }
 .la-runner path { stroke: none; }
-.la-runner path.ink, .la-screen .la-runner path.ink { fill: none; stroke: #1d2433; stroke-opacity: 1; stroke-width: 1.6px; stroke-linecap: round; stroke-dasharray: none; }
-.la-screen .la-runner path:not(.ink) { fill: #1d2433; stroke: none; }
+.la-runner path.ink, .la-screen .la-runner path.ink { fill: none; stroke: #262520; stroke-opacity: 1; stroke-width: 1.6px; stroke-linecap: round; stroke-dasharray: none; }
+.la-screen .la-runner path:not(.ink) { fill: #262520; stroke: none; }
 .la-screen path.zero { stroke-opacity: .35; stroke-dasharray: none; }
 .la-screen path.wave { stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; stroke-linejoin: round; stroke-linecap: round; }
 .la-screen path.level { stroke-opacity: .6; stroke-dasharray: 5 6; }
 .la-screen path.cursor { stroke-opacity: .7; stroke-dasharray: none; }
-.la-screen path.grip { stroke: #767d87; stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; }
-.la-screen text { fill: #c3c8d4; font: 600 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
-.la-screen path.chip { fill: #3a4458; stroke: none; }
+.la-screen path.grip { stroke: #8a8672; stroke-opacity: 1; stroke-width: 4px; stroke-dasharray: none; }
+.la-screen text { fill: #cfcab8; font: 600 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+.la-screen path.chip { fill: #4a473b; stroke: none; }
 .la-screen text.chip { fill: #fff; }
 .on-numbers .la-screen { cursor: pointer; }
 .la-screen text.say { fill: #fff; font-size: 17px; }

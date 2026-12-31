@@ -1,18 +1,35 @@
-import { type IconName } from "./control-looks.ts";
-/** `stamp`: its names have the edge of a stamp. `ring`: a white line inside the edge. `lock`: a padlock in front of its names. `pill`: round at both ends. `ink`: its blocks are light, and what is white on the others, words, pictures, buttons, is of this dark colour; the edge is a thick frame, for so light a block would not stand out from the paper. `engine`: the picture in front of its blocks, of the engine they come with; the language itself has none. */
+import { type IconName, type Look } from "./control-looks.ts";
+/** A light one: `ink` is what is written on it in, where the others have white; `edge` its outline; `mark` what is of its colour and has white on it, its dummy variables, or stands on it as a picture. */
+export interface Light {
+    ink: string;
+    edge: string;
+    mark: string;
+}
+/** From the top down, or, `slant`, from the upper left corner to the lower right. */
+export interface Sheen {
+    stops: readonly string[];
+    slant?: true;
+}
+/** `stamp`: its names have the edge of a stamp. `ring`: a line of this colour inside the edge. `lock`: a padlock in front of its names. `pill`: round at both ends. `sheen`: its blocks go from one colour to the next, and `colour` is for what cannot be drawn so. `note`: a piece of paper that is stuck on and no part of the work, with a dashed outline and one corner folded. `engine`: the picture in front of its blocks, of the engine they come with; the language itself has none. */
 export interface Origin {
     colour: string;
     engine?: IconName;
     stamp?: true;
-    ring?: true;
+    ring?: string;
     lock?: true;
     pill?: true;
-    ink?: string;
+    light?: Light;
+    sheen?: Sheen;
+    note?: true;
 }
 /** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next four were
- * parts of one of those, and are a darker or a greyer one beside it. What comes from outside has one colour for all of its classes. */
-export declare const ORIGINS: Readonly<Record<"sound" | "custom" | "lifecycle" | "talk" | "sensing" | "embedded" | "science" | "shared" | "control" | "constant" | "camera" | "motion" | "looks" | "event" | "operator" | "variable" | "debug" | "words" | "ai", Origin>>;
+ * parts of one of those, and are a darker or a greyer one beside it. What comes from outside has one look for all of its classes. */
+export declare const ORIGINS: Readonly<Record<"sound" | "custom" | "lifecycle" | "talk" | "sensing" | "learning" | "embedded" | "science" | "shared" | "control" | "constant" | "camera" | "motion" | "looks" | "event" | "operator" | "variable" | "debug" | "words" | "ai", Origin>>;
 /** What is written on a block of it is of this colour. */
 export declare const inkOf: (o: Origin | null | undefined) => string;
+/** What a page fills with to look like a block of it. */
+export declare const paintOf: ({ colour, sheen }: Origin) => string;
+/** A dummy variable on a block of this colour: darker, and on a light one of its mark, for what is on it is white. */
+export declare function dummyOn(colour: string): Look;
 /** The dummy variables that blocks of each origin give: whatever else the origin has, they are round and darker. */
 export declare const DUMMIES: Readonly<Record<keyof typeof ORIGINS, Origin>>;

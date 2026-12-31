@@ -1295,6 +1295,7 @@ export declare const zh: {
         basic: string;
         stage: string;
         science: string;
+        learning: string;
         ai: string;
         embedded: string;
     };

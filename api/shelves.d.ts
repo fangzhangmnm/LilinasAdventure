@@ -1,3 +1,4 @@
+import { type CurveName } from "./calc.ts";
 import { type Origin } from "./origins.ts";
 import { T } from "./strings.ts";
 type Json = Record<string, unknown>;
@@ -43,8 +44,8 @@ declare const HOME: {
     readonly nature: "science";
     readonly graphics: "science";
     readonly information: "science";
-    readonly learning: "science";
     readonly signals: "science";
+    readonly learning: "learning";
     readonly ai: "ai";
     readonly embedded: "embedded";
 };
@@ -61,6 +62,8 @@ export declare const soonOf: (q: Item) => string | undefined;
 export declare const ABREAST: readonly (readonly string[])[];
 export declare const SUPPLIERS: readonly Supplier[];
 export declare const SHELVES: readonly Shelf[];
+/** Where the curves of a field are at home: what a neural network is made of is of the learning. Those of one menu are of one field. */
+export declare const standOfCurve: (FN: CurveName) => Stand;
 /** Where the functions of op_fn1, op_fn2 and op_fn3 are at home. Those of one menu are all in one place. */
 export declare function standOfFn(FN: string): Stand;
 export {};

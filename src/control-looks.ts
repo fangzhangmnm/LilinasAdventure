@@ -4,8 +4,8 @@
 export type Kind = "value" | "piece" | "dummy" | "press" | "sign" | "absent";
 export interface Look { face: string; faceOpacity: number; edge: string; edgeOpacity: number; dash: string; rim: string | null }
 
-/** How thick the frame of a light block is, and how much of its ink is in it. */
-export const FRAME = { wide: 2.5, share: 0.45 };
+/** How far the corner of a note is folded, and the triangle that shows it, from where the fold begins on the upper edge; and the dashes around it. */
+export const FOLD = 14, FOLDED = `v ${FOLD} h ${FOLD} z`, DASHES = "5 4";
 /** How far the rim shows under a piece, how high a button is drawn; it can be hit over the whole height of a line. */
 export const RIM_HIGH = 2.5, PRESS_HIGH = 24;
 
@@ -15,7 +15,7 @@ export function teeth(h: number, down: boolean): string {
   return `v ${5.15 * k} ` + [3.05, 3.05, 5.15].map((v) => `a ${r} ${r} 0 0 0 0 ${5.2 * k} v ${v * k} `).join("");
 }
 export const stamp = (x: number, y: number, w: number, h: number): string => `M ${x} ${y} h ${w} ${teeth(h, true)} h ${-w} ${teeth(h, false)} z`;
-/** The white line inside a block of another supplier: from where to where it goes, counted from the edge. */
+/** The line inside a block of another supplier: from where to where it goes, counted from the edge. */
 export const RING = { from: 1.4, to: 2.8 };
 /** A padlock: see ICONS. */
 const LOCK = "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";

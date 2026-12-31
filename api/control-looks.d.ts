@@ -8,17 +8,14 @@ export interface Look {
     dash: string;
     rim: string | null;
 }
-/** How thick the frame of a light block is, and how much of its ink is in it. */
-export declare const FRAME: {
-    wide: number;
-    share: number;
-};
+/** How far the corner of a note is folded, and the triangle that shows it, from where the fold begins on the upper edge; and the dashes around it. */
+export declare const FOLD = 14, FOLDED = "v 14 h 14 z", DASHES = "5 4";
 /** How far the rim shows under a piece, how high a button is drawn; it can be hit over the whole height of a line. */
 export declare const RIM_HIGH = 2.5, PRESS_HIGH = 24;
 /** The edge of what comes from elsewhere, a stamp's: three holes, over a height `h`, on the right side going down or on the left going up. */
 export declare function teeth(h: number, down: boolean): string;
 export declare const stamp: (x: number, y: number, w: number, h: number) => string;
-/** The white line inside a block of another supplier: from where to where it goes, counted from the edge. */
+/** The line inside a block of another supplier: from where to where it goes, counted from the edge. */
 export declare const RING: {
     from: number;
     to: number;

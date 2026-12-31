@@ -1,8 +1,10 @@
-// 画「UI规范之机器学习」规范页：机器学习的网络。动物和点取程序的 src/dummy-looks.ts。积木还没做，别的画法都只在这一页。
+// 画「UI规范之机器学习」规范页：机器学习的网络。动物和点取程序的 src/dummy-looks.ts，颜色取 src/origins.ts。积木还没做，别的画法都只在这一页。
 // node ai-docs/golden/12-UI规范之机器学习.gen.mjs。Claude Code · 2026-12-31（美东）
 import { writeFileSync } from 'node:fs';
 import { ANIMALS, SPOTS } from '../../src/dummy-looks.ts';
-const W=1760,H=1290,grey='#6b6a64',ink='#33373d',BLUE='#3d5fd9',DEEP='#2c3c78',EDGE='#8390b0',RING='#7f95e6',PAPER='#fbfaf6',NOW='#3d7a4b',TRY='#8a5a14',OPEN='#a33b2e';let o='';
+import { ORIGINS } from '../../src/origins.ts';
+const {ring:RING,light:{ink:DEEP,edge:EDGE,mark:BLUE},sheen:{stops:SILVER}}=ORIGINS.learning;
+const W=1760,H=1290,grey='#6b6a64',ink='#33373d',PAPER='#fbfaf6',NOW='#3d7a4b',TRY='#8a5a14',OPEN='#a33b2e';let o='';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),wd=(s,z)=>[...String(s)].reduce((a,c)=>a+(/[←-⇿⺀-￿]/.test(c)?z:z*.56),0);
 const t=(x,y,s,q={})=>`<text x="${x}" y="${y}" font-size="${q.z??16}" fill="${q.f??ink}" font-weight="${q.w??500}" text-anchor="${q.a??'start'}"${q.i?' font-style="italic" font-family="\'Latin Modern Math\',\'Cambria Math\',\'Times New Roman\',serif"':''}>${esc(s)}</text>`;
 const tag=(x,y,s,c)=>`<rect x="${x}" y="${y-15}" width="${wd(s,13)+14}" height="21" rx="10" fill="none" stroke="${c}"/>`+t(x+7,y,s,{z:13,f:c,w:700});
@@ -58,4 +60,4 @@ o+=t(48,Y+38,'有名字的：同心圆点加名字',{z:18,w:700});['x','x','x','
  +t(48,Y+116,'同名的换一圈，四种。名字不同的不用换。',{f:'#4a4d52'})
  +t(700,Y+38,'没名字的：动物',{z:18,w:700});for(let i=0;i<12;i++)o+=animal(i,717+i*46,Y+72,16);
 o+=t(700,Y+116,'十二只，先发没在用的，用完从头轮。网络里的层默认没有名字，所以都是动物。',{f:'#4a4d52'})+t(48,H-52,'出处：ai-docs/talk/20261229-palette.md「机器学习自成一家」。张量网络和量子计算另见第 13 页。Claude Code · 2026-12-31（美东）',{z:14,f:'#8a8981'});
-writeFileSync(new URL('./12-UI规范之机器学习.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>UI规范之机器学习</title>\n<defs><linearGradient id="sil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafd"/><stop offset="1" stop-color="#d9e0ed"/></linearGradient></defs>\n${o}\n</svg>\n`);
+writeFileSync(new URL('./12-UI规范之机器学习.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>UI规范之机器学习</title>\n<defs><linearGradient id="sil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SILVER[0]}"/><stop offset="1" stop-color="${SILVER[1]}"/></linearGradient></defs>\n${o}\n</svg>\n`);
