@@ -24,7 +24,7 @@ export declare function cross(a: Value, b: Value): Value;
 export declare function cross2(a: Value, b: Value): Value;
 /** Every element of a with every element of b: the axes of a, then those of b. */
 export declare function outer(a: Value, b: Value): Value;
-/** The same of two matrices, as one matrix: b written out in the place of each element of a, times that element. */
+/** The same of two matrices, as one matrix: b written out in the place of each element of a, times that element. Of two vectors, one vector. */
 export declare function kron(a: Value, b: Value): Value;
 /** The sum down the diagonal of the last two axes. */
 export declare function trace(x: Value): Value;

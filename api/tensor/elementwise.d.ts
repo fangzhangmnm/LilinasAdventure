@@ -28,7 +28,7 @@ export declare const mean: OfOne<[axes?: Axes | undefined]>;
 /** Of nothing at all: -Infinity and Infinity. */
 export declare const max: (x: Real, axes?: Axes) => Real, min: (x: Real, axes?: Axes) => Real;
 export declare function norm(x: Value, axes?: Axes): Real;
-/** Each vector, along the last axis, made 1 long. One that is 0 has no direction: NaN. */
-export declare function normalize(x: Value): Value;
+/** Each vector, along the last axis or along those that are given, made 1 long. One that is 0 has no direction: NaN. */
+export declare function normalize(x: Value, axes?: Axes): Value;
 /** Whether they have one shape and are the same but for the last half of their digits, taken together: Julia's isapprox, with what it starts from. */
 export declare function isApprox(a: Value, b: Value, relative?: number): boolean;

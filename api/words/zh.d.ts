@@ -471,6 +471,16 @@ export declare const zh: {
         axis: number;
         length: number;
     }[]) => string;
+    warnAsks: {
+        matrix: (got: string) => string;
+        square: (got: string) => string;
+        axes: () => string;
+    };
+    warnLost: {
+        singular: string;
+        directionless: string;
+    };
+    warnNearlySingular: string;
     warnManyCondition: (got: string) => string;
     warnNobody: string;
     warnNoPicture: (got: string) => string;
@@ -1044,6 +1054,17 @@ export declare const zh: {
         op_dot: string;
         op_cross: string;
         op_cross2: string;
+        op_kron: string;
+        op_outer: string;
+        op_transpose: string;
+        op_adjoint: string;
+        op_inverse: string;
+        op_expm: string;
+        op_det: string;
+        op_trace: string;
+        op_norm: string;
+        op_normalize: string;
+        op_linearsolve: string;
         op_sum: string;
         op_product: string;
         data_setcell: string;
@@ -1330,8 +1351,6 @@ export declare const zh: {
         sequence: string;
         oneVariable: string;
         regression: string;
-        vector: string;
-        matrix: string;
         tensors: string;
         ai: string;
         embedded: string;
@@ -1348,6 +1367,7 @@ export declare const zh: {
         matrices: string;
         made: string;
         products: string;
+        ofMatrix: string;
         special: string;
         tensors: string;
         counting: string;

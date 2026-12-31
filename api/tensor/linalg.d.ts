@@ -6,6 +6,11 @@ export declare function det(a: Value): Value;
 /** The x for which a x = b. b is a matrix, of which each column is solved for, or a single axis: one column. NaN everywhere when the determinant is 0. */
 export declare function solve(a: Value, b: Value): Value;
 export declare const inverse: (a: Value) => Value;
+/** How many times what is wrong in the numbers given can be made larger in the answer, by the inverse that was found: 1 at best; from 2^52 on not one digit has to be right. */
+export declare function condition(a: Value, inverted: Value): number;
+/** How often a square matrix is halved before. By its powers and not by its size alone (Al-Mohy and Higham 2009): a large number off the diagonal of a triangle makes it large and its powers
+    not, and what is halved for nothing loses the small ones beside the 1. */
+export declare function halvings(a: Value): number;
 /** 1 + a + aa/2 + aaa/6 + …, with products of matrices. `exp` is the other one, of each element. Halved until it is small, a quotient of two polynomials of
-    degree 13, and squared as often as it was halved (Higham 2005), as in SciPy and Julia. */
+    degree 13, and squared as often as it was halved, as in SciPy. */
 export declare function expm(a: Value): Value;
