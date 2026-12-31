@@ -91,6 +91,9 @@ export declare const zh: {
     boardRename: string;
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
+    actorNameless: string;
+    actorClone: (name: string) => string;
+    actorLost: (name: string) => string;
     boardCellBody: string;
     holds: {
         any: string;
@@ -519,6 +522,11 @@ export declare const zh: {
     warnBlockNoResult: string;
     animals: Readonly<Record<Animal, string>>;
     nameIt: string;
+    warnActorSlot: (slot: string, got: string) => string;
+    warnActorOrder: string;
+    warnNoActor: (got: string) => string;
+    warnActorLost: (who: string) => string;
+    warnActorNowhere: (who: string) => string;
     warnOutside: string;
     outputsCut: (n: number, names: readonly string[]) => string;
     /** What a block with several outputs calls each of them: outputs.ts. */
@@ -983,6 +991,8 @@ export declare const zh: {
         control_clone: string;
         control_clonerelative: string;
         control_cloneabsolute: string;
+        actor_me: string;
+        actor_x: string;
         control_deleteclone: string;
         scene_enter: string;
         scene_leave: string;

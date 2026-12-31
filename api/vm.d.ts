@@ -7,7 +7,7 @@ import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Out } from "./timed.ts";
 import { Painted } from "./table-picture.ts";
-import { type Value } from "./values.ts";
+import { type Actor, type Value } from "./values.ts";
 export declare const MIN_SIZE = 5;
 /** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
 export declare const MAX_SIZE = 100000;
@@ -117,6 +117,8 @@ export declare function toBool(v: Value): boolean;
 export interface VmSprite extends Pose, Tone {
     /** The sprite it is, or was cloned from. */
     id: string;
+    /** Its own id, which no other has, no clone and no original: Actor.actor. */
+    actor: string;
     kind: SpriteKind;
     clone: boolean;
     /** The scene a sprite is in; null: this is a scene, or the app. */
@@ -167,6 +169,10 @@ export interface VmSprite extends Pose, Tone {
 export declare class Vm {
     /** Sprites and their clones, bottom layer first; then the scenes, then the app. */
     readonly sprites: VmSprite[];
+    /** These, and those that left and are still in a variable or a parameter. */
+    private readonly holders;
+    /** Nobody holds this one any more. */
+    onEnd: (s: VmSprite) => void;
     /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
     readonly variables: Map<string, Variable>;
     framesPerSecond: number;
@@ -250,6 +256,7 @@ export declare class Vm {
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
     setVariable(v: Variable): void;
+    dropVariable(id: string): void;
     /** For saving: poses and values as they are now. */
     state(): {
         messagesShown: boolean;
@@ -267,6 +274,21 @@ export declare class Vm {
     valueIn(s: VmSprite, v: Variable): Value;
     /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
     setValueIn(s: VmSprite, v: Variable, value: Value): void;
+    private keep;
+    private hold;
+    private letGo;
+    /** One that comes from outside, out of a file or from the page, may be of somebody who is not here. */
+    private known;
+    /** Whom it is about, on the stage or not. */
+    whoIs(v: Actor): VmSprite | undefined;
+    /** This level of a script knows these from now on, and holds the sprites among them. */
+    private bind;
+    /** All but the first so many of those are over. */
+    private unbind;
+    /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
+    private end;
+    /** The stage has nothing to do with these any more. */
+    private dismiss;
     /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
     has(s: VmSprite): boolean;
     /** The sprite itself, never a clone. */
@@ -291,7 +313,7 @@ export declare class Vm {
     inOrder(): VmSprite[];
     private together;
     /** No camera goes with this one any more. */
-    private letGo;
+    private unfollow;
     /** Topmost visible sprite that is seen at this place of the scene, by the same rule as touching the pointer. Later sprites are drawn on top.
         A place is only one within one scene: `among` picks out those that are in it. */
     spriteAt(x: number, y: number, among?: (s: VmSprite) => boolean): VmSprite | null;
@@ -402,6 +424,8 @@ export declare class Vm {
     private handed;
     /** What a block that makes a new one of `of` says its variables begin with. */
     private given;
+    /** A custom block about to run. What it is called with is held from here on, before whoever called it lets go. */
+    private begun;
     /** The custom block goes on top; this one goes on when that is over. */
     private call;
     /**
@@ -456,6 +480,8 @@ export declare class Vm {
     private takenAs;
     /** Whether a condition holds. Words are neither yes nor no: that is said, and they go by the rule of toBool. */
     private truth;
+    /** The sprite that a block is to read something of. When there is none it is said, and there is no answer. */
+    private whom;
     /** What a menu is set to is not there, or there was nothing to pick. */
     private nobody;
     private warn;

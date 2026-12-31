@@ -1,8 +1,21 @@
 import { type Complex, type Scalar, type Tensor } from "./tensor/index.ts";
 /** A complex number, or numbers along axes: a vector, a matrix. Plain numbers are never one of these. */
 export type Many = Tensor | Complex;
-export type Value = number | string | boolean | Many;
+/** One certain sprite, scene, clone or the app, whatever it is called and wherever it is. This is not that one, and has nothing of it: only the interpreter finds it (vm.ts), and holding this holds nothing by itself.
+    So it can go to the page and into a file. `actor`: the id of that one alone; a sprite that is no clone has the one it has in the project. `of`: the sprite it is or was cloned from, for what it is called.
+    `lost`: that one is not there: it was a clone, and clones are not in the file. Two that are lost are still told apart. */
+export interface Actor {
+    readonly actor: string;
+    readonly of: string;
+    readonly lost?: true;
+}
+export type Value = number | string | boolean | Many | Actor;
+export declare const isActor: (v: Value) => v is Actor;
 export declare const isMany: (v: Value) => v is Many;
+/** What that sprite is called right now; undefined: it is not in the project any more. Whoever has the project says so. */
+export declare const actors: {
+    nameOf: (of: string) => string | undefined;
+};
 /** It has axes, so it does not go where one number is asked for. */
 export declare const hasAxes: (v: Value) => v is Many;
 /** One of many as it stands in its place: that all of them are complex is said elsewhere. */
@@ -41,12 +54,13 @@ export declare const writtenNumber: (kept: unknown) => Scalar;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
     not come through here. */
 export declare const readTyped: (typed: string) => Value;
-/** As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
+/** Sprites are equal when they are the same one, and to nothing else.
+    As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
     shape has to be the same as well, and nothing is stretched for it. */
 export declare const isEqual: (a: Value, b: Value) => boolean;
 export declare const numeric: (v: number | boolean | Many) => number | Many;
 /** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
-    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is more than a real number: those cannot be put in order. */
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite or more than a real number: those cannot be put in order. */
 export declare function order(a: Value, b: Value): number | null;
 /** Rows of numbers as a spreadsheet, a program or this app writes them. Null where one of them is none, and which. */
 export declare function readRows(text: string): {
