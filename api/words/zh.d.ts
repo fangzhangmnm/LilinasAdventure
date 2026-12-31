@@ -125,6 +125,7 @@ export declare const zh: {
     extractStops: string;
     extractMessage: string;
     messageLater: string;
+    extractBreaks: string;
     messageAgain: string;
     messageStops: string;
     messageParams: (names: string[]) => string;
@@ -399,6 +400,11 @@ export declare const zh: {
     lookScale: (most: string) => string;
     lookNotYet: string;
     sizesWords: string;
+    forMore: string;
+    forLess: string;
+    forFrom: string;
+    forTo: string;
+    forStep: string;
     axisMore: string;
     axisLess: string;
     indexMore: string;
@@ -495,6 +501,9 @@ export declare const zh: {
     nthSlot: (n: number) => string;
     warnNotWhole: string;
     warnUnsure: string;
+    warnForStep: string;
+    warnForEnds: string;
+    warnBreakOutside: string;
     warnBounds: string;
     template: {
         stray: string;
@@ -956,6 +965,8 @@ export declare const zh: {
         control_interruptible: string;
         control_waituntil: string;
         control_repeatuntil: string;
+        control_for: string;
+        control_break: string;
         control_while: string;
         control_dountil: string;
         control_clone: string;
@@ -1279,7 +1290,6 @@ export declare const zh: {
         textLists: string;
         ofOther: string;
         complexHarmonic: string;
-        forI: string;
         forEach: string;
         equations: string;
         complexNumber: string;

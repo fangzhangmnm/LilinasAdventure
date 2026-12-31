@@ -1841,6 +1841,37 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   });
 
   // ---- large tables, tables that are worked out, one place of a table ----
+  both("for", async (touch) => {
+    const u = await open({ width: 1280, height: 860 }, touch), { page, hand, tap, take, saved, openText } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(5000);
+    const p = newProject(), [lilina] = p.sprites, only = (blocks) => writeProject({ ...p, sprites: p.sprites.map((s) => ({ ...s, scripts: { ...s.scripts, blocks: s === lilina ? blocks : [] } })), variables: [] });
+    const on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`), own = async () => { await page.waitForTimeout(700); return [...walkBlocks((await saved()).sprites[0].scripts.blocks)]; }, loop = async () => JSON.parse(JSON.stringify((await own()).find((b) => b.type === "control_for"), (k, v) => (k === "shadow" ? { ...v, id: undefined } : v)));
+    const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, onto = async (tile, socket) => { const from = await middle(tile), to = await middle(socket); await hand.drag(from, { x: to.x, y: to.y }); };
+    await openText(only([])); await page.waitForTimeout(700);
+    // both stand in the palette; each that is taken out has axes of its own
+    await take("控制", "control_for", { x: 420, y: 120 }, 1); await take("控制", "control_for", { x: 420, y: 420 }, 0);
+    await page.screenshot({ path: `tmp/for-palette-${how}.png` });
+    { const [two, one] = (await own()).filter((b) => b.type === "control_for").sort((q, r) => r.extraState.axes.length - q.extraState.axes.length); assert.deepEqual([two.extraState.axes.length, one.extraState.axes.length, new Set([...two.extraState.axes, ...one.extraState.axes]).size], [2, 1, 3]); assert.deepEqual(two.extraState.axes.map((q) => two.fields[`NAME_${q}`]), ["i", "j"]); assert.equal(two.fields.PACE, "none"); assert.equal(Object.keys(two.inputs).length, 6); }
+
+    // a line more and one less; a letter goes inside, and into the line under it
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    const script = { type: "event_flag", id: "flag", x: 60, y: 40, next: { block: { type: "control_for", id: "L", extraState: { axes: ["a", "b"] }, fields: { NAME_a: "i", NAME_b: "j", PACE: "none" }, inputs: { FROM_a: num(1), TO_a: num(3), STEP_a: num(1), FROM_b: num(1), TO_b: num(3), STEP_b: num(1), DO: { block: { type: "motion_changex", id: "dx", inputs: { DX: num(0) }, next: { block: { type: "motion_changey", id: "dy", inputs: { DY: num(0) } } } } } } } } };
+    await openText(only([script])); { const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure); } await page.waitForTimeout(700);
+    const of = (id, css) => on(`[data-id="${id}"] > ${css}`), before = await loop();
+    await tap(of("L", ".la-sign:has-text('＋')")); assert.equal((await loop()).extraState.axes.length, 3); assert.equal((await loop()).fields[`NAME_${(await loop()).extraState.axes[2]}`], "k"); await page.screenshot({ path: `tmp/for-three-${how}.png` });
+    await tap(of("L", ".la-sign:has-text('−')")); assert.deepEqual(await loop(), before); await tap(page.locator("#undo")); assert.equal((await loop()).extraState.axes.length, 3); await tap(page.locator("#undo")); assert.deepEqual(await loop(), before);
+    await onto(of("L", ".la-tile").nth(0), of("dx", ".la_number")); await onto(of("L", ".la-tile").nth(1), of("dy", ".la_number")); await onto(of("L", ".la-tile").nth(0), of("L", ".la_number").nth(3));
+    { const q = await loop(); assert.deepEqual([q.inputs.DO.block.inputs.DX.block?.extraState.index, q.inputs.DO.block.next.block.inputs.DY.block?.extraState.index, q.inputs.FROM_b.block?.extraState.index], ["a", "b", "a"]); }
+    await page.screenshot({ path: `tmp/for-letters-${how}.png` });
+    // 1 1, 1 2, 1 3, 2 2, 2 3, 3 3
+    const [x, y] = await u.pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(500); assert.deepEqual(await u.pos("莉莉娜"), [x + 10, y + 14]);
+    // "4 times" becomes "from 1 to 4", and what is inside stays
+    await openText(only([{ type: "event_flag", x: 60, y: 40, next: { block: { type: "control_repeat", id: "R", fields: { PACE: "frame" }, inputs: { TIMES: num(4), EVERY: num(2), DO: { block: { type: "motion_changex", inputs: { DX: num(1) } } } } } } }])); { const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure); } await page.waitForTimeout(700);
+    const pick = async (type) => { await tap(of("R", ".la-swap")); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(GROUP("control_for").indexOf(type))); await page.waitForTimeout(300); };
+    await pick("control_for"); { const q = await loop(), [a] = q.extraState.axes; assert.deepEqual([q.id, q.fields[`NAME_${a}`], q.inputs[`FROM_${a}`].shadow.fields.NUM, q.inputs[`TO_${a}`].shadow.fields.NUM, q.inputs.EVERY.shadow.fields.NUM, q.fields.PACE, q.inputs.DO.block.type], ["R", "i", 1, 4, 2, "frame", "motion_changex"]); }
+    await page.screenshot({ path: `tmp/for-swapped-${how}.png` });
+    await pick("control_while"); assert.deepEqual(Object.keys((await own()).find((b) => b.id === "R").inputs).sort(), ["DO", "EVERY"]);
+    assert.deepEqual(u.errors, []);
+  });
   both("tensors", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";
     const num = (NUM) => ({ type: "la_number", fields: { NUM } }), p = newProject(), [lilina] = p.sprites;

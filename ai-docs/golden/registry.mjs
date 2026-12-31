@@ -12,7 +12,8 @@ group('循环','「当…时」每圈开始前检查，「先做再问」做完�
  'control_forever|一直重复||forever loop while true 无条件',
  'control_repeat|重复指定次数|[次数=10] 次|for repeat loop',
  'control_while|当…时重复|[条件=x 坐标 < 100]|while loop 条件 先查',
- 'control_dountil|先做再问|直到 [条件=x 坐标 > 100]|do until loop 条件 先做 重复直到'
+ 'control_dountil|先做再问|直到 [条件=x 坐标 > 100]|do until loop 条件 先做 重复直到',
+ 'control_for|计数循环|从 [起点=1] 到 [终点=10] 步长 [步长=1] ＋ −|for i range product itertools 多维 双重循环 步长'
 ]);
 group('分支','从上往下问，做第一个成立的那一支。第一行的「＋」加一支「否则如果」或者「否则」，其他行的「−」拿掉那一行。拿掉的那支里有积木，先放在旁边。',[
  'control_if|如果|[条件=血量 < 1] ＋|if','control_if:else|如果 · 否则|[条件=血量 < 1] ＋ · 否则 −|if else elif 否则如果'
@@ -20,6 +21,7 @@ group('分支','从上往下问，做第一个成立的那一支。第一行的�
 group('switch','按值选一段，做从上往下第一支相同的，做完就出去，不会漏到下一支。加减分支和「如果」一样：第一行的「＋」加，其他行的「−」拿掉。',['control_switch|看 …… 是 ……|[值=状态] ＋ 是 1 −、是 2 −、否则 −|switch case default 多选一']);
 group('按条件取值','只有被选中的输入才会求值。它可以放进算式里，和执行两段程序的分支分开。',['op_choose|如果|[条件=x > 0] 就取 [真值=x] 否则取 [假值=0]|choose']);
 group('做一段','这段程序能有自己的名字和局部变量。已经定义的自制积木、普通调用和尾调用随作品出现。',['procedures_do|做|[段名=更新位置]|do 局部']);
+group('跳出循环','离开最里面的一层循环，不等这一圈的时间。多维的计数循环整块离开。自制积木里只认它自己里面的循环。',['control_break|跳出循环||break']);
 group('return','只离开当前调用或脚本。',['control_stop:this|return||退出 exit']);
 group('变量板','当前实例自己的状态。换克隆会看到各自的值。',['data_board|变量板||variable']);
 group('导入板','手动导入全局变量。还没有连线也保留导入并保护源变量。',['data_importboard|全局变量导入板||import board']);
@@ -230,10 +232,9 @@ const related={
 for(const g of groups)for(const e of g.items)if(related[e.code])e.alias+=' '+related[e.code];
 // Additional variants are explicitly outside the count of existing blocks.
 const loops=groups[0].items;
-loops.push({code:'plan:for',label:'下标 i · 试案',args:'从 [起点=1] 到 [终点=10]',alias:'for i'},
- {code:'plan:each',label:'逐项 · 试案',args:'[列表=步数表]',alias:'foreach item 遍历'},
+loops.push({code:'plan:each',label:'逐项 · 试案',args:'[列表=步数表]',alias:'foreach item 遍历'},
  {code:'plan:kv',label:'逐对 · 试案',args:'[字典=价格表]',alias:'foreach key value k v 键值'});
-const names={'plan:for':['i'],'plan:each':['item'],'plan:kv':['k','v']};
+const names={'control_for':['i'],'plan:each':['item'],'plan:kv':['k','v']};
 // 发现清单按“可能没有想到的做法”选取。每条用同一操作的 id 指回原登记项。
 const discovery={
  'op_curve:relu':'负数能不能直接归零？',
@@ -290,7 +291,7 @@ const suppliers=[
  ]],
  ['基本语言','#985007','语言','决定先做哪句、哪一段会运行，值怎样算、存在哪里，几段脚本怎样同时跑、互相等。换宿主时基本不变，角色的一生、消息投递和任务调度要与宿主约定。',[
   ['生命周期',['上场时|角色或场景上场|1|上场时','生成|我的位置 / 相对位置 / 绝对位置|1|生成','删除此克隆体|移除正在运行的克隆体|1|删除此克隆体','上场与下场|上场 / 下场|1|上场与下场','切换场景|更换正在演出的场景|1|切换场景','……的……|别的角色的坐标和变量（accessor）|0||ofOther']],
-  ['控制',['如果|if / else if / else|1|分支','switch|看一个值，按它选一段 / 可加否则|1|switch','重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环','for i|i 从…到… / 再加步长|0||forI','foreach|item in 列表|0||forEach','while|while 先查 / do until 先做|1|循环@control_while','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
+  ['控制',['如果|if / else if / else|1|分支','switch|看一个值，按它选一段 / 可加否则|1|switch','重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环','for i|i 从…到…，步长 / 加一维 j、k|1|循环@control_for','foreach|item in 列表|0||forEach','while|while 先查 / do until 先做|1|循环@control_while','break|离开最里面的循环|1|跳出循环','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
   ['变量',['板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板','改变量|设为 / 增加|1|改变量','舞台读数|显示变量 / 隐藏变量|1|变量读数','列表|第几项 / 加一项 / 有几项|0||lists']],
   ['运算',['四则运算|+ / − / × / ÷|1|四则运算','乘方|a 的 b 次方|1|幂与根@op_power','整除与余数|商 / 余数|1|余数','比较|> / < / = / ≠ / ≥ / ≤ / ≈|1|比较','逻辑|and / or / not / xor / nand / nor / xnor|1|组合条件,条件取反,逻辑门','按条件取值|满足取 A，否则取 B|1|按条件取值','取整全家|round / floor / ceil / trunc / fract|1|取整与拆数','大小与绝对值|min / max / clamp / abs|1|大小与范围,符号与绝对值','随机数|两端之间取整数或小数|1|随机数,随机小数']],
   ['文字',['连接|cat|1|连接文字','模板|format|1|文字模板','截取|substr / head / tail / 长度|1|截取','找|in / startswith / endswith / find / count|1|找文字','改|replace / upper / lower / strip|1|改文字','拆开与连起来|split / join，要列表|0||textLists']],

@@ -6,7 +6,7 @@ import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { letEdgeMove } from "./drag-edge.ts";
 import { CALL, TAIL_CALL } from "./procedures.ts";
-import { IF, isBoard, isSpawn } from "./project.ts";
+import { FOR, IF, isBoard, isSpawn } from "./project.ts";
 import { ABREAST, type Stand, originOf } from "./shelves.ts";
 import { pictureOf } from "./stand-looks.ts";
 import { T } from "./strings.ts";
@@ -28,7 +28,7 @@ const isOwner = (label: Blockly.FlyoutButton): boolean => label.getFocusableElem
 const BEHIND = "la-behind";
 /** The group a block is shown as one with. Those that stand side by side are not. */
 function groupOfItem(e: unknown): readonly string[] | undefined {
-  if (!(e instanceof Blockly.BlockSvg) || (e.type === IF && e.saveExtraState?.())) return undefined; // the one with an "else" is there to be found: it is not another kind
+  if (!(e instanceof Blockly.BlockSvg) || e.type === FOR || (e.type === IF && e.saveExtraState?.())) return undefined; // the one with an "else" is there to be found: it is not another kind; and the loops that count, along one axis and along two
   const group = groupOf(keyOfBlock(e));
   return group && !ABREAST.includes(group) ? group : undefined;
 }
