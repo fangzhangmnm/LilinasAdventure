@@ -173,6 +173,8 @@ class Path extends Z.PathObject {
     super.applyColour(block);
     if (!block.getRootBlock().isDragging()) { this.svgRoot.classList.toggle("la-inner", shaded(block)); this.svgRoot.classList.toggle("la-flat", flat(block)); }
     if (layer(block) % 2) this.svgPath.setAttribute("fill", Blockly.utils.colour.blend("#000000", block.getColour(), SHADE) ?? block.getColour());
+    const ink = originOf(block.getStyleName())?.ink; // what is drawn on it takes its colour from here, and a block in it has one of its own again
+    this.svgRoot.style.color = ink ?? ""; this.svgRoot.classList.toggle("la-light", !!ink);
     this.frame(block);
   }
 }

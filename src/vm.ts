@@ -9,6 +9,10 @@
 // but for those the block that makes one says; they are all there before anything of it runs.
 // Sounds: a sprite and its clones share one player for each sound, so starting it again, or from another clone, cuts it off;
 // volume and effects belong to the one who plays; "until done" ends with the clone, a started sound plays on.
+// Not in Scratch: a sound played with a pitch of its own has a player for each pitch, so that several can be heard at once. Looping one that loops already lets it go on.
+// Looks and speech, not all in Scratch: colours, being see-through and emphases are only for the eye. Everyone says things in a way of their own: in a bubble, in the box at the
+// bottom of the screen, or on the page that covers it, where lines stay until a new page. In the last two one is heard without being shown. An emphasis of a scene is one of the whole
+// picture. None of this is in the file: it is as at first again when everything stops, or when the scene is over.
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
 // Custom blocks: a call waits for the blocks under the definition; "stop this script" inside goes back to the call; a call
@@ -32,24 +36,35 @@
 // The block in there is not asked for its value. With nothing in the socket they do nothing, and say so.
 // By hand: valueIn() and setValueIn() read and write what one sprite or clone has, that one alone. Clones are counted as they are made, so that the editor can
 // say which one it looks at; scripts cannot ask for that number.
+// Blocks that remember (timed.ts): each keeps what it knows for itself, in every sprite and clone separately, and it is gone when everything stops or that one leaves
+// the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
+import { compute, decode64, destinations, encode64, GameRandom } from "./information.ts";
+import { sha256 } from "./sha256.ts";
+import { gradients } from "./learning.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, type Anchor, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
+import { TIMED, TIMED_BLOCK, isTimed } from "./timed.ts";
+import { belongs } from "./holds.ts";
 import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
+function randomBetween(a: number, b: number, u: number): number {
+  return Number.isFinite(b - a) ? a + u * (b - a) : (1 - u) * a + u * b;
+}
 /** How long (s) the readout of a message stays lit after it was sent: a frame is too short to be seen. */
 const MESSAGE_LIT = 0.3;
 /** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
@@ -78,7 +93,9 @@ export interface Voice {
 }
 export interface Speaker {
   /** From the beginning; null when this device cannot play that sound. */
-  play: (soundId: string, tone: Tone) => Voice | null;
+  play: (soundId: string, tone: Tone, loop?: boolean) => Voice | null;
+  /** Whatever gamepads can, shake that much, 0 to 1, for so many seconds; 0 stops it. */
+  rumble?: (strength: number, seconds: number) => void;
 }
 /** Sockets that grow out of what is written on a block are called this and then their name. */
 export const SLOT = "SLOT_";
@@ -87,6 +104,18 @@ export const slotName = (slot: string): string => (slot.startsWith("#") ? T.name
 const NO_SPEAKER: Speaker = { play: () => null };
 const MAX_PITCH = 360; // three octaves
 const MAX_PAN = 100;
+/** Gamepads take no more at once. In seconds. */
+const MAX_RUMBLE = 5;
+
+/** Where things are said. */
+export type Way = "bubble" | "box" | "page";
+/** How one says things: where, with which costume as a portrait, in which colours. */
+export interface Speech { way: Way; portrait: string | null; ink: string; paper: string }
+const FIRST_SPEECH: Readonly<Speech> = { way: "bubble", portrait: null, ink: "#2b2f3a", paper: "#ffffff" };
+/** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
+export interface Line { who: string; text: string; thought: boolean; speech: Speech }
+/** There is never room for more on a page. */
+const MOST_LINES = 100;
 
 interface Node {
   type: string;
@@ -163,17 +192,29 @@ export interface VmSprite extends Pose, Tone {
   parent: VmSprite | null;
   /** Of a scene: the point of it in the middle of the stage. */
   camera?: Point;
+  /** What x and y are a place in. */
+  goesWith: Anchor;
   /** Its own state; whether it takes part is inPlay(). */
   onStage: boolean;
   /** Values of the variables that belong to this sprite alone. */
   own: Map<string, Value>;
+  /** What its blocks that remember know, by the id of the block: what they are, the frame of the last step, what it gave, and what they go on from. */
+  memory: Map<string, { fn: string; frame: number; out: Value; now: readonly number[] }>;
   /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
   heard: Map<string, number>;
   costumeIds: string[];
   costumeId: string;
   soundIds: string[];
   visible: boolean;
+  /** What it says right now. On a page only what is waited for; the lines are in pageOf(). */
   bubble: string | null;
+  /** That is not said but thought. */
+  thinks: boolean;
+  /** Which of all things said that was: the latest is in front. */
+  spoke: number;
+  speech: Speech;
+  look: Look;
+  emphasis: { how: Emphasis; from: number; frames: number } | null;
   /** What its bubble says when a press on that is waited for. */
   bursts?: string | null;
   /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
@@ -217,7 +258,8 @@ interface Thread {
 }
 
 /** `until`: started by "play until done". */
-interface Playing { key: string; by: VmSprite; voice: Voice; until: boolean; frame: number }
+/** `pitch`: on top of that of the one who plays. */
+interface Playing { key: string; sound: string; by: VmSprite; voice: Voice; until: boolean; loop: boolean; pitch: number; frame: number }
 
 const NO_ARGS: ReadonlyMap<string, Value> = new Map();
 
@@ -253,11 +295,14 @@ export class Vm {
   private readonly sounds: readonly Sound[];
   private readonly costumes: readonly { id: string; name: string }[];
   private readonly masks: ReadonlyMap<string, CostumeMask>;
-  private readonly random: () => number;
+  private readonly draws: GameRandom;
+  private readonly privateKeys = new Map<string, CryptoKey>();
   private readonly speaker: Speaker;
   /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
       Told every time it happens: what was told before is not kept here. */
   onDiagnostic: (d: Diagnostic) => void = () => {};
+  /** At the end of every frame, before what was pressed in it is forgotten. */
+  onTick: () => void = () => {};
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -266,6 +311,10 @@ export class Vm {
   private readonly counting: { index: string | undefined; k: Value }[] = [];
   /** Clones made since everything last stopped. */
   private made = 0;
+  /** How many things were said. */
+  private said = 0;
+  /** By scene: what stands on its page, the latest last. */
+  private readonly pages = new Map<VmSprite, Line[]>();
 
   /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
   constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes" | "stage">>, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
@@ -274,7 +323,7 @@ export class Vm {
     this.messagesShown = p.messagesShown;
     this.sounds = p.sounds;
     this.costumes = p.costumes ?? [];
-    this.random = random;
+    this.draws = new GameRandom(random);
     this.speaker = speaker;
     this.framesPerSecond = p.framesPerSecond;
     this.stage = p.stage ?? USUAL_STAGE;
@@ -289,8 +338,8 @@ export class Vm {
 
   addSprite(s: SpriteState): void {
     addInOrder(this.sprites, {
-      id: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
+      id: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
+      size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     });
     this.setScripts(s.id, s.scripts.blocks);
   }
@@ -348,18 +397,36 @@ export class Vm {
     if (!camera) throw new Error(`no camera shows ${s.id}`);
     return camera;
   }
+  /** The place in the middle of the screen, as this one counts places. */
+  middleFor(s: VmSprite): Point { return s.goesWith === "screen" ? { x: 0, y: 0 } : this.cameraOf(s); }
+  /** Where `o` is, as `s`, of the same scene, counts places: where it is seen. */
+  private placeFor(s: VmSprite, o: VmSprite): Point {
+    if (s.goesWith === o.goesWith) return o;
+    const a = this.middleFor(s), b = this.middleFor(o);
+    return { x: o.x - b.x + a.x, y: o.y - b.y + a.y };
+  }
+  private goWith(s: VmSprite, id: string, to: Anchor): void {
+    if (s.kind !== "sprite") { this.warn(s, id, "scene", T.warnSceneStays); return; }
+    if (to === s.goesWith) return;
+    const { x, y } = this.placeFor({ ...s, goesWith: to }, s);
+    s.goesWith = to; s.x = x; s.y = y;
+    if (to === "screen" && !s.clone && this.follows.get(s.parent!) === s.id) { this.letGo(s.id); this.warn(s, id, "camera", T.warnFollowsScreen); }
+  }
+  /** From back to front: those that go with the screen are in front of all the others. */
+  inOrder(): VmSprite[] { return [...this.sprites.filter((s) => s.goesWith === "scene"), ...this.sprites.filter((s) => s.goesWith === "screen")]; }
   private together(a: VmSprite, b: VmSprite): boolean { return this.sceneOf(a) === this.sceneOf(b); }
   /** No camera goes with this one any more. */
   private letGo(id: string): void { for (const [scene, who] of this.follows) if (who === id) this.follows.delete(scene); }
 
-  /** Topmost visible sprite that is at this place, by the same rule as touching the pointer. Later sprites are drawn on top.
+  /** Topmost visible sprite that is seen at this place of the scene, by the same rule as touching the pointer. Later sprites are drawn on top.
       A place is only one within one scene: `among` picks out those that are in it. */
-  spriteAt(x: number, y: number, among: (s: VmSprite) => boolean = (s) => this.inPlay(s)): VmSprite | null { return this.topmost(() => ({ x, y }), among); }
+  spriteAt(x: number, y: number, among: (s: VmSprite) => boolean = (s) => this.inPlay(s)): VmSprite | null {
+    return this.topmost((s) => { if (s.goesWith === "scene") return { x, y }; const c = this.cameraOf(s); return { x: x - c.x, y: y - c.y }; }, among);
+  }
   /** The one the pointer is on in the game, each seen through its own camera. */
   spriteUnderPointer(): VmSprite | null { return this.topmost((s) => this.pointerOf(s), (s) => this.inPlay(s)); }
   private topmost(at: (s: VmSprite) => Point, among: (s: VmSprite) => boolean): VmSprite | null {
-    for (let i = this.sprites.length - 1; i >= 0; i--) {
-      const s = this.sprites[i]!;
+    for (const s of this.inOrder().reverse()) {
       if (!s.visible || s.kind === "app" || !among(s)) continue;
       const p = at(s);
       if (hit(s, this.mask(s), p.x, p.y)) return s;
@@ -369,7 +436,7 @@ export class Vm {
   /** Not a place (1 / 0 and the like): stay. */
   place(s: Point, x: number, y: number): void { if (Number.isFinite(x) && Number.isFinite(y)) { s.x = x; s.y = y; } }
   /** Where the pointer is for this one. */
-  pointerOf(s: VmSprite): Point { const { x, y } = this.cameraOf(s); return { x: this.mouse.x + x, y: this.mouse.y + y }; }
+  pointerOf(s: VmSprite): Point { const { x, y } = this.middleFor(s); return { x: this.mouse.x + x, y: this.mouse.y + y }; }
   private lookAt(s: VmSprite, x: number, y: number): void { if (x !== s.x || y !== s.y) this.face(s, 90 - (atan2(y - s.y, x - s.x) * 180) / Math.PI); }
   private face(s: VmSprite, direction: number): void { if (Number.isFinite(direction)) s.direction = wrapDirection(direction); }
 
@@ -423,10 +490,16 @@ export class Vm {
     for (const t of this.threads) if (over(t.sprite)) t.dead = true;
     if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead);
     for (const p of this.playing.values()) if (over(p.by) && (scene || p.until)) p.voice.stop();
-    for (const q of this.sprites) if (over(q)) { q.bubble = null; if (scene) q.pitch = q.pan = 0; }
+    for (const q of this.sprites) if (over(q)) { q.bubble = q.emphasis = null; q.memory.clear(); if (scene) this.plain(q); }
     if (!scene) return;
+    this.pages.delete(s);
     this.follows.delete(s);
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((q) => !(q.clone && over(q))));
+  }
+  /** Without what scripts gave it that is not in the file. */
+  private plain(s: VmSprite): void {
+    s.bubble = s.emphasis = null; s.pitch = s.pan = 0;
+    s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN };
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
   stopAll(): void {
@@ -434,8 +507,10 @@ export class Vm {
     this.threads = [];
     this.follows.clear();
     const stay = this.sprites.filter((q) => !q.clone);
-    for (const s of stay) { s.bubble = null; s.pitch = s.pan = 0; }
+    for (const s of stay) { this.plain(s); s.memory.clear(); }
+    this.pages.clear();
     this.hush();
+    this.speaker.rumble?.(0, 0);
     this.sprites.splice(0, this.sprites.length, ...stay);
     this.made = 0;
   }
@@ -449,9 +524,10 @@ export class Vm {
   releaseKeys(): void { this.held.clear(); this.tapped.clear(); }
   mouseDown(): void { this.mouse.down = true; this.clicked = true; }
   mouseUp(): void { this.mouse.down = false; }
-  /** A press on its bubble. Whether that was waited for; when it was not, the press is for what is behind it. */
+  waitsForPress(s: VmSprite): boolean { return s.bubble !== null && s.bursts === s.bubble; }
+  /** A press on what it says. Whether that was waited for; when it was not, the press is for what is behind it. */
   clickBubble(s: VmSprite): boolean {
-    if (s.bubble === null || s.bursts !== s.bubble) return false;
+    if (!this.waitsForPress(s)) return false;
     s.bubble = s.bursts = null;
     return true;
   }
@@ -467,7 +543,7 @@ export class Vm {
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
-    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
+    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.startHats(MADE, [c], true);
   }
@@ -494,6 +570,14 @@ export class Vm {
     const program = flatten([block]);
     this.args = NO_ARGS;
     return this.value(asked, program, program.tops[0]!);
+  }
+
+  /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
+  readSocket(s: VmSprite, blockId: string, name: string): Value | null {
+    const program = this.programs.get(s.id), child = program?.nodes.get(blockId)?.inputs[name];
+    if (!program || !child) return null;
+    this.args = NO_ARGS;
+    return this.value(s, program, child);
   }
 
   private fireKey(key: string): void {
@@ -585,6 +669,7 @@ export class Vm {
     this.threads = this.threads.filter((t) => !t.dead);
     for (const s of this.sprites) s.young = 0;
     for (const [scene, id] of this.follows) { const leader = this.original(id); if (leader) this.place(scene.camera!, leader.x, leader.y); }
+    this.onTick();
     this.tapped.clear();
     this.padTapped.clear();
     this.clicked = false;
@@ -611,6 +696,29 @@ export class Vm {
     for (let i = Math.max(1, Math.round(seconds * this.framesPerSecond)); i > 0; i--) yield;
   }
 
+  /** What stands on the page of this scene. */
+  pageOf(scene: VmSprite): readonly Line[] { return this.pages.get(scene) ?? []; }
+  /** The emphasis it is in the middle of, and how much of that is over, 0 to 1. */
+  emphasisOf(s: VmSprite): { how: Emphasis; t: number } | null {
+    const e = s.emphasis, t = e ? (this.frame - e.from) / e.frames : 1;
+    return e && t < 1 ? { how: e.how, t } : null;
+  }
+  /** Something goes on to be seen without any script. */
+  get moving(): boolean { return this.sprites.some((s) => s.emphasis !== null && this.emphasisOf(s) !== null); }
+  /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
+  private speak(s: VmSprite, v: Value, thinks: boolean, waits: boolean): string | null {
+    const mine = v === "" ? null : textOf(v), page = s.speech.way === "page";
+    if (page && mine !== null) {
+      const scene = this.sceneOf(s)!, lines = this.pages.get(scene) ?? [];
+      lines.push({ who: s.id, text: mine, thought: thinks, speech: { ...s.speech } });
+      this.pages.set(scene, lines.slice(-MOST_LINES));
+    }
+    s.bubble = page && !waits ? null : mine;
+    s.thinks = thinks;
+    s.spoke = ++this.said;
+    return mine;
+  }
+
   private *statement(t: Thread, id: string, n: Node): Script {
     const s = t.sprite;
     const val = (name: string): Value => this.input(t, id, name);
@@ -627,7 +735,47 @@ export class Vm {
     const move = (x: number, y: number): void => place(s, x, y);
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
 
+    if (destinations.includes(n.type)) {
+      const cell = this.cell(t, id, n);
+      if (!cell) return;
+      const target = this.variables.get(this.varId(cell))!;
+      const field = (name: string) => n.inputs[name] ? textOf(val(name)) : "";
+      const pending = compute(this.privateKeys, n.type, String(n.fields.FN), field("A"), field("KEY"), field("SIGNATURE"));
+      let answer: Awaited<typeof pending> | undefined;
+      void pending.then(v => { answer = v; });
+      // Only this thread waits. A stopped script, deleted block or rewired destination cannot write late.
+      while (still() && answer === undefined) yield;
+      if (!answer || !still() || t.program()!.nodes.get(id)!.type !== n.type) return;
+      const now = this.cell(t, id, t.program()!.nodes.get(id)!);
+      if (!now || this.varId(now) !== target.id || this.variables.get(target.id) !== target) return;
+      if (typeof answer === "string") {
+        this.warn(s, id, answer, T.cryptoFailure[answer]);
+        if (n.type === "crypto_verify") this.write(s, id, cell, false);
+      } else {
+        if (answer.key) this.privateKeys.set(String(answer.value), answer.key);
+        this.write(s, id, cell, answer.value);
+      }
+      return;
+    }
     switch (n.type) {
+      case "game_seed": {
+        const seed = readNumber(val("A"));
+        if (seed === null || !Number.isSafeInteger(seed)) this.warn(s, id, "seed", T.warnNeedsWhole(T.nthSlot(1)));
+        else this.draws.state = seed >>> 0;
+        return;
+      }
+      case "game_unseed": this.draws.state = null; return;
+      case "ml_train": {
+        const rate = readNumber(val("RATE")), g = this.gradients(s, t.program()!, n);
+        const updates = new Map<Variable, number>();
+        if (g && rate !== null) for (const [key, d] of g) {
+          const v = this.variables.get(key)!;
+          updates.set(v, readNumber(this.valueIn(s, v))! - rate * d);
+        }
+        if (!updates.size || ![...updates.values()].every(Number.isFinite)) this.warn(s, id, "gradient", T.warnGradient);
+        else for (const [v, value] of updates) this.setValueIn(s, v, this.into(s, id, v, value));
+        return;
+      }
       case ON_STAGE: case "event_flag": case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case "control_startasclone": case DEFINITION: return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
@@ -674,18 +822,17 @@ export class Vm {
       case "motion_sety": return move(s.x, number("Y"));
       case "motion_bounce": return this.bounce(s);
       case "motion_rotationstyle": s.rotationStyle = n.fields.STYLE as RotationStyle; return;
+      case "motion_goeswith": this.goWith(s, id, n.fields.WITH === "screen" ? "screen" : "scene"); return;
 
-      case "looks_say": { const v = val("TEXT"); s.bubble = v === "" ? null : textOf(v); return; }
-      case "looks_sayfor": {
+      case "looks_say": case "looks_think": this.speak(s, val("TEXT"), n.type === "looks_think", false); return;
+      case "looks_sayfor": case "looks_thinkfor": {
         const v = val("TEXT"), secs = seconds();
-        const mine = v === "" ? null : textOf(v);
-        s.bubble = mine;
+        const mine = this.speak(s, v, n.type === "looks_thinkfor", true);
         try { yield* this.pause(secs); } finally { if (s.bubble === mine) s.bubble = null; }
         return;
       }
-      case "looks_sayuntilclick": {
-        const v = val("TEXT"), mine = v === "" ? null : textOf(v);
-        s.bubble = s.bursts = mine;
+      case "looks_sayuntilclick": case "looks_thinkuntilclick": {
+        const mine = s.bursts = this.speak(s, val("TEXT"), n.type === "looks_thinkuntilclick", true);
         try { do yield; while (still() && mine !== null && s.bubble === mine); } finally { if (s.bubble === mine) s.bubble = null; } // over as well when it says something else by now
         return;
       }
@@ -694,6 +841,25 @@ export class Vm {
       case "looks_nextcostume": s.costumeId = s.costumeIds[(s.costumeIds.indexOf(s.costumeId) + 1) % s.costumeIds.length]!; return;
       case "looks_changesize": this.resize(s, s.size + number("DELTA")); return;
       case "looks_setsize": this.resize(s, number("SIZE")); return;
+      case "looks_speechway": s.speech.way = n.fields.WAY as Way; return;
+      case "looks_newpage": this.pages.delete(this.sceneOf(s)!); return;
+      case "looks_portrait": {
+        const c = String(n.fields.COSTUME);
+        if (c === MENU.none) s.speech.portrait = null; else if (this.masks.has(c)) s.speech.portrait = c; else this.nobody(s, id);
+        return;
+      }
+      case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
+      case "looks_changelook": case "looks_setlook": {
+        const what = n.fields.LOOK as keyof Look, to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type === "looks_changelook" ? s.look[what] : 0);
+        s.look[what] = within(what, to);
+        return;
+      }
+      case "looks_clearlooks": s.look = { ...PLAIN }; return;
+      case "looks_emphasize": {
+        const how = EMPHASES.find((q) => q === n.fields.HOW), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => (Number.isFinite(v) ? Math.max(0, v) : 0));
+        if (how) s.emphasis = { how, from: this.frame, frames: Math.max(1, Math.round(secs * this.framesPerSecond)) };
+        return;
+      }
       case "looks_show": s.visible = true; return;
       case "looks_hide": s.visible = false; return;
 
@@ -703,7 +869,14 @@ export class Vm {
         while (p && still() && this.playing.get(p.key) === p && !p.voice.done) yield;
         return;
       }
-      case "sound_stop": this.playing.get(`${s.id} ${this.soundFor(t, id)}`)?.voice.stop(); return;
+      case "sound_playloop": this.startSound(t, id, false, true); return;
+      case "sound_playpitch": this.startSound(t, id, false, false, clamp(number("PITCH"), -MAX_PITCH, MAX_PITCH)); return;
+      case "sound_stop": { const sound = this.soundFor(t, id); for (const p of this.playing.values()) if (p.by.id === s.id && p.sound === sound) p.voice.stop(); return; }
+      case "sound_rumble": {
+        const strength = this.takenAs(s, id, n, "STRENGTH", number("STRENGTH"), (v) => clamp(v, 0, 100)), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => clamp(v, 0, MAX_RUMBLE));
+        this.speaker.rumble?.(secs ? strength / 100 : 0, secs);
+        return;
+      }
       case "sound_stopall": return this.hush();
       case "sound_changeeffect": case "sound_seteffect": {
         const [what, most] = n.fields.EFFECT === "pan" ? ["pan", MAX_PAN] as const : ["pitch", MAX_PITCH] as const;
@@ -753,7 +926,7 @@ export class Vm {
       case "control_clone": case "control_clonerelative": case "control_cloneabsolute": {
         const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
         if (!of) this.nobody(s, id); else if (of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else {
-          const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
+          const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : this.together(of, s) ? this.placeFor(of, s) : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
           const x = from.x + by.x, y = from.y + by.y;
           if (Number.isFinite(x) && Number.isFinite(y)) this.clone(of, s, x, y, this.given(t, id, n, of)); else this.warn(s, id, "infinite", T.warnNowhere);
         }
@@ -804,19 +977,20 @@ export class Vm {
         const who = this.original(n.fields.TARGET);
         if (!who) this.nobody(s, id);
         else if (!this.together(who, s)) this.warn(s, id, "elsewhere", T.warnElsewhere);
-        else { this.follows.delete(this.sceneOf(s)!); this.place(this.cameraOf(s), who.x, who.y); }
+        else { this.follows.delete(this.sceneOf(s)!); const p = this.placeFor({ ...who, goesWith: "scene" }, who); this.place(this.cameraOf(s), p.x, p.y); }
         return;
       }
       case "camera_follow": {
         const who = this.original(n.fields.TARGET);
         if (!who) { this.follows.delete(this.sceneOf(s)!); if (n.fields.TARGET !== MENU.none) this.nobody(s, id); }
+        else if (who.goesWith === "screen" && this.together(who, s)) this.warn(s, id, "camera", T.warnFollowsScreen);
         else if (this.together(who, s)) this.follows.set(this.sceneOf(s)!, who.id);
         else this.warn(s, id, "elsewhere", T.warnElsewhere);
         return;
       }
 
-      case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, c, this.input(t, id, "VALUE", true)); return; }
-      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]])); return; }
+      case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.input(t, id, "VALUE", true)); return; }
+      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]])); return; }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
       default: return; // a loose reporter, or a board: nothing to do
     }
@@ -841,7 +1015,7 @@ export class Vm {
       const q = name.startsWith(GIVE) ? t.program()?.nodes.get(child) : undefined;
       if (!q || (q.type === BIRTH_VALUE && q.fields.TEXT === "")) continue;
       const v = this.variables.get(name.slice(GIVE.length));
-      if (v?.atBirth && v.spriteId === of.id) out.push([v.id, this.input(t, id, name, true)]); else this.warn(t.sprite, id, name, T.warnNotAtBirth(v?.name));
+      if (v?.atBirth && v.spriteId === of.id) out.push([v.id, this.into(t.sprite, id, v, this.input(t, id, name, true))]); else this.warn(t.sprite, id, name, T.warnNotAtBirth(v?.name));
     }
     return out;
   }
@@ -915,21 +1089,25 @@ export class Vm {
     if (count === null || !Number.isFinite(count) || !own.length) { this.warn(s, id, "name", none(name)); return undefined; }
     return own[mod(this.takenAs(s, id, n, slot, count, Math.trunc) - 1, own.length)];
   }
-  private startSound(t: Thread, id: string, until: boolean): Playing | undefined {
+  /** `pitch`: for this time only; not given, it is as the others are. */
+  private startSound(t: Thread, id: string, until: boolean, loop = false, pitch?: number): Playing | undefined {
     const by = t.sprite, sound = this.soundFor(t, id);
     if (sound === undefined) return undefined;
-    const key = `${by.id} ${sound}`, old = this.playing.get(key);
+    const key = `${by.id} ${sound} ${pitch ?? ""}`, old = this.playing.get(key);
+    if (loop && old?.loop && !old.voice.done) return old;
     // twice in one frame is once
-    const same = old && old.by === by && old.frame === this.frame && !old.voice.done;
+    const same = old && old.by === by && old.loop === loop && old.frame === this.frame && !old.voice.done;
     if (old && !same) old.voice.stop();
-    const voice = same ? old.voice : this.speaker.play(sound, by);
+    const voice = same ? old.voice : this.speaker.play(sound, this.toneOf(by, pitch), loop);
     if (!voice) { if (this.speaker !== NO_SPEAKER) this.warn(by, id, "silent", T.warnSilent); this.playing.delete(key); return undefined; }
-    const now = { key, by, voice, until, frame: this.frame };
+    const now = { key, sound, by, voice, until, loop, pitch: pitch ?? 0, frame: this.frame };
+    if (pitch !== undefined) for (const [k, p] of this.playing) if (p.voice.done) this.playing.delete(k); // there may be any number of pitches
     this.playing.set(key, now);
     return now;
   }
   /** Volume or effects of this one changed: heard at once in what it is playing. */
-  private retune(s: VmSprite): void { for (const p of this.playing.values()) if (p.by === s) p.voice.set(s); }
+  private retune(s: VmSprite): void { for (const p of this.playing.values()) if (p.by === s) p.voice.set(this.toneOf(s, p.pitch)); }
+  private toneOf(s: VmSprite, pitch = 0): Tone { return { volume: s.volume, pitch: clamp(s.pitch + pitch, -MAX_PITCH, MAX_PITCH), pan: s.pan }; }
   private hush(): void {
     for (const p of this.playing.values()) p.voice.stop();
     this.playing.clear();
@@ -939,9 +1117,14 @@ export class Vm {
     const v = this.variables.get(this.varId(n));
     return v ? this.valueIn(s, v) : 0;
   }
-  private write(s: VmSprite, n: Node, value: Value): void {
+  private write(s: VmSprite, id: string, n: Node, value: Value): void {
     const v = this.variables.get(this.varId(n));
-    if (v) this.setValueIn(s, v, value);
+    if (v) this.setValueIn(s, v, this.into(s, id, v, value));
+  }
+  /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
+  private into(s: VmSprite, id: string, v: Variable, value: Value): Value {
+    if (v.holds && !belongs(value, v.holds)) this.warn(s, id, "holds", T.warnHolds(v.name, T.holds[v.holds], short(textOf(value))));
+    return value;
   }
   /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
   private cell(t: Thread, id: string, n: Node): Node | undefined {
@@ -956,17 +1139,17 @@ export class Vm {
 
   private resize(s: VmSprite, size: number): void { s.size = clamp(size, MIN_SIZE, MAX_SIZE); }
   private target(s: VmSprite, blockId: string, what: unknown): { x: number; y: number } | null {
-    const camera = this.cameraOf(s);
+    const camera = this.middleFor(s);
     if (what === MENU.mouse) return this.pointerOf(s);
-    if (what === MENU.random) return { x: Math.round(camera.x + (this.random() - 0.5) * this.stage.width), y: Math.round(camera.y + (this.random() - 0.5) * this.stage.height) };
+    if (what === MENU.random) return { x: Math.round(camera.x + (this.draws.next() - 0.5) * this.stage.width), y: Math.round(camera.y + (this.draws.next() - 0.5) * this.stage.height) };
     const o = this.original(what);
     if (o && !this.together(o, s)) { this.warn(s, blockId, "elsewhere", T.warnElsewhere); return null; }
     if (!o) this.nobody(s, blockId);
-    return o && o !== s ? o : null;
+    return o && o !== s ? this.placeFor(s, o) : null;
   }
   private bounce(s: VmSprite): void {
     const b = this.boundsOf(s);
-    const v = view(this.cameraOf(s), this.stage);
+    const v = view(this.middleFor(s), this.stage);
     const room = { left: b.left - v.left, right: v.right - b.right, bottom: b.bottom - v.bottom, top: v.top - b.top };
     const [edge, least] = (Object.entries(room) as [keyof typeof room, number][]).reduce((m, q) => (q[1] < m[1] ? q : m));
     if (least > 0) return;
@@ -995,6 +1178,15 @@ export class Vm {
     return (literal ? typed(program, child) : null) ?? this.value(t.sprite, program, child);
   }
 
+  private gradients(s: VmSprite, program: Program, n: Node): Map<string, number> | undefined {
+    return gradients(program.nodes, n.inputs.LOSS, id => readNumber(this.value(s, program, id)) ?? NaN, id => {
+      const node = program.nodes.get(id);
+      if (!node || !isCellBlock(node.type)) return;
+      const v = this.variables.get(this.varId(node));
+      return v && !v.constant ? v.id : undefined;
+    });
+  }
+
   private value(s: VmSprite, program: Program, id: string): Value {
     const n = program.nodes.get(id);
     if (!n) return "";
@@ -1016,6 +1208,11 @@ export class Vm {
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
+      case "motion_distance": { // to the sprite itself, not to a clone of it, as "go to" and "point towards" have it
+        if (n.fields.TARGET === s.id && !s.clone) return 0;
+        const p = this.target(s, id, n.fields.TARGET);
+        return p ? Math.sqrt((p.x - s.x) * (p.x - s.x) + (p.y - s.y) * (p.y - s.y)) : NaN;
+      }
       case "looks_size": return s.size;
       case "sound_volume": return s.volume;
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
@@ -1042,13 +1239,34 @@ export class Vm {
       case "op_divide": return reckon((a, b) => a / b, "A", "B");
       case "op_mod": return reckon(mod, "A", "B");
       case "op_round": return reckon(Math.round, "A");
+      case "op_seed": return this.draws.state ?? "";
+      case "op_sha256": return sha256(textOf(val("A"))).digest;
+      case "op_sha256state": {
+        const message = textOf(val("A")), group = readNumber(val("GROUP")), round = readNumber(val("ROUND"));
+        const words = group !== null && round !== null ? sha256(message, { group, round }).words : undefined;
+        if (!words) this.warn(s, id, "round", T.warnRound);
+        return words ?? "";
+      }
+      case "op_encode64": return encode64(textOf(val("A")));
+      case "op_decode64": {
+        const input = textOf(val("A"));
+        try { return decode64(input); } catch { this.warn(s, id, "base64", T.warnBase64); return ""; }
+      }
+      case "op_weight": case "op_gradient": {
+        const cell = program.nodes.get(n.inputs.CELL ?? "");
+        if (!cell || !isCellBlock(cell.type)) { this.warn(s, id, "cell", T.warnNoCell); return NaN; }
+        if (n.type === "op_weight") return val(CELL);
+        const d = this.gradients(s, program, n)?.get(this.varId(cell));
+        if (d === undefined) this.warn(s, id, "gradient", T.warnGradient);
+        return d ?? NaN;
+      }
       case "op_randomint": { // whole numbers, both ends included
-        const y = reckon((a, b) => (Number.isSafeInteger(a) && Number.isSafeInteger(b) ? Math.min(a, b) + Math.floor(this.random() * (Math.abs(b - a) + 1)) : Infinity), "A", "B");
+        const y = reckon((a, b) => (Number.isSafeInteger(a) && Number.isSafeInteger(b) ? Math.min(a, b) + Math.floor(this.draws.next() * (Math.abs(b - a) + 1)) : Infinity), "A", "B");
         if (y !== Infinity) return y;
         this.warn(s, id, "result", T.warnNotWhole);
         return NaN;
       }
-      case "op_randomreal": return reckon((a, b) => a + this.random() * (b - a), "A", "B");
+      case "op_randomreal": return reckon((a, b) => randomBetween(a, b, this.draws.next()), "A", "B");
       case "op_gt": return ordered((c) => c > 0);
       case "op_lt": return ordered((c) => c < 0);
       case "op_equals": return isEqual(either("A"), either("B"));
@@ -1115,8 +1333,31 @@ export class Vm {
         if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);
         return v ?? 0;
       }
+      case TIMED_BLOCK: return this.remembered(s, id, n, val);
       default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.type, n.fields.FN, val) : ""; }
     }
+  }
+  /** One step of a block that remembers. How long it was since the last one is said here and nowhere else: provisional, see timed.ts. */
+  private remembered(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
+    const fn = String(n.fields.FN), old = s.memory.get(id), was = old?.fn === fn ? old : undefined;
+    if (!isTimed(fn)) throw new Error(`no function ${fn}`);
+    if (was?.frame === this.frame) return was.out;
+    const { inputs, go } = TIMED[fn], x: number[] = [];
+    for (const [i, { name, start, least, most }] of inputs.entries()) {
+      if (start === "may" && !n.inputs[name]) { x.push(0); continue; }
+      const got = val(name), slot = T.nthSlot(i + 1);
+      if (typeof start === "string") { x.push(Number(this.truth(s, id, got))); continue; }
+      const given = readNumber(got), v = given ?? 0;
+      if (given === null) this.notNumber(s, id, slot, got);
+      const held = v + 0 < least ? least : v > most ? most : v; // NaN stays
+      if (held !== v) this.warn(s, id, `as ${name}`, T.warnTakenAs(slot, textOf(v), textOf(held)));
+      x.push(held);
+    }
+    if (!x.every(Number.isFinite)) return NaN; // it knows what it knew, and goes on from there
+    const { now, out } = go(was?.now ?? null, x, was ? (this.frame - was.frame) / this.framesPerSecond : 0, this.draws.next);
+    if (typeof out === "number" && !Number.isFinite(out) || !now.every(Number.isFinite)) { s.memory.delete(id); this.warn(s, id, "result", T.warnBlockNoResult); return NaN; }
+    s.memory.set(id, { fn, frame: this.frame, out, now });
+    return out;
   }
   private calculated(s: VmSprite, id: string, c: Calc, type: string, fn: unknown, val: (name: string) => Value): Value {
     const run = runOf(c, fn);
@@ -1169,13 +1410,13 @@ export class Vm {
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;
-    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.cameraOf(s), this.stage));
+    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.middleFor(s), this.stage));
     if (what === MENU.mouse) { const p = this.pointerOf(s); return hit(s, this.mask(s), p.x, p.y); }
     return this.touchingCategory(s, what, ANY_CATEGORY, ANY_CATEGORY);
   }
   /** The sprite or any of its clones, in the same scene. */
   private touchingCategory(s: VmSprite, what: unknown, mine: unknown, theirs: unknown): boolean {
     const only = (category: unknown): string | undefined => (category === ANY_CATEGORY ? undefined : String(category));
-    return s.visible && this.inPlay(s) && this.sprites.some((o) => o.id === what && o !== s && this.together(o, s) && o.visible && this.inPlay(o) && overlaps(s, this.mask(s), o, this.mask(o), only(mine), only(theirs)));
+    return s.visible && this.inPlay(s) && this.sprites.some((o) => o.id === what && o !== s && this.together(o, s) && o.visible && this.inPlay(o) && overlaps(s, this.mask(s), s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }, this.mask(o), only(mine), only(theirs)));
   }
 }

@@ -2,7 +2,7 @@
  *  Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted,
  *  provided that this notice is preserved. */
 import * as M from "./exact-math/exact.ts";
-import { besselJ, erfc, gamma, gcd } from "./numeric.ts";
+import { besselJ, beta, erfc, gamma, gcd } from "./numeric.ts";
 export declare const DEGREE: number, GRADIAN: number;
 /** Rounds down, so the result has the sign of b; as in Scratch, Python and GLSL. */
 export declare const mod: (a: number, b: number) => number;
@@ -59,7 +59,7 @@ export declare const FN2: {
     step: (edge: number, x: number) => 0 | 1;
     gcd: typeof gcd;
     lcm: (a: number, b: number) => number;
-    beta: (a: number, b: number) => number;
+    beta: typeof beta;
     besselj: typeof besselJ;
 };
 export declare const FN3: {
@@ -73,6 +73,9 @@ export declare const FN3: {
 /** Which functions of a block can be put in each other's place in its menu: by what they are for. After ai-docs/golden/registry.mjs. A function in none
     of these still works where a block has it (round: op_round is the one that is offered). */
 export declare const FN_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>>;
+export declare const sigmoid: (x: number) => number;
+export declare const squareLoss: (x: number, target: number) => number;
+export declare const binaryLoss: (x: number, target: number) => number;
 /** Response curves: one number in, one out, and up to two parameters. An input goes by what it is and not by its place, so that another curve gets only what
     means the same to it; the number is what it begins with. Two sciences that have the same formula have a curve each. The names are written in files.
     What each is and where it is from: ai-docs/golden/registry.mjs and README.md. */
@@ -107,7 +110,11 @@ export declare const CURVES: {
         run: Run;
         inputs: [string, number][];
     };
-    /** Not the one with the normal distribution in it, but the usual formula close to it. The exact one would have a name of its own. */
+    gelu: {
+        field: string;
+        run: Run;
+        inputs: [string, number][];
+    };
     gelu_tanh: {
         field: string;
         run: Run;

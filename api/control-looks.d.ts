@@ -8,6 +8,11 @@ export interface Look {
     dash: string;
     rim: string | null;
 }
+/** How thick the frame of a light block is, and how much of its ink is in it. */
+export declare const FRAME: {
+    wide: number;
+    share: number;
+};
 /** How far the rim shows under a piece, how high a button is drawn; it can be hit over the whole height of a line. */
 export declare const RIM_HIGH = 2.5, PRESS_HIGH = 24;
 /** The edge of what comes from elsewhere, a stamp's: three holes, over a height `h`, on the right side going down or on the left going up. */
@@ -18,12 +23,45 @@ export declare const RING: {
     from: number;
     to: number;
 };
-/** A padlock, 14 wide and 18 high: this cannot be changed. */
-export declare const LOCK = "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";
+declare const ICONS: {
+    readonly lock: {
+        readonly wide: 14;
+        readonly d: "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";
+        readonly solid: true;
+        readonly line: 0;
+    };
+    readonly number: {
+        readonly wide: 13;
+        readonly d: "M 5 3 L 3.4 15 M 10 3 L 8.4 15 M 1.4 6.8 H 12 M 0.8 11.4 H 11.4";
+    };
+    readonly text: {
+        readonly wide: 16;
+        readonly d: "M 8 1.8 V 4.6 M 1.4 5.4 H 14.6 M 11.6 5.6 Q 9.4 12.4 1.8 15.8 M 4.4 5.6 Q 6.6 12.4 14.2 15.8";
+    };
+    readonly boolean: {
+        readonly wide: 13;
+        readonly d: "M 1.2 9.8 L 5 13.8 L 11.8 4.6";
+    };
+    readonly flat: {
+        readonly wide: 18;
+        readonly d: "M 12.97 5.73 L 17.47 8.11 L 15.26 1.42 Z M 12.16 7.27 L 16.76 9.72 L 8.89 13.41 Z M 10.61 6.45 L 6 4 L 7.35 12.59 Z M 11.43 4.91 L 6.94 2.52 L 13.72 .6 Z M 7.74 12.93 Q 8.16 15.99 5.38 15.5 Q 1.8 14.87 .51 17.36 L 1.2 17.72 Q 2.23 15.74 5.25 16.27 Q 9.07 16.94 8.51 12.83 Z";
+        readonly solid: true;
+        readonly line: 0.6;
+    };
+};
+export type IconName = keyof typeof ICONS;
+/** Between a picture and the words after it. */
+export declare const AFTER_ICON = 4;
+/** How much further the words begin with this in front of them. */
+export declare const roomOf: (icon: IconName | undefined) => number;
+/** The path that draws it, from its upper left corner. */
+export declare function iconPath(icon: IconName, ink?: string): Readonly<Record<string, string>>;
 /** Three dots one above the other, about their middle: taken hold of there, a thing changes its place and does not come off. What comes off stands out instead. */
 export declare const GRIP: string;
 /** What an empty socket for a question has in it, about its middle. */
 export declare const TICK = "m -6 0 l 4.2 4.6 l 7.8 -9.6";
 /** `share` of `into` in `colour`, both #rrggbb. */
 export declare function mix(colour: string, into: string, share: number): string;
-export declare function lookOf(kind: Kind, colour: string): Look;
+/** `ink`: what words on this block are written in. */
+export declare function lookOf(kind: Kind, colour: string, ink?: string): Look;
+export {};

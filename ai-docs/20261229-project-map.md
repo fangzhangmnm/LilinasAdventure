@@ -14,10 +14,12 @@
 | 列表、函数、传值、作用域 | [这一轮的目标与暂定四条](talk/20261229-arrays.md#变量板第一期和暂定的四条)。[列表的已定与未定](workorders/values-errors.md#第-1-刀)、[自制积木](workorders/custom-blocks.md)、[插排和返回值](workorders/ports.md)、[名字、作用域和接线](workorders/names.md)各查原单。 |
 | 场景、导演、生成、并发 | [场景](workorders/scene.md)、[协程和中断](workorders/coroutines.md)。[第 33 刀](workorders/scene.md#L1622)仓主要求避免静默合并引起递归生成。保留两顶老帽子是当时的实现选择。 |
 | 数学和公式 | [数学积木](workorders/math-blocks.md)只用积木输入。公式排版 v0.2.72 退役了，见[导出第 14 刀](workorders/export-html.md#第-14-刀)。推公式归小黑屋。[数学仓鼠](talk/20261229-math.md)查曲线严选、张量、矩阵指数与 γ 表象试算。 |
+| 二维舞台的积木：对话、外观、声音、动作 | [二维舞台的积木](workorders/stage-blocks.md)：做了什么、还欠哪些。 |
 | 编辑、显示和画造型 | [手指和笔的优先级](workorders/ux.md)见触屏试用反馈。[界面风格](workorders/ux.md#第-29-刀)管卡片、钮、窗等，仓主的作品不在此列。[画造型](workorders/paint.md)、[调试和可见性](workorders/visibility.md)、[隐含行为普查](workorders/implicit.md)。画造型、背景、图层、特效、倾斜和压感见[待仓主定的边界](workorders/play.md#第-30-刀)。 |
 | 老作品进新版 | [老作品单](workorders/old-works.md)：施工时不顾虑，做完追加一行，转换另开会话写。[来由](talk/20261230-old-works.md)。 |
 | 导出与保存 | [导出 HTML](workorders/export-html.md)区分播放器与留下一版可用的编辑器。后者是灾难备份，一个 HTML，不带作品。[视频和 GIF](workorders/social-share.md)、[时间机器与部分持久化](workorders/time-machine.md)另列。 |
-| 科学计算原型 | [神经网络与声音处理两个用例](workorders/ml.md#科学计算测试案例)，[虚拟仪器的时间问题](talk/20261229-sound-switch.md#虚拟仪器和内部状态)。 |
+| 机器学习和密码学 | [训练与追锤子例子](workorders/ml.md#标量网络已跑通)、[手写 SHA-256 和系统实现](workorders/ux.md#信息科学及相邻项独立核查)、[信息科学操作路径](20261225-pipelines.md)。 |
+| 科学计算原型 | [示波器和有记忆的积木](workorders/scope.md)，[神经网络与声音处理两个用例](workorders/ml.md#科学计算测试案例)，[虚拟仪器的时间问题](talk/20261229-sound-switch.md#虚拟仪器和内部状态)。 |
 | 外部设备与其他方向 | [海上女霸王](workorders/sea-queen.md)含[串口与 USB](workorders/sea-queen.md#第-13-刀)。另见[糖](workorders/adult.md)和[早期游戏单](workorders/game.md)。小孩与大人二分及 2.x 的旧计划已撤回。 |
 
 ## 作品约定
@@ -39,7 +41,8 @@
 
 | 改动 | 落点 |
 | --- | --- |
-| 加积木 | [定义和积木栏](../src/block-defs.ts)、[中英文](../src/words/)的 `blocks` 和搜索别名 `also`、[解释器](../src/vm.ts)、[单元测试](../test/vm.test.mjs)。 |
+| 加积木 | [定义](../src/block-defs.ts)、[摆在积木栏哪一类](../src/shelves.ts)、[清单](golden/registry.mjs)（和积木栏对不上时生成器会报）、[中英文](../src/words/)的 `blocks` 和搜索别名 `also`、[解释器](../src/vm.ts)、[单元测试](../test/vm.test.mjs)。 |
+| 积木的分类、颜色和样子 | 先看[积木列表](golden/01-积木列表.svg)和[UI规范之积木](golden/04-UI规范之积木.svg)。自家的一个颜色一个类，科学计算同一种灰，[仓主怎么定的](talk/20261229-palette.md#一个颜色一个类)。分类只写在[积木栏](../src/shelves.ts)，颜色只写在[来历表](../src/origins.ts)，控件画法只写在[画法表](../src/control-looks.ts)。 |
 | 数学 | [运算](../src/calc.ts)。三角、指数等用[精确数学](../src/exact-math/exact.ts)，从三维[同步](../scripts/pull-exact-math.sh)，不在本仓改。张量、复数和矩阵只从 [src/tensor/index.ts](../src/tensor/index.ts) 拿，见[张量单](workorders/tensor.md)。 |
 | 舞台与素材 | 舞台大小由作品定（`stage`，新作品 480 × 360），造型自带像素比例。一拍一帧，作品选 30 或 60 帧，不补间，克隆不设上限。每张画朝右，方向 90。改 `assets/` 的画后用 `python3 tools/make-art.py`，朝左的在导入时翻面。 |
 | 声音 | 每个声音归一个角色。解释器定时，[播放器](../src/audio.ts)出声。自带音由 `tools/make-sounds.py` 生成。测试静音，听感归仓主。录舞台时取播放声音，不开麦克风。 |

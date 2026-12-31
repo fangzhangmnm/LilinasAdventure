@@ -13,9 +13,16 @@
 // What blocks have besides what Blockly writes for any block:
 //   la_number: NUM may also be a fraction as it was typed, "7/7". A la_text typed straight into data_setcell, a comparison, op_choose or an argument of a custom block is
 //     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. What is equal and what goes first: values.ts.
+//   game_seed takes A. op_seed reports the next seed, or empty text when using the host stream.
+//   op_sha256state observes a group (from 1) and a round (0 to 64) of the computation in op_sha256.
+//   crypto_* write CELL. FN chooses a hash or key purpose. A is text, KEY an SPKI public key, SIGNATURE a PSS signature.
+//     Binary fields use Base64. No private keys are stored in the project.
+//   ml_train takes RATE and LOSS. op_weight marks a CELL in that expression. op_gradient takes LOSS and CELL.
 //   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
+//   op_timed: the same with a name in timed.ts. What it gives depends on what was in its inputs before; that is remembered while the project runs and is not in the file.
+//     An input for a condition that there is nothing in is no.
 //   op_sum, op_product: field INDEX, the name of what counts, which may be empty: then extraState has a number as well, a whole one from 1, and it is shown as an animal,
 //     by dummy-looks.ts; with a name there is no number. op_index is what counts in use. All three have extraState { index: id }; an op_index means the
 //     innermost sum or product around it with the same id, or a line of an op_textbook with that id.
@@ -33,7 +40,22 @@
 //     the first letter of it, from 1, or 0; op_replace puts C in all those places. op_recase: field HOW, "upper", "lower" or "strip", which takes the spaces off both ends.
 //   op_randomint: a whole number from A to B, both included; both have to be whole. op_randomreal: anything from A to B.
 //   op_approx: inputs A and B; which are close enough is in numeric.ts.
-//   looks_sayuntilclick: until the next press on the stage, anywhere. looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
+//   looks_sayuntilclick: until a press on what is said; in the box or on the page, until a press anywhere on the stage. looks_think, looks_thinkfor, looks_thinkuntilclick: the inputs
+//     of looks_say, looks_sayfor and looks_sayuntilclick; it is shown as a thought.
+//   looks_speechway: field WAY, where this one says and thinks things from now on: "bubble", "box" at the bottom of the screen, or "page", which covers the screen and where lines
+//     stay until looks_newpage. looks_portrait: field COSTUME, the id of a costume, shown next to what is said, or "_none_". looks_speechcolour: fields WHAT, "ink" or "paper", and
+//     COLOUR, "#rrggbb". All of it is as at first again when everything stops: a bubble, no portrait, dark on white.
+//   looks_changelook, looks_setlook: field LOOK, "ghost" (0 to 100, how see-through), "brightness" (-100 to 200, all white), "saturation" (-100 to 100), "hue" (degrees),
+//     "stretch" (-100 to 100: 2^(it / 100) times as high and as many times less wide, its lower edge stays),
+//     "pixelate", "mosaic" (0 or more), "whirl" (degrees) or "fisheye" (-100 or more), and input VALUE; what they do is in looks.ts. looks_clearlooks: all of them 0.
+//     looks_emphasize: field HOW, "flash", "shake", "pop" or "hop", and input SECS; the script does not wait for it.
+//     In the scripts of a scene it is one of the whole picture. Nothing of this changes where one is or what it touches.
+//   motion_goeswith: field WITH, "scene" or "screen": what x and y are a place in from now on. It stays where it is seen; the numbers change. Kept like the pose: the sprite has
+//     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
+//   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other.
+//   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
+//     each pitch is heard by itself. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
+//   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
 //     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
 //   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
 //   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
@@ -78,6 +100,11 @@
 //     them or not: blocks of these scripts name no shared variable that is not imported, and one that is imported and not used is in order. A shared variable is on
 //     at most one such board of the same scripts, and on those of any number of sprites; it is the same one, with one value, for all of them.
 // Only for reading; what runs is the same with and without:
+//   signal_scope: stands by itself, and what is in it is only worked out to be looked at. What is drawn is in the inputs CH_1 to CH_6, each a line of its own.
+//     extraState { width, height, advanced }, or none: width and height of the screen, above 0, in units of the workspace; not there: the usual ones.
+//     Fields: VIEW, "time", "xy" (the first that has something in it to the right, the others up) or "spectrum"; SECONDS, how much is on the screen, 0.1 to 60; RANGE, "auto" or "fixed", then from LOW
+//     to HIGH; TRIGGER, "none", "rise" or "fall", of the first channel through LEVEL; READ, what is said of each: "now", "min", "max", "mean", "span" or "hz".
+//     advanced: true: the block shows all of these fields. Without it they are not seen, and mean the same. What it has drawn is not in the file.
 //   width: a number above 0 in the extraState of a board, of any of the three kinds: at least this wide, in units of the workspace. Not there: as wide as what is on it.
 //   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
 //     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
@@ -85,16 +112,21 @@
 //     not there, or has no words in front of it, means nothing. A block that has any, or with such a value in it, has a line of the script to itself.
 //   alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words of whoever made it.
 // created 2026-12-25 by Claude Code
+import { destinations, hashes, purposes } from "./information.ts";
 import { calcOf, inputsOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
+import { type Holds, isHolds } from "./holds.ts";
 import { checkProcedures } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
+import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS } from "./scope.ts";
+import { TIMED_BLOCK, parametersOf } from "./timed.ts";
+import { readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.40.0";
+export const FORMAT_VERSION = "1.46.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -147,6 +179,7 @@ export interface Sound {
 }
 /** A scene has sprites in it; the app is around everything. Both are sprites themselves, without a picture of their own. */
 export type SpriteKind = "sprite" | "scene" | "app";
+export type Anchor = "scene" | "screen";
 export interface SpriteState {
   id: string;
   name: string;
@@ -171,6 +204,8 @@ export interface SpriteState {
   /** Degrees, 90 = right, 0 = up, -90 = left. */
   direction: number;
   rotationStyle: RotationStyle;
+  /** What its place is a place in: its scene, or the screen, from the middle of it, whatever the camera looks at. Of a sprite, and only written for "screen". */
+  goesWith?: Anchor;
   /** Percent of the size the costume gives itself. */
   size: number;
   visible: boolean;
@@ -201,6 +236,8 @@ export interface Variable {
   /** A constant: a number that belongs to one kind of sprite. It is the same for the sprite and all its clones, whoever makes the project changes it on its board,
       and scripts only read it. It has no readout (shown is false) and is not said at birth. */
   constant?: true;
+  /** What it was said to hold (holds.ts). Not there: anything. Something else can be in it all the same, and is not changed. Not on a constant, which is always a number. */
+  holds?: Holds;
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
 export interface Message { id: string; name: string }
@@ -252,6 +289,24 @@ export const CONSTANT_BLOCK = "data_constant";
 /** The same for the shared variables that these scripts import. They are named by a NAME_BLOCK. */
 export const IMPORT_BOARD = "data_importboard";
 export const isBoard = (type: string): boolean => type === BOARD || type === CONSTANT_BOARD || type === IMPORT_BOARD;
+/** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
+export const SCOPE = "signal_scope";
+export const SCOPE_MENUS = { VIEW: ["time", "xy", "spectrum"], RANGE: ["auto", "fixed"], TRIGGER: ["none", "rise", "fall"], READ: ["now", "min", "max", "mean", "span", "hz"] } as const;
+export interface ScopeShape { width?: number; height?: number; advanced?: true }
+/** What is wrong with one, if anything is. */
+function wrongScope(b: BlockState): string | null {
+  const { width = 1, height = 1, advanced } = isObj(b.extraState) ? b.extraState : {};
+  if (![width, height].every((v) => typeof v === "number" && v > 0)) return "screen is not above 0 in width and height";
+  if (advanced !== undefined && advanced !== true) return "advanced is not true";
+  const odd = Object.keys(b.inputs ?? {}).find((k) => !CHANNELS.some((c) => CHANNEL + c === k));
+  if (odd) return `inputs have one that there is no channel for: ${odd}`;
+  for (const [name, list] of Object.entries(SCOPE_MENUS)) if (b.fields?.[name] !== undefined && !(list as readonly unknown[]).includes(b.fields[name])) return `${name} is not one this version knows`;
+  for (const name of ["SECONDS", "LOW", "HIGH", "LEVEL"]) {
+    const v = b.fields?.[name], n = typeof v === "string" ? readFraction(v)?.value : v;
+    if (v !== undefined && !(typeof n === "number" && Number.isFinite(n) && (name !== "SECONDS" || (n >= LEAST_SECONDS && n <= MOST_SECONDS)))) return `${name} is not a number it can use`;
+  }
+  return null;
+}
 /** The variables or constants on a board, by id, in order. */
 export const cellsOf = (b: BlockState): string[] => (isBoard(b.type) ? ((b.extraState as { cells?: string[] } | undefined)?.cells ?? []) : []);
 /** The shared variables that these scripts import, by id. Read off what was declared, not off what is used. */
@@ -262,7 +317,7 @@ export const variableOf = (b: BlockState): string | undefined => (b.fields?.VAR 
 export const CELL = "CELL";
 export const NAME_BLOCK = "data_get";
 export const isCellBlock = (type: string): boolean => type === NAME_BLOCK;
-export const takesCell = (type: string): boolean => type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell";
+export const takesCell = (type: string): boolean => destinations.includes(type) || type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell";
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
@@ -355,7 +410,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       num(value, `${at}, a constant, value`);
       if (v.spriteId === null || v.shown !== false || v.atBirth) fail(`${at} is a constant and is shared, shown or said at birth`);
     }
-    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true } : {}) };
+    if (v.holds !== undefined && (!isHolds(v.holds) || v.constant)) fail(`${at} holds something else than it can`);
+    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true } : {}), ...(isHolds(v.holds) ? { holds: v.holds } : {}) };
   });
   unique(variables.map((v) => v.id), "variables");
 
@@ -388,10 +444,19 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         const source = str(b.fields?.TEMPLATE, `${at} ${b.type}`);
         try { readTemplate(source); } catch (e) { fail(`${at} has ${JSON.stringify(source)}: ${(e as Error).message}`); }
       }
+      const options = b.type === "crypto_hash" ? hashes : b.type === "crypto_key" ? purposes : null;
+      if (options && !options.includes(String(b.fields?.FN))) fail(`${at} uses an unknown algorithm in ${b.type}`);
       const calc = calcOf(b.type);
       if (calc && !runOf(calc, b.fields?.FN)) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
       const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k));
       if (odd) fail(`${at} has a ${b.type} ${String(b.fields?.FN ?? "")} with an input it does not take: ${odd}`);
+      if (b.type === TIMED_BLOCK) {
+        const takes = parametersOf(b.type, b.fields?.FN);
+        if (!takes) return fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
+        const not = Object.keys(b.inputs ?? {}).find((k) => !takes.some((q) => q.name === k));
+        if (not) fail(`${at} has a ${b.type} ${String(b.fields?.FN)} with an input it does not take: ${not}`);
+      }
+      if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
@@ -448,7 +513,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     if (kind === "app" && !onStage) fail("the app is not on stage");
     return {
       id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: point(s.camera, `${at} camera`), ...(s.colour === undefined ? {} : { colour: colourOf(s.colour, `${at} colour`) }) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
-      x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, size,
+      x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, ...(s.goesWith === undefined ? {} : kind === "sprite" && s.goesWith === "screen" ? { goesWith: "screen" as const } : fail(`${at} goesWith is unknown`)), size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };
   });

@@ -33,7 +33,8 @@ export interface Slot {
     label: string;
     param?: Param;
     tile?: boolean;
-    blank?: Blockly.serialization.blocks.State;
+    blank?: Blockly.serialization.blocks.State; /** Takes a condition. */
+    asks?: boolean;
 }
 /** A socket that stays keeps what is in it. `ours`: which sockets of the block are laid here at all. */
 export declare function lay(b: Holder, want: Slot[], ours?: (name: string) => boolean): void;

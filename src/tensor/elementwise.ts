@@ -81,17 +81,28 @@ export const sum = linear((x, axes?: Axes) => reduce((all, v) => all + v, 0, x, 
 export const mean = linear((x, axes?: Axes) => map((v) => v / listed(x, axes).reduce((n, a) => n * shapeOf(x)[a]!, 1), sum(x, axes)));
 /** Of nothing at all: -Infinity and Infinity. */
 export const max = (x: Real, axes?: Axes): Real => reduce(Math.max, -Infinity, x, axes), min = (x: Real, axes?: Axes): Real => reduce(Math.min, Infinity, x, axes);
-/** The length: the root of all |x|² together. Of a matrix with no axes said, all its elements count (Frobenius).
-    From 1e154 on the squares are too large, and it is Infinity. */
+/** Frobenius length. Scale each slice separately before squaring, including both halves of a complex value.
+    Keep the scale separate for normalization: even when the final norm overflows, direction can be finite. */
+function scaledLength(x: Value, axes?: Axes) {
+  const along = listed(x, axes), keep = shapeOf(x).map((n, i) => along.includes(i) ? 1 : n);
+  const magnitude = isComplex(x) ? map((p, q) => Math.max(Math.abs(p), Math.abs(q)), x.re, x.im) : abs(x);
+  const scale = reduce(Math.max, 0, magnitude, along);
+  const divisor = reshape(map(v => v === 0 || v === Infinity ? 1 : v, scale), keep);
+  const scaled = div(x, divisor);
+  const square = (r: Real): Real => map(v => v * v, r);
+  const squares = isComplex(scaled) ? plus(square(scaled.re), square(scaled.im)) : square(scaled);
+  return { scaled, scale, length: map(Math.sqrt, sum(squares, along)), keep };
+}
 export function norm(x: Value, axes?: Axes): Real {
-  const square = (r: Real): Real => map((v) => v * v, r);
-  return map(Math.sqrt, sum(isComplex(x) ? plus(square(x.re), square(x.im)) : square(x), axes));
+  const { scale, length } = scaledLength(x, axes);
+  return map((v, size) => v * size, length, scale);
 }
 /** Each vector, along the last axis, made 1 long. One that is 0 has no direction: NaN. */
 export function normalize(x: Value): Value {
-  const shape: Shape = shapeOf(x), last = shape.length - 1;
+  const last = shapeOf(x).length - 1;
   if (last < 0) throw new ShapeError("A number is no vector: it has no axis to go along");
-  return div(x, reshape(norm(x, last), [...shape.slice(0, last), 1]));
+  const { scaled, length, keep } = scaledLength(x, last);
+  return div(scaled, reshape(length, keep));
 }
 
 /** Whether they have one shape and are the same but for the last half of their digits, taken together: Julia's isapprox, with what it starts from. */

@@ -27,8 +27,6 @@ export declare const sum: OfOne<[axes?: Axes | undefined]>;
 export declare const mean: OfOne<[axes?: Axes | undefined]>;
 /** Of nothing at all: -Infinity and Infinity. */
 export declare const max: (x: Real, axes?: Axes) => Real, min: (x: Real, axes?: Axes) => Real;
-/** The length: the root of all |x|² together. Of a matrix with no axes said, all its elements count (Frobenius).
-    From 1e154 on the squares are too large, and it is Infinity. */
 export declare function norm(x: Value, axes?: Axes): Real;
 /** Each vector, along the last axis, made 1 long. One that is 0 has no direction: NaN. */
 export declare function normalize(x: Value): Value;

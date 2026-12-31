@@ -6,7 +6,7 @@ import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { letEdgeMove } from "./drag-edge.ts";
 import { IF } from "./project.ts";
-import { ABREAST, type Stand } from "./shelves.ts";
+import { ABREAST, type Stand, originOf } from "./shelves.ts";
 import { pictureOf } from "./stand-looks.ts";
 import { T } from "./strings.ts";
 import { inPalette, keyOfBlock } from "./swap-field.ts";
@@ -176,6 +176,7 @@ class StandButton extends ContinuousCategory {
   private get stand(): Stand { return (this.toolboxItemDef_ as { categorystyle: string }).categorystyle.replace(/_category$/, "") as Stand; }
   override createIconDom_(): Element {
     const icon = super.createIconDom_();
+    icon.classList.toggle("light", !!originOf(`${this.stand}_block`)?.ink);
     icon.innerHTML = pictureOf(this.stand, this.colour_);
     return icon;
   }

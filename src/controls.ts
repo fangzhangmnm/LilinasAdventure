@@ -2,7 +2,8 @@
 // created 2026-12-29 by Claude Code, out of board-blocks.ts
 import * as Blockly from "blockly/core";
 import { compact } from "./block-look.ts";
-import { type Kind, LOCK, PRESS_HIGH, RIM_HIGH, lookOf, stamp } from "./control-looks.ts";
+import { AFTER_ICON, type IconName, type Kind, PRESS_HIGH, RIM_HIGH, iconPath, lookOf, roomOf, stamp } from "./control-looks.ts";
+import { inkOf } from "./origins.ts";
 import { originOf } from "./shelves.ts";
 
 const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Rect, Size, Svg } = Blockly.utils;
@@ -11,7 +12,7 @@ export const roundedBox = (x: number, y: number, w: number, h: number, r: number
 
 /** Puts it behind the words in `root`, or changes what is there. */
 export function paint(root: SVGElement, outline: string, kind: Kind, colour: string): SVGPathElement {
-  const look = lookOf(kind, colour), face = root.querySelector<SVGPathElement>(":scope > .la-face") ?? createSvgElement(Svg.PATH, { class: "la-face" });
+  const look = lookOf(kind, colour, "currentColor"), face = root.querySelector<SVGPathElement>(":scope > .la-face") ?? createSvgElement(Svg.PATH, { class: "la-face" });
   if (!face.parentNode) root.prepend(face);
   for (const [k, v] of Object.entries({ d: outline, fill: look.face, "fill-opacity": look.faceOpacity, stroke: look.edge, "stroke-opacity": look.edgeOpacity, "stroke-dasharray": look.dash })) face.setAttribute(k, String(v));
   let rim = root.querySelector<SVGPathElement>(":scope > .la-rim");
@@ -21,12 +22,34 @@ export function paint(root: SVGElement, outline: string, kind: Kind, colour: str
   return face;
 }
 
-/** A padlock in front of the words, and the room it takes with the gap after it. */
-export const LOCK_ROOM = 18;
-export function drawLock(root: SVGElement, x: number, h: number): void {
-  const lock = root.querySelector(":scope > .la-lock") ?? createSvgElement(Svg.PATH, { class: "la-lock", d: LOCK }, root);
-  lock.setAttribute("transform", `translate(${x} ${h / 2 - 9})`);
+/** The small picture in front of the words, or none any more. How much room it takes: roomOf. */
+export function drawIcon(root: SVGElement, icon: IconName | undefined, x: number, h: number): void {
+  const there = root.querySelector(":scope > .la-icon");
+  if (!icon) { there?.remove(); return; }
+  const path = there ?? createSvgElement(Svg.PATH, { class: "la-icon" }, root);
+  for (const [k, v] of Object.entries({ ...iconPath(icon, "currentColor"), transform: `translate(${x} ${h / 2 - 9})` })) path.setAttribute(k, v);
 }
+/** Such a picture as the first thing on a block. Nothing happens when it is tapped, and it says nothing. Like words, it may stand below the notch. */
+export class IconField extends Blockly.FieldLabel {
+  static override fromJson(options: object): IconField { return new IconField((options as { icon: IconName }).icon); }
+  readonly icon: IconName;
+  constructor(icon: IconName) { super(""); this.icon = icon; }
+  override initView(): void {}
+  protected override updateSize_(): void {
+    const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT;
+    if (this.fieldGroup_) drawIcon(this.fieldGroup_, this.icon, 0, h);
+    this.size_ = new Size(roomOf(this.icon) - AFTER_ICON, h); // the block leaves its own gap after a field
+  }
+}
+/** A menu on a light block: it opens in the colour of its block, and is written in its ink. */
+export class InkMenu extends Blockly.FieldDropdown {
+  protected override showEditor_(e?: MouseEvent): void {
+    super.showEditor_(e);
+    const list = Blockly.DropDownDiv.getContentDiv().querySelector<HTMLElement>(".blocklyMenu");
+    if (list) { list.classList.add("la-inked"); list.style.color = inkOf(originOf((this.getSourceBlock() as Blockly.BlockSvg).getStyleName())); }
+  }
+}
+export function registerIcons(): void { Blockly.fieldRegistry.register("la_icon", IconField as unknown as Blockly.fieldRegistry.RegistrableField); }
 
 export class Control extends Blockly.Field<string> {
   override EDITABLE = false;
@@ -41,9 +64,11 @@ export class Control extends Blockly.Field<string> {
     this.setValue(text);
   }
   show(text: string): void { if (text !== this.getValue()) this.setValue(text); }
-  /** What is called by its name has the marks of where it comes from. */
+  /** What is called by its name has the edge of where it comes from. */
   private get marks(): ReturnType<typeof originOf> { return this.kind === "piece" || this.kind === "absent" ? originOf(this.getSourceBlock()?.getStyleName() ?? "") : undefined; }
-  private get lead(): number { return this.marks?.lock ? LOCK_ROOM : 0; }
+  /** What stands in front of the words. */
+  protected icon(): IconName | undefined { return undefined; }
+  private get lead(): number { return roomOf(this.icon()); }
   protected words(): number { return this.textElement_ ? getTextWidth(this.textElement_) : 0; }
   /** With the room at both ends. */
   protected wide(): number {
@@ -68,7 +93,7 @@ export class Control extends Blockly.Field<string> {
     const h = this.getConstants()!.FIELD_BORDER_RECT_HEIGHT, w = this.wide(), text = this.words(), lead = this.lead, hit = this.fieldGroup_?.querySelector(".la-hit");
     this.size_ = new Size(w, h);
     this.positionTextElement_((w - text + lead) / 2, text);
-    if (lead && this.fieldGroup_) drawLock(this.fieldGroup_, (w - text - lead) / 2, h);
+    if (this.fieldGroup_) drawIcon(this.fieldGroup_, this.icon(), (w - text - lead) / 2, h);
     hit?.setAttribute("width", String(w)); hit?.setAttribute("height", String(h));
     this.applyColour();
   }

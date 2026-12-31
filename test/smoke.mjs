@@ -632,7 +632,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(300); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
     await page.locator("#stage").hover();
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
-    assert.equal(await rows.count(), 2, "and the formula, for its 分数线"); assert.equal(await rows.first().textContent(), "分数", "the variable first");
+    assert.equal(await rows.count(), 3, "variable, formula (分数线), and screen anchoring (分数)");
+    assert.equal(await rows.filter({hasText:"跟着屏幕"}).count(), 1);
+    assert.equal(await rows.filter({hasText:"分数线"}).count(), 1); assert.equal(await rows.first().textContent(), "分数", "the variable first");
     await page.keyboard.press("Escape"); assert.equal(await input.inputValue(), "");
     await page.keyboard.type("赋值"); await page.keyboard.press("Enter"); await page.waitForTimeout(500);
     assert.ok((await blocks()).some((b) => b.type === "data_setcell"));
@@ -1253,6 +1255,66 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
   // ---- response curves: the sockets go by the curve, and what stays the same keeps what is in it ----
+  part("scope", async () => {
+    const { page, take, onCode, hand, saved, openText } = await open({ width: 1366, height: 1024 }), WS = ".blocklySvg > .blocklyWorkspace", now = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
+    const box = (css) => page.evaluate((q) => { const { x, y, width, height } = document.querySelector(q).getBoundingClientRect(); return { x, y, width, height }; }, `${WS} .signal_scope ${css}`), mid = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+    const press = async (words, nth = 0) => { const r = await page.locator(`${WS} .signal_scope > .la-control`, { hasText: words }).nth(nth).boundingBox(); await hand.press(mid(r)); }, waves = () => page.locator(`${WS} .wave`).evaluateAll((all) => all.map((e) => e.getAttribute("d").length)), said = () => page.locator(`${WS} .la-reading`).allTextContents(), title = () => page.locator(`${WS} .la-screen .say`).allTextContents();
+
+    await take("调试", "signal_scope", { x: 480, y: 80 }); await page.waitForTimeout(600); await page.screenshot({ path: "tmp/scope-palette.png" });
+    const faces = () => page.locator(`${WS} .la-reading:visible`).count(), rows = () => page.locator(`${WS} .signal_scope > .blocklyField:visible`).allTextContents().then((all) => all.join()), chips = () => page.locator(`${WS} text.chip`).allTextContents();
+    assert.equal((await now())[0].extraState, undefined); assert.equal(await faces(), 1); assert.deepEqual(await waves(), []); assert.deepEqual(await title(), ["把变量拖进来，点绿旗"]);
+    await hand.press(mid(await box(".la-glass"))); await hand.press(mid(await box(".la-glass"))); assert.equal(await page.locator(".la-running").count(), 0, "tapped twice it is no script");
+
+    // one thing in, a line, and a socket for the next
+    const put = async (type, x, y) => { await take("动作", type, { x, y }); await page.waitForTimeout(500); }, gl = await box(".la-glass"), jack = await page.locator(`${WS} .la-reading:visible`).last().boundingBox();
+    await put("motion_x", jack.x + jack.width + 8, jack.y + 4); let [one] = await now(); assert.deepEqual([Object.keys(one.inputs), one.inputs.CH_1.block.type], [["CH_1"], "motion_x"]); assert.equal(await faces(), 2); assert.equal((await waves()).length, 1); assert.equal((await said())[0], "−80", "where she stands");
+    await put("motion_x", gl.x + 90, gl.y + 60); // let go on the screen, it goes in as well
+    [one] = await now(); assert.deepEqual([Object.keys(one.inputs), (await now()).length], [["CH_1", "CH_2"], 1]); assert.equal(await faces(), 3); assert.equal((await waves()).length, 2); await page.screenshot({ path: "tmp/scope-simple.png" });
+    await page.keyboard.press("Control+z"); await page.waitForTimeout(500); assert.equal(await faces(), 2); await page.keyboard.press("Control+y"); await page.waitForTimeout(500); assert.equal(await faces(), 3);
+
+    // stopped it stands still, and the flag begins anew
+    await page.click("#stop"); await page.waitForTimeout(200); assert.deepEqual(await title(), ["已停住"]); await page.click("#flag"); await page.waitForTimeout(300); assert.deepEqual(await title(), []); assert.ok((await waves())[0] > 0);
+
+    // a tap on the numbers: how high, how long
+    const tap = async (side) => { const g = await box(".la-glass"); await hand.press(side === "height" ? { x: g.x + 28, y: g.y + g.height - 18 } : { x: g.x + g.width - 60, y: g.y + g.height - 18 }); await page.waitForTimeout(300); };
+    assert.deepEqual(await chips(), ["自动", "5 秒"]); await tap("height"); await tap("time"); assert.deepEqual(await chips(), ["±1", "10 秒"]); await tap("height"); await tap("height"); assert.deepEqual(await chips(), ["±100", "10 秒"]); await page.screenshot({ path: "tmp/scope-taps.png" });
+    await page.keyboard.press("Control+z"); await page.waitForTimeout(400); assert.deepEqual(await chips(), ["±10", "10 秒"], "each tap is a step"); for (let i = 0; i < 4; i++) await tap("height"); assert.equal((await chips())[0], "自动");
+
+    // the panel is folded until it is asked for
+    assert.doesNotMatch(await rows(), /不触发/); assert.match(await rows(), /随时间/); const small = await onCode("signal_scope");
+    await press("高级"); assert.match(await rows(), /不触发/); assert.ok((await onCode("signal_scope")).bottom > small.bottom + 60); assert.deepEqual((await now())[0].extraState, { advanced: true }); await page.screenshot({ path: "tmp/scope-advanced.png" });
+    await press("收起"); assert.doesNotMatch(await rows(), /不触发/); assert.equal((await now())[0].extraState, undefined);
+
+    // blocks that remember go into it, and it draws without anything running
+    const q = await saved(), num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), timed = (FN, inputs) => ({ block: { type: "op_timed", fields: { FN }, inputs } }), sine = timed("sine", { frequency: num(1) });
+    q.sprites[0].scripts.blocks = [{ type: "signal_scope", id: "scope", x: 40, y: 40, extraState: { advanced: true }, fields: { SECONDS: 2, READ: "span" }, inputs: { CH_1: sine, CH_2: timed("low_pass", { x: timed("square", { frequency: num(1) }), cutoff: num(2) }) } }];
+    await openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(3000);
+    assert.ok((await waves()).every((n) => n > 200), String(await waves())); assert.match((await said())[0], /^1\.989$/); await page.screenshot({ path: "tmp/scope-time.png" });
+    const where = await box(".la-screen + *, .la-screen"), still = await box(".la-glass"); await page.waitForTimeout(400); assert.deepEqual(await box(".la-glass"), still, "nothing moves while it runs"); assert.ok(where.width);
+
+    // the corner makes it larger, in one step that can be undone; the block goes along and the file knows
+    const wide = await onCode("signal_scope"), g = await box(".la-glass"); await hand.drag({ x: g.x + g.width - 5, y: g.y + g.height - 5 }, { x: g.x + g.width + 135, y: g.y + g.height + 65 });
+    const big = await box(".la-glass"); assert.ok(Math.abs(big.width - g.width - 140) < 3 && Math.abs(big.height - g.height - 70) < 3, JSON.stringify([g, big])); assert.ok((await onCode("signal_scope")).bottom > wide.bottom + 60);
+    const [b] = await now(); assert.ok(b.extraState.width > 360 && b.extraState.height > 236); assert.equal(b.x, 40, "it was not dragged"); await page.screenshot({ path: "tmp/scope-large.png" });
+    await page.keyboard.press("Control+z"); assert.equal((await now())[0].extraState.width, undefined); await page.keyboard.press("Control+y"); assert.deepEqual((await now())[0].extraState, b.extraState);
+
+    // held it stands still, and the mouse reads it off
+    await press("停住"); const d = await page.locator(`${WS} .wave`).first().getAttribute("d"); await page.waitForTimeout(300); assert.equal(await page.locator(`${WS} .wave`).first().getAttribute("d"), d); assert.deepEqual(await title(), ["已停住"]);
+    const m = mid(await box(".la-glass")); await page.mouse.move(m.x, m.y); await page.waitForTimeout(100); assert.match((await title()).join(), /s$/); const read = await said(); await page.mouse.move(m.x + 60, m.y); await page.waitForTimeout(100); assert.notDeepEqual(await said(), read); await page.screenshot({ path: "tmp/scope-cursor.png" });
+    await page.mouse.move(5, 5); await page.waitForTimeout(100); assert.deepEqual(await title(), ["已停住"]); await press("继续"); await page.waitForTimeout(200); assert.deepEqual(await title(), []);
+
+    // the other two ways to look at it, and what sets it off
+    const choose = async (from, to) => { await page.locator(`${WS} .signal_scope > .blocklyField`, { hasText: from }).first().click(); await page.waitForTimeout(250); await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: to }).click(); await page.waitForTimeout(250); };
+    await choose("不触发", "往上穿过"); await page.waitForTimeout(1500); assert.deepEqual(await title(), []); await page.screenshot({ path: "tmp/scope-trigger.png" });
+    await choose("随时间", "莉萨如"); await page.waitForTimeout(500); assert.equal((await waves()).length, 1); await page.screenshot({ path: "tmp/scope-xy.png" });
+    await choose("莉萨如", "频谱"); await page.waitForTimeout(500); assert.equal((await waves()).length, 2); await page.screenshot({ path: "tmp/scope-spectrum.png" });
+    const file = await now(); await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700); assert.deepEqual(await now(), file);
+
+    // a menu of them has only those of one kind, and a scope holds one that asks a question
+    await take("信息科学", "op_timed", { x: 480, y: (await onCode("signal_scope")).bottom + 50 }, 2); assert.equal((await now()).at(-1).fields.FN, "accumulate"); await page.locator(`${WS} > g > .op_timed > .blocklyField`).first().click(); await page.waitForTimeout(300);
+    assert.deepEqual((await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents()).map((t) => t.trim()), ["随时间积分", "每秒变化", "延时", "采样保持", "峰值保持"]);
+    await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "采样保持" }).click(); assert.deepEqual([(await now()).at(-1).fields.FN, Object.keys((await now()).at(-1).inputs)], ["sample_hold", ["x"]]); await page.screenshot({ path: "tmp/scope-timed.png" });
+  });
   part("curves", async () => {
     const u = await open({ width: 1366, height: 1024 }), { page, take, onCode, hand, saved } = u, WS = ".blocklySvg > .blocklyWorkspace";
     const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
@@ -1265,7 +1327,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     let [b] = await blocks(); assert.deepEqual([b.fields.FN, numbers(b)], ["relu", { x: 1, slope: 0 }]); assert.equal(await say("op_curve"), "1");
     await page.screenshot({ path: "tmp/curves-palette.png" });
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .blocklyBlockCanvas > .blocklyDraggable")].filter((g) => /\(0, ?0\)/.test(g.getAttribute("transform") ?? "")).length), 0, "no block is left over in the corner of the palette");
-    assert.deepEqual(await menu("op_curve"), ["阶跃", "ReLU", "Sigmoid", "tanh", "Softplus", "SiLU / Swish", "GELU（tanh 近似）"]); await pick("Sigmoid");
+    assert.deepEqual(await menu("op_curve"), ["阶跃", "ReLU", "Sigmoid", "tanh", "Softplus", "SiLU / Swish", "GELU（正态分布）", "GELU（tanh 近似）"]); await pick("Sigmoid");
     [b] = await blocks(); assert.deepEqual([b.fields.FN, numbers(b)], ["sigmoid", { x: 1, steepness: 1 }], "a steepness of its own, not the slope");
 
     // the shelf that is on, pressed again: back to where it begins, and it stays on
@@ -1290,7 +1352,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // by its name, by what it is about, and a block that is in several parts of the palette once
     await page.mouse.move(900, 700);
     const find = async (text) => { await page.keyboard.press("Tab"); await page.keyboard.type(text); await page.waitForTimeout(200); const rows = await page.locator(".finder-row .finder-block").allTextContents(); await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); return rows; };
-    assert.match((await find("人脑"))[0], /LIF 放电频率/); assert.match((await find("米氏"))[0], /米氏酶速率底物浓度2极限速率2/); assert.equal((await find("神经元")).length, 8);
+    assert.match((await find("人脑"))[0], /LIF 放电频率/); assert.match((await find("米氏"))[0], /米氏酶速率底物浓度2极限速率2/); const neurons = await find("神经元");
+    assert.equal(neurons.length, 11); assert.equal(neurons.filter(t => t.includes("GELU")).length, 2);
+    assert.match((await find("SHA256"))[0], /SHA-256/);
+    assert.match((await find("梯度下降"))[0], /训练一步/);
     assert.equal((await find("乘")).filter((t) => /×/.test(t)).length, 1); assert.match((await find("mix"))[0], /lerp/);
 
     assert.deepEqual(u.errors, []);
@@ -2592,6 +2657,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     let got = await blocks();
     assert.deepEqual(got.map((b) => [b.type, b.fields?.VAR?.id]), [["data_board", undefined], ["data_board", undefined], ["data_get", "H"], ["data_get", "H"]]);
     assert.deepEqual(await board(), ["战斗", "血量", "10"], "the board is as it was");
+    // what it is to hold is said at its name; then the picture of that is in front of the name, on the board and on every block. Blocks of the stage have one of their own
+    const pictures = () => page.locator(`${WS} :is(.la-cell, .data_get > g) > .la-icon`).count(), holds = async (what) => {
+      await hand.press(await middle(tile("血量"))); await page.waitForTimeout(300); await tap(page.locator("dialog .btn", { hasText: "装什么" })); await page.waitForTimeout(300);
+      await page.screenshot({ path: `tmp/board-holds-${how}.png` }); await tap(page.locator("dialog .btn", { hasText: what })); await page.waitForTimeout(300);
+      return [await pictures(), (await now()).variables.find((q) => q.id === "H").holds];
+    };
+    assert.equal(await pictures(), 0); assert.deepEqual(await holds(/^数$/), [3, "number"]); await page.screenshot({ path: `tmp/board-held-${how}.png` });
+    assert.deepEqual(await holds(/^真假$/), [3, "boolean"]); assert.deepEqual(await holds(/^什么都能装$/), [0, undefined]);
     // tapped, a value is asked for; what is typed is what the sprite has, and what is saved
     await hand.press(await middle(value(0))); await page.waitForTimeout(300);
     assert.equal(await page.locator("dialog input").inputValue(), "10");
@@ -2723,7 +2796,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const tile = (name) => board.locator("> .la-cell", { hasText: name }), menu = async (name, what) => { await hand.press(await middle(tile(name))); await page.waitForTimeout(300); await answer(what); };
     const declared = async (s = 0) => { const b = (await blocks(s)).filter((q) => q.type === "data_importboard"); assert.ok(b.length < 2); return b[0]?.extraState?.cells ?? []; };
     const bring = async (name) => { const r = await middle(tile(name)), q = await board.locator("> .la-press", { hasText: /^导入$/ }).evaluateAll((l, y) => l.map((e) => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }).find((b) => Math.abs(b.y - y) < 8), r.y); await hand.press(q); await page.waitForTimeout(300); };
-    const card = async (name) => { await tap(page.locator("#sprites .card", { hasText: name })); await page.waitForTimeout(500); };
+    const card = async (name) => { await tap(page.locator("#sprites .card", { hasText: name })); await page.waitForTimeout(500); await page.screenshot({ path: "tmp/scope-put.png" }); };
     const use = (name) => says().then((t) => t[t.indexOf(name) + 2]);
     await load(p);
 
@@ -3279,7 +3352,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await page.screenshot({ path: `tmp/english-${name}-about.png` });
       await page.keyboard.press("Escape"); await page.waitForTimeout(200);
       if (name === "pc") {
-        for (const c of ["Control", "Vars", "My blocks", "Life", "Motion", "Sound", "Higher", "None yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
+        for (const c of ["Control", "Vars", "My blocks", "Lifecycle", "Motion", "Sound", "Higher", "None yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
         await page.mouse.move(700, 300); await page.keyboard.press("Tab"); await page.waitForSelector(".finder"); await left("finder");
         await page.screenshot({ path: "tmp/english-find.png" });
         await page.keyboard.type("重复"); // by the words of the other language as well

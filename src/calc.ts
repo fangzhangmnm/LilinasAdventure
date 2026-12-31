@@ -63,7 +63,13 @@ export const FN_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>>
   op_fn3: [["clamp", "min", "max"], ["hypot"], ["lerp", "smoothstep"]],
 };
 
-const sigmoid = (x: number): number => 1 / (1 + M.exp(-x));
+export const sigmoid = (x: number): number => {
+  const z = M.exp(-Math.abs(x));
+  return x < 0 ? z / (1 + z) : 1 / (1 + z);
+};
+const softplus = (x: number, b: number) => b === 0 ? NaN : (b > 0 ? Math.max(x, 0) : Math.min(x, 0)) + M.log1p(M.exp(-Math.abs(b * x))) / b;
+export const squareLoss = (x: number, target: number) => (x - target) * (x - target);
+export const binaryLoss = (x: number, target: number) => (x >= 0 ? x * (1 - target) : -x * target) + M.log1p(M.exp(-Math.abs(x)));
 /** x for x above 0, `slope` times x below; never -0. */
 const ramp = (x: number, slope: number): number => (x >= 0 ? x : slope * x + 0);
 const curve = (field: string, run: (x: number, p: number, q: number) => number, ...inputs: [string, number][]) => ({ field, run: run as Run, inputs });
@@ -75,9 +81,9 @@ export const CURVES = {
   relu: curve("neuron", ramp, ["x", 1], ["slope", 0]),
   sigmoid: curve("neuron", (x, b) => sigmoid(b * x), ["x", 1], ["steepness", 1]),
   tanh: curve("neuron", (x) => M.tanh(x), ["x", 1]),
-  softplus: curve("neuron", (x, b) => Math.max(x, 0) + M.log1p(M.exp(-Math.abs(b * x))) / b, ["x", 1], ["sharpness", 1]),
+  softplus: curve("neuron", softplus, ["x", 1], ["sharpness", 1]),
   silu: curve("neuron", (x, b) => x * sigmoid(b * x), ["x", 1], ["steepness", 1]),
-  /** Not the one with the normal distribution in it, but the usual formula close to it. The exact one would have a name of its own. */
+  gelu: curve("neuron", (x) => x * NORMAL.P(x), ["x", 1]),
   gelu_tanh: curve("neuron", (x) => 0.5 * x * (1 + M.tanh(Math.sqrt(2 / Math.PI) * (x + 0.044715 * x * x * x))), ["x", 1]),
   /** Times a second. The current is in units of the threshold current, the times in ms. */
   lif_rate: curve("physiology", (i, tau, rest) => (i <= 1 ? 0 : 1000 / (rest + tau * M.log1p(1 / (i - 1)))), ["current", 2], ["timeConstant", 20], ["refractory", 2]),
@@ -102,6 +108,8 @@ type Run = (...x: number[]) => number | string;
 export interface Calc { /** Undefined: it goes by the function, see inputsOf. */ inputs?: readonly string[]; run?: Run; fns?: Readonly<Record<string, Run>> }
 const A = ["A"], AB = ["A", "B"], ABC = ["A", "B", "C"], ABCD = [...ABC, "D"];
 export const CALCS: Readonly<Record<string, Calc>> = {
+  op_squareloss: { inputs: AB, run: squareLoss as Run },
+  op_binaryloss: { inputs: AB, run: binaryLoss as Run },
   op_power: { inputs: AB, run: power as Run },
   op_sqrt: { inputs: A, run: Math.sqrt as Run },
   op_root: { inputs: AB, run: root as Run },

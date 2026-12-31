@@ -69,6 +69,7 @@ function present(game: Game): void {
   watched = null;
   ({ project, vm, images, masks, sounds: buffers } = game);
   vm.onDiagnostic = diagnostics.add;
+  vm.onTick = () => { const one = looked(); editor.feedScopes(one, vm.framesPerSecond, (block, input) => vm.readSocket(one, block, input)); };
   const p = project;
   for (const s of p.sprites) learnProcedures(s.scripts.blocks);
   const opening = p.sprites.find((s) => s.kind === "scene")!.id;
@@ -98,8 +99,8 @@ function snapshot(): Project {
     ...project,
     messages: used.length ? used : project.messages.slice(0, 1),
     sprites: project.sprites.map((s) => {
-      const { onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, camera } = vm.sprite(s.id);
-      return { ...s, ...(camera ? { camera: { ...camera } } : {}), onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume };
+      const { onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, camera, goesWith } = vm.sprite(s.id), { goesWith: _, ...rest } = s;
+      return { ...rest, ...(goesWith === "screen" ? { goesWith } : {}), ...(camera ? { camera: { ...camera } } : {}), onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume };
     }),
     ...vm.state(),
   };
@@ -175,7 +176,7 @@ const ownNamed = (like: Variable, spriteId: string): Variable | undefined => [..
 function makeOwn(like: Variable, spriteId: string): Variable {
   let { name } = like;
   for (let n = 2; nameTaken(name, spriteId); n++) name = `${like.name}${n}`;
-  const v: Variable = { id: crypto.randomUUID(), name, spriteId, ...(like.constant ? { value: like.value, shown: false, constant: true } : { value: 0, shown: true }) };
+  const v: Variable = { id: crypto.randomUUID(), name, spriteId, ...(like.constant ? { value: like.value, shown: false, constant: true } : { value: 0, shown: true }), ...(like.holds ? { holds: like.holds } : {}) };
   vm.setVariable(v);
   return v;
 }
@@ -234,6 +235,13 @@ const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)
 const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
 boards.all = () => new Map(vm ? [...vm.variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(textOf(vm.valueIn(looked(), v))), kind: kindOf(v) }]) : []);
 boards.shared = (id) => vm?.variables.get(id)?.spriteId === null;
+boards.holds = (id) => vm?.variables.get(id)?.holds;
+boards.setHolds = (id, holds) => {
+  const v = vm.variables.get(id);
+  if (!v || v.holds === holds) return;
+  if (holds) v.holds = holds; else delete v.holds;
+  changed();
+};
 /** Whose scripts import it. What the open one imports is asked of the editor: the project hears of changes there a moment later. */
 const importers = (id: string): SpriteState[] => project.sprites.filter((s) => (s.id === openSprite ? editor.imports() : importsOf(s.scripts.blocks)).has(id));
 boards.importers = (id) => importers(id).map(nameOf);
@@ -387,7 +395,7 @@ const editor = createEditor($("blockly"), {
       const user = name === undefined ? userOf((b) => variableOf(b) === v.id, openSprite) ?? userOf((b) => givenBy(b).includes(v.id)) : undefined;
       if (user) { toast(T.variableKept(v.name, nameOf(user))); return false; }
     }
-    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true, shown: false, value: v.value } : {}) }); vm.variables.delete(v.id); }
+    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}), ...(v.holds ? { holds: v.holds } : {}), ...(v.constant ? { constant: true, shown: false, value: v.value } : {}) }); vm.variables.delete(v.id); }
     for (const [id, name] of names) {
       const v = vm.variables.get(id);
       if (v && seen.includes(v)) v.name = name;
@@ -531,7 +539,7 @@ function peek(scene: string): void {
   for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, back, { capture: true, signal: over.signal });
 }
 /** A green flag: that scene is played, or (null) the game from the start. */
-function playFrom(scene: string | null): void { showStage("game"); unstick(); diagnostics.clear(); vm.greenFlag(scene); cue = true; repaint(); }
+function playFrom(scene: string | null): void { showStage("game"); unstick(); diagnostics.clear(); vm.greenFlag(scene); editor.playScopes(true); cue = true; repaint(); }
 /** Two taps this close (ms) on one card go to where it is on the stage. */
 const TWICE = 400;
 let tapped = { id: "", at: 0 };
@@ -961,6 +969,7 @@ function afterFrame({ ran, stepped, drawn }: { ran: boolean; stepped: boolean; d
     $<HTMLButtonElement>("zoom-in").disabled = n === 1;
     editor.setRunning(vm.runningTops(openSprite));
   }
+  if (stepped) editor.paintScopes(); // also when nothing moves
   // also when nothing moves: the film runs on
   if (recording && stepped) { stage.drawOn(recording.canvas); keepPicture(); }
   // after the step: scripts have put everything in its place, so the first picture is the game's own
@@ -1102,7 +1111,7 @@ $("follow").addEventListener("click", () => stage.follow());
 $("zoom-out").addEventListener("click", () => stage.setScreens(stage.screens() + 1));
 $("zoom-in").addEventListener("click", () => stage.setScreens(stage.screens() - 1));
 $("flag").addEventListener("click", () => playFrom(null));
-$("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); repaint(); });
+$("stop").addEventListener("click", () => { recording?.stop(); unstick(); vm.stopAll(); editor.playScopes(false); repaint(); });
 $("settings").addEventListener("click", () => void (async () => {
   if (recording) return; // it is a clock now
   const set = await askStage(project);

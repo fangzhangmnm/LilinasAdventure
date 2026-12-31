@@ -19,11 +19,11 @@
 
 > GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东）。依据仓主[重新限定范围](../talk/20261229-math.md#仓主原话)，原 38 项的机器学习分区退役。十八条曲线从 v0.2.77 起在编辑器里（`op_curve`，Claude Opus 5.6 · Claude Code · 2026-12-29（美东）），矩阵仍只在手册里试算。下面是选取依据与限制。参数为演示值。
 
-[十八条曲线](neurons.js)只有一个主输入。按学科保留不同的实体和参数名。实际编辑器仍以程序为准。
+[十九条曲线](neurons.js)只有一个主输入。按学科保留不同的实体和参数名。实际编辑器仍以程序为准。
 
 | 话题 | 入选和查证 |
 | --- | --- |
-| 神经激活 | 阶跃、ReLU（负侧斜率可调）、Sigmoid、tanh、Softplus、SiLU / Swish、GELU。最后一项用 tanh 近似。对照 [Keras](https://keras.io/api/layers/activations/) 与 [GLSL step](https://docs.vulkan.org/glsl/latest/chapters/builtinfunctions.html)。 |
+| 神经激活 | 阶跃、ReLU（负侧斜率可调）、Sigmoid、tanh、Softplus、SiLU / Swish、GELU（正态分布和 tanh 近似两种）。对照 [Keras](https://keras.io/api/layers/activations/) 与 [GLSL step](https://docs.vulkan.org/glsl/latest/chapters/builtinfunctions.html)。 |
 | 神经生理 | [LIF](https://neuronaldynamics.epfl.ch/online/Ch1.S3.html) 在恒定电流下由充电时间加不应期求频率，复位电位取静息电位。横轴为电流与阈电流之比。另见[不同放电类型](https://neuronaldynamics.epfl.ch/online/Ch4.S4.html)。 |
 | 生物化学 | [Hill 激活](https://chem.libretexts.org/Bookshelves/Biological_Chemistry/Supplemental_Modules_%28Biological_Chemistry%29/Enzymes/Enzymatic_Kinetics/Sigmoid_Kinetics)、[米氏酶速率](https://www.ebi.ac.uk/drupal_legacy_assets/content.ebi.ac.uk/materials/2013/131008_Microme/stoechio_model.pdf#page=3)。 |
 | 金融 | [看涨期权的到期支付](https://sites.math.rutgers.edu/courses/495/495f06/lect1notes.pdf#page=4)、[连续复利](https://openstax.org/books/contemporary-mathematics/pages/6-4-compound-interest)的反向贴现。 |

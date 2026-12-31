@@ -8,8 +8,9 @@
 import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SWITCH } from "./project.ts";
+import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH } from "./project.ts";
 import { T } from "./strings.ts";
+import { FIELDS, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
 
 type Json = Record<string, unknown>;
@@ -20,8 +21,8 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
-  control: "control", state: "variable", logic: "operator", words: "words", custom: "custom",
-  life: "life", message: "event",
+  control: "control", state: "variable", logic: "operator", words: "words", custom: "custom", debug: "debug",
+  lifecycle: "lifecycle", message: "event",
   arithmetic: "science", functions: "science", higher: "science", probability: "science", nature: "science", graphics: "science", information: "science",
   embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
@@ -67,18 +68,21 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }),
       b("motion_point", { DIRECTION: n(90) }), b("motion_pointtowards"), b("motion_pointxy", { X: n(0), Y: n(0) }),
       b("motion_changex", { DX: n(10) }), b("motion_changey", { DY: n(10) }), b("motion_setx", { X: n(0) }), b("motion_sety", { Y: n(0) }),
-      b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }), b("motion_rotationstyle"),
-      b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"), soon("distance"),
+      b("looks_changesize", { DELTA: n(10) }), b("looks_setsize", { SIZE: n(100) }), b("motion_rotationstyle"), b("motion_goeswith"),
+      b("motion_x"), b("motion_y"), b("motion_direction"), b("looks_size"), b("motion_distance"),
     ] },
     { key: "talk", contents: [
-      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), soon("dialogBox"), soon("textScreen"), soon("dialogLook"), soon("askPlayer"), soon("choices"), soon("thought"),
+      b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), 
+      b("looks_think", { TEXT: t(T.samples.thought) }), b("looks_thinkfor", { TEXT: t(T.samples.thought), SECS: n(2) }), b("looks_thinkuntilclick", { TEXT: t(T.samples.thought) }),
+      b("looks_speechway", undefined, { WAY: "box" }), b("looks_newpage"), b("looks_portrait"), b("looks_speechcolour"), soon("askPlayer"), soon("choices"),
     ] },
-    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), soon("ghost"), soon("brightness"), soon("pen"), soon("warps"), soon("transitions")] },
+    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), 
+      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
     { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
     { key: "sound", contents: [
-      play("sound_play"), play("sound_playuntildone"), play("sound_stop"),
+      play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), play("sound_stop"),
       b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
-      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), soon("soundLoop"), soon("soundPitch"), soon("vibration"),
+      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), b("sound_rumble", { STRENGTH: n(100), SECS: n(0.2) }),
     ] },
     // the two hats are only here for the time being
     { key: "sensing", contents: [
@@ -110,9 +114,12 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("op_replace", { A: t(T.samples.pie), B: t(T.samples.apple), C: t(T.samples.pear) }), b("op_recase", { A: t("Hello") }), soon("textLists"),
     ] },
     { key: "custom", contents: [{ kind: "own" }] },
+    { key: "debug", contents: [
+      b(SCOPE),
+    ] },
   ] },
   { key: "objects", stands: [
-    { key: "life", contents: [
+    { key: "lifecycle", contents: [
       b("event_onstage"),
       b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
       b("scene_enter"), b("scene_leave"), b("scene_switch"), soon("ofOther"),
@@ -150,12 +157,19 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "nature", contents: [
       b("op_physical"), b("op_unit", { A: n(1) }),
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
-        .flatMap((field) => [heading(S[field]), curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)]),
+        .map((field) => curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)),
     ] },
     { key: "graphics", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5)] },
     { key: "information", contents: [
-      heading(S.random), random, randomReal,
-      heading(S.cryptography), soon("cryptography"),
+      ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
+      heading(S.learning), curve("relu"), b("op_weight"), b("op_squareloss", { A: n(0.8), B: n(1) }), b("op_binaryloss", { A: n(2), B: n(1) }),
+      b("op_gradient"), b("ml_train", { RATE: n(0.1) }),
+      heading(S.random), random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),
+      heading(S.encoding), b("op_encode64", { A: t("abc") }), b("op_decode64", { A: t("YWJj") }),
+      heading(S.cryptography), b("op_sha256", { A: t("abc") }), b("op_sha256state", { A: t("abc"), GROUP: n(1), ROUND: n(1) }),
+      b("crypto_hash", { A: t("abc") }, { FN: "SHA-256" }), b("crypto_key", undefined, { FN: "RSA-PSS" }),
+      b("crypto_sign", { A: t("abc"), KEY: t("") }), b("crypto_verify", { A: t("abc"), SIGNATURE: t(""), KEY: t("") }),
+      b("crypto_encrypt", { A: t("abc"), KEY: t("") }), b("crypto_decrypt", { A: t(""), KEY: t("") }),
     ] },
   ] },
   { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },

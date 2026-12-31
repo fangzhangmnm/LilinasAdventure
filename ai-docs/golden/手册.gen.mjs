@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {FN1,FN2,FN3,CONSTANTS,CURVES,FN_GROUPS,curvesOf} from '../../src/calc.ts';
+import {TIMED,timedOf} from '../../src/timed.ts';
 import {SHELVES,STANDS,SUPPLIERS,soonOf} from '../../src/shelves.ts';
 import {zh} from '../../src/words/zh.ts';
 import {APP_VERSION} from '../../src/version.ts';
@@ -19,7 +20,7 @@ const write=(name,data)=>{
 
 // 应用的积木栏（src/shelves.ts）和这份注册表逐个展位对账。Claude Opus 5.6 · Claude Code · 2026-12-29 改：原来从源码里截文字数入口，现在直接读同一份清单。
 // 作品里新建的积木、调用和「制作新的积木」按钮不在清单里。
-const menuOf=(type,fn)=>type==='op_constant'?Object.keys(CONSTANTS):type==='op_curve'?curvesOf(CURVES[fn].field):FN_GROUPS[type]?.find(g=>g.includes(fn));
+const menuOf=(type,fn)=>type==='op_constant'?Object.keys(CONSTANTS):type==='op_curve'?curvesOf(CURVES[fn].field):type==='op_timed'?timedOf(TIMED[fn].field):FN_GROUPS[type]?.find(g=>g.includes(fn));
 const codesOf=q=>{
  if(q.type==='control_if')return [q.type+(q.extraState?.default?':else':'')];
  if(q.type==='control_stop')return [q.type+':'+q.fields.WHAT];
@@ -46,7 +47,7 @@ suppliers.forEach(([name,,,,booths],p)=>{
 });
 assert.deepEqual(sorted(sourceCodes.flatMap(codesOf)),sorted(codes),'积木栏和注册表收的积木不一样');
 // 函数表里有的，积木栏都拿得到。round 走单独的四舍五入。
-for(const [type,table] of Object.entries({op_fn1:FN1,op_fn2:FN2,op_fn3:FN3,op_curve:CURVES,op_constant:CONSTANTS}))
+for(const [type,table] of Object.entries({op_fn1:FN1,op_fn2:FN2,op_fn3:FN3,op_curve:CURVES,op_timed:TIMED,op_constant:CONSTANTS}))
  for(const k of Object.keys(table))assert(codes.includes(type+':'+k)||type+':'+k==='op_fn1:round',type+':'+k);
 assert.equal(new Set(codes).size,codes.length);
 assert.equal(new Set(groups.map(g=>g.name)).size,groups.length);

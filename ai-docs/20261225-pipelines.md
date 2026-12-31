@@ -12,7 +12,8 @@
   ├─ 手柄   → runtime.ts 的 frame() 每次先问 pad.ts ───→ vm.padIs（新按下的启动帽子）
   └─ 箱子里的格子 → sprite-sheet.ts（加角色、改名、造型、声音）─ pictures.ts（图片 → PNG 和碰撞用的格子）、audio.ts（音频文件 → 解码好的声音）→ app.ts → project 和 vm
 runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() → 有东西变了才 stage.draw() → app.ts afterFrame()：场景卡上的旗、箱子里的格子、亮起来的积木、录像、自动存
-声音：vm.ts 说「放哪个、多响、什么调、偏哪边」→ runtime.ts load() 接上的那一路找到解码好的那份 → audio.ts（Web Audio）
+手柄震动：vm.ts → runtime.ts load() 接上的那一路 → pad.ts rumblePads()
+声音：vm.ts 说「放哪个、多响、什么调、偏哪边、循不循环」→ runtime.ts load() 接上的那一路找到解码好的那份 → audio.ts（Web Audio）
 读：文字 → project.ts parseProject → runtime.ts load()（造型、声音解码，建 vm，有一张图读不出就抛，屏幕上什么都没动）→ app.ts present()
 存：app.ts snapshot() = project 的脚本、造型和声音 + vm 的位置、大小、音量、变量、摄像机 → project.ts writeProject → storage.ts
 ```
@@ -39,6 +40,8 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：放大的只有游戏视图，缩回来还是游戏视图 → `stageChanged()`。`body` 上的 `play`（放大）和 `editing`（编辑器视图）两个类由 `editor-state.ts` 生成，版面在 `styles.css` |
 | 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指拖 → `stage.ts moveEye()`：手下面的那一点跟着手走；舞台右下角「－」「＋」→ `setScreens()`：一次看 1、2、3、4 屏，中间不动。滚轮和两指捏都不缩放 → 换掉 `eyes` 里这一场的那一份（看哪里、多大；每一场各记各的），不碰作品的摄像机，不存。没有那一份 = 跟着这一场的摄像机；「跟上摄像机」就是把它删掉 |
 | 画舞台 | `frame()` 里有东西变了才画 → `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图里每个角色用自己那个场景的摄像机画（`vm.cameraOf()`），什么都不多画；编辑器视图整张用一双眼睛看一个场景，多画栅格、碰撞框、这一场的摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
+| 画特效和强调 | `stage.ts drawSprite()`：造型先过 `looks.ts dressed()`（先 `recolour()` 亮度、色相、饱和度，再 `reshape()` 旋涡和鱼眼、像素化、马赛克；算好的留着，一张造型最多留 24 份，第一次算碰造型的每个像素），再过 `crisp.ts` 放大，虚像是画的时候的透明度。强调 = `vm.emphasisOf()` 说做到几成 → `emphasisAt()` 给偏多少、多大、多白；场景自己的强调套在它里面每个角色外面。谁先画按 `vm.inOrder()`，跟着屏幕的在后面、也就是在上面；从哪里看按 `vm.middleFor()`，跟着屏幕的不过摄像机。没有脚本在跑时靠 `vm.moving` 让 `frame()` 接着画 |
+| 说话 | `vm.ts speak()`：六块说和想都走这里，按角色的 `speech.way` 记成 `bubble`，或者加进这个场景的那一页 → `stage.ts drawSpeech()` → `speech.ts`：泡泡跟着角色，对话框和整页画在这个场景的屏幕上 → 点舞台先问 `answers`（等人点的对话框和整页，点哪都算）→ `vm.clickBubble()` |
 | 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和交给 `stage.ts` 的钩子）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
 | 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `frame()` 里有积木跑起来的第一拍，或者按了绿旗 → `roll()` → `record.ts` 开录：一张画布（短边 720，长边最多 1280，照作品的舞台比例，`filmSize()`），`frame()` 每一拍用 `stage.drawOn()` 在上面照舞台重画一遍 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候 `keepPicture()` 每秒把舞台按长边 480 另画 30 张（`gifSize()`），交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
 | 绿旗 | `vm.greenFlag()` = 从头开始：全停，所有场景下场，排在最前面的那一场算在场，再启动在戏里的每个「当我上场时」（`event_onstage`）和老作品里的「当场景开始时」（`event_flag`），导演的先。带一个场景的 id = `playOnly()`：这一场上场，别的在场的场景都下场，导演不动，和积木「现在演的换成 X」走同一条 |
@@ -55,6 +58,7 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 新建、改名、删变量 | 全局的在全局变量导入板上按「＋」（新建并导入），只归一个角色的在变量板上按「＋」，都走 `boards.name(哪一种)`，只问名字→ Blockly 的变量表 → `app.ts variables()`；全局变量有任何角色导入着就不让删（零接线也算），说出是谁；编辑器撤销那一步。编辑器的变量表里仍有全部全局变量，导没导入另看导入板。改名、删除的入口是板上的名字和变量名小积木块的右键菜单，两处都叫 Blockly 自己的 `Variables.renameVariable` / `deleteVariable` |
 | 从板上拖名字 | `board-blocks.ts BoardDrag.getTargetBlock()`：按下的地方在名字上 → `drag-piece.ts pieceOver()` 在名字上新放一块 `data_get`，接着拖的是它，板子不动。和自制积木定义上的参数片同一套 |
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
+| 说好一个变量装什么 | 板上点名字 → 「装什么」→ `board-blocks.ts pickHolds()` → `app.ts boards.setHolds()` 记进变量的 `holds`，现在的值不动，不进撤销。脚本往里装时 `vm.ts into()` 问 `holds.ts belongs()`，不合就提醒一句，照样装 |
 | 变量名小积木块丢在板上 | 拖着时 `held()` 看手里那块的中间落在哪块板上，亮边（`aim()`）→ 松手 `dropOn()` 在同一个撤销步里：别的板去掉它，这块板按松手的高度放进那一行，小积木块删掉 |
 | 板上的值跟着变 | `app.ts afterFrame()` 里画过新的一帧 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
 | 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。拉过了最窄或最宽，边还跟着手再走一点，越拉越沉，松手弹回（`letPaletteWiden()` 的 `pull()` / `spring()`，弹的时候只改宽度，不重排积木）。装不下的横着滚：在空处拖、触控板、Shift 加滚轮，没有滚动条；点分类回到左端。点两下变回平常的宽度。拖的手法在 `drag-edge.ts`，和下一行共用 |
@@ -63,6 +67,12 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`vm.stage` 跟着换 → `stage.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
 | 整理积木 | 空地上的右键菜单（手指是长按）→ `tidy.ts tidyScripts()`：量每一叠的外框 → `pack.ts pack()`：左边、顶上差不多齐的算一列、一行，然后各列朝左、各行朝上压紧，左右和上下的先后不变，不重叠 → 一起搬，一步撤销 → 视野移到左上角。随这个角色的叠数涨 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |
+| 示波器画线 | 游戏每走一拍 `vm.onTick` → `editor.feedScopes()` 对眼前这只角色的每台示波器调 `vm.readSocket()` 读各个输入 → `scope-blocks.ts` 里那一条 `Trace`（`scope.ts`）。画在 `app.ts afterFrame()`：这一帧走过拍才 `paintScopes()`。存点数随屏上的秒数和帧率涨，和作品大小无关。画出来的线不进作品，换一只角色看就从头画 |
+| 拖示波器的右下角 | `scope-blocks.ts` 的屏先接手 → 边拖边排 → 松手一个 `mutation` 事件，存进 `extraState.width`、`height`，一步撤销。「高级」折叠走同一种事件 |
+| 往示波器里放变量、拿出来 | 六个输入一直都在，`lay()` 只让有东西的和第一个空的看得见。不另记一份，所以撤销只有拖积木那一步 |
+| 点示波器边上的数 | `setUpScopes()` 认出按在哪一边 → `goOn()` 换 `SECONDS` 或 `RANGE`、`LOW`、`HIGH` 这几个字段，一步撤销 |
+| 绿旗、全部停下时的示波器 | `app.ts` → `editor.playScopes()`：绿旗清空重画，停下就定格 |
+| 换「随时间」那类积木的菜单 | 和响应曲线同一套（`curve-blocks.ts`）：同名的槽留着，没有的拿掉，一步撤销。有哪些、各有哪些槽，只写在 `timed.ts` 的 `TIMED` |
 | 常量板：新建、改数、改名、删 | 和变量板同一套（`board-blocks.ts`，`forConstants()` 分叉）。新建 = Blockly 变量表里类型为 `constant` 的一项 → `app.ts variables()` 记成 `constant: true`。改数 = `boards.edit()` 只收数，写进 `Variable.value`，各只实例都读这一格。改名、删走 `rename()`、`remove()`：在用就不删，移到第一处 |
 | 导入、移除导入全局变量 | 导入板上按「导入」或名字的菜单 → `change()` 改 `extraState.cells`，一个 `mutation` 事件。移除时 `dropImport()` 先数这份脚本里的 `data_get`，有用处就不动，点亮并移到眼前 |
 | 指或点导入板上的一格 | `usesOf()` 找这份脚本里所有指着它的 `data_get` → 加 `la-used` 描边。鼠标指着就亮；点右边的「读写 n 处」钉住、屏外的挪到刚好看得见，再点到下一处。随这个角色的积木数涨 |
@@ -103,9 +113,18 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 
 **积木栏**：供应商、展位、颜色、放什么和没做的灰色占位，只写在 `shelves.ts`（没有 Blockly，手册生成器也读它）→ `block-defs.ts` 的 `TOOLBOX` 和导演那一份（去掉要在场景里才有意义的）。「调用与消息」是现做的：`procedure-blocks.ts withOwnBlocks()` 把自制积木接在「做」后面。同一块可以在几个包里，搜索只列一次。同组的积木在一个展位里只露一块，其余的藏在同一个位置，搜索还读得到。整栏重做只在 `refreshPalette()` 被叫到时发生（自制积木、变量、角色、外观变了），平常改积木不重做。插件的积木回收关掉了：它按种类只记一块，同种多块会串。
 
+**信息科学**（GPT-6（小版本、变体未知）· Codex · 2026-12-30 美东，作品 1.46.0）
+
+- 在「权重」的空槽拖入变量，嵌进预测及损失。「梯度」求这条损失对某个权重的导数，「训练一步」按学习率改值。两者都经 `vm.ts` → `learning.ts gradients` 先算值、再沿表达式反传。同一个变量多次作为权重出现时累加，最后统一写回。普通读数是常量。把隐藏层或损失先存进变量再读，只得到当时的数。需反传的整条算式放进损失槽。想留样就另用赋值积木记录。
+- 游戏随机数、随机位置、噪声共用 `information.ts GameRandom`。设种子用整数的低 32 位。把「下一次的游戏种子」存入变量可以续用，没设时读空文字。恢复系统随机数就用原来的随机源。已在运行的滤波器和噪声积木还有自己的历史。
+- 双击 SHA-256 积木经 `vm.ts` → `sha256.ts` 当场报数。组从 1 开始，轮 0 是该组的起点，轮 64 是累加前的 a 到 h。最终摘要还会把这八个字分别加回该组起点。Base64 编解码用 UTF-8。
+- 系统摘要和 RSA 积木把结果写到变量。经 `information.ts compute` → Web Crypto，只等当前脚本，完成后在下一次调度时检查脚本和接收变量再写回。失败报原因，验签失败写假。RSA-PSS 用于签名、验签，RSA-OAEP 用于加密、解密短文字。各自生成一对 2048 位密钥，哈希用 SHA-256，PSS 盐长 32 字节，生成的 OAEP 钥匙一次最多 190 字节。公钥为 SPKI 的 Base64，签名和密文也是 Base64。签名、解密时用公钥找同一 VM 里的私钥。关闭或重新打开作品后私钥不在了。
+
 **响应曲线**：`calc.ts CURVES` 一条一行（学科、算式、参数名和起始值）→ `curve-blocks.ts` 照选中的那条摆槽，槽名就是参数名 → `vm.ts calculated()` 按 `inputsOf()` 的先后取数。换曲线：没有了的槽里的积木先放到旁边，再换；和换「生成」的对象同一个办法。读文件时，曲线不认识的名字、不收的槽，拒开。
 
-**哑变量**（求和这一类的下标、自制积木和「做」的参数）：给出它的积木有 `dummies()`（id、名字、编号、在哪个口里算数），用它的那片有 `dummyId()`。每来一批事件，`dummies.ts nameDummies()` 走一遍整个工作区，让每片下标和参数照来源现在的名字和样子显示，不存。没名字的是动物，`dummy-looks.ts` 按编号对出是哪一只；有名字的带点，外面套着几层同名的就换第几种点。
+**哑变量**（求和这一类的下标、自制积木和「做」的参数）：给出它的积木有 `dummies()`（id、名字、编号、在哪个口里算数），用它的那片有 `dummyId()`。每来一批事件，`dummies.ts nameDummies()` 走一遍整个工作区，让每片下标和参数照来源现在的名字和样子显示，不存。没名字的是动物，`dummy-looks.ts` 按编号对出是哪一只；有名字的带点，外面套着几层同名的就换第几种点。 参数说好只装真假的，点后面多一个 ✓。
+
+**字前面的小图标**：长什么样只写在 `control-looks.ts` 的 `ICONS`，`controls.ts drawIcon()` 画，规范页也从那里取。画哪一枚各问一处：引擎的问 `origins.ts` 的 `engine`，积木定义登记时由 `block-defs.ts withEngine()` 统一加上；变量、常量的问 `board-blocks.ts iconOf()`，板上的名字、拿下来的小块、搜索列表都用它。
 
 **求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认。没名字时 `extraState.number` 存编号：新放一块、去掉名字、复制时，取这个角色里没用着的最小一个（`freeNumber()`）。没名字的超过动物的只数，`app.ts suggestName()` 让柚月提一句。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。 积分、导数、求根是同一套下标，取样和收敛在 `numeric.ts`，积分最多取 150 段，每段 15 点。
 
@@ -136,6 +155,8 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 - 拖：在名字上按下，`param-drag.ts` 比 Blockly 早一步接手 → 两个落点各排一次、量好位置 → 手离哪一行近就排成哪样，加一块灰影 → 放手 `setBreaks()`，一个 `mutation` 事件；`ownLine()` 把站在它右边的那块放到下一行，同一步撤销。每换一次落点重画那一整叠。
 - 函数换了以后参数名跟着换：`fn-names.ts`，名字写在 `src/words/` 两张表的 `fnParams`，搜积木也从那里拿。
 - 自制积木形参的顺序在 `procedure-sheet.ts` 里拖，走「改自制积木」那一条。
+
+**有记忆的积木**（`timed.ts`，[工单](workorders/scope.md)）：`vm.ts remembered()` 按「实例 + 积木」找它记住的，交给 `TIMED` 里的一步，再存回实例的 `memory`。同一拍里读几次只走一步，后面几次给同一个结果。隔了几拍没人读，下一次的 dt 就是那几拍的总长。停止、下场清空，克隆体从空的开始。都不进作品。dt 只在这一个函数里定，是临时的。
 
 **变量板**（`board-blocks.ts`，[工单](workorders/variable-board.md)第 1 刀）：一块板是一组变量，给人整理用，解释器不读它。正本是板子积木的 `extraState.cells`（变量的 id，按先后）和字段 `TITLE`。只归一个角色的变量恰好在一块板上，读文件时也查（`project.ts`）；积木栏里不列变量，只有三种板和四块操作积木（`block-defs.ts variableCategory()`）。
 - 顶上那块名牌（两边露肩）在 `block-look.ts` 的 `Drawer.drawTop_()`，尺寸是 `SHOULDER`。标题是字段 `TITLE`，改名在右键菜单。

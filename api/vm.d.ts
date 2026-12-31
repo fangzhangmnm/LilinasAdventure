@@ -1,6 +1,7 @@
 import type { Diagnostic } from "./diagnostics.ts";
 import { type Bounds, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
-import { type BlockState, type Project, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
+import { type Anchor, type BlockState, type Project, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
+import { type Emphasis, type Look } from "./looks.ts";
 import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Value } from "./values.ts";
@@ -35,11 +36,29 @@ export interface Voice {
 }
 export interface Speaker {
     /** From the beginning; null when this device cannot play that sound. */
-    play: (soundId: string, tone: Tone) => Voice | null;
+    play: (soundId: string, tone: Tone, loop?: boolean) => Voice | null;
+    /** Whatever gamepads can, shake that much, 0 to 1, for so many seconds; 0 stops it. */
+    rumble?: (strength: number, seconds: number) => void;
 }
 /** Sockets that grow out of what is written on a block are called this and then their name. */
 export declare const SLOT = "SLOT_";
 export declare const slotName: (slot: string) => string;
+/** Where things are said. */
+export type Way = "bubble" | "box" | "page";
+/** How one says things: where, with which costume as a portrait, in which colours. */
+export interface Speech {
+    way: Way;
+    portrait: string | null;
+    ink: string;
+    paper: string;
+}
+/** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
+export interface Line {
+    who: string;
+    text: string;
+    thought: boolean;
+    speech: Speech;
+}
 interface Node {
     type: string;
     fields: Record<string, unknown>;
@@ -76,17 +95,38 @@ export interface VmSprite extends Pose, Tone {
     parent: VmSprite | null;
     /** Of a scene: the point of it in the middle of the stage. */
     camera?: Point;
+    /** What x and y are a place in. */
+    goesWith: Anchor;
     /** Its own state; whether it takes part is inPlay(). */
     onStage: boolean;
     /** Values of the variables that belong to this sprite alone. */
     own: Map<string, Value>;
+    /** What its blocks that remember know, by the id of the block: what they are, the frame of the last step, what it gave, and what they go on from. */
+    memory: Map<string, {
+        fn: string;
+        frame: number;
+        out: Value;
+        now: readonly number[];
+    }>;
     /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
     heard: Map<string, number>;
     costumeIds: string[];
     costumeId: string;
     soundIds: string[];
     visible: boolean;
+    /** What it says right now. On a page only what is waited for; the lines are in pageOf(). */
     bubble: string | null;
+    /** That is not said but thought. */
+    thinks: boolean;
+    /** Which of all things said that was: the latest is in front. */
+    spoke: number;
+    speech: Speech;
+    look: Look;
+    emphasis: {
+        how: Emphasis;
+        from: number;
+        frames: number;
+    } | null;
     /** What its bubble says when a press on that is waited for. */
     bursts?: string | null;
     /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
@@ -130,11 +170,14 @@ export declare class Vm {
     private readonly sounds;
     private readonly costumes;
     private readonly masks;
-    private readonly random;
+    private readonly draws;
+    private readonly privateKeys;
     private readonly speaker;
     /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
         Told every time it happens: what was told before is not kept here. */
     onDiagnostic: (d: Diagnostic) => void;
+    /** At the end of every frame, before what was pressed in it is forgotten. */
+    onTick: () => void;
     /** What the custom block running right now was called with. */
     private args;
     /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -143,6 +186,10 @@ export declare class Vm {
     private readonly counting;
     /** Clones made since everything last stopped. */
     private made;
+    /** How many things were said. */
+    private said;
+    /** By scene: what stands on its page, the latest last. */
+    private readonly pages;
     /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
     constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes" | "stage">>, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
     setScripts(spriteId: string, blocks: BlockState[]): void;
@@ -180,10 +227,17 @@ export declare class Vm {
     private sceneOf;
     /** The camera that shows this one: its scene's. The app has none, and is nowhere to be seen. */
     cameraOf(s: VmSprite): Point;
+    /** The place in the middle of the screen, as this one counts places. */
+    middleFor(s: VmSprite): Point;
+    /** Where `o` is, as `s`, of the same scene, counts places: where it is seen. */
+    private placeFor;
+    private goWith;
+    /** From back to front: those that go with the screen are in front of all the others. */
+    inOrder(): VmSprite[];
     private together;
     /** No camera goes with this one any more. */
     private letGo;
-    /** Topmost visible sprite that is at this place, by the same rule as touching the pointer. Later sprites are drawn on top.
+    /** Topmost visible sprite that is seen at this place of the scene, by the same rule as touching the pointer. Later sprites are drawn on top.
         A place is only one within one scene: `among` picks out those that are in it. */
     spriteAt(x: number, y: number, among?: (s: VmSprite) => boolean): VmSprite | null;
     /** The one the pointer is on in the game, each seen through its own camera. */
@@ -213,6 +267,8 @@ export declare class Vm {
     private bringOn;
     /** One sprite only leaves; a scene is over, with all that began in it. */
     private takeOff;
+    /** Without what scripts gave it that is not in the file. */
+    private plain;
     /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
     stopAll(): void;
     keyDown(key: string): void;
@@ -220,7 +276,8 @@ export declare class Vm {
     releaseKeys(): void;
     mouseDown(): void;
     mouseUp(): void;
-    /** A press on its bubble. Whether that was waited for; when it was not, the press is for what is behind it. */
+    waitsForPress(s: VmSprite): boolean;
+    /** A press on what it says. Whether that was waited for; when it was not, the press is for what is behind it. */
     clickBubble(s: VmSprite): boolean;
     clickSprite(s: VmSprite, button?: string): void;
     /** What the gamepads say now. */
@@ -234,6 +291,8 @@ export declare class Vm {
     runLoose(spriteId: string, block: BlockState): void;
     /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
     report(spriteId: string, block: BlockState, asked?: VmSprite): Value;
+    /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
+    readSocket(s: VmSprite, blockId: string, name: string): Value | null;
     private fireKey;
     /** Starts every script under a hat like these, and returns them. One that is still going starts over in its old place. */
     private startHats;
@@ -254,6 +313,17 @@ export declare class Vm {
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
     private pause;
+    /** What stands on the page of this scene. */
+    pageOf(scene: VmSprite): readonly Line[];
+    /** The emphasis it is in the middle of, and how much of that is over, 0 to 1. */
+    emphasisOf(s: VmSprite): {
+        how: Emphasis;
+        t: number;
+    } | null;
+    /** Something goes on to be seen without any script. */
+    get moving(): boolean;
+    /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
+    private speak;
     private statement;
     /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
     private callee;
@@ -276,12 +346,16 @@ export declare class Vm {
     private soundFor;
     /** One of these by its name, or else by its number, round and round. */
     private named;
+    /** `pitch`: for this time only; not given, it is as the others are. */
     private startSound;
     /** Volume or effects of this one changed: heard at once in what it is playing. */
     private retune;
+    private toneOf;
     private hush;
     private read;
     private write;
+    /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
+    private into;
     /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
     private cell;
     private varId;
@@ -289,7 +363,10 @@ export declare class Vm {
     private target;
     private bounce;
     private input;
+    private gradients;
     private value;
+    /** One step of a block that remembers. How long it was since the last one is said here and nowhere else: provisional, see timed.ts. */
+    private remembered;
     private calculated;
     /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
     private reckon;

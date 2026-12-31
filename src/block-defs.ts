@@ -1,18 +1,23 @@
 // The blocks: words, shapes and colours. What they do is in vm.ts, which of them are in the palette and where in shelves.ts.
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
+import { hashes, purposes } from "./information.ts";
 import { CURVES, CURVE_BLOCK, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
 import { registerBranchBlocks } from "./branch-blocks.ts";
 import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
 import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
+import { registerIcons } from "./controls.ts";
 import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
 import { registerFormulaBlocks } from "./formula-blocks.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SWITCH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SCOPE, SWITCH, needsScene } from "./project.ts";
+import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerSourceBlocks } from "./source-field.ts";
+import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
+import { FRAME, mix } from "./control-looks.ts";
 import { ORIGINS } from "./origins.ts";
 import { ownFile } from "./own-files.ts";
 import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfFn } from "./shelves.ts";
@@ -21,6 +26,7 @@ import { registerDummies } from "./dummies.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
+import { TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
 import { readFraction } from "./values.ts";
 import { MENU } from "./vm.ts";
@@ -39,6 +45,7 @@ export const menus = {
   fn2: (held: string): [string, string][] => likeIt("op_fn2", held),
   fn3: (held: string): [string, string][] => likeIt("op_fn3", held),
   curves: (held: string): [string, string][] => curvesOf(CURVES[isCurve(held) ? held : "relu"].field).map((k) => [T.curves[k].name, k]),
+  timed: (held: string): [string, string][] => timedOf(TIMED[isTimed(held) ? held : "pid"].field).map((k) => [T.timed[k].name, k]),
   nothing: (): [string, string][] => [],
   sprites: (): [string, string][] => [],
   /** Who can be told to come on stage or leave it, by name: those in the same scene, and every scene. */
@@ -67,7 +74,7 @@ const PAD: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
+    const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
     const held = { value: "" };
     const field = new MenuField(() => {
       const own = [...(o.fixed ?? []), ...menus[o.menu](held.value)], list = [...(o.of ? withOthers(o.of, held.value, own) : own), ...(o.retired ?? []).filter(([, v]) => v === held.value), ...(o.tail ?? [])];
@@ -101,7 +108,7 @@ class MenuField extends Blockly.FieldDropdown {
     const make = { [MENU.newMessage]: menus.newMessage, [MENU.newCategory]: menus.newCategory }[String(item.getValue())];
     if (!make) {
       const block = this.getSourceBlock(), to = String(item.getValue()), pick = (): void => super.onItemSelected_(menu, item);
-      (block?.type === CURVE_BLOCK ? changeCurve : changeTarget)(block, to, pick);
+      (block && goesByMenu(block.type) ? changeCurve : changeTarget)(block, to, pick);
       return;
     }
     void make().then((id) => {
@@ -145,6 +152,9 @@ const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites",
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
 const collisionCategory = (name: string): Json => menu(name, "categories", [[T.menu.any, ANY_CATEGORY]], [[T.newCategory, MENU.newCategory]]);
 const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
+const look = choice("LOOK", [[T.menu.ghost, "ghost"], [T.menu.brightness, "brightness"], [T.menu.hue, "hue"], [T.menu.saturation, "saturation"], [T.menu.stretch, "stretch"], [T.menu.pixelate, "pixelate"], [T.menu.mosaic, "mosaic"], [T.menu.whirl, "whirl"], [T.menu.fisheye, "fisheye"]]);
+/** Colours of the family's library (20260730 ColorNames, Open Color): dark ones to write with, light ones to write on. In the file they are what they are, and not a name. */
+const COLOURS_OF_SPEECH = (["#212529", "#ffffff", "#868e96", "#e03131", "#e8590c", "#fcc419", "#2f9e44", "#0c8599", "#1971c2", "#6741d9", "#f06595", "#ffe3e3", "#fff3bf", "#d3f9d8", "#d0ebff", "#e5dbff", "#ffdeeb"] as const).map((k): [string, string] => [T.speechColours[k], k]);
 const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
 const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 
@@ -160,10 +170,10 @@ const DEFS: Json[] = [
   // what stands in the socket for a variable given at birth: spawn-blocks.ts
   { type: BIRTH_VALUE, message0: "%1", args0: [{ type: "la_birth", name: "TEXT", text: "" }], output: "String", style: "value_block" },
 
-  def("event_onstage", "life", "hat", T.blocks.event_onstage, [flag]),
+  def("event_onstage", "lifecycle", "hat", T.blocks.event_onstage, [flag]),
   // these two are not in the palette since 0.2.66: the one above is both. Projects that have them go on as before
-  def("event_flag", "life", "hat", T.blocks.event_flag, [flag]),
-  def("control_startasclone", "life", "hat", T.blocks.control_startasclone),
+  def("event_flag", "lifecycle", "hat", T.blocks.event_flag, [flag]),
+  def("control_startasclone", "lifecycle", "hat", T.blocks.control_startasclone),
   def("event_key", "sensing", "hat", T.blocks.event_key, [choice("KEY", KEYS)]),
   def("event_click", "sensing", "hat", T.blocks.event_click),
   def("event_clickbutton", "sensing", "hat", T.blocks.event_clickbutton, [choice("BUTTON", [[T.menu.leftButton, "left"], [T.menu.middleButton, "middle"], [T.menu.rightButton, "right"]])]),
@@ -194,14 +204,27 @@ const DEFS: Json[] = [
   def("motion_sety", "motion", "do", T.blocks.motion_sety, [value("Y")]),
   // not in the palette since 0.2.19; projects that have it go on as before
   def("motion_bounce", "motion", "do", T.blocks.motion_bounce),
+  def("motion_goeswith", "motion", "do", T.blocks.motion_goeswith, [choice("WITH", [[T.menu.theScene, "scene"], [T.menu.theScreen, "screen"]])]),
   def("motion_rotationstyle", "motion", "do", T.blocks.motion_rotationstyle, [choice("STYLE", [[T.menu.leftRight, "left-right"], [T.menu.allAround, "all"], [T.menu.dontRotate, "none"]])]),
   def("motion_x", "motion", "number", T.blocks.motion_x),
   def("motion_y", "motion", "number", T.blocks.motion_y),
   def("motion_direction", "motion", "number", T.blocks.motion_direction),
+  def("motion_distance", "motion", "number", T.blocks.motion_distance, [target(MOUSE)]),
 
   def("looks_sayfor", "talk", "do", T.blocks.looks_sayfor, [value("TEXT"), value("SECS")]),
   def("looks_say", "talk", "do", T.blocks.looks_say, [value("TEXT")]),
   def("looks_sayuntilclick", "talk", "do", T.blocks.looks_sayuntilclick, [value("TEXT")]),
+  def("looks_think", "talk", "do", T.blocks.looks_think, [value("TEXT")]),
+  def("looks_thinkfor", "talk", "do", T.blocks.looks_thinkfor, [value("TEXT"), value("SECS")]),
+  def("looks_thinkuntilclick", "talk", "do", T.blocks.looks_thinkuntilclick, [value("TEXT")]),
+  def("looks_speechway", "talk", "do", T.blocks.looks_speechway, [choice("WAY", [[T.menu.inBubble, "bubble"], [T.menu.inBox, "box"], [T.menu.onPage, "page"]])]),
+  def("looks_newpage", "talk", "do", T.blocks.looks_newpage),
+  def("looks_portrait", "talk", "do", T.blocks.looks_portrait, [menu("COSTUME", "costumes", [[T.menu.noPortrait, MENU.none]])]),
+  def("looks_speechcolour", "talk", "do", T.blocks.looks_speechcolour, [choice("WHAT", [[T.menu.ink, "ink"], [T.menu.paper, "paper"]]), choice("COLOUR", COLOURS_OF_SPEECH)]),
+  def("looks_changelook", "looks", "do", T.blocks.looks_changelook, [look, value("VALUE")]),
+  def("looks_setlook", "looks", "do", T.blocks.looks_setlook, [look, value("VALUE")]),
+  def("looks_clearlooks", "looks", "do", T.blocks.looks_clearlooks),
+  def("looks_emphasize", "looks", "do", T.blocks.looks_emphasize, [choice("HOW", EMPHASES.map((k) => [T.emphases[k], k])), value("SECS")]),
   def("looks_costume", "looks", "do", T.blocks.looks_costume, [menu("COSTUME", "costumes")]),
   def("looks_nextcostume", "looks", "do", T.blocks.looks_nextcostume),
   def("looks_costumeby", "looks", "do", T.blocks.looks_costumeby, [value("COSTUME")]),
@@ -214,6 +237,9 @@ const DEFS: Json[] = [
 
   def("sound_playuntildone", "sound", "do", T.blocks.sound_playuntildone, [value("SOUND")]),
   def("sound_play", "sound", "do", T.blocks.sound_play, [value("SOUND")]),
+  def("sound_playloop", "sound", "do", T.blocks.sound_playloop, [value("SOUND")]),
+  def("sound_playpitch", "sound", "do", T.blocks.sound_playpitch, [value("SOUND"), value("PITCH")]),
+  def("sound_rumble", "sound", "do", T.blocks.sound_rumble, [value("STRENGTH"), value("SECS")]),
   def("sound_stop", "sound", "do", T.blocks.sound_stop, [value("SOUND")]),
   def("sound_stopall", "sound", "do", T.blocks.sound_stopall),
   def("sound_changeeffect", "sound", "do", T.blocks.sound_changeeffect, [effect, value("VALUE")]),
@@ -239,15 +265,15 @@ const DEFS: Json[] = [
   def("control_repeatuntil", "control", "do", T.blocks.control_repeatuntil, [value("COND", "Boolean"), eol, body("DO")]),
   def("control_stop", "control", "end", "%1", [menu("WHAT", "nothing", [[T.menu.exit, "this"]], [], [[T.menu.stopAll, "all"]])]),
 
-  def("control_clone", "life", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self])], { mutator: "la_spawn" }),
-  def("control_clonerelative", "life", "do", T.blocks.control_clonerelative, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
-  def("control_cloneabsolute", "life", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
-  def("control_deleteclone", "life", "end", T.blocks.control_deleteclone),
+  def("control_clone", "lifecycle", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self])], { mutator: "la_spawn" }),
+  def("control_clonerelative", "lifecycle", "do", T.blocks.control_clonerelative, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
+  def("control_cloneabsolute", "lifecycle", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
+  def("control_deleteclone", "lifecycle", "end", T.blocks.control_deleteclone),
 
   // not in Scratch: scene.md
-  def("scene_enter", "life", "do", T.blocks.scene_enter, [stager]),
-  def("scene_leave", "life", "do", T.blocks.scene_leave, [stager]),
-  def("scene_switch", "life", "end", T.blocks.scene_switch, [menu("TARGET", "scenes")]),
+  def("scene_enter", "lifecycle", "do", T.blocks.scene_enter, [stager]),
+  def("scene_leave", "lifecycle", "do", T.blocks.scene_leave, [stager]),
+  def("scene_switch", "lifecycle", "end", T.blocks.scene_switch, [menu("TARGET", "scenes")]),
 
   def("camera_goto", "camera", "do", T.blocks.camera_goto, [eol, value("X"), value("Y")]),
   def("camera_gototarget", "camera", "do", T.blocks.camera_gototarget, [target()]),
@@ -270,6 +296,24 @@ const DEFS: Json[] = [
   def("op_subtract", "logic", "number", "%1 - %2", [value("A"), value("B")]),
   def("op_multiply", "logic", "number", "%1 × %2", [value("A"), value("B")]),
   def("op_divide", "logic", "number", "%1 ÷ %2", [value("A"), value("B")]),
+  def("game_seed", "information", "do", T.blocks.game_seed, [value("A")]),
+  def("game_unseed", "information", "do", T.blocks.game_unseed),
+  def("op_seed", "information", "number", T.blocks.op_seed),
+  def("op_encode64", "information", "number", T.blocks.op_encode64, [value("A")]),
+  def("op_decode64", "information", "number", T.blocks.op_decode64, [value("A")]),
+  def("op_sha256", "information", "number", T.blocks.op_sha256, [value("A")]),
+  def("op_sha256state", "information", "number", T.blocks.op_sha256state, [value("A"), value("GROUP"), value("ROUND")]),
+  def("crypto_hash", "information", "do", T.blocks.crypto_hash, [choice("FN", hashes.map(k => [k, k])), value("A"), cell]),
+  def("crypto_key", "information", "do", T.blocks.crypto_key, [choice("FN", purposes.map(k => [k, k])), cell]),
+  def("crypto_sign", "information", "do", T.blocks.crypto_sign, [value("A"), value("KEY"), cell]),
+  def("crypto_verify", "information", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY"), cell]),
+  def("crypto_encrypt", "information", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY"), cell]),
+  def("crypto_decrypt", "information", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY"), cell]),
+  def("op_weight", "information", "number", T.blocks.op_weight, [cell]),
+  def("op_squareloss", "information", "number", T.blocks.op_squareloss, [value("A"), value("B")]),
+  def("op_binaryloss", "information", "number", T.blocks.op_binaryloss, [value("A"), value("B")]),
+  def("op_gradient", "information", "number", T.blocks.op_gradient, [value("LOSS"), cell]),
+  def("ml_train", "information", "do", T.blocks.ml_train, [value("LOSS"), value("RATE")]),
   def("op_randomint", "logic", "number", T.blocks.op_randomint, [value("A"), value("B")]),
   def("op_randomreal", "information", "number", T.blocks.op_randomreal, [value("A"), value("B")]),
   def("op_gt", "logic", "boolean", "%1 > %2", [value("A"), value("B")]),
@@ -328,6 +372,8 @@ const DEFS: Json[] = [
   def("op_fn2", "logic", "number", "%1 %2 %3 %4", [menu("FN", "fn2"), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
   def("op_fn3", "logic", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
+  def(TIMED_BLOCK, "information", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
+  { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
   def("op_choose", "logic", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "higher", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "higher", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
@@ -363,7 +409,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   [FORMULA]: "all",
   motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all",
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 
@@ -377,8 +423,8 @@ export function makeTheme(): Blockly.Theme {
   const blockStyles: Record<string, Blockly.Theme.BlockStyle> = {};
   const categoryStyles: Record<string, Blockly.Theme.CategoryStyle> = {};
   for (const [name, colour] of Object.entries(COLOURS)) {
-    const darker = (by: number): string => Blockly.utils.colour.blend("#000000", colour, by)!;
-    const look = { colourPrimary: colour, colourSecondary: darker(0.1), colourTertiary: darker(name === "value" ? 0.2 : 0.26) }, dummy = originOf(`${name}_dummy`)?.colour;
+    const ink = originOf(`${name}_block`)?.ink, darker = (by: number): string => Blockly.utils.colour.blend("#000000", colour, by)!;
+    const look = { colourPrimary: colour, colourSecondary: darker(0.1), colourTertiary: ink ? mix(colour, ink, FRAME.share) : darker(name === "value" ? 0.2 : 0.26) }, dummy = originOf(`${name}_dummy`)?.colour;
     if (dummy) blockStyles[`${name}_dummy`] = { ...look, colourPrimary: dummy, hat: "" };
     blockStyles[`${name}_block`] = { ...look, hat: "" };
     blockStyles[`${name}_hat`] = { ...look, hat: "cap" };
@@ -403,7 +449,7 @@ export const OWN_CATEGORY = "LA_OWN";
 
 /** A name over nothing is left out. */
 const stand = ({ key, contents }: Shelf, keep: (q: Item) => boolean): object => ({
-  kind: "category", name: T.stands[key], categorystyle: `${key}_category`, ...(contents.some((q) => q.kind === "own") ? { custom: OWN_CATEGORY } : { contents: contents.filter(keep).filter((q, i, all) => q.kind !== "label" || (all[i + 1] ?? q).kind !== "label") }),
+  kind: "category", name: T.stands[key], categorystyle: `${key}_category`, ...(contents.some((q) => q.kind === "own") ? { custom: OWN_CATEGORY } : { contents: contents.filter(keep).map((q) => (q.inputs ? { ...q, inputs: Object.fromEntries(Object.entries(q.inputs).filter(([, v]) => !v.block || keep(v.block as Item))) } : q)).filter((q, i, all) => q.kind !== "label" || (all[i + 1] ?? q).kind !== "label") }),
 });
 const toolbox = (keep: (q: Item) => boolean): { kind: string; contents: object[] } => ({
   kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => [{ kind: SUPPLIER_NAME, name: T.suppliers[s.key], short: T.shortSuppliers[s.key] }, ...s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }).map((q) => stand(q, keep))]),
@@ -413,6 +459,12 @@ export const TOOLBOX = toolbox(() => true);
 /** The director is in no scene: only what works without a place, looks and clones. A stand with nothing left on it but what is planned is not there. */
 export const DIRECTOR_TOOLBOX = toolbox((q) => !needsScene(q.type ?? ""));
 
+/** The picture of its engine in front of each block that comes with one: origins.ts. Not on one that is a menu and nothing else, which stands in a socket of such a block. */
+function withEngine(d: Json): Json {
+  const args = d.args0 as Json[], bare = d.message0 === "%1" && args[0]?.type === "la_menu", engine = bare ? undefined : originOf(String(d.style))?.engine;
+  return engine ? { ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [{ type: "la_icon", icon: engine }, ...args] } : d;
+}
+
 let defined = false;
 export function defineBlocks(): void {
   if (defined) return;
@@ -420,6 +472,7 @@ export function defineBlocks(): void {
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();
+  registerIcons();
   registerDummies();
   registerSumBlocks();
   registerFormulaBlocks();
@@ -429,5 +482,6 @@ export function defineBlocks(): void {
   registerSpawnBlocks();
   registerBoardBlocks();
   registerBranchBlocks();
-  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay));
+  registerScopeBlocks();
+  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withEngine));
 }

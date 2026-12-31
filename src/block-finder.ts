@@ -7,25 +7,28 @@
 // the boards of these scripts, so a shared one only when it is imported, and what is picked is the block that names one.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
-import { boardsOf, cellsOn, nameBlock } from "./board-blocks.ts";
-import { CURVES, CURVE_BLOCK, isCurve } from "./calc.ts";
+import { boardsOf, cellsOn, iconOf, nameBlock } from "./board-blocks.ts";
+import { wordsOf } from "./curve-blocks.ts";
 import { fnWords } from "./fn-names.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
-import { LOCK } from "./control-looks.ts";
+import { type IconName, iconPath, roomOf } from "./control-looks.ts";
+import { inkOf } from "./origins.ts";
+import { IconField } from "./controls.ts";
 import { el } from "./dialogs.ts";
-import type { BlockState } from "./project.ts";
+import { type BlockState, SCOPE } from "./project.ts";
 import { originOf } from "./shelves.ts";
 import { T, otherNames } from "./strings.ts";
 import { OTHER, SwapField } from "./swap-field.ts";
+import { parametersOf } from "./timed.ts";
 import { MENU } from "./vm.ts";
 
 
 /** One menu on a block or on the grey block in one of its slots, and what to pick in it. */
 interface Pick { slots: string[]; field: string; value: string }
 /** `block`: the one in the palette that is copied. `piece`: there is none, this is made instead. */
-interface Row { block: Block | null; piece: BlockState | null; colour: string; round: boolean; pick: Pick | null; parts: Part[]; note: string[] }
-type Part = { kind: "word" | "slot" | "gate" | "choice" | "lock"; text: string } | { kind: "image"; src: string };
+interface Row { block: Block | null; piece: BlockState | null; colour: string; ink: string; round: boolean; pick: Pick | null; parts: Part[]; note: string[] }
+type Part = { kind: "word" | "slot" | "gate" | "choice"; text: string } | { kind: "icon"; icon: IconName } | { kind: "image"; src: string };
 
 const WIDTH = 340, HEIGHT = 380;
 /** Not things to pick: they ask for a name, or change the variable itself. */
@@ -36,6 +39,7 @@ const COMMANDS = new Set<string>([Blockly.RENAME_VARIABLE_ID, Blockly.DELETE_VAR
 interface MenuOn { slots: string[]; field: string; options: [string, string][] }
 
 function menusOn(b: Blockly.Block, slots: string[] = []): MenuOn[] {
+  if (b.type === SCOPE) return []; // an instrument is picked, and then set
   return b.inputList.flatMap((i) => {
     const own = i.fieldRow.filter((f): f is Blockly.FieldDropdown => f instanceof Blockly.FieldDropdown && !(f instanceof SwapField)).map((f): MenuOn => ({
       slots, field: f.name!,
@@ -49,11 +53,14 @@ function menusOn(b: Blockly.Block, slots: string[] = []): MenuOn[] {
 const at = (b: Blockly.Block, slots: string[]): Blockly.Block | null => slots.reduce<Blockly.Block | null>((q, s) => q?.getInputTargetBlock(s) ?? null, b);
 
 function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, slots: string[] = []): Part[] {
+  if (b.type === SCOPE) return [{ kind: "word", text: T.scope.name }];
   const fn = chosen?.pick.field === "FN" && chosen.pick.slots.join() === slots.join() ? chosen.pick.value : null;
-  if (b.type === CURVE_BLOCK && isCurve(fn)) return [{ kind: "choice", text: chosen!.text }, ...CURVES[fn].inputs.flatMap(([, start], i): Part[] => [{ kind: "word", text: T.curves[fn].inputs[i]! }, { kind: "slot", text: String(start) }])];
+  const sockets = parametersOf(b.type, fn);
+  if (sockets) return [{ kind: "choice", text: chosen!.text }, ...sockets.flatMap(({ start }, i): Part[] => [{ kind: "word", text: wordsOf(b.type, fn)[i]! }, typeof start === "number" ? { kind: "slot", text: String(start) } : { kind: "gate", text: "" }])];
   return b.inputList.flatMap((i) => {
     const named = fn === null ? null : fnWords(i, fn);
     const parts = named !== null ? (named ? [{ kind: "word" as const, text: named }] : []) : i.fieldRow.flatMap((f): Part[] => {
+      if (f instanceof IconField) return [{ kind: "icon", icon: f.icon }];
       if (f instanceof Blockly.FieldImage) return [{ kind: "image", src: String(f.getValue()) }];
       if (f instanceof Blockly.FieldDropdown && !(f instanceof SwapField)) {
         const mine = chosen && chosen.pick.field === f.name && chosen.pick.slots.join() === slots.join();
@@ -69,7 +76,7 @@ function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, 
   });
 }
 
-const words = (parts: Part[], kinds: string[]): string => parts.map((p) => (p.kind !== "image" && kinds.includes(p.kind) ? p.text : "")).filter(Boolean).join(T.gap);
+const words = (parts: Part[], kinds: string[]): string => parts.map((p) => ("text" in p && kinds.includes(p.kind) ? p.text : "")).filter(Boolean).join(T.gap);
 
 /** Everything in the palette, from top to bottom; what is in several parts of it, once. */
 function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
@@ -79,7 +86,7 @@ function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
     const parts = partsOf(block, null);
     if (!once(["block", block.type, parts])) return [];
     const menus = menusOn(block), other = otherNames(block.type), note = other.shown;
-    const look = { block, piece: null, colour: block.getColour(), round: !!block.outputConnection, note };
+    const look = { block, piece: null, colour: block.getColour(), ink: inkOf(originOf(block.getStyleName())), round: !!block.outputConnection, note };
     const picks = menus.flatMap((m) => m.options.flatMap(([text, value]) => {
       const pick: Pick = { slots: m.slots, field: m.field, value }, p = partsOf(block, { pick, text });
       const called = m.slots.length ? { shown: [], all: [] } : otherNames(`${block.type}:${value}`);
@@ -91,8 +98,8 @@ function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
 /** The variables and constants on the boards of these scripts, each as the block that names it. */
 function readBoards(ws: Blockly.WorkspaceSvg): Named<Row>[] {
   return boardsOf(ws).flatMap((b) => cellsOn(b).map((id) => {
-    const text = ws.getVariableMap().getVariableById(id)?.getName() ?? "";
-    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), round: true, pick: null, parts: [...(originOf(b.getStyleName())?.lock ? [{ kind: "lock" as const, text: "" }] : []), { kind: "choice" as const, text }], note: [] }, picks: [] };
+    const text = ws.getVariableMap().getVariableById(id)?.getName() ?? "", icon = iconOf(id, b);
+    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), ink: inkOf(originOf(b.getStyleName())), round: true, pick: null, parts: [...(icon ? [{ kind: "icon" as const, icon }] : []), { kind: "choice" as const, text }], note: [] }, picks: [] };
   }));
 }
 
@@ -157,9 +164,9 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
     };
     function line(row: Row, i: number): HTMLElement {
       const e = el("div", "finder-row"), b = el("span", `finder-block${row.round ? " round" : ""}`);
-      b.style.background = row.colour;
+      b.style.background = row.colour; b.style.color = row.ink; b.classList.toggle("light", row.ink !== inkOf(null));
       for (const p of row.parts) {
-        if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else if (p.kind === "lock") { const s = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.SVG, { class: "lock", width: 14, height: 18 }, b); Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { d: LOCK, fill: "#fff" }, s); }
+        if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else if (p.kind === "icon") { const s = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.SVG, { class: "icon", width: roomOf(p.icon), height: 18 }, b); Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, iconPath(p.icon, row.ink), s); }
         else b.append(el("span", p.kind, p.text));
       }
       e.append(b, el("small", "", row.note.join(", ")));

@@ -17,7 +17,9 @@ import { LANGUAGE, T } from "./strings.ts";
 import type { View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures, ownBlocks } from "./procedure-blocks.ts";
-import { type BlockState, type BlocksState, isBoard, isBranching, walkBlocks } from "./project.ts";
+import { type BlockState, type BlocksState, SCOPE, isBoard, isBranching, walkBlocks } from "./project.ts";
+import { feedScopes, paintScopes, playScopes, setUpScopes } from "./scope-blocks.ts";
+import type { Value } from "./values.ts";
 import { createSelection } from "./selection.ts";
 import { foldNames, sheet } from "./source-field.ts";
 import { letVariablesIntoText } from "./source-drop.ts";
@@ -78,6 +80,11 @@ export interface Editor {
   imports: () => ReadonlySet<string>;
   /** The boards show whose variables they are and what each is right now. */
   paintBoards: () => void;
+  paintScopes: () => void;
+  /** The game began, or was stopped. */
+  playScopes: (on: boolean) => void;
+  /** A frame of the game went by: feedScopes() in scope-blocks.ts. */
+  feedScopes: (who: object, rate: number, read: (block: string, input: string) => Value | null) => void;
 }
 
 /** Two taps within this long (ms) and this near (px) are a double tap. Not "on the same block": the edges of nested blocks
@@ -125,6 +132,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   ws.registerButtonCallback(SOON, () => {});
   setUpProcedures(ws);
   setUpBoards(host, ws);
+  setUpScopes(host, ws);
   // The palette opens during inject, before the callbacks above exist; the variables come in now.
   let palette: unknown = null;
   const setPalette = (next: unknown): void => { if (next !== palette) { palette = next; ws.updateToolbox(next as Blockly.utils.toolbox.ToolboxDefinition); } };
@@ -200,6 +208,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     }
     syncSpawns(ws); // after the variables are known
     paintBoards(ws);
+    paintScopes(ws);
     schedule();
   });
 
@@ -218,7 +227,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
 
   function tap(block: Blockly.BlockSvg): void {
     const root = block.getRootBlock();
-    if (isBoard(root.type) || !second(root)) return; // a board is not a script
+    if (isBoard(root.type) || root.type === SCOPE || !second(root)) return; // neither is a script
     if (root.outputConnection) hooks.runReporter(save(root), root.getSvgRoot().getBoundingClientRect());
     else hooks.runStack(root.id);
   }
@@ -288,5 +297,8 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     busy: () => ws.isDragging(),
     imports: () => importsOn(ws),
     paintBoards: () => paintBoards(ws),
+    paintScopes: () => paintScopes(ws),
+    playScopes: (on) => playScopes(ws, on),
+    feedScopes: (who, rate, read) => feedScopes(ws, who, rate, read),
   };
 }
