@@ -419,10 +419,10 @@ export const TOOLBOX = toolbox(() => true);
 /** The director is in no scene: only what works without a place, looks and clones. A stand with nothing left on it but what is planned is not there. */
 export const DIRECTOR_TOOLBOX = toolbox((q) => !needsScene(q.type ?? ""));
 
-/** The picture of its engine in front of each block that comes with one: origins.ts. */
+/** The picture of its engine in front of each block that comes with one: origins.ts. Not on one that is a menu and nothing else, which stands in a socket of such a block. */
 function withEngine(d: Json): Json {
-  const engine = originOf(String(d.style))?.engine;
-  return engine ? { ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [{ type: "la_icon", icon: engine }, ...(d.args0 as Json[])] } : d;
+  const args = d.args0 as Json[], bare = d.message0 === "%1" && args[0]?.type === "la_menu", engine = bare ? undefined : originOf(String(d.style))?.engine;
+  return engine ? { ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [{ type: "la_icon", icon: engine }, ...args] } : d;
 }
 
 let defined = false;
