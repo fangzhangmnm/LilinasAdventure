@@ -53,7 +53,7 @@ export interface Runtime {
     /** After names, lists or variables of the project have changed. */
     tellParts: () => void;
     /** What this reporter block says right now. */
-    report: (block: BlockState) => Promise<string>;
+    report: (block: BlockState) => Promise<Value>;
     /** The size of the canvas on the page may have changed. */
     resize: () => void;
     /** Where in the world that place on the page is; null: it is not on the stage. */

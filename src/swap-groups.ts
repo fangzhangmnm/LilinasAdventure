@@ -32,7 +32,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["op_dms", "op_todms"], ["op_tobase", "op_frombase"], ["op_bits:and", "op_bits:or", "op_bits:xor", "op_bits:xnor", "op_bitnot"],
   ["op_sqrt", "op_root"], ["op_fn1:exp", "op_fn1:ln", "op_fn1:log", "op_log"],
   ["op_degrees", "op_gradians", "op_fromradians"], ["op_fn2:atan2", "op_fn2:hypot", "op_fn3:hypot"],
-  ["op_sum", "op_product"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"],
+  ["op_sum", "op_product"], ["op_matmul", "op_dot", "op_cross", "op_cross2"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"],
 ];
 /** Not offered any more, and still a way out of it where a block is one. */
 const FORMER: Readonly<Record<string, string>> = { control_repeatuntil: "control_while", control_ifelse: "control_if" };

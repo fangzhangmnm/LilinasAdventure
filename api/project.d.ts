@@ -1,8 +1,9 @@
 import { type CollisionShape, type Point, type RotationStyle, type Size } from "./geometry.ts";
 import { type Holds } from "./holds.ts";
+import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.49.0";
+export declare const FORMAT_VERSION = "1.50.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -35,6 +36,13 @@ export declare const INDEX_BLOCK = "op_index";
 /** What is in it is written as in a textbook; its lines "where x = …" have an input and a field each, called these and the id of the line. */
 export declare const FORMULA = "op_textbook", WHERE = "WHERE_", WHERE_NAME = "NAME_";
 export declare const linesOf: (b: BlockState) => readonly string[];
+/** Numbers in places, each place an input: `elementName` of where it is. */
+export declare const TABLE = "op_table";
+export declare const LONGEST_AXIS = 16;
+export declare const elementName: (at: readonly number[]) => string;
+export declare const shapeOfTable: (b: BlockState) => readonly number[];
+/** Every place there is, the last axis fastest. */
+export declare const placesIn: (shape: readonly number[]) => number[][];
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export declare const indexOf: (b: BlockState) => string | undefined;
 /** The number of one that has no name. */
@@ -107,7 +115,7 @@ export declare function reorder<S extends {
 export interface Variable {
     id: string;
     name: string;
-    value: number | string | boolean;
+    value: Value;
     shown: boolean;
     /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
     spriteId: string | null;
@@ -205,5 +213,4 @@ export declare function walkBlocks(blocks: BlockState[]): Generator<BlockState>;
 export declare function parseProject(text: string, knownBlocks: ReadonlySet<string> | null): Project;
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */
 export declare function isNewerMinor(formatVersion: string): boolean;
-/** JSON has no Infinity or NaN: a variable that is one is written as { number: "NaN" }. */
 export declare function writeProject(p: Project): string;

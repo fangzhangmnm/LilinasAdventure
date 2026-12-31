@@ -7,10 +7,12 @@
 import * as Blockly from "blockly/core";
 import { type LinesConnection, LinesDrawer, LinesInfo, LinesPreviewer, LinesRenderer, lineOf } from "./block-lines.ts";
 import { RING, TICK, setCompact, showVendors, teeth } from "./control-looks.ts";
-import { type Signs, dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
+import { type Signs } from "./boxes.ts";
+import { dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
-import { isBoard as boardType } from "./project.ts";
+import { TABLE, isBoard as boardType } from "./project.ts";
+import { type Table, layTable } from "./table-look.ts";
 import { ORIGINS } from "./origins.ts";
 import { originOf } from "./shelves.ts";
 
@@ -67,7 +69,7 @@ class Info extends LinesInfo {
   override measure(): void {
     dress(this.block_);
     super.measure();
-    if (this.paper) this.signs = typeset(this, this.block_);
+    if (this.paper) this.signs = typeset(this, this.block_); else if (this.block_.type === TABLE) this.signs = layTable(this, this.block_ as Table);
   }
   protected override get closed(): boolean { return bars; }
   protected override get clearsNotch(): boolean { return bars; }
@@ -271,7 +273,7 @@ class Constants extends Z.ConstantProvider {
   override shapeFor(c: Blockly.RenderedConnection): ReturnType<Blockly.zelos.ConstantProvider["shapeFor"]> {
     if (c.type !== Blockly.ConnectionType.INPUT_VALUE && c.type !== Blockly.ConnectionType.OUTPUT_VALUE) return super.shapeFor(c);
     const origin = c.type === Blockly.ConnectionType.OUTPUT_VALUE ? originOf(c.getSourceBlock().getStyleName()) : undefined;
-    return onPaper(c.getSourceBlock()) ? this.short : origin?.stamp ? this.stamped : origin?.pill ? this.pill : this.ROUNDED!;
+    return onPaper(c.getSourceBlock()) || c.getSourceBlock().type === TABLE ? this.short : origin?.stamp ? this.stamped : origin?.pill ? this.pill : this.ROUNDED!;
   }
   private capped<T>(cap: number, make: () => T): T {
     const was = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;

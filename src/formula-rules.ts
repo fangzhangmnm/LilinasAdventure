@@ -7,6 +7,7 @@ export const SMALL: Readonly<Record<string, readonly string[]>> = { op_power: ["
 export const HOLDS: Readonly<Record<string, number>> = {
   op_and: 0, op_or: 0, op_not: 0, op_gt: 1, op_lt: 1, op_equals: 1, op_ge: 1, op_le: 1, op_ne: 1, op_approx: 1,
   op_add: 2, op_subtract: 2, op_negate: 2, op_sum: 3, op_product: 3, op_integral: 3, op_derivative: 3, op_multiply: 4, op_log: 4, op_divide: 5, op_power: 6,
+  op_matmul: 3.5, op_cross: 3.5, op_cross2: 3.5, op_dot: 9, op_table: 9, // below a product element by element: next to one of those it has brackets
   op_sqrt: 9, op_root: 9, op_abs: 9, op_floor: 9, op_ceil: 9,
 };
 /** What a socket asks for: less than that is put in brackets. Those that are not here stand apart from everything, as what is over a line does. */
@@ -14,6 +15,7 @@ export const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>> = 
   op_and: { A: 1, B: 1 }, op_or: { A: 1, B: 1 }, op_not: { A: 1 },
   ...Object.fromEntries(["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne", "op_approx"].map((t) => [t, { A: 2, B: 2 }])),
   op_add: { A: 2, B: 2 }, op_subtract: { A: 2, B: 3 }, op_negate: { A: 3 }, op_multiply: { A: 4, B: 4 }, op_power: { A: 9 }, op_log: { B: 5 },
+  op_matmul: { A: 4.5, B: 4.5 }, op_cross: { A: 4.5, B: 4.5 }, op_cross2: { A: 4.5, B: 4.5 },
   op_sum: { EACH: 3 }, op_product: { EACH: 3 }, op_integral: { EACH: 3 }, op_derivative: { EACH: 3 },
 };
 /** Units of the workspace. Normal and small: the letters, the height of a line of them. */

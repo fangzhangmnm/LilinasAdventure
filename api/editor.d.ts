@@ -36,6 +36,16 @@ export interface Editor {
     setWarned: (ids: ReadonlySet<string>) => void;
     /** Bring a block of the open sprite into view. */
     reveal: (blockId: string) => void;
+    /** What stands in the open scripts for this block now; null: it is not there. */
+    written: (blockId: string) => BlockState | null;
+    /** Shows and picks what was written for this place of a table: that is what a block is or what a variable is given. "whole": it was worked out, and what is shown is all of that. Of several places that give the variable something, the next one each time. */
+    showWritten: (of: {
+        block: string;
+    } | {
+        variable: string;
+    }, at: readonly number[]) => "found" | "whole" | "gone";
+    /** Puts down a block where it is seen, and picks it. */
+    put: (block: BlockState) => void;
     /** The block as it is drawn, in the open scripts or in the palette; null: it is in neither. */
     drawn: (blockId: string) => Element | null;
     /** Draw the scripts another way. Also when the editor has moved on the page. */

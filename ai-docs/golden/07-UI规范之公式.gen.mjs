@@ -6,7 +6,7 @@ import { ANIMALS } from '../../src/dummy-looks.ts';
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, SMALL, SUM } from '../../src/formula-rules.ts';
 import { GRIP, lookOf } from '../../src/control-looks.ts';
 import { ORIGINS } from '../../src/origins.ts';
-const target=new URL('./07-UI规范之公式.svg',import.meta.url),W=1760,H=1180,C=ORIGINS.science.colour,grey='#6b6a64',ink='#33373d',hold='#2f6fd0';
+const target=new URL('./07-UI规范之公式.svg',import.meta.url),W=1760,H=1370,C=ORIGINS.science.colour,grey='#6b6a64',ink='#33373d',hold='#2f6fd0';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'),mixed=k=>'#'+[1,3,5].map(i=>Math.round(parseInt(C.slice(i,i+2),16)*(1-k)).toString(16).padStart(2,'0')).join(''),dark=mixed(.11);
 const t=(x,y,s,{size=17,fill=ink,weight=400,anchor='start'}={})=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}">${esc(s)}</text>`;
 // 一段印出来的字：[宽, 轴以上, 轴以下, 画法(x, 轴)]。字宽按 Times 估
@@ -25,7 +25,7 @@ const limits=(sign,w,top,low)=>{const all=Math.max(w,top[0],low[0]);return [all,
 const paper=(b,x,m)=>`<rect x="${x-8}" y="${m-b[1]-7}" width="${b[0]+16}" height="${b[1]+b[2]+14}" rx="8" fill="${C}"/>`+b[3](x,m);
 const zone=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#ffd43b" fill-opacity=".45"/>`;
 let o=`<style>.m{fill:#fff;text-anchor:middle;dominant-baseline:central;font-family:${FAMILY.replace(/"/g,"'")}}.l{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}</style><rect width="${W}" height="${H}" fill="#fbfaf6"/>`;
-o+=t(48,64,'UI规范之公式',{size:32,weight:700})+t(48,96,'放进公式的积木，看上去尽量像 LaTeX 印出来的，拿起来还是积木。拖出去又变回字。',{size:18,fill:grey})+t(W-48,64,'Claude Code · 2026-12-30',{size:14,fill:'#8a8981',anchor:'end'});
+o+=t(48,64,'UI规范之公式',{size:32,weight:700})+t(48,96,'放进公式的积木，看上去尽量像 LaTeX 印出来的，拿起来还是积木。拖出去又变回字。',{size:18,fill:grey})+t(W-48,64,'Claude Code · 2026-12-31',{size:14,fill:'#8a8981',anchor:'end'});
 const head=(x,y,s)=>t(x,y,s,{size:22,weight:700}),L=48,R=920;
 o+=`<path d="M880 130V${H-60}" stroke="#d9d6cc"/>`;
 // 样子
@@ -47,12 +47,19 @@ o+=head(L,570,'乘法不写叉');
 o+=head(L,892,'谁有数学的写法');
 {let x=L+8;const m=956;for(const b of [over(v('a'),v('b')),power(v('a'),v('b',1)),root(v('a')),row(limits(SUM,26,n('10',1),row(v('i',1),n('=',1),n('1',1))),power(v('i'),n('2',1))),row([30,28,28,(x,m)=>line(`M${x} ${m}${INTEGRAL}`)],v('x'),n('d'),v('x')),row(say('log'),move(n('2',1),13),n('8')),[24,14,14,(x,m)=>ANIMALS[0](x+12,m,C)]]){o+=paper(b,x,m);x+=b[0]+36}}
 o+=t(L,1030,'论文课本本来就这么印的才换：分数、次方、根号、绝对值、取整、log 的底、∑ ∏ ∫ d/dx。',{size:16})+t(L,1056,'sin、ln、mod 这类照写名字，中文的块照写中文。',{size:16,fill:grey})+t(L,1096,'还没做：长公式折行，四舍五入和 exp 的写法。',{size:16,fill:grey});
+// 数表和它的乘法
+o+=head(L,1160,'矩阵的乘法照 Julia');
+const cell=s=>{const b=n(s);return [44,b[1]+2,b[2]+2,(x,m)=>`<rect x="${x+1}" y="${m-14}" width="42" height="28" rx="8" fill="${dark}"/>`+b[3](x+(44-b[0])/2,m)]};
+const grid=q=>{const w=q[0].length*44+10,h=q.length*30;return [w,h/2,h/2,(x,m)=>q.map((r,i)=>row(...r.map(cell))[3](x+5,m-h/2+15+i*30)).join('')+line(`M${x+4} ${m-h/2}H${x+1}V${m+h/2}H${x+4}M${x+w-4} ${m-h/2}H${x+w-1}V${m+h/2}H${x+w-4}`)]};
+{const Y=grid([['0','−i'],['i','0']]);
+[[row(Y,op('∗'),Y),'矩阵乘写 ∗','不同于数字的乘法，∗ 一直写出来'],[row(Y,op('.∗'),Y),'逐项乘写 .∗','有一边看得出是数表才写点']].forEach(([b,s,u],i)=>{const m=1216+i*84;o+=paper(b,L+8,m)+t(L+270,m-4,s,{size:18,weight:700})+t(L+270,m+20,u,{size:15,fill:grey})});}
+o+=t(R,1186,'数表用方括号围起来，格子里不再加括号。点乘写 ⟨a|b⟩，叉乘写 ×。',{size:17})+t(R,1212,'矩阵乘和叉乘挨着逐项乘时加括号，不用记谁先算。',{size:17})+t(R,1248,'还没做：变量名看不出装的是不是矩阵，两个名字逐项乘仍照上面的规则挨着写。',{size:16,fill:grey});
 // 括号
 o+=head(R,150,'括号自己来');
 o+=t(R,182,'看不见框以后，先算后算靠括号。松的放进紧的里就加，只在需要时加。',{size:17});
-const names={0:'并且 或者 不成立',1:'= ≠ < ≤ > ≥ ≈',2:'加 减 负号 负数',3:'∑ ∏ ∫ d/dx',4:'乘 log',5:'分数',6:'次方',9:'根号 绝对值 取整，数字和名字'},levels=[...new Set(Object.values(HOLDS))].sort((a,b)=>a-b);
-assert.deepEqual(levels,Object.keys(names).map(Number));
-levels.forEach((k,i)=>{o+=t(R,220+i*28,['松','','','','','','','紧'][i],{size:16,weight:700,fill:grey})+t(R+44,220+i*28,names[k],{size:17})});
+const names={0:'并且 或者 不成立',1:'= ≠ < ≤ > ≥ ≈',2:'加 减 负号 负数',3:'∑ ∏ ∫ d/dx','3.5':'矩阵乘 叉乘',4:'乘 log',5:'分数',6:'次方',9:'根号 绝对值 取整 点乘 数表，数字和名字'},levels=[...new Set(Object.values(HOLDS))].sort((a,b)=>a-b);
+assert.deepEqual(levels,Object.keys(names).map(Number).sort((a,b)=>a-b));
+levels.forEach((k,i)=>{o+=t(R,218+i*26,(i?i===levels.length-1?'紧':'':'松'),{size:16,weight:700,fill:grey})+t(R+44,218+i*26,names[k],{size:17})});
 assert.equal(ASKS.op_subtract.B,3);
 [[row(round(row(v('a'),op('+'),n('1'))),v('b')),'加法放进乘法'],[row(n('3'),op('−'),round(row(v('a'),op('+'),n('2')))),'减去一个和'],[power(round(over(n('3'),n('2'))),n('2',1)),'分数的次方'],[row(v('a'),op('+'),round(n('−1'))),'两个符号不连着']].forEach(([b,s],i)=>{const m=[218,270,336,402][i];o+=paper(b,R+390,m)+t(R+560,m+6,s,{size:17})});
 // 手指

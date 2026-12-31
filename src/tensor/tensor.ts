@@ -80,6 +80,12 @@ export function fromFlat(shape: Shape, elements: ArrayLike<Scalar>): Value {
   const all = Array.from(elements), part = (of: (x: Scalar) => Real): Real => packedReal(Float64Array.from(all, (x) => of(x) as number), shape);
   return all.some(isComplex) ? new Complex(part(re), part(im)) : part(re);
 }
+/** One that went to another thread arrives as plain data; this is it again. Anything else stays what it is. */
+export function revived<V>(x: V): V {
+  if (typeof x !== "object" || x === null || x instanceof Tensor || x instanceof Complex) return x;
+  if ("re" in x && "im" in x) return new Complex(revived(x.re as Real), revived(x.im as Real)) as V;
+  return "data" in x && "shape" in x && "strides" in x ? new Tensor(x.data as Float64Array, x as unknown as Layout) as V : x;
+}
 export type Nested = Scalar | readonly Nested[];
 /** As it is written in rows: [[1, 2], [3, 4]]. */
 export function nested(rows: Nested): Value {

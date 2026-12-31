@@ -11,9 +11,9 @@ import { registerIcons } from "./controls.ts";
 import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
 import { registerFormulaBlocks } from "./formula-blocks.ts";
 import { registerFnNames } from "./fn-names.ts";
-import { CONSTANT, NAMES, registerBoardBlocks } from "./board-blocks.ts";
+import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SCOPE, SWITCH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SCOPE, SWITCH, TABLE, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
@@ -29,7 +29,8 @@ import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
 import { TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
-import { readFraction } from "./values.ts";
+import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
+import { readComplex, readFraction } from "./values.ts";
 import { MENU } from "./vm.ts";
 
 /** What a function is called on its block, where that is not its name in files. A logarithm always says its base there. */
@@ -118,12 +119,33 @@ class MenuField extends Blockly.FieldDropdown {
   }
 }
 
-/** A number, or a fraction that stays as it was typed: 7/7 is easier to tune than 1. */
+/** A number, or a fraction or a complex number that stays as it was typed: 7/7 is easier to tune than 1, and i is i. In a place of a table, left empty, it is taken away; Tab goes to the next place. */
 class NumberField extends Blockly.FieldNumber {
   static override fromJson(options: object): NumberField { return new NumberField((options as { value: number }).value); }
   protected override doClassValidation_(value?: unknown): number | null {
-    const fraction = typeof value === "string" ? readFraction(value) : null;
-    return fraction ? (fraction.text as unknown as number) : super.doClassValidation_(value);
+    const kept = typeof value === "string" ? readFraction(value) ?? (this.getSourceBlock()?.type === "la_number" ? readComplex(value) : null) : null;
+    return kept ? (kept.text as unknown as number) : super.doClassValidation_(value);
+  }
+  /** What it was when it was opened, and whether nothing is written in it now. */
+  private opened: unknown = null;
+  private emptied = false;
+  private get place(): ReturnType<typeof placeOf> { const b = this.getSourceBlock(); return b?.type === "la_number" && !b.isShadow() ? placeOf(b) : null; }
+  protected override showEditor_(e?: Event, quiet?: boolean): void { this.opened = this.getValue(); this.emptied = false; super.showEditor_(e, quiet); }
+  protected override getValueFromEditorText_(text: string): unknown {
+    this.emptied = !text.trim() && this.place !== null;
+    return this.emptied ? this.opened : super.getValueFromEditorText_(text);
+  }
+  override onFinishEditing_(value: unknown): void {
+    super.onFinishEditing_(value);
+    const b = this.getSourceBlock();
+    if (this.emptied) queueMicrotask(() => { if (b && !b.isDeadOrDying()) step(() => b.dispose(false)); }); // when Blockly has cleared away what one types in
+  }
+  protected override onHtmlInputKeyDown_(e: KeyboardEvent): void {
+    const { place } = this;
+    if (e.key !== "Tab" || !place) { super.onHtmlInputKeyDown_(e); return; }
+    e.preventDefault(); e.stopPropagation();
+    Blockly.WidgetDiv.hide();
+    typeNext(place.table, place.at, e.shiftKey);
   }
 }
 
@@ -301,6 +323,12 @@ const DEFS: Json[] = [
   def("op_subtract", "logic", "number", "%1 - %2", [value("A"), value("B")]),
   def("op_multiply", "logic", "number", "%1 × %2", [value("A"), value("B")]),
   def("op_divide", "logic", "number", "%1 ÷ %2", [value("A"), value("B")]),
+  def("op_matmul", "higher", "number", T.blocks.op_matmul, [value("A"), value("B")]),
+  def("op_dot", "higher", "number", T.blocks.op_dot, [value("A"), value("B")]),
+  def("op_cross", "higher", "number", T.blocks.op_cross, [value("A"), value("B")]),
+  def("op_cross2", "higher", "number", T.blocks.op_cross2, [value("A"), value("B")]),
+  // its places come from its size: table-blocks.ts
+  def(TABLE, "higher", "number", "", [], { mutator: "la_table" }),
   def("game_seed", "information", "do", T.blocks.game_seed, [value("A")]),
   def("game_unseed", "information", "do", T.blocks.game_unseed),
   def("op_seed", "information", "number", T.blocks.op_seed),
@@ -484,6 +512,7 @@ export function defineBlocks(): void {
   registerDummies();
   registerSumBlocks();
   registerFormulaBlocks();
+  registerTableBlocks();
   registerFnNames();
   registerCurveBlocks();
   registerProcedureBlocks();

@@ -11,8 +11,11 @@ export declare function sheet(title: string): {
 };
 /** Ask with a few buttons. Resolves to null when dismissed. */
 export declare function choose<V>(title: string, text: string | HTMLElement[], choices: Choice<V>[]): Promise<V | null>;
-/** One line of input. For numbers there is a keypad, so a tablet does not have to bring up its keyboard. */
-export declare function ask(title: string, initial: string): Promise<string | null>;
+/** One line of input. For numbers there is a keypad, so a tablet does not have to bring up its keyboard: where a number is there already, or `number` says that one is wanted. `complex`: with what it takes to type 1+2i. */
+export declare function ask(title: string, initial: string, { number, complex }?: {
+    number?: boolean;
+    complex?: boolean;
+}): Promise<string | null>;
 export declare function toast(text: string): void;
 /** A bar that stays until answered. One per id; showing it again replaces it. */
 export declare function bar(id: string, text: string, buttons: {

@@ -5,6 +5,7 @@
 import * as Blockly from "blockly/core";
 import { LinesDrag } from "./block-lines.ts";
 import { SourceField, cameFrom, foldNames, isName } from "./source-field.ts";
+import { isTable, tableHand } from "./table-blocks.ts";
 
 type Point = { x: number; y: number };
 
@@ -51,4 +52,4 @@ class NameDrag extends LinesDrag {
   override revertDrag(): void { this.forget(); cameFrom.delete(this.block); super.revertDrag(); foldNames(this.block.workspace); }
 }
 
-export const handOf = (b: Blockly.BlockSvg): LinesDrag => (isName(b) ? new NameDrag(b) : new LinesDrag(b));
+export const handOf = (b: Blockly.BlockSvg): LinesDrag => (isName(b) ? new NameDrag(b) : isTable(b) ? tableHand(b) : new LinesDrag(b));

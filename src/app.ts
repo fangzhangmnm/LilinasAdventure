@@ -44,7 +44,9 @@ import { LANGUAGE, T } from "./strings.ts";
 import { nameOfBlock } from "./swap-field.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
-import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { tableState } from "./table-blocks.ts";
+import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
+import { glance, hasAxes, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -233,7 +235,7 @@ const valueOf = (v: Variable): Variable["value"] => (watched === null ? undefine
 function watch(born: number | null): void { watched = born; repaint(); }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
 const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
-boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(textOf(valueOf(v))), kind: kindOf(v) }]));
+boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(glance(valueOf(v))), kind: kindOf(v) }]));
 boards.shared = (id) => variables.get(id)?.spriteId === null;
 boards.holds = (id) => variables.get(id)?.holds;
 boards.setHolds = (id, holds) => {
@@ -267,6 +269,7 @@ boards.rename = async (id) => {
   if (by) { sayTaken(by); return null; }
   return name;
 };
+const takeValues: Shown["take"] = (shape, cells) => editor.put(tableState(shape, cells));
 /** What is typed goes to the one that was looked at when the value was tapped, as "set" would put it there, and to nobody else: not when that one is gone by then. */
 boards.edit = (id) => void (async () => {
   const v = variables.get(id), one = watched, here = variables;
@@ -279,7 +282,13 @@ boards.edit = (id) => void (async () => {
     put(n);
     return;
   }
-  const text = await ask(T.boardValueTitle(v.name), String(valueOf(v)));
+  const held = valueOf(v);
+  if (isMany(held) && hasAxes(held)) { // looked at, and not typed; over the stage, clear of the scripts
+    const { left, top } = $("stage").getBoundingClientRect(), over = new DOMRect(left, top, 0, 0);
+    showValue({ value: held, says: (time) => T.resultHeld(v.name, time), still: () => variables.get(id) === v && textOf(valueOf(v)) === textOf(held), source: (q) => editor.showWritten({ variable: id }, q), take: takeValues }, over);
+    return;
+  }
+  const text = await ask(T.boardValueTitle(v.name), textOf(held));
   if (text === null) return;
   if (here !== variables || (v.spriteId !== null && watched !== one) || variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
   put(readTyped(text));
@@ -358,7 +367,7 @@ menus.newCategory = async () => {
 
 Blockly.dialog.setAlert((message, done) => void choose("", message, [{ label: T.ok, value: 1, kind: "main" }]).then(() => done?.()));
 Blockly.dialog.setConfirm((message, done) => void choose<boolean>("", message, [{ label: T.cancel, value: false }, { label: T.ok, value: true, kind: "main" }]).then((v) => done(v === true)));
-Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial).then(done));
+Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial, { complex: true }).then(done));
 
 project = newProject(); // menus need something to look at while Blockly starts
 /** Then editor.setView: the place of the scripts on the page changes and their size does not, so nothing else tells Blockly. */
@@ -375,6 +384,7 @@ const editor = createEditor($("blockly"), {
     for (const [from, id] of pasted) putOnBoard(id, from, scripts.blocks);
     pasted.clear();
     current().scripts = scripts;
+    lookAgain();
     runtime.order.scripts(openSprite, scripts.blocks);
     forgetWrong();
     suggestName(scripts.blocks);
@@ -450,7 +460,13 @@ const editor = createEditor($("blockly"), {
   },
   runStack: (top) => { forgetWrong(); runtime.order.toggleStack(openSprite, top); },
   runPalette: (block) => { forgetWrong(); runtime.order.runLoose(openSprite, block); },
-  runReporter: (block, at) => { forgetWrong(); void runtime.report(block).then((says) => answer(says, at)); }, // as the boards: of the one that is looked at
+  runReporter: (block, at) => { forgetWrong(); const who = openSprite;
+    void runtime.report(block).then((value) => {
+      if (!hasAxes(value)) { answer(textOf(value), at); return; }
+      if (who !== openSprite) return;
+      const id = block.id ?? "", as = JSON.stringify(editor.written(id));
+      showValue({ value, says: (time) => T.resultOf(nameOfBlock(block), time), still: () => JSON.stringify(editor.written(id)) === as, source: (q) => editor.showWritten({ block: id }, q), take: takeValues }, at);
+    }); }, // as the boards: of the one that is looked at
 });
 
 /** What is wrong in the scripts since things last started; they go on all the same. The block says it, or the director where it is out of sight. */
@@ -476,7 +492,7 @@ const announcer = createAnnouncer({
 
 /** One tap on a card does this, whoever it is. The box and the editor's stage go along to the scene of the sprite; the director is in none, and leaves them. */
 function openScripts(spriteId: string): void {
-  if (openSprite !== spriteId) watched = null;
+  if (openSprite !== spriteId) { watched = null; closePanel(); }
   openSprite = spriteId;
   const home = sceneOf(current());
   if (home !== null && home !== editorState().scene) turnTo(home);
@@ -992,6 +1008,7 @@ function afterFrame({ told, ran, rows }: Round): void {
     stale = false;
     paintCards();
     editor.paintBoards();
+    lookAgain();
     const at = now.where, n = screensOf(now.eye);
     $("where").textContent = at ? T.pos(String(Math.round(at.x)), String(Math.round(at.y))) : "";
     $("follow").setAttribute("aria-pressed", String(now.following));

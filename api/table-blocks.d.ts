@@ -1,0 +1,35 @@
+import * as Blockly from "blockly/core";
+import { LinesDrag } from "./block-lines.ts";
+import { type BlockState } from "./project.ts";
+import { type Table } from "./table-look.ts";
+type Block = Blockly.BlockSvg;
+type Point = {
+    x: number;
+    y: number;
+};
+export declare const isTable: (b: Blockly.Block | null | undefined) => b is Table;
+/** The table and the place that this block is in, itself and not something around it. */
+export declare function placeOf(b: Blockly.Block | null): {
+    table: Table;
+    at: number[];
+} | null;
+/** `cells`: by the name of the place, what is typed there. */
+export declare const tableState: (shape: readonly number[], cells: ReadonlyMap<string, number | string>) => BlockState;
+/** The next place, or the one before; none at the end. An expression is stepped over: there is nothing to type. */
+export declare function typeNext(table: Table, at: readonly number[], back: boolean): void;
+/** What has no place any more is put down next to it. Between one axis and two, what was one below the other is the first column. */
+export declare function setShape(b: Table, shape: readonly number[]): void;
+export declare const isFolded: (b: Table) => boolean;
+export declare function fold(b: Table, yes: boolean): void;
+/** So that this one can be seen: whatever it is in is unfolded. */
+export declare function unfoldAround(b: Blockly.Block): void;
+/** Everything that is in `from` goes to the places from there on, the empty ones too; and it is gone. True: it was done. */
+export declare function spread(on: Table, at: readonly number[], from: Table): boolean;
+/** The same with a copy that is no block yet. */
+export declare function spreadState(on: Table, at: readonly number[], state: BlockState): boolean;
+export declare function pasteText(on: Table, at: readonly number[], text: string): void;
+/** The place at this point of the workspace. The gaps between them belong to the one before. */
+export declare function under(table: Table, p: Point): number[] | null;
+export declare const tableHand: (b: Block) => LinesDrag;
+export declare function registerTableBlocks(): void;
+export {};

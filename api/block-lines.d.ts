@@ -105,6 +105,10 @@ declare class Inside implements Blockly.IDragStrategy {
     protected applyConnections(c: Candidate): void;
 }
 declare const Strategy: typeof Inside;
+/** Told of a value that was pushed out of `from` by the one that was put there. */
+export declare const dropped: {
+    out: (_pushed: Blockly.Block, _from: Blockly.Block) => void;
+};
 export declare class LinesDrag extends Strategy {
     /** The places to the right of something, as they were before the outline got room. */
     private places;

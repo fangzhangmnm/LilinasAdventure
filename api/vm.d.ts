@@ -82,6 +82,8 @@ interface Node {
     locals: readonly Param[];
     /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
     cases: readonly string[];
+    /** Of a table of numbers: how long its axes are. */
+    shape: readonly number[];
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure {
@@ -388,6 +390,10 @@ export declare class Vm {
     private calculated;
     /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
     private reckon;
+    /** The same where something is complex or has axes. What cannot be done with it is said, and there is no result; it does not count as 0. */
+    private reckoned;
+    /** What stands in one place of a table: one number, and nothing else. */
+    private element;
     /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
     private numberIn;
     /** The number a block goes by when it can do nothing with quite this one. Said, unless that is only the last digits. */

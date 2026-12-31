@@ -8,7 +8,7 @@
 import { CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH } from "./project.ts";
+import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH, TABLE } from "./project.ts";
 import { T } from "./strings.ts";
 import { FIELDS, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
@@ -57,6 +57,7 @@ const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0
 const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
 const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
 const power = (x: number, y: number): Item => b("op_power", { A: n(x), B: n(y) });
+const table = (shape: readonly number[]): Item => ({ ...b(TABLE), extraState: { shape } });
 const mod = b("op_mod", { A: n(10), B: n(3) }), quotient = b("op_quotient", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), sign = fn("op_fn1", "sign", -3);
 const random = b("op_randomint", { A: n(1), B: n(10) }), randomReal = b("op_randomreal", { A: n(0), B: n(1) });
 const S = T.sections;
@@ -142,12 +143,12 @@ export const SUPPLIERS: readonly Supplier[] = [
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
       heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b("op_polar", { A: n(5), B: n(1) }),
-      heading(S.complex), soon("complexNumber"), soon("complexParts"), soon("complexHarmonic"),
+      heading(S.complex), b("la_number", undefined, { NUM: "i" }), soon("complexNumber"), soon("complexParts"), soon("complexHarmonic"),
     ] },
     { key: "higher", contents: [
       heading(S.calculus), b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
       b("op_integral", { FROM: n(0), TO: n(1), EACH: n(1) }), b("op_derivative", { AT: n(1), EACH: n(1) }), b("op_solve", { AT: n(1), EACH: n(0) }), soon("table"), soon("sequence"),
-      heading(S.matrices), soon("vector"), soon("matrix"),
+      heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), soon("vector"), soon("matrix"),
       heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }),
       heading(S.tensors), soon("tensors"),
     ] },

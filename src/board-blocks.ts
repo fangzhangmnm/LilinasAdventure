@@ -23,7 +23,7 @@ import { type IconName, roomOf } from "./control-looks.ts";
 import { Control, drawIcon } from "./controls.ts";
 import { HOLDS, type Holds } from "./holds.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, cellsOf, isBoard, isCellBlock } from "./project.ts";
+import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, TABLE, cellsOf, isBoard, isCellBlock } from "./project.ts";
 import { originOf } from "./shelves.ts";
 import { T } from "./strings.ts";
 
@@ -464,7 +464,7 @@ export function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
 export class ScriptsChecker extends LinesChecker {
   override doTypeChecks(a: Blockly.Connection, b: Blockly.Connection): boolean {
     const socket = [a, b].find((c) => c.getCheck()?.includes(NAMES));
-    if (!socket) return super.doTypeChecks(a, b);
+    if (!socket) return super.doTypeChecks(a, b) && !(a.getSourceBlock().type === TABLE && b.getSourceBlock().type === TABLE); // a table does not go into a place of another one: it is spread over them
     const other = socket === a ? b : a, block = other.getSourceBlock();
     return other === block.outputConnection && isCellBlock(block.type);
   }

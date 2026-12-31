@@ -18,14 +18,17 @@ import { LANGUAGE, T } from "./strings.ts";
 import type { PalettePlace, View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures, ownBlocks } from "./procedure-blocks.ts";
-import { type BlockState, type BlocksState, SCOPE, isBoard, isBranching, walkBlocks } from "./project.ts";
+import { type BlockState, type BlocksState, CELL, FORMULA, SCOPE, elementName, isBoard, isBranching, variableOf, walkBlocks } from "./project.ts";
 import { feedScopes, paintScopes, playScopes, scopeReads, setUpScopes } from "./scope-blocks.ts";
 import type { Value } from "./values.ts";
 import { createSelection } from "./selection.ts";
+import { isTable, unfoldAround } from "./table-blocks.ts";
+import { letTablesCopy } from "./table-copy.ts";
 import { foldNames, sheet } from "./source-field.ts";
 import { handOf } from "./source-drop.ts";
 import { editSource } from "./source-sheet.ts";
 import { ownFile } from "./own-files.ts";
+import { freshCopy } from "./sum-blocks.ts";
 import { letTidy } from "./tidy.ts";
 import { middleButtonPans } from "./pan.ts";
 import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette, resizeWithPalette } from "./palette.ts";
@@ -64,6 +67,12 @@ export interface Editor {
   setWarned: (ids: ReadonlySet<string>) => void;
   /** Bring a block of the open sprite into view. */
   reveal: (blockId: string) => void;
+  /** What stands in the open scripts for this block now; null: it is not there. */
+  written: (blockId: string) => BlockState | null;
+  /** Shows and picks what was written for this place of a table: that is what a block is or what a variable is given. "whole": it was worked out, and what is shown is all of that. Of several places that give the variable something, the next one each time. */
+  showWritten: (of: { block: string } | { variable: string }, at: readonly number[]) => "found" | "whole" | "gone";
+  /** Puts down a block where it is seen, and picks it. */
+  put: (block: BlockState) => void;
   /** The block as it is drawn, in the open scripts or in the palette; null: it is in neither. */
   drawn: (blockId: string) => Element | null;
   /** Draw the scripts another way. Also when the editor has moved on the page. */
@@ -216,6 +225,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     schedule();
   });
 
+  letTablesCopy(ws, carrier);
   const selection = createSelection(ws, carrier, (at) => finder.open(at));
   createParamDrag(ws, selection.holds);
 
@@ -254,6 +264,14 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     for (const b of ws.getAllBlocks(false)) b.getSvgRoot().classList.toggle("la-warned", warned.has(b.id));
   }
 
+  let given = 0, puts = 0;
+  /** Chosen, and moved into sight when it is not. */
+  function pick(b: Blockly.BlockSvg): void {
+    Blockly.renderManagement.triggerQueuedRenders();
+    const r = b.getSvgRoot().getBoundingClientRect(), g = carrier.ground();
+    if (r.left < g.left || r.right > g.right || r.top < g.top || r.bottom > g.bottom) ws.centerOnBlock(b.id);
+    Blockly.getFocusManager().focusNode(b);
+  }
   return {
     open(spriteId, scripts, variables, director) {
       if (current) views.set(current, { x: ws.scrollX, y: ws.scrollY });
@@ -290,7 +308,28 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     },
     setWarned(ids) { warned = ids; paintWarned(); },
     drawn: (id) => (ws.getBlockById(id) ?? ws.getFlyout()?.getWorkspace().getBlockById(id) ?? null)?.getSvgRoot() ?? null,
-    reveal: (id) => { const b = ws.getBlockById(id); if (b) ws.centerOnBlock(b.id); },
+    reveal: (id) => { const b = ws.getBlockById(id); if (b) { unfoldAround(b); ws.centerOnBlock(b.id); } },
+    written: (id) => { const b = ws.getBlockById(id); return b && save(b); },
+    showWritten(of, at) {
+      const roots = "block" in of ? [ws.getBlockById(of.block)].filter((b) => b !== null)
+        : (ws.getBlocksByType("data_setcell", true) as Blockly.BlockSvg[]).filter((b) => { const named = b.getInputTargetBlock(CELL); return named && variableOf(save(named)) === of.variable; });
+      if (!roots.length) return "gone";
+      const root = roots[given++ % roots.length]!;
+      let b: Blockly.Block | null = "block" in of ? root : root.getInputTargetBlock("VALUE");
+      while (b?.type === FORMULA) b = b.getInputTargetBlock("BODY");
+      const named = "block" in of && b && variableOf(save(b as Blockly.BlockSvg));
+      if (named && this.showWritten({ variable: named }, at) === "found") return "found";
+      const table = isTable(b) ? b : null, show = ((table?.getInputTargetBlock(elementName(at)) ?? table ?? root) as Blockly.BlockSvg);
+      unfoldAround(show);
+      pick(show);
+      return table ? "found" : "whole";
+    },
+    put(state) {
+      const view = ws.getMetricsManager().getViewMetrics(true);
+      const [copy] = freshCopy([state], new Set());
+      Blockly.Events.setGroup(true);
+      try { pick(Blockly.serialization.blocks.append({ ...copy!, x: view.left + 40 + 24 * (puts % 5), y: view.top + 40 + 24 * (puts++ % 5) } as Blockly.serialization.blocks.State, ws, { recordUndo: true }) as Blockly.BlockSvg); } finally { Blockly.Events.setGroup(false); }
+    },
     setView: (view) => { resizeWithPalette(ws); setLook(lookOf(view), ws); },
     setPlaces,
     find: () => finder.open(),

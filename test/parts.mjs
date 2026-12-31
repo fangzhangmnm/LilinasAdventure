@@ -26,6 +26,10 @@ export async function run(parts, args) {
     const store = {}, from = performance.now(); // the wall clock of this machine jumps back now and then
     let error;
     try { await current.run(store, part.body); } catch (e) { error = e; }
+    if (error) { // what was on the screen then
+      const pages = (await store.browser)?.contexts().flatMap((c) => c.pages()) ?? [];
+      for (const p of pages.slice(-1)) await p.screenshot({ path: `tmp/red-${part.name}.png`, timeout: 5000 }).catch(() => {});
+    }
     try { await (await store.browser)?.close(); } catch (e) { error ??= e; }
     console.log(`${error ? "RED " : "ok  "} ${part.name}  ${((performance.now() - from) / 1000).toFixed(1)} s`);
     return error;

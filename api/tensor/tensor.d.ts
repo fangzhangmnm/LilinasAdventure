@@ -49,6 +49,8 @@ export declare function complex(re: number, im: number): Complex<number>;
 export declare function complex(re: Real, im: Real): Complex;
 /** The elements one after the other, the last axis fastest. Complex as soon as one of them is. */
 export declare function fromFlat(shape: Shape, elements: ArrayLike<Scalar>): Value;
+/** One that went to another thread arrives as plain data; this is it again. Anything else stays what it is. */
+export declare function revived<V>(x: V): V;
 export type Nested = Scalar | readonly Nested[];
 /** As it is written in rows: [[1, 2], [3, 4]]. */
 export declare function nested(rows: Nested): Value;

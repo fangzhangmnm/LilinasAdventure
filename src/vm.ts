@@ -49,8 +49,9 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, type Anchor, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, type Anchor, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, TABLE, elementName, placesIn, shapeOfTable, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
+import { hasNaN, manyOf } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
@@ -58,7 +59,8 @@ import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { TIMED, TIMED_BLOCK, isTimed } from "./timed.ts";
 import { belongs } from "./holds.ts";
-import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf, countText, findText, replaceText } from "./values.ts";
+import { type Scalar, ShapeError, fromFlat, isApprox as isManyApprox, shapeOf } from "./tensor/index.ts";
+import { type Many, type Value, hasAxes, isEqual, isMany, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -138,12 +140,14 @@ interface Node {
   locals: readonly Param[];
   /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
   cases: readonly string[];
+  /** Of a table of numbers: how long its axes are. */
+  shape: readonly number[];
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure { topId: string }
 export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined> }
 
-const NO_LOCALS: readonly Param[] = [], NO_CASES: readonly string[] = [];
+const NO_LOCALS: readonly Param[] = [], NO_CASES: readonly string[] = [], NO_AXES: readonly number[] = [];
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
   const nodes = new Map<string, Node>();
@@ -153,7 +157,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES };
       nodes.set(id, node);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -170,6 +174,7 @@ export function flatten(blocks: BlockState[]): Program {
 }
 
 export function toNumber(v: Value): number {
+  if (isMany(v)) return 0;
   if (typeof v === "number") return Number.isNaN(v) ? 0 : v;
   if (typeof v === "boolean") return v ? 1 : 0;
   const n = Number(v.trim() === "" ? 0 : v);
@@ -179,6 +184,7 @@ export function toNumber(v: Value): number {
 const short = (words: string): string => (words.length > 20 ? `${words.slice(0, 20)}…` : words);
 const clamp = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n));
 export function toBool(v: Value): boolean {
+  if (isMany(v)) return false;
   if (typeof v === "boolean") return v;
   if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
   return v !== "" && v !== "0" && v.toLowerCase() !== "false";
@@ -1000,7 +1006,7 @@ export class Vm {
       }
 
       case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.input(t, id, "VALUE", true)); return; }
-      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]])); return; }
+      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
       default: return; // a loose reporter, or a board: nothing to do
     }
@@ -1205,15 +1211,17 @@ export class Vm {
     const number = (name: string): number => this.numberIn(s, id, n, name, val(name));
     const truth = (name: string): boolean => this.truth(s, id, val(name));
     const place = (name: string, least: number): number => this.takenAs(s, id, n, name, number(name), (v) => Math.max(least, Math.round(v)));
-    const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]));
+    const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]), undefined, manyOf(n.type));
     const ordered = (holds: (c: number) => boolean): boolean => {
       const c = order(either("A"), either("B"));
-      if (c === null) this.warn(s, id, "order", T.warnNoOrder);
+      if (c === null) this.warn(s, id, "order", isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
       return c !== null && holds(c);
     };
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") || n.type === "sensing_ray" ? false : 0; }
     switch (n.type) {
-      case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && readFraction(v)?.value) || toNumber(v); }
+      case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && (readFraction(v) ?? readComplex(v))?.value) || toNumber(v); }
+      case TABLE: return fromFlat(n.shape, placesIn(n.shape).map((at) => { const c = n.inputs[elementName(at)]; return c ? this.element(s, id, at, this.value(s, program, c)) : 0; }));
+      case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": return this.reckoned(s, id, manyOf(n.type)!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case "motion_x": return s.x;
       case "motion_y": return s.y;
@@ -1293,7 +1301,7 @@ export class Vm {
       case "op_ne": return !isEqual(either("A"), either("B"));
       case "op_approx": {
         const a = either("A"), b = either("B");
-        if (typeof a !== "string" && typeof b !== "string") return isApprox(Number(a), Number(b));
+        if (typeof a !== "string" && typeof b !== "string") return isMany(a) || isMany(b) ? isManyApprox(numeric(a), numeric(b)) : isApprox(Number(a), Number(b));
         this.warn(s, id, "order", T.warnNoApprox);
         return false;
       }
@@ -1383,15 +1391,42 @@ export class Vm {
     const given = inputsOf(c, fn).map((name, i) => [T.nthSlot(i + 1), val(name)] as const), x = given.map(([, v]) => readNumber(v) ?? 0);
     if (type === "op_fn3" && fn === "clamp" && x[1]! > x[2]!) this.warn(s, id, "ends", T.warnEnds);
     const odd = wholeOf(type, fn).filter((i) => !Number.isNaN(x[i]) && !Number.isSafeInteger(x[i]));
-    return this.reckon(s, id, run, given, odd.length ? T.warnNeedsWhole(given[odd[0]!]![0]) : undefined);
+    return this.reckon(s, id, run, given, odd.length ? T.warnNeedsWhole(given[odd[0]!]![0]) : undefined, manyOf(type, type === "op_fn1" ? fn : undefined));
   }
   /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
-  private reckon(s: VmSprite, id: string, run: (...x: number[]) => number | string, given: readonly (readonly [string, Value])[], reason: string = T.warnBlockNoResult): Value {
+  private reckon(s: VmSprite, id: string, run: (...x: number[]) => number | string, given: readonly (readonly [string, Value])[], reason: string = T.warnBlockNoResult, many?: ReturnType<typeof manyOf>): Value {
+    if (given.some(([, v]) => isMany(v))) return this.reckoned(s, id, many, given);
     const x = given.map(([slot, v]) => { const n = readNumber(v); if (n === null) this.notNumber(s, id, slot, v); return n ?? 0; });
     if (x.some(Number.isNaN)) return NaN;
     const y = run(...x);
     if (Number.isNaN(y)) this.warn(s, id, "result", reason);
     return y;
+  }
+  /** The same where something is complex or has axes. What cannot be done with it is said, and there is no result; it does not count as 0. */
+  private reckoned(s: VmSprite, id: string, how: ReturnType<typeof manyOf>, given: readonly (readonly [string, Value])[]): Value {
+    let lost = false;
+    const x = given.map(([slot, v]): number | Many => {
+      if (isMany(v) && how && (how.axes || !hasAxes(v))) return v;
+      const n = readNumber(v);
+      if (n === null) { this.notNumber(s, id, slot, v); lost ||= isMany(v); }
+      return n ?? 0;
+    });
+    if (lost) return NaN;
+    try {
+      const y = how!.run(...x);
+      if (hasNaN(y) && !x.some(hasNaN)) this.warn(s, id, "result", T.warnBlockNoResult);
+      return y;
+    } catch (e) {
+      if (!(e instanceof ShapeError)) throw e;
+      this.warn(s, id, "shapes", T.warnShapes(x.map(shapeOf), e.axes));
+      return NaN;
+    }
+  }
+  /** What stands in one place of a table: one number, and nothing else. */
+  private element(s: VmSprite, id: string, at: readonly number[], v: Value): Scalar {
+    const x = isMany(v) && !hasAxes(v) ? v as Scalar : readNumber(v);
+    if (x === null) this.warn(s, id, `element ${at}`, T.warnElement(at.join(", "), hasAxes(v) ? sizeText(shapeOf(v)) : null, short(textOf(v))));
+    return x ?? (isMany(v) ? NaN : 0);
   }
   /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
   private numberIn(s: VmSprite, id: string, n: Node, name: string, v: Value): number {
@@ -1410,6 +1445,7 @@ export class Vm {
   private truth(s: VmSprite, id: string, v: Value): boolean {
     const holds = toBool(v);
     if (typeof v === "string") this.warn(s, id, "condition", T.warnCondition(short(v), holds));
+    else if (isMany(v)) this.warn(s, id, "condition", T.warnManyCondition(short(textOf(v))));
     return holds;
   }
   /** What a menu is set to is not there, or there was nothing to pick. */
@@ -1423,8 +1459,8 @@ export class Vm {
     return false;
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
-    const name = slotName(slot), words = String(got);
-    this.warn(s, blockId, `slot ${slot}`, words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
+    const name = slotName(slot), words = textOf(got);
+    this.warn(s, blockId, `slot ${slot}`, isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;

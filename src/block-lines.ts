@@ -527,6 +527,9 @@ declare class Inside implements Blockly.IDragStrategy {
 const Strategy = Blockly.dragging.BlockDragStrategy as unknown as typeof Inside;
 for (const n of ["getClosestCandidate", "currCandidateIsBetter", "applyConnections"]) if (typeof (Strategy.prototype as unknown as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
 
+/** Told of a value that was pushed out of `from` by the one that was put there. */
+export const dropped = { out: (_pushed: Blockly.Block, _from: Blockly.Block): void => {} };
+
 export class LinesDrag extends Strategy {
   /** The places to the right of something, as they were before the outline got room. */
   private places: Place[] | null = null;
@@ -560,7 +563,7 @@ export class LinesDrag extends Strategy {
     const { local, neighbour, side } = c, pushed = neighbour.targetBlock() as Block | null, on = local.isSuperior() ? local : neighbour;
     const first = (on === local ? neighbour : local).getSourceBlock() as Block, within = side === "right" && (!isNext(on) || inside(on.getSourceBlock() as Block));
     super.applyConnections(c);
-    if (this.block.outputConnection) return;
+    if (this.block.outputConnection) { if (pushed && !pushed.isDeadOrDying() && !pushed.isShadow()) dropped.out(pushed, neighbour.getSourceBlock()); return; }
     if (side) setSameLine(first, side === "right");
     if (within) for (let b: Block | null = first; b; b = nextOf(b)) setSameLine(b, true); // a stack becomes one line
     tidy(this.block);

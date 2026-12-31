@@ -11,7 +11,7 @@
 // savedWith is the version of the app that wrote the file. For people to read; nothing is ever decided by it.
 //
 // What blocks have besides what Blockly writes for any block:
-//   la_number: NUM may also be a fraction as it was typed, "7/7". A la_text typed straight into data_setcell, a comparison, op_choose or an argument of a custom block is
+//   la_number: NUM may also be a fraction as it was typed, "7/7", or a complex number: "i", "-i", "2i", "1+2i". A la_text typed straight into data_setcell, a comparison, op_choose or an argument of a custom block is
 //     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. What is equal and what goes first: values.ts.
 //   game_seed takes A. op_seed reports the next seed, or empty text when using the host stream.
 //   op_sha256state observes a group (from 1) and a round (0 to 64) of the computation in op_sha256.
@@ -42,6 +42,10 @@
 //   op_has (field HOW, "in", "start" or "end"), op_find, op_count, op_replace: looks for the text B in the text A, capitals as they are; op_find gives the place of
 //     the first letter of it, from 1, or 0; op_replace puts C in all those places. op_recase: field HOW, "upper", "lower" or "strip", which takes the spaces off both ends.
 //   op_randomint: a whole number from A to B, both included; both have to be whole. op_randomreal: anything from A to B.
+//   op_table: numbers in places. extraState { shape }: [rows, columns], or [n], one after the other, which is a vector; 1 to 16 each. Its inputs are C and the indices of the place, from 0:
+//     C0_1 is in the first row, second column. Each holds what gives one number, complex or not. A place without an input is 0. That it is folded, or what can be seen of it, is not in the file.
+//   op_matmul, op_dot, op_cross, op_cross2: inputs A and B. The product of matrices; of vectors, with the conjugate of A on the left; the vector product in three dimensions, and in two,
+//     which is one number. op_multiply is element by element. What each of them does is in tensor/, and which other blocks take many numbers in many.ts.
 //   op_approx: inputs A and B; which are close enough is in numeric.ts.
 //   looks_sayuntilclick: until a press on what is said; in the box or on the page, until a press anywhere on the stage. looks_think, looks_thinkfor, looks_thinkuntilclick: the inputs
 //     of looks_say, looks_sayfor and looks_sayuntilclick; it is shown as a thought.
@@ -117,6 +121,9 @@
 //   breaks: [names of inputs] in the extraState of a block with several parameters: each of these starts a new line of the block. The name of an input that is
 //     not there, or has no words in front of it, means nothing. A block that has any, or with such a value in it, has a line of the script to itself.
 //   alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words of whoever made it.
+// The value of a variable is a number, text, true or false; { number: "NaN" }, "Infinity" or "-Infinity"; or { shape, re, im }: many numbers, with how long each axis is and the numbers one
+//   after the other, the last axis fastest. im is there when it is complex, and is as long as re. A complex number has the shape []. Numbers in there that JSON has no way to write are
+//   written as those are.
 // created 2026-12-25 by Claude Code
 import { destinations, hashes, purposes } from "./information.ts";
 import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
@@ -127,12 +134,13 @@ import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
 import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
-import { readFraction } from "./values.ts";
+import { type Complex, type Real, type Tensor, complex, flat, fromFlat, isComplex, shapeOf } from "./tensor/index.ts";
+import { type Value, isMany, readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.49.0";
+export const FORMAT_VERSION = "1.50.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -160,6 +168,20 @@ export const INDEX_BLOCK = "op_index";
 /** What is in it is written as in a textbook; its lines "where x = …" have an input and a field each, called these and the id of the line. */
 export const FORMULA = "op_textbook", WHERE = "WHERE_", WHERE_NAME = "NAME_";
 export const linesOf = (b: BlockState): readonly string[] => (b.extraState as { where?: string[] } | undefined)?.where ?? [];
+/** Numbers in places, each place an input: `elementName` of where it is. */
+export const TABLE = "op_table";
+export const LONGEST_AXIS = 16;
+export const elementName = (at: readonly number[]): string => `C${at.join("_")}`;
+export const shapeOfTable = (b: BlockState): readonly number[] => (b.extraState as { shape: number[] }).shape;
+/** Every place there is, the last axis fastest. */
+export const placesIn = (shape: readonly number[]): number[][] => shape.reduce<number[][]>((all, n) => all.flatMap((at) => Array.from({ length: n }, (_, i) => [...at, i])), [[]]);
+/** What is wrong with one, if anything is. */
+function wrongTable(b: BlockState): string | null {
+  const shape = isObj(b.extraState) ? b.extraState.shape : undefined;
+  if (!(Array.isArray(shape) && (shape.length === 1 || shape.length === 2) && shape.every((n) => Number.isInteger(n) && n >= 1 && n <= LONGEST_AXIS))) return `shape is not one or two whole numbers from 1 to ${LONGEST_AXIS}`;
+  const places = new Set(placesIn(shape as number[]).map(elementName)), odd = Object.keys(b.inputs ?? {}).find((k) => !places.has(k));
+  return odd ? `inputs have one that is no place in it: ${odd}` : null;
+}
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export const indexOf = (b: BlockState): string | undefined => (b.extraState as { index?: string } | undefined)?.index;
 /** The number of one that has no name. */
@@ -233,7 +255,7 @@ export function reorder<S extends { id: string }>(list: S[], order: readonly str
 export interface Variable {
   id: string;
   name: string;
-  value: number | string | boolean;
+  value: Value;
   shown: boolean;
   /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
   spriteId: string | null;
@@ -356,6 +378,19 @@ export function* walkBlocks(blocks: BlockState[]): Generator<BlockState> {
 }
 
 const colourOf = (v: unknown, at: string): string => (typeof v === "string" && /^#[0-9a-f]{6}$/.test(v) ? v : fail(`${at} is not a colour`));
+/** Numbers that JSON cannot write are { number: "NaN" } and the like. */
+const anyNumber = (v: unknown): unknown => (isObj(v) && ["Infinity", "-Infinity", "NaN"].includes(String(v.number)) ? Number(v.number) : v);
+function readValue(v: unknown, at: string): Value {
+  if (isObj(v) && "shape" in v) {
+    const part = (list: unknown): number[] => arr(list, `${at} value`).map((x) => { const n = anyNumber(x); return typeof n === "number" ? n : fail(`${at} has something among its numbers that is none`); });
+    const { shape } = v, re = part(v.re), im = v.im === undefined ? null : part(v.im);
+    if (!(Array.isArray(shape) && shape.every((n) => Number.isSafeInteger(n) && n >= 0) && (shape.length || im))) return fail(`${at} has a value with a shape that is none`);
+    if (re.length !== shape.reduce((n: number, d: number) => n * d, 1) || (im && im.length !== re.length)) return fail(`${at} has not as many numbers as its shape says`);
+    return im && !shape.length ? complex(re[0]!, im[0]!) : im ? complex(fromFlat(shape, re) as Real, fromFlat(shape, im) as Real) : fromFlat(shape, re) as Tensor;
+  }
+  const value = anyNumber(v);
+  return typeof value === "number" || typeof value === "string" || typeof value === "boolean" ? value : fail(`${at} has no value`);
+}
 /** Read a project strictly: anything this version cannot read is an error with a reason, nothing is patched up. */
 /** `knownBlocks`: the types a script may have in it; null: they are not looked up. */
 export function parseProject(text: string, knownBlocks: ReadonlySet<string> | null): Project {
@@ -410,8 +445,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   const variables = arr(raw.variables, "variables").map((v, i): Variable => {
     const at = `variable ${i + 1}`;
     if (!isObj(v)) return fail(`${at} is broken`);
-    const value = isObj(v.value) && ["Infinity", "-Infinity", "NaN"].includes(String(v.value.number)) ? Number(v.value.number) : v.value;
-    if (typeof value !== "number" && typeof value !== "string" && typeof value !== "boolean") return fail(`${at} has no value`);
+    const value = readValue(v.value, at);
     if (v.atBirth !== undefined && v.atBirth !== true) fail(`${at} atBirth is not true`);
     if (v.constant !== undefined) {
       if (v.constant !== true) fail(`${at} constant is not true`);
@@ -465,6 +499,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         if (not) fail(`${at} has a ${b.type} ${String(b.fields?.FN)} with an input it does not take: ${not}`);
       }
       if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
+      if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
@@ -574,8 +609,15 @@ export function isNewerMinor(formatVersion: string): boolean {
   return Number(formatVersion.split(".")[1]) > Number(FORMAT_VERSION.split(".")[1]);
 }
 
-/** JSON has no Infinity or NaN: a variable that is one is written as { number: "NaN" }. */
+const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: String(n) });
+/** See the end of what is said about the format, at the top. */
+function writeValue(v: Value): unknown {
+  if (typeof v === "number") return writeNumber(v);
+  if (!isMany(v)) return v;
+  const all = flat(v), im = isComplex(v) ? { im: all.map((x) => writeNumber((x as Complex<number>).im)) } : {};
+  return { shape: shapeOf(v), re: all.map((x) => writeNumber(typeof x === "number" ? x : x.re)), ...im };
+}
 export function writeProject(p: Project): string {
-  const variables = p.variables.map((v) => (typeof v.value === "number" && !Number.isFinite(v.value) ? { ...v, value: { number: String(v.value) } } : v));
+  const variables = p.variables.map((v) => ({ ...v, value: writeValue(v.value) }));
   return JSON.stringify({ ...p, format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: APP_VERSION, variables });
 }

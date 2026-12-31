@@ -15,6 +15,7 @@ import { load as loadPicture } from "./pictures.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable, nameOf } from "./project.ts";
 import { type Eye, fromMiddle, inWorld, onPage } from "./stage-eye.ts";
 import { LANGUAGE } from "./strings.ts";
+import { revived } from "./tensor/index.ts";
 import type { Value } from "./values.ts";
 import type { Voice } from "./vm.ts";
 
@@ -67,7 +68,7 @@ export interface Runtime {
   /** After names, lists or variables of the project have changed. */
   tellParts: () => void;
   /** What this reporter block says right now. */
-  report: (block: BlockState) => Promise<string>;
+  report: (block: BlockState) => Promise<Value>;
   /** The size of the canvas on the page may have changed. */
   resize: () => void;
   /** Where in the world that place on the page is; null: it is not on the stage. */
@@ -120,7 +121,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   wakeOnPress();
 
   // ---- what the game says ----
-  const voices = new Map<number, Voice>(), asked = new Map<number, (says: string) => void>();
+  const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value) => void>();
   let questions = 0;
   /** Of the game that is here. What the one before had to say is over. */
   const ours = <A extends unknown[]>(run: ((...given: A) => void) | undefined) => (...given: A): void => { if (heard >= came) run?.(...given); };
@@ -128,10 +129,10 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     heard(n) { heard = n; },
     frame: ours((to, { list, rows }, ran) => {
       round.ran ||= ran;
-      if (list === showing.reads.list) round.rows.push(...rows);
+      if (list === showing.reads.list) round.rows.push(...rows.map((r) => r.map(revived)));
       if (heard < orders) return;
       round.told = true;
-      Object.assign(now, to);
+      Object.assign(now, { ...to, own: to.own && new Map([...to.own].map(([id, v]) => [id, revived(v)])) });
       const { project, variables } = game, sprites = new Map(project.sprites.map((s) => [s.id, s]));
       for (const { goesWith, ...pose } of to.sprites) {
         const s = sprites.get(pose.id);
@@ -139,11 +140,11 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
         Object.assign(s, pose);
         if (goesWith === "screen") s.goesWith = goesWith; else delete s.goesWith;
       }
-      for (const { id, value, shown } of to.variables) { const v = variables.get(id); if (v) { v.value = value; v.shown = shown; } }
+      for (const { id, value, shown } of to.variables) { const v = variables.get(id); if (v) { v.value = revived(value); v.shown = shown; } }
       project.messagesShown = to.messagesShown;
     }),
     wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
-    reported(n, says) { asked.get(n)?.(says); asked.delete(n); },
+    reported(n, value) { asked.get(n)?.(revived(value)); asked.delete(n); },
     play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop, () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
     tune(n, tone) { voices.get(n)?.set(tone); },
     hush(n) { voices.get(n)?.stop(); voices.delete(n); },

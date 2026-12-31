@@ -5,20 +5,20 @@
 // Works on what Blockly has measured (block-look.ts asks for it); knows types of blocks and nothing about what they do.
 // created 2026-12-30 by Claude Code
 import * as Blockly from "blockly/core";
+import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, row } from "./boxes.ts";
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SIGN, SMALL, SUM, WORD } from "./formula-rules.ts";
-import { FORMULA } from "./project.ts";
+import { FORMULA, TABLE } from "./project.ts";
+import { PRINT, type Table, gridOf } from "./table-look.ts";
 
-type Info = Blockly.blockRendering.RenderInfo;
-type Input = Blockly.blockRendering.InlineInput;
-type Word = Blockly.blockRendering.Field;
 const Types = Blockly.blockRendering.Types;
 
 // ---- brackets --------------------------------------------------
 function bracketed(b: Blockly.Block, parent: Blockly.Block, input: string): boolean {
-  if (parent.type === FORMULA || b.type === FORMULA) return false;
-  const number = b.type === "la_number" ? String(b.getFieldValue("NUM")) : null, signed = number !== null && /^[-−]/.test(number), leaf = !b.inputList.some((i) => i.connection);
-  const holds = number !== null ? (signed ? 2 : number.includes("/") ? 5 : 9) : leaf ? 9 : HOLDS[b.type] ?? 4;
+  if (parent.type === FORMULA || parent.type === TABLE || b.type === FORMULA) return false;
+  const number = b.type === "la_number" ? String(b.getFieldValue("NUM")) : null, signed = number !== null && /^[-−]|[^e][-+]/i.test(number), leaf = !b.inputList.some((i) => i.connection);
+  const holds = number !== null ? (signed ? 2 : /[/i]/.test(number) && number !== "i" ? 5 : 9) : leaf ? 9 : HOLDS[b.type] ?? 4;
   const asks = WRITTEN[parent.type] || ASKS[parent.type] ? ASKS[parent.type]?.[input] ?? 0 : 5; // words around it: anything but the plainest is put in brackets
+  if (b.type === parent.type && b.type === "op_matmul") return false; // which of two goes first makes no difference
   return holds < asks || holds === 2 && (signed || b.type === "op_negate") && input === "B" && (parent.type === "op_add" || parent.type === "op_subtract"); // no two signs in a row
 }
 
@@ -68,7 +68,7 @@ function fit(f: Blockly.Field, small: boolean): Blockly.utils.Size | null {
   const root = f.getSvgRoot(), text = root?.querySelector<SVGTextElement>(":scope > text");
   if (root?.querySelector(":scope > .la-icon") && !text) return (f as unknown as { size_: Blockly.utils.Size }).size_ = new Blockly.utils.Size(0, LINE[small ? 1 : 0]); // nothing but a picture, and there are none in print
   if (!root || !text) return null;
-  const said = (text.textContent ?? "").replace(/^-(?=$|[\d.])/, "−"), h = LINE[small ? 1 : 0], slanted = root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
+  const said = (text.textContent ?? "").replace(/(^|[^e])-(?=$|[\d.i])/gi, "$1−"), h = LINE[small ? 1 : 0], slanted = root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
   if (text.textContent !== said) (text.lastChild ?? text).nodeValue = said;
   root.classList.toggle("la-script", small);
   root.classList.toggle("la-slanted", slanted);
@@ -94,26 +94,6 @@ export function dress(b: Blockly.BlockSvg): void {
   }
 }
 
-/** What is drawn on a block besides its words and sockets. */
-export interface Signs {
-  lines: string;
-  letters: { text: string; x: number; y: number; small: boolean }[];
-  /** Words that are not shown, because the signs say it. */
-  silent: Set<Blockly.Field>;
-  /** The word that opens the list of what can stand here instead: the sign does it, so wide and high about the axis. */
-  arrow: { field: Blockly.Field; w: number; up: number; down: number; front: boolean } | null;
-}
-
-/** From its axis up and down; `put` says where its left end and its axis are. */
-interface Box { w: number; up: number; down: number; put: (x: number, axis: number) => void }
-const axes = new WeakMap<Blockly.Block, number>();
-/** Between two things that are not fields; the ends of a block are part of what is in it. */
-const GAP = 0;
-
-const row = (...all: Box[]): Box => ({
-  w: all.reduce((w, b) => w + b.w, GAP * (all.length - 1)), up: Math.max(...all.map((b) => b.up)), down: Math.max(...all.map((b) => b.down)),
-  put: (x, axis) => { for (const b of all) { b.put(x, axis); x += b.w + GAP; } },
-});
 /** Its axis is so much below that of the whole. */
 const lowered = (b: Box, by: number): Box => ({ w: b.w, up: Math.max(0, b.up - by), down: Math.max(0, b.down + by), put: (x, axis) => b.put(x, axis + by) });
 
@@ -154,13 +134,12 @@ class Parts {
   sign(w: number, up: number, down: number, d: string): Box { return { w, up, down, put: (x, axis) => this.line(`M ${x} ${axis} ${d}`) }; }
   value(name: string): Blockly.Block | null { return this.inputs.get(name)!.connectedBlock; }
   text(text: string, small = this.small): Box { const h = LINE[small ? 1 : 0] / 2; return { w: wide(text, small) + PAD, up: h, down: h, put: (x, axis) => { this.signs.letters.push({ text, x: x + PAD / 2, y: axis, small }); } }; }
+  /** Its rows and columns, each empty place saying what it counts as. */
+  table(b: Table, info: Info): Box { return gridOf(b, info.inputRows.flatMap((r) => r.elements), this.signs, this.small ? { ...PRINT, h: LINE[1], column: 7 } : PRINT, boxOf); }
   letter(name: string): string { return this.words.get(name)!.field.getText(); }
 }
-function boxOf(e: Input | Word): Box {
-  const child = Types.isInlineInput(e) ? (e as Input).connectedBlock : null, up = (child && axes.get(child)) ?? e.height / 2;
-  return { w: e.width, up, down: e.height - up, put: (x, axis) => { e.xPos = x; e.centerline = axis - up + e.height / 2; } };
-}
-
+/** With room on both sides of it. */
+const spaced = (b: Box): Box => ({ ...b, w: b.w + 8, put: (x, axis) => b.put(x + 4, axis) });
 /** One over the other, with a line between them. */
 function over(p: Parts, top: Box, bottom: Box): Box {
   const w = Math.max(top.w, bottom.w) + 4, off = 1, line = p.known({ w, up: 7, down: 7, put: (x, axis) => p.line(`M ${x} ${axis} h ${w}`) });
@@ -202,6 +181,12 @@ function upAndDown(sign: Box, top: Box, bottom: Box): Box {
 }
 const series = (sign: string, w: number) => (p: Parts): Box => row(limits(p.known(p.sign(w, 17, 17, sign)), p.in("TO"), row(p.word("INDEX"), p.text("=", true), p.in("FROM"))), p.in("EACH"));
 
+/** Whether one can see that this is no single number. What is in a variable one cannot. */
+function many(b: Blockly.Block | null): boolean {
+  if (!b) return false;
+  if (b.type === TABLE || b.type === "op_matmul" || b.type === "op_cross") return true;
+  return /^op_(add|subtract|multiply|divide|negate)$/.test(b.type) && b.getChildren(false).some(many);
+}
 /** Whether a product can go without a sign here: what is at this end of a value does not run into what stands next to it. Two numbers do, a name of several letters does. */
 function clear(b: Blockly.Block | null, end: "left" | "right"): boolean {
   if (!b) return false;
@@ -222,12 +207,17 @@ function clear(b: Blockly.Block | null, end: "left" | "right"): boolean {
 
 const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_divide: (p) => over(p, p.in("A"), p.in("B")),
-  op_multiply: (p) => row(p.in("A"), p.known(clear(p.value("A"), "right") && clear(p.value("B"), "left") ? p.sign(-3, 13, 13, "") : p.text("·"), 5), p.in("B")),
+  op_multiply: (p) => row(p.in("A"), p.known(many(p.value("A")) || many(p.value("B")) ? spaced(p.text(".∗")) : clear(p.value("A"), "right") && clear(p.value("B"), "left") ? p.sign(-3, 13, 13, "") : p.text("·"), 5), p.in("B")),
   // under the raised one is a corner that is the power's own: there it is taken hold of
   op_power: (p) => { const base = p.in("A"), exponent = p.in("B"); return row(base, closer(lowered(exponent, -(Math.max(1, base.up - 13) + exponent.down)), 5)); },
   op_sqrt: (p) => root(p, p.in("A"), null),
   op_root: (p) => root(p, p.in("A"), p.in("B")),
   op_abs: (p) => between(p, p.in("A"), false, false),
+  // * and .* as in Julia: the one is of matrices, the other place by place
+  op_matmul: (p) => row(p.in("A"), p.known(spaced(p.text("∗")), 3), p.in("B")),
+  op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, p.sign(10, up, down, end(1))); },
+  op_cross: (p) => row(p.in("A"), p.known(spaced(p.text("×")), 3), p.in("B")),
+  op_cross2: (p) => row(p.in("A"), p.known(spaced(row(p.text("×"), lowered(p.text("2", true), 8))), 3), p.in("B")),
   op_floor: (p) => between(p, p.in("A"), true, false),
   op_ceil: (p) => between(p, p.in("A"), false, true),
   op_log: (p) => { const base = p.in("A"); return row(p.known(p.text("log")), closer(lowered(base, base.up - 1), 2), p.in("B")); },
@@ -239,18 +229,6 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
 function brackets(p: Parts, b: Box): Box {
   const w = b.w + 14, bend = 5, side = (x: number, axis: number, to: number): string => `M ${x} ${axis - b.up + 2} q ${to * bend * 1.6} ${(b.up + b.down - 4) / 2} 0 ${b.up + b.down - 4}`;
   return { w, up: b.up, down: b.down, put: (x, axis) => { b.put(x + 7, axis); p.line(side(x + 6, axis, -1)); p.line(side(x + w - 6, axis, 1)); } };
-}
-
-/** Its height is this now, and its first line has its axis there. */
-function finish(info: Info, height: number, axis: number): void {
-  const out = info.outputConnection!, side = (info as Blockly.zelos.RenderInfo).rightSide;
-  info.height = height;
-  info.bottomRow.baseline = height;
-  info.bottomRow.yPos = height - info.bottomRow.height;
-  out.height = height;
-  out.connectionOffsetY = height / 2;
-  if (side) { side.height = height; side.centerline = height / 2; }
-  axes.set((info as unknown as { block_: Blockly.BlockSvg }).block_, axis);
 }
 
 /** What stands on a formula stands close: between two things, around the sign of a name and its value, in front of the comma before a name. */
@@ -276,7 +254,7 @@ function narrow(info: Info): void {
 export function typeset(info: Info, b: Blockly.BlockSvg): Signs | null {
   const at = placeOf(b);
   if (b.type !== FORMULA && info.outputConnection && info.inputRows.length === 1 && !b.statementInputCount) {
-    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product"), plain = (WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : plain, edge = info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0, up = box.up + edge, down = box.down + edge, w = Math.max(LEAST, box.w + 2 * edge);
+    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product"), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : plain, edge = info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0, up = box.up + edge, down = box.down + edge, w = Math.max(LEAST, box.w + 2 * edge);
     box.put((w - box.w) / 2, up);
     info.width = info.widthWithChildren = w;
     for (const r of [info.topRow, info.bottomRow]) { r.xPos = info.startX; r.width = r.widthWithConnectedBlocks = w - 2 * info.startX; }

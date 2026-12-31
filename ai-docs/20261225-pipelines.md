@@ -36,6 +36,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拖、改、删积木，撤销 | Blockly 事件 → `editor.report()`（拖着的时候等放手）→ 整份脚本换进 `project` 和 vm → 半秒后自动存 |
 | 打字找积木 | Tab、按着 Shift 点空地、空地上的右键菜单（手指是长按） → `block-finder.ts`：现读积木栏里的每一块（文字、槽、菜单里的每一项），`block-match.ts` 排先后（字面对得上的在前，拼音在后；拼音 = `pinyin.ts` 加一张「字 → 读音」的表，全拼、首字母、最后一个字没打完都行，多音字几个读音都认）→ 选中的那块由 Blockly 的 `Dragger` 从积木栏复制一份，挂在鼠标上，再按一下放下；从列表里直接拖出来也行。右键或 Esc 扔掉。挂着的时候 `ws.isDragging()` 算在拖。没有鼠标就放在小窗的位置。积木栏里有的就搜得到，英文名和别名写在 `block-defs.ts` 的 `src/words/` 里的 `also`，逗号隔开 |
 | 换成同组的另一块 | 点块上的字（`swap-field.ts SwapField`，不存盘；一块里本来就有函数菜单的，用那个菜单）→ `swapTo()`：`swap-groups.ts carryOver()` 按含义对槽 → 没处去的积木 `setAside()` 放旁边 → 存下来、拆掉、用同一个 id 造新的一块 → 接回外面和后面，接不上的放旁边。整个算一步撤销。在积木栏里点，只换那一组露哪一块（`palette.ts front()`） |
+| 填一张数表 | 点空格子打字 → `table-blocks.ts` 当场造一块数字接进那一格，Tab 走到下一格。粘贴制表符隔开的文字、从已有的数上往外铺，都走同一个铺开：从那一格起往右往下填，已有的表达式放到旁边，一步撤销。拖格子里的积木 = 移动；要复制，用 ⧉ 或者按着 Alt 拖（`table-copy.ts`），手里挂着副本可以连着放。右键改行数列数、折起。折起不存。随格子数涨，最多 16 × 16 |
+| 看一组数算出来是多少 | 双击数表、乘法或变量，或者点变量板上带轴的值 → `app.ts` 看到值带轴 → `value-panel.ts showValue()` 开面板：看值、找回写它的积木（`editor.ts written()`、`showWritten()`）、取一份值变成新的数表。脚本改了，`lookAgain()` 重对一遍，值不重算，只标出这块积木后来改过。随格子数涨 |
 | 炸开一块科学积木 | 右键（手指长按）→ `explode.ts open()`：存下来 → `definitions.ts explode()` 把 `DEFINITIONS` 里那一条式子读成积木，槽里的东西挪到公式的 `WHERE_`，本来就是名字的直接用那个名字，在公式里又没有新名字时不套公式 → 拆掉原来那块，接回原处，一步撤销。只随这一块里的积木数涨 |
 | 移动画布 | 滚轮、手指在空地上拖（Blockly 自带）；按住鼠标中键拖，压在积木上也一样（`pan.ts`）。手里挂着积木时中键不动作 |
 | 复制一块积木 | 右键「复制」、Ctrl+D、Ctrl+C：连下面的一起（`selection.ts`，照 Scratch）。右键和 Ctrl+D 复制的由 `carry.ts` 挂在鼠标上，再按一下放下，和打字找到的积木走同一条；手指点的放在旁边。按着 Ctrl 拖 = 只拿走这一块，Blockly 自带 |
@@ -143,7 +145,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **公式**（`op_textbook`）：一个槽 `BODY`，值就是里面那块的值。后面可以有几条「x = …」，每条的 id 按次序存在 `extraState.where`，名字是字段 `NAME_` 加 id，值是输入 `WHERE_` 加 id。点最后的按钮加一条，走 `formula-blocks.ts change()`。平时都在一行，拖三个点换行，走「参数断行」那一条，存在 `extraState.breaks`；拖到积木栏上松手，`param-drag.ts` 叫积木自己的 `lose()`，那一条连值一起删，是一步撤销。名字那片是哑变量，拖出来的也是 `op_index`，和求和走同一条（`dummies.ts`、`sum-blocks.ts TileDrag`）；`freshCopy()` 给每一条换新 id，`breaks` 里的名字一起换。执行：`vm.ts` 按次序每条算一次，放进 `counting`，再算 `BODY`，出来就拿掉。
 
-**公式里的画法**：`block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts onPaper()` 说在公式里 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
+**公式里的画法**：`block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts onPaper()` 说在公式里 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。数表照 `table-look.ts` 画成方括号围着的格子；矩阵乘写 ∗，有一边看得出是数表的逐项乘写 .∗，照 Julia。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
 
 **自制积木**（规则在 `procedures.ts`，编辑器那一侧在 `procedure-blocks.ts`）：正本只有定义那块积木的 `extraState`：`{ id, parts, warp }`，`parts` 是文字和参数排成的一行。调用只存定义的 id，槽叫 `ARG_` 加参数的 id；参数片只存参数的 id。名字、样子都现查，所以改定义只有一步撤销，调用和参数片跟着回去。`shapes` 记着见过的每个定义长什么样，好在调用比定义先装进来时也有槽；定义不在这个角色里的调用画成灰的。从定义上拖参数和求和拖下标是同一份 `drag-piece.ts`。所有复制都经过 `sum-blocks.ts freshCopy()`：复制的定义换新 id，一起复制的调用和参数片跟着换。
 

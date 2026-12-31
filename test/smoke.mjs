@@ -1617,6 +1617,98 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
+  // ---- tables of numbers: put together by hand, multiplied, given to a variable, looked at, taken; saved and opened, and all of it once more ----
+  both("table", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";
+    const WS = ".blocklySvg > .blocklyWorkspace", p = newProject(), [lilina] = p.sprites, on = (css) => page.locator(`${WS} ${css}`);
+    p.variables = [["k", 5], ["M", 0]].map(([id, value]) => ({ id, name: id, value, shown: false, spriteId: lilina.id }));
+    lilina.scripts.blocks = [{ id: "B", type: "data_board", x: 20, y: 20, fields: { TITLE: "数表" }, extraState: { cells: ["k", "M"] } }];
+    const load = async (q) => { await openText(typeof q === "string" ? q : writeProject(q)); if (await page.locator("dialog[open] .btn.danger").count()) { await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700); } };
+    const now = async () => { await page.waitForTimeout(700); return saved(); }, blocks = async () => (await now()).sprites[0].scripts.blocks;
+    const middle = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const type = async (text, key = "Enter") => { if (touch) { await page.locator("dialog[open] input").fill(text); await tap(page.locator("dialog[open] .btn.main")); } else { await page.waitForSelector(".blocklyHtmlInput"); await page.keyboard.press("Control+a"); await page.keyboard.press("Delete"); await page.keyboard.type(text); await page.keyboard.press(key); } await page.waitForTimeout(300); };
+    /** What is written, short: a number as it is, a table as its size and what is in its places, anything else as its name and what is in it. */
+    const brief = (b) => { const of = Object.entries(b.inputs ?? {}).map(([k, i]) => [k, brief(i.block ?? i.shadow)]); return b.type === "op_table" ? { size: b.extraState.shape.join(), ...Object.fromEntries(of) } : b.type === "la_number" ? b.fields.NUM : b.type === "data_get" ? b.fields.VAR.id : [b.type, ...of.map(([, v]) => v)]; };
+    const all = async () => (await blocks()).filter((b) => b.type !== "data_board").map(brief), known = new Set(["B"]), newest = async () => { const l = (await blocks()).map((b) => b.id), id = l.find((q) => !known.has(q)); for (const q of l) known.add(q); return id; }; // the file has them in another order
+    const one = async (id) => brief((await blocks()).find((b) => b.id === id));
+    const table = (id) => on(`[data-id="${id}"]`);
+    /** The middle of a place, by its number from the top left; empty or not. */
+    const place = async (id, r, c, columns = 2) => { const g = await page.evaluate(([w, q]) => { const b = document.querySelector(`${w} [data-id="${q}"]`); const of = [...b.querySelectorAll(":scope > .la-blank:not(.la-silent), :scope > .blocklyDraggable")].map((e) => (e.matches(".la-blank") ? e : e.querySelector(":scope > .blocklyPath")).getBoundingClientRect()).map((e) => ({ x: e.x + e.width / 2, y: e.y + e.height / 2 })); return of.sort((a, z) => (Math.abs(a.y - z.y) > 12 ? a.y - z.y : a.x - z.x)); }, [WS, id]); return g[r * columns + c]; };
+    const fill = async (id, at, text) => { await hand.press(await place(id, ...at)); await page.waitForTimeout(250); await type(text); };
+    const name = (id) => middle(on(".data_board .la-cell").filter({ hasText: id }));
+    const twice = async (id) => { const r = await table(id).locator("> .blocklyPath").first().boundingBox(); await hand.twice({ x: r.x + 5, y: r.y + r.height - 9 }); await page.waitForTimeout(500); };
+    const panel = page.locator(".value-panel"), result = () => panel.locator(".value-place").allTextContents(), press = (text) => tap(panel.locator(".btn", { hasText: text }));
+    const chosen = () => page.evaluate((w) => document.querySelector(`${w} .blocklySelected`)?.getAttribute("data-id"), WS);
+
+    /** The palette does not keep them in order in the page. */
+    const fresh = async (size, spot) => { await u.category("高等数学"); await take("高等数学", "op_table", spot, await page.locator(".blocklyFlyout .op_table").evaluateAll((l, q) => l.findIndex((e) => e.textContent.replace(/\u00a0/g, " ").includes(q)), size)); return newest(); };
+
+    // from nothing: a sum, a variable, a number, and a place left empty
+    await load(p);
+    const A = await fresh("2 × 2", { x: 560, y: 330 });
+    await take("运算", "op_add", { x: 300, y: 140 });
+    for (const [i, text] of ["1", "2"].entries()) { await hand.press(await middle(on(".op_add > .la_number").nth(i))); await page.waitForTimeout(250); await type(text); }
+    { const g = await u.grip("op_add", WS); await hand.drag({ x: g.x, y: g.bottom - 5 }, await place(A, 0, 0)); }
+    await hand.drag(await name("k"), await place(A, 0, 1)); await fill(A, [1, 1], "4");
+    const first = { size: "2,2", C0_0: ["op_add", 1, 2], C0_1: "k", C1_1: 4 };
+    assert.deepEqual(await all(), [first]); await page.screenshot({ path: `tmp/table-made-${how}.png` });
+    await fill(A, [1, 0], "x"); assert.deepEqual(await all(), [first], "what is no number is not put in, and it is said");
+    await fill(A, [1, 1], ""); assert.equal((await all())[0].C1_1, undefined, "emptied, a place is empty"); await tap(page.locator("#undo")); assert.deepEqual(await all(), [first]);
+    await tap(page.locator("#redo")); await tap(page.locator("#undo")); assert.deepEqual(await all(), [first], "and done again and taken back");
+
+    // Y, one complex number after the other; as often as one likes a copy of it, into a formula and over a corner of a larger one
+    const Y = await fresh("2 × 2", { x: 720, y: 140 });
+    await fill(Y, [0, 1], "-i"); await fill(Y, [1, 0], "i"); const y = { size: "2,2", C0_1: "-i", C1_0: "i" };
+    const L = await fresh("4 × 4", { x: 300, y: 620 }); assert.equal((await one(L)).size, "4,4");
+    const chooseY = async () => { const r = await table(Y).locator("> .blocklyPath").first().boundingBox(); await hand.press({ x: r.x + 5, y: r.y + r.height - 9 }); await page.waitForTimeout(400); };
+    /** What is dragged off by the sign is a copy; its first place goes to `to`. */
+    const copy = async (id, to) => { const sign = await middle(on(".la-copy")), own = await place(id, 0, 0); await hand.drag(sign, { x: to.x + sign.x - own.x, y: to.y + sign.y - own.y }); await page.waitForTimeout(200); };
+    await chooseY(); await copy(Y, await place(L, 2, 2, 4)); await copy(Y, await place(L, 0, 0, 4));
+    assert.deepEqual(await one(L), { size: "4,4", C0_1: "-i", C1_0: "i", C2_3: "-i", C3_2: "i" }); assert.equal(await chosen(), Y, "what is copied stays chosen");
+    assert.deepEqual(await one(Y), y); assert.equal((await all()).length, 3, "no copy is left lying about");
+    await take("算术", "op_textbook", { x: 300, y: 330 }); const F = await newest();
+    { const r = await on(".op_divide > .la-swap .la-more > .la-hit").boundingBox(); await hand.drag({ x: r.x + 3, y: r.y + r.height / 2 }, { x: 100, y: 600 }); } // thrown away
+    await take("高等数学", "op_matmul", await (async () => { const r = await on(".op_textbook > .la_number").boundingBox(); return { x: r.x, y: r.y }; })());
+    assert.deepEqual((await all()).find((b) => b[0] === "op_textbook"), ["op_textbook", ["op_matmul"]]);
+    const holes = async () => (await page.locator(`${WS} .op_matmul > .blocklyOutlinePath`).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }))).filter((q) => Number.isFinite(q.x));
+    for (let i = 0; i < 2; i++) { await chooseY(); const to = (await holes())[0], sign = await middle(on(".la-copy")), r = await table(Y).locator("> .blocklyPath").first().boundingBox(); await hand.drag(sign, { x: to.x + sign.x - r.x - 4, y: to.y + sign.y - (r.y + r.height / 2) }); }
+    assert.deepEqual((await all()).find((b) => b[0] === "op_textbook"), ["op_textbook", ["op_matmul", y, y]]); assert.ok((await on(".op_matmul > .la-signs").textContent()).includes("∗"), "as matrices");
+    await twice(F); assert.deepEqual(await result(), ["1", "0", "0", "1"]); await page.screenshot({ path: `tmp/table-formula-${how}.png` });
+    await tap(panel.locator(".value-place").nth(3)); assert.match(await panel.locator(".value-said").textContent(), /\[1, 1\] = 1/); await press("关闭");
+
+    // given to a variable: its name is one and the same thing, a copy is another
+    await take("变量", "data_setcell", { x: 660, y: 460 }); const S = await newest();
+    { const r = await on(".data_setcell > g > text").filter({ hasText: "将" }).boundingBox(); await hand.drag(await name("M"), { x: r.x + r.width + 22, y: r.y + 8 }); }
+    { const r = await table(A).locator("> .blocklyPath").first().boundingBox(), to = await middle(on(".data_setcell > .la_text")); await hand.drag({ x: r.x + 5, y: r.y + r.height - 9 }, { x: to.x, y: to.y + r.height / 2 - 9 }); }
+    assert.deepEqual((await all()).find((b) => b[0] === "data_setcell"), ["data_setcell", "M", first]);
+    const run = async () => { const r = await table(S).locator("> .blocklyPath").first().boundingBox(); await hand.twice({ x: r.x + 6, y: r.y + 22 }); await page.waitForTimeout(500); };
+    await run(); const value = on(".data_board > .la-value").nth(1), shown = async () => (await value.textContent()).replace(/\u00a0/g, " ").trim(); assert.equal(await shown(), "[[3, 5], [0, 4]]");
+
+    // what is in it, the block it was written with, and the values by themselves
+    await tap(value); assert.deepEqual(await result(), ["3", "5", "0", "4"]);
+    await press("看原稿"); assert.equal(await chosen(), (await blocks()).find((b) => b.id === S).inputs.VALUE.block.inputs.C0_0.block.id, "the sum, and not the 3"); await page.screenshot({ path: `tmp/table-source-${how}.png` });
+    await press("取一份值"); const own = await newest(), taken = { size: "2,2", C0_0: 3, C0_1: 5, C1_0: 0, C1_1: 4 }; assert.deepEqual(await one(own), taken);
+    await press("关闭"); await fill(own, [0, 0], "9"); assert.deepEqual(await one(own), { ...taken, C0_0: 9 });
+    assert.equal(await shown(), "[[3, 5], [0, 4]]"); assert.deepEqual((await all()).find((b) => b[0] === "data_setcell"), ["data_setcell", "M", first], "neither the variable nor what was written hears of it");
+    await tap(page.locator("#undo")); assert.deepEqual(await one(own), taken);
+
+    // what is in a place goes from one table to another, and is no longer where it was; undone in one step
+    await hand.drag(await place(own, 0, 1), await place(L, 1, 1, 4)); assert.deepEqual([(await one(own)).C0_1, (await one(L)).C1_1], [undefined, 5]);
+    await tap(page.locator("#undo")); assert.deepEqual([(await one(own)).C0_1, (await one(L)).C1_1], [5, undefined]);
+    // folded, it says how large it is and how much is in it; it is written as before
+    const before = await all(); await tap(table(L).locator("> .la-fold")); await page.waitForTimeout(300); assert.match(await table(L).locator("> .la-press").first().textContent(), /4\s×\s4.*4/); assert.equal(await table(L).locator("> .la_number:visible").count(), 0); assert.deepEqual(await all(), before);
+    await tap(page.locator("#undo")); await page.waitForTimeout(400); await tap(page.locator("#redo")); await page.waitForTimeout(400); assert.deepEqual(u.errors, []);
+
+    // saved and opened: the same, and it does the same
+    const file = await now(); await writeFile(new URL(`../tmp/table-${how}.json`, import.meta.url), JSON.stringify(file, null, 2));
+    await load(JSON.stringify(file)); assert.deepEqual(await all(), file.sprites[0].scripts.blocks.filter((b) => b.type !== "data_board").map(brief));
+    assert.equal(await shown(), "[[3, 5], [0, 4]]", "a table in a variable is in the file");
+    await page.screenshot({ path: `tmp/table-again-${how}.png` });
+    const f = (await blocks()).find((b) => b.type === "op_textbook").id; await twice(f); assert.deepEqual(await result(), ["1", "0", "0", "1"]);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
   // ---- a block of the sciences taken apart: its formula in its place, what was in it after it ----
   both("explode", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch), { page, hand, saved, tap } = u, name = touch ? "touch" : "mouse", on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`);

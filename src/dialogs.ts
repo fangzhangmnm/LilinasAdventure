@@ -1,5 +1,6 @@
 // In-page dialogs, notices and bars. No system alert / confirm / prompt anywhere.
 // created 2026-12-25 by Claude Code
+import { readComplex } from "./values.ts";
 import { T } from "./strings.ts";
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] {
@@ -43,8 +44,8 @@ export function choose<V>(title: string, text: string | HTMLElement[], choices: 
 
 const NUMERIC = /^-?\d*\.?\d*(\/\d*\.?\d*)?$/;
 
-/** One line of input. For numbers there is a keypad, so a tablet does not have to bring up its keyboard. */
-export function ask(title: string, initial: string): Promise<string | null> {
+/** One line of input. For numbers there is a keypad, so a tablet does not have to bring up its keyboard: where a number is there already, or `number` says that one is wanted. `complex`: with what it takes to type 1+2i. */
+export function ask(title: string, initial: string, { number = false, complex = false }: { number?: boolean; complex?: boolean } = {}): Promise<string | null> {
   return new Promise((resolve) => {
     const { box, body, row } = sheet(title);
     box.classList.add("ask");
@@ -58,7 +59,7 @@ export function ask(title: string, initial: string): Promise<string | null> {
     body.append(input);
 
     const touch = matchMedia("(pointer: coarse)").matches;
-    if (touch && initial !== "" && NUMERIC.test(initial)) {
+    if (touch && (number || initial !== "" && (NUMERIC.test(initial) || complex && readComplex(initial)))) {
       input.inputMode = "none";
       let fresh = true; // the first key replaces the old number
       const pad = el("div", "numpad");
@@ -72,8 +73,13 @@ export function ask(title: string, initial: string): Promise<string | null> {
       for (const d of ["7", "8", "9", "4", "5", "6", "1", "2", "3"]) key(d, type(d));
       key("±", () => { input.value = input.value.startsWith("-") ? input.value.slice(1) : `-${input.value}`; });
       key("0", type("0"));
-      key(".", () => { const v = fresh ? "" : input.value, part = v.slice(v.indexOf("/") + 1); if (!part.includes(".")) input.value = `${v}${part ? "" : "0"}.`; });
+      key(".", () => { const v = fresh ? "" : input.value, part = v.slice(Math.max(v.indexOf("/"), v.lastIndexOf("+"), v.lastIndexOf("-")) + 1); if (!part.includes(".")) input.value = `${v}${part ? "" : "0"}.`; });
       key("/", () => { if (/\d$/.test(input.value) && !input.value.includes("/")) input.value += "/"; });
+      if (complex) {
+        const at = (): string => input.value.slice(Math.max(input.value.lastIndexOf("+"), input.value.lastIndexOf("-", input.value.length)) + 1);
+        for (const sign of ["+", "-"]) key(sign, () => { if (/[\di.]$/.test(input.value) && !input.value.includes("i")) input.value += sign; });
+        key("i", () => { if (fresh) input.value = "i"; else if (!at().includes("i")) input.value += "i"; });
+      }
       key(T.backspace, () => { input.value = input.value.slice(0, -1); }, "side");
       key(T.letters, () => { input.inputMode = "text"; pad.remove(); input.blur(); input.focus(); }, "side");
       body.append(pad);

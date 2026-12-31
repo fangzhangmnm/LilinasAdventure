@@ -1,11 +1,35 @@
-// The three kinds of value, as in Scratch, and reading a number out of one.
+// What a value can be: a number, words, yes or no, as in Scratch, and many numbers at once or a complex one, which is reckoned with in tensor/. And reading a number out of one.
 // created 2026-12-26 by Claude Code
 import { numberText } from "./number-text.ts";
+import { type Complex, type Nested, type Scalar, type Tensor, complex, isEqual as same, rows, shapeOf } from "./tensor/index.ts";
 
-export type Value = number | string | boolean;
+/** A complex number, or numbers along axes: a vector, a matrix. Plain numbers are never one of these. */
+export type Many = Tensor | Complex;
+export type Value = number | string | boolean | Many;
+export const isMany = (v: Value): v is Many => typeof v === "object";
+/** It has axes, so it does not go where one number is asked for. */
+export const hasAxes = (v: Value): v is Many => isMany(v) && shapeOf(v).length > 0;
+
+/** `write`: how each of the two parts is written. */
+const complexText = (z: Complex<number>, write: (n: number) => string): string => {
+  const b = write(z.im), i = b === "1" ? "i" : b === "-1" ? "-i" : /^-?[\d.]/.test(b) ? `${b}i` : `(${b})i`;
+  return z.re === 0 && z.im !== 0 ? i : `${write(z.re)}${i.startsWith("-") ? "" : "+"}${i}`;
+};
+/** One of many as it stands in its place: that all of them are complex is said elsewhere. */
+export const elementText = (x: Scalar): string => (typeof x === "number" ? numberText(x) : x.im === 0 ? numberText(x.re) : complexText(x, numberText));
+/** As it can be typed again, to the last digit. */
+export const typedElement = (x: Scalar): string => (typeof x === "number" ? String(x) : complexText(x, String));
+export const sizeText = (shape: readonly number[]): string => shape.join(" × ");
+const nestedText = (x: Nested): string => (Array.isArray(x) ? `[${x.map(nestedText).join(", ")}]` : elementText(x as Scalar));
+/** Where there is room for a few letters only. */
+export function glance(v: Value): string {
+  if (!hasAxes(v)) return textOf(v);
+  const shape = shapeOf(v);
+  return shape.reduce((n, d) => n * d, 1) > 4 ? `[${sizeText(shape)}]` : textOf(v);
+}
 
 /** What it says when it is said, or put into text. */
-export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : String(v));
+export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : !isMany(v) ? String(v) : hasAxes(v) ? nestedText(rows(v)) : complexText(v as Complex<number>, numberText));
 /** Where in a text another one begins, in letters (code points), the first being 1; 0: nowhere. Capitals matter, and nothing at all is at the very beginning: as in Python. */
 export const findText = (text: string, what: string): number => { const at = text.indexOf(what); return at < 0 ? 0 : [...text.slice(0, at)].length + 1; };
 /** How many times it is in there, none of them overlapping, and the text with something else in all those places. By letters where there is nothing to look for, as Python does. */
@@ -13,10 +37,11 @@ const between = (text: string, what: string): string[] => (what === "" ? ["", ..
 export const countText = (text: string, what: string): number => between(text, what).length - 1;
 export const replaceText = (text: string, what: string, by: string): string => between(text, what).join(by);
 
-/** The number this stands for, or null when it is no number at all but words. NaN is what a calculation came to, and stays that. */
+/** The number this stands for, or null when it is no number at all but words, or more than one real number. NaN is what a calculation came to, and stays that. */
 export function readNumber(v: Value): number | null {
   if (typeof v === "boolean") return v ? 1 : 0;
   if (typeof v === "number") return v;
+  if (isMany(v)) return null;
   const n = v.trim() === "" ? NaN : Number(v);
   return Number.isNaN(n) ? null : n;
 }
@@ -28,19 +53,44 @@ export function readFraction(typed: string): { text: string; value: number } | n
   return m && Number(m[2]) !== 0 ? { text: `${m[1]}/${m[2]}`, value: Number(m[1]) / Number(m[2]) } : null;
 }
 
+const N = "(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?", COMPLEX = new RegExp(`^(?:([+-]?${N})(?=[+-]))?([+-]?)(${N})?i$`);
+/** A complex number as it is typed: i, -i, 2i, 1+2i. Null when this is not one; without an i it is an ordinary number. */
+export function readComplex(typed: string): { text: string; value: Complex<number> } | null {
+  const text = typed.replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/＋/g, "+"), m = COMPLEX.exec(text);
+  return m && { text, value: complex(Number(m[1] ?? 0), Number(`${m[2] ?? ""}${m[3] ?? 1}`)) };
+}
+
+/** What somebody typed where only a number goes, as the block keeps it: a fraction and a complex number stay as they were typed. Null when it is none. */
+export const typedNumber = (typed: string): number | string | null => { const kept = readFraction(typed) ?? readComplex(typed), n = kept ? null : readNumber(typed); return kept ? kept.text : n !== null && Number.isFinite(n) ? n : null; };
+
 const LITERAL = /^\s*-?(?:(?:0|[1-9]\d*)(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
     not come through here. */
 export const readTyped = (typed: string): Value => readFraction(typed)?.value ?? (LITERAL.test(typed) && Number.isFinite(Number(typed)) ? Number(typed) : typed);
 
-/** As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. */
-export const isEqual = (a: Value, b: Value): boolean => (typeof a === "string" || typeof b === "string" ? a === b : Number(a) === Number(b));
+/** As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
+    shape has to be the same as well, and nothing is stretched for it. */
+export const isEqual = (a: Value, b: Value): boolean => (typeof a === "string" || typeof b === "string" ? a === b : isMany(a) || isMany(b) ? same(numeric(a), numeric(b)) : Number(a) === Number(b));
+export const numeric = (v: number | boolean | Many): number | Many => (typeof v === "boolean" ? Number(v) : v);
 
 /** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
-    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not: those cannot be put in order. */
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is more than a real number: those cannot be put in order. */
 export function order(a: Value, b: Value): number | null {
+  if (isMany(a) || isMany(b)) return null;
   if (typeof a !== "string" && typeof b !== "string") { const x = Number(a), y = Number(b); return x === y ? 0 : x < y ? -1 : x > y ? 1 : NaN; }
   if (typeof a !== "string" || typeof b !== "string") return null;
   const p = [...a], q = [...b], i = p.findIndex((c, k) => c !== q[k]);
   return i < 0 ? p.length - q.length : i >= q.length ? 1 : p[i]!.codePointAt(0)! - q[i]!.codePointAt(0)!;
+}
+/** Rows of numbers as a spreadsheet, a program or this app writes them. Null where one of them is none, and which. */
+export function readRows(text: string): { rows: (number | string)[][] } | { odd: string } {
+  const plain = text.trim().replace(/\r/g, ""), lines = plain.startsWith("[") ? plain.replace(/^\[|\]$/g, "").split(/\]\s*[,;\n]?\s*\[|;|\n/) : plain.split(/\n|;/), rows: (number | string)[][] = [];
+  for (const line of lines) {
+    const bare = line.replace(/[[\]]/g, "").replace(/^ +| +$/g, "");
+    if (!bare.trim() && !bare.includes("\t")) continue;
+    const cells = /\t/.test(bare) ? bare.split("\t") : /,/.test(bare) ? bare.replace(/,\s*$/, "").split(",") : bare.split(/\s+/), row: (number | string)[] = [];
+    for (const c of cells) { const n = c.trim() ? typedNumber(c) : ""; if (n === null) return { odd: c.trim() }; row.push(n); }
+    rows.push(row);
+  }
+  return { rows };
 }

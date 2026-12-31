@@ -63,7 +63,8 @@ export class Control extends Blockly.Field<string> {
     this.kind = kind; this.tap = tap; this.variable = variable;
     this.setValue(text);
   }
-  show(text: string): void { if (text !== this.getValue()) this.setValue(text); }
+  /** Nobody hears of it: it is for reading, and there is nothing to take back. */
+  show(text: string): void { if (text !== this.getValue()) this.setValue(text, false); }
   /** What is called by its name has the edge of where it comes from. */
   private get marks(): ReturnType<typeof originOf> { return this.kind === "piece" || this.kind === "absent" ? originOf(this.getSourceBlock()?.getStyleName() ?? "") : undefined; }
   /** What stands in front of the words. */

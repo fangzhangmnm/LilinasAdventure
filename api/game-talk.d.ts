@@ -152,7 +152,7 @@ export interface News {
     /** Something changed, or was read. `ran`: scripts did something in it. */
     frame(now: Standing, rows: Rows, ran: boolean): void;
     wrong(d: Diagnostic): void;
-    reported(n: number, says: string): void;
+    reported(n: number, value: Value): void;
     play(voice: number, sound: string, tone: Tone, loop: boolean): void;
     tune(voice: number, tone: Tone): void;
     hush(voice: number): void;

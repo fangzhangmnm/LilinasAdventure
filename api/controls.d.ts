@@ -27,6 +27,7 @@ export declare class Control extends Blockly.Field<string> {
     readonly variable: string | undefined;
     private readonly tap;
     constructor(kind: Kind, text: string, tap?: (b: Blockly.BlockSvg, at: Control) => void, variable?: string);
+    /** Nobody hears of it: it is for reading, and there is nothing to take back. */
     show(text: string): void;
     /** What is called by its name has the edge of where it comes from. */
     private get marks();

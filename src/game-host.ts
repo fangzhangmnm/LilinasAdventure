@@ -4,9 +4,11 @@ import { type Port, answer, caller } from "./calls.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 import type { Inputs, News, Now, Orders, Parts, Showing } from "./game-talk.ts";
 import type { CostumeMask, Size } from "./geometry.ts";
+import type { Variable } from "./project.ts";
 import { type Stage, createStage } from "./stage.ts";
 import { T } from "./strings.ts";
-import { type Value, textOf } from "./values.ts";
+import { revived } from "./tensor/index.ts";
+import { type Value, glance } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
 
 /** Clones have no limit; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. */
@@ -146,6 +148,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   }
 
   // ---- what the page says ----
+  const known = (all: readonly Variable[]): Variable[] => all.map((v) => ({ ...v, value: revived(v.value) }));
   function know(p: Parts): void {
     names = new Map(p.sprites.map((s) => [s.id, s]));
     for (const k of ["messages", "costumes", "sounds"] as const) (lists[k] as unknown[]).splice(0, Infinity, ...p[k]);
@@ -158,7 +161,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       vm?.stopAll();
       know(p);
       for (const [to, from] of [[pictures, images], [masks, shapes]] as [Map<string, unknown>, Map<string, unknown>][]) { to.clear(); for (const [id, what] of from) to.set(id, what); }
-      vm = new Vm({ ...project, variables: p.variables, ...lists }, masks, Math.random, { play, rumble: say.rumble });
+      vm = new Vm({ ...project, variables: known(p.variables), ...lists }, masks, Math.random, { play, rumble: say.rumble });
       vm.onTick = read;
       vm.onDiagnostic = (d) => { const key = [d.who, d.where, d.why].join("\n"); if (!said.has(key)) { said.add(key); say.wrong(d); } };
       said.clear();
@@ -174,7 +177,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     },
     parts(p) {
       know(p);
-      const there = new Map(p.variables.map((v) => [v.id, v])), costumes = new Set(p.costumes.map((c) => c.id));
+      const there = new Map(known(p.variables).map((v) => [v.id, v])), costumes = new Set(p.costumes.map((c) => c.id));
       for (const [id, v] of vm.variables) {
         const to = there.get(id);
         if (!to) { vm.variables.delete(id); continue; }
@@ -203,7 +206,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     goOff: (id) => vm.goOff(id),
     place: (id, x, y) => vm.place(vm.sprite(id), x, y),
     wear: (id, costume) => wear(vm.sprite(id), costume),
-    setValue(id, value, born) {
+    setValue(id, given, born) {
+      const value = revived(given);
       const v = vm.variables.get(id), s = born === null ? original(showing.open) : looked && looked.born === born && vm.has(looked) ? looked : undefined;
       if (v && (v.spriteId === null || v.constant)) v.value = value; else if (v && s) vm.setValueIn(s, v, value);
     },
@@ -224,7 +228,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     ended(n) { const v = voices.get(n); if (v) v.done = true; voices.delete(n); },
     rest(on) { resting = on; go(); },
     goOn,
-    report(n, block) { const s = one(); say.reported(n, s ? textOf(vm.report(s.id, block, s)) : ""); },
+    report(n, block) { const s = one(); say.reported(n, s ? vm.report(s.id, block, s) : ""); },
     film(size, small, long) {
       const sheet = (of: Size, how: CanvasRenderingContext2DSettings): { sheet: Sheet; pen: Pen } => newSheet(of.width, of.height, how);
       const a = sheet(size, { alpha: false }), b = sheet(small, { alpha: false, willReadFrequently: true });

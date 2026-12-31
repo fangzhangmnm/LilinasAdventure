@@ -13,7 +13,7 @@ import { type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage
 import { type Eye, MOST_SCREENS, inWorld, screensOf } from "./stage-eye.ts";
 import { T } from "./strings.ts";
 import type { Cast, Vm, VmSprite, Way } from "./vm.ts";
-import { textOf } from "./values.ts";
+import { glance } from "./values.ts";
 
 export interface StageHooks {
   vm: () => Vm;
@@ -156,7 +156,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     if (marks && from) { look(from); drawFrames(vm, marks.sprite, lookAt); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
-    if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), textOf(vm.valueOf(v)).slice(0, 24), y, false, v.spriteId === null ? ORIGINS.shared.colour : ORIGINS.variable.colour);
+    if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), glance(vm.valueOf(v)).slice(0, 24), y, false, v.spriteId === null ? ORIGINS.shared.colour : ORIGINS.variable.colour);
     y = 6;
     if (hooks.readouts("messages") && vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? ORIGINS.event.colour : "#a9adb8");
   }

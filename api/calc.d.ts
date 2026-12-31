@@ -60,7 +60,7 @@ export declare const FN2: {
     max: (a: number, b: number) => number;
     atan2: typeof M.atan2;
     hypot: (x: number, y: number) => number;
-    step: (edge: number, x: number) => 1 | 0;
+    step: (edge: number, x: number) => 0 | 1;
     gcd: typeof gcd;
     lcm: (a: number, b: number) => number;
     beta: typeof beta;
