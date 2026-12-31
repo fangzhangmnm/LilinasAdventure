@@ -52,10 +52,17 @@
 //   op_at, op_with: extraState { indices: n }, 1 to 8. Input A is a table, I0, I1, … an index for each of its axes, whole and from 0. op_at is the number in that place. op_with is a new table,
 //     the same but for that place, where VALUE is; A stays as it was. An index that is not there has no result: nothing is rounded, and nothing goes round to the other end.
 //   op_matmul, op_dot, op_cross, op_cross2: inputs A and B. The product of matrices; of vectors, with the conjugate of A on the left; the vector product in three dimensions, and in two,
-//     which is one number. op_multiply is element by element. What each of them does is in tensor/, and which other blocks take many numbers in many.ts.
-//   op_kron, op_outer: inputs A and B. Every number of A times every number of B: as one matrix (of two vectors, one vector), or with the axes of A and then those of B.
+//     which is one number. op_dot: field LEFT, "conjugate" or "plain", which is without that. op_multiply is element by element. What each of them does is in tensor/, and which other blocks take many numbers in many.ts.
+//   op_kron, op_outer: inputs A and B. Every number of A times every number of B: as one matrix (of two vectors, one vector), or with the axes of A and then those of B. op_outer: field RIGHT, "plain", or "conjugate": times the conjugate of those of B.
 //   op_transpose, op_adjoint, op_inverse, op_expm, op_det, op_trace: input A, whose last two axes are the matrix. op_adjoint is conjugated as well; op_expm is 1 + A + AA/2 + …. op_norm, op_normalize:
 //     input A: the length of all that is in it, and A over that. op_linearsolve: inputs A and B: the X for which A X is B, B being a vector or a matrix. Where the determinant is 0 there is no result.
+//   op_eigenvalues, op_eigenvectors, op_singularvalues, op_leftsingular, op_rightsingular: input A, whose last two axes are the matrix. Vectors are columns 1 long. The largest number in each is real and
+//     above 0; in a right singular one the phase is what goes with that in the left one. A is left times the diagonal of the singular values times the adjoint of right.
+//     Of eigenvalues field ORDER: "ascending" or "descending" by the real part and then the imaginary one, or "magnitude", the furthest from 0 first. op_eigenvectors: field SCALE, "unit", or "largest":
+//     the largest number in each is 1, and not its length. Of singular ones field SORT, "descending" or "ascending". op_diagonal: input A, a vector, which becomes the diagonal of a matrix.
+//   op_real, op_imag, op_modulus, op_angle, op_conj: input A, of each number by itself. op_angle: field RANGE, "radians", from -π to π, "radians0", from 0 to 2π, "degrees", from -180 to 180, or "degrees0", from 0 to 360.
+//   op_reshape: extraState { axes: ids } and the inputs SIZE_ and the id, as for op_filled; input A: the same numbers in a table of that size, and there have to be as many. Field FILL: in which order
+//     they are taken and put down, "rows", the last axis fastest, or "columns", the first one fastest.
 //   op_approx: inputs A and B; which are close enough is in numeric.ts.
 //   looks_sayuntilclick: until a press on what is said; in the box or on the page, until a press anywhere on the stage. looks_think, looks_thinkfor, looks_thinkuntilclick: the inputs
 //     of looks_say, looks_sayfor and looks_sayuntilclick; it is shown as a thought.
@@ -166,7 +173,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.58.0";
+export const FORMAT_VERSION = "1.59.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -221,13 +228,21 @@ function wrongTable(b: BlockState): string | null {
   return odd ? `inputs have one that is no place in it: ${odd}` : null;
 }
 /** Tables that are worked out: one value everywhere, one for each index, one drawn for each place. Each axis has an id. */
-export const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", SIZE = "SIZE_", AXIS_NAME = "NAME_";
-const HOLDS_BESIDES: Readonly<Record<string, readonly string[]>> = { [FILLED]: ["VALUE"], [TABULATE]: ["EACH"], [RANDOM_TABLE]: [] };
+export const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", RESHAPE = "op_reshape", SIZE = "SIZE_", AXIS_NAME = "NAME_";
+const HOLDS_BESIDES: Readonly<Record<string, readonly string[]>> = { [FILLED]: ["VALUE"], [TABULATE]: ["EACH"], [RANDOM_TABLE]: [], [RESHAPE]: ["A"] };
 export const hasSizes = (type: string): boolean => Object.hasOwn(HOLDS_BESIDES, type);
 /** The loop that goes through numbers. Its axes have an id each, like those of a table, and what is said of an axis is in sockets of these names and the id. */
 export const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
 export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) || b.type === FOR ? (b.extraState as { axes: string[] }).axes : []);
 /** One place of a table, by what its indices are worked out to be. */
+/** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
+export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  op_dot: { LEFT: ["conjugate", "plain"] }, op_outer: { RIGHT: ["plain", "conjugate"] }, op_angle: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, op_reshape: { FILL: ["rows", "columns"] },
+  op_eigenvalues: { ORDER: ["ascending", "descending", "magnitude"] }, op_eigenvectors: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
+  ...Object.fromEntries(["op_singularvalues", "op_leftsingular", "op_rightsingular"].map((type) => [type, { SORT: ["descending", "ascending"] }])),
+};
+export const habitOf = (type: string, field: string, fields: Readonly<Record<string, unknown>> | undefined): string => String(fields?.[field] ?? HABITS[type]![field]![0]);
+const wrongHabit = (b: BlockState): string | undefined => Object.entries(HABITS[b.type] ?? {}).find(([f, all]) => !all.includes(habitOf(b.type, f, b.fields)))?.[0];
 export const AT = "op_at", WITH = "op_with", INDEX_AT = "I";
 export const takesIndices = (type: string): boolean => type === AT || type === WITH;
 export const indicesOf = (b: BlockState): number => (b.extraState as { indices: number }).indices;
@@ -589,6 +604,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       }
       if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
       if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
+      { const f = wrongHabit(b); if (f) fail(`${at} has a ${b.type} with a ${f} this version does not know: ${String(b.fields?.[f])}`); }
       if (hasSizes(b.type) || takesIndices(b.type)) { const wrong = hasSizes(b.type) ? wrongAxes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       if (b.type === FOR) {
         const wrong = wrongAxes(b), known = new Set(["DO", EVERY, ...(wrong ? [] : axesOf(b).flatMap((q) => [FROM + q, TO + q, STRIDE + q]))]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));

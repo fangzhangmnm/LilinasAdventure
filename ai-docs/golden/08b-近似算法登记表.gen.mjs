@@ -19,7 +19,7 @@ const v=extra.versions;
 for(const k of Object.keys(v))assert.equal(first.versions[k].split(' ')[0],v[k]);
 // Use the same standalone JS sources as the handbook, without a browser or a substitute implementation.
 const handbook=runInNewContext(['neurons.js','matrices.js'].map(n=>readFileSync(file(n),'utf8')).join('\n')+'\n;({curves,exp2})');
-const scalar=[],matrix=[],inverse=[];
+const scalar=[],matrix=[],inverse=[],spectrum=[];
 for(const [key,r] of Object.entries(extra.rows)){
   const name=key.split('@')[0],x=r.x;
   let out;
@@ -29,6 +29,10 @@ for(const [key,r] of Object.entries(extra.rows)){
     out=T.rows(T.expm(A)).flat();
   }else if(name==='inverse'){
     out=T.flat(T.inverse(T.reshape(T.nested(x),[Math.sqrt(x.length),Math.sqrt(x.length)])));
+  }else if(name==='eigenvalues'||name==='singular'){
+    const n=Math.sqrt(x.length),A=T.reshape(T.nested(x),[n,n]);
+    if(name==='singular')out=T.flat(T.svd(A).values);
+    else{const {values}=T.eigen(A);out=[...T.flat(T.re(values)),...T.flat(T.im(values))]}
   }else if(name==='sir_infected'){
     const f=TIMED.sir_infected.go;
     out=[f(f(null,x,0).now,x,1).out];
@@ -37,6 +41,7 @@ for(const [key,r] of Object.entries(extra.rows)){
   const item={key,name,...r,out};
   if(name==='matrix') matrix.push({...item,manual:handbook.exp2(x)});
   else if(name==='inverse') inverse.push(item);
+  else if(name==='eigenvalues'||name==='singular') spectrum.push(item);
   else scalar.push(item);
 }
 const checks=[];
@@ -51,7 +56,7 @@ checks.push(['手册 NormalGELU(−3)',gelu.ref,handbook.curves.NormalGELU(-3),'
 const tsv=process.argv.includes('--tsv');
 if(tsv){
   console.log('id\tx\tref\tLilina\tNumPy\tSciPy\tJulia\ts\tideal\thandbook');
-  for(const r of [...matrix,...inverse,...scalar])console.log([r.key,r.x,r.ref,r.out,r.numpy,r.scipy,r.julia,r.s,r.ideal,r.manual].join('\t'));
+  for(const r of [...matrix,...inverse,...spectrum,...scalar])console.log([r.key,r.x,r.ref,r.out,r.numpy,r.scipy,r.julia,r.s,r.ideal,r.manual].join('\t'));
 }
 const W=1980,L=28,R=W-L,F=R-L;
 const ink='#172e44',mid='#38546b',teal='#006b62',blue='#205795',ochre='#974218',muted='#627582';
@@ -113,7 +118,7 @@ function row(cols,values,i,colors=[]){
 function evidence(item){
   const result=[];
   for(const id of item.cases){
-    const matches=item.source==='Scope'?[extra.scope[id]]:item.source==='M'||['matrix','inverse','sir_infected'].includes(id)
+    const matches=item.source==='Scope'?[extra.scope[id]]:item.source==='M'||['matrix','inverse','eigenvalues','singular','sir_infected'].includes(id)
       ? Object.entries(extra.rows).filter(([k])=>k.split('@')[0]===id).map(([,v])=>v)
       : [first.rows[id]];
     assert.ok(matches.length && matches[0],id);
@@ -127,7 +132,7 @@ function evidence(item){
 const title='近似算法登记表';
 head(title,'08b');
 line('范围    科学计算、训练、时序模型和测量。共用算法优先登记在此，游戏行为另见 09。来源栏标实现谱系或论文，提交号指本仓，外库未考表示未确认代码移植。');
-line('对拍    N = NumPy，S = SciPy，J = Julia。只覆盖末栏列出的用例，— 表示未登记外库实测。基础核、矩阵指数、矩阵的逆、SIR、手册和频谱查 08c，其余查 08。');
+line('对拍    N = NumPy，S = SciPy，J = Julia。只覆盖末栏列出的用例，— 表示未登记外库实测。基础核、矩阵指数、矩阵的逆、特征值和奇异值、SIR、手册和频谱查 08c，其余查 08。');
 const cols=[L,345,1188,1584];
 for(const g of groups){
   band(g.label);
@@ -165,7 +170,19 @@ row(ic,['输入 A','莉莉娜','NumPy','SciPy','Julia'],-1);
 const inverseError=(r,z)=>z.some(x=>x===null)?'判为奇异':err(r,z);
 inverse.forEach((r,i)=>row(ic,[({near:'[[n, n−1], [n+1, n]]',H3:'H₃，3 × 3',H4:'H₄，4 × 4'})[r.key.split('@')[1]],...[r.out,r.numpy,r.scipy,r.julia].map(z=>inverseError(r,z))],i,[ink,teal,mid,mid,mid]));
 y+=12;
-band('03    基础函数与 SIR    /    各列相对 binary64 参照的有向间隔数。= 表示逐位一致，— 表示未测，大偏差直接列值。');
+band('03    特征值和奇异值    /    NumPy linalg.eigvals、svd    ·    SciPy linalg.eigvals、svdvals    ·    Julia eigvals、svdvals');
+line('特征值误差    max |Δλ| / max |λ|。奇异值误差取每个值各自的相对误差，再取最大，所以看得出小的那几个准不准。参照用 mpmath 80、120 位。Claude Code · 2026-12-31。');
+const pc=[L,900,1150,1410,1680];
+row(pc,['输入 A','莉莉娜','NumPy','SciPy','Julia'],-1);
+const spectrumName={'eigenvalues@X':'特征值    [[0, 1], [1, 0]]','eigenvalues@general':'特征值    [[1, 2], [3, 4]]','eigenvalues@turn':'特征值    [[0, −1], [1, 0]]，±i','eigenvalues@shift':'特征值    3 阶循环移位，1 的三个立方根','eigenvalues@jordan':'特征值    3 阶若尔当块，三个 1','eigenvalues@H4':'特征值    H₄，4 × 4','eigenvalues@graded':'特征值    对称，1、10⁻⁶、10⁻¹² 三档','singular@general':'奇异值    [[1, 2], [3, 4]]','singular@near':'奇异值    [[n, n−1], [n+1, n]]，n = 2²⁷','singular@H4':'奇异值    H₄，4 × 4','singular@graded':'奇异值    行按 1、10⁻⁸、10⁻¹⁶ 缩小'};
+function spectrumError(r,z){
+  const n=r.ref.length/2,d=r.name==='singular'?Math.max(...z.map((v,i)=>Math.abs(v-r.ref[i])/r.ref[i]))
+    :Math.max(...z.slice(0,n).map((v,i)=>Math.hypot(v-r.ref[i],z[n+i]-r.ref[n+i])))/Math.max(...r.ref.slice(0,n).map((v,i)=>Math.hypot(v,r.ref[n+i])));
+  return d===0?'0':d.toExponential(4);
+}
+spectrum.forEach((r,i)=>row(pc,[spectrumName[r.key],...[r.out,r.numpy,r.scipy,r.julia].map(z=>spectrumError(r,z))],i,[ink,teal,mid,mid,mid]));
+y+=12;
+band('04    基础函数与 SIR    /    各列相对 binary64 参照的有向间隔数。= 表示逐位一致，— 表示未测，大偏差直接列值。');
 line('基础核参照用 mpmath 100、180 位转 binary64 比对。SIR 用 β=1、γ=0、I₀=⅛，t=1，参照 1/(1+7/e)，另用 SciPy DOP853。');
 const sc=[L,449,878,1288,1642];
 row(sc,['输入','独立参照','莉莉娜','NumPy / SciPy¹','Julia'],-1);
@@ -190,7 +207,7 @@ scalar.forEach((r,i)=>{
 y+=12;
 line('¹ 该列仅 SIR 使用 SciPy，其余使用 NumPy。三角函数以弧度输入，大角度约化分支的高字阈值 0x414921fb 对应 3294198。');
 y+=12;
-band('04    示波器测量与手册计算    /    实测原值');
+band('05    示波器测量与手册计算    /    实测原值');
 const qc=[L,525,921,1288];
 row(qc,['检查项','参照或输入','本仓结果','复核'], -1);
 checks.forEach((r,i)=>row(qc,r,i,[ink,mid,teal,mid]));

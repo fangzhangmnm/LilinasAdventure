@@ -50,9 +50,9 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, MOST_PLACES, RANDOM_TABLE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
-import { hasNaN, manyOf } from "./many.ts";
+import { hasNaN, manyOf, reshaped, withHabits } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
@@ -1379,9 +1379,18 @@ export class Vm {
         this.counting.push(...at); // how long the axes are was worked out before: there the letters mean nothing
         try { return tabulate(shape, (...index) => { index.forEach((k, d) => { at[d]!.k = k; }); return this.element(s, id, index, val("EACH")); }); } finally { this.counting.length -= at.length; }
       }
+      case RESHAPE: {
+        const held = val("A"), shape = this.sizes(s, id, n, val), given = isMany(held) ? held : readNumber(held);
+        if (!shape) return NaN;
+        if (given === null) { this.notNumber(s, id, T.nthSlot(1), held); return NaN; }
+        const has = placesOfShape(shapeOf(given));
+        if (has !== placesOfShape(shape)) { this.warn(s, id, "size", T.warnReshape(sizeText(shapeOf(given)), has, sizeText(shape), placesOfShape(shape))); return NaN; }
+        return reshaped(given, shape, habitOf(n.type, "FILL", n.fields) === "columns");
+      }
       case AT: case WITH: return this.inPlace(s, id, n, val);
-      case "op_transpose": case "op_adjoint": case "op_inverse": case "op_expm": case "op_det": case "op_trace": case "op_norm": case "op_normalize": return this.reckoned(s, id, manyOf(n.type)!, [[T.nthSlot(1), val("A")]]);
-      case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, manyOf(n.type)!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
+      case "op_transpose": case "op_adjoint": case "op_inverse": case "op_expm": case "op_det": case "op_trace": case "op_norm": case "op_normalize": case "op_diagonal": case "op_eigenvalues": case "op_eigenvectors": case "op_singularvalues": case "op_leftsingular": case "op_rightsingular":
+      case "op_real": case "op_imag": case "op_modulus": case "op_angle": case "op_conj": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")]]);
+      case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case "motion_x": return s.x;
       case "motion_y": return s.y;
@@ -1582,7 +1591,7 @@ export class Vm {
       const y = how!.run(...x);
       if (!x.some(hasNaN)) {
         if (hasNaN(y)) this.warn(s, id, "result", how!.lost ? T.warnLost[how!.lost] : T.warnBlockNoResult);
-        else if (how!.unsure?.(x, y)) this.warn(s, id, "unsure", T.warnNearlySingular);
+        else { const why = how!.unsure?.(x, y); if (why) this.warn(s, id, "unsure", T.warnUnsureOf[why]); }
       }
       return y;
     } catch (e) {

@@ -37,7 +37,7 @@ o+=paper(quad(true),L+8,228);
 assert.deepEqual([...FLAT],['op_power','op_transpose','op_adjoint','op_inverse']);
 // 大小
 o+=head(L,400,'大小');
-const small={op_power:'指数',op_root:'根次',op_log:'底数',op_expm:'eᴬ 的 A',op_sum:'∑ 上下限',op_product:'∏ 上下限',op_integral:'∫ 上下限',op_derivative:'在哪一点求导',op_filled:'数表的尺寸',op_tabulate:'',op_randomtable:''};
+const small={op_power:'指数',op_root:'根次',op_log:'底数',op_expm:'eᴬ 的 A',op_sum:'∑ 上下限',op_product:'∏ 上下限',op_integral:'∫ 上下限',op_derivative:'在哪一点求导',op_filled:'数表的尺寸',op_reshape:'',op_tabulate:'',op_randomtable:''};
 assert.deepEqual(Object.keys(SMALL).sort(),Object.keys(small).sort());
 o+=paper(row(say('Ag')),L+8,440)+t(L+80,446,`平常 ${LETTER[0]}，一行高 ${LINE[0]}`,{size:17})+paper(row(say('Ag',{k:1})),L+8,488)+t(L+80,494,`小字 ${LETTER[1]}，一行高 ${LINE[1]}`,{size:17})+t(L+300,446,`写成小字的：${Object.values(small).slice(0,6).join('、')}、`,{size:17})+t(L+300,472,Object.values(small).slice(6).filter(Boolean).join('、')+'，连同它们里面的。',{size:17})+t(L+300,498,'小字里不再变小。',{size:17,fill:grey});
 // 乘号
@@ -53,11 +53,11 @@ const cell=s=>{const b=n(s);return [44,b[1]+2,b[2]+2,(x,m)=>`<rect x="${x+1}" y=
 const grid=q=>{const w=q[0].length*44+10,h=q.length*30;return [w,h/2,h/2,(x,m)=>q.map((r,i)=>row(...r.map(cell))[3](x+5,m-h/2+15+i*30)).join('')+line(`M${x+4} ${m-h/2}H${x+1}V${m+h/2}H${x+4}M${x+w-4} ${m-h/2}H${x+w-1}V${m+h/2}H${x+w-4}`)]};
 {const Y=grid([['0','−i'],['i','0']]);
 [[row(Y,op('∗'),Y),'矩阵乘写 ∗','不同于数字的乘法，∗ 一直写出来'],[row(Y,op('.∗'),Y),'逐项乘写 .∗','有一边看得出是数表才写点']].forEach(([b,s,u],i)=>{const m=1216+i*84;o+=paper(b,L+8,m)+t(L+270,m-4,s,{size:18,weight:700})+t(L+270,m+20,u,{size:15,fill:grey})});}
-o+=t(R,1186,'数表用方括号围起来，格子里不再加括号。点乘写 ⟨a|b⟩，叉乘写 ×。',{size:17})+t(R,1274,'Aᵀ、A†、A⁻¹、eᴬ、det、tr、‖A‖。克罗内克积写 ⊗，外积写 ∘，A x = b 的解写 A \\ b。',{size:17})+t(R,1212,'矩阵乘和叉乘挨着逐项乘时加括号，不用记谁先算。',{size:17})+t(R,1248,'还没做：变量名看不出装的是不是矩阵，两个名字逐项乘仍照上面的规则挨着写。',{size:16,fill:grey});
+o+=t(R,1186,'数表用方括号围起来，格子里不再加括号。点乘写 ⟨a|b⟩，叉乘写 ×。',{size:17})+t(R,1274,'Aᵀ、A†、A⁻¹、eᴬ、det、tr、‖A‖。克罗内克积写 ⊗，外积写 ∘，A x = b 的解写 A \\ b。',{size:17})+t(R,1300,'特征值、奇异值、辐角、换形状写名字。用哪种约定写在右下角，点它就能改。',{size:17})+t(R,1212,'矩阵乘和叉乘挨着逐项乘时加括号，不用记谁先算。',{size:17})+t(R,1248,'还没做：变量名看不出装的是不是矩阵，两个名字逐项乘仍照上面的规则挨着写。',{size:16,fill:grey});
 // 括号
 o+=head(R,150,'括号自己来');
 o+=t(R,182,'看不见框以后，先算后算靠括号。松的放进紧的里就加，只在需要时加。',{size:17});
-const names={0:'并且 或者 不成立 换一格',1:'= ≠ < ≤ > ≥ ≈',2:'加 减 负号 负数',3:'∑ ∏ ∫ d/dx','3.5':'矩阵乘 叉乘 ⊗ ∘ A \\ b',4:'乘 log det tr',5:'分数',6:'次方 转置 逆 eᴬ',9:'根号 绝对值 取整 点乘 范数 数表 数字 名字'},levels=[...new Set(Object.values(HOLDS))].sort((a,b)=>a-b);
+const names={0:'并且 或者 不成立 换一格',1:'= ≠ < ≤ > ≥ ≈',2:'加 减 负号 负数',3:'∑ ∏ ∫ d/dx','3.5':'矩阵乘 叉乘 ⊗ ∘ A \\ b',4:'乘 log det eigvals 等带名字的',5:'分数',6:'次方 转置 逆 eᴬ',9:'根号 绝对值 取整 点乘 范数 数表 数字 名字'},levels=[...new Set(Object.values(HOLDS))].sort((a,b)=>a-b);
 assert.deepEqual(levels,Object.keys(names).map(Number).sort((a,b)=>a-b));
 levels.forEach((k,i)=>{o+=t(R,218+i*26,(i?i===levels.length-1?'紧':'':'松'),{size:16,weight:700,fill:grey})+t(R+44,218+i*26,names[k],{size:17})});
 assert.equal(ASKS.op_subtract.B,3);

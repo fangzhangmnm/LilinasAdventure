@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" width="1980" height="2729" viewBox="0 0 1980 2729" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" width="1980" height="3249" viewBox="0 0 1980 3249" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
 <title id="title">矩阵指数与基础函数对拍</title>
 <!-- GPT-6（小版本、变体未知）· Codex · 2026-12-30（美东） -->
-<metadata id="implementations">{"exact-math/exact":"b56b9c9330d549a769f59914b54bce9f5495d5e170e19d85319e426d47de3f25","numeric":"5a741bd6358c5b5274aa5abc3577d56a37d3ecfd66361adf3fee06cb3e5e0276","calc":"513ca0729c953835ff43c9da459ad5601eaaa63b231d734fd0530c5981829e98","graphics":"5a4dd3624021bfd539604ac8b031b2affb4e36f0a51e37330edbc694fb626640","definitions":"50227213b181142c61f67c64059f755e1454e941ebcd17ddbb80069fa7134c38","quantities":"97ddeac408ddeb4db7f7eaa08ba0573c91b5ae29caa7955a3979c9e39748253a","learning":"a609a9e24c5b03ee4b7aa595d496ad743f75556ae46c3b8477ebfd2ea31b93ec","timed":"626b238ba3eee833cbb9076855d7b6a0bd969d2c478bdd201a4387bb68f3914b","number-text":"61ec3ff324af82011361174c4d7ce6c67a9da9ca25e1f8da3ea1c1c3f0711112","tensor/complex":"da6ee5208f139012ca5cd1581cd075b88a8eee8be28c2c953f0a67700dd62f38","tensor/linalg":"489f0cbfd20d81e6b901f1df9aa0087e1622e7400706d7f56094ac6f945b3385","tensor/doubled":"f187bc65a420159a5a0d3f3986a0c1ccc2d23f672adf45f4b52270fd0cf12894","tensor/contract":"56ff9ab3c81e073b0e1ed03569e0435e36ab49be5fde8be684d35596ac7709c9","tensor/elementwise":"2bb58bba1ea5c16acb23c89bee0492ff65a6aff64f270caaa507861d2289a8f7","scope-blocks":"b9f4ba858ec9df645d5bb349d4e2b50a34658d8dacbf0129496197212233be19","vm":"a9deb38223c276319aa41b2c76685b494048a39e889f4f019b6f5166eabfd8ef","information":"c2252ddd9eeaa7fe0e5aec1eb657c57eab0e06af85e0d830ead44bc6145e91d7","neurons.js":"52e476c4695e27a6aa301dd46281037b9daaaa17e2e87afe34cb73856cf2f8d7","matrices.js":"101c05a48b1b0b591d3764bfa53b5091e9ddb7fce7ba1a6c4a8217ac358e9aee","scope":"09e99d6be90623ea35e872368b2eafbeb5f849b8c9c5138eb6de2fd494da1e59"}</metadata>
-<rect width="1980" height="2729" fill="#f8faf9"/>
+<metadata id="implementations">{"exact-math/exact":"b56b9c9330d549a769f59914b54bce9f5495d5e170e19d85319e426d47de3f25","numeric":"5a741bd6358c5b5274aa5abc3577d56a37d3ecfd66361adf3fee06cb3e5e0276","calc":"513ca0729c953835ff43c9da459ad5601eaaa63b231d734fd0530c5981829e98","graphics":"5a4dd3624021bfd539604ac8b031b2affb4e36f0a51e37330edbc694fb626640","definitions":"50227213b181142c61f67c64059f755e1454e941ebcd17ddbb80069fa7134c38","quantities":"97ddeac408ddeb4db7f7eaa08ba0573c91b5ae29caa7955a3979c9e39748253a","learning":"a609a9e24c5b03ee4b7aa595d496ad743f75556ae46c3b8477ebfd2ea31b93ec","timed":"626b238ba3eee833cbb9076855d7b6a0bd969d2c478bdd201a4387bb68f3914b","number-text":"61ec3ff324af82011361174c4d7ce6c67a9da9ca25e1f8da3ea1c1c3f0711112","tensor/complex":"da6ee5208f139012ca5cd1581cd075b88a8eee8be28c2c953f0a67700dd62f38","tensor/linalg":"b0484a86e0460eb0f0fee419d6e2e8d58ad7ad32efa9fe107c9f07ab0b510e64","tensor/doubled":"f187bc65a420159a5a0d3f3986a0c1ccc2d23f672adf45f4b52270fd0cf12894","tensor/spectrum":"1619467375ac498f65d76d2f8b839d255cf8ab312bc901617007f457a85e30e9","tensor/contract":"56ff9ab3c81e073b0e1ed03569e0435e36ab49be5fde8be684d35596ac7709c9","tensor/elementwise":"2bb58bba1ea5c16acb23c89bee0492ff65a6aff64f270caaa507861d2289a8f7","scope-blocks":"b9f4ba858ec9df645d5bb349d4e2b50a34658d8dacbf0129496197212233be19","vm":"a9deb38223c276319aa41b2c76685b494048a39e889f4f019b6f5166eabfd8ef","information":"c2252ddd9eeaa7fe0e5aec1eb657c57eab0e06af85e0d830ead44bc6145e91d7","neurons.js":"52e476c4695e27a6aa301dd46281037b9daaaa17e2e87afe34cb73856cf2f8d7","matrices.js":"101c05a48b1b0b591d3764bfa53b5091e9ddb7fce7ba1a6c4a8217ac358e9aee","scope":"09e99d6be90623ea35e872368b2eafbeb5f849b8c9c5138eb6de2fd494da1e59"}</metadata>
+<rect width="1980" height="3249" fill="#f8faf9"/>
 <text x="28" y="54" data-width="1000" font-size="34" fill="#172e44" font-weight="800">矩阵指数与基础函数对拍</text>
 <text x="1569" y="52" data-width="315" font-size="21" fill="#38546b" font-weight="650">莉莉娜    /    科学计算现状</text>
 <text x="1890" y="54" data-width="65" font-size="31" fill="#205795" font-weight="800">08c</text>
@@ -239,412 +239,535 @@
 <text x="1662" y="955" data-width="279" font-size="18" fill="#38546b" font-weight="500">4.7720e-14</text>
 <rect x="1650" y="930" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="978" width="1924" height="40" fill="#172e44"/>
-<text x="42" y="1006" data-width="1896" font-size="20" fill="white" font-weight="700">03    基础函数与 SIR    /    各列相对 binary64 参照的有向间隔数。= 表示逐位一致，— 表示未测，大偏差直接列值。</text>
-<text x="28" y="1044" data-width="1924" font-size="18" fill="#38546b" font-weight="500">基础核参照用 mpmath 100、180 位转 binary64 比对。SIR 用 β=1、γ=0、I₀=⅛，t=1，参照 1/(1+7/e)，另用 SciPy DOP853。</text>
+<text x="42" y="1006" data-width="1896" font-size="20" fill="white" font-weight="700">03    特征值和奇异值    /    NumPy linalg.eigvals、svd    ·    SciPy linalg.eigvals、svdvals    ·    Julia eigvals、svdvals</text>
+<text x="28" y="1044" data-width="1924" font-size="18" fill="#38546b" font-weight="500">特征值误差    max |Δλ| / max |λ|。奇异值误差取每个值各自的相对误差，再取最大，所以看得出小的那几个准不准。参照用 mpmath 80、120 位。Claude Code · 2026-12-31。</text>
 <rect x="28" y="1054" width="1924" height="36" fill="#dbe7ef"/>
-<text x="40" y="1079" data-width="398" font-size="17" fill="#205795" font-weight="650">输入</text>
-<text x="461" y="1079" data-width="406" font-size="17" fill="#205795" font-weight="650">独立参照</text>
-<rect x="449" y="1054" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1079" data-width="387" font-size="17" fill="#205795" font-weight="650">莉莉娜</text>
-<rect x="878" y="1054" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1079" data-width="331" font-size="17" fill="#205795" font-weight="650">NumPy / SciPy¹</text>
-<rect x="1288" y="1054" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1079" data-width="287" font-size="17" fill="#205795" font-weight="650">Julia</text>
-<rect x="1642" y="1054" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1079" data-width="849" font-size="17" fill="#205795" font-weight="650">输入 A</text>
+<text x="912" y="1079" data-width="227" font-size="17" fill="#205795" font-weight="650">莉莉娜</text>
+<rect x="900" y="1054" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1079" data-width="237" font-size="17" fill="#205795" font-weight="650">NumPy</text>
+<rect x="1150" y="1054" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1079" data-width="247" font-size="17" fill="#205795" font-weight="650">SciPy</text>
+<rect x="1410" y="1054" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1079" data-width="249" font-size="17" fill="#205795" font-weight="650">Julia</text>
+<rect x="1680" y="1054" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1090" width="1924" height="36" fill="white"/>
-<text x="40" y="1115" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(0.7)</text>
-<text x="461" y="1115" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.644217687237691</text>
-<rect x="449" y="1090" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1115" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1090" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1115" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1090" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1115" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1090" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1115" data-width="849" font-size="18" fill="#172e44" font-weight="650">特征值    [[0, 1], [1, 0]]</text>
+<text x="912" y="1115" data-width="227" font-size="18" fill="#006b62" font-weight="500">0</text>
+<rect x="900" y="1090" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1115" data-width="237" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1150" y="1090" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1115" data-width="247" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1410" y="1090" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1115" data-width="249" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1680" y="1090" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1126" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1151" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(1647099)</text>
-<text x="461" y="1151" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.3232532403530771</text>
-<rect x="449" y="1126" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1151" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1126" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1151" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1126" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1151" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1126" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1151" data-width="849" font-size="18" fill="#172e44" font-weight="650">特征值    [[1, 2], [3, 4]]</text>
+<text x="912" y="1151" data-width="227" font-size="18" fill="#006b62" font-weight="500">0</text>
+<rect x="900" y="1126" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1151" data-width="237" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1150" y="1126" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1151" data-width="247" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1410" y="1126" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1151" data-width="249" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1680" y="1126" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1162" width="1924" height="36" fill="white"/>
-<text x="40" y="1187" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(3294197.9999999995)</text>
-<text x="461" y="1187" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.6117971626648326</text>
-<rect x="449" y="1162" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1187" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1162" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1187" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1162" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1187" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1162" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1187" data-width="849" font-size="18" fill="#172e44" font-weight="650">特征值    [[0, −1], [1, 0]]，±i</text>
+<text x="912" y="1187" data-width="227" font-size="18" fill="#006b62" font-weight="500">0</text>
+<rect x="900" y="1162" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1187" data-width="237" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1150" y="1162" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1187" data-width="247" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1410" y="1162" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1187" data-width="249" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1680" y="1162" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1198" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1223" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(3294198)</text>
-<text x="461" y="1223" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.6117971622964877</text>
-<rect x="449" y="1198" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1223" data-width="387" font-size="18" fill="#974218" font-weight="500">+914923</text>
-<rect x="878" y="1198" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1223" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1198" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1223" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1198" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1223" data-width="849" font-size="18" fill="#172e44" font-weight="650">特征值    3 阶循环移位，1 的三个立方根</text>
+<text x="912" y="1223" data-width="227" font-size="18" fill="#006b62" font-weight="500">6.2804e-16</text>
+<rect x="900" y="1198" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1223" data-width="237" font-size="18" fill="#38546b" font-weight="500">3.3307e-16</text>
+<rect x="1150" y="1198" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1223" data-width="247" font-size="18" fill="#38546b" font-weight="500">3.3307e-16</text>
+<rect x="1410" y="1198" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1223" data-width="249" font-size="18" fill="#38546b" font-weight="500">3.3307e-16</text>
+<rect x="1680" y="1198" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1234" width="1924" height="36" fill="white"/>
-<text x="40" y="1259" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(100000000000000000000)</text>
-<text x="461" y="1259" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.6452512852657808</text>
-<rect x="449" y="1234" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1259" data-width="387" font-size="18" fill="#974218" font-weight="500">值 0.947716616820763</text>
-<rect x="878" y="1234" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1259" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1234" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1259" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1234" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1259" data-width="849" font-size="18" fill="#172e44" font-weight="650">特征值    3 阶若尔当块，三个 1</text>
+<text x="912" y="1259" data-width="227" font-size="18" fill="#006b62" font-weight="500">0</text>
+<rect x="900" y="1234" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1259" data-width="237" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1150" y="1234" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1259" data-width="247" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1410" y="1234" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1259" data-width="249" font-size="18" fill="#38546b" font-weight="500">0</text>
+<rect x="1680" y="1234" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1270" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1295" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(0.7)</text>
-<text x="461" y="1295" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7648421872844885</text>
-<rect x="449" y="1270" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1295" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1270" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1295" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1270" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1295" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1270" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1295" data-width="849" font-size="18" fill="#172e44" font-weight="650">特征值    H₄，4 × 4</text>
+<text x="912" y="1295" data-width="227" font-size="18" fill="#006b62" font-weight="500">1.4801e-16</text>
+<rect x="900" y="1270" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1295" data-width="237" font-size="18" fill="#38546b" font-weight="500">7.4004e-16</text>
+<rect x="1150" y="1270" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1295" data-width="247" font-size="18" fill="#38546b" font-weight="500">2.9602e-16</text>
+<rect x="1410" y="1270" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1295" data-width="249" font-size="18" fill="#38546b" font-weight="500">1.4801e-16</text>
+<rect x="1680" y="1270" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1306" width="1924" height="36" fill="white"/>
-<text x="40" y="1331" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(1647099)</text>
-<text x="461" y="1331" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.9463124973290988</text>
-<rect x="449" y="1306" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1331" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1306" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1331" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1306" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1331" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1306" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1331" data-width="849" font-size="18" fill="#172e44" font-weight="650">特征值    对称，1、10⁻⁶、10⁻¹² 三档</text>
+<text x="912" y="1331" data-width="227" font-size="18" fill="#006b62" font-weight="500">4.2352e-22</text>
+<rect x="900" y="1306" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1331" data-width="237" font-size="18" fill="#38546b" font-weight="500">4.2352e-22</text>
+<rect x="1150" y="1306" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1331" data-width="247" font-size="18" fill="#38546b" font-weight="500">4.2352e-22</text>
+<rect x="1410" y="1306" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1331" data-width="249" font-size="18" fill="#38546b" font-weight="500">1.9165e-16</text>
+<rect x="1680" y="1306" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1342" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1367" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(3294197.9999999995)</text>
-<text x="461" y="1367" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7910146849175812</text>
-<rect x="449" y="1342" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1367" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1342" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1367" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1342" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1367" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1342" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1367" data-width="849" font-size="18" fill="#172e44" font-weight="650">奇异值    [[1, 2], [3, 4]]</text>
+<text x="912" y="1367" data-width="227" font-size="18" fill="#006b62" font-weight="500">3.0337e-16</text>
+<rect x="900" y="1342" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1367" data-width="237" font-size="18" fill="#38546b" font-weight="500">9.1010e-16</text>
+<rect x="1150" y="1342" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1367" data-width="247" font-size="18" fill="#38546b" font-weight="500">9.1010e-16</text>
+<rect x="1410" y="1342" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1367" data-width="249" font-size="18" fill="#38546b" font-weight="500">9.1010e-16</text>
+<rect x="1680" y="1342" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1378" width="1924" height="36" fill="white"/>
-<text x="40" y="1403" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(3294198)</text>
-<text x="461" y="1403" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7910146852024715</text>
-<rect x="449" y="1378" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1403" data-width="387" font-size="18" fill="#974218" font-weight="500">+707631</text>
-<rect x="878" y="1378" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1403" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1378" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1403" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1378" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1403" data-width="849" font-size="18" fill="#172e44" font-weight="650">奇异值    [[n, n−1], [n+1, n]]，n = 2²⁷</text>
+<text x="912" y="1403" data-width="227" font-size="18" fill="#006b62" font-weight="500">0</text>
+<rect x="900" y="1378" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1403" data-width="237" font-size="18" fill="#38546b" font-weight="500">4.4221e-1</text>
+<rect x="1150" y="1378" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1403" data-width="247" font-size="18" fill="#38546b" font-weight="500">4.4221e-1</text>
+<rect x="1410" y="1378" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1403" data-width="249" font-size="18" fill="#38546b" font-weight="500">4.4221e-1</text>
+<rect x="1680" y="1378" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1414" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1439" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(100000000000000000000)</text>
-<text x="461" y="1439" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7639704044417283</text>
-<rect x="449" y="1414" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1439" data-width="387" font-size="18" fill="#974218" font-weight="500">值 -0.31911316833030723</text>
-<rect x="878" y="1414" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1439" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1414" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1439" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1414" width="1" height="36" fill="#cfdae3"/>
+<text x="40" y="1439" data-width="849" font-size="18" fill="#172e44" font-weight="650">奇异值    H₄，4 × 4</text>
+<text x="912" y="1439" data-width="227" font-size="18" fill="#006b62" font-weight="500">2.5633e-13</text>
+<rect x="900" y="1414" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1439" data-width="237" font-size="18" fill="#38546b" font-weight="500">3.6578e-14</text>
+<rect x="1150" y="1414" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1439" data-width="247" font-size="18" fill="#38546b" font-weight="500">5.1294e-14</text>
+<rect x="1410" y="1414" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1439" data-width="249" font-size="18" fill="#38546b" font-weight="500">5.1294e-14</text>
+<rect x="1680" y="1414" width="1" height="36" fill="#cfdae3"/>
 <rect x="28" y="1450" width="1924" height="36" fill="white"/>
-<text x="40" y="1475" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(0.7)</text>
-<text x="461" y="1475" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.8422883804630794</text>
-<rect x="449" y="1450" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1475" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1450" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1475" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1450" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1475" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1450" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1486" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1511" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(1647099)</text>
-<text x="461" y="1511" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.34159248796294767</text>
-<rect x="449" y="1486" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1511" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1486" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1511" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1486" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1511" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1486" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1522" width="1924" height="36" fill="white"/>
-<text x="40" y="1547" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(3294197.9999999995)</text>
-<text x="461" y="1547" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.773433381617407</text>
-<rect x="449" y="1522" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1547" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1522" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1547" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1522" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1547" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1522" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1558" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1583" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(3294198)</text>
-<text x="461" y="1583" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.7734333808731876</text>
-<rect x="449" y="1558" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1583" data-width="387" font-size="18" fill="#974218" font-weight="500">值 -0.7734333806679576</text>
-<rect x="878" y="1558" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1583" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1558" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1583" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1558" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1594" width="1924" height="36" fill="white"/>
-<text x="40" y="1619" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(100000000000000000000)</text>
-<text x="461" y="1619" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.8446024630198843</text>
-<rect x="449" y="1594" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1619" data-width="387" font-size="18" fill="#974218" font-weight="500">值 -2.9698449041745647</text>
-<rect x="878" y="1594" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1619" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1594" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1619" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1594" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1630" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1655" data-width="398" font-size="18" fill="#172e44" font-weight="650">asin(0.7)</text>
-<text x="461" y="1655" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.775397496610753</text>
-<rect x="449" y="1630" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1655" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1630" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1655" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1630" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1655" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1630" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1666" width="1924" height="36" fill="white"/>
-<text x="40" y="1691" data-width="398" font-size="18" fill="#172e44" font-weight="650">acos(0.7)</text>
-<text x="461" y="1691" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7953988301841436</text>
-<rect x="449" y="1666" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1691" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1666" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1691" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1666" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1691" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1666" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1702" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1727" data-width="398" font-size="18" fill="#172e44" font-weight="650">atan(0.7)</text>
-<text x="461" y="1727" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.6107259643892086</text>
-<rect x="449" y="1702" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1727" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1702" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1727" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1702" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1727" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1702" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1738" width="1924" height="36" fill="white"/>
-<text x="40" y="1763" data-width="398" font-size="18" fill="#172e44" font-weight="650">exp(0.7)</text>
-<text x="461" y="1763" data-width="406" font-size="18" fill="#172e44" font-weight="500">2.0137527074704766</text>
-<rect x="449" y="1738" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1763" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1738" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1763" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1738" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1763" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1738" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1774" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1799" data-width="398" font-size="18" fill="#172e44" font-weight="650">expm1(0.7)</text>
-<text x="461" y="1799" data-width="406" font-size="18" fill="#172e44" font-weight="500">1.0137527074704764</text>
-<rect x="449" y="1774" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1799" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1774" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1799" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1774" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1799" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1774" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1810" width="1924" height="36" fill="white"/>
-<text x="40" y="1835" data-width="398" font-size="18" fill="#172e44" font-weight="650">log(0.7)</text>
-<text x="461" y="1835" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.35667494393873245</text>
-<rect x="449" y="1810" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1835" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1810" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1835" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1810" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1835" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1810" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1846" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1871" data-width="398" font-size="18" fill="#172e44" font-weight="650">log2(0.7)</text>
-<text x="461" y="1871" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.5145731728297583</text>
-<rect x="449" y="1846" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1871" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1846" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1871" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1846" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1871" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1846" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1882" width="1924" height="36" fill="white"/>
-<text x="40" y="1907" data-width="398" font-size="18" fill="#172e44" font-weight="650">log10(0.7)</text>
-<text x="461" y="1907" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.1549019599857432</text>
-<rect x="449" y="1882" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1907" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1882" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1907" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1882" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1907" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1882" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1918" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="1943" data-width="398" font-size="18" fill="#172e44" font-weight="650">log1p(0.7)</text>
-<text x="461" y="1943" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.5306282510621704</text>
-<rect x="449" y="1918" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1943" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1918" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1943" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1918" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1943" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1918" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1954" width="1924" height="36" fill="white"/>
-<text x="40" y="1979" data-width="398" font-size="18" fill="#172e44" font-weight="650">cbrt(0.7)</text>
-<text x="461" y="1979" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.8879040017426006</text>
-<rect x="449" y="1954" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="1979" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="1954" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="1979" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1954" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="1979" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1954" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="1990" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="2015" data-width="398" font-size="18" fill="#172e44" font-weight="650">sinh(0.7)</text>
-<text x="461" y="2015" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7585837018395335</text>
-<rect x="449" y="1990" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2015" data-width="387" font-size="18" fill="#974218" font-weight="500">-1</text>
-<rect x="878" y="1990" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2015" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="1990" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2015" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="1990" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2026" width="1924" height="36" fill="white"/>
-<text x="40" y="2051" data-width="398" font-size="18" fill="#172e44" font-weight="650">cosh(0.7)</text>
-<text x="461" y="2051" data-width="406" font-size="18" fill="#172e44" font-weight="500">1.255169005630943</text>
-<rect x="449" y="2026" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2051" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="2026" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2051" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="2026" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2051" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="2026" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2062" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="2087" data-width="398" font-size="18" fill="#172e44" font-weight="650">tanh(0.7)</text>
-<text x="461" y="2087" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.6043677771171635</text>
-<rect x="449" y="2062" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2087" data-width="387" font-size="18" fill="#974218" font-weight="500">+1</text>
-<rect x="878" y="2062" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2087" data-width="331" font-size="18" fill="#974218" font-weight="500">-1</text>
-<rect x="1288" y="2062" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2087" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="2062" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2098" width="1924" height="36" fill="white"/>
-<text x="40" y="2123" data-width="398" font-size="18" fill="#172e44" font-weight="650">asinh(0.7)</text>
-<text x="461" y="2123" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.6526665660823557</text>
-<rect x="449" y="2098" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2123" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="2098" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2123" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="2098" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2123" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="2098" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2134" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="2159" data-width="398" font-size="18" fill="#172e44" font-weight="650">atanh(0.7)</text>
-<text x="461" y="2159" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.8673005276940531</text>
-<rect x="449" y="2134" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2159" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="2134" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2159" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="2134" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2159" data-width="287" font-size="18" fill="#974218" font-weight="500">+1</text>
-<rect x="1642" y="2134" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2170" width="1924" height="36" fill="white"/>
-<text x="40" y="2195" data-width="398" font-size="18" fill="#172e44" font-weight="650">acosh(1.7)</text>
-<text x="461" y="2195" data-width="406" font-size="18" fill="#172e44" font-weight="500">1.123230982587296</text>
-<rect x="449" y="2170" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2195" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="2170" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2195" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="2170" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2195" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="2170" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2206" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="2231" data-width="398" font-size="18" fill="#172e44" font-weight="650">atan2(-7, 4)</text>
-<text x="461" y="2231" data-width="406" font-size="18" fill="#172e44" font-weight="500">-1.0516502125483738</text>
-<rect x="449" y="2206" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2231" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="2206" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2231" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="2206" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2231" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="2206" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2242" width="1924" height="36" fill="white"/>
-<text x="40" y="2267" data-width="398" font-size="18" fill="#172e44" font-weight="650">pow(1.2, -2.5)</text>
-<text x="461" y="2267" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.633938145260609</text>
-<rect x="449" y="2242" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2267" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="2242" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2267" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="2242" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2267" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="2242" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2278" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="2303" data-width="398" font-size="18" fill="#172e44" font-weight="650">hypot(3e+200, 4e+200)</text>
-<text x="461" y="2303" data-width="406" font-size="18" fill="#172e44" font-weight="500">4.9999999999999995e+200</text>
-<rect x="449" y="2278" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2303" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="878" y="2278" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2303" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1288" y="2278" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2303" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
-<rect x="1642" y="2278" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2314" width="1924" height="36" fill="white"/>
-<text x="40" y="2339" data-width="398" font-size="18" fill="#172e44" font-weight="650">sir_infected ¹</text>
-<text x="461" y="2339" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.27970806737656245</text>
-<rect x="449" y="2314" width="1" height="36" fill="#cfdae3"/>
-<text x="890" y="2339" data-width="387" font-size="18" fill="#974218" font-weight="500">-50821</text>
-<rect x="878" y="2314" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2339" data-width="331" font-size="18" fill="#974218" font-weight="500">-43</text>
-<rect x="1288" y="2314" width="1" height="36" fill="#cfdae3"/>
-<text x="1654" y="2339" data-width="287" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1642" y="2314" width="1" height="36" fill="#cfdae3"/>
-<text x="28" y="2388" data-width="1924" font-size="18" fill="#38546b" font-weight="500">¹ 该列仅 SIR 使用 SciPy，其余使用 NumPy。三角函数以弧度输入，大角度约化分支的高字阈值 0x414921fb 对应 3294198。</text>
-<rect x="28" y="2410" width="1924" height="40" fill="#172e44"/>
-<text x="42" y="2438" data-width="1896" font-size="20" fill="white" font-weight="700">04    示波器测量与手册计算    /    实测原值</text>
-<rect x="28" y="2450" width="1924" height="36" fill="#dbe7ef"/>
-<text x="40" y="2475" data-width="474" font-size="17" fill="#205795" font-weight="650">检查项</text>
-<text x="537" y="2475" data-width="373" font-size="17" fill="#205795" font-weight="650">参照或输入</text>
-<rect x="525" y="2450" width="1" height="36" fill="#cfdae3"/>
-<text x="933" y="2475" data-width="344" font-size="17" fill="#205795" font-weight="650">本仓结果</text>
-<rect x="921" y="2450" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2475" data-width="641" font-size="17" fill="#205795" font-weight="650">复核</text>
-<rect x="1288" y="2450" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2486" width="1924" height="36" fill="white"/>
-<text x="40" y="2511" data-width="474" font-size="18" fill="#172e44" font-weight="650">FFT interior · 2 Hz</text>
-<text x="537" y="2511" data-width="373" font-size="18" fill="#38546b" font-weight="500">1</text>
-<rect x="525" y="2486" width="1" height="36" fill="#cfdae3"/>
-<text x="933" y="2511" data-width="344" font-size="18" fill="#006b62" font-weight="500">1</text>
-<rect x="921" y="2486" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2511" data-width="641" font-size="18" fill="#38546b" font-weight="500">NumPy 1 / SciPy 1</text>
-<rect x="1288" y="2486" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2522" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="2547" data-width="474" font-size="18" fill="#172e44" font-weight="650">FFT nyquist · 4 Hz</text>
-<text x="537" y="2547" data-width="373" font-size="18" fill="#38546b" font-weight="500">1</text>
-<rect x="525" y="2522" width="1" height="36" fill="#cfdae3"/>
-<text x="933" y="2547" data-width="344" font-size="18" fill="#006b62" font-weight="500">2</text>
-<rect x="921" y="2522" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2547" data-width="641" font-size="18" fill="#38546b" font-weight="500">NumPy 1 / SciPy 1</text>
-<rect x="1288" y="2522" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2558" width="1924" height="36" fill="white"/>
-<text x="40" y="2583" data-width="474" font-size="18" fill="#172e44" font-weight="650">FFT 交替样本中间插入 NaN</text>
-<text x="537" y="2583" data-width="373" font-size="18" fill="#38546b" font-weight="500">9 个时刻</text>
-<rect x="525" y="2558" width="1" height="36" fill="#cfdae3"/>
-<text x="933" y="2583" data-width="344" font-size="18" fill="#006b62" font-weight="500">1 Hz / 末格 2</text>
-<rect x="921" y="2558" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2583" data-width="641" font-size="18" fill="#38546b" font-weight="500">删去缺失点后按连续 8 点处理</text>
-<rect x="1288" y="2558" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="2594" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="2619" data-width="474" font-size="18" fill="#172e44" font-weight="650">手册 NormalGELU(−3)</text>
-<text x="537" y="2619" data-width="373" font-size="18" fill="#38546b" font-weight="500">-0.0040496940948902835</text>
-<rect x="525" y="2594" width="1" height="36" fill="#cfdae3"/>
-<text x="933" y="2619" data-width="344" font-size="18" fill="#006b62" font-weight="500">-0.0040496940948906435</text>
-<rect x="921" y="2594" width="1" height="36" fill="#cfdae3"/>
-<text x="1300" y="2619" data-width="641" font-size="18" fill="#38546b" font-weight="500">SciPy -0.00404969409489028 / Julia -0.004049694094890287</text>
-<rect x="1288" y="2594" width="1" height="36" fill="#cfdae3"/>
-<text x="28" y="2656" data-width="1924" font-size="18" fill="#38546b" font-weight="500">FFT 输入    8 Hz 采样。interior 为 [0,1,0,−1] 重复两次，nyquist 为 [1,−1] 重复四次。周期 Hann 窗，单边幅值参照只对内部频格乘 2。</text>
-<rect x="28" y="2676" width="1924" height="2" fill="#172e44"/>
-<text x="28" y="2707" data-width="1924" font-size="18" fill="#38546b" font-weight="500">对拍环境    NumPy 2.5.4    /    SciPy 1.18.1    /    Julia 1.11.2 / SpecialFunctions 2.5.0 / QuadGK 2.11.2    /    mpmath 1.4.1          原始记录    08-reference.json  ·  08b-reference.json</text>
+<text x="40" y="1475" data-width="849" font-size="18" fill="#172e44" font-weight="650">奇异值    行按 1、10⁻⁸、10⁻¹⁶ 缩小</text>
+<text x="912" y="1475" data-width="227" font-size="18" fill="#006b62" font-weight="500">3.0192e-16</text>
+<rect x="900" y="1450" width="1" height="36" fill="#cfdae3"/>
+<text x="1162" y="1475" data-width="237" font-size="18" fill="#38546b" font-weight="500">1.0567e-15</text>
+<rect x="1150" y="1450" width="1" height="36" fill="#cfdae3"/>
+<text x="1422" y="1475" data-width="247" font-size="18" fill="#38546b" font-weight="500">4.6792e-16</text>
+<rect x="1410" y="1450" width="1" height="36" fill="#cfdae3"/>
+<text x="1692" y="1475" data-width="249" font-size="18" fill="#38546b" font-weight="500">4.6792e-16</text>
+<rect x="1680" y="1450" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1498" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="1526" data-width="1896" font-size="20" fill="white" font-weight="700">04    基础函数与 SIR    /    各列相对 binary64 参照的有向间隔数。= 表示逐位一致，— 表示未测，大偏差直接列值。</text>
+<text x="28" y="1564" data-width="1924" font-size="18" fill="#38546b" font-weight="500">基础核参照用 mpmath 100、180 位转 binary64 比对。SIR 用 β=1、γ=0、I₀=⅛，t=1，参照 1/(1+7/e)，另用 SciPy DOP853。</text>
+<rect x="28" y="1574" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="1599" data-width="398" font-size="17" fill="#205795" font-weight="650">输入</text>
+<text x="461" y="1599" data-width="406" font-size="17" fill="#205795" font-weight="650">独立参照</text>
+<rect x="449" y="1574" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1599" data-width="387" font-size="17" fill="#205795" font-weight="650">莉莉娜</text>
+<rect x="878" y="1574" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1599" data-width="331" font-size="17" fill="#205795" font-weight="650">NumPy / SciPy¹</text>
+<rect x="1288" y="1574" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1599" data-width="287" font-size="17" fill="#205795" font-weight="650">Julia</text>
+<rect x="1642" y="1574" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1610" width="1924" height="36" fill="white"/>
+<text x="40" y="1635" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(0.7)</text>
+<text x="461" y="1635" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.644217687237691</text>
+<rect x="449" y="1610" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1635" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="1610" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1635" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1610" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1635" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1610" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1646" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1671" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(1647099)</text>
+<text x="461" y="1671" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.3232532403530771</text>
+<rect x="449" y="1646" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1671" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="1646" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1671" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1646" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1671" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1646" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1682" width="1924" height="36" fill="white"/>
+<text x="40" y="1707" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(3294197.9999999995)</text>
+<text x="461" y="1707" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.6117971626648326</text>
+<rect x="449" y="1682" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1707" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="1682" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1707" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1682" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1707" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1682" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1718" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1743" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(3294198)</text>
+<text x="461" y="1743" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.6117971622964877</text>
+<rect x="449" y="1718" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1743" data-width="387" font-size="18" fill="#974218" font-weight="500">+914923</text>
+<rect x="878" y="1718" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1743" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1718" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1743" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1718" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1754" width="1924" height="36" fill="white"/>
+<text x="40" y="1779" data-width="398" font-size="18" fill="#172e44" font-weight="650">sin(100000000000000000000)</text>
+<text x="461" y="1779" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.6452512852657808</text>
+<rect x="449" y="1754" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1779" data-width="387" font-size="18" fill="#974218" font-weight="500">值 0.947716616820763</text>
+<rect x="878" y="1754" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1779" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1754" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1779" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1754" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1790" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1815" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(0.7)</text>
+<text x="461" y="1815" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7648421872844885</text>
+<rect x="449" y="1790" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1815" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="1790" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1815" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1790" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1815" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1790" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1826" width="1924" height="36" fill="white"/>
+<text x="40" y="1851" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(1647099)</text>
+<text x="461" y="1851" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.9463124973290988</text>
+<rect x="449" y="1826" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1851" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="1826" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1851" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1826" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1851" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1826" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1862" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1887" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(3294197.9999999995)</text>
+<text x="461" y="1887" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7910146849175812</text>
+<rect x="449" y="1862" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1887" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="1862" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1887" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1862" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1887" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1862" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1898" width="1924" height="36" fill="white"/>
+<text x="40" y="1923" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(3294198)</text>
+<text x="461" y="1923" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7910146852024715</text>
+<rect x="449" y="1898" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1923" data-width="387" font-size="18" fill="#974218" font-weight="500">+707631</text>
+<rect x="878" y="1898" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1923" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1898" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1923" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1898" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1934" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="1959" data-width="398" font-size="18" fill="#172e44" font-weight="650">cos(100000000000000000000)</text>
+<text x="461" y="1959" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7639704044417283</text>
+<rect x="449" y="1934" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1959" data-width="387" font-size="18" fill="#974218" font-weight="500">值 -0.31911316833030723</text>
+<rect x="878" y="1934" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1959" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1934" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1959" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1934" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="1970" width="1924" height="36" fill="white"/>
+<text x="40" y="1995" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(0.7)</text>
+<text x="461" y="1995" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.8422883804630794</text>
+<rect x="449" y="1970" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="1995" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="1970" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="1995" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="1970" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="1995" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="1970" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2006" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2031" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(1647099)</text>
+<text x="461" y="2031" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.34159248796294767</text>
+<rect x="449" y="2006" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2031" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2006" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2031" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2006" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2031" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2006" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2042" width="1924" height="36" fill="white"/>
+<text x="40" y="2067" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(3294197.9999999995)</text>
+<text x="461" y="2067" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.773433381617407</text>
+<rect x="449" y="2042" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2067" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2042" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2067" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2042" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2067" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2042" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2078" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2103" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(3294198)</text>
+<text x="461" y="2103" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.7734333808731876</text>
+<rect x="449" y="2078" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2103" data-width="387" font-size="18" fill="#974218" font-weight="500">值 -0.7734333806679576</text>
+<rect x="878" y="2078" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2103" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2078" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2103" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2078" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2114" width="1924" height="36" fill="white"/>
+<text x="40" y="2139" data-width="398" font-size="18" fill="#172e44" font-weight="650">tan(100000000000000000000)</text>
+<text x="461" y="2139" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.8446024630198843</text>
+<rect x="449" y="2114" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2139" data-width="387" font-size="18" fill="#974218" font-weight="500">值 -2.9698449041745647</text>
+<rect x="878" y="2114" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2139" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2114" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2139" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2114" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2150" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2175" data-width="398" font-size="18" fill="#172e44" font-weight="650">asin(0.7)</text>
+<text x="461" y="2175" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.775397496610753</text>
+<rect x="449" y="2150" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2175" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2150" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2175" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2150" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2175" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2150" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2186" width="1924" height="36" fill="white"/>
+<text x="40" y="2211" data-width="398" font-size="18" fill="#172e44" font-weight="650">acos(0.7)</text>
+<text x="461" y="2211" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7953988301841436</text>
+<rect x="449" y="2186" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2211" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2186" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2211" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2186" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2211" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2186" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2222" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2247" data-width="398" font-size="18" fill="#172e44" font-weight="650">atan(0.7)</text>
+<text x="461" y="2247" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.6107259643892086</text>
+<rect x="449" y="2222" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2247" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2222" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2247" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2222" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2247" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2222" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2258" width="1924" height="36" fill="white"/>
+<text x="40" y="2283" data-width="398" font-size="18" fill="#172e44" font-weight="650">exp(0.7)</text>
+<text x="461" y="2283" data-width="406" font-size="18" fill="#172e44" font-weight="500">2.0137527074704766</text>
+<rect x="449" y="2258" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2283" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2258" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2283" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2258" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2283" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2258" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2294" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2319" data-width="398" font-size="18" fill="#172e44" font-weight="650">expm1(0.7)</text>
+<text x="461" y="2319" data-width="406" font-size="18" fill="#172e44" font-weight="500">1.0137527074704764</text>
+<rect x="449" y="2294" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2319" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2294" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2319" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2294" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2319" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2294" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2330" width="1924" height="36" fill="white"/>
+<text x="40" y="2355" data-width="398" font-size="18" fill="#172e44" font-weight="650">log(0.7)</text>
+<text x="461" y="2355" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.35667494393873245</text>
+<rect x="449" y="2330" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2355" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2330" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2355" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2330" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2355" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2330" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2366" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2391" data-width="398" font-size="18" fill="#172e44" font-weight="650">log2(0.7)</text>
+<text x="461" y="2391" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.5145731728297583</text>
+<rect x="449" y="2366" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2391" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2366" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2391" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2366" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2391" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2366" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2402" width="1924" height="36" fill="white"/>
+<text x="40" y="2427" data-width="398" font-size="18" fill="#172e44" font-weight="650">log10(0.7)</text>
+<text x="461" y="2427" data-width="406" font-size="18" fill="#172e44" font-weight="500">-0.1549019599857432</text>
+<rect x="449" y="2402" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2427" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2402" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2427" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2402" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2427" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2402" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2438" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2463" data-width="398" font-size="18" fill="#172e44" font-weight="650">log1p(0.7)</text>
+<text x="461" y="2463" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.5306282510621704</text>
+<rect x="449" y="2438" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2463" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2438" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2463" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2438" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2463" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2438" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2474" width="1924" height="36" fill="white"/>
+<text x="40" y="2499" data-width="398" font-size="18" fill="#172e44" font-weight="650">cbrt(0.7)</text>
+<text x="461" y="2499" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.8879040017426006</text>
+<rect x="449" y="2474" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2499" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2474" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2499" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2474" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2499" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2474" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2510" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2535" data-width="398" font-size="18" fill="#172e44" font-weight="650">sinh(0.7)</text>
+<text x="461" y="2535" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.7585837018395335</text>
+<rect x="449" y="2510" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2535" data-width="387" font-size="18" fill="#974218" font-weight="500">-1</text>
+<rect x="878" y="2510" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2535" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2510" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2535" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2510" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2546" width="1924" height="36" fill="white"/>
+<text x="40" y="2571" data-width="398" font-size="18" fill="#172e44" font-weight="650">cosh(0.7)</text>
+<text x="461" y="2571" data-width="406" font-size="18" fill="#172e44" font-weight="500">1.255169005630943</text>
+<rect x="449" y="2546" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2571" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2546" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2571" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2546" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2571" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2546" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2582" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2607" data-width="398" font-size="18" fill="#172e44" font-weight="650">tanh(0.7)</text>
+<text x="461" y="2607" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.6043677771171635</text>
+<rect x="449" y="2582" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2607" data-width="387" font-size="18" fill="#974218" font-weight="500">+1</text>
+<rect x="878" y="2582" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2607" data-width="331" font-size="18" fill="#974218" font-weight="500">-1</text>
+<rect x="1288" y="2582" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2607" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2582" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2618" width="1924" height="36" fill="white"/>
+<text x="40" y="2643" data-width="398" font-size="18" fill="#172e44" font-weight="650">asinh(0.7)</text>
+<text x="461" y="2643" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.6526665660823557</text>
+<rect x="449" y="2618" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2643" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2618" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2643" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2618" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2643" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2618" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2654" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2679" data-width="398" font-size="18" fill="#172e44" font-weight="650">atanh(0.7)</text>
+<text x="461" y="2679" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.8673005276940531</text>
+<rect x="449" y="2654" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2679" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2654" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2679" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2654" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2679" data-width="287" font-size="18" fill="#974218" font-weight="500">+1</text>
+<rect x="1642" y="2654" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2690" width="1924" height="36" fill="white"/>
+<text x="40" y="2715" data-width="398" font-size="18" fill="#172e44" font-weight="650">acosh(1.7)</text>
+<text x="461" y="2715" data-width="406" font-size="18" fill="#172e44" font-weight="500">1.123230982587296</text>
+<rect x="449" y="2690" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2715" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2690" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2715" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2690" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2715" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2690" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2726" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2751" data-width="398" font-size="18" fill="#172e44" font-weight="650">atan2(-7, 4)</text>
+<text x="461" y="2751" data-width="406" font-size="18" fill="#172e44" font-weight="500">-1.0516502125483738</text>
+<rect x="449" y="2726" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2751" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2726" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2751" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2726" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2751" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2726" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2762" width="1924" height="36" fill="white"/>
+<text x="40" y="2787" data-width="398" font-size="18" fill="#172e44" font-weight="650">pow(1.2, -2.5)</text>
+<text x="461" y="2787" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.633938145260609</text>
+<rect x="449" y="2762" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2787" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2762" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2787" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2762" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2787" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2762" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2798" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="2823" data-width="398" font-size="18" fill="#172e44" font-weight="650">hypot(3e+200, 4e+200)</text>
+<text x="461" y="2823" data-width="406" font-size="18" fill="#172e44" font-weight="500">4.9999999999999995e+200</text>
+<rect x="449" y="2798" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2823" data-width="387" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="878" y="2798" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2823" data-width="331" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1288" y="2798" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2823" data-width="287" font-size="18" fill="#006b62" font-weight="500">=</text>
+<rect x="1642" y="2798" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="2834" width="1924" height="36" fill="white"/>
+<text x="40" y="2859" data-width="398" font-size="18" fill="#172e44" font-weight="650">sir_infected ¹</text>
+<text x="461" y="2859" data-width="406" font-size="18" fill="#172e44" font-weight="500">0.27970806737656245</text>
+<rect x="449" y="2834" width="1" height="36" fill="#cfdae3"/>
+<text x="890" y="2859" data-width="387" font-size="18" fill="#974218" font-weight="500">-50821</text>
+<rect x="878" y="2834" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2859" data-width="331" font-size="18" fill="#974218" font-weight="500">-43</text>
+<rect x="1288" y="2834" width="1" height="36" fill="#cfdae3"/>
+<text x="1654" y="2859" data-width="287" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1642" y="2834" width="1" height="36" fill="#cfdae3"/>
+<text x="28" y="2908" data-width="1924" font-size="18" fill="#38546b" font-weight="500">¹ 该列仅 SIR 使用 SciPy，其余使用 NumPy。三角函数以弧度输入，大角度约化分支的高字阈值 0x414921fb 对应 3294198。</text>
+<rect x="28" y="2930" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="2958" data-width="1896" font-size="20" fill="white" font-weight="700">05    示波器测量与手册计算    /    实测原值</text>
+<rect x="28" y="2970" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="2995" data-width="474" font-size="17" fill="#205795" font-weight="650">检查项</text>
+<text x="537" y="2995" data-width="373" font-size="17" fill="#205795" font-weight="650">参照或输入</text>
+<rect x="525" y="2970" width="1" height="36" fill="#cfdae3"/>
+<text x="933" y="2995" data-width="344" font-size="17" fill="#205795" font-weight="650">本仓结果</text>
+<rect x="921" y="2970" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="2995" data-width="641" font-size="17" fill="#205795" font-weight="650">复核</text>
+<rect x="1288" y="2970" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3006" width="1924" height="36" fill="white"/>
+<text x="40" y="3031" data-width="474" font-size="18" fill="#172e44" font-weight="650">FFT interior · 2 Hz</text>
+<text x="537" y="3031" data-width="373" font-size="18" fill="#38546b" font-weight="500">1</text>
+<rect x="525" y="3006" width="1" height="36" fill="#cfdae3"/>
+<text x="933" y="3031" data-width="344" font-size="18" fill="#006b62" font-weight="500">1</text>
+<rect x="921" y="3006" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="3031" data-width="641" font-size="18" fill="#38546b" font-weight="500">NumPy 1 / SciPy 1</text>
+<rect x="1288" y="3006" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3042" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="3067" data-width="474" font-size="18" fill="#172e44" font-weight="650">FFT nyquist · 4 Hz</text>
+<text x="537" y="3067" data-width="373" font-size="18" fill="#38546b" font-weight="500">1</text>
+<rect x="525" y="3042" width="1" height="36" fill="#cfdae3"/>
+<text x="933" y="3067" data-width="344" font-size="18" fill="#006b62" font-weight="500">2</text>
+<rect x="921" y="3042" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="3067" data-width="641" font-size="18" fill="#38546b" font-weight="500">NumPy 1 / SciPy 1</text>
+<rect x="1288" y="3042" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3078" width="1924" height="36" fill="white"/>
+<text x="40" y="3103" data-width="474" font-size="18" fill="#172e44" font-weight="650">FFT 交替样本中间插入 NaN</text>
+<text x="537" y="3103" data-width="373" font-size="18" fill="#38546b" font-weight="500">9 个时刻</text>
+<rect x="525" y="3078" width="1" height="36" fill="#cfdae3"/>
+<text x="933" y="3103" data-width="344" font-size="18" fill="#006b62" font-weight="500">1 Hz / 末格 2</text>
+<rect x="921" y="3078" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="3103" data-width="641" font-size="18" fill="#38546b" font-weight="500">删去缺失点后按连续 8 点处理</text>
+<rect x="1288" y="3078" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3114" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="3139" data-width="474" font-size="18" fill="#172e44" font-weight="650">手册 NormalGELU(−3)</text>
+<text x="537" y="3139" data-width="373" font-size="18" fill="#38546b" font-weight="500">-0.0040496940948902835</text>
+<rect x="525" y="3114" width="1" height="36" fill="#cfdae3"/>
+<text x="933" y="3139" data-width="344" font-size="18" fill="#006b62" font-weight="500">-0.0040496940948906435</text>
+<rect x="921" y="3114" width="1" height="36" fill="#cfdae3"/>
+<text x="1300" y="3139" data-width="641" font-size="18" fill="#38546b" font-weight="500">SciPy -0.00404969409489028 / Julia -0.004049694094890287</text>
+<rect x="1288" y="3114" width="1" height="36" fill="#cfdae3"/>
+<text x="28" y="3176" data-width="1924" font-size="18" fill="#38546b" font-weight="500">FFT 输入    8 Hz 采样。interior 为 [0,1,0,−1] 重复两次，nyquist 为 [1,−1] 重复四次。周期 Hann 窗，单边幅值参照只对内部频格乘 2。</text>
+<rect x="28" y="3196" width="1924" height="2" fill="#172e44"/>
+<text x="28" y="3227" data-width="1924" font-size="18" fill="#38546b" font-weight="500">对拍环境    NumPy 2.5.4    /    SciPy 1.18.1    /    Julia 1.11.2 / SpecialFunctions 2.5.0 / QuadGK 2.11.2    /    mpmath 1.4.1          原始记录    08-reference.json  ·  08b-reference.json</text>
 </svg>

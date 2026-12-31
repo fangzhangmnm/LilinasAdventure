@@ -15,7 +15,7 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, HABITS, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
@@ -158,6 +158,8 @@ const value = (name: string, check?: string): Json => ({ type: "input_value", na
 const body = (name: string): Json => ({ type: "input_statement", name });
 const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
+/** What there is more than one habit for: one of them is always picked, and there to be seen. */
+const habits = (type: string): Json[] => Object.entries(HABITS[type] ?? {}).map(([f, all]) => choice(f, all.map((k) => [T.habits[f]![k]!, k])));
 const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = [], retired: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail, retired }); // retired: no longer offered, still shown where a block has it
 /** The variable on the block that names one: no menu. And the socket such a block goes into, to say which variable is meant (board-blocks.ts). */
 const name: Json = { type: "la_name", name: "VAR", variable: T.viewVariables, variableTypes: [""], defaultType: "" };
@@ -351,17 +353,19 @@ const DEFS: Json[] = [
   def("op_multiply", "logic", "number", "%1 × %2", [value("A"), value("B")]),
   def("op_divide", "logic", "number", "%1 ÷ %2", [value("A"), value("B")]),
   def("op_matmul", "linear", "number", T.blocks.op_matmul, [value("A"), value("B")]),
-  def("op_dot", "linear", "number", T.blocks.op_dot, [value("A"), value("B")]),
+  def("op_dot", "linear", "number", T.blocks.op_dot, [value("A"), value("B"), ...habits("op_dot")]),
   def("op_cross", "linear", "number", T.blocks.op_cross, [value("A"), value("B")]),
   def("op_cross2", "linear", "number", T.blocks.op_cross2, [value("A"), value("B")]),
   def("op_kron", "linear", "number", T.blocks.op_kron, [value("A"), value("B")]),
-  def("op_outer", "linear", "number", T.blocks.op_outer, [value("A"), value("B")]),
-  ...(["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize"] as const).map((type) => def(type, "linear", "number", T.blocks[type], [value("A")])),
+  def("op_outer", "linear", "number", T.blocks.op_outer, [value("A"), value("B"), ...habits("op_outer")]),
+  ...(["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular"] as const).map((type) => def(type, "linear", "number", T.blocks[type], [value("A"), ...habits(type)])),
   def("op_linearsolve", "linear", "number", T.blocks.op_linearsolve, [value("A"), value("B")]),
+  ...(["op_real", "op_imag", "op_modulus", "op_angle", "op_conj"] as const).map((type) => def(type, "functions", "number", T.blocks[type], [value("A"), ...habits(type)])),
   // its places come from its size: table-blocks.ts
   def(TABLE, "linear", "number", "", [], { mutator: "la_table" }),
   // the rest of their sockets, one for each axis: made-tables.ts
   def(FILLED, "linear", "number", T.blocks.op_filled, [value("VALUE")], { mutator: "la_axes" }),
+  def(RESHAPE, "linear", "number", T.blocks.op_reshape, [value("A"), ...habits(RESHAPE)], { mutator: "la_axes" }),
   def(TABULATE, "linear", "number", T.blocks.op_tabulate, [value("EACH")], { mutator: "la_axes" }),
   def(RANDOM_TABLE, "linear", "number", T.blocks.op_randomtable, [choice("FN", [[T.menu.rand, "rand"], [T.menu.randn, "randn"]])], { mutator: "la_axes" }),
   def(AT, "linear", "number", T.blocks.op_at, [value("A")], { mutator: "la_indices" }),

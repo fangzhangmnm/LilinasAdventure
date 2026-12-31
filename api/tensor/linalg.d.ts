@@ -1,6 +1,12 @@
 import { type Value } from "./tensor.ts";
+/** How many rows and columns it has. */
+export declare function side(x: Value): number;
+/** The numbers of a vector down the diagonal, and 0 beside it. The vector is the last axis. */
+export declare function diagonal(v: Value): Value;
 /** Transposed and conjugated: the inverse of a unitary one. */
 export declare const adjoint: (x: Value) => Value;
+/** Two raised to this brings the largest of them to about 1. */
+export declare function evening(...parts: readonly Float64Array[]): number;
 /** Up to 3 × 3 it is written out, so that whole numbers have a whole number for an answer, and 0 is 0. */
 export declare function det(a: Value): Value;
 /** The x for which a x = b. b is a matrix, of which each column is solved for, or a single axis: one column. NaN everywhere when the determinant is 0. */

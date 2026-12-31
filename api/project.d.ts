@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.58.0";
+export declare const FORMAT_VERSION = "1.59.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -52,12 +52,15 @@ export declare const inOrder: (a: readonly number[], b: readonly number[]) => nu
 /** Every place there is, the last axis fastest. For small ones: it is a list of all of them. */
 export declare const placesIn: (shape: readonly number[]) => number[][];
 /** Tables that are worked out: one value everywhere, one for each index, one drawn for each place. Each axis has an id. */
-export declare const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", SIZE = "SIZE_", AXIS_NAME = "NAME_";
+export declare const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", RESHAPE = "op_reshape", SIZE = "SIZE_", AXIS_NAME = "NAME_";
 export declare const hasSizes: (type: string) => boolean;
 /** The loop that goes through numbers. Its axes have an id each, like those of a table, and what is said of an axis is in sockets of these names and the id. */
 export declare const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
 export declare const axesOf: (b: BlockState) => readonly string[];
 /** One place of a table, by what its indices are worked out to be. */
+/** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
+export declare const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+export declare const habitOf: (type: string, field: string, fields: Readonly<Record<string, unknown>> | undefined) => string;
 export declare const AT = "op_at", WITH = "op_with", INDEX_AT = "I";
 export declare const takesIndices: (type: string) => boolean;
 export declare const indicesOf: (b: BlockState) => number;

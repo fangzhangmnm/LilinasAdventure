@@ -3,11 +3,13 @@
 // created 2026-12-31 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
+import { FORMAT, FORMAT_VERSION, HABITS, parseProject, writeProject } from "../src/project.ts";
 import { complex, flat, fromFlat, isApprox, isEqual, nested, revived, shapeOf } from "../src/tensor/index.ts";
 import { takenFrom } from "../src/value-panel.ts";
 import { elementText, glance, readComplex, readRows, textOf, typedElement } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
+import { en } from "../src/words/en.ts";
+import { zh } from "../src/words/zh.ts";
 import { oneScene } from "./one-scene.mjs";
 
 let made = 0;
@@ -85,6 +87,45 @@ test("of one matrix: what is wrong with it is said, and when the answer hangs on
   const big = 2 ** 27, near = () => table([2, 2], { C0_0: big, C0_1: big - 1, C1_0: big + 1, C1_1: big });
   assert.equal(textOf(ask(op("op_inverse", near()))), `[[${big}, ${1 - big}], [${-1 - big}, ${big}]]`); assert.equal(said.length, 1); assert.match(said[0].text, /很近/);
   assert.equal(textOf(ask(op("op_linearsolve", near(), table([2], { C0: 1 })))), `[${big}, ${-1 - big}]`); assert.match(said[0].text, /很近/);
+});
+
+const reshaped = (A, ...sizes) => block("op_reshape", { A, ...Object.fromEntries(sizes.map((k, d) => [`SIZE_${d}`, typeof k === "number" ? n(k) : k])) }, {}, { axes: sizes.map((_, d) => String(d)) });
+test("parts of a complex number or a table of them, and a table in another shape", () => {
+  const { ask, said } = world(), says = (b) => textOf(ask(b)), z = () => table([2], { C0: "3+4i", C1: -2 });
+  assert.equal(says(op("op_real", z())), "[3, -2]"); assert.equal(says(op("op_imag", z())), "[4, 0]"); assert.equal(says(op("op_modulus", z())), "[5, 2]"); assert.equal(says(op("op_conj", z())), "[3-4i, -2]");
+  assert.deepEqual(flat(ask(op("op_angle", z()))), [Math.atan2(4, 3), Math.PI]);
+  assert.equal(ask(op("op_real", n("3+4i"))), 3); assert.equal(ask(op("op_imag", n(5))), 0); assert.equal(ask(op("op_conj", n(5))), 5);
+  const six = () => table([2, 3], Object.fromEntries([1, 2, 3, 4, 5, 6].map((v, k) => [`C${Math.floor(k / 3)}_${k % 3}`, v])));
+  assert.equal(says(reshaped(six(), 3, 2)), "[[1, 2], [3, 4], [5, 6]]", "the last axis goes the fastest"); assert.equal(says(reshaped(six(), 6)), "[1, 2, 3, 4, 5, 6]"); assert.equal(says(reshaped(n(7), 1, 1)), "[[7]]");
+  assert.equal(said.length, 0);
+  assert.ok(Number.isNaN(ask(reshaped(six(), 4, 2)))); assert.match(said[0].text, /2 × 3 一共 6 个数，4 × 2 要 8 个/); ask(reshaped(n(7), 2)); assert.match(said[0].text, /单个数 一共 1 个数/);
+  ask(reshaped(six(), 6, 0)); assert.match(said[0].text, /轴 1.*是 0/);
+});
+test("what there is more than one habit for is picked on the block, and the first of them is meant where nothing is said", () => {
+  const { ask, said } = world(), says = (type, inputs, fields, extra) => textOf(ask(block(type, inputs, fields, extra))), v = () => table([2], { C0: "i", C1: 1 }), u = () => table([2], { C0: 1, C1: 1 });
+  assert.equal(says("op_dot", { A: v(), B: u() }), "1-i"); assert.equal(says("op_dot", { A: v(), B: u() }, { LEFT: "plain" }), "1+i");
+  assert.equal(says("op_outer", { A: u(), B: v() }), "[[i, 1], [i, 1]]"); assert.equal(says("op_outer", { A: u(), B: v() }, { RIGHT: "conjugate" }), "[[-i, 1], [-i, 1]]");
+  const down = () => n("-i"); assert.deepEqual(["radians", "radians0", "degrees", "degrees0"].map((RANGE) => ask(block("op_angle", { A: down() }, { RANGE }))), [-Math.PI / 2, 1.5 * Math.PI, -90, 270]);
+  assert.deepEqual(["radians0", "degrees0"].map((RANGE) => ask(block("op_angle", { A: n(2) }, { RANGE }))), [0, 0]);
+  const six = () => table([2, 3], Object.fromEntries([1, 2, 3, 4, 5, 6].map((q, k) => [`C${Math.floor(k / 3)}_${k % 3}`, q]))), size = { SIZE_0: n(3), SIZE_1: n(2) };
+  assert.equal(says("op_reshape", { A: six(), ...size }, { FILL: "columns" }, { axes: ["0", "1"] }), "[[1, 5], [4, 3], [2, 6]]", "as reshape does in Julia, and NumPy with order F");
+  const D = () => table([3, 3], { C0_0: 1, C1_1: -3, C2_2: 2 }), of = (type, fields, A = D()) => says(type, { A }, fields);
+  assert.deepEqual(["ascending", "descending", "magnitude"].map((ORDER) => of("op_eigenvalues", { ORDER })), ["[-3, 1, 2]", "[2, 1, -3]", "[-3, 2, 1]"]); assert.equal(of("op_eigenvectors", { ORDER: "magnitude" }), "[[0, 0, 1], [1, 0, 0], [0, 1, 0]]");
+  assert.deepEqual(["ascending", "descending"].map((SORT) => of("op_singularvalues", { SORT })), ["[1, 2, 3]", "[3, 2, 1]"]); assert.equal(of("op_rightsingular", { SORT: "ascending" }), "[[1, 0, 0], [0, 0, -1], [0, 1, 0]]");
+  assert.equal(of("op_eigenvectors", { ORDER: "descending", SCALE: "largest" }, table([2, 2], { C0_0: 2, C0_1: 1, C1_1: 1 })), "[[1, 1], [0, -1]]");
+  assert.equal(said.length, 0);
+  assert.doesNotThrow(() => again(file([block("op_dot", { A: v(), B: u() })]))); assert.throws(() => again(file([block("op_dot", { A: v(), B: u() }, { LEFT: "both" })])), /LEFT this version does not know: both/);
+  for (const [type, fields] of Object.entries(HABITS)) for (const [f, all] of Object.entries(fields)) for (const w of [zh, en]) assert.deepEqual(Object.keys(w.habits[f]).sort(), [...all].sort(), `${type} ${f}`);
+});
+test("eigenvalues and singular values as blocks: their order, the matrix put together again, and too few directions", () => {
+  const { ask, said } = world(), says = (b) => textOf(ask(b)), A = () => table([2, 3], { C0_0: 1, C0_1: "2i", C1_0: 3, C1_2: 4 });
+  assert.equal(says(op("op_eigenvalues", pauli())), "[-1, 1]"); assert.equal(says(op("op_eigenvalues", table([2, 2], { C0_0: 2, C0_1: 1, C1_1: 1 }))), "[1, 2]"); assert.equal(says(op("op_singularvalues", table([2, 2], { C0_0: 3, C1_1: -4 }))), "[4, 3]");
+  assert.equal(says(op("op_diagonal", table([2], { C0: 1, C1: "i" }))), "[[1, 0], [0, i]]");
+  assert.ok(isApprox(ask(op("op_matmul", op("op_matmul", op("op_leftsingular", A()), op("op_diagonal", op("op_singularvalues", A()))), op("op_adjoint", op("op_rightsingular", A())))), ask(A())));
+  assert.ok(isApprox(ask(op("op_matmul", pauli(), op("op_eigenvectors", pauli()))), ask(op("op_matmul", op("op_eigenvectors", pauli()), op("op_diagonal", op("op_eigenvalues", pauli()))))));
+  assert.equal(said.length, 0);
+  ask(op("op_eigenvectors", table([2, 2], { C0_0: 1, C0_1: 1, C1_1: 1 }))); assert.equal(said.length, 1); assert.match(said[0].text, /不够数/);
+  ask(op("op_eigenvalues", A())); assert.match(said[0].text, /行数和列数一样.*2 × 3/); ask(op("op_diagonal", n(1))); assert.equal(said.length, 1);
 });
 
 test("what cannot be done is said, with the sizes, and has no result", () => {

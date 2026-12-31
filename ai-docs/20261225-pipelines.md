@@ -166,6 +166,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **公式里的画法**：`block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts onPaper()` 说在公式里 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。数表照 `table-look.ts` 画成方括号围着的格子；矩阵乘写 ∗，有一边看得出是数表的逐项乘写 .∗，照 Julia。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
 
+**约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits` → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 公式里 `formula-look.ts` 把同一个下拉写成右下角的小字。只随这一块积木涨。
+
 **自制积木**（规则在 `procedures.ts`，编辑器那一侧在 `procedure-blocks.ts`）：正本只有定义那块积木的 `extraState`：`{ id, parts }`，`parts` 是文字和参数排成的一行。调用只存定义的 id，槽叫 `ARG_` 加参数的 id；参数片只存参数的 id。名字、样子都现查，所以改定义只有一步撤销，调用和参数片跟着回去。`shapes` 记着见过的每个定义长什么样，好在调用比定义先装进来时也有槽；定义不在这个角色里的调用画成灰的。从定义上拖参数和求和拖下标是同一份 `drag-piece.ts`。所有复制都经过 `sum-blocks.ts freshCopy()`：复制的定义换新 id，一起复制的调用和参数片跟着换。
 
 跑的时候（`vm.ts`）：一条脚本是一摞 `calls`，最上面的在跑；调用 = 往上放一个，跑完拿掉，`step()` 一直跑到有人说「等下一帧」。用一摞而不是生成器套生成器，所以套多深都不占 JavaScript 的栈；套到十万层停掉这条脚本并说一声。规则照 scratch-vm：

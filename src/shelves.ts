@@ -41,6 +41,8 @@ const soon = (key: Soon): Item => ({ kind: "button", text: T.soon[key], callback
 export const soonOf = (q: Item): string | undefined => (q.callbackkey === SOON ? /la-soon-(\w+)/.exec(q["web-class"]!)![1] : undefined);
 
 const n = (v: number): Json => ({ shadow: { type: "la_number", fields: { NUM: v } } });
+/** A complex number to begin with. */
+const z: Json = { shadow: { type: "la_number", fields: { NUM: "3+4i" } } };
 const t = (v: string): Json => ({ shadow: { type: "la_text", fields: { TEXT: v } } });
 const b = (type: string, inputs?: Record<string, Json>, fields?: Json): Item => ({ kind: "block", type, ...(inputs ? { inputs } : {}), ...(fields ? { fields } : {}) });
 const fn = (type: string, FN: string, ...x: number[]): Item => b(type, Object.fromEntries(x.map((v, i) => ["ABC"[i]!, n(v)])), { FN });
@@ -143,7 +145,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
       heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b("op_polar", { A: n(5), B: n(1) }),
-      heading(S.complex), b("la_number", undefined, { NUM: "i" }), soon("complexNumber"), soon("complexParts"), soon("complexHarmonic"),
+      heading(S.complex), b("la_number", undefined, { NUM: "i" }), b("op_real", { A: z }), b("op_imag", { A: z }), b("op_modulus", { A: z }), b("op_angle", { A: z }), b("op_conj", { A: z }), soon("complexNumber"), soon("complexHarmonic"),
     ] },
     { key: "higher", contents: [
       heading(S.calculus), b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
@@ -151,10 +153,11 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }),
     ] },
     { key: "linear", contents: [
-      heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"),
-      heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"),
+      heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
+      heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"), b("op_diagonal"),
       heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), b("op_kron"), b("op_outer"),
       heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b("op_norm"), b("op_normalize"), b("op_expm"),
+      heading(S.spectrum), b("op_eigenvalues"), b("op_eigenvectors"), b("op_singularvalues"), b("op_leftsingular"), b("op_rightsingular"),
       heading(S.tensors), soon("tensors"),
     ] },
     { key: "probability", contents: [

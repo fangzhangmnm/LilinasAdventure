@@ -7,6 +7,7 @@ import * as Num from '../../src/numeric.ts';
 import * as Calc from '../../src/calc.ts';
 import * as Timed from '../../src/timed.ts';
 import * as Linear from '../../src/tensor/linalg.ts';
+import * as Spectrum from '../../src/tensor/spectrum.ts';
 import * as Pairs from '../../src/tensor/doubled.ts';
 import * as Complex from '../../src/tensor/complex.ts';
 import * as Elem from '../../src/tensor/elementwise.ts';
@@ -18,18 +19,20 @@ import * as Text from '../../src/number-text.ts';
 import * as Scope from '../../src/scope.ts';
 import * as Graphics from '../../src/graphics.ts';
 import {mixed} from './08b-sources.mjs';
-const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Pairs,Complex,Elem,Contract,Learn,Qty,Text,
+const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Pairs,Spectrum,Complex,Elem,Contract,Learn,Qty,Text,
   Curve:Calc.CURVES,Time:Timed.TIMED,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
 const groups=[];
 function section(label){groups.push({label,items:[]})}
 function row(source,names,label,method,origin,cases=''){
   groups.at(-1).items.push({source,names:names.split(' '),label,method,origin,cases:cases?cases.split(' '):[]});
 }
-section('01    矩阵与张量    /    src/tensor/{linalg,contract,elementwise}.ts');
+section('01    矩阵与张量    /    src/tensor/{linalg,spectrum,contract,elementwise}.ts');
 row('Linear','expm halvings','矩阵指数 expm','[13/13] Padé 加平方 s 次，s 由 A⁴ 至 A¹⁰ 的范数和 |A|²⁷ 定，θ = 4.25。三角阵每步重写对角与次对角。见 08c。','Al-Mohy、Higham 2009 · 不平衡','matrix');
 row('Linear','det','行列式 det','1 至 3 阶展开，用双倍精度数对。3 阶或复数的结果 ≤ 2⁻⁹⁸ × 各积之和作 0。跨度超 2²⁸⁰ 或 4 阶起列主元消元。','Dekker 1971、Hida 2001','det');
 row('Linear','solve inverse','线性求解与逆','1 至 3 阶用伴随阵除以行列式，中间是双倍精度数对。4 阶起或跨度过大时列主元消元回代。行列式或主元为 0 判奇异。','同上 · 消元 7d861a5','inverse');
 row('Linear','condition','接近奇异的提示','1-范数条件数 ‖A‖₁ · ‖A⁻¹‖₁ ≥ 2⁵² 时给值并提示。A⁻¹ 是算出来的那个，所以只是估计。','条件数定义 · 本仓阈值');
+row('Spectrum','eigen','特征值和特征向量','A = A† 时 Householder 化三对角，隐式 QL，偏移照 imtql2，末 2 × 2 直接解。其余先平衡，化 Hessenberg，再用带位移 QR 到三角：实阵 Francis 双位移，复阵 Wilkinson 单位移。向量回代求。非对角元 ≤ 2⁻⁵² × 相邻对角元之和作 0，一段 60 轮不收敛给 NaN。','Francis 1961、Parlett 与 Reinsch 1969、EISPACK 算法','eigenvalues');
+row('Spectrum','svd','奇异值分解','单边 Jacobi：列两两正交化，每轮先按列长从大到小排。内积 ≤ 2⁻⁵² √m × 两列长之积作已正交，60 轮不收敛给 NaN。比最大元素小 10³⁰⁸ 倍的数作 0。奇异值是列长，2 × 2 的小的那个取 |det| / σ₁，det 见上。0 的那几列用 Gram–Schmidt 补齐。','Hestenes 1958、de Rijk 1989','singular');
 row('Pairs','product plus minus times','双倍精度数对','一个数写成高低两段。积按 2²⁷ + 1 拆分，和用 TwoSum，两对相加的相对误差约 2⁻¹⁰⁵。乘数小于 2⁻³⁰⁰ 或大于 2³⁰⁰ 时不保证。','Dekker 1971、Knuth、Hida 2001');
 row('Contract','contract dot dotu matmul cross cross2 outer kron trace','缩并、矩阵乘、点积','贪心最小化中间元素净增量，逐项乘加。dot 共轭左项，dotu 不共轭。','本仓 7d861a5 / a6c353f');
 row('Elem','norm normalize','范数、归一化','逐切片按实部、虚部绝对值最大者缩放，平方求和后开方。方向在缩放域算。','本仓 563f520','norm tiny');
@@ -113,9 +116,10 @@ row('Path','neurons.js matrices.js','手册有效数字与复数读数','数值�
 export {groups};
 // Non-numerical dispatch, direct operations, or aliases to the registered kernels above.
 const covered={
+  Spectrum:'byLargest sortedBy',
   Graphics:'EASES EASE_WAYS MOST_LAYERS pingpong remap remapClamped',
   Scope:'CHANNEL CHANNELS KEPT LEAST_SECONDS MOST_SECONDS STEP marks rangeOf outline',
-  Linear:'adjoint',Num:'BITS bitNot fromBase toBase',Calc:'CALCS EASE fnOf CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
+  Linear:'adjoint diagonal evening side',Num:'BITS bitNot fromBase toBase',Calc:'CALCS EASE fnOf CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
   Elem:'abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
   Timed:'FIELDS TIMED TIMED_BLOCK goesByMenu isTimed parametersOf timedOf',
   Fn1:'sign fract round trunc', Fn2:'min max step pingpong', Fn3:'clamp min max',
