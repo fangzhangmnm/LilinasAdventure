@@ -2357,7 +2357,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await hand.drag(await at(-200, -120), await at(180, 80)); await page.waitForTimeout(400); eye = [eye[0] - 380 / zoom, eye[1] - 200 / zoom];
     await hand.drag(await w(...await pos("莉莉娜"), eye), await w(-120, 60, eye)); await page.waitForTimeout(500);
     near(await pos("莉莉娜"), [-120, 60], 30, "home");
-    const home = await pos("莉莉娜"); assert.deepEqual(await camera(), { x: 0, y: 0 }, "the camera of the scene has not moved");
+    const home = await pos("莉莉娜"); assert.deepEqual(await camera(), { x: 0, y: 0, zoom: 100, angle: 0 }, "the camera of the scene has not moved");
     if (touch) { // a second finger on the way: she stays where the first one had her, and is not picked
       const p = await w(...home, eye), send = (type, l) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: l.map((q, id) => ({ ...q, id })) });
       await tap(page.locator(".card", { hasText: "锤子" }));

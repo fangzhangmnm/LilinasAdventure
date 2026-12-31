@@ -50,8 +50,8 @@ import { gradients } from "./learning.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
-  type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
-  type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
+  type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
+  type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
@@ -82,6 +82,8 @@ const MESSAGE_LIT = 0.3;
 const PATIENCE = 1000, LOOKS = 16;
 /** So many calls inside calls are a block that never stops calling itself. The script ends there, before the memory does. */
 const MAX_CALLS = 100_000;
+/** Of a camera, in percent. */
+const MIN_ZOOM = 1, MAX_ZOOM = 10000;
 export const MIN_SIZE = 5;
 /** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
 export const MAX_SIZE = 100000;
@@ -230,8 +232,8 @@ export interface VmSprite extends Pose, Tone {
   clone: boolean;
   /** The scene a sprite is in; null: this is a scene, or the app. */
   parent: VmSprite | null;
-  /** Of a scene: the point of it in the middle of the stage. */
-  camera?: Point;
+  /** Of a scene: how it is seen. */
+  camera?: Camera;
   /** What x and y are a place in. */
   goesWith: Anchor;
   /** Its own state; whether it takes part is inPlay(). */
@@ -509,24 +511,27 @@ export class Vm {
   private sceneOf(s: VmSprite): VmSprite | null { return s.kind === "scene" ? s : s.parent; }
 
   /** The camera that shows this one: its scene's. The app has none, and is nowhere to be seen. */
-  cameraOf(s: VmSprite): Point {
+  cameraOf(s: VmSprite): Camera {
     const camera = this.sceneOf(s)?.camera;
     if (!camera) throw new Error(`no camera shows ${s.id}`);
     return camera;
   }
-  /** The place in the middle of the screen, as this one counts places. */
-  middleFor(s: VmSprite): Point { return s.goesWith === "screen" ? { x: 0, y: 0 } : this.cameraOf(s); }
+  /** The one it is seen through itself: nothing moves what goes with the screen. */
+  cameraFor(s: VmSprite): Camera { return s.goesWith === "screen" ? STILL : this.cameraOf(s); }
+  /** How it is seen on the screen, and how it would stand in its scene to be seen like that. */
+  onScreen(s: VmSprite): Pose { return seenBy(this.cameraFor(s), STILL, s); }
+  inScene(s: VmSprite): Pose { return seenBy(this.cameraFor(s), this.cameraOf(s), s); }
   /** Where `o` is, as `s`, of the same scene, counts places: where it is seen. */
   private placeFor(s: VmSprite, o: VmSprite): Point {
-    if (s.goesWith === o.goesWith) return o;
-    const a = this.middleFor(s), b = this.middleFor(o);
-    return { x: o.x - b.x + a.x, y: o.y - b.y + a.y };
+    return s.goesWith === o.goesWith ? o : fromScreen(this.cameraFor(s), toScreen(this.cameraFor(o), o));
   }
   private goWith(s: VmSprite, id: string, to: Anchor): void {
     if (s.kind !== "sprite") { this.warn(s, id, "scene", T.warnSceneStays); return; }
     if (to === s.goesWith) return;
-    const { x, y } = this.placeFor({ ...s, goesWith: to }, s);
+    const { x, y, size, tilt } = to === "screen" ? this.onScreen(s) : this.inScene(s);
     s.goesWith = to; s.x = x; s.y = y;
+    this.resize(s, size);
+    if (s.rotationStyle === "all") this.face(s, s.direction + tilt!); // the others are never seen turned by their direction, and stand upright where they are now
     if (to === "screen" && !s.clone && this.follows.get(s.parent!) === s.id) { this.unfollow(s.id); this.warn(s, id, "camera", T.warnFollowsScreen); }
   }
   /** From back to front: those that go with the screen are in front of all the others. */
@@ -538,7 +543,7 @@ export class Vm {
   /** Topmost visible sprite that is seen at this place of the scene, by the same rule as touching the pointer. Later sprites are drawn on top.
       A place is only one within one scene: `among` picks out those that are in it. */
   spriteAt(x: number, y: number, among: (s: VmSprite) => boolean = (s) => this.inPlay(s)): VmSprite | null {
-    return this.topmost((s) => { if (s.goesWith === "scene") return { x, y }; const c = this.cameraOf(s); return { x: x - c.x, y: y - c.y }; }, among);
+    return this.topmost((s) => { return s.goesWith === "scene" ? { x, y } : toScreen(this.cameraOf(s), { x, y }); }, among);
   }
   /** The one the pointer is on in the game, each seen through its own camera. */
   spriteUnderPointer(): VmSprite | null { return this.topmost((s) => this.pointerOf(s), (s) => this.inPlay(s)); }
@@ -553,7 +558,7 @@ export class Vm {
   /** Not a place (1 / 0 and the like): stay. */
   place(s: Point, x: number, y: number): void { if (Number.isFinite(x) && Number.isFinite(y)) { s.x = x; s.y = y; } }
   /** Where the pointer is for this one. */
-  pointerOf(s: VmSprite): Point { const { x, y } = this.middleFor(s); return { x: this.mouse.x + x, y: this.mouse.y + y }; }
+  pointerOf(s: VmSprite): Point { return fromScreen(this.cameraFor(s), this.mouse); }
   private lookAt(s: VmSprite, x: number, y: number): void { if (x !== s.x || y !== s.y) this.face(s, 90 - (atan2(y - s.y, x - s.x) * 180) / Math.PI); }
   private face(s: VmSprite, direction: number): void { if (Number.isFinite(direction)) s.direction = wrapDirection(direction); }
 
@@ -1200,11 +1205,17 @@ export class Vm {
       }
 
       case "camera_goto": this.follows.delete(this.sceneOf(s)!); place(this.cameraOf(s), number("X"), number("Y")); return;
+      case "camera_changezoom": case "camera_setzoom": case "camera_changeangle": case "camera_setangle": {
+        const c = this.cameraOf(s), v = this.takenAs(s, id, n, "VALUE", number("VALUE"), (q) => (Number.isFinite(q) ? q : n.type === "camera_setzoom" ? c.zoom : n.type === "camera_setangle" ? c.angle : 0));
+        if (n.type === "camera_setzoom" || n.type === "camera_changezoom") c.zoom = clamp((n.type === "camera_changezoom" ? c.zoom : 0) + v, MIN_ZOOM, MAX_ZOOM);
+        else c.angle = wrapDirection((n.type === "camera_changeangle" ? c.angle : 0) + v);
+        return;
+      }
       case "camera_gototarget": {
         const who = this.original(n.fields.TARGET);
         if (!who) this.nobody(s, id);
         else if (!this.together(who, s)) this.warn(s, id, "elsewhere", T.warnElsewhere);
-        else { this.follows.delete(this.sceneOf(s)!); const p = this.placeFor({ ...who, goesWith: "scene" }, who); this.place(this.cameraOf(s), p.x, p.y); }
+        else { this.follows.delete(this.sceneOf(s)!); const p = this.inScene(who); this.place(this.cameraOf(s), p.x, p.y); }
         return;
       }
       case "camera_follow": {
@@ -1389,9 +1400,11 @@ export class Vm {
 
   private resize(s: VmSprite, size: number): void { s.size = clamp(size, MIN_SIZE, MAX_SIZE); }
   private target(s: VmSprite, blockId: string, what: unknown): { x: number; y: number } | null {
-    const camera = this.middleFor(s);
     if (what === MENU.mouse) return this.pointerOf(s);
-    if (what === MENU.random) return { x: Math.round(camera.x + (this.draws.next() - 0.5) * this.stage.width), y: Math.round(camera.y + (this.draws.next() - 0.5) * this.stage.height) };
+    if (what === MENU.random) { // on the screen
+      const x = (this.draws.next() - 0.5) * this.stage.width, y = (this.draws.next() - 0.5) * this.stage.height, p = fromScreen(this.cameraFor(s), { x, y });
+      return { x: Math.round(p.x), y: Math.round(p.y) };
+    }
     const o = this.original(what);
     if (o && !this.together(o, s)) { this.warn(s, blockId, "elsewhere", T.warnElsewhere); return null; }
     if (!o) this.nobody(s, blockId);
@@ -1493,6 +1506,8 @@ export class Vm {
       case "sensing_mousey": return this.pointerOf(s).y;
       case "camera_x": return this.cameraOf(s).x;
       case "camera_y": return this.cameraOf(s).y;
+      case "camera_zoom": return this.cameraOf(s).zoom;
+      case "camera_angle": return this.cameraOf(s).angle;
       case "op_add": return reckon((a, b) => a + b, "A", "B");
       case "op_subtract": return reckon((a, b) => a - b, "A", "B");
       case "op_multiply": return reckon((a, b) => a * b, "A", "B");
@@ -1735,12 +1750,12 @@ export class Vm {
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;
-    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.middleFor(s), this.stage));
+    if (what === MENU.edge) return touchesEdge(bounds(this.onScreen(s), this.mask(s)), view(STILL, this.stage));
     if (what === MENU.mouse) { const p = this.pointerOf(s); return hit(s, this.mask(s), p.x, p.y); }
     return this.touchingCategory(s, what, ANY_CATEGORY, ANY_CATEGORY);
   }
   /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
-  private poseFor(s: VmSprite, o: VmSprite): Pose { return s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }; }
+  private poseFor(s: VmSprite, o: VmSprite): Pose { return s.goesWith === o.goesWith ? o : seenBy(this.cameraFor(o), this.cameraFor(s), o); }
   /** The ray that a block says. Its sockets are asked once each. */
   /** Who is in its menu TARGET: the sprite itself, not a clone of it, as "go to" and "point towards" have it. */
   private whereIs(s: VmSprite, id: string, n: Node): Point | null { return n.fields.TARGET === s.id && !s.clone ? s : this.target(s, id, n.fields.TARGET); }

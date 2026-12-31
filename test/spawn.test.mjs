@@ -22,7 +22,7 @@ const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks = [], more = {}) => ({ id, name: id, kind: "sprite", parentId: "S", onStage: true, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
 const own = (id, spriteId, value = 0, more = { atBirth: true }) => ({ id, name: `名${id}`, value, shown: false, spriteId, ...more }), shared = (id) => own(id, null, 0, {});
 function make(cast, variables, app = [], scene = []) {
-  const sprites = [...cast, sprite("S", scene, { kind: "scene", parentId: null, visible: false, camera: { x: 0, y: 0 } }), sprite("Q", app, { kind: "app", parentId: null, visible: false })];
+  const sprites = [...cast, sprite("S", scene, { kind: "scene", parentId: null, visible: false, camera: { x: 0, y: 0, zoom: 100, angle: 0 } }), sprite("Q", app, { kind: "app", parentId: null, visible: false })];
   const vm = new Vm({ sprites, variables, messages: [], messagesShown: true, sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]), () => 0.5, { play: () => ({ done: true, set() {}, stop() {} }) });
   vm.told = []; listen(vm, vm.told);
   return vm;

@@ -1,6 +1,6 @@
 import type { Sheet } from "./canvas.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { CollisionShape, CostumeMask, Point, Size } from "./geometry.ts";
+import type { CollisionShape, CostumeMask, Point, Pose, Size } from "./geometry.ts";
 import type { PadState } from "./pad.ts";
 import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
 import type { Eye } from "./stage-eye.ts";
@@ -135,8 +135,8 @@ export interface Standing {
     tops: ReadonlySet<string>;
     /** What the clone that is looked at has of its own, by variable; null: none is looked at, or it is gone. */
     own: ReadonlyMap<string, Value> | null;
-    /** The one that is dragged on the stage. */
-    carried: (Now & {
+    /** The one that is dragged on the stage, as it would stand in the scene to be seen like that. */
+    carried: (Now & Pick<Pose, "tilt"> & {
         clone: boolean;
     }) | null;
     eye: Eye;

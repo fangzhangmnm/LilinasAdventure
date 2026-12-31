@@ -1,5 +1,5 @@
 import type { Diagnostic } from "./diagnostics.ts";
-import { type Bounds, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
+import { type Bounds, type Camera, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
 import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
 import { type Emphasis, type Look } from "./looks.ts";
 import { type Outs } from "./outputs.ts";
@@ -123,8 +123,8 @@ export interface VmSprite extends Pose, Tone {
     clone: boolean;
     /** The scene a sprite is in; null: this is a scene, or the app. */
     parent: VmSprite | null;
-    /** Of a scene: the point of it in the middle of the stage. */
-    camera?: Point;
+    /** Of a scene: how it is seen. */
+    camera?: Camera;
     /** What x and y are a place in. */
     goesWith: Anchor;
     /** Its own state; whether it takes part is inPlay(). */
@@ -303,9 +303,12 @@ export declare class Vm {
     /** The scene this is in, or is; null: it is the app. */
     private sceneOf;
     /** The camera that shows this one: its scene's. The app has none, and is nowhere to be seen. */
-    cameraOf(s: VmSprite): Point;
-    /** The place in the middle of the screen, as this one counts places. */
-    middleFor(s: VmSprite): Point;
+    cameraOf(s: VmSprite): Camera;
+    /** The one it is seen through itself: nothing moves what goes with the screen. */
+    cameraFor(s: VmSprite): Camera;
+    /** How it is seen on the screen, and how it would stand in its scene to be seen like that. */
+    onScreen(s: VmSprite): Pose;
+    inScene(s: VmSprite): Pose;
     /** Where `o` is, as `s`, of the same scene, counts places: where it is seen. */
     private placeFor;
     private goWith;
