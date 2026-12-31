@@ -185,6 +185,21 @@ test("determinants, inverses, equations", () => {
   const pair = T.inverse(T.stack([I, T.full([2, 2], 1)], 0)); same(T.slice(pair, [0]), I); assert.ok(T.flat(T.slice(pair, [1])).every(Number.isNaN));
   same(T.solve(nested([[0, 1], [1, 0]]), nested([3, 4])), nested([4, 3]));
 });
+test("up to three rows, what is nearly nothing is still right", () => {
+  const n = 2 ** 27, hard = nested([[n, n - 1], [n + 1, n]]);
+  assert.equal(T.det(hard), 1); same(T.inverse(hard), nested([[n, 1 - n], [-1 - n, n]])); same(T.solve(hard, nested([1, 0])), nested([n, -1 - n]));
+  assert.equal(T.det(nested([[2 ** 53, 2 ** 53 - 1], [2 ** 53 - 1, 2 ** 53 - 2]])), -1); assert.equal(T.det(nested([[1e8, 1e8 + 1, 0], [1e8 - 1, 1e8, 0], [5, 7, 3]])), 3);
+  same(T.inverse(nested([[1e200, 0], [0, 1e-200]])), nested([[1e-200, 0], [0, 1e200]])); assert.equal(T.det(nested([[1e200, 0], [0, 1e-200]])), 1); near(T.inverse(nested([[4e-200, 7e-200], [2e-200, 6e-200]])), nested([[6e199, -7e199], [-2e199, 4e199]]));
+  assert.ok(T.condition(hard, T.inverse(hard)) > 2 ** 52); assert.equal(T.condition(I, I), 1);
+  same(T.kron(nested([1, 2]), nested([3, 4])), nested([3, 4, 6, 8])); wrong(() => T.kron(nested([1, 2]), I));
+});
+test("the exponential of a matrix that is large only beside the diagonal", () => {
+  for (const t of [2 ** 30, 2 ** 60, 1e100]) { same(T.expm(nested([[1, t], [0, 1]])), nested([[Math.E, Math.E * t], [0, Math.E]])); same(T.expm(nested([[1, 0], [t, 1]])), nested([[Math.E, 0], [Math.E * t, Math.E]])); }
+  same(T.expm(nested([[0, 2 ** 60], [0, 0]])), nested([[1, 2 ** 60], [0, 1]]));
+  near(T.expm(nested([[1, 1e300], [0, -1]])), nested([[Math.E, Math.sinh(1) * 1e300], [0, 1 / Math.E]]), 1e-15);
+  near(T.expm(nested([[1, 1e6, 0], [0, 2, 1e6], [0, 0, 3]])), T.transpose(T.expm(nested([[1, 0, 0], [1e6, 2, 0], [0, 1e6, 3]]))), 1e-15);
+  const z = T.expm(nested([[complex(0, 1), 1e9], [0, complex(0, -1)]])); near(T.at(z, [0, 1]), Math.sin(1) * 1e9, 1e-15);
+});
 test("the two exponentials", () => {
   const nothing = T.full([2, 2], 0);
   same(T.exp(nothing), T.full([2, 2], 1)); same(T.expm(nothing), I);

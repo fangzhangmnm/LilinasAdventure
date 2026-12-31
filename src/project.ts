@@ -53,6 +53,9 @@
 //     the same but for that place, where VALUE is; A stays as it was. An index that is not there has no result: nothing is rounded, and nothing goes round to the other end.
 //   op_matmul, op_dot, op_cross, op_cross2: inputs A and B. The product of matrices; of vectors, with the conjugate of A on the left; the vector product in three dimensions, and in two,
 //     which is one number. op_multiply is element by element. What each of them does is in tensor/, and which other blocks take many numbers in many.ts.
+//   op_kron, op_outer: inputs A and B. Every number of A times every number of B: as one matrix (of two vectors, one vector), or with the axes of A and then those of B.
+//   op_transpose, op_adjoint, op_inverse, op_expm, op_det, op_trace: input A, whose last two axes are the matrix. op_adjoint is conjugated as well; op_expm is 1 + A + AA/2 + …. op_norm, op_normalize:
+//     input A: the length of all that is in it, and A over that. op_linearsolve: inputs A and B: the X for which A X is B, B being a vector or a matrix. Where the determinant is 0 there is no result.
 //   op_approx: inputs A and B; which are close enough is in numeric.ts.
 //   looks_sayuntilclick: until a press on what is said; in the box or on the page, until a press anywhere on the stage. looks_think, looks_thinkfor, looks_thinkuntilclick: the inputs
 //     of looks_say, looks_sayfor and looks_sayuntilclick; it is shown as a thought.
@@ -163,7 +166,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.57.0";
+export const FORMAT_VERSION = "1.58.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

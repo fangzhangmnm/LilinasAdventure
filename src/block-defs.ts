@@ -354,6 +354,10 @@ const DEFS: Json[] = [
   def("op_dot", "linear", "number", T.blocks.op_dot, [value("A"), value("B")]),
   def("op_cross", "linear", "number", T.blocks.op_cross, [value("A"), value("B")]),
   def("op_cross2", "linear", "number", T.blocks.op_cross2, [value("A"), value("B")]),
+  def("op_kron", "linear", "number", T.blocks.op_kron, [value("A"), value("B")]),
+  def("op_outer", "linear", "number", T.blocks.op_outer, [value("A"), value("B")]),
+  ...(["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize"] as const).map((type) => def(type, "linear", "number", T.blocks[type], [value("A")])),
+  def("op_linearsolve", "linear", "number", T.blocks.op_linearsolve, [value("A"), value("B")]),
   // its places come from its size: table-blocks.ts
   def(TABLE, "linear", "number", "", [], { mutator: "la_table" }),
   // the rest of their sockets, one for each axis: made-tables.ts

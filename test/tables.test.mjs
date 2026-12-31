@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
-import { complex, flat, fromFlat, isEqual, nested, revived, shapeOf } from "../src/tensor/index.ts";
+import { complex, flat, fromFlat, isApprox, isEqual, nested, revived, shapeOf } from "../src/tensor/index.ts";
 import { takenFrom } from "../src/value-panel.ts";
 import { elementText, glance, readComplex, readRows, textOf, typedElement } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
@@ -61,6 +61,30 @@ test("the dot product takes the conjugate of the left one; the cross products", 
   assert.equal(textOf(ask(op("op_dot", table([2], { C0: "i", C1: 1 }), table([2], { C0: 1, C1: 1 })))), "1-i");
   assert.deepEqual(flat(ask(op("op_cross", table([3], { C0: 1 }), table([3], { C1: 1 })))), [0, 0, 1]);
   assert.equal(ask(op("op_cross2", table([2], { C0: 1 }), table([2], { C1: 1 }))), 1);
+});
+
+test("what is asked of one matrix or vector, and the two products that keep every pair", () => {
+  const { ask, said } = world(), A = () => table([2, 2], { C0_0: 1, C0_1: "2i", C1_0: 3, C1_1: 4 }), says = (type, a, b) => textOf(ask(op(type, a, b)));
+  assert.equal(says("op_transpose", A()), "[[1, 3], [2i, 4]]"); assert.equal(says("op_adjoint", A()), "[[1, 3], [-2i, 4]]");
+  assert.equal(says("op_det", A()), "4-6i"); assert.equal(says("op_trace", A()), "5+0i");
+  assert.ok(isApprox(ask(op("op_matmul", A(), op("op_inverse", A()))), nested([[1, 0], [0, 1]])));
+  const v = () => table([2], { C0: 3, C1: 4 }), u = () => table([2], { C0: 1, C1: 10 });
+  assert.equal(says("op_norm", v()), "5"); assert.equal(says("op_normalize", v()), "[0.6, 0.8]"); assert.equal(ask(op("op_norm", n("3+4i"))), 5); assert.equal(says("op_norm", table([2, 2], { C0_0: 1, C0_1: 1, C1_0: 1, C1_1: 1 })), "2");
+  assert.equal(says("op_normalize", table([2, 2], { C0_0: 1, C0_1: 1, C1_0: 1, C1_1: 1 })), "[[0.5, 0.5], [0.5, 0.5]]", "all of it, as its norm is of all of it");
+  assert.equal(says("op_kron", v(), u()), "[3, 30, 4, 40]"); assert.equal(says("op_outer", v(), u()), "[[3, 30], [4, 40]]"); assert.deepEqual(shapeOf(ask(op("op_kron", A(), A()))), [4, 4]); assert.deepEqual(shapeOf(ask(op("op_outer", A(), A()))), [2, 2, 2, 2]);
+  assert.equal(says("op_linearsolve", table([2, 2], { C0_0: 2, C1_1: 4 }), v()), "[1.5, 1]");
+  const turn = ask(op("op_expm", op("op_multiply", n("-3i"), pauli()))); assert.ok(isApprox(turn, nested([[Math.cos(3), -Math.sin(3)], [Math.sin(3), Math.cos(3)]])));
+  assert.deepEqual(said, []);
+});
+
+test("of one matrix: what is wrong with it is said, and when the answer hangs on the last digit", () => {
+  const { ask, said } = world(), none = (b, text) => { assert.ok(Number.isNaN(ask(b)) || flat(ask(b)).every(Number.isNaN)); assert.equal(said.length, 1); assert.match(said[0].text, text); };
+  none(op("op_det", table([2, 3], {})), /行数和列数一样.*2 × 3/); none(op("op_transpose", table([3], {})), /有行有列/); none(op("op_normalize", n(3)), /单个数/); none(op("op_inverse", n(3)), /行数和列数一样/);
+  none(op("op_inverse", table([2, 2], { C0_0: 1, C0_1: 2, C1_0: 2, C1_1: 4 })), /行列式是 0/); none(op("op_linearsolve", table([2, 2], {}), table([2], {})), /行列式是 0/); none(op("op_normalize", table([2], {})), /没有方向/);
+  none(op("op_linearsolve", table([2, 2], { C0_0: 1, C1_1: 1 }), table([3], {})), /第一个的 2 行和第二个的 3 个数/);
+  const big = 2 ** 27, near = () => table([2, 2], { C0_0: big, C0_1: big - 1, C1_0: big + 1, C1_1: big });
+  assert.equal(textOf(ask(op("op_inverse", near()))), `[[${big}, ${1 - big}], [${-1 - big}, ${big}]]`); assert.equal(said.length, 1); assert.match(said[0].text, /很近/);
+  assert.equal(textOf(ask(op("op_linearsolve", near(), table([2], { C0: 1 })))), `[${big}, ${-1 - big}]`); assert.match(said[0].text, /很近/);
 });
 
 test("what cannot be done is said, with the sizes, and has no result", () => {

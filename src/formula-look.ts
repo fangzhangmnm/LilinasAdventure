@@ -186,7 +186,7 @@ const series = (sign: string, w: number) => (p: Parts): Box => row(limits(p.know
 /** Whether one can see that this is no single number. What is in a variable one cannot. */
 function many(b: Blockly.Block | null): boolean {
   if (!b) return false;
-  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross"].includes(b.type)) return true;
+  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross", "op_kron", "op_outer", "op_linearsolve", "op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_normalize"].includes(b.type)) return true;
   return /^op_(add|subtract|multiply|divide|negate)$/.test(b.type) && b.getChildren(false).some(many);
 }
 /** Whether a product can go without a sign here: what is at this end of a value does not run into what stands next to it. Two numbers do, a name of several letters does. */
@@ -212,6 +212,11 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_multiply: (p) => row(p.in("A"), p.known(many(p.value("A")) || many(p.value("B")) ? spaced(p.text(".∗")) : clear(p.value("A"), "right") && clear(p.value("B"), "left") ? p.sign(-3, 13, 13, "") : p.text("·"), 5), p.in("B")),
   // under the raised one is a corner that is the power's own: there it is taken hold of
   op_power: (p) => { const base = p.in("A"), exponent = p.in("B"); return row(base, closer(lowered(exponent, -(Math.max(1, base.up - 13) + exponent.down)), 5)); },
+  op_transpose: (p) => raised(p, "T"), op_adjoint: (p) => raised(p, "†"), op_inverse: (p) => raised(p, "−1"),
+  // the exponential of the matrix, and not of each number in it, which is called exp
+  op_expm: (p) => { const exponent = p.in("A"); return row(p.known(p.text("e")), lowered(exponent, -(3 + exponent.down))); },
+  op_det: (p) => named(p, "det"), op_trace: (p) => named(p, "tr"), op_normalize: (p) => named(p, "normalize"),
+  op_norm: (p) => { const b = p.in("A"), up = Math.max(b.up, 12), down = Math.max(b.down, 12), bars = `m 2 ${-up} v ${up + down} m 4 ${-up - down} v ${up + down}`; return row(p.known(p.sign(8, up, down, bars)), b, p.sign(8, up, down, bars)); },
   op_sqrt: (p) => root(p, p.in("A"), null),
   op_root: (p) => root(p, p.in("A"), p.in("B")),
   op_abs: (p) => between(p, p.in("A"), false, false),
@@ -220,6 +225,10 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, p.sign(10, up, down, end(1))); },
   op_cross: (p) => row(p.in("A"), p.known(spaced(p.text("×")), 3), p.in("B")),
   op_cross2: (p) => row(p.in("A"), p.known(spaced(row(p.text("×"), lowered(p.text("2", true), 8))), 3), p.in("B")),
+  // the one matrix of both, and all products with the axes one after the other: ⊗ and ∘ as in Kolda and Bader 2009. The x of a x = b as in Julia
+  op_kron: (p) => row(p.in("A"), p.known(spaced(p.text("⊗")), 3), p.in("B")),
+  op_outer: (p) => row(p.in("A"), p.known(spaced(p.text("∘")), 3), p.in("B")),
+  op_linearsolve: (p) => row(p.in("A"), p.known(spaced(p.text("\\")), 3), p.in("B")),
   // one place: M[i, j], as in Julia; and a copy with something else there
   op_at: (p) => row(p.in("A"), p.text("["), p.list(INDEX_AT, ","), p.text("]")),
   op_with: (p) => row(p.in("A"), p.text("["), p.list(INDEX_AT, ","), p.text("]"), spaced(p.text("←")), p.in("VALUE")),
@@ -234,6 +243,10 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_integral: (p) => row(upAndDown(p.known(p.sign(20, 28, 28, INTEGRAL)), p.in("TO"), p.in("FROM")), p.in("EACH"), p.text("d"), p.word("INDEX")),
   op_derivative: (p) => { const at = p.in("AT"), each = p.in("EACH"), h = Math.max(24, each.up), low = Math.max(24, each.down); return row(over(p, p.text("d"), row(p.text("d"), p.word("INDEX"))), each, p.sign(4, h, low, `m 2 ${-h} v ${h + low}`), lowered(row(p.text(`${p.letter("INDEX")} =`.trim(), true), at), Math.max(at.up, 10))); },
 };
+/** With something small at its upper right. */
+function raised(p: Parts, mark: string): Box { const base = p.in("A"), high = p.known(p.text(mark, true), 3); return row(base, lowered(high, -Math.max(6, base.up - 8))); }
+/** Behind an upright word. */
+const named = (p: Parts, word: string): Box => row(p.known(p.text(word)), closer(p.in("A"), -3));
 /** Between two square brackets. */
 function squared(p: Parts, b: Box): Box {
   const w = b.w + 14, up = Math.max(12, b.up), down = Math.max(12, b.down), side = (x: number, axis: number, turn: number): string => `M ${x + turn} ${axis - up} h ${-turn} v ${up + down} h ${turn}`;

@@ -153,7 +153,8 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "linear", contents: [
       heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"),
       heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"),
-      heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), soon("vector"), soon("matrix"),
+      heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), b("op_kron"), b("op_outer"),
+      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b("op_norm"), b("op_normalize"), b("op_expm"),
       heading(S.tensors), soon("tensors"),
     ] },
     { key: "probability", contents: [

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {groups,checkCoverage} from './08b-methods.mjs';
 import * as M from '../../src/exact-math/exact.ts';
 import * as T from '../../src/tensor/index.ts';
+import {halvings} from '../../src/tensor/linalg.ts';
 import {implementationIds} from './08b-sources.mjs';
 import {runInNewContext} from 'node:vm';
 import {spectrumOf} from '../../src/scope.ts';
@@ -18,15 +19,16 @@ const v=extra.versions;
 for(const k of Object.keys(v))assert.equal(first.versions[k].split(' ')[0],v[k]);
 // Use the same standalone JS sources as the handbook, without a browser or a substitute implementation.
 const handbook=runInNewContext(['neurons.js','matrices.js'].map(n=>readFileSync(file(n),'utf8')).join('\n')+'\n;({curves,exp2})');
-const scalar=[],matrix=[];
+const scalar=[],matrix=[],inverse=[];
 for(const [key,r] of Object.entries(extra.rows)){
   const name=key.split('@')[0],x=r.x;
   let out;
   if(name==='matrix'){
     const A=T.nested([x.slice(0,2),x.slice(2)]);
-    const size=T.max(T.sum(T.abs(A),0));
-    assert.equal(Math.max(0,Math.ceil(M.log2(size/5.371920351148152))),r.s);
+    assert.equal(halvings(A),r.s);
     out=T.rows(T.expm(A)).flat();
+  }else if(name==='inverse'){
+    out=T.flat(T.inverse(T.reshape(T.nested(x),[Math.sqrt(x.length),Math.sqrt(x.length)])));
   }else if(name==='sir_infected'){
     const f=TIMED.sir_infected.go;
     out=[f(f(null,x,0).now,x,1).out];
@@ -34,6 +36,7 @@ for(const [key,r] of Object.entries(extra.rows)){
   assert.equal(r.ref.length,out.length);
   const item={key,name,...r,out};
   if(name==='matrix') matrix.push({...item,manual:handbook.exp2(x)});
+  else if(name==='inverse') inverse.push(item);
   else scalar.push(item);
 }
 const checks=[];
@@ -48,7 +51,7 @@ checks.push(['手册 NormalGELU(−3)',gelu.ref,handbook.curves.NormalGELU(-3),'
 const tsv=process.argv.includes('--tsv');
 if(tsv){
   console.log('id\tx\tref\tLilina\tNumPy\tSciPy\tJulia\ts\tideal\thandbook');
-  for(const r of [...matrix,...scalar])console.log([r.key,r.x,r.ref,r.out,r.numpy,r.scipy,r.julia,r.s,r.ideal,r.manual].join('\t'));
+  for(const r of [...matrix,...inverse,...scalar])console.log([r.key,r.x,r.ref,r.out,r.numpy,r.scipy,r.julia,r.s,r.ideal,r.manual].join('\t'));
 }
 const W=1980,L=28,R=W-L,F=R-L;
 const ink='#172e44',mid='#38546b',teal='#006b62',blue='#205795',ochre='#974218',muted='#627582';
@@ -87,20 +90,30 @@ ${out.join('\n')}
   out.length=0;
 }
 function band(label){box(L,F,40,ink);text(L+14,F-28,label,20,'white',700,28);y+=40;}
+/** In lines that fit, by about how wide the letters are; broken behind a comma, a full stop or a space. Claude Code · 2026-12-31 */
+function lines(s,width,size){
+  const wide=t=>[...t].reduce((w,c)=>w+(/[\u2e80-\uffef—]/.test(c)?1:0.56),0)*size;
+  const out=[''];
+  for(const part of String(s).match(/[^，。、 ]*[，。、 ]*/g).filter(Boolean)){
+    if(out.at(-1)&&wide((out.at(-1)+part).trimEnd())>width)out.push('');
+    out[out.length-1]+=part;
+  }
+  return out;
+}
 function row(cols,values,i,colors=[]){
-  const header=i===-1;
-  box(L,F,36,header?'#dbe7ef':i%2?'#edf2f6':'white');
-  values.forEach((s,j)=>{
+  const header=i===-1,parts=values.map((s,j)=>lines(s,(cols[j+1]??R)-cols[j]-23,header?17:18)),h=36+24*(Math.max(...parts.map(q=>q.length))-1);
+  box(L,F,h,header?'#dbe7ef':i%2?'#edf2f6':'white');
+  parts.forEach((q,j)=>{
     const left=cols[j],end=cols[j+1]??R;
-    text(left+12,end-left-23,s,header?17:18,header?blue:colors[j]??ink,header||j===0?650:500,25);
-    if(j)box(left,1,36,'#cfdae3');
+    q.forEach((s,k)=>text(left+12,end-left-23,s,header?17:18,header?blue:colors[j]??ink,header||j===0?650:500,25+24*k));
+    if(j)box(left,1,h,'#cfdae3');
   });
-  y+=36;
+  y+=h;
 }
 function evidence(item){
   const result=[];
   for(const id of item.cases){
-    const matches=item.source==='Scope'?[extra.scope[id]]:item.source==='M'||['matrix','sir_infected'].includes(id)
+    const matches=item.source==='Scope'?[extra.scope[id]]:item.source==='M'||['matrix','inverse','sir_infected'].includes(id)
       ? Object.entries(extra.rows).filter(([k])=>k.split('@')[0]===id).map(([,v])=>v)
       : [first.rows[id]];
     assert.ok(matches.length && matches[0],id);
@@ -114,7 +127,7 @@ function evidence(item){
 const title='近似算法登记表';
 head(title,'08b');
 line('范围    科学计算、训练、时序模型和测量。共用算法优先登记在此，游戏行为另见 09。来源栏标实现谱系或论文，提交号指本仓，外库未考表示未确认代码移植。');
-line('对拍    N = NumPy，S = SciPy，J = Julia。只覆盖末栏列出的用例，— 表示未登记外库实测。基础核、矩阵指数、SIR、手册和频谱查 08c，其余查 08。');
+line('对拍    N = NumPy，S = SciPy，J = Julia。只覆盖末栏列出的用例，— 表示未登记外库实测。基础核、矩阵指数、矩阵的逆、SIR、手册和频谱查 08c，其余查 08。');
 const cols=[L,345,1188,1584];
 for(const g of groups){
   band(g.label);
@@ -127,9 +140,9 @@ line('代码谱系    CatsUp src/utilities/exact-math/exact.ts 与本仓去除�
 finish('08b',title);
 const page='矩阵指数与基础函数对拍';
 head(page,'08c');
-line('矩阵指数    固定 [13/13] Padé。s = max(0, ceil(log₂(‖A‖₁ / 5.371920351148152)))，X = A / 2ˢ。解 P(−X)Y = P(X)，重复平方 s 次。');
-line('系数    c₀ = 1，cⱼ = cⱼ₋₁ (14−j) / [j(27−j)]。有理数核对 P(−x)exp(x) − P(x) 的 0 至 26 次系数均为 0。阈值属于缩放判据，无逐元素末位保证。');
-line('误差    max |Yᵢⱼ − Eᵢⱼ| / max |Eᵢⱼ|。理想 Padé 列以 560、650 位计算并核对 5 位有效数字。其余列用舍入到 binary64 的参照，0 表示该样本逐项一致。');
+line('矩阵指数    [13/13] Padé。X = A / 2ˢ，解 P(−X)Y = P(X)，平方 s 次。dₖ = ‖Aᵏ‖₁^(1/k)，η = min(max(d₆,d₈), max(d₈,d₁₀))，s = max(0, ⌈log₂(η/4.25)⌉)，再按 ‖|X|²⁷‖₁ 补。三角阵每步重写对角与次对角。');
+line('系数    c₀ = 1，cⱼ = cⱼ₋₁ (14−j) / [j(27−j)]。有理数核对 P(−x)exp(x) − P(x) 的 0 至 26 次系数均为 0。4.25 来自 Al-Mohy 与 Higham 2009，是后向误差判据，无逐元素末位保证。');
+line('误差    max |Yᵢⱼ − Eᵢⱼ| / max |Eᵢⱼ|。理想 Padé 列以 560、650 位计算并核对 5 位有效数字，不含三角阵的重写。其余列用舍入到 binary64 的参照，0 表示该样本逐项一致。');
 line('参照    R(t) = [[0,−t],[t,0]] 用 sin、cos。J(t) = [[1,t],[0,1]] 用 e·J(t)。N(t) = [[0,t],[0,0]] 用 I+N(t)。对角阵逐项取指数，稠密例用 mpmath.expm。');
 band('01    矩阵指数    /    莉莉娜 tensor.expm    ·    SciPy linalg.expm    ·    Julia LinearAlgebra.exp');
 const mc=[L,460,551,818,1095,1370,1645];
@@ -145,7 +158,14 @@ function err(r,z){
 }
 matrix.forEach((r,i)=>row(mc,[matrixName(r.x),r.s,r.ideal,err(r,r.out),err(r,r.scipy),err(r,r.julia),err(r,r.manual)],i,[ink,mid,mid,teal,mid,mid]));
 y+=12;
-band('02    基础函数与 SIR    /    各列相对 binary64 参照的有向间隔数。= 表示逐位一致，— 表示未测，大偏差直接列值。');
+band('02    矩阵的逆    /    NumPy linalg.inv    ·    SciPy linalg.inv    ·    Julia LinearAlgebra.inv');
+line('误差    与 01 相同。参照按输入的 binary64 原值用有理数消元，再舍入到 binary64。n = 2²⁷，行列式为 1。Hₙ 是 1/(i+j+1)，i、j 从 0 起。Claude Code · 2026-12-31。');
+const ic=[L,700,1010,1330,1650];
+row(ic,['输入 A','莉莉娜','NumPy','SciPy','Julia'],-1);
+const inverseError=(r,z)=>z.some(x=>x===null)?'判为奇异':err(r,z);
+inverse.forEach((r,i)=>row(ic,[({near:'[[n, n−1], [n+1, n]]',H3:'H₃，3 × 3',H4:'H₄，4 × 4'})[r.key.split('@')[1]],...[r.out,r.numpy,r.scipy,r.julia].map(z=>inverseError(r,z))],i,[ink,teal,mid,mid,mid]));
+y+=12;
+band('03    基础函数与 SIR    /    各列相对 binary64 参照的有向间隔数。= 表示逐位一致，— 表示未测，大偏差直接列值。');
 line('基础核参照用 mpmath 100、180 位转 binary64 比对。SIR 用 β=1、γ=0、I₀=⅛，t=1，参照 1/(1+7/e)，另用 SciPy DOP853。');
 const sc=[L,449,878,1288,1642];
 row(sc,['输入','独立参照','莉莉娜','NumPy / SciPy¹','Julia'],-1);
@@ -170,7 +190,7 @@ scalar.forEach((r,i)=>{
 y+=12;
 line('¹ 该列仅 SIR 使用 SciPy，其余使用 NumPy。三角函数以弧度输入，大角度约化分支的高字阈值 0x414921fb 对应 3294198。');
 y+=12;
-band('03    示波器测量与手册计算    /    实测原值');
+band('04    示波器测量与手册计算    /    实测原值');
 const qc=[L,525,921,1288];
 row(qc,['检查项','参照或输入','本仓结果','复核'], -1);
 checks.forEach((r,i)=>row(qc,r,i,[ink,mid,teal,mid]));

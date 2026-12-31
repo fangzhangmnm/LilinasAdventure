@@ -1380,7 +1380,8 @@ export class Vm {
         try { return tabulate(shape, (...index) => { index.forEach((k, d) => { at[d]!.k = k; }); return this.element(s, id, index, val("EACH")); }); } finally { this.counting.length -= at.length; }
       }
       case AT: case WITH: return this.inPlace(s, id, n, val);
-      case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": return this.reckoned(s, id, manyOf(n.type)!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
+      case "op_transpose": case "op_adjoint": case "op_inverse": case "op_expm": case "op_det": case "op_trace": case "op_norm": case "op_normalize": return this.reckoned(s, id, manyOf(n.type)!, [[T.nthSlot(1), val("A")]]);
+      case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, manyOf(n.type)!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case "motion_x": return s.x;
       case "motion_y": return s.y;
@@ -1579,11 +1580,14 @@ export class Vm {
     if (lost) return NaN;
     try {
       const y = how!.run(...x);
-      if (hasNaN(y) && !x.some(hasNaN)) this.warn(s, id, "result", T.warnBlockNoResult);
+      if (!x.some(hasNaN)) {
+        if (hasNaN(y)) this.warn(s, id, "result", how!.lost ? T.warnLost[how!.lost] : T.warnBlockNoResult);
+        else if (how!.unsure?.(x, y)) this.warn(s, id, "unsure", T.warnNearlySingular);
+      }
       return y;
     } catch (e) {
       if (!(e instanceof ShapeError)) throw e;
-      this.warn(s, id, "shapes", T.warnShapes(x.map(shapeOf), e.axes));
+      this.warn(s, id, "shapes", how!.asks ? T.warnAsks[how!.asks](sizeText(shapeOf(x[0]!))) : T.warnShapes(x.map(shapeOf), e.axes));
       return NaN;
     }
   }

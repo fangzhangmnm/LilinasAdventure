@@ -7,6 +7,7 @@ import * as Num from '../../src/numeric.ts';
 import * as Calc from '../../src/calc.ts';
 import * as Timed from '../../src/timed.ts';
 import * as Linear from '../../src/tensor/linalg.ts';
+import * as Pairs from '../../src/tensor/doubled.ts';
 import * as Complex from '../../src/tensor/complex.ts';
 import * as Elem from '../../src/tensor/elementwise.ts';
 import * as Contract from '../../src/tensor/contract.ts';
@@ -17,7 +18,7 @@ import * as Text from '../../src/number-text.ts';
 import * as Scope from '../../src/scope.ts';
 import * as Graphics from '../../src/graphics.ts';
 import {mixed} from './08b-sources.mjs';
-const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Complex,Elem,Contract,Learn,Qty,Text,
+const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Pairs,Complex,Elem,Contract,Learn,Qty,Text,
   Curve:Calc.CURVES,Time:Timed.TIMED,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
 const groups=[];
 function section(label){groups.push({label,items:[]})}
@@ -25,9 +26,11 @@ function row(source,names,label,method,origin,cases=''){
   groups.at(-1).items.push({source,names:names.split(' '),label,method,origin,cases:cases?cases.split(' '):[]});
 }
 section('01    矩阵与张量    /    src/tensor/{linalg,contract,elementwise}.ts');
-row('Linear','expm','矩阵指数 expm','固定 [13/13] Padé，按列和范数缩放，解 (V−U)Y=V+U，再平方 s 次。见 08c。','Higham 2005 · 7d861a5','matrix');
-row('Linear','det','行列式 det','1 至 3 阶直接展开，4 阶起列主元消元。乘积与相减均为双精度。','本仓 7d861a5','det');
-row('Linear','solve inverse','线性求解与逆','逐列选模最大主元，消元回代。主元或行列式为 0 判奇异，≤3 阶另查展开值。','本仓 7d861a5');
+row('Linear','expm halvings','矩阵指数 expm','[13/13] Padé 加平方 s 次，s 由 A⁴ 至 A¹⁰ 的范数和 |A|²⁷ 定，θ = 4.25。三角阵每步重写对角与次对角。见 08c。','Al-Mohy、Higham 2009 · 不平衡','matrix');
+row('Linear','det','行列式 det','1 至 3 阶展开，用双倍精度数对。3 阶或复数的结果 ≤ 2⁻⁹⁸ × 各积之和作 0。跨度超 2²⁸⁰ 或 4 阶起列主元消元。','Dekker 1971、Hida 2001','det');
+row('Linear','solve inverse','线性求解与逆','1 至 3 阶用伴随阵除以行列式，中间是双倍精度数对。4 阶起或跨度过大时列主元消元回代。行列式或主元为 0 判奇异。','同上 · 消元 7d861a5','inverse');
+row('Linear','condition','接近奇异的提示','1-范数条件数 ‖A‖₁ · ‖A⁻¹‖₁ ≥ 2⁵² 时给值并提示。A⁻¹ 是算出来的那个，所以只是估计。','条件数定义 · 本仓阈值');
+row('Pairs','product plus minus times','双倍精度数对','一个数写成高低两段。积按 2²⁷ + 1 拆分，和用 TwoSum，两对相加的相对误差约 2⁻¹⁰⁵。乘数小于 2⁻³⁰⁰ 或大于 2³⁰⁰ 时不保证。','Dekker 1971、Knuth、Hida 2001');
 row('Contract','contract dot dotu matmul cross cross2 outer kron trace','缩并、矩阵乘、点积','贪心最小化中间元素净增量，逐项乘加。dot 共轭左项，dotu 不共轭。','本仓 7d861a5 / a6c353f');
 row('Elem','norm normalize','范数、归一化','逐切片按实部、虚部绝对值最大者缩放，平方求和后开方。方向在缩放域算。','本仓 563f520','norm tiny');
 row('Elem','sum mean min max reduce','归约','按遍历顺序逐项累积，均值除以归约项数。普通求和无补偿。','本仓 7d861a5');

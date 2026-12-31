@@ -2,14 +2,15 @@
 // blocks out by it, and so does the page ai-docs/golden/07-UI规范之公式.svg. No Blockly in here. created 2026-12-30 by Claude Code
 
 /** Which sockets are written small, and with them all that is in there. */
-export const SMALL: Readonly<Record<string, readonly string[]>> = { op_power: ["B"], op_root: ["B"], op_log: ["A"], op_sum: ["FROM", "TO"], op_product: ["FROM", "TO"], op_integral: ["FROM", "TO"], op_derivative: ["AT"], op_filled: ["SIZE_"], op_tabulate: ["SIZE_"], op_randomtable: ["SIZE_"] };
+export const SMALL: Readonly<Record<string, readonly string[]>> = { op_power: ["B"], op_root: ["B"], op_log: ["A"], op_expm: ["A"], op_sum: ["FROM", "TO"], op_product: ["FROM", "TO"], op_integral: ["FROM", "TO"], op_derivative: ["AT"], op_filled: ["SIZE_"], op_tabulate: ["SIZE_"], op_randomtable: ["SIZE_"] };
 /** A name that ends in _ stands for all that begin like it. */
 export const isSmall = (type: string, input: string): boolean => !!SMALL[type]?.some((q) => (q.endsWith("_") ? input.startsWith(q) : input === q));
 /** How firmly a value holds together, from a comparison to something that is closed by its own signs. */
 export const HOLDS: Readonly<Record<string, number>> = {
   op_and: 0, op_or: 0, op_not: 0, op_gt: 1, op_lt: 1, op_equals: 1, op_ge: 1, op_le: 1, op_ne: 1, op_approx: 1,
   op_add: 2, op_subtract: 2, op_negate: 2, op_sum: 3, op_product: 3, op_integral: 3, op_derivative: 3, op_multiply: 4, op_log: 4, op_divide: 5, op_power: 6,
-  op_matmul: 3.5, op_cross: 3.5, op_cross2: 3.5, op_dot: 9, op_table: 9, // below a product element by element: next to one of those it has brackets
+  op_matmul: 3.5, op_cross: 3.5, op_cross2: 3.5, op_dot: 9, op_kron: 3.5, op_outer: 3.5, op_linearsolve: 3.5, op_table: 9, // below a product element by element: next to one of those it has brackets
+  op_transpose: 6, op_adjoint: 6, op_inverse: 6, op_expm: 6, op_det: 4, op_trace: 4, op_normalize: 4, op_norm: 9,
   op_sqrt: 9, op_root: 9, op_abs: 9, op_floor: 9, op_ceil: 9,
   op_with: 0, op_at: 9, op_filled: 9, op_tabulate: 9, op_randomtable: 9,
 };
@@ -18,7 +19,8 @@ export const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>> = 
   op_and: { A: 1, B: 1 }, op_or: { A: 1, B: 1 }, op_not: { A: 1 },
   ...Object.fromEntries(["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne", "op_approx"].map((t) => [t, { A: 2, B: 2 }])),
   op_add: { A: 2, B: 2 }, op_subtract: { A: 2, B: 3 }, op_negate: { A: 3 }, op_multiply: { A: 4, B: 4 }, op_power: { A: 9 }, op_log: { B: 5 },
-  op_matmul: { A: 4.5, B: 4.5 }, op_cross: { A: 4.5, B: 4.5 }, op_cross2: { A: 4.5, B: 4.5 },
+  op_matmul: { A: 4.5, B: 4.5 }, op_cross: { A: 4.5, B: 4.5 }, op_cross2: { A: 4.5, B: 4.5 }, op_kron: { A: 4.5, B: 4.5 }, op_outer: { A: 4.5, B: 4.5 }, op_linearsolve: { A: 4.5, B: 4.5 },
+  op_transpose: { A: 9 }, op_adjoint: { A: 9 }, op_inverse: { A: 9 }, op_det: { A: 5 }, op_trace: { A: 5 }, op_normalize: { A: 5 },
   op_at: { A: 9 }, op_with: { A: 9 },
   op_sum: { EACH: 3 }, op_product: { EACH: 3 }, op_integral: { EACH: 3 }, op_derivative: { EACH: 3 },
 };
@@ -30,7 +32,7 @@ export const PAD = 2, WORD = 4, SIGN = 5;
 /** Around a value that has others in it: so much of its layer is seen. */
 export const EDGE = 2;
 /** What is no layer to the eye: where its parts stand says enough. */
-export const FLAT: ReadonlySet<string> = new Set(["op_power"]);
+export const FLAT: ReadonlySet<string> = new Set(["op_power", "op_transpose", "op_adjoint", "op_inverse"]);
 /** From the axis at their left end. */
 export const SUM = "m 24 -10 v -6 h -24 l 13 16 l -13 16 h 24 v -6", PRODUCT = "m 0 -16 h 26 m -22 0 v 32 m 18 0 v -32";
 export const INTEGRAL = "m 20 -20 c -1 -8 -8 -8 -10 1 l -4 38 c -2 9 -7 9 -8 1";

@@ -1832,6 +1832,26 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
+  // ---- what is asked of one matrix: taken from the palette, written in formulas, changed one into another, and what is said when there is no answer ----
+  both("matrix", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, saved, take, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace";
+    const on = (css) => page.locator(`${WS} ${css}`), signs = async (css) => (await on(`${css} > .la-signs`).first().textContent()).trim(), panel = page.locator(".value-panel:not(.axes-window)");
+    const run = async (css, at = { x: 5, y: 8 }) => { const r = await on(`${css} > .blocklyPath`).first().boundingBox(); await hand.twice({ x: r.x + at.x, y: r.y + at.y }); await page.waitForTimeout(500); }, seen = () => panel.locator(".value-place").allTextContents(), shut = async () => { if (await panel.count()) await tap(panel.locator(".value-close")); };
+    await openText(await readFile(new URL("../experiments/tables/matrix.json", import.meta.url), "utf8")); if (await page.locator("dialog[open] .btn.danger").count()) await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(1200); await page.screenshot({ path: `tmp/matrix-${how}.png` });
+    assert.deepEqual([await signs(".op_transpose"), await signs(".op_adjoint"), await signs(".op_inverse"), await signs(".op_det"), await signs(".op_trace"), await signs(".op_kron"), await signs(".op_outer"), await signs(".op_linearsolve"), await signs(".op_expm")], ["T", "†", "−1", "det", "tr", "⊗", "∘", "\\", "e"]);
+    const answer = async (css) => { await run(`.op_textbook:has(> ${css})`); const q = await seen(); await page.screenshot({ path: `tmp/matrix-${css.slice(4)}-${how}.png` }); await shut(); return q; };
+    assert.deepEqual(await answer(".op_transpose"), ["1", "3", "2i", "4"]); assert.deepEqual(await answer(".op_adjoint"), ["1", "3", "−2i", "4"]);
+    assert.deepEqual(await answer(".op_kron"), ["0", "0", "1", "0", "0", "0", "0", "−1", "1", "0", "0", "0", "0", "−1", "0", "0"]);
+    assert.deepEqual(await answer(".op_linearsolve"), ["1", "1"]);
+    // from the palette, onto the paper round a table that is there is not asked here: it is put down by itself, and one word is changed for another
+    await take("线性代数", "op_inverse", { x: 640, y: 680 }); assert.ok(await on(".op_inverse").count() > 1);
+    const free = `.blocklyDraggable.op_inverse:not(.la-paper)`; const word = on(`${free} > .la-swap`).first(); await hand.press(await word.boundingBox().then((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))); const items = page.locator(".blocklyDropDownDiv .blocklyMenuItem"); await items.first().waitFor(); assert.equal(await items.count(), 8); await tap(items.filter({ hasText: "行列式" }).first()); await page.waitForTimeout(700);
+    assert.ok((await saved()).sprites[0].scripts.blocks.some((b) => b.type === "op_det"));
+    await page.screenshot({ path: `tmp/matrix-taken-${how}.png` });
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
   // ---- what a table came to: all of a small one at a glance, a window over a large one, and long numbers typed into a place ----
   both("readings", async (touch) => {
     const u = await open(touch ? { width: 834, height: 1112 } : { width: 1440, height: 900 }, touch), { page, hand, tap, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";

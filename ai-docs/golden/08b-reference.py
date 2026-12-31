@@ -2,7 +2,7 @@
 """Independent test vectors for the algorithm register. Run separately from Node."""
 import json
 from fractions import Fraction
-from math import factorial as fac, ceil, log2
+from math import factorial as fac, isfinite, isqrt
 from pathlib import Path
 import subprocess
 
@@ -37,6 +37,38 @@ for x in [1.,2.**30,2.**60]:
 add('matrix@nil',0,2**60,0,0)
 add('matrix@diag',1,0,0,-20)
 add('matrix@dense',1,2,3,4)
+# Claude Code · 2026-12-31: inverses against exact fractions; 3 x 3 and below are written out, 4 x 4 is eliminated.
+near = 2.**27
+add('inverse@near',near,near-1,near+1,near)
+for n in [3,4]:
+    add(f'inverse@H{n}',*[1/(i+j+1) for i in range(n) for j in range(n)])
+
+# How often a matrix is halved is asked of the program itself, so that the ideal column is of the same steps.
+half = json.loads(subprocess.check_output(['node','--input-type=module','-e',
+    "import {halvings} from './src/tensor/linalg.ts'; import {nested} from './src/tensor/index.ts';"
+    "console.log(JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(process.argv[1])).map(([k,x])=>[k,halvings(nested([x.slice(0,2),x.slice(2)]))]))))",
+    json.dumps({k:x for k,x in samples.items() if k.startswith('matrix@')})],
+    cwd=Path(__file__).resolve().parents[2],text=True))
+def exact_inverse(x):
+    n = isqrt(len(x))
+    rows = [[Fraction(v) for v in x[i*n:i*n+n]]+[Fraction(int(i==j)) for j in range(n)] for i in range(n)]
+    for i in range(n):
+        top = next(r for r in range(i,n) if rows[r][i])
+        rows[i],rows[top] = rows[top],rows[i]
+        rows[i] = [v/rows[i][i] for v in rows[i]]
+        for r in range(n):
+            if r!=i:
+                rows[r] = [v-rows[r][i]*w for v,w in zip(rows[r],rows[i])]
+    return [float(v) for row in rows for v in row[n:]]
+def inverted(f,square):
+    # a library that says there is none: null in every place
+    try:
+        y = f(square).ravel().tolist()
+    except np.linalg.LinAlgError:
+        y = [np.nan]*square.size
+    return finite(y)
+def finite(y):
+    return [v if isfinite(v) else None for v in y]
 
 def request(key):
     return key.partition('@')[0]
@@ -45,7 +77,7 @@ out = subprocess.check_output(['julia','--startup-file=no','--history-file=no',
                                Path(__file__).with_suffix('.jl')],input=batch,text=True).splitlines()
 versions = dict(numpy=np.__version__,scipy=scipy.__version__,julia=out.pop(0),mpmath=mpmath.__version__)
 
-def high(name,x,precision):
+def high(name,x,precision,s=None):
     with mp.workdps(precision):
         a = list(map(mp.mpf,x))
         if name=='matrix':
@@ -61,7 +93,6 @@ def high(name,x,precision):
             else:
                 E = mp.expm(A)
             # Ideal Padé, exact rational coefficients converted directly at working precision.
-            s = max(0,ceil(log2(max(abs(x[0])+abs(x[2]),abs(x[1])+abs(x[3]))/5.371920351148152)))
             def poly(X):
                 Y = mp.zeros(2)
                 for q in reversed(c):
@@ -80,8 +111,13 @@ def high(name,x,precision):
 rows = {}
 for (key,x),j in zip(samples.items(),out,strict=True):
     name = request(key)
-    ref,s,rel = high(name,x,650 if name=='matrix' else 180)
-    check,_,other = high(name,x,560 if name=='matrix' else 100)
+    if name=='inverse':
+        square = np.array(x).reshape(isqrt(len(x)),-1)
+        rows[key] = dict(x=x,ref=exact_inverse(x),julia=finite(map(float,j.split())),
+                         numpy=inverted(np.linalg.inv,square),scipy=inverted(linalg.inv,square))
+        continue
+    ref,s,rel = high(name,x,650 if name=='matrix' else 180,half.get(key))
+    check,_,other = high(name,x,560 if name=='matrix' else 100,half.get(key))
     assert ref == check and rel == other, key
     row = dict(x=x,ref=ref,julia=list(map(float,j.split())))
     if name=='matrix':

@@ -8,7 +8,8 @@ export function numberText(n: number): string {
   if (n === 0 || !Number.isFinite(n)) return String(n);
   const x = Number(n.toPrecision(DIGITS)), size = Math.abs(x);
   if (size >= SMALL && size < LARGE) return String(x);
-  const [digits, power] = x.toExponential().split("e") as [string, string];
+  // the largest ones, in ten digits, are beyond what a number holds: from the letters
+  const [digits, power] = Number.isFinite(x) ? x.toExponential().split("e") as [string, string] : n.toExponential(DIGITS - 1).split("e") as [string, string];
   return `${digits}×10${[...power.replace("+", "")].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)])).join("")}`;
 }
 

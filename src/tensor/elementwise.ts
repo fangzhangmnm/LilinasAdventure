@@ -105,11 +105,11 @@ export function norm(x: Value, axes?: Axes): Real {
   const { scale, length } = scaledLength(x, axes);
   return map((v, size) => v * size, length, scale);
 }
-/** Each vector, along the last axis, made 1 long. One that is 0 has no direction: NaN. */
-export function normalize(x: Value): Value {
+/** Each vector, along the last axis or along those that are given, made 1 long. One that is 0 has no direction: NaN. */
+export function normalize(x: Value, axes?: Axes): Value {
   const last = shapeOf(x).length - 1;
   if (last < 0) throw new ShapeError("A number is no vector: it has no axis to go along");
-  const { scaled, length, keep } = scaledLength(x, last);
+  const { scaled, length, keep } = scaledLength(x, axes ?? last);
   return div(scaled, reshape(length, keep));
 }
 

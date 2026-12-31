@@ -149,10 +149,11 @@ export function outer(a: Value, b: Value): Value {
   const p = shapeOf(a).map((_, d) => `a${d}`), q = shapeOf(b).map((_, d) => `b${d}`);
   return contract([{ value: a, legs: p }, { value: b, legs: q }], [...p, ...q]);
 }
-/** The same of two matrices, as one matrix: b written out in the place of each element of a, times that element. */
+/** The same of two matrices, as one matrix: b written out in the place of each element of a, times that element. Of two vectors, one vector. */
 export function kron(a: Value, b: Value): Value {
   const [p, q] = [shapeOf(a), shapeOf(b)];
-  if (p.length !== 2 || q.length !== 2) throw new ShapeError(`A Kronecker product is of two matrices, not [${p}] and [${q}]`);
+  if (p.length === 1 && q.length === 1) return reshape(outer(a, b), [p[0]! * q[0]!]);
+  if (p.length !== 2 || q.length !== 2) throw new ShapeError(`A Kronecker product is of two matrices or two vectors, not [${p}] and [${q}]`);
   return reshape(permute(outer(a, b), [0, 2, 1, 3]), [p[0]! * q[0]!, p[1]! * q[1]!]);
 }
 /** The sum down the diagonal of the last two axes. */

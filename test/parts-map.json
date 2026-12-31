@@ -96,6 +96,7 @@
     "src/value-panel.ts": ["table", "tensors", "readings"],
     "src/value-sheet.ts": ["readings", "scales", "tensors"],
     "src/scale-bar.ts": ["scales"],
+    "src/tensor/linalg.ts": ["matrix"],
     "src/view-bar.ts": ["tensors", "readings"],
     "src/tensor-view.ts": ["tensors", "readings"],
     "src/tensor-colours.ts": ["scales", "tensors", "pixels"],
