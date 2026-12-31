@@ -32,6 +32,8 @@ export declare function readComplex(typed: string): {
 } | null;
 /** What somebody typed where only a number goes, as the block keeps it: a fraction and a complex number stay as they were typed. Null when it is none. */
 export declare const typedNumber: (typed: string) => number | string | null;
+/** What a block with a number typed into it is worth. */
+export declare const writtenNumber: (kept: unknown) => Scalar;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
     not come through here. */
 export declare const readTyped: (typed: string) => Value;

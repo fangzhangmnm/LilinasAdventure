@@ -13,15 +13,14 @@ export declare function placeOf(b: Blockly.Block | null): {
     table: Table;
     at: number[];
 } | null;
-/** `cells`: by the name of the place, what is typed there. */
-export declare const tableState: (shape: readonly number[], cells: ReadonlyMap<string, number | string>) => BlockState;
-/** The next place, or the one before; none at the end. An expression is stepped over: there is nothing to type. */
+/** `cells`: by the name of the place, what is typed there. `fill`: what is in all the others, if not 0. */
+export declare const tableState: (shape: readonly number[], cells: ReadonlyMap<string, number | string>, fill?: number | string) => BlockState;
+/** The next place on this page, or the one before; none at the end. An expression is stepped over: there is nothing to type. What is not in sight comes into it. */
 export declare function typeNext(table: Table, at: readonly number[], back: boolean): void;
-/** What has no place any more is put down next to it. Between one axis and two, what was one below the other is the first column. */
+/** What has no place any more is put down next to it. */
 export declare function setShape(b: Table, shape: readonly number[]): void;
-export declare const isFolded: (b: Table) => boolean;
 export declare function fold(b: Table, yes: boolean): void;
-/** So that this one can be seen: whatever it is in is unfolded. */
+/** So that this one can be seen: whatever it is in is unfolded, and open at its place. */
 export declare function unfoldAround(b: Blockly.Block): void;
 /** Everything that is in `from` goes to the places from there on, the empty ones too; and it is gone. True: it was done. */
 export declare function spread(on: Table, at: readonly number[], from: Table): boolean;

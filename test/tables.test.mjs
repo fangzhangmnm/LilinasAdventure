@@ -143,6 +143,7 @@ test("a variable with a table or a complex number in it is saved and opened as w
     assert.equal(typeof back, typeof v);
     assert.equal(textOf(back), textOf(v));
     if (typeof v === "object") assert.deepEqual(shapeOf(back), shapeOf(v));
+    if (back.re?.data) assert.deepEqual([...back.re.data], flat(back).flatMap((q) => [q.re, q.im]), "opened, they lie as they do when they are made");
   }
 });
 

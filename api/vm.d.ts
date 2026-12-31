@@ -69,6 +69,10 @@ export interface Cast {
     reach: number;
     hit: boolean;
 }
+interface Place {
+    input: string;
+    at: readonly number[];
+}
 interface Node {
     type: string;
     fields: Record<string, unknown>;
@@ -84,6 +88,12 @@ interface Node {
     cases: readonly string[];
     /** Of a table of numbers: how long its axes are. */
     shape: readonly number[];
+    /** Of a table: the places that something was put into, in the order of the places. */
+    places: readonly Place[];
+    /** Of a table that is worked out: the ids of its axes. */
+    axes: readonly string[];
+    /** Of a block that is about one place: how many indices it has. */
+    indices: number;
 }
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure {
@@ -392,7 +402,11 @@ export declare class Vm {
     private reckon;
     /** The same where something is complex or has axes. What cannot be done with it is said, and there is no result; it does not count as 0. */
     private reckoned;
-    /** What stands in one place of a table: one number, and nothing else. */
+    /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */
+    private sizes;
+    /** The number in one place, or the same table with another number there. An index that is not there is said, and there is no result. */
+    private inPlace;
+    /** What stands in one place of a table: one number, and nothing else. `at`: null when it is one for many places. */
     private element;
     /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
     private numberIn;

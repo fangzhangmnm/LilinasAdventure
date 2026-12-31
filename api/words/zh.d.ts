@@ -347,12 +347,41 @@ export declare const zh: {
     tableFold: string;
     tableUnfold: string;
     tableFolded: (size: string, filled: number) => string;
+    tableFilled: (size: string, fill: string, filled: number) => string;
+    tableFill: string;
+    tableExpression: string;
     tableSize: string;
     tableSizeTitle: string;
-    tableSizeOdd: (most: number) => string;
+    tableSizeOdd: (axes: number, most: number) => string;
     tablePlace: (at: string) => string;
     tableNotNumber: (text: string) => string;
     tableTooLarge: (size: string, into: string) => string;
+    tableTooMany: (most: number) => string;
+    axis: (d: number) => string;
+    axisLong: (n: number) => string;
+    axisRow: string;
+    axisColumn: string;
+    axisPage: string;
+    axisAt: (d: number, length: number) => string;
+    axisNot: (length: number) => string;
+    pageBack: string;
+    pageOn: string;
+    lookPlaces: string;
+    lookFilled: (n: number) => string;
+    lookFilledMore: (n: number) => string;
+    lookNumbers: string;
+    lookPixels: string;
+    lookScale: (most: string) => string;
+    lookNotYet: string;
+    sizesWords: string;
+    axisMore: string;
+    axisLess: string;
+    indexMore: string;
+    indexLess: string;
+    indexFrom: string;
+    indexOpen: string;
+    indexClose: string;
+    withBy: string;
     copyOff: string;
     copyOffHint: string;
     resultTitle: string;
@@ -368,7 +397,12 @@ export declare const zh: {
     resultCannotTake: (most: number) => string;
     warnManyOrder: string;
     warnMany: (slot: string, size: string | null, got: string) => string;
-    warnElement: (at: string, size: string | null, got: string) => string;
+    warnElement: (at: string | null, size: string | null, got: string) => string;
+    warnSize: (axis: number, got: string) => string;
+    warnTooMany: (size: string, most: number) => string;
+    warnNoTable: (got: string) => string;
+    warnIndices: (size: string, axes: number, given: number) => string;
+    warnIndex: (axis: number, got: string, length: number) => string;
     warnShapes: (sizes: readonly (readonly number[])[], odd: readonly {
         operand: number;
         axis: number;
@@ -912,6 +946,11 @@ export declare const zh: {
         op_ceil: string;
         op_log: string;
         op_choose: string;
+        op_filled: string;
+        op_tabulate: string;
+        op_randomtable: string;
+        op_at: string;
+        op_with: string;
         op_matmul: string;
         op_dot: string;
         op_cross: string;
@@ -966,6 +1005,8 @@ export declare const zh: {
     swapWho: string;
     /** What can be picked on a block. */
     menu: {
+        rand: string;
+        randn: string;
         remapClamped: string;
         theScene: string;
         theScreen: string;
@@ -1135,6 +1176,7 @@ export declare const zh: {
         arithmetic: string;
         functions: string;
         higher: string;
+        linear: string;
         probability: string;
         nature: string;
         graphics: string;
@@ -1208,6 +1250,8 @@ export declare const zh: {
         complex: string;
         calculus: string;
         matrices: string;
+        made: string;
+        products: string;
         special: string;
         tensors: string;
         counting: string;

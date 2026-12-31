@@ -141,7 +141,7 @@ import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
 import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
-import { type Complex, type Real, type Tensor, complex, flat, fromFlat, isComplex, shapeOf } from "./tensor/index.ts";
+import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
 import { type Value, isMany, readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
@@ -430,7 +430,7 @@ function readValue(v: unknown, at: string): Value {
     const { shape } = v, re = part(v.re), im = v.im === undefined ? null : part(v.im);
     if (!(Array.isArray(shape) && shape.every((n) => Number.isSafeInteger(n) && n >= 0) && (shape.length || im))) return fail(`${at} has a value with a shape that is none`);
     if (re.length !== shape.reduce((n: number, d: number) => n * d, 1) || (im && im.length !== re.length)) return fail(`${at} has not as many numbers as its shape says`);
-    return im && !shape.length ? complex(re[0]!, im[0]!) : im ? complex(fromFlat(shape, re) as Real, fromFlat(shape, im) as Real) : fromFlat(shape, re) as Tensor;
+    return im ? fromParts(shape as number[], re, im) : fromFlat(shape, re) as Tensor;
   }
   const value = anyNumber(v);
   return typeof value === "number" || typeof value === "string" || typeof value === "boolean" ? value : fail(`${at} has no value`);

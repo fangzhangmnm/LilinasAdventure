@@ -7,7 +7,7 @@ export declare const numbersOn: (ws: Blockly.Workspace, but?: Blockly.Block) => 
 export declare class TileDrag extends LinesDrag {
     protected getTargetBlock(): Blockly.BlockSvg;
 }
-/** A copy counts for itself: its sums and the lines of its formulas, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
+/** A copy counts for itself: its sums, the lines of its formulas and the axes of its tables, and its custom blocks, get ids of their own, and the pieces in it go with them. A board in it is empty.
     Every copy, to this sprite or another one, comes through here before it is put on a workspace. What is copied
     together goes in together: a call then belongs to the definition that was copied with it. `taken`: the numbers of the nameless where it goes;
     what is copied keeps its own unless it is one of those. */
