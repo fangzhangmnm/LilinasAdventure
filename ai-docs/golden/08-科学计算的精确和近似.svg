@@ -1,19 +1,339 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 150" width="1620" height="150" role="img" aria-labelledby="title desc" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-<title id="title">科学计算的精确和近似</title><desc id="desc">哪些计算给出精确的结果，哪些是近似的。目前只有页头，正文没做。</desc>
-<!-- Claude Code · 2026-12-30（美东） · 修改同名 .gen.mjs 后重新生成 -->
-<rect x="0" y="0" width="1620" height="150" fill="#fafbf9" rx="0"/>
-<text x="22" y="43" font-size="33" fill="#192e43" font-weight="700" text-anchor="start">科学计算的精确和近似</text>
-<text x="611" y="41" font-size="19" fill="#40566b" font-weight="600" text-anchor="start">莉莉娜    /    科学计算</text>
-<rect x="1070" y="19" width="122" height="27" fill="#dbf2eb" rx="3"/>
-<text x="1131" y="39" font-size="16" fill="#08685e" font-weight="700" text-anchor="middle">精确</text>
-<rect x="1204" y="19" width="122" height="27" fill="#e6f0fd" rx="3"/>
-<text x="1265" y="39" font-size="16" fill="#215b99" font-weight="700" text-anchor="middle">近似</text>
-<rect x="1338" y="19" width="122" height="27" fill="#fff0dc" rx="3"/>
-<text x="1399" y="39" font-size="16" fill="#924708" font-weight="700" text-anchor="middle">未定</text>
-<text x="1598" y="43" font-size="30" fill="#215b99" font-weight="700" text-anchor="end">08</text>
-<path d="M22 61H1598" fill="none" stroke="#192e43" stroke-width="2"/>
-<rect x="22" y="77" width="1576" height="36" fill="#edf3f7" rx="0"/>
-<text x="36" y="102" font-size="18" fill="#40566b" font-weight="600" text-anchor="start">只有页头，正文没做。留到以后一口气审查。</text>
-<text x="22" y="138" font-size="16" fill="#40566b" font-weight="500" text-anchor="start">参照  03 边界情况  ·  05 复数、矢量、矩阵和张量规则  ·  张量单第 5 刀</text>
-<text x="1598" y="138" font-size="15" fill="#40566b" font-weight="500" text-anchor="end">Claude Code · 2026-12-30（美东）</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1880 1718" width="1880" height="1718" role="img" aria-labelledby="title desc" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<title id="title">科学计算的精确和近似</title><desc id="desc">莉莉娜的算法、近似条件及其与独立参照、NumPy、SciPy 和 Julia 的逐项数值对照。</desc>
+<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-30（美东） -->
+<rect width="1880" height="1718" fill="#f8faf9"/>
+<text x="30" y="53" data-width="420" font-size="36" fill="#172e44" font-weight="800" text-anchor="start">科学计算的精确和近似</text>
+<text x="478" y="51" data-width="490" font-size="23" fill="#415b70" font-weight="600" text-anchor="start">数值检查表    /    binary64</text>
+<text x="1768" y="50" data-width="490" font-size="21" fill="#415b70" font-weight="650" text-anchor="end">莉莉娜    ·    实现现状</text>
+<text x="1850" y="53" data-width="64" font-size="36" fill="#205795" font-weight="800" text-anchor="end">08</text>
+<path d="M30 74 L1850 74" stroke="#172e44" stroke-width="2" fill="none"/>
+<text x="30" y="110" data-width="1820" font-size="19" fill="#172e44" font-weight="550" text-anchor="start">参照    E  整数、有理数或解析特值，舍入到 binary64。    M  mpmath 用 90 位和 170 位十进制精度重算，转为 binary64 后一致。</text>
+<text x="30" y="146" data-width="1820" font-size="19" fill="#172e44" font-weight="550" text-anchor="start">结果    =  与参照逐位一致。    ±k  相对参照偏移 k 个可表示数，正号偏大。    值  直接列结果。    —  未对拍或无展开式。    炸开列只展开一层。</text>
+<rect x="30" y="170" width="1820" height="43" fill="#172e44"/>
+<text x="46" y="199" data-width="317" font-size="20" fill="white" font-weight="700" text-anchor="start">01    基本运算与舍入</text>
+<text x="373" y="199" data-width="376" font-size="18" fill="#dbeaf2" font-weight="600" text-anchor="start">莉莉娜算法</text>
+<text x="761" y="199" data-width="337" font-size="18" fill="#dbeaf2" font-weight="600" text-anchor="start">参照值    /    binary64</text>
+<text x="1193" y="199" data-width="137" font-size="18" fill="#a0f4e5" font-weight="700" text-anchor="middle">莉莉娜</text>
+<text x="1342" y="199" data-width="137" font-size="18" fill="#a0f4e5" font-weight="700" text-anchor="middle">炸开</text>
+<text x="1486" y="199" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">NumPy</text>
+<text x="1630" y="199" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">SciPy</text>
+<text x="1774" y="199" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">Julia</text>
+<rect x="30" y="213" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="239" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">0.1 + 0.2</text>
+<text x="373" y="239" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">binary64 加法，最近偶数舍入</text>
+<text x="761" y="239" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="239" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">0.30000000000000004</text>
+<text x="1193" y="239" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="239" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1486" y="239" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1630" y="239" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1774" y="239" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="252" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="278" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">商 (1, 0.1)</text>
+<text x="373" y="278" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">由浮点余数反推，异号修正</text>
+<text x="761" y="278" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="278" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">9</text>
+<text x="1193" y="278" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="278" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 10</text>
+<text x="1486" y="278" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1630" y="278" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1774" y="278" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="291" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="317" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">余数 (1, 0.1)</text>
+<text x="373" y="317" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">浮点余数，非零时随除数符号</text>
+<text x="761" y="317" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="317" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">0.09999999999999995</text>
+<text x="1193" y="317" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="317" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+2</text>
+<text x="1486" y="317" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1630" y="317" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1774" y="317" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="330" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="356" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">round(0.49999999999999994)</text>
+<text x="373" y="356" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">取最近整数，中点向 +∞</text>
+<text x="761" y="356" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="356" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">0</text>
+<text x="1193" y="356" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="356" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 1</text>
+<text x="1486" y="356" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1630" y="356" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1774" y="356" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="369" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="395" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">round(−1.5)</text>
+<text x="373" y="395" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">中点向 +∞，NumPy rint 取偶¹</text>
+<text x="761" y="395" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="395" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">−1</text>
+<text x="1193" y="395" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="395" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1486" y="395" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 −2</text>
+<text x="1630" y="395" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1774" y="395" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="408" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="434" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">sin 180°</text>
+<text x="373" y="434" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">角度先折回，再转弧度</text>
+<text x="761" y="434" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="434" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">0</text>
+<text x="1193" y="434" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="434" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 sin(π₆₄)</text>
+<text x="1486" y="434" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="434" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 −0</text>
+<text x="1774" y="434" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="447" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="473" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">sin(π₆₄)    rad</text>
+<text x="373" y="473" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">二进制 π 近似值作输入</text>
+<text x="761" y="473" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="473" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">1.2246467991473532e−16</text>
+<text x="1193" y="473" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="473" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1486" y="473" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1630" y="473" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1774" y="473" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="486" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="512" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">hypot(3e200, 4e200)</text>
+<text x="373" y="512" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">二次幂缩放，补偿平方和</text>
+<text x="761" y="512" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="512" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">4.9999999999999995e200</text>
+<text x="1193" y="512" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="512" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">∞</text>
+<text x="1486" y="512" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1630" y="512" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1774" y="512" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="525" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="551" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">C(200, 199)</text>
+<text x="373" y="551" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">取 min(r, n−r)，逐项乘除</text>
+<text x="761" y="551" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="551" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">200</text>
+<text x="1193" y="551" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="551" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">NaN</text>
+<text x="1486" y="551" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="551" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1774" y="551" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<path d="M359 213 L359 564" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M744 213 L744 564" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1114 213 L1114 564" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1268 213 L1268 564" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1414 213 L1414 564" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1558 213 L1558 564" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1702 213 L1702 564" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M30 564 L1850 564" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<rect x="30" y="579" width="1820" height="43" fill="#172e44"/>
+<text x="46" y="608" data-width="317" font-size="20" fill="white" font-weight="700" text-anchor="start">02    特殊函数、响应曲线与损失</text>
+<text x="373" y="608" data-width="376" font-size="18" fill="#dbeaf2" font-weight="600" text-anchor="start">莉莉娜算法</text>
+<text x="761" y="608" data-width="337" font-size="18" fill="#dbeaf2" font-weight="600" text-anchor="start">参照值    /    binary64</text>
+<text x="1193" y="608" data-width="137" font-size="18" fill="#a0f4e5" font-weight="700" text-anchor="middle">莉莉娜</text>
+<text x="1342" y="608" data-width="137" font-size="18" fill="#a0f4e5" font-weight="700" text-anchor="middle">炸开</text>
+<text x="1486" y="608" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">NumPy</text>
+<text x="1630" y="608" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">SciPy</text>
+<text x="1774" y="608" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">Julia</text>
+<rect x="30" y="622" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="648" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">erf(1)</text>
+<text x="373" y="648" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">|x| &lt; 2 用级数，相对项阈值 1e−17</text>
+<text x="761" y="648" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="648" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">0.8427007929497149</text>
+<text x="1193" y="648" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+1</text>
+<text x="1342" y="648" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1486" y="648" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="648" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−1</text>
+<text x="1774" y="648" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="661" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="687" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">erfc(8)</text>
+<text x="373" y="687" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">2 ≤ x ≤ 27.5 用 120 层连分式</text>
+<text x="761" y="687" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="687" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">1.1224297172982926e−29</text>
+<text x="1193" y="687" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+1</text>
+<text x="1342" y="687" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1486" y="687" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="687" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+1</text>
+<text x="1774" y="687" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="700" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="726" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">Γ(0.5)</text>
+<text x="373" y="726" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">Lanczos 近似，8 个分式项</text>
+<text x="761" y="726" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="726" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">1.772453850905516</text>
+<text x="1193" y="726" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−1</text>
+<text x="1342" y="726" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1486" y="726" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="726" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−1</text>
+<text x="1774" y="726" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="739" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="765" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">B(90, 100)</text>
+<text x="373" y="765" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">合并 Lanczos 对数项</text>
+<text x="761" y="765" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="765" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">3.023853191656187e−58</text>
+<text x="1193" y="765" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−542</text>
+<text x="1342" y="765" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1486" y="765" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="765" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−1271</text>
+<text x="1774" y="765" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−785</text>
+<rect x="30" y="778" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="804" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">J₂(3)</text>
+<text x="373" y="804" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">贝塞尔积分，45 点等距中点法</text>
+<text x="761" y="804" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="804" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">0.4860912605858911</text>
+<text x="1193" y="804" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="804" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1486" y="804" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="804" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+2</text>
+<text x="1774" y="804" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="817" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="843" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">Φ(−8)</text>
+<text x="373" y="843" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">erfc(8 / √2) / 2</text>
+<text x="761" y="843" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="843" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">6.220960574271784e−16</text>
+<text x="1193" y="843" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+45</text>
+<text x="1342" y="843" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+45</text>
+<text x="1486" y="843" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="843" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−44</text>
+<text x="1774" y="843" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+36</text>
+<rect x="30" y="856" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="882" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">Sigmoid(−40)    陡度 1</text>
+<text x="373" y="882" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">按符号分支，指数取 −|x|</text>
+<text x="761" y="882" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="882" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">4.248354255291589e−18</text>
+<text x="1193" y="882" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="882" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+12</text>
+<text x="1486" y="882" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+1</text>
+<text x="1630" y="882" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1774" y="882" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="895" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="921" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">Softplus(−40)    锐度 1</text>
+<text x="373" y="921" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">max(x, 0) + log1p(exp(−|x|))</text>
+<text x="761" y="921" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="921" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">4.248354255291589e−18</text>
+<text x="1193" y="921" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="921" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1486" y="921" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1630" y="921" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1774" y="921" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="934" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="960" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">二元交叉熵 (logit 40, 目标 1)</text>
+<text x="373" y="960" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">线性项 + log1p(exp(−|x|))</text>
+<text x="761" y="960" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="960" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">4.248354255291589e−18</text>
+<text x="1193" y="960" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="960" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">NaN</text>
+<text x="1486" y="960" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="960" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1774" y="960" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<rect x="30" y="973" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="999" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">GELU(−3)    正态分布</text>
+<text x="373" y="999" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">x Φ(x)，Φ 由 erfc 计算</text>
+<text x="761" y="999" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="999" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">−0.0040496940948902835</text>
+<text x="1193" y="999" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−5</text>
+<text x="1342" y="999" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−5</text>
+<text x="1486" y="999" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="999" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+4</text>
+<text x="1774" y="999" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">−4</text>
+<rect x="30" y="1012" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="1038" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">GELU(−3)    tanh 近似</text>
+<text x="373" y="1038" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">三次项系数 0.044715，独立参照²</text>
+<text x="761" y="1038" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="1038" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">−0.003637392081773019</text>
+<text x="1193" y="1038" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+57</text>
+<text x="1342" y="1038" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+57</text>
+<text x="1486" y="1038" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+57</text>
+<text x="1630" y="1038" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1774" y="1038" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+57</text>
+<path d="M359 622 L359 1051" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M744 622 L744 1051" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1114 622 L1114 1051" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1268 622 L1268 1051" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1414 622 L1414 1051" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1558 622 L1558 1051" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1702 622 L1702 1051" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M30 1051 L1850 1051" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<rect x="30" y="1066" width="1820" height="43" fill="#172e44"/>
+<text x="46" y="1095" data-width="317" font-size="20" fill="white" font-weight="700" text-anchor="start">03    张量库与数值积分</text>
+<text x="373" y="1095" data-width="376" font-size="18" fill="#dbeaf2" font-weight="600" text-anchor="start">莉莉娜算法</text>
+<text x="761" y="1095" data-width="337" font-size="18" fill="#dbeaf2" font-weight="600" text-anchor="start">参照值    /    binary64</text>
+<text x="1193" y="1095" data-width="137" font-size="18" fill="#a0f4e5" font-weight="700" text-anchor="middle">莉莉娜</text>
+<text x="1342" y="1095" data-width="137" font-size="18" fill="#a0f4e5" font-weight="700" text-anchor="middle">炸开</text>
+<text x="1486" y="1095" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">NumPy</text>
+<text x="1630" y="1095" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">SciPy</text>
+<text x="1774" y="1095" data-width="137" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="middle">Julia</text>
+<rect x="30" y="1109" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="1135" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">‖(3e200, 4e200)‖₂</text>
+<text x="373" y="1135" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">按最大分量缩放后求平方和</text>
+<text x="761" y="1135" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="1135" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">4.9999999999999995e200</text>
+<text x="1193" y="1135" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="1135" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1486" y="1135" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">∞</text>
+<text x="1630" y="1135" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1774" y="1135" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="1148" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="1174" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">‖(3e−200, 4e−200)‖₂</text>
+<text x="373" y="1174" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">按最大分量缩放后求平方和</text>
+<text x="761" y="1174" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">M</text>
+<text x="808" y="1174" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">5e−200</text>
+<text x="1193" y="1174" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1342" y="1174" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1486" y="1174" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1630" y="1174" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<text x="1774" y="1174" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="1187" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="1213" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">det [[n, n−1], [n+1, n]]</text>
+<text x="373" y="1213" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">n = 2²⁷，直接按 ad − bc 展开</text>
+<text x="761" y="1213" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="1213" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">1</text>
+<text x="1193" y="1213" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1342" y="1213" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1486" y="1213" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1630" y="1213" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1774" y="1213" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<rect x="30" y="1226" width="1820" height="39" fill="#edf2f6"/>
+<text x="46" y="1252" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">∫₀¹ x² dx</text>
+<text x="373" y="1252" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">自适应 Gauss–Kronrod 7 / 15</text>
+<text x="761" y="1252" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="1252" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">0.3333333333333333</text>
+<text x="1193" y="1252" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+1</text>
+<text x="1342" y="1252" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1486" y="1252" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="1252" data-width="139" font-size="19" fill="#994213" font-weight="700" text-anchor="middle">+1</text>
+<text x="1774" y="1252" data-width="139" font-size="19" fill="#006b62" font-weight="700" text-anchor="middle">=</text>
+<rect x="30" y="1265" width="1820" height="39" fill="#ffffff"/>
+<text x="46" y="1291" data-width="317" font-size="18" fill="#172e44" font-weight="600" text-anchor="start">∫₀¹ 10⁵ · 1[x &lt; 1e−5] dx</text>
+<text x="373" y="1291" data-width="376" font-size="18" fill="#415b70" font-weight="500" text-anchor="start">未指定断点，初始 8 段，全零检查</text>
+<text x="761" y="1291" data-width="39" font-size="16" fill="#205795" font-weight="700" text-anchor="start">E</text>
+<text x="808" y="1291" data-width="303" font-size="18" fill="#172e44" font-weight="550" text-anchor="start">1</text>
+<text x="1193" y="1291" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1342" y="1291" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1486" y="1291" data-width="139" font-size="19" fill="#657888" font-weight="700" text-anchor="middle">—</text>
+<text x="1630" y="1291" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<text x="1774" y="1291" data-width="139" font-size="19" fill="#9c3028" font-weight="700" text-anchor="middle">值 0</text>
+<path d="M359 1109 L359 1304" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M744 1109 L744 1304" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1114 1109 L1114 1304" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1268 1109 L1268 1304" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1414 1109 L1414 1304" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1558 1109 L1558 1304" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M1702 1109 L1702 1304" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<path d="M30 1304 L1850 1304" stroke="#c8d6df" stroke-width="1" fill="none"/>
+<rect x="30" y="1319" width="1820" height="43" fill="#205795"/>
+<text x="46" y="1348" data-width="1788" font-size="20" fill="white" font-weight="700" text-anchor="start">04    精度、停止条件与算法差异</text>
+<rect x="30" y="1362" width="1820" height="38" fill="white"/>
+<text x="46" y="1388" data-width="188" font-size="18" fill="#205795" font-weight="650" text-anchor="start">数值表示</text>
+<text x="256" y="1388" data-width="1570" font-size="18" fill="#172e44" font-weight="500" text-anchor="start">数字与分数按 binary64 参与运算。转文字最多 10 位有效数字。0.1 + 0.2 转文字为 0.3。与 0.3 比较，精确相等 false，近似相等 true。</text>
+<rect x="30" y="1400" width="1820" height="38" fill="#edf2f6"/>
+<text x="46" y="1426" data-width="188" font-size="18" fill="#205795" font-weight="650" text-anchor="start">比较与舍入</text>
+<text x="256" y="1426" data-width="1570" font-size="18" fill="#172e44" font-weight="500" text-anchor="start">有限数 ≈ 使用 |a − b| ≤ 2⁻²⁶ max(|a|, |b|)。¹ Julia 取 RoundNearestTiesUp。按位数舍入用十进制移位，roundTo(1.005, 2) = 1.01。</text>
+<rect x="30" y="1438" width="1820" height="38" fill="white"/>
+<text x="46" y="1464" data-width="188" font-size="18" fill="#205795" font-weight="650" text-anchor="start">多层展开</text>
+<text x="256" y="1464" data-width="1570" font-size="18" fill="#172e44" font-weight="500" text-anchor="start">余数 (1, 0.1)    原块 0.09999999999999995    /    展开余数 0.09999999999999998    /    再展开商 0。末步的商采用 floor(1 / 0.1)。</text>
+<rect x="30" y="1476" width="1820" height="38" fill="#edf2f6"/>
+<text x="46" y="1502" data-width="188" font-size="18" fill="#205795" font-weight="650" text-anchor="start">函数近似</text>
+<text x="256" y="1502" data-width="1570" font-size="18" fill="#172e44" font-weight="500" text-anchor="start">² tanh 版参照为 x[1 + tanh(√(2/π) · (x + 0.044715x³))] / 2。x = −3 时，两版参照值之差约为 4.12302013e-4。</text>
+<rect x="30" y="1514" width="1820" height="38" fill="white"/>
+<text x="46" y="1540" data-width="188" font-size="18" fill="#205795" font-weight="650" text-anchor="start">积分</text>
+<text x="256" y="1540" data-width="1570" font-size="18" fill="#172e44" font-weight="500" text-anchor="start">初始 8 段，至多 150 段。误差估计 ≤ 1e−10 × 绝对值积分估计时停止。窄脉冲全部采样值为 0，有不确定提示。</text>
+<rect x="30" y="1552" width="1820" height="38" fill="#edf2f6"/>
+<text x="46" y="1578" data-width="188" font-size="18" fill="#205795" font-weight="650" text-anchor="start">数值求导</text>
+<text x="256" y="1578" data-width="1570" font-size="18" fill="#172e44" font-weight="500" text-anchor="start">四点中心差分，按噪声估计调整步长。d|x|/dx 在 0 处不存在，计算值 0。</text>
+<rect x="30" y="1590" width="1820" height="38" fill="white"/>
+<text x="46" y="1616" data-width="188" font-size="18" fill="#205795" font-weight="650" text-anchor="start">求根</text>
+<text x="256" y="1616" data-width="1570" font-size="18" fill="#172e44" font-weight="500" text-anchor="start">牛顿法，至多 100 次。常规停止条件为函数值等于 0 或 |步长| ≤ 1e−13 |x|。x² − 2，从 1 起算，结果 1.414213562373095。</text>
+<path d="M30 1628 L1850 1628" stroke="#172e44" stroke-width="1.5" fill="none"/>
+<text x="30" y="1661" data-width="1820" font-size="17" fill="#415b70" font-weight="600" text-anchor="start">NumPy 2.5.4    /    SciPy 1.18.1    /    Julia 1.11.2 / SpecialFunctions 2.5.0 / QuadGK 2.11.2    /    mpmath 1.4.1</text>
+<text x="30" y="1694" data-width="1820" font-size="17" fill="#415b70" font-weight="500" text-anchor="start">输入小数按 binary64 取值。参照按各行指定函数计算。误差仅适用于所列输入。对拍调用与原始值见 08-reference.py、08-reference.jl、08-reference.json。</text>
 </svg>

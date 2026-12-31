@@ -13,7 +13,8 @@
 | [复数、矢量、矩阵和张量规则](05-复数、矢量、矩阵和张量规则.svg) | 数、轴和缓冲区怎么分？缩并与计算图的线分别表示什么？静态检查能保证什么？ | [值和错误](../workorders/values-errors.md#第-1-刀)与[讨论](../talk/20261229-types.md#从地图复数和插座再看静态验证)。已定指设计方向，试案不作实现承诺。 |
 | [作品约定、导出和老编辑器](06-作品约定、导出和老编辑器.svg) | 莉莉娜随时可以从底层推翻，读不懂的作品怎么办，哪些不用背、哪些要守住？导出的三种文件各装什么，到 5.0 怎么继续用 0.2 的编辑器？ | [导出单](../workorders/export-html.md)、[作品约定](../20261229-project-map.md#作品约定)、家族根 `ai-docs/20261229-prototype-persistence.md`。[生成器](06-作品约定、导出和老编辑器.gen.mjs)从导出单读刀的先后和状态，刀表改了就重新生成。（Claude Code · 2026-12-30（美东）） |
 | [UI规范之公式](07-UI规范之公式.svg) | 放进公式的积木怎么排？字多大，层级怎么看出来，哪里自己加括号，乘号什么时候不写，手指按哪里？ | [规则表](../../src/formula-rules.ts)（页和程序读同一份）、[画法](../../src/formula-look.ts)。由[单独的生成器](07-UI规范之公式.gen.mjs)出图。（Claude Code · 2026-12-30） |
-| [科学计算的精确和近似](08-科学计算的精确和近似.svg) | 哪些计算给出精确的结果，哪些是近似的？**目前只有页头。** | [张量单第 5 刀](../workorders/tensor.md#第-5-刀)。[生成器](08-科学计算的精确和近似.gen.mjs)。（Claude Code · 2026-12-30（美东）） |
+| [科学计算的精确和近似](08-科学计算的精确和近似.svg) | binary64 数值检查表。实现用什么算法、哪些地方近似、固定输入下各方偏离参照多少？ | [张量单第 5 刀](../workorders/tensor.md#第-5-刀)、[生成器](08-科学计算的精确和近似.gen.mjs)、[对拍与复验](#第-08-页对拍)。 |
+
 
 ## 手册试算的范围
 
@@ -66,3 +67,22 @@ node ai-docs/golden/07-UI规范之公式.gen.mjs --check
 node ai-docs/golden/08-科学计算的精确和近似.gen.mjs
 node ai-docs/golden/08-科学计算的精确和近似.gen.mjs --check
 ```
+
+### 第 08 页对拍
+
+> GPT-6（小版本、变体未知）· Codex · 2026-12-30（美东）。依据[仓主原话](../talk/20261230-explode.md#科学计算图的定位)。Golden SVG 写目标或现状。本页选现状，列算法、近似和逐项实测。一次性的审查意见回[数学积木单](../workorders/math-blocks.md#炸开复核)。
+
+[样本](08-samples.mjs)在莉莉娜解释器里分别跑原块和一层展开式。张量、求导、积分和求根直接调用对应的库。普通出图只需 Node，读[已存参照与外库结果](08-reference.json)。`--tsv` 给出舍入到 binary64 后可读回同一数值的原始数据。改算例时同步核对表内算法说明、输入和[Python](08-reference.py)、[Julia](08-reference.jl)两端的调用。
+
+独立重算用 Python 3、NumPy、SciPy、mpmath，以及带 SpecialFunctions 和 QuadGK 的 Julia。复验版本列在图底。以下命令在莉莉娜仓根运行。
+
+```sh
+mkdir -p tmp
+node ai-docs/golden/08-科学计算的精确和近似.gen.mjs --check --tsv > tmp/08-values.tsv
+python3 ai-docs/golden/08-reference.py > tmp/08-reference.json
+diff -u ai-docs/golden/08-reference.json tmp/08-reference.json
+```
+
+Python 脚本同时调用 Julia。复核原始差异后，用新结果更新 `08-reference.json`，再用上面的生成命令出图。不同平台和库版本的末位可能不同。E 行以精确整数、分数或解析特值求参照，M 行用 mpmath 两档精度交叉核对，后者没有严格误差界。列间一致不参与参照的选取。正负零分开。非零同号有限数用 binary64 编码的有向间隔数，跨零或偏差超过 999999 个间隔时直接列值。这里的切换只管列宽。
+
+外库各按脚本指明的函数或组合式计算。NumPy 的 Sigmoid 和 tanh 版 GELU、Julia 的 Φ、Sigmoid、Softplus 与两种 GELU、SciPy 的正态版 GELU 和交叉熵用组合式。Julia 的组合数用整数，结果转双精度。积分都没传断点。空项未测。参照和误差只对应表列输入，不能外推函数的全域精度。
