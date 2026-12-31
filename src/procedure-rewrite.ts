@@ -82,7 +82,7 @@ export function draftOf(s: Segment, scope: readonly Param[], name: string): Draf
     return { ...q, param };
   });
   const own: Part[] = wordsOf(s).trim() ? s.parts : [{ text: name }, ...s.parts];
-  return { procedure: { id: crypto.randomUUID(), parts: structuredClone([...own, ...params]), warp: false }, from };
+  return { procedure: { id: crypto.randomUUID(), parts: structuredClone([...own, ...params]) }, from };
 }
 /** The definition with the blocks under it, and the call that goes where they were. `p`: the draft as the person left it. Blocks that end in an exit become
     a custom block that is run with "and exit": then every exit among them still ends what it ended before. `held`: they stand in something that can be

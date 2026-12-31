@@ -24,7 +24,6 @@ function together<R>(run: () => R): R {
   if (!before) Blockly.Events.setGroup(true);
   try { return run(); } finally { if (!before) Blockly.Events.setGroup(false); }
 }
-const isSlow = (b: BlockState): boolean => isCall(b.type) || /^control_(repeat|forever)/.test(b.type);
 /** What came out different. Stays until it is read. */
 function tell(what: string[]): void { document.getElementById("bar-swap")?.remove(); if (what.length) bar("swap", what.join(T.gap), [{ label: T.warnOk, run: () => {} }]); }
 
@@ -144,7 +143,6 @@ export async function makeMessage(run: Block[]): Promise<void> {
   if (goesOn && s.body && hasExit(s.body)) told.push(T.messageStops);
   if (isHeld(last)) told.push(T.messageFree);
   if (lost.length) told.push(T.messageParams(lost.map((q) => q.name)));
-  if (under?.warp && s.body && [...walkBlocks([s.body])].some(isSlow)) told.push(T.inlineWarp);
   if (menus.messageInUse(message)) told.push(T.messageShared);
   together(() => put(run, send, hat));
   tell(told);
@@ -182,8 +180,6 @@ function openCall(c: Call & Block, d: Definition, p: Procedure, told: Set<string
   const s = fromCall(under ? save(under, true) : undefined, p, save(c, false), last && (exits || !held));
   if (s.body && hasExit(s.body) && !exits && !last) told.add(T.inlineStops);
   if (held && exits) told.add(T.nowHeld); else if (held && s.body && hasTailCall(s.body)) told.add(T.nowFree);
-  const slow = s.body && [...walkBlocks([s.body])].some(isSlow), root = c.getRootBlock();
-  if (p.warp && slow && !(root.type === DEFINITION && (root as Definition).procedure?.warp)) told.add(T.inlineWarp);
   const copy = copier(c.workspace);
   open(c, asDo ? { body: copy(toDo(s)), used: new Set(Object.keys(s.given)), again: [] } : toBlocks(s, copy), told);
 }

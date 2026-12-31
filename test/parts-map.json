@@ -62,6 +62,8 @@
     "src/param-drag.ts": ["params"],
     "src/pad.ts": ["science"],
     "src/looks.ts": ["game"],
+    "src/beat.ts": ["pace"],
+    "src/pace-blocks.ts": ["pace", "instead"],
     "src/loop-region.ts": ["loops"],
     "src/loop-sheet.ts": ["loops"],
     "src/speech.ts": ["game"],
@@ -109,7 +111,7 @@
     "src/template.ts": ["text"],
     "src/view-window.ts": ["english"],
     "src/view.ts": ["english"],
-    "src/vm.ts": ["game", "interrupt"],
+    "src/vm.ts": ["game", "interrupt", "pace", "apart"],
     "src/diagnostics.ts": ["text"],
     "src/announcer.ts": ["text"]
   },

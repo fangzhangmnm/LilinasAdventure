@@ -1,4 +1,5 @@
 // The oscilloscope (scope.ts) and the blocks that remember (timed.ts). created 2026-12-30 by Claude Code
+import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
@@ -58,10 +59,10 @@ test("what remembers comes out the same at 30 frames a second as at 60", () => {
 // ---- as blocks --------------------------------------------------------------------------------------------
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}, more = {}) => ({ type, id: `t${made++}`, fields, ...more, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}, more = {}) => paced({ type, id: `t${made++}`, fields, ...more, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
 const timed = (FN, inputs) => block("op_timed", inputs, { FN }), read = (id) => block("data_get", {}, { VAR: { id } });
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
-const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "v", value: 1, shown: true, spriteId: null }],
+const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "v", value: 1, shown: true, spriteId: null }],
   costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }],
   ...oneScene({ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks: [{ type: "data_importboard", extraState: { cells: ["v"] } }, ...blocks] } }) });
 const make = (blocks = []) => { const vm = new Vm(project(blocks), new Map([["c", mask]])); vm.said = []; listen(vm, vm.said, (w) => w); return vm; };

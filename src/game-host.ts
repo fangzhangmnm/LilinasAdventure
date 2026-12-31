@@ -11,7 +11,7 @@ import { revived } from "./tensor/index.ts";
 import { type Value, glance } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
 
-/** Clones have no limit; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. */
+/** Clones have no limit, nor have rounds of a loop; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. Without anybody to ask it is worked on until it is done, with a look at what the page says in between. */
 const PATIENCE = 1000;
 /** Pictures of a film on their way before new ones are left out: they are big, and whoever takes them may be busy. */
 const MOST_PICTURES = 4;
@@ -113,8 +113,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     owed += Math.min(100, Math.max(0, time - last));
     last = time;
     let ran = false, stepped = false;
-    if (stuck) owed = 0;
-    while (owed >= step - 2) { stepped = true; ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
+    if (stuck) owed = 0; else if (vm.isHalfway) owed = step; // first the rest of that frame, whatever the time is
+    while (owed >= step - 2) { ran = vm.tick() || ran; owed -= step; if (vm.isHalfway || performance.now() - began > patience) owed = 0; stepped ||= !vm.isHalfway; }
     const lit = vm.messagesShown && vm.sentMessages().some((m) => m.lit), wentOut = glowing && !lit; // nothing may be running any more by then
     glowing = lit;
     const { moving } = vm, drawn = ran || wanted || wentOut || moving || moved; // moved: once more when it is over
@@ -131,7 +131,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     going = true;
     next((time) => { last = time; frame(time); });
   }
-  const goOn = (more = PATIENCE): void => { stuck = false; patience = more; };
+  const goOn = (more = PATIENCE): void => { stuck = false; vm.patience = patience = more; };
 
   // ---- a film of it ----
   /** After a step: scripts have put everything in its place, so the first picture is the game's own. Also when nothing moves: the film runs on. */

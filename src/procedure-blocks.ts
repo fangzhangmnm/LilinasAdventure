@@ -193,7 +193,7 @@ function changeDo(b: Do, parts: Part[]): void {
 }
 /** The page for a "do": its name and what it knows by name. Null when nothing is to change. */
 export const askDo = (title: string, parts: Part[]): Promise<Part[] | null> =>
-  editProcedure(title, { id: "", parts: parts.some((q) => !isParam(q)) ? parts : [{ text: "" }, ...parts], warp: false }, true).then((p) => p && p.parts);
+  editProcedure(title, { id: "", parts: parts.some((q) => !isParam(q)) ? parts : [{ text: "" }, ...parts] }, true).then((p) => p && p.parts);
 
 async function make(ws: Blockly.WorkspaceSvg): Promise<void> {
   const p = await editProcedure(T.newProcedure, newProcedure());

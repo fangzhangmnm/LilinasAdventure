@@ -1,4 +1,5 @@
 // Custom blocks, without a browser. The rules are those of scratch-vm (scratch3_procedures.js, sequencer.js). created 2026-12-26 by Claude Code
+import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
@@ -10,25 +11,24 @@ import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}, extraState) => paced({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const flag = (...bs) => stack(block("event_flag"), ...bs);
 /** define("jump", { high: "value" }, ...body); parameters are called P_high */
-const define = (id, params, ...body) => stack(block("procedures_definition", {}, {}, { id, warp: false, parts: [{ text: id }, ...Object.entries(params).map(([name, kind]) => ({ param: `P_${name}`, name, kind }))] }), ...body);
-const warped = (d) => { d.extraState.warp = true; return d; };
+const define = (id, params, ...body) => stack(block("procedures_definition", {}, {}, { id, parts: [{ text: id }, ...Object.entries(params).map(([name, kind]) => ({ param: `P_${name}`, name, kind }))] }), ...body);
 const call = (procedure, args = {}) => block("procedures_call", Object.fromEntries(Object.entries(args).map(([k, v]) => [`ARG_P_${k}`, v])), {}, { procedure });
 const tail = (procedure, args) => ({ ...call(procedure, args), type: "procedures_tailcall" });
 const param = (name) => block("argument_reporter_string_number", {}, {}, { param: `P_${name}` });
 const flagged = (name) => block("argument_reporter_boolean", {}, {}, { param: `P_${name}` });
 const dx = (DX) => block("motion_changex", { DX }), dy = (DY) => block("motion_changey", { DY });
 const stop = (WHAT = "this") => block("control_stop", {}, { WHAT });
-const repeat = (TIMES, DO) => block("control_repeat", { TIMES, DO });
+const repeat = (TIMES, DO) => block("control_repeat", { TIMES, DO }), atOnce = (type, inputs) => block(type, inputs, { PACE: "none" });
 const V = { VAR: { id: "v1" } }, get = () => block("data_get", {}, V), set = (VALUE) => block("data_setcell", { CELL: get(), VALUE }), change = (VALUE) => block("data_changecell", { CELL: get(), VALUE });
 
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks) => ({ id, name: id, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
 function make(a, b = []) {
-  const vm = new Vm({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [{ id: "m1", name: "go" }], sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]));
+  const vm = new Vm({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [{ id: "m1", name: "go" }], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]));
   vm.heard = []; listen(vm, vm.heard);
   vm.clock = () => 0;
   return vm;
@@ -92,40 +92,36 @@ test("stop this script inside a definition goes back to the call; stop all stops
   assert.deepEqual(f("all"), [2, false]);
 });
 
-test("without refreshing the screen: loops take no frames, and it holds for what is called inside", () => {
-  const vm = make([flag(call("f"), repeat(2, dy(1))), warped(define("f", {}, repeat(50, call("g")), block("control_repeatuntil", { COND: block("op_gt", { A: get(), B: 9 }), DO: change(1) }))), define("g", {}, repeat(2, dx(1)))]);
+test("only what says so takes time: loops that wait for nothing, calls, however deep, and waiting 0 seconds take none", () => {
+  const vm = make([flag(call("f"), repeat(2, dy(1))), define("f", {}, atOnce("control_repeat", { TIMES: 50, DO: call("g") }), atOnce("control_repeatuntil", { COND: block("op_gt", { A: get(), B: 9 }), DO: change(1) }), block("control_wait", { SECS: 0 })), define("g", {}, atOnce("control_repeat", { TIMES: 2, DO: dx(1) }))]);
   vm.greenFlag(); run(vm);
-  assert.deepEqual([vm.sprite("A").x, v(vm), vm.sprite("A").y], [100, 10, 1], "back in the caller loops take frames again");
+  assert.deepEqual([vm.sprite("A").x, v(vm), vm.sprite("A").y], [100, 10, 1]);
+  const down = make([flag(call("f", { a: 4 })), define("f", { a: "value" }, block("control_if", { COND: block("op_gt", { A: param("a"), B: 0 }), DO: stack(dx(1), call("f", { a: block("op_subtract", { A: param("a"), B: 1 }) }), dy(param("a"))) }))]);
+  down.greenFlag(); run(down); assert.deepEqual([down.sprite("A").x, down.sprite("A").y, down.running], [4, 10, false], "every call has its own argument");
+  const deep = make([flag(call("f", { a: 20000 })), define("f", { a: "value" }, block("control_if", { COND: block("op_gt", { A: param("a"), B: 0 }), DO: stack(dx(1), call("f", { a: block("op_subtract", { A: param("a"), B: 1 }) })) }))]);
+  deep.clock = () => 0; deep.greenFlag(); run(deep);
+  assert.deepEqual([deep.sprite("A").x, deep.running], [20000, false], "deep calls do not use up the JavaScript stack");
 });
 
-test("without refreshing the screen: waiting still takes its time, waiting 0 seconds none", () => {
-  const vm = make([flag(call("f"), dx(100)), warped(define("f", {}, block("control_wait", { SECS: 0 }), dx(1), block("control_wait", { SECS: 0.1 })))]);
-  vm.greenFlag(); run(vm); assert.equal(vm.sprite("A").x, 1);
-  run(vm, 2); assert.equal(vm.sprite("A").x, 1);
-  run(vm); assert.equal(vm.sprite("A").x, 101);
-});
-
-test("without refreshing the screen: after half a second it lets go of the frame and goes on in the next", () => {
-  const vm = make([flag(call("f")), warped(define("f", {}, block("control_forever", { DO: dx(1) })))]);
-  let now = 0; vm.clock = () => (now += 100);
-  vm.greenFlag(); run(vm); const x = vm.sprite("A").x;
-  assert.ok(x > 3 && x < 8, `${x} rounds`);
-  run(vm); assert.ok(vm.sprite("A").x > x); assert.equal(vm.running, true);
-});
-
-test("a call to itself waits for the next frame, unless the screen is not refreshed", () => {
-  const down = () => define("f", { a: "value" }, block("control_if", { COND: block("op_gt", { A: param("a"), B: 0 }), DO: stack(dx(1), call("f", { a: block("op_subtract", { A: param("a"), B: 1 }) }), dy(param("a"))) }));
-  const slow = make([flag(call("f", { a: 4 })), down()]);
-  slow.greenFlag(); run(slow); assert.equal(slow.sprite("A").x, 1);
-  run(slow, 2); assert.equal(slow.sprite("A").x, 3);
-  run(slow, 2); assert.deepEqual([slow.sprite("A").x, slow.sprite("A").y, slow.running], [4, 10, false], "every call has its own argument");
-  const fast = make([flag(call("f", { a: 20000 })), warped(down())]);
-  fast.greenFlag(); run(fast);
-  assert.deepEqual([fast.sprite("A").x, fast.running], [20000, false], "deep calls do not use up the JavaScript stack");
+test("a frame that does not end: time stands still in it, it says where, and it can be gone on with or stopped", () => {
+  for (const endless of [atOnce("control_forever", { DO: dx(1) }), tail("ring")]) {
+    const vm = make([flag(endless), define("ring", {}, dx(1), tail("ring"))], [flag(dy(1), block("control_forever", { DO: dy(1) }))]);
+    let now = 0, ends = 0; vm.clock = () => (now += 100); vm.onTick = () => ends++;
+    vm.greenFlag(); run(vm);
+    const x = vm.sprite("A").x, y = vm.sprite("B").y;
+    assert.ok(x > 0); assert.deepEqual([vm.isHalfway, ends, vm.heard.length], [true, 0, 1]); assert.match(vm.heard[0], /圈/);
+    run(vm, 3); assert.ok(vm.sprite("A").x > x, "right where it was"); assert.deepEqual([vm.sprite("B").y, ends], [y, 0], "nobody has a second turn");
+    vm.stopAll(); assert.deepEqual([vm.isHalfway, vm.running], [false, false]);
+    vm.runLoose("B", dy(5)); run(vm); assert.deepEqual([vm.sprite("B").y, ends], [y + 5, 1]);
+  }
+  const long = make([flag(atOnce("control_repeat", { TIMES: 1000, DO: dx(1) }), dy(1))], [flag(dy(1))]);
+  let now = 0, frames = 1; long.clock = () => (now += 100);
+  long.greenFlag(); run(long); while (long.isHalfway) { run(long); frames++; }
+  assert.ok(frames > 3); assert.deepEqual([long.sprite("A").x, long.sprite("A").y, long.sprite("B").y, long.running], [1000, 1, 1, false], "the same as in one go");
 });
 
 test("a block that never stops calling itself is stopped, and says so; other scripts go on", () => {
-  const vm = make([flag(call("f")), warped(define("f", {}, call("f"))), flag(repeat(5, dx(1)))]);
+  const vm = make([flag(call("f")), define("f", {}, call("f")), flag(repeat(5, dx(1)))]);
   vm.greenFlag(); run(vm, 8);
   assert.deepEqual([vm.sprite("A").x, vm.running, vm.heard.length], [5, false, 1]);
 });
@@ -155,34 +151,20 @@ test("run and exit in a chain of ifs: the first one that fits is the only one th
   vm.greenFlag(); run(vm, 3); assert.deepEqual(at(), [3, 0], "one round of the loop each frame, none lost on the way");
   see(1); run(vm, 2); assert.deepEqual(at(), [3, 2]);
   see(2); run(vm); see(0); run(vm, 2); assert.deepEqual(at(), [13, 2], "a branch is seen through to its end");
-  run(vm, 2); assert.deepEqual(at(), [24, 2], "and then the loop chooses again");
+  run(vm); assert.deepEqual(at(), [24, 2], "and then the loop chooses again, in the same frame: the round has taken its time");
 });
 
 test("run and exit: states that hand over to each other for as long as you like, without getting any deeper", () => {
-  const vm = make([flag(call("a")), warped(define("a", {}, change(1), when(block("op_gt", { A: get(), B: 300000 }), stop()), tail("b"))), warped(define("b", {}, dx(1), tail("a")))]);
+  const vm = make([flag(call("a")), define("a", {}, change(1), when(block("op_gt", { A: get(), B: 300000 }), stop()), tail("b")), define("b", {}, dx(1), tail("a"))]);
   vm.greenFlag(); run(vm);
   assert.deepEqual([v(vm), vm.sprite("A").x, vm.running, vm.heard], [300001, 300000, false, []]);
 });
 
-test("run and exit: every frame ends, however long the way round is; states that wait lose no frame", () => {
-  const ring = (n, bs) => Array.from({ length: n }, (_, i) => define(`s${i}`, {}, ...bs(), tail(`s${(i + 1) % n}`)));
+test("run and exit: states that wait take their frames, and handing over takes none", () => {
   for (const n of [1, 2, 9]) {
-    const vm = make([flag(tail("s0")), ...ring(n, () => [dx(1)])]);
-    vm.greenFlag(); run(vm); assert.equal(vm.sprite("A").x, n, `${n} in a ring`);
-    run(vm, 3); assert.deepEqual([vm.sprite("A").x, vm.running, vm.heard], [4 * n, true, []]);
+    const vm = make([flag(tail("s0")), ...Array.from({ length: n }, (_, i) => define(`s${i}`, {}, dx(1), block("control_waitframes", { FRAMES: 1 }), tail(`s${(i + 1) % n}`)))]);
+    vm.greenFlag(); run(vm, 6); assert.deepEqual([vm.sprite("A").x, vm.running, vm.heard], [6, true, []]);
   }
-  const vm = make([flag(tail("s0")), ...ring(2, () => [dx(1), block("control_wait", { SECS: 0 })])]);
-  vm.greenFlag(); run(vm, 6); assert.equal(vm.sprite("A").x, 6);
-  const both = make([flag(call("a")), define("a", {}, dx(1), call("b")), define("b", {}, dy(1), tail("a"))]);
-  both.greenFlag(); run(both, 4); assert.ok(both.sprite("A").y <= 8 && both.running, "a call back into what was here in this frame waits as well"); assert.deepEqual(both.heard, []);
-});
-
-test("run and exit: without refreshing the screen holds for the block that has it and for what it is called from, not for the state after it", () => {
-  const vm = make([flag(call("a"), dy(9)), warped(define("a", {}, repeat(50, dx(1)), tail("b"))), define("b", {}, repeat(3, dy(1)))]);
-  vm.greenFlag(); run(vm); assert.deepEqual([vm.sprite("A").x, vm.sprite("A").y], [50, 1]);
-  run(vm, 3); assert.equal(vm.sprite("A").y, 12);
-  const inside = make([flag(call("o")), warped(define("o", {}, call("a"))), define("a", {}, tail("b")), define("b", {}, repeat(3, dy(1)))]);
-  inside.greenFlag(); run(inside); assert.equal(inside.sprite("A").y, 3);
 });
 
 test("run and exit without a definition says so, and exits all the same", () => {
@@ -236,7 +218,7 @@ test("a file: broken definitions and calls are refused with a reason; a call wit
   assert.throws(check(flag(block("procedures_call"))), /which custom block/);
   assert.throws(check(flag(block("procedures_tailcall"))), /which custom block/);
   assert.throws(check(flag(dx(block("argument_reporter_boolean")))), /which parameter/);
-  for (const s of [undefined, { id: "x", warp: 1, parts: [{ text: "a" }] }, { id: "x", warp: false, parts: [] }, { id: "x", warp: false, parts: [{ param: "p", name: "n", kind: "list" }] }, { id: "x", warp: false, parts: [{ param: "p", name: "n", kind: "value" }, { param: "p", name: "m", kind: "value" }] }])
+  for (const s of [undefined, { id: "x", parts: [] }, { id: "x", parts: [{ param: "p", name: "n", kind: "list" }] }, { id: "x", parts: [{ param: "p", name: "n", kind: "value" }, { param: "p", name: "m", kind: "value" }] }])
     assert.throws(check({ type: "procedures_definition", extraState: s }), /custom block/);
 });
 

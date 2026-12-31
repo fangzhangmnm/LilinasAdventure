@@ -59,6 +59,8 @@ const power = (x: number, y: number): Item => b("op_power", { A: n(x), B: n(y) }
 const table = (shape: readonly number[]): Item => ({ ...b(TABLE), extraState: { shape } });
 const mod = b("op_mod", { A: n(10), B: n(3) }), quotient = b("op_quotient", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), sign = fn("op_fn1", "sign", -3);
 const random = b("op_randomint", { A: n(1), B: n(10) }), randomReal = b("op_randomreal", { A: n(0), B: n(1) });
+/** A round takes nothing. */
+const atOnce = { PACE: "none" };
 const S = T.sections;
 
 export const SUPPLIERS: readonly Supplier[] = [
@@ -101,7 +103,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "control", contents: [
       b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },
-      b("control_forever"), b("control_repeat", { TIMES: n(10) }), b("control_while"), b("control_dountil"), soon("forI"), soon("forEach"),
+      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), soon("forI"), soon("forEach"),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),
     ] },
     { key: "state", contents: [
@@ -120,8 +122,8 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("op_replace", { A: t(T.samples.pie), B: t(T.samples.apple), C: t(T.samples.pear) }), b("op_recase", { A: t("Hello") }), soon("textLists"),
     ] },
     { key: "message", contents: [
-      b("control_wait", { SECS: n(1) }), b("control_waitbeats", { BEATS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
-      b("control_settempo", { TEMPO: n(120) }), b("control_tempo"),
+      b("control_wait", { SECS: n(1) }), b("control_waitframes", { FRAMES: n(1) }), b("control_waitbeats", { BEATS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
+      b("control_beat"), b("control_tempo"), b("control_settempo", { TEMPO: n(120) }),
       b("event_received"), broadcast("event_broadcast"), broadcast("event_broadcastwait"), broadcast("event_broadcastself"),
       b("event_showmessages"), b("event_hidemessages"), soon("timer"), soon("stopOthers"),
     ] },

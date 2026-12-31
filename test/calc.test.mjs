@@ -1,4 +1,5 @@
 // The mathematics blocks, templates, and numbers typed as fractions. created 2026-12-26 by Claude Code
+import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
@@ -29,10 +30,10 @@ test("templates: the format after the colon is Python's", () => {
 // ---- the blocks ----------------------------------------------------------------------------------------
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}) => paced({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const words = (t, slots = {}) => block("op_format", Object.fromEntries(Object.entries(slots).map(([k, v]) => [`SLOT_${k}`, v])), { TEMPLATE: t });
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
-const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "gold", value: 7, shown: true, spriteId: null }],
+const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "gold", value: 7, shown: true, spriteId: null }],
   costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }],
   ...oneScene({ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } }) });
 const make = (blocks = [], random) => { const vm = new Vm(project(blocks), new Map([["c", mask]]), random); vm.said = []; vm.warnings = listen(vm, vm.said, (w) => w); return vm; };

@@ -239,8 +239,8 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     order, input, now, show,
     use(next) {
       game = next;
-      const { sprites, messagesShown, framesPerSecond, stage } = game.project;
-      order.use({ sprites, messagesShown, framesPerSecond, stage }, parts(), game.pictures, game.masks);
+      const { sprites, messagesShown, framesPerSecond, beatsPerMinute, stage } = game.project;
+      order.use({ sprites, messagesShown, framesPerSecond, beatsPerMinute, stage }, parts(), game.pictures, game.masks);
       came = orders;
       if (!shown) show(PLAYED);
       game.pictures = new Map(); // they are over there now

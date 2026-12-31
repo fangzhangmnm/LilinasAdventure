@@ -23,7 +23,7 @@ const sprite = (id, blocks = [], more = {}) => ({ id, name: id, kind: "sprite", 
 const own = (id, spriteId, value = 0, more = { atBirth: true }) => ({ id, name: `名${id}`, value, shown: false, spriteId, ...more }), shared = (id) => own(id, null, 0, {});
 function make(cast, variables, app = [], scene = []) {
   const sprites = [...cast, sprite("S", scene, { kind: "scene", parentId: null, visible: false, camera: { x: 0, y: 0 } }), sprite("Q", app, { kind: "app", parentId: null, visible: false })];
-  const vm = new Vm({ sprites, variables, messages: [], messagesShown: true, sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]), () => 0.5, { play: () => ({ done: true, set() {}, stop() {} }) });
+  const vm = new Vm({ sprites, variables, messages: [], messagesShown: true, sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]), () => 0.5, { play: () => ({ done: true, set() {}, stop() {} }) });
   vm.told = []; listen(vm, vm.told);
   return vm;
 }

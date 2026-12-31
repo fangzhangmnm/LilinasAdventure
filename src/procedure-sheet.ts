@@ -5,7 +5,7 @@ import { el, sheet } from "./dialogs.ts";
 import { type ParamKind, type Procedure, isParam } from "./procedures.ts";
 import { T } from "./strings.ts";
 
-export const newProcedure = (): Procedure => ({ id: crypto.randomUUID(), parts: [{ text: T.procedureName }], warp: false });
+export const newProcedure = (): Procedure => ({ id: crypto.randomUUID(), parts: [{ text: T.procedureName }] });
 
 /** Resolves to null when nothing is to change. Parameters that stay keep their ids. `local`: it is about a "do", which may have nothing written on it. */
 export function editProcedure(title: string, was: Procedure, local = false): Promise<Procedure | null> {
@@ -78,15 +78,12 @@ export function editProcedure(title: string, was: Procedure, local = false): Pro
     adder(local ? T.addLocalValue : T.addParamValue, "value", T.paramValue);
     adder(local ? T.addLocalBoolean : T.addParamBoolean, "boolean", T.paramBoolean);
     adder(T.addParamText, "text", T.paramText);
-    const line = el("label", "option"), warp = el("input");
-    warp.type = "checkbox"; warp.checked = was.warp;
-    line.append(warp, el("span", "", T.procedureWarp));
-    body.append(face, add, ...(local ? [] : [line]));
+    body.append(face, add);
 
     function done(): void {
       if (yes.disabled) return;
       const parts = items.filter((i) => i.input.value.trim()).map(({ input, param }) => { const text = input.value.trim(); return param ? { param: param.id, name: text, kind: param.kind } : { text }; });
-      answer = { id: was.id, parts, warp: warp.checked };
+      answer = { id: was.id, parts };
       box.close();
     }
     no.addEventListener("click", () => box.close());

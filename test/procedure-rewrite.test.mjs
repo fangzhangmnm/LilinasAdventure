@@ -1,4 +1,5 @@
 // Blocks into a custom block and back: what runs is the same. created 2026-12-27 by Claude Code
+import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
@@ -9,13 +10,13 @@ import { Vm } from "../src/vm.ts";
 import { oneScene } from "./one-scene.mjs";
 
 const shadow = (v) => ({ shadow: typeof v === "number" ? { type: "la_number", fields: { NUM: v } } : { type: "la_text", fields: { TEXT: v } } });
-const b = (type, inputs = {}, fields = {}, extraState) => ({ type, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === "object" ? ("block" in v ? v : { block: v }) : shadow(v)])) });
+const b = (type, inputs = {}, fields = {}, extraState) => paced({ type, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === "object" ? ("block" in v ? v : { block: v }) : shadow(v)])) });
 const over = (block, v) => ({ block, ...shadow(v) }); // a block in a socket with something typed behind it
 const stack = (...q) => { for (let i = q.length - 2; i >= 0; i--) q[i].next = { block: q[i + 1] }; return q[0]; };
 const V = { VAR: { id: "v1" } }, get = () => b("data_get", {}, V), set = (VALUE) => b("data_setcell", { CELL: get(), VALUE });
 const dx = (DX) => b("motion_changex", { DX }), dy = (DY) => b("motion_changey", { DY }), stop = () => b("control_stop", {}, { WHAT: "this" });
 const piece = (id) => b("argument_reporter_string_number", {}, {}, { param: id }), flagPiece = (id) => b("argument_reporter_boolean", {}, {}, { param: id });
-const P = { id: "p", warp: false, parts: [{ text: "跳" }, { param: "a", name: "高", kind: "value" }, { param: "c", name: "真", kind: "boolean" }] };
+const P = { id: "p", parts: [{ text: "跳" }, { param: "a", name: "高", kind: "value" }, { param: "c", name: "真", kind: "boolean" }] };
 const def = (p, body) => ({ type: "procedures_definition", extraState: p, ...(body ? { next: { block: body } } : {}) });
 const call = (id, args = {}) => b("procedures_call", Object.fromEntries(Object.entries(args).map(([k, v]) => [`ARG_${k}`, v])), {}, { procedure: id });
 const fresh = (q) => structuredClone(q);
@@ -26,7 +27,7 @@ const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 function run(blocks, ticks = 5) {
   checkProcedures([...walkBlocks(blocks)]);
   const sprite = { id: "A", name: "A", costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks: structuredClone(blocks) } };
-  const vm = new Vm({ ...oneScene(sprite), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [], sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]));
+  const vm = new Vm({ ...oneScene(sprite), variables: [{ id: "v1", name: "v", value: 0, shown: true, spriteId: null }], messages: [], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]));
   vm.clock = () => 0;
   vm.greenFlag();
   const seen = [];
@@ -109,11 +110,11 @@ test("there and back is what it was", () => {
 // ---- run and exit ----
 
 const tail = (id, args) => ({ ...call(id, args), type: "procedures_tailcall" }), when = (...q) => b("control_ifelse", { COND: { block: b("op_not") }, DO: { block: stack(...q) } });
-const around = (...q) => [stack(b("event_flag"), call("o"), dx(1000)), def({ id: "o", warp: false, parts: [{ text: "o" }] }, stack(...q))];
+const around = (...q) => [stack(b("event_flag"), call("o"), dx(1000)), def({ id: "o", parts: [{ text: "o" }] }, stack(...q))];
 const types = (first) => { const all = []; for (let q = first; q; q = q.next?.block) all.push(q.type); return all; };
 
 test("blocks that end in an exit become a custom block that is run with \"and exit\": nothing is different", () => {
-  const go = def({ id: "g", warp: false, parts: [{ text: "g" }] }, dy(5));
+  const go = def({ id: "g", parts: [{ text: "g" }] }, dy(5));
   for (const end of [() => stop(), () => tail("g")]) {
     const body = () => stack(dx(1), b("control_if", { COND: { block: b("op_gt", { A: 1, B: 2 }) }, DO: { block: stop() } }), dx(2), end());
     const { procedure, from } = draftOf(body(), undefined, "走"), { definition, call: c } = extract(body(), procedure, from);
@@ -127,7 +128,7 @@ test("blocks that end in an exit become a custom block that is run with \"and ex
 });
 
 test("taken apart: \"run and exit\" leaves an exit behind when something would run after it; a call does not become one", () => {
-  const go = def({ id: "g", warp: false, parts: [{ text: "g" }] }, dy(5));
+  const go = def({ id: "g", parts: [{ text: "g" }] }, dy(5));
   const check = (body, c, last, want) => {
     const out = inline(body, P, c, fresh, last).body, put = (q) => (last ? [when(...(q ? [q] : []))] : [when(...(q ? [q] : [])), dx(50)]);
     assert.deepEqual(types(out), want);

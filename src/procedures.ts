@@ -28,8 +28,6 @@ export interface Procedure {
   id: string;
   /** What is written on the block, in order. */
   parts: Part[];
-  /** Run without refreshing the screen: loops inside do not wait for the next frame. */
-  warp: boolean;
 }
 export const isParam = (p: Part): p is Param => "param" in p;
 export const paramsOf = (p: { parts: readonly Part[] }): Param[] => p.parts.filter(isParam);
@@ -58,10 +56,10 @@ function readParts(list: unknown): Part[] {
 /** What a definition block says, or an error with the reason. */
 export function readProcedure(b: BlockState): Procedure {
   const s = obj(b.extraState);
-  if (!s || !word(s.id) || typeof s.warp !== "boolean") return bad("is broken");
+  if (!s || !word(s.id)) return bad("is broken");
   const parts = readParts(s.parts);
   if (!parts.length) bad("has nothing written on it");
-  return { id: s.id, parts, warp: s.warp };
+  return { id: s.id, parts };
 }
 /** What a "do" says: it may well say nothing. */
 export const readDo = (b: BlockState): Part[] => readParts(obj(b.extraState)?.parts);
