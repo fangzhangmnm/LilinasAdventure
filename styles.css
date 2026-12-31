@@ -387,6 +387,7 @@ body.scripts #code { grid-row: 1; }
 .say[data-side="left"]::after { top: calc(var(--tip) - 8px); right: -8px; transform: rotate(-45deg); }
 .say[data-side="right"]::after { top: calc(var(--tip) - 8px); left: -8px; transform: rotate(135deg); }
 .answer { position: fixed; z-index: 110; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; font-size: 15px; box-shadow: 0 4px 16px rgba(20, 24, 40, .18); pointer-events: none; max-width: 260px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.answer.with-picture img { display: block; width: 200px; max-height: 200px; object-fit: contain; margin-bottom: 4px; }
 /* what a table came to: value-panel.ts, and the numbers in it: value-sheet.ts. They come first; everything round them is small */
 .value-panel { position: fixed; z-index: 105; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 28px rgba(20, 24, 40, .2); max-width: calc(100vw - 16px); }
 .value-panel .btn { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; }

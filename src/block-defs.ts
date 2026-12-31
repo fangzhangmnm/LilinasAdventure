@@ -261,10 +261,13 @@ const DEFS: Json[] = [
   def("looks_costume", "looks", "do", T.blocks.looks_costume, [menu("COSTUME", "costumes")]),
   def("looks_nextcostume", "looks", "do", T.blocks.looks_nextcostume),
   def("looks_costumeby", "looks", "do", T.blocks.looks_costumeby, [value("COSTUME")]),
-  // a table of numbers as the costume, and the pixels of a costume as a table: table-picture.ts
-  def("looks_table", "looks", "do", T.blocks.looks_table, [value("TABLE"), COLOURING, SCALE]),
-  def("looks_tableupto", "looks", "do", T.blocks.looks_tableupto, [value("TABLE"), COLOURING, SCALE, value("MOST")]),
-  def("looks_pixels", "looks", "number", T.blocks.looks_pixels, [menu("COSTUME", "costumes"), choice("AS", [[T.menu.inColour, "colour"], [T.menu.inGray, "gray"]])]),
+  // pictures are values: values.ts. What turns one into a table, and back, is no matter of the stage
+  def("looks_wear", "looks", "do", T.blocks.looks_wear, [value("PICTURE")]),
+  def("looks_costumepicture", "looks", "number", T.blocks.looks_costumepicture, [menu("COSTUME", "costumes")]),
+  def("picture_oftable", "graphics", "number", T.blocks.picture_oftable, [value("TABLE"), COLOURING, SCALE]),
+  def("picture_oftableupto", "graphics", "number", T.blocks.picture_oftableupto, [value("TABLE"), COLOURING, SCALE, value("MOST")]),
+  def("picture_pixels", "graphics", "number", T.blocks.picture_pixels, [value("PICTURE"), choice("AS", [[T.menu.inColour, "colour"], [T.menu.inGray, "gray"]])]),
+  def("picture_size", "graphics", "number", T.blocks.picture_size, [value("PICTURE"), choice("SIDE", [[T.menu.width, "width"], [T.menu.height, "height"]])]),
   def("looks_changesize", "motion", "do", T.blocks.looks_changesize, [value("DELTA")]),
   def("looks_setsize", "motion", "do", T.blocks.looks_setsize, [value("SIZE")]),
   def("looks_show", "looks", "do", T.blocks.looks_show),

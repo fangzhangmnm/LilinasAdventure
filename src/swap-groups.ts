@@ -17,7 +17,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["looks_speechway", "looks_portrait", "looks_speechcolour", "looks_newpage"],
   ["motion_turnright", "motion_turnleft"], ["motion_gototarget", "motion_goto"], ["motion_point", "motion_pointtowards", "motion_pointxy"],
   ["motion_changex", "motion_changey", "motion_setx", "motion_sety"], ["looks_changesize", "looks_setsize"], ["motion_x", "motion_y", "motion_direction", "looks_size"], ["motion_distance", "motion_distancexy"], ["sensing_offset", "sensing_offsetxy"],
-  ["looks_show", "looks_hide"], ["looks_costume", "looks_nextcostume", "looks_costumeby"], ["looks_table", "looks_tableupto"],
+  ["looks_show", "looks_hide"], ["looks_costume", "looks_nextcostume", "looks_costumeby"], ["picture_oftable", "picture_oftableupto"],
   ["looks_changelook", "looks_setlook"],
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_x", "camera_y"],
   ["event_key", "event_pad"], ["event_click", "event_clickbutton"], ["sensing_key", "sensing_mousedown", "sensing_pad"], ["sensing_mousex", "sensing_mousey", "sensing_axis"],

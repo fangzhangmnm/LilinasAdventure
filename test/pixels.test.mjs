@@ -2,8 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
-import { LONGEST_SIDE, decadesOf, dotsOf, pictureSize, scaled, tableOf } from "../src/table-picture.ts";
-import { complex, copied, flat, fromFlat, full, shapeOf } from "../src/tensor/index.ts";
+import { newProject } from "../src/starter.ts";
+import { parseProject, writeProject } from "../src/project.ts";
+import { LONGEST_SIDE, decadesOf, dotsOf, pictureSize, pictured, scaled, tableOf } from "../src/table-picture.ts";
+import { complex, copied, flat, fromFlat, shapeOf } from "../src/tensor/index.ts";
+import { hasAxes, isMany, isPicture, readNumber, textOf } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
 import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
@@ -55,12 +58,13 @@ let made = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const filled = (x, ...size) => block("op_filled", { VALUE: x, ...Object.fromEntries(size.map((n, d) => [`SIZE_${d}`, n])) }, {}, { axes: size.map((_, d) => String(d)) });
-const wear = (TABLE, more = {}, fields = {}) => block("MOST" in more ? "looks_tableupto" : "looks_table", { TABLE, ...more }, { COLOURS: "phase", SCALE: "linear", ...fields });
+const oftable = (TABLE, more = {}, fields = {}) => block("MOST" in more ? "picture_oftableupto" : "picture_oftable", { TABLE, ...more }, { COLOURS: "phase", SCALE: "linear", ...fields });
+const wear = (...given) => block("looks_wear", { PICTURE: oftable(...given) });
 const masks = new Map(["c1", "c2"].map((id) => [id, makeMask(32, 32, new Uint8Array(1024).fill(1), 3)]));
 const sprite = (id, x, blocks) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", soundIds: [], volume: 100, x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
 const make = (...bs) => new Vm({ ...oneScene(sprite("A", 0, [stack(block("event_onstage"), ...bs)]), sprite("B", 150, [])), variables: [], messages: [], sounds: [], costumes: [{ id: "c1", name: "one" }, { id: "c2", name: "two" }], framesPerSecond: 30, beatsPerMinute: 120 }, masks);
 
-test("a table is worn until another costume or the end, and it is what can be touched", () => {
+test("a picture of a table is worn until another costume or the end, and it is what can be touched", () => {
   const vm = make(wear(filled(1, 2, 4)), block("control_wait", { SECS: 0.1 }), block("looks_nextcostume"));
   vm.greenFlag(); vm.tick();
   const a = vm.sprite("A"), m = vm.mask(a);
@@ -78,16 +82,39 @@ test("each clone has its own", () => {
   assert.deepEqual([vm.mask(a).w, vm.mask(c).w], [3, 2]);
 });
 
-test("what is no picture is said, and nothing is changed", () => {
-  for (const [bs, words] of [[[wear(5)], /5/], [[wear(filled(1, 2, 2, 2))], /2 × 2 × 2/], [[wear(filled(1, 2, LONGEST_SIDE + 1))], /4096/], [[wear(filled(1, 2, 2), { MOST: 0 })], /0/]]) {
-    const vm = make(...bs), told = []; listen(vm, told); vm.greenFlag(); vm.tick();
-    assert.equal(vm.sprite("A").painted, null); assert.equal(told.length, 1); assert.match(told[0], words);
+const wrong = (b) => { const vm = make(b), told = []; listen(vm, told); vm.greenFlag(); vm.tick(); assert.equal(vm.sprite("A").painted, null); return told; };
+test("a table that is no picture is said, and there is none; what takes a picture says what it got", () => {
+  for (const [b, words] of [[oftable(5), /5/], [oftable(filled(1, 2, 2, 2)), /2 × 2 × 2/], [oftable(filled(1, 2, LONGEST_SIDE + 1)), /4096/], [oftable(filled(1, 2, 2), { MOST: 0 }), /0/]]) {
+    const vm = make(), told = []; listen(vm, told); assert.ok(Number.isNaN(vm.report("A", b))); assert.equal(told.length, 1); assert.match(told[0], words);
   }
+  assert.match(wrong(block("looks_wear", { PICTURE: 5 }))[0], /5/); assert.match(wrong(block("looks_wear", { PICTURE: filled(1, 2, 3) }))[0], /2 × 3/, "a table is not taken for one by itself");
 });
 
-test("the pixels of a costume come from whoever has the pictures", () => {
-  const vm = make(), asked = [];
-  vm.pixelsOf = (id, dim) => { asked.push([id, dim]); return id === "c2" ? full([1, 2], 0.5) : null; };
-  assert.deepEqual(flat(vm.report("A", block("looks_pixels", {}, { COSTUME: "c2", AS: "gray" }))), [0.5, 0.5]); assert.deepEqual(asked, [["c2", true]]);
-  const told = []; listen(vm, told); assert.ok(Number.isNaN(vm.report("A", block("looks_pixels", {}, { COSTUME: "gone", AS: "colour" })))); assert.equal(told.length, 1);
+const photo = pictured({ width: 2, height: 1, data: Uint8ClampedArray.of(255, 255, 255, 255, 0, 0, 0, 255) }, false, 0.5);
+test("a costume as a picture comes from whoever has the pictures, and is worn as large as it is there", () => {
+  const vm = make(block("looks_wear", { PICTURE: block("looks_costumepicture", {}, { COSTUME: "c2" }) })), told = [];
+  vm.pictureOf = (id) => (id === "c2" ? photo : null);
+  vm.greenFlag(); vm.tick(); const m = vm.mask(vm.sprite("A")); assert.deepEqual([m.w, m.h, m.unitsPerPixel, m.pixelated], [2, 1, 0.5, false]);
+  listen(vm, told); assert.ok(Number.isNaN(vm.report("A", block("looks_costumepicture", {}, { COSTUME: "gone" })))); assert.equal(told.length, 1);
+  const of = (type, fields) => vm.report("A", block(type, { PICTURE: block("looks_costumepicture", {}, { COSTUME: "c2" }) }, fields));
+  assert.deepEqual([of("picture_size", { SIDE: "width" }), of("picture_size", { SIDE: "height" })], [2, 1]);
+  const bright = of("picture_pixels", { AS: "gray" }); assert.deepEqual(shapeOf(bright), [1, 2]); assert.ok(Math.abs(flat(bright)[0] - 1) < 1e-12); assert.deepEqual(shapeOf(of("picture_pixels", { AS: "colour" })), [1, 2, 4]);
+});
+
+test("a picture is a value: it says what it is, is equal to what looks the same, and is no number", () => {
+  const vm = make(), told = [], same = (a, b) => vm.report("A", block("op_equals", { A: a, B: b })); listen(vm, told);
+  assert.match(textOf(photo), /2 × 1$/); assert.equal(isMany(photo), false); assert.equal(hasAxes(photo), false); assert.equal(readNumber(photo), null);
+  assert.equal(same(oftable(filled(1, 2, 2)), oftable(filled(1, 2, 2))), true); assert.equal(same(oftable(filled(1, 2, 2)), oftable(filled(0, 2, 2))), false); assert.equal(same(oftable(filled(1, 2, 2)), 1), false); assert.equal(told.length, 0);
+  assert.equal(vm.report("A", block("op_gt", { A: oftable(filled(1, 2, 2)), B: 1 })), false); assert.equal(told.length, 1);
+  assert.equal(vm.report("A", block("op_add", { A: oftable(filled(1, 2, 2)), B: 1 })), 1); assert.match(told[1], /2 × 2/);
+});
+
+test("in a file it is what it was in the file it came from; otherwise whoever can write one is asked", () => {
+  const p = newProject(), kept = (value, ...more) => { p.variables = [{ id: "v", name: "图", value, shown: false, spriteId: null }]; return JSON.parse(writeProject(p, ...more)); };
+  const image = "data:image/webp;base64,AAAA", first = kept(photo, () => image); assert.deepEqual(first.variables[0].value, { image, pixelated: false, unitsPerPixel: 0.5 });
+  const back = parseProject(JSON.stringify(first), null).variables[0].value; assert.equal(isPicture(back), true); assert.equal(back.dots, null);
+  assert.deepEqual(kept({ ...back, dots: photo.dots }).variables, first.variables, "not written anew"); assert.throws(() => kept(photo));
+  for (const [change, why] of [[{ image: "data:image/gif;base64,AAAA" }, /picture/], [{ image: "<svg xmlns='http://www.w3.org/2000/svg'/>" }, /picture/], [{ unitsPerPixel: 0 }, /unitsPerPixel/], [{ pixelated: 1 }, /pixelated/]]) {
+    const q = structuredClone(first); Object.assign(q.variables[0].value, change); assert.throws(() => parseProject(JSON.stringify(q), null), why);
+  }
 });

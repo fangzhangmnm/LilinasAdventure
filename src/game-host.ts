@@ -8,8 +8,8 @@ import type { Variable } from "./project.ts";
 import { type Stage, createStage } from "./stage.ts";
 import { T } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
-import { type Dots, tableOf } from "./table-picture.ts";
-import { type Value, actors, glance } from "./values.ts";
+import { type Dots, pictured } from "./table-picture.ts";
+import { type PictureValue, type Value, actors, glance, isPicture } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
 
 /** Clones have no limit, nor have rounds of a loop; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. Without anybody to ask it is worked on until it is done, with a look at what the page says in between. */
@@ -87,25 +87,29 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
 
   // ---- what is said after a frame ----
   const now = ({ id, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, goesWith, camera }: VmSprite): Now => ({ id, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, goesWith, ...(camera ? { camera: { ...camera } } : {}) });
+  /** The pictures the page has already: those in the variables as it was told last. They are big and never change, so of these it is only told which one it is. */
+  let sent = new Set<string>();
+  const light = (v: PictureValue): PictureValue => ({ picture: v.picture, pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel, dots: null });
   function tell(ran: boolean): void {
+    const there = new Set<string>(), once = (v: Value): Value => { if (!isPicture(v)) return v; there.add(v.picture); return sent.has(v.picture) ? light(v) : v; };
     if (looked && !vm.has(looked)) looked = null;
     const own = vm.sprites.filter((s) => !s.clone);
     say.frame({
       running: vm.running,
       sprites: own.map(now),
-      variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: vm.valueOf(v), shown: v.shown })),
+      variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: once(vm.valueOf(v)), shown: v.shown })),
       messagesShown: vm.messagesShown,
       clones: vm.sprites.length - own.length,
       tops: vm.runningTops(showing.open),
-      own: looked && looked.own,
+      own: looked && new Map([...looked.own].map(([id, v]) => [id, once(v)])),
       carried: carried && { ...now(carried), clone: carried.clone },
       ...(showing.scene === null ? { eye: { x: 0, y: 0, zoom: 1 }, following: true, where: null } : { eye: stage.eye(), following: stage.following(), where: stage.where() }),
     }, { list: showing.reads.list, rows }, ran);
-    rows = [];
+    rows = []; sent = there;
   }
   function read(): void {
     const { of } = showing.reads, who = of.length ? one() : undefined;
-    if (who) rows.push(of.map(([block, input]) => vm.readSocket(who, block, input)));
+    if (who) rows.push(of.map(([block, input]) => { const v = vm.readSocket(who, block, input); return v !== null && isPicture(v) ? light(v) : v; })); // it is no number, and nobody looks at it there
   }
 
   // ---- the clock ----
@@ -157,20 +161,20 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     for (const k of ["messages", "costumes", "sounds"] as const) (lists[k] as unknown[]).splice(0, Infinity, ...p[k]);
   }
   const wear = (s: VmSprite, id: string): void => vm.wear(s, id);
-  /** The pixels of a costume as tables, once somebody asked: in colour, in gray. */
-  const asTables = new WeakMap<ImageBitmap, [colour?: Value, gray?: Value]>();
-  function pixelsOf(id: string, gray: boolean): Value | null {
+  /** The costumes as pictures by themselves, once somebody asked. */
+  const asPictures = new WeakMap<ImageBitmap, PictureValue>();
+  function pictureOf(id: string): PictureValue | null {
     const pic = pictures.get(id);
     if (!pic) return null;
-    let both = asTables.get(pic);
-    if (!both) asTables.set(pic, both = []);
-    return both[gray ? 1 : 0] ??= (() => {
-      const { w: width, h: height } = masks.get(id)!, { pen } = newSheet(width, height, { willReadFrequently: true });
+    let it = asPictures.get(pic);
+    if (!it) {
+      const { w: width, h: height, pixelated, unitsPerPixel } = masks.get(id)!, { pen } = newSheet(width, height, { willReadFrequently: true });
       pen.imageSmoothingQuality = "high";
       pen.drawImage(pic, 0, 0, width, height); // of an SVG the bitmap is finer
       const dots: Dots = { width, height, data: pen.getImageData(0, 0, width, height).data as Dots["data"] };
-      return tableOf(dots, gray);
-    })();
+      asPictures.set(pic, it = pictured(dots, pixelated, unitsPerPixel));
+    }
+    return it;
   }
   const heard: Orders & Inputs = {
     begin(sheet, ask) { canvas = sheet; asks = ask; },
@@ -181,7 +185,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       for (const [to, from] of [[pictures, images], [masks, shapes]] as [Map<string, unknown>, Map<string, unknown>][]) { to.clear(); for (const [id, what] of from) to.set(id, what); }
       vm = new Vm({ ...project, variables: known(p.variables), ...lists }, masks, Math.random, { play, rumble: say.rumble });
       vm.onTick = read;
-      vm.pixelsOf = pixelsOf;
+      vm.pictureOf = pictureOf; sent = new Set();
       vm.onDiagnostic = (d) => { const key = [d.who, d.where, d.why].join("\n"); if (!said.has(key)) { said.add(key); say.wrong(d); } };
       said.clear();
       looked = carried = null; rows = [];
@@ -247,7 +251,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     rest(on) { resting = on; go(); },
     goOn,
     report(n, block) { const s = one(); say.reported(n, s ? vm.report(s.id, block, s) : ""); },
-    painted(n, id) { const s = looked?.id === id ? one() : original(id); say.painted(n, s?.painted?.dots ?? null); },
+    painted(n, id) { const s = looked?.id === id ? one() : original(id); say.painted(n, s?.painted ?? null); },
     film(size, small, long) {
       const sheet = (of: Size, how: CanvasRenderingContext2DSettings): { sheet: Sheet; pen: Pen } => newSheet(of.width, of.height, how);
       const a = sheet(size, { alpha: false }), b = sheet(small, { alpha: false, willReadFrequently: true });

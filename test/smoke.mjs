@@ -1796,17 +1796,18 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
-  // ---- a table as the costume, kept as one, and a costume read as a table ----
+  // ---- a picture of a table is worn and kept as a costume, a costume is read as a table, and pictures in variables are saved and opened ----
   both("pixels", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch), { page, tap, saved, openText, edit } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(5000);
     const num = (NUM) => ({ block: { type: "la_number", fields: { NUM } } }), p = newProject(), lilina = p.sprites.find((s) => s.name === "莉莉娜"), [first] = lilina.costumeIds;
     const index = (id) => ({ block: { type: "op_index", extraState: { index: id } } });
     // 2 rows, 3 columns: what is on the left is red, in the middle white, on the right cyan
     const table = { type: "op_tabulate", extraState: { axes: ["i", "j"] }, fields: { NAME_i: "i", NAME_j: "j" }, inputs: { EACH: { block: { type: "op_subtract", inputs: { A: num(1), B: index("j") } } }, SIZE_i: num(2), SIZE_j: num(3) } };
-    const look = (TABLE, id) => ({ type: "looks_table", id, fields: { COLOURS: "phase", SCALE: "linear" }, inputs: { TABLE: { block: TABLE } } });
+    const made_ = (TABLE) => ({ type: "picture_oftable", fields: { COLOURS: "phase", SCALE: "linear" }, inputs: { TABLE: { block: TABLE } } }), look = (TABLE, id) => ({ type: "looks_wear", id, inputs: { PICTURE: { block: made_(TABLE) } } });
+    const own = { type: "looks_costumepicture", fields: { COSTUME: first } }, set = (id, block) => ({ type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id } } } }, VALUE: { block } } });
     lilina.scripts.blocks = [
       { type: "event_onstage", x: 40, y: 40, next: { block: look(table, "W") } },
-      { type: "event_key", x: 40, y: 260, fields: { KEY: "space" }, next: { block: look({ type: "looks_pixels", fields: { COSTUME: first, AS: "colour" } }, "R") } },
+      { type: "event_key", x: 40, y: 260, fields: { KEY: "space" }, next: { block: look({ type: "picture_pixels", fields: { AS: "colour" }, inputs: { PICTURE: { block: own } } }, "R") } },
     ];
     await openText(writeProject(p));
     /** Every pixel of an embedded picture. */
@@ -1821,15 +1822,28 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await edit("莉莉娜"); await keep.waitFor(); await page.screenshot({ path: `tmp/pixels-sheet-${how}.png` });
     await tap(keep); await page.waitForTimeout(800); assert.equal(await keep.count(), 0); await page.screenshot({ path: `tmp/pixels-kept-${how}.png` }); await close();
     let now = await mine(); const made = now.all.at(-1);
-    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "数表 1", 1, made.id]);
+    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "图片 1", 1, made.id]);
     const row = [255, 0, 0, 255, 255, 255, 255, 255, 0, 255, 255, 255]; assert.deepEqual(await pixels(made.image), { size: [3, 2], data: [...row, ...row] });
 
     // her first costume, read as a table and worn again, is the same picture where there is anything to see
     await page.keyboard.press("Space"); await page.waitForTimeout(400);
     await edit("莉莉娜"); await tap(keep); await page.waitForTimeout(800); await close();
     now = await mine(); const [was, is] = [await pixels(now.all.find((c) => c.id === first).image), await pixels(now.all.at(-1).image)];
-    assert.equal(now.all.at(-1).name, "数表 2"); assert.deepEqual(is, was);
-    await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await close();
+    assert.equal(now.all.at(-1).name, "图片 2"); assert.deepEqual(is, was);
+    await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await page.keyboard.press("Escape"); await page.waitForTimeout(400); // its button is further down by now
+
+    // pictures in variables: a photo gets small and one of a table stays exact; opened and saved again they are to the letter what they were
+    const photo = await page.evaluate(() => { const g = Object.assign(document.createElement("canvas"), { width: 64, height: 48 }).getContext("2d"), q = g.createLinearGradient(0, 0, 64, 48); q.addColorStop(0, "#d9480f"); q.addColorStop(1, "#1864ab"); g.fillStyle = q; g.fillRect(0, 0, 64, 48); return g.canvas.toDataURL("image/png"); });
+    const q = newProject(), she = q.sprites.find((s) => s.name === "莉莉娜"), face = { ...q.costumes[0], id: "face", name: "照片", image: photo, pixelated: false, unitsPerPixel: 1, shapes: [] };
+    q.costumes.push(face); she.costumeIds.push("face"); q.variables = ["shot", "heat"].map((id) => ({ id, name: id, value: 0, shown: false, spriteId: she.id }));
+    const keepIn = (id, block, next) => ({ type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id } } } }, VALUE: { block } }, ...(next ? { next: { block: next } } : {}) });
+    const taken = { type: "looks_costumepicture", id: "T", x: 420, y: 40, fields: { COSTUME: "face" } };
+    she.scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: keepIn("shot", { ...taken, id: "U", x: undefined, y: undefined }, keepIn("heat", made_(table))) } }, taken, { type: "data_board", x: 40, y: 260, fields: { TITLE: "" }, extraState: { cells: ["shot", "heat"] } }];
+    const load = async (text) => { await openText(text); if (await page.locator("dialog[open] .btn.danger").count()) await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(900); }, values = async () => Object.fromEntries((await saved()).variables.map((v) => [v.id, v.value]));
+    await load(writeProject(q)); await tap(page.locator("#flag")); await page.waitForTimeout(1200);
+    const { shot, heat } = await values(); assert.match(shot.image, /^data:image\/webp;/); assert.deepEqual([shot.pixelated, heat.pixelated], [false, true]); assert.match(heat.image, /^data:image\/png;/); assert.deepEqual(await pixels(heat.image), { size: [3, 2], data: [...row, ...row] });
+    await tap(page.locator("#stop")); await load(JSON.stringify(await saved())); assert.deepEqual(await values(), { shot, heat }, "opened, not run"); await page.screenshot({ path: `tmp/pixels-kept-in-variables-${how}.png` });
+    { const r = await page.locator(`.blocklySvg > .blocklyWorkspace [data-id="T"] > .blocklyPath`).first().boundingBox(); await u.hand.twice({ x: r.x + 5, y: r.y + r.height / 2 }); await page.locator(".answer img").waitFor(); assert.match(await page.locator(".answer").textContent(), /图片 64 × 48/); await page.screenshot({ path: `tmp/pixels-answer-${how}.png` }); }
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

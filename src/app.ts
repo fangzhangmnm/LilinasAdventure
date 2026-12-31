@@ -19,7 +19,7 @@ import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { loopSheet } from "./loop-sheet.ts";
 import { askPictures, askSize } from "./picture-sheet.ts";
-import { type Chosen, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
+import { type Chosen, close as closePicture, costumeOf, imageOf, open as openPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -52,7 +52,7 @@ import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { type Many, actors, glance, hasAxes, isActor, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type Many, type PictureValue, actors, glance, hasAxes, isActor, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -111,6 +111,9 @@ function snapshot(): Project {
   const used = project.messages.filter((m) => ids.has(m.id));
   return { ...project, messages: used.length ? used : project.messages.slice(0, 1), variables: [...variables.values()] };
 }
+const seen = (p: PictureValue): { src: string; pixelated: boolean } => ({ src: imageOf(p), pixelated: p.pixelated });
+/** The project as a file. */
+const written = (): string => writeProject(snapshot(), imageOf);
 const hasBlocks = (): boolean => project.sprites.some((s) => s.scripts.blocks.length > 0);
 
 // ---- saving ----------------------------------------------------------------------------------------------
@@ -120,7 +123,7 @@ function saveNow(): boolean {
   clearTimeout(saveTimer);
   saveTimer = 0;
   if (paused) return false;
-  if (writeSlot(writeProject(snapshot()))) { document.getElementById("bar-autosave")?.remove(); return true; }
+  if (writeSlot(written())) { document.getElementById("bar-autosave")?.remove(); return true; }
   if (!document.getElementById("bar-autosave")) bar("autosave", T.autosaveFailed, [{ label: T.saveFirst, run: () => void saveToFile(), keep: true }]);
   return false;
 }
@@ -131,7 +134,7 @@ function flush(): void { if (saveTimer || runtime.now.running) saveNow(); }
 
 async function saveToFile(): Promise<boolean> {
   const name = fileName(T.fileStem);
-  const r = await saveFile(name, writeProject(snapshot()));
+  const r = await saveFile(name, written());
   if (r === "saved") toast(T.saved(name));
   if (r === "failed") toast(T.saveFileFailed);
   return r === "saved";
@@ -297,6 +300,7 @@ boards.edit = (id) => void (async () => {
     showValue({ value: held, says: (time) => T.resultHeld(v.name, time), still: () => variables.get(id) === v && isHeld(valueOf(v), held), source: (q) => editor.showWritten({ variable: id }, q), take: takeValues }, over);
     return;
   }
+  if (isPicture(held)) { answer(textOf(held), $("stage").getBoundingClientRect(), seen(held)); return; } // looked at, and not typed
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
   if (text === null || (isActor(held) && text === textOf(held))) return; // the name of a sprite, left as it was, is not words
   if (here !== variables || (v.spriteId !== null && watched !== one) || variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
@@ -472,7 +476,7 @@ const editor = createEditor($("blockly"), {
   runPalette: (block) => { forgetWrong(); runtime.order.runLoose(openSprite, block); },
   runReporter: (block, at) => { forgetWrong(); const who = openSprite;
     void runtime.report(block).then((value) => {
-      if (!hasAxes(value)) { answer(textOf(value), at); return; }
+      if (!hasAxes(value)) { answer(textOf(value), at, isPicture(value) ? seen(value) : undefined); return; }
       if (who !== openSprite) return;
       const id = block.id ?? "", as = JSON.stringify(editor.written(id));
       showValue({ value, says: (time) => T.resultOf(nameOfBlock(block), time), still: () => JSON.stringify(editor.written(id)) === as, source: (q) => editor.showWritten({ block: id }, q), take: takeValues }, at);
@@ -947,11 +951,11 @@ function editSprite(s: SpriteState): void {
       redraw();
     },
     painted: () => runtime.painted(s.id),
-    keepPainted: async (dots) => {
+    keepPainted: async (p) => {
       const taken = new Set(s.costumeIds.map((id) => costume(id).name));
       let n = 1;
       while (taken.has(T.tableCostume(n))) n++;
-      const c: Costume = { id: crypto.randomUUID(), name: T.tableCostume(n), image: pngOf(dots), pixelated: true, unitsPerPixel: 1, shapes: [] };
+      const c: Costume = { id: crypto.randomUUID(), name: T.tableCostume(n), image: imageOf(p), pixelated: p.pixelated, unitsPerPixel: p.unitsPerPixel, shapes: [] };
       await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); putOn(c.id);
       redraw();
       toast(T.tableKept(c.name));
@@ -1236,7 +1240,7 @@ createViewWindow($("view"), look, (chosen) => {
 for (const id of ["undo", "undo-here"]) $(id).addEventListener("click", () => editor.undo());
 for (const id of ["redo", "redo-here"]) $(id).addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());
-$("take-away").addEventListener("click", () => openExport(writeProject(snapshot())));
+$("take-away").addEventListener("click", () => openExport(written()));
 $("new").addEventListener("click", () => void (async () => { if (await mayReplace(T.newTitle)) take(await load(newProject())); })());
 $("open").addEventListener("click", () => void (async () => {
   const file = await pickFile();
@@ -1245,7 +1249,7 @@ $("open").addEventListener("click", () => void (async () => {
 })());
 
 const offerUpdate = (): void => void bar("update", T.updateReady, [
-  { label: T.saveBeforeUpdate, run: () => void saveBeforeUpdate(writeProject(snapshot())), keep: true },
+  { label: T.saveBeforeUpdate, run: () => void saveBeforeUpdate(written()), keep: true },
   { label: T.later, run: () => {} },
   { label: T.reload, run: () => void pwa.reload() },
 ]);

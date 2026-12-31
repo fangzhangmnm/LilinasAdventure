@@ -68,8 +68,8 @@ import { Holders } from "./holders.ts";
 import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
-import { LONGEST_SIDE, Painted, decadesOf, pictureSize } from "./table-picture.ts";
-import { type Actor, type Many, type Value, glance, hasAxes, isActor, isEqual, isMany, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf } from "./table-picture.ts";
+import { type Actor, type Many, type PictureValue, type Value, glance, hasAxes, isActor, isEqual, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -244,8 +244,8 @@ export interface VmSprite extends Pose, Tone {
   heard: Map<string, number>;
   costumeIds: string[];
   costumeId: string;
-  /** The table it wears instead of that costume. Not in the file: another costume, or the end of everything, takes it off. */
-  painted: Painted | null;
+  /** The picture it wears instead of that costume. Not in the file: another costume, or the end of everything, takes it off. */
+  painted: PictureValue | null;
   soundIds: string[];
   visible: boolean;
   /** What it says right now. On a page only what is waited for; the lines are in pageOf(). */
@@ -366,8 +366,8 @@ export class Vm {
   onDiagnostic: (d: Diagnostic) => void = () => {};
   /** At the end of every frame, before what was pressed in it is forgotten. */
   onTick: () => void = () => {};
-  /** The pixels of a costume as a table, in colour or in gray; null: there is no such costume. The pictures are not here. */
-  pixelsOf: (costumeId: string, gray: boolean) => Value | null = () => null;
+  /** A costume as a picture by itself; null: there is no such costume. The costumes are not here. */
+  pictureOf: (costumeId: string) => PictureValue | null = () => null;
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long a frame is worked on. */
@@ -495,7 +495,7 @@ export class Vm {
   private original(id: unknown): VmSprite | undefined { return this.sprites.find((q) => q.id === id && !q.clone); }
   wear(s: VmSprite, costumeId: string): void { s.costumeId = costumeId; s.painted = null; }
   mask(s: VmSprite): CostumeMask {
-    if (s.painted) return s.painted.mask;
+    if (s.painted) return maskOf(s.painted);
     const m = this.masks.get(s.costumeId);
     if (!m) throw new Error(`no costume ${s.costumeId}`);
     return m;
@@ -1056,7 +1056,7 @@ export class Vm {
       case "looks_costume": if (this.masks.has(String(n.fields.COSTUME))) this.wear(s, String(n.fields.COSTUME)); else this.nobody(s, id); return;
       case "looks_costumeby": { const c = this.named(s, id, n, "COSTUME", s.costumeIds, this.costumes, val("COSTUME"), T.warnNoCostume); if (c !== undefined) this.wear(s, c); return; }
       case "looks_nextcostume": this.wear(s, s.costumeIds[(s.costumeIds.indexOf(s.costumeId) + 1) % s.costumeIds.length]!); return;
-      case "looks_table": case "looks_tableupto": this.paint(s, id, n, val("TABLE"), n.type === "looks_tableupto" ? number("MOST") : null); return;
+      case "looks_wear": { const p = this.picture(s, id, val("PICTURE")); if (p) s.painted = p; return; }
       case "looks_changesize": this.resize(s, s.size + number("DELTA")); return;
       case "looks_setsize": this.resize(s, number("SIZE")); return;
       case "looks_speechway": s.speech.way = n.fields.WAY as Way; return;
@@ -1330,14 +1330,20 @@ export class Vm {
     if (count === null || !Number.isFinite(count) || !own.length) { this.warn(s, id, "name", none(name)); return undefined; }
     return own[mod(this.takenAs(s, id, n, slot, count, Math.trunc) - 1, own.length)];
   }
-  /** A table instead of a costume. One that is no picture is said, and what it wears stays on. */
-  private paint(s: VmSprite, id: string, n: Node, table: Value, most: number | null): void {
-    if (!hasAxes(table)) { this.warn(s, id, "table", T.warnNoPicture(short(textOf(table)))); return; }
+  /** What a block is to do something with that takes pictures. Null, and that is said: it is none. */
+  private picture(s: VmSprite, id: string, v: Value): PictureValue | null {
+    if (isPicture(v)) return v;
+    this.warn(s, id, "picture", hasAxes(v) ? T.warnTableNoPicture(sizeText(shapeOf(v))) : T.warnNoPicture(short(textOf(v))));
+    return null;
+  }
+  /** A table as a picture. Of one that is none it is said, and there is no result. */
+  private colouredIn(s: VmSprite, id: string, n: Node, table: Value, most: number | null): Value {
+    if (!hasAxes(table)) { this.warn(s, id, "table", T.warnNoTable(short(textOf(table)))); return NaN; }
     const shape = shapeOf(table), size = pictureSize(shape);
-    if (!size || (size.parts && isComplex(table))) { this.warn(s, id, "table", T.warnPictureShape(sizeText(shape))); return; }
-    if (Math.max(size.width, size.height) > LONGEST_SIDE) { this.warn(s, id, "table", T.warnPictureLong(sizeText(shape), LONGEST_SIDE)); return; }
-    if (most !== null && !(most > 0 && most < Infinity)) { this.warn(s, id, "most", T.warnPictureMost(textOf(most))); return; }
-    s.painted = new Painted(table, { colours: n.fields.COLOURS === "gray" ? "gray" : "phase", decades: decadesOf(n.fields.SCALE), most });
+    if (!size || (size.parts && isComplex(table))) { this.warn(s, id, "table", T.warnPictureShape(sizeText(shape))); return NaN; }
+    if (Math.max(size.width, size.height) > LONGEST_SIDE) { this.warn(s, id, "table", T.warnPictureLong(sizeText(shape), LONGEST_SIDE)); return NaN; }
+    if (most !== null && !(most > 0 && most < Infinity)) { this.warn(s, id, "most", T.warnPictureMost(textOf(most))); return NaN; }
+    return pictured(dotsOf(table, { colours: n.fields.COLOURS === "gray" ? "gray" : "phase", decades: decadesOf(n.fields.SCALE), most }));
   }
   /** `pitch`: for this time only; not given, it is as the others are. */
   private startSound(t: Thread, id: string, until: boolean, loop = false, pitch?: number): Playing | undefined {
@@ -1428,7 +1434,7 @@ export class Vm {
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]), undefined, manyOf(n.type));
     const ordered = (holds: (c: number) => boolean): boolean => {
       const c = order(either("A"), either("B"));
-      if (c === null) this.warn(s, id, "order", isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
+      if (c === null) this.warn(s, id, "order", isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isPicture(either("A")) || isPicture(either("B")) ? T.warnPictureOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
       return c !== null && holds(c);
     };
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
@@ -1474,7 +1480,10 @@ export class Vm {
       case "control_tempo": return this.beat.tempo;
       case "control_beat": return this.beat.line(1) + 1;
       case "sound_volume": return s.volume;
-      case "looks_pixels": { const all = this.pixelsOf(String(n.fields.COSTUME), n.fields.AS === "gray"); if (!all) this.nobody(s, id); return all ?? NaN; }
+      case "looks_costumepicture": { const p = this.pictureOf(String(n.fields.COSTUME)); if (!p) this.nobody(s, id); return p ?? NaN; }
+      case "picture_oftable": case "picture_oftableupto": return this.colouredIn(s, id, n, val("TABLE"), n.type === "picture_oftableupto" ? number("MOST") : null);
+      case "picture_pixels": { const p = this.picture(s, id, val("PICTURE")); return p ? pixelsOf(p.dots!, n.fields.AS === "gray") : NaN; }
+      case "picture_size": { const p = this.picture(s, id, val("PICTURE")); return p ? p.dots![n.fields.SIDE === "height" ? "height" : "width"] : NaN; }
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
       case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": if (!this.original(n.fields.TARGET) && n.fields.TARGET !== MENU.edge && n.fields.TARGET !== MENU.mouse) this.nobody(s, id); return this.touching(s, n.fields.TARGET);
@@ -1536,6 +1545,7 @@ export class Vm {
       case "op_approx": {
         const a = either("A"), b = either("B");
         if (isActor(a) || isActor(b)) { this.warn(s, id, "order", T.warnActorOrder); return false; }
+        if (isPicture(a) || isPicture(b)) { this.warn(s, id, "order", T.warnPictureOrder); return false; }
         if (typeof a !== "string" && typeof b !== "string") return isMany(a) || isMany(b) ? isManyApprox(numeric(a), numeric(b)) : isApprox(Number(a), Number(b));
         this.warn(s, id, "order", T.warnNoApprox);
         return false;
@@ -1731,7 +1741,7 @@ export class Vm {
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = glance(got);
-    this.warn(s, blockId, `slot ${slot}`, isActor(got) ? T.warnActorSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
+    this.warn(s, blockId, `slot ${slot}`, isActor(got) ? T.warnActorSlot(name, short(words)) : isPicture(got) ? T.warnPictureSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;

@@ -2,8 +2,10 @@
 // Rows and columns get a colour for each number; rows, columns and 3 or 4 parts are red, green, blue and how opaque, each from 0 to 1, as they are, as in pyplot. The first row is on top.
 // What the owner chose: ai-docs/workorders/pixels.md; the colours of numbers: tensor-colours.ts. created 2026-12-31 by Claude Code
 import { type CostumeMask, makeMask, opaqueIn } from "./geometry.ts";
+import { newId } from "./ids.ts";
 import { type Real, type Shape, type Value, copied, generated, im, isComplex, largest, re, shapeOf } from "./tensor/index.ts";
 import { colourOf, scaled } from "./tensor-colours.ts";
+import type { PictureValue } from "./values.ts";
 
 export { scaled };
 
@@ -59,16 +61,14 @@ export function dotsOf(table: Value, { colours, decades, most }: How): Dots {
   return { width, height, data };
 }
 
-/** What a sprite wears while a table is its costume. Worked out when somebody looks, and once: the numbers in a table never change. */
-export class Painted {
-  private readonly table: Value;
-  private readonly how: How;
-  private made?: Dots;
-  private felt?: CostumeMask;
-  constructor(table: Value, how: How) { this.table = table; this.how = how; }
-  get dots(): Dots { return this.made ??= dotsOf(this.table, this.how); }
-  /** At size 100 a place is one unit: how large it is, the size of the sprite says. */
-  get mask(): CostumeMask { const { width, height, data } = this.dots; return this.felt ??= makeMask(width, height, opaqueIn(data), 1); }
+/** A picture by itself. Without more it is one of a table: a place is a dot, and at size 100 one unit of the stage. How large it is, the size of the sprite says. */
+export const pictured = (dots: Dots, pixelated = true, unitsPerPixel = 1): PictureValue => ({ picture: newId(), pixelated, unitsPerPixel, dots });
+const felt = new WeakMap<Dots, CostumeMask>();
+/** Where there is something of it, for whoever wears it. Worked out once. */
+export function maskOf({ dots, pixelated, unitsPerPixel }: PictureValue): CostumeMask {
+  let it = felt.get(dots!);
+  if (!it) felt.set(dots!, it = makeMask(dots!.width, dots!.height, opaqueIn(dots!.data), unitsPerPixel, [], pixelated));
+  return it;
 }
 
 /** Rows, columns and red, green, blue and how opaque; or, in gray, rows and columns of how bright. From 0 to 1, as they are written in the picture (sRGB). */
@@ -76,4 +76,11 @@ export function tableOf({ width, height, data }: Dots, gray: boolean): Real {
   let i = 0;
   if (!gray) return generated([height, width, 4], () => data[i++]! / 255);
   return generated([height, width], () => { const o = 4 * i++; return (0.2126 * data[o]! + 0.7152 * data[o + 1]! + 0.0722 * data[o + 2]!) / 255; });
+}
+const read = new WeakMap<Dots, [colour?: Real, gray?: Real]>();
+/** The same, each of the two worked out once. */
+export function pixelsOf(dots: Dots, gray: boolean): Real {
+  let both = read.get(dots);
+  if (!both) read.set(dots, both = []);
+  return both[gray ? 1 : 0] ??= tableOf(dots, gray);
 }

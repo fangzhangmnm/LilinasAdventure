@@ -97,10 +97,13 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 来了用着未导入的全局变量的积木（粘贴、从别处来） | `editor.ts report()` 上报之前查 `missingImports()` → 有就停下上报，`boards.mayImport()` 问 → 导入：`importHere()` 接在粘贴那一个撤销步里；取消：撤销粘贴。拖给别的角色在 `app.ts give()` 里先问，再放 |
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`afterFrame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
 | 加角色、加造型 | 自带的画，或从文件：`pictures.ts open()` 逐个解码 → `picture-sheet.ts askPictures()` 问像素化、多大、压不压缩 → `untouched()` 原样，或 `squeezed()` 重写到上限以内（随像素数涨）→ 超过上限的说一声，窗不关 → `costumeOf()` → `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
-| SVG 造型 | `image` 里就是源码。从文件来的先过 `svg-file.ts completed()`：缺的补上，太大的缩小，`foreignObject` 去掉，做了什么写在加图片的窗里，宽高在那里改 → `svg.ts readSvg()` 定大小或说出为什么不收，读作品时也问它 → 页面上的图用 `srcOf()` 现拼的地址 → 给游戏的位图由 `bitmapOf()` 重画，每单位 4 个像素，最多 400 万像素，勾了像素化的照原来的格数。碰撞和「造型的像素」仍按 SVG 自己的格数。翻面 = `mirroredSvg()`，源码外面套一层，还是 SVG |
-| 用数表当造型 | `vm.ts paint()`：形状画不成图就说一声、不换 → `VmSprite.painted` 记下数表和配色（`table-picture.ts Painted`），这时还没算颜色 → 有人画它、碰它时才算，一份只算一次，随格数涨 → `stage.ts sheetOf()` 变成画布，之后和造型走同一条路（特效、`crisp.ts`、碰撞）。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。不进文件，不告诉页面 |
-| 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏要那一刻的像素，有就多一行 → 按下存的就是看见的那一张：`pictures.ts pngOf()` 变成 PNG，1 格 = 1，勾着像素化 → 之后和加造型一样。看着克隆体时要的是它的 |
-| 造型的像素 | `vm.ts` 问 `pixelsOf()` → `game-host.ts` 把造型画到画布上读回来，`table-picture.ts tableOf()` 变成数表。一张造型的颜色和黑白各只读一次，随像素数涨 |
+| SVG 造型 | `image` 里就是源码。从文件来的先过 `svg-file.ts completed()`：缺的补上，太大的缩小，`foreignObject` 去掉，做了什么写在加图片的窗里，宽高在那里改 → `svg.ts readSvg()` 定大小或说出为什么不收，读作品时也问它 → 页面上的图用 `srcOf()` 现拼的地址 → 给游戏的位图由 `bitmapOf()` 重画，每单位 4 个像素，最多 400 万像素，勾了像素化的照原来的格数。碰撞和「造型的图片」仍按 SVG 自己的格数。翻面 = `mirroredSvg()`，源码外面套一层，还是 SVG |
+| 数表变成图片 | `vm.ts colouredIn()`：画不成的说一声，结果是 NaN → `table-picture.ts dotsOf()` 当场算出每个像素，随格数涨 → `pictured()` 给它一个 GUID，成了 `values.ts PictureValue`，之后不变 |
+| 造型的图片 | `vm.ts` 问 `pictureOf()` → `game-host.ts` 把造型画到画布上读回来，一张造型只读一次，随像素数涨 |
+| 图片的像素 | `table-picture.ts pixelsOf()` 变成数表，一张图片的颜色和黑白各只算一次，随像素数涨 |
+| 换成图片 | `VmSprite.painted` 记下那张图片 → 有人碰它时 `maskOf()` 算碰撞的格子，有人画它时 `stage.ts sheetOf()` 变成画布，一张图片各只算一次 → 之后和造型走同一条路。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。穿着哪张不进文件 |
+| 图片在变量里 | 游戏每帧告诉页面变量的值，图片的像素只送一次，之后只送是哪一张（`game-host.ts tell()` 的 `sent`，`runtime.ts` 的 `held`）。存：`pictures.ts imageOf()`，像素化的写 PNG，别的写 WebP，写不了时不透明的写 JPEG、透明的写 PNG，一张只写一次，随像素数涨；从文件里来的照原来的字节写回。开：`readValue()` 只认格式 → `runtime.ts load()` 解码 |
+| 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏那一刻穿着的图片，有就多一行 → 按下存的就是看见的那一张：`imageOf()`，像素化和 1 格几个单位照图片自己的 → 之后和加造型一样。看着克隆体时要的是它的 |
 | 翻面、改大小、改像素化 | 换造型自己的 `image`，或 `picture-sheet.ts askSize()` 问出的 `unitsPerPixel` 和 `pixelated` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
 | 新建、改名、删碰撞类别 | 全部在导演那一页（`sprite-sheet.ts` 的 `categories`）；画框那一页和积木菜单最后一项「新类别…」只能新建 → `project.collisionCategories`，整个作品一份。框或积木还在用的不删，说出是谁 |
