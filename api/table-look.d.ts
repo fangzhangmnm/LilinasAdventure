@@ -1,9 +1,15 @@
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word } from "./boxes.ts";
+import { type View } from "./tensor-view.ts";
+/** `picked`: a place was gone to, and is marked. */
 export type Table = Blockly.BlockSvg & {
     shape: readonly number[];
+    view: View;
+    pixels: boolean;
+    folded: boolean;
+    picked: boolean;
 };
-export declare const HEAD = "HEAD";
+export declare const HEAD = "HEAD", PAGE = "PAGE", PICTURE = "PICTURE";
 /** Units of the workspace. `w`, `h`: the least a place takes; between columns, between rows; what the brackets take on each side, and how far they turn in. */
 interface Measures {
     w: number;
@@ -23,8 +29,10 @@ export interface Place {
     h: number;
 }
 export declare const placesOf: (b: Blockly.Block) => readonly Place[];
-/** Its places, laid out, with the brackets round them. `box` says how large a thing is and where its axis; `known` takes over the brackets, where they can be tapped. */
-export declare function gridOf(b: Table, elements: readonly Blockly.blockRendering.Measurable[], signs: Signs, m: Measures, box: (e: Input | Word) => Box): Box;
-/** One that stands on the ground, or in an ordinary block. */
+type Measured = readonly Blockly.blockRendering.Measurable[];
+type Boxed = (e: Input | Word) => Box;
+/** In a formula. Which part it is stands over it, small; what is everywhere else, after it and lower. */
+export declare function tableOnPaper(b: Table, elements: Measured, signs: Signs, small: boolean, line: number, box: Boxed): Box;
+/** One that stands on the ground, or in an ordinary block. Over it: its size, what can be done with it, what is everywhere else, and which part is seen. */
 export declare function layTable(info: Info, b: Table): Signs;
 export {};

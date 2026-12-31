@@ -3,6 +3,7 @@ import type { Diagnostic } from "./diagnostics.ts";
 import type { Inputs, News, Orders, Showing, Standing } from "./game-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable } from "./project.ts";
+import type { Dots } from "./table-picture.ts";
 import type { Value } from "./values.ts";
 /** A project that is ready to run. */
 export interface Game {
@@ -54,6 +55,8 @@ export interface Runtime {
     tellParts: () => void;
     /** What this reporter block says right now. */
     report: (block: BlockState) => Promise<Value>;
+    /** What a table that this sprite wears as its costume looks like right now; null: it wears none. */
+    painted: (spriteId: string) => Promise<Dots | null>;
     /** The size of the canvas on the page may have changed. */
     resize: () => void;
     /** Where in the world that place on the page is; null: it is not on the stage. */

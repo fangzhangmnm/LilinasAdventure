@@ -1,13 +1,16 @@
 // How a table of numbers is drawn: rows and columns between two square brackets, each column as wide as the widest in it. By itself on the ground there is room for a finger in every place, and its
-// size stands above it; in a formula it is as close as print, an empty place says 0, and the size is not written. Folded, there is what it is made of instead of the places.
+// size stands above it; in a formula it is as close as print, an empty place says 0, and the size is not written. Folded, there is what it is made of instead of the places; and there can be a picture instead.
+// Of a large one there is a part (tensor-view.ts), over it which part that is, and what is in all the places that nothing was put into.
 // Lays out what Blockly has measured (block-look.ts and formula-look.ts ask for it), and remembers where the places are for whoever drops something on one.
 // created 2026-12-31 by Claude Code
 import * as Blockly from "blockly/core";
-import { type Box, type Info, type Input, type Signs, type Word, finish } from "./boxes.ts";
-import { elementName, placesIn } from "./project.ts";
+import { type Box, type Info, type Input, type Signs, type Word, finish, row } from "./boxes.ts";
+import { FILL, elementName } from "./project.ts";
+import { NUMBERS, type View, frameOf, placesSeen } from "./tensor-view.ts";
 
-export type Table = Blockly.BlockSvg & { shape: readonly number[] };
-export const HEAD = "HEAD";
+/** `picked`: a place was gone to, and is marked. */
+export type Table = Blockly.BlockSvg & { shape: readonly number[]; view: View; pixels: boolean; folded: boolean; picked: boolean };
+export const HEAD = "HEAD", PAGE = "PAGE", PICTURE = "PICTURE";
 const Types = Blockly.blockRendering.Types;
 
 /** Units of the workspace. `w`, `h`: the least a place takes; between columns, between rows; what the brackets take on each side, and how far they turn in. */
@@ -21,29 +24,36 @@ export interface Place { at: number[]; x: number; y: number; w: number; h: numbe
 const places = new WeakMap<Blockly.Block, readonly Place[]>();
 export const placesOf = (b: Blockly.Block): readonly Place[] => places.get(b) ?? [];
 
-/** Its places, laid out, with the brackets round them. `box` says how large a thing is and where its axis; `known` takes over the brackets, where they can be tapped. */
-export function gridOf(b: Table, elements: readonly Blockly.blockRendering.Measurable[], signs: Signs, m: Measures, box: (e: Input | Word) => Box): Box {
-  const sockets = new Map<string, Input>(), blanks = new Map<string, Word>(), head: Word[] = [];
+type Measured = readonly Blockly.blockRendering.Measurable[];
+/** What Blockly has measured, by the input it is in. None of the words is shown until it is given a place. */
+function sorted(elements: Measured, signs: Signs): { sockets: Map<string, Input>; words: Map<string, Word[]> } {
+  const sockets = new Map<string, Input>(), words = new Map<string, Word[]>();
   for (const e of elements) {
     if (Types.isInlineInput(e)) sockets.set((e as Input).input.name, e as Input);
-    else if (Types.isField(e)) {
-      const w = e as Word, name = w.field.getParentInput()?.name ?? "";
-      if (name !== HEAD) blanks.set(name, w); else if (!w.field.getSvgRoot()?.matches(".la-fold")) head.push(w);
-    }
+    else if (Types.isField(e)) { const w = e as Word, name = w.field.getParentInput()?.name ?? ""; signs.silent.add(w.field); words.set(name, [...words.get(name) ?? [], w]); }
   }
-  const at = placesIn(b.shape), columns = b.shape[1] ?? 1, rows = b.shape[0]!, taken: Place[] = [];
+  return { sockets, words };
+}
+type Boxed = (e: Input | Word) => Box;
+/** With room between them. */
+const apart = (gap: number, all: Box[]): Box => row(...all.map((b, i): Box => (i ? { ...b, w: b.w + gap, put: (x, axis) => b.put(x + gap, axis) } : b)));
+/** One above the other, the axis being that of the lower one. */
+const above = (top: Box, b: Box, gap: number): Box => { const w = Math.max(top.w, b.w); return { w, up: b.up + gap + top.up + top.down, down: b.down, put: (x, axis) => { top.put(x + (w - top.w) / 2, axis - b.up - gap - top.down); b.put(x + (w - b.w) / 2, axis); } }; };
+
+/** Its places, laid out, with the brackets round them; or its size, or its picture. `box` says how large a thing is and where its axis. */
+function gridOf(b: Table, { sockets, words }: ReturnType<typeof sorted>, signs: Signs, m: Measures, box: Boxed): Box {
+  const taken: Place[] = [], shown = (w: Word): Box => { const q = box(w); return { ...q, put: (x, axis) => { q.put(x, axis); signs.silent.delete(w.field); } }; };
   places.set(b, taken);
   const edge = (inside: Box): Box => {
     const w = inside.w + 2 * m.side, { up, down } = inside, side = (x: number, axis: number, to: number): string => `M ${x + to} ${axis - up + 1} h ${-to} v ${up + down - 2} h ${to} `;
     return { w, up, down, put: (x, axis) => { inside.put(x + m.side, axis); signs.lines += side(x + 3, axis, m.turn) + side(x + w - 3, axis, -m.turn); } };
   };
-  if (!sockets.size) { // folded
-    const size = head[0]!, words = box(size);
-    return edge({ ...words, put: (x, axis) => { words.put(x, axis); signs.silent.delete(size.field); for (const f of blanks.values()) signs.silent.add(f.field); } });
-  }
+  if (b.folded) return edge(shown(words.get(HEAD)![0]!));
+  if (b.pixels) { const [picture, said] = words.get(PICTURE)!, dots = edge(shown(picture!)); return m === GROUND ? { ...above(dots, shown(said!), 6) } : dots; }
+  const at = placesSeen(b.view, b.shape, NUMBERS), { rows, columns } = frameOf(b.view, b.shape, NUMBERS);
   const boxes = at.map((q): Box => {
-    const name = elementName(q), socket = sockets.get(name)!, blank = blanks.get(name);
-    if (socket.connectedBlock) { if (blank) signs.silent.add(blank.field); return box(socket); }
+    const name = elementName(q), socket = sockets.get(name)!, blank = words.get(name)?.[0];
+    if (socket.connectedBlock) return box(socket);
     if (blank) signs.silent.delete(blank.field);
     const w = Math.max(m.w, blank?.width ?? 0);
     socket.width = w; socket.height = m === GROUND ? 32 : m.h;
@@ -60,26 +70,37 @@ export function gridOf(b: Table, elements: readonly Blockly.blockRendering.Measu
       let top = axis - high / 2;
       lines.forEach(({ on, up, down }, i) => {
         let x = left;
-        on.forEach((q, j) => { q.put(x + (across[j]! - q.w) / 2, top + up); taken.push({ at: at[i * columns + j]!, x, y: top, w: across[j]!, h: up + down }); x += across[j]! + m.column; });
+        on.forEach((q, j) => { q.put(x + (across[j]! - q.w) / 2, top + up); const here = { at: at[i * columns + j]!, x, y: top, w: across[j]!, h: up + down }; taken.push(here); if (b.picked && String(here.at) === String(b.view.at)) signs.lines += `M ${x - 1.5} ${top - 1.5} h ${here.w + 3} v ${here.h + 3} h ${-here.w - 3} z `; x += across[j]! + m.column; });
         top += up + down + m.row;
       });
     },
   });
 }
 
-/** One that stands on the ground, or in an ordinary block. */
+/** In a formula. Which part it is stands over it, small; what is everywhere else, after it and lower. */
+export function tableOnPaper(b: Table, elements: Measured, signs: Signs, small: boolean, line: number, box: Boxed): Box {
+  const all = sorted(elements, signs), grid = gridOf(b, all, signs, small ? { ...PRINT, h: line, column: 7 } : PRINT, box), page = all.words.get(PAGE), fill = all.sockets.get(FILL);
+  const shown = (w: Word): Box => { const q = box(w); return { ...q, put: (x, axis) => { q.put(x, axis); signs.silent.delete(w.field); } }; };
+  const paged = page ? above(apart(2, page.map(shown)), grid, 2) : grid;
+  if (!fill) return paged;
+  const legend = apart(4, [...all.words.get(FILL)!.map(shown), box(fill)]), low = Math.max(0, paged.down - legend.down);
+  return row(paged, { w: legend.w + 4, up: Math.max(0, legend.up - low), down: low + legend.down, put: (x, axis) => legend.put(x + 4, axis + low) });
+}
+
+/** One that stands on the ground, or in an ordinary block. Over it: its size, what can be done with it, what is everywhere else, and which part is seen. */
 export function layTable(info: Info, b: Table): Signs {
-  const signs: Signs = { lines: "", letters: [], silent: new Set(), arrow: null }, elements = info.inputRows.flatMap((r) => r.elements);
-  const box = (e: Input | Word): Box => ({ w: e.width, up: e.height / 2, down: e.height / 2, put: (x, axis) => { e.xPos = x; e.centerline = axis; } });
-  const grid = gridOf(b, elements, signs, GROUND, box), folded = !placesOfInputs(elements), pad = 4;
-  const buttons = elements.filter((e) => Types.isField(e) && (e as Word).field.getParentInput()?.name === HEAD) as Word[];
-  const wide = buttons.reduce((w, e) => w + e.width + 6, -6), w = Math.max(grid.w, folded ? 0 : wide) + 2 * pad, top = folded ? pad : HEAD_HIGH + HEAD_GAP, high = top + grid.up + grid.down + pad;
-  if (folded) for (const e of buttons.slice(1)) signs.silent.add(e.field);
-  else { let x = pad; buttons.forEach((e, i) => { box(e).put(i === buttons.length - 1 && i ? w - pad - e.width : x, HEAD_HIGH / 2 + 2); x += e.width + 6; }); }
+  const signs: Signs = { lines: "", letters: [], silent: new Set(), arrow: null }, all = sorted(info.inputRows.flatMap((r) => r.elements), signs), pad = 4;
+  const box = (e: Input | Word): Box => ({ w: e.width, up: e.height / 2, down: e.height / 2, put: (x, axis) => { e.xPos = x; e.centerline = axis; if (Types.isField(e)) signs.silent.delete((e as Word).field); } });
+  const grid = gridOf(b, all, signs, GROUND, box), [size, ...buttons] = b.folded ? [] : all.words.get(HEAD)!, fill = all.sockets.get(FILL), page = all.words.get(PAGE) ?? [];
+  /** All from the left, and what changes its width last: a button stays under the finger whatever part is seen, and however wide that is. */
+  const lines: Box[][] = [...(size ? [[size, ...buttons].map(box)] : []), ...(fill || page.length ? [[...(fill ? [...all.words.get(FILL)!.map(box), box(fill)] : []), ...page.map(box)]] : [])];
+  const laid = lines.map((q) => apart(6, q)), w = Math.max(grid.w, ...laid.map((q) => q.w)) + 2 * pad;
+  let top = laid.length ? 2 : pad;
+  for (const q of laid) { const h = Math.max(HEAD_HIGH, q.up + q.down); q.put(pad, top + h / 2); top += h + HEAD_GAP; }
+  const high = top + grid.up + grid.down + pad;
   grid.put((w - grid.w) / 2, top + grid.up);
   info.width = info.widthWithChildren = w;
   for (const r of [info.topRow, info.bottomRow]) { r.xPos = info.startX; r.width = r.widthWithConnectedBlocks = w - 2 * info.startX; }
   finish(info, high, high / 2);
   return signs;
 }
-const placesOfInputs = (elements: readonly Blockly.blockRendering.Measurable[]): boolean => elements.some((e) => Types.isInlineInput(e));

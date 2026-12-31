@@ -43,6 +43,10 @@ const re=T.nested([1,3]),im=T.nested([2,4]),z=T.complex(re,im);
 assert.equal(T.re(z).data,re.data);
 assert.equal(T.im(z).data,im.data);
 assert.equal(textOf(z),'[1+2i, 3+4i]');
+// 新分配的复数结果：实部、虚部挨着，像 Julia 的 ComplexF64
+const fresh=T.add(z,0);
+assert.equal(fresh.re.data,fresh.im.data);
+assert.deepEqual([...fresh.re.data],[1,2,3,4]);
 
 
 const references=[
@@ -298,7 +302,7 @@ ${[
 `<details><summary>从积木中读出什么？</summary><p>数值计算可以直接交出 2。另一个程序若来数积木，应当仍能看到两块写着 1 的积木和一块加号。优化过的结果不能替代作者的原稿。</p><p>图上方的三次试算来自莉莉娜实际的加号积木。引用传递、列表、字典和结构体是用来说明设计的例子，当前编辑器还不能逐项搭出。</p></details>`,
 `<details><summary>实现备注　复数在内存里怎么排？</summary>
 <p>同一向量 [1+2i, 3+4i]，Julia 的 ComplexF64 数组把每个实部和虚部挨着放，得到 [1, 2, 3, 4]。莉莉娜可以用两列 [1, 3] 和 [2, 4] 表示它，也能从第一种排法中隔一个数读一项，直接得到两列视图。两种排法下，向量与自身的共轭点积都是 30。</p>
-<p>已定的目标是新分配的稠密复数张量跟 Julia 一样，每个实部后紧跟它的虚部。当前版本还会生成分列结果。这里核对了读数和内存共享，未比较速度。矩阵的轴序照旧。</p>
+<p>新分配的稠密复数张量跟 Julia 一样，每个实部后紧跟它的虚部。拿现成的两列合成复数时不抄，两列原样共用。这里核对了读数、排列和内存共享，未比较速度。矩阵的轴序照旧。</p>
 <div class="sources"><a href="https://docs.julialang.org/en/v1/base/arrays/#Base.reinterpret" target="_blank" rel="noopener noreferrer">Julia 数组视图</a><a href="https://fftw.org/fftw3_doc/Interleaved-and-split-arrays.html" target="_blank" rel="noopener noreferrer">FFTW 的两种布局</a><a href="https://netlib.org/lapack/explore-html/dd/d09/group__gemm_ga6c04c90bf399ae5d66a5f7a237bb43e4.html" target="_blank" rel="noopener noreferrer">BLAS 复矩阵乘</a></div></details>`
 ][i]}</section>`).join('\n')}
 </main>

@@ -79,6 +79,7 @@ row('Learn','gradients','梯度和损失','标量反向模式，tanh 版 GELU �
 row('Blocks','op_squareloss op_binaryloss','平方误差 / 二元交叉熵','误差平方直接乘。交叉熵按 logit 符号拆出线性项，再加 log1p(exp(−|x|))。','本仓 563f520','bce');
 row('Qty','PHYSICAL CONVERSIONS','物理常数与单位','表列小数、定义量及派生式均转双精度；实测常数有效位见原表。换算用比例或仿射式。','源码注明 CODATA / NIST');
 row('Text','numberText','数字转文字','最多 10 位有效数字；舍入后绝对值在 [0.01,1e10) 用普通记法，否则用科学记法。','本仓 b29bb69');
+row('Text','shortText','运行结果格子里的短写','上面的文字超过 7 个字符时改用 4 位有效数字，小数点前的位数更多时按那么多位。指向或点选显示全部位数。','本仓 v0.2.139');
 section('06    时序模型    /    src/timed.ts    ·    输入按调用时刻采样');
 row('Time','van_der_pol prey predator sir_infected','非线性系统 RK4','四阶显式法。子步数 min(2000, ceil(dt·max(120, fast)))，Van der Pol 的 fast=8μ，其余为 0。','本仓 3e85a6b','sir_infected');
 row('Time','spring_follow rlc','弹簧跟随 / RLC','按阻尼分支求常输入解。r=√|ω²−a²|，r·dt < 1e−6 时用临界阻尼极限。','本仓 3e85a6b');
@@ -101,6 +102,7 @@ section('08    科学模型共用的时间步与随机采样    /    src/{vm,inf
 row('Path','vm','模型时间步','时序块同帧复用，Δt=帧号差/fps，首次为 0。输入钳位到参数范围，非有限输入不更新状态。','vm.ts · remembered');
 row('Path','information vm','随机采样与区间映射','无种子用宿主源，有种子取 32 位格点。整数按 floor(u·区间大小) 分桶，实数跨度溢出改加权和。','GameRandom · Mulberry32');
 section('09    手册里的独立数学实现    /    ai-docs/golden/{neurons,matrices}.js');
+row('Timed','normal','正态随机数 randn','Box–Muller：√(−2 ln(1−u))·cos(2πv)，每个数从这局的随机数源取两个均匀数 u、v。Julia、NumPy 用 Ziggurat，分布相同，同一种子抽出的数不同。','本仓 3e85a6b');
 row('Path','neurons.js','手册曲线与正态 GELU','正态版从 x 起递推 80 次。tanh 版用 0.044715。Sigmoid 直接求指数，Hill 直接作幂之比。','neurons.js · 563f520','gelu');
 row('Path','matrices.js','手册 2×2 实矩阵指数','m=tr(A)/2，(A−mI)²=qI。√|q| < 1e−5 时系数取 1+q/6+q²/120，其余按符号用 sin 或 sinh 比值。','matrices.js · 538b464','matrix');
 row('Path','neurons.js matrices.js','手册有效数字与复数读数','数值格式化到 5 位有效数字。泡利矩阵演示中绝对值 <1e−14 的分量显示为 0。','本仓 · fmt / probeValues');

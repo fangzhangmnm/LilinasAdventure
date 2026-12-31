@@ -29,10 +29,12 @@ export function checkAxis(axis: number, rank: number): void {
   if (!Number.isInteger(axis) || axis < 0 || axis >= rank) throw new ShapeError(`There is no axis ${axis}: there are ${rank}, counted from 0`);
 }
 
-/** Without a gap and in order: read on from the offset and there is every element. */
-export function isPacked({ shape, strides }: Layout): boolean {
-  const packed = rowMajor(shape);
-  return shape.every((length, d) => length === 1 || strides[d] === packed[d]) || sizeOf(shape) === 0;
+/** In order and equally far apart: read on from the offset, every so many, and there is every element. How many that is; null: they do not lie like that. 1: without a gap; 2: half of a complex one (`pair` in tensor.ts). */
+export function spacing({ shape, strides }: Layout): number | null {
+  const packed = rowMajor(shape), d = shape.findIndex((length) => length !== 1);
+  if (d < 0 || sizeOf(shape) === 0) return 1;
+  const step = strides[d]! / packed[d]!;
+  return step >= 1 && shape.every((length, k) => length === 1 || strides[k] === step * packed[k]!) ? step : null;
 }
 
 // ---- another look at the same elements ----------------------------------------------------------------

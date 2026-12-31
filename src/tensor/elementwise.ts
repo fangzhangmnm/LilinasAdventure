@@ -3,32 +3,39 @@
 // created 2026-12-30 by Claude Code
 import * as M from "../exact-math/exact.ts";
 import * as C from "./complex.ts";
-import { type Shape, ShapeError, checkAxis, commonShape, rowMajor, sizeOf, stretched, walk } from "./layout.ts";
-import { Complex, type OfOne, type OfTwo, type Real, type Value, bilinear, im, isComplex, isEqual, linear, packedReal, re, reshape, shapeOf, stored } from "./tensor.ts";
+import { type Shape, ShapeError, checkAxis, commonShape, sizeOf, stretched, walk } from "./layout.ts";
+import { Complex, type Make, type OfOne, type OfTwo, type Real, type Value, alone, bilinear, im, isComplex, isEqual, made, making, pair, paired, re, reshape, shapeOf, stored } from "./tensor.ts";
 
 // ---- any function of numbers ---------------------------------------------------------------------------
 
 /** f of the elements that stand in the same place. */
-export function map(f: (...x: number[]) => number, ...xs: readonly Real[]): Real {
+export const map = (f: (...x: number[]) => number, ...xs: readonly Real[]): Real => mapInto(alone, f, ...xs);
+function mapInto(make: Make, f: (...x: number[]) => number, ...xs: readonly Real[]): Real {
   if (xs.every((x) => typeof x === "number")) return f(...(xs as readonly number[]));
-  const shape = commonShape(xs.map(shapeOf)), out = new Float64Array(sizeOf(shape)), from = xs.map((x) => { const s = stored(x); return { data: s.data, ...stretched(s, shape) }; });
+  const shape = commonShape(xs.map(shapeOf)), room = make(shape), out = room.data, d = room.strides.at(-1)!, from = xs.map((x) => { const s = stored(x); return { data: s.data, ...stretched(s, shape) }; });
   const [a, b] = from.map((s) => s.data) as [Float64Array, Float64Array];
-  let n = 0;
+  let o = room.offset;
   walk(shape, from, (at, steps, count) => {
     let i = at[0]!, j = at[1]!;
     const di = steps[0]!, dj = steps[1]!;
-    if (from.length === 1) for (let k = 0; k < count; k++, i += di) out[n++] = f(a[i]!);
-    else if (from.length === 2) for (let k = 0; k < count; k++, i += di, j += dj) out[n++] = f(a[i]!, b[j]!);
-    else for (let k = 0; k < count; k++) out[n++] = f(...from.map((s, o) => s.data[at[o]! + k * steps[o]!]!));
+    if (from.length === 1) for (let k = 0; k < count; k++, i += di, o += d) out[o] = f(a[i]!);
+    else if (from.length === 2) for (let k = 0; k < count; k++, i += di, j += dj, o += d) out[o] = f(a[i]!, b[j]!);
+    else for (let k = 0; k < count; k++, o += d) out[o] = f(...from.map((s, q) => s.data[at[q]! + k * steps[q]!]!));
   });
-  return packedReal(out, shape);
+  return made(room);
 }
 /** The same for a function with a complex answer, given the parts of what it is of. */
 function mapParts(f: (...x: number[]) => C.Parts, ...xs: readonly Real[]): Complex {
-  const other = new Float64Array(sizeOf(commonShape(xs.map(shapeOf))));
+  const shape = commonShape(xs.map(shapeOf)), out = new Float64Array(2 * sizeOf(shape)), from = xs.map((x) => { const s = stored(x); return { data: s.data, ...stretched(s, shape) }; });
+  const [a, b] = from.map((s) => s.data) as [Float64Array, Float64Array];
   let n = 0;
-  const first = map((...x) => { const [p, q] = f(...x); other[n++] = q; return p; }, ...xs);
-  return new Complex(first, packedReal(other, shapeOf(first)));
+  walk(shape, from, (at, steps, count) => {
+    for (let k = 0; k < count; k++) {
+      const [p, q] = from.length === 2 ? f(a[at[0]! + k * steps[0]!]!, b[at[1]! + k * steps[1]!]!) : f(...from.map((s, i) => s.data[at[i]! + k * steps[i]!]!));
+      out[n++] = p; out[n++] = q;
+    }
+  });
+  return paired(out, shape);
 }
 const either = (a: Value, b: Value): boolean => isComplex(a) || isComplex(b);
 const unary = (onReal: (x: number) => number, onComplex: (x: number, y: number) => C.Parts): OfOne =>
@@ -36,19 +43,19 @@ const unary = (onReal: (x: number) => number, onComplex: (x: number, y: number) 
 
 // ---- reckoning -----------------------------------------------------------------------------------------
 
-const plus = (a: Real, b: Real): Real => map((x, y) => x + y, a, b), minus = (a: Real, b: Real): Real => map((x, y) => x - y, a, b);
-const both = (f: typeof plus): OfTwo => ((a: Value, b: Value): Value => (either(a, b) ? new Complex(f(re(a), re(b)), f(im(a), im(b))) : f(re(a), re(b)))) as OfTwo;
+const plus = (make: Make, a: Real, b: Real): Real => mapInto(make, (x, y) => x + y, a, b), minus = (make: Make, a: Real, b: Real): Real => mapInto(make, (x, y) => x - y, a, b);
+const both = (f: typeof plus): OfTwo => ((a: Value, b: Value): Value => { if (!either(a, b)) return f(alone, re(a), re(b)); const [p, q] = pair(); return new Complex(f(p, re(a), re(b)), f(q, im(a), im(b))); }) as OfTwo;
 export const add = both(plus), sub = both(minus);
 /** For every kind of product: written for real values, with this it is for complex ones as well. */
-export const product = <A extends unknown[]>(f: (a: Real, b: Real, ...rest: A) => Real): OfTwo<A> => bilinear(f, minus, plus);
+export const product = <A extends unknown[]>(f: (make: Make, a: Real, b: Real, ...rest: A) => Real): OfTwo<A> => bilinear(f, minus, plus);
 /** Element by element. The product of matrices is `matmul`. */
-export const mul = product((a, b) => map((x, y) => x * y, a, b));
-export const div = ((a: Value, b: Value): Value => (isComplex(b) ? mapParts(C.over, re(a), im(a), b.re, b.im) : linear((x) => map((p, q) => p / q, x, b))(a))) as OfTwo;
+export const mul = product((make, a, b) => mapInto(make, (x, y) => x * y, a, b));
+export const div = ((a: Value, b: Value): Value => (isComplex(b) ? mapParts(C.over, re(a), im(a), b.re, b.im) : making((make, x) => mapInto(make, (p, q) => p / q, x, b))(a))) as OfTwo;
 /** Real to the power of real stays real, and is NaN where only a complex number would do. */
 export const pow = ((a: Value, b: Value): Value => (either(a, b) ? mapParts(C.pow, re(a), im(a), re(b), im(b)) : map(M.pow, re(a), re(b)))) as OfTwo;
-export const neg = linear((x) => map((v) => -v, x));
+export const neg = making((make, x) => mapInto(make, (v) => -v, x));
 
-export const conj = ((x: Value): Value => (isComplex(x) ? new Complex(x.re, neg(x.im)) : x)) as OfOne;
+export const conj = ((x: Value): Value => (isComplex(x) ? mapParts((p, q) => [p, -q], x.re, x.im) : x)) as OfOne;
 export const abs = (x: Value): Real => (isComplex(x) ? map((p, q) => M.hypot(p, q), x.re, x.im) : map(Math.abs, x));
 /** The angle, from -π to π. */
 export const arg = (x: Value): Real => (isComplex(x) ? map((p, q) => M.atan2(q, p), x.re, x.im) : map((v) => M.atan2(0, v), x));
@@ -69,16 +76,17 @@ const listed = (x: Value, axes?: Axes): readonly number[] => {
   return [...new Set(list)];
 };
 /** From `start` on, f takes in one element after the other. The axes it goes along are gone afterwards. */
-export function reduce(f: (all: number, x: number) => number, start: number, x: Real, axes?: Axes): Real {
-  const s = stored(x), gone = new Set(listed(x, axes)), shape = s.shape.filter((_, d) => !gone.has(d)), left = rowMajor(shape);
-  const out = new Float64Array(sizeOf(shape)).fill(start), { data } = s;
+export const reduce = (f: (all: number, x: number) => number, start: number, x: Real, axes?: Axes): Real => reduceInto(alone, f, start, x, axes);
+function reduceInto(make: Make, f: (all: number, x: number) => number, start: number, x: Real, axes?: Axes): Real {
+  const s = stored(x), gone = new Set(listed(x, axes)), room = make(s.shape.filter((_, d) => !gone.has(d))), { strides: left, data: out } = room, { data } = s;
+  if (start !== 0) out.fill(start); // not for one half of a pair: what is linear starts from 0
   let d = 0;
-  const into = { offset: 0, strides: s.shape.map((_, axis) => (gone.has(axis) ? 0 : left[d++]!)) };
+  const into = { offset: room.offset, strides: s.shape.map((_, axis) => (gone.has(axis) ? 0 : left[d++]!)) };
   walk(s.shape, [s, into], ([from, to], [step, stride], count) => { for (let i = from!, o = to!, n = count; n > 0; n--, i += step!, o += stride!) out[o] = f(out[o]!, data[i]!); });
-  return packedReal(out, shape);
+  return made(room);
 }
-export const sum = linear((x, axes?: Axes) => reduce((all, v) => all + v, 0, x, axes));
-export const mean = linear((x, axes?: Axes) => map((v) => v / listed(x, axes).reduce((n, a) => n * shapeOf(x)[a]!, 1), sum(x, axes)));
+export const sum = making((make, x, axes?: Axes) => reduceInto(make, (all, v) => all + v, 0, x, axes));
+export const mean = making((make, x, axes?: Axes) => mapInto(make, (v) => v / listed(x, axes).reduce((n, a) => n * shapeOf(x)[a]!, 1), sum(x, axes)));
 /** Of nothing at all: -Infinity and Infinity. */
 export const max = (x: Real, axes?: Axes): Real => reduce(Math.max, -Infinity, x, axes), min = (x: Real, axes?: Axes): Real => reduce(Math.min, Infinity, x, axes);
 /** Frobenius length. Scale each slice separately before squaring, including both halves of a complex value.
@@ -90,7 +98,7 @@ function scaledLength(x: Value, axes?: Axes) {
   const divisor = reshape(map(v => v === 0 || v === Infinity ? 1 : v, scale), keep);
   const scaled = div(x, divisor);
   const square = (r: Real): Real => map(v => v * v, r);
-  const squares = isComplex(scaled) ? plus(square(scaled.re), square(scaled.im)) : square(scaled);
+  const squares = isComplex(scaled) ? add(square(scaled.re), square(scaled.im)) : square(scaled);
   return { scaled, scale, length: map(Math.sqrt, sum(squares, along)), keep };
 }
 export function norm(x: Value, axes?: Axes): Real {

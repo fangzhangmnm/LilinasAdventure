@@ -7,8 +7,12 @@ export declare const isMany: (v: Value) => v is Many;
 export declare const hasAxes: (v: Value) => v is Many;
 /** One of many as it stands in its place: that all of them are complex is said elsewhere. */
 export declare const elementText: (x: Scalar) => string;
+/** Where there is little room for it. */
+export declare const shortElement: (x: Scalar) => string;
 /** As it can be typed again, to the last digit. */
 export declare const typedElement: (x: Scalar) => string;
+/** All its digits, to be read. */
+export declare const exactElement: (x: Scalar) => string;
 export declare const sizeText: (shape: readonly number[]) => string;
 /** Where there is room for a few letters only. */
 export declare function glance(v: Value): string;
@@ -32,6 +36,8 @@ export declare function readComplex(typed: string): {
 } | null;
 /** What somebody typed where only a number goes, as the block keeps it: a fraction and a complex number stay as they were typed. Null when it is none. */
 export declare const typedNumber: (typed: string) => number | string | null;
+/** What a block with a number typed into it is worth. */
+export declare const writtenNumber: (kept: unknown) => Scalar;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
     not come through here. */
 export declare const readTyped: (typed: string) => Value;

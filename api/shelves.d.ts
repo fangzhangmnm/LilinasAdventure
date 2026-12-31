@@ -38,6 +38,7 @@ declare const HOME: {
     readonly arithmetic: "science";
     readonly functions: "science";
     readonly higher: "science";
+    readonly linear: "science";
     readonly probability: "science";
     readonly nature: "science";
     readonly graphics: "science";

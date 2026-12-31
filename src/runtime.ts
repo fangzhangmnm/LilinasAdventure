@@ -16,6 +16,7 @@ import { type BlockState, type Costume, type Project, type Sound, type Variable,
 import { type Eye, fromMiddle, inWorld, onPage } from "./stage-eye.ts";
 import { LANGUAGE } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
+import type { Dots } from "./table-picture.ts";
 import type { Value } from "./values.ts";
 import type { Voice } from "./vm.ts";
 
@@ -69,6 +70,8 @@ export interface Runtime {
   tellParts: () => void;
   /** What this reporter block says right now. */
   report: (block: BlockState) => Promise<Value>;
+  /** What a table that this sprite wears as its costume looks like right now; null: it wears none. */
+  painted: (spriteId: string) => Promise<Dots | null>;
   /** The size of the canvas on the page may have changed. */
   resize: () => void;
   /** Where in the world that place on the page is; null: it is not on the stage. */
@@ -121,7 +124,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   wakeOnPress();
 
   // ---- what the game says ----
-  const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value) => void>();
+  const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value) => void>(), looking = new Map<number, (dots: Dots | null) => void>();
   let questions = 0;
   /** Of the game that is here. What the one before had to say is over. */
   const ours = <A extends unknown[]>(run: ((...given: A) => void) | undefined) => (...given: A): void => { if (heard >= came) run?.(...given); };
@@ -145,6 +148,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     }),
     wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
     reported(n, value) { asked.get(n)?.(revived(value)); asked.delete(n); },
+    painted(n, dots) { looking.get(n)?.(dots); looking.delete(n); },
     play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop && (game.project.sounds.find((q) => q.id === sound)?.loop ?? true), () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
     tune(n, tone) { voices.get(n)?.set(tone); },
     hush(n) { voices.get(n)?.stop(); voices.delete(n); },
@@ -255,6 +259,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     },
     tellParts() { order.parts(parts()); },
     report: (block) => new Promise((done) => { asked.set(++questions, done); input.report(questions, block); }),
+    painted: (id) => new Promise((done) => { looking.set(++questions, done); input.painted(questions, id); }),
     resize() {
       const { width, height } = size();
       document.documentElement.style.setProperty("--ratio", String(width / height)); // the page makes room for it by this

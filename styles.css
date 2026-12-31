@@ -248,6 +248,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 /* Enlarged stage. Absolute inside #app, see above. */
 body.play #side { position: absolute; inset: calc(-46px - 1px) 0 0 0; z-index: 90; display: flex; flex-direction: column; align-items: center; border: 0; padding: 8px 14px calc(10px + var(--sb)); overflow: hidden; }
 body.play #run { align-self: stretch; }
+body:not(.play) #full, #run #full[hidden] { display: none; }
+#full[aria-pressed="true"] { background: #e8e5da; }
 body.play #cast { display: none; }
 body.play #stagebox { flex: 1 1 0; min-height: 0; aspect-ratio: auto; display: grid; place-items: center; container-type: size; align-self: stretch; }
 body.play #views { display: none; }
@@ -379,17 +381,60 @@ body.scripts #code { grid-row: 1; }
 .say[data-side="left"]::after { top: calc(var(--tip) - 8px); right: -8px; transform: rotate(-45deg); }
 .say[data-side="right"]::after { top: calc(var(--tip) - 8px); left: -8px; transform: rotate(135deg); }
 .answer { position: fixed; z-index: 110; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; font-size: 15px; box-shadow: 0 4px 16px rgba(20, 24, 40, .18); pointer-events: none; max-width: 260px; overflow-wrap: anywhere; white-space: pre-wrap; }
-/* what a table came to: value-panel.ts */
-.value-panel { position: fixed; z-index: 105; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.5; box-shadow: 0 8px 28px rgba(20, 24, 40, .2); min-width: 250px; max-width: min(560px, calc(100vw - 16px)); }
-.value-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-.value-when { color: #6b7180; font-size: 13px; }
-.value-stale { margin: 8px 0 0; background: #fff8e1; border-radius: 8px; padding: 4px 10px; }
-.value-grid { display: grid; gap: 4px; margin: 10px 0; max-height: 46vh; overflow: auto; justify-content: start; }
-.value-index { color: #8a8f9c; font-size: 12px; align-self: center; justify-self: center; min-width: 14px; text-align: center; }
-.value-place { min-width: 44px; min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #fbfaf6; color: inherit; font: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.value-place.on { border-color: #1971c2; box-shadow: 0 0 0 1px #1971c2; }
-.value-said { margin: 0 0 10px; overflow-wrap: anywhere; }
-.value-row { display: flex; gap: 8px; justify-content: flex-end; }
+/* what a table came to: value-panel.ts, and the numbers in it: value-sheet.ts. They come first; everything round them is small */
+.value-panel { position: fixed; z-index: 105; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 28px rgba(20, 24, 40, .2); max-width: calc(100vw - 16px); }
+.value-panel .btn { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; }
+.value-head { display: flex; align-items: center; gap: 8px; }
+.value-head b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.value-stale { background: #fff3cf; color: #75560a; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+.value-looks { display: flex; gap: 2px; margin-left: auto; padding-left: 12px; }
+.value-looks .btn { background: none; color: #6b7180; }
+.value-looks .btn.on, .view-roles .btn.on { background: #e7f1fb; color: #14548f; }
+.value-panel .value-close { background: none; padding: 0; width: 32px; font-size: 19px; color: #6b7180; margin-right: -8px; }
+.value-where { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.value-where[hidden] { display: none; }
+.value-map { position: relative; flex: none; width: 44px; height: 44px; border: 1px solid #c9cfda; border-radius: 4px; background: #f4f7fc; cursor: crosshair; touch-action: none; overflow: hidden; margin-right: 4px; }
+.value-map > div { position: absolute; background: #1971c2; border-radius: 2px; pointer-events: none; }
+.value-turn { min-width: 36px; }
+.value-which { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.value-panel .value-home { background: none; color: #14548f; margin-left: auto; white-space: nowrap; }
+.value-sheet { margin: 8px auto; width: fit-content; min-height: 24px; user-select: none; -webkit-user-select: none; touch-action: none; outline: none; }
+.value-sheet:focus-visible { outline: 2px solid var(--pick); outline-offset: 4px; }
+.value-sheet.slides { cursor: grab; }
+.value-sheet.slides:active { cursor: grabbing; }
+.value-grid { display: grid; font: 14px/26px "STIX Two Text", "Times New Roman", Times, serif; color: #293853; }
+.value-grid.print { position: relative; margin: 4px auto; padding: 0 4px; font-size: 16px; line-height: 22px; }
+.value-grid.print::before, .value-grid.print::after { content: ""; position: absolute; top: -2px; bottom: -2px; width: 6px; border: 1.5px solid #293853; }
+.value-grid.print::before { left: 0; border-right: 0; }
+.value-grid.print::after { right: 0; border-left: 0; }
+.value-place { text-align: center; padding: 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; }
+.value-grid.print .value-place { padding: 0 7px; }
+.value-place.zero { color: #aab2bf; }
+.value-place.on { background: #d9eaff; color: #164f99; }
+.value-index { color: #78869a; font: 12px/20px system-ui, sans-serif; align-self: center; text-align: center; font-variant-numeric: tabular-nums; }
+.value-index.on { color: #1c61b5; font-weight: 600; }
+.value-probe { position: fixed; z-index: 1; background: #fff; border: 1px solid #c9cfda; border-radius: 5px; padding: 1px 7px; font-size: 13px; font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(20, 24, 40, .18); pointer-events: none; max-width: calc(100vw - 12px); overflow-wrap: anywhere; }
+.value-dots { position: relative; border: 1px solid var(--line); cursor: crosshair; box-sizing: content-box; }
+.value-dots canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.value-mark { position: absolute; box-sizing: border-box; border: 2px solid #111; outline: 1.5px solid #fff; pointer-events: none; }
+.value-scale { margin: 0 0 6px; color: #6b7180; }
+.value-row { display: flex; gap: 6px; }
+/* it may take another line, and there is nothing below it that would move */
+.value-said { margin: 6px 0 0; color: #6b7180; overflow-wrap: anywhere; width: 0; min-width: 100%; font-variant-numeric: tabular-nums; }
+.value-said.on { color: inherit; font-size: 14px; }
+@media (pointer: coarse) { .value-panel .btn { min-height: 40px; } .value-panel .value-close { width: 40px; } .value-looks .btn { padding: 0 12px; } }
+/* which part of many numbers is seen: view-bar.ts. The columns stay where they are, whatever is picked */
+.view-bar { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px 10px; align-items: center; margin-top: 10px; }
+.view-axis { font-weight: 600; white-space: nowrap; }
+.view-long { color: #6b7180; font-size: 13px; white-space: nowrap; }
+.view-roles, .view-step { display: flex; gap: 4px; }
+.view-step { justify-self: end; }
+.view-roles .btn, .view-step .btn { padding: 0 10px; min-height: 36px; }
+.view-at { min-width: 56px; font-variant-numeric: tabular-nums; }
+.axes-window .view-bar { margin-top: 0; }
+.view-all { grid-column: 1 / -1; justify-self: start; font-variant-numeric: tabular-nums; }
+.view-filled { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; max-height: 30vh; overflow: auto; }
+.view-filled .btn { padding: 0 10px; min-height: 34px; font-variant-numeric: tabular-nums; }
 #fatal { position: fixed; z-index: 200; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); background: #b3261e; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
 .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: #fff; stroke: #d9d5c8; }
 .blocklyFlyoutButton .blocklyText { fill: var(--ink) !important; }
@@ -488,14 +533,19 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-hole.la-aim { stroke: #d6372c !important; stroke-width: 3px; }
 .la-caret { fill: #d6372c !important; stroke: none !important; pointer-events: none; }
 .la-over-text { opacity: .45; }
-/* tables: table-look.ts, table-blocks.ts, table-copy.ts. An empty place shows the hole that is drawn under it */
+/* tables: table-look.ts, table-blocks.ts, table-copy.ts. An empty place is a dot, and a hole only while the mouse is over it */
 .la-blank { cursor: text; }
-.la-blank > rect { fill: #fff !important; fill-opacity: .16 !important; stroke: none !important; }
+.la-blank > rect { fill: #fff !important; fill-opacity: 0 !important; stroke: none !important; }
+@media (hover: hover) { .la-blank:hover > rect { fill-opacity: .18 !important; } }
 .op_table > .blocklyOutlinePath { pointer-events: none; }
+.op_table:not(.la-paper) > .blocklyOutlinePath { fill: transparent; }
 .la-blank > text { fill: #fff !important; }
+.op_table:not(.la-paper) > .la-blank > text { fill-opacity: .6; }
 .la-paper > .la-blank > .blocklyText { fill-opacity: .55; }
 rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3px; pointer-events: none; }
 .la-over-table { opacity: .6; }
+.la-picture { image-rendering: pixelated; cursor: crosshair; }
+.la-picked { fill: none; stroke: #111; stroke-width: 2px; paint-order: stroke; outline: 1.5px solid #fff; pointer-events: none; }
 .la-copy { cursor: copy; }
 .la-copy-face { fill: #fff; stroke: #ffd43b; stroke-width: 2.5px; }
 .la-copy-line { fill: none; stroke: #4a4f5c; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }

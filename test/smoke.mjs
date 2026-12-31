@@ -11,6 +11,7 @@ import { doodleJump } from "./doodle-jump.mjs";
 import { sceneJump } from "./scene-jump.mjs";
 import { walkBlocks, writeProject } from "../src/project.ts";
 import { newProject } from "../src/starter.ts";
+import { tabulate } from "../src/tensor/index.ts";
 import { groupOf, keysOf } from "../src/swap-groups.ts";
 
 const { chromium } = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url.replace(/\.claude\/worktrees\/[^/]+\//, "")))("playwright");
@@ -311,6 +312,32 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       assert.deepEqual(t.errors, []);
     }
 
+    // the whole screen, and back; in the frame above, which may not have it, there is no button for it
+    assert.equal(await host.game.locator("#full").isVisible(), false);
+    const wide = await visit(at.href), full = wide.game.locator("#full"), taken = () => wide.game.evaluate(() => document.fullscreenElement === document.documentElement);
+    await full.click(); await wide.page.waitForTimeout(500);
+    assert.equal(await taken(), true); assert.equal(await full.getAttribute("aria-pressed"), "true");
+    await wide.game.locator("#cover").click(); await wide.page.keyboard.press("Space"); await wide.page.waitForTimeout(200);
+    assert.equal(await taken(), true, "the space bar is the game's");
+    await wide.box(); await wide.page.screenshot({ path: "tmp/play-full.png" });
+    await full.click(); await wide.page.waitForTimeout(500);
+    assert.equal(await taken(), false); assert.equal(await full.getAttribute("aria-pressed"), "false");
+    assert.deepEqual(wide.errors, []);
+
+    // an iPhone has no whole screen for a page: no button, and how to be rid of the address bar, if the page is at an address
+    const iphone = { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" };
+    for (const [url, said] of [["https://play.test/", true], [at.href, false]]) {
+      const context = await browser.newContext({ locale: "zh-CN", deviceScaleFactor: 2, ...iphone }), page = await context.newPage();
+      await page.addInitScript(() => Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false }));
+      await page.route("https://play.test/", (r) => r.fulfill({ contentType: "text/html", body: html }));
+      await page.goto(url);
+      await page.locator("#cover").waitFor();
+      assert.equal(await page.locator("#full").isVisible(), false);
+      assert.equal(await page.locator("#home").isVisible(), said, url);
+      await page.screenshot({ path: `tmp/play-iphone-${said}.png` });
+      await context.close();
+    }
+
     // without a project, or with one that is none, it says so
     for (const [text, said] of [["", "这一页里没有作品"], ["{}", "打不开"]]) {
       const page = await browser.newPage({ locale: "zh-CN" });
@@ -537,7 +564,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator("#big"));
     await page.waitForTimeout(200);
     await page.screenshot({ path: "tmp/play.png" });
-    await tap(page.locator("#big"));
+    const taken = () => page.evaluate(() => document.fullscreenElement === document.documentElement);
+    await tap(page.locator("#full")); await page.waitForTimeout(500);
+    assert.equal(await taken(), true, "the whole screen");
+    await page.screenshot({ path: "tmp/play-full-editor.png" });
+    await tap(page.locator("#big")); await page.waitForTimeout(500);
+    assert.equal(await taken(), false, "small again, and out of the whole screen");
+    assert.equal(await page.locator("#full").isVisible(), false);
 
     // all of it is still there after a reload
     const before = await saved();
@@ -1640,11 +1673,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const fill = async (id, at, text) => { await hand.press(await place(id, ...at)); await page.waitForTimeout(250); await type(text); };
     const name = (id) => middle(on(".data_board .la-cell").filter({ hasText: id }));
     const twice = async (id) => { const r = await table(id).locator("> .blocklyPath").first().boundingBox(); await hand.twice({ x: r.x + 5, y: r.y + r.height - 9 }); await page.waitForTimeout(500); };
-    const panel = page.locator(".value-panel"), result = () => panel.locator(".value-place").allTextContents(), press = (text) => tap(panel.locator(".btn", { hasText: text }));
+    const panel = page.locator(".value-panel"), result = () => panel.locator(".value-place").allTextContents(), press = (text) => tap(panel.locator(text === "关闭" ? ".value-close" : ".btn", text === "关闭" ? {} : { hasText: text }));
     const chosen = () => page.evaluate((w) => document.querySelector(`${w} .blocklySelected`)?.getAttribute("data-id"), WS);
 
     /** The palette does not keep them in order in the page. */
-    const fresh = async (size, spot) => { await u.category("高等数学"); await take("高等数学", "op_table", spot, await page.locator(".blocklyFlyout .op_table").evaluateAll((l, q) => l.findIndex((e) => e.textContent.replace(/\u00a0/g, " ").includes(q)), size)); return newest(); };
+    const fresh = async (size, spot) => { await u.category("线性代数"); await take("线性代数", "op_table", spot, await page.locator(".blocklyFlyout .op_table").evaluateAll((l, q) => l.findIndex((e) => e.textContent.replace(/\u00a0/g, " ").includes(q)), size)); return newest(); };
 
     // from nothing: a sum, a variable, a number, and a place left empty
     await load(p);
@@ -1671,7 +1704,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(await one(Y), y); assert.equal((await all()).length, 3, "no copy is left lying about");
     await take("算术", "op_textbook", { x: 300, y: 330 }); const F = await newest();
     { const r = await on(".op_divide > .la-swap .la-more > .la-hit").boundingBox(); await hand.drag({ x: r.x + 3, y: r.y + r.height / 2 }, { x: 100, y: 600 }); } // thrown away
-    await take("高等数学", "op_matmul", await (async () => { const r = await on(".op_textbook > .la_number").boundingBox(); return { x: r.x, y: r.y }; })());
+    await take("线性代数", "op_matmul", await (async () => { const r = await on(".op_textbook > .la_number").boundingBox(); return { x: r.x, y: r.y }; })());
     assert.deepEqual((await all()).find((b) => b[0] === "op_textbook"), ["op_textbook", ["op_matmul"]]);
     const holes = async () => (await page.locator(`${WS} .op_matmul > .blocklyOutlinePath`).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }))).filter((q) => Number.isFinite(q.x));
     for (let i = 0; i < 2; i++) { await chooseY(); const to = (await holes())[0], sign = await middle(on(".la-copy")), r = await table(Y).locator("> .blocklyPath").first().boundingBox(); await hand.drag(sign, { x: to.x + sign.x - r.x - 4, y: to.y + sign.y - (r.y + r.height / 2) }); }
@@ -1688,7 +1721,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await run(); const value = on(".data_board > .la-value").nth(1), shown = async () => (await value.textContent()).replace(/\u00a0/g, " ").trim(); assert.equal(await shown(), "[[3, 5], [0, 4]]");
 
     // what is in it, the block it was written with, and the values by themselves
-    await tap(value); assert.deepEqual(await result(), ["3", "5", "0", "4"]);
+    await tap(value); assert.deepEqual(await result(), ["3", "5", "0", "4"]); await tap(panel.locator(".value-place").first());
     await press("看原稿"); assert.equal(await chosen(), (await blocks()).find((b) => b.id === S).inputs.VALUE.block.inputs.C0_0.block.id, "the sum, and not the 3"); await page.screenshot({ path: `tmp/table-source-${how}.png` });
     await press("取一份值"); const own = await newest(), taken = { size: "2,2", C0_0: 3, C0_1: 5, C1_0: 0, C1_1: 4 }; assert.deepEqual(await one(own), taken);
     await press("关闭"); await fill(own, [0, 0], "9"); assert.deepEqual(await one(own), { ...taken, C0_0: 9 });
@@ -1708,6 +1741,191 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await shown(), "[[3, 5], [0, 4]]", "a table in a variable is in the file");
     await page.screenshot({ path: `tmp/table-again-${how}.png` });
     const f = (await blocks()).find((b) => b.type === "op_textbook").id; await twice(f); assert.deepEqual(await result(), ["1", "0", "0", "1"]);
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  // ---- a table as the costume, kept as one, and a costume read as a table ----
+  both("pixels", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch), { page, tap, saved, openText, edit } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(5000);
+    const num = (NUM) => ({ block: { type: "la_number", fields: { NUM } } }), p = newProject(), lilina = p.sprites.find((s) => s.name === "莉莉娜"), [first] = lilina.costumeIds;
+    const index = (id) => ({ block: { type: "op_index", extraState: { index: id } } });
+    // 2 rows, 3 columns: what is on the left is red, in the middle white, on the right cyan
+    const table = { type: "op_tabulate", extraState: { axes: ["i", "j"] }, fields: { NAME_i: "i", NAME_j: "j" }, inputs: { EACH: { block: { type: "op_subtract", inputs: { A: num(1), B: index("j") } } }, SIZE_i: num(2), SIZE_j: num(3) } };
+    const look = (TABLE, id) => ({ type: "looks_table", id, fields: { COLOURS: "phase", SCALE: "linear" }, inputs: { TABLE: { block: TABLE } } });
+    lilina.scripts.blocks = [
+      { type: "event_onstage", x: 40, y: 40, next: { block: look(table, "W") } },
+      { type: "event_key", x: 40, y: 260, fields: { KEY: "space" }, next: { block: look({ type: "looks_pixels", fields: { COSTUME: first, AS: "colour" } }, "R") } },
+    ];
+    await openText(writeProject(p));
+    /** Every pixel of an embedded picture. */
+    const pixels = (png) => page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); const g = Object.assign(document.createElement("canvas"), { width: i.width, height: i.height }).getContext("2d"); g.drawImage(i, 0, 0); return { size: [i.width, i.height], data: [...g.getImageData(0, 0, i.width, i.height).data] }; }, png);
+    const mine = async () => { const q = await saved(), s = q.sprites.find((o) => o.id === lilina.id); return { worn: s.costumeId, all: s.costumeIds.map((id) => q.costumes.find((c) => c.id === id)) }; };
+    const keep = page.locator("dialog .btn", { hasText: "存成造型" }), close = () => tap(page.locator("dialog .sheet-row .btn.main"));
+
+    await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "nothing to keep before it runs"); await close();
+    const had = (await mine()).all.length;
+    await tap(page.locator("#flag")); await page.waitForTimeout(400); await page.screenshot({ path: `tmp/pixels-worn-${how}.png` });
+    assert.equal((await mine()).all.length, had, "running it changes no project");
+    await edit("莉莉娜"); await keep.waitFor(); await page.screenshot({ path: `tmp/pixels-sheet-${how}.png` });
+    await tap(keep); await page.waitForTimeout(800); assert.equal(await keep.count(), 0); await page.screenshot({ path: `tmp/pixels-kept-${how}.png` }); await close();
+    let now = await mine(); const made = now.all.at(-1);
+    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "数表 1", 3, made.id]);
+    const row = [255, 0, 0, 255, 255, 255, 255, 255, 0, 255, 255, 255]; assert.deepEqual(await pixels(made.png), { size: [3, 2], data: [...row, ...row] });
+
+    // her first costume, read as a table and worn again, is the same picture where there is anything to see
+    await page.keyboard.press("Space"); await page.waitForTimeout(400);
+    await edit("莉莉娜"); await tap(keep); await page.waitForTimeout(800); await close();
+    now = await mine(); const [was, is] = [await pixels(now.all.find((c) => c.id === first).png), await pixels(now.all.at(-1).png)];
+    assert.equal(now.all.at(-1).name, "数表 2"); assert.deepEqual(is, was);
+    await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await close();
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  // ---- what a table came to: all of a small one at a glance, a window over a large one, and long numbers typed into a place ----
+  both("readings", async (touch) => {
+    const u = await open(touch ? { width: 834, height: 1112 } : { width: 1440, height: 900 }, touch), { page, hand, tap, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";
+    const num = (NUM) => ({ type: "la_number", fields: { NUM } }), one = (NUM) => ({ block: num(NUM) }), p = newProject(), [lilina] = p.sprites;
+    const table = (id, x, y, shape, inputs) => ({ type: "op_table", id, x, y, extraState: { shape }, inputs });
+    const load = async (...blocks) => { lilina.scripts.blocks = blocks; let made = 0; for (const b of walkBlocks(blocks)) b.id ??= `made${made++}`; await openText(writeProject(p)); if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(900); };
+    await load(table("Y", 20, 20, [4, 4], { C0_1: one("-i"), C1_0: one("i"), C2_3: one("-i"), C3_2: { block: { type: "op_add", inputs: { A: one(1), B: one(2) } } } }), table("L", 20, 260, [2, 3], { C1_1: one(5) }));
+    const WS = ".blocklySvg > .blocklyWorkspace", of = (id, css) => page.locator(`${WS} [data-id="${id}"] > ${css}`), blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, block = async (id) => (await blocks()).find((b) => b.id === id);
+    const panel = page.locator(".value-panel:not(.axes-window)"), places = () => panel.locator(".value-place"), run = async (id, spot = { x: 3, y: 100 }) => { const r = await of(id, ".blocklyPath").first().boundingBox(); await hand.twice({ x: r.x + spot.x, y: r.y + Math.min(spot.y, r.height - 6) }); await page.waitForTimeout(600); }, shut = () => tap(panel.locator(".value-close"));
+    const said = () => panel.locator(".value-said").textContent(), which = () => panel.locator(".value-which").textContent(), press = (text) => tap(panel.locator(".btn", { hasText: text })), middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, center = (at) => middle(panel.locator(`.value-place[data-at="${at}"]`));
+    const answer = async (text) => { const f = page.locator("dialog[open] input"); await f.fill(text); await tap(page.locator("dialog[open] .btn.main")); await page.waitForTimeout(400); };
+    await page.screenshot({ path: `tmp/readings-blocks-${how}.png` });
+
+    // all of it at a glance, and nothing is asked of whoever looks
+    await run("Y"); assert.deepEqual(await places().allTextContents(), ["0", "−i", "0", "0", "i", "0", "0", "0", "0", "0", "0", "−i", "0", "0", "3", "0"]);
+    assert.equal(await panel.locator(".value-place.on, .value-index:visible, .value-where:visible").count(), 0); assert.equal(await panel.locator(".value-place button, button.value-place").count(), 0); const when = await said(); assert.match(when, /算的这一次/);
+    { const r = await panel.locator(".value-grid").boundingBox(); assert.ok(r.height <= 100 && r.width <= 160, JSON.stringify(r)); const q = await panel.boundingBox(); assert.ok(q.x >= 0 && q.x + q.width <= (touch ? 834 : 1440)); }
+    await page.screenshot({ path: `tmp/readings-small-${how}.png` });
+    if (!touch) {
+      const at = await center("0 1"); await page.mouse.move(at.x, at.y); await page.waitForTimeout(100); assert.equal(await panel.locator(".value-probe:visible").textContent(), "[0, 1] = −i"); await page.screenshot({ path: "tmp/readings-over.png" });
+      assert.equal(await said(), when); assert.equal(await panel.locator(".value-place.on").count(), 0); await page.mouse.move(at.x + 500, at.y + 300); await page.waitForTimeout(100); assert.equal(await panel.locator(".value-probe:visible").count(), 0);
+    }
+    // a place that is picked: its number below, and the block that was written there. Nothing else moves for it
+    const buttons = async () => (await panel.locator(".btn").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [r.x, r.y]; }))), before = await buttons();
+    await hand.press(await center("3 2")); assert.equal(await said(), "[3, 2] = 3"); assert.deepEqual(await buttons(), before); await press("看原稿"); await page.waitForTimeout(200); assert.equal(await page.locator(`${WS} .blocklySelected`).getAttribute("data-id"), (await block("Y")).inputs.C3_2.block.id);
+    if (!touch) { const at = await center("0 0"); await page.mouse.move(at.x, at.y); await page.waitForTimeout(100); assert.equal(await said(), "[3, 2] = 3", "to look at another one leaves that one picked"); }
+    // written anew: this is still what it was, and says so
+    await page.keyboard.press("Escape"); { const r = await of("Y", ".la-blank:visible").first().boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); await page.waitForTimeout(250); if (touch) await answer("9"); else { await page.keyboard.type("9"); await page.keyboard.press("Enter"); } }
+    await page.waitForTimeout(500); assert.ok(await panel.locator(".value-stale").isVisible()); assert.equal((await places().allTextContents())[0], "0"); await page.screenshot({ path: `tmp/readings-stale-${how}.png` }); await press("取一份值"); await shut();
+    { const all = await blocks(), copy = all.find((b) => b.type === "op_table" && !["Y", "L"].includes(b.id)); assert.equal(copy.inputs.C3_2.block.fields.NUM, 3); assert.equal(copy.inputs.C0_0.block.fields.NUM, 0); await tap(page.locator("#undo")); await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.equal((await blocks()).length, 2); }
+
+    // as many digits as somebody types: the place grows, the others make room, and all of them are in the file
+    const typeInto = async (nth, text) => { const r = await of("L", ".la-blank:visible").nth(nth).boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); await page.waitForTimeout(250); if (touch) { await answer(text); return; } await page.keyboard.type(text); assert.equal(await page.locator(".blocklyHtmlInput").inputValue(), text); await page.keyboard.press("Enter"); await page.waitForTimeout(300); };
+    await typeInto(0, "777777"); await typeInto(0, "-777777.125"); await typeInto(0, "123456789012");
+    { const q = (await block("L")).inputs; assert.deepEqual([q.C0_0, q.C0_1, q.C0_2].map((i) => i.block.fields.NUM), [777777, -777777.125, 123456789012]);
+      const boxes = await page.evaluate((w) => [...document.querySelectorAll(`${w} [data-id="L"] > .la_number > .blocklyPath`)].map((e) => { const r = e.getBoundingClientRect(), t = e.parentElement.querySelector("text"); return { left: r.left, right: r.right, y: Math.round(r.top), words: t.getBoundingClientRect().width, text: t.textContent }; }), WS), top = boxes.filter((b) => b.y === Math.min(...boxes.map((q) => q.y))).sort((a, b) => a.left - b.left);
+      assert.deepEqual(top.map((b) => b.text), ["777777", "-777777.125", "123456789012"]); top.forEach((b, i) => { assert.ok(b.right - b.left >= b.words, JSON.stringify(b)); if (i) assert.ok(b.left >= top[i - 1].right - 1); }); }
+    await page.screenshot({ path: `tmp/readings-long-${how}.png` });
+
+    // a large one: a window over it. Slid, a place that was picked stays picked, and there is a way back to it
+    await load(table("big", 20, 20, [1000, 1000], { C999_998: one("0.5i"), C500_20: one(-0.123456789) })); await run("big"); const count = await places().count(); assert.ok(count > 60 && count < 500, String(count)); assert.match(await which(), /^\[0–\d+, 0–\d+\]$/); await page.screenshot({ path: `tmp/readings-large-${how}.png` });
+    const jump = async (text) => { await tap(panel.locator(".value-which")); await tap(page.locator(".axes-window .view-all")); await answer(text); };
+    await jump("999, 998"); assert.equal(await said(), "[999, 998] = 0.5i"); assert.match(await which(), /–999, \d+–999\]$/); await jump("1000, 0"); assert.equal(await said(), "[999, 998] = 0.5i", "there is no such place"); await page.keyboard.press("Escape");
+    assert.ok(await panel.locator(".value-home").isDisabled()); await page.screenshot({ path: `tmp/readings-jumped-${how}.png` });
+    const steady = await places().count(); { const r = await panel.locator(".value-sheet").boundingBox(); await hand.drag({ x: r.x + 80, y: r.y + 60 }, { x: r.x + r.width - 20, y: r.y + r.height - 20 }); } assert.ok(!/–999\]$/.test(await which())); assert.equal(await said(), "[999, 998] = 0.5i"); assert.equal(await panel.locator(".value-place.on").count(), 0); assert.equal(await places().count(), steady);
+    await tap(panel.locator(".value-home")); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/readings-home-${how}.png` }); assert.equal(await panel.locator(".value-place.on").textContent(), "0.5i");
+    { const r = await panel.locator(".value-map").boundingBox(); await hand.press({ x: r.x + 2, y: r.y + r.height / 2 }); const [, a, b] = /^\[(\d+)–(\d+), 0–/.exec(await which()); assert.ok(Number(a) < 500 && Number(b) > 500, "far away at once"); }
+    if (!touch) { const at = await middle(panel.locator(".value-sheet")), was = await which(); await page.mouse.move(at.x, at.y); await page.mouse.wheel(0, 260); await page.waitForTimeout(200); assert.notEqual(await which(), was); }
+    await jump("500, 20"); assert.equal(await said(), "[500, 20] = −0.123456789"); assert.equal(await panel.locator(".value-place.on").textContent(), "−0.1235"); await press("像素"); await page.waitForTimeout(300); assert.equal(await said(), "[500, 20] = −0.123456789"); await page.screenshot({ path: `tmp/readings-dots-${how}.png` }); await press("数表"); assert.equal(await panel.locator(".value-place.on").textContent(), "−0.1235"); await shut();
+
+    // from a dot in the picture to its number
+    await load(table("U", 20, 20, [36, 36], { C3_4: one(1), C20_30: one(-7.676940394683165e-2) })); await run("U"); await press("像素"); await page.waitForTimeout(200); { const r = await panel.locator("canvas").boundingBox(); assert.ok(Math.abs(r.width - r.height) < 1); await hand.press({ x: r.x + (30.5 / 36) * r.width, y: r.y + (20.5 / 36) * r.height }); } assert.equal(await said(), "[20, 30] = −0.07676940394683165");
+    await page.screenshot({ path: `tmp/readings-u-${how}.png` }); await press("数表"); assert.equal(await panel.locator(".value-place.on").textContent(), "−0.07677"); assert.equal(await said(), "[20, 30] = −0.07676940394683165"); await page.screenshot({ path: `tmp/readings-u-numbers-${how}.png` }); await shut();
+    assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  // ---- large tables, tables that are worked out, one place of a table ----
+  both("tensors", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText } = u; page.setDefaultTimeout(5000); const how = touch ? "touch" : "mouse";
+    const num = (NUM) => ({ type: "la_number", fields: { NUM } }), p = newProject(), [lilina] = p.sprites;
+    p.variables = [{ id: "M", name: "M", value: 0, shown: false, spriteId: lilina.id }];
+    const one = (NUM) => ({ block: num(NUM) }), typed = (NUM) => ({ shadow: num(NUM) }), tab = (id, x, y) => ({ type: "op_tabulate", id, x, y, extraState: { axes: [`${id}i`, `${id}j`] }, fields: { [`NAME_${id}i`]: "i", [`NAME_${id}j`]: "j" }, inputs: { EACH: { block: { type: "op_add", inputs: { A: { block: { type: "op_multiply", inputs: { A: one(10), B: { block: { type: "op_index", extraState: { index: `${id}i` } } } } } }, B: { block: { type: "op_index", extraState: { index: `${id}j` } } } } } }, [`SIZE_${id}i`]: typed(2), [`SIZE_${id}j`]: typed(3) } });
+    lilina.scripts.blocks = [
+      { type: "data_board", id: "B", x: 900, y: 20, fields: { TITLE: "数表" }, extraState: { cells: ["M"] } },
+      { type: "op_table", id: "big", x: 20, y: 20, extraState: { shape: [64, 64] }, inputs: { C0_0: one(1), C40_50: one(1) } },
+      { type: "op_table", id: "small", x: 420, y: 20, extraState: { shape: [2, 2] }, inputs: { C0_0: one("i"), C1_1: { block: { type: "op_add", inputs: { A: one(1), B: one(2) } } } } },
+      { type: "op_table", id: "three", x: 420, y: 160, extraState: { shape: [3, 2, 2] }, inputs: { C0_0_1: one(3) } },
+      tab("T", 20, 460),
+      { type: "op_filled", id: "F", x: 20, y: 560, extraState: { axes: ["a", "b"] }, inputs: { VALUE: typed(0), SIZE_a: typed(2), SIZE_b: typed(3) } },
+      { type: "op_randomtable", id: "R", x: 20, y: 620, extraState: { axes: ["c", "d"] }, fields: { FN: "randn" }, inputs: { SIZE_c: typed(3), SIZE_d: typed(3) } },
+      { type: "op_at", id: "At", x: 20, y: 810, extraState: { indices: 2 }, inputs: { A: { block: tab("U") }, I0: typed(1), I1: typed(2) } },
+      { type: "op_with", id: "W", x: 460, y: 510, extraState: { indices: 2 }, inputs: { A: { block: { type: "op_table", extraState: { shape: [2, 2] }, inputs: {} } }, I0: typed(1), I1: typed(0), VALUE: typed(5) } },
+      { type: "op_textbook", id: "X", x: 460, y: 650, inputs: { BODY: { block: { type: "op_with", extraState: { indices: 2 }, inputs: { A: { block: tab("V") }, I0: typed(1), I1: typed(0), VALUE: typed(5) } } } } },
+      { type: "op_textbook", id: "Z", x: 460, y: 730, inputs: { BODY: { block: { type: "op_matmul", inputs: { A: { block: { type: "op_filled", extraState: { axes: ["e", "f"] }, inputs: { VALUE: typed(1), SIZE_e: typed(2), SIZE_f: typed(3) } } }, B: { block: { type: "op_at", extraState: { indices: 2 }, inputs: { A: { block: { type: "op_table", extraState: { shape: [2, 2] }, inputs: { FILL: one(7), C0_0: one(1) } } }, I0: typed(1), I1: typed(2) } } } } } } } },
+    ];
+    let made = 0; for (const b of walkBlocks(lilina.scripts.blocks)) b.id ??= `made${made++}`;
+    await openText(writeProject(p)); await page.waitForTimeout(900);
+    await page.screenshot({ path: `tmp/tensors-${how}.png` });
+    const WS = ".blocklySvg > .blocklyWorkspace", on = (css) => page.locator(`${WS} ${css}`), of = (id, css) => on(`[data-id="${id}"] > ${css}`), blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, block = async (id) => (await blocks()).find((b) => b.id === id);
+    const plain = async (l) => (await l.textContent()).replace(/\u00a0/g, " ").trim(), seen = () => plain(of("big", ".la-where-seen"));
+    await tap(of("F", ".la-sign").first()); await page.waitForTimeout(300); assert.equal((await block("F")).extraState.axes.length, 3); await tap(page.locator("#undo")); await page.waitForTimeout(300); const still = await blocks(); assert.deepEqual(still.find((b) => b.id === "F").extraState.axes, ["a", "b"]);
+    const answer = async (text) => { const f = page.locator("dialog[open] input"); await f.fill(text); await tap(page.locator("dialog[open] .btn.main")); await page.waitForTimeout(400); };
+
+    // a large one: page by page, to an index, and to what was put into it; none of that is a change
+    assert.equal(await seen(), "[0–7, 0–7]"); assert.equal(await of("big", ".la-blank:not(.la-silent):visible").count(), 63); await tap(of("big", ".la-turn").nth(1)); assert.equal(await seen(), "[0–7, 8–15]");
+    await tap(of("big", ".la-where-seen")); const bar = page.locator(".axes-window"); assert.deepEqual(await bar.locator(".view-filled .btn").allTextContents(), ["[0, 0]", "[40, 50]"]);
+    await page.screenshot({ path: `tmp/tensors-axes-${how}.png` });
+    await tap(bar.locator(".view-filled .btn").nth(1)); assert.equal(await seen(), "[40–47, 48–55]"); assert.equal(await of("big", ".la_number:visible").count(), 2, "that one and the one for all");
+    await tap(bar.locator(".view-at").first()); await answer("64"); assert.equal(await seen(), "[40–47, 48–55]", "there is no such index"); await tap(bar.locator(".view-at").first()); await answer("63"); assert.equal(await seen(), "[56–63, 48–55]");
+    await tap(bar.locator('[data-role="row 1"]')); assert.equal(await seen(), "[56–63, 48–55]"); await tap(bar.locator('[data-role="row 0"]')); await page.keyboard.press("Escape"); assert.equal(await bar.count(), 0);
+    await tap(of("big", ".la-look")); await page.waitForTimeout(300); assert.equal(await of("big", ".la-blank:visible").count(), 0); assert.ok((await of("big", "g > .la-picture").getAttribute("href")).length > 200); await page.screenshot({ path: `tmp/tensors-pixels-${how}.png` });
+    { const r = await of("big", "g > .la-picture").boundingBox(); await hand.press({ x: r.x + (50.5 / 64) * r.width, y: r.y + (40.5 / 64) * r.height }); await page.waitForTimeout(300); }
+    assert.match(await plain(on('[data-id="big"]')), /\[40, 50\] = 1/); await tap(of("big", ".la-look")); await page.waitForTimeout(300); assert.equal(await seen(), "[40–47, 48–55]");
+    await tap(of("big", ".la-fold")); await page.waitForTimeout(300); assert.equal(await plain(of("big", ".la-press").first()), "64 × 64 全填 0 另填 2 格"); assert.deepEqual(await blocks(), still);
+    await tap(of("big", ".la-press").first()); await page.waitForTimeout(300);
+    // larger: what is in it stays at its index
+    await tap(of("small", ".la-press").first()); await answer("64 × 64"); { const q = await block("small"); assert.deepEqual([q.extraState.shape, Object.keys(q.inputs).filter((k) => k !== "FILL")], [[64, 64], ["C0_0", "C1_1"]]); }
+    await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.deepEqual(await block("small"), still.find((b) => b.id === "small")); await tap(page.locator("#redo")); await tap(page.locator("#undo")); assert.deepEqual(await blocks(), still); assert.deepEqual(u.errors, []);
+    await tap(of("small", ".la-press").first()); await answer("2 × 2 × 2"); assert.deepEqual(Object.keys((await block("small")).inputs).filter((k) => k !== "FILL"), ["C0_0_0", "C0_1_1"], "one more axis goes in front"); await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.deepEqual(await blocks(), still);
+    // what is put into a place that is not seen is seen when it is undone
+    { const r = await of("big", ".la-blank:not(.la-silent):visible").nth(3).boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); await page.waitForTimeout(250); if (touch) await answer("8"); else { await page.keyboard.type("8"); await page.keyboard.press("Enter"); await page.waitForTimeout(300); } }
+    const put = (await block("big")).inputs; assert.equal(Object.keys(put).filter((k) => k !== "FILL").length, 3, JSON.stringify(Object.keys(put))); await tap(of("big", ".la-turn").nth(0)); const away = await seen(); assert.notEqual(away, "[40–47, 48–55]"); await tap(page.locator("#undo")); await page.waitForTimeout(400); assert.equal(await seen(), "[40–47, 48–55]"); assert.deepEqual((await block("big")).inputs, still.find((b) => b.id === "big").inputs);
+
+    // what they come to
+    const panel = page.locator(".value-panel:not(.axes-window)"), result = async () => (await panel.locator(".value-place").allTextContents()).map((q) => q.replace("−", "-")), run = async (id, spot = { x: 4, y: 8 }) => { const r = await of(id, ".blocklyPath").first().boundingBox(); await hand.twice({ x: r.x + spot.x, y: r.y + spot.y }); await page.waitForTimeout(500); }, shut = () => tap(panel.locator(".value-close"));
+    await run("T"); assert.deepEqual(await result(), ["0", "1", "2", "10", "11", "12"]); await shut();
+    await run("F"); assert.deepEqual(await result(), Array(6).fill("0")); await shut(); await run("W"); assert.deepEqual(await result(), ["0", "0", "5", "0"]); await shut(); await run("X"); assert.deepEqual(await result(), ["0", "1", "2", "5", "11", "12"]); await shut();
+    await run("R"); const drawn = await result(); assert.equal(new Set(drawn).size, 9); await tap(panel.locator(".value-looks .btn").nth(1)); await page.screenshot({ path: `tmp/tensors-random-${how}.png` }); await tap(panel.locator(".value-looks .btn").first()); assert.deepEqual(await result(), drawn, "looked at in another way, nothing is drawn again");
+    await tap(panel.locator(".btn", { hasText: "取一份值" })); await shut(); { const q = (await blocks()).find((b) => !still.some((o) => o.id === b.id)); assert.deepEqual([q.type, q.extraState.shape, Object.keys(q.inputs).length], ["op_table", [3, 3], 9], "the numbers themselves, and not what drew them"); }
+
+    // out of the palette: each has axes of its own; a letter is taken off its tile; an axis more and one less
+    await openText(writeProject({ ...p, sprites: p.sprites.map((s) => (s === lilina ? { ...s, scripts: { ...s.scripts, blocks: s.scripts.blocks.slice(0, 1) } } : s)) })); await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700);
+    await take("线性代数", "op_tabulate", { x: 300, y: 140 }); await take("线性代数", "op_tabulate", { x: 300, y: 220 });
+    const [one1, two1] = (await blocks()).filter((b) => b.type === "op_tabulate"); assert.equal(new Set([...one1.extraState.axes, ...two1.extraState.axes]).size, 4); assert.deepEqual(Object.keys(one1.inputs).sort(), ["EACH", ...one1.extraState.axes.map((q) => `SIZE_${q}`)].sort());
+    { const from = await of(one1.id, ".la-dummy").nth(1).boundingBox(), to = await of(one1.id, ".la_number").first().boundingBox(); await hand.drag({ x: from.x + from.width / 2, y: from.y + from.height / 2 }, { x: to.x + 14, y: to.y + to.height / 2 }); }
+    assert.equal((await block(one1.id)).inputs.EACH.block?.extraState.index, one1.extraState.axes[1]); await run(one1.id); assert.deepEqual(await result(), ["0", "1", "0", "1"]); await shut();
+    await tap(of(one1.id, ".la-sign").first()); await page.waitForTimeout(300); { const q = await block(one1.id); assert.equal(q.extraState.axes.length, 3); assert.equal(q.fields[`NAME_${q.extraState.axes[2]}`], "k"); }
+    await tap(of(one1.id, ".la-sign").nth(1)); await tap(of(one1.id, ".la-sign").nth(1)); await page.waitForTimeout(300); assert.deepEqual((await block(one1.id)).extraState.axes, one1.extraState.axes.slice(0, 1)); await page.screenshot({ path: `tmp/tensors-taken-${how}.png` });
+    await tap(page.locator("#undo")); await page.waitForTimeout(400); assert.deepEqual((await block(one1.id)).inputs.EACH.block?.extraState.index, one1.extraState.axes[1]); assert.deepEqual((await block(one1.id)).extraState.axes, one1.extraState.axes);
+    await tap(of(one1.id, ".la-sign").nth(1)); await tap(of(one1.id, ".la-sign").nth(1)); await page.waitForTimeout(300); assert.equal((await block(one1.id)).extraState.axes.length, 1, "the last one stays");
+    await take("线性代数", "op_with", { x: 300, y: 320 }); await take("线性代数", "op_at", { x: 300, y: 400 }); await take("线性代数", "op_filled", { x: 300, y: 480 }); await take("线性代数", "op_randomtable", { x: 300, y: 560 });
+    { const w = (await blocks()).find((b) => b.type === "op_with"); await tap(of(w.id, ".la-sign").first()); await page.waitForTimeout(300); assert.deepEqual(Object.keys((await block(w.id)).inputs), ["I0", "I1", "I2", "VALUE"]); await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.deepEqual((await block(w.id)).inputs, w.inputs); }
+
+    // four axes in a variable: a page at a time, by the button, by typing an index, as a picture; nothing is worked out again and only what is seen is on the page
+    const four = [32, 64, 8, 8], big4 = { ...structuredClone(p), sprites: structuredClone(p.sprites) };
+    big4.variables = big4.variables.map((v) => (v.id === "M" ? { ...v, value: tabulate(four, (i, j, k, l) => ((i * 64 + j) * 8 + k) * 8 + l) } : v)); big4.sprites.find((s) => s.id === lilina.id).scripts.blocks = [lilina.scripts.blocks[0]];
+    await openText(writeProject(big4)); await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(900); const number = (...q) => String(q.reduce((n, i, d) => n * four[d] + i, 0)), said = () => panel.locator(".value-said").textContent(), axes = page.locator(".axes-window"), roles = async (r, d) => { if (!(await axes.count())) await tap(panel.locator(".value-which")); await tap(axes.locator(`[data-role="${r} ${d}"]`)); };
+    await tap(on(".data_board > .la-value").first()); await page.waitForTimeout(300); assert.equal((await result()).length, 64);
+    await tap(panel.locator(".value-which")); for (const [d, i] of [[0, 3], [1, 12]]) { await tap(axes.locator(`.view-at[data-axis="${d}"]`)); await answer(String(i)); } await page.keyboard.press("Escape"); assert.equal(await axes.count(), 0);
+    await tap(panel.locator(".value-place").nth(2 * 8 + 5)); assert.equal(await said(), `[3, 12, 2, 5] = ${number(3, 12, 2, 5)}`); await tap(panel.locator(".value-turn").nth(1)); assert.equal(await said(), `[3, 13, 2, 5] = ${number(3, 13, 2, 5)}`); assert.equal((await result())[21], number(3, 13, 2, 5));
+    assert.ok(await panel.locator(".value-grid").evaluate((g) => g.scrollWidth <= g.clientWidth && [...g.querySelectorAll(".value-place")].every((e) => e.scrollWidth <= e.clientWidth)), "all of each number is seen");
+    await page.screenshot({ path: `tmp/tensors-four-${how}.png` });
+    await roles("row", 3); assert.equal((await result())[5 * 8 + 2], number(3, 13, 2, 5), "rows and columns the other way round"); await roles("row", 2); assert.equal((await result())[21], number(3, 13, 2, 5)); assert.equal(await said(), `[3, 13, 2, 5] = ${number(3, 13, 2, 5)}`);
+    await roles("row", 0); await roles("column", 1); await page.keyboard.press("Escape"); { const n = (await result()).length; assert.ok(n > 100 && n < 500, "of 32 × 64 as many as there is room for"); } await tap(panel.locator(".value-looks .btn").nth(1)); assert.deepEqual(await panel.locator("canvas").evaluate((c) => [c.width, c.height]), [64, 32]); assert.equal(await said(), `[3, 13, 2, 5] = ${number(3, 13, 2, 5)}`);
+    { const r = await panel.locator(".value-dots").boundingBox(); await page.screenshot({ path: `tmp/tensors-four-pixels-${how}.png` }); await hand.press({ x: r.x + (20.5 / 64) * r.width, y: r.y + (7.5 / 32) * r.height }); assert.equal(await said(), `[7, 20, 2, 5] = ${number(7, 20, 2, 5)}`); const m = { x: r.x + r.width * 0.7, y: r.y + r.height / 2 }; await hand.drag(m, { x: m.x - 90, y: m.y }); const [, a, b] = /\[7, 20, (\d), (\d)\]/.exec(await said()); assert.equal(Number(a) + Number(b), 8, "a swipe turns the page"); }
+    await shut();
+
+    // the example: a table of spins, and one of them turned over in a copy
+    await openText(await readFile(new URL("../experiments/tables/large.json", import.meta.url), "utf8")); await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(900); await page.screenshot({ path: `tmp/tensors-example-${how}.png` });
+    const held = async (n) => { await tap(on(".data_board > .la-value").nth(n)); await page.waitForTimeout(300); const q = await result(); await shut(); return q; };
+    await tap(page.locator("#flag")); await page.waitForTimeout(700);
+    { const [M, Trial] = [await held(0), await held(1)]; assert.equal(M.length, 64); assert.ok(M.every((x) => Math.abs(Number(x)) === 1)); assert.equal(M.filter((x, i) => x !== Trial[i]).length, 1); }
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
@@ -2524,7 +2742,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
   // ---- a custom block that is run in place of the one it stands in ----
   both("exit", async (touch) => {
-    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, tap, saved, openText } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace";
+    const u = await open({ width: 1133, height: 744 }, touch), { page, hand, tap, category, saved, openText } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace";
     const blocks = async () => { await page.waitForTimeout(800); return (await saved()).sprites[0].scripts.blocks; };
     const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), stack = (...list) => list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null);
     const move = (id, n) => ({ id, type: "motion_changex", inputs: { DX: num(n) } }), when = (id, ...list) => ({ id, type: "control_if", inputs: { COND: { block: { id: `${id}n`, type: "op_not" } }, DO: { block: stack(...list) } } });
@@ -2545,12 +2763,12 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // two states that hand over to each other: both blocks are in the palette, side by side
     await load({ ...stack({ id: "F", type: "event_flag" }, { id: "c", type: "procedures_call", extraState: { procedure: "PD" } }), x: 40, y: 40 }, { ...define("D", "巡逻", move("A", 3)), x: 40, y: 200 }, { ...define("E", "追", move("B", 4)), x: 40, y: 400 });
-    await tap(page.locator(".blocklyToolboxCategory", { hasText: "自制积木" })); await page.waitForTimeout(400);
+    await category("自制积木");
     const offered = await page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .procedures_call, .blocklyFlyout .procedures_tailcall")].map((g) => g.textContent.replace(/\s/g, "")));
     assert.deepEqual(offered, ["巡逻", "执行巡逻并return", "追", "执行追并return"]);
     await page.screenshot({ path: `tmp/exit-palette-${how}.png` });
     for (const [i, under] of [[1, "A"], [0, "B"]]) {
-      await tap(page.locator(".blocklyToolboxCategory", { hasText: "自制积木" })); await page.waitForTimeout(400);
+      await category("自制积木");
       const from = await page.evaluate((n) => { const r = document.querySelectorAll(".blocklyFlyout .procedures_tailcall > .blocklyPath")[n].getBoundingClientRect(); return { x: r.x + 5, y: r.y + 14 }; }, i);
       const to = await page.evaluate(([w, id]) => { const r = document.querySelector(`${w} [data-id="${id}"] > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 5, y: r.bottom + 14 }; }, [WS, under]);
       await hand.drag(from, to);

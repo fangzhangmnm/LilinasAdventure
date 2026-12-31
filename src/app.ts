@@ -15,9 +15,10 @@ import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setScene, setScriptsSize, setStageSize, setStageView } from "./editor-state.ts";
 import type { Now, Showing } from "./game-talk.ts";
+import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { loopSheet } from "./loop-sheet.ts";
-import { fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
+import { fromDots, fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -46,8 +47,9 @@ import { nameOfBlock } from "./swap-field.ts";
 import { births } from "./spawn-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
+import { isSame } from "./tensor/index.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { glance, hasAxes, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type Many, glance, hasAxes, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -270,7 +272,9 @@ boards.rename = async (id) => {
   if (by) { sayTaken(by); return null; }
   return name;
 };
-const takeValues: Shown["take"] = (shape, cells) => editor.put(tableState(shape, cells));
+/** Still the same, to the last digit. */
+const isHeld = (now: Variable["value"], then: Many): boolean => isMany(now) && isSame(now, then);
+const takeValues: Shown["take"] = ({ shape, cells, fill }) => editor.put(tableState(shape, cells, fill));
 /** What is typed goes to the one that was looked at when the value was tapped, as "set" would put it there, and to nobody else: not when that one is gone by then. */
 boards.edit = (id) => void (async () => {
   const v = variables.get(id), one = watched, here = variables;
@@ -286,7 +290,7 @@ boards.edit = (id) => void (async () => {
   const held = valueOf(v);
   if (isMany(held) && hasAxes(held)) { // looked at, and not typed; over the stage, clear of the scripts
     const { left, top } = $("stage").getBoundingClientRect(), over = new DOMRect(left, top, 0, 0);
-    showValue({ value: held, says: (time) => T.resultHeld(v.name, time), still: () => variables.get(id) === v && textOf(valueOf(v)) === textOf(held), source: (q) => editor.showWritten({ variable: id }, q), take: takeValues }, over);
+    showValue({ value: held, says: (time) => T.resultHeld(v.name, time), still: () => variables.get(id) === v && isHeld(valueOf(v), held), source: (q) => editor.showWritten({ variable: id }, q), take: takeValues }, over);
     return;
   }
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
@@ -935,6 +939,16 @@ function editSprite(s: SpriteState): void {
       for (const c of await readPictures(files)) { await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); putOn(c.id); } // the new one is put on, as in Scratch
       redraw();
     },
+    painted: () => runtime.painted(s.id),
+    keepPainted: async (dots) => {
+      const taken = new Set(s.costumeIds.map((id) => costume(id).name));
+      let n = 1;
+      while (taken.has(T.tableCostume(n))) n++;
+      const c = fromDots(dots, T.tableCostume(n));
+      await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); putOn(c.id);
+      redraw();
+      toast(T.tableKept(c.name));
+    },
     sounds: () => s.soundIds.map((id) => ({ sound: sound(id), seconds: buffers.get(id)?.duration ?? null })),
     builtInSounds: STARTER_SOUNDS.map((q, i) => ({ id: `built-in ${i}`, ...q })),
     hear: (q) => void hear(q),
@@ -1160,7 +1174,13 @@ function stageChanged(): void {
   runtime.resize();
   repaint();
 }
-function enlarge(on: boolean): void { setStageSize(on ? "large" : "small"); stageChanged(); }
+const fullScreen = createFullScreen($("full"));
+let toldHome = false; // once is enough until the page is opened again
+function enlarge(on: boolean): void {
+  if (!on) fullScreen.leave(); // its button is only on the enlarged stage
+  setStageSize(on ? "large" : "small"); stageChanged();
+  if (on && !toldHome && homeScreenHelps()) { toldHome = true; toast(T.fullHome); }
+}
 function showStage(view: StageView): void { setStageView(view); stageChanged(); }
 for (const [view, label] of [["editor", T.stageEditor], ["game", T.stageGame]] as const) {
   const b = el("button", "", label);

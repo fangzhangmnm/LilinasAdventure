@@ -47,6 +47,19 @@ export function makeMask(w: number, h: number, opaque: Uint8Array, unitsPerPixel
   return { w, h, opaque, box: { x0, y0, x1, y1 }, unitsPerPixel, shapes };
 }
 
+/** Which pixels of an RGBA picture count as there. */
+export function opaqueIn(px: Uint8ClampedArray): Uint8Array {
+  const opaque = new Uint8Array(px.length / 4);
+  for (let i = 0; i < opaque.length; i++) opaque[i] = px[i * 4 + 3]! >= 128 ? 1 : 0;
+  return opaque;
+}
+/** Pixel art up to this many pixels a side comes in with dots as big as Lilina's. */
+const SMALL = 64;
+/** Anything finer comes in this many stage units long; the person can change it. */
+const LONG_SIDE = 120;
+/** Stage units for one pixel of a picture that says nothing about it. */
+export const usualUnits = (w: number, h: number): number => { const long = Math.max(w, h); return long <= SMALL ? 3 : Number((LONG_SIDE / long).toFixed(3)); };
+
 /** A costume with nothing to see on it. */
 export const isBlank = (c: CostumeMask): boolean => !c.opaque.includes(1);
 

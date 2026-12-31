@@ -44,6 +44,10 @@ export interface Bounds {
     top: number;
 }
 export declare function makeMask(w: number, h: number, opaque: Uint8Array, unitsPerPixel: number, shapes?: readonly CollisionShape[]): CostumeMask;
+/** Which pixels of an RGBA picture count as there. */
+export declare function opaqueIn(px: Uint8ClampedArray): Uint8Array;
+/** Stage units for one pixel of a picture that says nothing about it. */
+export declare const usualUnits: (w: number, h: number) => number;
 /** A costume with nothing to see on it. */
 export declare const isBlank: (c: CostumeMask) => boolean;
 /** How a rotation style shows a direction: mirrored, then turned clockwise by `angle` radians. */

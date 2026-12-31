@@ -70,7 +70,7 @@ export interface Editor {
   /** What stands in the open scripts for this block now; null: it is not there. */
   written: (blockId: string) => BlockState | null;
   /** Shows and picks what was written for this place of a table: that is what a block is or what a variable is given. "whole": it was worked out, and what is shown is all of that. Of several places that give the variable something, the next one each time. */
-  showWritten: (of: { block: string } | { variable: string }, at: readonly number[]) => "found" | "whole" | "gone";
+  showWritten: (of: { block: string } | { variable: string }, at: readonly number[] | null) => "found" | "whole" | "gone";
   /** Puts down a block where it is seen, and picks it. */
   put: (block: BlockState) => void;
   /** The block as it is drawn, in the open scripts or in the palette; null: it is in neither. */
@@ -319,10 +319,10 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       while (b?.type === FORMULA) b = b.getInputTargetBlock("BODY");
       const named = "block" in of && b && variableOf(save(b as Blockly.BlockSvg));
       if (named && this.showWritten({ variable: named }, at) === "found") return "found";
-      const table = isTable(b) ? b : null, show = ((table?.getInputTargetBlock(elementName(at)) ?? table ?? root) as Blockly.BlockSvg);
+      const table = isTable(b) ? b : null, show = (((at && table?.getInputTargetBlock(elementName(at))) ?? table ?? root) as Blockly.BlockSvg);
       unfoldAround(show);
       pick(show);
-      return table ? "found" : "whole";
+      return table || !at ? "found" : "whole";
     },
     put(state) {
       const view = ws.getMetricsManager().getViewMetrics(true);

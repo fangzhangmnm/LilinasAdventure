@@ -1,6 +1,6 @@
 // What a value can be: a number, words, yes or no, as in Scratch, and many numbers at once or a complex one, which is reckoned with in tensor/. And reading a number out of one.
 // created 2026-12-26 by Claude Code
-import { numberText } from "./number-text.ts";
+import { numberText, shortText } from "./number-text.ts";
 import { type Complex, type Nested, type Scalar, type Tensor, complex, isEqual as same, rows, shapeOf } from "./tensor/index.ts";
 
 /** A complex number, or numbers along axes: a vector, a matrix. Plain numbers are never one of these. */
@@ -17,8 +17,12 @@ const complexText = (z: Complex<number>, write: (n: number) => string): string =
 };
 /** One of many as it stands in its place: that all of them are complex is said elsewhere. */
 export const elementText = (x: Scalar): string => (typeof x === "number" ? numberText(x) : x.im === 0 ? numberText(x.re) : complexText(x, numberText));
+/** Where there is little room for it. */
+export const shortElement = (x: Scalar): string => (typeof x === "number" ? shortText(x) : x.im === 0 ? shortText(x.re) : complexText(x, shortText));
 /** As it can be typed again, to the last digit. */
 export const typedElement = (x: Scalar): string => (typeof x === "number" ? String(x) : complexText(x, String));
+/** All its digits, to be read. */
+export const exactElement = (x: Scalar): string => typedElement(typeof x !== "number" && x.im === 0 ? x.re : x);
 export const sizeText = (shape: readonly number[]): string => shape.join(" × ");
 const nestedText = (x: Nested): string => (Array.isArray(x) ? `[${x.map(nestedText).join(", ")}]` : elementText(x as Scalar));
 /** Where there is room for a few letters only. */
@@ -62,6 +66,9 @@ export function readComplex(typed: string): { text: string; value: Complex<numbe
 
 /** What somebody typed where only a number goes, as the block keeps it: a fraction and a complex number stay as they were typed. Null when it is none. */
 export const typedNumber = (typed: string): number | string | null => { const kept = readFraction(typed) ?? readComplex(typed), n = kept ? null : readNumber(typed); return kept ? kept.text : n !== null && Number.isFinite(n) ? n : null; };
+
+/** What a block with a number typed into it is worth. */
+export const writtenNumber = (kept: unknown): Scalar => (typeof kept === "number" ? kept : (readFraction(String(kept)) ?? readComplex(String(kept)))?.value ?? (Number(kept) || 0));
 
 const LITERAL = /^\s*-?(?:(?:0|[1-9]\d*)(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does

@@ -23,7 +23,7 @@ type Formula = Block & Giver & {
 };
 const HEAD = "HEAD", ZERO: Blockly.serialization.blocks.State = { type: "la_number", fields: { NUM: 0 } };
 /** The name on a line: there always is one. */
-class NameField extends DummyInput {
+export class NameField extends DummyInput {
   protected override colour(): string { return (this.getSourceBlock() as Blockly.BlockSvg).getColour(); }
   protected override unnamed(): void {}
   /** Left empty, it keeps the one it had. */

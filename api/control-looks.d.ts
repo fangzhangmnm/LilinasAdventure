@@ -38,6 +38,17 @@ declare const ICONS: {
         readonly wide: 16;
         readonly d: "M 8 1.8 V 4.6 M 1.4 5.4 H 14.6 M 11.6 5.6 Q 9.4 12.4 1.8 15.8 M 4.4 5.6 Q 6.6 12.4 14.2 15.8";
     };
+    readonly dots: {
+        readonly wide: 14;
+        readonly d: "M 1 2 h 4 v 4 h -4 z M 9 2 h 4 v 4 h -4 z M 5 6 h 4 v 4 h -4 z M 1 10 h 4 v 4 h -4 z M 9 10 h 4 v 4 h -4 z";
+        readonly solid: true;
+        readonly line: 0;
+    };
+    readonly grid: {
+        readonly wide: 14;
+        readonly d: "M 1 2.5 h 12 v 12 h -12 z M 1 6.5 h 12 M 1 10.5 h 12 M 5 2.5 v 12 M 9 2.5 v 12";
+        readonly line: 1.2;
+    };
     readonly boolean: {
         readonly wide: 13;
         readonly d: "M 1.2 9.8 L 5 13.8 L 11.8 4.6";

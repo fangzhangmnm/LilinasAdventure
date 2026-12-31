@@ -1,8 +1,8 @@
 // Products that add up along axes. All of them are one thing, a tensor network: every axis has a name, axes with the same name are one leg, and a leg that is
 // not among those of the answer is summed over. The products of vectors and matrices only say which axes these are.
 // created 2026-12-30 by Claude Code
-import { type AxisAt, type Shape, ShapeError, commonShape, isPacked, permuted, sizeOf, walk } from "./layout.ts";
-import { type Real, type Value, copied, linear, packedReal, permute, real, reshape, shapeOf, slice, stack, stored } from "./tensor.ts";
+import { type AxisAt, type Shape, ShapeError, commonShape, permuted, sizeOf, walk } from "./layout.ts";
+import { type Make, type Real, type Value, linear, made, permute, real, reshape, shapeOf, slice, stack, stored } from "./tensor.ts";
 import { conj, mul, product, sub, sum } from "./elementwise.ts";
 
 /** The name of a leg: a text, a number, an object. Two are the same leg when they are the same as keys of a Map. */
@@ -73,22 +73,21 @@ function pair(a: Term, b: Term, answer: readonly Leg[]): Term {
   return { value, legs: [...kept, ...ofA, ...ofB] };
 }
 /** The one loop under all of these. a: [kept, own, joined], b: [kept, joined, own], what comes out: [kept, own of a, own of b]. The innermost run is along b's own
-    axes, or along the joined ones when it has none, and there b lies without gaps. */
-const multiplied = product((a: Real, b: Real, kept: number, joined: number): Real => {
-  const p = stored(a), other = stored(b), q = isPacked(other) ? other : stored(packedReal(copied(b), other.shape));
+    axes, or along the joined ones when it has none. Nothing is brought into another order first. */
+const multiplied = product((make: Make, a: Real, b: Real, kept: number, joined: number): Real => {
+  const p = stored(a), q = stored(b);
   const keep = p.shape.slice(0, kept), ownA = p.shape.slice(kept, p.shape.length - joined), join = q.shape.slice(kept, kept + joined), ownB = q.shape.slice(kept + joined);
-  const none = (axes: Shape): number[] => axes.map(() => 0), out = new Float64Array(sizeOf([...keep, ...ownA, ...ownB]));
-  const own = stored(packedReal(out, [...keep, ...ownA, ...ownB])).strides, [x, y] = [p.data, q.data];
+  const none = (axes: Shape): number[] => axes.map(() => 0), room = make([...keep, ...ownA, ...ownB]), { data: out, strides: own } = room, [x, y] = [p.data, q.data];
   walk([...keep, ...ownA, ...join, ...ownB], [
     { offset: p.offset, strides: [...p.strides, ...none(ownB)] },
     { offset: q.offset, strides: [...q.strides.slice(0, kept), ...none(ownA), ...q.strides.slice(kept)] },
-    { offset: 0, strides: [...own.slice(0, kept + ownA.length), ...none(join), ...own.slice(kept + ownA.length)] },
+    { offset: room.offset, strides: [...own.slice(0, kept + ownA.length), ...none(join), ...own.slice(kept + ownA.length)] },
   ], ([i0, j0, o0], [di, dj, d], count) => {
     let i = i0!, j = j0!, o = o0!;
     if (d === 0) { let all = out[o]!; for (let n = count; n > 0; n--, i += di!, j += dj!) all += x[i]! * y[j]!; out[o] = all; }
     else for (let n = count; n > 0; n--, i += di!, j += dj!, o += d!) out[o]! += x[i]! * y[j]!;
   });
-  return packedReal(out, [...keep, ...ownA, ...ownB]);
+  return made(room);
 });
 
 // ---- vectors and matrices --------------------------------------------------------------------------------

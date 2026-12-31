@@ -4,7 +4,7 @@
 import * as M from "../exact-math/exact.ts";
 import * as C from "./complex.ts";
 import { type Shape, ShapeError, commonShape, sizeOf } from "./layout.ts";
-import { Complex, type Real, type Value, copied, full, identity, im, isComplex, packedReal, re, reshape, shapeOf, slice, stack, stretch, transpose } from "./tensor.ts";
+import { Complex, type Real, type Value, copied, full, identity, im, isComplex, fromParts, packedReal, re, reshape, shapeOf, slice, stack, stretch, transpose } from "./tensor.ts";
 import { abs, add, conj, max, mul, sub, sum } from "./elementwise.ts";
 import { cross, dotu, matmul } from "./contract.ts";
 
@@ -52,7 +52,8 @@ function eliminate(a: Float64Array, ai: Float64Array, p: number, n: number, b: F
   }
   return det;
 }
-const value = (x: Float64Array, y: Float64Array, shape: Shape, complex: boolean): Value => (complex ? new Complex(packedReal(x, shape), packedReal(y, shape)) : packedReal(x, shape));
+/** Reckoned with the two parts apart, and put together when it is done. */
+const value = (x: Float64Array, y: Float64Array, shape: Shape, complex: boolean): Value => (complex ? fromParts(shape, x, y) : packedReal(x, shape));
 
 /** Up to 3 × 3 it is written out, so that whole numbers have a whole number for an answer, and 0 is 0. */
 export function det(a: Value): Value {

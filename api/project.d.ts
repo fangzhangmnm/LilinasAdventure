@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.52.0";
+export declare const FORMAT_VERSION = "1.54.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -38,11 +38,29 @@ export declare const FORMULA = "op_textbook", WHERE = "WHERE_", WHERE_NAME = "NA
 export declare const linesOf: (b: BlockState) => readonly string[];
 /** Numbers in places, each place an input: `elementName` of where it is. */
 export declare const TABLE = "op_table";
-export declare const LONGEST_AXIS = 16;
+/** What is in the places nothing was put into. */
+export declare const FILL = "FILL";
+export declare const MOST_AXES = 8, MOST_PLACES: number;
+export declare const placesOfShape: (shape: readonly number[]) => number;
+export declare const isShape: (shape: unknown) => shape is number[];
 export declare const elementName: (at: readonly number[]) => string;
 export declare const shapeOfTable: (b: BlockState) => readonly number[];
-/** Every place there is, the last axis fastest. */
+/** The other way round; null: that is not the name of a place in there. */
+export declare function placeNamed(name: string, shape: readonly number[]): number[] | null;
+/** The first axis counts most. */
+export declare const inOrder: (a: readonly number[], b: readonly number[]) => number;
+/** Every place there is, the last axis fastest. For small ones: it is a list of all of them. */
 export declare const placesIn: (shape: readonly number[]) => number[][];
+/** Tables that are worked out: one value everywhere, one for each index, one drawn for each place. Each axis has an id. */
+export declare const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", SIZE = "SIZE_", AXIS_NAME = "NAME_";
+export declare const hasSizes: (type: string) => boolean;
+export declare const axesOf: (b: BlockState) => readonly string[];
+/** One place of a table, by what its indices are worked out to be. */
+export declare const AT = "op_at", WITH = "op_with", INDEX_AT = "I";
+export declare const takesIndices: (type: string) => boolean;
+export declare const indicesOf: (b: BlockState) => number;
+/** Something in it is worked out again and again, for a letter that counts. */
+export declare const goesThrough: (type: string) => boolean;
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export declare const indexOf: (b: BlockState) => string | undefined;
 /** The number of one that has no name. */
