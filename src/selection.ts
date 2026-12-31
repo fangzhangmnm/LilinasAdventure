@@ -222,7 +222,14 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
     else if (ctrl && (key === "c" || key === "x")) {
       if (!some) { copied = null; return; } // Blockly's turn
       act(() => { copied = runs().map(save); if (key === "x") remove(); });
-    } else if (ctrl && key === "v" && copied) { const c = copied; act(() => paste(c)); }
+    } else if (ctrl && key === "d") act(() => { // as in its menu; and never the browser's bookmark
+      if (e.repeat) return;
+      let b = Blockly.getSelected() as Blockly.ISelectable | Block | null;
+      while (b instanceof Blockly.BlockSvg && b.isShadow()) b = b.getParent();
+      const all = some ? runs() : b instanceof Blockly.BlockSvg && b.workspace === ws && b.isDeletable() && b.isMovable() && b.isDuplicatable() ? [below(b)] : [];
+      if (all.length) duplicate(all);
+    });
+    else if (ctrl && key === "v" && copied) { const c = copied; act(() => paste(c)); }
     else if (some && (e.key === "Delete" || e.key === "Backspace")) act(remove);
     else if (some && e.key === "Escape") act(clear);
   }, true);
