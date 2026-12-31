@@ -55,7 +55,7 @@ group('指数与对数','按底数和含义选。选择任意底后才出现底�
 group('三角函数','普通三角函数以弧度为输入。反三角函数返回角。atan2 用两个坐标，归到方向与长度。','sin cos tan cot sec csc arcsin arccos arctan'.split(' ').map(f=>'op_fn1:'+f+'|'+(f==='sin'?'sin 弧度':f)+'|['+(f.startsWith('arc')?'比值=0.5':'弧度=1')+']'));
 group('按度的三角函数','单独一块，直接填度，三项在下拉里换。sin 仓主 2026-12-29 定，cos、tan 2026-12-31 定。',['op_fn1:sind|sin 度|[度=90]|sin deg 正弦','op_fn1:cosd|cos 度|[度=60]|cos deg 余弦','op_fn1:tand|tan 度|[度=45]|tan deg 正切']);
 group('方向与长度','保留 x、y 的实际含义。atan2 先写 y 再写 x，hypot 先写 x 再写 y。换成三维长度再出现 z。',['op_fn2:atan2|atan2|y [y=4] x [x=3]','op_fn2:hypot|hypot · 平面|x [x=3] y [y=4]','op_fn3:hypot|hypot · 空间|x [x=3] y [y=4] z [z=12]']);
-group('极坐标','给长度和角，取 x 或 y。反过来用 hypot 和 atan2。',['op_polar|极坐标的 x / y|r [长度=5] θ [角=1]|Rec']);
+group('极坐标','x、y 和长度、角来回换，两样结果从下沿拖出来，角的单位在积木上选。只要一样、写在一行里时：取 x 或 y 用第三块，反过来用 hypot 和 atan2。',['math_topolar|换成极坐标|x [x=3] y [y=4] 弧度 −π 到 π ⟶ r θ|Pol atan2 hypot','math_frompolar|从极坐标换回|r [长度=5] θ [角=1] 弧度 ⟶ x y|Rec','op_polar|极坐标的 x / y|r [长度=5] θ [角=1]|Rec']);
 group('插值与阶跃','插值读起点、终点和比例。阶跃读边界与采样位置，不能只按槽的顺序搬值。',['op_fn3:lerp|lerp|从 [起点=2] 到 [终点=8] 比例 [比例=0.5]','op_fn2:step|step|边界 [边界=0] 位置 [位置=0.5]','op_fn3:smoothstep|smoothstep|从 [左界=0] 到 [右界=1] 位置 [位置=0.5]']);
 group('来回','从 0 走到长度，再走回来，一直重复，小数照算。',['op_fn2:pingpong|pingpong|[数=7] 长度 [长度=3]|来回 往返']);
 group('换个范围','按比例从一个范围搬到另一个范围。下拉选出了范围以后截不截断。',['op_remap|remap / 截断|[数=5] 从 [起=0] 到 [止=10] 换到 [新起=0] 到 [新止=100]|remap map range fit 映射']);
@@ -81,7 +81,7 @@ group('取实部虚部','每个数各取各的，数表也收。辐角的单位�
 group('换形状','数的个数不变。逐行排是最后一条轴走得最快，同 NumPy。逐列排是第一条轴走得最快，同 Julia。个数对不上会说各有多少。',['op_reshape|换形状|[数表=M] 逐行排 尺寸 [行=1] × [列=4]|reshape']);
 group('对角阵','矢量放在对角线上，别处是 0。',['op_diagonal|对角阵|[矢量=v]|diagm Diagonal']);
 group('特征值和奇异值','次序在积木上选。NumPy、SciPy 的 eigvals 不保证次序，默认的从小到大同它们的 eigvalsh，也同 Julia。先比实部再比虚部。实矩阵的特征值全是实数就给实数。向量一列一个，次序跟着自己积木上选的走，和特征值选一样的才对得上。前两块是一步算完，几样结果从下沿拖出来，次序只选一次，彼此对得上。A = U · 对角阵(奇异值) · V†，分解给的是 V†，单独那块给的是 V。',['linear_svd|奇异值分解|[矩阵=M] 从大到小 ⟶ U 奇异值 V†|svd SVD','linear_eigen|特征分解|[矩阵=M] 实部从小到大 长度 1，最大的数取正 ⟶ 特征值 特征向量|eig eigen 本征分解','op_eigenvalues|特征值|[矩阵=M] 实部从小到大|eigvals 本征值','op_eigenvectors|特征向量|[矩阵=M] 实部从小到大 长度 1，最大的数取正|eigvecs 本征矢量','op_singularvalues|奇异值|[矩阵=M] 从大到小|svdvals SVD','op_leftsingular|左奇异向量 U|[矩阵=M] 从大到小|SVD','op_rightsingular|右奇异向量 V|[矩阵=M] 从大到小|SVD']);
-group('一个矩阵或矢量','超过两条轴时看最后两条，前面的各算各的。范数和归一化看整张，矩阵的范数是 Frobenius 范数。矩阵指数是 1 + A + AA/2 + …，不是逐项的 exp。',['op_transpose|转置|[矩阵=M]|transpose','op_adjoint|共轭转置|[矩阵=M]|adjoint dagger 厄米共轭','op_inverse|逆|[矩阵=M]|inv 逆矩阵','op_det|行列式|[矩阵=M]|det','op_trace|迹|[矩阵=M]|trace','op_norm|范数|[矢量=v]|norm 长度 模长','op_normalize|归一化|[矢量=v]|normalize 单位矢量','op_expm|矩阵指数|[矩阵=M]|expm']);
+group('一个矩阵或矢量','超过两条轴时看最后两条，前面的各算各的。范数和归一化看整张，矩阵的范数是 Frobenius 范数。矩阵指数是 1 + A + AA/2 + …，不是逐项的 exp。',['op_transpose|转置|[矩阵=M]|transpose','op_adjoint|共轭转置|[矩阵=M]|adjoint dagger 厄米共轭','op_inverse|逆|[矩阵=M]|inv 逆矩阵','op_det|行列式|[矩阵=M]|det','op_trace|迹|[矩阵=M]|trace','linear_unit|单位矢量和长度|[矢量=v] ⟶ 单位矢量 长度|normalize 归一化 norm','op_norm|范数|[矢量=v]|norm 长度 模长','op_normalize|归一化|[矢量=v]|normalize 单位矢量','op_expm|矩阵指数|[矩阵=M]|expm']);
 group('线性方程组','求 A x = b 的 x。b 是矢量或矩阵，矩阵时一列一组。行列式是 0 时没有结果。',['op_linearsolve|解方程 A x = b|[A=M] [b=v]|solve linsolve 线性方程组']);
 group('特殊函数','Bessel J 的阶只收整数。实球谐照图形学的约定，角度是弧度，复数版等复数。',['op_fn1:gamma|Γ|[数=5]|gamma','op_fn1:erf|erf|[数=0.5]','op_fn1:erfc|erfc|[数=0.5]','op_fn2:beta|Β|[数=2] [第二=3]|beta','op_realharmonic|实球谐|l [l=2] m [m=0] θ [θ=0] φ [φ=0]|spherical harmonic SH 图形学','op_fn2:besselj|Bessel J|阶 [阶=0] x [x=1]|贝塞尔']);
 group('节奏','整个作品共用一个节奏，开始时照作品设置里的每分钟几拍。只有导演有这块。',['control_settempo|节奏设为|[拍数=120] 拍 / 分|tempo BPM']);
@@ -149,7 +149,7 @@ group('说话的样子','归角色，三种说和想都跟着走。四块在一�
 group('图形特效','只改看上去的样子，位置和碰撞不变。颜色的算法和 WeebPaint 一样。',['looks_changelook|特效增加|[特效=虚像] [数=10]|虚像 亮度 色相 饱和度 拉伸 像素化 马赛克 旋涡 鱼眼 透明','looks_setlook|特效设为|[特效=虚像] [数=50]|虚像 亮度 色相 饱和度 拉伸 像素化 马赛克 旋涡 鱼眼 透明']);
 group('清除图形特效','四样都回到 0。',['looks_clearlooks|清除图形特效']);
 group('强调','不等它做完。场景自己用，就是整个画面。',['looks_emphasize|强调|[样子=闪白] [时长=0.4] 秒|闪白 抖动 震屏 转场']);
-group('到角色的距离','中心到中心，量到本体。也能换成到一个坐标。',['motion_distance|到某个角色的距离|[角色=星星]|distance','motion_distancexy|到 x y 的距离|x [x=0] y [y=0]|distance']);
+group('到角色的距离','中心到中心，量到本体。也能换成到一个坐标。方向是面向它时自己的方向，已经在那里就是现在的方向。带口的走到它算一次，四样从下沿拖出来。要写在一行里的用另一块，选读哪一样。',['sensing_offset|到某个角色的距离和方向|[角色=星星] ⟶ 距离 方向 x差 y差|distance bearing','sensing_offsetxy|到 x y 的距离和方向|x [x=0] y [y=0] ⟶ 距离 方向 x差 y差|distance bearing','motion_distance|到某个角色的距离|[角色=星星] [读=距离]|distance','motion_distancexy|到 x y 的距离|x [x=0] y [y=0] [读=距离]|distance']);
 group('手柄震动','不等它震完。最多 5 秒。',['sound_rumble|手柄震动|[强弱=100] % [时长=0.2] 秒|振动 rumble']);
 group('移动','沿当前方向走一段距离。',['motion_move|移动|[步数=10] 步']);
 group('转向','同一个角度换左右方向。',['motion_turnright|右转|[角度=15] 度','motion_turnleft|左转|[角度=15] 度']);
@@ -165,7 +165,7 @@ group('用数表当造型','一格一个像素，第 0 行在上。大小 100 �
 group('造型的像素','造型变成数表，每个数 0 到 1。颜色是行 × 列 × 4，黑白是行 × 列。照片先加成造型。',['looks_pixels|造型的像素|[造型=走路] [读成=颜色]|imread 读图片']);
 group('改大小','相对和绝对数值要明写。',['looks_changesize|大小增加|[数=10]','looks_setsize|大小设为|[数=10] %']);
 group('碰撞','选分类碰撞后露出双方的碰撞类别。碰撞箱在角色的造型里画。',['sensing_touchingxy|碰到坐标|x [x=0] y [y=0] ?','sensing_touching|碰到|[目标=史莱姆] ?','sensing_touchingcategory|按类别碰撞|我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?']);
-group('射线','从自己的中心出发，不碰自己，碰得到自己的克隆体。没碰到时，距离是射线的长，x、y 是射线的尽头。开着碰撞框时画出来。走到它才射，只射一次，四样结果从下沿拖出来，下面的积木都能接，再射一次才换。',['sensing_raycast|射线|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] ⟶ 命中 距离 x y|raycast 视线 一发 命中 测距']);
+group('射线','从自己的中心出发，不碰自己，碰得到自己的克隆体。没碰到时，距离是射线的长，x、y 是射线的尽头。开着碰撞框时画出来。走到它才射，只射一次，四样结果从下沿拖出来，下面的积木都能接，再射一次才换。写在一行里、放进条件里的用第二块，问一次射一次。',['sensing_raycast|射线|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] ⟶ 命中 距离 x y|raycast 视线 一发 命中 测距','sensing_ray|射线，读一样|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] [读=命中]|raycast 视线 命中 测距']);
 group('生成','目标和出生参数保留，位置规则要显式。相对偏移和绝对坐标分开存放。',['control_clone|在我这里生成|[角色=史莱姆]','control_clonerelative|相对位置生成|[角色=史莱姆] Δx [dx=10] Δy [dy=0]','control_cloneabsolute|绝对位置生成|[角色=史莱姆] x [x=0] y [y=0]']);
 group('删除此克隆体','删除正在运行的克隆体，单列。',['control_deleteclone|删除此克隆体']);
 group('上场与下场','变更场上对象。',['scene_enter|让它上场|[目标=史莱姆]','scene_leave|让它下场|[目标=史莱姆]']);
@@ -323,7 +323,7 @@ const suppliers=[
  ['嵌入式','#37751f','宿主','还没谈。',[['还没有展位',['还没谈||0||embedded']]]]
 ];
 // 从积木栏拿掉的，旧作品里还在的照样能跑。
-const retired=['停止全部脚本','停止所有声音','滑行到','移到随机位置','重复直到（换成 while 和 do until）'];
+const retired=['停止全部脚本','移到随机位置'];
 // 展位里的同类项，手册的左栏按它陈列。同一组可以在几处出现，第一处算它的家。
 const usesOf=row=>(row.split('|')[3]||'').split(',').filter(Boolean).map(q=>q.split('@')[0]);
 const sections=suppliers.map(q=>q[4].map(([name,rows])=>[name,[...new Set(rows.flatMap(usesOf))]]));

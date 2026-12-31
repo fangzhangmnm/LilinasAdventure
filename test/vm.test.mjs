@@ -192,6 +192,11 @@ test("the ray block: not itself but its clones, anyone or one, by category, and 
   assert.equal(ask({ l: -5, read: "distance" }), 0); assert.equal(told.length, 1, "a length below 0 is said");
   vm.runLoose("A", block("control_clone", {}, { TARGET: "A" })); vm.tick(); vm.sprites.find((s) => s.clone).x = -200;
   assert.equal(ask({ d: -90, who: "A" }), true); assert.equal(ask({ d: -90, who: "B" }), false);
+  // the same line as a value, in a condition that is asked again and again
+  const value = (MET, d, l) => vm.report("A", block("sensing_ray", { DIRECTION: d, LENGTH: l }, { TARGET: "any", THEIRS: "any", MET }));
+  for (const [d, l] of [[90, 1000], [90, 101], [0, 30], [-90, 500]]) for (const read of ["hit", "distance", "x", "y"]) assert.equal(value(read, d, l), ask({ d, l, read }), `${read} ${d}`);
+  const waits = make([flag(block("control_waituntil", { COND: block("sensing_ray", { DIRECTION: 90, LENGTH: 60 }, { TARGET: "any", THEIRS: "any", MET: "hit" }) }), block("motion_sety", { Y: 9 }))]);
+  waits.greenFlag(); run(waits, 5); assert.equal(waits.sprite("A").y, 0); waits.sprite("B").x = 100; run(waits, 2); assert.equal(waits.sprite("A").y, 9);
 });
 
 test("rays are kept to be seen: the last of each block, for a moment, and gone with whoever cast them", () => {
@@ -961,6 +966,11 @@ test("how far to another sprite", () => {
   vm.sprite("B").y = 200; assert.equal(far("B"), 250); assert.equal(far("A"), 0);
   vm.mouse.x = 3; vm.mouse.y = 4; assert.equal(far(MENU.mouse), 5); assert.ok(Number.isNaN(far("nobody")));
   assert.equal(vm.report("A", block("motion_distancexy", { X: 30, Y: -40 })), 50);
+  // the menu on it; the direction is the one it has when it points there
+  const reads = (type, READ, fields, inputs = {}) => vm.report("A", block(type, inputs, { ...fields, READ })), of = (READ) => reads("motion_distance", READ, { TARGET: "B" });
+  assert.deepEqual([of("distance"), of("dx"), of("dy")], [250, 150, 200]); vm.runLoose("A", block("motion_pointtowards", {}, { TARGET: "B" })); vm.tick(); assert.equal(of("direction"), vm.sprite("A").direction);
+  assert.deepEqual([[0, 5], [5, 0], [0, -5], [-5, 0]].map(([X, Y]) => reads("motion_distancexy", "direction", {}, { X, Y })), [0, 90, 180, -90]);
+  assert.equal(reads("motion_distancexy", "direction", {}, { X: 0, Y: 0 }), vm.sprite("A").direction, "there already: pointing there changes nothing"); assert.ok(Number.isNaN(reads("motion_distance", "direction", { TARGET: "nobody" })));
 });
 
 test("looks: kept within bounds, handed to clones, gone when everything stops", () => {

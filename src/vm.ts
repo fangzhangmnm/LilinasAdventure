@@ -50,11 +50,11 @@ import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
   type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Asked, TOGETHER, hasNaN, manyOf, reshaped, withHabits } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
-import { type Outs, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
+import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
@@ -123,6 +123,8 @@ export interface Speech { way: Way; portrait: string | null; ink: string; paper:
 const FIRST_SPEECH: Readonly<Speech> = { way: "bubble", portrait: null, ink: "#2b2f3a", paper: "#ffffff" };
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
 export interface Line { who: string; text: string; thought: boolean; speech: Speech }
+/** Where something is from where it stands. */
+interface Apart { distance: number; direction: number; dx: number; dy: number }
 /** A ray that was cast: from where, to where it met something or ended, and where it would have ended. */
 export interface Cast { by: VmSprite; from: Point; to: Point; end: Point; reach: number; hit: boolean }
 /** How long (s) one is still to be seen when its block casts no other. */
@@ -1160,13 +1162,15 @@ export class Vm {
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
       case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
+      case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
+      case OFFSET_XY: { const { distance, direction, dx, dy } = this.apart(s, { x: number("X"), y: number("Y") }); this.give(t, n, [distance, direction, dx, dy]); return; }
       default: { // a loose reporter, or a board: nothing to do
         const how = TOGETHER.get(n.type);
         if (!how) return;
-        const made = this.tried(s, id, { axes: true, asks: how.asks }, how.takes.map((name, i) => [T.nthSlot(i + 1), val(name)]), (x) => {
+        const made = this.tried(s, id, { axes: how.axes ?? true, asks: how.asks }, how.takes.map((name, i) => [T.nthSlot(i + 1), val(name)]), (x) => {
           const all = how.run(x, (name) => habitOf(n.type, name, n.fields));
           if (!x.some(hasNaN)) {
-            if (all.some(hasNaN)) this.warn(s, id, "result", T.warnBlockNoResult);
+            if (all.some(hasNaN)) this.warn(s, id, "result", how.lost ? T.warnLost[how.lost] : T.warnBlockNoResult);
             else { const why = how.unsure?.(x, all); if (why) this.warn(s, id, "unsure", T.warnUnsureOf[why]); }
           }
           return all;
@@ -1392,12 +1396,9 @@ export class Vm {
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
-      case "motion_distance": { // to the sprite itself, not to a clone of it, as "go to" and "point towards" have it
-        if (n.fields.TARGET === s.id && !s.clone) return 0;
-        const p = this.target(s, id, n.fields.TARGET);
-        return p ? Math.sqrt((p.x - s.x) * (p.x - s.x) + (p.y - s.y) * (p.y - s.y)) : NaN;
-      }
-      case "motion_distancexy": { const x = number("X") - s.x, y = number("Y") - s.y; return Math.sqrt(x * x + y * y); }
+      case "motion_distance": return this.apart(s, this.whereIs(s, id, n))[habitOf(n.type, READ, n.fields) as keyof Apart];
+      case "motion_distancexy": return this.apart(s, { x: number("X"), y: number("Y") })[habitOf(n.type, READ, n.fields) as keyof Apart];
+      case RAY: { const { hit, reach, to } = this.ray(s, id, n, number); return { hit, distance: reach, x: to.x, y: to.y }[habitOf(n.type, MET, n.fields) as "hit" | "distance" | "x" | "y"]; }
       case "looks_size": return s.size;
       case "la_note": return Number(n.fields.NOTE);
       case "control_tempo": return this.beat.tempo;
@@ -1660,6 +1661,14 @@ export class Vm {
   /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
   private poseFor(s: VmSprite, o: VmSprite): Pose { return s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }; }
   /** The ray that a block says. Its sockets are asked once each. */
+  /** Who is in its menu TARGET: the sprite itself, not a clone of it, as "go to" and "point towards" have it. */
+  private whereIs(s: VmSprite, id: string, n: Node): Point | null { return n.fields.TARGET === s.id && !s.clone ? s : this.target(s, id, n.fields.TARGET); }
+  /** From its middle to there. Where it is already, the direction is the one it has: pointing there changes nothing. */
+  private apart(s: VmSprite, p: Point | null): Apart {
+    if (!p) return { distance: NaN, direction: NaN, dx: NaN, dy: NaN };
+    const dx = p.x - s.x, dy = p.y - s.y;
+    return { distance: Math.sqrt(dx * dx + dy * dy), direction: dx || dy ? wrapDirection(90 - (atan2(dy, dx) * 180) / Math.PI) : s.direction, dx, dy };
+  }
   private ray(s: VmSprite, id: string, n: Node, number: (name: string) => number): Cast {
     const direction = this.takenAs(s, id, n, "DIRECTION", number("DIRECTION"), (v) => (Number.isFinite(v) ? v : 0));
     const length = this.takenAs(s, id, n, "LENGTH", number("LENGTH"), (v) => clamp(v, 0, LONGEST_RAY));

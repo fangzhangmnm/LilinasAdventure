@@ -8,8 +8,8 @@
 import { CURVES, CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH, TABLE } from "./project.ts";
-import { EIGEN, RAYCAST, SVD } from "./outputs.ts";
+import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
+import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { T } from "./strings.ts";
 import { FIELDS, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
@@ -91,8 +91,8 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     // the two hats are only here for the time being
     { key: "sensing", contents: [
-      heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
-      b(RAYCAST, { DIRECTION: n(90), LENGTH: n(100) }),
+      heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b(OFFSET), b(OFFSET_XY, { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
+      b(RAYCAST, { DIRECTION: n(90), LENGTH: n(100) }), b(RAY, { DIRECTION: n(90), LENGTH: n(100) }),
       heading(S.input),
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
       b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),
@@ -145,7 +145,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2),
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
       heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
-      fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b("op_polar", { A: n(5), B: n(1) }),
+      fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b(TO_POLAR, { A: n(3), B: n(4) }), b(FROM_POLAR, { A: n(5), B: n(1) }), b("op_polar", { A: n(5), B: n(1) }),
       heading(S.complex), b("la_number", undefined, { NUM: "i" }), b("op_real", { A: z }), b("op_imag", { A: z }), b("op_modulus", { A: z }), b("op_angle", { A: z }), b("op_conj", { A: z }), soon("complexNumber"), soon("complexHarmonic"),
     ] },
     { key: "higher", contents: [
@@ -157,7 +157,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
       heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"), b("op_diagonal"),
       heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), b("op_kron"), b("op_outer"),
-      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b("op_norm"), b("op_normalize"), b("op_expm"),
+      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b(UNIT), b("op_norm"), b("op_normalize"), b("op_expm"),
       heading(S.spectrum), b(SVD), b(EIGEN), b("op_eigenvalues"), b("op_eigenvectors"), b("op_singularvalues"), b("op_leftsingular"), b("op_rightsingular"),
       heading(S.tensors), soon("tensors"),
     ] },

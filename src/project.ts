@@ -81,6 +81,8 @@
 //   motion_goeswith: field WITH, "scene" or "screen": what x and y are a place in from now on. It stays where it is seen; the numbers change. Kept like the pose: the sprite has
 //     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
 //   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other. motion_distancexy: to the place X, Y in the scene.
+//     Both: field READ, "distance", "direction", the one it would have if it pointed there, or "dx" or "dy", how much further that is in x or y; without the field, the distance.
+//     sensing_offset and sensing_offsetxy: the same as a statement, worked out once, with outputs of these four names.
 //   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
 //     each pitch is heard by itself. sound_playnote: the same with an input NOTE, 24 to 96, semitones as MIDI counts them: at 60, middle C, the sound is heard as it was made. la_note:
 //     field NOTE, one of those as text. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
@@ -123,6 +125,9 @@
 //   sensing_raycast: a statement: a straight line from the middle of whoever asks, inputs DIRECTION (degrees, as directions are) and LENGTH; the asker is not in its own way, clones
 //     of it are. Field TARGET, the id of a sprite, it or any clone of it, or "any"; field THEIRS, the id of a collision category, or "any". What is hidden is not in the way.
 //     It is cast once, when the script comes to it, and gives four outputs: "hit", whether there is one, "distance" to the first, and "x" and "y" of where the line meets it; with none, of the end of the line.
+//     sensing_ray: the same line as a value, cast whenever it is asked for; field MET, which of the four it is.
+//   math_topolar: a statement, inputs A, x, and B, y; field RANGE as in op_angle; outputs "r" and "theta". math_frompolar: inputs A, r, and B, the angle; field ANGLE, "radians" or "degrees"; outputs "x" and "y".
+//   linear_unit: a statement, input A; outputs "unit" and "length", what op_normalize and op_norm have.
 //   linear_svd, linear_eigen: a statement, input A, whose last two axes are the matrix, worked out once. linear_svd: field SORT; outputs "u", "s" and "vh", what op_leftsingular and op_singularvalues have, and the adjoint of
 //     what op_rightsingular has: A is u times the diagonal of s times vh. linear_eigen: fields ORDER and SCALE; outputs "values" and "vectors", as op_eigenvalues and op_eigenvectors, both in that one order.
 //   A block with outputs, which are listed in outputs.ts: extraState { outs: { name: id } }, an id for each of them. An op_index with one of these ids is what came out there when the block last ran, in the same run of
@@ -162,7 +167,7 @@ import { destinations, hashes, purposes } from "./information.ts";
 import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
-import { RAYCAST, SEVERAL, SVD, outsOf, wrongOuts } from "./outputs.ts";
+import { FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { checkProcedures } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
@@ -237,10 +242,14 @@ export const hasSizes = (type: string): boolean => Object.hasOwn(HOLDS_BESIDES, 
 export const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
 export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) || b.type === FOR ? (b.extraState as { axes: string[] }).axes : []);
 /** One place of a table, by what its indices are worked out to be. */
+/** One line cast like RAYCAST, and one of the things it gives, for where a value is asked for: a condition, a sum. And the menus that say which one, on the distances and on this. */
+export const RAY = "sensing_ray", READ = "READ", MET = "MET";
 /** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
 export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   op_dot: { LEFT: ["conjugate", "plain"] }, op_outer: { RIGHT: ["plain", "conjugate"] }, op_angle: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, op_reshape: { FILL: ["rows", "columns"] },
   op_eigenvalues: { ORDER: ["ascending", "descending", "magnitude"] }, op_eigenvectors: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
+  motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] },
+  [TO_POLAR]: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, [FROM_POLAR]: { ANGLE: ["radians", "degrees"] },
   linear_eigen: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
   ...Object.fromEntries(["op_singularvalues", "op_leftsingular", "op_rightsingular", SVD].map((type) => [type, { SORT: ["descending", "ascending"] }])),
 };
@@ -449,9 +458,9 @@ export const takesCell = (type: string): boolean => destinations.includes(type) 
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, RAY, "sensing_mousex", "sensing_mousey"]);
 
-const RAYS: ReadonlySet<string> = new Set([RAYCAST]);
+const RAYS: ReadonlySet<string> = new Set([RAYCAST, RAY]);
 
 export class ProjectError extends Error {}
 

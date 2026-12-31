@@ -15,10 +15,10 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, HABITS, IF, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, HABITS, IF, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerOutputBlocks } from "./output-blocks.ts";
-import { EIGEN, RAYCAST, SVD } from "./outputs.ts";
+import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
@@ -328,8 +328,11 @@ const DEFS: Json[] = [
   def("sensing_touchingxy", "sensing", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
   // several outputs, in a row of their own: output-blocks.ts
   def(RAYCAST, "sensing", "do", T.blocks.sensing_raycast, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS")], { mutator: "la_outputs" }),
-  def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE)]),
-  def("motion_distancexy", "sensing", "number", T.blocks.motion_distancexy, [value("X"), value("Y")]),
+  def(RAY, "sensing", "number", T.blocks.sensing_ray, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS"), ...habits(RAY)]),
+  def(OFFSET, "sensing", "do", T.blocks.sensing_offset, [target(MOUSE)], { mutator: "la_outputs" }),
+  def(OFFSET_XY, "sensing", "do", T.blocks.sensing_offsetxy, [value("X"), value("Y")], { mutator: "la_outputs" }),
+  def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE), ...habits("motion_distance")]),
+  def("motion_distancexy", "sensing", "number", T.blocks.motion_distancexy, [value("X"), value("Y"), ...habits("motion_distancexy")]),
   def("sensing_key", "sensing", "boolean", T.blocks.sensing_key, [choice("KEY", KEYS)]),
   def("sensing_mousedown", "sensing", "boolean", T.blocks.sensing_mousedown),
   def("sensing_mousex", "sensing", "number", T.blocks.sensing_mousex),
@@ -355,6 +358,8 @@ const DEFS: Json[] = [
   def(TABLE, "linear", "number", "", [], { mutator: "la_table" }),
   // the rest of their sockets, one for each axis: made-tables.ts
   def(FILLED, "linear", "number", T.blocks.op_filled, [value("VALUE")], { mutator: "la_axes" }),
+  ...([TO_POLAR, FROM_POLAR] as const).map((type) => def(type, "functions", "do", T.blocks[type], [value("A"), value("B"), ...habits(type)], { mutator: "la_outputs" })),
+  def(UNIT, "linear", "do", T.blocks.linear_unit, [value("A")], { mutator: "la_outputs" }),
   ...([SVD, EIGEN] as const).map((type) => def(type, "linear", "do", T.blocks[type], [value("A"), ...habits(type)], { mutator: "la_outputs" })),
   def(RESHAPE, "linear", "number", T.blocks.op_reshape, [value("A"), ...habits(RESHAPE)], { mutator: "la_axes" }),
   def(TABULATE, "linear", "number", T.blocks.op_tabulate, [value("EACH")], { mutator: "la_axes" }),
@@ -480,7 +485,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   [FORMULA]: "all",
   motion_goto: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 

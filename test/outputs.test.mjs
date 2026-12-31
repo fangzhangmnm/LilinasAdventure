@@ -116,6 +116,20 @@ test("the decompositions, by the kernels there are: what comes out of one goes t
   assert.deepEqual(flat(made("linear_svd", ["u", "s", "vh"], {}, A)[1]).map(Math.round), [3, 1], "where the file says nothing, from the largest");
 });
 
+test("what a function gives one at a time, a block with outputs gives at once, and to the last bit the same", () => {
+  const made = (type, names, inputs, fields = {}) => { const vm = make([flag(block(type, inputs, fields, { outs: Object.fromEntries(names.map((q) => [q, `o.${q}`])) }), ...names.map((q, i) => set("pqrs"[i], out(`o.${q}`))))]); vm.greenFlag(); vm.tick(); return [names.map((_, i) => of(vm, "pqrs"[i])), vm]; };
+  const asked = (type, inputs, fields = {}) => make([]).report("A", block(type, inputs, fields)), four = ["distance", "direction", "dx", "dy"];
+  assert.deepEqual(made("sensing_offset", four, {}, { TARGET: "B" })[0], four.map((READ) => asked("motion_distance", {}, { TARGET: "B", READ })));
+  assert.deepEqual(made("sensing_offsetxy", four, { X: -7, Y: 3 })[0], four.map((READ) => asked("motion_distancexy", { X: -7, Y: 3 }, { READ })));
+  const [gone, lost] = made("sensing_offset", four, {}, { TARGET: "nobody" }); assert.ok(gone.every(Number.isNaN)); assert.equal(lost.heard.length, 1);
+  assert.deepEqual(made("math_topolar", ["r", "theta"], { A: -3, B: -4 })[0], [asked("op_fn2", { A: -3, B: -4 }, { FN: "hypot" }), asked("op_fn2", { A: -4, B: -3 }, { FN: "atan2" })]);
+  assert.deepEqual(["radians0", "degrees", "degrees0"].map((RANGE) => made("math_topolar", ["r", "theta"], { A: 0, B: -4 }, { RANGE })[0][1]), [1.5 * Math.PI, -90, 270]);
+  assert.deepEqual(made("math_frompolar", ["x", "y"], { A: 5, B: 1 })[0], ["x", "y"].map((FN) => asked("op_polar", { A: 5, B: 1 }, { FN }))); assert.deepEqual(made("math_frompolar", ["x", "y"], { A: 5, B: 90 }, { ANGLE: "degrees" })[0], [0, 5]);
+  const v = () => block("op_table", { C0: 3, C1: 4 }, {}, { shape: [2] }), [[unit, length]] = made("linear_unit", ["unit", "length"], { A: v() }); assert.equal(length, 5); assert.deepEqual(flat(unit), flat(asked("op_normalize", { A: v() }))); assert.equal(length, asked("op_norm", { A: v() }));
+  const [zero, says] = made("linear_unit", ["unit", "length"], { A: block("op_table", {}, {}, { shape: [2] }) }); assert.equal(zero[1], 0); assert.ok(flat(zero[0]).every(Number.isNaN)); assert.equal(says.heard.length, 1); assert.match(says.heard[0], /没有方向/);
+  assert.match(made("math_topolar", ["r", "theta"], { A: v(), B: 1 })[1].heard[0], /./);
+});
+
 test("the file: every output has an id of its own; the piece in a custom block that is made of the rest is a parameter", async () => {
   const known = null, source = await readFile(new URL("../experiments/outputs/two-rays.json", import.meta.url), "utf8"), p = parseProject(source, known), blocks = () => p.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]);
   assert.deepEqual(parseProject(writeProject(p), known).sprites, p.sprites);

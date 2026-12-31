@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" width="1980" height="1514" viewBox="0 0 1980 1514" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" width="1980" height="1476" viewBox="0 0 1980 1476" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
 <title id="title">游戏行为检查表</title>
 <!-- GPT-6（小版本、变体未知）· Codex · 2026-12-31（美东） -->
-<rect width="1980" height="1514" fill="#f8faf9"/>
+<rect width="1980" height="1476" fill="#f8faf9"/>
 <text x="28" y="54" data-width="1100" font-size="34" fill="#172e44" font-weight="800">游戏行为检查表</text>
 <text x="1569" y="52" data-width="315" font-size="21" fill="#38546b" font-weight="650">莉莉娜    /    游戏行为现状</text>
 <text x="1890" y="54" data-width="65" font-size="31" fill="#205795" font-weight="800">09</text>
@@ -141,120 +141,110 @@
 <text x="1772" y="676" data-width="168" font-size="18" fill="#006b62" font-weight="650">符合</text>
 <rect x="1760" y="650" width="1" height="38" fill="#cfdae3"/>
 <rect x="28" y="688" width="1924" height="38" fill="white"/>
-<text x="40" y="714" data-width="221" font-size="18" fill="#172e44" font-weight="650">滑行位置</text>
-<text x="285" y="714" data-width="723" font-size="18" fill="#172e44" font-weight="500">4 帧/秒，从 x=0 滑到 8，耗时 1 秒</text>
+<text x="40" y="714" data-width="221" font-size="18" fill="#172e44" font-weight="650">等待结束</text>
+<text x="285" y="714" data-width="723" font-size="18" fill="#172e44" font-weight="500">4 帧/秒，等 0.5 秒再隐藏，看前三帧可见性</text>
 <rect x="273" y="688" width="1" height="38" fill="#cfdae3"/>
-<text x="1032" y="714" data-width="346" font-size="18" fill="#172e44" font-weight="500">0  /  2  /  4  /  6  /  8</text>
+<text x="1032" y="714" data-width="346" font-size="18" fill="#172e44" font-weight="500">是  /  是  /  否</text>
 <rect x="1020" y="688" width="1" height="38" fill="#cfdae3"/>
-<text x="1402" y="714" data-width="346" font-size="18" fill="#172e44" font-weight="500">0  /  2  /  4  /  6  /  8</text>
+<text x="1402" y="714" data-width="346" font-size="18" fill="#172e44" font-weight="500">是  /  是  /  否</text>
 <rect x="1390" y="688" width="1" height="38" fill="#cfdae3"/>
 <text x="1772" y="714" data-width="168" font-size="18" fill="#006b62" font-weight="650">符合</text>
 <rect x="1760" y="688" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="726" width="1924" height="38" fill="#edf2f6"/>
-<text x="40" y="752" data-width="221" font-size="18" fill="#172e44" font-weight="650">等待结束</text>
-<text x="285" y="752" data-width="723" font-size="18" fill="#172e44" font-weight="500">滑行后等 0.5 秒再隐藏，取第 4、5、6 帧可见性</text>
-<rect x="273" y="726" width="1" height="38" fill="#cfdae3"/>
-<text x="1032" y="752" data-width="346" font-size="18" fill="#172e44" font-weight="500">是  /  是  /  否</text>
-<rect x="1020" y="726" width="1" height="38" fill="#cfdae3"/>
-<text x="1402" y="752" data-width="346" font-size="18" fill="#172e44" font-weight="500">是  /  是  /  否</text>
-<rect x="1390" y="726" width="1" height="38" fill="#cfdae3"/>
-<text x="1772" y="752" data-width="168" font-size="18" fill="#006b62" font-weight="650">符合</text>
-<rect x="1760" y="726" width="1" height="38" fill="#cfdae3"/>
-<text x="28" y="790" data-width="1924" font-size="18" fill="#38546b" font-weight="500">同位像素重叠    10% 时两块实心像素的重叠面积合计 0.02。相交框 0.2 × 0.2，按现有步距只取中心，中心落在透明像素。该例单列观察。</text>
-<rect x="28" y="800" width="1924" height="40" fill="#172e44"/>
-<text x="42" y="828" data-width="1896" font-size="20" fill="white" font-weight="700">02    游戏判定与时序    /    实现登记</text>
-<rect x="28" y="840" width="1924" height="38" fill="#dbe7ef"/>
-<text x="40" y="866" data-width="261" font-size="18" fill="#205795" font-weight="650">项目</text>
-<text x="325" y="866" data-width="1163" font-size="18" fill="#205795" font-weight="650">方法与阈值</text>
+<text x="28" y="752" data-width="1924" font-size="18" fill="#38546b" font-weight="500">同位像素重叠    10% 时两块实心像素的重叠面积合计 0.02。相交框 0.2 × 0.2，按现有步距只取中心，中心落在透明像素。该例单列观察。</text>
+<rect x="28" y="762" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="790" data-width="1896" font-size="20" fill="white" font-weight="700">02    游戏判定与时序    /    实现登记</text>
+<rect x="28" y="802" width="1924" height="38" fill="#dbe7ef"/>
+<text x="40" y="828" data-width="261" font-size="18" fill="#205795" font-weight="650">项目</text>
+<text x="325" y="828" data-width="1163" font-size="18" fill="#205795" font-weight="650">方法与阈值</text>
+<rect x="313" y="802" width="1" height="38" fill="#cfdae3"/>
+<text x="1512" y="828" data-width="428" font-size="18" fill="#205795" font-weight="650">本仓入口或参考来源</text>
+<rect x="1500" y="802" width="1" height="38" fill="#cfdae3"/>
+<rect x="28" y="840" width="1924" height="38" fill="white"/>
+<text x="40" y="866" data-width="261" font-size="18" fill="#172e44" font-weight="650">宿主时钟</text>
+<text x="325" y="866" data-width="1163" font-size="18" fill="#172e44" font-weight="500">单次计入 0…100 ms，提前量 2 ms。模型用的帧间隔与随机数列入 08b。</text>
 <rect x="313" y="840" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="866" data-width="428" font-size="18" fill="#205795" font-weight="650">本仓入口或参考来源</text>
+<text x="1512" y="866" data-width="428" font-size="18" fill="#172e44" font-weight="500">game-host.ts · frame</text>
 <rect x="1500" y="840" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="878" width="1924" height="38" fill="white"/>
-<text x="40" y="904" data-width="261" font-size="18" fill="#172e44" font-weight="650">宿主时钟</text>
-<text x="325" y="904" data-width="1163" font-size="18" fill="#172e44" font-weight="500">单次计入 0…100 ms，提前量 2 ms。模型用的帧间隔与随机数列入 08b。</text>
+<rect x="28" y="878" width="1924" height="38" fill="#edf2f6"/>
+<text x="40" y="904" data-width="261" font-size="18" fill="#172e44" font-weight="650">等待</text>
+<text x="325" y="904" data-width="1163" font-size="18" fill="#172e44" font-weight="500">等待按秒数乘帧率取最近整数，大于 0 时至少一帧。</text>
 <rect x="313" y="878" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="904" data-width="428" font-size="18" fill="#172e44" font-weight="500">game-host.ts · frame</text>
+<text x="1512" y="904" data-width="428" font-size="18" fill="#172e44" font-weight="500">vm.ts · control_wait</text>
 <rect x="1500" y="878" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="916" width="1924" height="38" fill="#edf2f6"/>
-<text x="40" y="942" data-width="261" font-size="18" fill="#172e44" font-weight="650">等待、滑行与反弹</text>
-<text x="325" y="942" data-width="1163" font-size="18" fill="#172e44" font-weight="500">等待和滑行按秒数乘帧率取最近整数，至少一帧。滑行线性插值，反弹法向分量绝对值下限 0.2。</text>
+<rect x="28" y="916" width="1924" height="38" fill="white"/>
+<text x="40" y="942" data-width="261" font-size="18" fill="#172e44" font-weight="650">图像到碰撞掩码</text>
+<text x="325" y="942" data-width="1163" font-size="18" fill="#172e44" font-weight="500">等比缩至舞台内，α ≥128 算实。长边 ≤64 时每像素 3 单位，否则 120/长边取三位小数。</text>
 <rect x="313" y="916" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="942" data-width="428" font-size="18" fill="#172e44" font-weight="500">vm.ts · motion_glide / bounce</text>
+<text x="1512" y="942" data-width="428" font-size="18" fill="#172e44" font-weight="500">pictures.ts · 1397634</text>
 <rect x="1500" y="916" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="954" width="1924" height="38" fill="white"/>
-<text x="40" y="980" data-width="261" font-size="18" fill="#172e44" font-weight="650">图像到碰撞掩码</text>
-<text x="325" y="980" data-width="1163" font-size="18" fill="#172e44" font-weight="500">等比缩至舞台内，α ≥128 算实。长边 ≤64 时每像素 3 单位，否则 120/长边取三位小数。</text>
+<rect x="28" y="954" width="1924" height="38" fill="#edf2f6"/>
+<text x="40" y="980" data-width="261" font-size="18" fill="#172e44" font-weight="650">姿态、点选与边界</text>
+<text x="325" y="980" data-width="1163" font-size="18" fill="#172e44" font-weight="500">反投影像素向下取整，凸形看叉积符号。触边取掩码包围框四角变换后的轴对齐外框。</text>
 <rect x="313" y="954" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="980" data-width="428" font-size="18" fill="#172e44" font-weight="500">pictures.ts · 1397634</text>
+<text x="1512" y="980" data-width="428" font-size="18" fill="#172e44" font-weight="500">geometry.ts · fd71601</text>
 <rect x="1500" y="954" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="992" width="1924" height="38" fill="#edf2f6"/>
-<text x="40" y="1018" data-width="261" font-size="18" fill="#172e44" font-weight="650">姿态、点选与边界</text>
-<text x="325" y="1018" data-width="1163" font-size="18" fill="#172e44" font-weight="500">反投影像素向下取整，凸形看叉积符号。触边取掩码包围框四角变换后的轴对齐外框。</text>
+<rect x="28" y="992" width="1924" height="38" fill="white"/>
+<text x="40" y="1018" data-width="261" font-size="18" fill="#172e44" font-weight="650">形状与像素重叠</text>
+<text x="325" y="1018" data-width="1163" font-size="18" fill="#172e44" font-weight="500">凸形分离轴容差 1e−9·(|nₓ|+|nᵧ|)。像素取网格中心，步距目标 clamp(小像素边长/2, 0.5, 2)。</text>
 <rect x="313" y="992" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1018" data-width="428" font-size="18" fill="#172e44" font-weight="500">geometry.ts · fd71601</text>
+<text x="1512" y="1018" data-width="428" font-size="18" fill="#172e44" font-weight="500">geometry.ts · overlaps</text>
 <rect x="1500" y="992" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1030" width="1924" height="38" fill="white"/>
-<text x="40" y="1056" data-width="261" font-size="18" fill="#172e44" font-weight="650">形状与像素重叠</text>
-<text x="325" y="1056" data-width="1163" font-size="18" fill="#172e44" font-weight="500">凸形分离轴容差 1e−9·(|nₓ|+|nᵧ|)。像素取网格中心，步距目标 clamp(小像素边长/2, 0.5, 2)。</text>
+<rect x="28" y="1030" width="1924" height="38" fill="#edf2f6"/>
+<text x="40" y="1056" data-width="261" font-size="18" fill="#172e44" font-weight="650">射线</text>
+<text x="325" y="1056" data-width="1163" font-size="18" fill="#172e44" font-weight="500">凸形半平面裁剪，像素按网格穿越。SLACK=1e−9，近乎平行时按速度缩放。脚本射线最长 1e6。</text>
 <rect x="313" y="1030" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1056" data-width="428" font-size="18" fill="#172e44" font-weight="500">geometry.ts · overlaps</text>
+<text x="1512" y="1056" data-width="428" font-size="18" fill="#172e44" font-weight="500">geometry.ts · fd71601</text>
 <rect x="1500" y="1030" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1068" width="1924" height="38" fill="#edf2f6"/>
-<text x="40" y="1094" data-width="261" font-size="18" fill="#172e44" font-weight="650">射线</text>
-<text x="325" y="1094" data-width="1163" font-size="18" fill="#172e44" font-weight="500">凸形半平面裁剪，像素按网格穿越。SLACK=1e−9，近乎平行时按速度缩放。脚本射线最长 1e6。</text>
-<rect x="313" y="1068" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1094" data-width="428" font-size="18" fill="#172e44" font-weight="500">geometry.ts · fd71601</text>
-<rect x="1500" y="1068" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1106" width="1924" height="40" fill="#172e44"/>
-<text x="42" y="1134" data-width="1896" font-size="20" fill="white" font-weight="700">附录    显示、音频与导出    /    仅备查</text>
-<rect x="28" y="1146" width="1924" height="38" fill="#dbe7ef"/>
-<text x="40" y="1172" data-width="261" font-size="18" fill="#205795" font-weight="650">项目</text>
-<text x="325" y="1172" data-width="1163" font-size="18" fill="#205795" font-weight="650">方法与阈值</text>
+<rect x="28" y="1068" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="1096" data-width="1896" font-size="20" fill="white" font-weight="700">附录    显示、音频与导出    /    仅备查</text>
+<rect x="28" y="1108" width="1924" height="38" fill="#dbe7ef"/>
+<text x="40" y="1134" data-width="261" font-size="18" fill="#205795" font-weight="650">项目</text>
+<text x="325" y="1134" data-width="1163" font-size="18" fill="#205795" font-weight="650">方法与阈值</text>
+<rect x="313" y="1108" width="1" height="38" fill="#cfdae3"/>
+<text x="1512" y="1134" data-width="428" font-size="18" fill="#205795" font-weight="650">本仓入口或参考来源</text>
+<rect x="1500" y="1108" width="1" height="38" fill="#cfdae3"/>
+<rect x="28" y="1146" width="1924" height="38" fill="white"/>
+<text x="40" y="1172" data-width="261" font-size="18" fill="#172e44" font-weight="650">示波器绘图</text>
+<text x="325" y="1172" data-width="1163" font-size="18" fill="#172e44" font-weight="500">1、2、5 乘十的幂取刻度，边界修正 1e−9。同列可只留极值和末值，坐标舍入到 0.1。</text>
 <rect x="313" y="1146" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1172" data-width="428" font-size="18" fill="#205795" font-weight="650">本仓入口或参考来源</text>
+<text x="1512" y="1172" data-width="428" font-size="18" fill="#172e44" font-weight="500">scope.ts · marks / rangeOf / outline</text>
 <rect x="1500" y="1146" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1184" width="1924" height="38" fill="white"/>
-<text x="40" y="1210" data-width="261" font-size="18" fill="#172e44" font-weight="650">示波器绘图</text>
-<text x="325" y="1210" data-width="1163" font-size="18" fill="#172e44" font-weight="500">1、2、5 乘十的幂取刻度，边界修正 1e−9。同列可只留极值和末值，坐标舍入到 0.1。</text>
+<rect x="28" y="1184" width="1924" height="38" fill="#edf2f6"/>
+<text x="40" y="1210" data-width="261" font-size="18" fill="#172e44" font-weight="650">手册曲线</text>
+<text x="325" y="1210" data-width="1163" font-size="18" fill="#172e44" font-weight="500">区间等距取 601 点绘图。曲线函数、有效数字和矩阵读数见 08b。</text>
 <rect x="313" y="1184" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1210" data-width="428" font-size="18" fill="#172e44" font-weight="500">scope.ts · marks / rangeOf / outline</text>
+<text x="1512" y="1210" data-width="428" font-size="18" fill="#172e44" font-weight="500">neurons.js · 563f520</text>
 <rect x="1500" y="1184" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1222" width="1924" height="38" fill="#edf2f6"/>
-<text x="40" y="1248" data-width="261" font-size="18" fill="#172e44" font-weight="650">手册曲线</text>
-<text x="325" y="1248" data-width="1163" font-size="18" fill="#172e44" font-weight="500">区间等距取 601 点绘图。曲线函数、有效数字和矩阵读数见 08b。</text>
+<rect x="28" y="1222" width="1924" height="38" fill="white"/>
+<text x="40" y="1248" data-width="261" font-size="18" fill="#172e44" font-weight="650">色相和亮度</text>
+<text x="325" y="1248" data-width="1163" font-size="18" fill="#172e44" font-weight="500">色相取整度，饱和度以 0.2126R+0.7152G+0.0722B 为轴，色相矩阵另用三位系数。写回 8 位钳位。</text>
 <rect x="313" y="1222" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1248" data-width="428" font-size="18" fill="#172e44" font-weight="500">neurons.js · 563f520</text>
+<text x="1512" y="1248" data-width="428" font-size="18" fill="#172e44" font-weight="500">looks.ts · 注明 WeebPaint HSB</text>
 <rect x="1500" y="1222" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1260" width="1924" height="38" fill="white"/>
-<text x="40" y="1286" data-width="261" font-size="18" fill="#172e44" font-weight="650">色相和亮度</text>
-<text x="325" y="1286" data-width="1163" font-size="18" fill="#172e44" font-weight="500">色相取整度，饱和度以 0.2126R+0.7152G+0.0722B 为轴，色相矩阵另用三位系数。写回 8 位钳位。</text>
+<rect x="28" y="1260" width="1924" height="38" fill="#edf2f6"/>
+<text x="40" y="1286" data-width="261" font-size="18" fill="#172e44" font-weight="650">变形与动画</text>
+<text x="325" y="1286" data-width="1163" font-size="18" fill="#172e44" font-weight="500">旋涡和鱼眼反查后向下取整。像素化和拼贴按 α 加权。拉伸用 2 的幂，动作按帧采样。</text>
 <rect x="313" y="1260" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1286" data-width="428" font-size="18" fill="#172e44" font-weight="500">looks.ts · 注明 WeebPaint HSB</text>
+<text x="1512" y="1286" data-width="428" font-size="18" fill="#172e44" font-weight="500">looks.ts · fc8390f</text>
 <rect x="1500" y="1260" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1298" width="1924" height="38" fill="#edf2f6"/>
-<text x="40" y="1324" data-width="261" font-size="18" fill="#172e44" font-weight="650">变形与动画</text>
-<text x="325" y="1324" data-width="1163" font-size="18" fill="#172e44" font-weight="500">旋涡和鱼眼反查后向下取整。像素化和拼贴按 α 加权。拉伸用 2 的幂，动作按帧采样。</text>
+<rect x="28" y="1298" width="1924" height="38" fill="white"/>
+<text x="40" y="1324" data-width="261" font-size="18" fill="#172e44" font-weight="650">音频采样与平滑</text>
+<text x="325" y="1324" data-width="1163" font-size="18" fill="#172e44" font-weight="500">48 kHz 解码，速率 2^(pitch/120)。音量声像时间常数 6.25 ms，停播 5 ms，25 ms 切断。</text>
 <rect x="313" y="1298" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1324" data-width="428" font-size="18" fill="#172e44" font-weight="500">looks.ts · fc8390f</text>
+<text x="1512" y="1324" data-width="428" font-size="18" fill="#172e44" font-weight="500">audio.ts · Web Audio</text>
 <rect x="1500" y="1298" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1336" width="1924" height="38" fill="white"/>
-<text x="40" y="1362" data-width="261" font-size="18" fill="#172e44" font-weight="650">音频采样与平滑</text>
-<text x="325" y="1362" data-width="1163" font-size="18" fill="#172e44" font-weight="500">48 kHz 解码，速率 2^(pitch/120)。音量声像时间常数 6.25 ms，停播 5 ms，25 ms 切断。</text>
+<rect x="28" y="1336" width="1924" height="38" fill="#edf2f6"/>
+<text x="40" y="1362" data-width="261" font-size="18" fill="#172e44" font-weight="650">录像和 GIF</text>
+<text x="325" y="1362" data-width="1163" font-size="18" fill="#172e44" font-weight="500">录像短边 720、长边 1280 取小倍率，尺寸取偶。GIF 长边 480，最多 16 帧估色板，时标 10 ms。</text>
 <rect x="313" y="1336" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1362" data-width="428" font-size="18" fill="#172e44" font-weight="500">audio.ts · Web Audio</text>
+<text x="1512" y="1362" data-width="428" font-size="18" fill="#172e44" font-weight="500">record.ts / gif.ts · gifenc</text>
 <rect x="1500" y="1336" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1374" width="1924" height="38" fill="#edf2f6"/>
-<text x="40" y="1400" data-width="261" font-size="18" fill="#172e44" font-weight="650">录像和 GIF</text>
-<text x="325" y="1400" data-width="1163" font-size="18" fill="#172e44" font-weight="500">录像短边 720、长边 1280 取小倍率，尺寸取偶。GIF 长边 480，最多 16 帧估色板，时标 10 ms。</text>
+<rect x="28" y="1374" width="1924" height="38" fill="white"/>
+<text x="40" y="1400" data-width="261" font-size="18" fill="#172e44" font-weight="650">GIF 颜色量化</text>
+<text x="325" y="1400" data-width="1163" font-size="18" fill="#172e44" font-weight="500">默认 63 色，RGB565 分桶，PNN 合并，保留一项作未变像素。</text>
 <rect x="313" y="1374" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1400" data-width="428" font-size="18" fill="#172e44" font-weight="500">record.ts / gif.ts · gifenc</text>
+<text x="1512" y="1400" data-width="428" font-size="18" fill="#172e44" font-weight="500">vendor/gifenc · pnnquant2.js</text>
 <rect x="1500" y="1374" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1412" width="1924" height="38" fill="white"/>
-<text x="40" y="1438" data-width="261" font-size="18" fill="#172e44" font-weight="650">GIF 颜色量化</text>
-<text x="325" y="1438" data-width="1163" font-size="18" fill="#172e44" font-weight="500">默认 63 色，RGB565 分桶，PNN 合并，保留一项作未变像素。</text>
-<rect x="313" y="1412" width="1" height="38" fill="#cfdae3"/>
-<text x="1512" y="1438" data-width="428" font-size="18" fill="#172e44" font-weight="500">vendor/gifenc · pnnquant2.js</text>
-<rect x="1500" y="1412" width="1" height="38" fill="#cfdae3"/>
-<rect x="28" y="1460" width="1924" height="2" fill="#172e44"/>
-<text x="28" y="1492" data-width="1924" font-size="18" fill="#38546b" font-weight="500">实测    ai-docs/golden/09-game.mjs          回归    test/game-accuracy.test.mjs          科学计算、模型采样与测量    08、08b、08c</text>
+<rect x="28" y="1422" width="1924" height="2" fill="#172e44"/>
+<text x="28" y="1454" data-width="1924" font-size="18" fill="#38546b" font-weight="500">实测    ai-docs/golden/09-game.mjs          回归    test/game-accuracy.test.mjs          科学计算、模型采样与测量    08、08b、08c</text>
 </svg>
