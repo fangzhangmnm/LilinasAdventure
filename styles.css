@@ -471,7 +471,7 @@ body.scripts #code { grid-row: 1; }
 .la-light { --turn: brightness(.35); }
 /* a piece of paper, and no part of the work: the oscilloscope */
 .la-note > .blocklyPath:not(.blocklyPathSelected) { stroke-width: 1.5px; stroke-dasharray: 5 4; }
-.la-fold { fill: #e6e1c8; stroke: #9a9684; stroke-linejoin: round; pointer-events: none; }
+.la-dogear { fill: #e6e1c8; stroke: #9a9684; stroke-linejoin: round; pointer-events: none; }
 /* an empty socket of a light one is a hollow, not a hole */
 .la-light > .blocklyOutlinePath { fill: currentColor; fill-opacity: .16; }
 .la-light > .la-tick { stroke: currentColor; }
