@@ -8,7 +8,7 @@ import subprocess
 
 import numpy as np
 import scipy
-from scipy import linalg, integrate
+from scipy import linalg, integrate, fft
 import mpmath
 from mpmath import mp
 
@@ -99,4 +99,13 @@ ode = integrate.solve_ivp(lambda t,y:[-y[0]*y[1],y[0]*y[1]],(0,1),[1-initial,ini
                           method='DOP853',rtol=1e-13,atol=1e-15)
 assert ode.success
 rows['sir_infected'] = dict(x=[1,0,initial],ref=[sir],scipy=[float(ode.y[1,-1])])
-print(json.dumps(dict(versions=versions,rows=rows),allow_nan=False,indent=2))
+# Periodic Hann window, bin-amplitude convention. Only interior bins have a conjugate partner.
+scope = {}
+for key,unit,k in [('interior',[0,1,0,-1]*2,2),('nyquist',[1,-1]*4,4)]:
+    samples = np.array(unit,dtype=float)
+    weights = np.hanning(len(samples)+1)[:-1]
+    y = (samples-samples.mean())*weights
+    scale = (1 if k==len(y)//2 else 2)/weights.sum()
+    scope[key] = dict(x=unit,k=k,ref=1,numpy=float(abs(np.fft.rfft(y)[k])*scale),
+                      scipy=float(abs(fft.rfft(y)[k])*scale))
+print(json.dumps(dict(versions=versions,rows=rows,scope=scope),allow_nan=False,indent=2))
