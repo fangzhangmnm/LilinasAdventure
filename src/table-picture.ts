@@ -1,7 +1,7 @@
 // A table of numbers as a picture, a dot for each place, and the dots of a picture as a table. Pure: no page, no canvas.
 // Rows and columns get a colour for each number; rows, columns and 3 or 4 parts are red, green, blue and how opaque, each from 0 to 1, as they are, as in pyplot. The first row is on top.
 // What the owner chose: ai-docs/workorders/pixels.md; the colours of numbers: tensor-colours.ts. created 2026-12-31 by Claude Code
-import { type CostumeMask, makeMask, opaqueIn, tableUnits } from "./geometry.ts";
+import { type CostumeMask, makeMask, opaqueIn, usualUnits } from "./geometry.ts";
 import { type Real, type Shape, type Value, copied, generated, im, isComplex, largest, re, shapeOf } from "./tensor/index.ts";
 import { colourOf } from "./tensor-colours.ts";
 
@@ -68,7 +68,7 @@ export class Painted {
   private felt?: CostumeMask;
   constructor(table: Value, how: How) { this.table = table; this.how = how; }
   get dots(): Dots { return this.made ??= dotsOf(this.table, this.how); }
-  get mask(): CostumeMask { const { width, height, data } = this.dots; return this.felt ??= makeMask(width, height, opaqueIn(data), tableUnits(width, height)); }
+  get mask(): CostumeMask { const { width, height, data } = this.dots; return this.felt ??= makeMask(width, height, opaqueIn(data), usualUnits(width, height)); }
 }
 
 /** Rows, columns and red, green, blue and how opaque; or, in gray, rows and columns of how bright. From 0 to 1, as they are written in the picture (sRGB). */

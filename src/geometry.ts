@@ -57,8 +57,6 @@ export function opaqueIn(px: Uint8ClampedArray): Uint8Array {
 const SMALL = 64;
 /** Anything finer comes in this many stage units long; the person can change it. */
 const LONG_SIDE = 120;
-/** The same for a table, however few places it has: 2 × 2 is to be seen as well. */
-export const tableUnits = (w: number, h: number): number => Number((LONG_SIDE / Math.max(w, h)).toPrecision(6));
 /** Stage units for one pixel of a picture that says nothing about it. */
 export const usualUnits = (w: number, h: number): number => { const long = Math.max(w, h); return long <= SMALL ? 3 : Number((LONG_SIDE / long).toFixed(3)); };
 

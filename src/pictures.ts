@@ -1,6 +1,6 @@
 // Pictures: from a file or a costume to pixels, and back to an embedded PNG.
 // created 2026-12-25 by Claude Code
-import { type CostumeMask, type Size, makeMask, opaqueIn, tableUnits, usualUnits } from "./geometry.ts";
+import { type CostumeMask, type Size, makeMask, opaqueIn, usualUnits } from "./geometry.ts";
 import type { Costume } from "./project.ts";
 import { T } from "./strings.ts";
 import type { Dots } from "./table-picture.ts";
@@ -41,7 +41,7 @@ export function pngOf({ width, height, data }: Dots): string {
 }
 
 /** A costume of just these pixels, as large as the table was. */
-export const fromDots = (dots: Dots, name: string): Costume => ({ id: crypto.randomUUID(), name, png: pngOf(dots), shapes: [], unitsPerPixel: tableUnits(dots.width, dots.height) });
+export const fromDots = (dots: Dots, name: string): Costume => ({ id: crypto.randomUUID(), name, png: pngOf(dots), shapes: [], unitsPerPixel: usualUnits(dots.width, dots.height) });
 
 /** `shrunk`: it had more pixels than the stage has units, and was scaled down to fit. */
 export async function fromFile(file: File, stage: Size): Promise<{ costume: Costume; shrunk: boolean }> {

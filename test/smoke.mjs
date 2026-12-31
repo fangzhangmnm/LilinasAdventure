@@ -1735,7 +1735,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await edit("莉莉娜"); await keep.waitFor(); await page.screenshot({ path: `tmp/pixels-sheet-${how}.png` });
     await tap(keep); await page.waitForTimeout(800); assert.equal(await keep.count(), 0); await page.screenshot({ path: `tmp/pixels-kept-${how}.png` }); await close();
     let now = await mine(); const made = now.all.at(-1);
-    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "数表 1", 40, made.id]);
+    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "数表 1", 3, made.id]);
     const row = [255, 0, 0, 255, 255, 255, 255, 255, 0, 255, 255, 255]; assert.deepEqual(await pixels(made.png), { size: [3, 2], data: [...row, ...row] });
 
     // her first costume, read as a table and worn again, is the same picture where there is anything to see

@@ -64,8 +64,8 @@ test("a table is worn until another costume or the end, and it is what can be to
   const vm = make(wear(filled(1, 2, 4)), block("control_wait", { SECS: 0.1 }), block("looks_nextcostume"));
   vm.greenFlag(); vm.tick();
   const a = vm.sprite("A"), m = vm.mask(a);
-  assert.deepEqual([m.w, m.h, m.unitsPerPixel, a.costumeId], [4, 2, 30, "c1"]);
-  assert.deepEqual(vm.boundsOf(a), { left: -60, right: 60, bottom: -30, top: 30 });
+  assert.deepEqual([m.w, m.h, m.unitsPerPixel, a.costumeId], [4, 2, 3, "c1"]);
+  assert.deepEqual(vm.boundsOf(a), { left: -6, right: 6, bottom: -3, top: 3 });
   for (let i = 0; i < 10; i++) vm.tick();
   assert.equal(a.painted, null); assert.equal(a.costumeId, "c2"); assert.equal(vm.mask(a).w, 32);
   vm.greenFlag(); vm.tick(); assert.ok(a.painted); vm.stopAll(); assert.equal(a.painted, null);
