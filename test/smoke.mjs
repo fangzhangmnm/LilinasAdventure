@@ -1072,7 +1072,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   part("game", async () => {
     const u = await open({ width: 820, height: 1180 }, true);
     const { page, tap, look, take, onCode, hand, saved, openText } = u;
-    const choosePictures = async (press, files) => { const [c] = await Promise.all([page.waitForEvent("filechooser"), press()]); await c.setFiles(files); await page.waitForTimeout(600); };
+    const choosePictures = async (press, files, then) => { const [c] = await Promise.all([page.waitForEvent("filechooser"), press()]); await c.setFiles(files); await page.locator(".picture-sizes").waitFor(); if (then) await then(page.locator(".picture-sizes")); await page.locator(".picture-sizes .btn.main").click(); await page.waitForTimeout(600); };
     const wide = Buffer.from(await page.evaluate(() => { // red on the left half, blue on the right
       const c = Object.assign(document.createElement("canvas"), { width: 1200, height: 600 }), g = c.getContext("2d");
       g.fillStyle = "#f00"; g.fillRect(0, 0, 600, 600); g.fillStyle = "#00f"; g.fillRect(600, 0, 600, 600);
@@ -1090,25 +1090,29 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await page.locator(".card.on span").textContent(), "平台");
 
     await tap(page.locator("#sprites .add"));
-    await choosePictures(() => tap(page.locator("dialog .btn.main")), [{ name: "旗子.png", mimeType: "image/png", buffer: wide }, { name: "坏的.png", mimeType: "image/png", buffer: Buffer.from("no") }]);
-    assert.match(await page.locator("#toast").textContent(), /坏的.*没有加/);
+    await choosePictures(() => tap(page.locator("dialog .btn.main")), [{ name: "旗子.png", mimeType: "image/png", buffer: wide }, { name: "坏的.png", mimeType: "image/png", buffer: Buffer.from("no") }], async (box) => {
+      assert.match(await page.locator("#toast").textContent(), /坏的.*没有加/);
+      const [w, h] = [box.getByLabel("宽，舞台单位"), box.getByLabel("高，舞台单位")]; assert.deepEqual([await w.inputValue(), await h.inputValue()], ["1200", "600"], "a pixel is a unit");
+      await h.fill("60"); assert.equal(await w.inputValue(), "120"); await page.screenshot({ path: "tmp/picture-sizes.png" });
+    });
     await page.waitForTimeout(600);
     p = await saved();
     const flag = () => saved().then((q) => q.costumes.find((c) => c.name === "旗子"));
     assert.equal(p.sprites[3].name, "旗子");
-    assert.equal((await flag()).unitsPerPixel, 0.25);
-    assert.deepEqual(await leftmost((await flag()).png), [480, 240, 255, 0, 0]);
+    assert.equal((await flag()).unitsPerPixel, 0.1); assert.equal((await flag()).pixelated, false);
+    assert.deepEqual(await leftmost((await flag()).image), [1200, 600, 255, 0, 0], "as many pixels as the file has");
     await u.edit("旗子");
     await page.waitForTimeout(200);
     await tap(page.locator('dialog [title="左右翻过来"]'));
     await page.waitForTimeout(700);
-    assert.deepEqual(await leftmost((await flag()).png), [480, 240, 0, 0, 255]);
-    await tap(page.locator("dialog .costume .btn", { hasText: "1 格 =" }));
-    await page.waitForSelector(".numpad");
-    await tap(page.locator(".numpad .btn", { hasText: "1" }).first());
-    await tap(page.locator("dialog.ask .btn.main"));
+    assert.deepEqual(await leftmost((await flag()).image), [1200, 600, 0, 0, 255]);
+    await tap(page.locator("dialog .costume .btn", { hasText: "大小" }));
+    const sizes = page.locator(".picture-sizes"), tickPixels = sizes.getByLabel(/像素化/);
+    await tickPixels.check(); assert.ok(await sizes.getByLabel("宽，舞台单位").isDisabled());
+    await sizes.locator(".dot-size input").fill("1");
+    await tap(sizes.locator(".btn.main"));
     await page.waitForTimeout(700);
-    assert.equal((await flag()).unitsPerPixel, 1);
+    assert.deepEqual([(await flag()).unitsPerPixel, (await flag()).pixelated], [1, true]);
     await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "二.png", mimeType: "image/png", buffer: wide }]);
     await page.locator("dialog .field").fill("大旗");
     await page.waitForTimeout(700);
@@ -1118,6 +1122,25 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     p = await saved();
     assert.equal(p.sprites[3].name, "大旗");
     assert.equal(p.sprites[3].costumeIds.length, 2);
+
+    // a photo of more than is taken: only squeezed, and as large on the stage; as pixel art not at all
+    const noisy = Buffer.from(await page.evaluate(() => {
+      const c = Object.assign(document.createElement("canvas"), { width: 1600, height: 1200 }), g = c.getContext("2d"), d = g.createImageData(1600, 1200); let r = 1;
+      for (let i = 0; i < d.data.length; i++) { r = (r * 16807) % 2147483647; d.data[i] = i % 4 === 3 ? 255 : r & 255; }
+      g.putImageData(d, 0, 0); return c.toDataURL("image/jpeg", 0.95).split(",")[1];
+    }), "base64");
+    assert.ok(noisy.length > 1e6);
+    await u.edit("大旗");
+    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "照片.jpg", mimeType: "image/jpeg", buffer: noisy }], async (box) => {
+      await box.getByLabel("宽，舞台单位").fill("240");
+      await box.locator(".btn.main").click(); await page.waitForTimeout(300); assert.match(await page.locator("#toast").textContent(), /照片.*勾上「压缩」/); assert.equal(await box.count(), 1);
+      await box.getByLabel(/像素化/).check(); await box.locator(".btn.main").click(); await page.waitForTimeout(300); assert.match(await page.locator("#toast").textContent(), /不能压缩/);
+      await box.getByLabel(/像素化/).uncheck(); await box.getByLabel(/^压缩/).check();
+      await box.getByText(/→ [\d.]+ KB|→ 0\.\d+ MB/).waitFor(); await page.screenshot({ path: "tmp/picture-squeezed.png" });
+    });
+    await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(700);
+    { const c = (await saved()).costumes.find((q) => q.name === "照片"), [w] = await leftmost(c.image);
+      assert.match(c.image, /^data:image\/jpeg/); assert.ok((c.image.length * 3) / 4 < 5.1e5); assert.ok(Math.abs(w * c.unitsPerPixel - 240) < 1e-6); assert.equal(c.pixelated, false); }
 
     // a sprite without a picture; the first picture it gets is put on
     await tap(page.locator("#sprites .add"));
@@ -1214,8 +1237,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator("dialog").last().locator(".costume.sound", { hasText: "跳" }).locator(".btn", { hasText: "加上" }));
     await page.waitForTimeout(400);
     await tap(page.locator("dialog .btn", { hasText: "加声音" }));
-    await chooseFiles([{ name: "半秒.wav", mimeType: "audio/wav", buffer: second }, { name: "坏的.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("no") }]);
-    assert.match(await page.locator("#toast").textContent(), /坏的.*没有加/);
+    await chooseFiles([{ name: "半秒.wav", mimeType: "audio/wav", buffer: second }, { name: "坏的.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("no") }], async (box) => {
+      assert.match(await page.locator("#toast").textContent(), /坏的.*没有加/);
+      const [w, h] = [box.getByLabel("宽，舞台单位"), box.getByLabel("高，舞台单位")]; assert.deepEqual([await w.inputValue(), await h.inputValue()], ["1200", "600"], "a pixel is a unit");
+      await h.fill("60"); assert.equal(await w.inputValue(), "120"); await page.screenshot({ path: "tmp/picture-sizes.png" });
+    });
     await tap(page.locator(".costume.sound", { hasText: "半秒" }).locator('[title="改名"]'));
     await page.keyboard.type("门铃");
     await tap(page.locator("dialog.ask .btn.main"));
@@ -1770,13 +1796,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await edit("莉莉娜"); await keep.waitFor(); await page.screenshot({ path: `tmp/pixels-sheet-${how}.png` });
     await tap(keep); await page.waitForTimeout(800); assert.equal(await keep.count(), 0); await page.screenshot({ path: `tmp/pixels-kept-${how}.png` }); await close();
     let now = await mine(); const made = now.all.at(-1);
-    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "数表 1", 3, made.id]);
-    const row = [255, 0, 0, 255, 255, 255, 255, 255, 0, 255, 255, 255]; assert.deepEqual(await pixels(made.png), { size: [3, 2], data: [...row, ...row] });
+    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "数表 1", 1, made.id]);
+    const row = [255, 0, 0, 255, 255, 255, 255, 255, 0, 255, 255, 255]; assert.deepEqual(await pixels(made.image), { size: [3, 2], data: [...row, ...row] });
 
     // her first costume, read as a table and worn again, is the same picture where there is anything to see
     await page.keyboard.press("Space"); await page.waitForTimeout(400);
     await edit("莉莉娜"); await tap(keep); await page.waitForTimeout(800); await close();
-    now = await mine(); const [was, is] = [await pixels(now.all.find((c) => c.id === first).png), await pixels(now.all.at(-1).png)];
+    now = await mine(); const [was, is] = [await pixels(now.all.find((c) => c.id === first).image), await pixels(now.all.at(-1).image)];
     assert.equal(now.all.at(-1).name, "数表 2"); assert.deepEqual(is, was);
     await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await close();
     assert.deepEqual(u.errors, []);

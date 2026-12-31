@@ -62,7 +62,7 @@ function addBlock(x,y,filled=true,scale=1) {
   push('</g>');
 }
 function lily(x,y,size=65) {
-  push('<image x="'+x+'" y="'+y+'" width="'+size+'" height="'+size+'" style="image-rendering:pixelated" xlink:href="'+STARTER_ART[0].costumes[0].png+'"/>');
+  push('<image x="'+x+'" y="'+y+'" width="'+size+'" height="'+size+'" style="image-rendering:pixelated" xlink:href="'+STARTER_ART[0].costumes[0].image+'"/>');
 }
 function hat(x,y,w,label) {
   push('<g transform="translate('+x+' '+y+')">');

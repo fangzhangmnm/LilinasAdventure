@@ -9,7 +9,7 @@ import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
 
 const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [],
-  costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }],
+  costumes: [{ id: "c", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] }],
   ...oneScene({ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } }) });
 let made = 0;
 const withIds = (b) => ({ ...b, id: `b${made++}`, inputs: Object.fromEntries(Object.entries(b.inputs ?? {}).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([q, c]) => [q, withIds(c)]))])) });

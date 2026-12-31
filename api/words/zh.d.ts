@@ -200,6 +200,19 @@ export declare const zh: {
     tableCostume: (n: number) => string;
     tableKept: (name: string) => string;
     unitsPerPixel: string;
+    addPictures: string;
+    size: string;
+    pictureSize: (name: string) => string;
+    pixelated: string;
+    dotIs: string;
+    dotUnits: string;
+    pictureWidth: string;
+    pictureHeight: string;
+    pictureSizesBody: string;
+    pictureIs: (w: number, h: number, size: string) => string;
+    pictureTooLarge: (name: string, size: string, most: string) => string;
+    pixelsTooLarge: (name: string, size: string, most: string) => string;
+    squeeze: (size: string) => string;
     unitsLabel: (n: string) => string;
     stageSize: (w: string, h: string) => string;
     turnRound: string;
@@ -212,7 +225,6 @@ export declare const zh: {
     lastSprite: string;
     lastCostume: string;
     pictureFailed: (name: string) => string;
-    pictureShrunk: (name: string, w: number, h: number) => string;
     sounds: string;
     addSound: string;
     addSoundBody: string;

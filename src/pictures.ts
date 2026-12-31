@@ -1,11 +1,16 @@
-// Pictures: from a file or a costume to pixels, and back to an embedded PNG.
-// created 2026-12-25 by Claude Code
-import { type CostumeMask, type Size, makeMask, opaqueIn, usualUnits } from "./geometry.ts";
-import type { Costume } from "./project.ts";
+// Pictures: from a file or a costume to pixels, and back to an embedded picture.
+// What the owner chose about sizes: ai-docs/workorders/pixels.md, 第 7 刀. created 2026-12-25 by Claude Code
+import { type CostumeMask, makeMask, opaqueIn } from "./geometry.ts";
+import { type Costume, IMAGE_TYPES } from "./project.ts";
 import { T } from "./strings.ts";
 import type { Dots } from "./table-picture.ts";
 
 export interface Picture { image: HTMLImageElement; mask: CostumeMask }
+
+/** A canvas can be no bigger than this on an iPad. */
+const MOST_PIXELS = 16e6;
+/** The largest picture that is taken, in bytes, and what a photo is squeezed to when the person asks for that. Small for now: works are kept as text in a small place. */
+export const MOST_BYTES = 5e5;
 
 async function decode(src: string): Promise<HTMLImageElement> {
   const img = new Image();
@@ -21,17 +26,29 @@ function paint(img: HTMLImageElement, w: number, h: number, mirror = false): Can
   g.drawImage(img, 0, 0, w, h);
   return g;
 }
-
-export async function load(c: Costume): Promise<Picture> {
-  const image = await decode(c.png), w = image.naturalWidth, h = image.naturalHeight;
-  const px = paint(image, w, h).getImageData(0, 0, w, h).data;
-  return { image, mask: makeMask(w, h, opaqueIn(px), c.unitsPerPixel, c.shapes) };
+/** Read a strip at a time, so that it can be bigger than a canvas. */
+function opaquePixels(img: HTMLImageElement, w: number, h: number): Uint8Array {
+  const all = new Uint8Array(w * h), rows = Math.min(h, Math.max(1, Math.floor(1e6 / w)));
+  const g = Object.assign(document.createElement("canvas"), { width: w, height: rows }).getContext("2d", { willReadFrequently: true })!;
+  for (let y = 0; y < h; y += rows) {
+    const n = Math.min(rows, h - y);
+    g.clearRect(0, 0, w, rows);
+    g.drawImage(img, 0, -y);
+    all.set(opaqueIn(g.getImageData(0, 0, w, n).data), y * w);
+  }
+  return all;
 }
 
-/** The same picture looking the other way. */
-export async function turnedRound(png: string): Promise<string> {
-  const img = await decode(png);
-  return paint(img, img.naturalWidth, img.naturalHeight, true).canvas.toDataURL("image/png");
+export async function load(c: Costume): Promise<Picture> {
+  const image = await decode(c.image), w = image.naturalWidth, h = image.naturalHeight;
+  return { image, mask: makeMask(w, h, opaquePixels(image, w, h), c.unitsPerPixel, c.shapes, c.pixelated) };
+}
+
+const typeOf = (address: string): string => /^data:([^;,]+)/.exec(address)?.[1] ?? "";
+/** The same picture looking the other way, with as many pixels, and written the same way where this browser can. */
+export async function turnedRound(c: Costume): Promise<string> {
+  const img = await decode(c.image);
+  return paint(img, img.naturalWidth, img.naturalHeight, true).canvas.toDataURL(c.pixelated ? "image/png" : typeOf(c.image), 0.92);
 }
 
 export function pngOf({ width, height, data }: Dots): string {
@@ -40,21 +57,54 @@ export function pngOf({ width, height, data }: Dots): string {
   return g.canvas.toDataURL("image/png");
 }
 
-/** A costume of just these pixels, as large as the table was. */
-export const fromDots = (dots: Dots, name: string): Costume => ({ id: crypto.randomUUID(), name, png: pngOf(dots), shapes: [], unitsPerPixel: usualUnits(dots.width, dots.height) });
-
-/** `shrunk`: it had more pixels than the stage has units, and was scaled down to fit. */
-export async function fromFile(file: File, stage: Size): Promise<{ costume: Costume; shrunk: boolean }> {
+/** A picture that somebody chose, not yet a costume. */
+export interface Chosen { name: string; file: File; img: HTMLImageElement; width: number; height: number }
+export async function open(file: File): Promise<Chosen> {
   const url = URL.createObjectURL(file);
   try {
-    const img = await decode(url), k = Math.min(1, stage.width / img.naturalWidth, stage.height / img.naturalHeight);
-    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
-    return {
-      costume: {
-        id: crypto.randomUUID(), name: file.name.replace(/\.[^.]*$/, "") || T.starter.picture, png: paint(img, w, h).canvas.toDataURL("image/png"), shapes: [],
-        unitsPerPixel: usualUnits(w, h),
-      },
-      shrunk: k < 1,
-    };
-  } finally { URL.revokeObjectURL(url); }
+    const img = await decode(url);
+    return { name: file.name.replace(/\.[^.]*$/, "") || T.starter.picture, file, img, width: img.naturalWidth, height: img.naturalHeight };
+  } catch (e) { URL.revokeObjectURL(url); throw e; }
+}
+export const close = (p: Chosen): void => URL.revokeObjectURL(p.img.src);
+
+const blobOf = (g: CanvasRenderingContext2D, type: string, quality?: number): Promise<Blob> =>
+  new Promise((done, failed) => g.canvas.toBlob((b) => (b ? done(b) : failed(new Error("the picture cannot be written"))), type, quality));
+/** How to write a drawing with some loss: JPEG has nothing see-through, and where there is no WebP this comes out as a PNG. */
+function lossy(p: Chosen, g: CanvasRenderingContext2D): string {
+  if (p.file.type === "image/jpeg") return "image/jpeg";
+  const { data } = g.getImageData(0, 0, g.canvas.width, g.canvas.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i]! < 255) return "image/webp";
+  return "image/jpeg";
+}
+/** As large as it is, or as large as a canvas can be. */
+const whole = ({ width, height }: Chosen): number => Math.min(1, Math.sqrt(MOST_PIXELS / (width * height)));
+const scaledTo = (p: Chosen, k: number): CanvasRenderingContext2D => paint(p.img, Math.max(1, Math.floor(p.width * k)), Math.max(1, Math.floor(p.height * k)));
+
+/** The file as it is; of a kind that is not kept in works, the same picture written anew. */
+export async function untouched(p: Chosen, pixelated: boolean): Promise<Blob> {
+  if ((IMAGE_TYPES as readonly string[]).includes(p.file.type)) return p.file;
+  const g = scaledTo(p, whole(p)), type = pixelated ? "image/png" : lossy(p, g);
+  return blobOf(g, type === "image/webp" ? "image/png" : type, 0.92);
+}
+/** Not above MOST_BYTES: with some loss first, and then with fewer pixels until it is. */
+export async function squeezed(p: Chosen): Promise<Blob> {
+  const same = await untouched(p, false);
+  if (same.size <= MOST_BYTES) return same;
+  for (let k = whole(p); ;) {
+    const g = scaledTo(p, k), b = await blobOf(g, lossy(p, g), 0.85);
+    if (b.size <= MOST_BYTES || Math.max(g.canvas.width, g.canvas.height) === 1) return b;
+    k *= Math.min(0.9, Math.max(0.3, 0.95 * Math.sqrt(MOST_BYTES / b.size)));
+  }
+}
+
+const addressOf = (b: Blob): Promise<string> => new Promise((done, failed) => {
+  const r = new FileReader();
+  r.onload = () => done(r.result as string); r.onerror = () => failed(r.error);
+  r.readAsDataURL(b);
+});
+/** `wide`: in units of the stage, however many pixels are left. */
+export async function costumeOf(name: string, picture: Blob, wide: number, pixelated: boolean): Promise<Costume> {
+  const image = await addressOf(picture), { naturalWidth } = await decode(image);
+  return { id: crypto.randomUUID(), name, image, pixelated, unitsPerPixel: wide / naturalWidth, shapes: [] };
 }

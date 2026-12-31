@@ -4,7 +4,8 @@ import type { CollisionCategory } from "./project.ts";
 export declare const categoryColour: (list: readonly CollisionCategory[], id: string) => string;
 export interface CollisionSheetHooks {
     costumeName: string;
-    png: string;
+    image: string;
+    pixelated: boolean;
     /** Of the picture, in its pixels; `box` is the opaque part, null when there is nothing to see. */
     width: number;
     height: number;

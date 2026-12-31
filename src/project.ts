@@ -158,7 +158,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.54.0";
+export const FORMAT_VERSION = "1.55.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -244,11 +244,15 @@ export const numberOf = (b: BlockState): number | undefined => (hasLetter(b.type
 export const numbersIn = (blocks: BlockState[]): Set<number> => new Set([...walkBlocks(blocks)].flatMap((b) => numberOf(b) ?? []));
 export interface BlocksState { languageVersion: number; blocks: BlockState[] }
 
+/** The pictures that a work can have in it. */
+export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export interface Costume {
   id: string;
   name: string;
-  /** data:image/png;base64,... Drawn looking right. */
-  png: string;
+  /** data:image/png;base64,... or another of IMAGE_TYPES. Drawn looking right. */
+  image: string;
+  /** Pixel art: drawn large, each pixel is a square with sharp edges. Otherwise it is smooth. */
+  pixelated: boolean;
   /** Stage units covered by one pixel of the picture at size 100. */
   unitsPerPixel: number;
   /** What can be touched, pressed and dragged: convex polygons in pixels of the picture, from its top left, y down. None: the opaque pixels are. */
@@ -488,8 +492,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   const costumes = arr(raw.costumes, "costumes").map((c, i): Costume => {
     const at = `costume ${i + 1}`;
     if (!isObj(c)) return fail(`${at} is broken`);
-    const png = str(c.png, `${at} png`);
-    if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png)) fail(`${at} is not an embedded PNG`);
+    const image = str(c.image, `${at} image`), kind = IMAGE_TYPES.find((t) => image.startsWith(`data:${t};base64,`));
+    if (!kind || !/^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length))) fail(`${at} is not an embedded picture`);
+    if (typeof c.pixelated !== "boolean") return fail(`${at} does not say whether it is pixelated`);
     const unitsPerPixel = num(c.unitsPerPixel, `${at} unitsPerPixel`);
     if (!(unitsPerPixel > 0)) fail(`${at} unitsPerPixel is not above 0`);
     const shapes = arr(c.shapes, `${at} shapes`).map((q, j): CollisionShape => {
@@ -500,7 +505,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (!isConvex(points)) fail(`${which} is not a convex polygon`);
       return { category: q.category as string, points };
     });
-    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), png, unitsPerPixel, shapes };
+    return { id: str(c.id, `${at} id`), name: str(c.name, `${at} name`), image, pixelated: c.pixelated, unitsPerPixel, shapes };
   });
   unique(costumes.map((c) => c.id), "costumes");
   const costumeIds = new Set(costumes.map((c) => c.id));

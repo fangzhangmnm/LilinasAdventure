@@ -153,7 +153,7 @@ group('旋转方式','控制画面如何随方向旋转。',['motion_rotationsty
 group('读角色属性','读这只角色的状态，保留具体属性名。',['motion_x|x 坐标','motion_y|y 坐标','motion_direction|方向（度）','looks_size|大小','looks_costumenumber|造型编号']);
 group('显示与隐藏','操作的是角色。',['looks_show|显示角色','looks_hide|隐藏角色']);
 group('切换造型','指定造型与按顺序切换。',['looks_costume|换成造型|[造型=走路]','looks_costumeby|按编号或名字|[造型=1]','looks_nextcostume|下一个造型']);
-group('用数表当造型','一格一个像素，第 0 行在上。行 × 列套配色：相位（正红负青）或黑白。行 × 列 × 3 或 4 直接当 RGB(A)。只在运行时换上，换别的造型或全部停下就没了。想留下，在角色那一页按「存成造型」。',['looks_table|用数表当造型|[数表=M] [配色=相位] [刻度=Linear]|imshow 热图 heatmap','looks_tableupto|用数表当造型，指定上限|[数表=M] [配色=相位] [刻度=Linear] 上限 [上限=1]|imshow vmax 锁定色标']);
+group('用数表当造型','一格一个像素，第 0 行在上。大小 100 时一格是一个舞台单位，要放大就调大小。行 × 列套配色：相位（正红负青）或黑白。行 × 列 × 3 或 4 直接当 RGB(A)。只在运行时换上，换别的造型或全部停下就没了。想留下，在角色那一页按「存成造型」。',['looks_table|用数表当造型|[数表=M] [配色=相位] [刻度=Linear]|imshow 热图 heatmap','looks_tableupto|用数表当造型，指定上限|[数表=M] [配色=相位] [刻度=Linear] 上限 [上限=1]|imshow vmax 锁定色标']);
 group('造型的像素','造型变成数表，每个数 0 到 1。颜色是行 × 列 × 4，黑白是行 × 列。照片先加成造型。',['looks_pixels|造型的像素|[造型=走路] [读成=颜色]|imread 读图片']);
 group('改大小','相对和绝对数值要明写。',['looks_changesize|大小增加|[数=10]','looks_setsize|大小设为|[数=10] %']);
 group('碰撞','选分类碰撞后露出双方的碰撞类别。碰撞箱在角色的造型里画。',['sensing_touchingxy|碰到坐标|x [x=0] y [y=0] ?','sensing_touching|碰到|[目标=史莱姆] ?','sensing_touchingcategory|按类别碰撞|我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?']);

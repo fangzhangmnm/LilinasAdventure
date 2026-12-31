@@ -77,7 +77,8 @@ const PATIENCE = 1000, LOOKS = 16;
 /** So many calls inside calls are a block that never stops calling itself. The script ends there, before the memory does. */
 const MAX_CALLS = 100_000;
 export const MIN_SIZE = 5;
-export const MAX_SIZE = 1000;
+/** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
+export const MAX_SIZE = 100000;
 
 /** Fixed words in menus. Everything else in a menu is an id. */
 export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", anyone: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;

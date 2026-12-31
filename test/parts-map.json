@@ -70,6 +70,7 @@
     "src/speech.ts": ["game"],
     "src/param-lines.ts": ["params"],
     "src/pictures.ts": ["game", "pixels"],
+    "src/picture-sheet.ts": ["game"],
     "src/procedure-blocks.ts": ["custom"],
     "src/procedure-rewrite.ts": ["swap", "do"],
     "src/procedure-sheet.ts": ["custom", "params"],
