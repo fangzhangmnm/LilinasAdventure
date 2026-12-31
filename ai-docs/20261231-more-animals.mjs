@@ -1,4 +1,4 @@
-// 小动物的草稿：MORE 是 26 只新的，REDO 是猪、猫、熊的新画法（各两种）。程序没有用，程序的在 src/dummy-looks.ts。记录见 workorders/ux.md。created 2026-12-31 by Claude Code
+// 小动物的草稿：MORE 是 26 只新的，REDO 是猪、猫、熊的新画法，REDO2 是羊、狮子、猴子、蜘蛛的新画法，各两种。程序没有用，程序的在 src/dummy-looks.ts。记录见 workorders/ux.md。created 2026-12-31 by Claude Code
 // 候选动物，坐标以圆心为 0，画法照 src/dummy-looks.ts：白色实心，里面挖空透出底色 c
 const W='fill="#fff"', S=(w,x='')=>`fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}`, C=(c,w)=>`fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 const o=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, e=(x,y,a,b,f,t='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${t}/>`, w='#fff';
@@ -41,3 +41,18 @@ export const REDO={
  小熊:[
   c=>dot(-6.4,-5.6,3.7)+dot(6.4,-5.6,3.7)+dot(-6.4,-5.6,1.6,c)+dot(6.4,-5.6,1.6,c)+oval(0,1,8.4,7.6)+`<ellipse cx="0" cy="4" rx="3.9" ry="3" ${line(1.2,c)}/>`+oval(0,2.8,1.7,1.2,c)+dot(-3.6,-1.4,1.1,c)+dot(3.6,-1.4,1.1,c),
   c=>oval(-6,.6,2.6,2.2,'#fff','transform="rotate(35 -6 .6)"')+oval(6,.6,2.6,2.2,'#fff','transform="rotate(-35 6 .6)"')+oval(0,4,5.6,5.2)+dot(-4.4,8,2.5)+dot(4.4,8,2.5)+oval(0,4.2,2.8,2.7,c)+dot(-4,-8.4,2.4)+dot(4,-8.4,2.4)+`<circle cx="0" cy="-4.8" r="5.4" fill="#fff" stroke="${c}" stroke-width="1"/>`+dot(-2.1,-5.6,1,c)+dot(2.1,-5.6,1,c)+oval(0,-3,1.4,1,c)]};
+
+const ray=(n,R,r,cy=0)=>Array.from({length:2*n},(_,i)=>{const q=i%2?r:R,a=i*Math.PI/n;return (i?'L':'M')+(q*Math.sin(a)).toFixed(2)+' '+(cy-q*Math.cos(a)).toFixed(2)}).join('')+'Z';
+export const REDO2={
+ 绵羊:[
+  c=>oval(-7,-.6,3.6,1.8,'#fff','transform="rotate(22 -7 -.6)"')+oval(7,-.6,3.6,1.8,'#fff','transform="rotate(-22 7 -.6)"')+`<path d="M-5 -3H5V2.6Q4.6 9.6 0 9.6 -4.6 9.6 -5 2.6Z" fill="#fff" stroke="${c}" stroke-width="1"/>`+`<g stroke="${c}" stroke-width="1.6">${dot(-4.4,-4.8,3.2)}${dot(4.4,-4.8,3.2)}${dot(0,-6.4,3.6)}${dot(0,-3.8,2.8)}</g>`+dot(-4.4,-4.8,3)+dot(4.4,-4.8,3)+dot(0,-6.4,3.4)+dot(0,-4,2.6)+dot(-2.4,2,1.1,c)+dot(2.4,2,1.1,c)+`<path d="M-1.5 5.6L0 6.8 1.5 5.6M0 6.8V8" ${line(1,c)}/>`,
+  c=>`<path d="M-1.6 5V9M1.2 5V9M5 5V9M7.6 4V9" ${line(1.8)}/>`+[[-1.6,-3.6],[2.4,-5],[6.2,-3.4],[8,.2],[6,3.4],[2,4.4],[-1.6,3.2]].map(([x,y])=>dot(x,y,2.8)).join('')+dot(2.6,-.4,5)+`<ellipse cx="-5.4" cy="-1.2" rx="3.6" ry="4.6" fill="#fff" stroke="${c}" stroke-width="1.2" transform="rotate(18 -5.4 -1.2)"/><path d="M-2.6 -3.6L.6 -2.2" ${line(3.4,c)}/><path d="M-2.6 -3.6L.6 -2.2" ${line(1.7)}/>`+dot(-6.2,-1.6,1.05,c)],
+ 狮子:[
+  c=>`<path d="${ray(11,10.2,7.6)}" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>`+`<path d="M-5.6 -1.2A5.6 5.6 0 0 1 5.6 -1.2V1.4Q5.4 6.6 0 6.6 -5.4 6.6 -5.6 1.4Z" fill="none" stroke="${c}" stroke-width="1.3"/>`+dot(-2.6,-1,1.1,c)+dot(2.6,-1,1.1,c)+`<path d="M-1.9 1.2h3.8L0 3.2Z" fill="${c}"/><path d="M0 3V4.2M-2 4.6Q-.6 5.2 0 4.2 .6 5.2 2 4.6" ${line(1,c)}/>`,
+  c=>`<path d="M-2 -1.6H6.4Q8.4 -1.4 8.4 1V8.6H5.8V4.6H0V8.6H-2.8Z" fill="#fff" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/><path d="M8 -.4Q11 -2.6 8.6 -6.4" ${line(1.3)}/>`+dot(8.2,-7,1.9)+`<path d="${ray(10,7,5.2,-2.4)}" transform="translate(-3.6 0)" fill="#fff" stroke="${c}" stroke-width="1"/><circle cx="-3.8" cy="-2.2" r="3.4" fill="none" stroke="${c}" stroke-width="1.1"/>`+dot(-5.1,-2.8,.85,c)+dot(-2.5,-2.8,.85,c)+oval(-3.8,-.8,1,.7,c)],
+ 猴子:[
+  c=>dot(-7.4,-1.4,3.2)+dot(7.4,-1.4,3.2)+dot(-7.6,-1.4,1.4,c)+dot(7.6,-1.4,1.4,c)+`<circle cx="0" cy="-1.4" r="7" fill="#fff"/>`+oval(0,4.2,5.8,4.6)+`<path d="M-1.4 -8.2Q.4 -10.6 2 -9.4" ${line(1.3)}/><path d="M-4.9 2.2Q-6 -4.4 -2.7 -4.6 -.8 -4.6 0 -3 .8 -4.6 2.7 -4.6 6 -4.4 4.9 2.2" ${line(1.1,c)}/>`+dot(-2.4,-1.4,1.1,c)+dot(2.4,-1.4,1.1,c)+dot(-.8,1.9,.6,c)+dot(.8,1.9,.6,c)+`<path d="M-2.8 4.6Q0 7 2.8 4.6" ${line(1.2,c)}/>`,
+  c=>`<path d="M3 7Q9.8 8.4 9.4 2.4 9 -2.6 6 -1.8 3.8 -.8 5.6 1.2" ${line(1.8)}/>`+oval(-.6,4.4,4.6,5)+`<path d="M-4 2.4Q-7.6 4.6 -6 8.4" ${line(2)}/>`+dot(-6.6,-4.4,2.1)+dot(4.6,-4.4,2.1)+`<circle cx="-1" cy="-4.4" r="5.2" fill="#fff" stroke="${c}" stroke-width="1"/>`+dot(-2.8,-5.2,1,c)+dot(.8,-5.2,1,c)+`<path d="M-3 -2.2Q-1 -.6 1 -2.2" ${line(1.1,c)}/>`],
+ 蜘蛛:[
+  c=>`<path d="${[1,-1].map(s=>[[2.6,-2.4,5,-7.6,8,-8.8],[3,-.8,7.4,-3.8,10,-2],[3,1.6,7.6,1.6,10,4.6],[2.4,3.4,5.4,5.4,6.4,9.2]].map(([a,b,x,y,p,q])=>`M${s*a} ${b}L${s*x} ${y} ${s*p} ${q}`).join('')).join('')}" ${line(1.3)}/>`+oval(0,2,4.2,4.8)+dot(0,-3,2.9)+`<path d="M-2.6 -1.1Q0 .3 2.6 -1.1" ${line(.9,c)}/>`+dot(-1.2,-3.4,.85,c)+dot(1.2,-3.4,.85,c),
+  c=>`<path d="${[1,-1].map(s=>[[3,-2,5.6,-7,8,-8.4],[4,-.4,8,-3.4,10.2,-1.6],[4,2,8,2.2,10,5],[3,4,5.6,6.2,6.4,9.4]].map(([a,b,x,y,p,q])=>`M${s*a} ${b}L${s*x} ${y} ${s*p} ${q}`).join('')).join('')}" ${line(1.3)}/>`+dot(0,.8,5)+dot(-1.9,.2,1.15,c)+dot(1.9,.2,1.15,c)]};
