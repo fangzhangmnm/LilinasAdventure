@@ -124,10 +124,9 @@
 //   event_flag, control_startasclone: hats that are not offered any more. The first runs when event_onstage does, but not in one that was just made; the second
 //     only in one that was just made. They mean what they always did, and are not read as event_onstage.
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
-//   sensing_ray, sensing_rayread: a straight line from the middle of whoever asks, inputs DIRECTION (degrees, as directions are) and LENGTH; the asker is not in its own way, clones
+//   sensing_raycast: a statement: a straight line from the middle of whoever asks, inputs DIRECTION (degrees, as directions are) and LENGTH; the asker is not in its own way, clones
 //     of it are. Field TARGET, the id of a sprite, it or any clone of it, or "any"; field THEIRS, the id of a collision category, or "any". What is hidden is not in the way.
-//     sensing_ray: whether there is one. sensing_rayread: field READ, "distance" to the first, or "x" or "y" of where the line meets it; with none, of the end of the line.
-//   sensing_raycast: such a line as well, as a statement: it is cast once, when the script comes to it, and gives four outputs, "hit", whether there is one, "distance", "x" and "y", as above.
+//     It is cast once, when the script comes to it, and gives four outputs: "hit", whether there is one, "distance" to the first, and "x" and "y" of where the line meets it; with none, of the end of the line.
 //   linear_svd, linear_eigen: a statement, input A, whose last two axes are the matrix, worked out once. linear_svd: field SORT; outputs "u", "s" and "vh", what op_leftsingular and op_singularvalues have, and the adjoint of
 //     what op_rightsingular has: A is u times the diagonal of s times vh. linear_eigen: fields ORDER and SCALE; outputs "values" and "vectors", as op_eigenvalues and op_eigenvectors, both in that one order.
 //   A block with outputs, which are listed in outputs.ts: extraState { outs: { name: id } }, an id for each of them. An op_index with one of these ids is what came out there when the block last ran, in the same run of
@@ -180,7 +179,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.60.0";
+export const FORMAT_VERSION = "1.61.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -454,9 +453,9 @@ export const takesCell = (type: string): boolean => destinations.includes(type) 
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", "sensing_ray", "sensing_rayread", RAYCAST, "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, "sensing_mousex", "sensing_mousey"]);
 
-const RAYS: ReadonlySet<string> = new Set(["sensing_ray", "sensing_rayread", RAYCAST]);
+const RAYS: ReadonlySet<string> = new Set([RAYCAST]);
 
 export class ProjectError extends Error {}
 
@@ -652,7 +651,6 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (b.type === "sensing_touchingcategory") for (const f of ["MINE", "THEIRS"]) if (b.fields?.[f] !== ANY_CATEGORY && !isCategory(b.fields?.[f])) fail(`${at} uses a collision category that is not in the file`);
       if (RAYS.has(b.type)) {
         if (b.fields?.THEIRS !== ANY_CATEGORY && !isCategory(b.fields?.THEIRS)) fail(`${at} uses a collision category that is not in the file`);
-        if (b.type === "sensing_rayread" && !["distance", "x", "y"].includes(String(b.fields?.READ))) fail(`${at} has a ray that is asked for something this version does not know: ${String(b.fields?.READ)}`);
       }
       if (isLoop(b.type)) {
         const every = b.inputs?.[EVERY], to = b.fields?.[PACE];

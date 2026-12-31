@@ -92,7 +92,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     // the two hats are only here for the time being
     { key: "sensing", contents: [
       heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
-      b(RAYCAST, { DIRECTION: n(90), LENGTH: n(100) }), b("sensing_ray", { DIRECTION: n(90), LENGTH: n(100) }), b("sensing_rayread", { DIRECTION: n(90), LENGTH: n(100) }),
+      b(RAYCAST, { DIRECTION: n(90), LENGTH: n(100) }),
       heading(S.input),
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
       b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),

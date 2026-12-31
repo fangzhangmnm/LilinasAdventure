@@ -982,8 +982,6 @@ export declare const zh: {
         motion_distance: string;
         motion_distancexy: string;
         sensing_raycast: string;
-        sensing_ray: string;
-        sensing_rayread: string;
         looks_costume: string;
         looks_nextcostume: string;
         looks_changesize: string;

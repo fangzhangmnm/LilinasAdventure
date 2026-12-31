@@ -338,8 +338,6 @@ const DEFS: Json[] = [
   def("sensing_touching", "sensing", "boolean", T.blocks.sensing_touching, [menu("TARGET", "sprites", [MOUSE], [], [[T.menu.edge, MENU.edge]])]),
   def("sensing_touchingcategory", "sensing", "boolean", T.blocks.sensing_touchingcategory, [collisionCategory("MINE"), target(), collisionCategory("THEIRS")]),
   def("sensing_touchingxy", "sensing", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
-  def("sensing_ray", "sensing", "boolean", T.blocks.sensing_ray, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS")]),
-  def("sensing_rayread", "sensing", "number", T.blocks.sensing_rayread, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS"), choice("READ", [[T.menu.distance, "distance"], ["x", "x"], ["y", "y"]])]),
   // several outputs, in a row of their own: output-blocks.ts
   def(RAYCAST, "sensing", "do", T.blocks.sensing_raycast, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS")], { mutator: "la_outputs" }),
   def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE)]),

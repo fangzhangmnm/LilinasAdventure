@@ -755,8 +755,6 @@ export const zh = {
     motion_distance: "到 %1 的距离",
     motion_distancexy: "到 x: %1 y: %2 的距离",
     sensing_raycast: "射线 方向 %1 长度 %2 目标 %3 类别 %4",
-    sensing_ray: "射线 方向 %1 长 %2 碰到 %3 的 %4 ?",
-    sensing_rayread: "射线的 %5 方向 %1 长 %2 碰到 %3 的 %4",
     looks_costume: "换成 %1 造型",
     looks_nextcostume: "下一个造型",
     looks_changesize: "将大小增加 %1",
@@ -1064,8 +1062,6 @@ export const zh = {
     sensing_pad: "游戏手柄",
     sensing_axis: "游戏手柄, 摇杆",
     sensing_raycast: "raycast, 射线检测, 测距, 激光, 视线, 命中",
-    sensing_ray: "raycast, 射线检测, 视线",
-    sensing_rayread: "raycast, 射线检测, 测距, 激光",
     // of one thing in a menu: the block, a colon, what is picked
     control_if: "if else, elif, 那么, 否则, 否则如果",
     control_switch: "switch, case, default, 分支, 多选一",

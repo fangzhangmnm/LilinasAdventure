@@ -2597,9 +2597,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(kept.find((b) => b.type === "sensing_touching").fields.TARGET, "_edge_");
     assert.equal(kept.find((b) => b.type === "sensing_touchingcategory").fields.MINE, id);
     // a ray is drawn where hitboxes are shown, and nowhere else
-    const w = await saved(), num = (v) => ({ shadow: { type: "la_number", fields: { NUM: v } } }), look = (DIRECTION, LENGTH) => ({ type: "sensing_ray", inputs: { DIRECTION: num(DIRECTION), LENGTH: num(LENGTH) }, fields: { TARGET: "any", THEIRS: "any" } });
+    const w = await saved(), num = (v) => ({ shadow: { type: "la_number", fields: { NUM: v } } }), look = (name, DIRECTION, LENGTH, more = {}) => ({ type: "sensing_raycast", extraState: { outs: Object.fromEntries(["hit", "distance", "x", "y"].map((q) => [q, `${name}${q}`])) }, inputs: { DIRECTION: num(DIRECTION), LENGTH: num(LENGTH) }, fields: { TARGET: "any", THEIRS: "any" }, ...more });
     w.sprites[0].x = -150; w.sprites[0].y = 0; w.sprites[1].x = 60; w.sprites[1].y = 0; w.sprites[1].onStage = true;
-    w.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: { type: "control_if", inputs: { COND: { block: look(90, 300) } }, next: { block: { type: "control_if", inputs: { COND: { block: look(30, 120) } } } } } } } } } }];
+    w.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: look("one", 90, 300, { next: { block: look("two", 30, 120) } }) } } } } }];
     await u.openText(JSON.stringify(w));
     if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
     await page.waitForTimeout(700);

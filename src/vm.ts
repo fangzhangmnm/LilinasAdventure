@@ -1389,7 +1389,7 @@ export class Vm {
       if (c === null) this.warn(s, id, "order", isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
       return c !== null && holds(c);
     };
-    if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") || n.type === "sensing_ray" ? false : 0; }
+    if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
     switch (n.type) {
       case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && (readFraction(v) ?? readComplex(v))?.value) || toNumber(v); }
       case TABLE: {
@@ -1438,10 +1438,6 @@ export class Vm {
       case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": if (!this.original(n.fields.TARGET) && n.fields.TARGET !== MENU.edge && n.fields.TARGET !== MENU.mouse) this.nobody(s, id); return this.touching(s, n.fields.TARGET);
       case "sensing_touchingxy": return s.visible && this.inPlay(s) && hit(s, this.mask(s), number("X"), number("Y"));
-      case "sensing_ray": case "sensing_rayread": {
-        const { hit, to, reach } = this.ray(s, id, n, number);
-        return n.type === "sensing_ray" ? hit : n.fields.READ === "x" ? to.x : n.fields.READ === "y" ? to.y : reach;
-      }
       case "sensing_key": {
         const key = String(n.fields.KEY);
         return key === MENU.any ? this.held.size + this.tapped.size > 0 : this.held.has(key) || this.tapped.has(key);

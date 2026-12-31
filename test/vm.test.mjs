@@ -179,24 +179,26 @@ test("a ray finds what stepping along it and asking for touching finds", () => {
   assert.ok(found > 100);
 });
 
-test("the ray blocks: not itself but its clones, anyone or one, by category, and what they read when there is nothing", () => {
-  const vm = make([], [], [], undefined, {}), ask = (type, { d = 90, l = 1000, who = "any", kind = "any", read } = {}) => vm.report("A", block(type, { DIRECTION: d, LENGTH: l }, { TARGET: who, THEIRS: kind, ...(read ? { READ: read } : {}) }));
+test("the ray block: not itself but its clones, anyone or one, by category, and what they read when there is nothing", () => {
+  const vm = make([], [], [], undefined, {}), ask = ({ d = 90, l = 1000, who = "any", kind = "any", read = "hit" } = {}) => {
+    let got; vm.give = (_, n, [hit, distance, x, y]) => { got = { hit, distance, x, y }; }; vm.runLoose("A", block("sensing_raycast", { DIRECTION: d, LENGTH: l }, { TARGET: who, THEIRS: kind })); vm.tick(); return got[read];
+  };
   const told = []; listen(vm, told);
-  assert.equal(ask("sensing_ray"), true); near(ask("sensing_rayread", { read: "distance" }), 102); near(ask("sensing_rayread", { read: "x" }), 102); near(ask("sensing_rayread", { read: "y" }), 0); // B: 96 wide, at 150
-  assert.equal(ask("sensing_ray", { l: 101 }), false); assert.equal(ask("sensing_rayread", { l: 101, read: "distance" }), 101); near(ask("sensing_rayread", { d: 0, l: 30, read: "y" }), 30);
-  assert.equal(ask("sensing_ray", { d: -90 }), false, "not itself"); assert.equal(ask("sensing_ray", { who: "A" }), false); assert.equal(ask("sensing_ray", { who: "B" }), true);
-  assert.equal(ask("sensing_ray", { kind: "wall" }), false);
-  vm.sprite("B").visible = false; assert.equal(ask("sensing_ray"), false); vm.sprite("B").visible = true;
-  vm.sprite("A").visible = false; assert.equal(ask("sensing_ray"), true, "a hidden one can look"); vm.sprite("A").visible = true;
+  assert.equal(ask(), true); near(ask({ read: "distance" }), 102); near(ask({ read: "x" }), 102); near(ask({ read: "y" }), 0); // B: 96 wide, at 150
+  assert.equal(ask({ l: 101 }), false); assert.equal(ask({ l: 101, read: "distance" }), 101); near(ask({ d: 0, l: 30, read: "y" }), 30);
+  assert.equal(ask({ d: -90 }), false, "not itself"); assert.equal(ask({ who: "A" }), false); assert.equal(ask({ who: "B" }), true);
+  assert.equal(ask({ kind: "wall" }), false);
+  vm.sprite("B").visible = false; assert.equal(ask(), false); vm.sprite("B").visible = true;
+  vm.sprite("A").visible = false; assert.equal(ask(), true, "a hidden one can look"); vm.sprite("A").visible = true;
   assert.equal(told.length, 0);
-  assert.equal(ask("sensing_rayread", { l: -5, read: "distance" }), 0); assert.equal(told.length, 1, "a length below 0 is said");
+  assert.equal(ask({ l: -5, read: "distance" }), 0); assert.equal(told.length, 1, "a length below 0 is said");
   vm.runLoose("A", block("control_clone", {}, { TARGET: "A" })); vm.tick(); vm.sprites.find((s) => s.clone).x = -200;
-  assert.equal(ask("sensing_ray", { d: -90, who: "A" }), true); assert.equal(ask("sensing_ray", { d: -90, who: "B" }), false);
+  assert.equal(ask({ d: -90, who: "A" }), true); assert.equal(ask({ d: -90, who: "B" }), false);
 });
 
 test("rays are kept to be seen: the last of each block, for a moment, and gone with whoever cast them", () => {
-  const cast = () => block("sensing_ray", { DIRECTION: 90, LENGTH: 200 }, { TARGET: "any", THEIRS: "any" });
-  const vm = make([flag(block("control_repeat", { TIMES: 5, DO: block("control_if", { COND: cast(), DO: block("motion_changex", { DX: 1 }) }) }))]);
+  const cast = () => block("sensing_raycast", { DIRECTION: 90, LENGTH: 200 }, { TARGET: "any", THEIRS: "any" });
+  const vm = make([flag(block("control_repeat", { TIMES: 5, DO: stack(cast(), block("motion_changex", { DX: 1 })) }))]);
   vm.greenFlag(); vm.tick();
   assert.equal(vm.casts().length, 1); near(vm.casts()[0].to.x, 102); near(vm.casts()[0].end.x, 200);
   vm.tick(); assert.equal(vm.casts().length, 1, "not one more every frame"); near(vm.casts()[0].from.x, 1);
@@ -517,7 +519,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
     sounds, ...oneScene(sprite("A", 0, [flag(change(1)), { type: "data_board", id: "B", extraState: { cells: ["v2"] } }, imported]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
-  const known = new Set(["event_flag", "event_received", "data_board", "data_importboard", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory", "sensing_ray", "sensing_rayread"]);
+  const known = new Set(["event_flag", "event_received", "data_board", "data_importboard", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory", "sensing_raycast"]);
   const text = writeProject(p);
   const { savedWith, ...rest } = JSON.parse(text);
   assert.equal(savedWith, APP_VERSION);
@@ -554,8 +556,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { delete q.costumes[0].shapes[0].category; }, /no category/);
   refused((q) => { q.costumes[0].shapes[0].points[2] = { x: 1, y: 1 }; }, /not a convex polygon/);
   refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_touchingcategory", {}, { MINE: "any", TARGET: "B", THEIRS: "gone" })); }, /collision category that is not in the file/);
-  refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_ray", {}, { TARGET: "any", THEIRS: "gone" })); }, /collision category that is not in the file/);
-  refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_rayread", {}, { TARGET: "any", THEIRS: "any", READ: "colour" })); }, /asked for something/);
+  refused((q) => { q.sprites[0].scripts.blocks.push({ ...block("sensing_raycast", {}, { TARGET: "any", THEIRS: "gone" }), extraState: { outs: { hit: "h", distance: "d", x: "x", y: "y" } } }); }, /collision category that is not in the file/);
   refused((q) => { q.sprites[0].scripts.blocks[0].extraState = { alias: " " }; }, /alias is not text/);
   const named = structuredClone(p); named.sprites[0].scripts.blocks[0].extraState = { alias: "开局" };
   assert.deepEqual(parseProject(JSON.stringify(named), known).sprites[0].scripts.blocks[0].extraState, { alias: "开局" });
