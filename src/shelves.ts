@@ -104,7 +104,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("data_showcell"), b("data_hidecell"), soon("lists"),
     ] },
     { key: "logic", contents: [
-      ...arithmetic, power(3, 2), mod, quotient,
+      ...arithmetic, b("op_negate", { A: n(1) }), power(3, 2), mod, quotient,
       ...compare, b("op_and"), b("op_or"), b("op_not"), b("op_gate", undefined, { GATE: "xor" }), b("op_choose", { A: n(1), B: n(0) }),
       ...rounding, fn("op_fn2", "min", 5, 8), fn("op_fn3", "clamp", 120, 0, 100), abs, sign, random, randomReal,
     ] },
@@ -132,7 +132,7 @@ export const SUPPLIERS: readonly Supplier[] = [
   ] },
   { key: "science", stands: [
     { key: "arithmetic", contents: [
-      ...arithmetic, b(FORMULA, { BODY: { ...n(0), block: { type: "op_divide", inputs: { A: n(1), B: n(2) } } } }), b("op_negate", { A: n(1) }), abs, sign, b("op_percent", { A: n(50) }),
+      ...arithmetic, b(FORMULA, { BODY: { ...n(0), block: { type: "op_divide", inputs: { A: n(1), B: n(2) } } } }), abs, sign, b("op_percent", { A: n(50) }),
       ...rounding, b("op_roundto", { A: n(3.14159), B: n(2) }), mod, quotient, fn("op_fn2", "gcd", 12, 18),
       b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }), b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
     ] },

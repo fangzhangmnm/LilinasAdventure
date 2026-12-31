@@ -347,7 +347,7 @@ const DEFS: Json[] = [
   def("op_abs", "logic", "number", T.blocks.op_abs, [value("A")]),
   def("op_floor", "logic", "number", T.blocks.op_floor, [value("A")]),
   def("op_ceil", "logic", "number", T.blocks.op_ceil, [value("A")]),
-  def("op_negate", "arithmetic", "number", "- %1", [value("A")]),
+  def("op_negate", "logic", "number", "- %1", [value("A")]),
   def("op_degrees", "functions", "number", "%1 °", [value("A")]),
   def("op_percent", "arithmetic", "number", "%1 %%", [value("A")]),
   def("op_roundto", "arithmetic", "number", T.blocks.op_roundto, [value("A"), value("B")]),
