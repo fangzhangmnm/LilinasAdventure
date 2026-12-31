@@ -1293,7 +1293,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // the corner makes it larger, in one step that can be undone; the block goes along and the file knows
     const wide = await onCode("signal_scope"), g = await box(".la-glass"); await hand.drag({ x: g.x + g.width - 5, y: g.y + g.height - 5 }, { x: g.x + g.width + 135, y: g.y + g.height + 65 });
     const big = await box(".la-glass"); assert.ok(Math.abs(big.width - g.width - 140) < 3 && Math.abs(big.height - g.height - 70) < 3, JSON.stringify([g, big])); assert.ok((await onCode("signal_scope")).bottom > wide.bottom + 60);
-    const [b] = await now(); assert.ok(b.extraState.width > 320 && b.extraState.height > 170); assert.equal(b.x, 40, "it was not dragged"); await page.screenshot({ path: "tmp/scope-large.png" });
+    const [b] = await now(); assert.ok(b.extraState.width > 360 && b.extraState.height > 236); assert.equal(b.x, 40, "it was not dragged"); await page.screenshot({ path: "tmp/scope-large.png" });
     await page.keyboard.press("Control+z"); assert.equal((await now())[0].extraState.width, undefined); await page.keyboard.press("Control+y"); assert.deepEqual((await now())[0].extraState, b.extraState);
 
     // held it stands still, and the mouse reads it off

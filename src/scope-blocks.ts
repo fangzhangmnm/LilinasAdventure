@@ -14,11 +14,11 @@ import { type Value, readFraction, readNumber } from "./values.ts";
 
 const { createSvgElement } = Blockly.utils.dom, { Size, Svg } = Blockly.utils;
 /** Of the screen, in units of the workspace. */
-const USUAL = { width: 320, height: 190 }, SHOWN = { width: 230, height: 130 }, LEAST = { width: 230, height: 120 };
+const USUAL = { width: 360, height: 236 }, SHOWN = { width: 228, height: 176 }, LEAST = { width: 240, height: 160 };
 /** Those of pyplot in their order, for the dark of the screen (#1d2433): lighter, and the green towards blue and the red darker, so that whoever does not see all colours tells them apart as well. Checked with the six checks of dataviz. */
 const COLOURS: Readonly<Record<string, string>> = { "1": "#3d97e8", "2": "#e8780f", "3": "#35b06a", "4": "#d0354a", "5": "#a284ea", "6": "#d6479a" };
 /** Around the picture: the case, the numbers, and half a runner. */
-const ROOM = { left: 52, right: 24, top: 19, bottom: 30 };
+const ROOM = { left: 66, right: 24, top: 22, bottom: 48 };
 /** How thick the case is. */
 const CASE = 7;
 
@@ -52,6 +52,8 @@ function brief(v: number): string {
 
 // ---- what is on it -----------------------------------------------------------------------------------------
 
+/** How wide that is. */
+const READING = 116;
 /** The colour of a channel, and what is read off it; while nothing is in it, what to do with the socket behind it. As wide whatever that is: nothing moves while it runs. */
 class Reading extends Blockly.Field<string> {
   override EDITABLE = false;
@@ -59,12 +61,12 @@ class Reading extends Blockly.Field<string> {
   readonly channel: string;
   constructor(channel: string) { super(Blockly.Field.SKIP_SETUP); this.channel = channel; this.setValue("–"); }
   protected override initView(): void {
-    createSvgElement(Svg.PATH, { d: roundedBox(0, 4, 92, 24, 12), fill: "#1d2433" }, this.fieldGroup_);
-    createSvgElement(Svg.G, {}, this.fieldGroup_).innerHTML = runner(12, 16, COLOURS[this.channel]!, 0, 8);
+    createSvgElement(Svg.PATH, { d: roundedBox(0, 1, READING, 30, 15), fill: "#1d2433" }, this.fieldGroup_);
+    createSvgElement(Svg.G, {}, this.fieldGroup_).innerHTML = runner(15, 16, COLOURS[this.channel]!, 0, 10);
     this.createTextElement_();
     this.fieldGroup_!.classList.add("la-reading");
   }
-  protected override updateSize_(): void { this.size_ = new Size(92, 32); this.textElement_?.setAttribute("x", "84"); this.textElement_?.setAttribute("y", "17"); }
+  protected override updateSize_(): void { this.size_ = new Size(READING, 32); this.textElement_?.setAttribute("x", String(READING - 10)); this.textElement_?.setAttribute("y", "17"); }
   /** Nothing is in it: only words, no face and no number. */
   invite(words: string | null): void { this.fieldGroup_?.classList.toggle("la-free", words !== null); if (words !== null) this.say(words); }
   /** Not through setValue: that would lay out the block again, sixty times a second. */
@@ -112,12 +114,12 @@ class Screen extends Blockly.Field<string> {
     const flat = [...values.values()].flat();
     /** The two that a tap changes: how high at the left, how long at the right. */
     const low = numberOn(b, "LOW"), high = numberOn(b, "HIGH"), tall = !fixed ? T.scope.menus.RANGE.auto : low === -high ? `±${brief(high)}` : T.scope.menus.RANGE.fixed, long = `${brief(numberOn(b, "SECONDS"))} ${T.scope.short}`;
-    const chip = { left: width - CORNER.touch - 46 }, chips = ([[CASE + 4, 38, tall], [chip.left, 44, long]] as const).map(([x, wide, words]) => `<path class="chip" d="${roundedBox(x, height - 26, wide, 17, 8.5)}"/><text class="chip" x="${x + wide / 2}" y="${height - 13.5}" text-anchor="middle">${words}</text>`);
+    const chip = { left: width - CORNER.touch - 58 }, chips = ([[CASE + 4, 62, tall], [chip.left, 58, long]] as const).map(([x, wide, words]) => `<path class="chip" d="${roundedBox(x, height - 36, wide, 24, 12)}"/><text class="chip" x="${x + wide / 2}" y="${height - 18.5}" text-anchor="middle">${words}</text>`);
     /** The lines behind the picture, and the numbers on them. */
     const grid = (x: [number, number], y: [number, number], unit: string): { x: (v: number) => number; y: (v: number) => number } => {
       const at = { x: (v: number): number => ROOM.left + ((v - x[0]) / (x[1] - x[0])) * w, y: (v: number): number => ROOM.top + h - ((v - y[0]) / (y[1] - y[0])) * h };
-      for (const v of marks(y[0], y[1], Math.max(2, h / 34), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${ROOM.left} ${at.y(v).toFixed(1)}h${w}"/>`); text(ROOM.left - 8, at.y(v) + 3.5, brief(v), "end"); }
-      for (const v of marks(x[0], x[1], Math.max(2, w / 60), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${at.x(v).toFixed(1)} ${ROOM.top}v${h}"/>`); if (at.x(v) > ROOM.left + 14 && at.x(v) < chip.left - 14) text(at.x(v), height - 13, brief(v) + unit); }
+      for (const v of marks(y[0], y[1], Math.max(2, h / 44), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${ROOM.left} ${at.y(v).toFixed(1)}h${w}"/>`); text(ROOM.left - 8, at.y(v) + 5, brief(v), "end"); }
+      for (const v of marks(x[0], x[1], Math.max(2, w / 80), false)) { lines.push(`<path class="${v === 0 ? "zero" : ""}" d="M${at.x(v).toFixed(1)} ${ROOM.top}v${h}"/>`); if (at.x(v) > ROOM.left + 30 && at.x(v) < chip.left - 20) text(at.x(v), height - 18.5, brief(v) + unit); }
       return at;
     };
     const draw = (channel: string, d: string): void => { lines.push(`<path class="wave" style="stroke:${COLOURS[channel]}" d="${d}"/>`); };
@@ -158,10 +160,10 @@ class Screen extends Blockly.Field<string> {
     function cursorAt(share: number, words: string): void {
       const x = ROOM.left + share * w;
       lines.push(`<path class="cursor" d="M${x.toFixed(1)} ${ROOM.top}v${h}"/>`);
-      text(x + (share > 0.75 ? -5 : 5), ROOM.top + 12, words, share > 0.75 ? "end" : "start", "say");
+      text(x + (share > 0.75 ? -5 : 5), ROOM.top + 16, words, share > 0.75 ? "end" : "start", "say");
     }
     const state = shown.held ? T.scope.held : shown.waiting ? T.scope.waiting : setting.trigger !== "none" && stretch.at === null && shown.count > setting.frames ? T.scope.noTrigger : "";
-    if (state && channels.length && this.cursor === null) text(ROOM.left + 5, ROOM.top + 12, state, "start", "say");
+    if (state && channels.length && this.cursor === null) text(ROOM.left + 5, ROOM.top + 16, state, "start", "say");
     if (!channels.length) text(ROOM.left + w / 2, ROOM.top + h / 2 - 12, T.scope.empty, "middle", "say");
 
     const grip = b.isInFlyout ? "" : `<path class="grip" d="M${width - 5} ${height - 17}q-1 11 -12 12"/>`;
