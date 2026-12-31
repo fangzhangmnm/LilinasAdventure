@@ -58,7 +58,7 @@ const filled = (x, ...size) => block("op_filled", { VALUE: x, ...Object.fromEntr
 const wear = (TABLE, more = {}, fields = {}) => block("MOST" in more ? "looks_tableupto" : "looks_table", { TABLE, ...more }, { COLOURS: "phase", SCALE: "linear", ...fields });
 const masks = new Map(["c1", "c2"].map((id) => [id, makeMask(32, 32, new Uint8Array(1024).fill(1), 3)]));
 const sprite = (id, x, blocks) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", soundIds: [], volume: 100, x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
-const make = (...bs) => new Vm({ ...oneScene(sprite("A", 0, [stack(block("event_flag"), ...bs)]), sprite("B", 150, [])), variables: [], messages: [], sounds: [], costumes: [{ id: "c1", name: "one" }, { id: "c2", name: "two" }], framesPerSecond: 30 }, masks);
+const make = (...bs) => new Vm({ ...oneScene(sprite("A", 0, [stack(block("event_flag"), ...bs)]), sprite("B", 150, [])), variables: [], messages: [], sounds: [], costumes: [{ id: "c1", name: "one" }, { id: "c2", name: "two" }], framesPerSecond: 30, beatsPerMinute: 120 }, masks);
 
 test("a table is worn until another costume or the end, and it is what can be touched", () => {
   const vm = make(wear(filled(1, 2, 4)), block("control_wait", { SECS: 0.1 }), block("looks_nextcostume"));

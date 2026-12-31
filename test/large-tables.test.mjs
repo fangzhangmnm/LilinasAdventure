@@ -28,7 +28,7 @@ const row = ([first, ...rest]) => (rest.length ? { ...first, next: { block: row(
 const imported = { type: "data_importboard", id: "I", extraState: { cells: names } };
 const sprite = (blocks) => ({ id: "A", name: "A", kind: "sprite", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, onStage: true, parentId: "S", scripts: { languageVersion: 0, blocks } });
 function world(blocks = [], values = {}, random = () => 0.5) {
-  const said = [], vm = new Vm({ ...oneScene(sprite(blocks)), variables: names.map((id) => ({ id, name: id, value: values[id] ?? 0, shown: false, spriteId: null })), messages: [], sounds: [], framesPerSecond: 30 }, new Map(), random);
+  const said = [], vm = new Vm({ ...oneScene(sprite(blocks)), variables: names.map((id) => ({ id, name: id, value: values[id] ?? 0, shown: false, spriteId: null })), messages: [], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map(), random);
   vm.onDiagnostic = (d) => said.push(d.text);
   return { vm, said, value: (id) => vm.variables.get(id).value, ask: (b) => { said.length = 0; return vm.report("A", b); } };
 }
@@ -101,7 +101,7 @@ test("random: one of its own for each place, out of the random numbers of this g
 });
 
 test("written into a file and read again: what works a table out, and the numbers themselves", () => {
-  const file = (blocks, value = 0) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 1, shapes: [] }], sounds: [], variables: names.map((id) => ({ id, name: id, value: id === "M" ? value : 0, shown: false, spriteId: null })), messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([imported, ...blocks])) });
+  const file = (blocks, value = 0) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 1, shapes: [] }], sounds: [], variables: names.map((id) => ({ id, name: id, value: id === "M" ? value : 0, shown: false, spriteId: null })), messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([imported, ...blocks])) });
   const again = (p) => parseProject(writeProject(p), null), result = world().ask(sized("op_randomtable", [2, 3], {}, { FN: "rand" }));
   const blocks = [sized("op_randomtable", [2, 3], {}, { FN: "rand" }), sized("op_tabulate", [2, 3], { EACH: letter(0) }), sized("op_filled", [1], { VALUE: 0 }), pick(table([2]), 1), put(table([64, 64], { C63_0: 1, FILL: "i" }), 2, 0, 0)], back = again(file(blocks, result));
   assert.deepEqual(back.sprites[0].scripts.blocks.slice(1), JSON.parse(JSON.stringify(blocks))); assert.ok(isEqual(back.variables[0].value, result));

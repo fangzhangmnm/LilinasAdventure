@@ -1,9 +1,10 @@
 // The blocks: words, shapes and colours. What they do is in vm.ts, which of them are in the palette and where in shelves.ts.
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
-import { hashes, purposes } from "./information.ts";
+import { destinations, hashes, purposes } from "./information.ts";
 import { CURVES, CURVE_BLOCK, EASE, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
 import { registerBranchBlocks } from "./branch-blocks.ts";
+import { PACE_LINE, changePace, isPaced, registerPaceBlocks } from "./pace-blocks.ts";
 import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
 import { EASES, EASE_WAYS } from "./graphics.ts";
 import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
@@ -14,7 +15,7 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FILLED, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, RANDOM_TABLE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
@@ -33,7 +34,7 @@ import { T } from "./strings.ts";
 import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
 import { DECADES } from "./table-picture.ts";
 import { readComplex, readFraction } from "./values.ts";
-import { MENU } from "./vm.ts";
+import { MENU, MIDDLE_C } from "./vm.ts";
 
 /** What a function is called on its block, where that is not its name in files. A logarithm always says its base there. */
 const FN_LABELS: Readonly<Record<string, string>> = { sin: T.sinRadians, sind: T.inDegrees("sin"), cosd: T.inDegrees("cos"), tand: T.inDegrees("tan"), log: "log10", gamma: "Γ", beta: "Β", besselj: "Bessel J" };
@@ -112,7 +113,7 @@ class MenuField extends Blockly.FieldDropdown {
     const make = { [MENU.newMessage]: menus.newMessage, [MENU.newCategory]: menus.newCategory }[String(item.getValue())];
     if (!make) {
       const block = this.getSourceBlock(), to = String(item.getValue()), pick = (): void => super.onItemSelected_(menu, item);
-      (block && goesByMenu(block.type) ? changeCurve : changeTarget)(block, to, pick);
+      (block && goesByMenu(block.type) ? changeCurve : isPaced(block) ? changePace : changeTarget)(block, to, pick);
       return;
     }
     void make().then((id) => {
@@ -172,6 +173,8 @@ function def(type: string, stand: Look, kind: Kind, message: string, args: Json[
   return { type, message0: message, args0: args, inputsInline: true, style: `${stand}_${kind === "hat" ? "hat" : "block"}`, ...shape, ...more };
 }
 
+/** What every round of a loop takes: pace-blocks.ts. The words before it stand on a line of their own, so that a number fits in between. */
+const pace: Json[] = [{ type: "input_dummy" }, menu(PACE, "nothing", PACES.map((k): [string, string] => [T.paces[k], k])), { type: "input_dummy", name: PACE_LINE }], paced: Json = { extensions: ["la_pace"] };
 const flag: Json = { type: "field_image", src: ownFile("./assets/flag.svg"), width: 24, height: 24, alt: T.greenFlag };
 const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
@@ -190,6 +193,12 @@ const tile: Json = { type: "la_tile", name: "INDEX", text: "" };
 /** A dummy variable that was taken off the block that gives it: dummies.ts. */
 const dummy: Json = { type: "la_dummy", name: "NAME" };
 const BASES = (["2", "8", "16"] as const).map((k): [string, string] => [T.bases[k], k]);
+
+/** An octave down from middle C to an octave up, each with its number, its name and how it is sung. */
+const NOTES = Array.from({ length: 25 }, (_, i): [string, string] => {
+  const note = MIDDLE_C - 12 + i, [name, sung = ""] = (["C do", "C♯", "D re", "D♯", "E mi", "F fa", "F♯", "G sol", "G♯", "A la", "A♯", "B si"] as const)[note % 12]!.split(" ");
+  return [`${note} ${name}${Math.floor(note / 12) - 1} ${sung}`.trim(), String(note)];
+});
 
 const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
@@ -270,6 +279,7 @@ const DEFS: Json[] = [
   def("sound_play", "sound", "do", T.blocks.sound_play, [value("SOUND")]),
   def("sound_playloop", "sound", "do", T.blocks.sound_playloop, [value("SOUND")]),
   def("sound_playpitch", "sound", "do", T.blocks.sound_playpitch, [value("SOUND"), value("PITCH")]),
+  def("sound_playnote", "sound", "do", T.blocks.sound_playnote, [value("SOUND"), value("NOTE")]),
   def("sound_rumble", "sound", "do", T.blocks.sound_rumble, [value("STRENGTH"), value("SECS")]),
   def("sound_stop", "sound", "do", T.blocks.sound_stop, [value("SOUND")]),
   def("sound_stopall", "sound", "do", T.blocks.sound_stopall),
@@ -280,20 +290,26 @@ const DEFS: Json[] = [
   def("sound_setvolume", "sound", "do", T.blocks.sound_setvolume, [value("VALUE")]),
   def("sound_volume", "sound", "number", T.blocks.sound_volume),
   { type: "la_sound", message0: "%1", args0: [menu("SOUND", "sounds")], output: "String", style: "sound_block" },
+  { type: "la_note", message0: "%1", args0: [menu("NOTE", "nothing", NOTES)], output: "Number", style: "sound_block" },
 
   def("control_wait", "message", "do", T.blocks.control_wait, [value("SECS")]),
-  def("control_repeat", "control", "do", T.blocks.control_repeat, [value("TIMES"), eol, body("DO")]),
-  def("control_forever", "control", "end", T.blocks.control_forever, [eol, body("DO")]),
+  def("control_waitframes", "message", "do", T.blocks.control_waitframes, [value("FRAMES")]),
+  def("control_waitbeats", "message", "do", T.blocks.control_waitbeats, [value("BEATS")]),
+  def("control_settempo", "message", "do", T.blocks.control_settempo, [value("TEMPO")]),
+  def("control_tempo", "message", "number", T.blocks.control_tempo),
+  def("control_beat", "message", "number", T.blocks.control_beat),
+  def("control_repeat", "control", "do", T.blocks.control_repeat, [value("TIMES"), ...pace, body("DO")], paced),
+  def("control_forever", "control", "end", T.blocks.control_forever, [...pace, body("DO")], paced),
   // their branches come and go: branch-blocks.ts. The second is not in the palette since 0.2.81: the first can have an "else"
   def(IF, "control", "do", T.blocks.control_if, [value("COND", "Boolean")], { mutator: "la_branches" }),
   def(IF_ELSE, "control", "do", T.blocks.control_ifelse, [value("COND", "Boolean")], { mutator: "la_branches" }),
   def(SWITCH, "control", "do", T.blocks.control_switch, [value("VALUE")], { mutator: "la_branches" }),
   def("control_interruptible", "message", "do", T.blocks.control_interruptible, [message, eol, body("DO")]),
   def("control_waituntil", "message", "do", T.blocks.control_waituntil, [value("COND", "Boolean")]),
-  def("control_while", "control", "do", T.blocks.control_while, [value("COND", "Boolean"), eol, body("DO")]),
-  def("control_dountil", "control", "do", T.blocks.control_dountil, [eol, body("DO"), value("COND", "Boolean")]),
+  def("control_while", "control", "do", T.blocks.control_while, [value("COND", "Boolean"), ...pace, body("DO")], paced),
+  def("control_dountil", "control", "do", T.blocks.control_dountil, [...pace, body("DO"), value("COND", "Boolean")], paced),
   // not in the palette since 0.2.79: it asks first, as "while" does, and stops at yes; projects that have it go on as before
-  def("control_repeatuntil", "control", "do", T.blocks.control_repeatuntil, [value("COND", "Boolean"), eol, body("DO")]),
+  def("control_repeatuntil", "control", "do", T.blocks.control_repeatuntil, [value("COND", "Boolean"), ...pace, body("DO")], paced),
   def("control_stop", "control", "end", "%1", [menu("WHAT", "nothing", [[T.menu.exit, "this"]], [], [[T.menu.stopAll, "all"]])]),
 
   def("control_clone", "lifecycle", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self])], { mutator: "la_spawn" }),
@@ -508,15 +524,21 @@ const toolbox = (keep: (q: Item) => boolean): { kind: string; contents: object[]
   kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => [{ kind: SUPPLIER_NAME, name: T.suppliers[s.key], short: T.shortSuppliers[s.key] }, ...s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }).map((q) => stand(q, keep))]),
 });
 /** The blocks a person made are not a list that stays. */
-export const TOOLBOX = toolbox(() => true);
+export const TOOLBOX = toolbox((q) => q.type !== DIRECTORS);
 /** The director is in no scene: only what works without a place, looks and clones. A stand with nothing left on it but what is planned is not there. */
 export const DIRECTOR_TOOLBOX = toolbox((q) => !needsScene(q.type ?? ""));
 
 /** The picture of its engine in front of each block that comes with one: origins.ts. Not on one that is a menu and nothing else, which stands in a socket of such a block. */
 function withEngine(d: Json): Json {
   const args = d.args0 as Json[], bare = d.message0 === "%1" && args[0]?.type === "la_menu", engine = bare ? undefined : originOf(String(d.style))?.engine;
-  return engine ? { ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [{ type: "la_icon", icon: engine }, ...args] } : d;
+  return engine ? led(d, { type: "la_icon", icon: engine }) : d;
 }
+/** With that in front of all else. */
+const led = (d: Json, by: Json): Json => ({ ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [by, ...(d.args0 as Json[])] });
+/** The blocks at which a script always waits, or may. A loop has the clock where it says what for. */
+const WAITS: ReadonlySet<string> = new Set(["control_wait", "control_waitframes", "control_waitbeats", "control_waituntil", "event_waitreceived", "event_broadcastwait", "sound_playuntildone", "motion_glide",
+  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", ...destinations]);
+const withClock = (d: Json): Json => (WAITS.has(String(d.type)) ? led(d, { type: "la_sign", icon: "clock" }) : d);
 
 let defined = false;
 export function defineBlocks(): void {
@@ -537,6 +559,7 @@ export function defineBlocks(): void {
   registerSpawnBlocks();
   registerBoardBlocks();
   registerBranchBlocks();
+  registerPaceBlocks();
   registerScopeBlocks();
-  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withEngine));
+  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withClock).map(withEngine));
 }

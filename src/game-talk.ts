@@ -46,10 +46,10 @@ export interface Showing {
 /** What the game is to do, or has to know from now on. These are counted: see Inputs.turn. */
 export interface Orders {
   /** Another project. The pictures and the masks are by costume. */
-  use(project: Pick<Project, "sprites" | "messagesShown" | "framesPerSecond" | "stage">, parts: Parts, pictures: Map<string, ImageBitmap>, masks: Map<string, CostumeMask>): void;
+  use(project: Pick<Project, "sprites" | "messagesShown" | "framesPerSecond" | "beatsPerMinute" | "stage">, parts: Parts, pictures: Map<string, ImageBitmap>, masks: Map<string, CostumeMask>): void;
   show(now: Showing): void;
   parts(now: Parts): void;
-  settings(now: { framesPerSecond: FramesPerSecond; stage: Size }): void;
+  settings(now: { framesPerSecond: FramesPerSecond; beatsPerMinute: number; stage: Size }): void;
   scripts(spriteId: string, blocks: BlockState[]): void;
   costume(id: string, picture: ImageBitmap, mask: CostumeMask): void;
   shapes(costumeId: string, shapes: readonly CollisionShape[]): void;

@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.53.0";
+export declare const FORMAT_VERSION = "1.54.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -85,6 +85,13 @@ export interface Sound {
     name: string;
     /** data:audio/...;base64,... An audio file exactly as it was brought in. */
     data: string;
+    /** What sound_playloop plays over and over. It begins at the beginning of the file, and from `to` it goes back to `from`. None: all of it, from its end back to its beginning. */
+    loop?: LoopRegion;
+}
+/** In seconds of the sound at its own speed, 0 <= from < to. */
+export interface LoopRegion {
+    from: number;
+    to: number;
 }
 /** A scene has sprites in it; the app is around everything. Both are sprites themselves, without a picture of their own. */
 export type SpriteKind = "sprite" | "scene" | "app";
@@ -166,6 +173,8 @@ export interface Project {
     formatVersion: string;
     /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
     framesPerSecond: FramesPerSecond;
+    /** Until the director says otherwise. 20 to 500. */
+    beatsPerMinute: number;
     /** How much of the world the player sees, in units; whole numbers. Always written. A file without it is from when every stage was 480 x 360, and is that. */
     stage: Size;
     costumes: Costume[];
@@ -180,6 +189,10 @@ export interface Project {
 }
 /** What a menu says when there is nothing to choose. */
 export declare const NOTHING = "-";
+export declare const isLoop: (type: string) => boolean;
+export declare const PACE = "PACE", PACES: readonly ["frame", "beat", "none"], NO_PACE = "none", EVERY = "EVERY";
+/** Only what the director says of it counts: there is one tempo, for all. */
+export declare const DIRECTORS = "control_settempo";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
 export declare const STAGING: Readonly<Record<string, readonly string[]>>;
 /** The blocks that make a new one of a sprite, and their sockets for the variables of that sprite: this and the id of the variable. */

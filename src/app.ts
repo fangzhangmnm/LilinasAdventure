@@ -17,6 +17,7 @@ import { type StageView, can, editorState, setScene, setScriptsSize, setStageSiz
 import type { Now, Showing } from "./game-talk.ts";
 import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
+import { loopSheet } from "./loop-sheet.ts";
 import { fromDots, fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
@@ -866,6 +867,20 @@ async function hear(s: Sound): Promise<void> {
   if (b && trial === mine) mine.voice = play(b, { volume: 100, pitch: 0, pan: 0 });
 }
 
+/** Seconds that are heard before it goes back. */
+const LEAD = 2;
+function editLoop(s: Sound, done: () => void): void {
+  const b = buffers.get(s.id);
+  if (!b) return;
+  hush();
+  loopSheet({
+    name: s.name, buffer: b, loop: () => s.loop ?? null,
+    set(loop) { if (loop) s.loop = loop; else delete s.loop; changed(); },
+    hear({ from, to }) { hush(); trial = { id: s.id, voice: play(b, { volume: 100, pitch: 0, pan: 0 }, { from, to }, undefined, Math.max(from, to - LEAD)) }; },
+    hush, done,
+  });
+}
+
 function rename(s: SpriteState, name: string): void { s.name = name; buildCards(); openScripts(openSprite); changed(); } // menus on the blocks show the name
 async function askName(s: SpriteState): Promise<void> {
   const name = (await ask(T.renameThis(s.name), s.name))?.trim();
@@ -944,6 +959,7 @@ function editSprite(s: SpriteState): void {
       openScripts(openSprite); // menus on the blocks show the name
       changed();
     },
+    loop: (id, done) => editLoop(sound(id), done),
     removeSound(id) {
       const user = userOf((b) => b.fields?.SOUND === id);
       if (user) { toast(T.soundKept(sound(id).name, nameOf(user))); return; }

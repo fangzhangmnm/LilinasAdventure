@@ -16,8 +16,9 @@
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
 // Custom blocks: a call waits for the blocks under the definition; "stop this script" inside goes back to the call; a call
-// without a definition does nothing. One that "runs without refreshing the screen" goes on within the frame until it has
-// taken WARP_TIME; waiting, gliding and sounds still take their frames. Without it, a call to itself waits for the next frame.
+// without a definition does nothing.
+// Time, not as in Scratch: only a block that says so waits. A loop says itself what every round of it takes: so many frames, so many beats, or nothing; what was waited for inside a round is a part of it.
+// Nothing else takes a frame: no call, no volume, no "wait 0 seconds". Beats: beat.ts. A frame that does not come to its end is never passed over: tick() lets go of it halfway and goes on with it when it is called again.
 // "Wait for a message" is not in Scratch: only one sent after the waiting began counts, whoever sends it. Nor is "broadcast to
 // myself": only the one that sends it hears it, not its clones nor what it was cloned from. A script that had its turn
 // before the sender goes on in the next frame, one after it in the same.
@@ -57,6 +58,7 @@ import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
+import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
 import { TIMED, TIMED_BLOCK, isTimed, normal } from "./timed.ts";
 import { belongs } from "./holds.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
@@ -70,12 +72,10 @@ function randomBetween(a: number, b: number, u: number): number {
 }
 /** How long (s) the readout of a message stays lit after it was sent: a frame is too short to be seen. */
 const MESSAGE_LIT = 0.3;
-/** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
-export const WARP_TIME = 500;
+/** How long (ms) a frame is worked on before it is let go of halfway, and how many rounds and calls go by between two looks at the clock. */
+const PATIENCE = 1000, LOOKS = 16;
 /** So many calls inside calls are a block that never stops calling itself. The script ends there, before the memory does. */
 const MAX_CALLS = 100_000;
-/** How many calls outwards one looks for the same block, as in Scratch. */
-const RECURSION_LOOK = 5;
 export const MIN_SIZE = 5;
 export const MAX_SIZE = 1000;
 
@@ -106,6 +106,10 @@ export const slotName = (slot: string): string => (slot.startsWith("#") ? T.name
 
 const NO_SPEAKER: Speaker = { play: () => null };
 const MAX_PITCH = 360; // three octaves
+/** The note at which a sound is heard as it was made: middle C, as MIDI counts them. The built-in instruments are tuned to it. */
+export const MIDDLE_C = 60;
+/** Lines closer together than this (beats) are closer than frames are anyway. */
+const LEAST_BEATS = 1 / 64;
 const MAX_PAN = 100;
 /** Gamepads take no more at once. In seconds. */
 const MAX_RUMBLE = 5;
@@ -250,8 +254,9 @@ export interface VmSprite extends Pose, Tone {
 
 /** What a script says when it lets go: nothing = until the next frame; "return" = done here;
     "call" = something was put on top, run that and come back; a call = a custom block that takes the place of this one, run that;
+    "late" = until somebody wants to go on with this frame;
     "sent" = a message went out, which may be what a mouth around this block is given up for. */
-type Script = Generator<void | "call" | Call | "sent" | "return", void, void>;
+type Script = Generator<void | "call" | Call | "sent" | "late" | "return", void, void>;
 /** A script, a custom block that is being called, or the mouth of a block that can be interrupted: that is a level of its own, so that it can be given up
     together with everything above it, the way an exception unwinds a stack. */
 interface Call {
@@ -259,10 +264,8 @@ interface Call {
   program: () => Program | undefined;
   /** What it was called with, by parameter, and what the "do" around the block that is running knows by name. */
   args: ReadonlyMap<string, Value>;
+  /** The custom block; nothing goes by it, it says where a script is. */
   procedure: string | null;
-  warp: boolean;
-  /** Every custom block that has run in this place, one after the other by tail calls, and the frame it last began in. */
-  began: Map<string, number>;
   /** Of a mouth: the message it is given up for, and how many of those had been heard when it began. It belongs to the script or custom block below it. */
   until: { message: string; heard: number } | null;
 }
@@ -277,8 +280,9 @@ interface Thread {
   calls: Call[];
   /** Those of the calls that can be interrupted, in the same order. */
   mouths: Call[];
-  /** When it first went on without waiting for the next frame, in this frame. */
-  warpSince: number | null;
+  /** The beat it waited for last, which hardly ever comes right on a frame, and the frame it came in. */
+  due: number;
+  dueIn: number;
   dead: boolean;
 }
 
@@ -312,6 +316,17 @@ export class Vm {
   /** The last playing of each sound, by sprite and sound. */
   private readonly playing = new Map<string, Playing>();
   private frame = 0;
+  /** Of everything that runs: what goes by it keeps the same time. */
+  private beat: Beat;
+  private usual: number;
+  /** When (ms) this frame was taken up, and this script; and how long (ms) that may go on. */
+  private since = 0;
+  private turnSince = 0;
+  patience = PATIENCE;
+  private looks = 0;
+  private late = false;
+  /** Of a frame that was let go of halfway: whose turn it is. */
+  private halfway: number | null = null;
   private ticking = false;
   private readonly messages: readonly Message[];
   messagesShown: boolean;
@@ -332,7 +347,7 @@ export class Vm {
   pixelsOf: (costumeId: string, gray: boolean) => Value | null = () => null;
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
-  /** Milliseconds; only for how long to go on without refreshing the screen. */
+  /** Milliseconds; only for how long a frame is worked on. */
   clock: () => number = () => performance.now();
   /** The sums and products being worked out right now, innermost last, and how far each has counted. */
   private readonly counting: { index: string | undefined; k: Value }[] = [];
@@ -346,7 +361,7 @@ export class Vm {
   private readonly pages = new Map<VmSprite, Line[]>();
 
   /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
-  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "stage">> & { sounds: readonly Pick<Sound, "id" | "name">[]; costumes?: readonly { id: string; name: string }[] }, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "stage" | "beatsPerMinute">> & { sounds: readonly Pick<Sound, "id" | "name">[]; costumes?: readonly { id: string; name: string }[] }, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
     this.masks = masks;
     this.messages = p.messages;
     this.messagesShown = p.messagesShown;
@@ -355,11 +370,16 @@ export class Vm {
     this.draws = new GameRandom(random);
     this.speaker = speaker;
     this.framesPerSecond = p.framesPerSecond;
+    this.beat = new Beat(this.usual = p.beatsPerMinute ?? USUAL_TEMPO);
     this.stage = p.stage ?? USUAL_STAGE;
     // what others are in comes first
     for (const holds of [true, false]) for (const s of p.sprites) if (holds === (s.kind === "scene" || s.kind === "app")) this.addSprite(s);
     for (const v of p.variables) this.setVariable({ ...v });
   }
+
+  /** Beats in a minute as the project has it: so it is until a script says otherwise, and again when everything stops. */
+  get beatsPerMinute(): number { return this.usual; }
+  set beatsPerMinute(to: number) { if (to !== this.usual) this.usual = this.beat.tempo = to; }
 
   // ---- from the editor -------------------------------------------------------------------------------
 
@@ -540,6 +560,8 @@ export class Vm {
     const stay = this.sprites.filter((q) => !q.clone);
     for (const s of stay) { this.plain(s); s.memory.clear(); }
     this.pages.clear();
+    this.beat = new Beat(this.usual);
+    if (this.halfway !== null) { this.halfway = null; this.ticking = this.late = false; }
     this.hush();
     this.speaker.rumble?.(0, 0);
     this.sprites.splice(0, this.sprites.length, ...stay);
@@ -588,7 +610,7 @@ export class Vm {
   /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
   toggleStack(spriteId: string, topId: string): void {
     const old = this.threads.filter((t) => t.sprite.id === spriteId && !t.loose && t.topId === topId);
-    if (old.length) { for (const t of old) t.dead = true; this.threads = this.threads.filter((t) => !t.dead); return; }
+    if (old.length) { for (const t of old) t.dead = true; if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead); return; }
     this.threads.push(this.thread(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false));
   }
   /** Double-tapping a block in the palette: run that one block. */
@@ -640,13 +662,13 @@ export class Vm {
     return started;
   }
   private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
-    const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], warpSince: null, dead: false };
-    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, warp: false, began: new Map(), until: null });
+    const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], due: 0, dueIn: -1, dead: false };
+    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, until: null });
     return t;
   }
   /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
   private step(t: Thread): void {
-    t.warpSince = null;
+    this.turnSince = this.clock();
     while (!t.dead) {
       const given = t.mouths.find((m) => (t.sprite.heard.get(m.until!.message) ?? 0) !== m.until!.heard); // the outermost one: the others go with it
       if (given) while (this.leave(t) !== given);
@@ -655,7 +677,7 @@ export class Vm {
       this.args = c.args;
       const r = c.run.next();
       if (r.done) this.leave(t);
-      else if (r.value === undefined) return;
+      else if (r.value === undefined || r.value === "late") return;
       else if (r.value === "return" || typeof r.value === "object") {
         while (this.leave(t).until); // out of the mouths, and out of what they are in
         if (typeof r.value === "object") t.calls.push(r.value);
@@ -669,32 +691,42 @@ export class Vm {
     c.run.return(); // what it still has to put right, it does
     return c;
   }
-  /** Between two rounds of a loop: the next frame, or straight on when the screen is not to be refreshed. */
-  private *turn(t: Thread, warp = !!t.calls[t.calls.length - 1]?.warp): Script {
-    if (warp) {
-      const now = this.clock();
-      t.warpSince ??= now;
-      if (now - t.warpSince <= WARP_TIME) return;
-    }
-    yield;
+  /** Wherever one could go round and round within a frame. */
+  private *look(t: Thread, id: string): Script {
+    if (++this.looks % LOOKS) return;
+    const now = this.clock();
+    if (now - this.since <= this.patience) return;
+    this.late = true;
+    if (now - this.turnSince > this.patience / 2) this.warn(t.sprite, id, "endless", T.warnEndless); // else there are only too many of them
+    yield "late";
   }
+  /** The last frame has not come to its end: it took too long. The next tick() goes on with it, right where it was. */
+  get isHalfway(): boolean { return this.halfway !== null; }
 
   /**
-   * One frame. Returns whether any script ran; a short one starts and ends within a single tick.
-   * It always ends: a script has one place in the list, so it runs once at most, and of the clones made in a tick only
+   * One frame, or the rest of one. Returns whether any script ran; a short one starts and ends within a single tick.
+   * A script has one place in the list, so it runs once at most, and of the clones made in a tick only
    * those made by sprites that were already here run in it.
    */
   tick(): boolean {
-    this.frame++;
-    this.ticking = true;
-    for (const [key, ticks] of this.held) {
-      this.held.set(key, ticks + 1);
-      if (ticks + 1 > KEY_REPEAT_DELAY * this.framesPerSecond) this.fireKey(key);
+    this.since = this.clock();
+    let i = this.halfway ?? 0;
+    if (this.halfway === null) {
+      this.frame++;
+      this.ticking = true;
+      for (const [key, ticks] of this.held) {
+        this.held.set(key, ticks + 1);
+        if (ticks + 1 > KEY_REPEAT_DELAY * this.framesPerSecond) this.fireKey(key);
+      }
+      if (this.threads.length) this.beat.begin();
+      this.beat.step(this.framesPerSecond);
     }
+    this.halfway = null;
     const ran = this.threads.length > 0;
-    for (let i = 0; i < this.threads.length; i++) { // it grows and is changed on the way
+    for (; i < this.threads.length; i++) { // it grows and is changed on the way
       const t = this.threads[i]!;
       if (!t.dead && t.sprite.young < 2) this.step(t);
+      if (this.late) { this.late = false; this.halfway = i; return ran; }
     }
     this.ticking = false;
     this.threads = this.threads.filter((t) => !t.dead);
@@ -723,8 +755,46 @@ export class Vm {
     const first = t.program()?.nodes.get(id)?.inputs[name];
     if (first) yield* this.stack(t, first);
   }
+  /** A loop, whichever: `more` says whether there is another round after so many. What a round takes at least is in its menu, looked up fresh every time. */
+  private *loop(t: Thread, id: string, more: (rounds: number) => boolean): Script {
+    const s = t.sprite, node = (): Node | undefined => (t.dead ? undefined : t.program()?.nodes.get(id));
+    const every = (n: Node, as: (x: number) => number): number => {
+      const x = this.takenAs(s, id, n, "EVERY", this.numberIn(s, id, n, "EVERY", this.input(t, id, "EVERY")), as);
+      if (x === Infinity) this.warn(s, id, "forever", T.warnForever);
+      return x;
+    };
+    for (let i = 0, n = node(); n; i++, n = node()) {
+      const pace = n.fields.PACE;
+      if (pace === "beat") {
+        const beats = every(n, (x) => Math.max(LEAST_BEATS, x));
+        if (i === 0) yield* this.toLine(t, node, beats, -1);
+        if (!node() || !more(i)) return;
+        const line = this.beat.line(beats);
+        yield* this.inside(t, id, "DO");
+        yield* this.toLine(t, node, beats, line);
+      } else {
+        if (!more(i)) return;
+        const until = pace === "frame" ? this.frame + every(n, (x) => Math.max(1, Math.round(x))) : 0;
+        yield* this.inside(t, id, "DO");
+        if (pace === "frame") while (node() && this.frame < until) yield;
+        else yield* this.look(t, id);
+      }
+    }
+  }
+  /** Until one of the lines so many beats apart comes that is later than that one; not at all when it just did. What waits for beats after that counts them from the line. */
+  private *toLine(t: Thread, there: () => unknown, beats: number, after: number): Script {
+    while (there() && !(this.beat.onLine(beats) && this.beat.line(beats) > after)) yield;
+    t.due = this.beat.line(beats) * beats; t.dueIn = this.frame;
+  }
+  /** Nothing is 0; anything more is a frame at least. */
   private *pause(seconds: number): Script {
-    for (let i = Math.max(1, Math.round(seconds * this.framesPerSecond)); i > 0; i--) yield;
+    for (let i = seconds > 0 ? Math.max(1, Math.round(seconds * this.framesPerSecond)) : 0; i > 0; i--) yield;
+  }
+  /** Beats right after others are counted from where those were over, not from the frame that came with it: they do not add up what each is off by. */
+  private *beats(t: Thread, count: number): Script {
+    const due = (t.dueIn === this.frame ? t.due : this.beat.now) + count;
+    while (!t.dead && !this.beat.past(due)) yield;
+    t.due = due; t.dueIn = this.frame;
   }
 
   /** What stands on the page of this scene. */
@@ -755,8 +825,8 @@ export class Vm {
     const val = (name: string): Value => this.input(t, id, name);
     const number = (name: string): number => this.numberIn(s, id, n, name, val(name));
     const truth = (name: string): boolean => this.truth(s, id, val(name));
-    const seconds = (): number => {
-      const x = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => Math.max(0, v));
+    const seconds = (slot = "SECS"): number => {
+      const x = this.takenAs(s, id, n, slot, number(slot), (v) => Math.max(0, v));
       if (x === Infinity) this.warn(s, id, "forever", T.warnForever);
       return x;
     };
@@ -842,8 +912,9 @@ export class Vm {
       case "motion_goto": return move(number("X"), number("Y"));
       case "motion_gototarget": { const p = this.target(s, id, n.fields.TARGET); if (p) move(p.x, p.y); return; }
       case "motion_glide": {
-        const steps = Math.max(1, Math.round(seconds() * this.framesPerSecond));
+        const secs = seconds(), steps = Math.max(1, Math.round(secs * this.framesPerSecond));
         const x0 = s.x, y0 = s.y, x1 = number("X"), y1 = number("Y");
+        if (secs === 0) return move(x1, y1);
         for (let i = 1; i <= steps; i++) { yield; move(x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps); }
         return;
       }
@@ -903,6 +974,7 @@ export class Vm {
       }
       case "sound_playloop": this.startSound(t, id, false, true); return;
       case "sound_playpitch": this.startSound(t, id, false, false, clamp(number("PITCH"), -MAX_PITCH, MAX_PITCH)); return;
+      case "sound_playnote": this.startSound(t, id, false, false, (this.takenAs(s, id, n, "NOTE", number("NOTE"), (v) => clamp(v, MIDDLE_C - MAX_PITCH / 10, MIDDLE_C + MAX_PITCH / 10)) - MIDDLE_C) * 10); return;
       case "sound_stop": { const sound = this.soundFor(t, id); for (const p of this.playing.values()) if (p.by.id === s.id && p.sound === sound) p.voice.stop(); return; }
       case "sound_rumble": {
         const strength = this.takenAs(s, id, n, "STRENGTH", number("STRENGTH"), (v) => clamp(v, 0, 100)), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => clamp(v, 0, MAX_RUMBLE));
@@ -913,36 +985,34 @@ export class Vm {
       case "sound_changeeffect": case "sound_seteffect": {
         const [what, most] = n.fields.EFFECT === "pan" ? ["pan", MAX_PAN] as const : ["pitch", MAX_PITCH] as const;
         s[what] = clamp((n.type === "sound_changeeffect" ? s[what] : 0) + number("VALUE"), -most, most);
-        this.retune(s);
-        yield;
-        return;
+        return this.retune(s);
       }
       case "sound_cleareffects": s.pitch = s.pan = 0; return this.retune(s);
       case "sound_changevolume": case "sound_setvolume":
         s.volume = clamp((n.type === "sound_changevolume" ? s.volume : 0) + number("VALUE"), 0, 100);
-        this.retune(s);
-        yield;
-        return;
+        return this.retune(s);
 
-      case "control_wait": {
-        const secs = seconds();
-        return yield* secs > 0 ? this.pause(secs) : this.turn(t);
+      case "control_wait": return yield* this.pause(seconds());
+      case "control_waitframes": {
+        const frames = this.takenAs(s, id, n, "FRAMES", number("FRAMES"), (v) => Math.max(0, Math.round(v)));
+        if (frames === Infinity) this.warn(s, id, "forever", T.warnForever);
+        for (let i = frames; i > 0; i--) yield;
+        return;
       }
-      case "control_repeat":
-        for (let i = this.takenAs(s, id, n, "TIMES", number("TIMES"), (v) => Math.max(0, Math.round(v))); i > 0 && still(); i--) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+      case "control_waitbeats": return yield* this.beats(t, seconds("BEATS"));
+      case "control_settempo":
+        if (s.kind !== "app") this.warn(s, id, "tempo", T.warnDirectorsTempo);
+        else this.beat.tempo = this.takenAs(s, id, n, "TEMPO", number("TEMPO"), (v) => clamp(v, TEMPI.least, TEMPI.most));
         return;
-      case "control_forever":
-        while (still()) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
+      case "control_repeat": {
+        const times = this.takenAs(s, id, n, "TIMES", number("TIMES"), (v) => Math.max(0, Math.round(v)));
+        if (times > 0) yield* this.loop(t, id, (i) => i < times);
         return;
-      case "control_while":
-        while (still() && truth("COND")) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
-        return;
-      case "control_dountil":
-        do { yield* this.inside(t, id, "DO"); yield* this.turn(t); } while (still() && !truth("COND"));
-        return;
-      case "control_repeatuntil":
-        while (still() && !truth("COND")) { yield* this.inside(t, id, "DO"); yield* this.turn(t); }
-        return;
+      }
+      case "control_forever": return yield* this.loop(t, id, () => true);
+      case "control_while": return yield* this.loop(t, id, () => truth("COND"));
+      case "control_dountil": return yield* this.loop(t, id, (i) => i === 0 || !truth("COND"));
+      case "control_repeatuntil": return yield* this.loop(t, id, () => !truth("COND"));
       case "control_waituntil":
         while (still() && !truth("COND")) yield;
         return;
@@ -976,7 +1046,7 @@ export class Vm {
       case "control_interruptible": {
         const first = n.inputs[MOUTH], c = t.calls[t.calls.length - 1]!, message = String(n.fields.MESSAGE);
         if (!first) return;
-        const mouth: Call = { ...c, run: this.stack(t, first), began: new Map(), until: { message, heard: s.heard.get(message) ?? 0 } };
+        const mouth: Call = { ...c, run: this.stack(t, first), until: { message, heard: s.heard.get(message) ?? 0 } };
         t.calls.push(mouth); t.mouths.push(mouth);
         yield "call";
         return;
@@ -1062,32 +1132,20 @@ export class Vm {
       t.dead = true;
       yield; // never resumed
     }
-    const warp = p.warp || t.calls[t.calls.length - 1]!.warp;
-    let again = false;
-    for (let i = t.calls.length - 1, look = RECURSION_LOOK; i >= 0 && look > 0; i--) {
-      const c = t.calls[i]!;
-      if (!c.until) { look--; again ||= c.procedure === p.id || c.began.get(p.id) === this.frame; }
-    }
-    if (warp || again) yield* this.turn(t, warp);
-    t.calls.push({ run: this.stack(t, p.topId), program, args, procedure: p.id, warp, began: new Map([[p.id, this.frame]]), until: null });
+    yield* this.look(t, id);
+    t.calls.push({ run: this.stack(t, p.topId), program, args, procedure: p.id, until: null });
     yield "call";
   }
 
   /**
    * The custom block takes the place of the one this stands in, or of the script, which is over with that: the calls get no deeper, however often.
-   * Whether the screen is refreshed goes by the one that comes and by who called this place, not by the one that is over.
    * The mouths it stands in that can be interrupted are over too, like with any exit: a state has its own, and does not leave them behind for the next one.
-   * A place is a loop when it comes back to a block that began in it in this very frame, and takes its turn like any other loop.
    */
   private *tailCall(t: Thread, id: string, n: Node): Script {
     const to = this.callee(t, id, n);
     if (!to) { yield "return"; return; }
-    let at = t.calls.length - 1;
-    while (t.calls[at]!.until) at--;
-    const { p, program, args } = to, { began } = t.calls[at]!, warp = p.warp || !!t.calls[at - 1]?.warp;
-    if (began.get(p.id) === this.frame) yield* this.turn(t, warp);
-    began.set(p.id, this.frame);
-    yield { run: this.stack(t, p.topId), program, args, procedure: p.id, warp, began, until: null }; // never resumed
+    yield* this.look(t, id);
+    yield { run: this.stack(t, to.p.topId), program: to.program, args: to.args, procedure: to.p.id, until: null }; // never resumed
   }
 
   /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
@@ -1272,6 +1330,9 @@ export class Vm {
       }
       case "motion_distancexy": { const x = number("X") - s.x, y = number("Y") - s.y; return Math.sqrt(x * x + y * y); }
       case "looks_size": return s.size;
+      case "la_note": return Number(n.fields.NOTE);
+      case "control_tempo": return this.beat.tempo;
+      case "control_beat": return this.beat.line(1) + 1;
       case "sound_volume": return s.volume;
       case "looks_pixels": { const all = this.pixelsOf(String(n.fields.COSTUME), n.fields.AS === "gray"); if (!all) this.nobody(s, id); return all ?? NaN; }
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;

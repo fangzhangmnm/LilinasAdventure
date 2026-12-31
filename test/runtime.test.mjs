@@ -205,8 +205,8 @@ test("what is only for playing takes neither Blockly nor anything of the editor 
   const { seen, outside } = loadedWith("player.ts");
   assert.deepEqual(outside.sort(), ["../build/game.txt", "../own-files.js"]);
   for (const f of ["app.ts", "editor.ts", "block-defs.ts", "dialogs.ts", "editor-state.ts", "export-window.ts", "pwa-shell.ts", "record.ts", "storage.ts"]) assert.ok(!seen.has(f), f);
-  // the words are in it twice, for the page and for the thread: half of the whole. 40 kB more since a value can have axes (src/tensor), 15 since there are blocks for all of a table at once, and 10 since a table can be a costume
-  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 520e3);
+  // the words are in it twice, for the page and for the thread: half of the whole. 40 kB more since a value can have axes (src/tensor), 15 since there are blocks for all of a table at once, 10 since a table can be a costume, and 10 for sounds that loop, notes and beats
+  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 530e3);
 });
 test("the thread of the game has no page: it takes nothing along that needs one", () => {
   const { seen, outside } = loadedWith("game-thread.ts");

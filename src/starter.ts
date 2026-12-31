@@ -1,5 +1,6 @@
 // A new project: one scene, Lilina and the hammer on stage in it, and the app. No blocks yet. Also makes sprites from the built-in pictures.
 // created 2026-12-25 by Claude Code
+import { USUAL_TEMPO } from "./beat.ts";
 import { USUAL_STAGE } from "./geometry.ts";
 import { FORMAT, FORMAT_VERSION, firstCategories, firstMessages, type Costume, type Project, type Sound, type SpriteState } from "./project.ts";
 import { SCENE_COLOURS } from "./scene-colours.ts";
@@ -34,7 +35,7 @@ export function newProject(): Project {
   const scene = freshHolder("scene", T.firstScene, blanks[0], SCENE_COLOURS[0]), app = freshHolder("app", T.app, blanks[1]);
   const ids = (a: { costumes: Costume[] }) => a.costumes.map((c) => c.id);
   return {
-    format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, stage: { ...USUAL_STAGE },
+    format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: USUAL_TEMPO, stage: { ...USUAL_STAGE },
     costumes: [...[...lilina.costumes, ...hammer.costumes].map((c) => ({ ...c, shapes: [] })), ...blanks],
     sounds: [...sounds],
     sprites: [freshSprite(lilina.name, scene.id, ids(lilina), [sounds[0].id], { x: -80 }), freshSprite(hammer.name, scene.id, ids(hammer), [sounds[1].id], { x: 110, rotationStyle: "all" }), scene, app],

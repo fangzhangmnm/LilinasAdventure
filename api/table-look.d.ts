@@ -1,5 +1,6 @@
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word } from "./boxes.ts";
+import type { Scale } from "./tensor-colours.ts";
 import { type View } from "./tensor-view.ts";
 /** `picked`: a place was gone to, and is marked. */
 export type Table = Blockly.BlockSvg & {
@@ -8,7 +9,13 @@ export type Table = Blockly.BlockSvg & {
     pixels: boolean;
     folded: boolean;
     picked: boolean;
+    scale: Shared;
 };
+/** The scale of the colours, and all the tables that have it together. */
+export interface Shared {
+    now: Scale;
+    of: Set<Table>;
+}
 export declare const HEAD = "HEAD", PAGE = "PAGE", PICTURE = "PICTURE";
 /** Units of the workspace. `w`, `h`: the least a place takes; between columns, between rows; what the brackets take on each side, and how far they turn in. */
 interface Measures {

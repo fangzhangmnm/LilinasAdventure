@@ -41,6 +41,12 @@ export class IconField extends Blockly.FieldLabel {
     this.size_ = new Size(roomOf(this.icon) - AFTER_ICON, h); // the block leaves its own gap after a field
   }
 }
+/** A picture that belongs to what the block says, and is always there. The clock: the script waits here, or may. */
+export class SignField extends IconField {
+  static override fromJson(options: object): SignField { return new SignField((options as { icon: IconName }).icon); }
+  override initView(): void { this.fieldGroup_?.classList.add("la-sign-of"); }
+  override isVisible(): boolean { return Blockly.FieldLabel.prototype.isVisible.call(this); }
+}
 /** A menu on a light block: it opens in the colour of its block, and is written in its ink. */
 export class InkMenu extends Blockly.FieldDropdown {
   protected override showEditor_(e?: MouseEvent): void {
@@ -49,7 +55,10 @@ export class InkMenu extends Blockly.FieldDropdown {
     if (list) { list.classList.add("la-inked"); list.style.color = inkOf(originOf((this.getSourceBlock() as Blockly.BlockSvg).getStyleName())); }
   }
 }
-export function registerIcons(): void { Blockly.fieldRegistry.register("la_icon", IconField as unknown as Blockly.fieldRegistry.RegistrableField); }
+export function registerIcons(): void {
+  Blockly.fieldRegistry.register("la_sign", SignField as unknown as Blockly.fieldRegistry.RegistrableField);
+  Blockly.fieldRegistry.register("la_icon", IconField as unknown as Blockly.fieldRegistry.RegistrableField);
+}
 
 export class Control extends Blockly.Field<string> {
   override EDITABLE = false;

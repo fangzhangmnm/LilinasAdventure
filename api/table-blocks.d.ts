@@ -22,6 +22,8 @@ export declare function setShape(b: Table, shape: readonly number[]): void;
 export declare function fold(b: Table, yes: boolean): void;
 /** So that this one can be seen: whatever it is in is unfolded, and open at its place. */
 export declare function unfoldAround(b: Blockly.Block): void;
+/** One scale for all of these, the one that the first of them has; or, for one, a scale of its own that begins as that. All are shown as pictures, for that is what it is about. */
+export declare function shareScale(tables: readonly Table[]): void;
 /** Everything that is in `from` goes to the places from there on, the empty ones too; and it is gone. True: it was done. */
 export declare function spread(on: Table, at: readonly number[], from: Table): boolean;
 /** The same with a copy that is no block yet. */

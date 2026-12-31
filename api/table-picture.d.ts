@@ -1,5 +1,7 @@
 import { type CostumeMask } from "./geometry.ts";
 import { type Real, type Shape, type Value } from "./tensor/index.ts";
+import { scaled } from "./tensor-colours.ts";
+export { scaled };
 /** RGBA, row by row. */
 export interface Dots {
     width: number;
@@ -24,8 +26,6 @@ export declare function pictureSize(shape: Shape): {
     height: number;
     parts: 0 | 3 | 4;
 } | null;
-/** 0 to 1, to 0 to 1. */
-export declare const scaled: (r: number, decades: number) => number;
 export declare function dotsOf(table: Value, { colours, decades, most }: How): Dots;
 /** What a sprite wears while a table is its costume. Worked out when somebody looks, and once: the numbers in a table never change. */
 export declare class Painted {

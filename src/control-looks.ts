@@ -19,7 +19,7 @@ export const stamp = (x: number, y: number, w: number, h: number): string => `M 
 export const RING = { from: 1.4, to: 2.8 };
 /** A padlock: see ICONS. */
 const LOCK = "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 z M 2.4 8.5 v -3 a 4.6 4.6 0 0 1 9.2 0 v 3 h -2.2 v -3 a 2.4 2.4 0 0 0 -4.8 0 v 3 z";
-/** The small white pictures in front of words, 18 high and `wide`. lock: this cannot be changed. number, text, boolean: what it was said to hold (holds.ts). dots: many numbers as a picture. grid: as numbers. flat: it comes with the engine in two dimensions, a kite, the one on the button of motion (stand-looks.ts). `line`: how thick it is drawn, 1.9 if it does not say. */
+/** The small white pictures in front of words, 18 high and `wide`. lock: this cannot be changed. number, text, boolean: what it was said to hold (holds.ts). dots: many numbers as a picture. grid: as numbers. clock: time goes by here. flat: it comes with the engine in two dimensions, a kite, the one on the button of motion (stand-looks.ts). `line`: how thick it is drawn, 1.9 if it does not say. */
 interface Icon { wide: number; d: string; solid?: true; line?: number }
 const ICONS = {
   lock: { wide: 14, d: LOCK, solid: true, line: 0 },
@@ -28,6 +28,7 @@ const ICONS = {
   dots: { wide: 14, d: "M 1 2 h 4 v 4 h -4 z M 9 2 h 4 v 4 h -4 z M 5 6 h 4 v 4 h -4 z M 1 10 h 4 v 4 h -4 z M 9 10 h 4 v 4 h -4 z", solid: true, line: 0 },
   grid: { wide: 14, d: "M 1 2.5 h 12 v 12 h -12 z M 1 6.5 h 12 M 1 10.5 h 12 M 5 2.5 v 12 M 9 2.5 v 12", line: 1.2 },
   boolean: { wide: 13, d: "M 1.2 9.8 L 5 13.8 L 11.8 4.6" },
+  clock: { wide: 16, d: "M 14.9 9 A 6.9 6.9 0 1 1 1.1 9 A 6.9 6.9 0 1 1 14.9 9 Z M 8 5 V 9.3 L 11 11", line: 1.8 },
   flat: { wide: 18, d: "M 12.97 5.73 L 17.47 8.11 L 15.26 1.42 Z M 12.16 7.27 L 16.76 9.72 L 8.89 13.41 Z M 10.61 6.45 L 6 4 L 7.35 12.59 Z M 11.43 4.91 L 6.94 2.52 L 13.72 .6 Z M 7.74 12.93 Q 8.16 15.99 5.38 15.5 Q 1.8 14.87 .51 17.36 L 1.2 17.72 Q 2.23 15.74 5.25 16.27 Q 9.07 16.94 8.51 12.83 Z", solid: true, line: 0.6 },
 } as const satisfies Record<string, Icon>;
 export type IconName = keyof typeof ICONS;

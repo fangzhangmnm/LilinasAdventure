@@ -47,7 +47,7 @@ export function sceneJump() {
   hammer.scripts.blocks = [at(40, 40, [b("event_click"), to("scene_switch", round)])];
   lilina.scripts.blocks = [at(40, 40, [
     b("event_onstage"), set(best, 0), set(speed, 0), b("motion_goto", { X: 0, Y: -100 }),
-    b("control_forever", { DO: [
+    b("control_forever", { EVERY: 1, DO: [
       change(speed, -1), b("motion_changey", { DY: get(speed) }),
       when(key("left"), b("motion_point", { DIRECTION: -90 }), b("motion_changex", { DX: -6 })),
       when(key("right"), b("motion_point", { DIRECTION: 90 }), b("motion_changex", { DX: 6 })),
@@ -59,14 +59,14 @@ export function sceneJump() {
       // the sound is the scene's and would stop with it, so it is waited for
       when(op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)),
         set(record, max(get(record), get(best))), play(over, "sound_playuntildone"), to("scene_switch", title)),
-    ] }),
+    ] }, { PACE: "frame" }),
   ])];
   layer.scripts.blocks = [at(40, 40, [
     b("event_onstage"), b("control_cloneabsolute", { X: 0, Y: FIRST }, { TARGET: platform.id }), set(next, FIRST),
-    b("control_forever", { DO: [
+    b("control_forever", { EVERY: 1, DO: [
       change(next, op("op_randomint", 50, 90)), b("control_waituntil", { COND: op("op_lt", get(next), op("op_add", b("camera_y"), 220)) }),
       b("control_cloneabsolute", { X: op("op_randomint", -200, 200), Y: get(next), [GIVE + width.id]: op("op_randomint", 75, 100) }, { TARGET: platform.id }),
-    ] }),
+    ] }, { PACE: "frame" }),
   ])];
   platform.scripts.blocks = [at(40, 40, [
     b("event_onstage"), b("looks_setsize", { SIZE: get(width) }),

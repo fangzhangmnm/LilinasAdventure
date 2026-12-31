@@ -1,6 +1,6 @@
 // Sound that can be heard: from an audio file inside the project to Web Audio. What is played when is decided in vm.ts.
 // Nothing here goes over the network, and there is no microphone. created 2026-12-25 by Claude Code
-import type { Sound } from "./project.ts";
+import type { LoopRegion, Sound } from "./project.ts";
 import { T } from "./strings.ts";
 import type { Tone, Voice } from "./vm.ts";
 
@@ -56,14 +56,15 @@ export async function decode(s: Pick<Sound, "data">): Promise<AudioBuffer> {
   return buffer;
 }
 
-/** `ended`: it was played to its end. Not said when it was stopped. */
-export function play(buffer: AudioBuffer, tone: Tone, loop = false, ended = (): void => {}): Voice {
+/** `loop`: true is all of it, over and over. `ended`: it was played to its end. Not said when it was stopped. `at`: where to begin, in seconds of the sound. */
+export function play(buffer: AudioBuffer, tone: Tone, loop: boolean | LoopRegion = false, ended = (): void => {}, at = 0): Voice {
   const c = context(), source = c.createBufferSource(), gain = c.createGain(), side = c.createStereoPanner();
   let done = false, aside: boolean | null = null;
   side.channelCount = 1; // as in Scratch, a sound moved to a side becomes mono first; in the middle it stays as it was made
   side.connect(output());
   source.buffer = buffer;
-  source.loop = loop;
+  source.loop = !!loop;
+  if (typeof loop === "object") { source.loopStart = loop.from; source.loopEnd = loop.to; }
   source.connect(gain);
   source.addEventListener("ended", () => { gain.disconnect(); side.disconnect(); if (done) return; done = true; ended(); });
   const set = (t: Tone): void => {
@@ -78,7 +79,7 @@ export function play(buffer: AudioBuffer, tone: Tone, loop = false, ended = (): 
   gain.gain.value = tone.volume / 100;
   side.pan.value = tone.pan / 100;
   set(tone);
-  source.start();
+  source.start(0, at);
   return {
     get done() { return done; },
     set: (t) => { if (!done) set(t); },

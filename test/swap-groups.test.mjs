@@ -30,6 +30,8 @@ test("what is in an input goes to the one that means the same", () => {
   assert.deepEqual(map("op_log", ["A", "B"], "op_fn1:ln", ["A"]), { B: "A" }, "not the base");
   assert.deepEqual(map("motion_changex", ["DX"], "motion_sety", ["Y"]), { DX: "Y" }, "the only one there is");
   assert.deepEqual(map("op_round", ["A"], "op_floor", ["A"]), { A: "A" });
+  assert.deepEqual(map("sound_playpitch", ["SOUND", "PITCH"], "sound_playnote", ["SOUND", "NOTE"]), { SOUND: "SOUND" }, "20 higher is not the note 20");
+  assert.deepEqual(map("control_wait", ["SECS"], "control_waitbeats", ["BEATS"]), { SECS: "BEATS" });
 });
 test("what says which one it is, is a menu it has", () => { assert.equal(keyOf("op_fn1", (f) => ({ FN: "ln" })[f]), "op_fn1:ln"); assert.equal(keyOf("op_add", () => null), "op_add"); assert.equal(WAY.op_gate, "GATE"); });
 

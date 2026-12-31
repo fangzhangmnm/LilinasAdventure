@@ -28,8 +28,6 @@ export interface Procedure {
     id: string;
     /** What is written on the block, in order. */
     parts: Part[];
-    /** Run without refreshing the screen: loops inside do not wait for the next frame. */
-    warp: boolean;
 }
 export declare const isParam: (p: Part) => p is Param;
 export declare const paramsOf: (p: {

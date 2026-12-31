@@ -11,4 +11,4 @@ export declare function setNear(box: HTMLElement, near: DOMRect): void;
 export declare function stayInside(box: HTMLElement): void;
 export declare function closeBar(): void;
 /** One in a window of its own, until something else is pressed. `below`: what else is in it. */
-export declare function openBar(bar: Bar, near: DOMRect, ...below: HTMLElement[]): void;
+export declare function openBar(bar: Pick<Bar, "box">, near: DOMRect, ...below: HTMLElement[]): void;

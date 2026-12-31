@@ -19,7 +19,7 @@ const M = { id: "M", name: "M", value: 0, shown: false, spriteId: null }, get = 
 const imported = { type: "data_importboard", id: "I", extraState: { cells: ["M"] } };
 const sprite = (blocks) => ({ id: "A", name: "A", kind: "sprite", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, onStage: true, parentId: "S", scripts: { languageVersion: 0, blocks } });
 function world(blocks = [], variables = [M]) {
-  const said = [], vm = new Vm({ ...oneScene(sprite(blocks)), variables: variables.map((v) => ({ ...v })), messages: [], sounds: [], framesPerSecond: 30 }, new Map());
+  const said = [], vm = new Vm({ ...oneScene(sprite(blocks)), variables: variables.map((v) => ({ ...v })), messages: [], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map());
   vm.onDiagnostic = (d) => said.push(d);
   return { vm, said, ask: (b) => { said.length = 0; return vm.report("A", b); } };
 }
@@ -134,7 +134,7 @@ test("what came from another thread is a table again", () => {
 
 // ---- the file ----------------------------------------------------------------------------------------
 
-const file = (blocks, value = 0) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 1, shapes: [] }], sounds: [], variables: [{ ...M, value }], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([imported, ...blocks])) });
+const file = (blocks, value = 0) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 1, shapes: [] }], sounds: [], variables: [{ ...M, value }], messages: [], messagesShown: false, collisionCategories: [{ id: "k", name: "k" }], ...oneScene(sprite([imported, ...blocks])) });
 const again = (p) => parseProject(writeProject(p), null);
 
 test("a variable with a table or a complex number in it is saved and opened as what it was", () => {

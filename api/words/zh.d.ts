@@ -140,7 +140,6 @@ export declare const zh: {
     inlineAll: (n: number) => string;
     inlineStops: string;
     inlineAgain: (names: string[]) => string;
-    inlineWarp: string;
     inlineLoose: string;
     inlineRecursive: string;
     procedureName: string;
@@ -151,7 +150,6 @@ export declare const zh: {
     paramBoolean: string;
     paramText: string;
     movePart: string;
-    procedureWarp: string;
     procedureKept: string;
     newMessage: string;
     giveAlias: string;
@@ -221,6 +219,18 @@ export declare const zh: {
     putIn: string;
     fromFiles: string;
     hear: string;
+    loop: string;
+    loopTitle: (name: string) => string;
+    loopEnds: {
+        from: string;
+        to: string;
+    };
+    loopBefore: string;
+    loopAfter: string;
+    loopJoin: string;
+    loopHush: string;
+    loopAll: string;
+    loopBody: string;
     rename: string;
     renameThis: (name: string) => string;
     soundTitle: string;
@@ -263,6 +273,15 @@ export declare const zh: {
     stageSizeBody: string;
     fpsTitle: string;
     fpsBody: string;
+    beatsTitle: string;
+    beatsBody: (least: number, most: number) => string;
+    /** What a round of a loop takes, and the words before the number. */
+    every: string;
+    paces: {
+        frame: string;
+        beat: string;
+        none: string;
+    };
     record: string;
     recordReady: string;
     recordCancel: string;
@@ -377,7 +396,21 @@ export declare const zh: {
     lookFilledMore: (n: number) => string;
     lookNumbers: string;
     lookPixels: string;
-    lookScale: (most: string) => string;
+    scaleSays: (decades: number, most: string, held: boolean, together: number) => string;
+    scaleDecades: (n: number) => string;
+    scaleLess: string;
+    scaleMore: string;
+    scaleHold: string;
+    scaleHoldSays: string;
+    scaleMost: string;
+    scaleUpTo: (most: string) => string;
+    scaleOdd: string;
+    scaleShare: (n: number) => string;
+    scaleTogether: (n: number) => string;
+    scalePart: string;
+    zoomWord: string;
+    zoomLess: string;
+    zoomMore: string;
     lookNotYet: string;
     sizesWords: string;
     axisMore: string;
@@ -396,6 +429,7 @@ export declare const zh: {
     resultStale: string;
     resultBack: string;
     resultAt: (at: string, value: string) => string;
+    resultPolar: (size: string, angle: string | null) => string;
     resultSource: string;
     resultNoSource: string;
     resultGone: string;
@@ -426,6 +460,8 @@ export declare const zh: {
     warnSilent: string;
     warnNowhere: string;
     warnNoDirection: string;
+    warnEndless: string;
+    warnDirectorsTempo: string;
     warnForever: string;
     warnTakenAs: (slot: string, got: string, used: string) => string;
     warnCondition: (got: string, holds: boolean) => string;
@@ -803,6 +839,12 @@ export declare const zh: {
         bang: string;
         won: string;
         lost: string;
+        piano: string;
+        xylophone: string;
+        flute: string;
+        kick: string;
+        snare: string;
+        hihat: string;
         category: string;
         message: string;
         picture: string;
@@ -892,6 +934,7 @@ export declare const zh: {
         looks_emphasize: string;
         sound_playloop: string;
         sound_playpitch: string;
+        sound_playnote: string;
         sound_rumble: string;
         motion_distance: string;
         motion_distancexy: string;
@@ -915,6 +958,11 @@ export declare const zh: {
         sound_setvolume: string;
         sound_volume: string;
         control_wait: string;
+        control_waitframes: string;
+        control_waitbeats: string;
+        control_settempo: string;
+        control_tempo: string;
+        control_beat: string;
         control_repeat: string;
         control_forever: string;
         control_if: string;

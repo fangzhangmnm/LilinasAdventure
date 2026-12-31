@@ -149,7 +149,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
     reported(n, value) { asked.get(n)?.(revived(value)); asked.delete(n); },
     painted(n, dots) { looking.get(n)?.(dots); looking.delete(n); },
-    play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop, () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
+    play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop && (game.project.sounds.find((q) => q.id === sound)?.loop ?? true), () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
     tune(n, tone) { voices.get(n)?.set(tone); },
     hush(n) { voices.get(n)?.stop(); voices.delete(n); },
     rumble: ours(rumblePads),
@@ -243,8 +243,8 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     order, input, now, show,
     use(next) {
       game = next;
-      const { sprites, messagesShown, framesPerSecond, stage } = game.project;
-      order.use({ sprites, messagesShown, framesPerSecond, stage }, parts(), game.pictures, game.masks);
+      const { sprites, messagesShown, framesPerSecond, beatsPerMinute, stage } = game.project;
+      order.use({ sprites, messagesShown, framesPerSecond, beatsPerMinute, stage }, parts(), game.pictures, game.masks);
       came = orders;
       if (!shown) show(PLAYED);
       game.pictures = new Map(); // they are over there now

@@ -42,6 +42,8 @@ export interface SpriteSheetHooks {
     }[];
     hear: (s: Sound) => void;
     renameSound: (id: string, name: string) => void;
+    /** Open the sheet for where it loops. */
+    loop: (id: string, done: () => void) => void;
     removeSound: (id: string) => void;
     addSounds: (files: File[]) => Promise<void>;
     addBuiltInSound: (index: number) => Promise<void>;

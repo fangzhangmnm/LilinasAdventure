@@ -1,4 +1,5 @@
 // A part of a script that is given up when a message is sent, however deep in it the script is. created 2026-12-27 by Claude Code
+import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
@@ -7,10 +8,10 @@ import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}, extraState) => paced({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : typeof v === "string" ? block("la_text", {}, { TEXT: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const flag = (...bs) => stack(block("event_flag"), ...bs), received = (m, ...bs) => stack(block("event_received", {}, { MESSAGE: m }), ...bs);
-const define = (id, ...body) => stack(block("procedures_definition", {}, {}, { id, warp: false, parts: [{ text: id }] }), ...body);
+const define = (id, ...body) => stack(block("procedures_definition", {}, {}, { id, parts: [{ text: id }] }), ...body);
 const call = (procedure) => block("procedures_call", {}, {}, { procedure }), tail = (procedure) => block("procedures_tailcall", {}, {}, { procedure });
 const until = (m, ...bs) => block("control_interruptible", { DO: stack(...bs) }, { MESSAGE: m });
 const send = (m, how = "") => block(`event_broadcast${how}`, { MESSAGE: block("la_message", {}, { MESSAGE: m }) });
@@ -20,7 +21,7 @@ const forever = (...bs) => block("control_forever", { DO: stack(...bs) }), repea
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks) => ({ id, name: id, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
 function make(a, b = []) {
-  const vm = new Vm({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [], messages: [{ id: "hit", name: "受击" }, { id: "end", name: "结束" }], sounds: [], framesPerSecond: 30 }, new Map([["c1", mask]]));
+  const vm = new Vm({ ...oneScene(sprite("A", a), sprite("B", b)), variables: [], messages: [{ id: "hit", name: "受击" }, { id: "end", name: "结束" }], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]));
   vm.heard = []; listen(vm, vm.heard);
   vm.clock = () => 0;
   vm.greenFlag();

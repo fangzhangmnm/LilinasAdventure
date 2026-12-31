@@ -37,7 +37,7 @@ export function doodleJump() {
 
   lilina.scripts.blocks = [at(40, 40, [
     b("event_flag"), set(speed, 0), set(score, 0), b("motion_goto", { X: 0, Y: -100 }), b("camera_goto", { X: 0, Y: 0 }),
-    b("control_forever", { DO: [
+    b("control_forever", { EVERY: 1, DO: [
       change(speed, -1), b("motion_changey", { DY: get(speed) }),
       b("control_if", { COND: key("left"), DO: [b("motion_point", { DIRECTION: -90 }), b("motion_changex", { DX: -6 })] }),
       b("control_if", { COND: key("right"), DO: [b("motion_point", { DIRECTION: 90 }), b("motion_changex", { DX: 6 })] }),
@@ -46,16 +46,16 @@ export function doodleJump() {
       b("control_if", { COND: op("op_and", op("op_lt", get(speed), 0), b("sensing_touching", {}, { TARGET: platform.id })), DO: [set(speed, 20), play(jump)] }),
       b("control_if", { COND: op("op_gt", b("motion_y"), b("camera_y")), DO: [b("camera_goto", { X: 0, Y: b("motion_y") }), set(score, b("op_round", { A: b("camera_y") }))] }),
       b("control_if", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)), DO: [b("looks_say", { TEXT: "再来！" }), play(over, "sound_playuntildone"), b("control_stop", {}, { WHAT: "all" })] }),
-    ] }),
+    ] }, { PACE: "frame" }),
   ])];
   platform.scripts.blocks = [
     at(40, 40, [
       b("event_flag"), b("looks_hide"), set(next, -150), b("motion_goto", { X: 0, Y: -150 }), b("control_clone", {}, { TARGET: "_self_" }),
-      b("control_forever", { DO: [
+      b("control_forever", { EVERY: 1, DO: [
         b("control_repeatuntil", { COND: op("op_gt", get(next), op("op_add", b("camera_y"), 220)), DO: [
           change(next, op("op_randomint", 50, 90)), b("motion_goto", { X: op("op_randomint", -200, 200), Y: get(next) }), b("control_clone", {}, { TARGET: "_self_" }),
-        ] }),
-      ] }),
+        ] }, { PACE: "none" }),
+      ] }, { PACE: "frame" }),
     ]),
     at(40, 620, [
       b("control_startasclone"), b("looks_show"),

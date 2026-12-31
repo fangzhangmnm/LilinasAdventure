@@ -1,4 +1,5 @@
 // Scenes: who takes part, coming on stage and going off, and changing from one scene to another. created 2026-12-27 by Claude Code
+import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
@@ -10,7 +11,7 @@ import { sceneJump } from "./scene-jump.mjs";
 import { listen } from "./told.mjs";
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}) => paced({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const flag = (...bs) => stack(block("event_flag"), ...bs), received = (...bs) => stack(block("event_received", {}, { MESSAGE: "m1" }), ...bs);
 const key = (...bs) => stack(block("event_key", {}, { KEY: "a" }), ...bs), click = (...bs) => stack(block("event_click"), ...bs), born = (...bs) => stack(block("control_startasclone"), ...bs);
@@ -33,7 +34,7 @@ function make(cast, variables = [], first = null) {
   const sprites = cast.some((s) => s.parentId === "O") ? [...cast, scene("O")] : [...cast].sort((a, b) => (b.id === first) - (a.id === first));
   const voices = [];
   const speaker = { play: () => { const v = { done: false, set() {}, stop() { v.done = true; } }; voices.push(v); return v; } };
-  const vm = new Vm({ sprites, variables, messages: [{ id: "m1", name: "开始" }], messagesShown: true, sounds: [{ id: "s1", name: "啵", data: "" }], framesPerSecond: 30 }, new Map([["c1", mask]]), () => 0.5, speaker);
+  const vm = new Vm({ sprites, variables, messages: [{ id: "m1", name: "开始" }], messagesShown: true, sounds: [{ id: "s1", name: "啵", data: "" }], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]), () => 0.5, speaker);
   vm.voices = voices; vm.told = []; listen(vm, vm.told);
   return vm;
 }
@@ -191,7 +192,7 @@ test("the app has the first turn: it can say who begins, whatever was on stage w
 
 test("in the file: every sprite in a scene, one app, at least one scene; anything else is refused with the reason", () => {
   const costumes = [{ id: "c1", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }];
-  const p = { format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, costumes, sounds: [], variables: [], messages: [], messagesShown: true, collisionCategories: [{ id: "k", name: "k" }],
+  const p = { format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes, sounds: [], variables: [], messages: [], messagesShown: true, collisionCategories: [{ id: "k", name: "k" }],
     sprites: [inside("S", "A", [change("S"), enter("_scene_"), leave("A"), enter("S")], off), scene("R", [], { camera: { x: 1, y: 2 } }), scene("S", [], { camera: { x: -3, y: 4.5 }, colour: "#e8657f" }), app()] };
   const known = new Set(["scene_enter", "scene_leave", "scene_switch"]), read = (q) => parseProject(JSON.stringify(q), known);
   const back = parseProject(writeProject(p), known);
