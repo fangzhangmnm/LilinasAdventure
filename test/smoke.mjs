@@ -668,7 +668,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(300); await page.keyboard.type("分数"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
     await page.locator("#stage").hover();
     await page.keyboard.press("Tab"); await page.keyboard.type("分数");
-    assert.equal(await rows.count(), 3, "variable, formula (分数线), and screen anchoring (分数)");
+    { const has = (await rows.allTextContents()).map((q) => q.includes("分数")); assert.deepEqual([has.slice(0, 3), has.slice(3).includes(true)], [[true, true, true], false], "variable, formula (分数线), and screen anchoring (分数), before those that have the two only apart from each other"); }
     assert.equal(await rows.filter({hasText:"跟着屏幕"}).count(), 1);
     assert.equal(await rows.filter({hasText:"分数线"}).count(), 1); assert.equal(await rows.first().textContent(), "分数", "the variable first");
     await page.keyboard.press("Escape"); assert.equal(await input.inputValue(), "");
