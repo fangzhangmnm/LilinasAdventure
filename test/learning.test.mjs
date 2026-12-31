@@ -46,11 +46,12 @@ test("one reverse pass accumulates tied weights, never updates sample reads and 
   const loss = b("op_squareloss", { A: expr, B: get("目标") });
   set("w", 2); set("v", 3); set("目标", 7);
   assert.equal(gradient(loss, "w"), 8); assert.equal(gradient(loss, "v"), 4);
-  train(loss, 0.25); assert.deepEqual([read("w"), read("v"), read("目标")], [0, 2, 7]);
+  let lost; const give = vm.give.bind(vm); vm.give = (th, n, values) => { [lost] = values; give(th, n, values); };
+  train(loss, 0.25); assert.deepEqual([read("w"), read("v"), read("目标")], [0, 2, 7]); assert.equal(lost, 1, "what it was before the step: (2 · 3 + 2 - 7)²");
   const messages = []; vm.onDiagnostic = d => messages.push(d.why);
   train(b("op_add", { A: b("op_sqrt", { A: w() }), B: v() }), 1);
   train(b("op_curve", { x: v(), threshold: 0 }, { FN: "step" }), 1);
-  assert.deepEqual(messages, ["gradient", "gradient"]);
+  assert.deepEqual(messages, ["gradient", "gradient"]); assert.ok(Number.isNaN(lost));
   assert.deepEqual([read("w"), read("v")], [0, 2]);
 });
 

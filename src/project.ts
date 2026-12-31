@@ -15,9 +15,9 @@
 //     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. What is equal and what goes first: values.ts.
 //   game_seed takes A. op_seed reports the next seed, or empty text when using the host stream.
 //   op_sha256state observes a group (from 1) and a round (0 to 64) of the computation in op_sha256.
-//   crypto_* write CELL. FN chooses a hash or key purpose. A is text, KEY an SPKI public key, SIGNATURE a PSS signature.
+//   crypto_*: a statement with one output (outputs.ts); what comes after it waits until it is there. FN chooses a hash or key purpose. A is text, KEY an SPKI public key, SIGNATURE a PSS signature.
 //     Binary fields use Base64. No private keys are stored in the project.
-//   ml_train takes RATE and LOSS. op_weight marks a CELL in that expression. op_gradient takes LOSS and CELL.
+//   ml_train takes RATE and LOSS; its output "loss" is what LOSS was before the step. op_weight marks a CELL in that expression. op_gradient takes LOSS and CELL.
 //   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
@@ -128,6 +128,7 @@
 //     sensing_ray: the same line as a value, cast whenever it is asked for; field MET, which of the four it is.
 //   math_topolar: a statement, inputs A, x, and B, y; field RANGE as in op_angle; outputs "r" and "theta". math_frompolar: inputs A, r, and B, the angle; field ANGLE, "radians" or "degrees"; outputs "x" and "y".
 //   linear_unit: a statement, input A; outputs "unit" and "length", what op_normalize and op_norm have.
+//   system_*: a statement, a system that goes on by itself (SYSTEMS in timed.ts), a step each time a script comes to it, one at most in a frame; its inputs go by the names they have there. system_lockin: field RANGE as in op_angle, for the phase.
 //   linear_svd, linear_eigen: a statement, input A, whose last two axes are the matrix, worked out once. linear_svd: field SORT; outputs "u", "s" and "vh", what op_leftsingular and op_singularvalues have, and the adjoint of
 //     what op_rightsingular has: A is u times the diagonal of s times vh. linear_eigen: fields ORDER and SCALE; outputs "values" and "vectors", as op_eigenvalues and op_eigenvectors, both in that one order.
 //   A block with outputs, which are listed in outputs.ts: extraState { outs: { name: id } }, an id for each of them. An op_index with one of these ids is what came out there when the block last ran, in the same run of
@@ -163,7 +164,7 @@
 //   written as those are.
 // created 2026-12-25 by Claude Code
 import { isTempo } from "./beat.ts";
-import { destinations, hashes, purposes } from "./information.ts";
+import { hashes, purposes } from "./information.ts";
 import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
@@ -180,7 +181,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.62.0";
+export const FORMAT_VERSION = "1.63.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -249,7 +250,7 @@ export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly st
   op_dot: { LEFT: ["conjugate", "plain"] }, op_outer: { RIGHT: ["plain", "conjugate"] }, op_angle: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, op_reshape: { FILL: ["rows", "columns"] },
   op_eigenvalues: { ORDER: ["ascending", "descending", "magnitude"] }, op_eigenvectors: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
   motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] },
-  [TO_POLAR]: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, [FROM_POLAR]: { ANGLE: ["radians", "degrees"] },
+  [TO_POLAR]: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, [FROM_POLAR]: { ANGLE: ["radians", "degrees"] }, system_lockin: { RANGE: ["radians", "radians0", "degrees", "degrees0"] },
   linear_eigen: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
   ...Object.fromEntries(["op_singularvalues", "op_leftsingular", "op_rightsingular", SVD].map((type) => [type, { SORT: ["descending", "ascending"] }])),
 };
@@ -454,7 +455,7 @@ export const variableOf = (b: BlockState): string | undefined => (b.fields?.VAR 
 export const CELL = "CELL";
 export const NAME_BLOCK = "data_get";
 export const isCellBlock = (type: string): boolean => type === NAME_BLOCK;
-export const takesCell = (type: string): boolean => destinations.includes(type) || type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell";
+export const takesCell = (type: string): boolean => type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell";
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);

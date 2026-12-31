@@ -132,6 +132,15 @@ export function solve(a: Value, b: Value): Value {
   return value(y, yi, column ? [...front, n] : [...front, n, m], complex);
 }
 export const inverse = (a: Value): Value => solve(a, identity(side(a)));
+/** solve(a, b) and inverse(a), each to the last bit what it is alone. A single matrix is taken apart once for both. */
+export function solveBoth(a: Value, b: Value): readonly [Value, Value] {
+  const n = side(a), shape = shapeOf(b), m = shape[1] ?? 1, wide = m + n;
+  if (n <= WRITTEN_OUT || shapeOf(a).length > 2 || shape.length > 2 || shape[0] !== n) return [solve(a, b), inverse(a)];
+  const beside = (from: Float64Array, one: number): Float64Array => { const to = new Float64Array(n * wide); for (let r = 0; r < n; r++) { for (let k = 0; k < m; k++) to[r * wide + k] = from[r * m + k]!; to[r * wide + m + r] = one; } return to; };
+  const both = solve(a, fromParts([n, wide], beside(copied(re(b)), 1), beside(copied(im(b)), 0))), [x, y] = [copied(re(both)), copied(im(both))];
+  const part = (from: Float64Array, at: number, count: number): Float64Array => Float64Array.from({ length: n * count }, (_, k) => from[Math.floor(k / count) * wide + at + (k % count)]!);
+  return [value(part(x, 0, m), part(y, 0, m), shape, isComplex(a) || isComplex(b)), value(part(x, m, n), part(y, m, n), [n, n], isComplex(a))];
+}
 
 /** The largest sum down a column of absolute values: how much a matrix can make of a vector. */
 const columnNorm = (x: Value): number => (shapeOf(x)[0] ? (max(sum(abs(x), 0) as Real) as number) : 0);

@@ -29,6 +29,8 @@ export function example() {
   const script = (x, y, ...nodes) => ({ ...stack(block("event_onstage"), ...nodes), x, y });
   const get = name => block("data_get", {}, { VAR: { id: vars.get(name) } });
   const set = (name, VALUE) => block("data_setcell", { CELL: get(name), VALUE });
+  /** Its one output goes by `id`; what comes after it reads that. */
+  const gives = (id, name, node) => ({ ...node, extraState: { outs: { [name]: id } } }), out = index => ({ type: "op_index", extraState: { index } });
   const weight = name => block("op_weight", { CELL: get(name) });
   const mul = (A, B) => block("op_multiply", { A, B });
   const hidden = () => block("op_curve", { x: mul(weight("w"), get("输入")) }, { FN: "tanh" });
@@ -37,18 +39,18 @@ export function example() {
   const parameters = board(girl, "两层网络", 32, 520, { "输入": 1, w: -0.35, v: 1, "隐藏层": 0, "预测": 0, "误差²": 0, "学习率": 0.035 });
   girl.scripts.blocks = [target, parameters, script(32, 24, block("control_forever", { EVERY: 1, DO: stack(
     block("control_if", { COND: block("sensing_mousedown"), DO: set("目标", block("op_divide", { A: block("sensing_mousex"), B: 260 })) }),
-    block("ml_train", { LOSS: loss(mul(weight("v"), hidden())), RATE: get("学习率") }),
+    gives("loss", "loss", block("ml_train", { LOSS: loss(mul(weight("v"), hidden())), RATE: get("学习率") })),
     set("隐藏层", hidden()), set("预测", mul(get("v"), get("隐藏层"))), set("误差²", loss(get("预测"))),
     block("motion_setx", { X: mul(205, get("预测")) })
   ) }, { PACE: "frame" }))];
   const keys = board(hammer, "签名和验签", 32, 625, { "消息": "莉莉娜", "摘要": "", "系统摘要": "", "一致": false, "公钥": "", "签名": "", "验签": false });
   hammer.scripts.blocks = [{ ...structuredClone(target), x: 485, y: 625 }, keys, script(32, 24, block("control_forever", { EVERY: 1, DO: block("motion_setx", { X: mul(205, get("目标")) }) }, { PACE: "frame" })),
     script(32, 210, set("摘要", block("op_sha256", { A: get("消息") })),
-      block("crypto_hash", { A: get("消息"), CELL: get("系统摘要") }, { FN: "SHA-256" }),
+      gives("digest", "digest", block("crypto_hash", { A: get("消息") }, { FN: "SHA-256" })), set("系统摘要", out("digest")),
       set("一致", block("op_equals", { A: get("摘要"), B: get("系统摘要") })),
-      block("crypto_key", { CELL: get("公钥") }, { FN: "RSA-PSS" }),
-      block("crypto_sign", { A: get("消息"), KEY: get("公钥"), CELL: get("签名") }),
-      block("crypto_verify", { A: get("消息"), SIGNATURE: get("签名"), KEY: get("公钥"), CELL: get("验签") })),
+      gives("key", "publicKey", block("crypto_key", {}, { FN: "RSA-PSS" })), set("公钥", out("key")),
+      gives("signature", "signature", block("crypto_sign", { A: get("消息"), KEY: out("key") })), set("签名", out("signature")),
+      gives("valid", "valid", block("crypto_verify", { A: get("消息"), SIGNATURE: out("signature"), KEY: out("key") })), set("验签", out("valid"))),
     { ...block("op_sha256state", { A: get("消息"), GROUP: 1, ROUND: 1 }), x: 460, y: 805 }];
   return parseProject(writeProject(p));
 }

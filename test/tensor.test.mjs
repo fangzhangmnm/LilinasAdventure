@@ -15,6 +15,15 @@ const random = () => { seed = (seed * 48271) % 2147483647; return (seed / 214748
 const some = (shape, isComplex) => T.tabulate(shape, () => (isComplex ? complex(random(), random()) : random()));
 const plus = (a, b) => T.add(a, b), times = (a, b) => T.mul(a, b);
 
+test("a solution and the inverse at once: to the last bit what each is alone", () => {
+  let seed = 7; const draw = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647 - 0.5; }, bits = (x) => [T.shapeOf(x), ...[...T.flat(x)].map((v) => (typeof v === "number" ? [v] : [v.re, v.im]))];
+  for (const n of [2, 3, 4, 5, 9]) for (const [ca, cb] of [[false, false], [true, false], [false, true]]) for (const shape of [[n], [n, 1], [n, 3]]) {
+    const some = (at, c) => { const count = at.reduce((p, q) => p * q, 1), row = () => Array.from({ length: count }, draw); return c ? T.fromParts(at, row(), row()) : T.fromFlat(at, row()); };
+    const a = some([n, n], ca), b = some(shape, cb), [x, inverted] = T.solveBoth(a, b); assert.deepEqual(bits(x), bits(T.solve(a, b))); assert.deepEqual(bits(inverted), bits(T.inverse(a)));
+  }
+  const ones = () => T.fromFlat([4, 4], Array(16).fill(1)); assert.ok(T.solveBoth(ones(), T.fromFlat([4], [1, 2, 3, 4])).every((q) => T.flat(q).every(Number.isNaN)));
+  assert.throws(() => T.solveBoth(ones(), T.fromFlat([3], [1, 2, 3])), /do not go together/);
+});
 test("nothing is left of a tensor without axes but a number", () => {
   const a = nested([[1, 2, 3], [4, 5, 6]]);
   assert.equal(T.at(a, [1, 2]), 6);

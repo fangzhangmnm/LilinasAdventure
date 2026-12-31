@@ -11,7 +11,7 @@ import { DO } from "./procedures.ts";
 import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
 import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { T } from "./strings.ts";
-import { FIELDS, TIMED_BLOCK, timedOf } from "./timed.ts";
+import { FIELDS, SYSTEMS, SYSTEM_NAMES, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
 
 type Json = Record<string, unknown>;
@@ -174,7 +174,10 @@ export const SUPPLIERS: readonly Supplier[] = [
       fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn2", "pingpong", 3, 2),
       b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0), C: n(1), D: n(1) }), b("op_noise1", { A: n(0.5), B: n(1), C: n(1) }), b("op_noise3", { A: n(0.5), B: n(0), C: n(0), D: n(1), E: n(1) }), b("op_noise4", { A: n(0.5), B: n(0), C: n(0), D: n(0), E: n(1), F: n(1) }),
     ] },
-    { key: "signals", contents: FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })) },
+    { key: "signals", contents: [
+      ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
+      heading(S.systems), ...SYSTEM_NAMES.map((type) => b(type, Object.fromEntries(SYSTEMS[type].inputs.map((q) => [q.name, n(q.start as number)])))),
+    ] },
     { key: "information", contents: [
       heading(S.random), random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),
       heading(S.encoding), b("op_encode64", { A: t("abc") }), b("op_decode64", { A: t("YWJj") }),

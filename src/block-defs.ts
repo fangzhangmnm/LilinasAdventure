@@ -1,7 +1,7 @@
 // The blocks: words, shapes and colours. What they do is in vm.ts, which of them are in the palette and where in shelves.ts.
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
-import { destinations, hashes, purposes } from "./information.ts";
+import { ciphers, hashes, purposes } from "./information.ts";
 import { CURVES, CURVE_BLOCK, EASE, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
 import { registerBranchBlocks } from "./branch-blocks.ts";
 import { PACE_LINE, changePace, isPaced, registerPaceBlocks } from "./pace-blocks.ts";
@@ -31,7 +31,7 @@ import { registerForBlocks } from "./for-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
-import { TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
+import { SYSTEMS, SYSTEM_NAMES, TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
 import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
 import { DECADES } from "./table-picture.ts";
@@ -373,17 +373,17 @@ const DEFS: Json[] = [
   def("op_decode64", "information", "number", T.blocks.op_decode64, [value("A")]),
   def("op_sha256", "information", "number", T.blocks.op_sha256, [value("A")]),
   def("op_sha256state", "information", "number", T.blocks.op_sha256state, [value("A"), value("GROUP"), value("ROUND")]),
-  def("crypto_hash", "information", "do", T.blocks.crypto_hash, [choice("FN", hashes.map(k => [k, k])), value("A"), cell]),
-  def("crypto_key", "information", "do", T.blocks.crypto_key, [choice("FN", purposes.map(k => [k, k])), cell]),
-  def("crypto_sign", "information", "do", T.blocks.crypto_sign, [value("A"), value("KEY"), cell]),
-  def("crypto_verify", "information", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY"), cell]),
-  def("crypto_encrypt", "information", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY"), cell]),
-  def("crypto_decrypt", "information", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY"), cell]),
+  def("crypto_hash", "information", "do", T.blocks.crypto_hash, [choice("FN", hashes.map(k => [k, k])), value("A")], { mutator: "la_outputs" }),
+  def("crypto_key", "information", "do", T.blocks.crypto_key, [choice("FN", purposes.map(k => [k, k]))], { mutator: "la_outputs" }),
+  def("crypto_sign", "information", "do", T.blocks.crypto_sign, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_verify", "information", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_encrypt", "information", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_decrypt", "information", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
   def("op_weight", "learning", "number", T.blocks.op_weight, [cell]),
   def("op_squareloss", "learning", "number", T.blocks.op_squareloss, [value("A"), value("B")]),
   def("op_binaryloss", "learning", "number", T.blocks.op_binaryloss, [value("A"), value("B")]),
   def("op_gradient", "learning", "number", T.blocks.op_gradient, [value("LOSS"), cell]),
-  def("ml_train", "learning", "do", T.blocks.ml_train, [value("LOSS"), value("RATE")]),
+  def("ml_train", "learning", "do", T.blocks.ml_train, [value("LOSS"), value("RATE")], { mutator: "la_outputs" }),
   def("op_randomint", "logic", "number", T.blocks.op_randomint, [value("A"), value("B")]),
   def("op_randomreal", "information", "number", T.blocks.op_randomreal, [value("A"), value("B")]),
   def("op_gt", "logic", "boolean", "%1 > %2", [value("A"), value("B")]),
@@ -442,6 +442,7 @@ const DEFS: Json[] = [
   def("op_fn2", "logic", "number", "%1 %2 %3 %4", [menu("FN", "fn2"), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
   def("op_fn3", "logic", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
+  ...SYSTEM_NAMES.map((type) => def(type, "information", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...habits(type)], { mutator: "la_outputs" })),
   def(TIMED_BLOCK, "information", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
   { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
   def("op_remap", "graphics", "number", T.blocks.op_remap, [choice("FN", [["remap", "remap"], [T.menu.remapClamped, "clamped"]]), eol, value("A"), value("B"), value("C"), value("D"), value("E")]),
@@ -485,7 +486,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   [FORMULA]: "all",
   motion_goto: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all", ...Object.fromEntries(SYSTEM_NAMES.map((type) => [type, "all" as const])),
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 
@@ -544,7 +545,7 @@ function withEngine(d: Json): Json {
 const led = (d: Json, by: Json): Json => ({ ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [by, ...(d.args0 as Json[])] });
 /** The blocks at which a script always waits, or may. A loop has the clock while its rounds take anything: pace-blocks.ts. */
 const WAITS: ReadonlySet<string> = new Set(["control_wait", "control_waitframes", "control_waitbeats", "control_waituntil", "event_waitreceived", "event_broadcastwait", "sound_playuntildone",
-  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", ...destinations]);
+  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", ...ciphers]);
 const withClock = (d: Json): Json => (WAITS.has(String(d.type)) ? led(d, { type: "la_sign", icon: "clock" }) : d);
 
 let defined = false;

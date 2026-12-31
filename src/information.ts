@@ -31,7 +31,8 @@ const pss = { name: "RSA-PSS", saltLength: 32 }, oaep = { name: "RSA-OAEP" };
 const hash = "SHA-256";
 export type Answer = { value: string | boolean; key?: CryptoKey };
 export type Failure = "unavailable" | "private" | "length" | "invalid";
-export const destinations = ["crypto_hash", "crypto_key", "crypto_sign", "crypto_verify", "crypto_encrypt", "crypto_decrypt"];
+/** What Web Crypto does: a statement each, that waits for it. */
+export const ciphers = ["crypto_hash", "crypto_key", "crypto_sign", "crypto_verify", "crypto_encrypt", "crypto_decrypt"];
 
 // The public part is portable SPKI in Base64. A VM can also use it to find its own non-exportable private half.
 export async function compute(keys: ReadonlyMap<string, CryptoKey>, type: string, fn: string, input: string, key: string, signature: string): Promise<Answer | Failure> {

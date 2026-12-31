@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" width="1980" height="4273" viewBox="0 0 1980 4273" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" width="1980" height="4297" viewBox="0 0 1980 4297" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
 <title id="title">近似算法登记表</title>
 <!-- GPT-6（小版本、变体未知）· Codex · 2026-12-30（美东） -->
-<metadata id="implementations">{"exact-math/exact":"b56b9c9330d549a769f59914b54bce9f5495d5e170e19d85319e426d47de3f25","numeric":"5a741bd6358c5b5274aa5abc3577d56a37d3ecfd66361adf3fee06cb3e5e0276","calc":"513ca0729c953835ff43c9da459ad5601eaaa63b231d734fd0530c5981829e98","graphics":"5a4dd3624021bfd539604ac8b031b2affb4e36f0a51e37330edbc694fb626640","definitions":"50227213b181142c61f67c64059f755e1454e941ebcd17ddbb80069fa7134c38","quantities":"97ddeac408ddeb4db7f7eaa08ba0573c91b5ae29caa7955a3979c9e39748253a","learning":"a609a9e24c5b03ee4b7aa595d496ad743f75556ae46c3b8477ebfd2ea31b93ec","timed":"626b238ba3eee833cbb9076855d7b6a0bd969d2c478bdd201a4387bb68f3914b","number-text":"61ec3ff324af82011361174c4d7ce6c67a9da9ca25e1f8da3ea1c1c3f0711112","tensor/complex":"da6ee5208f139012ca5cd1581cd075b88a8eee8be28c2c953f0a67700dd62f38","tensor/linalg":"b0484a86e0460eb0f0fee419d6e2e8d58ad7ad32efa9fe107c9f07ab0b510e64","tensor/doubled":"f187bc65a420159a5a0d3f3986a0c1ccc2d23f672adf45f4b52270fd0cf12894","tensor/spectrum":"1619467375ac498f65d76d2f8b839d255cf8ab312bc901617007f457a85e30e9","tensor/contract":"56ff9ab3c81e073b0e1ed03569e0435e36ab49be5fde8be684d35596ac7709c9","tensor/elementwise":"2bb58bba1ea5c16acb23c89bee0492ff65a6aff64f270caaa507861d2289a8f7","scope-blocks":"b9f4ba858ec9df645d5bb349d4e2b50a34658d8dacbf0129496197212233be19","vm":"a9deb38223c276319aa41b2c76685b494048a39e889f4f019b6f5166eabfd8ef","information":"c2252ddd9eeaa7fe0e5aec1eb657c57eab0e06af85e0d830ead44bc6145e91d7","neurons.js":"52e476c4695e27a6aa301dd46281037b9daaaa17e2e87afe34cb73856cf2f8d7","matrices.js":"101c05a48b1b0b591d3764bfa53b5091e9ddb7fce7ba1a6c4a8217ac358e9aee","scope":"09e99d6be90623ea35e872368b2eafbeb5f849b8c9c5138eb6de2fd494da1e59"}</metadata>
-<rect width="1980" height="4273" fill="#f8faf9"/>
+<metadata id="implementations">{"exact-math/exact":"b56b9c9330d549a769f59914b54bce9f5495d5e170e19d85319e426d47de3f25","numeric":"5a741bd6358c5b5274aa5abc3577d56a37d3ecfd66361adf3fee06cb3e5e0276","calc":"513ca0729c953835ff43c9da459ad5601eaaa63b231d734fd0530c5981829e98","graphics":"5a4dd3624021bfd539604ac8b031b2affb4e36f0a51e37330edbc694fb626640","definitions":"50227213b181142c61f67c64059f755e1454e941ebcd17ddbb80069fa7134c38","quantities":"97ddeac408ddeb4db7f7eaa08ba0573c91b5ae29caa7955a3979c9e39748253a","learning":"1ac655ac7cd5f9c6eaa190a6778505ce5e09f82816924f334195b32145d84d0b","timed":"7a699edffd0ebe813df03a278e8b3ae88fd2f4d8e3d9b2715baca3fa51653ab1","number-text":"61ec3ff324af82011361174c4d7ce6c67a9da9ca25e1f8da3ea1c1c3f0711112","tensor/complex":"da6ee5208f139012ca5cd1581cd075b88a8eee8be28c2c953f0a67700dd62f38","tensor/linalg":"fcdf4ffbb628ecb6ea900cbb3f6c2ed6a8a4d0e03b40c6ec56d773a6c3351873","tensor/doubled":"f187bc65a420159a5a0d3f3986a0c1ccc2d23f672adf45f4b52270fd0cf12894","tensor/spectrum":"1619467375ac498f65d76d2f8b839d255cf8ab312bc901617007f457a85e30e9","tensor/contract":"56ff9ab3c81e073b0e1ed03569e0435e36ab49be5fde8be684d35596ac7709c9","tensor/elementwise":"2bb58bba1ea5c16acb23c89bee0492ff65a6aff64f270caaa507861d2289a8f7","scope-blocks":"b9f4ba858ec9df645d5bb349d4e2b50a34658d8dacbf0129496197212233be19","vm":"60160a9fae25018ab84599c28c4824cd40d0354756cd3e35b5b83a1fcb44ff6c","information":"c2252ddd9eeaa7fe0e5aec1eb657c57eab0e06af85e0d830ead44bc6145e91d7","neurons.js":"52e476c4695e27a6aa301dd46281037b9daaaa17e2e87afe34cb73856cf2f8d7","matrices.js":"101c05a48b1b0b591d3764bfa53b5091e9ddb7fce7ba1a6c4a8217ac358e9aee","scope":"09e99d6be90623ea35e872368b2eafbeb5f849b8c9c5138eb6de2fd494da1e59"}</metadata>
+<rect width="1980" height="4297" fill="#f8faf9"/>
 <text x="28" y="54" data-width="1000" font-size="34" fill="#172e44" font-weight="800">近似算法登记表</text>
 <text x="1569" y="52" data-width="315" font-size="21" fill="#38546b" font-weight="650">莉莉娜    /    科学计算现状</text>
 <text x="1890" y="54" data-width="65" font-size="31" fill="#205795" font-weight="800">08b</text>
@@ -598,138 +598,139 @@
 <rect x="1188" y="3298" width="1" height="36" fill="#cfdae3"/>
 <text x="1596" y="3323" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
 <rect x="1584" y="3298" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3334" width="1924" height="36" fill="#edf2f6"/>
+<rect x="28" y="3334" width="1924" height="60" fill="#edf2f6"/>
 <text x="40" y="3359" data-width="294" font-size="18" fill="#172e44" font-weight="650">锁相环、锁相放大</text>
-<text x="357" y="3359" data-width="820" font-size="18" fill="#38546b" font-weight="500">PLL 用指数均方估计及显式相位、频率更新，系数 1.4。锁相放大做正交混频与指数低通。</text>
-<rect x="345" y="3334" width="1" height="36" fill="#cfdae3"/>
+<text x="357" y="3359" data-width="820" font-size="18" fill="#38546b" font-weight="500">PLL 用指数均方估计及显式相位、频率更新，系数 1.4。锁相放大做正交混频与指数低通，</text>
+<text x="357" y="3383" data-width="820" font-size="18" fill="#38546b" font-weight="500">相位取两路的 atan2，以同时开始的正弦为 0。</text>
+<rect x="345" y="3334" width="1" height="60" fill="#cfdae3"/>
 <text x="1200" y="3359" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
-<rect x="1188" y="3334" width="1" height="36" fill="#cfdae3"/>
+<rect x="1188" y="3334" width="1" height="60" fill="#cfdae3"/>
 <text x="1596" y="3359" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="3334" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3382" width="1924" height="40" fill="#172e44"/>
-<text x="42" y="3410" data-width="1896" font-size="20" fill="white" font-weight="700">07    示波器和信号测量    /    src/{scope,scope-blocks}.ts</text>
-<rect x="28" y="3422" width="1924" height="36" fill="#dbe7ef"/>
-<text x="40" y="3447" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
-<text x="357" y="3447" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
-<rect x="345" y="3422" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="3447" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
-<rect x="1188" y="3422" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="3447" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
-<rect x="1584" y="3422" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3458" width="1924" height="60" fill="white"/>
-<text x="40" y="3483" data-width="294" font-size="18" fill="#172e44" font-weight="650">时序与步数降采样</text>
-<text x="357" y="3483" data-width="820" font-size="18" fill="#38546b" font-weight="500">时间轴保留 7200 帧，触发前留 floor(0.2n) 帧。步轴满 7200 点保留偶数索引，同步覆盖，</text>
-<text x="357" y="3507" data-width="820" font-size="18" fill="#38546b" font-weight="500">倒退清空。</text>
-<rect x="345" y="3458" width="1" height="60" fill="#cfdae3"/>
-<text x="1200" y="3483" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 f7585db</text>
-<rect x="1188" y="3458" width="1" height="60" fill="#cfdae3"/>
-<text x="1596" y="3483" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="3458" width="1" height="60" fill="#cfdae3"/>
-<rect x="28" y="3518" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="3543" data-width="294" font-size="18" fill="#172e44" font-weight="650">幅值、均值、频率估计</text>
-<text x="357" y="3543" data-width="820" font-size="18" fill="#38546b" font-weight="500">极值和均值只计有限值。低于极值中点减 0.1 倍极差后检测上穿；相邻点线性插值，首末上穿估频。</text>
-<rect x="345" y="3518" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="3543" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 f7585db</text>
-<rect x="1188" y="3518" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="3543" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="3518" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3554" width="1924" height="60" fill="white"/>
-<text x="40" y="3579" data-width="294" font-size="18" fill="#172e44" font-weight="650">频谱与幅度</text>
-<text x="357" y="3579" data-width="820" font-size="18" fill="#38546b" font-weight="500">剔除非有限点，n≥4 时去均值，加周期 Hann 窗，补零至 2 的幂，基 2 FFT。全部频格乘 </text>
-<text x="357" y="3603" data-width="820" font-size="18" fill="#38546b" font-weight="500">2/窗权和。</text>
-<rect x="345" y="3554" width="1" height="60" fill="#cfdae3"/>
-<text x="1200" y="3579" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 f7585db · Math 核</text>
-<rect x="1188" y="3554" width="1" height="60" fill="#cfdae3"/>
-<text x="1596" y="3579" data-width="345" font-size="18" fill="#006b62" font-weight="500">interior/nyquist · NS</text>
-<rect x="1584" y="3554" width="1" height="60" fill="#cfdae3"/>
-<rect x="28" y="3614" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="3639" data-width="294" font-size="18" fill="#172e44" font-weight="650">光标与采样</text>
-<text x="357" y="3639" data-width="820" font-size="18" fill="#38546b" font-weight="500">窗口至少 2 帧。光标取最近样点或频格，秒取 3 位小数，Hz 标光标频率 3 位有效数字。</text>
-<rect x="345" y="3614" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="3639" data-width="373" font-size="18" fill="#172e44" font-weight="500">scope-blocks.ts · paint</text>
-<rect x="1188" y="3614" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="3639" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="3614" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3650" width="1924" height="36" fill="white"/>
-<text x="40" y="3675" data-width="294" font-size="18" fill="#172e44" font-weight="650">读数舍入</text>
-<text x="357" y="3675" data-width="820" font-size="18" fill="#38546b" font-weight="500">常规至多 5 位有效数字，非零绝对值 &lt;1e−3 或 ≥1e6 用 2 位。</text>
-<rect x="345" y="3650" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="3675" data-width="373" font-size="18" fill="#172e44" font-weight="500">scope-blocks.ts · brief</text>
-<rect x="1188" y="3650" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="3675" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="3650" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3698" width="1924" height="40" fill="#172e44"/>
-<text x="42" y="3726" data-width="1896" font-size="20" fill="white" font-weight="700">08    科学模型共用的时间步与随机采样    /    src/{vm,information}.ts</text>
-<rect x="28" y="3738" width="1924" height="36" fill="#dbe7ef"/>
-<text x="40" y="3763" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
-<text x="357" y="3763" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
-<rect x="345" y="3738" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="3763" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
-<rect x="1188" y="3738" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="3763" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
-<rect x="1584" y="3738" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3774" width="1924" height="36" fill="white"/>
-<text x="40" y="3799" data-width="294" font-size="18" fill="#172e44" font-weight="650">模型时间步</text>
-<text x="357" y="3799" data-width="820" font-size="18" fill="#38546b" font-weight="500">时序块同帧复用，Δt=帧号差/fps，首次为 0。输入钳位到参数范围，非有限输入不更新状态。</text>
-<rect x="345" y="3774" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="3799" data-width="373" font-size="18" fill="#172e44" font-weight="500">vm.ts · remembered</text>
-<rect x="1188" y="3774" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="3799" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="3774" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3810" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="3835" data-width="294" font-size="18" fill="#172e44" font-weight="650">随机采样与区间映射</text>
-<text x="357" y="3835" data-width="820" font-size="18" fill="#38546b" font-weight="500">无种子用宿主源，有种子取 32 位格点。整数按 floor(u·区间大小) 分桶，实数跨度溢出改加权和。</text>
-<rect x="345" y="3810" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="3835" data-width="373" font-size="18" fill="#172e44" font-weight="500">GameRandom · Mulberry32</text>
-<rect x="1188" y="3810" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="3835" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="3810" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3858" width="1924" height="40" fill="#172e44"/>
-<text x="42" y="3886" data-width="1896" font-size="20" fill="white" font-weight="700">09    手册里的独立数学实现    /    ai-docs/golden/{neurons,matrices}.js</text>
-<rect x="28" y="3898" width="1924" height="36" fill="#dbe7ef"/>
-<text x="40" y="3923" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
-<text x="357" y="3923" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
-<rect x="345" y="3898" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="3923" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
-<rect x="1188" y="3898" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="3923" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
-<rect x="1584" y="3898" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="3934" width="1924" height="60" fill="white"/>
-<text x="40" y="3959" data-width="294" font-size="18" fill="#172e44" font-weight="650">正态随机数 randn</text>
-<text x="357" y="3959" data-width="820" font-size="18" fill="#38546b" font-weight="500">Box–Muller：√(−2 ln(1−u))·cos(2πv)，每个数从这局的随机数源取两个均匀数 u、v。Julia、</text>
-<text x="357" y="3983" data-width="820" font-size="18" fill="#38546b" font-weight="500">NumPy 用 Ziggurat，分布相同，同一种子抽出的数不同。</text>
-<rect x="345" y="3934" width="1" height="60" fill="#cfdae3"/>
-<text x="1200" y="3959" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
-<rect x="1188" y="3934" width="1" height="60" fill="#cfdae3"/>
-<text x="1596" y="3959" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="3934" width="1" height="60" fill="#cfdae3"/>
-<rect x="28" y="3994" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="4019" data-width="294" font-size="18" fill="#172e44" font-weight="650">手册曲线与正态 GELU</text>
-<text x="357" y="4019" data-width="820" font-size="18" fill="#38546b" font-weight="500">正态版从 x 起递推 80 次。tanh 版用 0.044715。Sigmoid 直接求指数，Hill 直接作幂之比。</text>
-<rect x="345" y="3994" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="4019" data-width="373" font-size="18" fill="#172e44" font-weight="500">neurons.js · 563f520</text>
-<rect x="1188" y="3994" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="4019" data-width="345" font-size="18" fill="#006b62" font-weight="500">gelu · SJ</text>
-<rect x="1584" y="3994" width="1" height="36" fill="#cfdae3"/>
-<rect x="28" y="4030" width="1924" height="60" fill="white"/>
-<text x="40" y="4055" data-width="294" font-size="18" fill="#172e44" font-weight="650">手册 2×2 实矩阵指数</text>
-<text x="357" y="4055" data-width="820" font-size="18" fill="#38546b" font-weight="500">m=tr(A)/2，(A−mI)²=qI。√|q| &lt; 1e−5 时系数取 1+q/6+q²/120，其余按符号用 sin 或 sinh </text>
-<text x="357" y="4079" data-width="820" font-size="18" fill="#38546b" font-weight="500">比值。</text>
-<rect x="345" y="4030" width="1" height="60" fill="#cfdae3"/>
-<text x="1200" y="4055" data-width="373" font-size="18" fill="#172e44" font-weight="500">matrices.js · 538b464</text>
-<rect x="1188" y="4030" width="1" height="60" fill="#cfdae3"/>
-<text x="1596" y="4055" data-width="345" font-size="18" fill="#006b62" font-weight="500">matrix · SJ</text>
-<rect x="1584" y="4030" width="1" height="60" fill="#cfdae3"/>
-<rect x="28" y="4090" width="1924" height="36" fill="#edf2f6"/>
-<text x="40" y="4115" data-width="294" font-size="18" fill="#172e44" font-weight="650">手册有效数字与复数读数</text>
-<text x="357" y="4115" data-width="820" font-size="18" fill="#38546b" font-weight="500">数值格式化到 5 位有效数字。泡利矩阵演示中绝对值 &lt;1e−14 的分量显示为 0。</text>
-<rect x="345" y="4090" width="1" height="36" fill="#cfdae3"/>
-<text x="1200" y="4115" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · fmt / probeValues</text>
-<rect x="1188" y="4090" width="1" height="36" fill="#cfdae3"/>
-<text x="1596" y="4115" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
-<rect x="1584" y="4090" width="1" height="36" fill="#cfdae3"/>
-<text x="28" y="4164" data-width="1924" font-size="18" fill="#38546b" font-weight="500">展开式    src/definitions.ts · 41f7343。直接执行积木表达式，沿用上列算子；erf 和 Jₙ 的展开式改用定积分。普通计算和展开式分列对照，见 08。</text>
-<text x="28" y="4200" data-width="1924" font-size="18" fill="#38546b" font-weight="500">代码谱系    CatsUp src/utilities/exact-math/exact.ts 与本仓去除首行的文件字节一致。F、B 和 V8 为该文件标明的参考，未核实的上游版本不推定。</text>
-<rect x="28" y="4220" width="1924" height="2" fill="#172e44"/>
-<text x="28" y="4251" data-width="1924" font-size="18" fill="#38546b" font-weight="500">对拍环境    NumPy 2.5.4    /    SciPy 1.18.1    /    Julia 1.11.2 / SpecialFunctions 2.5.0 / QuadGK 2.11.2    /    mpmath 1.4.1          原始记录    08-reference.json  ·  08b-reference.json</text>
+<rect x="1584" y="3334" width="1" height="60" fill="#cfdae3"/>
+<rect x="28" y="3406" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="3434" data-width="1896" font-size="20" fill="white" font-weight="700">07    示波器和信号测量    /    src/{scope,scope-blocks}.ts</text>
+<rect x="28" y="3446" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="3471" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="3471" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="3446" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="3471" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="3446" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="3471" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="3446" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3482" width="1924" height="60" fill="white"/>
+<text x="40" y="3507" data-width="294" font-size="18" fill="#172e44" font-weight="650">时序与步数降采样</text>
+<text x="357" y="3507" data-width="820" font-size="18" fill="#38546b" font-weight="500">时间轴保留 7200 帧，触发前留 floor(0.2n) 帧。步轴满 7200 点保留偶数索引，同步覆盖，</text>
+<text x="357" y="3531" data-width="820" font-size="18" fill="#38546b" font-weight="500">倒退清空。</text>
+<rect x="345" y="3482" width="1" height="60" fill="#cfdae3"/>
+<text x="1200" y="3507" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 f7585db</text>
+<rect x="1188" y="3482" width="1" height="60" fill="#cfdae3"/>
+<text x="1596" y="3507" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="3482" width="1" height="60" fill="#cfdae3"/>
+<rect x="28" y="3542" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="3567" data-width="294" font-size="18" fill="#172e44" font-weight="650">幅值、均值、频率估计</text>
+<text x="357" y="3567" data-width="820" font-size="18" fill="#38546b" font-weight="500">极值和均值只计有限值。低于极值中点减 0.1 倍极差后检测上穿；相邻点线性插值，首末上穿估频。</text>
+<rect x="345" y="3542" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="3567" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 f7585db</text>
+<rect x="1188" y="3542" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="3567" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="3542" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3578" width="1924" height="60" fill="white"/>
+<text x="40" y="3603" data-width="294" font-size="18" fill="#172e44" font-weight="650">频谱与幅度</text>
+<text x="357" y="3603" data-width="820" font-size="18" fill="#38546b" font-weight="500">剔除非有限点，n≥4 时去均值，加周期 Hann 窗，补零至 2 的幂，基 2 FFT。全部频格乘 </text>
+<text x="357" y="3627" data-width="820" font-size="18" fill="#38546b" font-weight="500">2/窗权和。</text>
+<rect x="345" y="3578" width="1" height="60" fill="#cfdae3"/>
+<text x="1200" y="3603" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 f7585db · Math 核</text>
+<rect x="1188" y="3578" width="1" height="60" fill="#cfdae3"/>
+<text x="1596" y="3603" data-width="345" font-size="18" fill="#006b62" font-weight="500">interior/nyquist · NS</text>
+<rect x="1584" y="3578" width="1" height="60" fill="#cfdae3"/>
+<rect x="28" y="3638" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="3663" data-width="294" font-size="18" fill="#172e44" font-weight="650">光标与采样</text>
+<text x="357" y="3663" data-width="820" font-size="18" fill="#38546b" font-weight="500">窗口至少 2 帧。光标取最近样点或频格，秒取 3 位小数，Hz 标光标频率 3 位有效数字。</text>
+<rect x="345" y="3638" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="3663" data-width="373" font-size="18" fill="#172e44" font-weight="500">scope-blocks.ts · paint</text>
+<rect x="1188" y="3638" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="3663" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="3638" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3674" width="1924" height="36" fill="white"/>
+<text x="40" y="3699" data-width="294" font-size="18" fill="#172e44" font-weight="650">读数舍入</text>
+<text x="357" y="3699" data-width="820" font-size="18" fill="#38546b" font-weight="500">常规至多 5 位有效数字，非零绝对值 &lt;1e−3 或 ≥1e6 用 2 位。</text>
+<rect x="345" y="3674" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="3699" data-width="373" font-size="18" fill="#172e44" font-weight="500">scope-blocks.ts · brief</text>
+<rect x="1188" y="3674" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="3699" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="3674" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3722" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="3750" data-width="1896" font-size="20" fill="white" font-weight="700">08    科学模型共用的时间步与随机采样    /    src/{vm,information}.ts</text>
+<rect x="28" y="3762" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="3787" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="3787" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="3762" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="3787" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="3762" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="3787" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="3762" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3798" width="1924" height="36" fill="white"/>
+<text x="40" y="3823" data-width="294" font-size="18" fill="#172e44" font-weight="650">模型时间步</text>
+<text x="357" y="3823" data-width="820" font-size="18" fill="#38546b" font-weight="500">时序块同帧复用，Δt=帧号差/fps，首次为 0。输入钳位到参数范围，非有限输入不更新状态。</text>
+<rect x="345" y="3798" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="3823" data-width="373" font-size="18" fill="#172e44" font-weight="500">vm.ts · remembered</text>
+<rect x="1188" y="3798" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="3823" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="3798" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3834" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="3859" data-width="294" font-size="18" fill="#172e44" font-weight="650">随机采样与区间映射</text>
+<text x="357" y="3859" data-width="820" font-size="18" fill="#38546b" font-weight="500">无种子用宿主源，有种子取 32 位格点。整数按 floor(u·区间大小) 分桶，实数跨度溢出改加权和。</text>
+<rect x="345" y="3834" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="3859" data-width="373" font-size="18" fill="#172e44" font-weight="500">GameRandom · Mulberry32</text>
+<rect x="1188" y="3834" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="3859" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="3834" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3882" width="1924" height="40" fill="#172e44"/>
+<text x="42" y="3910" data-width="1896" font-size="20" fill="white" font-weight="700">09    手册里的独立数学实现    /    ai-docs/golden/{neurons,matrices}.js</text>
+<rect x="28" y="3922" width="1924" height="36" fill="#dbe7ef"/>
+<text x="40" y="3947" data-width="294" font-size="17" fill="#205795" font-weight="650">入口</text>
+<text x="357" y="3947" data-width="820" font-size="17" fill="#205795" font-weight="650">计算方法、近似条件与截断</text>
+<rect x="345" y="3922" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="3947" data-width="373" font-size="17" fill="#205795" font-weight="650">实现来源或方法依据</text>
+<rect x="1188" y="3922" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="3947" data-width="345" font-size="17" fill="#205795" font-weight="650">对拍用例 · 外库</text>
+<rect x="1584" y="3922" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="3958" width="1924" height="60" fill="white"/>
+<text x="40" y="3983" data-width="294" font-size="18" fill="#172e44" font-weight="650">正态随机数 randn</text>
+<text x="357" y="3983" data-width="820" font-size="18" fill="#38546b" font-weight="500">Box–Muller：√(−2 ln(1−u))·cos(2πv)，每个数从这局的随机数源取两个均匀数 u、v。Julia、</text>
+<text x="357" y="4007" data-width="820" font-size="18" fill="#38546b" font-weight="500">NumPy 用 Ziggurat，分布相同，同一种子抽出的数不同。</text>
+<rect x="345" y="3958" width="1" height="60" fill="#cfdae3"/>
+<text x="1200" y="3983" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 3e85a6b</text>
+<rect x="1188" y="3958" width="1" height="60" fill="#cfdae3"/>
+<text x="1596" y="3983" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="3958" width="1" height="60" fill="#cfdae3"/>
+<rect x="28" y="4018" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="4043" data-width="294" font-size="18" fill="#172e44" font-weight="650">手册曲线与正态 GELU</text>
+<text x="357" y="4043" data-width="820" font-size="18" fill="#38546b" font-weight="500">正态版从 x 起递推 80 次。tanh 版用 0.044715。Sigmoid 直接求指数，Hill 直接作幂之比。</text>
+<rect x="345" y="4018" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="4043" data-width="373" font-size="18" fill="#172e44" font-weight="500">neurons.js · 563f520</text>
+<rect x="1188" y="4018" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="4043" data-width="345" font-size="18" fill="#006b62" font-weight="500">gelu · SJ</text>
+<rect x="1584" y="4018" width="1" height="36" fill="#cfdae3"/>
+<rect x="28" y="4054" width="1924" height="60" fill="white"/>
+<text x="40" y="4079" data-width="294" font-size="18" fill="#172e44" font-weight="650">手册 2×2 实矩阵指数</text>
+<text x="357" y="4079" data-width="820" font-size="18" fill="#38546b" font-weight="500">m=tr(A)/2，(A−mI)²=qI。√|q| &lt; 1e−5 时系数取 1+q/6+q²/120，其余按符号用 sin 或 sinh </text>
+<text x="357" y="4103" data-width="820" font-size="18" fill="#38546b" font-weight="500">比值。</text>
+<rect x="345" y="4054" width="1" height="60" fill="#cfdae3"/>
+<text x="1200" y="4079" data-width="373" font-size="18" fill="#172e44" font-weight="500">matrices.js · 538b464</text>
+<rect x="1188" y="4054" width="1" height="60" fill="#cfdae3"/>
+<text x="1596" y="4079" data-width="345" font-size="18" fill="#006b62" font-weight="500">matrix · SJ</text>
+<rect x="1584" y="4054" width="1" height="60" fill="#cfdae3"/>
+<rect x="28" y="4114" width="1924" height="36" fill="#edf2f6"/>
+<text x="40" y="4139" data-width="294" font-size="18" fill="#172e44" font-weight="650">手册有效数字与复数读数</text>
+<text x="357" y="4139" data-width="820" font-size="18" fill="#38546b" font-weight="500">数值格式化到 5 位有效数字。泡利矩阵演示中绝对值 &lt;1e−14 的分量显示为 0。</text>
+<rect x="345" y="4114" width="1" height="36" fill="#cfdae3"/>
+<text x="1200" y="4139" data-width="373" font-size="18" fill="#172e44" font-weight="500">本仓 · fmt / probeValues</text>
+<rect x="1188" y="4114" width="1" height="36" fill="#cfdae3"/>
+<text x="1596" y="4139" data-width="345" font-size="18" fill="#627582" font-weight="500">—</text>
+<rect x="1584" y="4114" width="1" height="36" fill="#cfdae3"/>
+<text x="28" y="4188" data-width="1924" font-size="18" fill="#38546b" font-weight="500">展开式    src/definitions.ts · 41f7343。直接执行积木表达式，沿用上列算子；erf 和 Jₙ 的展开式改用定积分。普通计算和展开式分列对照，见 08。</text>
+<text x="28" y="4224" data-width="1924" font-size="18" fill="#38546b" font-weight="500">代码谱系    CatsUp src/utilities/exact-math/exact.ts 与本仓去除首行的文件字节一致。F、B 和 V8 为该文件标明的参考，未核实的上游版本不推定。</text>
+<rect x="28" y="4244" width="1924" height="2" fill="#172e44"/>
+<text x="28" y="4275" data-width="1924" font-size="18" fill="#38546b" font-weight="500">对拍环境    NumPy 2.5.4    /    SciPy 1.18.1    /    Julia 1.11.2 / SpecialFunctions 2.5.0 / QuadGK 2.11.2    /    mpmath 1.4.1          原始记录    08-reference.json  ·  08b-reference.json</text>
 </svg>

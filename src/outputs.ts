@@ -12,7 +12,7 @@ export interface Output { name: string; holds?: Holds }
 /** What goes by nothing but the numbers in its sockets is worked out in many.ts, TOGETHER; whatever needs more than that, as a ray needs the others on the stage, in vm.ts. */
 export interface Several { outs: readonly Output[] }
 
-export const RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar";
+export const RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar", TRAIN = "ml_train";
 const APART = [{ name: "distance" }, { name: "direction" }, { name: "dx" }, { name: "dy" }] as const;
 /** By the type of the block. */
 export const SEVERAL = new Map<string, Several>([
@@ -20,6 +20,13 @@ export const SEVERAL = new Map<string, Several>([
   [OFFSET, { outs: APART }], [OFFSET_XY, { outs: APART }],
   [TO_POLAR, { outs: [{ name: "r" }, { name: "theta" }] }], [FROM_POLAR, { outs: [{ name: "x" }, { name: "y" }] }],
   [UNIT, { outs: [{ name: "unit" }, { name: "length" }] }],
+  // systems that go on by themselves (SYSTEMS in timed.ts), in the order they give them there
+  ["system_spring", { outs: [{ name: "position" }, { name: "velocity" }] }], ["system_neuron", { outs: [{ name: "voltage" }, { name: "spikes" }] }], ["system_vanderpol", { outs: [{ name: "x" }, { name: "velocity" }] }],
+  ["system_predation", { outs: [{ name: "prey" }, { name: "predators" }] }], ["system_epidemic", { outs: [{ name: "susceptible" }, { name: "infected" }, { name: "recovered" }] }],
+  ["system_rlc", { outs: [{ name: "voltage" }, { name: "current" }] }], ["system_pll", { outs: [{ name: "wave" }, { name: "frequency" }] }], ["system_lockin", { outs: [{ name: "amplitude" }, { name: "phase" }] }],
+  [TRAIN, { outs: [{ name: "loss" }] }],
+  ["crypto_hash", { outs: [{ name: "digest", holds: "text" }] }], ["crypto_key", { outs: [{ name: "publicKey", holds: "text" }] }], ["crypto_sign", { outs: [{ name: "signature", holds: "text" }] }],
+  ["crypto_verify", { outs: [{ name: "valid", holds: "boolean" }] }], ["crypto_encrypt", { outs: [{ name: "encrypted", holds: "text" }] }], ["crypto_decrypt", { outs: [{ name: "decrypted", holds: "text" }] }],
   [SVD, { outs: [{ name: "u" }, { name: "s" }, { name: "vh" }] }],
   [EIGEN, { outs: [{ name: "values" }, { name: "vectors" }] }],
 ]);

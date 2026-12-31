@@ -11,11 +11,14 @@ export interface Parameter { name: string; start: number | "ask" | "may"; least:
 /** What it remembers. Null at first. */
 type Memory = readonly number[];
 /** `x`: the inputs in order, a condition as 0 or 1. `dt`: since the step before, above 0; at the first it is 0. */
-type Go = (was: Memory | null, x: readonly number[], dt: number, chance: () => number) => { now: Memory; out: number | boolean };
+export type Out = number | boolean | readonly number[];
+export type Go<O extends Out = number | boolean> = (was: Memory | null, x: readonly number[], dt: number, chance: () => number) => { now: Memory; out: O };
 type Given = [name: string, start: number | "ask" | "may", least?: number, most?: number];
-const timed = (field: Field, go: Go, ...inputs: Given[]) => ({ field, go, inputs: inputs.map(([name, start, least = -Infinity, most = Infinity]): Parameter => ({ name, start, least, most })) });
+const parameters = (inputs: readonly Given[]): Parameter[] => inputs.map(([name, start, least = -Infinity, most = Infinity]) => ({ name, start, least, most }));
+const timed = (field: Field, go: Go, ...inputs: Given[]) => ({ field, go, inputs: parameters(inputs) });
+const system = (go: Go<readonly number[]>, ...inputs: Given[]) => ({ go, inputs: parameters(inputs) });
 /** Those of one field stand in one menu. */
-export const FIELDS = ["control", "filter", "memory", "source", "system"] as const;
+export const FIELDS = ["control", "filter", "memory", "source"] as const;
 type Field = (typeof FIELDS)[number];
 
 const TURN = 2 * Math.PI;
@@ -54,31 +57,6 @@ const wave = (shape: (turn: number) => number): Go => (was, [f], dt) => {
   const turn = was ? was[0]! + ((was[1]! + f!) / 2) * dt : 0, at = turn - Math.floor(turn); // only the part of a turn is kept: it never gets coarse
   return { now: [at, f!], out: shape(at) };
 };
-/** [voltage, what is left of the rest, times it fired in this step]. Times in ms on the block; the current in units of the threshold current. */
-const neuron = (out: (s: Memory) => number): Go => (was, [current, tau, rest], dt) => {
-  let [v, wait] = was ?? [0, 0], fired = 0, t = dt;
-  while (t > 0 && fired < 1000) {
-    if (wait! > 0) { const w = Math.min(wait!, t); wait! -= w; t -= w; continue; }
-    const reach = current! > 1 ? (tau! / 1000) * M.log((current! - v!) / (current! - 1)) : Infinity;
-    if (reach > t) { v = current! + (v! - current!) * left(t, tau! / 1000); break; }
-    t -= reach; v = 0; wait = rest! / 1000; fired++;
-  }
-  const now = [v!, wait!, fired];
-  return { now, out: out(now) };
-};
-const hunt = (which: 0 | 1): Go => (was, [a, b, c, d, prey, hunters], dt) => {
-  const now = was ? rk4(was, dt, ([x, y]) => [x! * (a! - b! * y!), y! * (d! * x! - c!)]) : [prey!, hunters!];
-  return { now, out: now[which]! };
-};
-/** [phase in turns, frequency, mean square of what goes in]. The input is multiplied by its own wave a quarter turn on: that is 0 when both go together. */
-const locked = (out: (s: Memory) => number): Go => (was, [x, centre, width], dt) => {
-  if (!was) return { now: [0, centre!, 0], out: out([0, centre!, 0]) };
-  const [p, f, power] = was as [number, number, number], w = TURN * width!, square = power + (x! * x! - power) * (1 - past(dt, width! / 2));
-  const off = square > 0 ? (Math.SQRT2 * x! * M.cos(TURN * p)) / Math.sqrt(square) : 0; // as strong for a weak input as for a strong one
-  const turn = p + (f + (1.4 * w * off) / TURN) * dt, now = [turn - Math.floor(turn), f + ((w * w * off) / TURN) * dt, square];
-  return { now, out: out(now) };
-};
-
 /** The names, and those of the inputs, are written in files. */
 export const TIMED = {
   /** The integral is of ki times the error, so that turning ki does not make it jump. */
@@ -87,10 +65,6 @@ export const TIMED = {
     return { now: [all, e!, i! * e!], out: p! * e! + all + (was ? (d! * (e! - was[1]!)) / dt : 0) };
   }, ["error", 0], ["proportional", 1], ["integral", 0], ["derivative", 0]),
   slew: timed("control", (was, [x, most], dt) => { const y = was ? was[0]! + clamp(x! - was[0]!, -most! * dt, most! * dt) : x!; return { now: [y], out: y }; }, ["target", 0], ["perSecond", 100, 0]),
-  spring_follow: timed("control", (was, [x, f, z], dt) => {
-    const [d, v] = was ? swing(was[0]! - x!, was[1]!, z! * TURN * f!, TURN * f!, dt) : [0, 0];
-    return { now: [x! + d, v], out: x! + d };
-  }, ["target", 0], ["frequency", 1, 0], ["dampingRatio", 0.5, 0]),
   /** With "on" below "off" it is the other way round: a heater. */
   hysteresis: timed("control", (was, [x, on, off]) => {
     const up = on! >= off!, starts = up ? x! >= on! : x! <= on!, ends = up ? x! <= off! : x! >= off!, y = starts || (!ends && !!was?.[0]);
@@ -159,34 +133,65 @@ export const TIMED = {
   }, ["spread", 1, 0]),
   /** Ornstein-Uhlenbeck. */
   wandering: timed("source", (was, [mean, spread, constant], dt, chance) => { const z = was ? drift(was[0]!, dt, constant!, chance) : normal(chance); return { now: [z], out: mean! + spread! * z }; }, ["mean", 0], ["spread", 1, 0], ["timeConstant", 1, 0]),
-
-  lif_voltage: timed("system", neuron(([v]) => v!), ["current", 2], ["timeConstant", 20, 0.1], ["refractory", 2, 0]),
-  lif_spikes: timed("system", neuron(([, , fired]) => fired!), ["current", 2], ["timeConstant", 20, 0.1], ["refractory", 2, 0]),
-  van_der_pol: timed("system", (was, [mu, drive], dt) => {
+};
+/** Systems that go on by themselves and are known by more than one number. Two of the same kind are two systems, so each is a statement with outputs (outputs.ts), in the order they are in here,
+    and what asks for them all asks the same one. By the type of the block, which is written in files, as are the names of the inputs. */
+export const SYSTEMS = {
+  /** What follows, and how fast it moves. */
+  system_spring: system((was, [x, f, z], dt) => {
+    const [d, v] = was ? swing(was[0]! - x!, was[1]!, z! * TURN * f!, TURN * f!, dt) : [0, 0];
+    return { now: [x! + d, v], out: [x! + d, v] };
+  }, ["target", 0], ["frequency", 1, 0], ["dampingRatio", 0.5, 0]),
+  /** The voltage and how many times it fired in this step; it remembers the voltage and what is left of the rest. Times in ms on the block; the current in units of the threshold current. */
+  system_neuron: system((was, [current, tau, rest], dt) => {
+    let [v, wait] = was ?? [0, 0], fired = 0, t = dt;
+    while (t > 0 && fired < 1000) {
+      if (wait! > 0) { const w = Math.min(wait!, t); wait! -= w; t -= w; continue; }
+      const reach = current! > 1 ? (tau! / 1000) * M.log((current! - v!) / (current! - 1)) : Infinity;
+      if (reach > t) { v = current! + (v! - current!) * left(t, tau! / 1000); break; }
+      t -= reach; v = 0; wait = rest! / 1000; fired++;
+    }
+    return { now: [v!, wait!], out: [v!, fired] };
+  }, ["current", 2], ["timeConstant", 20, 0.1], ["refractory", 2, 0]),
+  /** Where it is and how fast it moves. */
+  system_vanderpol: system((was, [mu, drive], dt) => {
     const now = was ? rk4(was, dt, ([x, v]) => [v!, mu! * (1 - x! * x!) * v! - x! + drive!], 8 * mu!) : [0.5, 0];
-    return { now, out: now[0]! };
+    return { now, out: now };
   }, ["nonlinearity", 1, 0, 1000], ["drive", 0]),
-  prey: timed("system", hunt(0), ["growthRate", 1, 0], ["searchRate", 0.5, 0], ["deathRate", 0.75, 0], ["conversion", 0.25, 0], ["preyStart", 4, 0], ["predatorStart", 2, 0]),
-  predator: timed("system", hunt(1), ["growthRate", 1, 0], ["searchRate", 0.5, 0], ["deathRate", 0.75, 0], ["conversion", 0.25, 0], ["preyStart", 4, 0], ["predatorStart", 2, 0]),
-  /** Shares of everybody: those who have it. */
-  sir_infected: timed("system", (was, [spread, heal, start], dt) => {
+  /** Those that are eaten and those that eat. */
+  system_predation: system((was, [a, b, c, d, prey, hunters], dt) => {
+    const now = was ? rk4(was, dt, ([x, y]) => [x! * (a! - b! * y!), y! * (d! * x! - c!)]) : [prey!, hunters!];
+    return { now, out: now };
+  }, ["growthRate", 1, 0], ["searchRate", 0.5, 0], ["deathRate", 0.75, 0], ["conversion", 0.25, 0], ["preyStart", 4, 0], ["predatorStart", 2, 0]),
+  /** Shares of everybody: who can still get it, who has it, who had it. */
+  system_epidemic: system((was, [spread, heal, start], dt) => {
     const now = was ? rk4(was, dt, ([s, i]) => [-spread! * s! * i!, spread! * s! * i! - heal! * i!]) : [1 - start!, start!];
-    return { now, out: now[1]! };
+    return { now, out: [now[0]!, now[1]!, 1 - (now[0]! + now[1]!)] };
   }, ["infectionRate", 1, 0], ["recoveryRate", 0.25, 0], ["infectedStart", 0.01, 0, 1]),
-  /** In series; what stands across the capacitor, which begins empty. */
-  rlc: timed("system", (was, [x, r, l, c], dt) => {
+  /** In series: what stands across the capacitor, which begins empty, and the current through all of them. */
+  system_rlc: system((was, [x, r, l, c], dt) => {
     const [d, v] = was ? swing(was[0]! - x!, was[1]!, r! / (2 * l!), 1 / Math.sqrt(l! * c!), dt) : [-x!, 0];
-    return { now: [x! + d, v], out: x! + d };
+    return { now: [x! + d, v], out: [x! + d, c! * v] };
   }, ["voltage", 1], ["resistance", 1, 0], ["inductance", 0.5, 1e-9], ["capacitance", 0.02, 1e-12]),
-  pll_wave: timed("system", locked(([p]) => M.sin(TURN * p!)), ["x", 0], ["centreFrequency", 1, 0], ["bandwidth", 0.2, 0]),
-  pll_frequency: timed("system", locked(([, f]) => f!), ["x", 0], ["centreFrequency", 1, 0], ["bandwidth", 0.2, 0]),
-  /** How large the part of this frequency is in it. */
-  lock_in: timed("system", (was, [x, f, constant], dt) => {
+  /** Its own wave and how fast that goes. It remembers the phase in turns, the frequency and the mean square of what goes in. The input is multiplied by its own wave a quarter turn on: that is 0 when both go together. */
+  system_pll: system((was, [x, centre, width], dt) => {
+    const wave = (p: number, f: number): number[] => [M.sin(TURN * p), f];
+    if (!was) return { now: [0, centre!, 0], out: wave(0, centre!) };
+    const [p, f, power] = was as [number, number, number], w = TURN * width!, square = power + (x! * x! - power) * (1 - past(dt, width! / 2));
+    const off = square > 0 ? (Math.SQRT2 * x! * M.cos(TURN * p)) / Math.sqrt(square) : 0; // as strong for a weak input as for a strong one
+    const turn = p + (f + (1.4 * w * off) / TURN) * dt, now = [turn - Math.floor(turn), f + ((w * w * off) / TURN) * dt, square];
+    return { now, out: wave(now[0]!, now[1]!) };
+  }, ["x", 0], ["centreFrequency", 1, 0], ["bandwidth", 0.2, 0]),
+  /** How large the part of this frequency is in it, and how far ahead of a sine that began with the block, in radians. */
+  system_lockin: system((was, [x, f, constant], dt) => {
     const [p, a, b] = was ?? [0, 0, 0], turn = p! + f! * dt, at = turn - Math.floor(turn), k = left(dt, constant!);
     const c = 2 * x! * M.cos(TURN * at), s = 2 * x! * M.sin(TURN * at), now = [at, c + (a! - c) * k, s + (b! - s) * k];
-    return { now, out: M.hypot(now[1]!, now[2]!) };
+    return { now, out: [M.hypot(now[1]!, now[2]!), M.atan2(now[1]!, now[2]!)] };
   }, ["x", 0], ["frequency", 1, 0], ["timeConstant", 2, 0]),
 };
+export type SystemName = keyof typeof SYSTEMS;
+export const SYSTEM_NAMES = Object.keys(SYSTEMS) as SystemName[];
+export const isSystem = (type: string): type is SystemName => Object.hasOwn(SYSTEMS, type);
 export type TimedName = keyof typeof TIMED;
 export const TIMED_BLOCK = "op_timed";
 export const isTimed = (name: unknown): name is TimedName => Object.hasOwn(TIMED, String(name));

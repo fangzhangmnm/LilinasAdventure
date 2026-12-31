@@ -42,7 +42,7 @@ function slopes(op: string, x: number, b: number, y: number): number[] | undefin
 }
 
 export function gradients(nodes: ReadonlyMap<string, Expression>, root: string | undefined, read: (id: string) => number,
-  variable: (cell: string) => string | undefined): Map<string, number> | undefined {
+  variable: (cell: string) => string | undefined): { loss: number; by: Map<string, number> } | undefined {
   const result = new Map<string, number>();
   function visit(id?: string): Term | undefined {
     if (!id) return;
@@ -74,5 +74,5 @@ export function gradients(nodes: ReadonlyMap<string, Expression>, root: string |
   const loss = visit(root);
   if (!loss?.back || !Number.isFinite(loss.value)) return;
   loss.back(1);
-  if ([...result.values()].every(Number.isFinite)) return result;
+  if ([...result.values()].every(Number.isFinite)) return { loss: loss.value, by: result };
 }

@@ -6,7 +6,8 @@ import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Trace, marks, outline, rangeOf, readingsOf, spectrumOf } from "../src/scope.ts";
-import { TIMED } from "../src/timed.ts";
+import { SEVERAL } from "../src/outputs.ts";
+import { SYSTEMS, SYSTEM_NAMES, TIMED } from "../src/timed.ts";
 import { Vm } from "../src/vm.ts";
 import { en } from "../src/words/en.ts";
 import { zh } from "../src/words/zh.ts";
@@ -14,10 +15,11 @@ import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
 
 const near = (got, want, by = 1e-9, what = "") => assert.ok(Math.abs(got - want) <= by, `${what}: ${got}, not ${want}`);
-/** Goes on for so many seconds; `x`: the inputs at a time, or always the same. Every value it gave, the first at 0. */
-const go = (name, x, seconds, rate = 60, chance = Math.random) => {
+/** Goes on for so many seconds; `x`: the inputs at a time, or always the same. Every value it gave, the first at 0. Of a system: "system_rlc.current", one of its outputs. */
+const go = (what, x, seconds, rate = 60, chance = Math.random) => {
+  const [name, part] = what.split("."), one = part ? SEVERAL.get(name).outs.findIndex((q) => q.name === part) : -1, how = part ? SYSTEMS[name] : TIMED[name];
   let now = null; const all = [];
-  for (let i = 0; i <= Math.round(seconds * rate); i++) { const r = TIMED[name].go(now, (typeof x === "function" ? x(i / rate) : x).map(Number), now ? 1 / rate : 0, chance); now = r.now; all.push(r.out); }
+  for (let i = 0; i <= Math.round(seconds * rate); i++) { const r = how.go(now, (typeof x === "function" ? x(i / rate) : x).map(Number), now ? 1 / rate : 0, chance); now = r.now; all.push(part ? r.out[one] : r.out); }
   return all;
 };
 const last = (a) => a[a.length - 1];
@@ -30,10 +32,10 @@ test("what remembers: against what can be worked out by hand", () => {
   { const a = go("slew", (t) => [t ? 100 : 0, 10], 1); near(a[0], 0); near(last(a), 10); }
   near(last(go("low_pass", (t) => [t ? 1 : 0, 1], 0.5)), 1 - Math.exp(-Math.PI)); near(last(go("high_pass", (t) => [t ? 1 : 0, 1], 0.5)), Math.exp(-Math.PI));
   near(last(go("moving_average", (t) => [t < 1 ? 0 : 6, 1], 1.5)), 6 * 31 / 60); near(last(go("moving_average", (t) => [t, 0], 1)), 1); near(last(go("delay", (t) => [t, 0.51], 2)), 1.49); near(last(go("delay", (t) => [t, 0], 1)), 1); near(go("delay", (t) => [t + 5, 1], 0.5).at(-1), 5);
-  near(last(go("rlc", [1, 0, 1, 1], Math.PI, 1000)), 1 - Math.cos(3.142), 1e-6); // no resistance: 1 - cos t
-  near(last(go("rlc", [1, 2, 1, 1], 1)), 1 - 2 * Math.exp(-1)); // exactly at the edge of swinging
-  near(last(go("rlc", [1, 1000, 1, 1], 5)), 1 - Math.exp(-5 / 1000), 1e-5); // slow: RC
-  { const a = go("spring_follow", (t) => [t ? 1 : 0, 1, 0.5], 10); near(last(a), 1, 1e-9); near(Math.max(...a), 1 + Math.exp((-Math.PI * 0.5) / Math.sqrt(0.75)), 1e-3); }
+  near(last(go("system_rlc.voltage", [1, 0, 1, 1], Math.PI, 1000)), 1 - Math.cos(3.142), 1e-6); // no resistance: 1 - cos t
+  near(last(go("system_rlc.voltage", [1, 2, 1, 1], 1)), 1 - 2 * Math.exp(-1)); // exactly at the edge of swinging
+  near(last(go("system_rlc.voltage", [1, 1000, 1, 1], 5)), 1 - Math.exp(-5 / 1000), 1e-5); // slow: RC
+  { const a = go("system_spring.position", (t) => [t ? 1 : 0, 1, 0.5], 10); near(last(a), 1, 1e-9); near(Math.max(...a), 1 + Math.exp((-Math.PI * 0.5) / Math.sqrt(0.75)), 1e-3); }
   near(last(go("sine", [1], 0.25)), 1); near(last(go("sawtooth", [1], 0.25)), 0.5); near(last(go("triangle", [1], 0.25)), 1); near(last(go("triangle", [1], 0.5)), 0); near(last(go("triangle", [1], 0.75)), -1); assert.equal(last(go("square", [1], 0.75)), -1);
   near(last(go("kalman", (t) => [t ? 1 : 0, 0, 1], 9 / 60)), 0.9); // nothing wanders: the plain mean, the first one twice as it is where it begins
 });
@@ -43,16 +45,23 @@ test("what remembers: switches, envelopes and the systems", () => {
   assert.deepEqual(go("debounce", (t) => [[0, 1, 0, 1, 1, 1, 1][Math.round(t * 10)], 0.3], 0.6, 10).map(Number), [0, 0, 0, 0, 0, 1, 1]); assert.deepEqual(go("debounce", (t) => [t > 0, 0], 0.1, 10), [false, true]);
   assert.deepEqual(go("sample_hold", (t) => [t * 10, t === 0.2], 0.4, 10), [0, 0, 2, 2, 2]); assert.deepEqual(go("peak_hold", (t) => [t === 0.1 ? 5 : 0, 10], 0.3, 10).map((v) => Math.round(v * 1e6) / 1e6), [0, 5, 4, 3]);
   const e = go("adsr", (t) => [t < 0.5, 0.1, 0.2, 0.6, 0.5], 1.2); near(e[6], 1); near(e[12], 0.8); near(e[20], 0.6); near(e[29], 0.6); near(e[29 + 15], 0.3); assert.equal(last(e), 0); assert.equal(go("adsr", [1, 0, 0, 0.6, 0], 0)[0], 0.6);
-  const fired = go("lif_spikes", [2, 20, 2], 10).reduce((a, b) => a + b); near(fired, 10000 / (2 + 20 * Math.LN2), 1); assert.equal(go("lif_spikes", [1, 20, 2], 5).some(Boolean), false); assert.ok(go("lif_voltage", [3, 200, 2], 5).every((v) => v >= 0 && v < 1));
-  const v = go("van_der_pol", [1, 0], 60); near(Math.max(...v.slice(-600)), 2.009, 0.01); near(readingsOf(v.slice(-2400), 60).hz, 1 / 6.663, 1e-3); assert.ok(go("van_der_pol", [100, 0], 20).every(Number.isFinite));
-  const p = [1, 0.5, 0.75, 0.25, 4, 2], kept = (x, y) => 0.25 * x - 0.75 * Math.log(x) + 0.5 * y - Math.log(y), a = go("prey", p, 60), b = go("predator", p, 60); near(kept(last(a), last(b)), kept(4, 2), 1e-6, "it comes round to where it was");
-  assert.ok(last(go("sir_infected", [1, 0.25, 0.01], 100)) < 1e-3); near(Math.max(...go("sir_infected", [1, 0.25, 0.0001], 200)), 1 - (1 + Math.log(4)) / 4, 1e-3);
+  const fired = go("system_neuron.spikes", [2, 20, 2], 10).reduce((a, b) => a + b); near(fired, 10000 / (2 + 20 * Math.LN2), 1); assert.equal(go("system_neuron.spikes", [1, 20, 2], 5).some(Boolean), false); assert.ok(go("system_neuron.voltage", [3, 200, 2], 5).every((v) => v >= 0 && v < 1));
+  const v = go("system_vanderpol.x", [1, 0], 60); near(Math.max(...v.slice(-600)), 2.009, 0.01); near(readingsOf(v.slice(-2400), 60).hz, 1 / 6.663, 1e-3); assert.ok(go("system_vanderpol.x", [100, 0], 20).every(Number.isFinite));
+  const p = [1, 0.5, 0.75, 0.25, 4, 2], kept = (x, y) => 0.25 * x - 0.75 * Math.log(x) + 0.5 * y - Math.log(y), a = go("system_predation.prey", p, 60), b = go("system_predation.predators", p, 60); near(kept(last(a), last(b)), kept(4, 2), 1e-6, "it comes round to where it was");
+  assert.ok(last(go("system_epidemic.infected", [1, 0.25, 0.01], 100)) < 1e-3); near(Math.max(...go("system_epidemic.infected", [1, 0.25, 0.0001], 200)), 1 - (1 + Math.log(4)) / 4, 1e-3);
   const tone = (f, size) => (t) => size * Math.sin(2 * Math.PI * f * t + 1);
-  for (const size of [0.01, 100]) near(last(go("pll_frequency", (t) => [tone(2, size)(t), 1.8, 0.3], 30)), 2, 0.02, `size ${size}`);
-  near(last(go("lock_in", (t) => [tone(2, 3)(t) + tone(5, 7)(t), 2, 3], 40)), 3, 0.15);
+  for (const size of [0.01, 100]) near(last(go("system_pll.frequency", (t) => [tone(2, size)(t), 1.8, 0.3], 30)), 2, 0.02, `size ${size}`);
+  near(last(go("system_lockin.amplitude", (t) => [tone(2, 3)(t) + tone(5, 7)(t), 2, 3], 40)), 3, 0.15);
+});
+test("what else a system gives goes with the first of it", () => {
+  const dt = 1 / 240, slope = (all) => all.slice(2).map((v, i) => (v - all[i]) / (2 * dt)); // of the one next to it in time
+  for (const [all, rate, x, by] of [["system_spring.position", "system_spring.velocity", [5, 1, 0.3], 0.01], ["system_vanderpol.x", "system_vanderpol.velocity", [1, 0.2], 0.01]]) { const a = slope(go(all, x, 3, 240)), v = go(rate, x, 3, 240).slice(1, -1); for (let i = 1; i < a.length; i++) near(a[i], v[i], by, rate); }
+  const rlc = [2, 1, 0.5, 0.02], volts = slope(go("system_rlc.voltage", rlc, 2, 240)), amperes = go("system_rlc.current", rlc, 2, 240).slice(1, -1); for (let i = 1; i < volts.length; i++) near(amperes[i], 0.02 * volts[i], 1e-3, "i = C dV/dt"); near(last(go("system_rlc.current", rlc, 60)), 0, 1e-9);
+  const share = ["susceptible", "infected", "recovered"].map((q) => go(`system_epidemic.${q}`, [1, 0.25, 0.01], 40)); for (const i of [0, 60, 2400]) near(share[0][i] + share[1][i] + share[2][i], 1); assert.deepEqual(share.map((q) => q[0]), [0.99, 0.01, 0]); near(last(share[2]), 1 - Math.exp(-4 * last(share[2]) + Math.log(0.99)), 0.01, "as many as the equation for the end says");
+  near(last(go("system_lockin.phase", (t) => [3 * Math.sin(2 * Math.PI * 2 * t + 1), 2, 3], 40)), 1, 0.05); near(last(go("system_lockin.phase", (t) => [Math.sin(2 * Math.PI * 2 * t), 2, 3], 40)), 0, 0.05);
 });
 test("what remembers comes out the same at 30 frames a second as at 60", () => {
-  const same = { low_pass: [1, 0.3], spring_follow: [1, 1, 0.2], accumulate: [3, 0], slew: [5, 1], rlc: [1, 1, 0.5, 0.02], sine: [0.3], adsr: [1, 0.4, 2, 0.5, 1], van_der_pol: [1, 0], prey: [1, 0.5, 0.75, 0.25, 4, 2], sir_infected: [1, 0.25, 0.01], lif_voltage: [2, 300, 20], pid: [1, 1, 1, 0] };
+  const same = { low_pass: [1, 0.3], "system_spring.position": [1, 1, 0.2], accumulate: [3, 0], slew: [5, 1], "system_rlc.voltage": [1, 1, 0.5, 0.02], sine: [0.3], adsr: [1, 0.4, 2, 0.5, 1], "system_vanderpol.x": [1, 0], "system_predation.prey": [1, 0.5, 0.75, 0.25, 4, 2], "system_epidemic.infected": [1, 0.25, 0.01], "system_neuron.voltage": [2, 300, 20], pid: [1, 1, 1, 0] };
   for (const [k, x] of Object.entries(same)) near(last(go(k, x, 3.1, 30)), last(go(k, x, 3.1, 60)), 1e-6, k);
   for (const k of ["pink_noise", "wandering"]) for (const rate of [30, 60]) { const a = go(k, k === "wandering" ? [5, 2, 0.1] : [2], 2000, rate, dice()), m = a.reduce((q, r) => q + r) / a.length; near(m, k === "wandering" ? 5 : 0, 0.3, k); near(Math.sqrt(a.reduce((q, r) => q + (r - m) ** 2, 0) / a.length), 2, 0.2, k); }
 });
@@ -133,6 +142,20 @@ test("a scope or a block that remembers which this version cannot read is refuse
   for (const [bad, why] of [[scope({ advanced: false }), /advanced/], [scope({ ...ok, height: 0 }), /screen/], [scope(ok, {}, { CH_7: 1 }), /CH_7/], [scope(ok, { VIEW: "3d" }), /VIEW/], [scope(ok, { SECONDS: 61 }), /SECONDS/], [scope(ok, { LEVEL: "x" }), /LEVEL/]]) assert.throws(() => open(bad), why);
   for (const [k, t] of Object.entries(TIMED)) open(timed(k, Object.fromEntries(t.inputs.map((q) => [q.name, typeof q.start === "number" ? q.start : block("op_not", {})]))));
   assert.throws(() => open(timed("nothing", {})), /function/); assert.throws(() => open(timed("sine", { x: 1 })), /does not take: x/);
+});
+test("a system as a block: a step in each frame, all of it from the same one, and its phase the way the menu says", () => {
+  const start = (type) => Object.fromEntries(SYSTEMS[type].inputs.map((q) => [q.name, q.start]));
+  assert.deepEqual(SYSTEM_NAMES.filter((type) => SYSTEMS[type].go(null, SYSTEMS[type].inputs.map((q) => q.start), 0).out.length !== SEVERAL.get(type).outs.length), []);
+  for (const type of SYSTEM_NAMES) {
+    const outs = Object.fromEntries(SEVERAL.get(type).outs.map((q) => [q.name, `o.${q.name}`])), b = block(type, start(type), {}, { extraState: { outs } }); parseProject(writeProject(project([b])));
+    const vm = make(); let got; const give = vm.give.bind(vm); vm.give = (t, n, values) => { got = values; give(t, n, values); };
+    vm.runLoose("A", b); ticks(vm, 1); const first = got; assert.deepEqual(first.map(Number.isFinite), first.map(() => true), type); assert.deepEqual(vm.said, []);
+  }
+  const outs = { prey: "p", predators: "q" }, step = block("system_predation", start("system_predation"), {}, { extraState: { outs } }), put = block("data_setcell", { CELL: read("v"), VALUE: block("op_divide", { A: block("op_index", {}, {}, { extraState: { index: "p" } }), B: block("op_index", {}, {}, { extraState: { index: "q" } }) }) }); step.next = { block: put };
+  const vm = make([{ ...block("event_onstage"), next: { block: block("control_forever", { EVERY: 1, DO: step }, { PACE: "frame" }) } }]); vm.greenFlag(); ticks(vm, 31);
+  const all = ["prey", "predators"].map((q) => go(`system_predation.${q}`, Object.values(start("system_predation")), 1, 30)); near(vm.variables.get("v").value, all[0][30] / all[1][30], 1e-12);
+  const phase = (RANGE) => { const m = make(); let got; m.give = (_, __, v) => { got = v[1]; }; const b = block("system_lockin", { x: 1, frequency: 0, timeConstant: 0 }, { RANGE }, { extraState: { outs: { amplitude: "a", phase: "b" } } }); for (const _ of [1, 2]) { m.runLoose("A", b); ticks(m, 1); } return got; };
+  assert.deepEqual([phase("radians"), phase("degrees")], [Math.PI / 2, 90]);
 });
 test("each of them has a name, and words in front of each of its inputs", () => {
   for (const w of [zh, en]) assert.deepEqual(Object.entries(w.timed).map(([k, c]) => [k, c.inputs.length]), Object.entries(TIMED).map(([k, c]) => [k, c.inputs.length]));

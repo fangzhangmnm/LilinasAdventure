@@ -35,7 +35,7 @@ test('科学登记跟踪模型时间和频谱，跳过游戏动作和画线舍�
   }
   const presentation=change({'../../src/vm.ts':/private remove\(.*\{\s*$/m,'../../src/scope.ts':/function outline\(.*\{\s*$/m});
   assert.deepEqual(presentation,original);
-  const models=change({'../../src/vm.ts':/private remembered\(.*\{\s*$/m,'../../src/scope.ts':/function spectrumOf\(.*\{\s*$/m});
+  const models=change({'../../src/vm.ts':/private remembered<.*\{\s*$/m,'../../src/scope.ts':/function spectrumOf\(.*\{\s*$/m});
   assert.notEqual(models.vm,original.vm);
   assert.notEqual(models.scope,original.scope);
 });

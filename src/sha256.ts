@@ -17,7 +17,7 @@ const utf8 = new TextEncoder();
 
 // Group numbers start at 1. Round 0 is the input state. Round 64 precedes addition to the chaining value.
 // Observing a round never changes the computation or the digest.
-export function sha256(message: string, observe?: { group: number; round: number }): { digest: string; words?: string } {
+export function sha256(message: string, group?: number): { digest: string; rounds?: string[] } {
   const data = utf8.encode(message);
   const padded = new Uint8Array(Math.ceil((data.length + 9) / 64) * 64);
   padded.set(data);
@@ -26,9 +26,9 @@ export function sha256(message: string, observe?: { group: number; round: number
   view.setBigUint64(padded.length - 8, BigInt(data.length) * 8n);
   const state = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
   const w = new Uint32Array(64);
-  let words: string | undefined;
+  let rounds: string[] | undefined;
   for (let offset = 0; offset < padded.length; offset += 64) {
-    const watching = observe?.group === 1 + offset / 64 ? observe.round : -1;
+    const watched = group === 1 + offset / 64;
     for (let i = 0; i < 16; i++) w[i] = view.getUint32(offset + i * 4);
     for (let i = 16; i < 64; i++) {
       const x = w[i - 15]!, y = w[i - 2]!;
@@ -36,17 +36,23 @@ export function sha256(message: string, observe?: { group: number; round: number
       w[i] = w[i - 16]! + s0 + w[i - 7]! + s1;
     }
     let a = state[0]!, b = state[1]!, c = state[2]!, d = state[3]!, e = state[4]!, f = state[5]!, g = state[6]!, h = state[7]!;
-    if (watching === 0) words = Array.from(state, hex).join(" ");
+    if (watched) rounds = [Array.from(state, hex).join(" ")];
     for (let i = 0; i < 64; i++) {
       const choose = (e & f) ^ (~e & g), majority = (a & b) ^ (a & c) ^ (b & c);
       const s1 = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25), s0 = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
       const t1 = h + s1 + choose + K[i]! + w[i]!, t2 = s0 + majority;
       h = g; g = f; f = e; e = (d + t1) | 0;
       d = c; c = b; b = a; a = (t1 + t2) | 0;
-      if (watching === i + 1) words = [a, b, c, d, e, f, g, h].map(hex).join(" ");
+      if (watched) rounds!.push([a, b, c, d, e, f, g, h].map(hex).join(" "));
     }
     state[0]! += a; state[1]! += b; state[2]! += c; state[3]! += d;
     state[4]! += e; state[5]! += f; state[6]! += g; state[7]! += h;
   }
-  return { digest: Array.from(state, hex).join(""), words };
+  return { digest: Array.from(state, hex).join(""), rounds };
+}
+let last: { message: string; group: number; rounds: string[] | undefined } | null = null;
+/** What a…h are after each round of a group, 0 to 64. They are usually asked for one after the other, of the same words: those that were asked for last are kept. */
+export function roundsOf(message: string, group: number): readonly string[] | undefined {
+  if (last?.message !== message || last.group !== group) last = { message, group, rounds: sha256(message, group).rounds };
+  return last.rounds;
 }

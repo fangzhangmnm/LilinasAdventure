@@ -4,7 +4,7 @@
 // matrix as a whole, exp or a power, is for one number, complex or not, and refuses a table until there are blocks that say which of the two they are.
 // created 2026-12-31 by Claude Code
 import { DEGREE, FN1, FN2, calcOf } from "./calc.ts";
-import { type Value as Numeric, abs, add, adjoint, arg, condition, conj, cos, cosh, cross, cross2, det, diagonal, div, dot, dotu, byLargest, eigen, exp, expm, flat, im, inverse, isComplex, kron, log, map, matmul, mul, neg, norm, normalize, outer, permute, pow, re, reshape, shapeOf, sin, sinh, solve, sortedBy, type Order, sqrt, sub, svd, tan, tanh, trace, transpose } from "./tensor/index.ts";
+import { type Value as Numeric, abs, add, adjoint, arg, condition, conj, cos, cosh, cross, cross2, det, diagonal, div, dot, dotu, byLargest, eigen, exp, expm, flat, im, inverse, isComplex, kron, log, map, matmul, mul, neg, norm, normalize, outer, permute, pow, re, reshape, shapeOf, sin, sinh, solveBoth, sortedBy, type Order, sqrt, sub, svd, tan, tanh, trace, transpose } from "./tensor/index.ts";
 
 /** What a block that takes one thing asks it to be, said when it is not: rows and columns; as many rows as columns; anything but a single number. */
 export type Asked = "matrix" | "square" | "axes";
@@ -20,6 +20,8 @@ const two = (f: (a: Numeric, b: Numeric) => Numeric) => (...x: Numeric[]): Numer
 export const PRODUCTS: Readonly<Record<string, How>> = { op_matmul: all(two(matmul)), op_dot: all(two(dot)), op_cross: all(two(cross)), op_cross2: all(two(cross2)), op_kron: all(two(kron)), op_outer: all(two(outer)) };
 /** From here on not one digit of an inverse has to be right: 1 over the distance from 1 to the next number. */
 const UNSURE = 2 ** 52;
+/** The inverse that came with a solution, by the solution: how far that is right is asked of it once it is seen to be one. */
+const INVERSES = new WeakMap<object, Numeric>();
 /** What is asked of a matrix, or a vector, as a whole. */
 export const LINEAR: Readonly<Record<string, How>> = {
   op_transpose: { ...all((x) => transpose(x!)), asks: "matrix" }, op_adjoint: { ...all((x) => adjoint(x!)), asks: "matrix" },
@@ -27,7 +29,7 @@ export const LINEAR: Readonly<Record<string, How>> = {
   op_expm: { ...all((x) => expm(x!)), asks: "square" }, op_det: { ...all((x) => det(x!)), asks: "square" }, op_trace: { ...all((x) => trace(x!)), asks: "square" },
   // of all that is in it, as in Julia: of a matrix the Frobenius norm
   op_norm: all((x) => norm(x!)), op_normalize: { ...all((x) => normalize(x!, [...shapeOf(x!).keys()])), asks: "axes", lost: "directionless" },
-  op_linearsolve: { ...all(two(solve)), lost: "singular", unsure: ([a]) => (condition(a!, inverse(a!)) >= UNSURE ? "nearlySingular" : null) },
+  op_linearsolve: { ...all((a, b) => { const [x, inverted] = solveBoth(a!, b!); INVERSES.set(x as object, inverted); return x; }), lost: "singular", unsure: ([a], x) => (condition(a!, INVERSES.get(x as object)!) >= UNSURE ? "nearlySingular" : null) },
   op_diagonal: { ...all((x) => diagonal(x!)), asks: "axes" },
   op_eigenvalues: { ...all((x) => eigen(x!).values), asks: "square" }, op_singularvalues: { ...all((x) => svd(x!).values), asks: "matrix" },
   op_eigenvectors: { ...all((x) => eigen(x!).vectors), asks: "square", unsure: (_, y) => { const back = inverse(y); return hasNaN(back) || condition(y, back) >= UNSURE ? "defective" : null; } },
@@ -43,7 +45,7 @@ const MANY: Readonly<Record<string, How>> = {
 };
 export const manyOf = (type: string, fn?: unknown): How | undefined => { const key = fn === undefined ? type : `${type}:${String(fn)}`; return Object.hasOwn(MANY, key) ? MANY[key] : undefined; };
 /** An angle the way a menu RANGE says. */
-const ranged = (v: number, range: string): number => { const degrees = range.startsWith("degrees"), w = degrees ? v / DEGREE : v; return range.endsWith("0") && w < 0 ? w + (degrees ? 360 : 2 * Math.PI) : w; };
+export const ranged = (v: number, range: string): number => { const degrees = range.startsWith("degrees"), w = degrees ? v / DEGREE : v; return range.endsWith("0") && w < 0 ? w + (degrees ? 360 : 2 * Math.PI) : w; };
 /** Those there is more than one habit for (HABITS in project.ts), the way the menus on the block say. */
 const BY_HABIT: Readonly<Record<string, (is: (field: string) => string, ...x: Numeric[]) => Numeric>> = {
   op_dot: (is, a, b) => (is("LEFT") === "plain" ? dotu : dot)(a!, b!), op_outer: (is, a, b) => outer(a!, is("RIGHT") === "conjugate" ? conj(b!) : b!),

@@ -20,7 +20,7 @@ import * as Scope from '../../src/scope.ts';
 import * as Graphics from '../../src/graphics.ts';
 import {mixed} from './08b-sources.mjs';
 const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Pairs,Spectrum,Complex,Elem,Contract,Learn,Qty,Text,
-  Curve:Calc.CURVES,Time:Timed.TIMED,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
+  Curve:Calc.CURVES,Time:Timed.TIMED,System:Timed.SYSTEMS,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
 const groups=[];
 function section(label){groups.push({label,items:[]})}
 function row(source,names,label,method,origin,cases=''){
@@ -29,7 +29,7 @@ function row(source,names,label,method,origin,cases=''){
 section('01    矩阵与张量    /    src/tensor/{linalg,spectrum,contract,elementwise}.ts');
 row('Linear','expm halvings','矩阵指数 expm','[13/13] Padé 加平方 s 次，s 由 A⁴ 至 A¹⁰ 的范数和 |A|²⁷ 定，θ = 4.25。三角阵每步重写对角与次对角。见 08c。','Al-Mohy、Higham 2009 · 不平衡','matrix');
 row('Linear','det','行列式 det','1 至 3 阶展开，用双倍精度数对。3 阶或复数的结果 ≤ 2⁻⁹⁸ × 各积之和作 0。跨度超 2²⁸⁰ 或 4 阶起列主元消元。','Dekker 1971、Hida 2001','det');
-row('Linear','solve inverse','线性求解与逆','1 至 3 阶用伴随阵除以行列式，中间是双倍精度数对。4 阶起或跨度过大时列主元消元回代。行列式或主元为 0 判奇异。','同上 · 消元 7d861a5','inverse');
+row('Linear','solve solveBoth inverse','线性求解与逆','1 至 3 阶用伴随阵除以行列式，中间是双倍精度数对。4 阶起或跨度过大时列主元消元回代。行列式或主元为 0 判奇异。','同上 · 消元 7d861a5','inverse');
 row('Linear','condition','接近奇异的提示','1-范数条件数 ‖A‖₁ · ‖A⁻¹‖₁ ≥ 2⁵² 时给值并提示。A⁻¹ 是算出来的那个，所以只是估计。','条件数定义 · 本仓阈值');
 row('Spectrum','eigen','特征值和特征向量','A = A† 时 Householder 化三对角，隐式 QL，偏移照 imtql2，末 2 × 2 直接解。其余先平衡，化 Hessenberg，再用带位移 QR 到三角：实阵 Francis 双位移，复阵 Wilkinson 单位移。向量回代求。非对角元 ≤ 2⁻⁵² × 相邻对角元之和作 0，一段 60 轮不收敛给 NaN。','Francis 1961、Parlett 与 Reinsch 1969、EISPACK 算法','eigenvalues');
 row('Spectrum','svd','奇异值分解','单边 Jacobi：列两两正交化，每轮先按列长从大到小排。内积 ≤ 2⁻⁵² √m × 两列长之积作已正交，60 轮不收敛给 NaN。比最大元素小 10³⁰⁸ 倍的数作 0。奇异值是列长，2 × 2 的小的那个取 |det| / σ₁，det 见上。0 的那几列用 Gram–Schmidt 补齐。','Hestenes 1958、de Rijk 1989','singular');
@@ -87,16 +87,16 @@ row('Qty','PHYSICAL CONVERSIONS','物理常数与单位','表列小数、定义�
 row('Text','numberText','数字转文字','最多 10 位有效数字；舍入后绝对值在 [0.01,1e10) 用普通记法，否则用科学记法。','本仓 b29bb69');
 row('Text','shortText','运行结果格子里的短写','上面的文字超过 7 个字符时改用 4 位有效数字，小数点前的位数更多时按那么多位。指向或点选显示全部位数。','本仓 v0.2.139');
 section('06    时序模型    /    src/timed.ts    ·    输入按调用时刻采样');
-row('Time','van_der_pol prey predator sir_infected','非线性系统 RK4','四阶显式法。子步数 min(2000, ceil(dt·max(120, fast)))，Van der Pol 的 fast=8μ，其余为 0。','本仓 3e85a6b','sir_infected');
-row('Time','spring_follow rlc','弹簧跟随 / RLC','按阻尼分支求常输入解。r=√|ω²−a²|，r·dt < 1e−6 时用临界阻尼极限。','本仓 3e85a6b');
+row('System','system_vanderpol system_predation system_epidemic','非线性系统 RK4','四阶显式法。子步数 min(2000, ceil(dt·max(120, fast)))，Van der Pol 的 fast=8μ，其余为 0。','本仓 3e85a6b','sir_infected');
+row('System','system_spring system_rlc','弹簧跟随 / RLC','按阻尼分支求常输入解。r=√|ω²−a²|，r·dt < 1e−6 时用临界阻尼极限。','本仓 3e85a6b');
 row('Time','pid accumulate rate','PID / 积累 / 变化率','积分用梯形，微分用后向一阶差分；PID 对 Ki·误差积累。','本仓 3e85a6b');
 row('Time','low_pass high_pass moving_average','低通、高通、滑动平均','指数衰减按当前样值保持。高通取输入减低通。滑动窗口按时长加权，左端按重合量截取。','本仓 3e85a6b');
 row('Time','kalman','标量 Kalman','过程方差按 dt 增长，观测噪声按样本计算，分母为 0 时增益置 1。','本仓 3e85a6b');
 row('Time','delay slew debounce hysteresis sample_hold peak_hold','延迟与保持','延迟在相邻样本间线性插值。限速和峰值按 dt 更新，去抖阈值减 1e−9 秒，迟滞和保持按采样判定。','本仓 3e85a6b');
 row('Time','sine square triangle sawtooth adsr','波形、包络','频率梯形积分，相位按圈取小数；四种波形逐点求值，未带限。ADSR 分段线性。','本仓 3e85a6b');
 row('Time','pink_noise wandering','有色噪声','Box–Muller 取正态样本，指数自回归。粉噪声用 8 路等权近似，时间常数 2ⁱ/60 秒，i=0…7。','本仓 3e85a6b');
-row('Time','lif_voltage lif_spikes','LIF 电压和脉冲','分段常电流，解析计算到阈时间，每次调用最多处理 1000 个脉冲。','本仓 3e85a6b');
-row('Time','pll_wave pll_frequency lock_in','锁相环、锁相放大','PLL 用指数均方估计及显式相位、频率更新，系数 1.4。锁相放大做正交混频与指数低通。','本仓 3e85a6b');
+row('System','system_neuron','LIF 电压和脉冲','分段常电流，解析计算到阈时间，每次调用最多处理 1000 个脉冲。','本仓 3e85a6b');
+row('System','system_pll system_lockin','锁相环、锁相放大','PLL 用指数均方估计及显式相位、频率更新，系数 1.4。锁相放大做正交混频与指数低通，相位取两路的 atan2，以同时开始的正弦为 0。','本仓 3e85a6b');
 
 section('07    示波器和信号测量    /    src/{scope,scope-blocks}.ts');
 row('Scope','Trace Steps','时序与步数降采样','时间轴保留 7200 帧，触发前留 floor(0.2n) 帧。步轴满 7200 点保留偶数索引，同步覆盖，倒退清空。','本仓 f7585db');
@@ -121,7 +121,7 @@ const covered={
   Scope:'CHANNEL CHANNELS KEPT LEAST_SECONDS MOST_SECONDS STEP marks rangeOf outline',
   Linear:'adjoint diagonal evening side',Num:'BITS bitNot fromBase toBase',Calc:'CALCS EASE fnOf CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
   Elem:'abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
-  Timed:'FIELDS TIMED TIMED_BLOCK goesByMenu isTimed parametersOf timedOf',
+  Timed:'FIELDS SYSTEMS SYSTEM_NAMES TIMED TIMED_BLOCK goesByMenu isSystem isTimed parametersOf timedOf',
   Fn1:'sign fract round trunc', Fn2:'min max step pingpong', Fn3:'clamp min max',
   Blocks:'op_power op_sqrt op_root op_abs op_floor op_ceil op_negate op_degrees op_log op_quotient op_percent op_roundto op_dms op_todms op_tobase op_bits op_bitnot op_gradians op_fromradians op_polar op_factorial op_choosing op_normal op_realharmonic op_physical op_unit op_constant op_fn1 op_fn2 op_fn3 op_curve op_remap op_ease op_noise op_noise1 op_noise3 op_noise4',
 };

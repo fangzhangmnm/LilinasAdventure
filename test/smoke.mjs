@@ -1360,7 +1360,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(3000);
     await page.screenshot({ path: "tmp/jump.png" });
     assert.ok(await page.evaluate(() => window.heard.length) > 2, "she can be heard jumping");
-    assert.ok(file.variables.length === 3);
+    assert.equal(file.variables.length, 4);
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
@@ -2062,6 +2062,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.screenshot({ path: `tmp/outputs-away-${how}.png` });
     await tap(of("O", ".la-swap")); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(1)); await page.waitForTimeout(300); { const b = await find("O"); assert.deepEqual([b.type, b.extraState.outs.direction, wire(await find("b"))], ["sensing_offsetxy", "Ob", "Ob"]); }
     await tap(page.locator("#flag")); await page.waitForTimeout(500); assert.equal(await page.locator("#says .say, #bars .bar").count(), 0);
+
+    // what goes on by itself, one step of training and what Web Crypto does give theirs in the same way
+    const outs = (id, ...names) => ({ extraState: { outs: Object.fromEntries(names.map((q) => [q, `${id}${q}`])) } }), typed = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } });
+    await openText(only([{ type: "event_onstage", id: "flag", x: 60, y: 40, ...next({ type: "crypto_hash", id: "H", fields: { FN: "SHA-256" }, ...outs("H", "digest"), inputs: { A: typed("abc") }, ...next(say("h", next({ type: "system_epidemic", id: "S", ...outs("S", "susceptible", "infected", "recovered"), inputs: { infectionRate: num(1), recoveryRate: num(0.25), infectedStart: num(0.01) }, ...next(say("s", next({ type: "ml_train", id: "T", ...outs("T", "loss"), inputs: { RATE: num(0.1) }, ...next(say("t")) }))) }))) }) }])); await sure();
+    const row = async (id) => (await of(id, ".la-tile").allTextContents()).map((q) => q.replace(/\s+/g, " ").trim()); assert.deepEqual([await row("H"), await row("S"), await row("T")], [["摘要"], ["易感", "感染", "康复"], ["训练前的损失"]]);
+    for (const [from, i, to] of [["H", 0, "h"], ["S", 1, "s"], ["T", 0, "t"]]) { const r = await tile(from, i).boundingBox(); await hand.drag({ x: r.x + 14, y: r.y + r.height / 2 }, await middle(of(to, ".la_text"))); } assert.deepEqual([wire(await find("h")), wire(await find("s")), wire(await find("t"))], ["Hdigest", "Sinfected", "Tloss"]);
+    await page.screenshot({ path: `tmp/outputs-science-${how}.png` });
 
     // a decomposition is one block with one menu for the order; all it gives goes by that
     const table = { block: { type: "op_table", id: "M", extraState: { shape: [2, 2] }, inputs: { C0_1: num(2), C1_0: num(1) } } };
@@ -3062,7 +3069,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await chips.first().fill("走两下"); await tap(page.locator("dialog .btn", { hasText: "加局部变量：数字或文字" })); await chips.nth(1).fill("远"); await yes();
     let now = await blocks(), d = find(now, "procedures_do");
     const h = d.extraState.parts[1].param;
-    assert.deepEqual([types(now[0]), types(d.inputs.DO.block), d.extraState.parts.map((q) => q.text ?? [q.name, q.kind])], ["flag,do", "changex,changex", ["走两下", ["远", "value"]]]);
+    assert.deepEqual([types(now[0]), types(d.inputs.DO.block), d.extraState.parts.map((q) => q.text ?? [q.name, q.kind])], ["onstage,do", "changex,changex", ["走两下", ["远", "value"]]]);
     await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t0)); await tap(page.locator("#redo")); await page.waitForTimeout(300);
 
     // what it is, typed; the name dragged off into a socket
@@ -3087,12 +3094,12 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await menu(d.id, "变成一块自制积木");
     now = await blocks();
     assert.equal(await page.locator("dialog[open]").count(), 0);
-    assert.deepEqual([now.map(types).sort(), find(now, "procedures_call").inputs[`ARG_${h}`].shadow.fields.TEXT], [["definition,changex,changex", "flag,call"], "30"]);
+    assert.deepEqual([now.map(types).sort(), find(now, "procedures_call").inputs[`ARG_${h}`].shadow.fields.TEXT], [["definition,changex,changex", "onstage,call"], "30"]);
     await page.screenshot({ path: `tmp/do-procedure-${how}.png` });
     assert.equal(await doing(), 32);
     await menu(find(now, "procedures_call").id, "换成「做」");
     now = await blocks(); d = find(now, "procedures_do");
-    assert.deepEqual([now.map(types), d.extraState.parts.map((q) => q.text ?? q.name), Object.keys(d.inputs).length], [["flag,do"], ["走两下", "步子"], 2]);
+    assert.deepEqual([now.map(types), d.extraState.parts.map((q) => q.text ?? q.name), Object.keys(d.inputs).length], [["onstage,do"], ["走两下", "步子"], 2]);
     assert.equal(find(now, "argument_reporter_string_number").extraState.param, d.extraState.parts[1].param);
     assert.equal(await doing(), 32); assert.equal(await page.locator("#bar-swap, .say, #bar-warn").count(), 0);
     await tap(page.locator("#undo")); await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t1));
@@ -3100,11 +3107,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // a message to oneself, called what the "do" was called; and the blocks as they were
     d = find(t1, "procedures_do");
     await menu(d.id, "变成广播给自己"); assert.equal(await page.locator("dialog.ask input.field").inputValue(), "走两下"); await tap(page.locator("dialog.ask .btn.main"));
-    now = await blocks(); assert.deepEqual(now.map(types).sort(), ["flag,broadcastself", "received,do"]); assert.equal(await doing(), 32);
+    now = await blocks(); assert.deepEqual(now.map(types).sort(), ["onstage,broadcastself", "received,do"]); assert.equal(await doing(), 32);
     await tap(page.locator("#undo")); await page.waitForTimeout(300);
     await menu(d.id, "拆开这个「做」");
     now = await blocks();
-    assert.deepEqual([types(now[0]), all(now).filter((q) => q.type === "la_number").map((q) => q.fields.NUM).sort()], ["flag,changex,changex", [2, 30]]);
+    assert.deepEqual([types(now[0]), all(now).filter((q) => q.type === "la_number").map((q) => q.fields.NUM).sort()], ["onstage,changex,changex", [2, 30]]);
     await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t1));
 
     // from the palette, and what goes with a name that is taken away
@@ -3119,9 +3126,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await load({ ...stack(flag, move("A", 1), move("B", 2), move("C", 3)), x: 40, y: 60 });
       await page.keyboard.down("Shift"); await hand.press(await grip("A")); await hand.press(await grip("B")); await page.keyboard.up("Shift");
       await page.keyboard.press("Control+j"); await page.waitForTimeout(300); await chips.first().fill("走"); await yes();
-      now = await blocks(); assert.equal(types(now[0]), "flag,do,changex");
-      await page.keyboard.press("Control+g"); assert.deepEqual((await blocks()).map(types).sort(), ["definition,changex,changex", "flag,call,changex"]);
-      await page.keyboard.press("Control+Alt+g"); assert.deepEqual((await blocks()).map(types), ["flag,changex,changex,changex"]);
+      now = await blocks(); assert.equal(types(now[0]), "onstage,do,changex");
+      await page.keyboard.press("Control+g"); assert.deepEqual((await blocks()).map(types).sort(), ["definition,changex,changex", "onstage,call,changex"]);
+      await page.keyboard.press("Control+Alt+g"); assert.deepEqual((await blocks()).map(types), ["onstage,changex,changex,changex"]);
     }
     assert.deepEqual(u.errors, []);
     await u.context.close();
@@ -3167,7 +3174,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await load({ ...stack({ id: "F", type: "event_onstage" }, until("U", move("A", 1), wait("W", 9), exit("X")), move("Y", 10, "y")), x: 40, y: 40 });
     await menu("A", "变成一块自制积木"); await page.locator("dialog.procedure .chip input").first().fill("走"); await tap(page.locator("dialog .btn.main"));
     let now = await blocks(); const made = find(now, "U").inputs.DO.block;
-    assert.deepEqual([types(made), now.map(types).sort()], ["call,stop", ["definition,changex,wait", "flag,interruptible,changey"]]); assert.equal(await page.locator("#bar-swap").count(), 0);
+    assert.deepEqual([types(made), now.map(types).sort()], ["call,stop", ["definition,changex,wait", "onstage,interruptible,changey"]]); assert.equal(await page.locator("#bar-swap").count(), 0);
     await menu(made.id, "拆开这块自制积木"); assert.equal(types(find(await blocks(), "U").inputs.DO.block), "changex,wait,stop"); assert.equal(await page.locator("#bar-swap").count(), 0);
     // "run and exit" is out of it before it runs: taken apart, the blocks are in it, and that is told. A message is out of its reach
     await load({ ...stack({ id: "F", type: "event_onstage" }, until("U", { id: "T", type: "procedures_tailcall", extraState: { procedure: "PD" } }), move("Y", 10, "y")), x: 40, y: 40 }, { ...define("D", "走", move("A", 1)), x: 40, y: 300 });

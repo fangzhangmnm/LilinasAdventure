@@ -9,7 +9,7 @@ import {halvings} from '../../src/tensor/linalg.ts';
 import {implementationIds} from './08b-sources.mjs';
 import {runInNewContext} from 'node:vm';
 import {spectrumOf} from '../../src/scope.ts';
-import {TIMED} from '../../src/timed.ts';
+import {SYSTEMS} from '../../src/timed.ts';
 
 checkCoverage();
 const file=name=>new URL(name,import.meta.url);
@@ -34,8 +34,8 @@ for(const [key,r] of Object.entries(extra.rows)){
     if(name==='singular')out=T.flat(T.svd(A).values);
     else{const {values}=T.eigen(A);out=[...T.flat(T.re(values)),...T.flat(T.im(values))]}
   }else if(name==='sir_infected'){
-    const f=TIMED.sir_infected.go;
-    out=[f(f(null,x,0).now,x,1).out];
+    const f=SYSTEMS.system_epidemic.go;
+    out=[f(f(null,x,0).now,x,1).out[1]];
   }else out=[M[name](...x)];
   assert.equal(r.ref.length,out.length);
   const item={key,name,...r,out};

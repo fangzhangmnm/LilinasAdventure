@@ -41,8 +41,8 @@
 // the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
-import { compute, decode64, destinations, encode64, GameRandom } from "./information.ts";
-import { sha256 } from "./sha256.ts";
+import { ciphers, compute, decode64, encode64, GameRandom } from "./information.ts";
+import { roundsOf, sha256 } from "./sha256.ts";
 import { gradients } from "./learning.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
@@ -52,7 +52,7 @@ import {
 } from "./geometry.ts";
 import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
-import { type Asked, TOGETHER, hasNaN, manyOf, reshaped, withHabits } from "./many.ts";
+import { type Asked, TOGETHER, hasNaN, manyOf, ranged, reshaped, withHabits } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
@@ -60,7 +60,7 @@ import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
-import { TIMED, TIMED_BLOCK, isTimed, normal } from "./timed.ts";
+import { type Go, type Out, type Parameter, SYSTEMS, TIMED, TIMED_BLOCK, isSystem, isTimed, normal } from "./timed.ts";
 import { belongs } from "./holds.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, Painted, decadesOf, pictureSize } from "./table-picture.ts";
@@ -232,7 +232,7 @@ export interface VmSprite extends Pose, Tone {
   /** Values of the variables that belong to this sprite alone. */
   own: Map<string, Value>;
   /** What its blocks that remember know, by the id of the block: what they are, the frame of the last step, what it gave, and what they go on from. */
-  memory: Map<string, { fn: string; frame: number; out: Value; now: readonly number[] }>;
+  memory: Map<string, { fn: string; frame: number; out: Out; now: readonly number[] }>;
   /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
   heard: Map<string, number>;
   costumeIds: string[];
@@ -903,25 +903,20 @@ export class Vm {
     const move = (x: number, y: number): void => place(s, x, y);
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
 
-    if (destinations.includes(n.type)) {
-      const cell = this.cell(t, id, n);
-      if (!cell) return;
-      const target = this.variables.get(this.varId(cell))!;
+    if (ciphers.includes(n.type)) {
       const field = (name: string) => n.inputs[name] ? textOf(val(name)) : "";
       const pending = compute(this.privateKeys, n.type, String(n.fields.FN), field("A"), field("KEY"), field("SIGNATURE"));
       let answer: Awaited<typeof pending> | undefined;
       void pending.then(v => { answer = v; });
-      // Only this thread waits. A stopped script, deleted block or rewired destination cannot write late.
+      // Only this thread waits. A script that was stopped, or whose block is gone, is given nothing late.
       while (still() && answer === undefined) yield;
       if (!answer || !still() || t.program()!.nodes.get(id)!.type !== n.type) return;
-      const now = this.cell(t, id, t.program()!.nodes.get(id)!);
-      if (!now || this.varId(now) !== target.id || this.variables.get(target.id) !== target) return;
       if (typeof answer === "string") {
         this.warn(s, id, answer, T.cryptoFailure[answer]);
-        if (n.type === "crypto_verify") this.write(s, id, cell, false);
+        this.give(t, n, [n.type === "crypto_verify" ? false : ""]);
       } else {
         if (answer.key) this.privateKeys.set(String(answer.value), answer.key);
-        this.write(s, id, cell, answer.value);
+        this.give(t, n, [answer.value]);
       }
       return;
     }
@@ -934,7 +929,7 @@ export class Vm {
       }
       case "game_unseed": this.draws.state = null; return;
       case "ml_train": {
-        const rate = readNumber(val("RATE")), g = this.gradients(s, t.program()!, n);
+        const rate = readNumber(val("RATE")), found = this.gradients(s, t.program()!, n), g = found?.by;
         const updates = new Map<Variable, number>();
         if (g && rate !== null) for (const [key, d] of g) {
           const v = this.variables.get(key)!;
@@ -942,6 +937,7 @@ export class Vm {
         }
         if (!updates.size || ![...updates.values()].every(Number.isFinite)) this.warn(s, id, "gradient", T.warnGradient);
         else for (const [v, value] of updates) this.setValueIn(s, v, this.into(s, id, v, value));
+        this.give(t, n, [found?.loss ?? NaN]);
         return;
       }
       case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: return;
@@ -1165,6 +1161,11 @@ export class Vm {
       case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
       case OFFSET_XY: { const { distance, direction, dx, dy } = this.apart(s, { x: number("X"), y: number("Y") }); this.give(t, n, [distance, direction, dx, dy]); return; }
       default: { // a loose reporter, or a board: nothing to do
+        if (isSystem(n.type)) {
+          const made = this.remembered(s, id, n, n.type, SYSTEMS[n.type], val), at = n.type === "system_lockin" ? 1 : -1; // its phase, the way its menu says
+          this.give(t, n, SEVERAL.get(n.type)!.outs.map((_, i) => (made ? (i === at ? ranged(made[i]!, habitOf(n.type, "RANGE", n.fields)) : made[i]!) : NaN)));
+          return;
+        }
         const how = TOGETHER.get(n.type);
         if (!how) return;
         const made = this.tried(s, id, { axes: how.axes ?? true, asks: how.asks }, how.takes.map((name, i) => [T.nthSlot(i + 1), val(name)]), (x) => {
@@ -1340,7 +1341,7 @@ export class Vm {
     return (literal ? typed(program, child) : null) ?? this.value(t.sprite, program, child);
   }
 
-  private gradients(s: VmSprite, program: Program, n: Node): Map<string, number> | undefined {
+  private gradients(s: VmSprite, program: Program, n: Node): ReturnType<typeof gradients> {
     return gradients(program.nodes, n.inputs.LOSS, id => readNumber(this.value(s, program, id)) ?? NaN, id => {
       const node = program.nodes.get(id);
       if (!node || !isCellBlock(node.type)) return;
@@ -1433,7 +1434,7 @@ export class Vm {
       case "op_sha256": return sha256(textOf(val("A"))).digest;
       case "op_sha256state": {
         const message = textOf(val("A")), group = readNumber(val("GROUP")), round = readNumber(val("ROUND"));
-        const words = group !== null && round !== null ? sha256(message, { group, round }).words : undefined;
+        const words = group !== null && round !== null ? roundsOf(message, group)?.[round] : undefined;
         if (!words) this.warn(s, id, "round", T.warnRound);
         return words ?? "";
       }
@@ -1446,7 +1447,7 @@ export class Vm {
         const cell = program.nodes.get(n.inputs.CELL ?? "");
         if (!cell || !isCellBlock(cell.type)) { this.warn(s, id, "cell", T.warnNoCell); return NaN; }
         if (n.type === "op_weight") return val(CELL);
-        const d = this.gradients(s, program, n)?.get(this.varId(cell));
+        const d = this.gradients(s, program, n)?.by.get(this.varId(cell));
         if (d === undefined) this.warn(s, id, "gradient", T.warnGradient);
         return d ?? NaN;
       }
@@ -1525,16 +1526,19 @@ export class Vm {
         if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);
         return v ?? 0;
       }
-      case TIMED_BLOCK: return this.remembered(s, id, n, val);
+      case TIMED_BLOCK: {
+        const fn = String(n.fields.FN);
+        if (!isTimed(fn)) throw new Error(`no function ${fn}`);
+        return this.remembered(s, id, n, fn, TIMED[fn], val) ?? NaN;
+      }
       default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.type, fnOf(n.type, n.fields), val) : ""; }
     }
   }
   /** One step of a block that remembers. How long it was since the last one is said here and nowhere else: provisional, see timed.ts. */
-  private remembered(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
-    const fn = String(n.fields.FN), old = s.memory.get(id), was = old?.fn === fn ? old : undefined;
-    if (!isTimed(fn)) throw new Error(`no function ${fn}`);
-    if (was?.frame === this.frame) return was.out;
-    const { inputs, go } = TIMED[fn], x: number[] = [];
+  private remembered<O extends Out>(s: VmSprite, id: string, n: Node, fn: string, { inputs, go }: { inputs: readonly Parameter[]; go: Go<O> }, val: (name: string) => Value): O | null {
+    const old = s.memory.get(id), was = old?.fn === fn ? old : undefined;
+    if (was?.frame === this.frame) return was.out as O;
+    const x: number[] = [];
     for (const [i, { name, start, least, most }] of inputs.entries()) {
       if (start === "may" && !n.inputs[name]) { x.push(0); continue; }
       const got = val(name), slot = T.nthSlot(i + 1);
@@ -1545,9 +1549,9 @@ export class Vm {
       if (held !== v) this.warn(s, id, `as ${name}`, T.warnTakenAs(slot, textOf(v), textOf(held)));
       x.push(held);
     }
-    if (!x.every(Number.isFinite)) return NaN; // it knows what it knew, and goes on from there
+    if (!x.every(Number.isFinite)) return null; // it knows what it knew, and goes on from there
     const { now, out } = go(was?.now ?? null, x, was ? (this.frame - was.frame) / this.framesPerSecond : 0, this.draws.next);
-    if (typeof out === "number" && !Number.isFinite(out) || !now.every(Number.isFinite)) { s.memory.delete(id); this.warn(s, id, "result", T.warnBlockNoResult); return NaN; }
+    if (![out].flat().every((v) => typeof v === "boolean" || Number.isFinite(v)) || !now.every(Number.isFinite)) { s.memory.delete(id); this.warn(s, id, "result", T.warnBlockNoResult); return null; }
     s.memory.set(id, { fn, frame: this.frame, out, now });
     return out;
   }
