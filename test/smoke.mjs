@@ -734,6 +734,23 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await menu("B", "复制"); await page.mouse.move(900, 500); await page.keyboard.press("Escape");
     assert.deepEqual(shape(await tree()), ["1,2,3,4"]);
 
+    // Ctrl+D is the same by key, for one block and for several; held down it is one copy, and with nothing chosen nothing
+    await hand.press(await grip("B"));
+    await page.keyboard.down("Control"); await page.keyboard.down("d"); await page.keyboard.down("d"); await page.keyboard.up("d"); await page.keyboard.up("Control");
+    await page.mouse.move(900, 500, { steps: 5 }); await hand.press({ x: 900, y: 500 });
+    assert.deepEqual(shape(await tree()), ["1,2,3,4", "2,3,4"]);
+    await page.locator("#undo").click();
+    assert.deepEqual(shape(await tree()), ["1,2,3,4"]);
+    await pick("B", "D");
+    await page.keyboard.press("Control+d"); await page.mouse.move(900, 500, { steps: 5 }); await hand.press({ x: 900, y: 500 });
+    assert.deepEqual(shape(await tree()), ["1,2,3,4", "2", "4"]);
+    await page.locator("#undo").click();
+    await page.keyboard.press("Escape");
+    await hand.press({ x: 900, y: 600 }); await page.keyboard.press("Control+d"); await page.mouse.move(900, 500); await hand.press({ x: 900, y: 500 });
+    assert.deepEqual(shape(await tree()), ["1,2,3,4"]);
+
+    await load([{ ...stack(...steps), x: 160, y: 60 }]); // the view has moved by now, and at 60 the edge of the palette lies over them
+
     // Ctrl and a drag takes one block out, as in Scratch
     const b = await grip("B");
     await page.keyboard.down("Control"); await hand.drag(b, { x: 900, y: 300 }); await page.keyboard.up("Control");

@@ -26,7 +26,7 @@ export type EditorAction =
   | "moveEye"
   /** Tab opens the window that finds a block by its name. */
   | "findBlocks"
-  /** The keys of the scripts: copy, cut, paste, delete, select all, group. */
+  /** The keys of the scripts: copy, cut, paste, duplicate, delete, select all, group. */
   | "blockKeys"
   /** Esc makes the stage small again. */
   | "leaveLargeStage";
