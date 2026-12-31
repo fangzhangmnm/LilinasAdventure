@@ -20,8 +20,6 @@ export interface CollisionSheetHooks {
     categories: () => readonly CollisionCategory[];
     /** Asks for a name. The id of the category to use, or null. */
     newCategory: () => Promise<string | null>;
-    renameCategory: (id: string) => Promise<void>;
-    removeCategory: (id: string) => void;
     /** Null when the sprite has no other costume. */
     useForAll: (() => Promise<void>) | null;
 }

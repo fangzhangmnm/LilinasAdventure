@@ -86,6 +86,9 @@
 //   event_flag, control_startasclone: hats that are not offered any more. The first runs when event_onstage does, but not in one that was just made; the second
 //     only in one that was just made. They mean what they always did, and are not read as event_onstage.
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
+//   sensing_ray, sensing_rayread: a straight line from the middle of whoever asks, inputs DIRECTION (degrees, as directions are) and LENGTH; the asker is not in its own way, clones
+//     of it are. Field TARGET, the id of a sprite, it or any clone of it, or "any"; field THEIRS, the id of a collision category, or "any". What is hidden is not in the way.
+//     sensing_ray: whether there is one. sensing_rayread: field READ, "distance" to the first, or "x" or "y" of where the line meets it; with none, of the end of the line.
 //   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
 //     that one is in; in the last one only a scene, or "-", none. It has that scene played instead of whichever is.
 //   data_get: field VAR { id }, a shared variable that is imported or one of the sprite's own. Where a value goes it is what that variable is.
@@ -126,7 +129,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.47.0";
+export const FORMAT_VERSION = "1.48.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -321,7 +324,9 @@ export const takesCell = (type: string): boolean => destinations.includes(type) 
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", "sensing_ray", "sensing_rayread", "sensing_mousex", "sensing_mousey"]);
+
+const RAYS: ReadonlySet<string> = new Set(["sensing_ray", "sensing_rayread"]);
 
 export class ProjectError extends Error {}
 
@@ -488,6 +493,10 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
       if (b.type === "sensing_touchingcategory") for (const f of ["MINE", "THEIRS"]) if (b.fields?.[f] !== ANY_CATEGORY && !isCategory(b.fields?.[f])) fail(`${at} uses a collision category that is not in the file`);
+      if (RAYS.has(b.type)) {
+        if (b.fields?.THEIRS !== ANY_CATEGORY && !isCategory(b.fields?.THEIRS)) fail(`${at} uses a collision category that is not in the file`);
+        if (b.type === "sensing_rayread" && !["distance", "x", "y"].includes(String(b.fields?.READ))) fail(`${at} has a ray that is asked for something this version does not know: ${String(b.fields?.READ)}`);
+      }
       const sound = b.fields?.SOUND;
       if (sound !== undefined && sound !== NOTHING && !soundIds.has(sound as string)) fail(`${at} uses a sound that is not in the file`);
       if (takesCell(b.type)) {

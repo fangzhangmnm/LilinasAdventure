@@ -100,17 +100,24 @@ function shapesOf(c: CostumeMask, category?: string): readonly CollisionShape[] 
   return c.shapes.length ? c.shapes : null;
 }
 
-/** Says of any stage point whether this costume is there. The one rule behind touching, tapping and dragging. */
-function probe(p: Pose, c: CostumeMask, category?: string): (x: number, y: number) => boolean {
-  const k = pixelSize(p, c), shapes = shapesOf(c, category);
-  if (!(k > 0)) return () => false;
-  const { mirror, angle } = orientation(p), cos = cosine(angle), sin = sine(angle);
+/** Stage coordinates -> costume pixel coordinates, the other way round than toStage. Only for a size above 0. */
+function toPixels(p: Pose, c: CostumeMask): (x: number, y: number) => Point {
+  const k = pixelSize(p, c), { mirror, angle } = orientation(p), cos = cosine(angle), sin = sine(angle);
   return (x, y) => {
     const dx = x - p.x, dy = p.y - y; // dy down
-    const px = ((dx * cos + dy * sin) * (mirror ? -1 : 1)) / k + c.w / 2, py = (-dx * sin + dy * cos) / k + c.h / 2;
-    if (shapes) return shapes.some((s) => inside(s.points, px, py));
-    const col = Math.floor(px), row = Math.floor(py);
-    return col >= 0 && row >= 0 && col < c.w && row < c.h && c.opaque[row * c.w + col] === 1;
+    return { x: ((dx * cos + dy * sin) * (mirror ? -1 : 1)) / k + c.w / 2, y: (-dx * sin + dy * cos) / k + c.h / 2 };
+  };
+}
+const opaqueAt = (c: CostumeMask, col: number, row: number): boolean => col >= 0 && row >= 0 && col < c.w && row < c.h && c.opaque[row * c.w + col] === 1;
+
+/** Says of any stage point whether this costume is there. The one rule behind touching, tapping and dragging. */
+function probe(p: Pose, c: CostumeMask, category?: string): (x: number, y: number) => boolean {
+  const shapes = shapesOf(c, category);
+  if (!(pixelSize(p, c) > 0)) return () => false;
+  const pixel = toPixels(p, c);
+  return (x, y) => {
+    const q = pixel(x, y);
+    return shapes ? shapes.some((s) => inside(s.points, q.x, q.y)) : opaqueAt(c, Math.floor(q.x), Math.floor(q.y));
   };
 }
 /** Is this costume at the stage point? */
@@ -170,6 +177,62 @@ export function overlaps(pa: Pose, a: CostumeMask, pb: Pose, b: CostumeMask, cat
     }
   }
   return false;
+}
+
+/** From x, y, `length` units far; dx, dy is the way it goes, 1 long, y up. */
+export interface Ray { x: number; y: number; dx: number; dy: number; length: number }
+/** Nearer than this, in units or as a share, is the same place. */
+const SLACK = 1e-9;
+const long = (d: Point): number => Math.sqrt(d.x * d.x + d.y * d.y);
+
+/** Between which distances a line is inside a convex polygon; null: never, and going along a side or through a corner is not inside. */
+function stretch(points: readonly Point[], o: Point, d: Point): [number, number] | null {
+  let turn = 0, from = -Infinity, to = Infinity;
+  for (let i = 0; i < points.length; i++) { const a = points[i]!, b = points[(i + 1) % points.length]!; turn += a.x * b.y - b.x * a.y; }
+  const way = Math.sign(turn), speed = long(d);
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!, b = points[(i + 1) % points.length]!, side = long({ x: b.x - a.x, y: b.y - a.y });
+    if (!side) continue;
+    // how far inside of this side the start is, and how fast it gets further in
+    const nx = (-(b.y - a.y) * way) / side, ny = ((b.x - a.x) * way) / side, deep = (o.x - a.x) * nx + (o.y - a.y) * ny, gain = d.x * nx + d.y * ny;
+    if (Math.abs(gain) <= SLACK * speed) { if (deep <= SLACK) return null; continue; }
+    if (gain > 0) from = Math.max(from, -deep / gain); else to = Math.min(to, -deep / gain);
+  }
+  return to - from > SLACK ? [from, to] : null;
+}
+
+/** How far along a line the first opaque pixel is, between two distances. */
+function pixelsAhead(c: CostumeMask, o: Point, d: Point, from: number, to: number): number | null {
+  const speed = long(d);
+  /** The columns, or rows, it begins in: two when it goes right between them. Then only what is on both sides is in the way. */
+  const begin = (at: number, by: number): number[] => {
+    const line = Math.round(at), on = Math.abs(at - line) <= SLACK;
+    return Math.abs(by) <= SLACK * speed ? (on ? [line - 1, line] : [Math.floor(at)]) : [on ? (by > 0 ? line : line - 1) : Math.floor(at)];
+  };
+  let cols = begin(o.x + d.x * from, d.x), rows = begin(o.y + d.y * from, d.y);
+  const next = (cells: number[], at: number, by: number): number => (Math.abs(by) <= SLACK * speed ? Infinity : (cells[0]! + (by > 0 ? 1 : 0) - at) / by);
+  for (let t = from; t < to;) {
+    if (cols.every((x) => rows.every((y) => opaqueAt(c, x, y)))) return t;
+    const x = next(cols, o.x, d.x), y = next(rows, o.y, d.y);
+    t = Math.min(x, y);
+    if (x <= t + SLACK) cols = [cols[0]! + Math.sign(d.x)];
+    if (y <= t + SLACK) rows = [rows[0]! + Math.sign(d.y)];
+  }
+  return null;
+}
+
+/** How far along the ray this costume begins, by the same rule as touching; 0 when the ray begins in it, null when it is not in the way. Brushing past is not in the way; just reaching it is. */
+export function rayHit(ray: Ray, p: Pose, c: CostumeMask, category?: string): number | null {
+  if (!(pixelSize(p, c) > 0)) return null;
+  const pixel = toPixels(p, c), o = pixel(ray.x, ray.y), ahead = pixel(ray.x + ray.dx, ray.y + ray.dy), d = { x: ahead.x - o.x, y: ahead.y - o.y };
+  const picture: Point[] = [{ x: 0, y: 0 }, { x: c.w, y: 0 }, { x: c.w, y: c.h }, { x: 0, y: c.h }], shapes = shapesOf(c, category);
+  const enter = (points: readonly Point[]): number | null => {
+    const s = stretch(points, o, d), from = s && Math.max(0, s[0]);
+    if (!s || from === null || s[1] <= SLACK || from > ray.length + SLACK) return null;
+    return shapes ? from : pixelsAhead(c, o, d, from, Math.min(s[1] - SLACK, ray.length + SLACK));
+  };
+  const hits = (shapes ? shapes.map((s) => enter(s.points)) : [enter(picture)]).filter((t) => t !== null);
+  return hits.length ? Math.min(ray.length, ...hits) : null;
 }
 
 /** The straight pieces of outline around the opaque pixels, in costume pixels. For showing what counts when there are no shapes. */

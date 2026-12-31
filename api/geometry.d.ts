@@ -69,6 +69,16 @@ export declare const view: (camera: Point, { width, height }: Size) => Bounds;
 export declare function touchesEdge(b: Bounds, v: Bounds): boolean;
 /** Do they share any area? Shapes against shapes exactly; as soon as a picture is part of it, by looking at points of the stage inside the shared box. */
 export declare function overlaps(pa: Pose, a: CostumeMask, pb: Pose, b: CostumeMask, categoryA?: string, categoryB?: string): boolean;
+/** From x, y, `length` units far; dx, dy is the way it goes, 1 long, y up. */
+export interface Ray {
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+    length: number;
+}
+/** How far along the ray this costume begins, by the same rule as touching; 0 when the ray begins in it, null when it is not in the way. Brushing past is not in the way; just reaching it is. */
+export declare function rayHit(ray: Ray, p: Pose, c: CostumeMask, category?: string): number | null;
 /** The straight pieces of outline around the opaque pixels, in costume pixels. For showing what counts when there are no shapes. */
 export declare function outline(c: CostumeMask): [Point, Point][];
 /** The same shapes on a picture turned round, `w` pixels wide. */

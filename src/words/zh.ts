@@ -246,6 +246,8 @@ export const zh = {
   categoryKept: (name: string, user: string) => `${user}还在用碰撞类别「${name}」，没有删。`,
   categoryUserShape: (sprite: string, costume: string) => `「${sprite}」的造型「${costume}」`,
   categoryUserBlock: (sprite: string) => `「${sprite}」的积木`,
+  categoriesBody: "造型上的碰撞框、碰撞和射线的积木都从这里选。",
+  categoriesAt: "改名和删除在导演那一页。",
   lastCategory: "至少留一个碰撞类别。",
   useForAll: "这个角色的造型都用这些框",
   useForAllTitle: "换掉这几张造型上的框？",
@@ -606,6 +608,8 @@ export const zh = {
     sound_playpitch: "播放声音 %1 音调 %2",
     sound_rumble: "手柄震动 %1 %% %2 秒",
     motion_distance: "到 %1 的距离",
+    sensing_ray: "射线 方向 %1 长 %2 碰到 %3 的 %4 ?",
+    sensing_rayread: "射线的 %5 方向 %1 长 %2 碰到 %3 的 %4",
     looks_costume: "换成 %1 造型",
     looks_nextcostume: "下一个造型",
     looks_changesize: "将大小增加 %1",
@@ -711,7 +715,7 @@ export const zh = {
   swapNames: { "op_fn3:min": "min（三个数）", "op_fn3:max": "max（三个数）", "op_fn3:hypot": "hypot（三个数）" } as Readonly<Record<string, string | undefined>>,
   swapWho: "角色",
   /** What can be picked on a block. */
-  menu: { theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框 ADV", onPage: "整页 NVL", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
+  menu: { theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框 ADV", onPage: "整页 NVL", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", anyone: "任何角色", distance: "距离", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */
   /** The sticks of a gamepad. */
   axes: { leftx: "左摇杆 x", lefty: "左摇杆 y", rightx: "右摇杆 x", righty: "右摇杆 y" },
@@ -837,6 +841,8 @@ export const zh = {
     event_pad: "游戏手柄",
     sensing_pad: "游戏手柄",
     sensing_axis: "游戏手柄, 摇杆",
+    sensing_ray: "raycast, 射线检测, 视线",
+    sensing_rayread: "raycast, 射线检测, 测距, 激光",
     // of one thing in a menu: the block, a colon, what is picked
     control_if: "if else, elif, 那么, 否则, 否则如果",
     control_switch: "switch, case, default, 分支, 多选一",

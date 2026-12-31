@@ -1,7 +1,7 @@
 // What the blocks do, without a browser. created 2026-12-25 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage, touchesEdge, view } from "../src/geometry.ts";
+import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, rayHit, shapesFor, toStage, touchesEdge, view } from "../src/geometry.ts";
 import { filmSize, gifSize } from "../src/record.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { PLAIN, emphasisAt, recolour, reshape, tallOf } from "../src/looks.ts";
@@ -136,6 +136,71 @@ test("collision shapes: with any drawn only they count, side by side is apart, a
   assert.equal(overlaps(at(0, 0, { direction: 45 }), tile, at(8, 8), tile), true);
   // thinner than the distance between two looks at the stage
   assert.equal(overlaps(at(0, 0), solid(40, 40, 3, [rect("body", 0, 20, 40, 20.1)]), at(0, 0), step), true);
+});
+
+const ray = (x, y, direction, length = 1000) => { const a = ((90 - direction) * Math.PI) / 180; return { x, y, dx: Math.cos(a), dy: Math.sin(a), length }; };
+test("a ray: how far to a shape or a picture, by the same rule for both", () => {
+  const box = solid(10, 10, 2, [rect("body", 0, 0, 10, 10)]), picture = solid(10, 10, 2); // 20 x 20
+  for (const [name, c] of [["shape", box], ["picture", picture]]) {
+    const from = (r, p = at(0, 0)) => rayHit(r, p, c);
+    near(from(ray(-50, 0, 90)), 40); near(from(ray(50, 3, -90)), 40); near(from(ray(0, 50, 180)), 40); near(from(ray(3, -50, 0)), 40);
+    near(from(ray(-50, 0, 90), at(0, 0, { size: 200 })), 30);
+    near(from(ray(-50, 0, 90), at(0, 0, { direction: 45 })), 50 - 10 * Math.SQRT2);
+    near(from(ray(-50, -50, 45)), 40 * Math.SQRT2);
+    assert.equal(from(ray(-50, 0, -90)), null, `${name}: behind it`);
+    near(from(ray(-50, 0, 90, 40)), 40); assert.equal(from(ray(-50, 0, 90, 39.9)), null, `${name}: just reaching it, and not quite`);
+    assert.equal(from(ray(-50, 10, 90)), null, `${name}: along its top`); assert.equal(from(ray(-50, -10, 90)), null);
+    assert.equal(from(ray(-60, 50, 90 + 45)) === null, false); assert.equal(from(ray(-20, 0, 45)), null, `${name}: past its corner`);
+    assert.equal(from(ray(0, 0, 90)), 0, `${name}: begins in it`); assert.equal(from(ray(0, 0, 90, 0)), 0);
+    assert.equal(from(ray(0, 10, 180)), 0, `${name}: from its top into it`); assert.equal(from(ray(0, 10, 0)), null, `${name}: from its top away`);
+    assert.equal(from(ray(-50, 0, 90), at(0, 0, { size: 0 })), null);
+  }
+  // a picture has holes: an L, whose upper right quarter is empty
+  const l = makeMask(2, 2, new Uint8Array([1, 0, 1, 1]), 10);
+  near(rayHit(ray(50, 5, -90), at(0, 0), l), 50); near(rayHit(ray(50, -5, -90), at(0, 0), l), 40);
+  near(rayHit(ray(50, 5, -90), at(0, 0, { direction: -90, rotationStyle: "left-right" }), l), 40); // mirrored
+  near(rayHit(ray(5, 50, 180), at(0, 0), l), 50);
+  assert.equal(rayHit(ray(-50, 0, 90), at(0, 0), box, "fist"), null); near(rayHit(ray(-50, 0, 90), at(0, 0), box, "body"), 40);
+  assert.equal(rayHit(ray(-50, 0, 90), at(0, 0), picture, "body"), null, "a picture is in no category");
+});
+
+test("a ray finds what stepping along it and asking for touching finds", () => {
+  let seed = 7; const some = (n) => { seed = (seed * 48271) % 2147483647; return (seed / 2147483647) * n; };
+  const blob = makeMask(9, 7, Uint8Array.from({ length: 63 }, () => (some(1) < 0.4 ? 1 : 0)), 5), kite = solid(9, 7, 5, [{ category: "k", points: [{ x: 1, y: 3 }, { x: 5, y: 0 }, { x: 8, y: 4 }, { x: 4, y: 6.5 }] }]);
+  let found = 0;
+  for (let i = 0; i < 400; i++) for (const c of [blob, kite]) {
+    const p = at(some(40) - 20, some(40) - 20, { direction: some(360), rotationStyle: i % 2 ? "all" : "left-right" }), x = some(160) - 80, y = some(160) - 80, r = ray(x, y, 90 - (Math.atan2(-y, -x) * 180) / Math.PI + some(60) - 30, 150), t = rayHit(r, p, c);
+    let first = null;
+    for (let k = 0; k <= 15000 && first === null; k++) if (hit(p, c, r.x + r.dx * k / 100, r.y + r.dy * k / 100)) first = k / 100;
+    if (first !== null) { found++; assert.ok(t !== null && t <= first + 1e-6 , `${i}: ${t} and ${first}`); }
+    if (t !== null) assert.ok(first === null || first - t < 0.0101 || hit(p, c, r.x + r.dx * (t + 1e-6), r.y + r.dy * (t + 1e-6)), `${i}: ${t} and ${first}`);
+  }
+  assert.ok(found > 100);
+});
+
+test("the ray blocks: not itself but its clones, anyone or one, by category, and what they read when there is nothing", () => {
+  const vm = make([], [], [], undefined, {}), ask = (type, { d = 90, l = 1000, who = "any", kind = "any", read } = {}) => vm.report("A", block(type, { DIRECTION: d, LENGTH: l }, { TARGET: who, THEIRS: kind, ...(read ? { READ: read } : {}) }));
+  const told = []; listen(vm, told);
+  assert.equal(ask("sensing_ray"), true); near(ask("sensing_rayread", { read: "distance" }), 102); near(ask("sensing_rayread", { read: "x" }), 102); near(ask("sensing_rayread", { read: "y" }), 0); // B: 96 wide, at 150
+  assert.equal(ask("sensing_ray", { l: 101 }), false); assert.equal(ask("sensing_rayread", { l: 101, read: "distance" }), 101); near(ask("sensing_rayread", { d: 0, l: 30, read: "y" }), 30);
+  assert.equal(ask("sensing_ray", { d: -90 }), false, "not itself"); assert.equal(ask("sensing_ray", { who: "A" }), false); assert.equal(ask("sensing_ray", { who: "B" }), true);
+  assert.equal(ask("sensing_ray", { kind: "wall" }), false);
+  vm.sprite("B").visible = false; assert.equal(ask("sensing_ray"), false); vm.sprite("B").visible = true;
+  vm.sprite("A").visible = false; assert.equal(ask("sensing_ray"), true, "a hidden one can look"); vm.sprite("A").visible = true;
+  assert.equal(told.length, 0);
+  assert.equal(ask("sensing_rayread", { l: -5, read: "distance" }), 0); assert.equal(told.length, 1, "a length below 0 is said");
+  vm.runLoose("A", block("control_clone", {}, { TARGET: "A" })); vm.tick(); vm.sprites.find((s) => s.clone).x = -200;
+  assert.equal(ask("sensing_ray", { d: -90, who: "A" }), true); assert.equal(ask("sensing_ray", { d: -90, who: "B" }), false);
+});
+
+test("rays are kept to be seen: the last of each block, for a moment, and gone with whoever cast them", () => {
+  const cast = () => block("sensing_ray", { DIRECTION: 90, LENGTH: 200 }, { TARGET: "any", THEIRS: "any" });
+  const vm = make([flag(block("control_repeat", { TIMES: 5, DO: block("control_if", { COND: cast(), DO: block("motion_changex", { DX: 1 }) }) }))]);
+  vm.greenFlag(); vm.tick();
+  assert.equal(vm.casts().length, 1); near(vm.casts()[0].to.x, 102); near(vm.casts()[0].end.x, 200);
+  vm.tick(); assert.equal(vm.casts().length, 1, "not one more every frame"); near(vm.casts()[0].from.x, 1);
+  run(vm, 5); assert.equal(vm.running, false); assert.equal(vm.casts().length, 1); assert.equal(vm.moving, true);
+  run(vm, 12); assert.equal(vm.casts().length, 0); assert.equal(vm.moving, false);
 });
 
 test("a category narrows down which shapes are asked about; without shapes only 'any' finds the picture", () => {
@@ -451,7 +516,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
     collisionCategories: [{ id: "k1", name: "身体" }, { id: "k2", name: "拳头" }],
     sounds, ...oneScene(sprite("A", 0, [flag(change(1)), { type: "data_board", id: "B", extraState: { cells: ["v2"] } }, imported]), sprite("B", 0, [])), variables: [v1, { ...v1, id: "v2", name: "own", spriteId: "A" }], messages,
   };
-  const known = new Set(["event_flag", "event_received", "data_board", "data_importboard", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory"]);
+  const known = new Set(["event_flag", "event_received", "data_board", "data_importboard", "data_changecell", "data_get", "la_number", "la_sound", "sensing_touchingcategory", "sensing_ray", "sensing_rayread"]);
   const text = writeProject(p);
   const { savedWith, ...rest } = JSON.parse(text);
   assert.equal(savedWith, APP_VERSION);
@@ -480,6 +545,8 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { delete q.costumes[0].shapes[0].category; }, /no category/);
   refused((q) => { q.costumes[0].shapes[0].points[2] = { x: 1, y: 1 }; }, /not a convex polygon/);
   refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_touchingcategory", {}, { MINE: "any", TARGET: "B", THEIRS: "gone" })); }, /collision category that is not in the file/);
+  refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_ray", {}, { TARGET: "any", THEIRS: "gone" })); }, /collision category that is not in the file/);
+  refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_rayread", {}, { TARGET: "any", THEIRS: "any", READ: "colour" })); }, /asked for something/);
   refused((q) => { q.sprites[0].scripts.blocks[0].extraState = { alias: " " }; }, /alias is not text/);
   const named = structuredClone(p); named.sprites[0].scripts.blocks[0].extraState = { alias: "开局" };
   assert.deepEqual(parseProject(JSON.stringify(named), known).sprites[0].scripts.blocks[0].extraState, { alias: "开局" });

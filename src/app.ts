@@ -773,6 +773,26 @@ function setShapes(c: Costume, shapes: CollisionShape[]): void {
   masks.set(c.id, { ...masks.get(c.id)!, shapes });
   runtime.order.shapes(c.id, shapes);
 }
+/** The list of them is the director's; everybody else only chooses from it. */
+async function renameCategory(id: string): Promise<void> {
+  const q = project.collisionCategories.find((r) => r.id === id)!, name = (await ask(T.categoryTitle, q.name))?.trim();
+  if (!name || name === q.name) return;
+  const there = categoryNamed(name);
+  if (there && there !== q) { toast(T.categoryTaken(there.name)); return; }
+  q.name = name;
+  openScripts(openSprite); // menus on the blocks show the name
+  changed();
+}
+function removeCategory(id: string): void {
+  const q = project.collisionCategories.find((r) => r.id === id)!;
+  const worn = project.costumes.find((r) => r.shapes.some((t) => t.category === id)), block = userOf((b) => b.fields?.MINE === id || b.fields?.THEIRS === id);
+  if (worn) { toast(T.categoryKept(q.name, T.categoryUserShape(project.sprites.find((r) => r.costumeIds.includes(worn.id))!.name, worn.name))); return; }
+  if (block) { toast(T.categoryKept(q.name, T.categoryUserBlock(nameOf(block)))); return; }
+  if (project.collisionCategories.length === 1) { toast(T.lastCategory); return; }
+  project.collisionCategories = project.collisionCategories.filter((r) => r !== q);
+  editor.refreshPalette();
+  changed();
+}
 function editCollision(s: SpriteState, c: Costume, done: () => void): void {
   const m = masks.get(c.id)!, others = s.costumeIds.filter((id) => id !== c.id).map((id) => project.costumes.find((q) => q.id === id)!);
   collisionSheet({
@@ -781,25 +801,6 @@ function editCollision(s: SpriteState, c: Costume, done: () => void): void {
     set: (shapes) => { setShapes(c, [...shapes]); changed(); done(); },
     categories: () => project.collisionCategories,
     newCategory: menus.newCategory,
-    async renameCategory(id) {
-      const q = project.collisionCategories.find((r) => r.id === id)!, name = (await ask(T.categoryTitle, q.name))?.trim();
-      if (!name || name === q.name) return;
-      const there = categoryNamed(name);
-      if (there && there !== q) { toast(T.categoryTaken(there.name)); return; }
-      q.name = name;
-      openScripts(openSprite); // menus on the blocks show the name
-      changed();
-    },
-    removeCategory(id) {
-      const q = project.collisionCategories.find((r) => r.id === id)!;
-      const worn = project.costumes.find((r) => r.shapes.some((t) => t.category === id)), block = userOf((b) => b.fields?.MINE === id || b.fields?.THEIRS === id);
-      if (worn) { toast(T.categoryKept(q.name, T.categoryUserShape(project.sprites.find((r) => r.costumeIds.includes(worn.id))!.name, worn.name))); return; }
-      if (block) { toast(T.categoryKept(q.name, T.categoryUserBlock(nameOf(block)))); return; }
-      if (project.collisionCategories.length === 1) { toast(T.lastCategory); return; }
-      project.collisionCategories = project.collisionCategories.filter((r) => r !== q);
-      editor.refreshPalette();
-      changed();
-    },
     useForAll: others.length ? async () => {
       const had = others.filter((q) => q.shapes.length);
       if (had.length && !(await choose(T.useForAllTitle, T.useForAllBody(had.map((q) => q.name)), [{ label: T.cancel, value: false }, { label: T.useForAllGo, value: true, kind: "danger" }]))) return;
@@ -878,6 +879,11 @@ function editSprite(s: SpriteState): void {
     kind: s.kind,
     name: s.name,
     collision: (id, done) => editCollision(s, costume(id), done),
+    ...(s.kind === "app" ? { categories: {
+      list: () => project.collisionCategories.map((q) => ({ ...q, colour: categoryColour(project.collisionCategories, q.id) })),
+      add: async () => { const had = project.collisionCategories.length, id = await menus.newCategory(); if (id !== null && project.collisionCategories.length === had) toast(T.categoryTaken(project.collisionCategories.find((q) => q.id === id)!.name)); },
+      rename: renameCategory, remove: removeCategory,
+    } } : {}),
     rename: (name) => rename(s, name),
     costumes: () => s.costumeIds.map((id) => {
       const c = costume(id), m = masks.get(id)!;

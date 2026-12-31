@@ -47,7 +47,7 @@ import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
   type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
-  bounds, hit, overlaps, touchesEdge, view, wrapDirection,
+  type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, type Anchor, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
@@ -77,7 +77,7 @@ export const MIN_SIZE = 5;
 export const MAX_SIZE = 1000;
 
 /** Fixed words in menus. Everything else in a menu is an id. */
-export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;
+export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", anyone: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;
 
 /** Coming on stage, whichever way; and the two hats from before, one for being there when the flag is pressed or being called on, one for being made. */
 const ON_STAGE = "event_onstage", CALLED = [ON_STAGE, "event_flag"], MADE = [ON_STAGE, "control_startasclone"];
@@ -114,6 +114,14 @@ export interface Speech { way: Way; portrait: string | null; ink: string; paper:
 const FIRST_SPEECH: Readonly<Speech> = { way: "bubble", portrait: null, ink: "#2b2f3a", paper: "#ffffff" };
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
 export interface Line { who: string; text: string; thought: boolean; speech: Speech }
+/** A ray that was cast: from where, to where it met something or ended, and where it would have ended. */
+export interface Cast { by: VmSprite; from: Point; to: Point; end: Point; reach: number; hit: boolean }
+/** How long (s) one is still to be seen when its block casts no other. */
+const RAY_LIT = 0.3;
+/** Of one block in one frame, so many are kept to be drawn: a loop can cast any number. */
+const MOST_RAYS = 1000;
+/** A ray has to end somewhere. In units. */
+const LONGEST_RAY = 1e6;
 /** There is never room for more on a page. */
 const MOST_LINES = 100;
 
@@ -313,6 +321,8 @@ export class Vm {
   private made = 0;
   /** How many things were said. */
   private said = 0;
+  /** By who cast them and in which block: those of the last frame it cast any in. Only to be seen. */
+  private readonly rays = new Map<VmSprite, Map<string, { frame: number; list: Cast[] }>>();
   /** By scene: what stands on its page, the latest last. */
   private readonly pages = new Map<VmSprite, Line[]>();
 
@@ -704,7 +714,7 @@ export class Vm {
     return e && t < 1 ? { how: e.how, t } : null;
   }
   /** Something goes on to be seen without any script. */
-  get moving(): boolean { return this.sprites.some((s) => s.emphasis !== null && this.emphasisOf(s) !== null); }
+  get moving(): boolean { return this.casts().length > 0 || this.sprites.some((s) => s.emphasis !== null && this.emphasisOf(s) !== null); }
   /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
   private speak(s: VmSprite, v: Value, thinks: boolean, waits: boolean): string | null {
     const mine = v === "" ? null : textOf(v), page = s.speech.way === "page";
@@ -1201,7 +1211,7 @@ export class Vm {
       if (c === null) this.warn(s, id, "order", T.warnNoOrder);
       return c !== null && holds(c);
     };
-    if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
+    if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") || n.type === "sensing_ray" ? false : 0; }
     switch (n.type) {
       case "la_number": { const v = n.fields.NUM as Value; return (typeof v === "string" && readFraction(v)?.value) || toNumber(v); }
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
@@ -1219,6 +1229,13 @@ export class Vm {
       case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": if (!this.original(n.fields.TARGET) && n.fields.TARGET !== MENU.edge && n.fields.TARGET !== MENU.mouse) this.nobody(s, id); return this.touching(s, n.fields.TARGET);
       case "sensing_touchingxy": return s.visible && this.inPlay(s) && hit(s, this.mask(s), number("X"), number("Y"));
+      case "sensing_ray": case "sensing_rayread": {
+        const direction = this.takenAs(s, id, n, "DIRECTION", number("DIRECTION"), (v) => (Number.isFinite(v) ? v : 0));
+        const length = this.takenAs(s, id, n, "LENGTH", number("LENGTH"), (v) => clamp(v, 0, LONGEST_RAY));
+        if (n.fields.TARGET !== MENU.anyone && !this.original(n.fields.TARGET)) this.nobody(s, id);
+        const { hit, to, reach } = this.cast(s, id, direction, length, n.fields.TARGET, n.fields.THEIRS);
+        return n.type === "sensing_ray" ? hit : n.fields.READ === "x" ? to.x : n.fields.READ === "y" ? to.y : reach;
+      }
       case "sensing_key": {
         const key = String(n.fields.KEY);
         return key === MENU.any ? this.held.size + this.tapped.size > 0 : this.held.has(key) || this.tapped.has(key);
@@ -1414,9 +1431,36 @@ export class Vm {
     if (what === MENU.mouse) { const p = this.pointerOf(s); return hit(s, this.mask(s), p.x, p.y); }
     return this.touchingCategory(s, what, ANY_CATEGORY, ANY_CATEGORY);
   }
+  /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
+  private poseFor(s: VmSprite, o: VmSprite): Pose { return s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }; }
+  /** The nearest there is on a straight line from its middle. It is not in its own way. */
+  private cast(s: VmSprite, id: string, direction: number, length: number, what: unknown, theirs: unknown): Cast {
+    const angle = ((90 - direction) * Math.PI) / 180, ray: Ray = { x: s.x, y: s.y, dx: cos(angle), dy: sin(angle), length };
+    const category = theirs === ANY_CATEGORY ? undefined : String(theirs);
+    let reach = length, hit = false;
+    if (this.inPlay(s)) for (const o of this.sprites) {
+      if (o === s || o.kind !== "sprite" || (what !== MENU.anyone && o.id !== what) || !this.together(o, s) || !o.visible || !this.inPlay(o)) continue;
+      const far = rayHit(ray, this.poseFor(s, o), this.mask(o), category);
+      if (far !== null) { hit = true; reach = Math.min(reach, far); }
+    }
+    const at = (far: number): Point => ({ x: ray.x + ray.dx * far, y: ray.y + ray.dy * far }), made: Cast = { by: s, from: at(0), to: at(reach), end: at(length), reach, hit };
+    const own = this.rays.get(s) ?? new Map<string, { frame: number; list: Cast[] }>(), last = own.get(id);
+    this.rays.set(s, own);
+    if (last?.frame !== this.frame) own.set(id, { frame: this.frame, list: [made] }); else if (last.list.length < MOST_RAYS) last.list.push(made);
+    return made;
+  }
+  /** The rays to be seen now. One that is cast again takes the place of the one before. */
+  casts(): Cast[] {
+    const out: Cast[] = [];
+    for (const [s, own] of this.rays) {
+      for (const [id, { frame, list }] of own) if (this.frame - frame < RAY_LIT * this.framesPerSecond) out.push(...list); else own.delete(id);
+      if (!own.size || !this.has(s)) this.rays.delete(s);
+    }
+    return out.filter((r) => this.has(r.by));
+  }
   /** The sprite or any of its clones, in the same scene. */
   private touchingCategory(s: VmSprite, what: unknown, mine: unknown, theirs: unknown): boolean {
     const only = (category: unknown): string | undefined => (category === ANY_CATEGORY ? undefined : String(category));
-    return s.visible && this.inPlay(s) && this.sprites.some((o) => o.id === what && o !== s && this.together(o, s) && o.visible && this.inPlay(o) && overlaps(s, this.mask(s), s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }, this.mask(o), only(mine), only(theirs)));
+    return s.visible && this.inPlay(s) && this.sprites.some((o) => o.id === what && o !== s && this.together(o, s) && o.visible && this.inPlay(o) && overlaps(s, this.mask(s), this.poseFor(s, o), this.mask(o), only(mine), only(theirs)));
   }
 }

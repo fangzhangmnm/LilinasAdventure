@@ -23,8 +23,6 @@ export interface CollisionSheetHooks {
   categories: () => readonly CollisionCategory[];
   /** Asks for a name. The id of the category to use, or null. */
   newCategory: () => Promise<string | null>;
-  renameCategory: (id: string) => Promise<void>;
-  removeCategory: (id: string) => void;
   /** Null when the sprite has no other costume. */
   useForAll: (() => Promise<void>) | null;
 }
@@ -50,7 +48,7 @@ export function collisionSheet(h: CollisionSheetHooks): void {
   const roomX = h.box ? h.width / 4 : 60 / h.unitsPerPixel, roomY = h.box ? h.height / 4 : 60 / h.unitsPerPixel;
   const frame = { x: -roomX, y: -roomY, w: h.width + roomX * 2, h: h.height + roomY * 2 };
   const view = svg("svg", { viewBox: `${frame.x} ${frame.y} ${frame.w} ${frame.h}`, class: "collision-view", role: "img", "aria-label": T.collisionTitle(h.costumeName) });
-  const tools = el("div", "collision-add"), list = el("div"), names = el("div");
+  const tools = el("div", "collision-add"), list = el("div");
   let shapes: CollisionShape[] = [], on = 0;
   let hold: { pointer: number; from: Point; start: CollisionShape; corner: number | null } | null = null;
 
@@ -158,17 +156,10 @@ export function collisionSheet(h: CollisionSheetHooks): void {
       return line;
     }));
     if (h.useForAll && shapes.length) list.append(small(T.useForAll, T.useForAll, () => void h.useForAll!()));
-    names.replaceChildren(el("h3", "", T.collisionCategories), ...all.map((q) => {
-      const line = el("div", "collision-row"), dot = el("span", "dot");
-      dot.style.background = categoryColour(all, q.id);
-      line.append(dot, el("span", "", q.name), small(icon("pencil"), T.rename, () => void h.renameCategory(q.id).then(draw)),
-        small(icon("trash-can"), T.remove, () => { h.removeCategory(q.id); draw(); }, "btn danger"));
-      return line;
-    }));
     drawView();
   }
 
-  body.append(view, tools, list, names);
+  body.append(view, tools, list, el("p", "", T.categoriesAt));
   const done = el("button", "btn main", T.ok);
   done.addEventListener("click", () => box.close());
   row.append(done);

@@ -15,6 +15,7 @@ export declare const MENU: {
     readonly mouse: "_mouse_";
     readonly random: "_random_";
     readonly any: "any";
+    readonly anyone: "any";
     readonly self: "_self_";
     readonly scene: "_scene_";
     readonly none: "_none_";
@@ -58,6 +59,15 @@ export interface Line {
     text: string;
     thought: boolean;
     speech: Speech;
+}
+/** A ray that was cast: from where, to where it met something or ended, and where it would have ended. */
+export interface Cast {
+    by: VmSprite;
+    from: Point;
+    to: Point;
+    end: Point;
+    reach: number;
+    hit: boolean;
 }
 interface Node {
     type: string;
@@ -188,6 +198,8 @@ export declare class Vm {
     private made;
     /** How many things were said. */
     private said;
+    /** By who cast them and in which block: those of the last frame it cast any in. Only to be seen. */
+    private readonly rays;
     /** By scene: what stands on its page, the latest last. */
     private readonly pages;
     /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
@@ -389,6 +401,12 @@ export declare class Vm {
     private sorry;
     private notNumber;
     private touching;
+    /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
+    private poseFor;
+    /** The nearest there is on a straight line from its middle. It is not in its own way. */
+    private cast;
+    /** The rays to be seen now. One that is cast again takes the place of the one before. */
+    casts(): Cast[];
     /** The sprite or any of its clones, in the same scene. */
     private touchingCategory;
 }

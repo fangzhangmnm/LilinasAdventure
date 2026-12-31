@@ -12,7 +12,7 @@ import type { Variable } from "./project.ts";
 import { type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage } from "./speech.ts";
 import { type Eye, MOST_SCREENS, inWorld, screensOf } from "./stage-eye.ts";
 import { T } from "./strings.ts";
-import type { Vm, VmSprite, Way } from "./vm.ts";
+import type { Cast, Vm, VmSprite, Way } from "./vm.ts";
 import { textOf } from "./values.ts";
 
 export interface StageHooks {
@@ -48,7 +48,7 @@ export interface StageHooks {
 export interface Marks {
   /** The sprite whose scripts are open, or the clone of it that is looked at; null: they are those of a scene or of the app. */
   sprite: VmSprite | null;
-  /** The colour of a collision category while collision shapes are shown, else null. */
+  /** The colour of a collision category while collision shapes, and rays, are shown, else null. */
   shapeColour: ((category: string) => string) | null;
 }
 export interface Stage {
@@ -151,6 +151,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
       if (white) { lookAt(s); const v = view(vm.cameraOf(s), size()); g.fillStyle = `rgba(255, 255, 255, ${white})`; g.fillRect(v.left, -v.top, v.right - v.left, v.top - v.bottom); }
     }
     if (marks?.shapeColour) for (const s of here) { lookAt(s); drawShapes(vm, s, marks.shapeColour); }
+    if (marks?.shapeColour) for (const r of vm.casts()) if (present(r.by)) { lookAt(r.by); drawRay(r); }
     drawSpeech(vm, here, there, lookAt);
     if (marks && from) { look(from); drawFrames(vm, marks.sprite, lookAt); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
@@ -234,6 +235,17 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
       g.strokeStyle = g.fillStyle = colour(q.category);
       g.globalAlpha = 0.25; g.fill(); g.globalAlpha = 1; g.stroke();
     }
+    g.restore();
+  }
+
+  /** To where it met something, with a dot there; dashed is what it did not get to, or all of it when there was nothing. */
+  function drawRay({ from, to, end, hit }: Cast): void {
+    const px = dense / (scale * eye.zoom), line = (a: Point, b: Point): void => { g.beginPath(); g.moveTo(a.x, -a.y); g.lineTo(b.x, -b.y); g.stroke(); };
+    g.save();
+    g.lineWidth = 2 * px; g.strokeStyle = g.fillStyle = "#c2255c";
+    if (hit) { line(from, to); g.beginPath(); g.arc(to.x, -to.y, 4 * px, 0, 2 * Math.PI); g.fill(); g.globalAlpha = 0.35; }
+    g.setLineDash([6 * px, 4 * px]);
+    line(hit ? to : from, end);
     g.restore();
   }
 

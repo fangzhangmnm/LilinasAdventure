@@ -93,7 +93,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 加角色、加造型 | 自带的画，或 `pictures.ts fromFile()`（格子比作品的舞台还多的缩小）→ `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | 翻面、改密度 | 换造型自己的 PNG 或 `unitsPerPixel` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
-| 新建、改名、删碰撞类别 | 画框那一页，或者积木菜单最后一项「新类别…」→ `project.collisionCategories`。框或积木还在用的不删，说出是谁 |
+| 新建、改名、删碰撞类别 | 全部在导演那一页（`sprite-sheet.ts` 的 `categories`）；画框那一页和积木菜单最后一项「新类别…」只能新建 → `project.collisionCategories`，整个作品一份。框或积木还在用的不删，说出是谁 |
+| 射线 | 积木 → `vm.ts cast()`：场上每个角色问一次 `geometry.ts rayHit()`（框 = 直线切凸多边形，照画来判 = 一格一格走过像素），取最近的 → 记进 `rays`（每块积木只留最后一帧射的）→ 开着「碰撞框」时 `stage.ts drawRay()` 画 `vm.casts()`；没有脚本在跑时靠 `vm.moving` 画到它消失。随场上角色的个数涨 |
 | 舞台旁边的「碰撞框」 | 只在编辑器视图里有，只管画不画出来：`stage.ts drawShapes()`。有框描框，没框用虚线描画的外沿。不进作品，刷新就关 |
 | 加声音 | 自带的，或 `audio.ts fromAudioFile()`（字节原样放进作品；这台设备解不了的不加）→ `project.sounds` 和这个角色的 `soundIds` → 积木栏的菜单刷新 |
 | 删角色、删造型、删声音 | 别的积木还指着它（或者它的造型、声音）就不删，说出是谁在用。删角色时，有别的角色正穿着它的造型，就换回自己的第一个 |

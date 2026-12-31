@@ -70,6 +70,8 @@ export interface SpriteSheetHooks {
   births?: () => { id: string; name: string; on: boolean }[];
   /** Returns whether it is so now. */
   setBirth?: (id: string, on: boolean) => boolean;
+  /** Of the app: the collision categories of the whole project. */
+  categories?: { list: () => { id: string; name: string; colour: string }[]; add: () => Promise<void>; rename: (id: string) => Promise<void>; remove: (id: string) => void };
   /** Of a scene. */
   colour?: { now: string; set: (colour: string) => void };
   /** Why it cannot be deleted, where that is so. */
@@ -140,6 +142,17 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })));
   body.append(
     el("h3", "", T.sounds), heard, button("btn", T.addSound, () => addSoundSheet(h, draw)));
+  if (h.categories) {
+    const { list: all, add, rename: call, remove } = h.categories, rows = el("div");
+    const show = (): void => rows.replaceChildren(...all().map((q) => {
+      const line = el("div", "collision-row"), dot = el("span", "dot");
+      dot.style.background = q.colour;
+      line.append(dot, el("span", "", q.name), button("btn", icon("pencil"), () => void call(q.id).then(show), T.rename), button("btn danger", icon("trash-can"), () => { remove(q.id); show(); }, T.remove));
+      return line;
+    }));
+    show();
+    body.append(el("h3", "", T.collisionCategories), rows, button("btn", T.newCategory, () => void add().then(show)), el("p", "", T.categoriesBody));
+  }
   if (h.births) {
     const all = h.births();
     body.append(el("h3", "", T.births), ...all.map(({ id, name, on }) => {

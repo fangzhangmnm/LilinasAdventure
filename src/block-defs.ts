@@ -151,6 +151,7 @@ const flag: Json = { type: "field_image", src: ownFile("./assets/flag.svg"), wid
 const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
 const collisionCategory = (name: string): Json => menu(name, "categories", [[T.menu.any, ANY_CATEGORY]], [[T.newCategory, MENU.newCategory]]);
+const anyone = target([T.menu.anyone, MENU.anyone]);
 const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
 const look = choice("LOOK", [[T.menu.ghost, "ghost"], [T.menu.brightness, "brightness"], [T.menu.hue, "hue"], [T.menu.saturation, "saturation"], [T.menu.stretch, "stretch"], [T.menu.pixelate, "pixelate"], [T.menu.mosaic, "mosaic"], [T.menu.whirl, "whirl"], [T.menu.fisheye, "fisheye"]]);
 /** Colours of the family's library (20260730 ColorNames, Open Color): dark ones to write with, light ones to write on. In the file they are what they are, and not a name. */
@@ -283,6 +284,8 @@ const DEFS: Json[] = [
   def("sensing_touching", "sensing", "boolean", T.blocks.sensing_touching, [menu("TARGET", "sprites", [MOUSE], [], [[T.menu.edge, MENU.edge]])]),
   def("sensing_touchingcategory", "sensing", "boolean", T.blocks.sensing_touchingcategory, [collisionCategory("MINE"), target(), collisionCategory("THEIRS")]),
   def("sensing_touchingxy", "sensing", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
+  def("sensing_ray", "sensing", "boolean", T.blocks.sensing_ray, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS")]),
+  def("sensing_rayread", "sensing", "number", T.blocks.sensing_rayread, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS"), choice("READ", [[T.menu.distance, "distance"], ["x", "x"], ["y", "y"]])]),
   def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE)]),
   def("sensing_key", "sensing", "boolean", T.blocks.sensing_key, [choice("KEY", KEYS)]),
   def("sensing_mousedown", "sensing", "boolean", T.blocks.sensing_mousedown),

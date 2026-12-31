@@ -51,6 +51,17 @@ export interface SpriteSheetHooks {
     }[];
     /** Returns whether it is so now. */
     setBirth?: (id: string, on: boolean) => boolean;
+    /** Of the app: the collision categories of the whole project. */
+    categories?: {
+        list: () => {
+            id: string;
+            name: string;
+            colour: string;
+        }[];
+        add: () => Promise<void>;
+        rename: (id: string) => Promise<void>;
+        remove: (id: string) => void;
+    };
     /** Of a scene. */
     colour?: {
         now: string;

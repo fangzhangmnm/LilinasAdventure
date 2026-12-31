@@ -37,7 +37,7 @@ export interface StageHooks {
 export interface Marks {
     /** The sprite whose scripts are open, or the clone of it that is looked at; null: they are those of a scene or of the app. */
     sprite: VmSprite | null;
-    /** The colour of a collision category while collision shapes are shown, else null. */
+    /** The colour of a collision category while collision shapes, and rays, are shown, else null. */
     shapeColour: ((category: string) => string) | null;
 }
 export interface Stage {

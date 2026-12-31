@@ -1995,10 +1995,6 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(p.collisionCategories.map((q) => q.name), ["普通", "脚"]);
     assert.deepEqual(c.shapes.map((q) => p.collisionCategories.find((r) => r.id === q.category).name), ["脚", "普通"]);
     await page.screenshot({ path: `tmp/collision-sheet-${kind}.png` });
-    await top().locator('.collision-row .btn.danger').last().scrollIntoViewIfNeeded();
-    await tap(top().locator('.collision-row .btn.danger').last());
-    assert.match(await page.locator("#toast").textContent(), /造型「站」还在用碰撞类别「脚」/);
-    await page.screenshot({ path: `tmp/collision-kept-${kind}.png` });
     await page.locator(".collision-row .btn.danger").nth(1).scrollIntoViewIfNeeded();
     await tap(page.locator(".collision-row .btn.danger").nth(1));
     assert.equal((await costume()).shapes.length, 1);
@@ -2012,7 +2008,25 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator('dialog .costume [title="左右翻过来"]').first());
     const [x0, , x1] = extent(c.shapes[0]), [m0, , m1] = extent((await costume()).shapes[0]);
     assert.deepEqual([m0, m1], [16 - x1, 16 - x0]);
-    await tap(top().locator(".sheet-row .btn.main"));
+    const shut = async () => { const ok = top().locator(".sheet-row .btn.main"); await ok.scrollIntoViewIfNeeded(); await tap(ok); assert.equal(await page.locator("dialog[open]").count(), 0); };
+    await shut();
+    // the list of categories is the director's: there it is added to, renamed, and what is in use stays
+    await tap(page.locator(".director").first());
+    assert.match(await page.locator("#whose").textContent(), /导演/); await tap(page.locator("#edit"));
+    const rows = () => top().locator(".collision-row > span:not(.dot)").allTextContents();
+    assert.deepEqual(await rows(), ["普通", "脚"]);
+    await tap(top().locator(".collision-row .btn.danger").last());
+    assert.match(await page.locator("#toast").textContent(), /造型「站」还在用碰撞类别「脚」/);
+    await tap(top().locator(".btn", { hasText: "新类别…" }));
+    await page.locator("dialog.ask .field").fill("墙"); await tap(page.locator("dialog.ask .btn.main"));
+    await tap(top().locator('.collision-row [title="改名"]').last());
+    await page.locator("dialog.ask .field").fill("地"); await tap(page.locator("dialog.ask .btn.main"));
+    assert.deepEqual(await rows(), ["普通", "脚", "地"]);
+    await page.screenshot({ path: `tmp/collision-director-${kind}.png` });
+    await tap(top().locator(".collision-row .btn.danger").last());
+    assert.deepEqual(await rows(), ["普通", "脚"]);
+    await shut();
+    await u.edit("莉莉娜"); await shut();
     // shown on the stage; her feet are what can be dragged now, her head is not
     await tap(page.locator("#shapes"));
     await page.waitForTimeout(150);
@@ -2046,6 +2060,21 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const kept = (await saved()).sprites[0].scripts.blocks;
     assert.equal(kept.find((b) => b.type === "sensing_touching").fields.TARGET, "_edge_");
     assert.equal(kept.find((b) => b.type === "sensing_touchingcategory").fields.MINE, id);
+    // a ray is drawn where hitboxes are shown, and nowhere else
+    const w = await saved(), num = (v) => ({ shadow: { type: "la_number", fields: { NUM: v } } }), look = (DIRECTION, LENGTH) => ({ type: "sensing_ray", inputs: { DIRECTION: num(DIRECTION), LENGTH: num(LENGTH) }, fields: { TARGET: "any", THEIRS: "any" } });
+    w.sprites[0].x = -150; w.sprites[0].y = 0; w.sprites[1].x = 60; w.sprites[1].y = 0; w.sprites[1].onStage = true;
+    w.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: { type: "control_forever", inputs: { DO: { block: { type: "control_if", inputs: { COND: { block: look(90, 300) } }, next: { block: { type: "control_if", inputs: { COND: { block: look(30, 120) } } } } } } } } } }];
+    await u.openText(JSON.stringify(w));
+    if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
+    await page.waitForTimeout(700);
+    await tap(page.locator("#flag")); await tap(page.locator('#tabs [data-view="editor"]'));
+    if (await page.locator("#shapes").getAttribute("aria-pressed") !== "true") await tap(page.locator("#shapes"));
+    await page.waitForTimeout(300);
+    /** Pixels in the colour of a ray, in a picture of the stage. */
+    const drawn = async (name) => { const shot = await page.locator("#stage").screenshot({ path: `tmp/${name}-${kind}.png` }); return page.evaluate(async (text) => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(text), (q) => q.charCodeAt(0))])), c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); const { data } = c.getImageData(0, 0, i.width, i.height); let n = 0; for (let k = 0; k < data.length; k += 4) if (Math.abs(data[k] - 194) + Math.abs(data[k + 1] - 37) + Math.abs(data[k + 2] - 92) < 30) n++; return n; }, shot.toString("base64")); };
+    assert.ok(await drawn("collision-ray") > 100);
+    await tap(page.locator("#shapes")); await page.waitForTimeout(150);
+    assert.ok(await drawn("collision-ray-off") < 20);
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

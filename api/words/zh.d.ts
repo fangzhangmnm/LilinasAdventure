@@ -241,6 +241,8 @@ export declare const zh: {
     categoryKept: (name: string, user: string) => string;
     categoryUserShape: (sprite: string, costume: string) => string;
     categoryUserBlock: (sprite: string) => string;
+    categoriesBody: string;
+    categoriesAt: string;
     lastCategory: string;
     useForAll: string;
     useForAllTitle: string;
@@ -808,6 +810,8 @@ export declare const zh: {
         sound_playpitch: string;
         sound_rumble: string;
         motion_distance: string;
+        sensing_ray: string;
+        sensing_rayread: string;
         looks_costume: string;
         looks_nextcostume: string;
         looks_changesize: string;
@@ -949,6 +953,8 @@ export declare const zh: {
         normalR: string;
         space: string;
         any: string;
+        anyone: string;
+        distance: string;
         myself: string;
         myScene: string;
         mouse: string;
