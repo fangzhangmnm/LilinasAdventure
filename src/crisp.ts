@@ -2,13 +2,15 @@
 // block of n × n, with n the least whole number that is enough, and that is shrunk smoothly to the size wanted. Only where two
 // blocks meet is a pixel of the screen mixed, and at a whole number of times none is.
 // created 2026-12-28 by Claude Code
+import type { Picture } from "./looks.ts";
+
 /** From here on a block is so big that one pixel more or less does not show, or the picture is so big that it costs too much. */
 const MOST_TIMES = 8, MOST_PIXELS = 4e6;
-const made = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
+const made = new WeakMap<Picture, Map<number, HTMLCanvasElement>>();
 
 /** What to draw smoothly for `pic` at `times` its size, in pixels of the screen; null: draw the picture itself, unsmoothed. */
-export function enlarged(pic: HTMLImageElement, times: number): HTMLImageElement | HTMLCanvasElement | null {
-  const w = pic.naturalWidth, h = pic.naturalHeight, n = Math.ceil(times - 0.01);
+export function enlarged(pic: Picture, times: number): Picture | null {
+  const [w, h] = "naturalWidth" in pic ? [pic.naturalWidth, pic.naturalHeight] : [pic.width, pic.height], n = Math.ceil(times - 0.01);
   if (n <= 1) return pic;
   if (!w || !h || n > MOST_TIMES || w * h * n * n > MOST_PIXELS) return null;
   let all = made.get(pic);

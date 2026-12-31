@@ -13,13 +13,15 @@ export const wayOf = (key: string): string | undefined => key.split(":")[1];
 
 const GROUPS: readonly (readonly string[])[] = [
   ...ABREAST,
-  ["looks_say", "looks_sayfor", "looks_sayuntilclick"],
+  ["looks_say", "looks_sayfor", "looks_sayuntilclick", "looks_think", "looks_thinkfor", "looks_thinkuntilclick"],
+  ["looks_speechway", "looks_portrait", "looks_speechcolour", "looks_newpage"],
   ["motion_turnright", "motion_turnleft"], ["motion_gototarget", "motion_goto"], ["motion_point", "motion_pointtowards", "motion_pointxy"],
   ["motion_changex", "motion_changey", "motion_setx", "motion_sety"], ["looks_changesize", "looks_setsize"], ["motion_x", "motion_y", "motion_direction", "looks_size"],
   ["looks_show", "looks_hide"], ["looks_costume", "looks_nextcostume", "looks_costumeby"],
+  ["looks_changelook", "looks_setlook"],
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_x", "camera_y"],
   ["event_key", "event_pad"], ["event_click", "event_clickbutton"], ["sensing_key", "sensing_mousedown", "sensing_pad"], ["sensing_mousex", "sensing_mousey", "sensing_axis"],
-  ["sound_play", "sound_playuntildone"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
+  ["sound_play", "sound_playuntildone", "sound_playloop", "sound_playpitch"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
   ["control_if", "control_switch"], ["control_forever", "control_repeat", "control_while", "control_dountil"],
   ["data_setcell", "data_changecell"], ["data_showcell", "data_hidecell"],
   ["op_mod", "op_quotient"], ["op_and", "op_or", "op_gate:xor", "op_gate:nand", "op_gate:nor", "op_gate:xnor"],

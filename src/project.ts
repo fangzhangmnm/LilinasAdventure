@@ -35,7 +35,19 @@
 //     the first letter of it, from 1, or 0; op_replace puts C in all those places. op_recase: field HOW, "upper", "lower" or "strip", which takes the spaces off both ends.
 //   op_randomint: a whole number from A to B, both included; both have to be whole. op_randomreal: anything from A to B.
 //   op_approx: inputs A and B; which are close enough is in numeric.ts.
-//   looks_sayuntilclick: until the next press on the stage, anywhere. looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
+//   looks_sayuntilclick: until a press on what is said; in the box or on the page, until a press anywhere on the stage. looks_think, looks_thinkfor, looks_thinkuntilclick: the inputs
+//     of looks_say, looks_sayfor and looks_sayuntilclick; it is shown as a thought.
+//   looks_speechway: field WAY, where this one says and thinks things from now on: "bubble", "box" at the bottom of the screen, or "page", which covers the screen and where lines
+//     stay until looks_newpage. looks_portrait: field COSTUME, the id of a costume, shown next to what is said, or "_none_". looks_speechcolour: fields WHAT, "ink" or "paper", and
+//     COLOUR, "#rrggbb". All of it is as at first again when everything stops: a bubble, no portrait, dark on white.
+//   looks_changelook, looks_setlook: field LOOK, "ghost" (0 to 100, how see-through), "brightness", "saturation" (-100 to 100), "stretch" (-100 to 100: 2^(it / 100) times as high and
+//     as many times less wide, its lower edge stays) or "hue" (degrees), and input VALUE; what they do to
+//     the colours is in looks.ts. looks_clearlooks: all five 0. looks_emphasize: field HOW, "flash", "shake", "pop" or "hop", and input SECS; the script does not wait for it.
+//     In the scripts of a scene it is one of the whole picture. Nothing of this changes where one is or what it touches.
+//   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other.
+//   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
+//     each pitch is heard by itself. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
+//   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
 //     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
 //   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
 //   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
@@ -105,7 +117,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.43.0";
+export const FORMAT_VERSION = "1.44.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

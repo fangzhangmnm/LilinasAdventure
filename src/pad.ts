@@ -15,3 +15,10 @@ export function readPads(): PadState {
   }
   return { held, sticks };
 }
+/** All that can. Not every browser has this, nor every gamepad. */
+export function rumblePads(strength: number, seconds: number): void {
+  for (const pad of navigator.getGamepads?.() ?? []) {
+    if (!pad?.connected) continue;
+    pad.vibrationActuator?.playEffect?.("dual-rumble", { duration: seconds * 1000, strongMagnitude: strength, weakMagnitude: strength }).catch(() => undefined);
+  }
+}

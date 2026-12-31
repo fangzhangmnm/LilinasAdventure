@@ -4,9 +4,11 @@
 import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
 import { type CostumeMask, type Point, type Size, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
+import { type Picture, coloured, emphasisAt, tallOf, whitened } from "./looks.ts";
 import type { Variable } from "./project.ts";
+import { type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage } from "./speech.ts";
 import { T } from "./strings.ts";
-import { type Vm, type VmSprite } from "./vm.ts";
+import type { Vm, VmSprite, Way } from "./vm.ts";
 import { textOf } from "./values.ts";
 
 export interface StageHooks {
@@ -14,6 +16,8 @@ export interface StageHooks {
   image: (costumeId: string) => HTMLImageElement;
   /** What to call a variable in its readout. */
   label: (v: Variable) => string;
+  /** What to call whoever says something; nothing: it is told, by a scene. */
+  nameOf: (spriteId: string) => string;
   /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
   readouts: (of: "variables" | "messages") => boolean;
 }
@@ -76,7 +80,6 @@ export interface Stage {
 /** What is looked at: the middle, and how big it is next to the stage of the game. */
 interface Eye extends Point { zoom: number }
 
-const FONT = "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
 const TAP_SLOP = 5;
 /** Screens across, one step at a time: enough to find what is off the stage, and never bigger than in the game. */
 export const MOST_SCREENS = 4;
@@ -136,16 +139,27 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
       g.setTransform(k, 0, 0, k, scale * (size().width / 2) - k * eye.x, scale * (size().height / 2) + k * eye.y);
     };
     const lookAt = (s: VmSprite): void => look(from ?? through(vm.cameraOf(s)));
+    /** What is said stays where it is while the whole picture is emphasized. */
+    const lookShaken = (s: VmSprite): void => {
+      lookAt(s);
+      const scene = s.parent, e = scene && vm.emphasisOf(scene);
+      if (!e) return;
+      const { dx, dy, size: k } = emphasisAt(e.how, e.t), c = vm.cameraOf(s);
+      g.translate(c.x + dx, -c.y - dy); g.scale(k, k); g.translate(-c.x, c.y);
+    };
     if (from) eye = from;
     g.setTransform(scale, 0, 0, scale, 0, 0);
     g.fillStyle = "#e6f3fb";
     g.fillRect(0, 0, size().width, size().height);
     if (marks) drawGrid();
-    const here = vm.sprites.filter((s) => s.visible && s.kind !== "app" && present(s)); // the app is nowhere
-    for (const s of here) { lookAt(s); drawSprite(vm, s); }
+    const there = vm.sprites.filter((s) => s.kind !== "app" && present(s)), here = there.filter((s) => s.visible); // the app is nowhere
+    for (const s of here) { lookShaken(s); drawSprite(vm, s); }
+    for (const s of there) if (s.kind === "scene") {
+      const e = vm.emphasisOf(s), white = e ? emphasisAt(e.how, e.t).white : 0;
+      if (white) { lookAt(s); const v = view(vm.cameraOf(s), size()); g.fillStyle = `rgba(255, 255, 255, ${white})`; g.fillRect(v.left, -v.top, v.right - v.left, v.top - v.bottom); }
+    }
     if (marks?.shapeColour) for (const s of here) { lookAt(s); drawShapes(vm, s, marks.shapeColour); }
-    bubbles.length = 0;
-    for (const s of here) if (s.bubble !== null) { lookAt(s); drawBubble(vm, s, s.bubble); }
+    drawSpeech(vm, here, there, lookAt);
     if (marks && from) { look(from); drawFrames(vm, marks.sprite); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
@@ -233,44 +247,50 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
   function drawSprite(vm: Vm, s: VmSprite): void {
     const m = vm.mask(s), k = pixelSize(s, m);
     g.save();
-    const image = hooks.image(s.costumeId), smooth = enlarged(image, k * scale * eye.zoom);
-    g.imageSmoothingEnabled = smooth !== null;
+    const costume = hooks.image(s.costumeId), e = s.kind === "scene" ? null : vm.emphasisOf(s), { dx, dy, size: more, white } = emphasisAt(e?.how ?? "flash", e?.t ?? 1);
+    g.translate(dx, -dy);
     enter(s);
-    g.drawImage(smooth ?? image, (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
+    g.scale(more, more);
+    if (s.look.stretch) { const tall = tallOf(s.look), foot = (m.h / 2) * k; g.translate(0, foot); g.scale(1 / tall, tall); g.translate(0, -foot); } // it stays on its feet
+    const put = (image: Picture, alpha: number): void => {
+      const smooth = enlarged(image, k * scale * eye.zoom);
+      g.imageSmoothingEnabled = smooth !== null;
+      g.globalAlpha = alpha;
+      g.drawImage(smooth ?? image, (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
+    };
+    const seen = 1 - s.look.ghost / 100;
+    if (seen) put(coloured(costume, s.look), seen);
+    if (seen && white) put(whitened(costume), seen * white);
     g.restore();
   }
 
-  function wrap(text: string, width: number): string[] {
-    const lines: string[] = [];
-    for (const para of text.split("\n")) {
-      let line = "";
-      for (const ch of para) {
-        if (line && g.measureText(line + ch).width > width) { lines.push(line); line = ch; } else line += ch;
-      }
-      lines.push(line);
+  /** The costume as it is in the file, as big as goes into the square, in the middle of it. */
+  const portrait: Portrait = (costumeId, x, y, side) => {
+    const pic = hooks.image(costumeId), k = side / Math.max(pic.naturalWidth, pic.naturalHeight), w = pic.naturalWidth * k, h = pic.naturalHeight * k;
+    const smooth = enlarged(pic, k * Math.abs(g.getTransform().a));
+    g.save();
+    g.imageSmoothingEnabled = smooth !== null;
+    g.drawImage(smooth ?? pic, x + (side - w) / 2, y + (side - h) / 2, w, h);
+    g.restore();
+  };
+  const saidBy = (vm: Vm, s: VmSprite): Said => ({ text: s.bubble!, thought: s.thinks, speech: s.speech, name: hooks.nameOf(s.id), waits: vm.waitsForPress(s) });
+  /** What a press can answer, the one in front at the end. `box`: where it is, in units of the world, y down; null: a press anywhere will do. */
+  const answers: { sprite: VmSprite; eye: Eye; box: Box | null }[] = [];
+  /** What is said by these, `present` or not to be seen, and on the pages of their scenes. */
+  function drawSpeech(vm: Vm, seen: readonly VmSprite[], present: readonly VmSprite[], lookAt: (s: VmSprite) => void): void {
+    answers.length = 0;
+    for (const s of seen) if (s.bubble !== null && s.speech.way === "bubble") {
+      lookAt(s);
+      const b = vm.boundsOf(s), w = size().width / eye.zoom, h = size().height / eye.zoom;
+      answers.push({ sprite: s, eye, box: drawBubble(g, saidBy(vm, s), { left: b.left, right: b.right, top: -b.top }, { x: eye.x - w / 2, y: -eye.y - h / 2, w, h }, portrait) });
     }
-    return lines.length > 6 ? [...lines.slice(0, 5), "…"] : lines;
-  }
-  /** Where the bubbles were drawn last, the one in front at the end. In units of the world, y down. */
-  const bubbles: { sprite: VmSprite; eye: Eye; x: number; y: number; w: number; h: number }[] = [];
-  function drawBubble(vm: Vm, s: VmSprite, text: string): void {
-    g.font = `15px ${FONT}`;
-    const lines = wrap(text, 150), lh = 20, pad = 10;
-    const w = Math.max(28, ...lines.map((l) => g.measureText(l).width)) + pad * 2, h = lines.length * lh + pad * 2 - 6;
-    const b = vm.boundsOf(s), W = size().width / eye.zoom, H = size().height / eye.zoom, x0 = eye.x - W / 2, y0 = -eye.y - H / 2; // it stays inside what is looked at
-    const right = b.right - x0 + 6 + w <= W - 4;
-    const anchor = right ? b.right - 6 : b.left + 6;
-    const x = x0 + Math.min(W - w - 4, Math.max(4, (right ? anchor : anchor - w) - x0));
-    const y = y0 + Math.min(H - h - 14, Math.max(4, -b.top - h - 4 - y0));
-    const tip = Math.min(x + w - 18, Math.max(x + 18, right ? x + 18 : x + w - 18));
-    bubbles.push({ sprite: s, eye, x, y, w, h });
-    g.beginPath();
-    g.roundRect(x, y, w, h, 12);
-    g.moveTo(tip - 7, y + h); g.lineTo(right ? tip - 9 : tip + 9, y + h + 10); g.lineTo(tip + 7, y + h);
-    g.strokeStyle = "#b9c3cf"; g.lineWidth = 2; g.stroke();
-    g.fillStyle = "#fff"; g.fill();
-    g.fillStyle = "#2b2f3a"; g.textBaseline = "middle"; g.textAlign = "left";
-    lines.forEach((l, i) => g.fillText(l, x + pad, y + pad - 3 + lh * (i + 0.5)));
+    /** The corner of the screen of the scene this one is in becomes 0, 0. */
+    const enterScreen = (s: VmSprite): void => { lookAt(s); const c = vm.cameraOf(s); g.translate(c.x - size().width / 2, -c.y - size().height / 2); };
+    const latest = (way: Way): VmSprite | undefined => present.filter((s) => s.bubble !== null && s.speech.way === way).reduce<VmSprite | undefined>((a, s) => (a && a.spoke > s.spoke ? a : s), undefined);
+    const reader = latest("page"), speaker = latest("box");
+    for (const s of present) if (s.kind === "scene" && vm.pageOf(s).length) { enterScreen(s); drawPage(g, vm.pageOf(s), hooks.nameOf, !!reader && vm.waitsForPress(reader), size(), portrait); }
+    if (speaker) { enterScreen(speaker); drawBox(g, saidBy(vm, speaker), size(), portrait); }
+    for (const s of [reader, speaker]) if (s && vm.waitsForPress(s)) answers.push({ sprite: s, eye, box: null });
   }
   function drawReadout(name: string, value: string, y: number, right: boolean, colour: string): number {
     g.font = `13px ${FONT}`;
@@ -341,7 +361,7 @@ export function createStage(canvas: HTMLCanvasElement, game: StageHooks, editing
       playing = e.pointerId;
       tellGame(e);
       vm.mouseDown();
-      const p = local(e), over = [...bubbles].reverse().find((q) => { const x = q.eye.x + p.x / q.eye.zoom - q.x, y = -q.eye.y - p.y / q.eye.zoom - q.y; return x >= 0 && x <= q.w && y >= 0 && y <= q.h; });
+      const p = local(e), over = [...answers].reverse().find(({ eye: e, box: q }) => { if (!q) return true; const x = e.x + p.x / e.zoom - q.x, y = -e.y - p.y / e.zoom - q.y; return x >= 0 && x <= q.w && y >= 0 && y <= q.h; });
       if (over && vm.clickBubble(over.sprite)) return;
       const s = vm.spriteUnderPointer();
       if (s) vm.clickSprite(s);

@@ -44,7 +44,7 @@ export function wakeOnPress(): void {
   // which of these counts as a press differs between browsers; where the browser can say, it is asked
   const press = (): void => { if (navigator.userActivation?.isActive ?? true) wake(); };
   for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(e, press, { capture: true, passive: true });
-  document.addEventListener("visibilitychange", () => { if (ctx && document.visibilityState === "visible") wake(); });
+  document.addEventListener("visibilitychange", () => { if (ctx && document.visibilityState === "visible") wake(); else void ctx?.suspend(); }); // the game stands still in a page that is not seen, and so does its music
 }
 
 /** Throws when this device cannot read it. */
@@ -56,12 +56,13 @@ export async function decode(s: Pick<Sound, "data">): Promise<AudioBuffer> {
   return buffer;
 }
 
-export function play(buffer: AudioBuffer, tone: Tone): Voice {
+export function play(buffer: AudioBuffer, tone: Tone, loop = false): Voice {
   const c = context(), source = c.createBufferSource(), gain = c.createGain(), side = c.createStereoPanner();
   let done = false, aside: boolean | null = null;
   side.channelCount = 1; // as in Scratch, a sound moved to a side becomes mono first; in the middle it stays as it was made
   side.connect(output());
   source.buffer = buffer;
+  source.loop = loop;
   source.connect(gain);
   source.addEventListener("ended", () => { done = true; gain.disconnect(); side.disconnect(); });
   const set = (t: Tone): void => {

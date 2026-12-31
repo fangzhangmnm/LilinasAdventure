@@ -6,3 +6,5 @@ export interface PadState {
     sticks: Record<string, number>;
 }
 export declare function readPads(): PadState;
+/** All that can. Not every browser has this, nor every gamepad. */
+export declare function rumblePads(strength: number, seconds: number): void;

@@ -4,6 +4,8 @@
 export type Kind = "value" | "piece" | "dummy" | "press" | "sign" | "absent";
 export interface Look { face: string; faceOpacity: number; edge: string; edgeOpacity: number; dash: string; rim: string | null }
 
+/** How thick the frame of a light block is, and how much of its ink is in it. */
+export const FRAME = { wide: 2.5, share: 0.45 };
 /** How far the rim shows under a piece, how high a button is drawn; it can be hit over the whole height of a line. */
 export const RIM_HIGH = 2.5, PRESS_HIGH = 24;
 
@@ -24,7 +26,7 @@ const ICONS = {
   number: { wide: 13, d: "M 5 3 L 3.4 15 M 10 3 L 8.4 15 M 1.4 6.8 H 12 M 0.8 11.4 H 11.4" },
   text: { wide: 16, d: "M 8 1.8 V 4.6 M 1.4 5.4 H 14.6 M 11.6 5.6 Q 9.4 12.4 1.8 15.8 M 4.4 5.6 Q 6.6 12.4 14.2 15.8" },
   boolean: { wide: 13, d: "M 1.2 9.8 L 5 13.8 L 11.8 4.6" },
-  flat: { wide: 18, d: "M 14.35 4.46 L 17.32 6.04 L 15.86 1.62 Z M 13.63 5.83 L 16.69 7.46 L 11.45 9.92 Z M 12.26 5.1 L 9.19 3.47 L 10.09 9.19 Z M 12.99 3.73 L 10.03 2.16 L 14.5 .9 Z M 10.58 9.42 Q 11.68 14.28 7.17 13.82 Q 1.93 13.28 .28 17.3 L .92 17.56 Q 2.37 14.01 7.1 14.5 Q 12.57 15.07 11.26 9.27 Z", solid: true, line: 0.6 },
+  flat: { wide: 18, d: "M 12.97 5.73 L 17.47 8.11 L 15.26 1.42 Z M 12.16 7.27 L 16.76 9.72 L 8.89 13.41 Z M 10.61 6.45 L 6 4 L 7.35 12.59 Z M 11.43 4.91 L 6.94 2.52 L 13.72 .6 Z M 7.74 12.93 Q 8.16 15.99 5.38 15.5 Q 1.8 14.87 .51 17.36 L 1.2 17.72 Q 2.23 15.74 5.25 16.27 Q 9.07 16.94 8.51 12.83 Z", solid: true, line: 0.6 },
 } as const satisfies Record<string, Icon>;
 export type IconName = keyof typeof ICONS;
 /** Between a picture and the words after it. */
@@ -32,9 +34,9 @@ export const AFTER_ICON = 4;
 /** How much further the words begin with this in front of them. */
 export const roomOf = (icon: IconName | undefined): number => (icon ? ICONS[icon].wide + AFTER_ICON : 0);
 /** The path that draws it, from its upper left corner. */
-export function iconPath(icon: IconName): Readonly<Record<string, string>> {
+export function iconPath(icon: IconName, ink = "#fff"): Readonly<Record<string, string>> {
   const { d, solid, line = 1.9 }: Icon = ICONS[icon];
-  return { d, fill: solid ? "#fff" : "none", stroke: line ? "#fff" : "none", "stroke-width": String(line), "stroke-linecap": "round", "stroke-linejoin": "round" };
+  return { d, fill: solid ? ink : "none", stroke: line ? ink : "none", "stroke-width": String(line), "stroke-linecap": "round", "stroke-linejoin": "round" };
 }
 /** Three dots one above the other, about their middle: taken hold of there, a thing changes its place and does not come off. What comes off stands out instead. */
 export const GRIP = [-5.5, 0, 5.5].map((y) => `M -1.5 ${y} a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0 z`).join(" ");
@@ -46,14 +48,15 @@ export function mix(colour: string, into: string, share: number): string {
   const part = (c: string, i: number): number => parseInt(c.slice(i, i + 2), 16);
   return `#${[1, 3, 5].map((i) => Math.round(part(colour, i) * (1 - share) + part(into, i) * share).toString(16).padStart(2, "0")).join("")}`;
 }
-export function lookOf(kind: Kind, colour: string): Look {
+/** `ink`: what words on this block are written in. */
+export function lookOf(kind: Kind, colour: string, ink = "#ffffff"): Look {
   const dark = mix(colour, "#000000", 0.32), look = { faceOpacity: 1, edgeOpacity: 1, dash: "", rim: null };
   switch (kind) {
     case "value": return { ...look, face: "#ffffff", edge: dark };
     case "piece": return { ...look, face: mix(colour, "#ffffff", 0.16), edge: dark, rim: dark };
     case "dummy": return { ...look, face: mix(colour, "#000000", 0.18), edge: dark, rim: dark };
-    case "press": return { ...look, face: "#ffffff", faceOpacity: 0, edge: "#ffffff", edgeOpacity: 0.75 };
-    case "sign": return { ...look, face: "#ffffff", faceOpacity: 0, edge: "#ffffff", edgeOpacity: 0 };
-    case "absent": return { ...look, face: "#ffffff", faceOpacity: 0.14, edge: "#ffffff", edgeOpacity: 0.7, dash: "5 4" };
+    case "press": return { ...look, face: ink, faceOpacity: 0, edge: ink, edgeOpacity: 0.75 };
+    case "sign": return { ...look, face: ink, faceOpacity: 0, edge: ink, edgeOpacity: 0 };
+    case "absent": return { ...look, face: ink, faceOpacity: 0.14, edge: ink, edgeOpacity: 0.7, dash: "5 4" };
   }
 }

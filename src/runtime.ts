@@ -4,7 +4,7 @@
 // created 2026-12-30 by Claude Code, out of app.ts
 import { decode, play, wakeOnPress } from "./audio.ts";
 import type { CostumeMask } from "./geometry.ts";
-import { readPads } from "./pad.ts";
+import { readPads, rumblePads } from "./pad.ts";
 import { load as loadPicture } from "./pictures.ts";
 import { type Project, type Sound, nameOf } from "./project.ts";
 import { type Editing, type Stage, type StageHooks, createStage } from "./stage.ts";
@@ -52,7 +52,7 @@ export async function load(project: Project): Promise<Game> {
   const images = new Map<string, HTMLImageElement>(), masks = new Map<string, CostumeMask>();
   for (const c of project.costumes) { const { image, mask } = await loadPicture(c); images.set(c.id, image); masks.set(c.id, mask); }
   const sounds = new Map(await Promise.all(project.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
-  const vm = new Vm(project, masks, Math.random, { play: (id, tone) => { const b = sounds.get(id); return b ? play(b, tone) : null; } });
+  const vm = new Vm(project, masks, Math.random, { play: (id, tone, loop) => { const b = sounds.get(id); return b ? play(b, tone, loop) : null; }, rumble: rumblePads });
   return { project, vm, images, masks, sounds };
 }
 
@@ -73,12 +73,13 @@ const PATIENCE = 1000;
 
 export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, after, slow, readouts = () => true, editing }: RuntimeHooks = {}): Runtime {
   let game!: Game;
-  let last = 0, owed = 0, wanted = true, glowing = false;
+  let last = 0, owed = 0, wanted = true, glowing = false, moved = false;
   let patience = PATIENCE, stuck = false;
   const stage = createStage(canvas, {
     vm: () => game.vm,
     image: (id) => game.images.get(id)!,
     label: (v) => (v.spriteId === null ? v.name : T.variableLabel(nameOf(game.project.sprites.find((s) => s.id === v.spriteId)!), v.name)),
+    nameOf: (id) => { const s = game.project.sprites.find((q) => q.id === id); return s?.kind === "sprite" ? nameOf(s) : ""; },
     readouts,
   }, editing);
   wakeOnPress();
@@ -94,7 +95,8 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     while (owed >= step - 2) { stepped = true; ran = vm.tick() || ran; owed -= step; if (performance.now() - began > patience) owed = 0; }
     const lit = vm.messagesShown && vm.sentMessages().some((m) => m.lit), wentOut = glowing && !lit; // nothing may be running any more by then
     glowing = lit;
-    const drawn = ran || wanted || wentOut;
+    const { moving } = vm, drawn = ran || wanted || wentOut || moving || moved; // moved: once more when it is over
+    moved = moving;
     wanted = false;
     if (drawn) stage.draw();
     after?.({ ran, stepped, drawn });

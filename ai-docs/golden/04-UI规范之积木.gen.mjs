@@ -5,7 +5,7 @@ import { ORIGINS } from '../../src/origins.ts';
 import { STANDS } from '../../src/shelves.ts';
 import { ANIMALS, SPOTS } from '../../src/dummy-looks.ts';
 import { zh } from '../../src/words/zh.ts';
-import { GRIP, PRESS_HIGH, RIM_HIGH, RING, TICK, iconPath, lookOf, roomOf, teeth } from '../../src/control-looks.ts';
+import { FRAME, GRIP, PRESS_HIGH, RIM_HIGH, RING, TICK, iconPath, lookOf, mix, roomOf, teeth } from '../../src/control-looks.ts';
 const W=1760,H=1130,TALL=2856,C=STANDS.control,V=STANDS.state,I=STANDS.sensing,L=STANDS.looks,R=STANDS.custom;
 const dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -168,13 +168,13 @@ o+=t(850,y+111,'动物全白，颜色留给来历。名字由做那块积木的�
 y+=198;
 o+=`<path d="M48 ${y-40}H${W-48}" stroke="#d3cfc2"/>`+t(SX,y,'颜色：来历',{size:24,weight:700})+tag(SX+136,y-2,'做了',NOW);
 o+=t(SX,y+44,'自家的：一个颜色一个类，积木栏里就叫这个名字',{size:18,weight:700});
-[['动作','motion',''],['控制','control',''],['对话','talk','原来和外观同色'],['变量','state',''],['外观','looks',''],['运算','logic','不用 Scratch 的绿'],['镜头','camera','原来和外观同色'],['文字','words','原来和运算同色'],['声音','sound',''],['自制积木','custom',''],['调试','debug','看数值怎么变'],['侦测','sensing','碰撞、输入'],['生命周期','lifecycle','原来和控制同色'],['全局',null,'只有变量，不是一类'],['事件','message','积木栏里叫协程和消息']].forEach(([n,k,note],i)=>{
- const c=SC[n]??ALL,x=SX+(i%2)*400,m=y+82+Math.floor(i/2)*45;if(k&&n!=='事件'&&zh.stands[k]!==n)throw new Error(n+'：和积木栏的名字不一样');o+=rect(x,m-18,112,36,6,c,dark(c,.78))+t(x+56,m+5.5,n,{size:16,fill:'#fff',weight:700,anchor:'middle'})+t(x+128,m+6,note,{size:16,fill:grey})});
-o+=t(SX,y+440,'自家的有三家：二维舞台、基本语言、面向对象与协程（基本语言的扩展包）。',{size:16,fill:grey})+t(SX,y+466,'积木栏的字：供应商 18，类 15，类里的小标题 13。上一层总比下一层大。',{size:16,fill:grey});
+[['动作','motion',''],['控制','control',''],['对话','talk','原来和外观同色'],['变量','state',''],['外观','looks',''],['运算','logic','不用 Scratch 的绿'],['镜头','camera','原来和外观同色'],['文字','words','原来和运算同色'],['声音','sound',''],['自制积木','custom',''],['调试','debug','银白，像掌机的外壳'],['侦测','sensing','碰撞、输入'],['生命周期','lifecycle','原来和控制同色'],['全局',null,'只有变量，不是一类'],['事件','message','积木栏里叫协程和消息']].forEach(([n,k,note],i)=>{
+ const c=SC[n]??ALL,light=ORIGINS[Object.keys(Q).find(k=>Q[k]===c)].ink,x=SX+(i%2)*400,m=y+82+Math.floor(i/2)*45;if(k&&n!=='事件'&&zh.stands[k]!==n)throw new Error(n+'：和积木栏的名字不一样');o+=(light?rect(x,m-18,112,36,6,c,mix(c,light,FRAME.share),`stroke-width="${FRAME.wide}"`):rect(x,m-18,112,36,6,c,dark(c,.78)))+t(x+56,m+5.5,n,{size:16,fill:light??'#fff',weight:700,anchor:'middle'})+t(x+128,m+6,note,{size:16,fill:grey})});
+o+=t(SX,y+440,'自家的有三家：二维舞台、基本语言、面向对象与协程（基本语言的扩展包）。',{size:16,fill:grey})+t(SX,y+466,'积木栏的字：供应商 18，类 15，类里的小标题 13。上一层总比下一层大。',{size:16,fill:grey})+t(SX,y+492,'浅色的块：字、钮、小图用深色，边画成一道粗框，不然和纸分不开。白圈仍然只留给外来的。',{size:16,fill:grey});
 const cube=(x,m)=>`<path d="M${x+9} ${m-9}l8 4.5v9l-8 4.5l-8 -4.5v-9ZM${x+1} ${m-4.5}l8 4.5l8 -4.5M${x+9} ${m}v9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>`,leaf=(x,m)=>`<path d="M${x+2} ${m+8}C${x} ${m-6} ${x+8} ${m-9} ${x+18} ${m-8}C${x+18} ${m+3} ${x+12} ${m+8} ${x+2} ${m+8}L${x+11} ${m-2}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>`;
 const KX=930,valueOf=(c,q)=>(x,m)=>{const w=width(q,16)+24,d=`M${x+8} ${m-16}h${w-16}q8 0 8 8v16q0 8 -8 8h${16-w}q-8 0 -8 -8v-16q0 -8 8 -8Z`;return [`<path d="${d}" fill="${c}" stroke="${dark(c,.72)}"/>`+ring(d,c)+t(x+12,m+5.5,q,{size:16,fill:'#fff',weight:700}),w]};
 o+=`<path d="M900 ${y-12}V${y+466}" stroke="#d3cfc2"/>`+t(KX,y+44,'外来的：里面描一圈白，颜色随那一家',{size:18,weight:700});
 [[valueOf(SCI,'算术平均'),variable('外来',SCI,'泡利 y'),'科学计算算外来的，七科一种颜色，不带图标'],[order(VEND,'点亮小灯',true,leaf),variable('外来',VEND,'温度',(x,y)=>[leaf(x,y+9),18]),'指令和变量可以带自家的图标，也可以不带'],[order('url(#rainbow)','撒星星',true),variable('外来','url(#rainbow)','魔力'),'有白圈就不怕撞色，彩虹也行。同一家套在一起，只描最外面一圈']].forEach(([a,b,why],i)=>{const m=y+84+i*54;const [g,w]=a(KX,m);o+=g+at(b,KX+w+10,m)+t(KX+262,m+6,why,{size:16})});
 {const m=y+262;o+=`<path d="M${KX} ${m-38}H1712" stroke="#dcd8cc"/>`+t(KX,m,'2D 和 3D 都是接上来的引擎：同色，各带图标',{size:18,weight:700})+tag(KX+400,m-1,'2D 的做了',NOW);const flat=(x,m)=>ours('flat')(x,m-9)[0];let x=KX;for(const p of [order(SC.动作,'移动 10 步',false,flat),order(SC.动作,'移动 10 步',false,cube),order(SC.控制,'等 1 秒')]){const [g,w]=p(x,m+38);o+=g;x+=w+12}o+=t(x+6,m+48,'语言自己的不带图标',{size:16});}
-o+=t(KX,y+362,'没定：输入和声音两个引擎共用，要不要图标。',{size:16,fill:'#8a5a14'});
+o+=t(KX,y+362,'声音和侦测也归二维舞台，同样带风筝。3D 引擎有自己的输入系统。',{size:16});
 writeFileSync(new URL('./04-UI规范之积木.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${TALL}" width="${W}" height="${TALL}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>UI规范之积木</title>\n${o}\n</svg>\n`);

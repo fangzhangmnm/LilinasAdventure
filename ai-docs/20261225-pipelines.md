@@ -12,7 +12,8 @@
   ├─ 手柄   → runtime.ts 的 frame() 每次先问 pad.ts ───→ vm.padIs（新按下的启动帽子）
   └─ 箱子里的格子 → sprite-sheet.ts（加角色、改名、造型、声音）─ pictures.ts（图片 → PNG 和碰撞用的格子）、audio.ts（音频文件 → 解码好的声音）→ app.ts → project 和 vm
 runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tick() → 有东西变了才 stage.draw() → app.ts afterFrame()：场景卡上的旗、箱子里的格子、亮起来的积木、录像、自动存
-声音：vm.ts 说「放哪个、多响、什么调、偏哪边」→ runtime.ts load() 接上的那一路找到解码好的那份 → audio.ts（Web Audio）
+手柄震动：vm.ts → runtime.ts load() 接上的那一路 → pad.ts rumblePads()
+声音：vm.ts 说「放哪个、多响、什么调、偏哪边、循不循环」→ runtime.ts load() 接上的那一路找到解码好的那份 → audio.ts（Web Audio）
 读：文字 → project.ts parseProject → runtime.ts load()（造型、声音解码，建 vm，有一张图读不出就抛，屏幕上什么都没动）→ app.ts present()
 存：app.ts snapshot() = project 的脚本、造型和声音 + vm 的位置、大小、音量、变量、摄像机 → project.ts writeProject → storage.ts
 ```
@@ -39,6 +40,8 @@ runtime.ts 的 frame()：每秒 30 或 60 拍（project.framesPerSecond）vm.tic
 | 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：放大的只有游戏视图，缩回来还是游戏视图 → `stageChanged()`。`body` 上的 `play`（放大）和 `editing`（编辑器视图）两个类由 `editor-state.ts` 生成，版面在 `styles.css` |
 | 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指拖 → `stage.ts moveEye()`：手下面的那一点跟着手走；舞台右下角「－」「＋」→ `setScreens()`：一次看 1、2、3、4 屏，中间不动。滚轮和两指捏都不缩放 → 换掉 `eyes` 里这一场的那一份（看哪里、多大；每一场各记各的），不碰作品的摄像机，不存。没有那一份 = 跟着这一场的摄像机；「跟上摄像机」就是把它删掉 |
 | 画舞台 | `frame()` 里有东西变了才画 → `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图里每个角色用自己那个场景的摄像机画（`vm.cameraOf()`），什么都不多画；编辑器视图整张用一双眼睛看一个场景，多画栅格、碰撞框、这一场的摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
+| 画特效和强调 | `stage.ts drawSprite()`：造型先过 `looks.ts coloured()`（亮度、色相、饱和度；算好的留着，一张造型最多留 24 份，第一次算碰造型的每个像素），再过 `crisp.ts` 放大，虚像是画的时候的透明度。强调 = `vm.emphasisOf()` 说做到几成 → `emphasisAt()` 给偏多少、多大、多白；场景自己的强调套在它里面每个角色外面。没有脚本在跑时靠 `vm.moving` 让 `frame()` 接着画 |
+| 说话 | `vm.ts speak()`：六块说和想都走这里，按角色的 `speech.way` 记成 `bubble`，或者加进这个场景的那一页 → `stage.ts drawSpeech()` → `speech.ts`：泡泡跟着角色，对话框和整页画在这个场景的屏幕上 → 点舞台先问 `answers`（等人点的对话框和整页，点哪都算）→ `vm.clickBubble()` |
 | 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和交给 `stage.ts` 的钩子）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
 | 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `frame()` 里有积木跑起来的第一拍，或者按了绿旗 → `roll()` → `record.ts` 开录：一张画布（短边 720，长边最多 1280，照作品的舞台比例，`filmSize()`），`frame()` 每一拍用 `stage.drawOn()` 在上面照舞台重画一遍 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候 `keepPicture()` 每秒把舞台按长边 480 另画 30 张（`gifSize()`），交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
 | 绿旗 | `vm.greenFlag()` = 从头开始：全停，所有场景下场，排在最前面的那一场算在场，再启动在戏里的每个「当我上场时」（`event_onstage`）和老作品里的「当场景开始时」（`event_flag`），导演的先。带一个场景的 id = `playOnly()`：这一场上场，别的在场的场景都下场，导演不动，和积木「现在演的换成 X」走同一条 |

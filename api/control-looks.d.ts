@@ -8,6 +8,11 @@ export interface Look {
     dash: string;
     rim: string | null;
 }
+/** How thick the frame of a light block is, and how much of its ink is in it. */
+export declare const FRAME: {
+    wide: number;
+    share: number;
+};
 /** How far the rim shows under a piece, how high a button is drawn; it can be hit over the whole height of a line. */
 export declare const RIM_HIGH = 2.5, PRESS_HIGH = 24;
 /** The edge of what comes from elsewhere, a stamp's: three holes, over a height `h`, on the right side going down or on the left going up. */
@@ -39,7 +44,7 @@ declare const ICONS: {
     };
     readonly flat: {
         readonly wide: 18;
-        readonly d: "M 14.35 4.46 L 17.32 6.04 L 15.86 1.62 Z M 13.63 5.83 L 16.69 7.46 L 11.45 9.92 Z M 12.26 5.1 L 9.19 3.47 L 10.09 9.19 Z M 12.99 3.73 L 10.03 2.16 L 14.5 .9 Z M 10.58 9.42 Q 11.68 14.28 7.17 13.82 Q 1.93 13.28 .28 17.3 L .92 17.56 Q 2.37 14.01 7.1 14.5 Q 12.57 15.07 11.26 9.27 Z";
+        readonly d: "M 12.97 5.73 L 17.47 8.11 L 15.26 1.42 Z M 12.16 7.27 L 16.76 9.72 L 8.89 13.41 Z M 10.61 6.45 L 6 4 L 7.35 12.59 Z M 11.43 4.91 L 6.94 2.52 L 13.72 .6 Z M 7.74 12.93 Q 8.16 15.99 5.38 15.5 Q 1.8 14.87 .51 17.36 L 1.2 17.72 Q 2.23 15.74 5.25 16.27 Q 9.07 16.94 8.51 12.83 Z";
         readonly solid: true;
         readonly line: 0.6;
     };
@@ -50,12 +55,13 @@ export declare const AFTER_ICON = 4;
 /** How much further the words begin with this in front of them. */
 export declare const roomOf: (icon: IconName | undefined) => number;
 /** The path that draws it, from its upper left corner. */
-export declare function iconPath(icon: IconName): Readonly<Record<string, string>>;
+export declare function iconPath(icon: IconName, ink?: string): Readonly<Record<string, string>>;
 /** Three dots one above the other, about their middle: taken hold of there, a thing changes its place and does not come off. What comes off stands out instead. */
 export declare const GRIP: string;
 /** What an empty socket for a question has in it, about its middle. */
 export declare const TICK = "m -6 0 l 4.2 4.6 l 7.8 -9.6";
 /** `share` of `into` in `colour`, both #rrggbb. */
 export declare function mix(colour: string, into: string, share: number): string;
-export declare function lookOf(kind: Kind, colour: string): Look;
+/** `ink`: what words on this block are written in. */
+export declare function lookOf(kind: Kind, colour: string, ink?: string): Look;
 export {};

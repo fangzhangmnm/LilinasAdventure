@@ -13,6 +13,10 @@ export declare class IconField extends Blockly.FieldLabel {
     initView(): void;
     protected updateSize_(): void;
 }
+/** A menu on a light block: it opens in the colour of its block, and is written in its ink. */
+export declare class InkMenu extends Blockly.FieldDropdown {
+    protected showEditor_(e?: MouseEvent): void;
+}
 export declare function registerIcons(): void;
 export declare class Control extends Blockly.Field<string> {
     EDITABLE: boolean;

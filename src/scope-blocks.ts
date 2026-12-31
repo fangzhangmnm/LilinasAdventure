@@ -4,7 +4,7 @@
 // Saved: see signal_scope in project.ts. created 2026-12-30 by Claude Code
 import * as Blockly from "blockly/core";
 import { boards, step } from "./board-blocks.ts";
-import { roundedBox, Control } from "./controls.ts";
+import { Control, InkMenu, roundedBox } from "./controls.ts";
 import { toast } from "./dialogs.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { SCOPE, SCOPE_MENUS, type ScopeShape } from "./project.ts";
@@ -52,7 +52,7 @@ function brief(v: number): string {
 
 // ---- what is on it -----------------------------------------------------------------------------------------
 
-/** The colour of a channel, and what is read off it. As wide whatever that is: nothing moves while it runs. */
+/** The colour of a channel, and what is read off it; while nothing is in it, what to do with the socket behind it. As wide whatever that is: nothing moves while it runs. */
 class Reading extends Blockly.Field<string> {
   override EDITABLE = false;
   override SERIALIZABLE = false;
@@ -65,6 +65,8 @@ class Reading extends Blockly.Field<string> {
     this.fieldGroup_!.classList.add("la-reading");
   }
   protected override updateSize_(): void { this.size_ = new Size(92, 32); this.textElement_?.setAttribute("x", "84"); this.textElement_?.setAttribute("y", "17"); }
+  /** Nothing is in it: only words, no face and no number. */
+  invite(words: string | null): void { this.fieldGroup_?.classList.toggle("la-free", words !== null); if (words !== null) this.say(words); }
   /** Not through setValue: that would lay out the block again, sixty times a second. */
   say(text: string): void { if (this.textContent_ && this.textContent_.nodeValue !== text) this.textContent_.nodeValue = text; }
   protected override render_(): void { const was = this.textContent_?.nodeValue; super.render_(); if (this.textContent_ && was) this.textContent_.nodeValue = was; }
@@ -168,7 +170,10 @@ class Screen extends Blockly.Field<string> {
   }
   private sayReadings(b: Scope, values: Map<string, number[]>, _: Stretch, read: Map<string, number> | null, rate: number): void {
     const which = String(b.getFieldValue("READ")) as keyof Readings;
+    const used = usedOf(b);
     for (const f of b.getFields()) if (f instanceof Reading) {
+      const free = !used.includes(f.channel); f.invite(free ? (used.length ? T.scope.another : T.scope.first) : null);
+      if (free) continue;
       if (!values.has(f.channel)) { f.say(""); continue; }
       const v = read ? read.get(f.channel) ?? NaN : readingsOf(values.get(f.channel) ?? [], rate)[which];
       f.say(brief(v) + (!read && which === "hz" && Number.isFinite(v) ? " Hz" : ""));
@@ -189,7 +194,7 @@ function sample(): Trace {
 // ---- how it is laid out ------------------------------------------------------------------------------------
 
 const HEAD = "HEAD", GLASS = "GLASS", ROW = "ROW_", LOOK = "LOOK", UPRIGHT = "UPRIGHT", SET_OFF = "SET_OFF", SCREEN = "SCREEN", TOOLS = "TOOLS", FULL = "FULL", HOLD = "HOLD", WHOSE = "WHOSE";
-const menu = (name: keyof typeof SCOPE_MENUS): Blockly.FieldDropdown => new Blockly.FieldDropdown(SCOPE_MENUS[name].map((k): [string, string] => [(T.scope.menus[name] as Record<string, string>)[k]!, k]));
+const menu = (name: keyof typeof SCOPE_MENUS): Blockly.FieldDropdown => new InkMenu(SCOPE_MENUS[name].map((k): [string, string] => [(T.scope.menus[name] as Record<string, string>)[k]!, k]));
 const label = (text: string): Blockly.FieldLabel => new Blockly.FieldLabel(text);
 const between = (low: number, high: number) => (v: number): number => Math.min(high, Math.max(low, v));
 

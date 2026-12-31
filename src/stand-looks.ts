@@ -1,11 +1,13 @@
 // The picture of each stand of the palette, on its button (palette.ts). Drawn as the animals of dummy-looks.ts are: plump, all white, and what is inside it is cut out, so that
 // the colour of the stand shows through. Things and no animals: an animal is a dummy. No Blockly in here. created 2026-12-30 by Claude Code
 import { iconPath } from "./control-looks.ts";
+import { ORIGINS, inkOf } from "./origins.ts";
 import type { Stand } from "./shelves.ts";
 
 /** `c` is what shows through. The middle is 0, 0, and it reaches about 10 each way. */
 type Draw = (c: string) => string;
 const cut = (c: string, width = 1.6): string => `stroke="${c}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+const INK = inkOf(ORIGINS.debug);
 const fat = (width: number): string => cut("#fff", width);
 
 const PICTURES: Record<Stand, Draw> = {
@@ -32,7 +34,7 @@ const PICTURES: Record<Stand, Draw> = {
   // a piece of a puzzle
   custom: () => `<path d="M-8 -4.4h4.4a3 3 0 1 1 5.2 0H6V.2a3 3 0 1 1 0 5.2V9H-8V5.2a2.6 2.6 0 1 0 0 -4.8Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>`,
   // a magnifying glass, and something that beats under it
-  debug: (c) => `<path d="M4.4 4.4L8.8 8.8" ${fat(4.2)}/><circle cx="-1.8" cy="-1.8" r="7.6" fill="#fff"/><path d="M-7 -1.4H-4.6L-2.8 -5L-.6 2L1 -1.4H3.4" ${cut(c, 1.7)}/>`,
+  debug: () => `<path d="M4.4 4.4L8.8 8.8" ${cut(INK, 4.2)}/><circle cx="-1.8" cy="-1.8" r="7.4" fill="#fff" stroke="${INK}" stroke-width="1.8"/><path d="M-7 -1.4H-4.6L-2.8 -5L-.6 2L1 -1.4H3.4" ${cut(INK, 1.7)}/>`, // in ink: its colour is a light one
   // an egg that opens
   lifecycle: (c) => `<path d="M0 -9.6C4.6 -9.6 7.6 -3 7.6 1.8A7.6 7.8 0 0 1 -7.6 1.8C-7.6 -3 -4.6 -9.6 0 -9.6Z" fill="#fff"/><path d="M-8.4 .2l3.6 2.4L-1.8 -1.2 1.4 2.4 4.4 -1 8.4 1.4" ${cut(c, 1.6)}/>`,
   // a letter

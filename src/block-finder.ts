@@ -13,6 +13,7 @@ import { fnWords } from "./fn-names.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
 import { type IconName, iconPath, roomOf } from "./control-looks.ts";
+import { inkOf } from "./origins.ts";
 import { IconField } from "./controls.ts";
 import { el } from "./dialogs.ts";
 import { type BlockState, SCOPE } from "./project.ts";
@@ -26,7 +27,7 @@ import { MENU } from "./vm.ts";
 /** One menu on a block or on the grey block in one of its slots, and what to pick in it. */
 interface Pick { slots: string[]; field: string; value: string }
 /** `block`: the one in the palette that is copied. `piece`: there is none, this is made instead. */
-interface Row { block: Block | null; piece: BlockState | null; colour: string; round: boolean; pick: Pick | null; parts: Part[]; note: string[] }
+interface Row { block: Block | null; piece: BlockState | null; colour: string; ink: string; round: boolean; pick: Pick | null; parts: Part[]; note: string[] }
 type Part = { kind: "word" | "slot" | "gate" | "choice"; text: string } | { kind: "icon"; icon: IconName } | { kind: "image"; src: string };
 
 const WIDTH = 340, HEIGHT = 380;
@@ -85,7 +86,7 @@ function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
     const parts = partsOf(block, null);
     if (!once(["block", block.type, parts])) return [];
     const menus = menusOn(block), other = otherNames(block.type), note = other.shown;
-    const look = { block, piece: null, colour: block.getColour(), round: !!block.outputConnection, note };
+    const look = { block, piece: null, colour: block.getColour(), ink: inkOf(originOf(block.getStyleName())), round: !!block.outputConnection, note };
     const picks = menus.flatMap((m) => m.options.flatMap(([text, value]) => {
       const pick: Pick = { slots: m.slots, field: m.field, value }, p = partsOf(block, { pick, text });
       const called = m.slots.length ? { shown: [], all: [] } : otherNames(`${block.type}:${value}`);
@@ -98,7 +99,7 @@ function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
 function readBoards(ws: Blockly.WorkspaceSvg): Named<Row>[] {
   return boardsOf(ws).flatMap((b) => cellsOn(b).map((id) => {
     const text = ws.getVariableMap().getVariableById(id)?.getName() ?? "", icon = iconOf(id, b);
-    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), round: true, pick: null, parts: [...(icon ? [{ kind: "icon" as const, icon }] : []), { kind: "choice" as const, text }], note: [] }, picks: [] };
+    return { names: [text], row: { block: null, piece: nameBlock(id, b.type), colour: b.getColour(), ink: inkOf(originOf(b.getStyleName())), round: true, pick: null, parts: [...(icon ? [{ kind: "icon" as const, icon }] : []), { kind: "choice" as const, text }], note: [] }, picks: [] };
   }));
 }
 
@@ -163,9 +164,9 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
     };
     function line(row: Row, i: number): HTMLElement {
       const e = el("div", "finder-row"), b = el("span", `finder-block${row.round ? " round" : ""}`);
-      b.style.background = row.colour;
+      b.style.background = row.colour; b.style.color = row.ink; b.classList.toggle("light", row.ink !== inkOf(null));
       for (const p of row.parts) {
-        if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else if (p.kind === "icon") { const s = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.SVG, { class: "icon", width: roomOf(p.icon), height: 18 }, b); Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, iconPath(p.icon), s); }
+        if (p.kind === "image") { const img = el("img"); img.src = p.src; img.alt = ""; b.append(img); } else if (p.kind === "icon") { const s = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.SVG, { class: "icon", width: roomOf(p.icon), height: 18 }, b); Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, iconPath(p.icon, row.ink), s); }
         else b.append(el("span", p.kind, p.text));
       }
       e.append(b, el("small", "", row.note.join(", ")));
