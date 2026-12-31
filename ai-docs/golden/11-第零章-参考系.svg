@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 1000" width="1440" height="1000" font-family="'Noto Sans CJK SC','Microsoft YaHei','PingFang SC',sans-serif" role="img" aria-labelledby="title0 desc0">
+<title id="title0">第零章　参考系</title><desc id="desc0">八组参考。用同一个加号试读原稿和取值。</desc>
+<rect x="0" y="0" width="1440" height="1000" rx="0" fill="#fcfcf7" stroke="none"/>
+<rect x="44" y="30" width="38" height="6" rx="0" fill="#006b60" stroke="none"/>
+<rect x="89" y="30" width="38" height="6" rx="0" fill="#cddad9" stroke="none"/>
+<rect x="134" y="30" width="38" height="6" rx="0" fill="#cddad9" stroke="none"/>
+<text x="201" y="41" fill="#425c69" font-size="19" font-weight="700" text-anchor="start" data-width="202">莉莉娜的语言手册</text>
+<text x="1396" y="41" fill="#006b60" font-size="19" font-weight="700" text-anchor="end" data-width="405">第零章　参考系</text>
+<text x="44" y="113" fill="#152f3e" font-size="48" font-weight="850" text-anchor="start" data-width="1100">大人也喜欢玩的图形化编程语言</text>
+<text x="45" y="158" fill="#425c69" font-size="24" font-weight="500" text-anchor="start" data-width="1305">第零章从八个具体问题出发。遇到设计分歧，可以先找一个小例子，看看它在别处怎样工作。</text>
+<image x="1306" y="56" width="75" height="75" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB5UlEQVR42o2TMWhTURSGvxdK11C8hUcQdHlCQyOhQ+FJfNIipEMhHcTBDA6d2kXa5ySB4OCkScjSdKiDQiC+LhY6dBAaRZQmS0ogQ5NFaNPQxiGZuh0H8555MRUPXO49937nP+ce7tUAdGUIQDKsKDa6AHS6TY0R05UhybACoNjo0uk2tQk3ECARjwK1AYCMCiTDasBAsfEJgAlXzdl4yP0XW8A6AL1szhcc3FwgEY8OGCB3B4CAbZlyfnny5wB4H8+NJqeXPfT555cn2JYpGoBtmfLm8zeeP7hHL3vI6V4FgJuJeQCfH9xcwGUzX75r2nCDAKJrb70swwLuen8p4muy5gYvH9Q92Im0eVwPeUJOpE3s3Q/mXz7z9vaXInS6TS0wfK9KOu+tn3zY4ONa8PdIvebr01uc7lV8DEDAzV5J57k42gFgMjbD4vSUBy1OTzEZmwHg4miHSjrP8kEdXRkScMsOzZkA1AqrrBR6qN2MJ6B2M6wUetQKqwCE5kyvsb4GDvsiImepWTlLzYqIyDiGcaYrQ2zLFNsype+U5Kp9LLZlynUB2ri3/qq0zc+tpA+8sV7k9t1HY/+IT6BcbXllu1autv5ZxV8iujKk75SkXG1J3ymJu8f/mq4MuWofy/B8HfsLAl7qOtMRWTkAAAAASUVORK5CYII="/>
+<rect x="44" y="192" width="1352" height="49" rx="5" fill="#103c48" stroke="none"/>
+<text x="64" y="225" fill="#fff" font-size="19" font-weight="700" text-anchor="start" data-width="196">要设计什么</text>
+<text x="292" y="225" fill="#fff" font-size="19" font-weight="700" text-anchor="start" data-width="196">向谁借鉴</text>
+<text x="513" y="225" fill="#fff" font-size="19" font-weight="700" text-anchor="start" data-width="196">借哪一点</text>
+<text x="962" y="225" fill="#fff" font-size="19" font-weight="700" text-anchor="start" data-width="196">拿什么来试</text>
+<rect x="44" y="241" width="1352" height="67" rx="0" fill="#f0f5f3" stroke="none"/>
+<text x="64" y="283" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="220">数据模型</text>
+<text x="292" y="283" fill="#006b60" font-size="22" font-weight="750" text-anchor="start" data-width="210">Lua</text>
+<text x="513" y="283" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="440">先列出能传递的东西，再逐项写清它的行为。</text>
+<text x="962" y="283" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="426">两个人都指着同一只史莱姆，谁会看到它掉血？</text>
+<path d="M44 308h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="64" y="350" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="220">数值与运算</text>
+<text x="292" y="350" fill="#006b60" font-size="22" font-weight="750" text-anchor="start" data-width="210">Julia</text>
+<text x="513" y="350" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="440">让复数、分数也能参加熟悉的运算。</text>
+<text x="962" y="350" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="426">一块加号遇到一个实数和一个复数，结果是什么？</text>
+<path d="M44 375h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="44" y="375" width="1352" height="67" rx="0" fill="#f0f5f3" stroke="none"/>
+<text x="64" y="417" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="220">数组与科学计算</text>
+<text x="292" y="417" fill="#006b60" font-size="22" font-weight="750" text-anchor="start" data-width="210">NumPy · SciPy</text>
+<text x="513" y="417" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="440">用轴和形状描述数据，数值算法单独核对。</text>
+<text x="962" y="417" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="426">矩阵转置时，哪些数挪了位置？</text>
+<path d="M44 442h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="64" y="484" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="220">程序作为数据</text>
+<text x="292" y="484" fill="#006b60" font-size="22" font-weight="750" text-anchor="start" data-width="210">Lisp · Julia</text>
+<text x="513" y="484" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="440">保留写下的式子，允许程序读取结构。</text>
+<text x="962" y="484" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="426">拿到 1 + 1 和拿到 2，各能看见什么？</text>
+<path d="M44 509h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="44" y="509" width="1352" height="67" rx="0" fill="#f0f5f3" stroke="none"/>
+<text x="64" y="551" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="220">编辑环境</text>
+<text x="292" y="551" fill="#006b60" font-size="22" font-weight="750" text-anchor="start" data-width="210">Self</text>
+<text x="513" y="551" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="440">直接看对象、选中它、搬动它的部件。</text>
+<text x="962" y="551" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="426">拖走一个部件，哪几根线还连着原来的角色？</text>
+<path d="M44 576h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="64" y="618" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="220">事件与协程</text>
+<text x="292" y="618" fill="#006b60" font-size="22" font-weight="750" text-anchor="start" data-width="210">Scratch</text>
+<text x="513" y="618" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="440">从一顶帽子出发，跟踪一段行为怎样跨帧。</text>
+<text x="962" y="618" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="426">等待一秒，下一帧谁还能继续走？</text>
+<path d="M44 643h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="44" y="643" width="1352" height="67" rx="0" fill="#f0f5f3" stroke="none"/>
+<text x="64" y="685" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="220">公式的读写</text>
+<text x="292" y="685" fill="#006b60" font-size="22" font-weight="750" text-anchor="start" data-width="210">卡西欧 991</text>
+<text x="513" y="685" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="440">让纸面上的数学写法出现在积木上。</text>
+<text x="962" y="685" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="426">根号盖到哪里，能否直接看出来？</text>
+<path d="M44 710h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="64" y="752" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="220">形式化表达</text>
+<text x="292" y="752" fill="#006b60" font-size="22" font-weight="750" text-anchor="start" data-width="210">Lean</text>
+<text x="513" y="752" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="440">把表达式写准确，再问哪些变形可以证明。</text>
+<text x="962" y="752" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="426">要把两项交换位置，得先知道什么？</text>
+<rect x="359" y="728" width="66" height="32" rx="5" fill="#fbead9" stroke="none"/>
+<text x="392" y="751" fill="#97491b" font-size="17" font-weight="700" text-anchor="middle" data-width="60">远期</text>
+<path d="M44 777h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="44" y="801" width="1352" height="116" rx="8" fill="#d8eee5" stroke="none"/>
+<image x="66" y="821" width="74" height="74" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB5UlEQVR42o2TMWhTURSGvxdK11C8hUcQdHlCQyOhQ+FJfNIipEMhHcTBDA6d2kXa5ySB4OCkScjSdKiDQiC+LhY6dBAaRZQmS0ogQ5NFaNPQxiGZuh0H8555MRUPXO49937nP+ce7tUAdGUIQDKsKDa6AHS6TY0R05UhybACoNjo0uk2tQk3ECARjwK1AYCMCiTDasBAsfEJgAlXzdl4yP0XW8A6AL1szhcc3FwgEY8OGCB3B4CAbZlyfnny5wB4H8+NJqeXPfT555cn2JYpGoBtmfLm8zeeP7hHL3vI6V4FgJuJeQCfH9xcwGUzX75r2nCDAKJrb70swwLuen8p4muy5gYvH9Q92Im0eVwPeUJOpE3s3Q/mXz7z9vaXInS6TS0wfK9KOu+tn3zY4ONa8PdIvebr01uc7lV8DEDAzV5J57k42gFgMjbD4vSUBy1OTzEZmwHg4miHSjrP8kEdXRkScMsOzZkA1AqrrBR6qN2MJ6B2M6wUetQKqwCE5kyvsb4GDvsiImepWTlLzYqIyDiGcaYrQ2zLFNsype+U5Kp9LLZlynUB2ri3/qq0zc+tpA+8sV7k9t1HY/+IT6BcbXllu1autv5ZxV8iujKk75SkXG1J3ymJu8f/mq4MuWofy/B8HfsLAl7qOtMRWTkAAAAASUVORK5CYII="/>
+<text x="167" y="847" fill="#006b60" font-size="24" font-weight="800" text-anchor="start" data-width="295">怎么读这本手册</text>
+<text x="167" y="888" fill="#103c48" font-size="21" font-weight="550" text-anchor="start" data-width="294">先看作者能观察到的差别。</text>
+<path d="M485 826v66" fill="none" stroke="#abcac1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="519" y="848" fill="#103c48" font-size="23" font-weight="650" text-anchor="start" data-width="855">同样读到 2，一个人手里是 1 + 1，另一个人手里只有结果。</text>
+<text x="519" y="889" fill="#103c48" font-size="23" font-weight="650" text-anchor="start" data-width="850">谁能指着右边那个 1，把它改成 4？</text>
+<path d="M44 940h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="44" y="975" fill="#425c69" font-size="17" font-weight="500" text-anchor="start" data-width="776">第零章　／　参考方向已确认。各行的例题供试用，具体行为按本书逐条说明。</text>
+<text x="1396" y="975" fill="#425c69" font-size="16" font-weight="500" text-anchor="end" data-width="540">GPT-6（小版本、变体未知）· Codex · 2026-12-31（美东）</text>
+</svg>

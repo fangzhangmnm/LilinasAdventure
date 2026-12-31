@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 1000" width="1440" height="1000" font-family="'Noto Sans CJK SC','Microsoft YaHei','PingFang SC',sans-serif" role="img" aria-labelledby="title1 desc1">
+<title id="title1">第一章　积木和值</title><desc id="desc1">同一个加号的原稿与结果。用莉莉娜与锤子说明值、状态、身份、引用。</desc>
+<rect x="0" y="0" width="1440" height="1000" rx="0" fill="#fcfcf7" stroke="none"/>
+<rect x="44" y="30" width="38" height="6" rx="0" fill="#cddad9" stroke="none"/>
+<rect x="89" y="30" width="38" height="6" rx="0" fill="#214d8e" stroke="none"/>
+<rect x="134" y="30" width="38" height="6" rx="0" fill="#cddad9" stroke="none"/>
+<text x="201" y="41" fill="#425c69" font-size="19" font-weight="700" text-anchor="start" data-width="202">莉莉娜的语言手册</text>
+<text x="1396" y="41" fill="#214d8e" font-size="19" font-weight="700" text-anchor="end" data-width="405">第一章　积木和值</text>
+<text x="44" y="113" fill="#152f3e" font-size="48" font-weight="850" text-anchor="start" data-width="1100">同一个加号，两个 1</text>
+<text x="45" y="158" fill="#425c69" font-size="24" font-weight="500" text-anchor="start" data-width="1305">起初，两个输入口各放一块写着 1 的积木。它们读出的数相等。你可以只改右边那一块。</text>
+<image x="1306" y="56" width="75" height="75" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR42mNgoBAwInMkRFT/v3hzm1FCRPU/NsUwuRdvbjNiGCAhovr/+etbDJKiagxnM9ix2mY84ycDTA3MEBZ0RdFaIgx9h7A7N1qLF0OMBZtCf3cDrAZs3HkBQ4yJ0kDEcMHSa28YGBguMBTZfUYR7zvEy7D02huGHprFAjqQEFH9H60lAncVsiaiw8Df3QBngOKNBXyhPvhcgBdIiKj+xxUjgwcAAG9pRPDmuntLAAAAAElFTkSuQmCC"/>
+<rect x="44" y="190" width="1352" height="217" rx="9" fill="#103c48" stroke="none"/>
+<text x="71" y="228" fill="#a6e2cf" font-size="20" font-weight="700" text-anchor="start" data-width="240">原稿</text>
+<text x="71" y="263" fill="#fff" font-size="22" font-weight="650" text-anchor="start" data-width="253">一块加号，两个输入</text>
+<text x="71" y="299" fill="#d4e7e5" font-size="20" font-weight="500" text-anchor="start" data-width="250">改右边，左边保持 1。</text>
+<rect x="365" y="240" width="248" height="82" rx="41" fill="#006b60" stroke="none"/>
+<rect x="380" y="251" width="88" height="60" rx="30" fill="#fff" stroke="none"/>
+<text x="424" y="293" fill="#103c48" font-size="34" font-weight="700" text-anchor="middle" data-width="80">1</text>
+<rect x="510" y="251" width="88" height="60" rx="30" fill="#fff" stroke="none"/>
+<text x="554" y="293" fill="#103c48" font-size="34" font-weight="700" text-anchor="middle" data-width="80" data-field="right">1</text>
+<text x="489" y="293" fill="#fff" font-size="34" font-weight="700" text-anchor="middle" data-width="40">+</text>
+<text x="424" y="358" fill="#fff" font-size="18" font-weight="550" text-anchor="middle" data-width="112">左边</text>
+<text x="554" y="358" fill="#fff" font-size="18" font-weight="550" text-anchor="middle" data-width="112">右边</text>
+<path d="M653 281H803m-10 -7l10 7l-10 7" fill="none" stroke="#a6e2cf" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="728" y="259" fill="#bfeadf" font-size="19" font-weight="700" text-anchor="middle" data-width="130">求值</text>
+<rect x="847" y="234" width="155" height="94" rx="13" fill="#fff" stroke="none"/>
+<text x="924" y="296" fill="#214d8e" font-size="42" font-weight="750" text-anchor="middle" data-width="134" data-field="sum">2</text>
+<text x="1052" y="228" fill="#a6e2cf" font-size="20" font-weight="700" text-anchor="start" data-width="280">这次的值</text>
+<text x="1052" y="263" fill="#fff" font-size="22" font-weight="600" text-anchor="start" data-width="318">只拿到结果，能看出</text>
+<text x="1052" y="299" fill="#fff" font-size="22" font-weight="600" text-anchor="start" data-width="318">原来两块是怎么接的吗？</text>
+<text x="71" y="383" fill="#d4e7e5" font-size="19" font-weight="500" text-anchor="start" data-width="1190">把最初的结果单独存下来，再改原稿，存下来的数仍是 2。</text>
+<text x="44" y="454" fill="#103c48" font-size="26" font-weight="750" text-anchor="start" data-width="614">1.1　拿到的是什么？</text>
+<text x="761" y="454" fill="#103c48" font-size="26" font-weight="750" text-anchor="start" data-width="630">1.2　一个角色，两次读取</text>
+<path d="M44 472h655" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M761 472h635" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="48" y="505" fill="#214d8e" font-size="21" font-weight="750" text-anchor="start" data-width="88">值</text>
+<text x="141" y="505" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="554">看内容。数、布尔值、文字、数值张量都能存下来。</text>
+<path d="M44 521h655" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="48" y="554" fill="#214d8e" font-size="21" font-weight="750" text-anchor="start" data-width="88">对象</text>
+<text x="141" y="554" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="554">看身份。两只同名、同血量的史莱姆仍是两只。</text>
+<path d="M44 570h655" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="48" y="603" fill="#214d8e" font-size="21" font-weight="750" text-anchor="start" data-width="88">引用</text>
+<text x="141" y="603" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="554">记住指向谁。角色改了名字，仍能指到那一只。</text>
+<path d="M44 619h655" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="48" y="652" fill="#214d8e" font-size="21" font-weight="750" text-anchor="start" data-width="88">变量</text>
+<text x="141" y="652" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="554">保存当前值的一格。写入新值后，下次读到新值。</text>
+<path d="M44 668h655" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="48" y="701" fill="#214d8e" font-size="21" font-weight="750" text-anchor="start" data-width="88">积木</text>
+<text x="141" y="701" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="554">作品中可以单独指认、接线、修改的一处结构。</text>
+<path d="M44 717h655" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="48" y="750" fill="#214d8e" font-size="21" font-weight="750" text-anchor="start" data-width="88">协程</text>
+<text x="141" y="750" fill="#152f3e" font-size="20" font-weight="500" text-anchor="start" data-width="554">一段程序的一次执行。它记得上回走到了哪里。</text>
+<path d="M44 766h655" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<image x="767" y="490" width="74" height="74" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB5UlEQVR42o2TMWhTURSGvxdK11C8hUcQdHlCQyOhQ+FJfNIipEMhHcTBDA6d2kXa5ySB4OCkScjSdKiDQiC+LhY6dBAaRZQmS0ogQ5NFaNPQxiGZuh0H8555MRUPXO49937nP+ce7tUAdGUIQDKsKDa6AHS6TY0R05UhybACoNjo0uk2tQk3ECARjwK1AYCMCiTDasBAsfEJgAlXzdl4yP0XW8A6AL1szhcc3FwgEY8OGCB3B4CAbZlyfnny5wB4H8+NJqeXPfT555cn2JYpGoBtmfLm8zeeP7hHL3vI6V4FgJuJeQCfH9xcwGUzX75r2nCDAKJrb70swwLuen8p4muy5gYvH9Q92Im0eVwPeUJOpE3s3Q/mXz7z9vaXInS6TS0wfK9KOu+tn3zY4ONa8PdIvebr01uc7lV8DEDAzV5J57k42gFgMjbD4vSUBy1OTzEZmwHg4miHSjrP8kEdXRkScMsOzZkA1AqrrBR6qN2MJ6B2M6wUetQKqwCE5kyvsb4GDvsiImepWTlLzYqIyDiGcaYrQ2zLFNsype+U5Kp9LLZlynUB2ri3/qq0zc+tpA+8sV7k9t1HY/+IT6BcbXllu1autv5ZxV8iujKk75SkXG1J3ymJu8f/mq4MuWofy/B8HfsLAl7qOtMRWTkAAAAASUVORK5CYII="/>
+<text x="856" y="515" fill="#152f3e" font-size="22" font-weight="700" text-anchor="start" data-width="385">莉莉娜的横坐标 x</text>
+<text x="856" y="551" fill="#425c69" font-size="20" font-weight="500" text-anchor="start" data-width="499">先读到 10，再让 x 增加 3。</text>
+<path d="M808 604H1310" fill="none" stroke="#425c69" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="816" y="595" width="18" height="18" rx="9" fill="#214d8e" stroke="none"/>
+<text x="825" y="644" fill="#214d8e" font-size="22" font-weight="750" text-anchor="middle" data-width="124">x = 10</text>
+<rect x="1161" y="595" width="18" height="18" rx="9" fill="#214d8e" stroke="none"/>
+<text x="1170" y="644" fill="#214d8e" font-size="22" font-weight="750" text-anchor="middle" data-width="124">x = 13</text>
+<text x="998" y="594" fill="#425c69" font-size="20" font-weight="600" text-anchor="middle" data-width="165">向右 3</text>
+<image x="1290" y="549" width="71" height="71" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR42mNgoBAwInMkRFT/v3hzm1FCRPU/NsUwuRdvbjNiGCAhovr/+etbDJKiagxnM9ix2mY84ycDTA3MEBZ0RdFaIgx9h7A7N1qLF0OMBZtCf3cDrAZs3HkBQ4yJ0kDEcMHSa28YGBguMBTZfUYR7zvEy7D02huGHprFAjqQEFH9H60lAncVsiaiw8Df3QBngOKNBXyhPvhcgBdIiKj+xxUjgwcAAG9pRPDmuntLAAAAAElFTkSuQmCC"/>
+<text x="769" y="692" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="422">锤子保存第一次读到的数</text>
+<text x="1388" y="692" fill="#214d8e" font-size="22" font-weight="750" text-anchor="end" data-width="181">仍然是 10</text>
+<path d="M761 712h635" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="769" y="749" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="410">锤子拿着指向 x 的引用，再读一次</text>
+<text x="1388" y="749" fill="#214d8e" font-size="22" font-weight="750" text-anchor="end" data-width="181">现在是 13</text>
+<rect x="1259" y="425" width="130" height="32" rx="5" fill="#e6effc" stroke="none"/>
+<text x="1324" y="448" fill="#214d8e" font-size="17" font-weight="700" text-anchor="middle" data-width="124">设计示例</text>
+<rect x="44" y="793" width="1352" height="125" rx="6" fill="#f0f5f3" stroke="none"/>
+<text x="63" y="836" fill="#152f3e" font-size="24" font-weight="750" text-anchor="start" data-width="190">1.3　组合</text>
+<text x="63" y="880" fill="#425c69" font-size="18" font-weight="600" text-anchor="start" data-width="190">设计方向</text>
+<path d="M262 818v74" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="284" y="838" fill="#214d8e" font-size="23" font-weight="750" text-anchor="start" data-width="99">列表</text>
+<text x="392" y="838" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="243">按次序放</text>
+<text x="284" y="880" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="340">背包里的三件物品</text>
+<path d="M639 818v74" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="661" y="838" fill="#214d8e" font-size="23" font-weight="750" text-anchor="start" data-width="99">字典</text>
+<text x="769" y="838" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="243">按键查找</text>
+<text x="661" y="880" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="340">物品编号对应的价格</text>
+<path d="M1016 818v74" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1038" y="838" fill="#214d8e" font-size="23" font-weight="750" text-anchor="start" data-width="99">结构体</text>
+<text x="1146" y="838" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="243">把不同字段放在一起</text>
+<text x="1038" y="880" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="340">物品的重量和颜色</text>
+<path d="M44 940h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="44" y="975" fill="#425c69" font-size="17" font-weight="500" text-anchor="start" data-width="776">第一章　／　设计中，引用也能当作值来传递。是否有单独的空值，待定。</text>
+<text x="1396" y="975" fill="#425c69" font-size="16" font-weight="500" text-anchor="end" data-width="540">GPT-6（小版本、变体未知）· Codex · 2026-12-31（美东）</text>
+</svg>

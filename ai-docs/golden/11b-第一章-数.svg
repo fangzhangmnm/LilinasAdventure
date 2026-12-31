@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 1000" width="1440" height="1000" font-family="'Noto Sans CJK SC','Microsoft YaHei','PingFang SC',sans-serif" role="img" aria-labelledby="title2 desc2">
+<title id="title2">第一章　数</title><desc id="desc2">实数、复数、形状和精度。比较普通数和一项向量，同一个加号在实数和复数下的结果。</desc>
+<rect x="0" y="0" width="1440" height="1000" rx="0" fill="#fcfcf7" stroke="none"/>
+<rect x="44" y="30" width="38" height="6" rx="0" fill="#cddad9" stroke="none"/>
+<rect x="89" y="30" width="38" height="6" rx="0" fill="#cddad9" stroke="none"/>
+<rect x="134" y="30" width="38" height="6" rx="0" fill="#97491b" stroke="none"/>
+<text x="201" y="41" fill="#425c69" font-size="19" font-weight="700" text-anchor="start" data-width="202">莉莉娜的语言手册</text>
+<text x="1396" y="41" fill="#97491b" font-size="19" font-weight="700" text-anchor="end" data-width="405">第一章　数</text>
+<text x="44" y="113" fill="#152f3e" font-size="48" font-weight="850" text-anchor="start" data-width="1100">数与数表</text>
+<text x="45" y="158" fill="#425c69" font-size="24" font-weight="500" text-anchor="start" data-width="1305">复数由实部和虚部组成。把数排成数值张量，还要说清每条轴有多长。</text>
+<image x="1306" y="56" width="75" height="75" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkElEQVR42mNgGAU0B/+hGCdgwqd5zm1nhjm3nRnwGcKET/PeZ58Y9j77hNcQJnyaGRgYGJyl+BgYGBhwGoLTC8vtTzMwMDAw7H32iSFFdS/RYYBiOzLY++wTQ+RBUwxXMKIbAFXEQMBlcH0s2BQd3KmCVbO9+x2CXmBcbn8aq0J79zsYtmPzAnICwgYYqZ5UAZ2COHamWOZYAAAAAElFTkSuQmCC"/>
+<text x="44" y="219" fill="#103c48" font-size="26" font-weight="750" text-anchor="start" data-width="545">1.4　同一块加号</text>
+<rect x="1263" y="192" width="130" height="32" rx="5" fill="#d8eee5" stroke="none"/>
+<text x="1328" y="215" fill="#006b60" font-size="17" font-weight="700" text-anchor="middle" data-width="124">现行读数</text>
+<path d="M44 239h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="57" y="275" fill="#425c69" font-size="19" font-weight="650" text-anchor="start" data-width="335">w 里装着什么</text>
+<text x="298" y="275" fill="#425c69" font-size="19" font-weight="650" text-anchor="start" data-width="335">读 w</text>
+<text x="668" y="275" fill="#425c69" font-size="19" font-weight="650" text-anchor="start" data-width="335">求 w + w</text>
+<text x="1006" y="275" fill="#425c69" font-size="19" font-weight="650" text-anchor="start" data-width="335">怎样读结果</text>
+<rect x="44" y="290" width="1352" height="56" rx="0" fill="#f0f5f3" stroke="none"/>
+<text x="57" y="327" fill="#152f3e" font-size="22" font-weight="750" text-anchor="start" data-width="225">实数</text>
+<text x="298" y="327" fill="#214d8e" font-size="23" font-weight="650" text-anchor="start" data-width="306">1</text>
+<path d="M548 319H618m-10 -7l10 7l-10 7" fill="none" stroke="#425c69" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="668" y="327" fill="#006b60" font-size="23" font-weight="700" text-anchor="start" data-width="320">2</text>
+<text x="1006" y="327" fill="#152f3e" font-size="21" font-weight="500" text-anchor="start" data-width="365">两个 1 相加</text>
+<text x="57" y="383" fill="#152f3e" font-size="22" font-weight="750" text-anchor="start" data-width="225">复数</text>
+<text x="298" y="383" fill="#214d8e" font-size="23" font-weight="650" text-anchor="start" data-width="306">1+2i</text>
+<path d="M548 375H618m-10 -7l10 7l-10 7" fill="none" stroke="#425c69" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="668" y="383" fill="#006b60" font-size="23" font-weight="700" text-anchor="start" data-width="320">2+4i</text>
+<text x="1006" y="383" fill="#152f3e" font-size="21" font-weight="500" text-anchor="start" data-width="365">实部与虚部分别相加</text>
+<rect x="44" y="402" width="1352" height="56" rx="0" fill="#f0f5f3" stroke="none"/>
+<text x="57" y="439" fill="#152f3e" font-size="22" font-weight="750" text-anchor="start" data-width="225">矩阵</text>
+<text x="298" y="439" fill="#214d8e" font-size="23" font-weight="650" text-anchor="start" data-width="306">[[1, 2], [3, 4]]</text>
+<path d="M548 431H618m-10 -7l10 7l-10 7" fill="none" stroke="#425c69" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="668" y="439" fill="#006b60" font-size="23" font-weight="700" text-anchor="start" data-width="320">[[2, 4], [6, 8]]</text>
+<text x="1006" y="439" fill="#152f3e" font-size="21" font-weight="500" text-anchor="start" data-width="365">相同位置上的数相加</text>
+<text x="44" y="510" fill="#103c48" font-size="26" font-weight="750" text-anchor="start" data-width="679">1.5　数值相等，接下来怎么算？</text>
+<text x="764" y="510" fill="#103c48" font-size="26" font-weight="750" text-anchor="start" data-width="579">1.6　一格和一个数</text>
+<path d="M44 529h663" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M764 529h632" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="53" y="571" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="649">−1 和 −1 + 0i 数值相等。后者仍按复数运算。</text>
+<text x="56" y="625" fill="#425c69" font-size="20" font-weight="550" text-anchor="start" data-width="166">按实数开方</text>
+<path d="M223 615l8 -3 9 19 12 -39H328" fill="none" stroke="#103c48" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="264" y="625" fill="#103c48" font-size="24" font-weight="600" text-anchor="start" data-width="132">−1</text>
+<path d="M429 615H499m-10 -7l10 7l-10 7" fill="none" stroke="#425c69" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="553" y="625" fill="#006b60" font-size="25" font-weight="700" text-anchor="start" data-width="120">NaN</text>
+<text x="56" y="690" fill="#425c69" font-size="20" font-weight="550" text-anchor="start" data-width="166">按复数开方</text>
+<path d="M223 680l8 -3 9 19 12 -39H377" fill="none" stroke="#103c48" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="264" y="690" fill="#103c48" font-size="24" font-weight="600" text-anchor="start" data-width="132">−1 + 0i</text>
+<path d="M429 680H499m-10 -7l10 7l-10 7" fill="none" stroke="#425c69" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="553" y="690" fill="#006b60" font-size="25" font-weight="700" text-anchor="start" data-width="120">i</text>
+<text x="52" y="756" fill="#425c69" font-size="19" font-weight="500" text-anchor="start" data-width="648">NaN 表示这次运算没有得到一个实数结果。</text>
+<text x="776" y="572" fill="#214d8e" font-size="23" font-weight="700" text-anchor="start" data-width="174">1</text>
+<text x="942" y="572" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="264">无轴</text>
+<text x="1295" y="572" fill="#006b60" font-size="21" font-weight="700" text-anchor="start" data-width="90">标量</text>
+<text x="776" y="629" fill="#214d8e" font-size="23" font-weight="700" text-anchor="start" data-width="174">[1]</text>
+<text x="942" y="629" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="264">一条轴，长度 1</text>
+<text x="1295" y="629" fill="#006b60" font-size="21" font-weight="700" text-anchor="start" data-width="90">向量</text>
+<text x="776" y="686" fill="#214d8e" font-size="23" font-weight="700" text-anchor="start" data-width="174">[[1]]</text>
+<text x="942" y="686" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="264">两条轴，各长 1</text>
+<text x="1295" y="686" fill="#006b60" font-size="21" font-weight="700" text-anchor="start" data-width="90">矩阵</text>
+<text x="775" y="725" fill="#425c69" font-size="20" font-weight="500" text-anchor="start" data-width="595">取出向量或矩阵里唯一的那一格，</text>
+<text x="775" y="757" fill="#425c69" font-size="20" font-weight="500" text-anchor="start" data-width="596">就得到和直接写下的 1 相同的数。</text>
+<rect x="44" y="792" width="1352" height="128" rx="7" fill="#fbead9" stroke="none"/>
+<text x="66" y="836" fill="#97491b" font-size="24" font-weight="750" text-anchor="start" data-width="200">1.7　精度</text>
+<text x="66" y="882" fill="#97491b" font-size="18" font-weight="550" text-anchor="start" data-width="174">现状与计划</text>
+<text x="270" y="835" fill="#97491b" font-size="20" font-weight="700" text-anchor="start" data-width="78">现行</text>
+<text x="359" y="835" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="1010">整数和小数都用双精度浮点数。写下 1/10 能保留原稿，计算时取近似值。</text>
+<text x="270" y="883" fill="#97491b" font-size="20" font-weight="700" text-anchor="start" data-width="78">计划</text>
+<text x="359" y="883" fill="#152f3e" font-size="21" font-weight="550" text-anchor="start" data-width="1010">大整数要分清 2⁵³ 和 2⁵³ + 1。精确分数要让 1/10 + 2/10 恰好等于 3/10。</text>
+<path d="M44 940h1352" fill="none" stroke="#cddad9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="44" y="975" fill="#425c69" font-size="17" font-weight="500" text-anchor="start" data-width="776">第一章　／　数值张量按内容取值。元素是实数还是复数，与轴的个数分开看。</text>
+<text x="1396" y="975" fill="#425c69" font-size="16" font-weight="500" text-anchor="end" data-width="540">GPT-6（小版本、变体未知）· Codex · 2026-12-31（美东）</text>
+</svg>
