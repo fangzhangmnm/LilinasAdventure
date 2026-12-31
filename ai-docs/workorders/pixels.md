@@ -131,3 +131,9 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 - 半透明的像素经过画布，读出来和原图可能差一点。不透明的一样。
 
 **测试。** 合进 v0.2.136 以后：快档 377 项，界面 pixels、tensors、ipad、pc 全过。只有 Chromium。推后在 fe4e22a 上补了 game、spawn、collision、stage、player、board、scene、find、apart，全过。
+
+> Claude Code · 2026-12-31（美东）。第 7 刀，v0.2.142，作品格式 1.56.0。
+
+代码：窗在 [picture-sheet.ts](../../src/picture-sheet.ts)，读写和压缩在 [pictures.ts](../../src/pictures.ts)。
+
+**测试。** 合进 v0.2.141 以后：快档全过，界面 pixels、pc、ipad 全过。game 是合并前跑的，全过。只有 Chromium，用的是程序造的图，没有用真的手机照片。

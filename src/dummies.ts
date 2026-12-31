@@ -12,8 +12,8 @@ const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Size, Svg } = Bl
 
 /** What shows a mark: a tile, or what is written on a piece. */
 export interface Marked { showMark: (mark: Mark | null, icon?: IconName) => void }
-/** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. `holds`: the only thing it can be. */
-export interface Dummy { id: string; name: string; number?: number; holds?: Holds; tile: Marked; within: string | null }
+/** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. `holds`: the only thing it can be. `style`: of its pieces, where they are not what they always are. */
+export interface Dummy { id: string; name: string; number?: number; holds?: Holds; tile: Marked; within: string | null; style?: string }
 export type Giver = Blockly.Block & { dummies?: () => Dummy[] };
 /** `dummyId` is null on a piece that does not know yet. */
 export type Piece = Blockly.Block & { dummyId?: () => string | null };
@@ -34,10 +34,10 @@ function depth(giver: Blockly.Block, name: string): number {
 
 /** Every tile and every piece shows its source as that is now. After anything on the workspace has changed. */
 export function nameDummies(ws: Blockly.Workspace): void {
-  const all = ws.getAllBlocks(false), known = new Map<string, { text: string; mark: Mark; holds: Holds | undefined }>();
+  const all = ws.getAllBlocks(false), known = new Map<string, { text: string; mark: Mark; holds: Holds | undefined; style: string | undefined }>();
   for (const b of all as Giver[]) if (b.dummies && !b.isInsertionMarker()) for (const d of b.dummies()) {
     const mark = d.name ? { spot: depth(b, d.name) } : { animal: d.number ?? 1 };
-    known.set(d.id, { text: callOf(d), mark, holds: d.holds });
+    known.set(d.id, { text: callOf(d), mark, holds: d.holds, style: d.style });
     d.tile.showMark(mark, d.holds);
   }
   Blockly.Events.disable(); // follows from the source: undoing what happened there undoes this
@@ -46,6 +46,7 @@ export function nameDummies(ws: Blockly.Workspace): void {
       const id = b.dummyId?.();
       if (id === undefined || id === null) continue;
       const field = b.getField("NAME") as DummyField, it = known.get(id);
+      if (it?.style && b.getStyleName() !== it.style) b.setStyle(it.style);
       field.showMark(it?.mark ?? null, it?.holds);
       if (field.getValue() !== (it?.text ?? LOST)) field.setValue(it?.text ?? LOST);
     }

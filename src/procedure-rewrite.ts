@@ -4,7 +4,7 @@
 // What runs should be the same before and after; where that cannot be, the result says so and the page tells the person.
 // created 2026-12-27 by Claude Code
 import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
-import { type BlockState, goesThrough, isBranching, walkBlocks } from "./project.ts";
+import { BREAK, type BlockState, FOR, INDEX_BLOCK, goesThrough, indexOf, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 
 type Socket = { block?: BlockState; shadow?: BlockState };
@@ -22,8 +22,14 @@ export function endsInExit(first: BlockState): boolean {
   const last = stackOf(first).at(-1)!, inside = last.type === DO ? last.inputs?.[MOUTH]?.block : undefined;
   return isExit(last) || (inside !== undefined && endsInExit(inside));
 }
+/** It is over for a loop that is not among these blocks. */
+export function breaksOut(first: BlockState): boolean {
+  return stackOf(first).some((b) => b.type === BREAK || (!isLoop(b.type) && socketsOf(b).some(([, s]) => s.block !== undefined && breaksOut(s.block))));
+}
+/** What a piece stands for, a parameter or the letter of a loop. */
+export const nameIn = (b: BlockState): string | undefined => (isParamBlock(b.type) ? paramOf(b) : b.type === INDEX_BLOCK ? indexOf(b) : undefined);
 /** Nothing hangs below these. */
-const isEnd = (b: BlockState): boolean => isExit(b) || /^control_(forever|stop|deleteclone)$/.test(b.type);
+const isEnd = (b: BlockState): boolean => isExit(b) || b.type === BREAK || /^control_(forever|stop|deleteclone)$/.test(b.type);
 /** Without the "exit" it may end in. */
 function withoutExit(first: BlockState): BlockState | null {
   const all = stackOf(first);
@@ -75,7 +81,7 @@ export const toDo = (s: Segment): BlockState => ({ type: DO, extraState: { parts
 export interface Draft { procedure: Procedure; from: ReadonlyMap<string, string> }
 /** `scope`: what is known by name where the segment stands. `name`: what to call it if it has no name. */
 export function draftOf(s: Segment, scope: readonly Param[], name: string): Draft {
-  const used = new Set(s.body ? [...walkBlocks([s.body])].filter((b) => isParamBlock(b.type)).map(paramOf) : []), from = new Map<string, string>();
+  const used = new Set(s.body ? [...walkBlocks([s.body])].map(nameIn) : []), from = new Map<string, string>();
   const params = scope.filter((q) => used.has(q.param)).map((q): Param => {
     const param = crypto.randomUUID();
     from.set(param, q.param);
@@ -89,11 +95,17 @@ export function draftOf(s: Segment, scope: readonly Param[], name: string): Draf
     interrupted, which "and exit" would leave before they run; there the exit comes after the call, as a block of its own. */
 export function toProcedure(s: Segment, p: Procedure, from: Draft["from"], held = false): { definition: BlockState; call: BlockState } {
   const inside = s.body && structuredClone(s.body), to = new Map([...from].map(([now, was]) => [was, now]));
-  if (inside) for (const b of walkBlocks([inside])) if (isParamBlock(b.type) && to.has(paramOf(b))) b.extraState = { param: to.get(paramOf(b)) };
+  const letters = new Set<string>(); // those are parameters in there
+  if (inside) for (const b of walkBlocks([inside])) {
+    const was = nameIn(b), now = was === undefined ? undefined : to.get(was);
+    if (now === undefined) continue;
+    if (b.type === INDEX_BLOCK) { letters.add(was!); b.type = PARAM_BLOCK.value; }
+    b.extraState = { param: now };
+  }
   const exits = inside !== null && endsInExit(inside), under = inside && (withoutExit(inside) ?? inside), inputs: Record<string, Socket> = {};
   for (const q of paramsOf(p)) {
     const outer = from.get(q.param), own = s.given[ARG + q.param];
-    if (outer !== undefined) inputs[ARG + q.param] = { block: { type: PARAM_BLOCK[q.kind], extraState: { param: outer } } };
+    if (outer !== undefined) inputs[ARG + q.param] = { block: letters.has(outer) ? { type: INDEX_BLOCK, extraState: { index: outer } } : { type: PARAM_BLOCK[q.kind], extraState: { param: outer } } };
     else if (own) inputs[ARG + q.param] = structuredClone(own);
   }
   return {
@@ -128,7 +140,7 @@ export interface Inlined {
 const steady = (arg: BlockState): boolean => [...walkBlocks([arg])].every((b) => /^(la|op|argument)_/.test(b.type) && !b.type.startsWith("op_random"));
 /** Asked for once, before anything in the body has been done. */
 function asksOnceFirst(first: BlockState, param: string): boolean {
-  if (["control_waituntil", "control_while", "control_dountil", "control_repeatuntil"].includes(first.type)) return false;
+  if (["control_waituntil", "control_while", "control_dountil", FOR, "control_repeatuntil"].includes(first.type)) return false;
   const heads = socketsOf(first).filter(([name]) => (isBranching(first.type) ? name === "COND" || name === "VALUE" : name !== "DO")).flatMap(([, s]) => (s.block ? [s.block] : []));
   const all = [...walkBlocks(heads)];
   return !all.some((b) => goesThrough(b.type)) && all.some((b) => isParamBlock(b.type) && paramOf(b) === param);

@@ -7,10 +7,10 @@ import { ownLine, standAlone } from "./block-lines.ts";
 import { menus } from "./block-defs.ts";
 import { bar, choose } from "./dialogs.ts";
 import { type Call, type Definition, type Do, askDo, callsOf, definitionOf } from "./procedure-blocks.ts";
-import { type Inlined, type Segment, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, hasTailCall, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
+import { type Inlined, type Segment, breaksOut, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, hasTailCall, nameIn, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
-import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, isParamBlock, paramOf, paramsOf, readProcedure } from "./procedures.ts";
-import { type BlockState, isBranching, walkBlocks } from "./project.ts";
+import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, paramsOf, readProcedure } from "./procedures.ts";
+import { AXIS_NAME, type BlockState, FOR, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { copier } from "./sum-blocks.ts";
@@ -60,14 +60,17 @@ function replace(run: Block[], by: BlockState | null): { made: Block | null; loo
   return { made, loose: made !== null };
 }
 
-/** What is known by name where a block stands: by the "do"s around it, and by the definition it is under. */
+/** What is known by name where a block stands: by the "do"s and the loops that count around it, and by the definition it is under. */
 function scopeOf(b: Block): { names: Param[]; under: Procedure | undefined } {
   const root = b.getRootBlock(), under = root.type === DEFINITION ? (root as Definition).procedure : undefined, names: Param[] = [];
-  for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) if (c.type === DO) names.push(...paramsOf({ parts: (c as Do).parts ?? [] }));
+  for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) {
+    if (c.type === DO) names.push(...paramsOf({ parts: (c as Do).parts ?? [] }));
+    if (c.type === FOR) names.push(...(c as Block & { axes: readonly string[] }).axes.map((param): Param => ({ param, name: String(c!.getFieldValue(AXIS_NAME + param)), kind: "value" })));
+  }
   return { names: [...(under ? paramsOf(under) : []), ...names], under };
 }
 /** Only the names that are used in there. */
-const usedIn = (names: Param[], blocks: BlockState[]): Param[] => { const ids = new Set([...walkBlocks(blocks)].filter((b) => isParamBlock(b.type)).map(paramOf)); return names.filter((q) => ids.has(q.param)); };
+const usedIn = (names: Param[], blocks: BlockState[]): Param[] => { const ids = new Set([...walkBlocks(blocks)].map(nameIn)); return names.filter((q) => ids.has(q.param)); };
 
 /** To the right of the script it came from, where there is room. */
 export function placeBeside(b: Block, script: Block): void {
@@ -127,7 +130,7 @@ export async function makeProcedure(run: Block[]): Promise<void> {
     if (isUnit(top)) setAside(top, new Set([MOUTH, ...Object.keys(call.inputs!)]));
     put(run, call, definition);
   });
-  tell([...(stops ? [T.extractStops] : []), ...(held && s.body && hasTailCall(s.body) ? [T.nowHeld] : [])]);
+  tell([...(stops ? [T.extractStops] : []), ...(s.body && breaksOut(s.body) ? [T.extractBreaks] : []), ...(held && s.body && hasTailCall(s.body) ? [T.nowHeld] : [])]);
 }
 
 /** They run beside the script from now on, which does not wait for them: what that changes is told. Undo is the only way back. */
@@ -136,11 +139,12 @@ export async function makeMessage(run: Block[]): Promise<void> {
   if (message === null || gone(run)) return;
   const { hat, send } = toMessage(s, message), lost = usedIn(names, [hat]), told: string[] = [];
   let loop = false;
-  for (let b: Blockly.Block | null = last.getSurroundParent(); b; b = b.getSurroundParent()) loop ||= /^control_(repeat|forever)/.test(b.type);
+  for (let b: Blockly.Block | null = last.getSurroundParent(); b; b = b.getSurroundParent()) loop ||= isLoop(b.type);
   const goesOn = under !== undefined || !isLast(last);
   if (goesOn) told.push(T.messageLater);
   if (loop) told.push(T.messageAgain);
   if (goesOn && s.body && hasExit(s.body)) told.push(T.messageStops);
+  if (s.body && breaksOut(s.body)) told.push(T.extractBreaks);
   if (isHeld(last)) told.push(T.messageFree);
   if (lost.length) told.push(T.messageParams(lost.map((q) => q.name)));
   if (menus.messageInUse(message)) told.push(T.messageShared);
@@ -170,7 +174,7 @@ function open(c: Block, s: Inlined, told: Set<string>): void {
   setAside(c, new Set([MOUTH, ...used]));
   if (body) {
     standAlone(body);
-    const low = !body.next && body.type !== DO && !/^control_(repeat|forever|if|interruptible)/.test(body.type) && !(body.extraState as { breaks?: unknown } | undefined)?.breaks;
+    const low = !body.next && body.type !== DO && !isLoop(body.type) && !/^control_(if|interruptible)/.test(body.type) && !(body.extraState as { breaks?: unknown } | undefined)?.breaks;
     if (!low) ownLine(c); else if (c.sameLine) body.extraState = { ...(body.extraState as object | undefined), sameLine: true };
   }
   if (replace([c], body).loose) told.add(T.inlineLoose);
