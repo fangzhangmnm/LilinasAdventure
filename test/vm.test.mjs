@@ -902,6 +902,7 @@ test("how far to another sprite", () => {
   const vm = make([], []), far = (to) => vm.report("A", block("motion_distance", {}, { TARGET: to }));
   vm.sprite("B").y = 200; assert.equal(far("B"), 250); assert.equal(far("A"), 0);
   vm.mouse.x = 3; vm.mouse.y = 4; assert.equal(far(MENU.mouse), 5); assert.ok(Number.isNaN(far("nobody")));
+  assert.equal(vm.report("A", block("motion_distancexy", { X: 30, Y: -40 })), 50);
 });
 
 test("looks: kept within bounds, handed to clones, gone when everything stops", () => {

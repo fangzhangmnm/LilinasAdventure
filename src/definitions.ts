@@ -46,7 +46,7 @@ export const DEFINITIONS: Readonly<Record<string, Definition>> = {
   op_sqrt: d("x", "x^(1 / 2)"), op_root: d("x n", "if(both(x < 0, mod(n, 2) = 1), -((-x)^(1 / n)), x^(1 / n))"),
   "op_fn1:exp": d("x", "e^x"), "op_fn1:log": d("x", "ln(x) / ln(10)"), op_log: d("b x", "ln(x) / ln(b)"),
   "op_constant:phi": d("", "(1 + sqrt(5)) / 2"), "op_constant:sqrt2": d("", "sqrt(2)"),
-  "op_fn1:tan": d("x", "sin(x) / cos(x)"), "op_fn1:cot": d("x", "cos(x) / sin(x)"), "op_fn1:sec": d("x", "1 / cos(x)"), "op_fn1:csc": d("x", "1 / sin(x)"), "op_fn1:sind": d("x", "sin(degrees(x))"),
+  "op_fn1:tan": d("x", "sin(x) / cos(x)"), "op_fn1:cot": d("x", "cos(x) / sin(x)"), "op_fn1:sec": d("x", "1 / cos(x)"), "op_fn1:csc": d("x", "1 / sin(x)"), "op_fn1:sind": d("x", "sin(degrees(x))"), "op_fn1:cosd": d("x", "cos(degrees(x))"), "op_fn1:tand": d("x", "sin(degrees(x)) / cos(degrees(x))"),
   "op_fn1:sinh": d("x", "(e^x - e^(-x)) / 2"), "op_fn1:cosh": d("x", "(e^x + e^(-x)) / 2"), "op_fn1:tanh": d("x", "sinh(x) / cosh(x)"),
   "op_fn1:asinh": d("x", "ln(x + sqrt(x^2 + 1))"), "op_fn1:acosh": d("x", "ln(x + sqrt(x^2 - 1))"), "op_fn1:atanh": d("x", "1 / 2 * ln((1 + x) / (1 - x))"),
   op_degrees: d("x", "x * pi / 180"), op_gradians: d("x", "x * pi / 200"), "op_fromradians:degrees": d("x", "x * 180 / pi"), "op_fromradians:gradians": d("x", "x * 200 / pi"),
@@ -62,6 +62,8 @@ export const DEFINITIONS: Readonly<Record<string, Definition>> = {
   "op_physical:stefan_boltzmann": d("", "pi^2 / 60 * boltzmann()^4 / (hbar()^3 * light()^2)"), "op_physical:first_radiation": d("", "2 * pi * planck() * light()^2"), "op_physical:second_radiation": d("", "planck() * light() / boltzmann()"),
 
   "op_fn3:lerp": d("a b t", "a + (b - a) * t"), "op_fn2:step": d("a x", "if(x < a, 0, 1)"), "op_fn3:smoothstep": d("a b x", "t^2 * (3 - 2 * t)", ["t", "clamp((x - a) / (b - a), 0, 1)"]),
+  "op_fn2:pingpong": d("x l", "if(l = 0, 0, abs(mod(x - l, 2 * l) - l))"),
+  "op_remap:remap": d("x a b c d", "c + (d - c) * (x - a) / (b - a)"), "op_remap:clamped": d("x a b c d", "c + (d - c) * clamp((x - a) / (b - a), 0, 1)"),
   op_squareloss: d("x t", "(x - t)^2"), op_binaryloss: d("x t", "-(t * ln(p) + (1 - t) * ln(1 - p))", ["p", "sigmoid(x, 1)"]),
 };
 

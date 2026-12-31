@@ -451,12 +451,13 @@ export const zh = {
 
   /** What the parameters of a function are called, where they do different things: which is which cannot be seen from the order. In min, max and hypot the order says nothing. */
   fnParams: {
-    clamp: ["值", "最小", "最大"], lerp: ["从", "到", "比例"], smoothstep: ["起点", "终点", "值"], step: ["门槛", "值"], atan2: ["y", "x"], besselj: ["阶", "x"],
+    clamp: ["值", "最小", "最大"], lerp: ["从", "到", "比例"], smoothstep: ["起点", "终点", "值"], step: ["门槛", "值"], pingpong: ["值", "长度"], atan2: ["y", "x"], besselj: ["阶", "x"],
   } as Readonly<Record<string, readonly string[] | undefined>>,
 
   /** The two sines say on the block what they take. */
   sinRadians: "sin 弧度",
-  sinDegrees: "sin 度",
+  inDegrees: (fn: string) => `${fn} 度`,
+  easeWays: { in: "in 慢起", out: "out 慢停", inout: "in-out 两头慢" },
 
   /** The oscilloscope. */
   scope: {
@@ -608,6 +609,7 @@ export const zh = {
     sound_playpitch: "播放声音 %1 音调 %2",
     sound_rumble: "手柄震动 %1 %% %2 秒",
     motion_distance: "到 %1 的距离",
+    motion_distancexy: "到 x: %1 y: %2 的距离",
     sensing_ray: "射线 方向 %1 长 %2 碰到 %3 的 %4 ?",
     sensing_rayread: "射线的 %5 方向 %1 长 %2 碰到 %3 的 %4",
     looks_costume: "换成 %1 造型",
@@ -702,6 +704,9 @@ export const zh = {
     op_tobase: "%1 写成 %2",
     op_frombase: "%1 的 %2 是多少",
     op_fromradians: "%1 弧度换成 %2",
+    op_remap: "%1 %2 把 %3 从 %4 到 %5 换成 %6 到 %7",
+    op_ease: "缓动 %1 %2 比例 %3",
+    op_noise: "柏林噪声 %1 x %2 y %3 层数 %4 H %5",
     op_polar: "极坐标 r: %1 θ: %2 的 %3",
     op_choosing: "从 %1 个里取 %2 个的 %3",
     op_normal: "标准正态分布 %1 %2 的概率",
@@ -711,11 +716,11 @@ export const zh = {
     op_solve: "解出 %1 %2 从 %3 附近找，使 0 = %4",
   },
   /** Which of its words opens the list of the blocks that can take its place: the first, if not said here. Those in the list whose own words are not enough; and a sprite, in there. */
-  swapWord: { op_mod: 1, op_quotient: 1, op_randomint: 2, op_randomreal: 2, control_clone: 1, control_clonerelative: 1, control_cloneabsolute: 1, data_setcell: 1, data_changecell: 1, sound_changeeffect: 1, sound_seteffect: 1, looks_changelook: 1, looks_setlook: 1, op_part: 1, op_find: 1 } as Readonly<Record<string, number | undefined>>,
+  swapWord: { op_mod: 1, op_quotient: 1, op_randomint: 2, op_randomreal: 2, control_clone: 1, control_clonerelative: 1, control_cloneabsolute: 1, data_setcell: 1, data_changecell: 1, sound_changeeffect: 1, sound_seteffect: 1, looks_changelook: 1, looks_setlook: 1, op_part: 1, op_find: 1, motion_distance: 1, motion_distancexy: 2 } as Readonly<Record<string, number | undefined>>,
   swapNames: { "op_fn3:min": "min（三个数）", "op_fn3:max": "max（三个数）", "op_fn3:hypot": "hypot（三个数）" } as Readonly<Record<string, string | undefined>>,
   swapWho: "角色",
   /** What can be picked on a block. */
-  menu: { theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框 ADV", onPage: "整页 NVL", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", anyone: "任何角色", distance: "距离", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
+  menu: { remapClamped: "remap 截断", theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框 ADV", onPage: "整页 NVL", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", anyone: "任何角色", distance: "距离", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */
   /** The sticks of a gamepad. */
   axes: { leftx: "左摇杆 x", lefty: "左摇杆 y", rightx: "右摇杆 x", righty: "右摇杆 y" },
@@ -793,7 +798,15 @@ export const zh = {
     sound_rumble: "振动, 游戏手柄",
     op_realharmonic: "球谐函数, 球面谐波, 原子轨道, 环境光照, SH",
     "op_fn1:sin": "正弦, rad",
-    "op_fn1:sind": "正弦, deg",
+    "op_fn1:sind": "正弦, deg, sind",
+    "op_fn1:cosd": "余弦, deg, cosd",
+    "op_fn1:tand": "正切, deg, tand",
+    "op_fn2:pingpong": "来回, 往返, 乒乓, 三角波",
+    "op_remap:remap": "换区间, 映射, 重映射, map range, efit, inverse lerp",
+    "op_remap:clamped": "换区间, 映射, 重映射, map range clamped, fit",
+    op_ease: "easing, tween, 补间, 渐入渐出, sine, quad, cubic, quart, quint, expo, circ, back, bounce, elastic, 过冲, 弹跳",
+    op_noise: "Perlin noise, fBm, 分形噪声, 分形布朗运动, octaves, persistence, Hurst, 地形, 平滑随机",
+    motion_distancexy: "distance, 坐标",
     "op_fn1:gamma": "伽马函数, gamma, 阶乘",
     "op_fn1:erf": "误差函数",
     "op_fn1:erfc": "余误差函数",

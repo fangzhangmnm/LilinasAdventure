@@ -37,7 +37,7 @@ function sections(name,tree,names){
 }
 
 export function implementationIds(read=path=>readFileSync(new URL(path,import.meta.url),'utf8')){
-  const files=['exact-math/exact','numeric','calc','definitions','quantities','learning','timed',
+  const files=['exact-math/exact','numeric','calc','graphics','definitions','quantities','learning','timed',
     'number-text','tensor/complex','tensor/linalg','tensor/contract','tensor/elementwise',...Object.keys(selected)];
   return Object.fromEntries(files.map(name=>{
     const path=name.endsWith('.js')?name:'../../src/'+name+'.ts';

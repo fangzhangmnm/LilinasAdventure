@@ -15,8 +15,9 @@ import * as Qty from '../../src/quantities.ts';
 import * as Text from '../../src/number-text.ts';
 
 import * as Scope from '../../src/scope.ts';
+import * as Graphics from '../../src/graphics.ts';
 import {mixed} from './08b-sources.mjs';
-const tables={Scope,M,Num,Calc,Timed,Linear,Complex,Elem,Contract,Learn,Qty,Text,
+const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Complex,Elem,Contract,Learn,Qty,Text,
   Curve:Calc.CURVES,Time:Timed.TIMED,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
 const groups=[];
 function section(label){groups.push({label,items:[]})}
@@ -63,11 +64,13 @@ row('Complex','times over','复乘 / 复除','乘法直接展开。除法按分�
 row('Complex','log sqrt pow','log / sqrt / pow','主值分支。平方根用模与实部重建。纯实整数指数 |n| ≤ 1024 时平方乘，否则走 exp(w log z)。','本仓 7d861a5');
 row('Complex','exp sin cos sinh cosh','exp / sin / cos / sinh / cosh','实虚部分解，调用实数 exp、三角和双曲核。大参数可能产生溢出乘零。','本仓 7d861a5');
 row('Complex','tanh tan','复 tanh / tan','|Re z| > 20 时实部取符号，虚部取 2sin(2y)exp(−2|x|)。tan z = −i tanh(iz)。','源码注明 Kahan · 7d861a5');
-section('05    标量、训练与展开式    /    src/{calc,learning,definitions,quantities,number-text}.ts');
+section('05    标量、训练与展开式    /    src/{calc,graphics,learning,definitions,quantities,number-text}.ts');
 row('Calc','root power logBase series mod','根、幂、对数、连加乘','二次根用 Math.sqrt，三次根用 cbrt，其余用 pow。对数底 2 与 10 特化。连加乘按索引顺序。','本仓 · 见基础数学','mod');
-row('Fn1','sind sin cos tan arcsin arccos arctan cot sec csc sinh cosh tanh asinh acosh atanh ln log exp gamma erf erfc','角度与单参函数','角度正弦先按 360° 折回，再乘 π/180。余切、正割、余割直接取倒数。其余调用上述核。','本仓 · 见 01–03','sind');
+row('Fn1','sind cosd tand sin cos tan arcsin arccos arctan cot sec csc sinh cosh tanh asinh acosh atanh ln log exp gamma erf erfc','角度与单参函数','按度的先折到 0–45°，π/180 分两段乘并补尾差，45° 取 √½，tand = sind/cosd。余切、正割、余割直接取倒数。其余调用上述核。','本仓 · 见 01–03','sind');
 row('Fn2','atan2 hypot gcd lcm beta besselj','双参函数','转入对应初等核、整数运算或特殊函数。','本仓 · 见 02–03','j beta hypot');
 row('Fn3','lerp smoothstep hypot','插值、三元斜边','lerp 用 a+(b−a)t，smoothstep 截到 [0,1] 后用 t²(3−2t)。三元斜边共用 hypot 核。','本仓 · 插值定义');
+row('Graphics','perlin noise','柏林噪声与叠层','原参考实现 z=0 的平面，梯度表 256 项循环。叠层每层频率 ×2、振幅 ×2^(−H)，除以振幅和，至多 64 层。','Perlin 2002 参考实现 · H 为 Hurst 指数');
+row('Graphics','ease','缓动','十种形状直接求值，正弦、指数用基础数学核，输入截到 [0,1]。out 与 in-out 由 in 翻转得到。','Penner 公式 · easings.net');
 row('Curve','gelu gelu_tanh','两种 GELU','正态版 xΦ(x)。tanh 版以 √(2/π)(x+0.044715x³) 为参数，独立模型近似。','本仓 · 外部库未考','gelu tanh');
 row('Curve','sigmoid softplus silu tanh relu step','激活曲线','Sigmoid 依符号改写，Softplus 提取线性项再用 log1p。SiLU 乘 Sigmoid，tanh 用实核。','本仓 · 563f520 核查点','sigmoid soft');
 row('Curve','lif_rate hill discount resonance maxwell weibull','其他非线性曲线','LIF 用 log1p，Hill 用幂，折现和松弛用 exp，共振用 hypot，Weibull 用 −expm1。','本仓 · 见基础数学');
@@ -105,12 +108,13 @@ row('Path','neurons.js matrices.js','手册有效数字与复数读数','数值�
 export {groups};
 // Non-numerical dispatch, direct operations, or aliases to the registered kernels above.
 const covered={
+  Graphics:'EASES EASE_WAYS MOST_LAYERS pingpong remap remapClamped',
   Scope:'CHANNEL CHANNELS KEPT LEAST_SECONDS MOST_SECONDS STEP marks rangeOf outline',
-  Linear:'adjoint',Num:'BITS bitNot fromBase toBase',Calc:'CALCS CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
+  Linear:'adjoint',Num:'BITS bitNot fromBase toBase',Calc:'CALCS EASE fnOf CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
   Elem:'abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
   Timed:'FIELDS TIMED TIMED_BLOCK goesByMenu isTimed parametersOf timedOf',
-  Fn1:'sign fract round trunc', Fn2:'min max step', Fn3:'clamp min max',
-  Blocks:'op_power op_sqrt op_root op_abs op_floor op_ceil op_negate op_degrees op_log op_quotient op_percent op_roundto op_dms op_todms op_tobase op_bits op_bitnot op_gradians op_fromradians op_polar op_factorial op_choosing op_normal op_realharmonic op_physical op_unit op_constant op_fn1 op_fn2 op_fn3 op_curve',
+  Fn1:'sign fract round trunc', Fn2:'min max step pingpong', Fn3:'clamp min max',
+  Blocks:'op_power op_sqrt op_root op_abs op_floor op_ceil op_negate op_degrees op_log op_quotient op_percent op_roundto op_dms op_todms op_tobase op_bits op_bitnot op_gradians op_fromradians op_polar op_factorial op_choosing op_normal op_realharmonic op_physical op_unit op_constant op_fn1 op_fn2 op_fn3 op_curve op_remap op_ease op_noise',
 };
 export function checkCoverage(){
   const paths=groups.flatMap(g=>g.items.filter(i=>i.source==='Path').flatMap(i=>i.names));

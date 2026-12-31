@@ -39,7 +39,7 @@
 // Blocks that remember (timed.ts): each keeps what it knows for itself, in every sprite and clone separately, and it is gone when everything stops or that one leaves
 // the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // created 2026-12-25 by Claude Code
-import { type Calc, calcOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
+import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
 import { compute, decode64, destinations, encode64, GameRandom } from "./information.ts";
 import { sha256 } from "./sha256.ts";
 import { gradients } from "./learning.ts";
@@ -1223,6 +1223,7 @@ export class Vm {
         const p = this.target(s, id, n.fields.TARGET);
         return p ? Math.sqrt((p.x - s.x) * (p.x - s.x) + (p.y - s.y) * (p.y - s.y)) : NaN;
       }
+      case "motion_distancexy": { const x = number("X") - s.x, y = number("Y") - s.y; return Math.sqrt(x * x + y * y); }
       case "looks_size": return s.size;
       case "sound_volume": return s.volume;
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
@@ -1351,7 +1352,7 @@ export class Vm {
         return v ?? 0;
       }
       case TIMED_BLOCK: return this.remembered(s, id, n, val);
-      default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.type, n.fields.FN, val) : ""; }
+      default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.type, fnOf(n.type, n.fields), val) : ""; }
     }
   }
   /** One step of a block that remembers. How long it was since the last one is said here and nowhere else: provisional, see timed.ts. */

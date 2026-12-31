@@ -33,6 +33,9 @@
 //   op_quotient, op_percent, op_roundto, op_dms, op_todms, op_bitnot, op_gradians: inputs A, B, C, as many as it takes; what they do is in calc.ts.
 //   op_tobase, op_bits, op_fromradians, op_polar, op_factorial, op_choosing, op_normal, op_physical, op_unit: the same, with a field FN, a name in calc.ts;
 //     those of op_physical and op_unit are in quantities.ts. op_frombase: field FN, "2", "8" or "16", and input A, text.
+//   op_remap: field FN, "remap" or "clamped"; the number A, from the range B to C to the range D to E.
+//   op_ease: fields FN, a shape, and WAY, "in", "out" or "inout", both in graphics.ts; input A, how much of the way, 0 to 1.
+//   op_noise: inputs A (x), B (y), C (layers, a whole number from 1 to 64), D (the Hurst exponent). The same in gives the same out, in every project.
 //   op_realharmonic: inputs A (l), B (m), C (θ), D (φ), radians; which convention is in numeric.ts.
 //   op_gate: field GATE, "xor", "nand", "nor" or "xnor". op_length, op_part (field SIDE, "first" or "last"; B, how many), op_substring (from B to C, both
 //     included): of the text A, counted in code points, the first being 1.
@@ -52,7 +55,7 @@
 //     In the scripts of a scene it is one of the whole picture. Nothing of this changes where one is or what it touches.
 //   motion_goeswith: field WITH, "scene" or "screen": what x and y are a place in from now on. It stays where it is seen; the numbers change. Kept like the pose: the sprite has
 //     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
-//   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other.
+//   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other. motion_distancexy: to the place X, Y in the scene.
 //   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
 //     each pitch is heard by itself. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
 //   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
@@ -116,7 +119,7 @@
 //   alias: text in the extraState of a hat, but for the definition of a custom block: what the script is for, in the words of whoever made it.
 // created 2026-12-25 by Claude Code
 import { destinations, hashes, purposes } from "./information.ts";
-import { calcOf, inputsOf, runOf } from "./calc.ts";
+import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
 import { checkProcedures } from "./procedures.ts";
@@ -129,7 +132,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.48.0";
+export const FORMAT_VERSION = "1.49.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -452,7 +455,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       const options = b.type === "crypto_hash" ? hashes : b.type === "crypto_key" ? purposes : null;
       if (options && !options.includes(String(b.fields?.FN))) fail(`${at} uses an unknown algorithm in ${b.type}`);
       const calc = calcOf(b.type);
-      if (calc && !runOf(calc, b.fields?.FN)) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
+      if (calc && !runOf(calc, fnOf(b.type, b.fields))) fail(`${at} uses a function this version does not know: ${String(fnOf(b.type, b.fields))}`);
       const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k));
       if (odd) fail(`${at} has a ${b.type} ${String(b.fields?.FN ?? "")} with an input it does not take: ${odd}`);
       if (b.type === TIMED_BLOCK) {

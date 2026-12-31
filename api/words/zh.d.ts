@@ -435,7 +435,12 @@ export declare const zh: {
     fnParams: Readonly<Record<string, readonly string[] | undefined>>;
     /** The two sines say on the block what they take. */
     sinRadians: string;
-    sinDegrees: string;
+    inDegrees: (fn: string) => string;
+    easeWays: {
+        in: string;
+        out: string;
+        inout: string;
+    };
     /** The oscilloscope. */
     scope: {
         name: string;
@@ -810,6 +815,7 @@ export declare const zh: {
         sound_playpitch: string;
         sound_rumble: string;
         motion_distance: string;
+        motion_distancexy: string;
         sensing_ray: string;
         sensing_rayread: string;
         looks_costume: string;
@@ -904,6 +910,9 @@ export declare const zh: {
         op_tobase: string;
         op_frombase: string;
         op_fromradians: string;
+        op_remap: string;
+        op_ease: string;
+        op_noise: string;
         op_polar: string;
         op_choosing: string;
         op_normal: string;
@@ -918,6 +927,7 @@ export declare const zh: {
     swapWho: string;
     /** What can be picked on a block. */
     menu: {
+        remapClamped: string;
         theScene: string;
         theScreen: string;
         ghost: string;

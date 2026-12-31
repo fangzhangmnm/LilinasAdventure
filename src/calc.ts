@@ -7,6 +7,7 @@
  *  provided that this notice is preserved. */
 import * as M from "./exact-math/exact.ts";
 import { BITS, NORMAL, besselJ, beta, bitNot, combinations, erf, erfc, factorial, fromDms, gamma, gcd, lcm, permutations, quotient, realHarmonic, roundTo, toBase, toDms } from "./numeric.ts";
+import { EASES, EASE_WAYS, ease, noise, pingpong, remap, remapClamped } from "./graphics.ts";
 import { CONVERSIONS, PHYSICAL } from "./quantities.ts";
 
 export const DEGREE = Math.PI / 180, GRADIAN = Math.PI / 200;
@@ -30,13 +31,29 @@ export function series(add: boolean, from: number, to: number, each: (k: number)
 }
 export const logBase = (b: number, x: number): number => (b === 2 ? M.log2(x) : b === 10 ? M.log10(x) : M.log(x) / M.log(b));
 
-/** The sine of so many degrees. Whole turns are taken off first, so that 180 gives 0. */
-function sind(x: number): number { const r = mod(x, 360); return M.sin((r > 270 ? r - 360 : r > 90 ? 180 - r : r) * DEGREE); }
+/** [sine, cosine] of 0 to 45 degrees. The degree is taken in two parts, and x in two halves so that nothing of the product is lost: 30 gives 0.5 and not the number before it. */
+function ofDegrees(x: number): [number, number] {
+  if (x === 45) return [Math.SQRT1_2, Math.SQRT1_2]; // so near the middle between two numbers that the two would be rounded apart, and tand(45) would not be 1
+  const cut = (v: number): [number, number] => { const c = v * 134217729, high = c - (c - v); return [high, v - high]; };
+  const a = x * DEGREE, [p, q] = cut(x), [r, s] = cut(DEGREE), rest = q * s - (a - p * r - q * r - p * s) + x * 2.9486522708701687e-19;
+  const sin = M.sin(a), cos = M.cos(a);
+  return [sin + rest * cos, cos - rest * sin];
+}
+/** The sine and the cosine of so many degrees, and the tangent, as sind, cosd and tand of Julia. Whole turns and quarters are taken off first, which loses nothing: 180 gives 0, and tand(90) is infinite. */
+function sind(x: number): number {
+  const turn = Math.abs(x) % 360, half = turn > 180 ? turn - 180 : turn, r = half > 90 ? 180 - half : half, y = r > 45 ? ofDegrees(90 - r)[1] : ofDegrees(r)[0];
+  return (turn > 180) !== x < 0 ? 0 - y : y;
+}
+function cosd(x: number): number {
+  const turn = Math.abs(x) % 360, half = turn > 180 ? 360 - turn : turn, r = half > 90 ? 180 - half : half, y = r > 45 ? ofDegrees(90 - r)[0] : ofDegrees(r)[1];
+  return half > 90 ? 0 - y : y;
+}
+const tand = (x: number): number => sind(x) / cosd(x) + 0; // never -0
 
 /** The functions with a block, by how many numbers they take. The names are written in files. */
 export const CONSTANTS = { pi: () => Math.PI, e: () => Math.E, phi: () => (1 + Math.sqrt(5)) / 2, sqrt2: () => Math.SQRT2, euler_gamma: () => 0.5772156649015329 } satisfies Record<string, () => number>;
 export const FN1 = {
-  sin: M.sin, sind, cos: M.cos, tan: M.tan, arcsin: M.asin, arccos: M.acos, arctan: M.atan,
+  sin: M.sin, sind, cosd, tand, cos: M.cos, tan: M.tan, arcsin: M.asin, arccos: M.acos, arctan: M.atan,
   cot: (x: number) => 1 / M.tan(x), sec: (x: number) => 1 / M.cos(x), csc: (x: number) => 1 / M.sin(x),
   sinh: M.sinh, cosh: M.cosh, tanh: M.tanh, asinh: M.asinh, acosh: M.acosh, atanh: M.atanh,
   ln: M.log, log: M.log10, exp: M.exp,
@@ -46,7 +63,7 @@ export const FN1 = {
 export const FN2 = {
   min: (a: number, b: number) => Math.min(a, b), max: (a: number, b: number) => Math.max(a, b),
   atan2: M.atan2, hypot: (x: number, y: number) => M.hypot(x, y), step: (edge: number, x: number) => (x < edge ? 0 : 1),
-  gcd, lcm, beta, besselj: besselJ,
+  gcd, lcm, beta, besselj: besselJ, pingpong,
 } satisfies Record<string, (a: number, b: number) => number>;
 export const FN3 = {
   clamp, lerp: (a: number, b: number, t: number) => a + (b - a) * t,
@@ -58,8 +75,8 @@ export const FN3 = {
 /** Which functions of a block can be put in each other's place in its menu: by what they are for. After ai-docs/golden/registry.mjs. A function in none
     of these still works where a block has it (round: op_round is the one that is offered). */
 export const FN_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>> = {
-  op_fn1: [["trunc", "fract"], ["sign"], ["exp", "ln", "log"], ["sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan"], ["sind"], ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"], ["gamma", "erf", "erfc"]],
-  op_fn2: [["min", "max"], ["atan2", "hypot"], ["step"], ["gcd", "lcm"], ["beta"], ["besselj"]],
+  op_fn1: [["trunc", "fract"], ["sign"], ["exp", "ln", "log"], ["sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan"], ["sind", "cosd", "tand"], ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"], ["gamma", "erf", "erfc"]],
+  op_fn2: [["min", "max"], ["atan2", "hypot"], ["step"], ["gcd", "lcm"], ["beta"], ["besselj"], ["pingpong"]],
   op_fn3: [["clamp", "min", "max"], ["hypot"], ["lerp", "smoothstep"]],
 };
 
@@ -107,6 +124,9 @@ export const curvesOf = (field: string): CurveName[] => (Object.keys(CURVES) as 
 type Run = (...x: number[]) => number | string;
 export interface Calc { /** Undefined: it goes by the function, see inputsOf. */ inputs?: readonly string[]; run?: Run; fns?: Readonly<Record<string, Run>> }
 const A = ["A"], AB = ["A", "B"], ABC = ["A", "B", "C"], ABCD = [...ABC, "D"];
+/** Easing has two menus: the shape in FN, and in WAY which end is slow. Together they name the function. */
+export const EASE = "op_ease";
+export const fnOf = (type: string, fields: Readonly<Record<string, unknown>> | undefined): unknown => (type === EASE ? `${String(fields?.FN)} ${String(fields?.WAY)}` : fields?.FN);
 export const CALCS: Readonly<Record<string, Calc>> = {
   op_squareloss: { inputs: AB, run: squareLoss as Run },
   op_binaryloss: { inputs: AB, run: binaryLoss as Run },
@@ -130,6 +150,9 @@ export const CALCS: Readonly<Record<string, Calc>> = {
   op_gradians: { inputs: A, run: ((x: number) => x * GRADIAN) as Run },
   op_fromradians: { inputs: A, fns: { degrees: (x: number) => x / DEGREE, gradians: (x: number) => x / GRADIAN } as Record<string, Run> },
   op_polar: { inputs: AB, fns: { x: (r: number, a: number) => r * M.cos(a), y: (r: number, a: number) => r * M.sin(a) } as Record<string, Run> },
+  op_remap: { inputs: [...ABCD, "E"], fns: { remap, clamped: remapClamped } as Record<string, Run> },
+  [EASE]: { inputs: A, fns: Object.fromEntries(EASES.flatMap((k) => EASE_WAYS.map((way) => [`${k} ${way}`, (x: number) => ease(k, way, x)]))) as Record<string, Run> },
+  op_noise: { inputs: ABCD, run: noise as Run },
   op_factorial: { inputs: A, fns: { single: (n: number) => factorial(n, 1), double: (n: number) => factorial(n, 2) } as Record<string, Run> },
   op_choosing: { inputs: AB, fns: { permutations, combinations } as Record<string, Run> },
   op_normal: { inputs: A, fns: NORMAL as Record<string, Run> },
@@ -146,7 +169,7 @@ export const calcOf = (type: string): Calc | undefined => (Object.hasOwn(CALCS, 
 /** How this one works it out; undefined when it names a function that is not there. */
 export const runOf = (c: Calc, fn: unknown): Run | undefined => c.run ?? (Object.hasOwn(c.fns!, String(fn)) ? c.fns![String(fn)] : undefined);
 /** Which of its inputs have to be whole, counted from 0: with any other number there is no result. The rules themselves are in numeric.ts. */
-const WHOLE: Readonly<Record<string, readonly number[]>> = { gcd: [0, 1], lcm: [0, 1], besselj: [0], op_roundto: [1], op_factorial: [0], op_choosing: [0, 1], op_bits: [0, 1], op_bitnot: [0], op_tobase: [0], op_realharmonic: [0, 1] };
+const WHOLE: Readonly<Record<string, readonly number[]>> = { gcd: [0, 1], lcm: [0, 1], besselj: [0], op_roundto: [1], op_factorial: [0], op_choosing: [0, 1], op_bits: [0, 1], op_bitnot: [0], op_tobase: [0], op_realharmonic: [0, 1], op_noise: [2] };
 export const wholeOf = (type: string, fn: unknown): readonly number[] => WHOLE[type === "op_fn2" ? String(fn) : type] ?? [];
 /** Its inputs, in the order in which they are handed over. */
 export const inputsOf = (c: Calc, fn: unknown): readonly string[] => c.inputs ?? (isCurve(fn) ? CURVES[fn].inputs.map(([name]) => name) : []);

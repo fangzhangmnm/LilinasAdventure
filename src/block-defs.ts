@@ -2,9 +2,10 @@
 // created 2026-12-25 by Claude Code
 import * as Blockly from "blockly/core";
 import { hashes, purposes } from "./information.ts";
-import { CURVES, CURVE_BLOCK, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
+import { CURVES, CURVE_BLOCK, EASE, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
 import { registerBranchBlocks } from "./branch-blocks.ts";
 import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
+import { EASES, EASE_WAYS } from "./graphics.ts";
 import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { registerIcons } from "./controls.ts";
 import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
@@ -32,7 +33,7 @@ import { readFraction } from "./values.ts";
 import { MENU } from "./vm.ts";
 
 /** What a function is called on its block, where that is not its name in files. A logarithm always says its base there. */
-const FN_LABELS: Readonly<Record<string, string>> = { sin: T.sinRadians, sind: T.sinDegrees, log: "log10", gamma: "Γ", beta: "Β", besselj: "Bessel J" };
+const FN_LABELS: Readonly<Record<string, string>> = { sin: T.sinRadians, sind: T.inDegrees("sin"), cosd: T.inDegrees("cos"), tand: T.inDegrees("tan"), log: "log10", gamma: "Γ", beta: "Β", besselj: "Bessel J" };
 const wordOfWay = (type: string, way: string): string => (type === "op_bits" ? T.bitwise(way) : FN_LABELS[way] ?? way);
 /** The functions that stand in one menu with this one. One that is not offered is there where a block has it. */
 const likeIt = (type: string, held: string): [string, string][] => {
@@ -287,6 +288,7 @@ const DEFS: Json[] = [
   def("sensing_ray", "sensing", "boolean", T.blocks.sensing_ray, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS")]),
   def("sensing_rayread", "sensing", "number", T.blocks.sensing_rayread, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS"), choice("READ", [[T.menu.distance, "distance"], ["x", "x"], ["y", "y"]])]),
   def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE)]),
+  def("motion_distancexy", "sensing", "number", T.blocks.motion_distancexy, [value("X"), value("Y")]),
   def("sensing_key", "sensing", "boolean", T.blocks.sensing_key, [choice("KEY", KEYS)]),
   def("sensing_mousedown", "sensing", "boolean", T.blocks.sensing_mousedown),
   def("sensing_mousex", "sensing", "number", T.blocks.sensing_mousex),
@@ -377,6 +379,9 @@ const DEFS: Json[] = [
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
   def(TIMED_BLOCK, "information", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
   { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
+  def("op_remap", "graphics", "number", T.blocks.op_remap, [choice("FN", [["remap", "remap"], [T.menu.remapClamped, "clamped"]]), eol, value("A"), value("B"), value("C"), value("D"), value("E")]),
+  def(EASE, "graphics", "number", T.blocks.op_ease, [choice("FN", EASES.map((k) => [k, k])), choice("WAY", EASE_WAYS.map((k) => [T.easeWays[k], k])), value("A")]),
+  def("op_noise", "graphics", "number", T.blocks.op_noise, [eol, value("A"), value("B"), value("C"), value("D")]),
   def("op_choose", "logic", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "higher", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "higher", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
@@ -412,7 +417,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   [FORMULA]: "all",
   motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise: ["A", "B", "C", "D"], motion_distancexy: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 

@@ -101,6 +101,15 @@ test("a file with a function that is not there is refused", () => {
   assert.deepEqual(open(op("fn1", [1], "sin")).sprites[0].scripts.blocks[0].fields, { FN: "sin" }); open(op("power", [1, 2]));
   for (const f of ["foo", "constructor", undefined]) assert.throws(() => open(op("fn1", [1], f)), /function/);
   assert.throws(() => open(op("fn2", [1, 2], "sin")), /sin/);
+  const eased = (FN, WAY) => block("op_ease", { A: 0.5 }, { FN, WAY }); open(eased("bounce", "inout"));
+  for (const bad of [eased("bounce", "sideways"), eased("bouncy", "in"), eased("bounce"), op("remap", [1, 2, 3, 4], "foo")]) assert.throws(() => open(bad), /function/);
+});
+test("the blocks of graphics hand over what the functions give", () => {
+  const vm = make(), is = (b, want) => assert.equal(vm.report("A", b), want);
+  is(op("fn2", [7, 3], "pingpong"), 1); is(block("op_ease", { A: 0.5 }, { FN: "quad", WAY: "out" }), 0.75);
+  const five = (FN) => block("op_remap", { A: 15, B: 0, C: 10, D: 100, E: 200 }, { FN }); is(five("remap"), 250); is(five("clamped"), 200);
+  const layers = (C) => block("op_noise", { A: 0.5, B: 0.25, C, D: 1 }); is(layers(1), -0.07763671875); assert.deepEqual(vm.said, []);
+  is(layers(1.5), NaN); assert.ok(vm.said.length > 0);
 });
 const curve = (FN, inputs) => block("op_curve", inputs, { FN });
 test("response curves: worked out by the names of the inputs, whatever their order", () => {
@@ -145,7 +154,7 @@ test("templates are saved as they are written; a file with one that cannot be re
 test("the math is the copy from CatsUp, and nothing that moves things uses the browser's own", async () => {
   const dir = new URL("../src/", import.meta.url), text = await readFile(new URL("exact-math/exact.ts", dir), "utf8");
   assert.equal(createHash("sha256").update(text.slice(text.indexOf("\n") + 1)).digest("hex"), (await readFile(new URL("exact-math/SHA256", dir), "utf8")).trim());
-  for (const f of await readdir(dir)) if (["vm.ts", "geometry.ts", "calc.ts"].includes(f)) assert.doesNotMatch(await readFile(new URL(f, dir), "utf8"), /Math\.(a?(sin|cos|tan)h?|atan2|exp|expm1|log\w*|pow|hypot|cbrt)\b|[\w)] \*\* /, f);
+  for (const f of await readdir(dir)) if (["vm.ts", "geometry.ts", "calc.ts", "graphics.ts"].includes(f)) assert.doesNotMatch(await readFile(new URL(f, dir), "utf8"), /Math\.(a?(sin|cos|tan)h?|atan2|exp|expm1|log\w*|pow|hypot|cbrt)\b|[\w)] \*\* /, f);
 });
 
 test("a variable put into a text: a hole with its name, where it was let go", () => {

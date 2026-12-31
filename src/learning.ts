@@ -1,7 +1,7 @@
 // GPT-6（小版本、变体未知）· Codex · 2026-12-30（美东）
 // Reverse mode on a scalar expression. Each edge is visited once in each direction.
 // Only a weight socket opts a variable in. Ordinary reads are snapshots, even of the same variable.
-import { calcOf, inputsOf, runOf, sigmoid } from "./calc.ts";
+import { calcOf, fnOf, inputsOf, runOf, sigmoid } from "./calc.ts";
 import * as M from "./exact-math/exact.ts";
 import { NORMAL } from "./numeric.ts";
 
@@ -55,7 +55,7 @@ export function gradients(nodes: ReadonlyMap<string, Expression>, root: string |
     }
     if (["la_number", "data_get", "data_constant", "argument_reporter_string_number", "op_index", "op_constant"].includes(n.type))
       return { value: read(id) };
-    const calc = calcOf(n.type), fn = n.fields.FN;
+    const calc = calcOf(n.type), fn = fnOf(n.type, n.fields);
     const run = calc ? runOf(calc, fn) : arithmetic.get(n.type);
     if (!run) return;
     const args: Term[] = [];

@@ -3,6 +3,7 @@
  *  provided that this notice is preserved. */
 import * as M from "./exact-math/exact.ts";
 import { besselJ, beta, erfc, gamma, gcd } from "./numeric.ts";
+import { pingpong } from "./graphics.ts";
 export declare const DEGREE: number, GRADIAN: number;
 /** Rounds down, so the result has the sign of b; as in Scratch, Python and GLSL. */
 export declare const mod: (a: number, b: number) => number;
@@ -13,8 +14,9 @@ export declare function root(x: number, n: number): number;
 /** What `each` gives for every whole number from `from` to `to`, all added or all multiplied; nothing in between is 0 or 1. Null when an end is no whole number. */
 export declare function series(add: boolean, from: number, to: number, each: (k: number) => number): number | null;
 export declare const logBase: (b: number, x: number) => number;
-/** The sine of so many degrees. Whole turns are taken off first, so that 180 gives 0. */
+/** The sine and the cosine of so many degrees, and the tangent, as sind, cosd and tand of Julia. Whole turns and quarters are taken off first, which loses nothing: 180 gives 0, and tand(90) is infinite. */
 declare function sind(x: number): number;
+declare function cosd(x: number): number;
 /** The functions with a block, by how many numbers they take. The names are written in files. */
 export declare const CONSTANTS: {
     pi: () => number;
@@ -26,6 +28,8 @@ export declare const CONSTANTS: {
 export declare const FN1: {
     sin: typeof M.sin;
     sind: typeof sind;
+    cosd: typeof cosd;
+    tand: (x: number) => number;
     cos: typeof M.cos;
     tan: typeof M.tan;
     arcsin: typeof M.asin;
@@ -61,6 +65,7 @@ export declare const FN2: {
     lcm: (a: number, b: number) => number;
     beta: typeof beta;
     besselj: typeof besselJ;
+    pingpong: typeof pingpong;
 };
 export declare const FN3: {
     clamp: (x: number, lo: number, hi: number) => number;
@@ -188,6 +193,9 @@ export interface Calc {
     run?: Run;
     fns?: Readonly<Record<string, Run>>;
 }
+/** Easing has two menus: the shape in FN, and in WAY which end is slow. Together they name the function. */
+export declare const EASE = "op_ease";
+export declare const fnOf: (type: string, fields: Readonly<Record<string, unknown>> | undefined) => unknown;
 export declare const CALCS: Readonly<Record<string, Calc>>;
 export declare const calcOf: (type: string) => Calc | undefined;
 /** How this one works it out; undefined when it names a function that is not there. */

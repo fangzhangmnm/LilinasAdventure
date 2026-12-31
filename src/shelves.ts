@@ -5,7 +5,7 @@
 // `soon`: thought of and not made. It is there to be seen, and cannot be taken out, found by typing or saved.
 // No Blockly in here: what the blocks are is in block-defs.ts. The blocks a person made come in where `own` stands (procedure-blocks.ts).
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
-import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
+import { CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
 import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH } from "./project.ts";
@@ -86,7 +86,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     // the two hats are only here for the time being
     { key: "sensing", contents: [
-      heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b("motion_distance"),
+      heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
       b("sensing_ray", { DIRECTION: n(90), LENGTH: n(100) }), b("sensing_rayread", { DIRECTION: n(90), LENGTH: n(100) }),
       heading(S.input),
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
@@ -160,7 +160,10 @@ export const SUPPLIERS: readonly Supplier[] = [
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
         .map((field) => curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)),
     ] },
-    { key: "graphics", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5)] },
+    { key: "graphics", contents: [
+      fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn2", "pingpong", 3, 2),
+      b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0), C: n(1), D: n(1) }),
+    ] },
     { key: "learning", contents: [
       curve("relu"), b("op_weight"), b("op_squareloss", { A: n(0.8), B: n(1) }), b("op_binaryloss", { A: n(2), B: n(1) }),
       b("op_gradient"), b("ml_train", { RATE: n(0.1) }),
@@ -186,7 +189,7 @@ export function standOfFn(FN: string): Stand {
   if (["trunc", "fract", "round", "min", "max", "clamp"].includes(FN)) return "logic";
   if (["sign", "gcd", "lcm"].includes(FN)) return "arithmetic";
   if (["exp", "ln", "log"].includes(FN)) return "functions";
-  if (["lerp", "step", "smoothstep"].includes(FN)) return "graphics";
+  if (["lerp", "step", "smoothstep", "pingpong"].includes(FN)) return "graphics";
   if (["gamma", "erf", "erfc", "beta", "besselj"].includes(FN)) return "higher";
   return "functions";
 }
