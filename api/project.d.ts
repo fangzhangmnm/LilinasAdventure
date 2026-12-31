@@ -2,7 +2,7 @@ import { type CollisionShape, type Point, type RotationStyle, type Size } from "
 import { type Holds } from "./holds.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.46.0";
+export declare const FORMAT_VERSION = "1.47.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -174,7 +174,7 @@ export declare const isBoard: (type: string) => boolean;
 /** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
 export declare const SCOPE = "signal_scope";
 export declare const SCOPE_MENUS: {
-    readonly VIEW: readonly ["time", "xy", "spectrum"];
+    readonly VIEW: readonly ["time", "steps", "xy", "spectrum"];
     readonly RANGE: readonly ["auto", "fixed"];
     readonly TRIGGER: readonly ["none", "rise", "fall"];
     readonly READ: readonly ["now", "min", "max", "mean", "span", "hz"];

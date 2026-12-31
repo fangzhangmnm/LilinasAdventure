@@ -8,7 +8,7 @@ import { Control, InkMenu, roundedBox } from "./controls.ts";
 import { toast } from "./dialogs.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { SCOPE, SCOPE_MENUS, type ScopeShape } from "./project.ts";
-import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, type Readings, type Setting, type Stretch, Trace, type Trigger, marks, outline, rangeOf, readingsOf, spectrumOf } from "./scope.ts";
+import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP, type Readings, type Setting, type Stretch, Trace, type Trigger, marks, outline, rangeOf, readingsOf, spectrumOf } from "./scope.ts";
 import { T } from "./strings.ts";
 import { type Value, readFraction, readNumber } from "./values.ts";
 
@@ -62,7 +62,8 @@ class Reading extends Blockly.Field<string> {
   constructor(channel: string) { super(Blockly.Field.SKIP_SETUP); this.channel = channel; this.setValue("–"); }
   protected override initView(): void {
     createSvgElement(Svg.PATH, { d: roundedBox(0, 1, READING, 30, 15), fill: "#1d2433" }, this.fieldGroup_);
-    createSvgElement(Svg.G, {}, this.fieldGroup_).innerHTML = runner(15, 16, COLOURS[this.channel]!, 0, 10);
+    const colour = COLOURS[this.channel]; // the step is no line: nobody runs in front of it
+    if (colour) createSvgElement(Svg.G, {}, this.fieldGroup_).innerHTML = runner(15, 16, colour, 0, 10);
     this.createTextElement_();
     this.fieldGroup_!.classList.add("la-reading");
   }
@@ -103,18 +104,18 @@ class Screen extends Blockly.Field<string> {
     const b = this.scope, root = this.inside;
     if (!root || !b?.shape) return;
     const { width, height } = sizeOf(b), view = String(b.getFieldValue("VIEW")), setting = settingOf(b), shown = b.isInFlyout ? sample() : b.trace, rate = rateOf(b);
-    const key = JSON.stringify([width, height, view, setting, b.getFieldValue("RANGE"), numberOn(b, "LOW"), numberOn(b, "HIGH"), b.getFieldValue("READ"), usedOf(b), shown.count, shown.held, shown.waiting, rate, this.cursor]);
+    const key = JSON.stringify([width, height, view, setting, b.getFieldValue("RANGE"), numberOn(b, "LOW"), numberOn(b, "HIGH"), b.getFieldValue("READ"), usedOf(b), !!b.getInputTargetBlock(STEP), shown.count, shown.held, shown.waiting, rate, this.cursor]);
     if (!anew && key === this.drawn) return;
     this.drawn = key;
-    const channels = b.isInFlyout ? ["1", "2"] : usedOf(b), first = channels[0] ?? "1", w = width - ROOM.left - ROOM.right, h = height - ROOM.top - ROOM.bottom, stretch = shown.stretch(setting, first);
+    const bySteps = view === "steps" && !b.isInFlyout, channels = b.isInFlyout ? ["1", "2"] : usedOf(b), first = channels[0] ?? "1", w = width - ROOM.left - ROOM.right, h = height - ROOM.top - ROOM.bottom, stretch = shown.stretch(setting, first);
     const lines: string[] = [], texts: string[] = [], runners: string[] = [], fixed = b.getFieldValue("RANGE") === "fixed" && numberOn(b, "HIGH") > numberOn(b, "LOW");
     const text = (x: number, y: number, words: string, anchor = "middle", kind = ""): void => { texts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${kind}">${words}</text>`); };
-    const values = new Map(channels.map((c) => [c, shown.values(c, stretch)]));
+    const values = new Map(channels.map((c) => [c, bySteps ? [...shown.steps.values(c)] : shown.values(c, stretch)]));
     const range = (all: Iterable<number>): [number, number] => (fixed ? [numberOn(b, "LOW"), numberOn(b, "HIGH")] : rangeOf(all));
     const flat = [...values.values()].flat();
     /** The two that a tap changes: how high at the left, how long at the right. */
     const low = numberOn(b, "LOW"), high = numberOn(b, "HIGH"), tall = !fixed ? T.scope.menus.RANGE.auto : low === -high ? `±${brief(high)}` : T.scope.menus.RANGE.fixed, long = `${brief(numberOn(b, "SECONDS"))} ${T.scope.short}`;
-    const chip = { left: width - CORNER.touch - 58 }, chips = ([[CASE + 4, 62, tall], [chip.left, 58, long]] as const).map(([x, wide, words]) => `<path class="chip" d="${roundedBox(x, height - 36, wide, 24, 12)}"/><text class="chip" x="${x + wide / 2}" y="${height - 18.5}" text-anchor="middle">${words}</text>`);
+    const chip = { left: width - CORNER.touch - (bySteps ? 0 : 58) }, chips = [[CASE + 4, 62, tall] as const, ...(bySteps ? [] : [[chip.left, 58, long] as const])].map(([x, wide, words]) => `<path class="chip" d="${roundedBox(x, height - 36, wide, 24, 12)}"/><text class="chip" x="${x + wide / 2}" y="${height - 18.5}" text-anchor="middle">${words}</text>`);
     /** The lines behind the picture, and the numbers on them. */
     const grid = (x: [number, number], y: [number, number], unit: string): { x: (v: number) => number; y: (v: number) => number } => {
       const at = { x: (v: number): number => ROOM.left + ((v - x[0]) / (x[1] - x[0])) * w, y: (v: number): number => ROOM.top + h - ((v - y[0]) / (y[1] - y[0])) * h };
@@ -137,6 +138,16 @@ class Screen extends Blockly.Field<string> {
         run(c, at.x(xs.at(-1)!), at.y(ys.at(-1)!), at.y(ys.at(-3)!));
       }
       if (channels.length === 1) text(ROOM.left + w / 2, ROOM.top + h / 2, T.scope.needsTwo, "middle", "say");
+    } else if (bySteps) {
+      const xs = shown.steps.at, n = xs.length, from = xs[0] ?? 0, to = n > 1 ? xs[n - 1]! : from + 1, at = grid([from, to], range(flat), "");
+      for (const [c, v] of values) draw(c, outline((i) => at.x(xs[i]!), (i) => at.y(v[i]!), v.length));
+      for (const [c, v] of values) if (n) run(c, at.x(xs[n - 1]!), at.y(v[n - 1]!), at.y(v[Math.max(0, n - 2)]!));
+      if (this.cursor !== null && n) {
+        const aim = from + this.cursor * (to - from), i = xs.reduce((best, x, k) => (Math.abs(x - aim) < Math.abs(xs[best]! - aim) ? k : best), 0);
+        read = new Map([...values].map(([c, v]) => [c, v[i]!]));
+        cursorAt((xs[i]! - from) / (to - from), `${T.scope.step} ${brief(xs[i]!)}`);
+      }
+      if (channels.length && !b.getInputTargetBlock(STEP)) text(ROOM.left + w / 2, ROOM.top + h / 2 - 12, T.scope.needsStep, "middle", "say");
     } else if (view === "spectrum") {
       const all = new Map(channels.map((c) => [c, spectrumOf(values.get(c)!, rate)])), at = grid([0, rate / 2], range([0, ...[...all.values()].flatMap((s) => s.size)]), " Hz");
       for (const [c, s] of all) draw(c, outline((i) => at.x(i * s.step), (i) => at.y(s.size[i]!), s.size.length));
@@ -174,6 +185,7 @@ class Screen extends Blockly.Field<string> {
     const which = String(b.getFieldValue("READ")) as keyof Readings;
     const used = usedOf(b);
     for (const f of b.getFields()) if (f instanceof Reading) {
+      if (f.channel === STEP) { const now = b.trace.steps.at.at(-1); f.invite(b.getInputTargetBlock(STEP) && now !== undefined ? null : T.scope.step); if (b.getInputTargetBlock(STEP) && now !== undefined) f.say(`${T.scope.step} ${brief(now)}`); continue; }
       const free = !used.includes(f.channel); f.invite(free ? (used.length ? T.scope.another : T.scope.first) : null);
       if (free) continue;
       if (!values.has(f.channel)) { f.say(""); continue; }
@@ -195,7 +207,7 @@ function sample(): Trace {
 
 // ---- how it is laid out ------------------------------------------------------------------------------------
 
-const HEAD = "HEAD", GLASS = "GLASS", ROW = "ROW_", LOOK = "LOOK", UPRIGHT = "UPRIGHT", SET_OFF = "SET_OFF", SCREEN = "SCREEN", TOOLS = "TOOLS", FULL = "FULL", HOLD = "HOLD", WHOSE = "WHOSE";
+const HEAD = "HEAD", GLASS = "GLASS", ROW = "ROW_", STEP_ROW = "STEP_ROW", LOOK = "LOOK", UPRIGHT = "UPRIGHT", SET_OFF = "SET_OFF", SCREEN = "SCREEN", TOOLS = "TOOLS", FULL = "FULL", HOLD = "HOLD", WHOSE = "WHOSE";
 const menu = (name: keyof typeof SCOPE_MENUS): Blockly.FieldDropdown => new InkMenu(SCOPE_MENUS[name].map((k): [string, string] => [(T.scope.menus[name] as Record<string, string>)[k]!, k]));
 const label = (text: string): Blockly.FieldLabel => new Blockly.FieldLabel(text);
 const between = (low: number, high: number) => (v: number): number => Math.min(high, Math.max(low, v));
@@ -207,6 +219,7 @@ function build(b: Scope): void {
     .appendField(new Control("press", T.scope.hold, on(() => { if (b.trace.held) b.trace.run(); else b.trace.hold(); })), HOLD)
     .appendField(new Control("press", T.scope.more, () => unfold(b)), FULL);
   b.appendEndRowInput(GLASS).appendField(new Screen(), SCREEN);
+  b.appendValueInput(STEP).appendField(new Reading(STEP)); b.appendEndRowInput(STEP_ROW);
   for (const c of CHANNELS) { b.appendValueInput(CHANNEL + c).appendField(new Reading(c)); b.appendEndRowInput(ROW + c); }
   b.appendEndRowInput(TOOLS).appendField(label(T.scope.read)).appendField(menu("READ"), "READ")
     .appendField(new Control("press", T.scope.once, on(() => b.trace.run(true)))).appendField(new Control("press", T.scope.clear, on(() => b.trace.clear())));
@@ -230,7 +243,8 @@ function unfold(b: Scope): void {
 function lay(b: Scope): void {
   const free = CHANNELS.find((c) => !b.getInputTargetBlock(CHANNEL + c)), advanced = !!b.shape.advanced;
   const show = (name: string, seen: boolean): boolean => { const i = b.getInput(name)!, was = i.isVisible(); if (was !== seen) i.setVisible(seen); return was !== seen; };
-  const all = [...CHANNELS.flatMap((c) => [CHANNEL, ROW].map((k) => show(k + c, c === free || !!b.getInputTargetBlock(CHANNEL + c)))), ...FOLDED.map((name) => show(name, advanced))];
+  const steps = b.getFieldValue("VIEW") === "steps" || !!b.getInputTargetBlock(STEP);
+  const all = [show(STEP, steps), show(STEP_ROW, steps), ...CHANNELS.flatMap((c) => [CHANNEL, ROW].map((k) => show(k + c, c === free || !!b.getInputTargetBlock(CHANNEL + c)))), ...FOLDED.map((name) => show(name, advanced))];
   (b.getField(FULL) as Control).show(advanced ? T.scope.fewer : T.scope.more);
   if (all.includes(true) && b.rendered) b.queueRender();
 }
@@ -255,7 +269,7 @@ function paint(b: Scope): void {
   lay(b);
   const view = b.getFieldValue("VIEW"), dim = (name: string, idle: boolean): void => { b.getField(name)?.getSvgRoot()?.classList.toggle("la-idle", idle); };
   for (const name of ["LOW", "HIGH"]) dim(name, b.getFieldValue("RANGE") === "auto");
-  dim("TRIGGER", view !== "time"); dim("LEVEL", view !== "time" || b.getFieldValue("TRIGGER") === "none");
+  dim("SECONDS", view === "steps"); dim("TRIGGER", view !== "time"); dim("LEVEL", view !== "time" || b.getFieldValue("TRIGGER") === "none");
   (b.getField(SCREEN) as Screen | null)?.paint();
   quietly(() => {
     (b.getField(HOLD) as Control | null)?.show(b.trace.held ? T.scope.run : T.scope.hold);
@@ -277,11 +291,9 @@ export function feedScopes(ws: Blockly.WorkspaceSvg, who: object, rate: number, 
     const values = new Map<string, number>();
     const used = usedOf(b);
     if (!used.length) { b.trace.clear(); continue; }
-    for (const c of used) {
-      const v = read(b.id, CHANNEL + c);
-      if (v !== null) values.set(c, typeof v === "boolean" ? Number(v) : readNumber(v) ?? NaN);
-    }
-    if (values.size || b.trace.count) b.trace.push(values, settingOf(b), used[0]!);
+    const number = (input: string): number | null => { const v = read(b.id, input); return v === null ? null : typeof v === "boolean" ? Number(v) : readNumber(v) ?? NaN; };
+    for (const c of used) { const v = number(CHANNEL + c); if (v !== null) values.set(c, v); }
+    if (values.size || b.trace.count) b.trace.push(values, settingOf(b), used[0]!, b.getInputTargetBlock(STEP) ? number(STEP) : null);
   }
 }
 
@@ -290,7 +302,7 @@ export function feedScopes(ws: Blockly.WorkspaceSvg, who: object, rate: number, 
 /** The corner is taken hold of from this far (units): a finger needs more. */
 const CORNER = { mouse: 18, touch: 34 };
 /** The numbers beside the picture: a tap on them changes how much is on it. */
-const sideAt = (e: PointerEvent, s: Screen): "time" | "height" | null => { const { x, y, height } = s.point(e); return x < ROOM.left - 2 ? "height" : y > height - ROOM.bottom ? "time" : null; };
+const sideAt = (e: PointerEvent, s: Screen): "time" | "height" | null => { const { x, y, height } = s.point(e); return x < ROOM.left - 2 ? "height" : y > height - ROOM.bottom && s.getSourceBlock()!.getFieldValue("VIEW") !== "steps" ? "time" : null; };
 /** A value that is let go anywhere on one goes in, into the first socket that is free: nobody has to aim. In one step with the drag. */
 function letIn(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
   if (e.type !== Blockly.Events.BLOCK_DRAG || (e as Blockly.Events.BlockDrag).isStart) return;
@@ -298,7 +310,7 @@ function letIn(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
   if (!one || !out || out.isConnected()) return;
   const { left, right, top, bottom } = one.getBoundingRectangle(), x = (left + right) / 2, y = (top + bottom) / 2;
   for (const b of scopesOf(ws)) {
-    const free = CHANNELS.map((c) => b.getInput(CHANNEL + c)!.connection!).find((c) => !c.isConnected());
+    const free = [...(b.getFieldValue("VIEW") === "steps" ? [STEP] : []), ...CHANNELS.map((c) => CHANNEL + c)].map((name) => b.getInput(name)!.connection!).find((c) => !c.isConnected());
     if (!free || !b.getBoundingRectangle().contains(x, y) || !ws.connectionChecker.canConnect(out, free, false)) continue;
     const was = Blockly.Events.getGroup();
     Blockly.Events.setGroup(e.group);

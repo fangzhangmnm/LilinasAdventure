@@ -447,9 +447,9 @@ export const en: Words = {
 
   scope: {
     name: "Oscilloscope", hold: "Hold", run: "Run", once: "Single", clear: "Clear", more: "Advanced", fewer: "Less", read: "read", seconds: "seconds", short: "s", long: "length", range: "height", to: "to", trigger: "trigger",
-    held: "held", waiting: "waiting for a screen", noTrigger: "not triggered yet", empty: "Drop a variable in, press the flag", first: "drop one here", another: "one more", needsTwo: "Drop in one more: the first goes across, the second up",
+    held: "held", waiting: "waiting for a screen", noTrigger: "not triggered yet", empty: "Drop a variable in, press the flag", first: "drop one here", another: "one more", step: "step", needsStep: "Drop the step into the first socket", needsTwo: "Drop in one more: the first goes across, the second up",
     menus: {
-      VIEW: { time: "over time", xy: "Lissajous", spectrum: "spectrum" }, RANGE: { auto: "automatic", fixed: "fixed" }, TRIGGER: { none: "none", rise: "rising through", fall: "falling through" },
+      VIEW: { time: "over time", steps: "over steps", xy: "Lissajous", spectrum: "spectrum" }, RANGE: { auto: "automatic", fixed: "fixed" }, TRIGGER: { none: "none", rise: "rising through", fall: "falling through" },
       READ: { now: "now", min: "minimum", max: "maximum", mean: "mean", span: "peak to peak", hz: "frequency" },
     },
   },

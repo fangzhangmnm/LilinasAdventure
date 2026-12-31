@@ -5,6 +5,8 @@
 /** The sockets of the block. Each has its number and its colour for good: when one is emptied the others stay what they are. */
 export const CHANNELS = ["1", "2", "3", "4", "5", "6"] as const;
 export const CHANNEL = "CH_";
+/** And one for how far it is: what goes to the right when it is drawn by steps, a round of training, a turn of a game. */
+export const STEP = "STEP";
 /** The longest a screen can be, in seconds, and the shortest. */
 export const MOST_SECONDS = 60, LEAST_SECONDS = 0.1;
 /** How many frames are kept: two of the longest screens at 60 a second, so that there is something to look for a trigger in. */
@@ -16,7 +18,27 @@ export interface Setting { /** Frames on a screen. */ frames: number; trigger: T
 /** How much of the screen is from before it was set off. */
 const LEAD = 0.2;
 
+/** What there was at each step. The same step again: it is the last that counts. A smaller one: it begins anew. All of it is kept, but when it is too much, only every other step. */
+export class Steps {
+  readonly at: number[] = [];
+  private readonly rows = new Map<string, number[]>();
+  clear(): void { this.at.length = 0; this.rows.clear(); }
+  push(step: number, values: ReadonlyMap<string, number>): void {
+    if (!Number.isFinite(step)) return;
+    if (step < this.at[this.at.length - 1]!) this.clear();
+    if (step !== this.at[this.at.length - 1]) {
+      if (this.at.length >= KEPT) for (const row of [this.at, ...this.rows.values()]) row.splice(0, row.length, ...row.filter((_, i) => i % 2 === 0));
+      this.at.push(step);
+    }
+    const n = this.at.length;
+    for (const c of values.keys()) if (!this.rows.has(c)) this.rows.set(c, []);
+    for (const [c, row] of this.rows) { while (row.length < n - 1) row.push(NaN); row[n - 1] = values.get(c) ?? NaN; }
+  }
+  values(channel: string): readonly number[] { return this.rows.get(channel) ?? []; }
+}
+
 export class Trace {
+  readonly steps = new Steps();
   private readonly rows = new Map<string, Float64Array>();
   /** Frames since it was cleared. */
   count = 0;
@@ -24,15 +46,16 @@ export class Trace {
   /** Holds by itself as soon as there is one whole screen, or one that was set off. */
   private once = false;
 
-  clear(): void { this.rows.clear(); this.count = 0; }
+  clear(): void { this.rows.clear(); this.steps.clear(); this.count = 0; }
   hold(): void { this.held = true; this.once = false; }
   /** What was held is let go: there would be a hole in it. */
   run(once = false): void { this.clear(); this.held = false; this.once = once; }
   get waiting(): boolean { return this.once; }
 
   /** One frame. What is not among the values has none in this one. */
-  push(values: ReadonlyMap<string, number>, setting: Setting, first: string): void {
+  push(values: ReadonlyMap<string, number>, setting: Setting, first: string, step: number | null = null): void {
     if (this.held) return;
+    if (step !== null) this.steps.push(step, values);
     for (const c of values.keys()) if (!this.rows.has(c)) this.rows.set(c, new Float64Array(KEPT).fill(NaN));
     for (const [c, row] of this.rows) row[this.count % KEPT] = values.get(c) ?? NaN;
     this.count++;

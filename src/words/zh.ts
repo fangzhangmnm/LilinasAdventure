@@ -459,9 +459,9 @@ export const zh = {
   /** The oscilloscope. */
   scope: {
     name: "示波器", hold: "停住", run: "继续", once: "单次", clear: "清空", more: "高级", fewer: "收起", read: "读数", seconds: "秒", short: "秒", long: "时长", range: "幅度", to: "到", trigger: "触发",
-    held: "已停住", waiting: "等一屏", noTrigger: "还没触发", empty: "把变量拖进来，点绿旗", first: "拖变量进来", another: "再拖一个", needsTwo: "再拖一个进来：第一个横着走，第二个竖着走",
+    held: "已停住", waiting: "等一屏", noTrigger: "还没触发", empty: "把变量拖进来，点绿旗", first: "拖变量进来", another: "再拖一个", step: "步数", needsStep: "把步数拖到第一格", needsTwo: "再拖一个进来：第一个横着走，第二个竖着走",
     menus: {
-      VIEW: { time: "随时间", xy: "莉萨如", spectrum: "频谱" }, RANGE: { auto: "自动", fixed: "固定" }, TRIGGER: { none: "不触发", rise: "往上穿过", fall: "往下穿过" },
+      VIEW: { time: "随时间", steps: "随步数", xy: "莉萨如", spectrum: "频谱" }, RANGE: { auto: "自动", fixed: "固定" }, TRIGGER: { none: "不触发", rise: "往上穿过", fall: "往下穿过" },
       READ: { now: "现在", min: "最小", max: "最大", mean: "平均", span: "峰峰", hz: "频率" },
     },
   },

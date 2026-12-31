@@ -95,6 +95,13 @@ test("another one in the same block knows nothing of what the first one did", ()
 // ---- the scope --------------------------------------------------------------------------------------------
 
 const fill = (f, n, setting = { frames: 100, trigger: "none", level: 0 }) => { const t = new Trace(); for (let i = 0; i < n; i++) t.push(new Map([["1", f(i)]]), setting, "1"); return t; };
+test("by steps: the last value of a step counts, a smaller step begins anew, what was not there is a hole", () => {
+  const t = new Trace(), free = { frames: 100, trigger: "none", level: 0 }, push = (step, v) => t.push(new Map(Object.entries(v)), free, "1", step);
+  push(0, { 1: 9 }); push(0, { 1: 8 }); push(10, { 1: 4, 2: 1 }); push(NaN, { 1: 7 }); assert.deepEqual([t.steps.at, t.steps.values("1"), t.steps.values("2")], [[0, 10], [8, 4], [NaN, 1]]);
+  push(3, { 1: 5 }); assert.deepEqual([t.steps.at, t.steps.values("1")], [[3], [5]]);
+  for (let i = 4; i < 9000; i++) push(i, { 1: i }); assert.ok(t.steps.at.length < 7200); assert.equal(t.steps.at.at(0), 3); assert.equal(t.steps.at.at(-1), 8999); assert.equal(t.steps.values("1").length, t.steps.at.length);
+  t.hold(); push(9999, { 1: 0 }); assert.equal(t.steps.at.at(-1), 8999); t.run(); assert.deepEqual(t.steps.at, []);
+});
 test("which stretch is on the screen", () => {
   const free = { frames: 100, trigger: "none", level: 0 }, up = { ...free, trigger: "rise", level: 0.5 }, square = (i) => (i % 50 < 25 ? 0 : 1);
   assert.deepEqual(fill((i) => i, 30).stretch(free, "1"), { from: -70, to: 30, at: null });

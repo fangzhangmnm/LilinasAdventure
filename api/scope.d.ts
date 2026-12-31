@@ -1,6 +1,8 @@
 /** The sockets of the block. Each has its number and its colour for good: when one is emptied the others stay what they are. */
 export declare const CHANNELS: readonly ["1", "2", "3", "4", "5", "6"];
 export declare const CHANNEL = "CH_";
+/** And one for how far it is: what goes to the right when it is drawn by steps, a round of training, a turn of a game. */
+export declare const STEP = "STEP";
 /** The longest a screen can be, in seconds, and the shortest. */
 export declare const MOST_SECONDS = 60, LEAST_SECONDS = 0.1;
 /** How many frames are kept: two of the longest screens at 60 a second, so that there is something to look for a trigger in. */
@@ -16,7 +18,16 @@ export interface Setting {
     trigger: Trigger;
     level: number;
 }
+/** What there was at each step. The same step again: it is the last that counts. A smaller one: it begins anew. All of it is kept, but when it is too much, only every other step. */
+export declare class Steps {
+    readonly at: number[];
+    private readonly rows;
+    clear(): void;
+    push(step: number, values: ReadonlyMap<string, number>): void;
+    values(channel: string): readonly number[];
+}
 export declare class Trace {
+    readonly steps: Steps;
     private readonly rows;
     /** Frames since it was cleared. */
     count: number;
@@ -29,7 +40,7 @@ export declare class Trace {
     run(once?: boolean): void;
     get waiting(): boolean;
     /** One frame. What is not among the values has none in this one. */
-    push(values: ReadonlyMap<string, number>, setting: Setting, first: string): void;
+    push(values: ReadonlyMap<string, number>, setting: Setting, first: string, step?: number | null): void;
     /** NaN: there was none, or it is not kept any more. */
     at(channel: string, frame: number): number;
     /** What is on the screen: the last whole stretch that `first` set off by going through the level; as long as nothing does, simply the last one. */

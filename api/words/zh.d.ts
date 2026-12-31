@@ -456,10 +456,13 @@ export declare const zh: {
         empty: string;
         first: string;
         another: string;
+        step: string;
+        needsStep: string;
         needsTwo: string;
         menus: {
             VIEW: {
                 time: string;
+                steps: string;
                 xy: string;
                 spectrum: string;
             };

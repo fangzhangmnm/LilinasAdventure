@@ -1283,7 +1283,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   part("scope", async () => {
     const { page, take, onCode, hand, saved, openText } = await open({ width: 1366, height: 1024 }), WS = ".blocklySvg > .blocklyWorkspace", now = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
     const box = (css) => page.evaluate((q) => { const { x, y, width, height } = document.querySelector(q).getBoundingClientRect(); return { x, y, width, height }; }, `${WS} .signal_scope ${css}`), mid = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
-    const press = async (words, nth = 0) => { const r = await page.locator(`${WS} .signal_scope > .la-control`, { hasText: words }).nth(nth).boundingBox(); await hand.press(mid(r)); }, waves = () => page.locator(`${WS} .wave`).evaluateAll((all) => all.map((e) => e.getAttribute("d").length)), said = () => page.locator(`${WS} .la-reading`).allTextContents(), title = () => page.locator(`${WS} .la-screen .say`).allTextContents();
+    const press = async (words, nth = 0) => { const r = await page.locator(`${WS} .signal_scope > .la-control`, { hasText: words }).nth(nth).boundingBox(); await hand.press(mid(r)); }, waves = () => page.locator(`${WS} .wave`).evaluateAll((all) => all.map((e) => e.getAttribute("d").length)), said = () => page.locator(`${WS} .la-reading:visible`).allTextContents(), title = () => page.locator(`${WS} .la-screen .say`).allTextContents();
 
     await take("调试", "signal_scope", { x: 480, y: 80 }); await page.waitForTimeout(600); await page.screenshot({ path: "tmp/scope-palette.png" });
     const faces = () => page.locator(`${WS} .la-reading:visible`).count(), rows = () => page.locator(`${WS} .signal_scope > .blocklyField:visible`).allTextContents().then((all) => all.join()), chips = () => page.locator(`${WS} text.chip`).allTextContents();
@@ -1333,6 +1333,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await choose("不触发", "往上穿过"); await page.waitForTimeout(1500); assert.deepEqual(await title(), []); await page.screenshot({ path: "tmp/scope-trigger.png" });
     await choose("随时间", "莉萨如"); await page.waitForTimeout(500); assert.equal((await waves()).length, 1); await page.screenshot({ path: "tmp/scope-xy.png" });
     await choose("莉萨如", "频谱"); await page.waitForTimeout(500); assert.equal((await waves()).length, 2); await page.screenshot({ path: "tmp/scope-spectrum.png" });
+    // by steps: one more socket, and what is in it goes to the right
+    const s = await saved(); s.sprites[0].x = 0; s.sprites[0].scripts.blocks = [{ type: "signal_scope", id: "scope", x: 40, y: 40, fields: { VIEW: "steps" }, inputs: { CH_1: { block: { type: "op_multiply", inputs: { A: { block: { type: "motion_x" } }, B: { block: { type: "motion_x" } } } } } } },
+      { type: "event_flag", x: 40, y: 480, next: { block: { type: "control_forever", inputs: { DO: { block: { type: "motion_changex", inputs: { DX: num(2) } } } } } } }];
+    await openText(JSON.stringify(s)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700); await page.click("#flag"); await page.waitForTimeout(500);
+    assert.deepEqual([await title(), await chips()], [["把步数拖到第一格"], ["自动"]]); assert.equal((await waves()).filter((n) => n > 0).length, 0); await page.screenshot({ path: "tmp/scope-nostep.png" });
+    await put("motion_x", (await box(".la-glass")).x + 90, (await box(".la-glass")).y + 60); assert.equal((await now())[0].inputs.STEP.block.type, "motion_x", "the step comes first");
+    await page.click("#flag"); await page.waitForTimeout(1500); assert.ok((await waves())[0] > 100); assert.match((await page.locator(`${WS} .la-reading:visible`).first().textContent()), /步数 \d/); await page.screenshot({ path: "tmp/scope-steps.png" });
+
     const file = await now(); await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700); assert.deepEqual(await now(), file);
 
     // a menu of them has only those of one kind, and a scope holds one that asks a question
