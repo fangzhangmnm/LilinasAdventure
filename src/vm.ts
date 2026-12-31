@@ -59,7 +59,8 @@ import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { TIMED, TIMED_BLOCK, isTimed, normal } from "./timed.ts";
 import { belongs } from "./holds.ts";
-import { type Scalar, ShapeError, at as elementAt, full, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
+import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
+import { LONGEST_SIDE, Painted, decadesOf, pictureSize } from "./table-picture.ts";
 import { type Many, type Value, glance, hasAxes, isEqual, isMany, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
@@ -226,6 +227,8 @@ export interface VmSprite extends Pose, Tone {
   heard: Map<string, number>;
   costumeIds: string[];
   costumeId: string;
+  /** The table it wears instead of that costume. Not in the file: another costume, or the end of everything, takes it off. */
+  painted: Painted | null;
   soundIds: string[];
   visible: boolean;
   /** What it says right now. On a page only what is waited for; the lines are in pageOf(). */
@@ -325,6 +328,8 @@ export class Vm {
   onDiagnostic: (d: Diagnostic) => void = () => {};
   /** At the end of every frame, before what was pressed in it is forgotten. */
   onTick: () => void = () => {};
+  /** The pixels of a costume as a table, in colour or in gray; null: there is no such costume. The pictures are not here. */
+  pixelsOf: (costumeId: string, gray: boolean) => Value | null = () => null;
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -363,7 +368,7 @@ export class Vm {
   addSprite(s: SpriteState): void {
     addInOrder(this.sprites, {
       id: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
+      size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, painted: null, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     });
     this.setScripts(s.id, s.scripts.blocks);
   }
@@ -402,7 +407,9 @@ export class Vm {
     return s;
   }
   private original(id: unknown): VmSprite | undefined { return this.sprites.find((q) => q.id === id && !q.clone); }
+  wear(s: VmSprite, costumeId: string): void { s.costumeId = costumeId; s.painted = null; }
   mask(s: VmSprite): CostumeMask {
+    if (s.painted) return s.painted.mask;
     const m = this.masks.get(s.costumeId);
     if (!m) throw new Error(`no costume ${s.costumeId}`);
     return m;
@@ -523,7 +530,7 @@ export class Vm {
   /** Without what scripts gave it that is not in the file. */
   private plain(s: VmSprite): void {
     s.bubble = s.emphasis = null; s.pitch = s.pan = 0;
-    s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN };
+    s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN }; s.painted = null;
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
   stopAll(): void {
@@ -860,9 +867,10 @@ export class Vm {
         try { do yield; while (still() && mine !== null && s.bubble === mine); } finally { if (s.bubble === mine) s.bubble = null; } // over as well when it says something else by now
         return;
       }
-      case "looks_costume": if (this.masks.has(String(n.fields.COSTUME))) s.costumeId = String(n.fields.COSTUME); else this.nobody(s, id); return;
-      case "looks_costumeby": { const c = this.named(s, id, n, "COSTUME", s.costumeIds, this.costumes, val("COSTUME"), T.warnNoCostume); if (c !== undefined) s.costumeId = c; return; }
-      case "looks_nextcostume": s.costumeId = s.costumeIds[(s.costumeIds.indexOf(s.costumeId) + 1) % s.costumeIds.length]!; return;
+      case "looks_costume": if (this.masks.has(String(n.fields.COSTUME))) this.wear(s, String(n.fields.COSTUME)); else this.nobody(s, id); return;
+      case "looks_costumeby": { const c = this.named(s, id, n, "COSTUME", s.costumeIds, this.costumes, val("COSTUME"), T.warnNoCostume); if (c !== undefined) this.wear(s, c); return; }
+      case "looks_nextcostume": this.wear(s, s.costumeIds[(s.costumeIds.indexOf(s.costumeId) + 1) % s.costumeIds.length]!); return;
+      case "looks_table": case "looks_tableupto": this.paint(s, id, n, val("TABLE"), n.type === "looks_tableupto" ? number("MOST") : null); return;
       case "looks_changesize": this.resize(s, s.size + number("DELTA")); return;
       case "looks_setsize": this.resize(s, number("SIZE")); return;
       case "looks_speechway": s.speech.way = n.fields.WAY as Way; return;
@@ -1113,6 +1121,15 @@ export class Vm {
     if (count === null || !Number.isFinite(count) || !own.length) { this.warn(s, id, "name", none(name)); return undefined; }
     return own[mod(this.takenAs(s, id, n, slot, count, Math.trunc) - 1, own.length)];
   }
+  /** A table instead of a costume. One that is no picture is said, and what it wears stays on. */
+  private paint(s: VmSprite, id: string, n: Node, table: Value, most: number | null): void {
+    if (!hasAxes(table)) { this.warn(s, id, "table", T.warnNoPicture(short(textOf(table)))); return; }
+    const shape = shapeOf(table), size = pictureSize(shape);
+    if (!size || (size.parts && isComplex(table))) { this.warn(s, id, "table", T.warnPictureShape(sizeText(shape))); return; }
+    if (Math.max(size.width, size.height) > LONGEST_SIDE) { this.warn(s, id, "table", T.warnPictureLong(sizeText(shape), LONGEST_SIDE)); return; }
+    if (most !== null && !(most > 0 && most < Infinity)) { this.warn(s, id, "most", T.warnPictureMost(textOf(most))); return; }
+    s.painted = new Painted(table, { colours: n.fields.COLOURS === "gray" ? "gray" : "phase", decades: decadesOf(n.fields.SCALE), most });
+  }
   /** `pitch`: for this time only; not given, it is as the others are. */
   private startSound(t: Thread, id: string, until: boolean, loop = false, pitch?: number): Playing | undefined {
     const by = t.sprite, sound = this.soundFor(t, id);
@@ -1256,6 +1273,7 @@ export class Vm {
       case "motion_distancexy": { const x = number("X") - s.x, y = number("Y") - s.y; return Math.sqrt(x * x + y * y); }
       case "looks_size": return s.size;
       case "sound_volume": return s.volume;
+      case "looks_pixels": { const all = this.pixelsOf(String(n.fields.COSTUME), n.fields.AS === "gray"); if (!all) this.nobody(s, id); return all ?? NaN; }
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
       case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": if (!this.original(n.fields.TARGET) && n.fields.TARGET !== MENU.edge && n.fields.TARGET !== MENU.mouse) this.nobody(s, id); return this.touching(s, n.fields.TARGET);

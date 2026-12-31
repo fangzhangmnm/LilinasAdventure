@@ -16,7 +16,7 @@ import { createEditor } from "./editor.ts";
 import { type StageView, can, editorState, setScene, setScriptsSize, setStageSize, setStageView } from "./editor-state.ts";
 import type { Now, Showing } from "./game-talk.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
-import { fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
+import { fromDots, fromFile, load as loadPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -922,6 +922,16 @@ function editSprite(s: SpriteState): void {
     addCostumes: async (files) => {
       for (const c of await readPictures(files)) { await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); putOn(c.id); } // the new one is put on, as in Scratch
       redraw();
+    },
+    painted: () => runtime.painted(s.id),
+    keepPainted: async (dots) => {
+      const taken = new Set(s.costumeIds.map((id) => costume(id).name));
+      let n = 1;
+      while (taken.has(T.tableCostume(n))) n++;
+      const c = fromDots(dots, T.tableCostume(n));
+      await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); putOn(c.id);
+      redraw();
+      toast(T.tableKept(c.name));
     },
     sounds: () => s.soundIds.map((id) => ({ sound: sound(id), seconds: buffers.get(id)?.duration ?? null })),
     builtInSounds: STARTER_SOUNDS.map((q, i) => ({ id: `built-in ${i}`, ...q })),

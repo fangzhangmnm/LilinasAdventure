@@ -197,6 +197,10 @@ export declare const zh: {
     spriteName: string;
     costumes: string;
     addCostume: string;
+    tableWorn: (width: number, height: number) => string;
+    keepAsCostume: string;
+    tableCostume: (n: number) => string;
+    tableKept: (name: string) => string;
     unitsPerPixel: string;
     unitsLabel: (n: string) => string;
     stageSize: (w: string, h: string) => string;
@@ -410,6 +414,10 @@ export declare const zh: {
     }[]) => string;
     warnManyCondition: (got: string) => string;
     warnNobody: string;
+    warnNoPicture: (got: string) => string;
+    warnPictureShape: (size: string) => string;
+    warnPictureLong: (size: string, most: number) => string;
+    warnPictureMost: (got: string) => string;
     warnNoCostume: (name: string) => string;
     warnNoSound: (name: string) => string;
     warnNoMessage: (name: string) => string;
@@ -966,6 +974,9 @@ export declare const zh: {
         motion_pointxy: string;
         looks_sayuntilclick: string;
         looks_costumeby: string;
+        looks_table: string;
+        looks_tableupto: string;
+        looks_pixels: string;
         sound_stop: string;
         camera_gototarget: string;
         sensing_touchingxy: string;
@@ -1004,7 +1015,12 @@ export declare const zh: {
     swapNames: Readonly<Record<string, string | undefined>>;
     swapWho: string;
     /** What can be picked on a block. */
+    logScale: (decades: number) => string;
     menu: {
+        byPhase: string;
+        inGray: string;
+        inColour: string;
+        linear: string;
         rand: string;
         randn: string;
         remapClamped: string;

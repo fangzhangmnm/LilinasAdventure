@@ -4,6 +4,7 @@ import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind
 import { type Emphasis, type Look } from "./looks.ts";
 import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
+import { Painted } from "./table-picture.ts";
 import { type Value } from "./values.ts";
 /** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
 export declare const WARP_TIME = 500;
@@ -134,6 +135,8 @@ export interface VmSprite extends Pose, Tone {
     heard: Map<string, number>;
     costumeIds: string[];
     costumeId: string;
+    /** The table it wears instead of that costume. Not in the file: another costume, or the end of everything, takes it off. */
+    painted: Painted | null;
     soundIds: string[];
     visible: boolean;
     /** What it says right now. On a page only what is waited for; the lines are in pageOf(). */
@@ -200,6 +203,8 @@ export declare class Vm {
     onDiagnostic: (d: Diagnostic) => void;
     /** At the end of every frame, before what was pressed in it is forgotten. */
     onTick: () => void;
+    /** The pixels of a costume as a table, in colour or in gray; null: there is no such costume. The pictures are not here. */
+    pixelsOf: (costumeId: string, gray: boolean) => Value | null;
     /** What the custom block running right now was called with. */
     private args;
     /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -248,6 +253,7 @@ export declare class Vm {
     /** The sprite itself, never a clone. */
     sprite(id: string): VmSprite;
     private original;
+    wear(s: VmSprite, costumeId: string): void;
     mask(s: VmSprite): CostumeMask;
     boundsOf(s: VmSprite): Bounds;
     /** On stage, and in nothing that is not. */
@@ -376,6 +382,8 @@ export declare class Vm {
     private soundFor;
     /** One of these by its name, or else by its number, round and round. */
     private named;
+    /** A table instead of a costume. One that is no picture is said, and what it wears stays on. */
+    private paint;
     /** `pitch`: for this time only; not given, it is as the others are. */
     private startSound;
     /** Volume or effects of this one changed: heard at once in what it is playing. */

@@ -1,0 +1,93 @@
+// Tables as pictures and back, and the blocks for it, without a browser. created 2026-12-31 by Claude Code
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { makeMask } from "../src/geometry.ts";
+import { LONGEST_SIDE, decadesOf, dotsOf, pictureSize, scaled, tableOf } from "../src/table-picture.ts";
+import { complex, copied, flat, fromFlat, full, shapeOf } from "../src/tensor/index.ts";
+import { Vm } from "../src/vm.ts";
+import { oneScene } from "./one-scene.mjs";
+import { listen } from "./told.mjs";
+
+const phase = { colours: "phase", decades: 0, most: null }, gray = { ...phase, colours: "gray" };
+const dots = (table, how = phase) => { const { data } = dotsOf(table, how); return Array.from({ length: data.length / 4 }, (_, i) => [...data.slice(4 * i, 4 * i + 4)]); };
+
+test("what is a picture: rows and columns, or colours in 3 or 4 parts; a vector stands upright", () => {
+  assert.deepEqual([[2, 3], [5], [2, 3, 3], [2, 3, 4]].map(pictureSize), [{ width: 3, height: 2, parts: 0 }, { width: 1, height: 5, parts: 0 }, { width: 3, height: 2, parts: 3 }, { width: 3, height: 2, parts: 4 }]);
+  assert.deepEqual([[2, 3, 2], [2, 3, 5], [1, 2, 3, 4]].map(pictureSize), [null, null, null]);
+});
+
+test("by phase: 0 is white, positive red, negative cyan, i a quarter round; the first row is on top", () => {
+  assert.deepEqual(dots(fromFlat([2, 2], [0, 1, -1, 0.5])), [[255, 255, 255, 255], [255, 0, 0, 255], [0, 255, 255, 255], [255, 128, 128, 255]]);
+  assert.deepEqual(dots(complex(fromFlat([1, 2], [0, 0]), fromFlat([1, 2], [1, -1]))), [[128, 255, 0, 255], [128, 0, 255, 255]]);
+  assert.deepEqual(dots(fromFlat([1, 3], [1, 2, 9]), { ...phase, most: 2 }), [[255, 128, 128, 255], [255, 0, 0, 255], [255, 0, 0, 255]], "above the limit is as deep as it gets");
+  assert.deepEqual(dots(fromFlat([1, 2], [0, 0])), [[255, 255, 255, 255], [255, 255, 255, 255]]);
+  assert.deepEqual(dots(fromFlat([1, 2], [NaN, 1]))[0], [0, 0, 0, 0], "no number, nothing to see");
+});
+
+test("a logarithmic scale", () => {
+  assert.equal(scaled(0, 4), 0); assert.equal(scaled(1, 4), 1); assert.ok(Math.abs(scaled(0.01, 4) - 0.501) < 1e-3); assert.equal(scaled(0.25, 0), 0.25);
+  assert.deepEqual(["linear", "log4", "log5", undefined].map(decadesOf), [0, 4, 0, 0]);
+  const [weak, strong] = dots(fromFlat([1, 2], [-0.01, 1]), { ...phase, decades: 4 });
+  assert.deepEqual(weak, [127, 255, 255, 255]); assert.deepEqual(strong, [255, 0, 0, 255]);
+});
+
+test("in gray: least to largest, or 0 to the limit", () => {
+  const level = (values, how) => dots(fromFlat([1, values.length], values), how).map((d) => d[0]);
+  assert.deepEqual(level([-1, 0, 1], gray), [0, 128, 255]);
+  assert.deepEqual(level([-1, 0.2, 1, 5], { ...gray, most: 1 }), [0, 51, 255, 255]);
+  assert.deepEqual(level([3, 3], gray), [0, 0]); assert.deepEqual(level([-Infinity, 0, 1, Infinity], gray), [0, 0, 255, 255]);
+});
+
+test("colours are taken as they are, whatever the scale", () => {
+  const table = fromFlat([1, 2, 4], [1, 0.5, 0, 1, 2, -1, 0.2, 0.5]);
+  for (const how of [phase, { ...gray, decades: 4, most: 9 }]) assert.deepEqual(dots(table, how), [[255, 128, 0, 255], [255, 0, 51, 128]]);
+  assert.deepEqual(dots(fromFlat([1, 1, 3], [0, 0, 1])), [[0, 0, 255, 255]]);
+});
+
+test("a picture as a table and back is the same picture", () => {
+  const data = Uint8ClampedArray.from({ length: 256 * 4 }, (_, i) => (i % 4 === 3 ? 255 : (i * 37) % 256)), all = tableOf({ width: 64, height: 4, data }, false);
+  assert.deepEqual(shapeOf(all), [4, 64, 4]); assert.deepEqual(dotsOf(all, phase).data, data);
+  const bright = tableOf({ width: 2, height: 1, data: Uint8ClampedArray.of(255, 255, 255, 255, 0, 255, 0, 255) }, true);
+  assert.deepEqual(shapeOf(bright), [1, 2]); assert.ok(Math.abs(copied(bright)[0] - 1) < 1e-12); assert.ok(Math.abs(copied(bright)[1] - 0.7152) < 1e-12);
+});
+
+let made = 0;
+const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
+const filled = (x, ...size) => block("op_filled", { VALUE: x, ...Object.fromEntries(size.map((n, d) => [`SIZE_${d}`, n])) }, {}, { axes: size.map((_, d) => String(d)) });
+const wear = (TABLE, more = {}, fields = {}) => block("MOST" in more ? "looks_tableupto" : "looks_table", { TABLE, ...more }, { COLOURS: "phase", SCALE: "linear", ...fields });
+const masks = new Map(["c1", "c2"].map((id) => [id, makeMask(32, 32, new Uint8Array(1024).fill(1), 3)]));
+const sprite = (id, x, blocks) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", soundIds: [], volume: 100, x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
+const make = (...bs) => new Vm({ ...oneScene(sprite("A", 0, [stack(block("event_flag"), ...bs)]), sprite("B", 150, [])), variables: [], messages: [], sounds: [], costumes: [{ id: "c1", name: "one" }, { id: "c2", name: "two" }], framesPerSecond: 30 }, masks);
+
+test("a table is worn until another costume or the end, and it is what can be touched", () => {
+  const vm = make(wear(filled(1, 2, 4)), block("control_wait", { SECS: 0.1 }), block("looks_nextcostume"));
+  vm.greenFlag(); vm.tick();
+  const a = vm.sprite("A"), m = vm.mask(a);
+  assert.deepEqual([m.w, m.h, m.unitsPerPixel, a.costumeId], [4, 2, 3, "c1"]);
+  assert.deepEqual(vm.boundsOf(a), { left: -6, right: 6, bottom: -3, top: 3 });
+  for (let i = 0; i < 10; i++) vm.tick();
+  assert.equal(a.painted, null); assert.equal(a.costumeId, "c2"); assert.equal(vm.mask(a).w, 32);
+  vm.greenFlag(); vm.tick(); assert.ok(a.painted); vm.stopAll(); assert.equal(a.painted, null);
+});
+
+test("each clone has its own", () => {
+  const vm = make(wear(filled(1, 2, 2)), block("control_clone", {}, { TARGET: "_self_" }), wear(filled(1, 3, 3)));
+  vm.greenFlag(); vm.tick(); vm.tick();
+  const [a, c] = [false, true].map((clone) => vm.sprites.find((s) => s.id === "A" && s.clone === clone));
+  assert.deepEqual([vm.mask(a).w, vm.mask(c).w], [3, 2]);
+});
+
+test("what is no picture is said, and nothing is changed", () => {
+  for (const [bs, words] of [[[wear(5)], /5/], [[wear(filled(1, 2, 2, 2))], /2 × 2 × 2/], [[wear(filled(1, 2, LONGEST_SIDE + 1))], /4096/], [[wear(filled(1, 2, 2), { MOST: 0 })], /0/]]) {
+    const vm = make(...bs), told = []; listen(vm, told); vm.greenFlag(); vm.tick();
+    assert.equal(vm.sprite("A").painted, null); assert.equal(told.length, 1); assert.match(told[0], words);
+  }
+});
+
+test("the pixels of a costume come from whoever has the pictures", () => {
+  const vm = make(), asked = [];
+  vm.pixelsOf = (id, dim) => { asked.push([id, dim]); return id === "c2" ? full([1, 2], 0.5) : null; };
+  assert.deepEqual(flat(vm.report("A", block("looks_pixels", {}, { COSTUME: "c2", AS: "gray" }))), [0.5, 0.5]); assert.deepEqual(asked, [["c2", true]]);
+  const told = []; listen(vm, told); assert.ok(Number.isNaN(vm.report("A", block("looks_pixels", {}, { COSTUME: "gone", AS: "colour" })))); assert.equal(told.length, 1);
+});

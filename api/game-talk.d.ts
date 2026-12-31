@@ -4,6 +4,7 @@ import type { CollisionShape, CostumeMask, Point, Size } from "./geometry.ts";
 import type { PadState } from "./pad.ts";
 import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
 import type { Eye } from "./stage-eye.ts";
+import type { Dots } from "./table-picture.ts";
 import type { Value } from "./values.ts";
 import type { Tone } from "./vm.ts";
 /** A place, on the page in CSS pixels, and on the stage from its middle, y up, past its edge as well. */
@@ -107,6 +108,8 @@ export interface Inputs {
     goOn(patience?: number): void;
     /** What this reporter block says, in the open sprite or the clone that is looked at. */
     report(n: number, block: BlockState): void;
+    /** The table that sprite wears as its costume, as pixels; of the open one, that of the clone that is looked at. */
+    painted(n: number, spriteId: string): void;
     /** From the first frame in which something runs, or the green flag, there are pictures of these two sizes: one for each frame of the game, one 30 times a second for so long (ms). */
     film(size: Size, small: Size, long: number): void;
     /** That picture was taken: there can be more. */
@@ -153,6 +156,8 @@ export interface News {
     frame(now: Standing, rows: Rows, ran: boolean): void;
     wrong(d: Diagnostic): void;
     reported(n: number, value: Value): void;
+    /** Null: it wears a costume of its own. */
+    painted(n: number, dots: Dots | null): void;
     play(voice: number, sound: string, tone: Tone, loop: boolean): void;
     tune(voice: number, tone: Tone): void;
     hush(voice: number): void;

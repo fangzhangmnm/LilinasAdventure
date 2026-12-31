@@ -35,5 +35,5 @@ export declare function emphasisAt(how: Emphasis, t: number): Offset;
 export type Picture = ImageBitmap | Sheet;
 /** The picture with this look, all but how see-through it is; itself when there is nothing to change. Whole numbers are enough to see by.
     `unit`: how many of its pixels are one unit at size 100. `white`: all of it white, as see-through as it is. */
-export declare function dressed(pic: ImageBitmap, look: Look, unit: number, white?: boolean): Picture;
+export declare function dressed(pic: Picture, look: Look, unit: number, white?: boolean): Picture;
 export {};
