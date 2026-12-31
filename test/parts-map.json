@@ -51,6 +51,8 @@
     "src/pan.ts": ["stage"],
     "src/param-drag.ts": ["params"],
     "src/pad.ts": ["science"],
+    "src/looks.ts": ["game"],
+    "src/speech.ts": ["game"],
     "src/param-lines.ts": ["params"],
     "src/pictures.ts": ["game"],
     "src/procedure-blocks.ts": ["custom"],

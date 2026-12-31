@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, shapesFor, toStage, touchesEdge, view } from "../src/geometry.ts";
 import { filmSize, gifSize } from "../src/record.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
+import { PLAIN, emphasisAt, recolour } from "../src/looks.ts";
 import { MENU } from "../src/vm.ts";
 import { APP_VERSION } from "../src/version.ts";
 import { textOf } from "../src/values.ts";
@@ -514,8 +515,8 @@ test("infinite and undefined numbers do not spoil a sprite or a file", () => {
 function recorder() {
   const played = [];
   return {
-    played, play(id, { volume, pitch, pan }) {
-      const v = { id, tone: [volume, pitch, pan], done: false, stopped: false, set: (t) => { v.tone = [t.volume, t.pitch, t.pan]; }, stop: () => { v.done = v.stopped = true; } };
+    played, play(id, { volume, pitch, pan }, loop) {
+      const v = { id, loop, tone: [volume, pitch, pan], done: false, stopped: false, set: (t) => { v.tone = [t.volume, t.pitch, t.pan]; }, stop: () => { v.done = v.stopped = true; } };
       played.push(v);
       return v;
     },
@@ -803,4 +804,71 @@ test("what a variable was said to hold keeps nothing out: what does not belong i
   assert.deepEqual(set("number", words("猫")), ["猫", "holds"]); assert.deepEqual(set("number", joined("12")), ["12"]); assert.deepEqual(set("number", yes), [true]);
   assert.deepEqual(set("boolean", joined("true")), ["true", "holds"]); assert.deepEqual(set("boolean", yes), [true]);
   assert.deepEqual(set("text", 5), [5]); assert.deepEqual(set(undefined, words("猫")), ["猫"]);
+});
+
+test("a sound that loops goes on when it is looped again, and stops when it is told to", () => {
+  const loop = block("sound_playloop", { SOUND: sound("s1") });
+  const [vm, played] = withSound([flag(loop, block("control_wait", { SECS: 0.1 }), { ...loop, id: "again", next: undefined }, block("control_wait", { SECS: 0.1 }), block("sound_stop", { SOUND: sound("s1") }))]);
+  vm.greenFlag(); run(vm, 5);
+  assert.deepEqual(played.map((v) => [v.id, v.loop, v.stopped]), [["s1", true, false]]);
+  run(vm, 5); assert.equal(played[0].stopped, true); assert.equal(played.length, 1);
+  vm.greenFlag(); vm.tick(); vm.stopAll(); assert.equal(played[1].stopped, true);
+});
+
+test("a pitch for this time only: several at once, the sprite's own underneath, all stopped by name", () => {
+  const at = (n) => block("sound_playpitch", { SOUND: sound("s1"), PITCH: n });
+  const [vm, played] = withSound([flag(at(20), at(40), playIt(sound("s1")), block("sound_seteffect", { VALUE: 10 }, { EFFECT: "pitch" }), block("control_wait", { SECS: 0.1 }), at(40), block("sound_stop", { SOUND: sound("s1") }))]);
+  vm.greenFlag(); run(vm, 3);
+  assert.deepEqual(played.map((v) => v.tone[1]), [30, 50, 10]); assert.ok(played.every((v) => !v.stopped));
+  run(vm, 5); assert.equal(played.length, 4); assert.equal(played[3].tone[1], 50); assert.ok(played.every((v) => v.stopped));
+});
+
+test("gamepads shake as hard and as long as they can, and stop with everything", () => {
+  const told = [], speaker = { play: () => null, rumble: (...x) => told.push(x) };
+  const vm = make([flag(block("sound_rumble", { STRENGTH: 50, SECS: 0.2 }), block("sound_rumble", { STRENGTH: 300, SECS: 9 }))], [], [], undefined, {}, speaker);
+  vm.greenFlag(); told.length = 0; vm.tick(); vm.stopAll();
+  assert.deepEqual(told, [[0.5, 0.2], [1, 5], [0, 0]]);
+});
+
+test("how far to another sprite", () => {
+  const vm = make([], []), far = (to) => vm.report("A", block("motion_distance", {}, { TARGET: to }));
+  vm.sprite("B").y = 200; assert.equal(far("B"), 250); assert.equal(far("A"), 0);
+  vm.mouse.x = 3; vm.mouse.y = 4; assert.equal(far(MENU.mouse), 5); assert.ok(Number.isNaN(far("nobody")));
+});
+
+test("looks: kept within bounds, handed to clones, gone when everything stops", () => {
+  const set = (how, LOOK, v) => block(`looks_${how}look`, { VALUE: v }, { LOOK });
+  const vm = make([flag(set("set", "ghost", 70), set("change", "ghost", 50), set("set", "brightness", -300), set("change", "hue", -90), clone(), set("set", "ghost", 5))]);
+  vm.greenFlag(); vm.tick();
+  const [c, a] = vm.sprites.filter((s) => s.id === "A");
+  assert.deepEqual(a.look, { ghost: 5, brightness: -100, saturation: 0, hue: 270 }); assert.deepEqual(c.look, { ...a.look, ghost: 100 });
+  vm.stopAll(); assert.deepEqual(vm.sprite("A").look, PLAIN);
+});
+
+test("colours: brightness is a factor, no saturation is grey, a turned hue keeps the luminance, see-through stays", () => {
+  const did = (px, look) => { const d = new Uint8ClampedArray(px); recolour(d, { ...PLAIN, ...look }); return [...d]; };
+  assert.deepEqual(did([100, 50, 20, 128], { brightness: 50 }), [150, 75, 30, 128]);
+  assert.deepEqual(did([10, 20, 30, 255], { hue: 360 }), [10, 20, 30, 255]);
+  const grey = did([200, 40, 90, 255], { saturation: -100 }); assert.ok(grey[0] === grey[1] && grey[1] === grey[2]);
+  const luma = ([r, g, b]) => 0.213 * r + 0.715 * g + 0.072 * b, turned = did([120, 100, 110, 255], { hue: 90 }); assert.ok(Math.abs(luma(turned) - luma([120, 100, 110])) < 2);
+  assert.notDeepEqual(turned, [120, 100, 110, 255]);
+});
+
+test("an emphasis is only to be seen, nobody waits for it, and it ends by itself", () => {
+  const vm = make([flag(block("looks_emphasize", { SECS: 0.2 }, { HOW: "hop" }), change(1))], [], [v1]);
+  vm.greenFlag(); vm.tick();
+  const a = vm.sprite("A"); assert.equal(vm.running, false); assert.equal(vm.moving, true); assert.equal(vm.report("A", get()), 1);
+  run(vm, 3); assert.deepEqual(vm.emphasisOf(a), { how: "hop", t: 0.5 }); assert.equal(emphasisAt("hop", 0.5).dy, 24); assert.equal(a.y, 0);
+  run(vm, 3); assert.equal(vm.moving, false); assert.deepEqual(emphasisAt("shake", 1), { dx: 0, dy: 0, size: 1, white: 0 });
+});
+
+test("speech: in the box, on the page where it stays, thought, with a portrait; as at first when everything stops", () => {
+  const way = (WAY) => block("looks_speechway", {}, { WAY }), say = (TEXT) => block("looks_say", { TEXT });
+  const vm = make([flag(way("box"), block("looks_portrait", {}, { COSTUME: "c2" }), block("looks_speechcolour", {}, { WHAT: "ink", COLOUR: "#1971c2" }), block("looks_thinkfor", { TEXT: "hm", SECS: 0.1 }), way("page"), say("one"), say("two"), block("looks_sayuntilclick", { TEXT: "three" }), block("looks_newpage"), say("four"))]);
+  vm.greenFlag(); vm.tick();
+  const a = vm.sprite("A"), page = () => vm.pageOf(a.parent).map((l) => l.text);
+  assert.deepEqual([a.bubble, a.thinks, a.speech], ["hm", true, { way: "box", portrait: "c2", ink: "#1971c2", paper: "#ffffff" }]); assert.deepEqual(page(), []);
+  run(vm, 5); assert.deepEqual(page(), ["one", "two", "three"]); assert.equal(a.bubble, "three"); assert.equal(vm.clickBubble(a), true);
+  vm.tick(); assert.deepEqual(page(), ["four"]); assert.equal(a.bubble, null); assert.equal(vm.running, false);
+  vm.stopAll(); assert.deepEqual(page(), []); assert.equal(a.speech.way, "bubble"); assert.equal(a.speech.portrait, null);
 });

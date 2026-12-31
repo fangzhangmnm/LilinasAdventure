@@ -9,6 +9,10 @@
 // but for those the block that makes one says; they are all there before anything of it runs.
 // Sounds: a sprite and its clones share one player for each sound, so starting it again, or from another clone, cuts it off;
 // volume and effects belong to the one who plays; "until done" ends with the clone, a started sound plays on.
+// Not in Scratch: a sound played with a pitch of its own has a player for each pitch, so that several can be heard at once. Looping one that loops already lets it go on.
+// Looks and speech, not all in Scratch: colours, being see-through and emphases are only for the eye. Everyone says things in a way of their own: in a bubble, in the box at the
+// bottom of the screen, or on the page that covers it, where lines stay until a new page. In the last two one is heard without being shown. An emphasis of a scene is one of the whole
+// picture. None of this is in the file: it is as at first again when everything stops, or when the scene is over.
 // Not as in Scratch: no limit on clones, no fence around the stage, a camera (the edge is the edge of what it sees),
 // and a key or press shorter than a frame still counts for one frame.
 // Custom blocks: a call waits for the blocks under the definition; "stop this script" inside goes back to the call; a call
@@ -43,6 +47,7 @@ import {
   bounds, hit, overlaps, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, BIRTH_VALUE, type BlockState, CELL, CONSTANT_BLOCK, GIVE, type Message, type Project, SUMS, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { EMPHASES, type Emphasis, type Look, PLAIN } from "./looks.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
@@ -82,7 +87,9 @@ export interface Voice {
 }
 export interface Speaker {
   /** From the beginning; null when this device cannot play that sound. */
-  play: (soundId: string, tone: Tone) => Voice | null;
+  play: (soundId: string, tone: Tone, loop?: boolean) => Voice | null;
+  /** Whatever gamepads can, shake that much, 0 to 1, for so many seconds; 0 stops it. */
+  rumble?: (strength: number, seconds: number) => void;
 }
 /** Sockets that grow out of what is written on a block are called this and then their name. */
 export const SLOT = "SLOT_";
@@ -91,6 +98,18 @@ export const slotName = (slot: string): string => (slot.startsWith("#") ? T.name
 const NO_SPEAKER: Speaker = { play: () => null };
 const MAX_PITCH = 360; // three octaves
 const MAX_PAN = 100;
+/** Gamepads take no more at once. In seconds. */
+const MAX_RUMBLE = 5;
+
+/** Where things are said. */
+export type Way = "bubble" | "box" | "page";
+/** How one says things: where, with which costume as a portrait, in which colours. */
+export interface Speech { way: Way; portrait: string | null; ink: string; paper: string }
+const FIRST_SPEECH: Readonly<Speech> = { way: "bubble", portrait: null, ink: "#2b2f3a", paper: "#ffffff" };
+/** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
+export interface Line { who: string; text: string; thought: boolean; speech: Speech }
+/** There is never room for more on a page. */
+const MOST_LINES = 100;
 
 interface Node {
   type: string;
@@ -179,7 +198,15 @@ export interface VmSprite extends Pose, Tone {
   costumeId: string;
   soundIds: string[];
   visible: boolean;
+  /** What it says right now. On a page only what is waited for; the lines are in pageOf(). */
   bubble: string | null;
+  /** That is not said but thought. */
+  thinks: boolean;
+  /** Which of all things said that was: the latest is in front. */
+  spoke: number;
+  speech: Speech;
+  look: Look;
+  emphasis: { how: Emphasis; from: number; frames: number } | null;
   /** What its bubble says when a press on that is waited for. */
   bursts?: string | null;
   /** 0: was here before this tick. 1: made in this tick. 2: made in this tick by one that was, and waits for the next. */
@@ -223,7 +250,8 @@ interface Thread {
 }
 
 /** `until`: started by "play until done". */
-interface Playing { key: string; by: VmSprite; voice: Voice; until: boolean; frame: number }
+/** `pitch`: on top of that of the one who plays. */
+interface Playing { key: string; sound: string; by: VmSprite; voice: Voice; until: boolean; loop: boolean; pitch: number; frame: number }
 
 const NO_ARGS: ReadonlyMap<string, Value> = new Map();
 
@@ -274,6 +302,10 @@ export class Vm {
   private readonly counting: { index: string | undefined; k: Value }[] = [];
   /** Clones made since everything last stopped. */
   private made = 0;
+  /** How many things were said. */
+  private said = 0;
+  /** By scene: what stands on its page, the latest last. */
+  private readonly pages = new Map<VmSprite, Line[]>();
 
   /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
   constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "sounds" | "framesPerSecond"> & Partial<Pick<Project, "costumes" | "stage">>, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
@@ -298,7 +330,7 @@ export class Vm {
   addSprite(s: SpriteState): void {
     addInOrder(this.sprites, {
       id: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
+      size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     });
     this.setScripts(s.id, s.scripts.blocks);
   }
@@ -431,10 +463,16 @@ export class Vm {
     for (const t of this.threads) if (over(t.sprite)) t.dead = true;
     if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead);
     for (const p of this.playing.values()) if (over(p.by) && (scene || p.until)) p.voice.stop();
-    for (const q of this.sprites) if (over(q)) { q.bubble = null; q.memory.clear(); if (scene) q.pitch = q.pan = 0; }
+    for (const q of this.sprites) if (over(q)) { q.bubble = q.emphasis = null; q.memory.clear(); if (scene) this.plain(q); }
     if (!scene) return;
+    this.pages.delete(s);
     this.follows.delete(s);
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((q) => !(q.clone && over(q))));
+  }
+  /** Without what scripts gave it that is not in the file. */
+  private plain(s: VmSprite): void {
+    s.bubble = s.emphasis = null; s.pitch = s.pan = 0;
+    s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN };
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
   stopAll(): void {
@@ -442,8 +480,10 @@ export class Vm {
     this.threads = [];
     this.follows.clear();
     const stay = this.sprites.filter((q) => !q.clone);
-    for (const s of stay) { s.bubble = null; s.memory.clear(); s.pitch = s.pan = 0; }
+    for (const s of stay) { this.plain(s); s.memory.clear(); }
+    this.pages.clear();
     this.hush();
+    this.speaker.rumble?.(0, 0);
     this.sprites.splice(0, this.sprites.length, ...stay);
     this.made = 0;
   }
@@ -457,9 +497,10 @@ export class Vm {
   releaseKeys(): void { this.held.clear(); this.tapped.clear(); }
   mouseDown(): void { this.mouse.down = true; this.clicked = true; }
   mouseUp(): void { this.mouse.down = false; }
-  /** A press on its bubble. Whether that was waited for; when it was not, the press is for what is behind it. */
+  waitsForPress(s: VmSprite): boolean { return s.bubble !== null && s.bursts === s.bubble; }
+  /** A press on what it says. Whether that was waited for; when it was not, the press is for what is behind it. */
   clickBubble(s: VmSprite): boolean {
-    if (s.bubble === null || s.bursts !== s.bubble) return false;
+    if (!this.waitsForPress(s)) return false;
     s.bubble = s.bursts = null;
     return true;
   }
@@ -475,7 +516,7 @@ export class Vm {
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
-    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
+    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.startHats(MADE, [c], true);
   }
@@ -628,6 +669,29 @@ export class Vm {
     for (let i = Math.max(1, Math.round(seconds * this.framesPerSecond)); i > 0; i--) yield;
   }
 
+  /** What stands on the page of this scene. */
+  pageOf(scene: VmSprite): readonly Line[] { return this.pages.get(scene) ?? []; }
+  /** The emphasis it is in the middle of, and how much of that is over, 0 to 1. */
+  emphasisOf(s: VmSprite): { how: Emphasis; t: number } | null {
+    const e = s.emphasis, t = e ? (this.frame - e.from) / e.frames : 1;
+    return e && t < 1 ? { how: e.how, t } : null;
+  }
+  /** Something goes on to be seen without any script. */
+  get moving(): boolean { return this.sprites.some((s) => s.emphasis !== null && this.emphasisOf(s) !== null); }
+  /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
+  private speak(s: VmSprite, v: Value, thinks: boolean, waits: boolean): string | null {
+    const mine = v === "" ? null : textOf(v), page = s.speech.way === "page";
+    if (page && mine !== null) {
+      const scene = this.sceneOf(s)!, lines = this.pages.get(scene) ?? [];
+      lines.push({ who: s.id, text: mine, thought: thinks, speech: { ...s.speech } });
+      this.pages.set(scene, lines.slice(-MOST_LINES));
+    }
+    s.bubble = page && !waits ? null : mine;
+    s.thinks = thinks;
+    s.spoke = ++this.said;
+    return mine;
+  }
+
   private *statement(t: Thread, id: string, n: Node): Script {
     const s = t.sprite;
     const val = (name: string): Value => this.input(t, id, name);
@@ -692,17 +756,15 @@ export class Vm {
       case "motion_bounce": return this.bounce(s);
       case "motion_rotationstyle": s.rotationStyle = n.fields.STYLE as RotationStyle; return;
 
-      case "looks_say": { const v = val("TEXT"); s.bubble = v === "" ? null : textOf(v); return; }
-      case "looks_sayfor": {
+      case "looks_say": case "looks_think": this.speak(s, val("TEXT"), n.type === "looks_think", false); return;
+      case "looks_sayfor": case "looks_thinkfor": {
         const v = val("TEXT"), secs = seconds();
-        const mine = v === "" ? null : textOf(v);
-        s.bubble = mine;
+        const mine = this.speak(s, v, n.type === "looks_thinkfor", true);
         try { yield* this.pause(secs); } finally { if (s.bubble === mine) s.bubble = null; }
         return;
       }
-      case "looks_sayuntilclick": {
-        const v = val("TEXT"), mine = v === "" ? null : textOf(v);
-        s.bubble = s.bursts = mine;
+      case "looks_sayuntilclick": case "looks_thinkuntilclick": {
+        const mine = s.bursts = this.speak(s, val("TEXT"), n.type === "looks_thinkuntilclick", true);
         try { do yield; while (still() && mine !== null && s.bubble === mine); } finally { if (s.bubble === mine) s.bubble = null; } // over as well when it says something else by now
         return;
       }
@@ -711,6 +773,25 @@ export class Vm {
       case "looks_nextcostume": s.costumeId = s.costumeIds[(s.costumeIds.indexOf(s.costumeId) + 1) % s.costumeIds.length]!; return;
       case "looks_changesize": this.resize(s, s.size + number("DELTA")); return;
       case "looks_setsize": this.resize(s, number("SIZE")); return;
+      case "looks_speechway": s.speech.way = n.fields.WAY as Way; return;
+      case "looks_newpage": this.pages.delete(this.sceneOf(s)!); return;
+      case "looks_portrait": {
+        const c = String(n.fields.COSTUME);
+        if (c === MENU.none) s.speech.portrait = null; else if (this.masks.has(c)) s.speech.portrait = c; else this.nobody(s, id);
+        return;
+      }
+      case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
+      case "looks_changelook": case "looks_setlook": {
+        const what = n.fields.LOOK as keyof Look, to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type === "looks_changelook" ? s.look[what] : 0);
+        s.look[what] = what === "hue" ? mod(to, 360) : clamp(to, what === "ghost" ? 0 : -100, 100);
+        return;
+      }
+      case "looks_clearlooks": s.look = { ...PLAIN }; return;
+      case "looks_emphasize": {
+        const how = EMPHASES.find((q) => q === n.fields.HOW), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => (Number.isFinite(v) ? Math.max(0, v) : 0));
+        if (how) s.emphasis = { how, from: this.frame, frames: Math.max(1, Math.round(secs * this.framesPerSecond)) };
+        return;
+      }
       case "looks_show": s.visible = true; return;
       case "looks_hide": s.visible = false; return;
 
@@ -720,7 +801,14 @@ export class Vm {
         while (p && still() && this.playing.get(p.key) === p && !p.voice.done) yield;
         return;
       }
-      case "sound_stop": this.playing.get(`${s.id} ${this.soundFor(t, id)}`)?.voice.stop(); return;
+      case "sound_playloop": this.startSound(t, id, false, true); return;
+      case "sound_playpitch": this.startSound(t, id, false, false, clamp(number("PITCH"), -MAX_PITCH, MAX_PITCH)); return;
+      case "sound_stop": { const sound = this.soundFor(t, id); for (const p of this.playing.values()) if (p.by.id === s.id && p.sound === sound) p.voice.stop(); return; }
+      case "sound_rumble": {
+        const strength = this.takenAs(s, id, n, "STRENGTH", number("STRENGTH"), (v) => clamp(v, 0, 100)), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => clamp(v, 0, MAX_RUMBLE));
+        this.speaker.rumble?.(secs ? strength / 100 : 0, secs);
+        return;
+      }
       case "sound_stopall": return this.hush();
       case "sound_changeeffect": case "sound_seteffect": {
         const [what, most] = n.fields.EFFECT === "pan" ? ["pan", MAX_PAN] as const : ["pitch", MAX_PITCH] as const;
@@ -932,21 +1020,25 @@ export class Vm {
     if (count === null || !Number.isFinite(count) || !own.length) { this.warn(s, id, "name", none(name)); return undefined; }
     return own[mod(this.takenAs(s, id, n, slot, count, Math.trunc) - 1, own.length)];
   }
-  private startSound(t: Thread, id: string, until: boolean): Playing | undefined {
+  /** `pitch`: for this time only; not given, it is as the others are. */
+  private startSound(t: Thread, id: string, until: boolean, loop = false, pitch?: number): Playing | undefined {
     const by = t.sprite, sound = this.soundFor(t, id);
     if (sound === undefined) return undefined;
-    const key = `${by.id} ${sound}`, old = this.playing.get(key);
+    const key = `${by.id} ${sound} ${pitch ?? ""}`, old = this.playing.get(key);
+    if (loop && old?.loop && !old.voice.done) return old;
     // twice in one frame is once
-    const same = old && old.by === by && old.frame === this.frame && !old.voice.done;
+    const same = old && old.by === by && old.loop === loop && old.frame === this.frame && !old.voice.done;
     if (old && !same) old.voice.stop();
-    const voice = same ? old.voice : this.speaker.play(sound, by);
+    const voice = same ? old.voice : this.speaker.play(sound, this.toneOf(by, pitch), loop);
     if (!voice) { if (this.speaker !== NO_SPEAKER) this.warn(by, id, "silent", T.warnSilent); this.playing.delete(key); return undefined; }
-    const now = { key, by, voice, until, frame: this.frame };
+    const now = { key, sound, by, voice, until, loop, pitch: pitch ?? 0, frame: this.frame };
+    if (pitch !== undefined) for (const [k, p] of this.playing) if (p.voice.done) this.playing.delete(k); // there may be any number of pitches
     this.playing.set(key, now);
     return now;
   }
   /** Volume or effects of this one changed: heard at once in what it is playing. */
-  private retune(s: VmSprite): void { for (const p of this.playing.values()) if (p.by === s) p.voice.set(s); }
+  private retune(s: VmSprite): void { for (const p of this.playing.values()) if (p.by === s) p.voice.set(this.toneOf(s, p.pitch)); }
+  private toneOf(s: VmSprite, pitch = 0): Tone { return { volume: s.volume, pitch: clamp(s.pitch + pitch, -MAX_PITCH, MAX_PITCH), pan: s.pan }; }
   private hush(): void {
     for (const p of this.playing.values()) p.voice.stop();
     this.playing.clear();
@@ -1038,6 +1130,11 @@ export class Vm {
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
+      case "motion_distance": { // to the sprite itself, not to a clone of it, as "go to" and "point towards" have it
+        if (n.fields.TARGET === s.id && !s.clone) return 0;
+        const p = this.target(s, id, n.fields.TARGET);
+        return p ? Math.sqrt((p.x - s.x) * (p.x - s.x) + (p.y - s.y) * (p.y - s.y)) : NaN;
+      }
       case "looks_size": return s.size;
       case "sound_volume": return s.volume;
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;

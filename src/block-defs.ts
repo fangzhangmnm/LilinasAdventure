@@ -14,6 +14,7 @@ import { registerProcedureBlocks } from "./procedure-blocks.ts";
 import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SCOPE, SWITCH, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerSourceBlocks } from "./source-field.ts";
+import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
 import { ORIGINS } from "./origins.ts";
 import { ownFile } from "./own-files.ts";
@@ -149,6 +150,9 @@ const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites",
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
 const collisionCategory = (name: string): Json => menu(name, "categories", [[T.menu.any, ANY_CATEGORY]], [[T.newCategory, MENU.newCategory]]);
 const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
+const look = choice("LOOK", [[T.menu.ghost, "ghost"], [T.menu.brightness, "brightness"], [T.menu.hue, "hue"], [T.menu.saturation, "saturation"]]);
+/** Colours of the family's library (20260730 ColorNames, Open Color): dark ones to write with, light ones to write on. In the file they are what they are, and not a name. */
+const COLOURS_OF_SPEECH = (["#212529", "#ffffff", "#868e96", "#e03131", "#e8590c", "#fcc419", "#2f9e44", "#0c8599", "#1971c2", "#6741d9", "#f06595", "#ffe3e3", "#fff3bf", "#d3f9d8", "#d0ebff", "#e5dbff", "#ffdeeb"] as const).map((k): [string, string] => [T.speechColours[k], k]);
 const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
 const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 
@@ -202,10 +206,22 @@ const DEFS: Json[] = [
   def("motion_x", "motion", "number", T.blocks.motion_x),
   def("motion_y", "motion", "number", T.blocks.motion_y),
   def("motion_direction", "motion", "number", T.blocks.motion_direction),
+  def("motion_distance", "motion", "number", T.blocks.motion_distance, [target(MOUSE)]),
 
   def("looks_sayfor", "talk", "do", T.blocks.looks_sayfor, [value("TEXT"), value("SECS")]),
   def("looks_say", "talk", "do", T.blocks.looks_say, [value("TEXT")]),
   def("looks_sayuntilclick", "talk", "do", T.blocks.looks_sayuntilclick, [value("TEXT")]),
+  def("looks_think", "talk", "do", T.blocks.looks_think, [value("TEXT")]),
+  def("looks_thinkfor", "talk", "do", T.blocks.looks_thinkfor, [value("TEXT"), value("SECS")]),
+  def("looks_thinkuntilclick", "talk", "do", T.blocks.looks_thinkuntilclick, [value("TEXT")]),
+  def("looks_speechway", "talk", "do", T.blocks.looks_speechway, [choice("WAY", [[T.menu.inBubble, "bubble"], [T.menu.inBox, "box"], [T.menu.onPage, "page"]])]),
+  def("looks_newpage", "talk", "do", T.blocks.looks_newpage),
+  def("looks_portrait", "talk", "do", T.blocks.looks_portrait, [menu("COSTUME", "costumes", [[T.menu.noPortrait, MENU.none]])]),
+  def("looks_speechcolour", "talk", "do", T.blocks.looks_speechcolour, [choice("WHAT", [[T.menu.ink, "ink"], [T.menu.paper, "paper"]]), choice("COLOUR", COLOURS_OF_SPEECH)]),
+  def("looks_changelook", "looks", "do", T.blocks.looks_changelook, [look, value("VALUE")]),
+  def("looks_setlook", "looks", "do", T.blocks.looks_setlook, [look, value("VALUE")]),
+  def("looks_clearlooks", "looks", "do", T.blocks.looks_clearlooks),
+  def("looks_emphasize", "looks", "do", T.blocks.looks_emphasize, [choice("HOW", EMPHASES.map((k) => [T.emphases[k], k])), value("SECS")]),
   def("looks_costume", "looks", "do", T.blocks.looks_costume, [menu("COSTUME", "costumes")]),
   def("looks_nextcostume", "looks", "do", T.blocks.looks_nextcostume),
   def("looks_costumeby", "looks", "do", T.blocks.looks_costumeby, [value("COSTUME")]),
@@ -218,6 +234,9 @@ const DEFS: Json[] = [
 
   def("sound_playuntildone", "sound", "do", T.blocks.sound_playuntildone, [value("SOUND")]),
   def("sound_play", "sound", "do", T.blocks.sound_play, [value("SOUND")]),
+  def("sound_playloop", "sound", "do", T.blocks.sound_playloop, [value("SOUND")]),
+  def("sound_playpitch", "sound", "do", T.blocks.sound_playpitch, [value("SOUND"), value("PITCH")]),
+  def("sound_rumble", "sound", "do", T.blocks.sound_rumble, [value("STRENGTH"), value("SECS")]),
   def("sound_stop", "sound", "do", T.blocks.sound_stop, [value("SOUND")]),
   def("sound_stopall", "sound", "do", T.blocks.sound_stopall),
   def("sound_changeeffect", "sound", "do", T.blocks.sound_changeeffect, [effect, value("VALUE")]),
