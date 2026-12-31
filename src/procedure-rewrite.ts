@@ -95,11 +95,11 @@ export function draftOf(s: Segment, scope: readonly Param[], name: string): Draf
     interrupted, which "and exit" would leave before they run; there the exit comes after the call, as a block of its own. */
 export function toProcedure(s: Segment, p: Procedure, from: Draft["from"], held = false): { definition: BlockState; call: BlockState } {
   const inside = s.body && structuredClone(s.body), to = new Map([...from].map(([now, was]) => [was, now]));
-  const letters = new Set<string>(); // those are parameters in there
+  const letters = new Set<string>(), kinds = new Map(paramsOf(p).map((q) => [q.param, q.kind])); // those are parameters in there
   if (inside) for (const b of walkBlocks([inside])) {
     const was = nameIn(b), now = was === undefined ? undefined : to.get(was);
     if (now === undefined) continue;
-    if (b.type === INDEX_BLOCK) { letters.add(was!); b.type = PARAM_BLOCK.value; }
+    if (b.type === INDEX_BLOCK) { letters.add(was!); b.type = PARAM_BLOCK[kinds.get(now) ?? "value"]; }
     b.extraState = { param: now };
   }
   const exits = inside !== null && endsInExit(inside), under = inside && (withoutExit(inside) ?? inside), inputs: Record<string, Socket> = {};

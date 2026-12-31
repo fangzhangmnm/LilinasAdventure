@@ -120,6 +120,10 @@
 //   sensing_ray, sensing_rayread: a straight line from the middle of whoever asks, inputs DIRECTION (degrees, as directions are) and LENGTH; the asker is not in its own way, clones
 //     of it are. Field TARGET, the id of a sprite, it or any clone of it, or "any"; field THEIRS, the id of a collision category, or "any". What is hidden is not in the way.
 //     sensing_ray: whether there is one. sensing_rayread: field READ, "distance" to the first, or "x" or "y" of where the line meets it; with none, of the end of the line.
+//   sensing_raycast: such a line as well, as a statement: it is cast once, when the script comes to it, and gives four outputs, "hit", whether there is one, "distance", "x" and "y", as above.
+//   A block with outputs, which are listed in outputs.ts: extraState { outs: { name: id } }, an id for each of them. An op_index with one of these ids is what came out there when the block last ran, in the same run of
+//     the same script or custom block. It is known from the next block on, down to the end of the stack the block stands in, with all that is in these blocks: a round of a loop begins without what the round before
+//     had, and so does each branch. Anywhere else, or as long as that block has not run, it is 0, and that is said.
 //   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
 //     that one is in; in the last one only a scene, or "-", none. It has that scene played instead of whichever is.
 //   data_get: field VAR { id }, a shared variable that is imported or one of the sprite's own. Where a value goes it is what that variable is.
@@ -154,6 +158,7 @@ import { destinations, hashes, purposes } from "./information.ts";
 import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
 import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
+import { RAYCAST, SEVERAL, outsOf, wrongOuts } from "./outputs.ts";
 import { checkProcedures } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
@@ -166,7 +171,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.58.0";
+export const FORMAT_VERSION = "1.60.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -431,9 +436,9 @@ export const takesCell = (type: string): boolean => destinations.includes(type) 
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", "sensing_ray", "sensing_rayread", "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_startasclone", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", "sensing_ray", "sensing_rayread", RAYCAST, "sensing_mousex", "sensing_mousey"]);
 
-const RAYS: ReadonlySet<string> = new Set(["sensing_ray", "sensing_rayread"]);
+const RAYS: ReadonlySet<string> = new Set(["sensing_ray", "sensing_rayread", RAYCAST]);
 
 export class ProjectError extends Error {}
 
@@ -594,6 +599,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         const wrong = wrongAxes(b), known = new Set(["DO", EVERY, ...(wrong ? [] : axesOf(b).flatMap((q) => [FROM + q, TO + q, STRIDE + q]))]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (wrong ?? odd) fail(`${at} has a ${b.type} whose ${wrong ?? `inputs have one it does not take: ${odd}`}`);
       }
+      if (SEVERAL.has(b.type)) { const wrong = wrongOuts(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
@@ -648,6 +654,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         if (!(Array.isArray(cells) && cells.every((q) => typeof q === "string"))) fail(`${at} has a board whose cells are not ids of variables`);
       }
     }
+    unique([...walkBlocks(blocks)].flatMap((b) => Object.values(outsOf(b))), `${at}, outputs,`);
     try { checkProcedures([...walkBlocks(blocks)]); } catch (e) { fail(`${at}: ${(e as Error).message}`); }
     const size = num(s.size, `${at} size`);
     const { kind } = s;

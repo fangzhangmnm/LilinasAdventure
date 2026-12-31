@@ -10,6 +10,7 @@ import { type Call, type Definition, type Do, askDo, callsOf, definitionOf } fro
 import { type Inlined, type Segment, breaksOut, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, hasTailCall, nameIn, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
 import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, paramsOf, readProcedure } from "./procedures.ts";
+import { outputsAbove } from "./output-blocks.ts";
 import { AXIS_NAME, type BlockState, FOR, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
@@ -60,14 +61,14 @@ function replace(run: Block[], by: BlockState | null): { made: Block | null; loo
   return { made, loose: made !== null };
 }
 
-/** What is known by name where a block stands: by the "do"s and the loops that count around it, and by the definition it is under. */
+/** What is known by name where a block stands: by the "do"s and the loops that count around it, by the definition it is under, and what the blocks above it gave. */
 function scopeOf(b: Block): { names: Param[]; under: Procedure | undefined } {
   const root = b.getRootBlock(), under = root.type === DEFINITION ? (root as Definition).procedure : undefined, names: Param[] = [];
   for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) {
     if (c.type === DO) names.push(...paramsOf({ parts: (c as Do).parts ?? [] }));
     if (c.type === FOR) names.push(...(c as Block & { axes: readonly string[] }).axes.map((param): Param => ({ param, name: String(c!.getFieldValue(AXIS_NAME + param)), kind: "value" })));
   }
-  return { names: [...(under ? paramsOf(under) : []), ...names], under };
+  return { names: [...(under ? paramsOf(under) : []), ...names, ...outputsAbove(b)], under };
 }
 /** Only the names that are used in there. */
 const usedIn = (names: Param[], blocks: BlockState[]): Param[] => { const ids = new Set([...walkBlocks(blocks)].map(nameIn)); return names.filter((q) => ids.has(q.param)); };

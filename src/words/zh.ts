@@ -513,7 +513,10 @@ export const zh = {
   warnBlockNoResult: "这块积木现在算不出数，比如 0 除以 0、负数开平方、负数取对数，或者超出了它能算的范围。",
   animals: ["小熊", "小猫", "小兔", "小鸭", "青蛙", "小鱼", "蜗牛", "大象", "小猪", "乌龟", "鲸鱼", "螃蟹"],
   nameIt: "给它起个名字吧",
-  warnOutside: "这片下标不在它那块求和、求积、公式或者计数循环里面，当 0 算。",
+  warnOutside: "这一片现在没有值：它不在给出它的那块积木管的地方，或者那块积木这一次还没有执行。当 0 算。",
+  outputsCut: (n: number, names: readonly string[]) => `断开了 ${n} 处接线${names.length ? `（${names.join("、")}）` : ""}：给出它的那块积木不在上面了。撤销可以接回来。`,
+  /** What a block with several outputs calls each of them: outputs.ts. */
+  outputs: { sensing_raycast: { hit: "命中", distance: "距离", x: "x", y: "y" } } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   warnNoDefinition: "这块自制积木在这个角色里没有定义，什么都没做。",
   warnParamOutside: "这片参数不在它那块自制积木的定义里，也不在它那块「做」里，当 0 算。",
   warnTooDeep: "自制积木一直在调用自己，套了十万层还没停。这个脚本先停了。最后一步换成「执行…并 return」就不会越套越深。",
@@ -747,6 +750,7 @@ export const zh = {
     sound_rumble: "手柄震动 %1 %% %2 秒",
     motion_distance: "到 %1 的距离",
     motion_distancexy: "到 x: %1 y: %2 的距离",
+    sensing_raycast: "射线 方向 %1 长度 %2 目标 %3 类别 %4",
     sensing_ray: "射线 方向 %1 长 %2 碰到 %3 的 %4 ?",
     sensing_rayread: "射线的 %5 方向 %1 长 %2 碰到 %3 的 %4",
     looks_costume: "换成 %1 造型",
@@ -1034,6 +1038,7 @@ export const zh = {
     event_pad: "游戏手柄",
     sensing_pad: "游戏手柄",
     sensing_axis: "游戏手柄, 摇杆",
+    sensing_raycast: "raycast, 射线检测, 测距, 激光, 视线, 命中",
     sensing_ray: "raycast, 射线检测, 视线",
     sensing_rayread: "raycast, 射线检测, 测距, 激光",
     // of one thing in a menu: the block, a colon, what is picked

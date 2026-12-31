@@ -17,6 +17,8 @@ import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
 import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
+import { registerOutputBlocks } from "./output-blocks.ts";
+import { RAYCAST } from "./outputs.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
@@ -336,6 +338,8 @@ const DEFS: Json[] = [
   def("sensing_touchingxy", "sensing", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
   def("sensing_ray", "sensing", "boolean", T.blocks.sensing_ray, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS")]),
   def("sensing_rayread", "sensing", "number", T.blocks.sensing_rayread, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS"), choice("READ", [[T.menu.distance, "distance"], ["x", "x"], ["y", "y"]])]),
+  // several outputs, in a row of their own: output-blocks.ts
+  def(RAYCAST, "sensing", "do", T.blocks.sensing_raycast, [value("DIRECTION"), value("LENGTH"), anyone, collisionCategory("THEIRS")], { mutator: "la_outputs" }),
   def("motion_distance", "sensing", "number", T.blocks.motion_distance, [target(MOUSE)]),
   def("motion_distancexy", "sensing", "number", T.blocks.motion_distancexy, [value("X"), value("Y")]),
   def("sensing_key", "sensing", "boolean", T.blocks.sensing_key, [choice("KEY", KEYS)]),
@@ -561,6 +565,7 @@ export function defineBlocks(): void {
   registerTableBlocks();
   registerMadeTables();
   registerForBlocks();
+  registerOutputBlocks();
   registerFnNames();
   registerCurveBlocks();
   registerProcedureBlocks();
