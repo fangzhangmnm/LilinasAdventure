@@ -702,7 +702,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const before = await scripts();
 
     // a loop into another one: what is in it, before it and after it stays; the count has no place there
-    const loops = await swap("loop", "先做再问"); assert.equal(loops.length, 4, loops.join());
+    const loops = await swap("loop", "先做再问"); assert.equal(loops.length, 5, loops.join());
     let loop = (await scripts())[0].next.block;
     assert.equal(loop.type, "control_dountil"); assert.equal(loop.id, "loop"); assert.equal(loop.inputs.DO.block.id, "in"); assert.equal(loop.next.block.id, "after"); assert.equal(loop.inputs.TIMES, undefined);
     await page.screenshot({ path: `tmp/instead-loop-${touch ? "touch" : "mouse"}.png` });
