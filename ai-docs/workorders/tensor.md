@@ -111,7 +111,7 @@
 - 面板的「后来改过」只看这块积木自己的原稿，不看它用到的变量。
 - 折起不存进作品，重开都是展开的。
 
-**测试**（按[分档](../20261226-test-tiers.md)）：合入 main 之前，快档和 board、copy、explode、formula、instead、ipad、pc、sum、swap、table 全过。合入 v0.2.132 之后，单元测试 349 项、table、ipad、pc、`npm run lines` 全过。整跑在推开发版以后放后台。单文件播放器从 432 KB 到 472 KB，是数值库和新字，上限从 450 KB 放宽到 490 KB。
+**测试**（按[分档](../20261226-test-tiers.md)）：合入 main 之前，快档和 board、copy、explode、formula、instead、ipad、pc、sum、swap、table 全过。合入 v0.2.132 之后，单元测试 349 项、table、ipad、pc、`npm run lines` 全过。推后补跑其余 48 段，都过，其中 game、branches-mouse、scope、update、text-touch、imports 两段和别的一起跑时红，单跑绿。imports 和底账里 text 那条一样，是 page.reload 超过 30 秒。单文件播放器从 432 KB 到 472 KB，是数值库和新字，上限从 450 KB 放宽到 490 KB。
 
 ### 早先讨论与已定细节
 

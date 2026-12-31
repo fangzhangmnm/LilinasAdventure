@@ -56,3 +56,9 @@ test("a switch without cases, and the old if with an else", () => {
   assert.deepEqual(rewriteBranches({ type: "control_switch", inputs: { VALUE: x("a") } }, "control_if", copy), { inputs: {}, extraState: {}, aside: ["VALUE"] });
   assert.deepEqual(rewriteBranches({ type: "control_ifelse", inputs: { COND: is("a", "1") } }, "control_if", copy), { inputs: { COND: is("a", "1") }, extraState: { default: true }, aside: [] });
 });
+test("noise with more or fewer dimensions: the layers and the exponent stay what they are", () => {
+  const over = (from, a, to, b) => Object.fromEntries(carryOver(from, [...a], to, [...b], () => true));
+  assert.deepEqual(over("op_noise", "ABCD", "op_noise4", "ABCDEF"), { A: "A", B: "B", C: "E", D: "F" });
+  assert.deepEqual(over("op_noise4", "ABCDEF", "op_noise3", "ABCDE"), { A: "A", B: "B", C: "C", E: "D", F: "E" });
+  assert.deepEqual(over("op_noise3", "ABCDE", "op_noise1", "ABC"), { A: "A", D: "B", E: "C" });
+});
