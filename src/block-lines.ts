@@ -13,7 +13,7 @@
 // Saved in extraState: { sameLine: true } on the block that stands to the right of another one, or of the head it is in: then all
 // that are in that mouth have it. On the first block of a stack, on a block with a mouth or on several lines, and right after one, it means nothing.
 // Nothing of Blockly's own is changed: each block of these types gets members, connections and a drag strategy of its own when it is made (`members`), through
-// mixin(), makeConnection_() and setDragStrategy(). Three methods and two fields that LinesDrag goes by are private in Blockly's strategy (`Inside`): look at them
+// mixin(), makeConnection_() and setDragStrategy(). Four methods and two fields that LinesDrag goes by are private in Blockly's strategy (`Inside`): look at them
 // again when Blockly is upgraded; a missing method stops the page at once. Written against 13.5.1, left to right only.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
@@ -498,6 +498,28 @@ function* sidePlaces(block: Block): Generator<Place> {
   }
 }
 
+// ---- values that are taller than a line --------------------------------------------------
+// Blockly asks how far the middle of the left edge is from a socket. Of a block that is one line high that is where the block is. Of a tall one, a matrix or a formula of many lines, it can be far
+// from both the corner that lies on the socket and the hand that is over it. So such a block goes as well into the socket that its left half covers, at any height, the one nearest to its left edge, and before that into the one the hand is over.
+// Only into one that is free: what somebody put there is pushed out by the middle of the edge alone, as ever.
+
+/** Units of the workspace. Higher than this is tall; and of a wide one no more than so much from the left covers a socket, or none could be put down among others. */
+const TALL = 48, REACH = 96;
+/** How large a socket is that has nothing in it: to the right of its connection, and up and down from it. How far beside it the hand still counts. */
+const SOCKET = { w: 32, h: 16, beside: 6 };
+interface Hole { conn: Conn; x: number; y: number; w: number; h: number }
+/** The sockets that are seen and have nothing in them but what they came with. */
+function* freeHoles(top: Block): Generator<Hole> {
+  for (let b: Block | null = top; b; b = nextOf(b)) for (const input of b.inputList) {
+    const c = input.connection as Conn | null, there = c?.targetBlock() as Block | null | undefined;
+    if (!c || !input.isVisible()) continue;
+    if (there && !there.isShadow()) { yield* freeHoles(there); continue; }
+    if (input.type !== Blockly.inputs.inputTypes.VALUE) continue;
+    const size = there?.getHeightWidth();
+    yield { conn: c, x: c.x, y: c.y, w: size?.width ?? SOCKET.w, h: size ? size.height / 2 : SOCKET.h };
+  }
+}
+
 /** Which connections may meet while a block is dragged. */
 export class LinesChecker extends Blockly.ConnectionChecker {
   override doDragChecks(a: Conn, b: Conn, distance: number): boolean {
@@ -521,11 +543,13 @@ declare class Inside implements Blockly.IDragStrategy {
   protected getTargetBlock(): Blockly.BlockSvg;
   protected getSearchRadius(): number;
   protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
+  /** Those of what is held that may meet another one. */
+  protected getLocalConnections(block: Blockly.BlockSvg): Conn[];
   protected currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean;
   protected applyConnections(c: Candidate): void;
 }
 const Strategy = Blockly.dragging.BlockDragStrategy as unknown as typeof Inside;
-for (const n of ["getClosestCandidate", "currCandidateIsBetter", "applyConnections"]) if (typeof (Strategy.prototype as unknown as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
+for (const n of ["getClosestCandidate", "getLocalConnections", "currCandidateIsBetter", "applyConnections"]) if (typeof (Strategy.prototype as unknown as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
 
 /** Told of a value that was pushed out of `from` by the one that was put there. */
 export const dropped = { out: (_pushed: Blockly.Block, _from: Blockly.Block): void => {} };
@@ -533,13 +557,44 @@ export const dropped = { out: (_pushed: Blockly.Block, _from: Blockly.Block): vo
 export class LinesDrag extends Strategy {
   /** The places to the right of something, as they were before the outline got room. */
   private places: Place[] | null = null;
+  /** The free sockets, where they are while nothing makes room: read once for each drag. */
+  private holes: Hole[] | null = null;
+  /** The mouse or the finger, from the top left of what it holds; none when it is moved with keys. */
+  private grip: Point | null = null;
   /** The side that the place found last is on. */
   get side(): Side | undefined { return this.connectionCandidate?.side; }
 
-  override startDrag(e?: PointerEvent | KeyboardEvent): Blockly.IDraggable { this.places = null; return super.startDrag(e); }
+  override startDrag(e?: PointerEvent | KeyboardEvent): Blockly.IDraggable { this.places = this.holes = this.grip = null; return super.startDrag(e); }
+  override drag(to: Blockly.utils.Coordinate, e?: PointerEvent | KeyboardEvent): void {
+    const p = e instanceof PointerEvent ? Blockly.utils.svgMath.screenToWsCoordinates(this.block.workspace, new Blockly.utils.Coordinate(e.clientX, e.clientY)) : null;
+    this.grip = p && { x: p.x - to.x, y: p.y - to.y };
+    super.drag(to, e);
+  }
+
+  /** The free socket that a tall value covers, or that the hand is over. */
+  private holeUnder(block: Blockly.BlockSvg, by: Point): Candidate | null {
+    const { grip } = this, local = block.outputConnection as Conn, { height, width } = block.getHeightWidth();
+    if (!grip || height <= TALL) return null;
+    if (!this.holes) {
+      Blockly.renderManagement.triggerQueuedRenders(block.workspace); // what it was taken out of closes up first
+      this.holes = (block.workspace.getTopBlocks(false) as Block[]).filter((b) => !b.isDragging() && !b.isInsertionMarker()).flatMap((b) => [...freeHoles(b)]);
+    }
+    const off = local.getOffsetInBlock(), reach = Math.min(width / 2, REACH);
+    const gapTo = (q: Hole) => (d: Point): number => {
+      const left = local.x + d.x - off.x, top = local.y + d.y - off.y, x = left + grip.x, y = top + grip.y, { beside } = SOCKET;
+      if (x >= q.x - beside && x <= q.x + q.w + beside && Math.abs(y - q.y) <= q.h + beside) return 0;
+      return Math.abs(left - q.x) <= reach && left <= q.x + q.w && top <= q.y + q.h && top + height >= q.y - q.h ? Math.abs(left - q.x) : Infinity;
+    };
+    let best: Candidate | null = null;
+    for (const q of this.holes) {
+      const gap = gapTo(q), distance = gap(by);
+      if (distance < (best?.distance ?? Infinity) && block.workspace.connectionChecker.canConnect(local, q.conn, true, Infinity)) best = { local, neighbour: q.conn, distance, gap };
+    }
+    return best;
+  }
 
   protected override getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null {
-    if (block.outputConnection) return super.getClosestCandidate(block, by);
+    if (block.outputConnection) { const hole = this.holeUnder(block, by), near = super.getClosestCandidate(block, by); return hole && (!near || hole.distance <= near.distance) ? hole : near; }
     const still = this.connectionPreviewer instanceof LinesPreviewer && this.connectionPreviewer.still;
     let best: Candidate | null, places: Iterable<Place>;
     asItIs = still;
