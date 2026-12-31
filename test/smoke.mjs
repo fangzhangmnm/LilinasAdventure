@@ -3804,6 +3804,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.openText(writeProject(q)); await page.waitForTimeout(900);
     await page.screenshot({ path: "tmp/pace.png" });
     for (const [id, n] of [["loop", 1], ["w1", 1], ["w2", 1], ["w3", 1], ["w4", 1], ["w5", 0], ["control_foreverframe", 1], ["control_forevernone", 0]]) assert.equal(await clocks(id), n, id);
+    // in the same place on all of them: right at the beginning
+    const lead = (id) => page.evaluate(([w, i]) => { const b = document.querySelector(`${w} [data-id="${i}"]`); return Math.round(b.querySelector(":scope > .la-sign-of .la-icon").getBoundingClientRect().x - b.querySelector(":scope > .blocklyPath").getBoundingClientRect().x); }, [WS, id]);
+    const at = await lead("w1"); for (const id of ["loop", "control_foreverframe", "control_whileframe", "control_dountilframe"]) assert.ok(Math.abs(await lead(id) - at) <= 1, `${id}: ${await lead(id)}, not ${at}`);
 
     // nothing to count: the socket is gone, and the block in it is put next to it. One undo
     assert.deepEqual(await pace("不等"), ["帧", "拍", "不等"]);

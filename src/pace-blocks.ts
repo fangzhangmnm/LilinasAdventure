@@ -1,4 +1,4 @@
-// The end of the first line of every loop: what each round of it takes, "every 1 frame", "every 4 beats", or nothing. The number and the words before it are only there with something to count.
+// The end of the first line of every loop: what each round of it takes, "every 1 frame", "every 4 beats", or nothing. The number, the words before it and the clock are only there with something to count.
 // created 2026-12-31 by Claude Code
 import * as Blockly from "blockly/core";
 import { SignField } from "./controls.ts";
@@ -9,14 +9,17 @@ import { T } from "./strings.ts";
 
 /** The line the menu stands on. */
 export const PACE_LINE = "PACE_LINE";
+const CLOCK = "CLOCK";
 type Loop = Blockly.BlockSvg & { reshape?: () => void; every?: Blockly.serialization.blocks.State };
 
 function reshape(this: Loop): void {
   const there = this.getInput(EVERY), counts = this.getFieldValue(PACE) !== NO_PACE;
   if (!!there === counts) return;
   quietly(() => {
-    if (there) { this.every = there.connection!.getShadowState(true) ?? this.every; this.removeInput(EVERY); return; }
-    this.appendValueInput(EVERY).appendField(new SignField("clock")).appendField(T.every).connection!.setShadowState(this.every ?? { type: "la_number", fields: { NUM: 1 } });
+    const first = this.inputList[0]!; // the clock is the first thing on it, as on every block that waits
+    if (there) { first.removeField(CLOCK); this.every = there.connection!.getShadowState(true) ?? this.every; this.removeInput(EVERY); return; }
+    first.insertFieldAt(0, new SignField("clock"), CLOCK);
+    this.appendValueInput(EVERY).appendField(T.every).connection!.setShadowState(this.every ?? { type: "la_number", fields: { NUM: 1 } });
     this.moveInputBefore(EVERY, PACE_LINE);
   });
 }
