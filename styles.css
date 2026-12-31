@@ -397,6 +397,21 @@ body.scripts #code { grid-row: 1; }
 .la-value, .la-press, .la-sign, .la-absent { cursor: pointer; }
 .la-taking > .blocklyPath { stroke: #ffd43b; stroke-width: 4px; }
 .widening, .widening * { cursor: ew-resize !important; }
+/* the oscilloscope: scope-blocks.ts */
+.la-glass { fill: #1d2433; }
+.la-screen path { fill: none; stroke: #fff; stroke-opacity: .13; }
+.la-screen path.la-glass { fill: #1d2433; stroke: none; }
+.la-screen path.zero { stroke-opacity: .3; }
+.la-screen path.wave { stroke-opacity: 1; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.la-screen path.level { stroke-opacity: .55; stroke-dasharray: 5 4; }
+.la-screen path.cursor { stroke-opacity: .7; }
+.la-screen path.grip { stroke-opacity: .6; stroke-width: 2px; stroke-linecap: round; }
+.la-screen circle { stroke: #1d2433; stroke-width: 2px; }
+.la-screen text { fill: #c3c8d4; font: 11px system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+.la-screen text.say { fill: #fff; font-size: 12px; }
+.la-reading > text { fill: #fff !important; font-size: 13px !important; font-variant-numeric: tabular-nums; text-anchor: end; dominant-baseline: central; }
+.la-idle { opacity: .4; }
+.sizing, .sizing * { cursor: nwse-resize !important; }
 /* the right edge of the palette, to take hold of (palette.ts) */
 .palette-edge { position: absolute; z-index: 35; top: 0; bottom: 0; width: 14px; margin-left: -5px; cursor: ew-resize; touch-action: none; }
 .palette-edge::after { content: ""; position: absolute; left: 4px; top: calc(50% - 22px); width: 5px; height: 44px; border-radius: 3px; background: #c5c8d0; }

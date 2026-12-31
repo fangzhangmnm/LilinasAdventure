@@ -97,7 +97,7 @@ function drawDefinition(b: Definition): void {
 }
 
 /** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. `blank`: what there is to type into, where that is not plain text. */
-export interface Slot { name: string; label: string; param?: Param; tile?: boolean; blank?: Blockly.serialization.blocks.State }
+export interface Slot { name: string; label: string; param?: Param; tile?: boolean; blank?: Blockly.serialization.blocks.State; /** Takes a condition. */ asks?: boolean }
 
 /** A socket that stays keeps what is in it. `ours`: which sockets of the block are laid here at all. */
 export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => name !== MOUTH): void {
@@ -107,13 +107,13 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
     if (shadow) typed.set(i.name, shadow);
     b.removeInput(i.name, true);
   }
-  for (const { name, label, param, tile, blank } of want) {
+  for (const { name, label, param, tile, blank, asks } of want) {
     const there = b.getInput(name), input = there ?? (name === END || name === HEAD ? b.appendDummyInput(name) : b.appendValueInput(name));
     for (const f of [LABEL, TILE, IS]) if (input.fieldRow.some((q) => q.name === f + name)) input.removeField(f + name);
     let at = 0;
     if (label) at = input.insertFieldAt(at, new Blockly.FieldLabel(label), LABEL + name);
     if (tile) { at = input.insertFieldAt(at, new ParamField(param!), TILE + name); input.insertFieldAt(at, new Blockly.FieldLabel("="), IS + name); }
-    if (!there && param?.kind === "boolean") input.setCheck("Boolean");
+    if (!there && (asks || param?.kind === "boolean")) input.setCheck("Boolean");
     if (!there && (blank || param?.kind === "value")) input.connection!.setShadowState(typed.get(name) ?? blank ?? { type: "la_text", fields: { TEXT: "" } });
     b.moveInputBefore(name, null);
   }

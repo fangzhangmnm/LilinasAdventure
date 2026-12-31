@@ -1253,6 +1253,50 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
   // ---- response curves: the sockets go by the curve, and what stays the same keeps what is in it ----
+  part("scope", async () => {
+    const { page, take, onCode, hand, saved, openText } = await open({ width: 1366, height: 1024 }), WS = ".blocklySvg > .blocklyWorkspace", now = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
+    const box = (css) => page.evaluate((q) => { const { x, y, width, height } = document.querySelector(q).getBoundingClientRect(); return { x, y, width, height }; }, `${WS} .signal_scope ${css}`), mid = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+    const press = async (words, nth = 0) => { const r = await page.locator(`${WS} .signal_scope > .la-control`, { hasText: words }).nth(nth).boundingBox(); await hand.press(mid(r)); }, waves = () => page.locator(`${WS} .wave`).evaluateAll((all) => all.map((e) => e.getAttribute("d").length)), said = () => page.locator(`${WS} .la-reading`).allTextContents(), title = () => page.locator(`${WS} .la-screen .say`).allTextContents();
+
+    await take("信息科学", "signal_scope", { x: 480, y: 80 });
+    await page.screenshot({ path: "tmp/scope-palette.png" });
+    assert.deepEqual((await now())[0].extraState, { channels: ["1"] }); assert.deepEqual(await waves(), [0]); assert.match((await title()).join(), /放进/);
+    await hand.press(mid(await box(".la-glass"))); await hand.press(mid(await box(".la-glass"))); assert.equal(await page.locator(".la-running").count(), 0, "tapped twice it is no script");
+
+    // blocks that remember go into it, and it draws without anything running
+    const q = await saved(), num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), timed = (FN, inputs) => ({ block: { type: "op_timed", fields: { FN }, inputs } }), sine = timed("sine", { frequency: num(1) });
+    q.sprites[0].scripts.blocks = [{ type: "signal_scope", id: "scope", x: 40, y: 40, extraState: { channels: ["1", "2"] }, fields: { SECONDS: 2, READ: "span" }, inputs: { CH_1: sine, CH_2: timed("low_pass", { x: timed("square", { frequency: num(1) }), cutoff: num(2) }) } }];
+    await openText(JSON.stringify(q)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(3000);
+    assert.ok((await waves()).every((n) => n > 200), String(await waves())); assert.match((await said())[0], /^1\.989$/); await page.screenshot({ path: "tmp/scope-time.png" });
+    const where = await box(".la-screen + *, .la-screen"), still = await box(".la-glass"); await page.waitForTimeout(400); assert.deepEqual(await box(".la-glass"), still, "nothing moves while it runs"); assert.ok(where.width);
+
+    // the corner makes it larger, in one step that can be undone; the block goes along and the file knows
+    const wide = await onCode("signal_scope"), g = await box(".la-glass"); await hand.drag({ x: g.x + g.width - 5, y: g.y + g.height - 5 }, { x: g.x + g.width + 135, y: g.y + g.height + 65 });
+    const big = await box(".la-glass"); assert.ok(Math.abs(big.width - g.width - 140) < 3 && Math.abs(big.height - g.height - 70) < 3, JSON.stringify([g, big])); assert.ok((await onCode("signal_scope")).bottom > wide.bottom + 60);
+    let [b] = await now(); assert.ok(b.extraState.width > 320 && b.extraState.height > 170); assert.equal(b.x, 40, "it was not dragged"); await page.screenshot({ path: "tmp/scope-large.png" });
+    await page.keyboard.press("Control+z"); assert.equal((await now())[0].extraState.width, undefined); await page.keyboard.press("Control+y"); assert.deepEqual((await now())[0].extraState, b.extraState);
+
+    // held it stands still, and the mouse reads it off
+    await press("停住"); const d = await page.locator(`${WS} .wave`).first().getAttribute("d"); await page.waitForTimeout(300); assert.equal(await page.locator(`${WS} .wave`).first().getAttribute("d"), d); assert.deepEqual(await title(), ["已停住"]);
+    const m = mid(await box(".la-glass")); await page.mouse.move(m.x, m.y); await page.waitForTimeout(100); assert.match((await title()).join(), /s$/); const read = await said(); await page.mouse.move(m.x + 60, m.y); await page.waitForTimeout(100); assert.notDeepEqual(await said(), read); await page.screenshot({ path: "tmp/scope-cursor.png" });
+    await page.mouse.move(5, 5); await page.waitForTimeout(100); assert.deepEqual(await title(), ["已停住"]); await press("继续"); await page.waitForTimeout(200); assert.deepEqual(await title(), []);
+
+    // one more channel, and one less: the other keeps its number, and what was in it is put next to the block
+    await press("＋"); [b] = await now(); assert.deepEqual(b.extraState.channels, ["1", "2", "3"]); await press("−", 0); const after = await now(); assert.deepEqual([after[0].extraState.channels, Object.keys(after[0].inputs), after.length], [["2", "3"], ["CH_2"], 2]);
+    await page.keyboard.press("Control+z"); assert.deepEqual((await now())[0].extraState.channels, ["1", "2", "3"]); await page.keyboard.press("Control+z"); await page.waitForTimeout(700);
+
+    // the other two ways to look at it, and what sets it off
+    const choose = async (from, to) => { await page.locator(`${WS} .signal_scope > .blocklyField`, { hasText: from }).first().click(); await page.waitForTimeout(250); await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: to }).click(); await page.waitForTimeout(250); };
+    await choose("不触发", "往上穿过"); await page.waitForTimeout(1500); assert.deepEqual(await title(), []); await page.screenshot({ path: "tmp/scope-trigger.png" });
+    await choose("随时间", "X-Y"); await page.waitForTimeout(500); assert.equal((await waves()).length, 1); await page.screenshot({ path: "tmp/scope-xy.png" });
+    await choose("X-Y", "频谱"); await page.waitForTimeout(500); assert.equal((await waves()).length, 2); await page.screenshot({ path: "tmp/scope-spectrum.png" });
+    const file = await now(); await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(700); assert.deepEqual(await now(), file);
+
+    // a menu of them has only those of one kind, and a scope holds one that asks a question
+    await take("信息科学", "op_timed", { x: 480, y: 640 }, 2); assert.equal((await now()).at(-1).fields.FN, "accumulate"); await page.locator(`${WS} > g > .op_timed > .blocklyField`).first().click(); await page.waitForTimeout(300);
+    assert.deepEqual((await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents()).map((t) => t.trim()), ["随时间积分", "每秒变化", "延时", "采样保持", "峰值保持"]);
+    await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "采样保持" }).click(); assert.deepEqual([(await now()).at(-1).fields.FN, Object.keys((await now()).at(-1).inputs)], ["sample_hold", ["x"]]); await page.screenshot({ path: "tmp/scope-timed.png" });
+  });
   part("curves", async () => {
     const u = await open({ width: 1366, height: 1024 }), { page, take, onCode, hand, saved } = u, WS = ".blocklySvg > .blocklyWorkspace";
     const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };

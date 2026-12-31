@@ -10,7 +10,8 @@ import { registerFormulaBlocks } from "./formula-blocks.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SWITCH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, BIRTH_VALUE, BOARD, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, FORMULA, IF, IF_ELSE, IMPORT_BOARD, NAME_BLOCK, NOTHING, SCOPE, SWITCH, needsScene } from "./project.ts";
+import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
 import { ORIGINS } from "./origins.ts";
@@ -21,6 +22,7 @@ import { registerDummies } from "./dummies.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
 import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
+import { TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
 import { readFraction } from "./values.ts";
 import { MENU } from "./vm.ts";
@@ -39,6 +41,7 @@ export const menus = {
   fn2: (held: string): [string, string][] => likeIt("op_fn2", held),
   fn3: (held: string): [string, string][] => likeIt("op_fn3", held),
   curves: (held: string): [string, string][] => curvesOf(CURVES[isCurve(held) ? held : "relu"].field).map((k) => [T.curves[k].name, k]),
+  timed: (held: string): [string, string][] => timedOf(TIMED[isTimed(held) ? held : "pid"].field).map((k) => [T.timed[k].name, k]),
   nothing: (): [string, string][] => [],
   sprites: (): [string, string][] => [],
   /** Who can be told to come on stage or leave it, by name: those in the same scene, and every scene. */
@@ -67,7 +70,7 @@ const PAD: [string, string][] = [
 
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
+    const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
     const held = { value: "" };
     const field = new MenuField(() => {
       const own = [...(o.fixed ?? []), ...menus[o.menu](held.value)], list = [...(o.of ? withOthers(o.of, held.value, own) : own), ...(o.retired ?? []).filter(([, v]) => v === held.value), ...(o.tail ?? [])];
@@ -101,7 +104,7 @@ class MenuField extends Blockly.FieldDropdown {
     const make = { [MENU.newMessage]: menus.newMessage, [MENU.newCategory]: menus.newCategory }[String(item.getValue())];
     if (!make) {
       const block = this.getSourceBlock(), to = String(item.getValue()), pick = (): void => super.onItemSelected_(menu, item);
-      (block?.type === CURVE_BLOCK ? changeCurve : changeTarget)(block, to, pick);
+      (block && goesByMenu(block.type) ? changeCurve : changeTarget)(block, to, pick);
       return;
     }
     void make().then((id) => {
@@ -328,6 +331,8 @@ const DEFS: Json[] = [
   def("op_fn2", "logic", "number", "%1 %2 %3 %4", [menu("FN", "fn2"), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
   def("op_fn3", "logic", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
+  def(TIMED_BLOCK, "information", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
+  { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "information_block", mutator: "la_scope" },
   def("op_choose", "logic", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "higher", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "higher", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
@@ -363,7 +368,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   [FORMULA]: "all",
   motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all",
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 
@@ -429,5 +434,6 @@ export function defineBlocks(): void {
   registerSpawnBlocks();
   registerBoardBlocks();
   registerBranchBlocks();
+  registerScopeBlocks();
   Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay));
 }

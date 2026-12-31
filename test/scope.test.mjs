@@ -1,0 +1,129 @@
+// The oscilloscope (scope.ts) and the blocks that remember (timed.ts). created 2026-12-30 by Claude Code
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { makeMask } from "../src/geometry.ts";
+import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
+import { Trace, marks, outline, rangeOf, readingsOf, spectrumOf } from "../src/scope.ts";
+import { TIMED } from "../src/timed.ts";
+import { Vm } from "../src/vm.ts";
+import { en } from "../src/words/en.ts";
+import { zh } from "../src/words/zh.ts";
+import { oneScene } from "./one-scene.mjs";
+import { listen } from "./told.mjs";
+
+const near = (got, want, by = 1e-9, what = "") => assert.ok(Math.abs(got - want) <= by, `${what}: ${got}, not ${want}`);
+/** Goes on for so many seconds; `x`: the inputs at a time, or always the same. Every value it gave, the first at 0. */
+const go = (name, x, seconds, rate = 60, chance = Math.random) => {
+  let now = null; const all = [];
+  for (let i = 0; i <= Math.round(seconds * rate); i++) { const r = TIMED[name].go(now, (typeof x === "function" ? x(i / rate) : x).map(Number), now ? 1 / rate : 0, chance); now = r.now; all.push(r.out); }
+  return all;
+};
+const last = (a) => a[a.length - 1];
+/** A chance that is the same every time. */
+const dice = () => { let s = 1; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+
+test("what remembers: against what can be worked out by hand", () => {
+  near(last(go("accumulate", (t) => [t, 0], 2)), 2); near(last(go("accumulate", (t) => [1, t === 1], 2)), 1); near(last(go("rate", (t) => [t * 3], 1)), 3);
+  assert.deepEqual(go("pid", [2, 3, 0, 0], 0.05), [6, 6, 6, 6]); near(last(go("pid", [2, 3, 0.5, 0], 2)), 6 + 2); near(last(go("pid", (t) => [t, 0, 0, 0.5], 1)), 0.5);
+  { const a = go("slew", (t) => [t ? 100 : 0, 10], 1); near(a[0], 0); near(last(a), 10); }
+  near(last(go("low_pass", (t) => [t ? 1 : 0, 1], 0.5)), 1 - Math.exp(-Math.PI)); near(last(go("high_pass", (t) => [t ? 1 : 0, 1], 0.5)), Math.exp(-Math.PI));
+  near(last(go("moving_average", (t) => [t < 1 ? 0 : 6, 1], 1.5)), 6 * 31 / 60); near(last(go("moving_average", (t) => [t, 0], 1)), 1); near(last(go("delay", (t) => [t, 0.51], 2)), 1.49); near(last(go("delay", (t) => [t, 0], 1)), 1); near(go("delay", (t) => [t + 5, 1], 0.5).at(-1), 5);
+  near(last(go("rlc", [1, 0, 1, 1], Math.PI, 1000)), 1 - Math.cos(3.142), 1e-6); // no resistance: 1 - cos t
+  near(last(go("rlc", [1, 2, 1, 1], 1)), 1 - 2 * Math.exp(-1)); // exactly at the edge of swinging
+  near(last(go("rlc", [1, 1000, 1, 1], 5)), 1 - Math.exp(-5 / 1000), 1e-5); // slow: RC
+  { const a = go("spring_follow", (t) => [t ? 1 : 0, 1, 0.5], 10); near(last(a), 1, 1e-9); near(Math.max(...a), 1 + Math.exp((-Math.PI * 0.5) / Math.sqrt(0.75)), 1e-3); }
+  near(last(go("sine", [1], 0.25)), 1); near(last(go("sawtooth", [1], 0.25)), 0.5); near(last(go("triangle", [1], 0.25)), 1); near(last(go("triangle", [1], 0.5)), 0); near(last(go("triangle", [1], 0.75)), -1); assert.equal(last(go("square", [1], 0.75)), -1);
+  near(last(go("kalman", (t) => [t ? 1 : 0, 0, 1], 9 / 60)), 0.9); // nothing wanders: the plain mean, the first one twice as it is where it begins
+});
+test("what remembers: switches, envelopes and the systems", () => {
+  const h = go("hysteresis", (t) => [[0, 0.5, 1.2, 0.5, -0.1, 0.5][Math.round(t * 60)], 1, 0], 5 / 60); assert.deepEqual(h, [false, false, true, true, false, false]);
+  assert.deepEqual(go("hysteresis", (t) => [[20, 17, 20, 23, 20][Math.round(t * 60)], 18, 22], 4 / 60), [false, true, true, false, false], "a heater");
+  assert.deepEqual(go("debounce", (t) => [[0, 1, 0, 1, 1, 1, 1][Math.round(t * 10)], 0.3], 0.6, 10).map(Number), [0, 0, 0, 0, 0, 1, 1]); assert.deepEqual(go("debounce", (t) => [t > 0, 0], 0.1, 10), [false, true]);
+  assert.deepEqual(go("sample_hold", (t) => [t * 10, t === 0.2], 0.4, 10), [0, 0, 2, 2, 2]); assert.deepEqual(go("peak_hold", (t) => [t === 0.1 ? 5 : 0, 10], 0.3, 10).map((v) => Math.round(v * 1e6) / 1e6), [0, 5, 4, 3]);
+  const e = go("adsr", (t) => [t < 0.5, 0.1, 0.2, 0.6, 0.5], 1.2); near(e[6], 1); near(e[12], 0.8); near(e[20], 0.6); near(e[29], 0.6); near(e[29 + 15], 0.3); assert.equal(last(e), 0); assert.equal(go("adsr", [1, 0, 0, 0.6, 0], 0)[0], 0.6);
+  const fired = go("lif_spikes", [2, 20, 2], 10).reduce((a, b) => a + b); near(fired, 10000 / (2 + 20 * Math.LN2), 1); assert.equal(go("lif_spikes", [1, 20, 2], 5).some(Boolean), false); assert.ok(go("lif_voltage", [3, 200, 2], 5).every((v) => v >= 0 && v < 1));
+  const v = go("van_der_pol", [1, 0], 60); near(Math.max(...v.slice(-600)), 2.009, 0.01); near(readingsOf(v.slice(-2400), 60).hz, 1 / 6.663, 1e-3); assert.ok(go("van_der_pol", [100, 0], 20).every(Number.isFinite));
+  const p = [1, 0.5, 0.75, 0.25, 4, 2], kept = (x, y) => 0.25 * x - 0.75 * Math.log(x) + 0.5 * y - Math.log(y), a = go("prey", p, 60), b = go("predator", p, 60); near(kept(last(a), last(b)), kept(4, 2), 1e-6, "it comes round to where it was");
+  assert.ok(last(go("sir_infected", [1, 0.25, 0.01], 100)) < 1e-3); near(Math.max(...go("sir_infected", [1, 0.25, 0.0001], 200)), 1 - (1 + Math.log(4)) / 4, 1e-3);
+  const tone = (f, size) => (t) => size * Math.sin(2 * Math.PI * f * t + 1);
+  for (const size of [0.01, 100]) near(last(go("pll_frequency", (t) => [tone(2, size)(t), 1.8, 0.3], 30)), 2, 0.02, `size ${size}`);
+  near(last(go("lock_in", (t) => [tone(2, 3)(t) + tone(5, 7)(t), 2, 3], 40)), 3, 0.15);
+});
+test("what remembers comes out the same at 30 frames a second as at 60", () => {
+  const same = { low_pass: [1, 0.3], spring_follow: [1, 1, 0.2], accumulate: [3, 0], slew: [5, 1], rlc: [1, 1, 0.5, 0.02], sine: [0.3], adsr: [1, 0.4, 2, 0.5, 1], van_der_pol: [1, 0], prey: [1, 0.5, 0.75, 0.25, 4, 2], sir_infected: [1, 0.25, 0.01], lif_voltage: [2, 300, 20], pid: [1, 1, 1, 0] };
+  for (const [k, x] of Object.entries(same)) near(last(go(k, x, 3.1, 30)), last(go(k, x, 3.1, 60)), 1e-6, k);
+  for (const k of ["pink_noise", "wandering"]) for (const rate of [30, 60]) { const a = go(k, k === "wandering" ? [5, 2, 0.1] : [2], 2000, rate, dice()), m = a.reduce((q, r) => q + r) / a.length; near(m, k === "wandering" ? 5 : 0, 0.3, k); near(Math.sqrt(a.reduce((q, r) => q + (r - m) ** 2, 0) / a.length), 2, 0.2, k); }
+});
+
+// ---- as blocks --------------------------------------------------------------------------------------------
+
+let made = 0;
+const block = (type, inputs = {}, fields = {}, more = {}) => ({ type, id: `t${made++}`, fields, ...more, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const timed = (FN, inputs) => block("op_timed", inputs, { FN }), read = (id) => block("data_get", {}, { VAR: { id } });
+const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
+const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "v", value: 1, shown: true, spriteId: null }],
+  costumes: [{ id: "c", name: "c", png: "data:image/png;base64,AAAA", unitsPerPixel: 3, shapes: [] }],
+  ...oneScene({ id: "A", name: "A", costumeIds: ["c"], costumeId: "c", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks: [{ type: "data_importboard", extraState: { cells: ["v"] } }, ...blocks] } }) });
+const make = (blocks = []) => { const vm = new Vm(project(blocks), new Map([["c", mask]])); vm.said = []; listen(vm, vm.said, (w) => w); return vm; };
+const ticks = (vm, n) => { for (let i = 0; i < n; i++) vm.tick(); };
+
+test("a step a frame, however often it is asked, and all the time that went by since", () => {
+  const vm = make(), sum = timed("accumulate", { x: 3 });
+  assert.equal(vm.report("A", sum), 0); ticks(vm, 1); near(vm.report("A", sum), 0.1); near(vm.report("A", sum), 0.1); ticks(vm, 29); near(vm.report("A", sum), 3); assert.deepEqual(vm.said, [], "an empty reset is no mistake");
+  vm.stopAll(); assert.equal(vm.report("A", sum), 0); ticks(vm, 30); near(vm.report("A", sum), 3); vm.comeOn("A"); assert.equal(vm.report("A", sum), 0);
+});
+test("each clone remembers for itself, from when it was born", () => {
+  const sum = timed("accumulate", { x: 30 }), vm = make([
+    { ...block("event_flag"), next: { block: block("control_forever", { DO: { ...block("motion_setx", { X: sum }) } }) } },
+    { ...block("event_key", {}, { KEY: "a" }), next: { block: { ...block("control_clone", {}, { TARGET: "_self_" }) } } },
+    { ...block("control_startasclone"), next: { block: block("control_forever", { DO: { ...block("motion_setx", { X: sum }) } }) } },
+  ]);
+  vm.greenFlag(); ticks(vm, 11); vm.keyDown("a"); vm.keyUp("a"); ticks(vm, 6);
+  const [clone, own] = [true, false].map((c) => vm.sprites.find((s) => s.id === "A" && s.clone === c)); near(own.x, 16); near(clone.x, 5);
+});
+test("a number that is none is let by, one out of its range is said, and one that runs away begins anew", () => {
+  const vm = make(), smooth = timed("low_pass", { x: read("v"), cutoff: -1 });
+  vm.report("A", smooth); assert.deepEqual(vm.said.map((w) => w.why), ["as cutoff"]); ticks(vm, 1);
+  vm.variables.get("v").value = NaN; assert.ok(Number.isNaN(vm.report("A", smooth))); vm.variables.get("v").value = 9; ticks(vm, 1); assert.equal(vm.report("A", smooth), 1);
+  const wild = timed("accumulate", { x: read("v") }); vm.variables.get("v").value = 1.7e308; vm.report("A", wild); ticks(vm, 300); assert.ok(Number.isNaN(vm.report("A", wild))); assert.equal(vm.report("A", wild), 0);
+});
+test("another one in the same block knows nothing of what the first one did", () => {
+  const vm = make(), b = timed("accumulate", { x: 3 }); vm.report("A", b); ticks(vm, 30); near(vm.report("A", b), 3);
+  b.fields.FN = "sample_hold"; b.inputs.when = { block: block("op_not", { A: block("op_not", {}) }) }; assert.equal(vm.report("A", b), 3);
+});
+
+// ---- the scope --------------------------------------------------------------------------------------------
+
+const fill = (f, n, setting = { frames: 100, trigger: "none", level: 0 }) => { const t = new Trace(); for (let i = 0; i < n; i++) t.push(new Map([["1", f(i)]]), setting, "1"); return t; };
+test("which stretch is on the screen", () => {
+  const free = { frames: 100, trigger: "none", level: 0 }, up = { ...free, trigger: "rise", level: 0.5 }, square = (i) => (i % 50 < 25 ? 0 : 1);
+  assert.deepEqual(fill((i) => i, 30).stretch(free, "1"), { from: -70, to: 30, at: null });
+  const t = fill(square, 990), s = t.stretch(up, "1"); assert.equal(s.at % 50, 25); assert.equal(s.at - s.from, 20); assert.ok(s.to <= 990 && s.to > 940); assert.equal(t.stretch({ ...up, trigger: "fall" }, "1").at % 50, 0); assert.equal(t.stretch({ ...up, level: 3 }, "1").at, null);
+  const long = fill((i) => i, 9000); assert.ok(Number.isNaN(long.at("1", 1799))); assert.equal(long.at("1", 1800), 1800); assert.ok(Number.isNaN(long.at("2", 8000)));
+});
+test("held, and one screen only", () => {
+  const free = { frames: 10, trigger: "none", level: 0 }, t = fill((i) => i, 5, free), more = (n, s, f = (i) => i) => { for (let i = 0; i < n; i++) t.push(new Map([["1", f(i)]]), s, "1"); };
+  t.hold(); more(5, free); assert.equal(t.count, 5); t.run(true); assert.equal(t.waiting, true); more(50, free); assert.deepEqual([t.count, t.held, t.waiting], [10, true, false]);
+  const up = { ...free, trigger: "rise", level: 0.5 }; t.run(true); more(30, up, () => 0); assert.equal(t.held, false); more(30, up, () => 1); assert.equal(t.held, true); assert.equal(t.stretch(up, "1").at, 30);
+});
+test("what is read off, spectra, round numbers and outlines", () => {
+  const wave = Array.from({ length: 600 }, (_, i) => 2 + 3 * Math.sin((2 * Math.PI * 5 * i) / 60)), r = readingsOf(wave, 60); near(r.hz, 5, 1e-6); near(r.span, 6, 1e-2); near(r.mean, 2, 1e-9);
+  assert.ok(Number.isNaN(readingsOf([], 60).now) && Number.isNaN(readingsOf([1, 1, 1], 60).hz));
+  const s = spectrumOf(wave, 60), top = s.size.indexOf(Math.max(...s.size)); near(top * s.step, 5, s.step); near(s.size[top], 3, 0.3); assert.deepEqual(spectrumOf([1], 60).size, []);
+  assert.deepEqual(marks(0, 10, 5), [0, 2, 4, 6, 8, 10]); assert.deepEqual(marks(0.13, 0.41, 3, false), [0.2, 0.3, 0.4]); assert.deepEqual(marks(1, 1, 4), []); assert.deepEqual(rangeOf([]), [-1, 1]); assert.deepEqual(rangeOf([5]), [4.5, 5.5]); assert.deepEqual(rangeOf([-0.97, 0.9]), [-1, 1]);
+  assert.equal(outline((i) => i, (i) => [1, 2, NaN, 3][i], 4), "M0 1h.01L1 2M3 3h.01"); assert.equal(outline((i) => i / 10, (i) => (i === 5 ? 99 : 0), 10), "M0 0h.01V0V99V0");
+});
+test("a socket is read for whoever is asked, and an empty one is nothing", () => {
+  const b = block("signal_scope", { CH_1: read("v") }, {}, { extraState: { channels: ["1", "3"] } }), vm = make([b]), one = vm.sprite("A"); let asked = 0; vm.onTick = () => asked++;
+  assert.equal(vm.readSocket(one, b.id, "CH_1"), 1); assert.equal(vm.readSocket(one, b.id, "CH_3"), null); assert.equal(vm.readSocket(one, "gone", "CH_1"), null); ticks(vm, 3); assert.equal(asked, 3); assert.deepEqual(vm.said, []);
+});
+test("a scope or a block that remembers which this version cannot read is refused", () => {
+  const open = (b) => parseProject(writeProject(project([b]))), scope = (extraState, fields = {}, inputs = {}) => block("signal_scope", inputs, fields, { extraState }), ok = { channels: ["1", "4"], width: 400, height: 99.5 };
+  open(scope(ok, { VIEW: "xy", SECONDS: "1/2", LOW: -3 }, { CH_4: 5 }));
+  for (const [bad, why] of [[scope(undefined), /channels/], [scope({ channels: [] }), /channels/], [scope({ channels: ["5"] }), /channels/], [scope({ channels: ["1", "1"] }), /channels/], [scope({ ...ok, height: 0 }), /screen/], [scope(ok, {}, { CH_2: 1 }), /CH_2/], [scope(ok, { VIEW: "3d" }), /VIEW/], [scope(ok, { SECONDS: 61 }), /SECONDS/], [scope(ok, { LEVEL: "x" }), /LEVEL/]]) assert.throws(() => open(bad), why);
+  for (const [k, t] of Object.entries(TIMED)) open(timed(k, Object.fromEntries(t.inputs.map((q) => [q.name, typeof q.start === "number" ? q.start : block("op_not", {})]))));
+  assert.throws(() => open(timed("nothing", {})), /function/); assert.throws(() => open(timed("sine", { x: 1 })), /does not take: x/);
+});
+test("each of them has a name, and words in front of each of its inputs", () => {
+  for (const w of [zh, en]) assert.deepEqual(Object.entries(w.timed).map(([k, c]) => [k, c.inputs.length]), Object.entries(TIMED).map(([k, c]) => [k, c.inputs.length]));
+});

@@ -8,16 +8,17 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { boardsOf, cellsOn, nameBlock } from "./board-blocks.ts";
-import { CURVES, CURVE_BLOCK, isCurve } from "./calc.ts";
+import { wordsOf } from "./curve-blocks.ts";
 import { fnWords } from "./fn-names.ts";
 import { type Named, search } from "./block-match.ts";
 import { type Block, type Carrier, type Point, within } from "./carry.ts";
 import { LOCK } from "./control-looks.ts";
 import { el } from "./dialogs.ts";
-import type { BlockState } from "./project.ts";
+import { type BlockState, SCOPE } from "./project.ts";
 import { originOf } from "./shelves.ts";
 import { T, otherNames } from "./strings.ts";
 import { OTHER, SwapField } from "./swap-field.ts";
+import { parametersOf } from "./timed.ts";
 import { MENU } from "./vm.ts";
 
 
@@ -36,6 +37,7 @@ const COMMANDS = new Set<string>([Blockly.RENAME_VARIABLE_ID, Blockly.DELETE_VAR
 interface MenuOn { slots: string[]; field: string; options: [string, string][] }
 
 function menusOn(b: Blockly.Block, slots: string[] = []): MenuOn[] {
+  if (b.type === SCOPE) return []; // an instrument is picked, and then set
   return b.inputList.flatMap((i) => {
     const own = i.fieldRow.filter((f): f is Blockly.FieldDropdown => f instanceof Blockly.FieldDropdown && !(f instanceof SwapField)).map((f): MenuOn => ({
       slots, field: f.name!,
@@ -49,8 +51,10 @@ function menusOn(b: Blockly.Block, slots: string[] = []): MenuOn[] {
 const at = (b: Blockly.Block, slots: string[]): Blockly.Block | null => slots.reduce<Blockly.Block | null>((q, s) => q?.getInputTargetBlock(s) ?? null, b);
 
 function partsOf(b: Blockly.Block, chosen: { pick: Pick; text: string } | null, slots: string[] = []): Part[] {
+  if (b.type === SCOPE) return [{ kind: "word", text: T.scope.name }];
   const fn = chosen?.pick.field === "FN" && chosen.pick.slots.join() === slots.join() ? chosen.pick.value : null;
-  if (b.type === CURVE_BLOCK && isCurve(fn)) return [{ kind: "choice", text: chosen!.text }, ...CURVES[fn].inputs.flatMap(([, start], i): Part[] => [{ kind: "word", text: T.curves[fn].inputs[i]! }, { kind: "slot", text: String(start) }])];
+  const sockets = parametersOf(b.type, fn);
+  if (sockets) return [{ kind: "choice", text: chosen!.text }, ...sockets.flatMap(({ start }, i): Part[] => [{ kind: "word", text: wordsOf(b.type, fn)[i]! }, typeof start === "number" ? { kind: "slot", text: String(start) } : { kind: "gate", text: "" }])];
   return b.inputList.flatMap((i) => {
     const named = fn === null ? null : fnWords(i, fn);
     const parts = named !== null ? (named ? [{ kind: "word" as const, text: named }] : []) : i.fieldRow.flatMap((f): Part[] => {

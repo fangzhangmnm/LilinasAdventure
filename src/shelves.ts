@@ -8,8 +8,9 @@
 import { CURVE_BLOCK, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SWITCH } from "./project.ts";
+import { BOARD, CONSTANT_BOARD, FORMULA, IF, IMPORT_BOARD, SCOPE, SWITCH } from "./project.ts";
 import { T } from "./strings.ts";
+import { FIELDS, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
 
 type Json = Record<string, unknown>;
@@ -150,10 +151,11 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "nature", contents: [
       b("op_physical"), b("op_unit", { A: n(1) }),
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
-        .flatMap((field) => [heading(S[field]), curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)]),
+        .map((field) => curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)),
     ] },
     { key: "graphics", contents: [fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5)] },
     { key: "information", contents: [
+      b(SCOPE), ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
       heading(S.random), random, randomReal,
       heading(S.cryptography), soon("cryptography"),
     ] },

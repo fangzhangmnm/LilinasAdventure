@@ -69,6 +69,7 @@ function present(game: Game): void {
   watched = null;
   ({ project, vm, images, masks, sounds: buffers } = game);
   vm.onDiagnostic = diagnostics.add;
+  vm.onTick = () => { const one = looked(); editor.feedScopes(one, vm.framesPerSecond, (block, input) => vm.readSocket(one, block, input)); };
   const p = project;
   for (const s of p.sprites) learnProcedures(s.scripts.blocks);
   const opening = p.sprites.find((s) => s.kind === "scene")!.id;
@@ -961,6 +962,7 @@ function afterFrame({ ran, stepped, drawn }: { ran: boolean; stepped: boolean; d
     $<HTMLButtonElement>("zoom-in").disabled = n === 1;
     editor.setRunning(vm.runningTops(openSprite));
   }
+  if (stepped) editor.paintScopes(); // also when nothing moves
   // also when nothing moves: the film runs on
   if (recording && stepped) { stage.drawOn(recording.canvas); keepPicture(); }
   // after the step: scripts have put everything in its place, so the first picture is the game's own

@@ -16,6 +16,8 @@
 //   op_format: field TEMPLATE; its inputs are SLOT_ and a name from the text.
 //   op_fn1, op_fn2, op_fn3: field FN, the name of a function in calc.ts.
 //   op_curve: field FN, the name of a curve in calc.ts, and an input for each of the names that curve has there. The inputs go by those names, not by their order.
+//   op_timed: the same with a name in timed.ts. What it gives depends on what was in its inputs before; that is remembered while the project runs and is not in the file.
+//     An input for a condition that there is nothing in is no.
 //   op_sum, op_product: field INDEX, the name of what counts, which may be empty: then extraState has a number as well, a whole one from 1, and it is shown as an animal,
 //     by dummy-looks.ts; with a name there is no number. op_index is what counts in use. All three have extraState { index: id }; an op_index means the
 //     innermost sum or product around it with the same id, or a line of an op_textbook with that id.
@@ -78,6 +80,11 @@
 //     them or not: blocks of these scripts name no shared variable that is not imported, and one that is imported and not used is in order. A shared variable is on
 //     at most one such board of the same scripts, and on those of any number of sprites; it is the same one, with one value, for all of them.
 // Only for reading; what runs is the same with and without:
+//   signal_scope: stands by itself, and what is in it is only worked out to be looked at. extraState { channels, width, height }: channels are the ones it has, some of "1" to "4", each
+//     once, at least one; what is drawn for each is in the input CH_ and its number. width and height of the screen, above 0, in units of the workspace; not there: the usual ones.
+//     Fields: VIEW, "time", "xy" (the first channel to the right, the others up) or "spectrum"; SECONDS, how much is on the screen, 0.1 to 60; RANGE, "auto" or "fixed", then from LOW
+//     to HIGH; TRIGGER, "none", "rise" or "fall", of the first channel through LEVEL; READ, what is said of each: "now", "min", "max", "mean", "span" or "hz".
+//     What it has drawn is not in the file.
 //   width: a number above 0 in the extraState of a board, of any of the three kinds: at least this wide, in units of the workspace. Not there: as wide as what is on it.
 //   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
 //     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
@@ -90,11 +97,14 @@ import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_S
 import { checkProcedures } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
+import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS } from "./scope.ts";
+import { TIMED_BLOCK, parametersOf } from "./timed.ts";
+import { readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.40.0";
+export const FORMAT_VERSION = "1.41.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -252,6 +262,24 @@ export const CONSTANT_BLOCK = "data_constant";
 /** The same for the shared variables that these scripts import. They are named by a NAME_BLOCK. */
 export const IMPORT_BOARD = "data_importboard";
 export const isBoard = (type: string): boolean => type === BOARD || type === CONSTANT_BOARD || type === IMPORT_BOARD;
+/** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
+export const SCOPE = "signal_scope";
+export const SCOPE_MENUS = { VIEW: ["time", "xy", "spectrum"], RANGE: ["auto", "fixed"], TRIGGER: ["none", "rise", "fall"], READ: ["now", "min", "max", "mean", "span", "hz"] } as const;
+export interface ScopeShape { channels: string[]; width?: number; height?: number }
+/** What is wrong with one, if anything is. */
+function wrongScope(b: BlockState): string | null {
+  const { channels, width = 1, height = 1 } = isObj(b.extraState) ? b.extraState : {};
+  if (!(Array.isArray(channels) && channels.length && channels.every((c) => (CHANNELS as readonly unknown[]).includes(c)) && new Set(channels).size === channels.length)) return "channels are not some of 1 to 4, each of them once";
+  if (![width, height].every((v) => typeof v === "number" && v > 0)) return "screen is not above 0 in width and height";
+  const odd = Object.keys(b.inputs ?? {}).find((k) => !channels.some((c) => CHANNEL + String(c) === k));
+  if (odd) return `inputs have one it has no channel for: ${odd}`;
+  for (const [name, list] of Object.entries(SCOPE_MENUS)) if (b.fields?.[name] !== undefined && !(list as readonly unknown[]).includes(b.fields[name])) return `${name} is not one this version knows`;
+  for (const name of ["SECONDS", "LOW", "HIGH", "LEVEL"]) {
+    const v = b.fields?.[name], n = typeof v === "string" ? readFraction(v)?.value : v;
+    if (v !== undefined && !(typeof n === "number" && Number.isFinite(n) && (name !== "SECONDS" || (n >= LEAST_SECONDS && n <= MOST_SECONDS)))) return `${name} is not a number it can use`;
+  }
+  return null;
+}
 /** The variables or constants on a board, by id, in order. */
 export const cellsOf = (b: BlockState): string[] => (isBoard(b.type) ? ((b.extraState as { cells?: string[] } | undefined)?.cells ?? []) : []);
 /** The shared variables that these scripts import, by id. Read off what was declared, not off what is used. */
@@ -392,6 +420,13 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (calc && !runOf(calc, b.fields?.FN)) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
       const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k));
       if (odd) fail(`${at} has a ${b.type} ${String(b.fields?.FN ?? "")} with an input it does not take: ${odd}`);
+      if (b.type === TIMED_BLOCK) {
+        const takes = parametersOf(b.type, b.fields?.FN);
+        if (!takes) return fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
+        const not = Object.keys(b.inputs ?? {}).find((k) => !takes.some((q) => q.name === k));
+        if (not) fail(`${at} has a ${b.type} ${String(b.fields?.FN)} with an input it does not take: ${not}`);
+      }
+      if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);

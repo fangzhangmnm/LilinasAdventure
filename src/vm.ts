@@ -32,6 +32,8 @@
 // The block in there is not asked for its value. With nothing in the socket they do nothing, and say so.
 // By hand: valueIn() and setValueIn() read and write what one sprite or clone has, that one alone. Clones are counted as they are made, so that the editor can
 // say which one it looks at; scripts cannot ask for that number.
+// Blocks that remember (timed.ts): each keeps what it knows for itself, in every sprite and clone separately, and it is gone when everything stops or that one leaves
+// the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
 import type { Diagnostic } from "./diagnostics.ts";
@@ -46,6 +48,7 @@ import type { PadState } from "./pad.ts";
 import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
+import { TIMED, TIMED_BLOCK, isTimed } from "./timed.ts";
 import { type Value, isEqual, order, readFraction, readNumber, readTyped, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
@@ -167,6 +170,8 @@ export interface VmSprite extends Pose, Tone {
   onStage: boolean;
   /** Values of the variables that belong to this sprite alone. */
   own: Map<string, Value>;
+  /** What its blocks that remember know, by the id of the block: what they are, the frame of the last step, what it gave, and what they go on from. */
+  memory: Map<string, { fn: string; frame: number; out: Value; now: readonly number[] }>;
   /** How many times each message has reached it, by id: for its scripts that wait for the next one. */
   heard: Map<string, number>;
   costumeIds: string[];
@@ -258,6 +263,8 @@ export class Vm {
   /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
       Told every time it happens: what was told before is not kept here. */
   onDiagnostic: (d: Diagnostic) => void = () => {};
+  /** At the end of every frame, before what was pressed in it is forgotten. */
+  onTick: () => void = () => {};
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long to go on without refreshing the screen. */
@@ -289,7 +296,7 @@ export class Vm {
 
   addSprite(s: SpriteState): void {
     addInOrder(this.sprites, {
-      id: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
+      id: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
       size: s.size, rotationStyle: s.rotationStyle, visible: s.visible, bubble: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     });
     this.setScripts(s.id, s.scripts.blocks);
@@ -423,7 +430,7 @@ export class Vm {
     for (const t of this.threads) if (over(t.sprite)) t.dead = true;
     if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead);
     for (const p of this.playing.values()) if (over(p.by) && (scene || p.until)) p.voice.stop();
-    for (const q of this.sprites) if (over(q)) { q.bubble = null; if (scene) q.pitch = q.pan = 0; }
+    for (const q of this.sprites) if (over(q)) { q.bubble = null; q.memory.clear(); if (scene) q.pitch = q.pan = 0; }
     if (!scene) return;
     this.follows.delete(s);
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((q) => !(q.clone && over(q))));
@@ -434,7 +441,7 @@ export class Vm {
     this.threads = [];
     this.follows.clear();
     const stay = this.sprites.filter((q) => !q.clone);
-    for (const s of stay) { s.bubble = null; s.pitch = s.pan = 0; }
+    for (const s of stay) { s.bubble = null; s.memory.clear(); s.pitch = s.pan = 0; }
     this.hush();
     this.sprites.splice(0, this.sprites.length, ...stay);
     this.made = 0;
@@ -467,7 +474,7 @@ export class Vm {
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
-    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
+    const c: VmSprite = { ...of, x, y, clone: true, bubble: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.startHats(MADE, [c], true);
   }
@@ -494,6 +501,14 @@ export class Vm {
     const program = flatten([block]);
     this.args = NO_ARGS;
     return this.value(asked, program, program.tops[0]!);
+  }
+
+  /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
+  readSocket(s: VmSprite, blockId: string, name: string): Value | null {
+    const program = this.programs.get(s.id), child = program?.nodes.get(blockId)?.inputs[name];
+    if (!program || !child) return null;
+    this.args = NO_ARGS;
+    return this.value(s, program, child);
   }
 
   private fireKey(key: string): void {
@@ -585,6 +600,7 @@ export class Vm {
     this.threads = this.threads.filter((t) => !t.dead);
     for (const s of this.sprites) s.young = 0;
     for (const [scene, id] of this.follows) { const leader = this.original(id); if (leader) this.place(scene.camera!, leader.x, leader.y); }
+    this.onTick();
     this.tapped.clear();
     this.padTapped.clear();
     this.clicked = false;
@@ -1115,8 +1131,31 @@ export class Vm {
         if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);
         return v ?? 0;
       }
+      case TIMED_BLOCK: return this.remembered(s, id, n, val);
       default: { const c = calcOf(n.type); return c ? this.calculated(s, id, c, n.type, n.fields.FN, val) : ""; }
     }
+  }
+  /** One step of a block that remembers. How long it was since the last one is said here and nowhere else: provisional, see timed.ts. */
+  private remembered(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
+    const fn = String(n.fields.FN), old = s.memory.get(id), was = old?.fn === fn ? old : undefined;
+    if (!isTimed(fn)) throw new Error(`no function ${fn}`);
+    if (was?.frame === this.frame) return was.out;
+    const { inputs, go } = TIMED[fn], x: number[] = [];
+    for (const [i, { name, start, least, most }] of inputs.entries()) {
+      if (start === "may" && !n.inputs[name]) { x.push(0); continue; }
+      const got = val(name), slot = T.nthSlot(i + 1);
+      if (typeof start === "string") { x.push(Number(this.truth(s, id, got))); continue; }
+      const given = readNumber(got), v = given ?? 0;
+      if (given === null) this.notNumber(s, id, slot, got);
+      const held = v + 0 < least ? least : v > most ? most : v; // NaN stays
+      if (held !== v) this.warn(s, id, `as ${name}`, T.warnTakenAs(slot, textOf(v), textOf(held)));
+      x.push(held);
+    }
+    if (!x.every(Number.isFinite)) return NaN; // it knows what it knew, and goes on from there
+    const { now, out } = go(was?.now ?? null, x, was ? (this.frame - was.frame) / this.framesPerSecond : 0, this.random);
+    if (typeof out === "number" && !Number.isFinite(out) || !now.every(Number.isFinite)) { s.memory.delete(id); this.warn(s, id, "result", T.warnBlockNoResult); return NaN; }
+    s.memory.set(id, { fn, frame: this.frame, out, now });
+    return out;
   }
   private calculated(s: VmSprite, id: string, c: Calc, type: string, fn: unknown, val: (name: string) => Value): Value {
     const run = runOf(c, fn);
