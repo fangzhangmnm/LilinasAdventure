@@ -1,6 +1,7 @@
 // The real page in a headless browser, driven by hand-like drags and taps: build a script, run it, reload, save.
 // npm run smoke -- --list shows the parts, npm run smoke -- copy math runs those two, npm run smoke runs them all (ai-docs/20261226-test-tiers.md).
 // npm run build first. Screenshots go to tmp/. Playwright is borrowed from the sibling WeebPaint. created 2026-12-25 by Claude Code
+import { get, work, xOf } from "../experiments/actor-ref/work.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -2228,6 +2229,37 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   });
 
   // ---- a block of the sciences taken apart: its formula in its place, what was in it after it ----
+  // ---- a sprite in a variable: experiments/actor-ref/work.mjs ----
+  both("actors", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText, errors, stageView, onCode } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(5000);
+    const say = async (type) => { const g = await onCode(type); await hand.twice({ x: g.x - 2, y: g.y }); const t = await page.locator(".answer").last().textContent(); await page.waitForTimeout(1200); return t; };
+    // put together by hand: whose x it is goes into the socket
+    await take("生命周期", "actor_x", { x: 520, y: 300 }); await take("生命周期", "actor_me", { x: 520, y: 460 });
+    const x = await onCode("actor_x"), mine = await onCode("actor_me");
+    await hand.drag(mine, { x: x.left + 14 + (mine.x - mine.left), y: x.top + 6 + (mine.y - mine.top) }); await page.waitForTimeout(700);
+    const [made] = (await saved()).sprites.find((s) => s.name === "莉莉娜").scripts.blocks; assert.deepEqual([made.type, made.inputs.WHO.block.type], ["actor_x", "actor_me"]);
+    assert.equal(await say("actor_x"), "-80"); await page.screenshot({ path: `tmp/actors-hand-${how}.png` });
+
+    // the work: pick the one on the left, read it later, let it walk and delete itself
+    const p = work(), [lilina, slime] = p.sprites, WS = ".blocklySvg > .blocklyWorkspace";
+    lilina.scripts.blocks.push({ ...xOf(get("picked")), x: 420, y: 180 }); // to be asked by hand
+    await openText(writeProject(p)); if (await page.locator("dialog[open] .btn.danger").count()) await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700);
+    const picked = async () => { await page.waitForTimeout(800); return (await saved()).variables[0].value; }, board = () => page.locator(`${WS} [data-id="i1"] > .la-value`).first().textContent(), press = async (k) => { await page.keyboard.press(k); await page.waitForTimeout(250); };
+    const reads = () => page.evaluate((w) => { const r = document.querySelector(`${w} > .blocklyBlockCanvas > .actor_x > .blocklyPath`).getBoundingClientRect(); return { x: r.x + 4, y: r.y + r.height / 2 }; }, WS).then(async (at) => { await hand.twice(at); const t = await page.locator(".answer").last().textContent(); await page.waitForTimeout(1200); return t; });
+    await stageView("game"); await tap(page.locator("#flag")); await page.waitForTimeout(500);
+    const stage = await page.locator("#stage").boundingBox(), on = (sx, sy) => ({ x: stage.x + ((sx + 240) / 480) * stage.width, y: stage.y + ((180 - sy) / 360) * stage.height });
+    await hand.press(on(30, 60)); await press("1"); assert.equal(await reads(), "30");
+    const one = await picked(); assert.equal(one.of, slime.id); assert.match(one.lost, /^[0-9a-f-]{36}$/); assert.match(await board(), /^史莱姆的克隆体/);
+    await page.screenshot({ path: `tmp/actors-picked-${how}.png` });
+    await press("2"); assert.equal(await reads(), "40"); await press("3"); await press("4"); await press("1"); assert.equal(await reads(), "40", "it is gone, and still read"); assert.deepEqual(await picked(), one);
+    await page.screenshot({ path: `tmp/actors-gone-${how}.png` }); assert.equal(await page.locator(`${WS} .la-warned`).count(), 0);
+    // opened again: that one was not saved, and it says so
+    await page.reload({ timeout: 30_000 }); await page.waitForSelector("#app:not([inert])", { timeout: 30_000 }); await page.waitForTimeout(900);
+    assert.match(await board(), /没有存下来/); await reads(); assert.ok(await page.locator(`${WS} .la-warned`).count() > 0); await page.screenshot({ path: `tmp/actors-again-${how}.png` });
+    assert.deepEqual(await picked(), one); await press("6"); assert.deepEqual(await picked(), { actor: lilina.id }); assert.equal(await reads(), "-150");
+    assert.deepEqual(errors, []);
+  });
+
   both("explode", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch), { page, hand, saved, tap } = u, name = touch ? "touch" : "mouse", on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`);
     const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });

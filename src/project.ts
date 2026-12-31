@@ -165,6 +165,8 @@
 // The value of a variable is a number, text, true or false; { number: "NaN" }, "Infinity" or "-Infinity"; or { shape, re, im }: many numbers, with how long each axis is and the numbers one
 //   after the other, the last axis fastest. im is there when it is complex, and is as long as re. A complex number has the shape []. Numbers in there that JSON has no way to write are
 //   written as those are.
+//   Or { actor }: a sprite, a scene or the app that is in this file, by its id. Or { lost, of }: one that is not, a clone or one that was deleted: clones are not in the file. `lost` is an id
+//   of it alone, so that two of them are told apart, and `of` the id of the sprite it was cloned from. Nothing can be read of it.
 // created 2026-12-25 by Claude Code
 import { isTempo } from "./beat.ts";
 import { hashes, purposes } from "./information.ts";
@@ -180,12 +182,12 @@ import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts
 import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
-import { type Value, isMany, readFraction } from "./values.ts";
+import { type Value, isActor, isMany, readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.64.0";
+export const FORMAT_VERSION = "1.65.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -505,6 +507,8 @@ function readValue(v: unknown, at: string): Value {
     if (re.length !== shape.reduce((n: number, d: number) => n * d, 1) || (im && im.length !== re.length)) return fail(`${at} has not as many numbers as its shape says`);
     return im ? fromParts(shape as number[], re, im) : fromFlat(shape, re) as Tensor;
   }
+  if (isObj(v) && "actor" in v) { const id = str(v.actor, `${at} actor`); return { actor: id, of: id }; }
+  if (isObj(v) && "lost" in v) return { actor: str(v.lost, `${at} lost`), of: str(v.of, `${at} of`), lost: true };
   const value = anyNumber(v);
   return typeof value === "number" || typeof value === "string" || typeof value === "boolean" ? value : fail(`${at} has no value`);
 }
@@ -716,6 +720,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   }
   unique(sprites.flatMap((s) => s.soundIds), "the sprites' sounds");
   for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
+  for (const { name, value } of variables) if (isActor(value) && !!value.lost === sprites.some((s) => s.id === value.actor)) fail(value.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
   for (const v of variables) if (v.atBirth && !sprites.some((s) => s.id === v.spriteId && s.kind === "sprite")) fail(`variable ${v.name} is said at birth, but is not a sprite's own`);
   for (const s of sprites) {
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
@@ -749,14 +754,15 @@ export function isNewerMinor(formatVersion: string): boolean {
 }
 
 const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: String(n) });
-/** See the end of what is said about the format, at the top. */
-function writeValue(v: Value): unknown {
+/** See the end of what is said about the format, at the top. `known`: whether that sprite goes into the file. */
+function writeValue(v: Value, known: (id: string) => boolean): unknown {
   if (typeof v === "number") return writeNumber(v);
+  if (isActor(v)) return known(v.actor) ? { actor: v.actor } : { lost: v.actor, of: v.of };
   if (!isMany(v)) return v;
   const all = flat(v), im = isComplex(v) ? { im: all.map((x) => writeNumber((x as Complex<number>).im)) } : {};
   return { shape: shapeOf(v), re: all.map((x) => writeNumber(typeof x === "number" ? x : x.re)), ...im };
 }
 export function writeProject(p: Project): string {
-  const variables = p.variables.map((v) => ({ ...v, value: writeValue(v.value) }));
+  const variables = p.variables.map((v) => ({ ...v, value: writeValue(v.value, (id) => p.sprites.some((s) => s.id === id)) }));
   return JSON.stringify({ ...p, format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: APP_VERSION, variables });
 }

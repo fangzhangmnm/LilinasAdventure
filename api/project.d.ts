@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.63.0";
+export declare const FORMAT_VERSION = "1.65.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -224,12 +224,15 @@ export declare const isBoard: (type: string) => boolean;
 /** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
 export declare const SCOPE = "signal_scope";
 export declare const SCOPE_MENUS: {
-    readonly VIEW: readonly ["time", "steps", "xy", "spectrum"];
+    readonly VIEW: readonly ["time", "steps", "xy", "spectrum", "plot"];
     readonly RANGE: readonly ["auto", "fixed"];
     readonly TRIGGER: readonly ["none", "rise", "fall"];
     readonly READ: readonly ["now", "min", "max", "mean", "span", "hz"];
 };
+/** `plot`: what its buttons know it by. `number`: the animal it has, as a sum without a name. The one in the palette has neither. */
 export interface ScopeShape {
+    plot?: string;
+    number?: number;
     width?: number;
     height?: number;
     advanced?: true;

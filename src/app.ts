@@ -53,7 +53,7 @@ import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { type Many, glance, hasAxes, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type Many, actors, glance, hasAxes, isActor, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -244,6 +244,7 @@ const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)
 const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
 scopes.press = (plot, what) => { runtime.order.pressPlot(plot, what, watched); };
 boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(glance(valueOf(v))), kind: kindOf(v) }]));
+actors.nameOf = (id) => { const s = project.sprites.find((q) => q.id === id); return s && nameOf(s); };
 boards.shared = (id) => variables.get(id)?.spriteId === null;
 boards.holds = (id) => variables.get(id)?.holds;
 boards.setHolds = (id, holds) => {
@@ -299,7 +300,7 @@ boards.edit = (id) => void (async () => {
     return;
   }
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
-  if (text === null) return;
+  if (text === null || (isActor(held) && text === textOf(held))) return; // the name of a sprite, left as it was, is not words
   if (here !== variables || (v.spriteId !== null && watched !== one) || variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
   put(readTyped(text));
 })();

@@ -91,6 +91,9 @@ export declare const zh: {
     boardRename: string;
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
+    actorNameless: string;
+    actorClone: (name: string) => string;
+    actorLost: (name: string) => string;
     boardCellBody: string;
     holds: {
         any: string;
@@ -519,10 +522,17 @@ export declare const zh: {
     warnBlockNoResult: string;
     animals: Readonly<Record<Animal, string>>;
     nameIt: string;
+    warnActorSlot: (slot: string, got: string) => string;
+    warnActorOrder: string;
+    warnNoActor: (got: string) => string;
+    warnActorLost: (who: string) => string;
+    warnActorNowhere: (who: string) => string;
     warnOutside: string;
     outputsCut: (n: number, names: readonly string[]) => string;
     /** What a block with several outputs calls each of them: outputs.ts. */
     outputs: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    warnNoScope: string;
+    warnPlotNothing: string;
     warnNoDefinition: string;
     warnParamOutside: string;
     warnTooDeep: string;
@@ -624,12 +634,21 @@ export declare const zh: {
         step: string;
         needsStep: string;
         needsTwo: string;
+        press: string;
+        wipe: string;
+        across: string;
+        up: string;
+        plotEmpty: string[];
+        plotNeeds: string;
+        onlyLast: (n: number) => string;
+        sockets: string[];
         menus: {
             VIEW: {
                 time: string;
                 steps: string;
                 xy: string;
                 spectrum: string;
+                plot: string;
             };
             RANGE: {
                 auto: string;
@@ -892,6 +911,8 @@ export declare const zh: {
         system_vanderpol: string;
         system_predation: string;
         system_epidemic: string;
+        plot_step: string;
+        plot_clear: string;
         system_rlc: string;
         system_pll: string;
         system_lockin: string;
@@ -983,6 +1004,8 @@ export declare const zh: {
         control_clone: string;
         control_clonerelative: string;
         control_cloneabsolute: string;
+        actor_me: string;
+        actor_x: string;
         control_deleteclone: string;
         scene_enter: string;
         scene_leave: string;

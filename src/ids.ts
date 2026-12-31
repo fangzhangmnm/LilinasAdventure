@@ -6,6 +6,12 @@ export const SAVE_KEY = `${APP_NS}:project`;
 export const VIEW_KEY = `${APP_NS}:view`;
 /** Where the project is in a page that is only for playing: the id of its script tag. */
 export const PROJECT_TAG = "lilinas-adventure-project";
+/** As crypto.randomUUID(), which a page that did not come over https has not: a game that was exported can be anywhere. */
+export function newId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 15) | 64; b[8] = (b[8]! & 63) | 128;
+  return Array.from(b, (x, i) => (i === 4 || i === 6 || i === 8 || i === 10 ? "-" : "") + (x + 256).toString(16).slice(1)).join("");
+}
 /** Must match service-worker.js. */
 export const SHELL_CACHE_PREFIX = "lilinas-adventure-";
 /** The files of the version that is running, for own-files.ts. The worker leaves it alone: must match service-worker.js. */
