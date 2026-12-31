@@ -1,6 +1,7 @@
 // Tables that are worked out, one place of a table, and looking at a part of a large one: what comes out, how often something is worked out or drawn, and how much is read.
 // By hand in the browser: the part "tensors" of smoke.mjs. created 2026-12-31 by Claude Code
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { NO_NUMBER, colourOf } from "../src/tensor-colours.ts";
@@ -179,4 +180,8 @@ test("the values by themselves: all of a small one, and of a large one what is d
   assert.deepEqual([big.shape, big.fill, Object.fromEntries(big.cells)], [[64, 64], 0, { C0_0: 1, C1_1: 1, C2_2: 1 }]);
   assert.equal(takenFrom(tabulate([64, 64], (i, j) => i + 100 * j)), null, "too many that are different");
   assert.deepEqual(shapeOf(tabulate([2, 2, 2], () => 1)), takenFrom(tabulate([2, 2, 2], () => 1)).shape); assert.equal(textOf(nested([1, 2])), "[1, 2]");
+});
+
+test("the examples in experiments/tables can be opened", () => {
+  for (const name of ["large", "two-by-two"]) assert.ok(parseProject(readFileSync(new URL(`../experiments/tables/${name}.json`, import.meta.url), "utf8")).sprites.length > 2, name);
 });
