@@ -101,6 +101,8 @@ declare class Inside implements Blockly.IDragStrategy {
     protected getTargetBlock(): Blockly.BlockSvg;
     protected getSearchRadius(): number;
     protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
+    /** Those of what is held that may meet another one. */
+    protected getLocalConnections(block: Blockly.BlockSvg): Conn[];
     protected currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean;
     protected applyConnections(c: Candidate): void;
 }
@@ -112,9 +114,16 @@ export declare const dropped: {
 export declare class LinesDrag extends Strategy {
     /** The places to the right of something, as they were before the outline got room. */
     private places;
+    /** The free sockets, where they are while nothing makes room: read once for each drag. */
+    private holes;
+    /** The mouse or the finger, from the top left of what it holds; none when it is moved with keys. */
+    private grip;
     /** The side that the place found last is on. */
     get side(): Side | undefined;
     startDrag(e?: PointerEvent | KeyboardEvent): Blockly.IDraggable;
+    drag(to: Blockly.utils.Coordinate, e?: PointerEvent | KeyboardEvent): void;
+    /** The free socket that a tall value covers, or that the hand is over. */
+    private holeUnder;
     protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
     protected currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean;
     protected applyConnections(c: Candidate): void;

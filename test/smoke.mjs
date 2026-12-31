@@ -1849,6 +1849,21 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await shown(), "[[3, 5], [0, 4]]", "a table in a variable is in the file");
     await page.screenshot({ path: `tmp/table-again-${how}.png` });
     const f = (await blocks()).find((b) => b.type === "op_textbook").id; await twice(f); assert.deepEqual(await result(), ["1", "0", "0", "1"]);
+
+    // a large one goes into a socket wherever it covers it, by its corner or under the hand, and nothing that lies about comes into its places
+    const q = newProject(), m = { type: "op_table", id: "L4", x: 420, y: 330, extraState: { shape: [4, 4] } };
+    q.sprites[0].scripts.blocks = [m, { type: "op_transpose", id: "T", x: 60, y: 60 }, { type: "la_number", id: "N", x: 60, y: 330, fields: { NUM: 7 } }]; const lying = writeProject(q);
+    const edge = async (sel) => { const r = await on(sel).first().boundingBox(); return { ...r, bottom: r.y + r.height }; }, inside = async () => (await blocks()).find((b) => b.id === "T").inputs?.A?.block?.id;
+    for (const way of ["corner", "hand"]) {
+      await load(lying); const r = await edge('[data-id="L4"] > .blocklyPath'), h = await edge('[data-id="T"] > .blocklyOutlinePath');
+      await hand.drag({ x: r.x + 5, y: r.bottom - 9 }, way === "hand" ? { x: h.x + h.width / 2, y: h.y + h.height / 2 } : { x: h.x + 5, y: h.y + r.height - 9 }); assert.equal(await inside(), "L4", way);
+      await tap(page.locator("#undo")); assert.equal(await inside(), undefined);
+    }
+    for (const at of [[0, 0], [2, 1]]) {
+      await load(lying); const r = await edge('[data-id="L4"] > .blocklyPath'), n = await edge('[data-id="N"] > .blocklyPath'), c = await place("L4", ...at, 4);
+      await hand.drag({ x: r.x + 5, y: r.bottom - 9 }, { x: n.x + 14 + r.x + 5 - c.x, y: n.y + n.height / 2 + r.bottom - 9 - c.y });
+      const now = await blocks(); assert.equal(now.length, 3); assert.equal(now.find((b) => b.id === "L4").inputs, undefined, "what lies about stays where it is");
+    }
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
