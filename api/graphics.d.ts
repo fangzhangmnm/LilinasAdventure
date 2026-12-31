@@ -21,10 +21,15 @@ export declare const EASES: (keyof typeof EASE_IN)[];
 export declare const EASE_WAYS: readonly ["in", "out", "inout"];
 /** What is before the beginning is the beginning, and what is after the end is the end. */
 export declare function ease(shape: keyof typeof EASE_IN, way: (typeof EASE_WAYS)[number], x: number): number;
-/** The plane z = 0 of his noise in three dimensions. From -1 to 1, and 0 wherever x and y are both whole. It begins again after 256. */
-export declare function perlin(x: number, y: number): number;
+/** ImprovedNoise.java; in two dimensions its plane z = 0. 0 wherever all of them are whole. It begins again after 256. */
+export declare function perlin(x: number, y: number, z?: number): number;
+/** ImprovedNoise4D.java. Its directions are others, so with w = 0 it is not the one in three dimensions. */
+export declare function perlin4(x: number, y: number, z: number, w: number): number;
+/** In one dimension by itself: noise1 of Stefan Gustavson's noise1234, with Perlin's table and curve and slopes of 1 to 8 either way. A line through the others has flat places. */
+export declare function perlin1(x: number): number;
 export declare const MOST_LAYERS = 64;
-/** Fractional Brownian motion: each layer is twice as fine as the one before and 2^-h times as high, h being the Hurst exponent. All of it is divided by the sum of the heights, so it stays
-    within -1 and 1. One layer is `perlin`. No result for less than one layer, or for more than there can be anything in: the 64th is too fine for numbers this long. */
-export declare function noise(x: number, y: number, layers: number, h: number): number;
+export declare const noise1: (x: number, layers: number, h: number) => number;
+export declare const noise: (x: number, y: number, layers: number, h: number) => number;
+export declare const noise3: (x: number, y: number, z: number, layers: number, h: number) => number;
+export declare const noise4: (x: number, y: number, z: number, w: number, layers: number, h: number) => number;
 export {};

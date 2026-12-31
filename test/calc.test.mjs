@@ -109,6 +109,7 @@ test("the blocks of graphics hand over what the functions give", () => {
   is(op("fn2", [7, 3], "pingpong"), 1); is(block("op_ease", { A: 0.5 }, { FN: "quad", WAY: "out" }), 0.75);
   const five = (FN) => block("op_remap", { A: 15, B: 0, C: 10, D: 100, E: 200 }, { FN }); is(five("remap"), 250); is(five("clamped"), 200);
   const layers = (C) => block("op_noise", { A: 0.5, B: 0.25, C, D: 1 }); is(layers(1), -0.07763671875); assert.deepEqual(vm.said, []);
+  is(block("op_noise1", { A: 0.5, B: 1, C: 1 }), 0.329); is(block("op_noise3", { A: 0.5, B: 0.25, C: 0.75, D: 1, E: 1 }), -0.4098787307739258); is(block("op_noise4", { A: 0.5, B: 0.25, C: 0.75, D: 0.1, E: 1, F: 1 }), -0.10588694773864749);
   is(layers(1.5), NaN); assert.ok(vm.said.length > 0);
 });
 const curve = (FN, inputs) => block("op_curve", inputs, { FN });

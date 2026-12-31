@@ -409,7 +409,10 @@ const DEFS: Json[] = [
   { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
   def("op_remap", "graphics", "number", T.blocks.op_remap, [choice("FN", [["remap", "remap"], [T.menu.remapClamped, "clamped"]]), eol, value("A"), value("B"), value("C"), value("D"), value("E")]),
   def(EASE, "graphics", "number", T.blocks.op_ease, [choice("FN", EASES.map((k) => [k, k])), choice("WAY", EASE_WAYS.map((k) => [T.easeWays[k], k])), value("A")]),
+  def("op_noise1", "graphics", "number", T.blocks.op_noise1, [eol, value("A"), value("B"), value("C")]),
   def("op_noise", "graphics", "number", T.blocks.op_noise, [eol, value("A"), value("B"), value("C"), value("D")]),
+  def("op_noise3", "graphics", "number", T.blocks.op_noise3, [eol, value("A"), value("B"), value("C"), value("D"), value("E")]),
+  def("op_noise4", "graphics", "number", T.blocks.op_noise4, [eol, value("A"), value("B"), value("C"), value("D"), value("E"), value("F")]),
   def("op_choose", "logic", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "higher", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "higher", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
@@ -445,7 +448,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   [FORMULA]: "all",
   motion_goto: ["X", "Y"], motion_glide: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise: ["A", "B", "C", "D"], motion_distancexy: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all",
   procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
 };
 

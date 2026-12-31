@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CALCS, FN1 } from "../src/calc.ts";
-import { EASES, EASE_WAYS, MOST_LAYERS, ease, noise, perlin, pingpong, remap, remapClamped } from "../src/graphics.ts";
+import { EASES, EASE_WAYS, MOST_LAYERS, ease, noise, noise1, noise3, noise4, perlin, perlin1, perlin4, pingpong, remap, remapClamped } from "../src/graphics.ts";
 
 const near = (got, want, by = 1e-12) => assert.ok(Math.abs(got - want) <= by, `${got}, not ${want}`);
 
@@ -47,4 +47,13 @@ test("noise: Perlin's own, 0 at whole places, and it stays within -1 and 1", () 
   }
   for (const layers of [0, -1, 1.5, MOST_LAYERS + 1, NaN, Infinity]) assert.ok(Number.isNaN(noise(0.5, 0.5, layers, 1)), String(layers));
   assert.ok(Number.isFinite(noise(0.3, 0.4, MOST_LAYERS, 1))); assert.ok(Number.isNaN(noise(Infinity, 0, 1, 1)));
+});
+test("noise in one, three and four dimensions: as the references have it, and in layers", () => {
+  // noise1234.c in double, ImprovedNoise.java and ImprovedNoise4D.java gave these
+  for (const [x, want] of [[0.5, 0.329], [-3.7, 0.5063862719999997], [255.25, 0.093908203125], [12.3, 0.1845295200000004]]) assert.equal(perlin1(x), want);
+  for (const [at, want] of [[[0.5, 0.25, 0.75], -0.4098787307739258], [[-3.7, 12.3, 8.1], -0.2667108182791675], [[255.5, 255.5, -0.5], -0.875]]) assert.equal(perlin(...at), want);
+  for (const [at, want] of [[[0.5, 0.25, 0.75, 0.1], -0.10588694773864749], [[-3.7, 12.3, 8.1, -2.2], 0.33389405461970106], [[255.5, 255.5, -0.5, 255.5], -0.0625]]) assert.equal(perlin4(...at), want);
+  assert.equal(noise1(0.3, 1, 1), perlin1(0.3)); assert.equal(noise3(0.3, 0.4, 0, 3, 0.5), noise(0.3, 0.4, 3, 0.5)); assert.equal(noise4(0.3, 0.4, 0.5, 0.6, 1, 1), perlin4(0.3, 0.4, 0.5, 0.6));
+  near(noise1(0.3, 2, 1), (perlin1(0.3) + perlin1(0.6) / 2) / 1.5); near(noise4(0.3, 0.4, 0.5, 0.6, 2, 1), (perlin4(0.3, 0.4, 0.5, 0.6) + perlin4(0.6, 0.8, 1, 1.2) / 2) / 1.5);
+  for (const f of [(l) => noise1(0.5, l, 1), (l) => noise3(0.5, 0.5, 0.5, l, 1), (l) => noise4(0.5, 0.5, 0.5, 0.5, l, 1)]) for (const l of [0, 1.5, 65]) assert.ok(Number.isNaN(f(l)));
 });

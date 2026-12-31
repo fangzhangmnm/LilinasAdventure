@@ -32,7 +32,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["op_dms", "op_todms"], ["op_tobase", "op_frombase"], ["op_bits:and", "op_bits:or", "op_bits:xor", "op_bits:xnor", "op_bitnot"],
   ["op_sqrt", "op_root"], ["op_fn1:exp", "op_fn1:ln", "op_fn1:log", "op_log"],
   ["op_degrees", "op_gradians", "op_fromradians"], ["op_fn2:atan2", "op_fn2:hypot", "op_fn3:hypot"],
-  ["op_sum", "op_product"], ["op_matmul", "op_dot", "op_cross", "op_cross2"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"],
+  ["op_sum", "op_product"], ["op_matmul", "op_dot", "op_cross", "op_cross2"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"], ["op_noise1", "op_noise", "op_noise3", "op_noise4"],
 ];
 /** Not offered any more, and still a way out of it where a block is one. */
 const FORMER: Readonly<Record<string, string>> = { control_repeatuntil: "control_while", control_ifelse: "control_if" };
@@ -49,6 +49,7 @@ const MEANS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "op_fn3:clamp": { B: "least", C: "most" },
   "op_fn2:step": { A: "edge", B: "x" }, "op_fn3:smoothstep": { A: "edge", B: "end", C: "x" }, "op_fn3:lerp": { A: "from", B: "to", C: "share" },
   op_part: { B: "how many" },
+  op_noise1: { B: "layers", C: "hurst" }, op_noise: { B: "y", C: "layers", D: "hurst" }, op_noise3: { B: "y", C: "z", D: "layers", E: "hurst" }, op_noise4: { B: "y", C: "z", D: "w", E: "layers", F: "hurst" },
 };
 export const meaningOf = (key: string, input: string): string => MEANS[key]?.[input] ?? input;
 

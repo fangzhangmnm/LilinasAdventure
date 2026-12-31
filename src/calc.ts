@@ -7,7 +7,7 @@
  *  provided that this notice is preserved. */
 import * as M from "./exact-math/exact.ts";
 import { BITS, NORMAL, besselJ, beta, bitNot, combinations, erf, erfc, factorial, fromDms, gamma, gcd, lcm, permutations, quotient, realHarmonic, roundTo, toBase, toDms } from "./numeric.ts";
-import { EASES, EASE_WAYS, ease, noise, pingpong, remap, remapClamped } from "./graphics.ts";
+import { EASES, EASE_WAYS, ease, noise, noise1, noise3, noise4, pingpong, remap, remapClamped } from "./graphics.ts";
 import { CONVERSIONS, PHYSICAL } from "./quantities.ts";
 
 export const DEGREE = Math.PI / 180, GRADIAN = Math.PI / 200;
@@ -152,7 +152,7 @@ export const CALCS: Readonly<Record<string, Calc>> = {
   op_polar: { inputs: AB, fns: { x: (r: number, a: number) => r * M.cos(a), y: (r: number, a: number) => r * M.sin(a) } as Record<string, Run> },
   op_remap: { inputs: [...ABCD, "E"], fns: { remap, clamped: remapClamped } as Record<string, Run> },
   [EASE]: { inputs: A, fns: Object.fromEntries(EASES.flatMap((k) => EASE_WAYS.map((way) => [`${k} ${way}`, (x: number) => ease(k, way, x)]))) as Record<string, Run> },
-  op_noise: { inputs: ABCD, run: noise as Run },
+  op_noise1: { inputs: ABC, run: noise1 as Run }, op_noise: { inputs: ABCD, run: noise as Run }, op_noise3: { inputs: [...ABCD, "E"], run: noise3 as Run }, op_noise4: { inputs: [...ABCD, "E", "F"], run: noise4 as Run },
   op_factorial: { inputs: A, fns: { single: (n: number) => factorial(n, 1), double: (n: number) => factorial(n, 2) } as Record<string, Run> },
   op_choosing: { inputs: AB, fns: { permutations, combinations } as Record<string, Run> },
   op_normal: { inputs: A, fns: NORMAL as Record<string, Run> },
@@ -169,7 +169,7 @@ export const calcOf = (type: string): Calc | undefined => (Object.hasOwn(CALCS, 
 /** How this one works it out; undefined when it names a function that is not there. */
 export const runOf = (c: Calc, fn: unknown): Run | undefined => c.run ?? (Object.hasOwn(c.fns!, String(fn)) ? c.fns![String(fn)] : undefined);
 /** Which of its inputs have to be whole, counted from 0: with any other number there is no result. The rules themselves are in numeric.ts. */
-const WHOLE: Readonly<Record<string, readonly number[]>> = { gcd: [0, 1], lcm: [0, 1], besselj: [0], op_roundto: [1], op_factorial: [0], op_choosing: [0, 1], op_bits: [0, 1], op_bitnot: [0], op_tobase: [0], op_realharmonic: [0, 1], op_noise: [2] };
+const WHOLE: Readonly<Record<string, readonly number[]>> = { gcd: [0, 1], lcm: [0, 1], besselj: [0], op_roundto: [1], op_factorial: [0], op_choosing: [0, 1], op_bits: [0, 1], op_bitnot: [0], op_tobase: [0], op_realharmonic: [0, 1], op_noise1: [1], op_noise: [2], op_noise3: [3], op_noise4: [4] };
 export const wholeOf = (type: string, fn: unknown): readonly number[] => WHOLE[type === "op_fn2" ? String(fn) : type] ?? [];
 /** Its inputs, in the order in which they are handed over. */
 export const inputsOf = (c: Calc, fn: unknown): readonly string[] => c.inputs ?? (isCurve(fn) ? CURVES[fn].inputs.map(([name]) => name) : []);

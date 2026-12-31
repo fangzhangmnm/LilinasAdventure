@@ -36,6 +36,7 @@
 //   op_remap: field FN, "remap" or "clamped"; the number A, from the range B to C to the range D to E.
 //   op_ease: fields FN, a shape, and WAY, "in", "out" or "inout", both in graphics.ts; input A, how much of the way, 0 to 1.
 //   op_noise: inputs A (x), B (y), C (layers, a whole number from 1 to 64), D (the Hurst exponent). The same in gives the same out, in every project.
+//   op_noise1, op_noise3, op_noise4: the same with x only, with z, with z and w; the layers and the exponent are the last two.
 //   op_realharmonic: inputs A (l), B (m), C (θ), D (φ), radians; which convention is in numeric.ts.
 //   op_gate: field GATE, "xor", "nand", "nor" or "xnor". op_length, op_part (field SIDE, "first" or "last"; B, how many), op_substring (from B to C, both
 //     included): of the text A, counted in code points, the first being 1.
@@ -140,7 +141,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.50.0";
+export const FORMAT_VERSION = "1.51.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", IF_ELSE = "control_ifelse", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

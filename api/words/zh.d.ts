@@ -948,7 +948,10 @@ export declare const zh: {
         op_fromradians: string;
         op_remap: string;
         op_ease: string;
+        op_noise1: string;
         op_noise: string;
+        op_noise3: string;
+        op_noise4: string;
         op_polar: string;
         op_choosing: string;
         op_normal: string;
