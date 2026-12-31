@@ -498,6 +498,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(tree[0].type, "event_onstage");
     assert.equal(tree[0].next.block.type, "control_repeat");
     assert.equal(tree[0].next.block.inputs.DO.block.type, "motion_move");
+    assert.equal(tree[0].next.block.fields.PACE, "none"); // all ten at once would be over before one sees it
+    await tap(page.locator(".blocklySvg > .blocklyWorkspace .control_repeat > .blocklyDropdownField:not(.la-swap)").first());
+    await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "帧" })); await page.waitForTimeout(300);
     await tap(page.locator("#flag"));
     await page.waitForTimeout(150);
     assert.ok(await page.locator(".la-running").count(), "running stack is lit");

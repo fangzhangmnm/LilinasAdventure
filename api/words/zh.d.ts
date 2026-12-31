@@ -140,7 +140,6 @@ export declare const zh: {
     inlineAll: (n: number) => string;
     inlineStops: string;
     inlineAgain: (names: string[]) => string;
-    inlineWarp: string;
     inlineLoose: string;
     inlineRecursive: string;
     procedureName: string;
@@ -151,7 +150,6 @@ export declare const zh: {
     paramBoolean: string;
     paramText: string;
     movePart: string;
-    procedureWarp: string;
     procedureKept: string;
     newMessage: string;
     giveAlias: string;
@@ -271,6 +269,15 @@ export declare const zh: {
     stageSizeBody: string;
     fpsTitle: string;
     fpsBody: string;
+    beatsTitle: string;
+    beatsBody: (least: number, most: number) => string;
+    /** What a round of a loop takes, and the words before the number. */
+    every: string;
+    paces: {
+        frame: string;
+        beat: string;
+        none: string;
+    };
     record: string;
     recordReady: string;
     recordCancel: string;
@@ -394,6 +401,8 @@ export declare const zh: {
     warnSilent: string;
     warnNowhere: string;
     warnNoDirection: string;
+    warnEndless: string;
+    warnDirectorsTempo: string;
     warnForever: string;
     warnTakenAs: (slot: string, got: string, used: string) => string;
     warnCondition: (got: string, holds: boolean) => string;
@@ -887,9 +896,11 @@ export declare const zh: {
         sound_setvolume: string;
         sound_volume: string;
         control_wait: string;
+        control_waitframes: string;
         control_waitbeats: string;
         control_settempo: string;
         control_tempo: string;
+        control_beat: string;
         control_repeat: string;
         control_forever: string;
         control_if: string;

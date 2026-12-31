@@ -42,6 +42,11 @@ declare const ICONS: {
         readonly wide: 13;
         readonly d: "M 1.2 9.8 L 5 13.8 L 11.8 4.6";
     };
+    readonly clock: {
+        readonly wide: 16;
+        readonly d: "M 14.9 9 A 6.9 6.9 0 1 1 1.1 9 A 6.9 6.9 0 1 1 14.9 9 Z M 8 5 V 9.3 L 11 11";
+        readonly line: 1.8;
+    };
     readonly flat: {
         readonly wide: 18;
         readonly d: "M 12.97 5.73 L 17.47 8.11 L 15.26 1.42 Z M 12.16 7.27 L 16.76 9.72 L 8.89 13.41 Z M 10.61 6.45 L 6 4 L 7.35 12.59 Z M 11.43 4.91 L 6.94 2.52 L 13.72 .6 Z M 7.74 12.93 Q 8.16 15.99 5.38 15.5 Q 1.8 14.87 .51 17.36 L 1.2 17.72 Q 2.23 15.74 5.25 16.27 Q 9.07 16.94 8.51 12.83 Z";

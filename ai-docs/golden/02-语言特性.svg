@@ -51,7 +51,7 @@
 <text x="34" y="519" font-size="19" fill="white" font-weight="700" text-anchor="start">运行时与周边   /   换宿主要重新核对什么</text>
 <rect x="22" y="530" width="781" height="61" rx="0" fill="white" stroke="none"/>
 <text x="34" y="554" font-size="17" fill="#067165" font-weight="700" text-anchor="start">执行与时间</text>
-<text x="179" y="554" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">VM 管调用、任务、消息和每一拍。循环通常让到下一帧，不刷新屏幕时有例外。</text>
+<text x="179" y="554" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">VM 管调用、任务、消息和每一拍。只有写明等的积木才占时间。</text>
 <text x="179" y="578" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">等待、随机源和事件的时机要有约定。当前 VM 也直接操作角色与镜头。</text>
 <path d="M 165 530 L 165 591" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <path d="M 22 591 L 803 591" fill="none" stroke="#d2dce3" stroke-width="1"/>

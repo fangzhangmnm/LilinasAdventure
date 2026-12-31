@@ -155,6 +155,8 @@ export interface Project {
     formatVersion: string;
     /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
     framesPerSecond: FramesPerSecond;
+    /** Until the director says otherwise. 20 to 500. */
+    beatsPerMinute: number;
     /** How much of the world the player sees, in units; whole numbers. Always written. A file without it is from when every stage was 480 x 360, and is that. */
     stage: Size;
     costumes: Costume[];
@@ -169,6 +171,10 @@ export interface Project {
 }
 /** What a menu says when there is nothing to choose. */
 export declare const NOTHING = "-";
+export declare const isLoop: (type: string) => boolean;
+export declare const PACE = "PACE", PACES: readonly ["frame", "beat", "none"], NO_PACE = "none", EVERY = "EVERY";
+/** Only what the director says of it counts: there is one tempo, for all. */
+export declare const DIRECTORS = "control_settempo";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
 export declare const STAGING: Readonly<Record<string, readonly string[]>>;
 /** The blocks that make a new one of a sprite, and their sockets for the variables of that sprite: this and the id of the variable. */

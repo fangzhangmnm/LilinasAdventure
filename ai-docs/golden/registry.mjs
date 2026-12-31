@@ -8,7 +8,7 @@ function group(name,note,rows){groups.push({name,note,items:rows.map(r=>{
  const [code,label,args='',alias='']=r.split('|');return {code,label,args,alias};
 })})}
 // Each placeholder names the role of its socket. The example keeps inputs by role, never by ordinal.
-group('循环','「当…时」每圈开始前检查，「先做再问」做完一圈才检查。次数只在进入时读取一次并四舍五入。一直重复没有后接口。选项变了，里面的两句和手调的数字照旧。',[
+group('循环','「当…时」每圈开始前检查，「先做再问」做完一圈才检查。次数只在进入时读取一次并四舍五入。一直重复没有后接口。每圈至少占多少时间写在积木上：每几帧、每几拍，或者不等；一圈里等掉的时间算在里面。选项变了，里面的两句和手调的数字照旧。',[
  'control_forever|一直重复||forever loop while true 无条件',
  'control_repeat|重复指定次数|[次数=10] 次|for repeat loop',
  'control_while|当…时重复|[条件=x 坐标 < 100]|while loop 条件 先查',
@@ -74,9 +74,9 @@ group('复数','写在数字里：i、-i、1+2i。加减乘除、绝对值、根
 group('数表','格子里写数，或者放一块能算出一个数的积木，空着算 0。单格拖走是移动，⧉ 拖出来是副本，整块放到更大的表上就照落点铺开。改大小、折起都在上面那一行。行列从 0 数起。',['op_table|数表||matrix vector 矩阵 矢量 向量 数组']);
 group('矩阵和矢量的乘法','公式里照 Julia：矩阵乘写 *，逐项乘写 .*。逐项乘就是四则里的 ×。点乘取左边的共轭，写成 ⟨a|b⟩。尺寸对不上会说是哪两条轴。',['op_matmul|矩阵乘|[左=M] [右=M]|matmul *','op_dot|共轭点乘|[左=u] [右=v]|dot 内积','op_cross|叉乘|[左=u] [右=v]|cross','op_cross2|二维叉乘|[左=u] [右=v]|cross2']);
 group('特殊函数','Bessel J 的阶只收整数。实球谐照图形学的约定，角度是弧度，复数版等复数。',['op_fn1:gamma|Γ|[数=5]|gamma','op_fn1:erf|erf|[数=0.5]','op_fn1:erfc|erfc|[数=0.5]','op_fn2:beta|Β|[数=2] [第二=3]|beta','op_realharmonic|实球谐|l [l=2] m [m=0] θ [θ=0] φ [φ=0]|spherical harmonic SH 图形学','op_fn2:besselj|Bessel J|阶 [阶=0] x [x=1]|贝塞尔']);
-group('节奏','整个作品共用一个节奏，开始时每分钟 120 拍。',['control_settempo|节奏设为|[拍数=120] 拍 / 分|tempo BPM']);
-group('读节奏','每分钟几拍。',['control_tempo|节奏']);
-group('等待','时间、条件和消息都让当前脚本停一下。等待消息等下一次投递，和循环体被消息打断是两件事。',['control_wait|等待|[时长=1] 秒|wait','control_waitbeats|等待几拍|[拍数=1] 拍|休止 rest beat','control_waituntil|等待条件|[条件=已经落地]|wait until','event_waitreceived|等待广播|[消息=开局]|wait receive']);
+group('节奏','整个作品共用一个节奏，开始时照作品设置里的每分钟几拍。只有导演有这块。',['control_settempo|节奏设为|[拍数=120] 拍 / 分|tempo BPM']);
+group('读节奏','第几拍从 1 数，从头开始时重新数。节奏是每分钟几拍。',['control_beat|第几拍||beat','control_tempo|节奏']);
+group('等待','时间、条件和消息都让当前脚本停一下。等待消息等下一次投递，和循环体被消息打断是两件事。',['control_wait|等待|[时长=1] 秒|wait','control_waitframes|等待几帧|[帧数=1] 帧|frame','control_waitbeats|等待几拍|[拍数=1] 拍|休止 rest beat','control_waituntil|等待条件|[条件=已经落地]|wait until','event_waitreceived|等待广播|[消息=开局]|wait receive']);
 group('收到消息时','新脚本的入口。和脚本中途等消息分开。',['event_received|当接收到|[消息=开局]']);
 group('广播','同一条消息能唤起多段接收脚本。下拉试「广播」「广播并等待」和「广播给自己」，看接收者和下一句各有什么变化。',['event_broadcast|广播|[消息=开局]','event_broadcastwait|广播并等待|[消息=开局]','event_broadcastself|广播给自己|[消息=开局]']);
 group('允许打断','这段程序在里面等着的时候也可能被广播打断。循环的条件只在一圈的开头或末尾看。',['control_interruptible|可以被打断|收到 [消息=结束] 时']);
@@ -286,11 +286,11 @@ const suppliers=[
  ]],
  ['基本语言','#985007','语言','决定先做哪句、哪一段会运行，值怎样算、存在哪里，几段脚本怎样同时跑、互相等。换宿主时基本不变，角色的一生、消息投递和任务调度要与宿主约定。',[
   ['生命周期',['上场时|角色或场景上场|1|上场时','生成|我的位置 / 相对位置 / 绝对位置|1|生成','删除此克隆体|移除正在运行的克隆体|1|删除此克隆体','上场与下场|上场 / 下场|1|上场与下场','切换场景|更换正在演出的场景|1|切换场景','……的……|别的角色的坐标和变量（accessor）|0||ofOther']],
-  ['控制',['如果|if / else if / else|1|分支','switch|看一个值，按它选一段 / 可加否则|1|switch','重复|forever / for n 次|1|循环','for i|i 从…到… / 再加步长|0||forI','foreach|item in 列表|0||forEach','while|while 先查 / do until 先做|1|循环@control_while','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
+  ['控制',['如果|if / else if / else|1|分支','switch|看一个值，按它选一段 / 可加否则|1|switch','重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环','for i|i 从…到… / 再加步长|0||forI','foreach|item in 列表|0||forEach','while|while 先查 / do until 先做|1|循环@control_while','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
   ['变量',['板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板','改变量|设为 / 增加|1|改变量','舞台读数|显示变量 / 隐藏变量|1|变量读数','列表|第几项 / 加一项 / 有几项|0||lists']],
   ['运算',['四则运算|+ / − / × / ÷|1|四则运算','乘方|a 的 b 次方|1|幂与根@op_power','整除与余数|商 / 余数|1|余数','比较|> / < / = / ≠ / ≥ / ≤ / ≈|1|比较','逻辑|and / or / not / xor / nand / nor / xnor|1|组合条件,条件取反,逻辑门','按条件取值|满足取 A，否则取 B|1|按条件取值','取整全家|round / floor / ceil / trunc / fract|1|取整与拆数','大小与绝对值|min / max / clamp / abs|1|大小与范围,符号与绝对值','随机数|两端之间取整数或小数|1|随机数,随机小数']],
   ['文字',['连接|cat|1|连接文字','模板|format|1|文字模板','截取|substr / head / tail / 长度|1|截取','找|in / startswith / endswith / find / count|1|找文字','改|replace / upper / lower / strip|1|改文字','拆开与连起来|split / join，要列表|0||textLists']],
-  ['协程和消息',['等待|秒数 / 拍数 / 条件 / 下一次广播|1|等待','节奏|设为每分钟几拍 / 读，整个作品共用|1|节奏,读节奏','允许打断|收到指定广播就放弃这一段|1|允许打断','收到消息时|启动一段接收脚本|1|收到消息时','广播|发送 / 并等待 / 只给自己|1|广播','舞台读数|显示广播 / 隐藏广播|1|广播读数','计时器|仓主在想|0||timer','停止其他脚本|先看允许打断够不够|0||stopOthers']],
+  ['协程和消息',['等待|秒 / 帧 / 拍 / 条件 / 下一次广播|1|等待','节奏|第几拍 / 每分钟几拍，导演能改|1|节奏,读节奏','允许打断|收到指定广播就放弃这一段|1|允许打断','收到消息时|启动一段接收脚本|1|收到消息时','广播|发送 / 并等待 / 只给自己|1|广播','舞台读数|显示广播 / 隐藏广播|1|广播读数','计时器|仓主在想|0||timer','停止其他脚本|先看允许打断够不够|0||stopOthers']],
   ['自制积木',['定义与调用|随作品出现|1']],
   ['调试',['示波器|随时间 / 莉萨如 / 频谱，画在积木里|1|示波器']]
  ]],

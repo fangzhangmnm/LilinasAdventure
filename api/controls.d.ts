@@ -14,6 +14,12 @@ export declare class IconField extends Blockly.FieldLabel {
     isVisible(): boolean;
     protected updateSize_(): void;
 }
+/** A picture that belongs to what the block says, and is always there. The clock: the script waits here, or may. */
+export declare class SignField extends IconField {
+    static fromJson(options: object): SignField;
+    initView(): void;
+    isVisible(): boolean;
+}
 /** A menu on a light block: it opens in the colour of its block, and is written in its ink. */
 export declare class InkMenu extends Blockly.FieldDropdown {
     protected showEditor_(e?: MouseEvent): void;

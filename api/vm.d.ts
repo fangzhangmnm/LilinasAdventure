@@ -5,8 +5,6 @@ import { type Emphasis, type Look } from "./looks.ts";
 import type { PadState } from "./pad.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Value } from "./values.ts";
-/** How long (ms) a script may go on within one frame when it runs without refreshing the screen, as in Scratch. */
-export declare const WARP_TIME = 500;
 export declare const MIN_SIZE = 5;
 export declare const MAX_SIZE = 1000;
 /** Fixed words in menus. Everything else in a menu is an id. */
@@ -176,8 +174,17 @@ export declare class Vm {
     /** The last playing of each sound, by sprite and sound. */
     private readonly playing;
     private frame;
-    /** Of everything that runs: what plays together keeps the same time. */
-    private tempo;
+    /** Of everything that runs: what goes by it keeps the same time. */
+    private beat;
+    private usual;
+    /** When (ms) this frame was taken up, and this script; and how long (ms) that may go on. */
+    private since;
+    private turnSince;
+    patience: number;
+    private looks;
+    private late;
+    /** Of a frame that was let go of halfway: whose turn it is. */
+    private halfway;
     private ticking;
     private readonly messages;
     messagesShown: boolean;
@@ -196,7 +203,7 @@ export declare class Vm {
     onTick: () => void;
     /** What the custom block running right now was called with. */
     private args;
-    /** Milliseconds; only for how long to go on without refreshing the screen. */
+    /** Milliseconds; only for how long a frame is worked on. */
     clock: () => number;
     /** The sums and products being worked out right now, innermost last, and how far each has counted. */
     private readonly counting;
@@ -209,13 +216,16 @@ export declare class Vm {
     /** By scene: what stands on its page, the latest last. */
     private readonly pages;
     /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
-    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "stage">> & {
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "stage" | "beatsPerMinute">> & {
         sounds: readonly Pick<Sound, "id" | "name">[];
         costumes?: readonly {
             id: string;
             name: string;
         }[];
     }, masks: ReadonlyMap<string, CostumeMask>, random?: () => number, speaker?: Speaker);
+    /** Beats in a minute as the project has it: so it is until a script says otherwise, and again when everything stops. */
+    get beatsPerMinute(): number;
+    set beatsPerMinute(to: number);
     setScripts(spriteId: string, blocks: BlockState[]): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
@@ -325,21 +335,26 @@ export declare class Vm {
     private step;
     /** Takes the innermost level off, wherever it was. */
     private leave;
-    /** Between two rounds of a loop: the next frame, or straight on when the screen is not to be refreshed. */
-    private turn;
+    /** Wherever one could go round and round within a frame. */
+    private look;
+    /** The last frame has not come to its end: it took too long. The next tick() goes on with it, right where it was. */
+    get isHalfway(): boolean;
     /**
-     * One frame. Returns whether any script ran; a short one starts and ends within a single tick.
-     * It always ends: a script has one place in the list, so it runs once at most, and of the clones made in a tick only
+     * One frame, or the rest of one. Returns whether any script ran; a short one starts and ends within a single tick.
+     * A script has one place in the list, so it runs once at most, and of the clones made in a tick only
      * those made by sprites that were already here run in it.
      */
     tick(): boolean;
     private stack;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
-    /** Once round a loop. A round that ended with beats has taken its time: the next one is on that beat and not a frame after it. */
-    private round;
+    /** A loop, whichever: `more` says whether there is another round after so many. What a round takes at least is in its menu, looked up fresh every time. */
+    private loop;
+    /** Until one of the lines so many beats apart comes that is later than that one; not at all when it just did. What waits for beats after that counts them from the line. */
+    private toLine;
+    /** Nothing is 0; anything more is a frame at least. */
     private pause;
-    /** Beats one after the other do not add up what each is off by for ending with a frame, nor a frame that something in between took. */
+    /** Beats right after others are counted from where those were over, not from the frame that came with it: they do not add up what each is off by. */
     private beats;
     /** What stands on the page of this scene. */
     pageOf(scene: VmSprite): readonly Line[];
@@ -363,9 +378,7 @@ export declare class Vm {
     private call;
     /**
      * The custom block takes the place of the one this stands in, or of the script, which is over with that: the calls get no deeper, however often.
-     * Whether the screen is refreshed goes by the one that comes and by who called this place, not by the one that is over.
      * The mouths it stands in that can be interrupted are over too, like with any exit: a state has its own, and does not leave them behind for the next one.
-     * A place is a loop when it comes back to a block that began in it in this very frame, and takes its turn like any other loop.
      */
     private tailCall;
     /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
