@@ -103,7 +103,7 @@ function paintShelf(){
  $('pkgNote').textContent=query?'搜索包含已收起的供应商':preset==='搭网络'?'基本语言和科学计算全开':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每家分别设置':'点供应商名展开，点右边选多少';
  $('desc').textContent=packages[groups[current].pkg][3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'');
  const shelf=$('shelf');shelf.replaceChildren();let count=0;
- const order=preset==='发现'?[1,3,0,2,4]:preset==='搭网络'?[3,0,1,2,4]:packages.map((_,p)=>p);
+ const order=preset==='发现'?[1,2,0,3]:preset==='搭网络'?[2,0,1,3]:packages.map((_,p)=>p);
  order.forEach(p=>{
   const [name,color]=packages[p];
   const wrap=el('section');wrap.style.setProperty('--c',color);

@@ -127,7 +127,7 @@ function catalog(p,x,y){
  box(x,top,C,y-top,'none',4,'#c7d3dc');return y+10
 }
 begin('积木列表','供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex');
-const bottoms=[[0,1,4],[3],[2]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
+const bottoms=[[0,3],[2],[1]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
 const common=[
  ['神经激活','ReLU(x)','max(x, 0)'],
  ['金融','看涨到期支付','ReLU(S − K)'],

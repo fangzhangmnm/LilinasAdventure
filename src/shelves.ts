@@ -21,8 +21,7 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
-  control: "control", state: "variable", logic: "operator", words: "words", custom: "custom", debug: "debug",
-  lifecycle: "lifecycle", message: "event",
+  lifecycle: "lifecycle", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
   arithmetic: "science", functions: "science", higher: "science", probability: "science", nature: "science", graphics: "science", information: "science",
   learning: "science", signals: "science", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
@@ -95,6 +94,11 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
   ] },
   { key: "basic", stands: [
+    { key: "lifecycle", contents: [
+      b("event_onstage"),
+      b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
+      b("scene_enter"), b("scene_leave"), b("scene_switch"), soon("ofOther"),
+    ] },
     { key: "control", contents: [
       b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },
       b("control_forever"), b("control_repeat", { TIMES: n(10) }), b("control_while"), b("control_dountil"), soon("forI"), soon("forEach"),
@@ -115,21 +119,14 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("op_has", { A: t(T.samples.pie), B: t(T.samples.apple) }), b("op_find", { A: t(T.samples.pie), B: t(T.samples.apple) }), b("op_count", { A: t(T.samples.pie), B: t(T.samples.apple) }),
       b("op_replace", { A: t(T.samples.pie), B: t(T.samples.apple), C: t(T.samples.pear) }), b("op_recase", { A: t("Hello") }), soon("textLists"),
     ] },
-    { key: "custom", contents: [{ kind: "own" }] },
-    { key: "debug", contents: [
-      b(SCOPE),
-    ] },
-  ] },
-  { key: "objects", stands: [
-    { key: "lifecycle", contents: [
-      b("event_onstage"),
-      b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
-      b("scene_enter"), b("scene_leave"), b("scene_switch"), soon("ofOther"),
-    ] },
     { key: "message", contents: [
       b("control_wait", { SECS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
       b("event_received"), broadcast("event_broadcast"), broadcast("event_broadcastwait"), broadcast("event_broadcastself"),
       b("event_showmessages"), b("event_hidemessages"), soon("timer"), soon("stopOthers"),
+    ] },
+    { key: "custom", contents: [{ kind: "own" }] },
+    { key: "debug", contents: [
+      b(SCOPE),
     ] },
   ] },
   { key: "science", stands: [

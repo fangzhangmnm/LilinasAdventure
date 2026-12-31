@@ -1112,7 +1112,6 @@ export declare const zh: {
     };
     suppliers: {
         basic: string;
-        objects: string;
         stage: string;
         science: string;
         ai: string;
