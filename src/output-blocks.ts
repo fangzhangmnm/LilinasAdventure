@@ -11,7 +11,7 @@ import { DummyField, type Dummy, type Giver, type Piece } from "./dummies.ts";
 import { type Outs, SEVERAL, freshOuts, outsOf } from "./outputs.ts";
 import { type Option, offer, optionsChanged } from "./options.ts";
 import type { Param } from "./procedures.ts";
-import { type BlockState, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
+import { type BlockState, FOREACH, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
 import { T } from "./strings.ts";
 import { type Sum, TileDrag, giveLetter, letterOf } from "./sum-blocks.ts";
 
@@ -27,22 +27,28 @@ function sourcesOn(ws: Blockly.Workspace): Map<string, Source> {
   for (const type of SEVERAL.keys()) for (const b of ws.getBlocksByType(type, false) as Source[]) if (!b.isInsertionMarker()) for (const id of Object.values(b.outs ?? {})) { all.set(id, b); seen.add(id); }
   return all;
 }
-/** Whether what `source` gives is known at `b`: it comes after it, or is inside of something that does. */
-export function reaches(source: Blockly.Block, b: Blockly.Block): boolean {
-  for (let inner = b, p = b.getParent(); p; inner = p, p = p.getParent()) if (p === source) return p.getInputWithBlock(inner) === null;
+/** Outputs reach the stack below their source. A loop piece reaches its body instead. */
+export function reaches(source: Blockly.Block, b: Blockly.Block, within: string | null = null): boolean {
+  for (let inner = b, p = b.getParent(); p; inner = p, p = p.getParent()) if (p === source) return (p.getInputWithBlock(inner)?.name ?? null) === within;
   return false;
 }
 const underHat = (root: Blockly.Block): boolean => !root.previousConnection && !root.outputConnection;
 /** Whether a piece of `source` can stand in `b`. In that block itself it cannot. */
-function fits(source: Source | undefined, b: Blockly.Block): boolean {
+function fits(source: Blockly.Block | undefined, b: Blockly.Block, within: string | null = null): boolean {
   if (!source) return false;
   const root = b.getRootBlock();
-  return reaches(source, b) || (root !== source.getRootBlock() && !underHat(root));
+  return reaches(source, b, within) || (root !== source.getRootBlock() && !underHat(root));
+}
+
+function loopFits(id: string, socket: Blockly.Block): boolean {
+  const loop = socket.workspace.getBlocksByType(FOREACH, false).find((b) => !b.isInsertionMarker() && (b as Sum).index === id);
+  return fits(loop, socket, "DO");
 }
 
 /** Whether a piece in the hand means something in a socket of this block. Anything else in the hand may go there. */
 export function mayGo(held: Blockly.Block, socket: Blockly.Block): boolean {
   const id = held.type === INDEX_BLOCK ? (held as Piece).dummyId?.() : null;
+  if (held.outputConnection && socket.type === "list_removecurrent") return !!id && loopFits(id, socket);
   if (!id) return true;
   const sources = sourcesOn(socket.workspace); // first: of what has only just been opened nothing was seen yet
   return !seen.has(id) || fits(sources.get(id), socket);
@@ -51,7 +57,11 @@ export function mayGo(held: Blockly.Block, socket: Blockly.Block): boolean {
 /** The pieces that have lost their block are taken out of their sockets. `group`: the step of the undo list that did it. */
 function cut(ws: Blockly.WorkspaceSvg, group: string): void {
   const sources = sourcesOn(ws);
-  const lost = (ws.getBlocksByType(INDEX_BLOCK, false) as (Blockly.BlockSvg & Piece)[]).filter((b) => { const id = b.dummyId?.(); return !!id && seen.has(id) && !b.isInsertionMarker() && b.getParent() !== null && !fits(sources.get(id), b); });
+  const lost = (ws.getBlocksByType(INDEX_BLOCK, false) as (Blockly.BlockSvg & Piece)[]).filter((b) => {
+    const id = b.dummyId?.(), socket = b.getParent();
+    if (!id || !socket || b.isInsertionMarker()) return false;
+    return socket.type === "list_removecurrent" ? !loopFits(id, socket) : seen.has(id) && !fits(sources.get(id), b);
+  });
   if (!lost.length) return;
   const names = [...new Set(lost.map((b) => String(b.getFieldValue("NAME"))))], before = Blockly.Events.getGroup();
   Blockly.Events.setGroup(group || true);
@@ -68,10 +78,10 @@ export function outputsAbove(b: Blockly.Block): Param[] {
 
 /** Copies on their way to another sprite: a piece whose block does not come along is left behind. */
 export function withoutLost(blocks: BlockState[]): void {
-  const here = new Set([...walkBlocks(blocks)].flatMap((b) => Object.values(outsOf(b))));
+  const here = new Set([...walkBlocks(blocks)].flatMap((b) => b.type === FOREACH ? [indexOf(b)] : Object.values(outsOf(b))));
   for (const b of [...walkBlocks(blocks)]) for (const [name, at] of Object.entries(b.inputs ?? {})) {
     const id = at.block?.type === INDEX_BLOCK ? indexOf(at.block) : undefined;
-    if (!id || !seen.has(id) || here.has(id)) continue;
+    if (!id || (!seen.has(id) && b.type !== "list_removecurrent") || here.has(id)) continue;
     delete at.block;
     if (!at.shadow) delete b.inputs![name];
   }

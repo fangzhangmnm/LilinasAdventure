@@ -536,6 +536,8 @@ export declare const zh: {
     warnCellNoList: (name: string, got: string) => string;
     warnItem: (got: string, length: number) => string;
     warnListInList: string;
+    warnListSource: string;
+    warnListPiece: string;
     warnManyOrder: string;
     warnMany: (slot: string, size: string | null, got: string) => string;
     warnElement: (at: string | null, size: string | null, got: string) => string;
@@ -1294,6 +1296,7 @@ export declare const zh: {
         list_item: string;
         list_replace: string;
         list_delete: string;
+        list_removecurrent: string;
         event_clickbutton: string;
         event_pad: string;
         motion_pointxy: string;

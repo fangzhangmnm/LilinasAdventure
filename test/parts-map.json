@@ -43,7 +43,7 @@
     "src/microbit-link.ts": ["microbit"],
     "src/microbit-sheet.ts": ["microbit", "player"],
     "src/leds-field.ts": ["microbit"],
-    "src/output-blocks.ts": ["outputs", "choose", "listed"],
+    "src/output-blocks.ts": ["outputs", "choose", "listed", "lists"],
     "src/dummy-looks.ts": ["sum"],
     "src/animals.ts": ["sum"],
     "src/controls.ts": ["board", "branches", "sum", "custom"],
@@ -156,7 +156,7 @@
     "src/diagnostics.ts": ["text"],
     "src/announcer.ts": ["text"]
   },
-  "noBrowser": ["src/text-files.d.ts", "src/sha256.ts", "src/information.ts", "src/learning.ts", "src/calculus.ts", "src/polynomials.ts", "src/statistics.ts", "src/calc.ts", "src/graphics.ts", "src/definitions.ts", "src/scope.ts", "src/plot.ts", "src/timed.ts", "src/numeric.ts", "src/number-text.ts", "src/quantities.ts", "src/exact-math/", "src/tensor/", "src/ids.ts", "src/pinyin.ts", "src/pinyin-table.ts", "src/starter.ts", "src/starter-art.ts", "src/starter-sounds.ts", "src/values.ts", "src/many.ts", "src/words/", "test/", "experiments/actor-ref/", "experiments/barrage/", "experiments/collections/", "experiments/hand-over/", "experiments/expression-ports/", "experiments/lists/", "experiments/plot-buttons/", "experiments/outputs/", "experiments/tables/", "tools/", "scripts/", "microbit/", "assets/", "bump.sh", "package.json", "package-lock.json", "tsconfig.json", "icon.svg", "icon-192.png", "icon-512.png"],
+  "noBrowser": ["src/text-files.d.ts", "src/sha256.ts", "src/information.ts", "src/learning.ts", "src/calculus.ts", "src/polynomials.ts", "src/statistics.ts", "src/calc.ts", "src/graphics.ts", "src/definitions.ts", "src/scope.ts", "src/plot.ts", "src/timed.ts", "src/numeric.ts", "src/number-text.ts", "src/quantities.ts", "src/exact-math/", "src/tensor/", "src/ids.ts", "src/pinyin.ts", "src/pinyin-table.ts", "src/starter.ts", "src/starter-art.ts", "src/starter-sounds.ts", "src/values.ts", "src/many.ts", "src/words/", "test/", "experiments/actor-ref/", "experiments/barrage/", "experiments/bindings-2/", "experiments/bindings-3/", "experiments/bindings-4/", "experiments/bindings-5/", "experiments/collections/", "experiments/hand-over/", "experiments/expression-ports/", "experiments/lists/", "experiments/plot-buttons/", "experiments/outputs/", "experiments/tables/", "tools/", "scripts/", "microbit/", "assets/", "bump.sh", "package.json", "package-lock.json", "tsconfig.json", "icon.svg", "icon-192.png", "icon-512.png"],
   "generated": ["src/version.ts", "api/", "dist/", "ai-docs/", "AGENTS.md", "CLAUDE.md", "README.md", "LICENSE", "private/", "tmp/", ".claude/", ".gitignore", ".npmrc", ".github/"],
   "ledger": {
     "curves": { "state": "known-red", "note": "按「神经元」搜出 10 行，断言要 11 行。v0.2.158（4406edf）和 v0.2.159 单跑都红，没有查是哪一次少的（2026-12-31）" },

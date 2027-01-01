@@ -1,7 +1,7 @@
 // Lists: what is in them, who has one, going through one, and what a file and the page get of them. created 2026-12-31 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { b, get, me, same, set, stack, xOf } from "../experiments/actor-ref/work.mjs";
+import { b, get, me, same, set, stack, when, xOf } from "../experiments/actor-ref/work.mjs";
 import { action, press } from "../experiments/hand-over/work.mjs";
 import { add, call, define, drop, each, empty, item, join, last, letter, param, put, size, swap, work } from "../experiments/lists/work.mjs";
 import { makeMask } from "../src/geometry.ts";
@@ -104,6 +104,100 @@ test("going through one: in order, as it was at the beginning; one in another re
   vm = made(flag(...fill("a", 1), each(get("a"), "q", set("b", 1)), set("b", letter("q")))); assert.equal(vm.of("b"), 0); assert.equal(vm.told.length, 1);
   // over several frames
   vm = made(flag(set("c", text("")), ...fill("a", 1, 2, 3), each(get("a"), "q", b("control_waitframes", { FRAMES: 1 }), log(letter("q"))))); vm.runLoose("A", set("a", 0)); run(vm, 5); assert.equal(vm.of("c"), "123"); assert.equal(vm.running, false);
+});
+// GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET · ports-11
+const remove = (index) => b("list_removecurrent", { ITEM: letter(index) });
+const wait = () => b("control_waitframes", { FRAMES: 1 });
+const stopLoop = () => b("control_break");
+test("remove adjacent entries, visit the whole snapshot once, see new entries next time", () => {
+  const vm = made(flag(...fill("a", "甲", "乙"), add("a", "笔"), set("b", ""), set("c", ""),
+    each(get("a"), "q", set("b", join(get("b"), letter("q"))),
+      when(same(letter("q"), "甲"), add("a", "丙"), remove("q")),
+      when(same(letter("q"), "乙"), remove("q"))),
+    each(get("a"), "r", set("c", join(get("c"), letter("r"))))));
+  assert.deepEqual([vm.of("b"), vm.list("a"), vm.of("c")], ["甲乙笔", ["笔", "丙"], "笔丙"]);
+  assert.deepEqual(vm.told, []);
+});
+test("only the second registration of the same actor leaves, another holder can still reach it", () => {
+  const { vm, one, two } = begun();
+  vm.press("3"); // the chase also has the first actor
+  vm.runLoose(vm.lilina, stack(add("team", item(get("team"), 0)), set("spare", get("team")), set("seen", "x"),
+    each(get("team"), "q", when(same(get("seen"), "x3080"), remove("q")), set("seen", join(get("seen"), xOf(letter("q")))))));
+  run(vm);
+  const actors = (id) => vm.of(id).items.map((v) => v.actor);
+  assert.deepEqual(actors("team"), [one.actor, two.actor]);
+  assert.deepEqual(actors("spare"), [one.actor, two.actor, one.actor]);
+  assert.equal(vm.of("seen"), "x308030");
+  vm.press("5"); // existing message handler addresses the first member of the chase
+  assert.equal(one.x, 40); assert.equal(vm.report(vm.lilina, xOf(item(get("spare"), 2))), 40);
+  assert.deepEqual(vm.ended, []); assert.deepEqual(vm.told, []);
+});
+test("while waiting, delete earlier entries, replace this entry, append an equal one or change the whole list", () => {
+  // The earlier script wakes first in frame two, before the pending removal.
+  const paused = (edit = wait()) => made(flag(wait(), edit), flag(...fill("a", 1, 2, 3), set("b", get("a")),
+    each(get("a"), "q", when(same(letter("q"), 2), wait(), remove("q"), remove("q")))));
+  for (const [edit, expected] of [
+    [stack(drop("a", 0), add("a", 2)), [3, 2]],
+    [stack(drop("a", 1), add("a", 2)), [1, 3, 2]],
+    [put("a", 1, 2), [1, 2, 3]],
+    [put("a", 1, 9), [1, 9, 3]],
+    [set("a", get("b")), [1, 2, 3]], // same physical list, new assignment
+    [stack(set("a", empty()), add("a", 7), add("a", 2)), [7, 2]],
+    [drop("b", 0), [1, 3]],
+  ]) {
+    const vm = paused(edit); run(vm, 3);
+    assert.deepEqual(vm.list("a"), expected, JSON.stringify(edit));
+    assert.deepEqual(vm.told, []);
+  }
+  const vm = paused(), previous = vm.variables.get("a");
+  vm.dropVariable("a"); vm.setVariable({ ...previous, value: vm.of("b") }); run(vm, 3);
+  assert.deepEqual(vm.list("a"), [1, 2, 3]);
+});
+test("the piece selects the loop, even in another loop over the same cell or an interruptible mouth", () => {
+  const vm = made(flag(...fill("a", 1, 2, 3), set("b", get("a")),
+    each(get("a"), "outer", each(get("b"), "inner",
+      when(same(letter("inner"), 2), remove("outer"), remove("inner"))), stopLoop())));
+  assert.deepEqual([vm.list("a"), vm.list("b")], [[2, 3], [1, 3]]); assert.deepEqual(vm.told, []);
+  const nested = made(flag(...fill("a", 1, 2, 3), each(get("a"), "outer",
+    when(same(letter("outer"), 2), each(get("a"), "inner", remove("inner"),
+      b("control_interruptible", { DO: remove("outer") }, { MESSAGE: "hit" }), stopLoop())),
+    when(same(letter("outer"), 3), remove("outer")))));
+  assert.deepEqual(nested.list("a"), []); assert.deepEqual(nested.told, []);
+});
+test("an ordinary list value allows reading, but does not grant removal, even if shared with a variable", () => {
+  const vm = made(define("f", "L", each(param("L"), "q", set("b", letter("q")), remove("q"))),
+    flag(...fill("a", 1, 2), call("f", "L", get("a")), remove("q")));
+  assert.deepEqual([vm.list("a"), vm.of("b")], [[1, 2], 2]); assert.equal(vm.told.length, 2);
+});
+test("two simultaneous walks cannot remove the same actor twice or reach the new registration", () => {
+  const vm = made(flag(...fill("a", 1, me(), 3), each(get("a"), "x", when(same(letter("x"), me()),
+    wait(), drop("a", 0), add("a", me()), remove("x")))),
+  flag(each(get("a"), "y", when(same(letter("y"), me()), wait(), remove("y")))));
+  assert.equal(vm.cells.walks.get(vm.cells.at("a")).size, 2);
+  run(vm);
+  assert.deepEqual(vm.list("a"), [3, { actor: "A", of: "A" }]);
+  assert.deepEqual(vm.told, []);
+});
+test("walking keeps only runtime positions and releases them on completion, break, exit and red stop", () => {
+  for (const end of ["complete", "break", "exit", "stop"]) {
+    const finish = end === "break" ? stopLoop() : end === "exit" ? b("control_stop", {}, { WHAT: "this" }) : remove("q");
+    const vm = made(flag(...fill("a", 4, 4, 5), each(get("a"), "q", remove("q"), wait(), finish)));
+    const cell = vm.cells.at("a");
+    assert.equal(vm.cells.walks.get(cell).size, 1);
+    assert.deepEqual(vm.of("a"), { items: [4, 5] });
+    assert.ok(isEqual(vm.of("a"), { items: [4, 5] }));
+    const p = work();
+    p.variables.find((v) => v.id === "team").value = vm.of("a");
+    const saved = writeProject(p);
+    assert.deepEqual(JSON.parse(saved).variables.find((v) => v.id === "team").value, { list: [4, 5] });
+    assert.deepEqual(parseProject(saved, null).variables.find((v) => v.id === "team").value, vm.of("a"));
+    if (end === "stop") vm.stopAll();
+    run(vm, 5);
+    assert.equal(vm.cells.walks.has(cell), false, end);
+    assert.equal(vm.ownership.lists.size, 1, end);
+    assert.deepEqual(vm.list("a"), end === "complete" ? [] : [4, 5], end);
+    assert.deepEqual(vm.told, []);
+  }
 });
 test("made into a custom block, what is inside gets the one it is at as a parameter", () => {
   const body = set("b", letter("q")), draft = draftOf(fromBlocks(body), [{ param: "q", name: "它", kind: "value" }]);

@@ -18,12 +18,18 @@ export declare class ValueHolds {
     splice(list: ListValue, at: number, many: number, put: readonly ItemValue[]): ListValue;
 }
 type Names = ReadonlyMap<string, Value>;
+export interface ListWalk {
+    remove(round: number): void;
+    close(): void;
+}
 /** One call. A scope owns its additions, never the names it inherited. Pending values can expire
     independently of the scope, e.g. once an output has taken over the selected value. */
 export declare class CallValues {
     private readonly holds;
     private names;
     private readonly held;
+    private readonly iterations;
+    private outer?;
     private pending?;
     constructor(holds: ValueHolds, args?: Names);
     get(id: string): Value | undefined;
@@ -40,7 +46,9 @@ export declare class CallValues {
         delete(id: string): void;
     };
     /** Each round borrows its item from the snapshot held for the whole loop. */
-    each(list: ListValue, id: string): (round: number) => boolean;
+    each(list: ListValue, id: string, walk?: ListWalk): (round: number) => boolean;
+    /** Only the loop's own piece designates an entry. Passing its value to a call cannot do so. */
+    removeCurrent(id: string): "outside" | "readonly" | undefined;
     /** While suspended. The result may be bound before the returned release function runs. */
     temporary(values: Iterable<Value>): () => void;
     private releaseBatch;

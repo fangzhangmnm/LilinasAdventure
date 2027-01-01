@@ -128,7 +128,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b(BOARD), b(IMPORT_BOARD), b(CONSTANT_BOARD),
       b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }),
       b("data_showcell"), b("data_hidecell"),
-      heading(S.lists), b("list_empty"), b("list_add", { VALUE: t(T.samples.apple) }), b("list_length"), b("list_item", { INDEX: n(0) }), b("list_replace", { INDEX: n(0), VALUE: t(T.samples.pear) }), b("list_delete", { INDEX: n(0) }),
+      heading(S.lists), b("list_empty"), b("list_add", { VALUE: t(T.samples.apple) }), b("list_length"), b("list_item", { INDEX: n(0) }), b("list_replace", { INDEX: n(0), VALUE: t(T.samples.pear) }), b("list_delete", { INDEX: n(0) }), b("list_removecurrent"),
     ] },
     { key: "logic", contents: [
       ...arithmetic, b("op_negate", { A: n(1) }), ...powers, mod, quotient,
