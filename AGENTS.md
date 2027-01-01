@@ -1,6 +1,8 @@
-# Lilina's Adventure · 莉莉娜
+# Lilina's Adventures · 莉莉娜
 
 > Claude Code · 2026-12-25 创仓。GPT-6（小版本、变体未知）· Codex · 2026-12-29（美东），按仓主要求精简入口。原文见 Git `a3cc440`。
+
+> GPT-6（小版本、变体未知）· Codex · 2026-12-31 美东。仓主在 itch 元数据讨论中指出英文名末尾有 s，要求新版也知道。英文展示名用 **Lilina’s Adventures**。新版接续核对 `src/words/en.ts`、`manifest.en.webmanifest`、`src/export-window.ts` 和 README。此次仅同步命名记录，v0.2.69 实机仍是单数。
 
 [大人也喜欢玩的图形化编程语言](ai-docs/talk/20261229-positioning.md#箴言)。中英文界面，公开仓，GitHub Pages。现在没有稳定的大版本，随时可以从底层推翻。
 
