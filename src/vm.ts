@@ -1609,10 +1609,11 @@ export class Vm {
     if (!v) return;
     const list = this.valueIn(s, v);
     if (!isList(list)) { this.warn(s, id, "list", T.warnCellNoList(v.name, short(glance(list)))); return; }
-    const at = n.type === "list_add" ? list.items.length : this.placeIn(s, id, list, this.input(t, id, "INDEX")), put = n.type === "list_delete" ? [] : [this.input(t, id, "VALUE", true)];
+    const at = n.type === "list_add" ? list.items.length : this.placeIn(s, id, list, this.input(t, id, "INDEX"));
+    const put = n.type === "list_delete" ? undefined : this.input(t, id, "VALUE", true);
     if (at === null) return;
-    if (put.some(isList)) { this.warn(s, id, "nested", T.warnListInList); return; }
-    const changed = this.ownership.splice(list, at, n.type === "list_add" ? 0 : 1, put);
+    if (put !== undefined && isList(put)) { this.warn(s, id, "nested", T.warnListInList); return; }
+    const changed = this.ownership.splice(list, at, n.type === "list_add" ? 0 : 1, put === undefined ? [] : [put]);
     if (changed !== list) this.assign(s, v, changed);
   }
   /** Which one is meant; null, and that is said: there is none. */

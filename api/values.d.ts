@@ -33,12 +33,16 @@ export type Kind = {
     readonly format: "webp" | "jpeg";
     readonly quality: number;
 };
+/** A value that can stand alone or be one item. Pictures and tensors are each one item. */
+export type ItemValue = number | string | boolean | Many | Actor | Action | PictureValue;
 /** Things one after the other, each of them whatever it is: numbers in there are numbers and no vector. No list is in a list. It is a value: two variables never have a part in the same one, and whoever
     changes what is in one of them (vm.ts) changes nothing for the other. The sprites in it are not copied with it, they are only pointed at. */
 export interface ListValue {
-    readonly items: readonly Value[];
+    readonly items: readonly ItemValue[];
 }
-export type Value = number | string | boolean | Many | Actor | Action | PictureValue | ListValue;
+export type Value = ItemValue | ListValue;
+/** Also works before the tensor prototypes in a message have been restored. */
+export declare const isList: (v: Value) => v is ListValue;
 /** Runtime values only. A tensor that just crossed a thread is plain data until revived().
     A complex table has axes too, even when every imaginary part is zero. */
 export declare function classify(v: Value): {
@@ -51,6 +55,9 @@ export declare function classify(v: Value): {
     readonly kind: "boolean";
     readonly value: boolean;
 } | {
+    readonly kind: "list";
+    readonly value: ListValue;
+} | {
     readonly kind: "tensor";
     readonly value: Tensor;
 } | {
@@ -59,9 +66,6 @@ export declare function classify(v: Value): {
 } | {
     readonly kind: "tensor";
     readonly value: Complex<Tensor>;
-} | {
-    readonly kind: "list";
-    readonly value: ListValue;
 } | {
     readonly kind: "actor";
     readonly value: Actor;
@@ -75,15 +79,20 @@ export declare function classify(v: Value): {
     readonly kind: "unknown";
     readonly value: never;
 };
-export declare const isList: (v: Value) => v is ListValue;
 export declare const isActor: (v: Value) => v is Actor;
 export declare const isAction: (v: Value) => v is Action;
 export declare const isPicture: (v: Value) => v is PictureValue;
 export declare function isMany(v: Value): v is Many;
 /** It has axes, so it does not go where one number is asked for. */
 export declare const hasAxes: (v: Value) => v is Tensor | Complex<Tensor>;
-/** The same with something done to it, or to each that is in it. */
-export declare const eachIn: (v: Value, run: (one: Value) => Value) => Value;
+/** Visit each occurrence in order, without copying the list or its items. */
+export declare function visitIn(v: Value, visit: (one: ItemValue) => void): void;
+/** Transform a single value or every occurrence in a fresh list. When writing another
+    representation, supply its list constructor too, including for the empty list. */
+export declare function eachIn(v: Value, run: (one: ItemValue) => ItemValue): Value;
+export declare function eachIn<T, L>(v: Value, run: (one: ItemValue) => T, list: (items: T[]) => L): T | L;
+/** Start all the work together and keep the original order, whatever finishes first. */
+export declare function eachInAsync(v: Value, run: (one: ItemValue) => ItemValue | Promise<ItemValue>): Promise<Value>;
 /** What is written on that custom block right now; undefined: there is none any more. Whoever has the definitions says so. */
 export declare const actions: {
     nameOf: (_action: string) => string | undefined;

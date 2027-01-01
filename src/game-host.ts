@@ -3,7 +3,7 @@
 import type { AiCall, Asking } from "./ai-talk.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
-import type { Inputs, News, Now, Orders, Parts, Read, Showing } from "./game-talk.ts";
+import { type Inputs, type News, type Now, type Orders, type Parts, type Read, type Showing, received } from "./game-talk.ts";
 import type { CostumeMask, Size } from "./geometry.ts";
 import type { Microbit } from "./microbit.ts";
 import { Teller } from "./plot.ts";
@@ -11,7 +11,6 @@ import type { Variable } from "./project.ts";
 import { type Stage, createStage } from "./stage.ts";
 import type { Eye } from "./stage-eye.ts";
 import { T } from "./strings.ts";
-import { revived } from "./tensor/index.ts";
 import { type Dots, pictured } from "./table-picture.ts";
 import { type PictureValue, type Value, actions, actors, eachIn, glance, isPicture } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
@@ -109,17 +108,22 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   const throughCamera = (): Eye => { const { x, y, zoom } = vm.cameraOf(carried ?? vm.sprite(showing.box)); return { x, y, zoom: zoom / 100 }; };
   const light = (v: PictureValue): PictureValue => ({ picture: v.picture, pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel, dots: null });
   function tell(ran: boolean): void {
-    const there = new Set<string>(), once = (v: Value): Value => { if (!isPicture(v)) return v; there.add(v.picture); return sent.has(v.picture) ? light(v) : v; };
+    const there = new Set<string>();
+    const once = (value: Value): Value => eachIn(value, (v) => {
+      if (!isPicture(v)) return v;
+      there.add(v.picture);
+      return sent.has(v.picture) ? light(v) : v;
+    });
     if (looked && !vm.has(looked)) looked = null;
     const own = vm.sprites.filter((s) => !s.clone);
     say.frame({
       running: vm.running,
       sprites: own.map(now),
-      variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: eachIn(vm.valueOf(v), once), shown: v.shown })),
+      variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: once(vm.valueOf(v)), shown: v.shown })),
       messagesShown: vm.messagesShown,
       clones: vm.sprites.length - own.length,
       tops: vm.runningTops(showing.open),
-      own: looked && new Map([...looked.own].map(([id, v]) => [id, eachIn(v, once)])),
+      own: looked && new Map([...looked.own].map(([id, v]) => [id, once(v)])),
       carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone },
       ...(showing.scene === null ? { eye: showing.may.dragSprite ? throughCamera() : { x: 0, y: 0, zoom: 1 }, following: true, where: null } : { eye: stage.eye(), following: stage.following(), where: stage.where() }),
     }, { list: showing.reads.list, rows }, ran);
@@ -178,7 +182,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   }
 
   // ---- what the page says ----
-  const known = (all: readonly Variable[]): Variable[] => all.map((v) => ({ ...v, value: eachIn(v.value, revived) }));
+  const known = (all: readonly Variable[]): Variable[] => all.map((v) => ({ ...v, value: received(v.value) }));
   function know(p: Parts): void {
     names = new Map(p.sprites.map((s) => [s.id, s]));
     for (const k of ["messages", "costumes", "sounds"] as const) (lists[k] as unknown[]).splice(0, Infinity, ...p[k]);
@@ -258,7 +262,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     wear: (id, costume) => wear(vm.sprite(id), costume),
     setValue(id, given, born) {
       const v = vm.variables.get(id), one = v && (v.spriteId === null || v.constant), s = one ? vm.sprites[0] : born === null ? original(showing.open) : looked && looked.born === born && vm.has(looked) ? looked : undefined; // of what there is one of, whoever is asked says the same
-      if (v && s) vm.setValueIn(s, v, eachIn(given, revived));
+      if (v && s) vm.setValueIn(s, v, received(given));
     },
     pressPlot(plot, what, born) { const s = born === null ? original(showing.open) : looked?.born === born ? one() : undefined; if (s) vm.pressPlot(s, plot, what); },
     greenFlag(scene) { vm.greenFlag(scene); if (film) film.cue = true; },

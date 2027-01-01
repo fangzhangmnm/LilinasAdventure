@@ -12,8 +12,15 @@ import type { PadState } from "./pad.ts";
 import type { PlotNews } from "./plot.ts";
 import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
 import type { Eye } from "./stage-eye.ts";
-import type { PictureValue, Value } from "./values.ts";
+import { revived } from "./tensor/index.ts";
+import { type PictureValue, type Value, eachIn, isPicture } from "./values.ts";
 import type { Tone } from "./vm.ts";
+
+/** Structured cloning drops tensor prototypes. Only frame variables and the inspected
+    clone share a picture cache. Reports carry full pictures and scope readings omit pixels. */
+export function received(v: Value, whole?: (picture: PictureValue) => PictureValue): Value {
+  return eachIn(v, (item) => whole && isPicture(item) ? whole(item) : revived(item));
+}
 
 /** A place, on the page in CSS pixels, and on the stage from its middle, y up, past its edge as well. */
 export interface Spot { page: Point; on: Point }

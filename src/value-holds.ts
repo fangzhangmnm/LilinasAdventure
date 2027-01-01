@@ -1,7 +1,7 @@
 // Runtime ownership of values in one VM. The page and a saved file own no part of it.
 // GPT-6 (minor version and variant unknown) · Codex · 2026-12-31
 import type { Holders } from "./holders.ts";
-import { classify, eachIn, type ListValue, type Value } from "./values.ts";
+import { eachIn, isActor, isList, visitIn, type ItemValue, type ListValue, type Value } from "./values.ts";
 
 type Actors = Pick<Holders<unknown>, "get" | "hold" | "letGo">;
 
@@ -13,40 +13,37 @@ export class ValueHolds {
 
   /** Take a copy of an outside list before changing it here. An actor that has gone cannot be brought back. */
   known(v: Value): Value {
-    const { kind, value } = classify(v);
-    if (kind === "list" && !this.lists.has(value)) return eachIn(value, (x) => this.known(x));
-    if (kind === "actor" && !value.lost && !this.actors.get(value.actor)) return { ...value, lost: true };
-    return v;
+    if (isList(v) && this.lists.has(v)) return v;
+    return eachIn(v, this.knownItem);
   }
+  private knownItem = (v: ItemValue): ItemValue => isActor(v) && !v.lost && !this.actors.get(v.actor) ? { ...v, lost: true } : v;
+  private holdItem = (v: ItemValue): boolean => isActor(v) && !v.lost && this.actors.hold(v.actor);
+  private releaseItem = (v: ItemValue): void => { if (isActor(v) && !v.lost) this.actors.letGo(v.actor); };
   /** True only if there will be something to release. */
   hold(v: Value): boolean {
-    const { kind, value } = classify(v);
-    if (kind === "actor") return !value.lost && this.actors.hold(value.actor);
-    if (kind !== "list") return false;
-    const n = this.lists.get(value) ?? 0;
-    this.lists.set(value, n + 1);
-    if (!n) for (const x of value.items) this.hold(x);
+    if (!isList(v)) return this.holdItem(v);
+    const n = this.lists.get(v) ?? 0;
+    this.lists.set(v, n + 1);
+    if (!n) visitIn(v, this.holdItem);
     return true;
   }
   release(v: Value): void {
-    const { kind, value } = classify(v);
-    if (kind === "actor" && !value.lost) this.actors.letGo(value.actor);
-    if (kind !== "list") return;
-    const n = this.lists.get(value);
+    if (!isList(v)) return this.releaseItem(v);
+    const n = this.lists.get(v);
     if (!n) return;
-    if (n > 1) { this.lists.set(value, n - 1); return; }
-    this.lists.delete(value);
-    for (const x of value.items) this.release(x);
+    if (n > 1) { this.lists.set(v, n - 1); return; }
+    this.lists.delete(v);
+    visitIn(v, this.releaseItem);
   }
   /** A shared list stays as it was. Its replacement takes ownership when assigned to the variable. */
-  splice(list: ListValue, at: number, many: number, put: readonly Value[]): ListValue {
+  splice(list: ListValue, at: number, many: number, put: readonly ItemValue[]): ListValue {
     if (this.lists.get(list) !== 1) {
       const items = list.items.slice();
       items.splice(at, many, ...put);
       return { items };
     }
-    for (const x of put) this.hold(x); // a replacement can be the very item being removed
-    for (const x of (list.items as Value[]).splice(at, many, ...put)) this.release(x);
+    for (const x of put) this.holdItem(x); // a replacement can be the very item being removed
+    for (const x of (list.items as ItemValue[]).splice(at, many, ...put)) this.releaseItem(x);
     return list;
   }
 }

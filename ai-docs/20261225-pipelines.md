@@ -151,9 +151,15 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **一帧算不完**：不等的循环每圈、每次调用自制积木都过 `look()`，16 次看一次钟，这一帧超过 `patience`（1 秒）就说 `"late"`，`tick()` 记下轮到第几条脚本（`halfway`）就返回。这一帧没有完，下一次 `tick()` 从原处接着算，不会有谁多跑一轮。这条脚本自己占了一半以上时间的，在那块积木上跳 warning。`game-host.ts`：编辑器里停下来问，「接着跑」多给三倍时间；播放器里没有人可问，一段一段接着算，中间听得到「停」。
 
-**值分类与比较**（v0.3.0，GPT-6〔小版本、变体未知〕· Codex · 2026-12-31 美东，[工单](workorders/values-errors.md#第-9-刀)）。线程收到的数值对象经 `revived()` 恢复，文件里的值按 `project.ts readValue()` 读入。运行时 `values.ts classify()` 给出种类和原值，显示、比较、变量提醒、数学警告和 `project.ts writeValue()` 各用各的规则。复数标量和带轴的张量分开，复数矩阵仍是张量，普通列表里的数再多也不变成向量。
+**值分类与比较**（v0.3.0，GPT-6〔小版本、变体未知〕· Codex · 2026-12-31 美东，[工单](workorders/values-errors.md#第-9-刀)）。线程收到的数值对象经 `revived()` 恢复，文件里的值按 `project.ts readValue()` 读入。运行时 `values.ts classify()` 给出种类和原值，显示、比较、变量提醒、数学警告和 `project.ts writeItem()` 各用各的规则。复数标量和带轴的张量分开，复数矩阵仍是张量，普通列表里的数再多也不变成向量。
 
 `vm.ts value()` 比大小或「≈」时从左到右各读一次，`values.ts compare()` 只拿这两个值，返回真假或警告文字。收到文字时解释器报一次 `order`，这次比较答假。下一次执行再读两边。相等、不等和 switch 共用 `isEqual()`。
+
+**组合值遍历**（v0.3.5，GPT-6〔小版本、变体未知〕· Codex · 2026-12-31 美东，[值和错误第 11 刀](workorders/values-errors.md#第-11-刀)）。[values.ts](../src/values.ts) 的 `ItemValue` 可以单独出现，也可以放进列表。一只角色、一张图片、一整张数表各算一项。列表只有一层，按顺序逐项处理，重复几次就处理几次。
+
+- 只查看用 `visitIn()`，不用抄表。读作品时核对角色是否在文件里。运行时 `ValueHolds` 只在第一处拿起列表和最后一处放手时遍历整张表。独占列表改一项只交接这一项。
+- 要换值用 `eachIn()`。单值给回单值，列表给回新表。页面传来的列表由 `ValueHolds.known()` 逐项认人。写作品时 `writeItem()` 写一项，`eachIn()` 把写好的各项装进文件的 `{ list }`。读回时先在 `readValue()` 检查外层，再由 `readItem()` 按所在位置读一项。打开作品的 `runtime.load()` 用 `eachInAsync()` 同时解码图片，保持原顺序。
+- 两边收消息都走 [game-talk.ts](../src/game-talk.ts) 的 `received()`，逐项恢复张量和复数。每帧的变量与正在看的克隆体共用上帧的图片，过期的帧也先收下新图。页面的 `runtime.now.variables` 和编辑器变量用同一份恢复结果。双击读数带完整图片，示波器采样省去像素，两者都不改这份缓存。
 
 **用户代码的错**（v0.2.93，`diagnostics.ts` 记，`announcer.ts` 说）：只收作品里积木的错，莉莉娜程序自己的错不进来。
 

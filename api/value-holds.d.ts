@@ -1,5 +1,5 @@
 import type { Holders } from "./holders.ts";
-import { type ListValue, type Value } from "./values.ts";
+import { type ItemValue, type ListValue, type Value } from "./values.ts";
 type Actors = Pick<Holders<unknown>, "get" | "hold" | "letGo">;
 /** Each owner of a list counts once. The list itself owns its items once, even when many have the list. */
 export declare class ValueHolds {
@@ -8,11 +8,14 @@ export declare class ValueHolds {
     constructor(actors: Actors);
     /** Take a copy of an outside list before changing it here. An actor that has gone cannot be brought back. */
     known(v: Value): Value;
+    private knownItem;
+    private holdItem;
+    private releaseItem;
     /** True only if there will be something to release. */
     hold(v: Value): boolean;
     release(v: Value): void;
     /** A shared list stays as it was. Its replacement takes ownership when assigned to the variable. */
-    splice(list: ListValue, at: number, many: number, put: readonly Value[]): ListValue;
+    splice(list: ListValue, at: number, many: number, put: readonly ItemValue[]): ListValue;
 }
 type Names = ReadonlyMap<string, Value>;
 /** One call. A scope owns its additions, never the names it inherited. Pending values can expire

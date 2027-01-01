@@ -10,6 +10,9 @@ import { makeMask } from "../src/geometry.ts";
 import { Vm } from "../src/vm.ts";
 import { b, get, work, xOf } from "../experiments/actor-ref/work.mjs";
 import { pictured } from "../src/table-picture.ts";
+import { complex, isSame, nested } from "../src/tensor/index.ts";
+import { parseProject, writeProject } from "../src/project.ts";
+import { newProject } from "../src/starter.ts";
 import { textOf } from "../src/values.ts";
 import { sceneJump } from "./scene-jump.mjs";
 
@@ -40,7 +43,7 @@ registerHooks({
   resolve: (name, from, next) => (name.endsWith(".txt") ? { url: new URL(name, from.parentURL).href, shortCircuit: true } : next(name, from)),
   load: (url, how, next) => (url.endsWith(".txt") ? { format: "module", source: "export default ''", shortCircuit: true } : next(url, how)),
 });
-const { createRuntime } = await import("../src/runtime.ts");
+const { createRuntime, load } = await import("../src/runtime.ts");
 
 // ---- the two sides, and what is on its way between them ----
 /** `late`: nothing arrives by itself, but with deliver(). */
@@ -208,6 +211,69 @@ test("a picture goes to the page once: after that only which one it is, and the 
   u.runtime.order.setValue("picked", a, null); await settle(); await on(); assert.equal(picked.value.dots.data[0], 9, "it was gone in between, and is said whole again");
   // the same project once more: whoever has it now is told from the beginning
   const h = game(p); h.variables.get("picked").value = a; u.runtime.use(h); await settle(); await on(); assert.equal(h.variables.get("picked").value.dots.data[0], 9);
+});
+
+test("the frame and the editor see the same whole list after structured cloning, even when pixels are omitted", async () => {
+  const p = work(), g = game(p), u = setUp(), picked = g.variables.get("picked");
+  await u.start(g);
+  // From here on the messages contain only data, like a real worker's structured clones.
+  for (const end of [u.line.page, u.line.game]) {
+    const send = end.postMessage;
+    end.postMessage = (calls) => send(structuredClone(calls));
+  }
+  const picture = pictured({ width: 1, height: 1, data: Uint8ClampedArray.of(27, 0, 0, 255) });
+  const matrix = nested([[complex(1, 2), complex(3, 4)]]), actor = { actor: p.sprites[0].id, of: p.sprites[0].id };
+  const list = { items: [picture, matrix, actor, picture] };
+  u.runtime.show({ may: {}, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: actor.actor, born: null, reads: { list: 0, of: [], plots: [] } });
+  u.runtime.order.setValue("picked", list, null);
+  await settle(); await u.frame(0);
+  const first = picked.value.items[0];
+  u.runtime.order.stopAll();
+  await settle(); await u.frame(40);
+  const frames = u.line.game.said.filter(([name]) => name === "frame").map(([, to]) => to.variables.find((v) => v.id === "picked").value);
+  assert.deepEqual(frames.map((v) => !!v.items[0].dots), [true, false]);
+  const shown = u.runtime.now.variables.find((v) => v.id === "picked").value;
+  for (const v of [picked.value, shown, await u.runtime.report(get("picked"))]) {
+    assert.deepEqual(v.items[0], picture);
+    assert.ok(isSame(v.items[1], matrix));
+    assert.deepEqual(v.items[2], actor);
+    assert.deepEqual(v.items[3], picture);
+  }
+  assert.equal(picked.value.items[0], first);
+  assert.equal(shown, picked.value);
+});
+
+test("load decodes pictures alone and among other values, keeping file order and reporting a broken image", async (t) => {
+  const p = newProject();
+  const pic = (image) => ({ picture: image, pixelated: true, unitsPerPixel: 1, dots: null, image: "data:image/png;base64," + image });
+  p.variables = [pic("AA=="), { items: [pic("AA=="), false, pic("AQ==")] }, { items: [] }].map((value, i) => ({ id: "v" + i, name: "v" + i, spriteId: null, shown: false, value }));
+  const file = writeProject(p), read = parseProject(file, null);
+  // Exercise the variable-image path only. The canvas returns the first byte as the red channel.
+  read.costumes = []; read.sounds = [];
+  const decoded = [];
+  globalThis.Image = class {
+    naturalWidth = 1; naturalHeight = 1;
+    async decode() {
+      this.red = Buffer.from(this.src.split(",")[1], "base64")[0];
+      if (this.red === 2) throw new Error("broken image");
+      if (this.red === 0) await settle();
+      decoded.push(this.red);
+    }
+  };
+  page.createElement = () => ({ getContext: () => ({
+    drawImage(img) { this.img = img; },
+    getImageData() { return { data: Uint8ClampedArray.of(this.img.red, 0, 0, 255) }; },
+  }) });
+  t.after(() => { delete globalThis.Image; delete page.createElement; });
+  const { variables } = await load(read);
+  assert.deepEqual(decoded, [1, 0, 0]);
+  assert.equal(variables.get("v0").value.dots.data[0], 0);
+  assert.deepEqual(variables.get("v1").value.items.map((x) => x && x.dots.data[0]), [0, false, 1]);
+  assert.deepEqual(variables.get("v2").value, { items: [] });
+  assert.equal(read.variables[1].value.items[0].dots, null);
+  assert.deepEqual(JSON.parse(writeProject({ ...p, variables: [...variables.values()] })).variables, JSON.parse(file).variables);
+  read.variables[1].value.items[2] = pic("Ag==");
+  await assert.rejects(load(read), /broken image/);
 });
 
 test("another project: what the one before still had to say is not heard", async () => {

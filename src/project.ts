@@ -229,7 +229,7 @@ import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts
 import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
-import { type PictureValue, type Value, classify, isActor, isList, readFraction } from "./values.ts";
+import { type ItemValue, type PictureValue, type Value, classify, eachIn, isActor, readFraction, visitIn } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
@@ -573,7 +573,14 @@ const anyNumber = (v: unknown): unknown => (isObj(v) && ["Infinity", "-Infinity"
 /** One of IMAGE_TYPES as a data: address. */
 const isEmbedded = (image: string): boolean => { const kind = IMAGE_TYPES.find((t) => image.startsWith(`data:${t};base64,`)); return !!kind && /^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length)); };
 function readValue(v: unknown, at: string): Value {
-  if (isObj(v) && "list" in v) return { items: arr(v.list, `${at} list`).map((x, i) => (isObj(x) && "list" in x ? fail(`${at} has a list in a list`) : readValue(x, `${at} item ${i}`))) };
+  if (!isObj(v) || !("list" in v)) return readItem(v, at);
+  const items = arr(v.list, `${at} list`).map((x, i) => {
+    if (isObj(x) && "list" in x) return fail(`${at} has a list in a list`);
+    return readItem(x, `${at} item ${i}`);
+  });
+  return { items };
+}
+function readItem(v: unknown, at: string): ItemValue {
   if (isObj(v) && "shape" in v) {
     const part = (list: unknown): number[] => arr(list, `${at} value`).map((x) => { const n = anyNumber(x); return typeof n === "number" ? n : fail(`${at} has something among its numbers that is none`); });
     const { shape } = v, re = part(v.re), im = v.im === undefined ? null : part(v.im);
@@ -807,7 +814,11 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   }
   unique(sprites.flatMap((s) => s.soundIds), "the sprites' sounds");
   for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
-  for (const { name, value: held } of variables) for (const value of isList(held) ? held.items : [held]) if (isActor(value) && !!value.lost === sprites.some((s) => s.id === value.actor)) fail(value.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
+  for (const { name, value } of variables) visitIn(value, (item) => {
+    if (isActor(item) && !!item.lost === sprites.some((s) => s.id === item.actor)) {
+      fail(item.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
+    }
+  });
   for (const v of variables) if (v.atBirth && !sprites.some((s) => s.id === v.spriteId && s.kind === "sprite")) fail(`variable ${v.name} is said at birth, but is not a sprite's own`);
   for (const s of sprites) {
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
@@ -842,12 +853,12 @@ export function isNewerMinor(formatVersion: string): boolean {
 
 const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: String(n) });
 /** See the end of what is said about the format, at the top. `known`: whether that sprite goes into the file. */
-function writeValue(v: Value, known: (id: string) => boolean, imageOf: (p: PictureValue) => string): unknown {
+function writeItem(v: ItemValue, known: (id: string) => boolean, imageOf: (p: PictureValue) => string): unknown {
   const { kind, value } = classify(v);
   switch (kind) {
     case "number": return writeNumber(value);
     case "text": case "boolean": return value;
-    case "list": return { list: value.items.map((x) => writeValue(x, known, imageOf)) };
+    case "list": return fail("a variable has a list in a list");
     case "actor": return known(value.actor) ? { actor: value.actor } : { lost: value.actor, of: value.of };
     case "action": return { action: value.action };
     case "picture": return { image: imageOf(value), pixelated: value.pixelated, unitsPerPixel: value.unitsPerPixel };
@@ -860,6 +871,8 @@ function writeValue(v: Value, known: (id: string) => boolean, imageOf: (p: Pictu
 }
 /** `imageOf`: how a picture is written that did not come from a file. It takes a page (pictures.ts). */
 export function writeProject(p: Project, imageOf: (p: PictureValue) => string = (q) => q.image ?? fail("a picture in a variable was not written")): string {
-  const variables = p.variables.map((v) => ({ ...v, value: writeValue(v.value, (id) => p.sprites.some((s) => s.id === id), imageOf) }));
+  const known = (id: string) => p.sprites.some((s) => s.id === id);
+  const write = (item: ItemValue) => writeItem(item, known, imageOf);
+  const variables = p.variables.map((v) => ({ ...v, value: eachIn(v.value, write, (list) => ({ list })) }));
   return JSON.stringify({ ...p, format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: APP_VERSION, variables });
 }

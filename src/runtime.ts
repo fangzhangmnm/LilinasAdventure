@@ -8,7 +8,7 @@ import { createAskBox } from "./ask-box.ts";
 import { decode, play, wakeOnPress } from "./audio.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { Field, Inputs, News, Orders, Parts, Read, Showing, Spot, Standing, Touch } from "./game-talk.ts";
+import { type Field, type Inputs, type News, type Orders, type Parts, type Read, type Showing, type Spot, type Standing, type Touch, received } from "./game-talk.ts";
 import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { keyName, scrolls } from "./keys.ts";
@@ -18,8 +18,7 @@ import { bitmapOf, decoded, load as loadPicture } from "./pictures.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable, nameOf } from "./project.ts";
 import { type Eye, fromMiddle, inWorld, onPage } from "./stage-eye.ts";
 import { LANGUAGE } from "./strings.ts";
-import { revived } from "./tensor/index.ts";
-import { type PictureValue, type Value, eachIn, isList, isPicture } from "./values.ts";
+import { type ItemValue, type PictureValue, type Value, eachInAsync, isPicture } from "./values.ts";
 import type { Voice } from "./vm.ts";
 
 /** A project that is ready to run. */
@@ -97,8 +96,8 @@ export async function load(project: Project): Promise<Game> {
   const images = new Map<string, HTMLImageElement>(), masks = new Map<string, CostumeMask>(), pictures = new Map<string, ImageBitmap>();
   for (const c of project.costumes) { const { image, mask, picture } = await readCostume(c); images.set(c.id, image); masks.set(c.id, mask); pictures.set(c.id, picture); }
   const sounds = new Map(await Promise.all(project.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
-  const shown = async (v: Value): Promise<Value> => (isPicture(v) ? decoded(v) : v);
-  const variables = new Map(await Promise.all(project.variables.map(async (v) => [v.id, { ...v, value: isList(v.value) ? { items: await Promise.all(v.value.items.map(shown)) } : await shown(v.value) }] as const)));
+  const shown = (v: ItemValue) => isPicture(v) ? decoded(v) : v;
+  const variables = new Map(await Promise.all(project.variables.map(async (v) => [v.id, { ...v, value: await eachInAsync(v.value, shown) }] as const)));
   return { project, variables, images, masks, sounds, pictures };
 }
 /** `picture`: the same as the image, for the thread. */
@@ -147,14 +146,21 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   answer<News>(thread, {
     heard(n) { heard = n; },
     frame: ours((to, { list, rows }, ran) => {
-      const next = new Map<string, PictureValue>(), whole = (v: Value): Value => { if (!isPicture(v)) return revived(v); const p = held.get(v.picture) ?? v; next.set(v.picture, p); return p; };
-      const values = to.variables.map((v) => eachIn(v.value, whole)), own = to.own && new Map([...to.own].map(([id, v]) => [id, eachIn(v, whole)] as const)); // also when nothing else of it is taken over: the game will not say them again
+      // Even a superseded frame can be the only one carrying these pixels.
+      const next = new Map<string, PictureValue>();
+      const whole = (v: PictureValue): PictureValue => {
+        const p = held.get(v.picture) ?? v;
+        next.set(v.picture, p);
+        return p;
+      };
+      const values = to.variables.map((v) => ({ ...v, value: received(v.value, whole) }));
+      const own = to.own && new Map([...to.own].map(([id, v]) => [id, received(v, whole)] as const));
       held = next;
       round.ran ||= ran;
-      if (list === showing.reads.list) round.rows.push(...rows.map(({ drawn, values }) => ({ drawn, values: values.map((v) => (v === null ? v : eachIn(v, revived))) })));
+      if (list === showing.reads.list) round.rows.push(...rows.map(({ drawn, values }) => ({ drawn, values: values.map((v) => (v === null ? v : received(v))) })));
       if (heard < orders) return;
       round.told = true;
-      Object.assign(now, { ...to, own });
+      Object.assign(now, { ...to, variables: values, own });
       const { project, variables } = game, sprites = new Map(project.sprites.map((s) => [s.id, s]));
       for (const { goesWith, ...pose } of to.sprites) {
         const s = sprites.get(pose.id);
@@ -162,11 +168,11 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
         Object.assign(s, pose);
         if (goesWith === "screen") s.goesWith = goesWith; else delete s.goesWith;
       }
-      for (const [i, { id, shown }] of to.variables.entries()) { const v = variables.get(id); if (v) { v.value = values[i]!; v.shown = shown; } }
+      for (const { id, value, shown } of values) { const v = variables.get(id); if (v) { v.value = value; v.shown = shown; } }
       project.messagesShown = to.messagesShown;
     }),
     wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
-    reported(n, value) { asked.get(n)?.(eachIn(value, revived)); asked.delete(n); },
+    reported(n, value) { asked.get(n)?.(received(value)); asked.delete(n); },
     painted(n, picture) { looking.get(n)?.(picture); looking.delete(n); },
     play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop && (game.project.sounds.find((q) => q.id === sound)?.loop ?? true), () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
     tune(n, tone) { voices.get(n)?.set(tone); },
@@ -285,6 +291,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     microbit(b) { if (document.hidden) boards = []; boards.push(b); }, // nobody draws then, and nobody takes them away
     use(next) {
       game = next; field = null;
+      held.clear();
       const { sprites, messagesShown, framesPerSecond, beatsPerMinute, stage } = game.project;
       order.use({ sprites, messagesShown, framesPerSecond, beatsPerMinute, stage }, parts(), game.pictures, game.masks);
       came = orders;

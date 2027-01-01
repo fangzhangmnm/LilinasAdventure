@@ -1,11 +1,54 @@
 // GPT-6 (minor version and variant unknown) · Codex · 2026-12-31 (ET)
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { received } from "../src/game-talk.ts";
+import { Holders } from "../src/holders.ts";
 import { parseProject, writeProject } from "../src/project.ts";
 import { newProject } from "../src/starter.ts";
 import { T } from "../src/strings.ts";
-import { complex, isComplex, nested, revived } from "../src/tensor/index.ts";
-import { classify, compare, eachIn, hasAxes, isEqual, isMany, order, readNumber } from "../src/values.ts";
+import { complex, isComplex, nested } from "../src/tensor/index.ts";
+import { CallValues, ValueHolds } from "../src/value-holds.ts";
+import { classify, compare, eachIn, hasAxes, isEqual, isMany, order, readNumber, visitIn } from "../src/values.ts";
+
+test("visiting and transforming agree on singles, empty lists, duplicates and whole tensors", () => {
+  const who = { actor: "a", of: "a" }, table = nested([[1, 2], [3, 4]]);
+  for (const v of [false, who, table, { items: [] }, { items: [who] }, { items: [who, table, who] }]) {
+    const seen = [], copied = [], items = v.items ?? [v];
+    visitIn(v, (item) => seen.push(item));
+    const result = eachIn(v, (item) => { copied.push(item); return item; });
+    assert.deepEqual(seen, items);
+    assert.deepEqual(copied, items);
+    if (v.items) {
+      assert.notEqual(result.items, v.items);
+      items.forEach((x, i) => assert.equal(result.items[i], x));
+    } else assert.equal(result, v);
+  }
+});
+
+test("a waiting call keeps a mixed list once per owner and a live actor once per occurrence", () => {
+  const ended = [], actors = new Holders((id) => ended.push(id)), holds = new ValueHolds(actors);
+  const who = { actor: "a", of: "a" }, gone = { actor: "b", of: "a" };
+  actors.add("a", "a");
+  const outside = { items: [who, nested([7]), gone, { action: "a" }, who] };
+  const list = holds.known(outside);
+  assert.notEqual(list.items, outside.items);
+  assert.deepEqual(list.items[2], { ...gone, lost: true });
+  assert.equal(gone.lost, undefined);
+  const outer = new CallValues(holds, new Map([["x", list]]));
+  const waiting = outer.mouth(), leave = waiting.scope(), release = waiting.temporary([list, list]);
+  actors.letGo("a");
+  assert.equal(holds.known(list), list);
+  assert.notEqual(holds.splice(list, 0, 1, []), list);
+  waiting.close(); // interrupted before the generator's finally
+  release(); leave(); waiting.close();
+  assert.equal(outer.get("x"), list);
+  assert.equal(holds.splice(list, 0, 1, []), list);
+  assert.deepEqual(ended, []);
+  assert.equal(holds.splice(list, 3, 1, []), list);
+  assert.deepEqual(ended, ["a"]);
+  outer.close();
+  assert.deepEqual(ended, ["a"]);
+});
 
 test("the same kinds in a mixed list, across a thread and through a file", () => {
   const p = newProject(), id = p.sprites[0].id;
@@ -20,12 +63,29 @@ test("the same kinds in a mixed list, across a thread and through a file", () =>
     assert.ok(isComplex(v.items[5]));
   };
   check(list);
-  const received = eachIn(structuredClone(list), revived);
-  check(received);
-  p.variables = [{ id: "v", name: "mixed", value: received, spriteId: null, shown: false }];
+  const copy = received(structuredClone(list));
+  check(copy);
+  p.variables = [{ id: "v", name: "mixed", value: copy, spriteId: null, shown: false }];
   const file = writeProject(p), reopened = parseProject(file, null);
   check(reopened.variables[0].value);
   assert.deepEqual(JSON.parse(writeProject(reopened)), JSON.parse(file));
+});
+
+test("file errors in a list identify the item, and neither direction admits a second list", () => {
+  const p = newProject(), id = p.sprites[0].id;
+  p.variables = [{ id: "v", name: "mixed", value: { items: [] }, spriteId: null, shown: false }];
+  const raw = JSON.parse(writeProject(p));
+  assert.deepEqual(raw.variables[0].value, { list: [] });
+  const read = (x) => {
+    raw.variables[0].value = { list: ["ok", x] };
+    return () => parseProject(JSON.stringify(raw), null);
+  };
+  assert.throws(read({ shape: [2], re: [1] }), /variable 1 item 1 has not as many numbers/);
+  assert.throws(read({ image: "invalid", unitsPerPixel: 1, pixelated: true }), /variable 1 item 1 has a picture/);
+  assert.throws(read({ lost: id, of: id }), /variable mixed.*lost and is in the file/);
+  assert.throws(read({ list: [] }), /list in a list/);
+  p.variables[0].value = { items: [{ items: [] }] };
+  assert.throws(() => writeProject(p), /list in a list/);
 });
 
 test("unrelated records and data still in transit are never math objects", () => {

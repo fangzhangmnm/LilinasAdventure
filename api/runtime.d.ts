@@ -1,6 +1,6 @@
 import { type Port } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { Inputs, News, Orders, Read, Showing, Standing } from "./game-talk.ts";
+import { type Inputs, type News, type Orders, type Read, type Showing, type Standing } from "./game-talk.ts";
 import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { type Microbit } from "./microbit.ts";

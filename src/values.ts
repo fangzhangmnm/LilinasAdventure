@@ -21,10 +21,15 @@ export interface Action { readonly action: string }
     `image`: as it stands in the file it came from. It is written like that again, so that it loses something once and not each time. */
 export interface PictureValue { readonly picture: string; readonly pixelated: boolean; readonly unitsPerPixel: number; readonly dots: Dots | null; readonly as?: Kind; readonly image?: string }
 export type Kind = { readonly format: "png" } | { readonly format: "webp" | "jpeg"; readonly quality: number };
+/** A value that can stand alone or be one item. Pictures and tensors are each one item. */
+export type ItemValue = number | string | boolean | Many | Actor | Action | PictureValue;
 /** Things one after the other, each of them whatever it is: numbers in there are numbers and no vector. No list is in a list. It is a value: two variables never have a part in the same one, and whoever
     changes what is in one of them (vm.ts) changes nothing for the other. The sprites in it are not copied with it, they are only pointed at. */
-export interface ListValue { readonly items: readonly Value[] }
-export type Value = number | string | boolean | Many | Actor | Action | PictureValue | ListValue;
+export interface ListValue { readonly items: readonly ItemValue[] }
+export type Value = ItemValue | ListValue;
+
+/** Also works before the tensor prototypes in a message have been restored. */
+export const isList = (v: Value): v is ListValue => typeof v === "object" && v !== null && "items" in v;
 
 /** Runtime values only. A tensor that just crossed a thread is plain data until revived().
     A complex table has axes too, even when every imaginary part is zero. */
@@ -32,12 +37,12 @@ export function classify(v: Value) {
   if (typeof v === "number") return { kind: "number", value: v } as const;
   if (typeof v === "string") return { kind: "text", value: v } as const;
   if (typeof v === "boolean") return { kind: "boolean", value: v } as const;
+  if (isList(v)) return { kind: "list", value: v } as const;
   if (isTensor(v)) return { kind: "tensor", value: v } as const;
   if (isComplex(v)) return typeof v.re === "number"
     ? { kind: "complex", value: v as Complex<number> } as const
     : { kind: "tensor", value: v as Complex<Tensor> } as const;
   if (typeof v === "object" && v !== null) {
-    if ("items" in v) return { kind: "list", value: v } as const;
     if ("actor" in v) return { kind: "actor", value: v } as const;
     if ("action" in v) return { kind: "action", value: v } as const;
     if ("picture" in v) return { kind: "picture", value: v } as const;
@@ -47,7 +52,6 @@ export function classify(v: Value) {
 }
 
 type Classified = ReturnType<typeof classify>;
-export const isList = (v: Value): v is ListValue => classify(v).kind === "list";
 export const isActor = (v: Value): v is Actor => classify(v).kind === "actor";
 export const isAction = (v: Value): v is Action => classify(v).kind === "action";
 export const isPicture = (v: Value): v is PictureValue => classify(v).kind === "picture";
@@ -57,8 +61,26 @@ export function isMany(v: Value): v is Many {
 }
 /** It has axes, so it does not go where one number is asked for. */
 export const hasAxes = (v: Value): v is Tensor | Complex<Tensor> => classify(v).kind === "tensor";
-/** The same with something done to it, or to each that is in it. */
-export const eachIn = (v: Value, run: (one: Value) => Value): Value => (isList(v) ? { items: v.items.map(run) } : run(v));
+/** Visit each occurrence in order, without copying the list or its items. */
+export function visitIn(v: Value, visit: (one: ItemValue) => void): void {
+  if (isList(v)) { for (const item of v.items) visit(item); }
+  else visit(v);
+}
+
+/** Transform a single value or every occurrence in a fresh list. When writing another
+    representation, supply its list constructor too, including for the empty list. */
+export function eachIn(v: Value, run: (one: ItemValue) => ItemValue): Value;
+export function eachIn<T, L>(v: Value, run: (one: ItemValue) => T, list: (items: T[]) => L): T | L;
+export function eachIn<T, L>(v: Value, run: (one: ItemValue) => T, list?: (items: T[]) => L) {
+  if (!isList(v)) return run(v);
+  const items = v.items.map((item) => run(item));
+  return list ? list(items) : { items };
+}
+
+/** Start all the work together and keep the original order, whatever finishes first. */
+export async function eachInAsync(v: Value, run: (one: ItemValue) => ItemValue | Promise<ItemValue>): Promise<Value> {
+  return eachIn(v, run, async (items) => ({ items: await Promise.all(items) }));
+}
 /** What is written on that custom block right now; undefined: there is none any more. Whoever has the definitions says so. */
 export const actions = { nameOf: (_action: string): string | undefined => undefined };
 /** What that sprite is called right now; undefined: it is not in the project any more. Whoever has the project says so. */
