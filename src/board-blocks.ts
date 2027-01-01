@@ -23,7 +23,7 @@ import { type IconName, roomOf } from "./control-looks.ts";
 import { Control, drawIcon } from "./controls.ts";
 import { HOLDS, type Holds } from "./holds.ts";
 import { mayGo } from "./output-blocks.ts";
-import { ARG, RETURN, isCall } from "./procedures.ts";
+import { ARG, RETURN, TELL, isCall } from "./procedures.ts";
 import { fitsPort, quietly } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, TABLE, cellsOf, isBoard, isCellBlock } from "./project.ts";
 import { originOf } from "./shelves.ts";
@@ -467,7 +467,7 @@ export class ScriptsChecker extends LinesChecker {
     // Type edits and undo may leave a wire in need of repair. Preserve it on load.
     // The drag check below uses the declaration, including for boolean sockets.
     const dest = a.isSuperior() ? a : b, type = dest.getSourceBlock().type;
-    if ((isCall(type) || type === RETURN) && dest.getParentInput()?.name.startsWith(ARG)) return true;
+    if ((isCall(type) || type === TELL || type === RETURN) && dest.getParentInput()?.name.startsWith(ARG)) return true;
     const socket = [a, b].find((c) => c.getCheck()?.includes(NAMES));
     if (!socket) return super.doTypeChecks(a, b) && !(a.getSourceBlock().type === TABLE && b.getSourceBlock().type === TABLE); // a table does not go into a place of another one: it is spread over them
     const other = socket === a ? b : a, block = other.getSourceBlock();

@@ -141,6 +141,8 @@
 //     These only with the one in assets/microbit, on a micro:bit V2. microbit_whensound, a hat: LOUDNESS, "loud" or "quiet". microbit_loudness: 0 to 255. microbit_playsound, and microbit_playsounduntildone, which waits: EFFECT, "giggle", "happy", "hello",
 //     "mysterious", "sad", "slide", "soaring", "spring", "twinkle" or "yawn". microbit_playtone: inputs NOTE, as in MIDI, and SECS; waits. microbit_stopsounds. It has one sound at a time. Which micro:bit it is, is not in the file.
 //   procedures_definition: the first implementation carries { id, parts, outputs? }, the others { id }. On read all refer to the same declaration.
+//   procedures_receive: same sharing, without outputs. The stack below this hat implements the command on this sprite.
+//   procedures_tell and procedures_can: { procedure: command id }, input WHO takes one actor. Only tell has ARG_ inputs.
 //   parts are { text } or { param: id, name, kind, default? }. kind is value, number, text, boolean, actor or list. Outputs are typed out parameters,
 //   never value, never with defaults. procedures_return uses { procedure: id } and ARG_ + output id. default: nonempty text or true or false; only where there is one,
 //     and what the parameter is when the call has no input for it. In a call the shadow for it is a la_text, or a la_truth: field IS, "true" or "false".
@@ -230,7 +232,7 @@ import { newId } from "./ids.ts";
 import { keywordOf, wrongPick } from "./keywords.ts";
 import { CHOOSE, CUBIC, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SEVERAL, SPAWNS, SUMMARY, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { MODELS } from "./statistics.ts";
-import { DEFINITION, type Procedure, checkProcedures, readProcedure } from "./procedures.ts";
+import { RECEIVE, type Procedure, checkProcedures, isDeclaration, readProcedure } from "./procedures.ts";
 import { isButton, plotOf, wrongButton } from "./plot.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
@@ -243,7 +245,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.89.0";
+export const FORMAT_VERSION = "1.90.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -806,20 +808,22 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   });
   unique(sprites.map((s) => s.id), "sprites");
   // Resolve before checking sockets, independently of sprite order. A second version of the same declaration is ambiguous.
-  const declarations = new Map<string, Procedure>();
+  const declarations = new Map<string, Procedure>(), commands = new Map<string, Procedure>();
   try {
-    for (const s of sprites) for (const b of s.scripts.blocks) if (b.type === DEFINITION && isObj(b.extraState) && "parts" in b.extraState) {
+    for (const s of sprites) for (const b of s.scripts.blocks) if (isDeclaration(b.type) && isObj(b.extraState) && "parts" in b.extraState) {
       const p = readProcedure(b);
       if (declarations.has(p.id)) fail(`two declarations of custom block ${p.id}`);
       declarations.set(p.id, p);
+      if (b.type === RECEIVE) commands.set(p.id, p);
     }
     for (const s of sprites) {
-      for (const b of s.scripts.blocks) if (b.type === DEFINITION && isObj(b.extraState)) {
+      for (const b of s.scripts.blocks) if (isDeclaration(b.type) && isObj(b.extraState)) {
         const id = str(b.extraState.id, "declaration id");
         if (!("parts" in b.extraState) && Object.keys(b.extraState).length !== 1) fail("a declaration reference has extra fields");
         b.extraState = declarations.get(id) ?? fail(`missing declaration ${id}`);
+        if ((b.type === RECEIVE) !== commands.has(id)) fail(`wrong kind of declaration ${id}`);
       }
-      checkProcedures([...walkBlocks(s.scripts.blocks)]);
+      checkProcedures([...walkBlocks(s.scripts.blocks)], commands);
     }
   } catch (e) { fail((e as Error).message); }
   const apps = sprites.filter((s) => s.kind === "app").length, scenes = sprites.filter((s) => s.kind === "scene");
@@ -900,8 +904,8 @@ export function writeProject(p: Project, imageOf: (p: PictureValue) => string = 
   const seen = new Map<string, string>();
   const sprites = p.sprites.map((s) => {
     const blocks = s.scripts.blocks.map((b) => {
-      if (b.type !== DEFINITION) return b;
-      const declaration = readProcedure(b), { id } = declaration, shape = JSON.stringify(declaration);
+      if (!isDeclaration(b.type)) return b;
+      const declaration = readProcedure(b), { id } = declaration, shape = JSON.stringify([b.type, declaration]);
       if (!seen.has(id)) { seen.set(id, shape); return b; }
       if (seen.get(id) !== shape) fail(`conflicting declarations of custom block ${id}`);
       return { ...b, extraState: { id } };

@@ -12,6 +12,7 @@ import { dress, flat, misdrawn, onPaper, setPrint, shaded, tiny, typeset } from 
 import { hostOf, isAside, layDrawer } from "./drawer.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
+import { TELL } from "./procedures.ts";
 import { TABLE, isBoard as boardType } from "./project.ts";
 import { ORIGINS, type Origin } from "./origins.ts";
 import { originOf } from "./shelves.ts";
@@ -68,6 +69,10 @@ class Info extends LinesInfo {
     try { super.createRows_(); } finally { for (const i of away) i.visible = true; }
     const { Types } = Blockly.blockRendering;
     for (const row of this.inputRows) row.elements = row.elements.filter((e) => !Types.isField(e) || (e as Blockly.blockRendering.Field).field.isVisible());
+  }
+  protected override populateBottomRow_(): void {
+    super.populateBottomRow_();
+    if (this.block_.type === TELL) this.bottomRow.minHeight += 9;
   }
   override measure(): void {
     dress(this.block_);
@@ -161,6 +166,12 @@ function ringed(b: Blockly.BlockSvg): boolean {
 }
 let rings = 0;
 class Path extends Z.PathObject {
+  private answerEdge?: SVGPathElement;
+  /** A directed command returns control even when it has no outputs to drag. */
+  command(width: number, baseline: number): void {
+    this.answerEdge ??= createSvgElement(Svg.PATH, { stroke: "white", "stroke-width": 2, "stroke-linecap": "round", opacity: 0.85, "pointer-events": "none" }, this.svgRoot);
+    this.answerEdge.setAttribute("d", `M 9 ${baseline - 6} H ${width - 9}`);
+  }
   private ticks: SVGPathElement | null = null;
   private ring: SVGGElement | null = null;
   private signs: SVGGElement | null = null;
@@ -262,6 +273,7 @@ class Drawer extends LinesDrawer {
     path.tick(this.asks); const free = this.block_.type === TABLE && !this.block_.getParent();
     path.reach(!this.info_.isInsertionMarker && (free || tiny(this.block_)) ? this.info_ : null, free); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
     const { startY, bottomRow, rows } = this.info_, first = rows[0]!; // a hat has its bow above
+    if (this.block_.type === TELL && !this.info_.isInsertionMarker) path.command(first.width, bottomRow.baseline);
     path.gild(this.block_, this.info_.isInsertionMarker ? null : { width: first.width, top: startY, high: bottomRow.baseline - startY });
   }
   private get note(): boolean { return !!originOf(this.block_.getStyleName())?.note; }

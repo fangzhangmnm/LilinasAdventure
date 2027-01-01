@@ -2,6 +2,7 @@
 // npm run smoke -- --list shows the parts, npm run smoke -- copy math runs those two, npm run smoke runs them all (ai-docs/20261226-test-tiers.md).
 // npm run build first. Screenshots go to tmp/. Playwright is borrowed from the sibling WeebPaint. created 2026-12-25 by Claude Code
 import { get, work, xOf } from "../experiments/actor-ref/work.mjs";
+import { commands } from "../experiments/outputs/commands.mjs";
 import { declarations } from "../experiments/outputs/declarations.mjs";
 import { twoBirths } from "../experiments/outputs/spawn.mjs";
 import { work as twoLists } from "../experiments/lists/work.mjs";
@@ -3541,6 +3542,82 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.category("自制积木"); await page.screenshot({ path: `tmp/handover-palette-${how}.png` });
     const file = await tops(); await page.reload({ timeout: 30000 }); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(900); assert.deepEqual(await tops(), file); assert.deepEqual(await run(), [10, 0]); assert.deepEqual(u.errors, []);
   });
+  both("commands", async (touch) => {
+    const u = await open({ width: 1440, height: 960 }, touch), { page, hand, tap, saved, category, onCode, take } = u;
+    const how = touch ? "touch" : "mouse", ws = ".blocklySvg > .blocklyWorkspace", dialog = page.locator("dialog.procedure[open]");
+    const on = (type) => page.locator(ws + " ." + type).first(), blocks = async () => (await saved()).sprites[0].scripts.blocks;
+    const wait = () => page.waitForTimeout(800);
+    const commit = async () => {
+      const ok = dialog.locator(".btn.main");
+      if (touch) await ok.tap(); else await ok.click();
+      await dialog.waitFor({ state: "hidden", timeout: 2500 }); await wait();
+    };
+    const edit = async () => {
+      const g = await onCode("procedures_receive");
+      if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" });
+      await tap(page.locator(".blocklyMenuItem", { hasText: "编辑这项点名" })); await dialog.waitFor();
+    };
+    const fields = dialog.locator(".chip input:not(.usual)");
+    await category("自制积木"); await tap(page.locator(".blocklyFlyoutButton", { hasText: "新建点名" }));
+    await fields.first().fill("设置高度"); await tap(dialog.locator(".adders .btn", { hasText: "数字或文字" }));
+    await fields.nth(1).fill("高度"); await dialog.locator(".port-type").selectOption("number"); await commit();
+    const p = (await blocks())[0].extraState, key = "ARG_" + p.parts[1].param;
+    assert.equal(p.parts[1].kind, "number");
+    await take("动作", "motion_sety", { x: 435, y: 310 });
+    const hat = await onCode("procedures_receive"), move = await onCode("motion_sety");
+    await hand.drag(move, { x: hat.left + move.x - move.left, y: hat.bottom + move.y - move.top + 2 });
+    const tile = await on("la-param").boundingBox(), target = await on("motion_sety").locator(".la_number").boundingBox();
+    await hand.drag({ x: tile.x + tile.width / 2, y: tile.y + tile.height / 2 }, { x: target.x + tile.width / 2 + 6, y: target.y + tile.height / 2 + 6 });
+    await wait();
+    assert.equal((await blocks())[0].next.block.inputs.Y.block.extraState.param, p.parts[1].param);
+    await take("自制积木", "procedures_tell", { x: 430, y: 390 });
+    await take("生命周期", "actor_me", { x: 550, y: 560 });
+    const me = await onCode("actor_me"), label = await on("procedures_tell").locator("text", { hasText: "让" }).first().boundingBox();
+    await hand.drag(me, { x: label.x + label.width + 12 + me.x - me.left, y: label.y + label.height / 2 });
+    await wait();
+    const site = async () => (await blocks()).find((b) => b.type === "procedures_tell");
+    assert.equal((await site()).inputs.WHO.block.type, "actor_me");
+    const typed = await on("procedures_tell").locator(".la_text").boundingBox();
+    await hand.press({ x: typed.x + typed.width / 2, y: typed.y + typed.height / 2 }); await page.waitForTimeout(300);
+    if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill("24"); await tap(page.locator("dialog .btn.main")); }
+    else { await page.keyboard.type("24"); await page.keyboard.press("Enter"); }
+    await wait();
+    await edit(); await fields.first().fill("改变高度"); await commit();
+    for (const [button, title] of [["undo", "设置高度"], ["redo", "改变高度"]]) {
+      await tap(page.locator("#" + button)); await wait();
+      assert.ok((await on("procedures_tell").textContent()).includes(title));
+      const c = await site();
+      assert.deepEqual([c.extraState.procedure, c.inputs.WHO.block.type, c.inputs[key].shadow.fields.TEXT], [p.id, "actor_me", "24"]);
+    }
+    await tap(page.locator(".card", { hasText: "锤子" }));
+    await take("自制积木", "procedures_receive", { x: 414, y: 190 });
+    await take("自制积木", "procedures_can", { x: 414, y: 360 }); await wait();
+    assert.match(await on("procedures_can").textContent(), /能改变高度吗/);
+    await edit(); await fields.first().fill("调到高度"); await commit();
+    const [download] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
+    const copy = JSON.parse(await readFile(await download.path(), "utf8"));
+    assert.equal(copy.sprites[0].scripts.blocks.find((b) => b.type === "procedures_receive").extraState.parts[0].text, "调到高度");
+    assert.deepEqual(copy.sprites[1].scripts.blocks.find((b) => b.type === "procedures_receive").extraState, { id: p.id });
+    const reopen = async (text) => { await u.openText(text); await tap(page.locator("dialog[open] .btn.danger")); await wait(); };
+    await reopen(JSON.stringify(copy));
+    assert.match(await on("procedures_tell").textContent(), /调到高度/);
+    await hand.twice(await onCode("procedures_tell")); await wait();
+    assert.equal((await u.pos("莉莉娜"))[1], 24);
+    await page.screenshot({ path: `tmp/command-${how}.png` });
+    await take("自制积木", "procedures_receive", { x: 435, y: 745 }); await wait();
+    assert.equal(await page.locator(ws + " .procedures_receive.la-warned").count(), 2);
+    await hand.twice(await onCode("procedures_tell")); await wait();
+    assert.match(await page.locator("#say-block").textContent(), /多顶帽子/);
+    await tap(page.locator("#undo")); await wait();
+    assert.equal(await page.locator(ws + " .procedures_receive").count(), 1);
+    await reopen(writeProject(commands()));
+    await tap(page.locator("#flag")); await wait();
+    assert.match(await on("procedures_can").textContent(), /能设置高度吗/);
+    assert.equal(await page.locator(ws + " .la-warned").count(), 0);
+    await page.screenshot({ path: `tmp/command-clones-${how}.png` });
+    assert.deepEqual(u.errors, []);
+  });
+
   both("ports", async (touch) => {
     const u = await open({ width: 1440, height: 960 }, touch), { page, hand, tap, saved, openText, category, onCode, take } = u;
     const how = touch ? "touch" : "mouse", ws = ".blocklySvg > .blocklyWorkspace", dialog = page.locator("dialog.procedure[open]");

@@ -73,7 +73,7 @@ import { ASK, CHOOSE, FUNCTION_TABLE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEV
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, RETURN, TAIL_CALL, TRUTH, WHICH, byOrder, callOutputId, calledBy, checkedRow, fieldsOf, givesOf, isCallOutput, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, type Param, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, byOrder, callOutputId, calledBy, checkedRow, fieldsOf, givesOf, isCallOutput, isDeclaration, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
@@ -203,7 +203,7 @@ interface Node {
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure { topId: string }
 /** `scopes`: the block of each, by the id its buttons know it by. */
-export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined>; scopes: Map<string, string> }
+export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined>; receivers: Map<string, Defined | null>; scopes: Map<string, string> }
 
 const NO_LOCALS: readonly Param[] = [], NO_CASES: readonly string[] = [], NO_AXES: readonly number[] = [], NO_PLACES: readonly Place[] = [];
 const placesOf = (b: BlockState): readonly Place[] => { const shape = shapeOfTable(b); return Object.keys(b.inputs ?? {}).flatMap((input) => { const at = placeNamed(input, shape); return at ? [{ input, at }] : []; }).sort((a, z) => inOrder(a.at, z.at)); };
@@ -211,11 +211,12 @@ const placesOf = (b: BlockState): readonly Place[] => { const shape = shapeOfTab
 export function flatten(blocks: BlockState[]): Program {
   const nodes = new Map<string, Node>(), scopes = new Map<string, string>();
   // A call may precede its definition. Resolve the fields once, when wiring the script.
-  const procedures = new Map<string, Defined>();
+  const procedures = new Map<string, Defined>(), receivers = new Map<string, Defined | null>();
   const definitions = blocks.map((b) => {
-    if (b.type !== DEFINITION) return;
+    if (!isDeclaration(b.type)) return;
     const p = { ...readProcedure(b), topId: "" };
-    procedures.set(p.id, p);
+    if (b.type === RECEIVE) receivers.set(p.id, receivers.has(p.id) ? null : p);
+    else procedures.set(p.id, p);
     return p;
   });
   // A spawn or call with no wire must not keep a departed sprite alive while its maker waits.
@@ -261,7 +262,7 @@ export function flatten(blocks: BlockState[]): Program {
     pending.clear();
     return top;
   });
-  return { nodes, tops, procedures, scopes };
+  return { nodes, tops, procedures, receivers, scopes };
 }
 
 export function toNumber(v: Value): number {
@@ -1210,7 +1211,7 @@ export class Vm {
         this.give(t, n, [found?.loss ?? NaN]);
         return;
       }
-      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: case "microbit_whenbutton": case "microbit_whengesture": case "microbit_whentilted": case "microbit_whenpin": case "microbit_whensound": return;
+      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: case RECEIVE: case "microbit_whenbutton": case "microbit_whengesture": case "microbit_whentilted": case "microbit_whenpin": case "microbit_whensound": return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
       case "event_broadcastself": this.broadcast(t, id, [s]); yield "sent"; return;
@@ -1451,7 +1452,7 @@ export class Vm {
         yield "return";
         return;
       }
-      case CALL: case CALL_ACTION: return yield* this.call(t, id, n);
+      case CALL: case CALL_ACTION: case TELL: return yield* this.call(t, id, n);
       case TAIL_CALL: return yield* this.tailCall(t, id, n);
 
       case "scene_enter": case "scene_leave": {
@@ -1497,7 +1498,8 @@ export class Vm {
         const value = this.input(t, id, "VALUE", true);
         if (c.declaration.holds) {
           const source = t.program()?.nodes.get(n.inputs.VALUE ?? "");
-          const owner = t.program()?.procedures.get(t.calls.at(-1)?.procedure ?? "");
+          const code = t.program(), proc = t.calls.at(-1)?.procedure ?? "";
+          const owner = code?.procedures.get(proc) ?? code?.receivers.get(proc);
           if (source && isParamBlock(source.type) && owner && paramsOf(owner).some((q) => q.param === source.ref)) {
             const problem = receiverProblem(c.declaration, classify(value).kind);
             if (problem) { this.warn(s, id, "VALUE", problem); return; }
@@ -1547,16 +1549,32 @@ export class Vm {
     }
   }
 
+  /** A capability check runs no body. Resolve again on every call. */
+  private receiver(who: Value, command: string): { sprite: VmSprite; p: Defined } | string {
+    if (!isActor(who)) return T.warnNoActor(short(glance(who)));
+    const sprite = this.whoIs(who);
+    if (!sprite) return T.warnCommandLost;
+    if (!this.has(sprite) || !this.inPlay(sprite)) return T.warnCommandOff;
+    const p = this.programs.get(sprite.id)?.receivers.get(command);
+    if (p === null) return T.warnCommandAmbiguous;
+    if (!p) return T.warnCommandAbsent;
+    return { sprite, p };
+  }
+
   /** Resolve a definition on one instance. Even for a bound action all arguments are evaluated
       here, on the caller, before the new level becomes current. */
   private callee(t: Thread, id: string, n: Node): { sprite: VmSprite; p: Defined; args: Map<string, Value> } | undefined {
     const s = t.sprite;
     if (n.type !== CALL_ACTION) {
       // A call tapped in the palette comes without any definitions.
-      const p = this.programs.get(s.id)?.procedures.get(n.ref);
+      const target = n.type === TELL
+        ? n.inputs[WHO] === undefined ? T.warnCommandMissing : this.receiver(this.input(t, id, WHO), n.ref)
+        : { sprite: s, p: this.programs.get(s.id)?.procedures.get(n.ref) };
+      if (typeof target === "string") { this.warn(s, id, WHO, target); return undefined; }
+      const { sprite, p } = target;
       if (!p) { this.warn(s, id, "definition", T.warnNoDefinition); return undefined; }
       const args = this.readRow(t, id, n, p);
-      return args && { sprite: s, p, args };
+      return args && { sprite, p, args };
     }
     const no = (why: string): undefined => { this.warn(s, id, "action", why); return undefined; };
     if (n.inputs[WHICH] === undefined) return no(T.warnActionMissing);
@@ -1898,6 +1916,7 @@ export class Vm {
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case ACTION: return { action: n.ref, receiver: reference(s) };
       case "actor_me": return reference(s);
+      case CAN: return n.inputs[WHO] !== undefined && typeof this.receiver(val(WHO), n.ref) !== "string";
       case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
       case "list_empty": return { items: [] };
       case "text_split": { const by = textOf(val("BY")), text = textOf(val("TEXT")); return { items: by === "" ? [...text] : text.split(by) }; }

@@ -9,7 +9,7 @@ import { bar, choose } from "./dialogs.ts";
 import { type Call, type Definition, type Do, askDo, callsOf, definitionOf, isHanded } from "./procedure-blocks.ts";
 import { type Inlined, type Segment, breaksOut, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, hasTailCall, nameIn, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
-import { DEFINITION, DO, MOUTH, type Param, type Procedure, RETURN, TAIL_CALL, isCall, paramsOf, readProcedure } from "./procedures.ts";
+import { DEFINITION, DO, MOUTH, type Param, type Procedure, RETURN, TAIL_CALL, isCall, isDeclaration, paramsOf, readProcedure } from "./procedures.ts";
 import { outputsAbove } from "./output-blocks.ts";
 import { AXIS_NAME, type BlockState, FOR, FOREACH, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
@@ -63,7 +63,7 @@ function replace(run: Block[], by: BlockState | null): { made: Block | null; loo
 
 /** What is known by name where a block stands: by the "do"s and the loops that count around it, by the definition it is under, and what the blocks above it gave. */
 function scopeOf(b: Block): { names: Param[]; under: Procedure | undefined } {
-  const root = b.getRootBlock(), under = root.type === DEFINITION ? (root as Definition).procedure : undefined, names: Param[] = [];
+  const root = b.getRootBlock(), under = isDeclaration(root.type) ? (root as Definition).procedure : undefined, names: Param[] = [];
   for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) {
     if (c.type === DO) names.push(...paramsOf({ parts: (c as Do).parts ?? [] }));
     if (c.type === FOREACH) names.push({ param: (c as Block & { index: string }).index, name: String(c.getFieldValue("INDEX")), kind: "value" });

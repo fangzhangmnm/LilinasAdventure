@@ -15,7 +15,7 @@ import { type HasAsides, SaidField, keepShut, putAside } from "./drawer.ts";
 import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./dummies.ts";
 import { ORIGINS } from "./origins.ts";
 import { Sign } from "./made-tables.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, RETURN, TAIL_CALL, TRUTH, WHICH, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, isCall, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, shadowFor, titleOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
 import { knownKind, knownNames } from "./procedure-links.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
 import { type BlockState, type SpriteState, nameOf, walkBlocks } from "./project.ts";
@@ -25,7 +25,7 @@ import { T } from "./strings.ts";
 import { actions } from "./values.ts";
 
 export const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
-const SHARE = "LA_SHARE_PROCEDURE";
+const SHARE = "LA_SHARE_PROCEDURE", NEW_COMMAND = "LA_NEW_COMMAND";
 /** What stands where a definition or a parameter is missing. */
 const LOST = "?";
 const SAID = "SAID", LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END", SIGNS = "SIGNS";
@@ -54,10 +54,22 @@ const shapes = new Map<string, Procedure>();
 const title = (id: string): string | undefined => { const p = shapes.get(id); return p && titleOf(p, T.actionGap); };
 actions.nameOf = title;
 let cast: readonly SpriteState[] = [];
-export function learnDeclarations(sprites: readonly SpriteState[]): void {
+let editing = "";
+const commands = new Map<string, Procedure>();
+const declarationOf = (type: string, id: string): Procedure | undefined => (isDirected(type) ? commands : shapes).get(id);
+export function learnDeclarations(sprites: readonly SpriteState[], spriteId: string): void {
   cast = sprites;
+  editing = spriteId;
   shapes.clear();
+  commands.clear();
   for (const s of cast) learnProcedures(s.scripts.blocks);
+}
+// Distinguish namesakes on screen. The suffix never goes into the name or determines routing.
+const commandName = (p: Procedure): string => titleOf(p, () => "") || titleOf(p, T.actionGap);
+function commandMark(p: Procedure): string {
+  const title = commandName(p);
+  const same = [...commands.values()].filter((other) => commandName(other) === title).map((q) => q.id).sort();
+  return same.length > 1 ? " · " + (same.indexOf(p.id) + 1) : "";
 }
 function available(ws: Blockly.Workspace): Map<string, { owner: string; p: Procedure }> {
   const here = new Set(definitions(ws).map((d) => d.procedure!.id)), choices = new Map<string, { owner: string; p: Procedure }>();
@@ -69,14 +81,23 @@ function available(ws: Blockly.Workspace): Map<string, { owner: string; p: Proce
 }
 /** Every definition in a project, before one of its sprites is opened. */
 export function learnProcedures(blocks: BlockState[]): void {
-  for (const b of walkBlocks(blocks)) if (b.type === DEFINITION) { const p = readProcedure(b); shapes.set(p.id, p); }
+  for (const b of blocks) if (isDeclaration(b.type)) {
+    const p = readProcedure(b);
+    (b.type === RECEIVE ? commands : shapes).set(p.id, p);
+  }
 }
 /** Blocks about to be put on the workspace: calls that carry more than their definition has are told so, for Blockly refuses a socket that is not there. */
 export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
   const copy = structuredClone(blocks);
+  // A hat copied before an edit still implements the current declaration.
+  for (const b of copy) if (b.type === RECEIVE) {
+    const p = commands.get(readProcedure(b).id);
+    if (p) Object.assign(b, { extraState: structuredClone(p) });
+  }
   learnProcedures(copy);
-  for (const b of walkBlocks(copy)) if (isCall(b.type) || b.type === RETURN) {
-    const p = shapes.get(calledBy(b)), known = new Set(p ? fieldsOf(p, b.type).map((q) => ARG + q.param) : []);
+  for (const b of walkBlocks(copy)) if (isCall(b.type) || b.type === RETURN || b.type === TELL) {
+    const p = declarationOf(b.type, calledBy(b)), known = new Set(p ? fieldsOf(p, b.type).map((q) => ARG + q.param) : []);
+    if (b.type === TELL) known.add(WHO);
     const more = Object.keys(b.inputs ?? {}).filter((k) => !known.has(k)).map((k) => k.slice(ARG.length));
     const { more: _, ...kept } = b.extraState as { more?: string[] };
     b.extraState = { ...kept, ...(more.length ? { more } : {}) };
@@ -85,7 +106,8 @@ export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
 }
 
 const definitions = (ws: Blockly.Workspace): Definition[] => (ws.getBlocksByType(DEFINITION, false) as Definition[]).filter((b) => b.procedure && !b.isInsertionMarker());
-const dos = (ws: Blockly.Workspace): Do[] => (ws.getBlocksByType(DO, false) as Do[]).filter((b) => !b.isInsertionMarker());
+const receivers = (ws: Blockly.Workspace): Definition[] => (ws.getBlocksByType(RECEIVE, false) as Definition[]).filter((b) => b.procedure && !b.isInsertionMarker());
+const directed = (ws: Blockly.Workspace): Call[] => [TELL, CAN].flatMap((t) => ws.getBlocksByType(t, false) as Call[]);
 const allCalls = (ws: Blockly.Workspace): Call[] => [CALL, TAIL_CALL].flatMap((t) => ws.getBlocksByType(t, false) as Call[]);
 export const callsOf = (ws: Blockly.Workspace, id: string): Call[] => allCalls(ws).filter((b) => b.calls === id);
 const wired = (ws: Blockly.Workspace, id: string): Call[] => [...callsOf(ws, id), ...(ws.getBlocksByType(RETURN, false) as Call[]).filter((b) => b.calls === id)];
@@ -110,6 +132,7 @@ class ParamField extends DummyField {
 const given = (b: Blockly.Block, within: string | null) => (): Dummy[] => [...b.getFields()].flatMap((f) => (f instanceof ParamField ? [{ id: f.param.param, name: f.param.name, tile: f, within, ...(f.param.kind === "boolean" ? { holds: "boolean" } : {}) }] : []));
 class NamesDrag extends LinesDrag {
   protected override getTargetBlock(): Blockly.BlockSvg {
+    if (this.block.isInFlyout) return super.getTargetBlock();
     const name = this.block.getField(NAME)?.getSvgRoot();
     if (pressedOn(name)) return pieceOver(name, this.block.workspace, { type: ACTION, extraState: { procedure: (this.block as Definition).procedure!.id } });
     for (const f of this.block.getFields()) {
@@ -212,7 +235,7 @@ function typedFor(b: Blockly.Block, id: string): string | boolean | null {
 }
 /** What goes at the end of a call: those that are not as by default, each with its name. */
 function saidOn(b: Call): string {
-  return paramsOf(shapes.get(b.calls ?? "") ?? { parts: [] }).filter(isKeyword).map((q) => {
+  return paramsOf(declarationOf(b.type, b.calls ?? "") ?? { parts: [] }).filter(isKeyword).map((q) => {
     const v = typedFor(b, q.param);
     return v === q.default || !b.getInput(ARG + q.param)?.connection?.targetBlock() ? "" : T.paramIs(q.name, v === null ? "…" : saidOf(v));
   }).join("");
@@ -231,10 +254,11 @@ const answerNames = (p: Procedure): string => p.outputs?.length ? "  →  " + p.
 const kindOf = (q: Param): string => q.kind === "value" || q.kind === "boolean" ? "" : " · " + T.portKinds[q.kind];
 function drawDefinition(b: Definition): void {
   for (const i of [...b.inputList]) b.removeInput(i.name, true);
-  const line = b.appendDummyInput(END).appendField(T.define);
+  const receiving = b.type === RECEIVE;
+  const line = b.appendDummyInput(END).appendField(receiving ? T.blocks.procedures_receive + commandMark(b.procedure!) : T.define);
   const { parts } = b.procedure!, handle = (text: string): Control => new Control("piece", text), name = parts.find((p) => !isParam(p) && !!p.text.trim());
-  if (!name) line.appendField(handle(T.actionWord), NAME);
-  for (const p of parts) if (isParam(p)) { line.appendField(new ParamField(p)); if (kindOf(p)) line.appendField(kindOf(p)); if (isKeyword(p)) line.appendField(new Blockly.FieldLabel(`= ${saidOf(p.default!)}`)); } else if (p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
+  if (!receiving && !name) line.appendField(handle(T.actionWord), NAME);
+  for (const p of parts) if (isParam(p)) { line.appendField(new ParamField(p)); if (kindOf(p)) line.appendField(kindOf(p)); if (isKeyword(p)) line.appendField(new Blockly.FieldLabel(`= ${saidOf(p.default!)}`)); } else if (!receiving && p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
   if (b.procedure!.outputs?.length) line.appendField(answerNames(b.procedure!));
 }
 
@@ -276,7 +300,13 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
 /** Sockets in the order of the definition. One with no words of the maker's right in front of it says the name of its parameter; of several,
     the first one as well, unless the name of the block, which is the first thing written, says it already. Those with a default go to the drawer, with the words in front of them, but not with the name of the block; what is said of them is at the end. */
 function drawCall(b: Call): void {
-  const declaration = shapes.get(b.calls ?? "");
+  const declaration = declarationOf(b.type, b.calls ?? "");
+  const mark = declaration && isDirected(b.type) ? commandMark(declaration) : "";
+  if (b.type === CAN) {
+    const name = declaration ? commandName(declaration) : LOST;
+    lay(b, [{ name: WHO, label: T.canBefore }, { name: END, label: T.canAfter(name + mark) }]);
+    return;
+  }
   if (b.type === RETURN) {
     const slots: Slot[] = [{ name: HEAD, label: T.blocks.procedures_return + "  " + (title(b.calls ?? "") ?? LOST) }];
     for (const q of declaration?.outputs ?? []) slots.push({ name: ARG + q.param, label: q.name + " · " + T.portKinds[q.kind], param: q });
@@ -285,7 +315,7 @@ function drawCall(b: Call): void {
     return;
   }
   const parts = declaration?.parts ?? [{ text: LOST }], several = paramsOf({ parts }).filter((q) => !isKeyword(q)).length > 1, want: Slot[] = [], aside: Slot[] = [];
-  const before = b.type === TAIL_CALL ? [T.jumpTo] : [];
+  const before = b.type === TAIL_CALL ? [T.jumpTo] : b.type === TELL && T.tellTo ? [T.tellTo] : [];
   let words: string[] = []; // since the last socket
   const socket = (name: string, label: string, param?: Param): void => { want.push({ name, label, param }); words = []; };
   for (const q of parts) {
@@ -311,6 +341,7 @@ function drawCall(b: Call): void {
   if (words.length) want.push({ name: END, label: words.join(" ") });
   if (aside.length) want.push({ name: SAID, label: "" });
   (b as HasAsides).asides = new Set(aside.map((q) => q.name));
+  if (b.type === TELL) want.unshift({ name: WHO, label: T.blocks.procedures_tell + mark });
   lay(b, [...want, ...aside]);
   const said = b.getInput(SAID);
   if (said && !said.fieldRow.length) said.appendField(new SaidField((q) => saidOn(q as Call)));
@@ -334,14 +365,14 @@ export function fitsPort(a: Blockly.Connection, b: Blockly.Connection): boolean 
   if (!input) return true;
   const dest = socket.getSourceBlock() as Call, src = (socket === a ? b : a).getSourceBlock();
   const action = dest.type === CALL_ACTION && input.name.startsWith(WITH) ? dest.getInputTargetBlock(WHICH) as Action | null : null;
-  if (action?.type !== ACTION && !((isCall(dest.type) || dest.type === RETURN) && input.name.startsWith(ARG))) return true;
-  const p = shapes.get((action ?? dest).calls ?? "");
+  if (action?.type !== ACTION && !isDirected(dest.type) && !((isCall(dest.type) || dest.type === RETURN) && input.name.startsWith(ARG))) return true;
+  const p = declarationOf(dest.type, (action ?? dest).calls ?? "");
   if (!p) return true;
-  const q = action ? byOrder(paramsOf(p))[Number(input.name.slice(WITH.length)) - 1] : fieldsOf(p, dest.type).find((v) => ARG + v.param === input.name);
+  const q = input.name === WHO ? recipient() : action ? byOrder(paramsOf(p))[Number(input.name.slice(WITH.length)) - 1] : fieldsOf(p, dest.type).find((v) => ARG + v.param === input.name);
   if (!q || q.kind === "value") return true;
   const state = (c: Blockly.Block): BlockState => ({ type: c.type, extraState: c.saveExtraState?.(), fields: { NUM: c.getFieldValue("NUM"), TEXT: c.getFieldValue("TEXT") } });
   const names = (src as Piece).dummyId ? knownNames(dest.workspace.getAllBlocks(false).filter((b) =>
-    !b.isInsertionMarker() && (b.type === DEFINITION || b.type === DO || "outs" in b)).map(state)) : new Map();
+    !b.isInsertionMarker() && (isDeclaration(b.type) || b.type === DO || "outs" in b)).map(state)) : new Map();
   const kind = knownKind(state(src), q, names);
   const problem = kind && portProblem(p, q, kind);
   if (problem) { toast(problem); return false; }
@@ -353,7 +384,21 @@ const drawn = new WeakMap<Blockly.Workspace, string>();
 export function syncProcedures(ws: Blockly.WorkspaceSvg): boolean {
   const defined = definitions(ws), here = new Set(defined.map((d) => d.procedure!.id));
   for (const c of [...allCalls(ws), ...(ws.getBlocksByType(RETURN, false) as Call[]), ...(ws.getBlocksByType(ACTION, false) as Action[])]) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
-  const now = JSON.stringify(defined.map((d) => d.procedure)), was = drawn.get(ws);
+  const hats = receivers(ws);
+  const now = JSON.stringify([...defined, ...hats].map((d) => [d.type, d.procedure])), was = drawn.get(ws);
+  if (was !== now) {
+    commands.clear();
+    for (const s of cast) if (s.id !== editing) for (const b of s.scripts.blocks) if (b.type === RECEIVE) {
+      const p = readProcedure(b);
+      commands.set(p.id, p);
+    }
+    for (const h of hats) commands.set(h.procedure!.id, h.procedure!);
+    quietly(() => {
+      for (const h of hats) drawDefinition(h);
+      for (const c of directed(ws)) if (commands.has(c.calls ?? "")) drawCall(c);
+    });
+  }
+  for (const c of directed(ws)) c.getSvgRoot().classList.toggle("la-lost", !commands.has(c.calls ?? ""));
   drawn.set(ws, now);
   return was !== now;
 }
@@ -366,10 +411,15 @@ function change(b: Definition, to: Procedure): void {
   const group = Blockly.Events.getGroup();
   if (!group) Blockly.Events.setGroup(true);
   try {
-    for (const c of wired(ws, from.id)) setAside(c, new Set(fieldsOf(to, c.type).map((q) => ARG + q.param)));
+    const uses = b.type === RECEIVE ? directed(ws).filter((c) => c.calls === from.id) : wired(ws, from.id);
+    for (const c of uses) {
+      const keep = new Set(fieldsOf(to, c.type).map((q) => ARG + q.param));
+      if (isDirected(c.type)) keep.add(WHO);
+      setAside(c, keep);
+    }
     b.loadExtraState!(to);
     Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, before, after));
-    for (const c of callsOf(ws, from.id)) follow(c, from, to);
+    for (const c of uses) if (isCall(c.type) || c.type === TELL) follow(c, from, to);
   } finally { if (!group) Blockly.Events.setGroup(false); }
 }
 
@@ -385,13 +435,14 @@ function changeDo(b: Do, parts: Part[]): void {
 }
 /** The page for a "do": its name and what it knows by name. Null when nothing is to change. */
 export const askDo = (title: string, parts: Part[]): Promise<Part[] | null> =>
-  editProcedure(title, { id: "", parts: parts.some((q) => !isParam(q)) ? parts : [{ text: "" }, ...parts] }, true).then((p) => p && p.parts);
+  editProcedure(title, { id: "", parts: parts.some((q) => !isParam(q)) ? parts : [{ text: "" }, ...parts] }, "local").then((p) => p && p.parts);
 
-async function make(ws: Blockly.WorkspaceSvg, share = false): Promise<void> {
-  const p = share ? await choose(T.shareProcedure, T.shareHelp, [...available(ws).values()].map(({ owner, p }) => ({ label: owner + " · " + titleOf(p, T.actionGap) + answerNames(p), value: p }))) : await editProcedure(T.newProcedure, newProcedure());
+async function make(ws: Blockly.WorkspaceSvg, kind = NEW_PROCEDURE): Promise<void> {
+  const p = kind === NEW_COMMAND ? await editProcedure(T.newCommand, { ...newProcedure(), parts: [{ text: T.commandName }] }, "command")
+    : kind === SHARE ? await choose(T.shareProcedure, T.shareHelp, [...available(ws).values()].map(({ owner, p }) => ({ label: owner + " · " + titleOf(p, T.actionGap) + answerNames(p), value: p }))) : await editProcedure(T.newProcedure, newProcedure());
   if (!p) return;
   const view = ws.getMetricsManager().getViewMetrics(true);
-  const b = Blockly.serialization.blocks.append({ type: DEFINITION, extraState: p, x: view.left + 30, y: view.top + 30 }, ws, { recordUndo: true }) as Blockly.BlockSvg;
+  const b = Blockly.serialization.blocks.append({ type: kind === NEW_COMMAND ? RECEIVE : DEFINITION, extraState: p, x: view.left + 30, y: view.top + 30 }, ws, { recordUndo: true }) as Blockly.BlockSvg;
   b.bumpNeighbours();
 }
 
@@ -399,7 +450,7 @@ async function make(ws: Blockly.WorkspaceSvg, share = false): Promise<void> {
 export function definitionOf(b: Blockly.Block | undefined): Definition | undefined {
   if (!b) return undefined;
   const ws = (b.workspace as Blockly.WorkspaceSvg).targetWorkspace ?? b.workspace;
-  const id = b.type === DEFINITION ? (b as Definition).procedure?.id : isUse(b.type) ? (b as Call | Action).calls : undefined;
+  const id = b.type === DEFINITION ? (b as Definition).procedure?.id : isUse(b.type) && !isDirected(b.type) ? (b as Call | Action).calls : undefined;
   return id === undefined ? undefined : definitions(ws).find((d) => d.procedure!.id === id);
 }
 
@@ -420,15 +471,21 @@ function keepIfCalled(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): voi
 export function ownBlocks(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
   return [
     { kind: "button", text: T.newProcedure, callbackkey: NEW_PROCEDURE },
+    { kind: "button", text: T.newCommand, callbackkey: NEW_COMMAND },
     ...(available(ws).size ? [{ kind: "button", text: T.shareProcedure, callbackkey: SHARE }] : []),
     ...definitions(ws).flatMap((d) => [CALL, TAIL_CALL, RETURN].map((type) => ({ kind: "block", type, extraState: { procedure: d.procedure!.id } }))),
+    ...[...commands.values()].flatMap((p) => [
+      { kind: "block", type: RECEIVE, extraState: p },
+      ...[TELL, CAN].map((type) => ({ kind: "block", type, extraState: { procedure: p.id } })),
+    ]),
     ...WITH_OWN,
   ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }
 
 /** Once per workspace, before its palette is filled. */
 export function setUpProcedures(ws: Blockly.WorkspaceSvg): void {
-  ws.registerButtonCallback(SHARE, () => void make(ws, true));
+  ws.registerButtonCallback(SHARE, () => void make(ws, SHARE));
+  ws.registerButtonCallback(NEW_COMMAND, () => void make(ws, NEW_COMMAND));
   ws.registerButtonCallback(NEW_PROCEDURE, () => void make(ws));
   ws.addChangeListener((e) => keepIfCalled(ws, e));
 }
@@ -438,6 +495,18 @@ export function registerProcedureBlocks(): void {
     saveExtraState(this: Definition) { return this.procedure ? structuredClone(this.procedure) : null; },
     loadExtraState(this: Definition, s: Procedure) {
       this.procedure = structuredClone(s);
+      if (this.type === RECEIVE) {
+        if (!this.isInFlyout && !this.isInsertionMarker()) {
+          commands.set(s.id, this.procedure);
+          for (const h of receivers(this.workspace)) if (h !== this && h.procedure!.id === s.id) h.procedure = this.procedure;
+        }
+        quietly(() => {
+          drawDefinition(this);
+          // Undo reconnects removed inputs immediately after the mutation.
+          for (const c of directed(this.workspace)) if (c.calls === s.id) { delete c.more; drawCall(c); }
+        });
+        return;
+      }
       shapes.set(s.id, this.procedure);
       quietly(() => { drawDefinition(this); for (const c of wired(this.workspace, s.id)) { delete c.more; drawCall(c); } for (const a of actionsOf(this.workspace, s.id)) drawAction(a); });
     },
@@ -471,6 +540,14 @@ export function registerProcedureBlocks(): void {
     loadExtraState(this: Parameter, s: { param: string }) { this.param = s.param; },
   }, function (this: Parameter) { this.dummyId = () => this.param ?? null; });
   const menu = Blockly.ContextMenuRegistry.registry;
+  if (!menu.getItem("la_edit_command")) menu.register({
+    id: "la_edit_command", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.editCommand,
+    preconditionFn: ({ block }) => block?.type === RECEIVE && !block.isInFlyout ? "enabled" : "hidden",
+    callback: ({ block }) => {
+      const hat = block as Definition;
+      void editProcedure(T.editCommand, hat.procedure!, "command").then((p) => { if (p && !hat.isDeadOrDying()) change(hat, p); });
+    },
+  });
   if (!menu.getItem("la_edit_procedure")) menu.register({
     id: "la_edit_procedure", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.editProcedure,
     preconditionFn: (scope) => (definitionOf(scope.block) ? "enabled" : "hidden"),

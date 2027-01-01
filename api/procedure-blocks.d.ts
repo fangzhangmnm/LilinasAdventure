@@ -20,7 +20,7 @@ export type Call = Holder & {
     /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
     more?: string[];
 };
-export declare function learnDeclarations(sprites: readonly SpriteState[]): void;
+export declare function learnDeclarations(sprites: readonly SpriteState[], spriteId: string): void;
 /** Every definition in a project, before one of its sprites is opened. */
 export declare function learnProcedures(blocks: BlockState[]): void;
 /** Blocks about to be put on the workspace: calls that carry more than their definition has are told so, for Blockly refuses a socket that is not there. */

@@ -97,7 +97,6 @@ function present(game: Game): void {
   watched = null;
   ({ project, variables, images, masks, sounds: buffers } = game);
   const p = project;
-  learnDeclarations(p.sprites);
   const opening = p.sprites.find((s) => s.kind === "scene")!.id;
   setScene(opening);
   onNow = scenesOn();
@@ -415,8 +414,9 @@ const editor = createEditor($("blockly"), {
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableOf(b) ?? ""); if (id) b.fields!.VAR = { id }; }
     for (const [from, id] of pasted) putOnBoard(id, from, scripts.blocks);
     pasted.clear();
+    const previous = current().scripts.blocks;
     current().scripts = scripts;
-    syncDeclarations(current(), project.sprites, (s) => runtime.order.scripts(s.id, s.scripts.blocks));
+    syncDeclarations(current(), project.sprites, (s) => runtime.order.scripts(s.id, s.scripts.blocks), previous);
     lookAgain();
     runtime.order.scripts(openSprite, scripts.blocks);
     forgetWrong();
@@ -511,7 +511,7 @@ const diagnostics = createDiagnostics((all) => { editor.setWarned(new Set(all.fi
 function reportPorts(): void {
   checkWires(current().scripts.blocks, variables, (b, why, text) => {
     if (b.id) diagnostics.add({ severity: "error", who: openSprite, where: b.id, why, text });
-  });
+  }, project.sprites);
 }
 function forgetWrong(): void { diagnostics.clear(); safety.forget(); runtime.order.forgetWrong(); }
 /** With more nameless ones than there are animals two of them look the same. Said once for each that comes after that. */
@@ -539,6 +539,7 @@ function openScripts(spriteId: string): void {
   const home = sceneOf(current());
   if (home !== null && home !== editorState().scene) turnTo(home);
   const seen = [...variables.values()].filter((v) => v.spriteId === null || v.spriteId === spriteId);
+  learnDeclarations(project.sprites, spriteId);
   editor.open(spriteId, current().scripts, seen.map((v) => ({ id: v.id, name: v.name, type: v.constant ? CONSTANT : "" })), current().kind === "app");
   reportPorts();
   setPlaces();

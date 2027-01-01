@@ -7,6 +7,11 @@ import { type Value, classify, readTyped } from "./values.ts";
 import { T } from "./strings.ts";
 
 export const DEFINITION = "procedures_definition";
+/** A receiver has its own body and shares the command declaration with the other receivers. */
+export const RECEIVE = "procedures_receive", TELL = "procedures_tell", CAN = "procedures_can", WHO = "WHO";
+export const isDeclaration = (type: string): boolean => type === DEFINITION || type === RECEIVE;
+export const isDirected = (type: string): boolean => type === TELL || type === CAN;
+export const recipient = (): Param => ({ param: WHO, name: T.recipient, kind: "actor" });
 export const CALL = "procedures_call";
 export const RETURN = "procedures_return";
 /** "Jump to" replaces the current call. Its destination returns directly to the caller. */
@@ -20,7 +25,7 @@ export const isCall = (type: string): boolean => type === CALL || type === TAIL_
 /** A custom block that is not called but handed over, to be called later by whoever gets it: a value (values.ts Action). It comes off the definition. */
 export const ACTION = "procedures_action";
 /** All that name a definition. */
-export const isUse = (type: string): boolean => isCall(type) || type === ACTION || type === RETURN;
+export const isUse = (type: string): boolean => isCall(type) || type === ACTION || type === RETURN || isDirected(type);
 /** Calls the action in its socket WHICH, whatever that is at that moment, with what stands in WITH and 1, 2 …: the first is for the first parameter and so on. */
 export const CALL_ACTION = "procedures_callaction";
 export const WHICH = "ACTION", WITH = "WITH_";
@@ -129,6 +134,7 @@ export function readProcedure(b: BlockState): Procedure {
   const parts = readParts(s.parts);
   if (!parts.length) bad("has nothing written on it");
   if (s.outputs === undefined) return { id: s.id, parts };
+  if (b.type === RECEIVE) return bad("has outputs on a command receiver");
   const outputs = readParts(s.outputs).map((q): Answer => {
     if (!isParam(q) || !isPortType(q.kind) || isKeyword(q)) return bad("has a broken output");
     return { param: q.param, name: q.name, kind: q.kind };
@@ -143,7 +149,7 @@ export const readDo = (b: BlockState): Part[] => readParts(obj(b.extraState)?.pa
 export const withsOf = (gives: number): string[] => Array.from({ length: gives }, (_, i) => WITH + (i + 1));
 
 /** All blocks of one sprite: definitions, calls and pieces that can be read and fit each other. A call whose definition is not here is fine: it does nothing. */
-export function checkProcedures(blocks: BlockState[]): void {
+export function checkProcedures(blocks: BlockState[], commands: ReadonlyMap<string, Procedure> = new Map()): void {
   const defined = new Map<string, Procedure>();
   for (const b of blocks) if (b.type === DEFINITION) {
     const p = readProcedure(b);
@@ -151,6 +157,18 @@ export function checkProcedures(blocks: BlockState[]): void {
     defined.set(p.id, p);
   }
   for (const b of blocks) {
+    if (b.type === RECEIVE) {
+      readProcedure(b);
+      if (Object.keys(b.inputs ?? {}).length) throw new Error("a command receiver has unexpected sockets");
+    }
+    if (isDirected(b.type)) {
+      if (!word(obj(b.extraState)?.procedure)) throw new Error("a directed call does not say which command");
+      const p = commands.get(calledBy(b));
+      for (const key of Object.keys(b.inputs ?? {})) {
+        if (key === WHO) continue;
+        if (b.type === CAN || !key.startsWith(ARG) || (p && !paramsOf(p).some((q) => ARG + q.param === key))) throw new Error(`a directed call has an unknown socket: ${key}`);
+      }
+    }
     if (isParamBlock(b.type) && !word(obj(b.extraState)?.param)) throw new Error(`a ${b.type} does not say which parameter`);
     if (b.type === DO) {
       const known = new Set([MOUTH, ...paramsOf({ parts: readDo(b) }).map((q) => ARG + q.param)]);
@@ -182,7 +200,8 @@ export function renewProcedures(blocks: BlockState[]): void {
   const to = (k: string): string => (k.startsWith(ARG) ? ARG + (fresh.get(k.slice(ARG.length)) ?? k.slice(ARG.length)) : k);
   for (const b of blocks) {
     if (isParamBlock(b.type) && fresh.has(paramOf(b))) b.extraState = { param: fresh.get(paramOf(b)) };
-    const called = isUse(b.type) ? definitions.get(calledBy(b)) : undefined;
+    // Copies of a receiver and its callers still speak the same public command.
+    const called = isUse(b.type) && !isDirected(b.type) ? definitions.get(calledBy(b)) : undefined;
     if (b.type !== DO && called === undefined) continue;
     const { breaks } = b.extraState as { breaks?: string[] };
     b.extraState = { ...(b.extraState as object), ...(called === undefined ? {} : { procedure: called }), ...(breaks ? { breaks: breaks.map(to) } : {}) };

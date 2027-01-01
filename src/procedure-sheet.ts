@@ -8,8 +8,9 @@ import { T } from "./strings.ts";
 
 export const newProcedure = (): Procedure => ({ id: crypto.randomUUID(), parts: [{ text: T.procedureName }] });
 
-/** Resolves to null when nothing is to change. Parameters that stay keep their ids. `local`: it is about a "do", which may have nothing written on it. */
-export function editProcedure(title: string, was: Procedure, local = false): Promise<Procedure | null> {
+/** Resolves to null when nothing is to change. Parameters that stay keep their ids. */
+export function editProcedure(title: string, was: Procedure, mode: "local" | "command" | "procedure" = "procedure"): Promise<Procedure | null> {
+  const local = mode === "local", command = mode === "command";
   return new Promise((resolve) => {
     const { box, body, row } = sheet(title);
     box.classList.add("wide", "procedure");
@@ -118,7 +119,7 @@ export function editProcedure(title: string, was: Procedure, local = false): Pro
     adder(local ? T.addLocalValue : T.addParamValue, "value", T.paramValue);
     adder(local ? T.addLocalBoolean : T.addParamBoolean, "boolean", T.paramBoolean);
     adder(T.addParamText, "text", T.paramText);
-    if (!local) {
+    if (!local && !command) {
       const more = el("button", "btn", T.addOutput);
       more.addEventListener("click", () => {
         const input = put(T.outputName(out.childElementCount + 1), { id: crypto.randomUUID(), kind: "number" }, undefined, true);
@@ -126,7 +127,7 @@ export function editProcedure(title: string, was: Procedure, local = false): Pro
       });
       add.append(more);
     }
-    body.append(face, ...(local ? [] : [out]), add, ...(local ? [] : [error, el("p", "help", T.paramHelp)]));
+    body.append(face, ...(local ? [] : [out]), add, ...(local ? [] : [error, el("p", "help", command ? T.commandHelp : T.paramHelp)]));
 
     function done(): void {
       if (yes.disabled) return;

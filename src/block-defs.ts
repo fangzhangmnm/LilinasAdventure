@@ -568,6 +568,9 @@ const DEFS: Json[] = [
 
   // the words on these come from the definition: procedure-blocks.ts
   def("procedures_definition", "custom", "hat", "", [], { mutator: "la_definition" }),
+  def("procedures_receive", "custom", "hat", "", [], { mutator: "la_definition" }),
+  def("procedures_tell", "custom", "do", "", [], { mutator: "la_call" }),
+  def("procedures_can", "custom", "boolean", "", [], { mutator: "la_call" }),
   def("procedures_call", "custom", "do", "", [], { mutator: "la_call" }),
   def("procedures_return", "custom", "end", "", [], { mutator: "la_call" }),
   def("procedures_tailcall", "custom", "end", "", [], { mutator: "la_call" }),
@@ -585,7 +588,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   motion_goto: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
   op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], math_table: ["FROM", "TO", "STEP", "EACH"], op_sequence: ["EACH", "COUNT"], math_fit: ["Y"], op_realharmonic: ["A", "B", "C", "D"], op_complexharmonic: ["A", "B", "C", "D"], op_spinharmonic: ["A", "B", "C", "D", "E"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all", ...Object.fromEntries(SYSTEM_NAMES.map((type) => [type, "all" as const])),
-  procedures_call: "all", procedures_return: "all", procedures_tailcall: "all", procedures_callaction: "all", procedures_do: "all",
+  procedures_call: "all", procedures_tell: "all", procedures_return: "all", procedures_tailcall: "all", procedures_callaction: "all", procedures_do: "all",
 };
 
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));

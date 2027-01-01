@@ -130,6 +130,7 @@ export interface Program {
     nodes: Map<string, Node>;
     tops: string[];
     procedures: Map<string, Defined>;
+    receivers: Map<string, Defined | null>;
     scopes: Map<string, string>;
 }
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
@@ -492,6 +493,8 @@ export declare class Vm {
     /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
     private speak;
     private statement;
+    /** A capability check runs no body. Resolve again on every call. */
+    private receiver;
     /** Resolve a definition on one instance. Even for a bound action all arguments are evaluated
         here, on the caller, before the new level becomes current. */
     private callee;

@@ -1,6 +1,11 @@
 import type { BlockState, Variable } from "./project.ts";
 import { type Value, classify } from "./values.ts";
 export declare const DEFINITION = "procedures_definition";
+/** A receiver has its own body and shares the command declaration with the other receivers. */
+export declare const RECEIVE = "procedures_receive", TELL = "procedures_tell", CAN = "procedures_can", WHO = "WHO";
+export declare const isDeclaration: (type: string) => boolean;
+export declare const isDirected: (type: string) => boolean;
+export declare const recipient: () => Param;
 export declare const CALL = "procedures_call";
 export declare const RETURN = "procedures_return";
 /** "Jump to" replaces the current call. Its destination returns directly to the caller. */
@@ -91,6 +96,6 @@ export declare function readProcedure(b: BlockState): Procedure;
 export declare const readDo: (b: BlockState) => Part[];
 export declare const withsOf: (gives: number) => string[];
 /** All blocks of one sprite: definitions, calls and pieces that can be read and fit each other. A call whose definition is not here is fine: it does nothing. */
-export declare function checkProcedures(blocks: BlockState[]): void;
+export declare function checkProcedures(blocks: BlockState[], commands?: ReadonlyMap<string, Procedure>): void;
 /** For copies, in place: a copied definition is a custom block of its own, and what a copied "do" knows by name is its own, and what is copied along with it goes with the new one. */
 export declare function renewProcedures(blocks: BlockState[]): void;
