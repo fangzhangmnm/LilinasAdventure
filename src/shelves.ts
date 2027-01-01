@@ -83,16 +83,6 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_wear", { PICTURE: { block: { type: "picture_oftable" } } }), b("looks_costumepicture"), 
       b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("shaders")] },
-    // to graphics what the operators are to the sciences: the easy way in, and plain where that one is fancy
-    { key: "drawing", contents: [soon("pen")] },
-    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"),
-      b("camera_changezoom", { VALUE: n(10) }), b("camera_setzoom", { VALUE: n(100) }), b("camera_changeangle", { VALUE: n(15) }), b("camera_setangle", { VALUE: n(0) }),
-      b("camera_x"), b("camera_y"), b("camera_zoom"), b("camera_angle")] },
-    { key: "sound", contents: [
-      play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), b("sound_playnote", { SOUND: { shadow: { type: "la_sound" } }, NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } } }), play("sound_stop"),
-      b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
-      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), b("sound_rumble", { STRENGTH: n(100), SECS: n(0.2) }),
-    ] },
     // the two hats are only here for the time being
     { key: "sensing", contents: [
       heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b(OFFSET), b(OFFSET_XY, { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
@@ -101,6 +91,16 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
       b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),
     ] },
+    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"),
+      b("camera_changezoom", { VALUE: n(10) }), b("camera_setzoom", { VALUE: n(100) }), b("camera_changeangle", { VALUE: n(15) }), b("camera_setangle", { VALUE: n(0) }),
+      b("camera_x"), b("camera_y"), b("camera_zoom"), b("camera_angle")] },
+    { key: "sound", contents: [
+      play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), b("sound_playnote", { SOUND: { shadow: { type: "la_sound" } }, NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } } }), play("sound_stop"),
+      b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
+      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), b("sound_rumble", { STRENGTH: n(100), SECS: n(0.2) }),
+    ] },
+    // the easy way in to what graphics does by hand
+    { key: "drawing", contents: [soon("pen")] },
   ] },
   { key: "basic", stands: [
     { key: "lifecycle", contents: [

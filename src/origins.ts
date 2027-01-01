@@ -18,7 +18,7 @@ export const ORIGINS = table({
   motion: { colour: "#4c97ff", engine: "flat" }, looks: { colour: "#9966ff", engine: "flat" }, sound: { colour: "#cf63cf", engine: "flat" },
   event: { colour: "#ffbf00" }, control: { colour: "#ffab19" }, sensing: { colour: "#5cb1d6", engine: "flat" },
   operator: { colour: "#1d8576" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" }, debug: { colour: "#fffdf0", light: { ink: "#4d4a3f", edge: "#9a9684", mark: "#4d4a3f" }, note: true },
-  talk: { colour: "#7446d8", engine: "flat" }, camera: { colour: "#8d7fc4", engine: "flat" }, drawing: { colour: "#9c3a8a", engine: "flat" }, words: { colour: "#2fae93" },
+  talk: { colour: "#7446d8", engine: "flat" }, camera: { colour: "#8d7fc4", engine: "flat" }, drawing: { colour: "#7cc242", engine: "flat" }, words: { colour: "#2fae93" },
   constant: { colour: "#ff8c1a", lock: true },
   shared: { colour: "#b8324a", stamp: true },
   science: { colour: "#66738c", ring: "#ffffff" },
