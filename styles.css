@@ -274,7 +274,7 @@ body.scripts #code { grid-row: 1; }
 
 /* Blockly */
 .blocklySvg { background-color: var(--paper); }
-.blocklyToolbox { padding: 4px 0; border-right: 1px solid var(--line); width: 46px; }
+.blocklyToolbox { padding: 4px 0; border-right: 1px solid var(--line); width: 46px; scroll-padding-top: 48px; }
 .blocklyToolboxCategory { border-radius: 8px; padding: 2px 0 !important; margin: 0 1px 1px !important; }
 .supplier { margin: 6px 1px 2px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--ink); }
 .supplier:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -549,6 +549,29 @@ body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: current
 .palette-edge::after { content: ""; position: absolute; left: 4px; top: calc(50% - 22px); width: 5px; height: 44px; border-radius: 3px; background: #c5c8d0; }
 .palette-edge.held::after { background: var(--pick); }
 @media (hover: hover) { .palette-edge:hover::after { background: var(--pick); } }
+/* over the palette, and in its place (shelf-top.ts) */
+.shelf-top, .shelf-sheet { position: absolute; z-index: 30; background: #f3f1ea; }
+.shelf-top { top: 0; display: flex; align-items: center; padding: 5px 8px 5px 6px; color: var(--soft); }
+.shelf-top > svg { position: absolute; left: 14px; pointer-events: none; }
+.shelf-top .field { flex: 1; min-width: 0; width: 100%; height: 32px; padding: 0 24px 0 27px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 14px; }
+.shelf-top .clear { position: absolute; right: 10px; width: 24px; height: 28px; padding: 0; border: 0; background: none; color: var(--soft); display: grid; place-items: center; }
+.shelf-top [hidden], .shelf-sheet[hidden] { display: none; }
+.shelf-sheet { bottom: 0; overflow: hidden auto; overscroll-behavior: contain; }
+.shelf-sheet.all { padding: 0 4px 12px; }
+.shelf-sheet section + section { margin-top: 6px; border-top: 1px solid var(--line); }
+.shelf-sheet h4 { margin: 7px 5px 3px; font-size: 13px; color: var(--ink); }
+.shelf-sheet .stands { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 2px 0; }
+.shelf-sheet .stand { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 4px 0; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 11px; font-weight: 400; line-height: 1.15; text-wrap: balance; }
+.shelf-sheet .stand.on { background: #e2e5ee; }
+@media (hover: hover) { .shelf-sheet .stand:hover { background: #e2e5ee; } }
+/* narrower than the window for it: what a block is called besides goes under it */
+.shelf-sheet .finder-row { flex-wrap: wrap; gap: 1px 8px; }
+.shelf-sheet .finder-block { flex: 0 1 auto; max-width: 100%; }
+.shelf-sheet .finder-row small { flex: 1 1 100%; padding-left: 9px; }
+.shelf-sheet .finder-row small:empty { display: none; }
+.all-stands { position: sticky; z-index: 1; top: -4px; display: grid; justify-items: center; width: calc(100% - 2px); margin: -4px 1px 3px; padding: 6px 0 3px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--soft); font-size: 11px; font-weight: 700; line-height: 1.15; }
+.all-stands[aria-pressed="true"] { background: var(--ink); color: #fff; border-radius: 8px; }
+.la-bin :is(.shelf-top, .shelf-sheet) { background: color-mix(in srgb, #d64545 14%, #fff); }
 /* no bars on the palette: a finger, a wheel or a trackpad moves it, and they took room from the blocks */
 .blocklyToolbox { overflow-x: hidden !important; scrollbar-width: none; }
 .blocklyToolbox::-webkit-scrollbar { display: none; }

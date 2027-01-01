@@ -53,6 +53,7 @@ export const zh = {
   deleteLit: (n: number) => `删除选中的 ${n} 块`,
   given: (name: string) => `给了「${name}」一份。`,
   hintFind: "按 Tab，或者在空地上点右键：打字找积木。在空地上拖：框选好几块，按着 Shift 再加。按住鼠标中键拖：移动画布。",
+  allStands: "全部", allStandsNote: "全部展位", otherSuppliers: "别家",
   findBlock: "打字找积木",
   tidyBlocks: "整理积木",
   findNothing: "没有对得上的积木。",

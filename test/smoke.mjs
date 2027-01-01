@@ -196,6 +196,44 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.close();
   });
 
+  both("shelftop", async (touch) => { // over the palette: the field to find a block in; in its place: what was found, or all stands
+    const u = await open({ width: 1280, height: 860 }, touch), { page } = u, how = touch ? "touch" : "mouse";
+    const field = page.locator(".shelf-top input"), all = page.locator(".all-stands"), sheet = page.locator(".shelf-sheet.all"), rows = page.locator(".shelf-sheet .finder-row");
+    const box = (q) => q.boundingBox(), palette = await page.evaluate(() => { const r = document.querySelector(".blocklyFlyout").getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, bottom: r.bottom }; });
+    const top = await box(page.locator(".shelf-top"));
+    assert.ok(Math.abs(top.x - palette.x) < 1 && Math.abs(top.width - palette.width) < 1 && Math.abs(top.y + top.height - palette.y) < 1, "the field is right over the palette");
+    assert.ok(palette.bottom <= 861, `the palette ends where the page does: ${palette.bottom}`);
+    await page.screenshot({ path: `tmp/shelftop-${how}.png` });
+    await u.tap(all); const open_ = await box(sheet);
+    assert.ok(Math.abs(open_.width - palette.width) < 1 && Math.abs(open_.x - palette.x) < 1, "in the place of the palette");
+    assert.equal(await sheet.locator(".stand").count(), await page.locator(".blocklyToolboxCategory").count(), "every stand is there");
+    await page.screenshot({ path: `tmp/shelftop-${how}-all.png` });
+    await sheet.locator(".stand", { hasText: "密码学" }).scrollIntoViewIfNeeded();
+    await u.tap(sheet.locator(".stand", { hasText: "密码学" })); await page.waitForTimeout(700);
+    assert.equal(await sheet.isVisible(), false); assert.equal(await page.locator(".supplier.on").count(), 1, "the supplier of it is lit, and still folded up");
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll(".blocklyToolboxSelected")].map((e) => e.textContent.trim()).join()), "密码学");
+    await u.tap(all); await u.tap(all); assert.equal(await sheet.isVisible(), false, "a second press shuts it");
+    await u.tap(all); await u.category("动作"); assert.equal(await sheet.isVisible(), false, "so does a stand in the list");
+    // finding
+    const before = await page.locator(".blocklySvg > .blocklyWorkspace .blocklyDraggable").count(), count = () => page.locator(".blocklySvg > .blocklyWorkspace .blocklyDraggable").count();
+    await u.tap(field); await page.keyboard.type("面向"); await page.waitForTimeout(200);
+    assert.ok(await rows.count() > 1); await page.screenshot({ path: `tmp/shelftop-${how}-found.png` });
+    const r = await box(rows.first());
+    if (touch) await u.hand.press({ x: r.x + 20, y: r.y + 12 });
+    else { await u.hand.carry({ x: r.x + 20, y: r.y + 12 }, async (to) => { await to({ x: palette.x + 60, y: 500 }); await page.screenshot({ path: "tmp/shelftop-mouse-drag.png" }); await to({ x: 560, y: 560 }); }); }
+    await page.waitForTimeout(300); assert.ok(await count() > before, "it is in the scripts");
+    assert.equal(await field.evaluate((e) => e === document.activeElement), false, "the keys belong to the game again");
+    assert.ok(await rows.count() > 1, "what was found stays, for another");
+    await u.tap(page.locator(".card", { hasText: "锤子" })); await page.waitForTimeout(400); assert.ok(await rows.count() > 0, "of another sprite as well");
+    await u.tap(page.locator(".shelf-top .clear")); assert.equal(await rows.count() === 0 || !(await rows.first().isVisible()), true);
+    await page.keyboard.type("重复"); await page.keyboard.press("Escape"); assert.equal(await field.inputValue(), ""); await page.keyboard.press("Escape");
+    assert.equal(await field.evaluate((e) => e === document.activeElement), false);
+    // wider
+    const e = await box(page.locator(".palette-edge")); await u.hand.drag({ x: e.x + 6, y: 430 }, { x: e.x + 130, y: 430 }); await u.tap(all); await page.waitForTimeout(300);
+    assert.ok((await box(sheet)).width > palette.width + 60, "as wide as the palette is"); await page.screenshot({ path: `tmp/shelftop-${how}-wide.png` });
+    assert.deepEqual(u.errors, []); await u.context.close();
+  });
+
   /** The project of this page as one HTML file that is only to be played. */
   const exportPlay = async ({ page, tap }, name) => {
     await tap(page.locator("#take-away"));

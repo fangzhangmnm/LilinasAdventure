@@ -178,6 +178,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **左栏收放供应商**：`shelves.ts` 里标了 `ours` 的两家一直开着；别家有几个展位的能收放，只有一个展位的直接就是那个展位 → `block-defs.ts toolbox()` 给每家记上 `folds` 或 `alone` → `palette.ts ShelfList`：点那一家 → `unfolded` 改一项 → `showFolds()` 显示或藏起它的展位 → 新开的跳到第一个展位 → `View.unfolded` 记在这台设备。收着的积木还在积木栏里，滚到时亮的是那一家；滚动不开也不收。随展位数涨，不随积木数涨。（Claude Code · 2026-12-31（美东））
 
+**积木栏顶上的找积木和「全部」**：`palette.ts` 的画布让出顶上 `TOP` 这一条，`shelf-top.ts` 在那里放框，在积木原来的地方放两张换着显示的页：找到的积木、全部展位。两张页的位置和宽度跟着 `overPalette()` 报的积木栏走。展位从左栏现有的那些读（`ShelfList.suppliers()`），点了走 `goTo()`。框和 Tab 打开的小窗用同一份 `block-finder.ts listIn()`；框在点进去时、积木栏重填时才重读有哪些积木，随积木数涨。（Claude Code · 2026-12-31（美东））
+
 **字前面的小图标**：长什么样只写在 `control-looks.ts` 的 `ICONS`，`controls.ts drawIcon()` 画，规范页也从那里取。画哪一枚各问一处：引擎的问 `origins.ts` 的 `engine`，积木定义登记时由 `block-defs.ts withEngine()` 统一加上；变量、常量的问 `board-blocks.ts iconOf()`，板上的名字、拿下来的小块、搜索列表都用它。
 
 **求和、求积**：积木上的那片下标是 `sum-blocks.ts` 的 `TileField`。从它上面开始拖 → `SumDrag.getTargetBlock()` 新放一片 `op_index`，接着拖的是它，求和那块不动。两边靠 `extraState.index` 的同一个 id 认。没名字时 `extraState.number` 存编号：新放一块、去掉名字、复制时，取这个角色里没用着的最小一个（`freeNumber()`）。没名字的超过动物的只数，`app.ts suggestName()` 让柚月提一句。粘贴走 `Paster`，换新 id。算的时候 `vm.ts` 把正在数的几层放在 `counting` 里，`op_index` 从最里面往外找同一个 id 的，找不到就是 0 加 warning。 积分、导数、求根是同一套下标，取样和收敛在 `numeric.ts`，积分最多取 150 段，每段 15 点。

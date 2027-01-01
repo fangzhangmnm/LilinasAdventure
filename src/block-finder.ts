@@ -1,5 +1,5 @@
-// Finding a block by typing. A small window opens where the mouse is; the block that is picked hangs on the mouse until the
-// next press puts it down, or is dragged straight out of the list. After "Insert blocks by name" of Scratch Addons, by what
+// Finding a block by typing: in the field that is always over the palette (shelf-top.ts), or in a small window that opens where
+// the mouse is. The block that is picked hangs on the mouse until the next press puts it down, or is dragged straight out of the list. After "Insert blocks by name" of Scratch Addons, by what
 // it does; none of its code.
 // What can be found is what is in the palette right now, read off the palette itself. A new kind of block that shows up
 // there can be found without being listed here; other names for it go into `also` in words/.
@@ -31,6 +31,12 @@ interface Row { block: Block | null; piece: BlockState | null; origin: Origin | 
 type Part = { kind: "word" | "slot" | "gate" | "choice"; text: string } | { kind: "icon"; icon: IconName } | { kind: "image"; src: string };
 
 const WIDTH = 340, HEIGHT = 380;
+export function fieldToType(): HTMLInputElement {
+  const input = el("input", "field");
+  input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.placeholder = T.findBlock;
+  input.setAttribute("aria-label", T.findBlock);
+  return input;
+}
 /** Not things to pick: they ask for a name, or change the variable itself. */
 const COMMANDS = new Set<string>([Blockly.RENAME_VARIABLE_ID, Blockly.DELETE_VARIABLE_ID, MENU.newMessage]);
 
@@ -109,6 +115,21 @@ export interface Finder {
   /** Opens at a place, or where the mouse is if it is over the scripts, or in the middle of them. */
   open: (where?: Point) => void;
   close: () => void;
+  /** Lists in `list` what matches what is typed in `input`. */
+  listIn: (input: HTMLInputElement, list: HTMLElement, its: Listing) => Lister;
+}
+export interface Listing {
+  /** Where a block goes when there is no mouse to hang it on. */
+  where: () => Point;
+  /** One is taken: before it is picked up. */
+  took: () => void;
+  /** Escape, with nothing typed. */
+  left: () => void;
+}
+export interface Lister {
+  /** Reads off the palette and the boards again what there is. */
+  read: () => void;
+  show: () => void;
 }
 
 export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrier: Carrier): Finder {
@@ -134,21 +155,8 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
 
   function close(): void { const b = box; box = null; b?.remove(); } // removing it blurs it, which closes it
 
-  function open(where: Point): void {
-    close();
-    if (ws.isDragging()) return;
-    const palette = ws.getFlyout()?.getWorkspace();
-    if (!palette) return;
-    Blockly.hideChaff();
-    const all = [...readBoards(ws), ...readPalette(palette)];
-    const mine = (box = el("div", "finder")), input = el("input", "field"), list = el("div", "finder-list");
-    input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.placeholder = T.findBlock;
-    input.setAttribute("aria-label", T.findBlock);
-    mine.append(input, list);
-    const width = Math.min(WIDTH, innerWidth - 16), height = Math.min(HEIGHT, innerHeight - 16);
-    mine.style.cssText = `width:${width}px;height:${height}px;left:${Math.max(8, Math.min(where.x, innerWidth - width - 8))}px;top:${Math.max(8, Math.min(where.y, innerHeight - height - 8))}px`;
-
-    let rows: Row[] = [], picked = 0;
+  function listIn(input: HTMLInputElement, list: HTMLElement, { where, took, left }: Listing): Lister {
+    let all: Named<Row>[] = [], rows: Row[] = [], picked = 0;
     const mark = (i: number, scroll: boolean): void => {
       list.children[picked]?.classList.remove("on");
       picked = i;
@@ -156,6 +164,7 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       line?.classList.add("on");
       if (scroll) line?.scrollIntoView({ block: "nearest" });
     };
+    const read = (): void => { const palette = ws.getFlyout()?.getWorkspace(); all = palette ? [...readBoards(ws), ...readPalette(palette)] : []; };
     const show = (): void => {
       rows = search(input.value, all);
       list.replaceChildren(...(rows.length ? rows.map(line) : [el("p", "", T.findNothing)]));
@@ -172,14 +181,16 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
         else b.append(el("span", p.kind, p.text));
       }
       e.append(b, el("small", "", row.note.join(", ")));
+      let byMouse = false;
       e.addEventListener("pointermove", () => { if (i !== picked) mark(i, false); });
       e.addEventListener("pointerdown", (ev) => {
         ev.preventDefault(); // the letters keep the focus
-        if (ev.pointerType !== "mouse" || ev.button !== 0) return;
-        close();
+        byMouse = ev.pointerType === "mouse";
+        if (!byMouse || ev.button !== 0) return;
+        took();
         carry(row, ev, true);
       });
-      e.addEventListener("click", () => { if (box === mine) { close(); put(row, where); } }); // a finger: the mouse has it already
+      e.addEventListener("click", () => { if (!byMouse) { const at = where(); took(); put(row, at); } }); // a finger: the mouse has it already
       return e;
     }
 
@@ -190,17 +201,30 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       const row = rows[picked];
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (rows.length) mark((picked + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length, true); }
       else if (e.key === "Tab") { if (row) { input.value = words(row.parts, ["word", "choice"]) || row.note[0]!; show(); } }
-      else if (e.key === "Escape") { if (input.value) { input.value = ""; show(); } else close(); }
+      else if (e.key === "Escape") { if (input.value) { input.value = ""; show(); } else left(); }
       else if (e.key === "Enter") {
         if (!row) return;
-        close();
-        const mouse = carrier.mouse();
-        if (mouse && within(carrier.ground(), mouse)) carry(row, mouse, false); else put(row, where);
+        const mouse = carrier.mouse(), at = where();
+        took();
+        if (mouse && within(carrier.ground(), mouse)) carry(row, mouse, false); else put(row, at);
       } else return;
       e.preventDefault();
       e.stopPropagation();
     });
+    return { read, show };
+  }
+
+  function open(where: Point): void {
+    close();
+    if (ws.isDragging() || !ws.getFlyout()) return;
+    Blockly.hideChaff();
+    const mine = (box = el("div", "finder")), input = fieldToType(), list = el("div", "finder-list");
+    mine.append(input, list);
+    const width = Math.min(WIDTH, innerWidth - 16), height = Math.min(HEIGHT, innerHeight - 16);
+    mine.style.cssText = `width:${width}px;height:${height}px;left:${Math.max(8, Math.min(where.x, innerWidth - width - 8))}px;top:${Math.max(8, Math.min(where.y, innerHeight - height - 8))}px`;
+    const { read, show } = listIn(input, list, { where: () => where, took: close, left: close });
     input.addEventListener("blur", () => { if (box === mine && document.activeElement !== input) close(); }); // not when it is the browser that goes to the back
+    read();
     show();
     document.body.append(mine);
     input.focus();
@@ -221,5 +245,6 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
       open(where ?? (mouse && within(r, mouse) ? { x: mouse.clientX, y: mouse.clientY } : { x: r.left + Math.max(0, (r.width - WIDTH) / 2), y: r.top + r.height / 5 }));
     },
     close,
+    listIn,
   };
 }

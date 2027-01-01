@@ -43,6 +43,9 @@ export declare const zh: {
     deleteLit: (n: number) => string;
     given: (name: string) => string;
     hintFind: string;
+    allStands: string;
+    allStandsNote: string;
+    otherSuppliers: string;
     findBlock: string;
     tidyBlocks: string;
     findNothing: string;

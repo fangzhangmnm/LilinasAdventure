@@ -45,6 +45,7 @@ export const en: Words = {
   deleteLit: (n) => `Delete ${count(n, "selected block")}`,
   given: (name) => `Copied to “${name}”.`,
   hintFind: "Press Tab, or right-click an empty spot, to find a block by typing. Drag on an empty spot to select several blocks; hold Shift to add more. Drag with the middle mouse button to pan.",
+  allStands: "All", allStandsNote: "All stands", otherSuppliers: "Others",
   findBlock: "Type to find a block",
   tidyBlocks: "Tidy the blocks",
   findNothing: "No matching blocks.",

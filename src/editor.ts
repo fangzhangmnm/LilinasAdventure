@@ -32,6 +32,7 @@ import { ownFile } from "./own-files.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { letTidy } from "./tidy.ts";
 import { middleButtonPans } from "./pan.ts";
+import { setUpShelfTop } from "./shelf-top.ts";
 import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette, resizeWithPalette } from "./palette.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
@@ -161,6 +162,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   const carrier = createCarrier(host, ws);
   keepLook(ws);
   const finder = createFinder(host, ws, carrier);
+  setUpShelfTop(host, ws, finder, carrier);
   letTidy();
   middleButtonPans(host, ws, carrier);
   /** The blocks that were in the scripts when the hand was last empty: a block that is not among them is just being made. */

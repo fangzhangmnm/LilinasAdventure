@@ -18,6 +18,8 @@ import type { PalettePlace } from "./view.ts";
 export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
 /** CSS pixels. To begin with most blocks fit; the least still shows what a block is. */
 const USUAL = 190, LEAST = 90;
+/** Over it: the field to find a block in (shelf-top.ts). */
+export const TOP = 42;
 /** What is left for the scripts, whatever is asked for. */
 const SCRIPTS = 160;
 /** On the label that says whose the stands under it are. And the room over the name of a stand, over the line between two suppliers, under that line. */
@@ -151,6 +153,7 @@ class Palette extends ContinuousFlyout {
     this.dropKept(MOST_KEPT);
     for (const item of [...kept.values()].flat()) rootOf(item).remove();
     this.toPlace();
+    filled();
   }
   /** The oldest go, until there are this many of a kind. */
   dropKept(most: number): void {
@@ -178,6 +181,7 @@ class Palette extends ContinuousFlyout {
     this.put = -this.workspace_.scrollY / this.workspace_.scale;
     (this as unknown as { selectCategoryByScrollPosition: (y: number) => void }).selectCategoryByScrollPosition(-this.workspace_.scrollY); // the names on the left may be new ones
   }
+  protected override positionAt_(width: number, height: number, x: number, y: number): void { super.positionAt_(width, Math.max(0, height - TOP), x, y + TOP); }
   /** As wide as all that is in it, in CSS pixels. */
   private whole = 0;
   /** How wide it is when nobody pulls at it. */
@@ -249,9 +253,32 @@ class Palette extends ContinuousFlyout {
   again(): void { this.reflow(); (this as unknown as { recordScrollPositions: () => void }).recordScrollPositions(); }
 }
 let edge = (): void => {};
+/** Told when the palette is filled again, and when something in the list on the left is pressed. */
+let filled = (): void => {}, listPressed = (): void => {};
 
 /** The names on the left. The palette never closes, so one of them is always the one it shows: pressing that one goes back to where it begins. */
 class ShelfList extends ContinuousToolbox {
+  /** Over them, and there wherever the list is scrolled to: all of them at once. */
+  readonly all = el("button", "all-stands");
+  override init(): void {
+    super.init();
+    this.all.type = "button"; this.all.title = T.allStandsNote; this.all.setAttribute("aria-pressed", "false");
+    this.all.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="2"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="13.4" width="7.6" height="7.6" rx="2"/></svg>';
+    this.all.append(el("span", "", T.allStands));
+    this.HtmlDiv!.prepend(this.all);
+  }
+  /** Every supplier with its stands, as they are in the list. */
+  suppliers(): { name: string; stands: StandButton[] }[] {
+    const all: { name: string; stands: StandButton[] }[] = [];
+    for (const item of this.getToolboxItems()) if (item instanceof SupplierName) all.push({ name: item.supplier, stands: [] }); else if (item instanceof StandButton) all.at(-1)?.stands.push(item);
+    return all;
+  }
+  /** To where a stand begins. Of one that is folded up, its supplier is what is seen in the list. */
+  goTo(stand: StandButton): void {
+    if (this.getSelectedItem() === stand) this.getFlyout().scrollToCategory(stand); else this.setSelectedItem(stand);
+    const supplier = [...this.folds()].find(([q, of]) => of.includes(stand) && !unfolded.has(q.key))?.[0];
+    (supplier ?? stand).getDiv()?.scrollIntoView({ block: "nearest" });
+  }
   /** The names of the suppliers are in the palette as well; of one that is a single stand it is the name of that. The plugin calls this without `this`. */
   protected override convertToolboxItemToFlyoutItems(item: Blockly.IToolboxItem): Blockly.utils.toolbox.FlyoutItemInfoArray {
     if (item instanceof SupplierName) return item.alone ? [] : [{ kind: "label", text: item.supplier, "web-class": OWNER } as Blockly.utils.toolbox.FlyoutItemInfo];
@@ -278,6 +305,7 @@ class ShelfList extends ContinuousToolbox {
   override render(what: Blockly.utils.toolbox.ToolboxInfo): void {
     super.render(what);
     for (const [supplier, stands] of this.folds()) supplier.pressed = () => {
+      listPressed();
       const open = !unfolded.has(supplier.key), here = stands.some((q) => q === this.getSelectedItem());
       if (open) unfolded.add(supplier.key); else unfolded.delete(supplier.key);
       foldsChanged([...unfolded]);
@@ -298,6 +326,7 @@ class ShelfList extends ContinuousToolbox {
     super.onClick_(e);
     const pressed = this.getToolboxItemById((e.target as Element).getAttribute("id") ?? "");
     if (before && pressed === before) this.getFlyout().scrollToCategory(before);
+    if (pressed instanceof StandButton) listPressed();
   }
 }
 
@@ -314,6 +343,14 @@ function dress(icon: HTMLElement, origin: Origin, picture: string): void {
 /** A button: the picture of the stand on its colour, and its name, which is shorter here if it has to be. */
 class StandButton extends ContinuousCategory {
   private get stand(): Stand { return (this.toolboxItemDef_ as { categorystyle: string }).categorystyle.replace(/_category$/, "") as Stand; }
+  /** Its picture and its name once more, to press. */
+  again(): HTMLButtonElement {
+    const all = el("button", "stand"), icon = el("div");
+    dress(icon, originOf(`${this.stand}_block`)!, pictureOf(this.stand, this.colour_));
+    all.type = "button"; all.title = this.name_;
+    all.append(icon, el("span", "", T.shortStands[this.stand] ?? this.name_));
+    return all;
+  }
   /** The only one of its supplier. */
   get alone(): boolean { return !!(this.toolboxItemDef_ as { alone?: boolean }).alone; }
   override createIconDom_(): Element {
@@ -385,6 +422,14 @@ export function registerPalette(width: number | null, at: PalettePlace | null, o
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX, SHELF_LIST, ShelfList, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, SUPPLIER_NAME, SupplierName, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, Blockly.ToolboxCategory.registrationName, StandButton, true);
+}
+/** For what is over the palette and in its place (shelf-top.ts). `moved` is told where it is, and how wide, in CSS pixels. */
+export function overPalette(ws: Blockly.WorkspaceSvg, told: { moved: (left: number, width: number) => void; filled: () => void; listPressed: () => void }): ShelfList {
+  const flyout = ws.getFlyout() as Palette, before = edge;
+  edge = () => { before(); told.moved(flyout.getX(), flyout.getWidth()); };
+  filled = told.filled; listPressed = told.listPressed;
+  edge();
+  return ws.getToolbox() as ShelfList;
 }
 /** The edge to take hold of. Twice on it: as wide as usual again. `changed` is told once, on letting go. */
 export function letPaletteWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg, label: string, changed: (width: number | null) => void): void {
