@@ -1,0 +1,183 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东） -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下一次读到什么？ · 莉莉娜 bindings-5</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#192c39;--muted:#495f69;--rule:#c6cfcf;--paper:#fffef9}
+body{margin:0;background:#f1f1eb;color:var(--ink);font:16px/1.55 "Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{margin:0 auto;padding:26px 48px 22px;max-width:1140px;background:var(--paper);min-height:100vh}
+header,footer,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.meta{font-weight:700;font-size:.85rem;letter-spacing:.055em}
+.meta span{color:var(--muted);font-weight:500}
+.meta i{font-style:normal}
+header{padding:8px 0 18px;border-bottom:3px solid var(--ink)}
+h1,h2,p,dl,dd{margin:0}
+h1{font:900 clamp(30px,4vw,45px)/1.3 "Noto Serif CJK SC","SimSun",serif;letter-spacing:.02em}
+header p{max-width:26em;color:var(--muted)}
+section{--color:#116653;--tint:#eaf5ed;padding:21px 0;display:grid;grid-template-columns:1.32fr 1fr;align-items:center;gap:5%;border-bottom:1px solid var(--rule)}
+section:nth-of-type(2){--color:#494692;--tint:#f0effc}
+section:nth-of-type(3){--color:#93411e;--tint:#fff0e3}
+h2{font-size:1.3rem;line-height:1.38}
+small{color:var(--color);font:700 1rem/1.4 Consolas,monospace;letter-spacing:.08em;margin-right:.65rem}
+.scene{margin:6px 0 12px;color:var(--muted)}
+.choices{display:flex;flex-wrap:wrap;gap:7px}
+button{font:inherit;font-weight:600;font-size:15px;border-radius:6px;padding:7px 12px;border:1px solid #acbabb;background:transparent;color:var(--ink);cursor:pointer;min-height:42px}
+button:hover{background:var(--tint);border-color:var(--color)}
+button[aria-pressed=true]{background:var(--color);border-color:var(--color);color:white}
+button:focus-visible,summary:focus-visible{outline:3px solid #1284db;outline-offset:3px}
+.answer{padding:14px 20px 12px;background:var(--tint);border-left:4px solid var(--color)}
+dl>div{display:flex;gap:.6em;align-items:center}
+dt{display:contents}
+dt:after{content:"";flex:1;min-width:.65rem;border-bottom:1px dashed var(--color);opacity:.58}
+dd{font:700 1.22rem/1.54 Consolas,"Noto Sans CJK SC","Microsoft YaHei",monospace;color:var(--color);text-align:right}
+.reason{margin-top:7px;padding-top:7px;border-top:1px solid #192c3927;font-size:.93rem;min-height:3.65em}
+.print{display:none}
+aside{display:flex;gap:1.5em;padding:14px 0;font-size:.95rem}
+aside p{flex:1}
+details{border-top:1px solid var(--rule);padding:12px 0}
+summary{cursor:pointer;font-weight:bold}
+details p{margin-top:.6rem;max-width:56em}
+footer{color:var(--muted);font-size:.8rem;flex-wrap:wrap}
+@media(max-width:970px){
+ main{padding:22px 26px}
+ header p{max-width:20em}
+ section{gap:3%;grid-template-columns:1.1fr 1fr}
+ .answer{padding:12px 14px}
+}
+@media(max-width:750px){
+ main{padding:18px}
+ header,aside{display:block}
+ header p{max-width:none;margin-top:7px}
+ section{grid-template-columns:1fr;gap:14px}
+ .meta{font-size:12px;letter-spacing:0;gap:4px}
+ .meta i{display:none}
+ .meta span{text-align:right}
+ h2{font-size:1.18rem}
+ .choices{gap:6px}
+ button{padding:8px 10px;min-height:44px}
+ aside p+p{margin-top:6px}
+}
+@page{size:A4 portrait;margin:13mm}
+@media print{
+ body,main{background:white;font-size:10.5pt}
+ main{padding:0;min-height:0}
+ h1{font-size:25pt}
+ h2{font-size:14pt}
+ header p{max-width:20em}
+ section{gap:4%;grid-template-columns:1.25fr 1fr;break-inside:avoid}
+ .choices,details{display:none}
+ .print{display:block;font-weight:bold;color:var(--color)}
+ .answer{padding:0 12px}
+ dd{font-size:12pt}
+ .reason{min-height:0}
+ aside{display:block}
+ aside p{margin-bottom:5px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="meta">莉莉娜　/　递积木、影子与强删<span><i>BINDINGS　05　·　</i>语言选案</span></div>
+<header>
+<h1>下一次读到什么？</h1>
+<p>先看递出时已经做完哪一步。切换每组的操作，看看哪些读数会变。</p>
+</header>
+<section>
+<div>
+<h2><small>01</small>示波器搬到乙，还能读甲吗？</h2>
+<p class="scene">甲有 10 枚时，史莱姆递出读数和读口。后来甲有 21 枚，乙有 99 枚。第三路接本机的导入板。</p>
+<div class="choices" role="group" aria-label="示波器接线"></div>
+</div>
+</section>
+<section>
+<div>
+<h2><small>02</small>甲有 10 枚时生出乙，乙有多少？</h2>
+<p class="scene">甲的名单末项存着甲，两台低通刚输出 7 和 −7。分出乙后，甲改到 21 枚。乙还没写过金币，下一拍两台都输入 0。</p>
+<div class="choices" role="group" aria-label="乙从哪里开始"></div>
+</div>
+</section>
+<section>
+<div>
+<h2><small>03</small>莉莉娜拿走奶酪，奶酪还记得谁？</h2>
+<p class="scene">奶酪记着主人七号史莱姆，也拿到了甲的金币口。名单是〔史、莉、史〕。脚本拿到七号后要等六帧，期间甲改到 21 枚。</p>
+<div class="choices" role="group" aria-label="史莱姆怎么离开"></div>
+</div>
+</section>
+<aside>
+<p><b>断线</b>　来源没了。只空失去来源的槽，外围的「＋ 1」留着。示波器缺一个样本。</p>
+<p><b>nil</b>　线还在，主人格明确回答「没有」。写入新主人后，这格仍然能用。</p>
+<p><b>0</b>　金币正好用光，图上有一个零点。现版找不到变量时还会报警回 0，要看诊断。</p>
+</aside>
+<details>
+<summary>从三组实验到编辑器，还要接哪几处？</summary>
+<p><b>先接一根读线。</b> 目前编辑器的图在所观察的实例上求值。已有的只读口由实验代接。递出时认准实际格，收到的人可以追到谁的哪一格。只记声明编号，分不出甲和乙，也分不出同编号的新旧格。</p>
+<p><b>再看怎样复制。</b> 圈内每个身份只建一次，沿定义接回新主人。程序和参数共用。两根线读同一台低通只推进一次，分别摆两台才有两份历史。想让名单同步就接同一格。现版生成能抄变量，历史从空开始。续跑只在实验里试过。</p>
+<p><b>强删只在明确点名时发生。</b> 删克隆、切场、红停、剪入口都不触发。强删使指向它的句柄一同归 nil。停止它的脚本和它接手的调用，仍在场的发起者从调用后继续。比较、显示、保存和等待恢复都要认同一个结果。实验只重开了观测值，作品格式未改。</p>
+<p><b>怎样验证直读？</b> 把变量接到示波器，一路用解释器，另一路缓存读口。找法在程序、实例或格更换时重新解析，指定口只认原格。两路都得检查格中目标是否已失效。第 5 刀三组对照的值和诊断一致。</p>
+</details>
+<footer><span>第 2 至 5 刀的读数与规则示例，含独立试案。主程序未改。</span><span>GPT-6（小版本、变体未知）· Codex · 2027-01-01</span></footer>
+</main>
+<script>
+// 每个选项从题设出发。强删和续跑取第 3、4 刀的选案，组合场景用于说明规则。
+function wire(index, labels, options, initial = 0) {
+  const section = document.querySelectorAll("section")[index];
+  const controls = section.querySelector(".choices");
+  const print = document.createElement("p");
+  print.className = "print";
+  controls.after(print);
+  const panel = document.createElement("div");
+  panel.className = "answer";
+  panel.setAttribute("aria-live", "polite");
+  panel.setAttribute("aria-atomic", "true");
+  const list = document.createElement("dl");
+  const outputs = labels.map(label => {
+    const row = document.createElement("div");
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = label;
+    row.append(dt, dd);
+    list.append(row);
+    return dd;
+  });
+  const reason = document.createElement("p");
+  reason.className = "reason";
+  panel.append(list, reason);
+  section.append(panel);
+  function show(i) {
+    const [name, values, why] = options[i];
+    buttons.forEach((button, j) => button.setAttribute("aria-pressed", String(i === j)));
+    print.textContent = "本次选了「" + name + "」";
+    outputs.forEach((item, j) => item.textContent = values[j]);
+    reason.textContent = why;
+  }
+  const buttons = options.map(([name], i) => {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.addEventListener("click", () => show(i));
+    controls.append(button);
+    return button;
+  });
+  show(initial);
+}
+wire(0, ["当时抄下的数", "指定甲的格", "本机导入板"], [
+  ["搬到乙", [10, 21, 99], "史莱姆只介绍了一次。仪器搬走，指定的格仍在甲。只有本机这一路跟到乙。"],
+  ["回甲拔线", [10, 21, "断线"], "只拔掉本机输入，甲的格还在。别人已拿到的读口照样读 21。"],
+  ["同 ID 换格", [10, "断线", 42], "回甲，实验绕过删除保护，保留按 ID 找的读块。它读到新格的 42，指定的旧口断了。"],
+  ["放回原声明", [10, "断线", 21], "撤格后放回原声明，重新分配的格有 21。撤销可恢复源码接线，旧口仍认已经撤掉的格。"]
+]);
+wire(1, ["乙的金币", "乙的低通 X、Y", "乙的名单末项"], [
+  ["普通生成", [10, "0，0", "甲"], "没填的变量抄出生那刻的值，仪器从空历史开始。名单里的甲早已选定。"],
+  ["给 0，再填「我」", [0, "0，0", "乙"], "生成时明确给 0。乙上场时把末项换成「我」，这次求值才得到乙。甲的名单没变。"],
+  ["复制运行状态", [10, "4.60，−4.60", "甲"], "试案连采样时刻与历史一起复制。按 30 帧、2 Hz 续算，乙有自己的两台低通，继续各算各的。"]
+]);
+wire(2, ["直读甲 / 经主人", "名单", "醒来时的参数"], [
+  ["普通退场", ["21 / 21", "史、莉、史", "原史莱姆"], "史莱姆停止行动。主人格和等待中的参数仍留着它。最后一个持有者放手时才释放。"],
+  ["强删", ["21 / nil", "nil、莉、nil", "nil"], "强删试案里，名单保位，绑定给史莱姆的动作整体归 nil。奶酪直接拿到的金币口仍通。"],
+  ["强删后再生同号", ["21 / nil", "nil、莉、nil", "nil"], "新七号有新身份。旧句柄仍是 nil。若事先抄下编号 7，抄下的数一直都是 7。"]
+], 1);
+</script>
+</body>
+</html>
