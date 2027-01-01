@@ -30,8 +30,8 @@
 //     field NAME_ and its id, the name, and the input WHERE_ and its id, the value. Each is worked out once, from the top, before BODY; one can use those above it.
 //     How things are written in there is no part of the file.
 //   op_integral (inputs FROM, TO, EACH), op_derivative (AT, EACH), op_solve (AT, where it begins to look; EACH, what is to be 0): INDEX and extraState as on a sum.
-//     EACH may be complex or have axes, each number in it is worked out by itself. FROM, TO and the AT of a slope are one number, real or complex; the AT of op_solve is anything, and there are as many
-//     unknowns as numbers in it, and as many have to be in EACH. op_linearsolve of a matrix that is not square is the x that comes nearest, and the shortest of several.
+//     EACH may be complex or have axes, each number in it is worked out by itself. FROM and TO are one number, real or complex; AT is anything. A slope by something with axes has
+//     the axes of EACH first and then those of AT: the gradient, the Jacobian. A root has as many unknowns as there are numbers in AT, and as many have to be in EACH. op_linearsolve of a matrix that is not square is the x that comes nearest, and the shortest of several.
 //   op_quotient, op_percent, op_roundto, op_dms, op_todms, op_bitnot, op_gradians: inputs A, B, C, as many as it takes; what they do is in calc.ts.
 //   op_tobase, op_bits, op_fromradians, op_polar, op_factorial, op_choosing, op_normal, op_physical, op_unit: the same, with a field FN, a name in calc.ts;
 //     those of op_physical and op_unit are in quantities.ts. op_frombase: field FN, "2", "8" or "16", and input A, text.
@@ -219,7 +219,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.75.0";
+export const FORMAT_VERSION = "1.76.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

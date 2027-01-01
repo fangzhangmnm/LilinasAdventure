@@ -68,8 +68,8 @@ row('Num','beta','B','正参且和 <100、较小项 >1e−140 时用 Γ 比。�
 row('Num','besselJ','Jₙ(x)','整数阶，|n|、|x| ≤ 10000。积分中点数 ceil(|n|+|x|)+40，x=0 单列。','贝塞尔积分 · 本仓','j');
 row('Num','realHarmonic','实球谐','归一化递推，起点 l=|m|，最高 10000。无 Condon–Shortley 相位，正 m 用 cos，负 m 用 sin。','本仓 · 外部库未考');
 row('Num','integral integrals','定积分','Gauss–Kronrod 7/15，8 段起，误差最大段二分，阈值 1e−10，150 段时超过 1e−6 返 NaN。每格各有误差，按最差的一格二分。到 150 段时，比最大那格小 2⁻⁴⁶ 的误差算舍入。','本仓 · 节点库未考','area pulse');
-row('Num','derivative derivatives','数值导数','四点中心差分。h 从 |x|·2⁻¹⁰ 或零点 2⁻¹⁰⁰ 起，按 8 倍扩步，变化超过噪声估计即停，每格各停各的。','本仓 · 外部库未考');
-row('Num','solve zeros','数值求根','牛顿法，至多 100 步。常规相对步长 1e−13，末次 1e−9，另查近零根。多个未知数时雅可比矩阵逐列求导，步长取最大的一格。','本仓 · 外部库未考');
+row('Num','derivative derivatives SHARP ROUGH','数值导数','四点中心差分。h 取 2 的幂，从约 |x|·2⁻²⁸ 或零点 2⁻¹⁰⁰ 起，按 8 倍扩到 2⁻¹⁰·max(1, |x|)。变化超过噪声，且再往外两步也不缩到一半，就停。噪声变大也停。每格各停各的。噪声按 2⁻⁵¹ 估，式子里另有积分、求导、求根时按 2⁻³⁶。','本仓 · 外部库未考');
+row('Num','solve zeros','数值求根','牛顿法，至多 100 步，相对步长 1e−13，末次或不再缩短时 1e−9，另查近零根。走不通时，一个数照 fzero 往两边找变号再二分。几个数时步子减半，到同一雅可比矩阵给的下一步变短为止。','MATLAB fzero · Deuflhard 阻尼 · 自写');
 row('Calculus','integralOf derivativeOf rootOf','复数和张量的积分、求导、求根','实部虚部各当一格，用上面三行的核。复数两端沿直线。复数处求导沿实、虚两个方向各算一次，差超过 1e−6 判没有导数。复数求根时实部虚部是两个未知数。','本仓 · 依赖上三行');
 row('Num','quotient roundTo fromDms toDms isApprox','商、舍入、角度、≈','商从余数反推，roundTo 十进制移位，角秒输出到 0.01″，≈ 默认相对容差 2⁻²⁶。','本仓 · 见 08 第 04 栏','q');
 row('Num','factorial permutations combinations gcd lcm','整数运算','阶乘、排列用浮点连乘，组合取较短边逐步乘除。gcd 取余，lcm 先除后乘。','本仓 · binary64','comb');

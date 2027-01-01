@@ -189,42 +189,106 @@ export function integral(f: F, from: number, to: number, unsure: () => void = ()
   if (!Number.isFinite(from) || !Number.isFinite(to)) return NaN;
   return from === to ? 0 : integrals((x) => [f(x)], from, to, unsure)[0]!;
 }
-/** From two points on each side: first very near for the size of x, then farther out, as long as that only takes away noise. */
-export function derivatives(f: Several, x: number): Float64Array {
+/** How far off a number is beside its size: one that is reckoned, and one that is itself a slope, an area or a root of something else. */
+export const SHARP = 2 ** -51, ROUGH = 2 ** -36;
+/** From two points on each side: first very near for the size of x, then farther out, as long as that takes away noise and nothing else. `off`: how much of that is in what f gives, asked after f was. */
+export function derivatives(f: Several, x: number, off: () => number = () => SHARP): Float64Array {
   const slope = (h: number): { y: Float64Array; noise: Float64Array } => {
-    const [a, b, c, d] = [f(x - 2 * h), f(x - h), f(x + h), f(x + 2 * h)] as const, y = new Float64Array(a.length);
-    const noise = y.map((_, q) => (Math.max(Math.abs(a[q]!), Math.abs(b[q]!), Math.abs(c[q]!), Math.abs(d[q]!)) * 2 ** -51) / h);
-    return { y: y.map((_, q) => (8 * (c[q]! - b[q]!) - (d[q]! - a[q]!)) / (12 * h)), noise };
+    const [a, b, c, d] = [f(x - 2 * h), f(x - h), f(x + h), f(x + 2 * h)] as const, y = new Float64Array(a.length), by = off();
+    y.forEach((_, q) => { y[q] = (8 * (c[q]! - b[q]!) - (d[q]! - a[q]!)) / (12 * h); });
+    // that of f, and what x being off in its last digit makes of it
+    const noise = y.map((v, q) => (Math.max(Math.abs(a[q]!), Math.abs(b[q]!), Math.abs(c[q]!), Math.abs(d[q]!), Math.abs(v * x)) * by) / h);
+    if (by > SHARP) noise.fill(noise.reduce((n, v) => Math.max(n, v), 0)); // what was worked out together is off together: a 0 as well
+    return { y, noise };
   };
-  const farthest = 2 ** -10 * Math.max(1, Math.abs(x));
-  let h = x === 0 ? 2 ** -100 : 2 ** -10 * Math.abs(x);
-  const best = slope(h);
-  let open = [...best.y.keys()];
-  while (h < farthest && open.length) {
-    h = Math.min(8 * h, farthest);
-    const next = slope(h);
-    open = open.filter((q) => Math.abs(next.y[q]! - best.y[q]!) <= best.noise[q]!);
-    for (const q of open) { best.y[q] = next.y[q]!; best.noise[q] = next.noise[q]!; }
-  }
-  return best.y;
+  const farthest = 2 ** -10 * Math.max(1, Math.abs(x)), nearest = x === 0 ? 2 ** -100 : 2 ** (Math.floor(M.log2(Math.abs(x))) - 28); // times two to a power, so that x + h is exact
+  const steps = [nearest];
+  while (steps.at(-1)! < farthest) steps.push(Math.min(8 * steps.at(-1)!, farthest));
+  const found: ReturnType<typeof slope>[] = [], at = (i: number): ReturnType<typeof slope> => (found[i] ??= slope(steps[i]!));
+  return at(0).y.map((_, q) => {
+    let i = 0;
+    /** How much the next step changes it. Noise gets less from one to the next, and what comes from going too far more. */
+    const change = (k: number): number => (k + 1 < steps.length ? Math.abs(at(k + 1).y[q]! - at(k).y[q]!) : Infinity);
+    while (i + 1 < steps.length && at(i + 1).noise[q]! <= at(i).noise[q]!) {
+      const now = change(i);
+      if (now <= at(i).noise[q]! || change(i + 1) < now / 2) i++;
+      else if (change(i + 2) < now / 2) i += 2;
+      else break;
+    }
+    return at(i).y[q]!;
+  });
 }
 export const derivative = (f: F, x: number): number => derivatives((v) => [f(v)], x)[0]!;
-/** Where all that f gives is 0, by Newton's way from `start`; null: it did not get there. There may be others. Close enough is measured by the size of x.
-    f takes and gives as many numbers. `over`: the step that the slopes, one row for each of them by one x after the other, say for what is left. */
-export function zeros(f: (x: readonly number[]) => ArrayLike<number>, start: readonly number[], over: (slopes: readonly (readonly number[])[], left: ArrayLike<number>) => ArrayLike<number>): number[] | null {
-  const size = (v: ArrayLike<number>): number => Array.from(v).reduce((n, q) => Math.max(n, Math.abs(q)), 0), none = (v: ArrayLike<number>): boolean => Array.from(v).every((q) => q === 0);
+const sizeOf = (v: ArrayLike<number>): number => Array.from(v).reduce((n, q) => Math.max(n, Math.abs(q)), 0), squares = (v: ArrayLike<number>): number => Array.from(v).reduce((n, q) => n + q * q, 0);
+type Many = (x: readonly number[]) => ArrayLike<number>;
+type Over = (slopes: readonly (readonly number[])[], left: ArrayLike<number>) => ArrayLike<number>;
+/** Where all that f gives is 0; null: none was found. There may be others. f takes and gives as many numbers. `over`: the step that the slopes, one row for each of them by one x after the other,
+    say for what is left. First by Newton's way from `start`. When that leads nowhere: of one number, out from `start` on both sides until the sign changes, and in between; of several, by the same way
+    with steps so short that less is left each time. */
+export function zeros(f: Many, start: readonly number[], over: Over, off?: () => number): number[] | null {
+  const direct = newton(f, start, over, off);
+  if (direct) return direct;
+  if (start.length === 1) { const x = between((v) => f([v])[0]!, start[0]!); return x === null ? null : [x]; }
+  const near = downhill(f, start, over, off);
+  return near && newton(f, near, over, off);
+}
+const slopesAt = (f: Many, x: readonly number[], rows: number, off?: () => number): number[][] => {
+  const by = x.map((v, k) => derivatives((q) => f(x.map((w, j) => (j === k ? q : w))), v, off));
+  return Array.from({ length: rows }, (_, row) => by.map((d) => d[row]!));
+};
+/** Close enough is measured by the size of x. */
+function newton(f: Many, start: readonly number[], over: Over, off?: () => number): number[] | null {
   let x = [...start], step = Infinity;
   for (let i = 0; i < 100; i++) {
     const y = f(x);
-    if (none(y)) return x;
-    const by = x.map((v, k) => derivatives((q) => f(x.map((w, j) => (j === k ? q : w))), v)), go = Array.from(over(Array.from(y, (_, row) => by.map((d) => d[row]!)), y));
+    if (squares(y) === 0 && sizeOf(y) === 0) return x;
+    const go = Array.from(over(slopesAt(f, x, y.length, off), y)), before = step;
     if (!go.every(Number.isFinite)) return null;
-    step = size(go);
+    step = sizeOf(go);
     x = x.map((v, k) => v - go[k]!);
-    if (step <= 1e-13 * size(x)) return x;
+    if (step <= 1e-13 * sizeOf(x) || (step <= 1e-9 * sizeOf(x) && step > 0.95 * before)) return x; // no closer: what is left is noise
   }
-  if (size(x) <= 1e-10 * size(start) && none(f(x.map(() => 0)))) return x.map(() => 0); // on its way there, and it would never arrive
-  return step <= 1e-9 * size(x) ? x : null;
+  if (sizeOf(x) <= 1e-10 * sizeOf(start)) { const none = x.map(() => 0); if (sizeOf(f(none)) === 0) return none; } // on its way there, and it would never arrive
+  return step <= 1e-9 * sizeOf(x) ? x : null;
+}
+/** As fzero in MATLAB: a fiftieth of x to each side, and √2 times as far each time. Then halved until nothing is in between. Where the sign changes and nothing near is 0, at a jump or a pole, it is not. */
+function between(f: F, start: number): number | null {
+  const first = (start === 0 ? 1 : Math.abs(start)) / 50, sides = [-1, 1].map((way) => ({ way, x: start, y: f(start) }));
+  for (let k = 0, d = first; k < 120; k++, d *= Math.SQRT2) for (const side of sides) {
+    const x = start + side.way * d, y = f(x);
+    if (y === 0) { if (f(x - d / 100) !== 0 || f(x + d / 100) !== 0) return x; side.y = NaN; continue; } // 0 all around: too small to be told from it
+    if (Number.isFinite(y) && Number.isFinite(side.y) && y > 0 !== side.y > 0) {
+      let [a, b, p, q] = [side.x, x, side.y, y];
+      const most = Math.min(Math.abs(p), Math.abs(q));
+      for (;;) {
+        const c = a + (b - a) / 2;
+        if (c === a || c === b) break;
+        const r = f(c);
+        if (r === 0) return c;
+        if (!Number.isFinite(r)) { p = q = NaN; break; }
+        if (r > 0 === p > 0) { a = c; p = r; } else { b = c; q = r; }
+      }
+      if (Math.min(Math.abs(p), Math.abs(q)) <= 1e-9 * most) return Math.abs(p) < Math.abs(q) ? a : b;
+    }
+    side.x = x; side.y = y;
+  }
+  return null;
+}
+/** Steps in the direction Newton's way says, halved until the step that the same slopes say for what is left then is shorter than this one (Deuflhard's damping): it does not matter in what units the numbers are, nor what the
+    equations are multiplied by. Until the steps are short beside x; null: no step is short enough. */
+function downhill(f: Many, start: readonly number[], over: Over, off?: () => number): number[] | null {
+  let x = [...start], part = 1;
+  for (let i = 0; i < 200; i++) {
+    const y = f(x), slopes = slopesAt(f, x, y.length, off), go = Array.from(over(slopes, y)), long = Math.sqrt(squares(go));
+    if (!go.every(Number.isFinite)) return null;
+    if (sizeOf(go) <= 1e-6 * sizeOf(x)) return x;
+    for (part = Math.min(1, 4 * part); ; part /= 2) {
+      if (part < 1e-10) return null;
+      const to = x.map((v, k) => v - part * go[k]!);
+      if (Math.sqrt(squares(over(slopes, f(to)))) <= (1 - part / 4) * long) { x = to; break; }
+    }
+  }
+  return x;
 }
 export const solve = (f: F, start: number): number => zeros(([x]) => [f(x!)], [start], (slopes, left) => [left[0]! / slopes[0]![0]!])?.[0] ?? NaN;
 
