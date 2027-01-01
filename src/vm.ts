@@ -68,7 +68,7 @@ import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
 import { Sideways, Uneven, Unequal, derivativeOf, integralOf, rootOf } from "./calculus.ts";
 import { fromBase, isApprox } from "./numeric.ts";
-import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
+import { ASK, CHOOSE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
@@ -82,7 +82,7 @@ import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
-import { type Actor, type ListValue, type Many, type Kind, type PictureValue, type Value, eachIn, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { type Actor, type ListValue, type Many, type Kind, type PictureValue, type Value, eachIn, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, numeric, order, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -148,7 +148,10 @@ const FIRST_SPEECH: Readonly<Speech> = { way: "bubble", portrait: null, ink: "#2
 type Whom = Readonly<Record<AiUse, { address: string; model: string } | null>>;
 const NO_AI: Whom = { answer: null, draw: null };
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
-export interface Line { who: string; text: string; thought: boolean; speech: Speech }
+/** `reply`: it is what the player answered, and `who` is nobody. */
+export interface Line { who: string; text: string; thought: boolean; speech: Speech; reply?: true }
+/** What the player is asked. `n`: no other has that one. `items`: one of these is picked; null: the answer is typed, and `draft` is what there is of it. */
+export interface Question { n: number; who: VmSprite; text: string; speech: Speech; items: readonly string[] | null; draft: string; answer?: string | number }
 /** Where something is from where it stands. */
 interface Apart { distance: number; direction: number; dx: number; dy: number }
 /** A ray that was cast: from where, to where it met something or ended, and where it would have ended. */
@@ -161,6 +164,8 @@ const MOST_RAYS = 1000;
 const LONGEST_RAY = 1e6;
 /** There is never room for more on a page. */
 const MOST_LINES = 100;
+/** All that were ever asked, in whatever game: an answer that comes late is for none of them. */
+let questions = 0;
 
 interface Place { input: string; at: readonly number[] }
 interface Node {
@@ -421,6 +426,8 @@ export class Vm {
   private readonly rays = new Map<VmSprite, Map<string, { frame: number; list: Cast[] }>>();
   /** By whose they are and which scope: what was drawn on it by hand. */
   private plots = new WeakMap<VmSprite, Map<string, Plot>>();
+  /** What scripts ask the player, in the order in which they came to it. `open`: it was said; only the first one is. */
+  private readonly questions = new Map<Thread, Question & { open: boolean }>();
   /** By scene: what stands on its page, the latest last. */
   private readonly pages = new Map<VmSprite, Line[]>();
 
@@ -544,7 +551,7 @@ export class Vm {
   /** All but the first so many of those are over. */
   private unbind(c: Call, but = 0): void { while (c.held.length > but) this.letGo(c.held.pop()!); }
   /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
-  private end(t: Thread): void { t.dead = true; this.asking.get(t)?.stop(); this.asking.delete(t); for (const c of t.calls) this.unbind(c); }
+  private end(t: Thread): void { t.dead = true; this.asking.get(t)?.stop(); this.asking.delete(t); this.questions.delete(t); for (const c of t.calls) this.unbind(c); }
   /** The stage has nothing to do with these any more. */
   private dismiss(gone: ReadonlySet<VmSprite>): void {
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((s) => !gone.has(s)));
@@ -721,6 +728,13 @@ export class Vm {
     s.bubble = s.bursts = null;
     return true;
   }
+  /** What the player has to answer right now. */
+  get question(): Question | undefined { const q = this.first; return q?.open ? q : undefined; }
+  private get first(): (Question & { open: boolean }) | undefined { return this.questions.values().next().value; }
+  /** What is typed so far. */
+  draft(n: number, text: string): void { const q = this.question; if (q?.n === n && !q.items) q.draft = text; }
+  /** What was typed, or the how-manieth was picked. Too late is nothing. */
+  reply(n: number, answer: string | number): void { const q = this.question; if (q?.n === n && typeof answer === (q.items ? "number" : "string")) q.answer ??= answer; }
   clickSprite(s: VmSprite, button = "left"): void {
     this.startHats(["event_click", "event_clickbutton"], this.present([s]), true, (n) => (n.type === "event_click" ? button === "left" : n.fields.BUTTON === button));
   }
@@ -968,6 +982,25 @@ export class Vm {
     if ("wrong" in answer) this.warn(s, id, `ai ${answer.wrong}`, T.aiWrong[answer.wrong](whom.address, answer.says));
     this.give(t, n, ["text" in answer ? answer.text : "dots" in answer ? pictured(answer.dots, false) : nothing]);
   }
+  /** Asks the player, and waits; first for those who asked before. Undefined: it was given up. */
+  private *askPlayer(t: Thread, id: string, type: string, given: Value, items: readonly string[] | null): Generator<void, string | number | undefined, void> {
+    const s = t.sprite, text = textOf(given), still = (): boolean => !t.dead && t.program()?.nodes.get(id)?.type === type;
+    const q: Question & { open: boolean } = { n: ++questions, who: s, text, speech: s.speech, items, draft: "", open: false };
+    this.questions.set(t, q);
+    try {
+      while (still() && this.first !== q) yield;
+      if (!still()) return undefined;
+      q.open = true; q.speech = { ...s.speech };
+      s.bubble = null; // it talks about something else now
+      const page = q.speech.way === "page", write = (line: Omit<Line, "speech" | "thought">): void => this.print(s, { ...line, speech: q.speech, thought: false });
+      if (page && text) write({ who: s.id, text });
+      do yield; while (still() && q.answer === undefined);
+      if (!still()) return undefined;
+      const said = typeof q.answer === "number" ? items![q.answer] : q.answer;
+      if (page && said) write({ who: "", text: said, reply: true });
+      return q.answer;
+    } finally { if (this.questions.get(t) === q) this.questions.delete(t); }
+  }
   /** The blocks inside a C-shaped block, looked up fresh every time round. */
   private *inside(t: Thread, id: string, name: string): Script {
     const first = t.program()?.nodes.get(id)?.inputs[name];
@@ -1070,13 +1103,13 @@ export class Vm {
   }
   /** Something goes on to be seen without any script. */
   get moving(): boolean { return this.casts().length > 0 || this.sprites.some((s) => s.emphasis !== null && this.emphasisOf(s) !== null); }
+  /** On the page of its scene. */
+  private print(s: VmSprite, line: Line): void { const scene = this.sceneOf(s)!; this.pages.set(scene, [...this.pages.get(scene) ?? [], line].slice(-MOST_LINES)); }
   /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
   private speak(s: VmSprite, v: Value, thinks: boolean, waits: boolean): string | null {
     const mine = v === "" ? null : textOf(v), page = s.speech.way === "page";
     if (page && mine !== null) {
-      const scene = this.sceneOf(s)!, lines = this.pages.get(scene) ?? [];
-      lines.push({ who: s.id, text: mine, thought: thinks, speech: { ...s.speech } });
-      this.pages.set(scene, lines.slice(-MOST_LINES));
+      this.print(s, { who: s.id, text: mine, thought: thinks, speech: { ...s.speech } });
     }
     s.bubble = page && !waits ? null : mine;
     s.thinks = thinks;
@@ -1204,6 +1237,19 @@ export class Vm {
         return;
       }
       case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
+      case ASK: {
+        const typed = yield* this.askPlayer(t, id, n.type, val("TEXT"), null);
+        if (typed !== undefined) this.give(t, n, [readAnswer(String(typed))]);
+        return;
+      }
+      case CHOOSE: {
+        const text = val("TEXT"), items = n.cases.map((q) => ({ q, says: val(CASE + q) }));
+        const picked = items.length ? yield* this.askPlayer(t, id, n.type, text, items.map(({ says }) => textOf(says))) : undefined, one = typeof picked === "number" ? items[picked] : undefined;
+        if (items.length && !one) return;
+        this.give(t, n, [one ? (typeof one.says === "string" ? readAnswer(one.says) : one.says) : ""]);
+        if (one) yield* this.inside(t, id, CASE_DO + one.q);
+        return;
+      }
       case AI_USE: s.ai = { ...s.ai, [n.fields.WHAT === "draw" ? "draw" : "answer"]: { address: textOf(val("ADDRESS")).trim(), model: textOf(val("MODEL")).trim() } }; return;
       case "ai_ask": case "ai_draw": return yield* this.askAi(t, id, n);
       case "looks_changelook": case "looks_setlook": case "camera_changelook": case "camera_setlook": {

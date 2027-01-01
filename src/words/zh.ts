@@ -24,6 +24,7 @@ export const zh = {
   notOurs: "这不是「莉莉娜的大冒险」的作品",
 
   ok: "好",
+  askField: "回答",
   cancel: "取消",
   close: "关闭",
   view: "视图",
@@ -583,7 +584,7 @@ export const zh = {
   warnOutside: "这一片现在没有值：它不在给出它的那块积木管的地方，或者那块积木这一次还没有执行。当 0 算。",
   outputsCut: (n: number, names: readonly string[]) => `断开了 ${n} 处接线${names.length ? `（${names.join("、")}）` : ""}：给出它的那块积木不在上面了。撤销可以接回来。`,
   /** What a block with several outputs calls each of them: outputs.ts. */
-  outputs: { sensing_raycast: { hit: "命中", distance: "距离", x: "x", y: "y" }, sensing_offset: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, sensing_offsetxy: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, linear_unit: { unit: "单位矢量", length: "长度" },
+  outputs: { looks_ask: { answer: "回答" }, sensing_raycast: { hit: "命中", distance: "距离", x: "x", y: "y" }, sensing_offset: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, sensing_offsetxy: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, linear_unit: { unit: "单位矢量", length: "长度" },
     system_spring: { position: "位置", velocity: "每秒变化" }, system_neuron: { voltage: "电位", spikes: "这一拍放电次数" }, system_vanderpol: { x: "x", velocity: "每秒变化" }, system_predation: { prey: "猎物", predators: "捕食者" },
     system_epidemic: { susceptible: "易感", infected: "感染", recovered: "康复" }, system_rlc: { voltage: "电容电压 V", current: "电流 A" }, system_pll: { wave: "正弦", frequency: "频率 Hz" }, system_lockin: { amplitude: "振幅", phase: "相位" },
     ml_train: { loss: "训练前的损失" }, crypto_hash: { digest: "摘要" }, crypto_key: { publicKey: "公钥" }, crypto_sign: { signature: "签名" }, crypto_verify: { valid: "有效" }, crypto_encrypt: { encrypted: "密文" }, crypto_decrypt: { decrypted: "原文" }, ai_ask: { answer: "回答" }, ai_draw: { picture: "图片" },
@@ -809,7 +810,7 @@ export const zh = {
   /** On the lines of an if and a switch, and in the menu of their plus. */
   elseIf: "否则如果", switchCase: "是", otherwise: "否则", addCase: "是……",
   /** What is filled in on the blocks in the palette. The template has the slot in it. */
-  samples: { each: "它", thought: "嗯……", pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字", question: "讲一个冷笑话", drawing: "坐在月亮上的狐狸" },
+  samples: { each: "它", thought: "嗯……", pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字", question: "讲一个冷笑话", askName: "你叫什么名字？", drawing: "坐在月亮上的狐狸" },
 
   /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
   formulaAnd: "，",
@@ -876,6 +877,7 @@ export const zh = {
     looks_think: "想 %1",
     looks_thinkfor: "想 %1 %2 秒",
     looks_thinkuntilclick: "想 %1 直到泡泡被点击",
+    looks_ask: "询问玩家 %1",
     looks_speechway: "说的话放在 %1",
     looks_newpage: "整页文字换新的一页",
     looks_portrait: "说话带头像 %1",
@@ -1099,7 +1101,7 @@ export const zh = {
     SORT: { descending: "从大到小", ascending: "从小到大" },
     READ: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, MET: { hit: "命中", distance: "距离", x: "x", y: "y" }, ANGLE: { radians: "弧度", degrees: "角度" },
   } as Readonly<Record<string, Readonly<Record<string, string>>>>,
-  menu: { width: "宽", height: "高", byPhase: "相位", inGray: "黑白", inColour: "颜色", linear: "Linear", rand: "均匀 rand", randn: "正态 randn", remapClamped: "remap 截断", theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框 ADV", onPage: "整页 NVL", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", anyone: "任何角色", distance: "距离", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
+  menu: { width: "宽", height: "高", byPhase: "相位", inGray: "黑白", inColour: "颜色", linear: "Linear", rand: "均匀 rand", randn: "正态 randn", remapClamped: "remap 截断", theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框（ADV）", onPage: "整页文字（NVL）", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", anyone: "任何角色", distance: "距离", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */
   /** The sticks of a gamepad. */
   axes: { leftx: "左摇杆 x", lefty: "左摇杆 y", rightx: "右摇杆 x", righty: "右摇杆 y" },
@@ -1119,7 +1121,6 @@ export const zh = {
   microbit: { A: "A", B: "B", any: "任意", moved: "移动", shaken: "晃动", jumped: "抛起", front: "前", back: "后", left: "左", right: "右", loud: "大声", quiet: "安静", giggle: "咯咯笑", happy: "快乐", hello: "你好", mysterious: "神秘", sad: "悲伤", slide: "滑音", soaring: "飙升", spring: "弹簧声", twinkle: "闪烁", yawn: "打哈欠" },
   soon: {
     shaders: "自己画特效（shader graph）",
-    askPlayer: "询问玩家：打字，返回答案",
     choices: "选项 choices：每项下面接积木",
     pen: "画笔：落笔 / 抬笔 / 图章",
     timer: "计时器",
@@ -1173,6 +1174,7 @@ export const zh = {
     system_lockin: "锁相放大, 相敏检波, 相位",
     looks_think: "思考",
     looks_thinkfor: "思考",
+    looks_ask: "询问, 问, 回答, 输入, 打字, 读入, ask, answer, input, stdin",
     looks_speechway: "对话框, 对话, ADV, NVL, galgame, 视觉小说, 泡泡",
     looks_newpage: "NVL, 清空, clear",
     looks_portrait: "对话框, 立绘, 表情, galgame",

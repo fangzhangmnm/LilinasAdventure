@@ -107,6 +107,9 @@ const LITERAL = /^\s*-?(?:(?:0|[1-9]\d*)(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
     not come through here. */
 export const readTyped = (typed: string): Value => readFraction(typed)?.value ?? (LITERAL.test(typed) && Number.isFinite(Number(typed)) ? Number(typed) : typed);
 
+/** What the player typed: a number when it is one, as of readTyped(), so that it can be compared with one. 1/2 stays as it is, it may be a day, and so does a whole number with more digits than are kept. */
+export const readAnswer = (typed: string): Value => { const n = LITERAL.test(typed) ? Number(typed) : NaN; return Number.isFinite(n) && Math.abs(n) <= Number.MAX_SAFE_INTEGER ? n : typed; };
+
 /** To the last pixel, and shown alike. */
 const samePicture = (a: PictureValue, b: PictureValue): boolean => a.picture === b.picture || (a.pixelated === b.pixelated && a.unitsPerPixel === b.unitsPerPixel && a.dots!.width === b.dots!.width && a.dots!.height === b.dots!.height && a.dots!.data.every((x, i) => x === b.dots!.data[i]));
 const sameList = (a: ListValue, b: ListValue): boolean => a.items.length === b.items.length && a.items.every((x, i) => isEqual(x, b.items[i]!));

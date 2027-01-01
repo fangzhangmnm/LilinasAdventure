@@ -75,6 +75,9 @@
 //   looks_speechway: field WAY, where this one says and thinks things from now on: "bubble", "box" at the bottom of the screen, or "page", which covers the screen and where lines
 //     stay until looks_newpage. looks_portrait: field COSTUME, the id of a costume, shown next to what is said, or "_none_". looks_speechcolour: fields WHAT, "ink" or "paper", and
 //     COLOUR, "#rrggbb". All of it is as at first again when everything stops: a bubble, no portrait, dark on white.
+//   looks_ask: input TEXT, a question to the player, where this one says things; the output "answer" is what was typed, a number when it is one. looks_choose: input TEXT; extraState { cases: ids, outs }, and for
+//     each case CASE_ and its id, what it says, and DO_ and its id, the blocks that run when it is picked; the output "choice" is what was in CASE_. All of them are worked out when it is asked. Without cases nothing is
+//     asked. The script waits. One question is asked at a time; those of others wait for that.
 //   looks_changelook, looks_setlook: field LOOK, "ghost" (0 to 100, how see-through), "brightness" (-100 to 200, all white), "saturation" (-100 to 100), "hue" (degrees),
 //     "stretch" (-100 to 100: 2^(it / 100) times as high and as many times less wide, its lower edge stays),
 //     "pixelate", "mosaic" (0 or more), "whirl" (degrees) or "fisheye" (-100 or more), and input VALUE; what they do is in looks.ts. looks_clearlooks: all of them 0.
@@ -205,7 +208,7 @@ import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
 import { type Camera, type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
 import { newId } from "./ids.ts";
-import { FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
+import { CHOOSE, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { checkProcedures } from "./procedures.ts";
 import { isButton, plotOf, wrongButton } from "./plot.ts";
 import { T } from "./strings.ts";
@@ -219,12 +222,14 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.75.0";
+export const FORMAT_VERSION = "1.76.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches { cases?: string[]; default?: true }
-export const isBranching = (type: string): boolean => type === IF || type === SWITCH;
+export const isBranching = (type: string): boolean => type === IF || type === SWITCH || type === CHOOSE;
+/** What is always there in one of them, besides the cases. */
+export const headOf = (type: string): readonly string[] => (type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -718,8 +723,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (isBranching(b.type)) {
         const { cases = [], default: otherwise } = isObj(b.extraState) ? b.extraState : {};
         if (!(Array.isArray(cases) && cases.every((q) => typeof q === "string" && q) && new Set(cases).size === cases.length)) return fail(`${at} has a ${b.type} whose cases are not ids, each of them once`);
-        if (otherwise !== undefined && otherwise !== true) fail(`${at} has a ${b.type} whose default is not true`);
-        const known = new Set([...(b.type === SWITCH ? ["VALUE"] : ["COND", "DO"]), ...cases.flatMap((q: string) => [CASE + q, CASE_DO + q]), ...(otherwise ? [ELSE] : [])]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
+        if (otherwise !== undefined && (otherwise !== true || b.type === CHOOSE)) fail(`${at} has a ${b.type} whose default is not true`);
+        const known = new Set([...headOf(b.type), ...cases.flatMap((q: string) => [CASE + q, CASE_DO + q]), ...(otherwise ? [ELSE] : [])]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (odd) fail(`${at} has a ${b.type} with something in a branch it does not have: ${odd}`);
       }
       const message = b.fields?.MESSAGE;

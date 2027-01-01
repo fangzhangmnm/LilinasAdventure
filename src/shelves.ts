@@ -10,7 +10,7 @@ import { HEART } from "./microbit.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { CALL_ACTION, DO, WITH } from "./procedures.ts";
 import { BOARD, BREAK, CONSTANT_BOARD, FOR, FOREACH, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
-import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
+import { ASK, EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { T } from "./strings.ts";
 import { FIELDS, SYSTEMS, SYSTEM_NAMES, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
@@ -83,7 +83,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "talk", contents: [
       b("looks_say", { TEXT: t(T.samples.hello) }), b("looks_sayfor", { TEXT: t(T.samples.hello), SECS: n(2) }), b("looks_sayuntilclick", { TEXT: t(T.samples.hello) }), 
       b("looks_think", { TEXT: t(T.samples.thought) }), b("looks_thinkfor", { TEXT: t(T.samples.thought), SECS: n(2) }), b("looks_thinkuntilclick", { TEXT: t(T.samples.thought) }),
-      b("looks_speechway", undefined, { WAY: "box" }), b("looks_newpage"), b("looks_portrait"), b("looks_speechcolour"), soon("askPlayer"), soon("choices"),
+      b("looks_speechway", undefined, { WAY: "box" }), b("looks_newpage"), b("looks_portrait"), b("looks_speechcolour"), b(ASK, { TEXT: t(T.samples.askName) }), soon("choices"),
     ] },
     { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_wear", { PICTURE: { block: { type: "picture_oftable" } } }), b("looks_costumepicture"), 
       b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("shaders")] },

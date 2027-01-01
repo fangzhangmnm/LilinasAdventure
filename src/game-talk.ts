@@ -20,6 +20,9 @@ export interface Spot { page: Point; on: Point }
 /** What a hand does on the stage. click: with one of the other buttons of the mouse, in the game. */
 export interface Touch { what: "down" | "move" | "up" | "cancel" | "leave" | "click"; id: number; type: string; button: number; at: Spot; overBox: boolean }
 
+/** Where something is typed that the player is asked, the question being that one: so wide and high, and put where it is on the stage by this matrix, as in CSS. All in units of the stage, from its top left corner, y down. */
+export interface Field { n: number; w: number; h: number; matrix: readonly [number, number, number, number, number, number] }
+
 /** Everything about the names and the lists. The whole of it goes over whenever something in it has changed. */
 export interface Parts {
   sprites: Pick<SpriteState, "id" | "name" | "kind" | "costumeIds" | "soundIds">[];
@@ -88,6 +91,9 @@ export interface Inputs {
   keyDown(key: string): void;
   keyUp(key: string): void;
   releaseKeys(): void;
+  /** What there is in that field so far, and what is handed over from it. */
+  drafted(n: number, text: string): void;
+  replied(n: number, text: string): void;
   pads(now: PadState): void;
   /** null: it is not there. The next project hears of it as well. */
   microbit(now: Microbit | null): void;
@@ -157,6 +163,8 @@ export interface News {
   /** It does not wait for that any more. */
   unask(n: number): void;
   slow(ms: number, clones: number): void;
+  /** Something is to be typed there; null: nothing is. Said whenever that is not as it was. */
+  field(at: Field | null): void;
   picked(id: string, born: number | null): void;
   moved(): void;
   boxed(id: string, at: Point): void;
