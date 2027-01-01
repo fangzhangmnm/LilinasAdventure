@@ -694,7 +694,7 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 
 ## 第 20 刀
 
-> Claude Code · 2026-12-31（美东），v0.2.186，作品格式 1.79.0。仓主圈出积木栏里的灰色占位：「考古一下，现在有好多可以补的了」。看过方案之后：「我们现在还有插排」「函数表。」「所以建议数列只做递推」「嗯」。做的中途又说：「复数球协也做，然后spin weighted Yslm也要」「不同约定都可以explicit下拉选择」。
+> Claude Code · 2026-12-31（美东），v0.2.187，作品格式 1.79.0。仓主圈出积木栏里的灰色占位：「考古一下，现在有好多可以补的了」。看过方案之后：「我们现在还有插排」「函数表。」「所以建议数列只做递推」「嗯」。做的中途又说：「复数球协也做，然后spin weighted Yslm也要」「不同约定都可以explicit下拉选择」。
 
 一次出几样的都是[插排](ports.md)，只出一样的能嵌进式子。
 
@@ -717,3 +717,4 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 - 求根「解出 x」也可以做成插排，让 x 在式子里是未知数、解完是答案。仓主问了「solve为什么不是插头哑变量？」，提了两种都留的做法，等仓主说。
 - 训练时的损失里放实球谐，原来当常数收，现在不收，会说一声。它的约定成了下拉，不再是普通函数表里的一条。
 
+**测试**（推之前）：单元测试 537 项全过，golden 各页重新生成。界面新加一段 `listed`。跑了 ipad、pc、listed、outputs、science、find、english、formula、explode、sum，都绿，其中 outputs 触屏段和 listed 并跑时红过一次，单跑绿。改前的版本上还跑过 tensors、swap、palette，绿。其余没跑。

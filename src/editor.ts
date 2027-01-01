@@ -128,7 +128,6 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   registerPalette(hooks.view.palette, hooks.view.shelf, hooks.view.unfolded, hooks);
 
   Blockly.Scrollbar.scrollbarThickness = 12;
-  const narrow = Math.min(innerWidth, innerHeight) < 600;
   setLook(lookOf(hooks.view));
   const ws = Blockly.inject(host, {
     toolbox: { ...TOOLBOX, contents: TOOLBOX.contents.filter((c) => !("custom" in c)) } as unknown as Blockly.utils.toolbox.ToolboxDefinition,
@@ -143,7 +142,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     disable: false,
     grid: { spacing: 40, length: 2, colour: "#dcd9cf", snap: false },
     move: { scrollbars: true, drag: true, wheel: true },
-    zoom: { controls: true, wheel: false, pinch: true, startScale: narrow ? 0.55 : 0.7, minScale: 0.35, maxScale: 1.6, scaleSpeed: 1.15 },
+    zoom: { controls: true, wheel: false, pinch: true, startScale: 0.7, minScale: 0.35, maxScale: 1.6, scaleSpeed: 1.15 },
   });
   for (const sign of host.querySelectorAll(".blocklyZoom image")) sign.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", ownFile("./vendor/blockly-media/sprites.svg"));
   ws.registerToolboxCategoryCallback(OWN_CATEGORY, ownBlocks);

@@ -11,7 +11,7 @@
   │                                                                               └ 编辑器视图：拖角色 → vm 的位置；点角色 → 说 picked；拖空地、两指 → 只动编辑器自己看的地方
   ├─ 按键   → runtime.ts（键盘、屏幕按键）─→ input.keyDown / keyUp ──→ vm（Tab、Esc 是编辑器的，在 app.ts）
   ├─ 手柄   → runtime.ts 每帧先问 pad.ts，变了才说 ─→ input.pads ───→ vm.padIs（新按下的启动帽子）
-  └─ 箱子里的格子 → sprite-sheet.ts（加角色、改名、造型、声音）─ pictures.ts、audio.ts → app.ts → project ─→ order.parts、costume、addSprite…
+  └─ 角色的页签 → sprite-page.ts（样子、声音；加角色也在这份文件）、project-page.ts（导演的「作品」）─ pictures.ts、audio.ts → app.ts → project ─→ order.parts、costume、addSprite…
 
                                                                      frame()：每秒 30 或 60 拍 vm.tick() → 有东西变了才 stage.draw() → tell()
 app.ts afterFrame()：场景卡上的旗、箱子里的格子、                 ←── news.frame：每个本体的姿势、每个变量的值、谁在跑、示波器读到的数
@@ -46,12 +46,16 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 复制一块积木 | 右键「复制」、Ctrl+D、Ctrl+C：连下面的一起（`selection.ts`，照 Scratch）。右键和 Ctrl+D 复制的由 `carry.ts` 挂在鼠标上，再按一下放下，和打字找到的积木走同一条；手指点的放在旁边。按着 Ctrl 拖 = 只拿走这一块，Blockly 自带 |
 | 一次动好几块 | `selection.ts`：按着 Shift 点 = 加一块或去掉一块，鼠标左键或者笔在空地上拖 = 拉框，重新选；手指、笔长按亮着的 = 出菜单，管所有亮着的；按着 Shift 从哪里开始拖都是拉框，加到已经选的上面；点页面上别的地方就放开。亮着的连同嵌在里面的一起动，下面没亮的留下、接回去。拖 = `carry.ts` 给每一叠一个 `Dragger`；Delete、Ctrl+C / X / V / A 也认亮着的。撤销一步。拖到一半按 Esc，先放回去，再把拆开的那一步撤掉。只动工作区，之后照「拖、改、删积木」那一行 |
 | 积木拖到别的角色的卡上 | `sprite-places.ts`：箱子里每个别的角色的卡、开着箱子的那张场景卡、导演的卡，都是 Blockly 的一个拖放目标 → `app.ts give()`：换新 id，只归本角色的变量换成那边同名的那个（没有就新建，从 0 开始）→ 加进那边的脚本。拖的那一份回原位；刚从积木栏拿的和刚复制的没有原位，就没了。这一步不在编辑器的撤销里 |
-| 右上角「视图」 | 开一扇小浮窗（`view-window.ts`，窗的壳是 `@internal/workbench-elements`）。六行：积木、缩进、舞台在哪边（`app.ts placeStage()` 换一个类，版面在 `styles.css`）、变量、广播（两样读数，经 `runtime.show()` 告诉 `stage.ts`，缺省都不显示；录舞台也照它；作品里的 `shown`、`messagesShown` 不动）、语言，合成一份 `View`（`view.ts`），整份存进 `localStorage` 一格、交给 `editor.ts setView()` |
-| 「视图」窗里换语言 | 记进 `View.language` → `app.ts reloadWithWords()`：先存作品，再刷新页面；没有自动保存时先问。刷新以后 `strings.ts` 读一次 `View.language`（没选过跟浏览器），从 `words/` 挑一张表给出 `T`；`page-text.ts writePage()` 照 `index.html` 上的 `data-text`、`data-title` 填字，`editor.ts` 换 Blockly 自带的那一份字。作品一个字不动：积木存的是类型名 |
+| ☰ 主菜单 | `app.ts MENU_ROWS`，界面库的 `openPopupMenu`：新建、打开、存成文件、导出、作品设置、设置、关于。手里正拖着积木时点了不做。「作品设置」= 换到导演、翻到她的「作品」页 |
+| 设置 | `settings-sheet.ts`：语言、舞台放哪边（`app.ts setLook()` → `placeStage()` 换一个类，版面在 `styles.css`），还有一个钮通到安全和隐私。跟设备走，记进 `View` 那一格 |
+| 舞台的「视图」小窗 | `view-window.ts createStageWindow()`，壳是 `@internal/workbench-elements` 的浮窗，可以一直开着：跟上摄像机、碰撞框、显示变量、显示广播。后两样经 `runtime.show()` 告诉 `stage.ts`，录舞台也照它，作品里的 `shown`、`messagesShown` 不动。「高级」里是手动切编辑器和游戏、用哪种模式 |
+| 积木区的「视图」小窗 | `createScriptsWindow()`：积木样子、缩进、供应商图标 → `setLook()` → 整份 `View`（`view.ts`）存进 `localStorage` 一格、交给 `editor.ts setView()`。不在「代码」页时灰着 |
+| 翻页签：代码、样子、声音 | `app.ts turnPage()` → `editor-state.ts setPage()` → `showPage()`：盖住积木区的一页，由 `sprite-page.ts spritePage()` 现做。换角色时留在同一页；导演的第二页叫「作品」。不在「代码」页时，撤销、重做和积木的键盘快捷键都不收 |
+| 「设置」里换语言 | 记进 `View.language` → `app.ts reloadWithWords()`：先存作品，再刷新页面；没有自动保存时先问。刷新以后 `strings.ts` 读一次 `View.language`（没选过跟浏览器），从 `words/` 挑一张表给出 `T`；`page-text.ts writePage()` 照 `index.html` 上的 `data-text`、`data-title` 填字，`editor.ts` 换 Blockly 自带的那一份字。作品一个字不动：积木存的是类型名 |
 | 「视图」窗里换积木或缩进 | `block-look.ts setLook()`：换尺寸，工作区和积木栏的积木全部重画，不进作品、不进撤销 |
 | 点积木 | 单击只选中（嵌在里面的也能单独选），500 毫秒内在差不多同一个地方（24 像素内）、同一叠上再点一下才跑：积木区 = 整叠，积木栏 = 那一块，报数的 = 冒出答案。Scratch 是单击就跑，仓主 2026-12-26 改成双击 |
 | 换角色 | 点一下任何一张卡（角色、场景、导演），或者在编辑器视图里点、拖舞台上的角色（克隆体算本体；游戏视图里不换，问的是下面那张表）→ `app.ts openScripts()`：她在的那一场的箱子跟着打开 → `editor.open()`：关掉事件、清空、装入另一份脚本；撤销记录从这里重新开始。导演用另一份积木栏（`DIRECTOR_TOOLBOX`） |
-| 换舞台的视图 | 舞台上沿的两个页签；按哪一面旗都到游戏视图；换作品、双击在台上的角色的卡到编辑器视图 → `app.ts showStage()` → `editor-state.ts setStageView()` → `stageChanged()`：页签、`stage.resize()`。双击积木、按停止不换。不存 |
+| 换舞台的视图 | 两种模式，`View.mode`，跟设备走。先停再改（默认）：按哪一面旗都到游戏视图，按「停下」回编辑器视图，放大着就先缩回来；手动换在「视图」小窗的「高级」里；换作品、双击在台上的角色的卡也到编辑器视图。边玩边改（Scratch 那样）：只有一个画面，开着的那一场在演就是 `both`，没在演照编辑器视图摆。都经 `app.ts showStage()` → `editor-state.ts` → `stageChanged()`。双击积木不换。停下不退回角色的位置和变量 |
 | 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：放大的只有游戏视图，缩回来还是游戏视图 → `stageChanged()`。`body` 上的 `play`（放大）和 `editing`（编辑器视图）两个类由 `editor-state.ts` 生成，版面在 `styles.css` |
 | 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指拖 → `stage.ts moveEye()`：手下面的那一点跟着手走；舞台右下角「－」「＋」→ `order.zoom()` → `stage.ts zoom()`：一次看 1、2、3、4 屏，中间不动。滚轮和两指捏都不缩放 → 换掉 `eyes` 里这一场的那一份（看哪里、多大；每一场各记各的），不碰作品的摄像机，不存。没有那一份 = 跟着这一场的摄像机；「跟上摄像机」就是把它删掉 |
 | 画舞台 | `game-host.ts frame()` 里有东西变了才画，画在页面交过来的那张画布上（OffscreenCanvas）→ `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图里每个角色用自己那个场景的摄像机画（`vm.cameraOf()`），什么都不多画；编辑器视图整张用一双眼睛看一个场景，多画栅格、碰撞框、这一场的摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
@@ -59,7 +63,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 说话 | `vm.ts speak()`：六块说和想都走这里，按角色的 `speech.way` 记成 `bubble`，或者加进这个场景的那一页 → `stage.ts drawSpeech()` → `speech.ts`：泡泡跟着角色，对话框和整页画在这个场景的屏幕上 → 点舞台先问 `answers`（等人点的对话框和整页，点哪都算）→ `vm.clickBubble()` |
 | 询问玩家 | `vm.ts askPlayer()`：排进 `questions`，轮到了才说出来 → `stage.ts drawSpeech()` 照 `speech.way` 画进泡泡、对话框或整页，隐藏的角色没有泡泡就用对话框 → `Stage.field()` 是输入框在舞台上的位置和矩阵，变了才经 `News.field` 告诉页面 → `ask-box.ts` 把真的输入框盖在上面 → 打一个字 `Inputs.drafted`，画布上同一处也写出来，录像里才有 → 回车或点勾 `Inputs.replied` → `vm.reply()` → `give()` 从下沿交出去 |
 | 让玩家选 | 排队和画在哪同上，各项在问的时候算好 → `speech.ts rowsOf() drawRows()` 画在画布上，项太多就缩字 → `stage.ts` 记下各项的框 `picks`，按下先问它，中了这一按就不再给游戏 → `vm.reply(第几项)` → `give()` 交出那一项，再跑它下面的积木。没有网页元素 |
-| 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和经 `runtime.show()` 交给 `stage.ts` 的那几条）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
+| 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、又编辑又游戏、放大的游戏，四种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和经 `runtime.show()` 交给 `stage.ts` 的那几条）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
 | 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `aim()` 告诉游戏要多大的画（短边 720，长边最多 1280，照作品的舞台比例，`filmSize()`）→ 有积木跑起来的第一拍，或者按了绿旗起，`game-host.ts shoot()` 每一拍用 `stage.drawOn()` 照舞台重画一张送过来 → 第一张到了就 `roll()`，`record.ts` 开录；路上最多 4 张，再多的不画 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候每秒另送 30 张长边 480 的（`gifSize()`），`takePicture()` 交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
 | 绿旗 | `vm.greenFlag()` = 从头开始：全停，所有场景下场，排在最前面的那一场算在场，再启动在戏里的每个「当我上场时」（`event_onstage`）和老作品里的「当场景开始时」（`event_flag`），导演的先。带一个场景的 id = `playOnly()`：这一场上场，别的在场的场景都下场，导演不动，和积木「现在演的换成 X」走同一条 |
 | 改模板 | 点积木上的白底 → `source-sheet.ts`（每打一个字就读一遍，读不懂不能按「好」）→ `source-field.ts change()`：要没了的槽里的积木先放到旁边，再换文字 → `reshape()` 照文字长出槽 |
@@ -85,7 +89,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拖积木区和舞台之间的分界 | `split.ts letSplitMove()` → 改 `#app` 上的一个比例（横屏 `--beside`、竖屏 `--above`），最窄多少在 `styles.css` → 舞台重新量大小，积木区和积木栏跟着变 → 松手记进 `View.beside` / `View.above`（这台设备，横竖各记各的）。点两下回到平常的样子 |
 | 积木区占满全屏、退回 | 积木区顶上那条最右边的钮 → `app.ts showWhole()` → `editor-state.ts setScriptsSize()`：`body` 上的类 `scripts`，版面在 `styles.css`。全屏时撤销和重做挪到那一条上。不进作品 |
 | 真全屏、退回 | 舞台放大后那条上的「全屏」，或导出的那一份舞台右下角的钮 → `full-screen.ts`：整页 `requestFullscreen()`，浏览器给不了（iPhone、不许全屏的 iframe）就藏起钮。导出的那一份在舞台横着时再请系统锁成横屏，编辑器不锁（按键在舞台下面，横过来舞台更小）。编辑器里缩回舞台时一起退出；系统自己退出只改钮的样子。iPhone 上改说「添加到主屏幕」：编辑器头一次放大时弹一句，导出的那一份写在开始那一层，只在 https 又不在别人的 iframe 里时说。不进作品 |
-| 改舞台大小、一秒几帧 | 舞台上面的帧数钮 → `stage-sheet.ts askStage()`：几种现成的比例，或者自己填宽和高 → `app.ts` 写进 `project.stage`、`project.framesPerSecond`，`order.settings` 告诉游戏 → `runtime.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
+| 改舞台大小、一秒几帧、一分钟几拍 | 导演的「作品」页 → `project-page.ts projectSettings()`：几种现成的比例，或者自己填宽和高。改一样就立刻生效 → `app.ts setProject()` 写进 `project`，`order.settings` 告诉游戏 → `runtime.ts resize()` 把宽高比写成 `--ratio`，版面照它留位置。角色的位置不动，中间还是 0, 0 |
 | 整理积木 | 空地上的右键菜单（手指是长按）→ `tidy.ts tidyScripts()`：量每一叠的外框 → `pack.ts pack()`：左边、顶上差不多齐的算一列、一行，然后各列朝左、各行朝上压紧，左右和上下的先后不变，不重叠 → 一起搬，一步撤销 → 视野移到左上角。随这个角色的叠数涨 |
 | 拖变量板的右边沿 | `board-blocks.ts letBoardsWiden()` 比 Blockly 早接手 → `asked` → 松手一个 `mutation` 事件，存进 `extraState.width`。不会比板上的行窄；比标题窄时标题截断 |
 | 示波器画线 | `editor.scopeReads()` 列出眼前这只角色的每台示波器要读哪几个插口，经 `runtime.show()` 告诉游戏 → 游戏每走一拍（`vm.onTick`）用 `vm.readSocket()` 读一行，跟着这一帧的状态送过来 → `editor.feedScopes()` → `scope-blocks.ts` 里那一条 `Trace`（`scope.ts`）。画在 `app.ts afterFrame()`：这一帧走过拍才 `paintScopes()`。存点数随屏上的秒数和帧率涨，和作品大小无关。画出来的线不进作品，换一只角色看就从头画 |
@@ -115,13 +119,14 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | micro:bit 的读数 | 蓝牙通知 → `microbit-link.ts` → `microbit.ts heardFrom()` → `runtime.microbit()`，攒到下一帧，开着窗时不送 → `input.microbit` → `vm.ts microbitIs()`：从不是变成是的那些开帽子。碰多少：每次十几个字节 |
 | micro:bit 显示、出声 | `vm.ts` 拼字节 → `tellMicrobit` → `news.microbit` → `microbit-link.ts send()`：灯、声音、麦克风各留最后一个，等板子收到上一个再写。文字和音调按算好的秒数等，音效等板子报放完 |
 | 填钥匙 | 点积木上的钥匙格（`ai-blocks.ts KeyField`）→ `net-sheet.ts askKey()` → `ai-keys.ts`：按地址的 origin 存在这台设备的一格。作品、撤销、游戏线程里都没有它，填过的不再显示 |
-| 打开、关上网络 | 舞台上面的「网络」→ `app.ts openNet()` → `net.ts set()`，记进这台设备的一格。开着时再按，看连过哪些地址、各几次，可以关上；关上时在等的请求当场断。新建、打开文件就回到关。积木开不了 |
+| 安全和隐私 | 舞台上面的披露图标，或者 ☰「设置」→ `safety-sheet.ts createSafety()`。网络和 micro:bit 各一个开关，碰一下开、碰一下关；存着的钥匙列出地址，能换能删。图标：都关着是锁，开着的画出来变绿，作品要用而关着就变红，按「开始」重新算 |
+| 打开、关上网络 | 安全和隐私里的开关 → `app.ts openNet()` → `net.ts set()`，记进这台设备的一格，刷新还在。开着时下面写连过哪些地址、各几次；关上时在等的请求当场断。新建、打开文件就回到关，micro:bit 也断开。作品要用而关着：积木说一声，图标变红，不弹窗。积木开不了 |
 | 玩导出的作品时联网 | 用到 AI 积木的才有这个钮（`ai-talk.ts usesNet()`），导出时 `single-file.ts` 才把 CSP 放宽 → `player-net.ts`：每次打开都是关的，钥匙只在内存里 |
 | 翻面、改大小、改像素化 | 换造型自己的 `image`，或 `picture-sheet.ts askSize()` 问出的 `unitsPerPixel` 和 `pixelated` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
-| 新建、改名、删碰撞类别 | 全部在导演那一页（`sprite-sheet.ts` 的 `categories`）；画框那一页和积木菜单最后一项「新类别…」只能新建 → `project.collisionCategories`，整个作品一份。框或积木还在用的不删，说出是谁 |
+| 新建、改名、删碰撞类别 | 全部在导演的「作品」页（`sprite-page.ts` 的 `categories`）；画框那一页和积木菜单最后一项「新类别…」只能新建 → `project.collisionCategories`，整个作品一份。框或积木还在用的不删，说出是谁 |
 | 射线 | 积木 → `vm.ts ray()` → `cast()`：场上每个角色问一次 `geometry.ts rayHit()`（框 = 直线切凸多边形，照画来判 = 一格一格走过像素），取最近的 → 记进 `rays`（每块积木只留最后一帧射的）→ 开着「碰撞框」时 `stage.ts drawRay()` 画 `vm.casts()`；没有脚本在跑时靠 `vm.moving` 画到它消失。随场上角色的个数涨 |
-| 舞台旁边的「碰撞框」 | 只在编辑器视图里有，只管画不画出来：`stage.ts drawShapes()`。有框描框，没框用虚线描画的外沿。不进作品，刷新就关 |
+| 「视图」小窗的「碰撞框」 | 编辑器视图里画，只管画不画出来：`stage.ts drawShapes()`。有框描框，没框用虚线描画的外沿。不进作品，刷新就关 |
 | 加声音 | 自带的，或 `audio.ts fromAudioFile()`（字节原样放进作品；这台设备解不了的不加）→ `project.sounds` 和这个角色的 `soundIds` → 积木栏的菜单刷新 |
 | 改声音从哪里循环到哪里 | 角色那一页的「循环」→ `loop-sheet.ts`（拖或打数，算法在 `loop-region.ts`，放手才交出去）→ `app.ts editLoop()`：声音的 `loop`，整个声音就去掉这一项 → 下一次「循环播放」时 `runtime.ts` 现查，交给 `audio.ts play()` 的 `loopStart`、`loopEnd`。正在响的那一遍不变。波形每个像素扫一遍它那一段采样，随声音长度涨，只在开窗和变宽时算 |
 | 删角色、删造型、删声音 | 别的积木还指着它（或者它的造型、声音）就不删，说出是谁在用。删角色时，有别的角色正穿着它的造型，就换回自己的第一个 |
@@ -248,7 +253,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 - 全局变量导入板 `data_importboard`：一个角色（或导演）最多一份声明，正本是它的 `extraState.cells`，全局变量的 id。引用数不存，每次从 `data_get` 现数。读文件时（`project.ts`）：板上只能是有的全局变量、同一角色不重复；用了没导入的就拒开，说出是谁的哪个；导入了没用合法。`lay()` 除了导入的行，还把没导入的列在下面，收起与否不存。
 - 搜索（`block-finder.ts`）只给导入了的全局变量。拖导入板给别的角色 = 那边导入同一批。
 
-**生成积木上的变量**（`spawn-blocks.ts`）：正本是变量自己的 `atBirth`，在角色的「编辑」窗里打勾（`app.ts setBirth()`）→ 重开脚本。三种生成积木按菜单里选的是谁，在后面长出插口 `GIVE_<变量的 id>`（`reshape()`，铺插口和调用块共用 `procedure-blocks.ts lay()`）；换了菜单、变量改名或增删、撤销之后 `syncSpawns()` 再对一遍，规模随这个角色脚本里的生成积木涨。插口里默认是 `la_birthvalue`，空着 = 照原型。
+**生成积木上的变量**（`spawn-blocks.ts`）：正本是变量自己的 `atBirth`，在角色的「样子」页底打勾（`app.ts setBirth()`）→ 重开脚本。三种生成积木按菜单里选的是谁，在后面长出插口 `GIVE_<变量的 id>`（`reshape()`，铺插口和调用块共用 `procedure-blocks.ts lay()`）；换了菜单、变量改名或增删、撤销之后 `syncSpawns()` 再对一遍，规模随这个角色脚本里的生成积木涨。插口里默认是 `la_birthvalue`，空着 = 照原型。
 - 换菜单里的人（`changeTarget()`）：新的人没有的插口里如果有积木，先放到旁边，同一步撤销。打的字记在 `typed` 里，换回来还在。
 - 装进工作区之前 `readySpawns()`：插口里有东西、但变量不能填了的，插口照样留着，积木变灰，跑到时出提示。
 - 还有生成积木填着的变量，不能取消打勾，也不能删。
@@ -268,15 +273,15 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 **场景在编辑器里**（v0.2.60，[工单](workorders/scene.md)最后一节；`app.ts`）：全是正方形的卡，边长 `--s`。上面一排（`#scenes`：导演、各个场景、加场景）横着滑；下面是开着的那一场的箱子（`#folder`：标题条上是场景名和「演这一场」，`#sprites` 里是这一场的角色和「加角色」）。`buildCards()` 整个重排，`paintCards()` 每帧只改变了的。
 - 一样规矩：单击 = 选中 = 积木区是谁的（`tapCard()` → `openScripts()`）。选中的卡有一道黄圈，编辑器视图里她身上也是。开着哪一场的箱子 = `editor-state.ts` 的 `scene`，不存：选中场景或者里面的角色就是那一场；选中导演时不变。游戏从一场换到另一场时 `followGame()` 只翻箱子（`turnTo()`），不换脚本；手按着页面时等松手。双击在台上的角色 → `stage.find()`：编辑器视图挪过去，框闪几下。
 - 卡上、顶上那一条、造型窗里的小图，拖在手里的图，还有舞台上的角色，勾了像素化的都经过 `crisp.ts`（没勾的直接交给浏览器平滑缩放）：先把每一格放大成 n × n（n = 刚好够的整数），再平滑缩到要的大小。格子一样大，只有交界处混色；正好整数倍时不混。超过 8 倍，或者放大后超过 400 万像素的，照旧直接最近邻。
-- 积木区顶上一条（`#strip`，`showWhose()`）：画、名字、所在的场景、改名的铅笔（导演没有；和「编辑」窗里改名字同一条 `rename()`），右边「编辑」（现在选中的那一个的窗）和「视图」。
-- 颜色：场景的 `colour`（可有可无，`scene-colours.ts`），卡、箱子、顶上那一条由它在 `styles.css` 里算出深浅。没写的当 `PLAIN`，不往里写。新场景拿用得最少的那一种，在「编辑」里换。导演是蓝的，不进作品。
+- 积木区顶上一条（`#strip`，`showWhose()`）：画、名字、所在的场景、改名的铅笔（导演没有，`rename()`），右边三个页签、「视图」和占满。
+- 颜色：场景的 `colour`（可有可无，`scene-colours.ts`），卡、箱子、顶上那一条由它在 `styles.css` 里算出深浅。没写的当 `PLAIN`，不往里写。新场景拿用得最少的那一种，在「样子」页里换。导演是蓝的，不进作品。
 - 开场 = 排在最前面的场景，卡上有个小三角。拖卡排序（`sprite-drag.ts`，场景一排、箱子里各一份）→ 拖着时只改 CSS 的 `order`，放手 `sortCards()` → `project.ts reorder()` 和 `vm.sort()`。角色的先后就是谁盖住谁，靠后的在前面。
 - 导演没有箱子、坐标系和摄像机。她的积木栏没有要在场景里才有意义的积木（`project.ts needsScene()`）；这类积木在她的脚本里跑到时不做，要数的给 0，出一条提示。
 - 只剩一场时，编辑窗里「删除场景」灰着。新加的场景先不在场。新角色的 `parentId` = 开着箱子的那一场，站在它的摄像机中间。
 - 舞台画谁、点得到谁都问 `standsHere()`：游戏视图 = `inPlay()`；编辑器视图 = 开着箱子的那一场里自己在场的，这一场没在演也画。在箱子里的两边都不画。
 - 从箱子里拖角色（鼠标直接拖，手指停一下再拖）：放在编辑器视图的舞台上 → 先 `vm.place()` 再 `vm.comeOn()`，已经在场的只挪位置；放在别的场景的卡上 → 改 `parentId`，`vm.moveTo()`：脚本停，在不在场的状态不变，克隆体留在出生的场景；放在箱子里别的卡上 = 排序。
 - 台上的角色拖着时跟着手，出了舞台的边也跟；舞台只画得到自己里面的，外面那一截由 `app.ts showOutside()` 画在页面上。在外面松手，停在舞台边上。
-- 垃圾桶（`#bin`，箱子标题条左端）：从箱子拖进去（`sprite-drag.ts` 的 `bin`）、从台上拖进去（`boxed`）→ `removeSprite()`，和「编辑」窗里的删除同一条，先问。
+- 垃圾桶（`#bin`，箱子标题条左端）：从箱子拖进去（`sprite-drag.ts` 的 `bin`）、从台上拖进去（`boxed`）→ `removeSprite()`，和「样子」页底的删除同一条，先问。
 - 台上的角色拖回箱子（`stage.ts` 的 `overBox`、`boxed`）→ 位置退回拖之前的，`vm.goOff()`。克隆体不进箱子。
 - 旗：箱子上的「演这一场」→ `playFrom(场景的 id)`，舞台上面的「从头开始」→ `playFrom(null)`，都换到游戏视图，再 `vm.greenFlag()`。场景的卡上写着在演还是没在演。
 - 积木拖着在别的场景的卡上停一下（`sprite-places.ts` 的 `Tab`）→ `peek()`：暂时打开那一场的箱子，拖放目标当场重量一遍，接着放到里面的卡上；放手以后箱子回到原来那一场。放在别的场景的卡上什么都不给。

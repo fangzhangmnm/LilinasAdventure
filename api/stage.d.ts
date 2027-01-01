@@ -14,7 +14,7 @@ export interface StageHooks {
     nameOf: (spriteId: string) => string;
     /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
     readouts: (of: "variables" | "messages") => boolean;
-    /** playPointer: the pointer is the game's. The others are for putting things in place. */
+    /** playPointer: the pointer is the game's. The others are for putting things in place. With dragSprite as well, one that is dragged is put somewhere, and one that is only pressed is clicked in the game once it is let go. */
     can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
     /** The scene that is being put together. Each is looked at in its own way. */
     scene: () => string;

@@ -97,7 +97,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   /** A press with some length to it; Playwright's own tap() has none and Chromium does not always turn it into a click. */
   const tap = async (locator) => {
     const scrolled = await locator.evaluate((e) => { // the box of sprites is short, the tabs are narrow; what is out of sight is scrolled to first, as a person would
-      const l = e.closest("#sprites, #scenes"); if (!l) return false;
+      const l = e.closest("#sprites, #scenes, #page"); if (!l) return false;
       const r = e.getBoundingClientRect(), b = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
       if (y - 8 > b.top && y + 8 < b.bottom && x - 8 > b.left && x + 8 < b.right) return false;
       e.scrollIntoView({ block: "center", inline: "center" }); return true;
@@ -105,8 +105,21 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     if (scrolled) await page.waitForTimeout(600); // a finger that comes sooner only stops the scrolling
     const r = await locator.boundingBox(); await hand.press({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, 60);
   };
-  /** Opens the window with the looks, picks one and shuts it again. */
-  const look = async (key, value) => { await tap(page.locator("#view")); await tap(page.locator(`.pick[data-key="${key}"] [data-value="${value}"]`)); await tap(page.locator(".view-window .close")); };
+  /** One row of the menu. */
+  const menu = async (id) => { await tap(page.locator("#main-menu")); await tap(page.locator(`.menu-item[data-id="${id}"]`)); };
+  /** What is done in the window about the stage; it is shut again. */
+  const sight = async (act) => {
+    await tap(page.locator("#sight")); const box = page.locator('.view-window[data-window="sight"]');
+    if (!(await box.locator("details[open]").count())) await tap(box.locator("summary"));
+    await act(); await tap(box.locator(".close"));
+  };
+  /** Picks one of the looks, where it is chosen. */
+  const look = async (key, value) => {
+    const pick = () => tap(page.locator(`.pick[data-key="${key}"] [data-value="${value}"]`));
+    if (["language", "stage"].includes(key)) { await menu("settings"); await pick(); await tap(page.locator("dialog .btn.main")); return; }
+    if (key === "mode") { await sight(pick); return; }
+    await tap(page.locator("#view")); await pick(); await tap(page.locator('.view-window[data-window="view"] .close'));
+  };
   /** A spot on the coloured part of a block, near its top left corner. */
   const grip = (type, where, nth = 0) => page.evaluate(([t, w, n]) => {
     const path = document.querySelectorAll(`${w} .${t} > .blocklyPath`)[n];
@@ -153,18 +166,20 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await hand.drag(g, { x: spot.x + (g.x - g.left), y: spot.y + (g.y - g.top) });
   };
   const onCode = (type) => grip(type, ".blocklySvg > .blocklyWorkspace");
-  /** The window of a sprite: its name, costumes and sounds. Its scripts are shown first. */
-  const edit = async (name) => { if (!(await page.locator(".card.on", { hasText: name }).count())) await tap(page.locator(".card", { hasText: name })); await tap(page.locator("#edit")); };
+  /** One of the pages of whoever is open: "scripts", "looks" or "sounds". */
+  const turn = async (to) => { await tap(page.locator(`#pages [data-tab="${to}"]`)); };
+  /** A page of this sprite beside its scripts. */
+  const edit = async (name, to = "looks") => { if (!(await page.locator(".card.on", { hasText: name }).count())) await tap(page.locator(".card", { hasText: name })); await turn(to); };
   const pos = (name) => page.locator(".card", { hasText: name }).locator("small").textContent().then((t) => t.match(/-?\d+/g).map(Number));
   const saved = () => page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.endsWith(":project"))?.[1] ?? "null"));
   const openText = async (body) => {
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#open").click()]);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), menu("open")]);
     await chooser.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(body) });
     await page.waitForTimeout(800);
   };
   /** The stage as the place where things are put ("editor"), or as the player sees it ("game"). */
-  const stageView = async (view) => { await tap(page.locator(`#tabs [data-view="${view}"]`)); };
-  return { stageView, context, page, errors, hand, tap, edit, look, take, onCode, category, pos, saved, grip, openText };
+  const stageView = (view) => sight(() => tap(page.locator(`#tabs [data-value="${view}"]`)));
+  return { stageView, sight, menu, turn, context, page, errors, hand, tap, edit, look, take, onCode, category, pos, saved, grip, openText };
 }
 
 // Every part is on its own: it has its own browser and shares nothing with the others, so any of them can run alone.
@@ -239,8 +254,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   });
 
   /** The project of this page as one HTML file that is only to be played. */
-  const exportPlay = async ({ page, tap }, name) => {
-    await tap(page.locator("#take-away"));
+  const exportPlay = async ({ page, tap, menu }, name) => {
+    await menu("take-away");
     await page.locator("dialog .take-name input").fill(name);
     const button = page.locator("dialog .btn.main:enabled", { hasText: "只能玩" });
     await button.waitFor();
@@ -286,10 +301,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       assert.equal(await field.inputValue(), ""); await type("3"); await shot("box"); await press(at.locator(".ask-box button")); await at.waitForTimeout(200);
       await type("4"); await shot("page"); await at.keyboard.press("Enter"); await at.waitForTimeout(300); assert.equal(await field.isVisible(), false); await shot("done");
     };
-    await openText(writeProject(p)); await tap(page.locator('#tabs [data-view="game"]')); const value = async (id) => (await saved()).variables.find((v) => v.id === id).value;
+    await openText(writeProject(p)); await u.stageView("game"); const value = async (id) => (await saved()).variables.find((v) => v.id === id).value;
     await play(page, () => tap(page.locator("#flag")), "game", tap); await page.waitForTimeout(600); assert.deepEqual([await value("name"), await value("sum")], ["莉莉娜", 7]);
     // where things are put in place it is asked as well, and stopping takes it away
-    await tap(page.locator('#tabs [data-view="editor"]')); await tap(page.locator("#flag")); await page.locator(".ask-box input").waitFor(); await page.screenshot({ path: `tmp/ask-editor-${how}.png` });
+    await u.stageView("editor"); await tap(page.locator("#flag")); await page.locator(".ask-box input").waitFor(); await page.screenshot({ path: `tmp/ask-editor-${how}.png` });
     await tap(page.locator("#stop")); await page.waitForTimeout(300); assert.equal(await page.locator(".ask-box input").isVisible(), false); assert.deepEqual(u.errors, []);
     // only to be played
     const { html } = await exportPlay(u, "问"), at = new URL(`../tmp/play-ask-${how}.html`, import.meta.url); await writeFile(at, html);
@@ -308,13 +323,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     /** On the stage, in its units, from its top left corner. */
     const spot = async (at, x, y) => { const r = await at.locator("#stage").boundingBox(); return { x: r.x + (x * r.width) / 480, y: r.y + (y * r.height) / 360 }; }, over = async (at, x, y) => { const q = await spot(at, x, y); if (!touch) await at.mouse.move(q.x, q.y); await at.waitForTimeout(200); return q; };
     const shot = (name) => page.locator("#stage").screenshot({ path: `tmp/choose-${name}-${how}.png` });
-    await tap(page.locator('#tabs [data-view="game"]')); await tap(page.locator("#flag")); await page.waitForTimeout(400); await shot("bubble-before");
+    await u.stageView("game"); await tap(page.locator("#flag")); await page.waitForTimeout(400); await shot("bubble-before");
     await hand.press(await spot(page, 20, 340)); await page.waitForTimeout(200); await shot("bubble"); // beside them nothing is picked
     const pick = async (x, y, name) => { const q = await over(page, x, y); await shot(name); await hand.press(q); await page.waitForTimeout(200); };
     await pick(345, 73, "bubble-over");
     await pick(240, 108, "box"); await pick(240, 158, "page"); await shot("page-after"); await both(["a1b0c1", "海边锤子回家"]); // while it runs nothing is saved
     // in the editor too, and there the press moves nothing
-    await tap(page.locator('#tabs [data-view="editor"]')); const stood = await u.pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(400); await shot("editor"); await hand.press(await spot(page, 345, 30)); await page.waitForTimeout(200); await tap(page.locator("#stop")); await both(["a1b0c1a0", "海边锤子回家森林"]); assert.deepEqual(await u.pos("莉莉娜"), stood);
+    await u.stageView("editor"); const stood = await u.pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(400); await shot("editor"); await hand.press(await spot(page, 345, 30)); await page.waitForTimeout(200); await tap(page.locator("#stop")); await both(["a1b0c1a0", "海边锤子回家森林"]); assert.deepEqual(await u.pos("莉莉娜"), stood);
 
     // the block: the plus asks nothing, a branch that is taken away takes what was in it out, and the output stays the same one all the while
     const fresh = newProject(); fresh.sprites.forEach((q) => { q.scripts.blocks = []; }); await openText(writeProject(fresh)); { const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure); } await page.waitForTimeout(700);
@@ -340,14 +355,16 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     p.variables = ["said", "seen"].map((id) => ({ id, name: id, value: "", shown: false, spriteId: she.id }));
     await openText(writeProject(p));
     const text = (v) => saved().then((q) => q.variables.find((o) => o.id === v).value), until = async (v, to) => { for (let i = 0; i < 40 && (await text(v)) !== to; i++) await page.waitForTimeout(100); assert.equal(await text(v), to); };
-    const net = page.locator("#net"), flag = page.locator("#flag"), place = (id) => page.locator(`.blocklySvg > .blocklyWorkspace [data-id="${id}"] > .la-control`), isOpen = () => net.getAttribute("aria-pressed");
+    const guard = page.locator("#guard"), flag = page.locator("#flag"), place = (id) => page.locator(`.blocklySvg > .blocklyWorkspace [data-id="${id}"] > .la-control`), isOpen = async () => /open/.test(await guard.getAttribute("class")), red = async () => /wrong/.test(await guard.getAttribute("class"));
+    const ok = () => tap(page.locator("dialog .btn.main")), turnNet = async (on) => { await tap(guard); await tap(page.locator(`#safe-net [data-value="${on}"]`)); await ok(); };
     await page.waitForTimeout(600); await page.screenshot({ path: `tmp/ai-blocks-${how}.png` });
 
     // shut: nothing leaves
-    assert.equal(await isOpen(), "false");
-    await tap(flag); await page.locator("#bar-net").waitFor(); await page.screenshot({ path: `tmp/ai-shut-${how}.png` });
-    assert.equal(ai.heard.length, 0);
-    await tap(page.locator("#bar-net .btn").first()); assert.equal(await isOpen(), "true"); assert.equal(await page.locator("#bar-net").count(), 0);
+    assert.deepEqual([await isOpen(), await red()], [false, false]);
+    await tap(flag); await page.locator("#guard.wrong").waitFor(); await page.screenshot({ path: `tmp/ai-shut-${how}.png` });
+    assert.equal(ai.heard.length, 0); assert.equal(await page.locator("dialog[open], .bar").count(), 0, "nothing asks"); assert.match(await page.locator("#says").textContent(), /网络关着.*安全/);
+    await tap(guard); assert.match(await page.locator("dialog .safe.wrong").textContent(), new RegExp(new URL(ai.address).origin)); await page.screenshot({ path: `tmp/ai-safety-${how}.png` });
+    await tap(page.locator('#safe-net [data-value="true"]')); await ok(); assert.deepEqual([await isOpen(), await red()], [true, false]);
 
     // open and without a key: it is asked, and says no
     u.errors.length = 0; await tap(flag); await page.waitForTimeout(800);
@@ -364,14 +381,16 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(ai.heard.map((q) => [q.path, q.key]), [["/v1/chat/completions", "Bearer sk-right"], ["/v1/images/generations", "Bearer sk-right"], ["/v1/chat/completions", "Bearer sk-right"]]);
     await page.screenshot({ path: `tmp/ai-done-${how}.png` });
     assert.doesNotMatch(JSON.stringify(await saved()), /sk-right/); assert.equal(await page.evaluate(() => Object.entries(localStorage).filter(([, v]) => v.includes("sk-right")).length), 1);
-    await tap(net); await page.screenshot({ path: `tmp/ai-been-${how}.png` }); assert.match(await page.locator("dialog .been").textContent(), new RegExp(`${new URL(ai.address).origin}5 次`)); await tap(page.locator("dialog .btn.main")); assert.equal(await isOpen(), "true");
+    await tap(guard); await page.screenshot({ path: `tmp/ai-been-${how}.png` }); assert.deepEqual(await page.locator("dialog .key-row > span").allTextContents(), [new URL(ai.address).origin]); assert.match(await page.locator("dialog .been").textContent(), new RegExp(`${new URL(ai.address).origin}5 次`)); await ok(); assert.equal(await isOpen(), true);
 
     // the same page again: it is as it was. One that is waited for is cut off by shutting the network, and by stopping
-    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600); assert.equal(await isOpen(), "true"); assert.equal(await place("A").textContent(), "填了");
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600); assert.equal(await isOpen(), true); assert.equal(await place("A").textContent(), "填了");
     ai.slow = true; ai.heard.length = 0; await tap(flag); await page.waitForTimeout(400); assert.equal(ai.heard.length, 1); await tap(page.locator("#stop")); await page.waitForTimeout(300); assert.equal(ai.heard[0].cut, true);
-    await tap(flag); await page.waitForTimeout(400); await tap(net); await tap(page.locator("dialog .btn").first()); await page.waitForTimeout(300); assert.equal(ai.heard[1].cut, true); assert.equal(await isOpen(), "false"); assert.equal(ai.heard.length, 2, "nothing more goes");
+    await tap(flag); await page.waitForTimeout(400); await turnNet(false); await page.waitForTimeout(300); assert.equal(ai.heard[1].cut, true); assert.equal(await isOpen(), false); assert.equal(ai.heard.length, 2, "nothing more goes");
     // another project: shut
-    await tap(net); assert.equal(await isOpen(), "true"); await tap(page.locator("#new")); await tap(page.locator("dialog .btn.danger")); await page.waitForTimeout(500); assert.equal(await isOpen(), "false");
+    await turnNet(true); assert.equal(await isOpen(), true); await u.menu("new"); await tap(page.locator("dialog .btn.danger")); await page.waitForTimeout(500); assert.equal(await isOpen(), false);
+    // a key that is there can be seen to be there, without what is in it, and removed
+    await tap(guard); await tap(page.locator("dialog .key-row .danger")); assert.equal(await page.locator("dialog .key-row").count(), 0); await ok(); assert.equal(await page.evaluate(() => Object.values(localStorage).filter((v) => v.includes("sk-right")).length), 0);
     await page.locator(".blocklyToolboxCategory", { hasText: "AI" }).click(); await page.waitForTimeout(700); await page.screenshot({ path: `tmp/ai-palette-${how}.png` });
     assert.deepEqual(u.errors, []);
 
@@ -410,25 +429,24 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       { type: "data_board", id: "B", x: 320, y: 400, fields: { TITLE: "" }, extraState: { cells: ["c"] } },
     ];
     p.variables = [{ id: "c", name: "次数", value: 0, shown: true, spriteId: she.id }];
-    const button = page.locator("#microbit"), flag = page.locator("#flag"), main = page.locator("dialog .btn.main"), value = async () => Number(/次数\D*(-?\d+)/.exec(await page.locator('.blocklySvg > .blocklyWorkspace [data-id="B"]').textContent())?.[1]), until = async (to) => { for (let i = 0; i < 30 && (await value()) !== to; i++) await page.waitForTimeout(100); await page.waitForTimeout(600); assert.equal(await value(), to); };
-    assert.equal(await button.isVisible(), false, "only for a project that has blocks of it");
-    await openText(writeProject(p)); await button.waitFor(); await page.waitForTimeout(500); await page.screenshot({ path: `tmp/microbit-blocks-${how}.png` });
+    const button = page.locator("#guard"), connected = async () => /open/.test(await button.getAttribute("class")), board = async (on = true) => { await tap(button); await tap(page.locator(`#safe-microbit [data-value="${on}"]`)); }, ok = () => tap(page.locator("dialog .btn.main").last()), flag = page.locator("#flag"), main = page.locator("dialog .btn.main").last(), value = async () => Number(/次数\D*(-?\d+)/.exec(await page.locator('.blocklySvg > .blocklyWorkspace [data-id="B"]').textContent())?.[1]), until = async (to) => { for (let i = 0; i < 30 && (await value()) !== to; i++) await page.waitForTimeout(100); await page.waitForTimeout(600); assert.equal(await value(), to); };
+    await openText(writeProject(p)); await page.waitForTimeout(500); await page.screenshot({ path: `tmp/microbit-blocks-${how}.png` });
 
     // no way to it: the rest of the project runs, and it is said
     await page.evaluate(() => Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => undefined }));
-    await tap(flag); await page.locator("#bar-microbit").waitFor(); await page.screenshot({ path: `tmp/microbit-none-${how}.png` });
+    await tap(flag); await page.locator("#guard.wrong").waitFor(); assert.equal(await page.locator("dialog[open], .bar").count(), 0, "nothing asks"); await page.screenshot({ path: `tmp/microbit-none-${how}.png` });
 
     // one that can: from the beginning of the page
     await page.addInitScript(made); await page.reload(); await page.waitForSelector("#app:not([inert])"); await button.waitFor(); await page.waitForTimeout(500);
     await page.evaluate(() => { wire.answer = "NotFoundError"; });
-    await tap(button); await page.screenshot({ path: `tmp/microbit-steps-${how}.png` }); assert.equal(await page.locator("dialog li").count(), 4); assert.match(await page.locator("dialog li a").first().getAttribute("href"), /assets\/microbit\/lilina-microbit-v2\.hex$/);
+    await board(); await page.screenshot({ path: `tmp/microbit-steps-${how}.png` }); assert.equal(await page.locator("dialog li").count(), 4); assert.match(await page.locator("dialog li a").first().getAttribute("href"), /assets\/microbit\/lilina-microbit-v2\.hex$/);
     await tap(main); await page.waitForTimeout(100); assert.equal(await page.locator("dialog .wrong").count(), 0, "picking none is no trouble");
     await page.evaluate(() => { wire.answer = "NetworkError"; }); await tap(main); await page.locator("dialog .wrong").waitFor(); await page.screenshot({ path: `tmp/microbit-failed-${how}.png` });
-    await page.evaluate(() => { wire.answer = null; }); await tap(main); await page.locator("dialog .senses").waitFor(); assert.equal(await button.getAttribute("aria-pressed"), "true");
+    await page.evaluate(() => { wire.answer = null; }); await tap(main); await page.locator("dialog .senses").waitFor(); assert.equal(await connected(), true);
     await page.evaluate(() => { wire.is = [254, 208, 0, 0, 1, 0, 0, 0, 0, 0]; }); // 30.4 degrees to the left, with A pressed
     await page.waitForFunction(() => /A ●/.test(document.querySelector("dialog .senses").textContent)); assert.match(await page.locator("dialog .senses").textContent(), /左 30°/); await page.screenshot({ path: `tmp/microbit-there-${how}.png` });
     await page.evaluate(() => { wire.is = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 65, 1, 90, 0, 0]; }); await page.waitForFunction(() => /声音响度 90/.test(document.querySelector("dialog .senses").textContent)); assert.deepEqual(await page.evaluate(() => wire.told), [[0x90, 1]], "the microphone, for there is a block of it"); // our program
-    await page.evaluate(() => { wire.is = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }); await page.waitForTimeout(200); await tap(main); await page.waitForTimeout(200); assert.equal(await value(), 0, "not while a window is open");
+    await page.evaluate(() => { wire.is = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }); await page.waitForTimeout(200); await tap(main); await ok(); await page.waitForTimeout(200); assert.equal(await value(), 0, "not while a window is open");
 
     // the scripts
     await page.evaluate(() => { wire.told = []; }); await tap(flag); await page.waitForTimeout(400);
@@ -449,7 +467,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.keyboard.press("Escape"); await page.waitForTimeout(300); await tap(page.locator("#undo:visible, #undo-here:visible").first()); await lit(`1${heart.slice(1)}`);
 
     // it goes away by itself, and that is said
-    await page.evaluate(() => wire.device.gatt.disconnect()); await page.waitForTimeout(200); assert.equal(await button.getAttribute("aria-pressed"), "false"); assert.match(await button.getAttribute("class"), /wrong/);
+    await page.evaluate(() => wire.device.gatt.disconnect()); await page.waitForTimeout(200); assert.equal(await connected(), false);
+    await board(); await tap(main); await page.locator("dialog .senses").waitFor(); await ok(); await ok(); assert.equal(await connected(), true);
+    await u.menu("new"); await tap(page.locator("dialog .btn.danger")); await page.waitForTimeout(500); assert.equal(await connected(), false, "another project: shut"); await openText(writeProject(p)); await page.waitForTimeout(500);
     await page.locator(".blocklyToolboxCategory", { hasText: "micro:bit" }).click(); await page.waitForTimeout(700); await page.screenshot({ path: `tmp/microbit-palette-${how}.png` });
     assert.deepEqual(u.errors, []);
 
@@ -476,7 +496,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     p.variables = [{ id: "count", name: "次数", value: 0, shown: true, spriteId: lilina.id }];
     const u = await open({ width: 1440, height: 860 }, false);
     await u.openText(writeProject(p));
-    await u.tap(u.page.locator("#take-away"));
+    await u.menu("take-away");
     await u.page.locator("dialog .btn.main:enabled").nth(1).waitFor();
     await u.page.waitForTimeout(200);
     await u.page.screenshot({ path: "tmp/export.png" });
@@ -617,8 +637,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
   // ---- the editor saved as one file, opened from the disk without a network ----
   part("frozen", async () => {
-    const exportEditor = async ({ page, tap }) => {
-      await tap(page.locator("#take-away"));
+    const exportEditor = async ({ page, tap, menu }) => {
+      await menu("take-away");
       const button = page.locator("dialog .btn.main:enabled", { hasText: "编辑器" });
       await button.waitFor();
       const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
@@ -660,15 +680,15 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.ok(await u.onCode("motion_move"), "autosaved");
 
     // save, start anew, open again
-    const [d] = await Promise.all([page.waitForEvent("download"), u.tap(page.locator("#save"))]), text = await readFile(await d.path(), "utf8");
-    await u.tap(page.locator("#new"));
+    const [d] = await Promise.all([page.waitForEvent("download"), u.menu("save")]), text = await readFile(await d.path(), "utf8");
+    await u.menu("new");
     await u.tap(page.locator("dialog .btn.danger"));
     await page.waitForTimeout(400);
     assert.equal(await u.onCode("motion_move"), null);
     await u.openText(text);
     assert.ok(await u.onCode("motion_move"), "opened again");
 
-    await u.tap(page.locator("#about"));
+    await u.menu("about");
     assert.equal(await page.locator("dialog .btn").count(), 0, "no looking for updates");
     await page.keyboard.press("Escape");
     assert.equal((await exportEditor(u)).html, html, "it makes the same file again");
@@ -953,7 +973,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   both("instead", async (touch) => {
     const u = await open({ width: 1366, height: 1024 }, touch);
     const { page, hand, tap, saved, errors, openText } = u;
-    const q = await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), tap(page.locator("#save"))]); return JSON.parse(await readFile(await d.path(), "utf8")); })(), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), move = (id, x) => ({ type: "motion_move", id, inputs: { STEPS: n(x) } });
+    const q = await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), menu("save")]); return JSON.parse(await readFile(await d.path(), "utf8")); })(), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), move = (id, x) => ({ type: "motion_move", id, inputs: { STEPS: n(x) } });
     q.sprites[0].scripts = { languageVersion: 0, blocks: [
       { type: "event_onstage", id: "hat", x: 40, y: 40, next: { block: { type: "control_repeat", fields: { PACE: "frame" }, id: "loop", inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: n(7), DO: { block: move("in", 3) } }, next: { block: move("after", 4) } } } },
       { type: "motion_move", id: "outer", x: 40, y: 330, inputs: { STEPS: { ...n(1), block: { type: "op_round", id: "value", inputs: { A: { ...n(0), block: { type: "op_fn2", id: "angle", fields: { FN: "atan2" }, inputs: { A: n(8), B: n(6) } } } } } } } },
@@ -1011,7 +1031,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
     const stack = (...list) => list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null);
     const load = async (blocks, variables = [], messages) => {
-      const q = JSON.parse(await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]); return readFile(await d.path(), "utf8"); })());
+      const q = JSON.parse(await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), u.menu("save")]); return readFile(await d.path(), "utf8"); })());
       q.sprites[0].scripts = { languageVersion: 0, blocks }; q.sprites[1].scripts = { languageVersion: 0, blocks: [] }; q.variables = variables; if (messages) q.messages = messages;
       await openText(JSON.stringify(q));
       if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click();
@@ -1225,7 +1245,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const u = await open({ width: 1440, height: 860 }, false);
     const { page, saved, errors, openText } = u;
     const WS = ".blocklySvg > .blocklyWorkspace", move = (id, n, next) => ({ id, type: "motion_move", inputs: { STEPS: { shadow: { type: "la_number", fields: { NUM: n } } } }, ...(next ? { next: { block: next } } : {}) });
-    const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]), q = JSON.parse(await readFile(await file.path(), "utf8"));
+    const [file] = await Promise.all([page.waitForEvent("download"), u.menu("save")]), q = JSON.parse(await readFile(await file.path(), "utf8"));
     q.sprites[0].scripts = { languageVersion: 0, blocks: [{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: { shadow: { type: "la_number", fields: { NUM: 10 } } }, DO: { block: move("A", 1, move("D", 4)) } } }] };
     await openText(JSON.stringify(q));
     if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click();
@@ -1307,10 +1327,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.screenshot({ path: "tmp/pc.png" });
 
     // a file, out and in again
-    const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
     assert.match(download.suggestedFilename(), /^莉莉娜的大冒险-\d{8}-\d{4}\.json$/);
     const text = await readFile(await download.path(), "utf8");
-    await page.locator("#new").click();
+    await u.menu("new");
     await page.locator("dialog .btn.danger").click();
     await page.waitForTimeout(800);
     assert.equal((await saved()).variables.length, 0);
@@ -1387,21 +1407,21 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(await leftmost((await flag()).image), [1200, 600, 255, 0, 0], "as many pixels as the file has");
     await u.edit("旗子");
     await page.waitForTimeout(200);
-    await tap(page.locator('dialog [title="左右翻过来"]'));
+    await tap(page.locator('#page [title="左右翻过来"]'));
     await page.waitForTimeout(700);
     assert.deepEqual(await leftmost((await flag()).image), [1200, 600, 0, 0, 255]);
-    await tap(page.locator("dialog .costume .btn", { hasText: "大小" }));
+    await tap(page.locator("#page .costume .btn", { hasText: "大小" }));
     const sizes = page.locator(".picture-sizes"), tickPixels = sizes.getByLabel(/像素化/);
     await tickPixels.check(); assert.ok(await sizes.getByLabel("宽，舞台单位").isDisabled());
     await sizes.locator(".dot-size input").fill("1");
     await tap(sizes.locator(".btn.main"));
     await page.waitForTimeout(700);
     assert.deepEqual([(await flag()).unitsPerPixel, (await flag()).pixelated], [1, true]);
-    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "二.png", mimeType: "image/png", buffer: wide }]);
-    await page.locator("dialog .field").fill("大旗");
+    await choosePictures(() => tap(page.locator("#page .btn", { hasText: "加造型" })), [{ name: "二.png", mimeType: "image/png", buffer: wide }]);
+    await tap(page.locator("#whose button")); await page.locator("dialog .field").fill("大旗"); await tap(page.locator("dialog .btn.main"));
     await page.waitForTimeout(700);
     await page.screenshot({ path: "tmp/edit-sprite.png" });
-    await tap(page.locator("dialog .sheet-row .btn.main"));
+    await u.turn("scripts");
     await page.waitForTimeout(700);
     p = await saved();
     assert.equal(p.sprites[3].name, "大旗");
@@ -1415,39 +1435,39 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     }), "base64");
     assert.ok(noisy.length > 1e6);
     await u.edit("大旗");
-    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "照片.jpg", mimeType: "image/jpeg", buffer: noisy }], async (box) => {
+    await choosePictures(() => tap(page.locator("#page .btn", { hasText: "加造型" })), [{ name: "照片.jpg", mimeType: "image/jpeg", buffer: noisy }], async (box) => {
       await box.getByLabel("宽，舞台单位").fill("240");
       await box.locator(".btn.main").click(); await page.waitForTimeout(300); assert.match(await page.locator("#toast").textContent(), /照片.*勾上「压缩」/); assert.equal(await box.count(), 1);
       await box.getByLabel(/像素化/).check(); await box.locator(".btn.main").click(); await page.waitForTimeout(300); assert.match(await page.locator("#toast").textContent(), /不能压缩/);
       await box.getByLabel(/像素化/).uncheck(); await box.getByLabel(/^压缩/).check();
       await box.getByText(/→ [\d.]+ KB|→ 0\.\d+ MB/).waitFor(); await page.screenshot({ path: "tmp/picture-squeezed.png" });
     });
-    await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(700);
+    await u.turn("scripts"); await page.waitForTimeout(700);
     { const c = (await saved()).costumes.find((q) => q.name === "照片"), [w] = await leftmost(c.image);
       assert.match(c.image, /^data:image\/webp/); assert.ok((c.image.length * 3) / 4 < 5.1e5); assert.ok(Math.abs(w * c.unitsPerPixel - 240) < 1e-6); assert.equal(c.pixelated, false); }
 
     // an SVG is kept as its source, turned round as one, and drawn as large as its viewBox
     const arrow = '<?xml version="1.0"?><!-- drawn by hand --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="20" height="20" fill="#f00"/><rect x="20" width="20" height="20" fill="#00f"/></svg>';
     await u.edit("大旗");
-    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "箭.svg", mimeType: "image/svg+xml", buffer: Buffer.from(arrow) }, { name: "空的.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') }], async (box) => {
+    await choosePictures(() => tap(page.locator("#page .btn", { hasText: "加造型" })), [{ name: "箭.svg", mimeType: "image/svg+xml", buffer: Buffer.from(arrow) }, { name: "空的.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') }], async (box) => {
       assert.match(await page.locator("#toast").textContent(), /空的.*没有加/); assert.equal(await box.getByLabel("宽，舞台单位").inputValue(), "40");
       await page.screenshot({ path: "tmp/picture-svg.png" });
     });
     const vector = async () => { await page.waitForTimeout(700); return (await saved()).costumes.find((q) => q.name === "箭"); }, seenOf = (c) => leftmost(`data:image/svg+xml,${encodeURIComponent(c.image)}`);
     { const c = await vector(); assert.match(c.image, /^<svg xmlns="[^"]*" viewBox="0 0 40 20" width="40" height="20"><rect/); assert.deepEqual([c.unitsPerPixel, c.pixelated], [1, false]); assert.deepEqual((await seenOf(c)).slice(2), [255, 0, 0]); }
-    await tap(page.locator('dialog [title="左右翻过来"]').last());
+    await tap(page.locator('#page [title="左右翻过来"]').last());
     { const c = await vector(); assert.match(c.image, /^<svg .*scale\(-1 1\)/); assert.deepEqual((await seenOf(c)).slice(2), [0, 0, 255]); }
     await page.screenshot({ path: "tmp/svg-costume.png" });
     // as people have them: no xmlns and no quotes and no size; in millimetres; far too large, with a web page in it
     const rough = { 手写: "<svg><style>rect { fill: #0f0 }</style><g transform='scale(2)'><rect x=10 y=5 width=20 height=10 stroke=red stroke-width=2 /></g><use xlink:href='#no'/></svg>",
       毫米: '<svg xmlns="http://www.w3.org/2000/svg" width="25.4mm" viewBox="0 0 10 5"><rect width="10" height="5"/></svg>', 巨大: '<svg xmlns="http://www.w3.org/2000/svg" width="8192" height="100"><rect width="8192" height="100"/><foreignObject width="9" height="9"/></svg>' };
-    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), Object.entries(rough).map(([n, text]) => ({ name: `${n}.svg`, mimeType: "image/svg+xml", buffer: Buffer.from(text) })), async (box) => {
+    await choosePictures(() => tap(page.locator("#page .btn", { hasText: "加造型" })), Object.entries(rough).map(([n, text]) => ({ name: `${n}.svg`, mimeType: "image/svg+xml", buffer: Buffer.from(text) })), async (box) => {
       const said = await box.locator(".costume small").allTextContents();
       assert.match(said[0], /^44 × 24 .*没写大小/); assert.match(said[1], /^96 × 48 [^。]*$/); assert.match(said[2], /^4096 × 50 .*foreignObject.*4096/); await page.screenshot({ path: "tmp/picture-svg-rough.png" });
     });
     await vector();
     { const all = (await saved()).costumes; assert.match(all.find((c) => c.name === "手写").image, /^<svg [^>]*viewBox="18 8 44 24"/); assert.ok(!all.find((c) => c.name === "巨大").image.includes("foreignObject")); }
-    await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(700); await page.screenshot({ path: "tmp/svg-stage.png" });
+    await u.turn("scripts"); await page.waitForTimeout(700); await page.screenshot({ path: "tmp/svg-stage.png" });
 
     // a sprite without a picture; the first picture it gets is put on
     await tap(page.locator("#sprites .add"));
@@ -1459,11 +1479,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.edit("空角色");
     await page.waitForTimeout(200);
     await page.screenshot({ path: "tmp/blank-sheet.png" });
-    await choosePictures(() => tap(page.locator("dialog .btn", { hasText: "加造型" })), [{ name: "画.png", mimeType: "image/png", buffer: wide }]);
+    await choosePictures(() => tap(page.locator("#page .btn", { hasText: "加造型" })), [{ name: "画.png", mimeType: "image/png", buffer: wide }]);
     assert.equal(await page.locator(".card.on img.blank").count(), 0);
-    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" }));
+    await tap(page.locator("#page .btn.danger", { hasText: "删除角色" }));
     await page.waitForTimeout(150);
-    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" }).last());
+    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" })); await u.turn("scripts");
     await page.waitForTimeout(500);
     await tap(page.locator(".card", { hasText: "大旗" }));
     await page.waitForTimeout(400);
@@ -1483,21 +1503,22 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator(".card", { hasText: "大旗" }));
     await page.waitForTimeout(400);
     await u.edit("大旗");
-    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" }));
+    await tap(page.locator("#page .btn.danger", { hasText: "删除角色" }));
     await page.waitForTimeout(150);
-    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" }).last());
+    await tap(page.locator("dialog .btn.danger", { hasText: "删除角色" })); await u.turn("scripts");
     await page.waitForTimeout(800);
     p = await saved();
     assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.deepEqual([p.sprites.length, p.variables.length, p.costumes.some((c) => c.name === "二")], [5, 0, false]);
 
     // the frame rate is in the project
-    await tap(page.locator("#fps"));
-    await tap(page.locator("dialog .pick button", { hasText: "60" }));
-    await tap(page.locator("dialog .btn.main"));
+    await u.menu("project"); assert.match(await page.locator("#whose").textContent(), /导演/);
+    await tap(page.locator("#page .pick button", { hasText: "60" }));
     await page.waitForTimeout(700);
     assert.equal((await saved()).framesPerSecond, 60);
-    assert.equal(await page.locator("#fps").textContent(), "60 帧");
+    const wide_ = page.getByLabel("宽", { exact: true }), stageOf = async () => { await page.waitForTimeout(700); return (await saved()).stage; };
+    await wide_.fill("500"); await wide_.press("Enter"); assert.deepEqual(await stageOf(), { width: 500, height: 360 }); await wide_.fill("0"); await wide_.press("Enter"); assert.equal(await wide_.inputValue(), "500", "that is no width");
+    await tap(page.locator("#page .pick button", { hasText: "4 : 3" })); assert.deepEqual(await stageOf(), { width: 480, height: 360 }); await u.turn("scripts");
 
     // a message with a name of its own, sent from one sprite to another
     await tap(page.locator(".card", { hasText: "锤子" }));
@@ -1530,11 +1551,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const second = Buffer.alloc(44 + 16000); // half a second of silence, 16 bit, 16 kHz
     second.write("RIFF", 0); second.writeUInt32LE(36 + 16000, 4); second.write("WAVEfmt ", 8); second.writeUInt32LE(16, 16); second.writeUInt16LE(1, 20); second.writeUInt16LE(1, 22);
     second.writeUInt32LE(16000, 24); second.writeUInt32LE(32000, 28); second.writeUInt16LE(2, 32); second.writeUInt16LE(16, 34); second.write("data", 36); second.writeUInt32LE(16000, 40);
-    await u.edit("莉莉娜");
+    await u.edit("莉莉娜", "sounds");
     await page.waitForTimeout(300);
     await page.locator(".costume.sound").first().scrollIntoViewIfNeeded();
     assert.equal(await page.locator(".costume.sound").count(), 1);
-    await tap(page.locator("dialog .btn", { hasText: "加声音" }));
+    await tap(page.locator("#page .btn", { hasText: "加声音" }));
     await page.waitForTimeout(200);
     await page.screenshot({ path: "tmp/add-sound.png" });
     const before = (await plays()).length;
@@ -1543,7 +1564,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual((await plays()).slice(before).map((h) => [h.state, h.ended]), [["running", true]], "listened to");
     await tap(page.locator("dialog").last().locator(".costume.sound", { hasText: "跳" }).locator(".btn", { hasText: "加上" }));
     await page.waitForTimeout(400);
-    await tap(page.locator("dialog .btn", { hasText: "加声音" }));
+    await tap(page.locator("#page .btn", { hasText: "加声音" }));
     await chooseFiles([{ name: "半秒.wav", mimeType: "audio/wav", buffer: second }, { name: "坏的.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("no") }], async (box) => {
       assert.match(await page.locator("#toast").textContent(), /坏的.*没有加/);
       const [w, h] = [box.getByLabel("宽，舞台单位"), box.getByLabel("高，舞台单位")]; assert.deepEqual([await w.inputValue(), await h.inputValue()], ["1200", "600"], "a pixel is a unit");
@@ -1558,7 +1579,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const own = () => saved().then((q) => q.sprites[0].soundIds.map((id) => q.sounds.find((c) => c.id === id).name));
     assert.deepEqual(await own(), ["啵", "跳", "门铃"]);
     assert.equal(p.sounds.find((q) => q.name === "门铃").data, `data:audio/wav;base64,${second.toString("base64")}`, "the file as it was");
-    await tap(page.locator("dialog .sheet-row .btn.main"));
+    await u.turn("scripts");
 
     // play until done, then hide: hidden only once it has ended
     await take("声音", "sound_playuntildone", { x: 420, y: 640 });
@@ -1582,7 +1603,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await page.locator(".la-running").count(), 0);
 
     // used by a block: stays. The palette follows the sprite that is open
-    await u.edit("莉莉娜");
+    await u.edit("莉莉娜", "sounds");
     await page.waitForTimeout(300);
     await page.locator(".costume.sound").last().scrollIntoViewIfNeeded();
     await tap(page.locator(".costume.sound", { hasText: "门铃" }).locator('[title="删除"]'));
@@ -1590,7 +1611,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator(".costume.sound", { hasText: "啵" }).locator('[title="删除"]'));
     await page.waitForTimeout(700);
     assert.deepEqual(await own(), ["跳", "门铃"]);
-    await tap(page.locator("dialog .sheet-row .btn.main"));
+    await u.turn("scripts");
     await u.category("声音");
     assert.match(await page.locator(".blocklyFlyout .sound_play").first().textContent(), /跳/);
 
@@ -1599,11 +1620,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     strange.sounds.find((q) => q.name === "跳").data = "data:audio/x-strange;base64,AAAA";
     await openText(JSON.stringify(strange));
     if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(800); }
-    await u.edit("莉莉娜");
+    await u.edit("莉莉娜", "sounds");
     await page.waitForTimeout(300);
     assert.match(await page.locator(".costume.sound", { hasText: "跳" }).textContent(), /放不了/);
     assert.equal(await page.locator(".costume.sound", { hasText: "跳" }).locator(".btn").first().isDisabled(), true);
-    await tap(page.locator("dialog .sheet-row .btn.main"));
+    await u.turn("scripts");
     await page.waitForTimeout(600);
     assert.ok((await saved()).sounds.some((q) => q.data === "data:audio/x-strange;base64,AAAA"));
 
@@ -2167,7 +2188,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     /** Every pixel of an embedded picture. */
     const pixels = (png) => page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); const g = Object.assign(document.createElement("canvas"), { width: i.width, height: i.height }).getContext("2d"); g.drawImage(i, 0, 0); return { size: [i.width, i.height], data: [...g.getImageData(0, 0, i.width, i.height).data] }; }, png);
     const mine = async () => { const q = await saved(), s = q.sprites.find((o) => o.id === lilina.id); return { worn: s.costumeId, all: s.costumeIds.map((id) => q.costumes.find((c) => c.id === id)) }; };
-    const keep = page.locator("dialog .btn", { hasText: "存成造型" }), close = () => tap(page.locator("dialog .sheet-row .btn.main"));
+    const keep = page.locator("#page .btn", { hasText: "存成造型" }), close = () => u.turn("scripts");
 
     await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "nothing to keep before it runs"); await close();
     const had = (await mine()).all.length;
@@ -2184,7 +2205,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await edit("莉莉娜"); await tap(keep); await page.waitForTimeout(800); await close();
     now = await mine(); const [was, is] = [await pixels(now.all.find((c) => c.id === first).image), await pixels(now.all.at(-1).image)];
     assert.equal(now.all.at(-1).name, "图片 2"); assert.deepEqual(is, was);
-    await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await page.keyboard.press("Escape"); await page.waitForTimeout(400); // its button is further down by now
+    await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await close();
 
     // pictures in variables: a photo gets small and one of a table stays exact; opened and saved again they are to the letter what they were
     const photo = await page.evaluate(() => { const g = Object.assign(document.createElement("canvas"), { width: 64, height: 48 }).getContext("2d"), q = g.createLinearGradient(0, 0, 64, 48); q.addColorStop(0, "#d9480f"); q.addColorStop(1, "#1864ab"); g.fillStyle = q; g.fillRect(0, 0, 64, 48); return g.canvas.toDataURL("image/png"); });
@@ -2736,7 +2757,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const at = async (x, y) => { const r = await box(); return { x: r.x + (x / 480 + 0.5) * r.width, y: r.y + (0.5 - y / 360) * r.height }; };
     const on = () => page.locator(".card.on span").first().textContent();
     const camera = async () => (await saved()).sprites.find((s) => s.kind === "scene").camera;
-    const view = () => page.locator('#tabs [aria-pressed="true"]').getAttribute("data-view"), following = () => page.locator("#follow").getAttribute("aria-pressed");
+    const view = () => page.locator('#tabs [aria-pressed="true"]').getAttribute("data-value"), following = () => page.locator("#follow").getAttribute("aria-pressed");
     const near = (a, b, by, what) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= by), `${what}: ${a}, not ${b}`);
     const load = async (change) => { await page.waitForTimeout(650); const p = await saved(); change(p); await u.openText(JSON.stringify(p)); if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700); } };
     const colour = async (x, y) => { const p = await at(x, y), r = await box(); return page.evaluate(([fx, fy]) => { const c = document.querySelector("#stage"), g = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d"); g.drawImage(c, -Math.round(fx * c.width), -Math.round(fy * c.height)); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); }, [(p.x - r.x) / r.width, (p.y - r.y) / r.height]); };
@@ -2756,11 +2777,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const start = await pos("锤子");
     await hand.press(await at(...start)); await page.waitForTimeout(400);
     assert.deepEqual(await pos("锤子"), start, "the project does not get that click"); assert.equal(await on(), "锤子");
-    const shapes = await page.locator("#shapes").boundingBox();
+    const over = await page.locator("#run > *:visible").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().x));
     await tap(page.locator(".card", { hasText: "莉莉娜" })); await page.waitForTimeout(300);
     await tap(page.locator("#flag")); await page.waitForTimeout(300);
     assert.equal(await view(), "game", "the flag goes over to the game");
-    assert.equal(await page.locator("#shapes").isVisible(), false); assert.equal(await page.locator("#follow").isVisible(), false);
+    assert.equal(await page.locator("#shapes").isDisabled(), true); assert.equal(await page.locator("#follow").isDisabled(), true);
     await page.screenshot({ path: `tmp/stage-game-${how}.png` });
     // a corner of a cell of the fine grid: sky in the game
     assert.deepEqual(await colour(-180, 120), SKY);
@@ -2768,7 +2789,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await hand.drag(s, { x: s.x + 60, y: s.y + 30 }); await page.waitForTimeout(300);
     assert.deepEqual(await pos("锤子"), [150, start[1] + 50], "clicked, the pointer is down, and not dragged"); assert.equal(await on(), "莉莉娜", "nor picked");
     await stageView("editor");
-    assert.deepEqual(await page.locator("#shapes").boundingBox(), shapes, "it is where it was");
+    assert.deepEqual(await page.locator("#run > *:visible").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().x)), over, "everything is where it was");
     assert.notDeepEqual(await colour(-180, 120), SKY, "the grid");
     await load((p) => { p.sprites[1].x = 200; });
     await tap(page.locator("#flag")); await stageView("editor");
@@ -2776,6 +2797,17 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal((await pos("锤子"))[0], 200, "still running, and it does not hear of the pointer here");
     assert.equal(await following(), "true", "a tap on empty ground does not move the view");
     await tap(page.locator("#stop"));
+    // the flag goes into the game, and stopping comes back, out of the enlarged stage as well; nobody is put back
+    await tap(page.locator("#flag")); assert.equal(await view(), "game"); await tap(page.locator("#big")); await page.waitForTimeout(300); await tap(page.locator("#stop")); await page.waitForTimeout(300);
+    assert.deepEqual([await view(), await page.locator("#cast").isVisible(), (await pos("锤子"))[0]], ["editor", true, 200]);
+    // as in Scratch: one picture. While it runs a drag puts her somewhere, and a press is the game's
+    await u.look("mode", "together"); await load((p) => { p.sprites[1].x = 100; p.sprites[1].y = 0; p.sprites[1].scripts.blocks.splice(1); p.sprites.find((q) => q.kind === "scene").onStage = true; });
+    await tap(page.locator(".card", { hasText: "莉莉娜" })); await tap(page.locator("#flag")); await page.waitForTimeout(300); assert.deepEqual(await colour(-180, 120), SKY);
+    await hand.press(await at(100, 0)); await page.waitForTimeout(400); assert.deepEqual(await pos("锤子"), [100, 50], "clicked"); assert.equal(await on(), "莉莉娜", "and not picked");
+    await hand.drag(await at(100, 50), await at(160, -30)); await page.waitForTimeout(400); near(await pos("锤子"), [160, -30], 2, "dragged, and not clicked"); assert.equal(await on(), "锤子");
+    await page.screenshot({ path: `tmp/stage-together-${how}.png` });
+    await tap(page.locator("#big")); await page.waitForTimeout(300); await tap(page.locator("#stop")); assert.equal(await page.locator("#cast").isVisible(), false, "stopping leaves it enlarged"); await tap(page.locator("#big")); await page.waitForTimeout(300);
+    await u.look("mode", "apart"); assert.equal(await view(), "editor"); await load((p) => { p.sprites[1].x = 200; });
 
     // her, thousands away: zoom out, find her, bring her home
     await load((p) => { for (const q of p.sprites) q.scripts.blocks = []; p.sprites[0].x = 2000; p.sprites[0].y = 1000; p.sprites[1].x = 100; p.sprites[1].y = 0; });
@@ -2813,10 +2845,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await tap(page.locator(".card", { hasText: "锤子" }));
       await send("touchStart", [p]); await send("touchStart", [p, { x: p.x, y: p.y + 60 }]); await send("touchMove", [p, { x: p.x, y: p.y + 90 }]); await send("touchEnd", []); await page.waitForTimeout(400);
       assert.deepEqual(await pos("莉莉娜"), home); assert.equal(await on(), "锤子"); assert.equal(await times(), "1/4", "two fingers move, they do not zoom");
+      await tap(page.locator(".card", { hasText: "锤子" })); // after two fingers that were sent like this Chromium makes no click of the next tap
     }
     // the game is the same whatever is looked at here, and back here it is still looked at
     await stageView("game"); assert.deepEqual(await colour(-180, 120), SKY); await stageView("editor"); assert.equal(await following(), "false");
-    await tap(page.locator("#follow")); await page.waitForTimeout(200); assert.equal(await following(), "true");
+    await u.sight(() => tap(page.locator("#follow"))); await page.waitForTimeout(200); assert.equal(await following(), "true");
     const from = await at(...home); await hand.drag(from, await at(home[0] + 50, home[1])); await page.waitForTimeout(500);
     assert.equal(await times(), "1"); near(await pos("莉莉娜"), [home[0] + 50, home[1]], 2, "one unit is one unit of the game again");
     // it goes on following
@@ -2965,7 +2998,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(700); assert.deepEqual(await saved(), here);
 
     // the mathematics: out of the palette, a function picked from its list, saved and opened again
-    await tap(page.locator("#new")); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
+    await u.menu("new"); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
     await take("运算", "op_power", { x: 420, y: 120 }); const at = await onCode("op_power"); // its left end is a number to be changed
     await hand.twice({ x: at.right - 16, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
     await take("运算", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
@@ -3009,7 +3042,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.edit("莉莉娜");
     await page.waitForTimeout(150);
     await page.screenshot({ path: `tmp/collision-costumes-${kind}.png` });
-    await tap(page.locator("dialog .costume .btn", { hasText: "碰撞框" }).first());
+    await tap(page.locator("#page .costume .btn", { hasText: "碰撞框" }).first());
     assert.match(await page.locator(".collision-add p").textContent(), /照画来判/);
     await tap(page.locator(".collision-add button"));
     const first = extent((await costume()).shapes[0]);
@@ -3040,36 +3073,34 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     for (const i of [1, 2, 3]) assert.deepEqual(p.costumes[i].shapes, c.shapes);
     assert.deepEqual(p.costumes[4].shapes, []);
     await tap(top().locator(".sheet-row .btn.main"));
-    await tap(page.locator('dialog .costume [title="左右翻过来"]').first());
+    await tap(page.locator('#page .costume [title="左右翻过来"]').first());
     const [x0, , x1] = extent(c.shapes[0]), [m0, , m1] = extent((await costume()).shapes[0]);
     assert.deepEqual([m0, m1], [16 - x1, 16 - x0]);
-    const shut = async () => { const ok = top().locator(".sheet-row .btn.main"); await ok.scrollIntoViewIfNeeded(); await tap(ok); assert.equal(await page.locator("dialog[open]").count(), 0); };
-    await shut();
+    assert.equal(await page.locator("dialog[open]").count(), 0);
     // the list of categories is the director's: there it is added to, renamed, and what is in use stays
     await tap(page.locator(".director").first());
-    assert.match(await page.locator("#whose").textContent(), /导演/); await tap(page.locator("#edit"));
-    const rows = () => top().locator(".collision-row > span:not(.dot)").allTextContents();
+    assert.match(await page.locator("#whose").textContent(), /导演/); assert.equal(await page.locator("#pages [aria-selected=true]").textContent(), "作品");
+    const rows = () => page.locator("#page").locator(".collision-row > span:not(.dot)").allTextContents();
     assert.deepEqual(await rows(), ["普通", "脚"]);
-    await tap(top().locator(".collision-row .btn.danger").last());
+    await tap(page.locator("#page").locator(".collision-row .btn.danger").last());
     assert.match(await page.locator("#toast").textContent(), /造型「站」还在用碰撞类别「脚」/);
-    await tap(top().locator(".btn", { hasText: "新类别…" }));
+    await tap(page.locator("#page").locator(".btn", { hasText: "新类别…" }));
     await page.locator("dialog.ask .field").fill("墙"); await tap(page.locator("dialog.ask .btn.main"));
-    await tap(top().locator('.collision-row [title="改名"]').last());
+    await tap(page.locator("#page").locator('.collision-row [title="改名"]').last());
     await page.locator("dialog.ask .field").fill("地"); await tap(page.locator("dialog.ask .btn.main"));
     assert.deepEqual(await rows(), ["普通", "脚", "地"]);
     await page.screenshot({ path: `tmp/collision-director-${kind}.png` });
-    await tap(top().locator(".collision-row .btn.danger").last());
+    await tap(page.locator("#page").locator(".collision-row .btn.danger").last());
     assert.deepEqual(await rows(), ["普通", "脚"]);
-    await shut();
-    await u.edit("莉莉娜"); await shut();
+    await u.edit("莉莉娜"); await u.turn("scripts");
     // shown on the stage; her feet are what can be dragged now, her head is not
-    await tap(page.locator("#shapes"));
+    await u.sight(() => tap(page.locator("#shapes")));
     await page.waitForTimeout(150);
     await page.screenshot({ path: `tmp/collision-stage-${kind}.png` });
     const r = await page.locator("#stage").boundingBox(), spot = (x, y) => ({ x: r.x + r.width * (0.5 + x / 480), y: r.y + r.height * (0.5 - y / 360) });
     await hand.drag(spot(-80, 12), spot(-20, 12));
     assert.deepEqual(await u.pos("莉莉娜"), [-80, 0]);
-    await tap(page.locator("#follow")); // that moved the view instead
+    await u.sight(() => tap(page.locator("#follow"))); // that moved the view instead
     await hand.drag(spot(-80, -18), spot(-20, -18));
     assert.equal((await u.pos("莉莉娜"))[0], -20);
     // the palette: the new block is there; touching the edge is not on it, and a project that has it shows and keeps it
@@ -3101,13 +3132,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.openText(JSON.stringify(w));
     if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
     await page.waitForTimeout(700);
-    await tap(page.locator("#flag")); await tap(page.locator('#tabs [data-view="editor"]'));
-    if (await page.locator("#shapes").getAttribute("aria-pressed") !== "true") await tap(page.locator("#shapes"));
+    await tap(page.locator("#flag")); await u.stageView("editor");
+    if (await page.locator("#shapes").getAttribute("aria-pressed") !== "true") await u.sight(() => tap(page.locator("#shapes")));
     await page.waitForTimeout(300);
     /** Pixels in the colour of a ray, in a picture of the stage. */
     const drawn = async (name) => { const shot = await page.locator("#stage").screenshot({ path: `tmp/${name}-${kind}.png` }); return page.evaluate(async (text) => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(text), (q) => q.charCodeAt(0))])), c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); const { data } = c.getImageData(0, 0, i.width, i.height); let n = 0; for (let k = 0; k < data.length; k += 4) if (Math.abs(data[k] - 194) + Math.abs(data[k + 1] - 37) + Math.abs(data[k + 2] - 92) < 30) n++; return n; }, shot.toString("base64")); };
     assert.ok(await drawn("collision-ray") > 100);
-    await tap(page.locator("#shapes")); await page.waitForTimeout(150);
+    await u.sight(() => tap(page.locator("#shapes"))); await page.waitForTimeout(150);
     assert.ok(await drawn("collision-ray-off") < 20);
     assert.deepEqual(u.errors, []);
     await u.context.close();
@@ -3751,13 +3782,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const pick = async (name) => { await hand.press(await middle(page.locator(`${WS} [data-id="C"] > .blocklyDropdownField:not(.la-swap)`).first())); await page.waitForTimeout(300); await tap(page.locator(".blocklyMenuItem", { hasText: name })); await page.waitForTimeout(400); };
     const type = async (text) => { await hand.press(await middle(socket().first())); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/spawn-type-${how}.png` });
       if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill(text); await tap(page.locator("dialog .btn.main")); } else { await page.keyboard.type(text); await page.keyboard.press("Enter"); } await page.waitForTimeout(250); };
-    const tick = async (name) => { await tap(page.locator("dialog .option", { hasText: name })); await page.waitForTimeout(300); }, ticked = () => page.locator("dialog .option input").evaluateAll((l) => l.map((i) => i.checked));
-    const done = async () => { await page.locator("dialog .sheet-row .btn.main").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(300); };
+    const tick = async (name) => { await tap(page.locator("#page .option", { hasText: name })); await page.waitForTimeout(300); }, ticked = () => page.locator("#page .option input").evaluateAll((l) => l.map((i) => i.checked));
+    const done = async () => { await u.turn("scripts"); await page.waitForTimeout(300); };
 
     // nothing is said yet: the block is as it was, and its own variables are offered in the window of the sprite, the shared one not
     await load(p); assert.equal(await socket().count(), 0);
-    await edit("莉莉娜"); assert.deepEqual([await page.locator("dialog .option").allTextContents(), await ticked()], [["层", "宽"], [false, false]]);
-    await page.locator("dialog .option").first().scrollIntoViewIfNeeded(); await tick("层"); await page.screenshot({ path: `tmp/spawn-sheet-${how}.png` }); await done();
+    await edit("莉莉娜"); assert.deepEqual([await page.locator("#page .option").allTextContents(), await ticked()], [["层", "宽"], [false, false]]);
+    await page.locator("#page .option").first().scrollIntoViewIfNeeded(); await tick("层"); await page.screenshot({ path: `tmp/spawn-sheet-${how}.png` }); await done();
     assert.deepEqual((await now()).variables.map((q) => q.atBirth), [true, undefined, true, undefined]);
     assert.equal(await socket().count(), 1); assert.ok((await words()).includes("层")); assert.match(await socket().textContent(), /照原型/);
     // typed, undone, and typed again
@@ -3766,7 +3797,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator("#redo")); assert.equal((await block()).inputs.GIVE_L.shadow.fields.TEXT, "3");
     await page.screenshot({ path: `tmp/spawn-${how}.png` });
     // while it is filled in it cannot be taken back
-    await edit("莉莉娜"); await page.locator("dialog .option").first().scrollIntoViewIfNeeded(); await tick("层"); assert.match(await page.locator("#toast").textContent(), /还填着「层」/); assert.deepEqual(await ticked(), [true, false]); await done();
+    await edit("莉莉娜"); await page.locator("#page .option").first().scrollIntoViewIfNeeded(); await tick("层"); assert.match(await page.locator("#toast").textContent(), /还填着「层」/); assert.deepEqual(await ticked(), [true, false]); await done();
     // somebody else is picked: other variables, and what was typed is there again when undone
     await pick("锤子"); let b = await block(); assert.deepEqual([b.fields.TARGET, Object.keys(b.inputs).sort()], [hammer.id, ["GIVE_S"]]); assert.ok((await words()).includes("速度"));
     await tap(page.locator("#undo")); b = await block(); assert.deepEqual([b.fields.TARGET, b.inputs.GIVE_L.shadow.fields.TEXT, b.inputs.GIVE_S], ["_self_", "3", undefined]);
@@ -4185,10 +4216,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const tabs = () => page.locator(".tab span").allTextContents(), box = () => page.locator("#sprites .card[data-id] > span").allTextContents();
     const front = () => page.locator(".tab.front span").textContent(), whose = () => page.locator("#whose > :not(img, button)").allTextContents();
     const state = (name) => card(name).locator("i").textContent(), lit = () => page.locator(".tab").evaluateAll((l) => l.filter((e) => !/^没/.test(e.querySelector("i").textContent)).map((e) => e.querySelector("span").textContent)), opening = () => page.locator(".tab:has(svg) span").allTextContents();
-    const editScene = async (name) => { if (!(await page.locator(".tab.on", { hasText: name }).count())) await turn(name); await tap(page.locator("#edit")); await page.waitForTimeout(200); }, director = page.locator(".director"), addScene = page.locator("#scenes .add");
+    const editScene = async (name) => { if (!(await page.locator(".tab.on", { hasText: name }).count())) await turn(name); await u.turn("looks"); await page.waitForTimeout(200); }, director = page.locator(".director"), addScene = page.locator("#scenes .add");
     const colour = (l) => l.evaluate((e) => getComputedStyle(e).getPropertyValue("--c"));
     const ok = () => tap(page.locator("dialog .sheet-row .btn.main"));
-    const view = () => page.locator('#tabs [aria-pressed="true"]').getAttribute("data-view"), said = () => page.locator("#toast").textContent();
+    const view = () => page.locator('#tabs [aria-pressed="true"]').getAttribute("data-value"), said = () => page.locator("#toast").textContent();
     const middle = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
     const at = async (x, y) => { const r = await page.locator("#stage").boundingBox(); return { x: r.x + (x / 480 + 0.5) * r.width, y: r.y + (0.5 - y / 360) * r.height }; };
     /** Whether anything but the ground is drawn there. */
@@ -4209,10 +4240,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual([await lit(), await view()], [["舞台"], "game"]);
     await tap(page.locator("#stop")); await stageView("editor");
     await editScene("舞台");
-    assert.equal(await page.locator("dialog .costume:not(.sound)").count(), 0);
-    assert.ok(await page.locator("dialog .btn.danger", { hasText: "删除场景" }).isDisabled());
-    assert.match(await page.locator("dialog").textContent(), /只剩这一个场景/);
-    await ok();
+    assert.equal(await page.locator("#page .costume").count(), 0);
+    assert.ok(await page.locator("#page .btn.danger", { hasText: "删除场景" }).isDisabled());
+    assert.match(await page.locator("#page").textContent(), /只剩这一个场景/);
+    await u.turn("scripts");
     // every card is a square, and all are of one size
     const sizes = await page.locator(".card").evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
     assert.equal(sizes.length, 6); assert.ok(sizes.flat().every((v) => Math.abs(v - sizes[0][0]) < 0.5), String(sizes));
@@ -4225,7 +4256,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // each has a colour of its own: the card, the box and the strip over the scripts; it is chosen in its window, and kept
     assert.notEqual(one(q, "场景").colour, one(q, "舞台").colour);
     for (const l of [tab("场景"), page.locator("#folder"), page.locator("#strip")]) assert.equal(await colour(l), one(q, "场景").colour);
-    await tap(page.locator("#edit")); await tap(page.locator(".colours button").nth(3)); await ok();
+    await u.turn("looks"); await tap(page.locator(".colours button").nth(3)); await u.turn("scripts");
     q = await now(); for (const l of [tab("场景"), page.locator("#folder"), page.locator("#strip")]) assert.equal(await colour(l), one(q, "场景").colour);
     assert.equal(await colour(tab("舞台")), one(q, "舞台").colour);
     await tap(page.locator("#sprites .add"));
@@ -4274,7 +4305,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await carry("平台", await at(-100, 0), () => page.keyboard.press("Escape")); near(await pos("平台"), [100, 60], "Esc");
     await stageView("game");
     await carry("平台", await at(-100, 0)); near(await pos("平台"), [100, 60], "the game is not where things are put");
-    assert.match(await said(), /编辑器/);
+    assert.match(await said(), /先停下/);
 
     // tapped twice: the stage goes to where she is. Once: only her scripts
     q = await now(); one(q, "平台").x = 1500; one(q, "平台").y = -700; await load(q);
@@ -4289,7 +4320,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // each scene is looked at in its own way
     await turn("舞台"); assert.equal(await page.locator("#follow").getAttribute("aria-pressed"), "true");
     await turn("场景"); assert.equal(await page.locator("#follow").getAttribute("aria-pressed"), "false");
-    await tap(page.locator("#follow"));
+    await u.sight(() => tap(page.locator("#follow")));
 
     // the blocks: bring the scene on by its name, from the director's own scripts
     await tap(director);
@@ -4335,15 +4366,15 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // a scene with someone in it stays; empty, and with no block for it, it goes
     await editScene("场景");
-    await tap(page.locator("dialog .btn.danger", { hasText: "删除场景" }));
+    await tap(page.locator("#page .btn.danger", { hasText: "删除场景" }));
     assert.match(await said(), /还有角色/);
-    await page.locator("dialog .field").fill("一局");
+    await tap(page.locator("#whose button")); await page.locator("dialog .field").fill("一局");
     await ok(); await page.waitForTimeout(200);
     assert.deepEqual(await tabs(), ["一局", "舞台"]);
-    await tap(addScene); assert.equal(await front(), "场景");
+    await u.turn("scripts"); await tap(addScene); assert.equal(await front(), "场景");
     await editScene("场景");
-    await tap(page.locator("dialog .btn.danger", { hasText: "删除场景" })); await page.waitForTimeout(150);
-    await tap(page.locator("dialog .btn.danger", { hasText: "删除场景" }).last()); await page.waitForTimeout(300);
+    await tap(page.locator("#page .btn.danger", { hasText: "删除场景" })); await page.waitForTimeout(150);
+    await tap(page.locator("dialog .btn.danger", { hasText: "删除场景" })); await page.waitForTimeout(300); await u.turn("scripts");
     assert.deepEqual([await tabs(), await front(), await opening()], [["一局", "舞台"], "一局", ["一局"]]);
 
     // the bin: a press only says what it is for; from the box or from the stage it asks, and she is as she was if the answer is no
@@ -4455,15 +4486,15 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // the tempo is a setting of the project, and only the director has the block
     await u.category("协程和消息"); const has = (type) => page.locator(`.blocklyFlyout .${type}`).count();
     assert.deepEqual([await has("control_settempo"), await has("control_beat")], [0, 1]); await page.screenshot({ path: "tmp/pace-messages.png" });
-    await page.locator("#fps").click(); const field = page.getByLabel("一分钟几拍"), ok = page.locator("dialog .btn.main");
+    await u.menu("project"); const field = page.getByLabel("一分钟几拍");
     await page.screenshot({ path: "tmp/pace-settings.png" });
-    await field.fill("9000"); assert.equal(await ok.isDisabled(), true); await field.fill("90.5"); await ok.click(); await page.waitForTimeout(700);
+    await field.fill("9000"); await field.press("Enter"); assert.equal(await field.inputValue(), "120"); await field.fill("90.5"); await field.press("Enter"); await page.waitForTimeout(700);
     assert.equal((await saved()).beatsPerMinute, 90.5);
     assert.deepEqual(errors, []);
     await u.context.close();
   });
   part("loops", async () => { // where a sound loops: dragged, typed, listened to, saved, and played like that by the block
-    const u = await open({ width: 390, height: 844 }, true), { page, tap, hand, saved, openText } = u;
+    const u = await open({ width: 744, height: 1133 }, true), { page, tap, hand, saved, openText } = u;
     const rate = 8000, n = rate * 4, wav = Buffer.alloc(44 + n * 2); // four seconds that get louder each second
     wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
     wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(n * 2, 40);
@@ -4474,7 +4505,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await openText(JSON.stringify(q));
     if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(800); }
     const heard = () => page.evaluate(() => window.heard.at(-1)), flag = () => tap(page.locator("#flag"));
-    await u.edit("莉莉娜"); await page.waitForTimeout(300);
+    await u.edit("莉莉娜", "sounds"); await page.waitForTimeout(300);
     const loop = page.locator(".costume.sound .btn", { hasText: "循环" }), window_ = page.locator("dialog").last(), end = (name) => window_.locator(".btn", { hasText: name });
     await loop.scrollIntoViewIfNeeded(); await tap(loop); await page.waitForTimeout(300);
     assert.equal(await end("循环整个声音").isDisabled(), true);
@@ -4495,7 +4526,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(window_.locator(".btn.main")); await page.waitForFunction(() => window.heard.at(-1).ended, null, { timeout: 5000 }); // shut: silent
     assert.match(await loop.getAttribute("class"), /has/);
     await page.screenshot({ path: "tmp/loops-row.png" });
-    await page.locator("dialog .sheet-row .btn.main").scrollIntoViewIfNeeded(); await tap(page.locator("dialog .sheet-row .btn.main")); await flag(); await page.waitForTimeout(400);
+    await u.turn("scripts"); await flag(); await page.waitForTimeout(400);
     h = await heard(); near(h.loop[0], a); near(h.loop[1], b); assert.equal(h.at, 0, "from the beginning of the sound"); assert.equal(h.ended, false);
     assert.deepEqual(u.errors, []);
     await u.context.close();
@@ -4518,7 +4549,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await page.evaluate(() => window.filmed.getContext("2d").getContextAttributes().alpha), false);
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     assert.deepEqual(await button.boundingBox(), before, "the button stays where it is");
-    assert.match(await page.locator("#fps").textContent(), /^0:0\d$/);
+    assert.match(await button.locator("small").textContent(), /^0:0\d$/, "a clock");
     await page.waitForTimeout(800);
     await tap(page.locator("#big")); await page.waitForTimeout(700); // the stage on screen changes size half way
     await tap(page.locator("#big")); await hand.twice(await onCode("sound_play")); await page.waitForTimeout(700); // a second sound after the first is over
@@ -4544,7 +4575,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await e.saveAs("tmp/film.gif");
     await tap(box.locator(".btn").first());
     assert.equal(await page.locator("dialog[open]").count(), 0);
-    assert.equal(await page.locator("#fps").textContent(), "30 帧", "the clock is the rate again");
+    assert.equal(await button.locator("small").textContent(), "录制");
     const data = (await readFile(path)).toString("base64"), other = await u.context.newPage(); // away from the page's own rules on what may load
     const seen = await other.evaluate(async (b64) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), v = document.createElement("video");
@@ -4598,7 +4629,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
   part("english", async () => {
     const other = /\p{Script=Han}|[「」，。（）]/u, KEY = "lilinas-adventure-7c1e5b0f42a94d63";
-    for (const [name, w, h, touch] of [["pc", 1440, 860, false], ["ipad", 1133, 744, true], ["phone", 390, 844, true]]) {
+    for (const [name, w, h, touch] of [["pc", 1440, 860, false], ["ipad", 1133, 744, true], ["ipad-tall", 744, 1133, true]]) {
       const u = await open({ width: w, height: h }, touch, "en-US"), { page, tap, errors } = u;
       /** All that can be read on the page, seen or read aloud, but for the names of the languages. */
       const left = async (where) => {
@@ -4616,10 +4647,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       assert.equal(await page.title(), "Lilina's Adventure");
       await left("page");
       await page.screenshot({ path: `tmp/english-${name}.png` });
-      await tap(page.locator("#edit")); await page.waitForTimeout(300); await left("sprite");
+      await u.turn("looks"); await page.waitForTimeout(300); await left("sprite");
       await page.screenshot({ path: `tmp/english-${name}-sprite.png` });
-      await page.keyboard.press("Escape"); await page.waitForTimeout(200);
-      await tap(page.locator("#about")); await page.waitForTimeout(200); await left("about");
+      await u.menu("project"); await left("project"); await u.turn("sounds"); await left("sounds"); await u.turn("scripts"); await tap(page.locator("#sprites .card").first()); await u.sight(() => left("stage"));
+      await tap(page.locator("#guard")); await left("safety"); await page.keyboard.press("Escape"); await u.menu("settings"); await left("settings"); await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+      await u.menu("about"); await page.waitForTimeout(200); await left("about");
       await page.screenshot({ path: `tmp/english-${name}-about.png` });
       await page.keyboard.press("Escape"); await page.waitForTimeout(200);
       if (name === "pc") {
@@ -4633,16 +4665,15 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
         await page.keyboard.press("Enter"); await u.hand.press({ x: 700, y: 300 }); await page.waitForTimeout(700);
         const before = await u.saved();
         assert.equal(before.sprites[0].name, "Lilina");
-        const pick = (l) => tap(page.locator(`.pick[data-key="language"] [data-value="${l}"]`));
+        const pick = async (l) => { await u.menu("settings"); await tap(page.locator(`.pick[data-key="language"] [data-value="${l}"]`)); };
         // while nothing is autosaved it asks first; "not now" leaves the page alone
-        await tap(page.locator("#view")); await page.waitForTimeout(100);
-        await page.screenshot({ path: "tmp/english-view.png" });
+        await u.menu("settings"); await page.screenshot({ path: "tmp/english-settings.png" }); await page.keyboard.press("Escape");
         await page.evaluate((k) => window.dispatchEvent(new StorageEvent("storage", { key: `${k}:project`, newValue: "{}" })), KEY);
         await page.waitForSelector("#bar-slot"); await page.waitForTimeout(200);
         await pick("zh"); await page.waitForSelector("dialog[open]"); await left("asked");
         await page.keyboard.press("Escape"); await page.waitForTimeout(300);
         assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
-        await pick("en");
+        await pick("en"); await page.keyboard.press("Escape");
         await tap(page.locator("#bar-slot .btn", { hasText: "Keep" }));
         // now it goes at once, and the project is the same to the letter
         await pick("zh"); await page.waitForFunction(() => document.documentElement.lang === "zh-CN" && !document.getElementById("app").inert);
@@ -4655,7 +4686,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
         await page.screenshot({ path: "tmp/english-back.png" });
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} does not scroll sideways`);
-      const cut = await page.locator("#run button small, #tabs button, #strip button").evaluateAll((l) => l.filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+      const cut = await page.locator("#run button small, #strip button").evaluateAll((l) => l.filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
       assert.deepEqual(cut, [], `${name}: whole words`);
       assert.deepEqual(errors, []);
       await u.context.close();
@@ -4705,11 +4736,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await context.close();
   });
 
-  part("sizes", async () => {
-  for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
+  part("sizes", async () => { // on a telephone one only has to be able to play
+  for (const [name, w, h] of [["phone", 390, 844], ["ipad-tall", 744, 1133], ["ipad-wide", 1133, 744]]) {
     const u = await open({ width: w, height: h }, true);
     await u.page.screenshot({ path: `tmp/${name}.png` });
-    const tools = await u.page.locator("#views > *").evaluateAll((l) => l.map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.right]; })), stage = await u.page.locator("#stage").boundingBox();
+    const tools = await u.page.locator("#run > *:visible").evaluateAll((l) => l.map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.right]; })), stage = await u.page.locator("#stage").boundingBox();
     assert.ok(tools.every(([l, q], i) => l >= stage.x - 1 && q <= stage.x + stage.width + 1 && (!i || l >= tools[i - 1][1])), `${name}: what is over the stage fits: ${tools}`);
     const big = await u.page.locator("#big").boundingBox();
     assert.ok(big.x + big.width <= w, `${name}: the button that enlarges is on the screen`);

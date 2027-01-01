@@ -10,11 +10,9 @@ export declare function addSpriteSheet(builtIn: readonly {
     blank: () => void;
     pictures: (files: File[]) => void;
 }): void;
-export interface SpriteSheetHooks {
-    /** A scene and the app have no picture; the app also keeps its name and stays. */
+export interface SpritePageHooks {
+    /** A scene and the app have no picture; the app also stays. */
     kind: SpriteKind;
-    name: string;
-    rename: (name: string) => void;
     /** Its costumes as they are now; `width` and `height` in stage units at size 100. */
     costumes: () => {
         costume: Costume;
@@ -59,7 +57,8 @@ export interface SpriteSheetHooks {
     }[];
     /** Returns whether it is so now. */
     setBirth?: (id: string, on: boolean) => boolean;
-    /** Of the app: the collision categories of the whole project. */
+    /** Of the app: what belongs to the project, and the collision categories of all of it. */
+    project?: () => HTMLElement[];
     categories?: {
         list: () => {
             id: string;
@@ -77,7 +76,14 @@ export interface SpriteSheetHooks {
     };
     /** Why it cannot be deleted, where that is so. */
     stays?: string;
-    /** Resolves to true when it is gone. */
-    removeSprite: () => Promise<boolean>;
+    removeSprite: () => void;
 }
-export declare function spriteSheet(h: SpriteSheetHooks): void;
+export interface SpritePage {
+    box: HTMLElement;
+    /** It wears this one now: scripts may change it while the page is there. */
+    wears: (costumeId: string) => void;
+    /** Look whether it wears a table. */
+    look: () => void;
+}
+/** `page`: one of the two beside the scripts. */
+export declare function spritePage(h: SpritePageHooks, page: "looks" | "sounds"): SpritePage;

@@ -12,13 +12,13 @@ const han = /\p{Script=Han}/u;
 function* wordsOf(w, at = "") {
   for (const [k, v] of Object.entries(w)) {
     if (typeof v === "string") yield [at + k, v];
-    else if (typeof v === "function") yield [at + k, /^(messageParams|inlineAgain|useForAllBody|templateSlots|sharedKept|mayImport)$/.test(k) ? v(["a", "b"], 2) : k === "warnShapes" ? v([[2, 3], [2], []], [{ operand: 0, axis: 1, length: 3 }, { operand: 1, axis: 0, length: 2 }]) : v(1, 2, 3, 4)];
+    else if (typeof v === "function") yield [at + k, /^(messageParams|inlineAgain|useForAllBody|templateSlots|sharedKept|mayImport|safetySays)$/.test(k) ? v(["a", "b"], 2) : k === "warnShapes" ? v([[2, 3], [2], []], [{ operand: 0, axis: 1, length: 3 }, { operand: 1, axis: 0, length: 2 }]) : v(1, 2, 3, 4)];
     else yield* wordsOf(v, `${at}${k}.`);
   }
 }
 
 test("a block has the same places in every language, each once", () => {
-  const places = (m) => (m.match(/%\d/g) ?? []).sort();
+  const places = (m) => (m.match(/%\d+/g) ?? []).sort((a, b) => +a.slice(1) - +b.slice(1));
   for (const [type, m] of Object.entries(zh.blocks)) {
     assert.deepEqual(places(en.blocks[type]), places(m), type);
     assert.deepEqual(places(m), places(m).map((_, i) => `%${i + 1}`), type);

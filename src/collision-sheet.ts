@@ -3,7 +3,7 @@
 import { el, sheet } from "./dialogs.ts";
 import type { CollisionShape, Point } from "./geometry.ts";
 import type { CollisionCategory } from "./project.ts";
-import { icon } from "./sprite-sheet.ts";
+import { icon } from "./sprite-page.ts";
 import { T } from "./strings.ts";
 
 const COLOURS = ["#1f7ae0", "#d6372c", "#1d9a55", "#b04fd0", "#d9830f", "#0f97a3"];
