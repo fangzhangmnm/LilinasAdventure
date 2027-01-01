@@ -6,7 +6,9 @@ import { otherNames } from "../src/strings.ts";
 import { CURVES } from "../src/calc.ts";
 import { en } from "../src/words/en.ts";
 import { zh } from "../src/words/zh.ts";
+import { EXPLAINS } from "../src/words/explains.ts";
 import { HABITS } from "../src/project.ts";
+import { HABIT_LETTERS } from "../src/formula-rules.ts";
 
 const han = /\p{Script=Han}/u;
 /** Every word of a table with where it is; what is a function is called with something plain. */
@@ -63,12 +65,16 @@ test("every curve has a name, and words in front of each of its inputs", () => {
   assert.ok(otherNames("op_curve:relu").all.includes("ReLU 神经元")); assert.ok(otherNames("op_curve:hill").all.includes("Hill activation"));
 });
 
-test("in a formula a convention is said in short, every choice of it and each in its own way", () => {
+test("a convention that is not the usual one leaves one letter on a block, each another one", () => {
   const drawn = ["op_dot", "op_outer", "op_angle", "op_reshape", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", "op_polyroots", "op_complexpolar", "op_realharmonic", "op_complexharmonic", "op_spinharmonic"];
-  const long = (w) => [...w].reduce((n, c) => n + (han.test(c) ? 2 : 1), 0);
-  for (const words of [zh, en]) for (const type of drawn) for (const [field, all] of Object.entries(HABITS[type])) {
-    const short = all.map((v) => words.shortHabits[field]?.[v]);
-    assert.ok(short.every((w, i) => w && long(w) <= long(words.habits[field][all[i]])), `${type} ${field}: ${short}`);
-    assert.equal(new Set(short).size, all.length);
+  for (const type of drawn) {
+    const odd = Object.entries(HABITS[type]).map(([field, [, ...others]]) => others.map((v) => HABIT_LETTERS[field]?.[v]));
+    assert.ok(odd.flat().every((q) => q && [...q].length === 1), `${type}: ${odd}`);
+    assert.equal(new Set(odd.flat()).size, odd.flat().length, `${type}: one could not tell them apart`);
   }
+});
+test("what is explained is a block that there is, in every language", () => {
+  assert.deepEqual(Object.keys(EXPLAINS.en), Object.keys(EXPLAINS.zh));
+  for (const text of Object.values(EXPLAINS.en)) assert.doesNotMatch(text, han);
+  for (const key of Object.keys(EXPLAINS.zh)) { const [type, fn] = key.split(":"); assert.ok(fn ? type !== "op_timed" || fn in zh.timed : true, key); }
 });

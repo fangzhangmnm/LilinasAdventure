@@ -112,5 +112,7 @@ export class Control extends Blockly.Field<string> {
   override isClickableInFlyout(): boolean { return false; }
   /** Where a menu of it opens: at itself, and not at the end of its block. */
   override getScaledBBox(): Blockly.utils.Rect { const r = this.fieldGroup_!.getBoundingClientRect(); return new Rect(r.top, r.bottom, r.left, r.right); }
+  /** As when it is tapped, for whoever shows it somewhere else. */
+  press(): void { this.showEditor_(); }
   protected override showEditor_(): void { this.tap?.(this.getSourceBlock() as Blockly.BlockSvg, this); }
 }

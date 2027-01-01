@@ -441,6 +441,12 @@ export const zh = {
   tableUnfold: "展开",
   tableFolded: (size: string, filled: number) => `${size}，填了 ${filled} 格`,
   tableFilled: (size: string, fill: string, filled: number) => `${size}　全填 ${fill}　另填 ${filled} 格`,
+  explain: "这是什么",
+  calledToo: "也叫：",
+  tableFillSays: "没填的格子都当这个数",
+  tableFillOpen: "填积木",
+  tableFillShut: "收起填的口",
+  conventions: "约定",
   tableFill: "全填",
   tableExpression: "式子",
   tableSize: "改大小…",
@@ -1154,13 +1160,6 @@ export const zh = {
     NORM: { one: "平方积分 1", fourPi: "平方积分 4π", racah: "平方积分 4π/(2l+1)" }, EDTH: { minus: "ð 带负号", plus: "ð 不带负号" },
     SORT: { descending: "从大到小", ascending: "从小到大" },
     READ: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, MET: { hit: "命中", distance: "距离", x: "x", y: "y" }, ANGLE: { radians: "弧度", degrees: "角度" },
-  } as Readonly<Record<string, Readonly<Record<string, string>>>>,
-  /** The same in a formula, where there is little room. What the list offers is written out. */
-  shortHabits: {
-    ANGLE: { radians: "rad", degrees: "deg" }, RANGE: { radians: "(−π, π]", radians0: "[0, 2π)", degrees: "(−180°, 180°]", degrees0: "[0°, 360°)" },
-    NORM: { one: "∫=1", fourPi: "∫=4π", racah: "∫=4π/(2l+1)" }, PHASE: { signed: "CS", plain: "无 CS" }, EDTH: { minus: "−ð", plus: "+ð" },
-    ORDER: { ascending: "Re↑", descending: "Re↓", magnitude: "|λ|↓" }, SORT: { descending: "σ↓", ascending: "σ↑" }, SCALE: { unit: "‖v‖=1", largest: "max=1" }, COEFFICIENTS: { falling: "xⁿ…1", rising: "1…xⁿ" },
-    FILL: { rows: "逐行", columns: "逐列" }, LEFT: { conjugate: "conj", plain: "无 conj" }, RIGHT: { plain: "无 conj", conjugate: "conj" },
   } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   menu: { width: "宽", height: "高", byPhase: "相位", inGray: "黑白", inColour: "颜色", linear: "Linear", rand: "均匀 rand", randn: "正态 randn", remapClamped: "remap 截断", theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框（ADV）", onPage: "整页文字（NVL）", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", anyone: "任何角色", distance: "距离", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */

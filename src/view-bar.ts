@@ -60,6 +60,7 @@ export function openBar(bar: Pick<Bar, "box">, near: DOMRect, ...below: HTMLElem
   closeBar();
   const box = el("div", "value-panel axes-window"), off = new AbortController();
   box.setAttribute("role", "dialog"); box.setAttribute("aria-label", T.lookPlaces);
+  box.addEventListener("mousedown", (e) => { if (e.target instanceof Element && !e.target.closest("input, .explained")) e.preventDefault(); }); // the block it is about stays chosen
   box.append(bar.box, ...below);
   document.body.append(box);
   setNear(box, near);

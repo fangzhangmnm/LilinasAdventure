@@ -4,6 +4,7 @@ import * as Blockly from "blockly/core";
 import { type Block, type Carrier, DRAG } from "./carry.ts";
 import { toast } from "./dialogs.ts";
 import { can } from "./editor-state.ts";
+import { whenOptionsChange } from "./options.ts";
 import { type BlockState, TABLE } from "./project.ts";
 import { T } from "./strings.ts";
 import { freshCopy, numbersOn } from "./sum-blocks.ts";
@@ -42,6 +43,7 @@ export function letTablesCopy(ws: Blockly.WorkspaceSvg, carrier: Carrier): void 
   let asked = false;
   const later = (): void => { if (asked) return; asked = true; void Blockly.renderManagement.finishQueuedRenders().then(() => requestAnimationFrame(() => { asked = false; show(); })); };
   ws.addChangeListener(later);
+  whenOptionsChange(later); // it may be as wide as something else now
 
   function take(from: Block, start: PointerEvent): void {
     const at = from.getRelativeToSurfaceXY(), state = Blockly.serialization.blocks.save(from, { addCoordinates: false, addNextBlocks: false, saveIds: false }) as BlockState;

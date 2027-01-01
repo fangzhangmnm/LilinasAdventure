@@ -7,12 +7,11 @@
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, row } from "./boxes.ts";
 import { calcOf } from "./calc.ts";
-import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SHEET, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
+import { ASKS, FAMILY, FLAT, HABIT_LETTERS, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SHEET, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
 import { AXIS_NAME, FILLED, SUBS, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { ORIGINS } from "./origins.ts";
 import { PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { originOf } from "./shelves.ts";
-import { T } from "./strings.ts";
 import { type Table, tableOnPaper } from "./table-look.ts";
 
 const Types = Blockly.blockRendering.Types;
@@ -31,8 +30,8 @@ function bracketed(b: Blockly.Block, parent: Blockly.Block, input: string): bool
 let print = true;
 /** Whether the sciences are written as in a textbook, or in words. Everything has to be drawn again after it (setLook in block-look.ts). */
 export function setPrint(yes: boolean): void { print = yes; }
-/** Whether it is paper: a value of the sciences, and then all that is in it is print too, whoever it is from. Not a table by itself, which has brackets anyway and buttons for a finger. */
-const paper = (b: Blockly.Block): boolean => print && !!b.outputConnection && b.type !== TABLE && !b.isShadow() && originOf(b.getStyleName()) === ORIGINS.science;
+/** Whether it is paper: a value of the sciences, and then all that is in it is print too, whoever it is from. A table is print in any case: there is one size of it. */
+const paper = (b: Blockly.Block): boolean => b.type === TABLE || print && !!b.outputConnection && !b.isShadow() && originOf(b.getStyleName()) === ORIGINS.science;
 /** Zero if it is not on paper; else a sum of these. PAGE: it is the paper itself, and lies in no other. */
 const IN = 1, SCRIPT = 2, BRACKETS = 4, PAGE = 8;
 const drawn = new WeakMap<Blockly.Block, number>();
@@ -117,8 +116,6 @@ function fit(f: Blockly.Field, small: boolean, as?: { text: string; slanted: boo
   mark?.classList.toggle("la-away", !animal);
   return size;
 }
-/** As large as it is on other blocks, whatever it was made before. */
-function asEver(f: Blockly.Field): Blockly.utils.Size { (f as unknown as { isDirty_: boolean }).isDirty_ = true; f.getSvgRoot()?.classList.remove("la-script", "la-slanted"); return f.getSize(); }
 /** Before a block is measured: whether it is print or an ordinary block. */
 export function dress(b: Blockly.BlockSvg): void {
   const at = placeOf(b), inside = at > 0 && b.type !== SUBS, root = b.getSvgRoot(), was = root.classList.contains("la-paper");
@@ -142,10 +139,8 @@ class Parts {
   private readonly inputs = new Map<string, Input>();
   private readonly words = new Map<string, Word>();
   private readonly order: (Input | Word)[] = [];
-  /** The buttons for one more of something and one less, which it has where it stands by itself. */
-  private readonly presses: Word[] = [];
   readonly small: boolean;
-  /** By itself, where there is room to say all of it; what is in a formula is written short. */
+  /** By itself: a constant says there what it is called, and a product of nothing that it is one of matrices. */
   readonly page: boolean;
   constructor(info: Info, small: boolean, under: boolean, page: boolean) { // `under`: its letter stands under a sign
     this.small = small; this.page = page;
@@ -156,20 +151,24 @@ class Parts {
         this.inputs.set(i.input.name, i); this.order.push(i);
       } else if (Types.isField(e)) {
         const f = (e as Word).field;
-        if (page && f.getSvgRoot()?.matches(".la-sign") && !f.getSourceBlock()?.isInFlyout) { const size = asEver(f); e.width = size.width; e.height = size.height; this.presses.push(e as Word); continue; }
-        const habit = !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}), brief = habit && !page ? T.shortHabits[f.name!]?.[String(f.getValue())] : undefined; // by itself it says all of it
-        const size = fit(f, small || habit || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE, brief === undefined ? undefined : { text: brief, slanted: false });
+        if (f.getSvgRoot()?.matches(".la-sign")) { this.signs.silent.add(f); continue; } // one more of something and one less: in its sheet (options.ts)
+        const habit = !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {});
+        const size = fit(f, small || habit || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE || !!f.getSvgRoot()?.matches(".la-where-seen"));
         if (size) { e.width = size.width; e.height = size.height; }
         this.signs.silent.add(f); if (f.name) this.words.set(f.name, e as Word); this.order.push(e as Word); }
     }
   }
-  withPresses(b: Box): Box { return this.presses.length ? row(b, { w: 8, up: 0, down: 0, put: () => {} }, ...this.presses.map(boxOf)) : b; }
   /** All of it, as it comes. */
   all(): Box { this.signs.silent.clear(); return row(...this.order.map(boxOf)); }
   in(name: string): Box { return boxOf(this.inputs.get(name)!); }
   word(name: string): Box { const e = this.words.get(name)!; this.signs.silent.delete(e.field); return boxOf(e); }
   /** That word, saying something shorter. It is still the menu it was. */
-  as(name: string, text: string, slanted = false): Box { const e = this.words.get(name)!, size = fit(e.field, this.small, { text, slanted }); if (size) { e.width = size.width; e.height = size.height; } return this.word(name); }
+  as(name: string, text: string, slanted = false): Box { const e = this.words.get(name)!, size = fit(e.field, this.small || name in HABIT_LETTERS, { text, slanted }); if (size) { e.width = size.width; e.height = size.height; } return this.word(name); }
+  /** One letter for each of its conventions that is not the usual one. Null: all are. */
+  habits(...names: string[]): Box | null {
+    const all = HABITS[this.words.get(names[0]!)!.field.getSourceBlock()!.type]!, odd = names.filter((q) => this.picked(q) !== all[q]![0]);
+    return odd.length ? row(...odd.map((q) => this.as(q, HABIT_LETTERS[q]![this.picked(q)]!))) : null;
+  }
   picked(name: string): string { return String(this.words.get(name)!.field.getValue()); }
   /** The sign it is known by: tapped, it opens the list of others that can take its place. `front`: it can be hit so much further to both sides, over what is there. */
   known(b: Box, front = 0): Box {
@@ -268,7 +267,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   // a dot where one can see that it is of each number by itself; a function of the matrix as a whole has the m of SciPy
   // radians are what it is of where nothing is said; degrees are said
   op_fn1: (p) => {
-    const [, word, degrees] = (!p.page && /^(sin|cos|tan)(d?)$/.exec(p.picked("FN"))) || [], name = word ? p.as("FN", word) : p.word("FN"), of = degrees ? row(p.in("A"), closer(p.text("°"), 5)) : p.in("A");
+    const [, word, degrees] = /^(sin|cos|tan)(d?)$/.exec(p.picked("FN")) ?? [], name = word ? p.as("FN", word) : p.word("FN"), of = degrees ? row(p.in("A"), closer(p.text("°"), 5)) : p.in("A");
     return many(p.value("A")) ? row(name, closer(p.text("."), 4), closer(of, -3)) : word ? row(name, of) : p.all();
   },
   op_physical: (p) => { if (p.page) return p.all(); const { letter, low } = symbolOf(p.picked("FN") as PhysicalName), name = p.as("FN", letter, true); return low ? row(name, closer(lowered(p.text(low, true), 7), 3)) : name; },
@@ -278,24 +277,24 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_det: (p) => named(p, "det"), op_trace: (p) => named(p, "tr"), op_normalize: (p) => named(p, "normalize"),
   op_norm: (p) => { const b = p.in("A"), up = Math.max(b.up, 12), down = Math.max(b.down, 12), bars = `m 2 ${-up} v ${up + down} m 4 ${-up - down} v ${up + down}`; return row(p.known(p.sign(8, up, down, bars)), b, p.sign(8, up, down, bars)); },
   // the names they have in Julia
-  op_eigenvalues: (p) => under(named(p, "eigvals"), p.word("ORDER")), op_eigenvectors: (p) => under(named(p, "eigvecs"), stacked(p.word("ORDER"), p.word("SCALE"))), op_singularvalues: (p) => under(named(p, "svdvals"), p.word("SORT")), op_diagonal: (p) => named(p, "diagm"),
-  op_leftsingular: (p) => under(row(named(p, "svd"), p.text(".U")), p.word("SORT")), op_rightsingular: (p) => under(row(named(p, "svd"), p.text(".V")), p.word("SORT")),
-  op_real: (p) => named(p, "real"), op_imag: (p) => named(p, "imag"), op_angle: (p) => under(named(p, "angle"), p.word("RANGE")),
+  op_eigenvalues: (p) => under(named(p, "eigvals"), p.habits("ORDER")), op_eigenvectors: (p) => under(named(p, "eigvecs"), p.habits("ORDER", "SCALE")), op_singularvalues: (p) => under(named(p, "svdvals"), p.habits("SORT")), op_diagonal: (p) => named(p, "diagm"),
+  op_leftsingular: (p) => under(row(named(p, "svd"), p.text(".U")), p.habits("SORT")), op_rightsingular: (p) => under(row(named(p, "svd"), p.text(".V")), p.habits("SORT")),
+  op_real: (p) => named(p, "real"), op_imag: (p) => named(p, "imag"), op_angle: (p) => under(named(p, "angle"), p.habits("RANGE")),
   // |A| of a matrix would be read as its determinant: with a dot, as everywhere where it is one number after the other
   op_modulus: (p) => (many(p.value("A")) ? named(p, "abs.") : between(p, p.in("A"), false, false)),
   op_conj: (p) => { const b = p.in("A"), bar = p.known({ w: b.w, up: b.up + 4, down: 0, put: () => {} }); return { w: b.w, up: b.up + 4, down: b.down, put: (x, axis) => { b.put(x, axis); bar.put(x, axis); p.line(`M ${x + 2} ${axis - b.up - 2} h ${b.w - 4}`); } }; },
-  op_reshape: (p) => under(named(p, "reshape"), stacked(p.list(SIZE, "×", (q) => p.in(q)), p.word("FILL"))),
+  op_reshape: (p) => under(named(p, "reshape"), both(p.list(SIZE, "×", (q) => p.in(q)), p.habits("FILL"))),
   op_sqrt: (p) => (many(p.value("A")) ? named(p, "sqrt.") : root(p, p.in("A"), null)),
   op_root: (p) => (many(p.value("A")) ? under(named(p, "nthroot."), p.in("B")) : root(p, p.in("A"), p.in("B"))),
   op_abs: (p) => (many(p.value("A")) ? named(p, "abs.") : between(p, p.in("A"), false, false)),
   // * and .* as in Julia: the one is of matrices, the other place by place
   op_matmul: (p) => p.page && !(p.value("A") && p.value("B")) ? p.all() : row(p.in("A"), p.known(p.sign(3, 13, 13, ""), 6), p.in("B")), // one next to the other, with a little room: names may be longer than a letter
-  op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, under(p.sign(10, up, down, end(1)), p.word("LEFT"))); },
+  op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, under(p.sign(10, up, down, end(1)), p.habits("LEFT"))); },
   op_cross: (p) => row(p.in("A"), p.known(spaced(p.text("×")), 3), p.in("B")),
   op_cross2: (p) => row(p.in("A"), p.known(spaced(row(p.text("×"), lowered(p.text("2", true), 8))), 3), p.in("B")),
   // the one matrix of both, and all products with the axes one after the other: ⊗ and ∘ as in Kolda and Bader 2009. The x of a x = b as in Julia
   op_kron: (p) => row(p.in("A"), p.known(spaced(p.text("⊗")), 3), p.in("B")),
-  op_outer: (p) => row(p.in("A"), p.known(spaced(p.text("∘")), 3), under(p.in("B"), p.word("RIGHT"))),
+  op_outer: (p) => row(p.in("A"), p.known(spaced(p.text("∘")), 3), under(p.in("B"), p.habits("RIGHT"))),
   op_linearsolve: (p) => row(p.in("A"), p.known(spaced(p.text("\\")), 3), p.in("B")),
   // one place: M[i, j], as in Julia; and a copy with something else there
   op_at: (p) => row(p.in("A"), p.text("["), p.list(INDEX_AT, ","), p.text("]")),
@@ -304,9 +303,9 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_filled: (p) => under(squared(p, p.in("VALUE")), p.list(SIZE, "×", (q) => p.in(q))),
   op_randomtable: (p) => under(p.word("FN"), p.list(SIZE, "×")),
   op_tabulate: (p) => under(squared(p, p.in("EACH")), p.list(SIZE, ",", (q) => row(p.word(AXIS_NAME + q.slice(SIZE.length)), p.text("<", true), p.in(q)))),
-  op_complexpolar: (p) => row(p.in("A"), spaced(p.text("∠")), under(p.in("B"), p.word("ANGLE"))),
+  op_complexpolar: (p) => row(p.in("A"), spaced(p.text("∠")), under(p.in("B"), p.habits("ANGLE"))),
   op_realharmonic: (p) => harmonic(p, "A", "B", "C", "D"), op_complexharmonic: (p) => harmonic(p, "A", "B", "C", "D"), op_spinharmonic: (p) => row(lowered(p.in("A"), 8), harmonic(p, "B", "C", "D", "E", "EDTH")),
-  op_polyroots: (p) => under(named(p, "roots"), stacked(p.word("COEFFICIENTS"), p.word("ORDER"))),
+  op_polyroots: (p) => under(named(p, "roots"), p.habits("COEFFICIENTS", "ORDER")),
   op_floor: (p) => (many(p.value("A")) ? named(p, "floor.") : between(p, p.in("A"), true, false)),
   op_ceil: (p) => (many(p.value("A")) ? named(p, "ceil.") : between(p, p.in("A"), false, true)),
   op_log: (p) => { const base = p.in("A"); return row(p.known(p.text("log")), closer(lowered(base, base.up - 1), 2), p.in("B")); },
@@ -316,7 +315,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
 };
 /** Y with the order over the degree, of two angles, and what it goes by small after that. */
 function harmonic(p: Parts, l: string, m: string, theta: string, phi: string, ...more: string[]): Box {
-  return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), p.page ? stacked(row(p.word("ANGLE"), p.word("NORM")), row(...["PHASE", ...more].map((q) => p.word(q)))) : row(...["ANGLE", "NORM", "PHASE", ...more].map((q) => p.word(q))));
+  return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), p.habits("ANGLE", "NORM", "PHASE", ...more));
 }
 /** Whether it can only be one number: made of numbers and nothing else. A name may stand for a table. */
 const single = (b: Blockly.Block | null): boolean => !b || !many(b) && b.getDescendants(false).every((q) => /^(la_number|op_(constant|physical|add|subtract|multiply|divide|negate|power|sqrt|fn1))$/.test(q.type));
@@ -332,9 +331,9 @@ function squared(p: Parts, b: Box): Box {
   return { w, up: up + 1, down: down + 1, put: (x, axis) => { b.put(x + 7, axis); p.line(side(x + 3, axis, 4)); p.line(side(x + w - 3, axis, -4)); } };
 }
 /** Lower, at its right. */
-const under = (b: Box, low: Box): Box => row(b, lowered(low, Math.max(6, b.down)));
-/** One below the other, both from the same edge. */
-const stacked = (top: Box, low: Box): Box => ({ w: Math.max(top.w, low.w), up: top.up, down: top.down + low.up + low.down, put: (x, axis) => { top.put(x, axis); low.put(x, axis + top.down + low.up); } });
+const under = (b: Box, low: Box | null): Box => (low ? row(b, lowered(low, Math.max(6, b.down))) : b);
+/** One after the other, as far as there is a second. */
+const both = (a: Box, b: Box | null): Box => (b ? row(a, b) : a);
 /** Round ones, as high as it is. */
 function brackets(p: Parts, b: Box): Box {
   const w = b.w + 14, bend = 5, side = (x: number, axis: number, to: number): string => `M ${x} ${axis - b.up + 2} q ${to * bend * 1.6} ${(b.up + b.down - 4) / 2} 0 ${b.up + b.down - 4}`;
@@ -364,7 +363,7 @@ function narrow(info: Info): void {
 export function typeset(info: Info, b: Blockly.BlockSvg): Signs | null {
   const at = placeOf(b);
   if (b.type !== SUBS && info.outputConnection && info.inputRows.length === 1 && !b.statementInputCount) {
-    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product", !!(at & PAGE)), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : p.withPresses(plain), page = at & PAGE, edge = page ? SHEET.side : info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0;
+    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product", !!(at & PAGE)), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : plain, page = at & PAGE, edge = page ? SHEET.side : info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0;
     const spare = page ? Math.max(SHEET.top, (SHEET.high - box.up - box.down) / 2) : edge, up = box.up + spare, down = box.down + spare, w = Math.max(LEAST, box.w + 2 * edge);
     box.put((w - box.w) / 2, up);
     info.width = info.widthWithChildren = w;

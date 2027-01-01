@@ -6,7 +6,7 @@ import { ANIMALS } from '../../src/dummy-looks.ts';
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, SMALL, SUM } from '../../src/formula-rules.ts';
 import { GRIP, lookOf } from '../../src/control-looks.ts';
 import { ORIGINS } from '../../src/origins.ts';
-const target=new URL('./07-UI规范之公式.svg',import.meta.url),W=1760,H=1470,C=ORIGINS.science.colour,grey='#6b6a64',ink='#33373d',hold='#2f6fd0';
+const target=new URL('./07-UI规范之公式.svg',import.meta.url),W=1760,H=1680,C=ORIGINS.science.colour,grey='#6b6a64',ink='#33373d',hold='#2f6fd0';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'),mixed=k=>'#'+[1,3,5].map(i=>Math.round(parseInt(C.slice(i,i+2),16)*(1-k)).toString(16).padStart(2,'0')).join(''),dark=mixed(.11);
 const t=(x,y,s,{size=17,fill=ink,weight=400,anchor='start'}={})=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}">${esc(s)}</text>`;
 // 一段印出来的字：[宽, 轴以上, 轴以下, 画法(x, 轴)]。字宽按 Times 估
@@ -79,11 +79,17 @@ o+=paper(row(word('代入'),power(v('a'),n('2',1)),v('b'),word('，'),grip,tile(
 o+=t(R,1036,'最后的「x =」是按钮，点一下加一个名字。不用 ＋，会读成算式里的加。',{size:17})+t(R,1062,'名字是凸的，能拖进前面的式子。点它改名，空着就还叫原来的。三个点贴着自己管的名字。',{size:17})+t(R,1088,'平时都排在一行。抓三个点往下拖，另起一行。拖到积木栏上松手，这一条就删掉。',{size:17});
 o+=t(R,1118,'积木规范里有名字的哑变量带一个点，公式里靠近 LaTeX 优先，不带。删掉以后，公式里还在用的显示「?」，撤销就回来。',{size:15,fill:grey});
 // 单独放着和在算式里
-o+=head(L,1386,'外面写全，里面写字母');
+o+=head(L,1386,'外面里面一样写');
 {const m=1430,low=(a,b)=>row(v(a),move(n(b,1),7,-3));let x=L+8;for(const b of [say('气体常数 R J/(mol·K)'),row(v('R'),v('T')),row(low('N','A'),v('k'))]){o+=paper(b,x,m);x+=b[0]+36}
 o+=t(R,1386,'常量单独放着写名字、字母、单位。进了算式只剩字母，点字母照样换。',{size:17});
-x=R+8;for(const b of [say('sin 弧度 0'),row(say('sin'),v('x')),row(say('sin'),n('90'),move(say('°'),0,-5))]){o+=paper(b,x,m);x+=b[0]+36}
-o+=t(x,m+6,'算式里弧度不写，度要写。',{size:17});}
+x=R+8;for(const b of [row(say('sin'),v('x')),row(say('sin'),n('90'),move(say('°'),0,-5))]){o+=paper(b,x,m);x+=b[0]+36}
+o+=t(x,m+6,'弧度不写，度要写。',{size:17});}
+// 积木上只有主体
+o+=head(L,1524,'积木上只有主体');
+{const m=1576,low=(a,b)=>row(say(a),v('A'),move(n(b,1),7,-3));let x=L+8;for(const b of [row(say('eigvals'),v('A')),low('eigvals','↓')]){o+=paper(b,x,m);x+=b[0]+36}
+o+=t(x,m+6,'默认的约定不写。改过的留一个字母，点开是全称。',{size:17});
+o+=t(L,m+56,'矩阵只有一种大小，空格印淡的那个数，没露出来的部分用 ⋯ ⋮ ⋱。',{size:17});
+o+=t(R,1524,'大小、约定、加轴减轴这些选项，选中积木以后才出现在旁边。',{size:17,weight:700})+t(R,1552,'它浮在上面，按手指的大小画，不跟着缩放。弹出、收起，积木都不动。',{size:17})+t(R,1580,'先放上面，压到别的积木就换到下、右、左。拖着的时候收起来。',{size:17})+t(R,1608,'别的方块以后也用这一套，在 src/options.ts 登记自己有哪些选项。',{size:17})+t(R,1636,'右键（手指长按）第一项「这是什么」说这块积木的名字和用处。',{size:17});}
 const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif">${o}</svg>\n`;
 if(process.argv.includes('--check'))assert.ok(readFileSync(target,'utf8')===svg,'请重新生成第 07 页');else writeFileSync(target,svg);
 console.log('UI规范之公式',process.argv.includes('--check')?'一致':'已生成',W+'×'+H);

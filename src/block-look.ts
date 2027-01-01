@@ -12,7 +12,6 @@ import { dress, flat, misdrawn, onPaper, setPrint, shaded, tiny, typeset } from 
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { TABLE, isBoard as boardType } from "./project.ts";
-import { type Table, layTable } from "./table-look.ts";
 import { ORIGINS, type Origin } from "./origins.ts";
 import { originOf } from "./shelves.ts";
 
@@ -69,7 +68,7 @@ class Info extends LinesInfo {
   override measure(): void {
     dress(this.block_);
     super.measure();
-    if (this.paper) this.signs = typeset(this, this.block_); else if (this.block_.type === TABLE) this.signs = layTable(this, this.block_ as Table);
+    if (this.paper) this.signs = typeset(this, this.block_);
   }
   protected override get closed(): boolean { return bars; }
   protected override get clearsNotch(): boolean { return bars; }
@@ -170,11 +169,12 @@ class Path extends Z.PathObject {
     for (const { text, x, y, small, slanted } of s.letters) createSvgElement(Svg.TEXT, { x, y, class: `${small ? "la-script" : ""} ${slanted ? "la-slanted" : ""}` }, this.signs).textContent = text;
   }
   private room: SVGRectElement | null = null;
-  /** More room to take hold of a small one, mostly above it, where nothing else is. */
-  reach(size: { width: number; height: number } | null): void {
+  /** More room to take hold of a small one, mostly above it, where nothing else is; and of a table, whose inside is places to write in, all around it. */
+  reach(size: { width: number; height: number } | null, around = false): void {
     if (!size) { this.room?.remove(); this.room = null; return; }
-    if (!this.room) this.svgRoot.prepend(this.room = createSvgElement(Svg.RECT, { class: "la-hit", x: -3, y: -7 }));
-    this.room.setAttribute("width", String(size.width + 8)); this.room.setAttribute("height", String(size.height + 9));
+    if (!this.room) this.svgRoot.prepend(this.room = createSvgElement(Svg.RECT, { class: "la-hit" }));
+    const [x, y, w, h] = around ? [-10, -10, 20, 20] : [-3, -7, 8, 9];
+    for (const [k, v] of Object.entries({ x, y, width: size.width + w, height: size.height + h })) this.room.setAttribute(k, String(v));
   }
   /** Where the empty sockets for questions have their middle. */
   tick(at: readonly { x: number; y: number }[]): void {
@@ -235,7 +235,8 @@ class Drawer extends LinesDrawer {
   override draw(): void {
     super.draw();
     const path = this.block_.pathObject as Path;
-    path.tick(this.asks); path.reach(!this.info_.isInsertionMarker && tiny(this.block_) ? this.info_ : null); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
+    path.tick(this.asks); const free = this.block_.type === TABLE && !this.block_.getParent();
+    path.reach(!this.info_.isInsertionMarker && (free || tiny(this.block_)) ? this.info_ : null, free); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
     const { startY, bottomRow, rows } = this.info_, first = rows[0]!; // a hat has its bow above
     path.gild(this.block_, this.info_.isInsertionMarker ? null : { width: first.width, top: startY, high: bottomRow.baseline - startY });
   }
@@ -325,7 +326,7 @@ class Constants extends Z.ConstantProvider {
   override shapeFor(c: Blockly.RenderedConnection): ReturnType<Blockly.zelos.ConstantProvider["shapeFor"]> {
     if (c.type !== Blockly.ConnectionType.INPUT_VALUE && c.type !== Blockly.ConnectionType.OUTPUT_VALUE) return super.shapeFor(c);
     const origin = c.type === Blockly.ConnectionType.OUTPUT_VALUE ? originOf(c.getSourceBlock().getStyleName()) : undefined;
-    return onPaper(c.getSourceBlock()) || c.getSourceBlock().type === TABLE ? this.short : origin?.stamp ? this.stamped : origin?.pill ? this.pill : this.ROUNDED!;
+    return onPaper(c.getSourceBlock()) ? this.short : origin?.stamp ? this.stamped : origin?.pill ? this.pill : this.ROUNDED!;
   }
   private capped<T>(cap: number, make: () => T): T {
     const was = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;

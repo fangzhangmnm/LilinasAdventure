@@ -12,11 +12,11 @@ import { step } from "./board-blocks.ts";
 import { AFTER_ICON, type IconName, PRESS_HIGH } from "./control-looks.ts";
 import { Control } from "./controls.ts";
 import { ask, el, toast } from "./dialogs.ts";
-import { onPaper } from "./formula-look.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { type BlockState, FILL, MOST_AXES, MOST_PLACES, TABLE, elementName, inOrder, isShape, placeNamed } from "./project.ts";
 import { T } from "./strings.ts";
 import { scaleBar, scaleText } from "./scale-bar.ts";
+import { type Option, offer, optionsChanged } from "./options.ts";
 import { HEAD, PAGE, PICTURE, type Shared, type Table, placesOf } from "./table-look.ts";
 import { type Colour, NOT_YET, colourOf } from "./tensor-colours.ts";
 import { DOTS, NUMBERS, type Reach, type View, fitted, frameOf, goTo, hasMore, onPage, placeAt, placesSeen, rowAndColumn, turned, viewOf, wordsOf } from "./tensor-view.ts";
@@ -49,6 +49,9 @@ export const tableState = (shape: readonly number[], cells: ReadonlyMap<string, 
   ({ type: TABLE, extraState: { shape: [...shape] }, inputs: { ...Object.fromEntries([...cells].map(([name, v]) => [name, { block: numberState(v) }])), ...(fill === 0 ? {} : { [FILL]: { block: numberState(fill) } }) } });
 const written = (child: Blockly.Block | null): Scalar | null => (!child ? 0 : child.type === "la_number" ? writtenNumber(child.getFieldValue("NUM")) : null);
 
+/** What is in every place that nothing was put into; null: an expression. */
+const fillOf = (b: Table): Scalar | null => written(inputAt(b, FILL)?.connection?.targetBlock() ?? null);
+
 // ---- typing --------------------------------------------------
 
 /** The next place on this page, or the one before; none at the end. An expression is stepped over: there is nothing to type. What is not in sight comes into it. */
@@ -78,12 +81,12 @@ class Blank extends Blockly.FieldTextInput {
   /** Nobody is to hear of what is in here: only of the number that it becomes. */
   override setValue(v: unknown): void { super.setValue(v, false); }
   override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-blank"); }
-  protected override getDisplayText_(): string { return this.getValue() || (onPaper(this.table) ? (inputAt(this.table, FILL) ? "·" : "0") : "·"); }
-  /** On the ground there is a dot, in a formula a 0, and it moves from one to the other. */
+  /** What it counts as: the number that is everywhere else, or a dot for an expression. */
+  protected override getDisplayText_(): string { if (this.getValue()) return this.getValue()!; const all = fillOf(this.table); return all === null ? "·" : elementText(all); }
+  /** That can have become another one. */
   override getSize(): Blockly.utils.Size { this.isDirty_ = true; return super.getSize(); }
   protected override updateSize_(): void {
     super.updateSize_();
-    if (!this.getValue()) this.size_ = new Blockly.utils.Size(40, this.size_.height);
     this.positionBorderRect_();
   }
   protected override showEditor_(e?: Event): void {
@@ -164,6 +167,15 @@ export function setShape(b: Table, shape: readonly number[]): void {
 }
 const saved = (b: Table): string => JSON.stringify({ shape: b.shape });
 
+async function askFill(b: Table): Promise<void> {
+  const text = await ask(T.tableFill, "0", { number: true, complex: true });
+  if (!text?.trim() || b.isDeadOrDying()) return;
+  const n = typedNumber(text), was = inputAt(b, FILL)?.connection?.targetBlock() as Block | null | undefined;
+  if (n === null) { toast(T.tableNotNumber(text.trim())); return; }
+  step(() => { if (was && !was.isShadow()) { if (was.type === "la_number") was.dispose(false); else putAside(b, was, 0); } if (n !== 0) putNumber(b, FILL, n); });
+  redraw(b);
+}
+
 // ---- which sockets there are, and which are seen --------------------------------------------------
 
 const reachOf = (b: Table): Reach => (b.pixels ? DOTS : NUMBERS);
@@ -172,16 +184,16 @@ function newPlace(b: Table, name: string): Blockly.Input { return b.appendValueI
 function newFill(b: Table): Blockly.Input { const i = b.appendValueInput(FILL).appendField(T.tableFill); i.connection!.setShadowState(ZERO); return i; }
 /** On a large one always; on another one when there is something. */
 function keepsFill(b: Table): boolean {
-  if (hasMore(b.shape, NUMBERS)) return true;
+  if (b.open || hasMore(b.shape, NUMBERS)) return true;
   const child = inputAt(b, FILL)?.connection?.targetBlock() ?? null;
   return child !== null && !(child.isShadow() && written(child) === 0);
 }
 /** Its sockets as they have to be for what is looked at. What is in a place is never touched. */
 function draw(b: Table): void {
   if (!inputAt(b, HEAD)) {
-    b.appendDummyInput(HEAD).appendField(new Size()).appendField(new Look()).appendField(new Fold());
-    b.appendDummyInput(PAGE).appendField(new Turn(-1)).appendField(new Turn(1)).appendField(new Where());
-    b.appendDummyInput(PICTURE).appendField(new Picture()).appendField(new Tone()).appendField(new Said());
+    b.appendDummyInput(HEAD).appendField(new Size());
+    b.appendDummyInput(PAGE).appendField(new Where());
+    b.appendDummyInput(PICTURE).appendField(new Picture());
   }
   const names = b.folded || b.pixels ? [] : placesSeen(b.view, b.shape, NUMBERS).map(elementName), seen = new Set(names), fill = inputAt(b, FILL);
   if (!keepsFill(b)) { if (fill) b.removeInput(FILL); } else if (!fill) newFill(b);
@@ -190,7 +202,7 @@ function draw(b: Table): void {
   for (const name of names) if (!there.has(name)) newPlace(b, name);
   if (names.some((name, i) => b.inputList[b.inputList.length - names.length + i]!.name !== name)) for (const name of names) b.moveInputBefore(name, null);
   for (const i of b.inputList) {
-    const yes = i.name === HEAD || !b.folded && (i.name === FILL || (i.name === PAGE ? hasMore(b.shape, reachOf(b)) : i.name === PICTURE ? b.pixels : seen.has(i.name)));
+    const yes = i.name === HEAD ? b.folded : !b.folded && (i.name === FILL ? b.open || fillOf(b) === null : i.name === PAGE ? b.shape.length > 2 : i.name === PICTURE ? b.pixels : seen.has(i.name));
     if (yes === i.isVisible()) continue;
     for (const inside of i.setVisible(yes)) for (const d of inside.getDescendants(false) as Block[]) { d.markDirty(); d.queueRender(); } // what was changed while it was not drawn has been measured as nothing
   }
@@ -198,10 +210,11 @@ function draw(b: Table): void {
 }
 /** What is written on it about what is in it. */
 function tell(b: Table): void {
-  for (const i of b.inputList) for (const f of i.fieldRow) if (f instanceof Size || f instanceof Where || f instanceof Picture || f instanceof Tone || f instanceof Look) f.tell();
+  for (const i of b.inputList) for (const f of i.fieldRow) if (f instanceof Size || f instanceof Where || f instanceof Picture) f.tell();
   for (const q of together(b.scale)) if (q !== b && q.pixels) recolour(q); // its largest number may be the largest of them all
+  optionsChanged();
 }
-function recolour(b: Table): void { quietly(() => { for (const f of b.inputList.find((i) => i.name === PICTURE)?.fieldRow ?? []) if (f instanceof Picture || f instanceof Tone) f.tell(); }); void b.queueRender(); }
+function recolour(b: Table): void { quietly(() => { for (const f of b.inputList.find((i) => i.name === PICTURE)?.fieldRow ?? []) if (f instanceof Picture) f.tell(); }); optionsChanged(); void b.queueRender(); }
 function redraw(b: Table): void { quietly(() => draw(b)); void b.queueRender(); }
 /** Another part of it, or another way to look at it. Nothing is changed by it. */
 function lookAt(b: Table, v: View, picked = b.picked): void { b.view = v; b.picked = picked; redraw(b); }
@@ -222,41 +235,41 @@ export function unfoldAround(b: Blockly.Block): void {
 }
 
 const nameOf = (b: Table): string => (b.shape.length === 1 ? T.vectorSize(b.shape[0]!) : sizeText(b.shape));
-/** Its size, and where it is tapped to change it; folded, also how much is in it, and a tap unfolds it. */
+/** Folded: its size, and how much is in it. A tap unfolds it. */
 class Size extends Control {
-  constructor() { super("press", "", (b) => { if ((b as Table).folded) fold(b as Table, false); else if (!onPaper(b)) void askSize(b as Table); }); }
+  constructor() { super("press", "", (b) => fold(b as Table, false)); }
   tell(): void {
-    const b = this.getSourceBlock() as Table, fill = inputAt(b, FILL)?.connection?.targetBlock() ?? null, n = b.folded ? filledIn(b).length : 0, all = written(fill);
-    this.show(!b.folded ? nameOf(b) : inputAt(b, FILL) ? T.tableFilled(nameOf(b), all === null ? T.tableExpression : elementText(all), n) : T.tableFolded(nameOf(b), n));
+    const b = this.getSourceBlock() as Table, n = filledIn(b).length, all = fillOf(b);
+    this.show(inputAt(b, FILL) ? T.tableFilled(nameOf(b), all === null ? T.tableExpression : elementText(all), n) : T.tableFolded(nameOf(b), n));
   }
 }
-class Fold extends Control {
-  constructor() { super("press", T.tableFold, (b) => fold(b as Table, true)); }
-  protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-fold"); }
-}
-/** Numbers or a picture: it shows the one that is not there. */
-class Look extends Control {
-  constructor() { super("press", " ", (b) => { (b as Table).pixels = !(b as Table).pixels; redraw(b as Table); }); }
-  protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-look"); this.tell(); }
-  tell(): void { const says = (this.getSourceBlock() as Table).pixels ? T.lookNumbers : T.lookPixels; this.setTooltip(says); this.fieldGroup_?.setAttribute("aria-label", says); this.forceRerender(); }
-  protected override icon(): IconName { return (this.getSourceBlock() as Table | null)?.pixels ? "grid" : "dots"; }
-  protected override words(): number { return -AFTER_ICON; }
-  protected override wide(): number { return PRESS_HIGH + 8; }
-}
-class Turn extends Control {
-  constructor(by: 1 | -1) { super("press", by < 0 ? "‹" : "›", (b) => { const t = b as Table; lookAt(t, turned(t.view, t.shape, by, reachOf(t)), t.pixels && t.picked); }); this.setTooltip(by < 0 ? T.pageBack : T.pageOn); }
-  protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-turn"); }
-}
-/** Which part it is. Tapped, the axes and the index can be changed, and the places that something was put into are found. */
+/** Which page of several. Tapped, the axes and the index can be changed, and the places that something was put into are found. */
 class Where extends Control {
-  constructor() { super("press", "", (b, at) => openAxes(b as Table, at)); }
+  constructor() { super("press", "", (b, at) => openAxes(b as Table, rectOf(at))); }
   protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-where-seen"); }
   tell(): void { const b = this.getSourceBlock() as Table; this.show(wordsOf(b.view, b.shape, reachOf(b))); }
 }
+const rectOf = (f: Blockly.Field): DOMRect => { const r = f.getScaledBBox(); return new DOMRect(r.left, r.top, r.right - r.left, r.bottom - r.top); };
+
+/** What can be done with it, beside it while it is chosen. */
+function tableOptions(b: Table): Option[] {
+  const press = (name: string, text: string, run: (at: DOMRect) => void, says?: string): Option => ({ kind: "press", name, text, run, ...(says ? { says } : {}) });
+  if (b.folded) return [press("fold", T.tableUnfold, () => fold(b, false))];
+  const all = fillOf(b), { scale } = b;
+  const turn = (by: 1 | -1): void => lookAt(b, turned(b.view, b.shape, by, reachOf(b)), b.pixels && b.picked);
+  return [
+    press("size", nameOf(b), () => void askSize(b), T.tableSize),
+    ...(b.pixels ? [] : [press("fill", `${T.tableFill} ${all === null ? T.tableExpression : elementText(all)}`, () => void askFill(b), T.tableFillSays), press("socket", b.open ? T.tableFillShut : T.tableFillOpen, () => { b.open = !b.open; redraw(b); })]),
+    press("look", b.pixels ? T.lookNumbers : T.lookPixels, () => { b.pixels = !b.pixels; redraw(b); }),
+    press("fold", T.tableFold, () => fold(b, true)),
+    ...(hasMore(b.shape, reachOf(b)) ? [press("back", "‹", () => turn(-1), T.pageBack), press("where", wordsOf(b.view, b.shape, reachOf(b)), (at) => openAxes(b, at), T.lookPlaces), press("on", "›", () => turn(1), T.pageOn)] : []),
+    ...(b.pixels ? [press("tone", scaleText({ ...scale.now, most: mostOf(scale) }, together(scale).length), (at) => openScale(b, at)), { kind: "note", name: "said", text: said(b) } as const] : []),
+  ];
+}
 /** So many are listed; the others are counted. */
 const LISTED = 24;
-function openAxes(b: Table, at: Blockly.Field): void {
-  const r = at.getScaledBBox(), bar = viewBar(b.shape, b.view, (v) => { if (!b.isDeadOrDying()) lookAt(b, v, true); }), filled = filledIn(b), list = el("div", "view-filled");
+function openAxes(b: Table, at: DOMRect): void {
+  const bar = viewBar(b.shape, b.view, (v) => { if (!b.isDeadOrDying()) lookAt(b, v, true); }), filled = filledIn(b), list = el("div", "view-filled");
   if (filled.length) list.append(el("span", "view-long", T.lookFilled(filled.length)));
   for (const { at: q } of filled.slice(0, LISTED)) {
     const go = el("button", "btn", `[${q.join(", ")}]`);
@@ -265,7 +278,7 @@ function openAxes(b: Table, at: Blockly.Field): void {
     list.append(go);
   }
   if (filled.length > LISTED) list.append(el("span", "view-long", T.lookFilledMore(filled.length - LISTED)));
-  openBar(bar, new DOMRect(r.left, r.top, r.right - r.left, r.bottom - r.top), ...(filled.length ? [list] : []));
+  openBar(bar, at, ...(filled.length ? [list] : []));
 }
 
 // ---- the scale of the colours --------------------------------------------------
@@ -283,21 +296,16 @@ export function shareScale(tables: readonly Table[]): void {
   for (const b of tables) { const was = b.scale; b.scale = one; was.of.delete(b); for (const q of together(was)) recolour(q); }
   for (const b of tables) { b.folded = false; b.pixels = true; redraw(b); }
 }
-/** Which scale it is, below the picture. Tapped, it can be changed. */
-class Tone extends Control {
-  constructor() { super("press", "", (b, at) => openScale(b as Table, at)); }
-  protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-tone"); }
-  tell(): void { const { scale } = this.getSourceBlock() as Table; this.show(scaleText({ ...scale.now, most: mostOf(scale) }, together(scale).length)); }
-}
-function openScale(b: Table, at: Blockly.Field): void {
-  const r = at.getScaledBBox(), bar = scaleBar(() => ({ ...b.scale.now, most: mostOf(b.scale) }), (to) => { b.scale.now = to; for (const q of together(b.scale)) recolour(q); }), n = together(b.scale).length, below = el("div", "view-filled");
+/** Which scale it is can be changed. */
+function openScale(b: Table, at: DOMRect): void {
+  const bar = scaleBar(() => ({ ...b.scale.now, most: mostOf(b.scale) }), (to) => { b.scale.now = to; for (const q of together(b.scale)) recolour(q); }), n = together(b.scale).length, below = el("div", "view-filled");
   if (n > 1) {
     const part = el("button", "btn scale-part", T.scalePart);
     part.type = "button";
     part.addEventListener("click", () => { closeBar(); if (!b.isDeadOrDying()) shareScale([b]); });
     below.append(el("span", "view-long", T.scaleTogether(n)), part);
   }
-  openBar(bar, new DOMRect(r.left, r.top, r.right - r.left, r.bottom - r.top), ...(n > 1 ? [below] : []));
+  openBar(bar, at, ...(n > 1 ? [below] : []));
 }
 
 /** What was typed into it as a picture, a dot for each place. Expressions are grey: nothing is worked out here. Tapped, a place is picked, and stays that when one goes back to the numbers. */
@@ -340,7 +348,6 @@ class Picture extends Blockly.Field<string> {
     for (const [k, v] of Object.entries({ x: (j - left) * dot - off, y: (i - top) * dot - off, width: large, height: large })) this.mark!.setAttribute(k, String(v));
     this.mark!.style.display = b.picked ? "" : "none";
     this.forceRerender();
-    (this.getParentInput().fieldRow[2] as Said).show(b, childAt(b, b.view.at), [all, ...filled.map((q) => q.x)].includes(null));
   }
   protected override showEditor_(e?: Event): void {
     const b = this.getSourceBlock() as Table, r = this.image!.getBoundingClientRect(), { top, left, rows, columns } = this.frame;
@@ -349,12 +356,9 @@ class Picture extends Blockly.Field<string> {
   }
 }
 /** What is in the place that was picked, or what grey means. */
-class Said extends Blockly.FieldLabel {
-  constructor() { super(" "); }
-  show(b: Table, child: Block | null, odd: boolean): void {
-    const x = written(child ?? inputAt(b, FILL)?.connection?.targetBlock() ?? null);
-    this.setValue(b.picked ? x === null ? T.resultAt(b.view.at.join(", "), T.tableExpression) : readingOf(b.view.at, x, true) : odd ? T.lookNotYet : `[${b.view.at.map((_, d) => (d === b.view.row || d === b.view.column ? ":" : b.view.at[d])).join(", ")}]`);
-  }
+function said(b: Table): string {
+  const child = childAt(b, b.view.at), x = child ? written(child) : fillOf(b), odd = fillOf(b) === null || filledIn(b).some((q) => written(q.child) === null);
+  return b.picked ? x === null ? T.resultAt(b.view.at.join(", "), T.tableExpression) : readingOf(b.view.at, x, true) : odd ? T.lookNotYet : `[${b.view.at.map((_, d) => (d === b.view.row || d === b.view.column ? ":" : b.view.at[d])).join(", ")}]`;
 }
 
 // ---- spreading one over another --------------------------------------------------
@@ -455,7 +459,7 @@ class TableDrag extends LinesDrag {
 /** The place at this point of the workspace. The gaps between them belong to the one before. */
 export function under(table: Table, p: Point): number[] | null {
   const from = table.getRelativeToSurfaceXY(), x = p.x - from.x, y = p.y - from.y;
-  return placesOf(table).find((q) => x >= q.x - 4 && x < q.x + q.w + 4 && y >= q.y - 4 && y < q.y + q.h + 4)?.at ?? null;
+  return placesOf(table).find((q) => x >= q.x - 5 && x < q.x + q.w + 5 && y >= q.y - 2 && y < q.y + q.h + 2)?.at ?? null;
 }
 /** As much of it as is seen. */
 function mark(table: Table, [i, j]: [number, number], shape: readonly number[]): void {
@@ -469,7 +473,7 @@ export function registerTableBlocks(): void {
     saveExtraState(this: Table) { return { shape: [...this.shape] }; },
     loadExtraState(this: Table, s: { shape: number[] }) { this.shape = [...s.shape]; this.view = fitted(this.view, this.shape); this.folded = false; redraw(this); },
   }, function (this: Table) {
-    this.shape = [2, 2]; this.view = viewOf(this.shape); this.pixels = this.folded = this.picked = false; this.scale = alone(this);
+    this.shape = [2, 2]; this.view = viewOf(this.shape); this.pixels = this.folded = this.picked = this.open = false; this.scale = alone(this);
     // whoever asks for the socket of a place, a file or the undo list, gets one, seen or not
     const { getInput, setConnectionTracking } = this;
     this.getInput = (name) => {
@@ -500,6 +504,7 @@ export function registerTableBlocks(): void {
     if (!isTable(from) || pushed.getParent()) return;
     if (pushed.type === "la_number") pushed.dispose(false); else putAside(from, pushed as Block, 0);
   };
+  offer((b) => (isTable(b) ? tableOptions(b) : []));
   const menu = Blockly.ContextMenuRegistry.registry, about = (b: Blockly.Block | undefined): Table | null => (isTable(b) && !b.isInFlyout ? b : null);
   if (!menu.getItem("la_fold_table")) menu.register({
     id: "la_fold_table", weight: 0.4, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
@@ -515,13 +520,6 @@ export function registerTableBlocks(): void {
   if (!menu.getItem("la_fill_table")) menu.register({
     id: "la_fill_table", weight: 0.42, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: `${T.tableFill}…`,
     preconditionFn: (s) => (about(s.block) ? "enabled" : "hidden"),
-    callback: (s) => void (async () => {
-      const b = about(s.block), text = b && (await ask(T.tableFill, "0", { number: true, complex: true }));
-      if (!b || !text?.trim() || b.isDeadOrDying()) return;
-      const n = typedNumber(text), was = inputAt(b, FILL)?.connection?.targetBlock() as Block | null | undefined;
-      if (n === null) { toast(T.tableNotNumber(text.trim())); return; }
-      step(() => { if (was && !was.isShadow()) { if (was.type === "la_number") was.dispose(false); else putAside(b, was, 0); } if (n !== 0) putNumber(b, FILL, n); });
-      redraw(b);
-    })(),
+    callback: (s) => { const b = about(s.block); if (b) void askFill(b); },
   });
 }

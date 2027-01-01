@@ -423,6 +423,17 @@ body.scripts #code { grid-row: 1; }
 .say[data-side="right"]::after { top: calc(var(--tip) - 8px); left: -8px; transform: rotate(135deg); }
 .answer { position: fixed; z-index: 110; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; font-size: 15px; box-shadow: 0 4px 16px rgba(20, 24, 40, .18); pointer-events: none; max-width: 260px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .answer.with-picture img { display: block; width: 200px; max-height: 200px; object-fit: contain; margin-bottom: 4px; }
+.explained { max-width: min(360px, calc(100vw - 48px)); } .explained strong { font-size: 15px; } .explained p { margin: 4px 0 0; font-size: 14px; line-height: 1.6; } .explained small { display: block; margin-top: 6px; color: #6b7180; overflow-wrap: anywhere; }
+/* what can be set about the block that is chosen, beside it: options.ts. It does not grow with the blocks */
+.option-sheet { position: fixed; z-index: 60; display: grid; gap: 6px; max-width: min(460px, calc(100vw - 16px)); padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(20, 24, 40, .18); touch-action: manipulation; }
+.option-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.option-sheet .btn { min-height: 34px; min-width: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.option-sheet .btn:disabled { opacity: .4; }
+.option-sheet .pick { flex-wrap: wrap; }
+.option-sheet .pick button { flex: 1 1 auto; padding: 0 8px; font-size: 13px; }
+.option-note { padding: 0 6px; color: #6b7180; font-size: 13px; }
+@media (pointer: coarse) { .option-sheet .btn, .option-sheet .pick button { min-height: 40px; } }
+
 /* what a table came to: value-panel.ts, and the numbers in it: value-sheet.ts. They come first; everything round them is small */
 .value-panel { position: fixed; z-index: 105; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 28px rgba(20, 24, 40, .2); max-width: calc(100vw - 16px); }
 .value-panel .btn { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; }
@@ -520,7 +531,6 @@ body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: current
 .la-press > text, .la-sign > text { font-weight: 700; }
 .la-sign > text { font-size: 20px; }
 @media (hover: hover) { .la-press:hover > .la-face, .la-sign:hover > .la-face { fill-opacity: .2; } }
-.la-print > .la-sign > .la-face { stroke-opacity: .6; } /* next to what is calculated it is not to be read as a plus */
 .la-press:active > .la-face, .la-sign:active > .la-face { fill-opacity: .32; }
 .la-icon { pointer-events: none; }
 .la-no-vendors .la-vendor { display: none; }
@@ -621,12 +631,10 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-over-text { opacity: .45; }
 /* tables: table-look.ts, table-blocks.ts, table-copy.ts. An empty place is a dot, and a hole only while the mouse is over it */
 .la-blank { cursor: text; }
-.la-blank > rect { fill: #fff !important; fill-opacity: 0 !important; stroke: none !important; }
-@media (hover: hover) { .la-blank:hover > rect { fill-opacity: .18 !important; } }
+.la-blank > rect:not(.la-hit) { fill: #fff !important; fill-opacity: 0 !important; stroke: none !important; }
+@media (hover: hover) { .la-blank:hover > rect:not(.la-hit) { fill-opacity: .18 !important; } }
 .op_table > .blocklyOutlinePath { pointer-events: none; }
-.op_table:not(.la-paper) > .blocklyOutlinePath { fill: transparent; }
 .la-blank > text { fill: #fff !important; }
-.op_table:not(.la-paper) > .la-blank > text { fill-opacity: .6; }
 .la-paper > .la-blank > .blocklyText { fill-opacity: .55; }
 rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3px; pointer-events: none; }
 .la-over-table { opacity: .6; }

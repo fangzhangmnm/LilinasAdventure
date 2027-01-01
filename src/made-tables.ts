@@ -10,7 +10,8 @@ import { Control } from "./controls.ts";
 import type { Giver } from "./dummies.ts";
 import { NameField } from "./subs-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { AXIS_NAME, INDEX_AT, INDEX_BLOCK, MOST_AXES, SIZE, TABULATE, WITH } from "./project.ts";
+import { type Option, offer } from "./options.ts";
+import { AXIS_NAME, HABITS, INDEX_AT, INDEX_BLOCK, MOST_AXES, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { TileDrag } from "./sum-blocks.ts";
@@ -31,10 +32,11 @@ const written = (b: Block): string => JSON.stringify(b.saveExtraState!(true));
 
 /** At the end of the block, always both, so that nothing moves; one that can do nothing now is faint. */
 export class Sign extends Control {
-  private readonly can: (b: Blockly.BlockSvg) => boolean;
+  readonly can: (b: Blockly.BlockSvg) => boolean;
+  readonly says: string;
   constructor(sign: string, says: string, can: (b: Blockly.BlockSvg) => boolean, tap: (b: Blockly.BlockSvg) => void) {
     super("sign", sign, (b) => { if (can(b)) tap(b); });
-    this.can = can;
+    this.can = can; this.says = says;
     this.setTooltip(says);
   }
   protected override initView(): void { super.initView(); this.fieldGroup_!.classList.toggle("la-idle", !this.can(this.getSourceBlock() as Blockly.BlockSvg)); }
@@ -109,7 +111,18 @@ function drawIndices(b: Placed): void {
 }
 function setIndices(b: Placed, to: number): void { change(b, new Set(["A", "VALUE", ...indexNames(to)]), () => { b.indices = to; drawIndices(b); }); }
 
+/** In print they are not on the block, but beside it while it is chosen; and there its conventions are written out. */
+export function printOptions(b: Blockly.BlockSvg): Option[] {
+  if (b.type === TABLE || !b.getSvgRoot().classList.contains("la-paper")) return [];
+  const signs = b.inputList.flatMap((i) => i.fieldRow).filter((f): f is Sign => f instanceof Sign);
+  return [
+    ...signs.map((f): Option => ({ kind: "press", name: f.getText() === "＋" ? "more" : "less", text: f.says, idle: !f.can(b), run: () => { if (!b.isDeadOrDying()) f.press(); } })),
+    ...Object.entries(HABITS[b.type] ?? {}).map(([name, all]): Option => ({ kind: "pick", name, says: T.conventions, choices: all.map((value) => ({ value, label: T.habits[name]![value]! })), now: String(b.getFieldValue(name)), take: (v) => { if (!b.isDeadOrDying()) b.setFieldValue(v, name); } })),
+  ];
+}
+
 export function registerMadeTables(): void {
+  offer(printOptions);
   Blockly.Extensions.registerMutator("la_sequence", {
     saveExtraState(this: Sized) { if (this.isInFlyout) renew(this); return { axes: [...this.axes] }; },
     loadExtraState(this: Sized, s: { axes: string[] }) { renew(this, s.axes); },

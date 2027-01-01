@@ -10,6 +10,7 @@ import { ScriptsChecker, boards, importHere, importsOn, missingImports, paintBoa
 import { createFinder } from "./block-finder.ts";
 import { letLineUp, letSideBySide } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
+import { letBlocksExplain } from "./explain.ts";
 import { letBlocksOpen } from "./explode.ts";
 import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
@@ -25,6 +26,7 @@ import { feedScopes, paintScopes, playScopes, scopeReads, setUpScopes } from "./
 import type { Read, Showing } from "./game-talk.ts";
 import { createSelection } from "./selection.ts";
 import { isTable, unfoldAround } from "./table-blocks.ts";
+import { showOptions } from "./options.ts";
 import { letTablesCopy } from "./table-copy.ts";
 import { foldNames, sheet } from "./source-field.ts";
 import { handOf } from "./source-drop.ts";
@@ -117,6 +119,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   defineBlocks();
   letHatsHaveAliases();
   letBlocksOpen();
+  letBlocksExplain();
   letBothBe();
   letBreakBefore(NAMED);
   letSideBySide(Object.keys(Blockly.Blocks), handOf);
@@ -235,6 +238,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   });
 
   letTablesCopy(ws, carrier);
+  showOptions(ws, () => carrier.ground(), () => carrier.busy());
   const selection = createSelection(ws, carrier, (at) => finder.open(at));
   createParamDrag(ws, selection.holds);
 
