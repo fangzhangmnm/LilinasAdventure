@@ -65,11 +65,23 @@ type Whom = Readonly<Record<AiUse, {
     model: string;
 } | null>>;
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
+/** `reply`: it is what the player answered, and `who` is nobody. */
 export interface Line {
     who: string;
     text: string;
     thought: boolean;
     speech: Speech;
+    reply?: true;
+}
+/** What the player is asked. `n`: no other has that one. `items`: one of these is picked; null: the answer is typed, and `draft` is what there is of it. */
+export interface Question {
+    n: number;
+    who: VmSprite;
+    text: string;
+    speech: Speech;
+    items: readonly string[] | null;
+    draft: string;
+    answer?: string | number;
 }
 /** A ray that was cast: from where, to where it met something or ended, and where it would have ended. */
 export interface Cast {
@@ -266,6 +278,8 @@ export declare class Vm {
     private readonly rays;
     /** By whose they are and which scope: what was drawn on it by hand. */
     private plots;
+    /** What scripts ask the player, in the order in which they came to it. `open`: it was said; only the first one is. */
+    private readonly questions;
     /** By scene: what stands on its page, the latest last. */
     private readonly pages;
     /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
@@ -389,6 +403,13 @@ export declare class Vm {
     waitsForPress(s: VmSprite): boolean;
     /** A press on what it says. Whether that was waited for; when it was not, the press is for what is behind it. */
     clickBubble(s: VmSprite): boolean;
+    /** What the player has to answer right now. */
+    get question(): Question | undefined;
+    private get first();
+    /** What is typed so far. */
+    draft(n: number, text: string): void;
+    /** What was typed, or the how-manieth was picked. Too late is nothing. */
+    reply(n: number, answer: string | number): void;
     clickSprite(s: VmSprite, button?: string): void;
     /** What the gamepads say now. */
     padIs(now: PadState): void;
@@ -444,6 +465,8 @@ export declare class Vm {
     private give;
     /** Asks a big model, and waits. When nothing comes of it that is said, and there is no result. */
     private askAi;
+    /** Asks the player, and waits; first for those who asked before. Undefined: it was given up. */
+    private askPlayer;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
     /** A loop, whichever: `more` says whether there is another round after so many; null: not found out yet, ask again. What a round takes at least is in its menu, looked up fresh every time. */
@@ -467,6 +490,8 @@ export declare class Vm {
     } | null;
     /** Something goes on to be seen without any script. */
     get moving(): boolean;
+    /** On the page of its scene. */
+    private print;
     /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
     private speak;
     private statement;

@@ -270,6 +270,32 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     server.unref();
     return Object.assign(it, { address: `http://127.0.0.1:${server.address().port}/v1`, close: () => { server.closeAllConnections(); server.close(); } });
   };
+  both("ask", async (touch) => { // the player is asked something: in the bubble, in the box and on the page, each in its own way; in the game, in the editor and in what is only to be played
+    const how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, tap, saved, openText } = u; page.setDefaultTimeout(5000);
+    const p = newProject(), she = p.sprites.find((s) => s.name === "莉莉娜"), words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } }), out = (index) => ({ block: { type: "op_index", extraState: { index } } });
+    const chain = ([first, ...rest]) => (rest.length ? { ...first, next: { block: chain(rest) } } : first), way = (WAY) => ({ type: "looks_speechway", fields: { WAY } }), ask = (TEXT, o) => ({ type: "looks_ask", id: `Q${o}`, extraState: { outs: { answer: o } }, inputs: { TEXT: words(TEXT) } });
+    const set = (id, VALUE) => ({ type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id } } } }, VALUE } });
+    she.scripts.blocks = [chain([{ type: "event_onstage", x: 40, y: 40 }, ask("你叫什么名字？", "a"), set("name", out("a")), way("box"), ask("第一个数是多少？", "b"), way("page"), { type: "looks_say", inputs: { TEXT: words("从前有一座山。") } }, ask("第二个数是多少？", "c"), set("sum", { block: { type: "op_add", inputs: { A: out("b"), B: out("c") } } }), { type: "looks_say", inputs: { TEXT: out("a") } }]),
+      { type: "data_board", x: 420, y: 320, fields: { TITLE: "" }, extraState: { cells: ["name", "sum"] } }];
+    p.variables = ["name", "sum"].map((id) => ({ id, name: id, value: "", shown: true, spriteId: she.id }));
+    /** The field is over the one that is drawn: what is typed is on the canvas in the same place. */
+    const play = async (at, go, shots, press) => {
+      const field = at.locator(".ask-box input"), shot = (name) => at.screenshot({ path: `tmp/ask-${shots}-${name}-${how}.png` }), type = async (text) => { if (touch) await press(field); await at.keyboard.type(text); await at.waitForTimeout(150); };
+      await go(); await field.waitFor(); await shot("bubble-empty"); assert.equal(await at.evaluate(() => document.activeElement?.closest(".ask-box") !== null), true, "what is typed is for this at once");
+      await type("莉莉娜"); await shot("bubble"); await at.keyboard.press("Enter"); await at.waitForTimeout(200);
+      assert.equal(await field.inputValue(), ""); await type("3"); await shot("box"); await press(at.locator(".ask-box button")); await at.waitForTimeout(200);
+      await type("4"); await shot("page"); await at.keyboard.press("Enter"); await at.waitForTimeout(300); assert.equal(await field.isVisible(), false); await shot("done");
+    };
+    await openText(writeProject(p)); await tap(page.locator('#tabs [data-view="game"]')); const value = async (id) => (await saved()).variables.find((v) => v.id === id).value;
+    await play(page, () => tap(page.locator("#flag")), "game", tap); await page.waitForTimeout(600); assert.deepEqual([await value("name"), await value("sum")], ["莉莉娜", 7]);
+    // where things are put in place it is asked as well, and stopping takes it away
+    await tap(page.locator('#tabs [data-view="editor"]')); await tap(page.locator("#flag")); await page.locator(".ask-box input").waitFor(); await page.screenshot({ path: `tmp/ask-editor-${how}.png` });
+    await tap(page.locator("#stop")); await page.waitForTimeout(300); assert.equal(await page.locator(".ask-box input").isVisible(), false); assert.deepEqual(u.errors, []);
+    // only to be played
+    const { html } = await exportPlay(u, "问"), at = new URL(`../tmp/play-ask-${how}.html`, import.meta.url); await writeFile(at, html);
+    const only = await u.context.newPage(), errors = []; only.on("pageerror", (e) => errors.push(e.message)); await u.page.close(); await only.bringToFront(); await only.goto(at.href); await only.waitForSelector("#cover:not([hidden])");
+    const press = (l) => (touch ? l.tap() : l.click()); await play(only, () => press(only.locator("#cover")), "only", press); assert.deepEqual(errors, []);
+  });
   both("ai", async (touch) => {
     const ai = await model(), how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, tap, saved, openText } = u;
     page.setDefaultTimeout(5000);
