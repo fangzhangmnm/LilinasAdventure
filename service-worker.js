@@ -9,7 +9,7 @@ let CACHE_NAME = "lilinas-adventure-boot";
 const SCOPE_IS_DEV = self.location.pathname.includes("/dev/");
 // prod and dev share an origin, so their caches are named apart.
 const OWN_PREFIX = SCOPE_IS_DEV ? "lilinas-adventure-dev-" : "lilinas-adventure-";
-const KEPT = "lilinas-adventure-kept"; // the page looks after that one: src/own-files.ts
+const KEPT = SCOPE_IS_DEV ? "lilinas-adventure-dev-kept" : "lilinas-adventure-kept"; // the page looks after that one: src/own-files.ts
 const isOwnCache = (k) => k !== "lilinas-adventure-boot" && k !== KEPT && k.startsWith(OWN_PREFIX) && (SCOPE_IS_DEV || !k.startsWith("lilinas-adventure-dev-"));
 const SCOPE_PATH = self.location.pathname.replace(/[^/]*$/, "");
 

@@ -9,7 +9,7 @@ import { APP_VERSION } from "./version.ts";
 import { parseView, type View } from "./view.ts";
 
 // A browser shows every HTML file on the disk the same storage: an editor saved as one file keeps its slots apart by its version.
-const slot = (key: string): string => (isSingleFile ? `${key}:${APP_VERSION}` : key);
+const slot = (key: string): string => (isSingleFile ? `${key}:${APP_VERSION}` : ids.IS_DEV ? `${key}:dev` : key);
 const SAVE_KEY = slot(ids.SAVE_KEY), VIEW_KEY = slot(ids.VIEW_KEY), KEYS_KEY = slot(ids.KEYS_KEY), NET_KEY = slot(ids.NET_KEY);
 
 export function readSlot(): string | null {

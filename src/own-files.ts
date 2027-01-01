@@ -48,7 +48,7 @@ async function fromSite(): Promise<Files> {
   return files;
 }
 
-// The kept ones: a set of this version for when the site has moved on. dev and prod share the cache, not the addresses in it.
+// The kept ones: a set of this version for when the site has moved on. dev and prod each have a cache.
 const shelf = (): string => new URL("./kept/", location.href).href;
 const place = (path: string): string => new URL(path, `${shelf()}${program().split("/").pop()!}/`).href;
 /** Every open page holds the name of its version, so that a page of another version does not take its files away. The browser lets go of it when the page is gone. */
