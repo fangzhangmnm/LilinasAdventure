@@ -14,6 +14,7 @@ import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { TABLE, isBoard as boardType } from "./project.ts";
 import { ORIGINS, type Origin } from "./origins.ts";
 import { originOf } from "./shelves.ts";
+import { isTypedIn, letSocketType } from "./typed-sockets.ts";
 
 const Z = Blockly.zelos, { createSvgElement } = Blockly.utils.dom, { Svg } = Blockly.utils;
 export const RENDERER = "lilina";
@@ -108,7 +109,7 @@ class Info extends LinesInfo {
   protected override finalizeOutputConnection_(): void {
     const row = this.inputRows[0];
     // Taller things keep the height they need.
-    if (this.outputConnection && !this.hasStatementInput && this.inputRows.length === 1 && row && row.height <= HEIGHT && !this.block_.isShadow()) {
+    if (this.outputConnection && !this.hasStatementInput && this.inputRows.length === 1 && row && row.height <= HEIGHT && !this.block_.isShadow() && !isTypedIn(this.block_)) { // what is typed in is as high as where it is typed
       const spare = HEIGHT - this.rows.reduce((h, r) => h + r.height, 0);
       this.topRow.height += spare / 2;
       this.bottomRow.height += spare / 2;
@@ -230,7 +231,9 @@ class Drawer extends LinesDrawer {
   private asks: { x: number; y: number }[] = [];
   override drawInlineInput_(input: Blockly.blockRendering.InlineInput): void {
     super.drawInlineInput_(input);
-    if (!input.connectedBlock && !this.info_.isInsertionMarker && input.input.connection?.getCheck()?.includes("Boolean")) this.asks.push({ x: input.xPos + input.width / 2, y: input.centerline });
+    if (input.connectedBlock || this.info_.isInsertionMarker) return;
+    if (input.input.connection?.getCheck()?.includes("Boolean")) this.asks.push({ x: input.xPos + input.width / 2, y: input.centerline });
+    if (!this.block_.isInFlyout) letSocketType(this.block_, input.input);
   }
   override draw(): void {
     super.draw();

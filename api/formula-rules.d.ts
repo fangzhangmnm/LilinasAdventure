@@ -1,9 +1,13 @@
 /** Which sockets are written small, and with them all that is in there. */
 export declare const SMALL: Readonly<Record<string, readonly string[]>>;
-/** A name that ends in _ stands for all that begin like it. */
-export declare const isSmall: (type: string, input: string) => boolean;
+/** A name that ends in _ stands for all that begin like it. `fn`: what is picked on it, if its type says too little. */
+export declare const isSmall: (type: string, input: string, fn?: unknown) => boolean;
 /** How firmly a value holds together, from a comparison to something that is closed by its own signs. */
 export declare const HOLDS: Readonly<Record<string, number>>;
+/** Functions with a name that goes in front of what it is of without brackets, as in a textbook: sin x, ln x. Every other one has them: Γ(x), erf(x), exp(x). */
+export declare const WITHOUT: ReadonlySet<string>;
+/** Of those with several values: what they are called in a formula, if it is not the name in calc.ts. */
+export declare const CALLED: Readonly<Record<string, string>>;
 /** What a socket asks for: less than that is put in brackets. Those that are not here stand apart from everything, as what is over a line does. */
 export declare const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>>;
 /** Units of the workspace. Normal and small: the letters, the height of a line of them. */

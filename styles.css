@@ -315,6 +315,7 @@ body.scripts #code { grid-row: 1; }
 .blocklyToolboxSelected { background-color: #eef0f5 !important; }
 .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ink) !important; }
 .blocklyFlyoutLabelText { font-weight: 650 !important; font-size: 15px !important; }
+.la-caption { font: 12.5px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #716c5d; pointer-events: none; user-select: none; }
 .la-section .blocklyFlyoutLabelText, .la-section.blocklyFlyoutLabel .blocklyFlyoutLabelText { font-weight: 550 !important; font-size: 13px !important; opacity: .75; }
 .la-supplier .blocklyFlyoutLabelText, .la-supplier.blocklyFlyoutLabel .blocklyFlyoutLabelText { font-weight: 750 !important; font-size: 18px !important; fill: var(--ink) !important; }
 .la-supplier line { stroke: var(--soft); stroke-opacity: .55; stroke-width: 1.5; }
@@ -436,14 +437,24 @@ body.scripts #code { grid-row: 1; }
 .answer.with-picture img { display: block; width: 200px; max-height: 200px; object-fit: contain; margin-bottom: 4px; }
 .explained { max-width: min(360px, calc(100vw - 48px)); } .explained strong { font-size: 15px; } .explained p { margin: 4px 0 0; font-size: 14px; line-height: 1.6; } .explained small { display: block; margin-top: 6px; color: #6b7180; overflow-wrap: anywhere; }
 /* what can be set about the block that is chosen, beside it: options.ts. It does not grow with the blocks */
-.option-sheet { position: fixed; z-index: 60; display: grid; gap: 6px; max-width: min(460px, calc(100vw - 16px)); padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(20, 24, 40, .18); touch-action: manipulation; }
-.option-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.option-sheet .btn { min-height: 34px; min-width: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.option-sheet .btn:disabled { opacity: .4; }
-.option-sheet .pick { flex-wrap: wrap; }
-.option-sheet .pick button { flex: 1 1 auto; padding: 0 8px; font-size: 13px; }
-.option-note { padding: 0 6px; color: #6b7180; font-size: 13px; }
-@media (pointer: coarse) { .option-sheet .btn, .option-sheet .pick button { min-height: 40px; } }
+.option-sheet, .option-menu { position: fixed; z-index: 60; background: var(--block-paint); color: var(--block-ink); border: 1px solid var(--block-edge); border-radius: 6px; box-shadow: 0 4px 14px rgba(20, 24, 40, .28); font-size: 14px; font-weight: 600; touch-action: manipulation; }
+.option-sheet { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: min(540px, calc(100vw - 16px)); padding: 7px; outline: 1.4px solid var(--block-ring); outline-offset: -3.4px; }
+.option-sheet button { min-height: 32px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.option-sheet button:disabled { opacity: .4; cursor: default; }
+.option-menu-of { position: relative; padding: 0 12px 0 8px; border: 1px solid var(--block-edge); border-radius: 4px; }
+.option-menu-of::after { content: ""; position: absolute; right: 2px; bottom: 2px; border: 3.5px solid; border-color: transparent currentColor currentColor transparent; }
+.option-press { padding: 0 11px; border: 1px solid color-mix(in srgb, currentColor 75%, transparent); border-radius: 16px; }
+.option-tile { padding: 0 11px 0 9px; border: 1px solid transparent; border-radius: 16px; background: color-mix(in srgb, var(--block-edge) 70%, transparent); }
+.option-tile::before { content: "●"; margin-right: 5px; font-size: 10px; vertical-align: 1px; }
+.option-tile[aria-pressed="false"] { background: none; border: 1px dashed color-mix(in srgb, currentColor 60%, transparent); opacity: .75; }
+.option-tile[aria-pressed="false"]::before { content: "○"; }
+.option-sign { min-width: 32px; border-radius: 6px; font-size: 20px; }
+.option-note { padding: 0 4px; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .option-sheet button:not(:disabled):hover, .option-menu button:hover { background: color-mix(in srgb, currentColor 18%, transparent); } }
+.option-menu { z-index: 61; display: grid; padding: 4px; max-width: calc(100vw - 16px); max-height: min(70vh, 520px); overflow: auto; }
+.option-menu button { min-height: 34px; padding: 0 14px 0 28px; border-radius: 4px; text-align: left; position: relative; }
+.option-menu button[aria-selected="true"]::before { content: "✓"; position: absolute; left: 9px; }
+@media (pointer: coarse) { .option-sheet button, .option-menu button { min-height: 40px; } .option-press, .option-tile { border-radius: 20px; } .option-sign { min-width: 40px; } }
 
 /* what a table came to: value-panel.ts, and the numbers in it: value-sheet.ts. They come first; everything round them is small */
 .value-panel { position: fixed; z-index: 105; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 28px rgba(20, 24, 40, .2); max-width: calc(100vw - 16px); }
@@ -645,6 +656,9 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-blank > rect:not(.la-hit) { fill: #fff !important; fill-opacity: 0 !important; stroke: none !important; }
 @media (hover: hover) { .la-blank:hover > rect:not(.la-hit) { fill-opacity: .18 !important; } }
 .op_table > .blocklyOutlinePath { pointer-events: none; }
+/* an empty socket that one types in: typed-sockets.ts */
+.la-science > .blocklyOutlinePath, .la-paper > .blocklyOutlinePath { cursor: text; }
+.socket-number { position: fixed; z-index: 70; box-sizing: border-box; padding: 0 3px; border: 0; border-radius: 6px; background: #fff; color: #293853; text-align: center; font-family: "STIX Two Text", "Times New Roman", Times, serif; outline: 2px solid #ffd43b; -webkit-user-select: text; user-select: text; }
 .la-blank > text { fill: #fff !important; }
 .la-paper > .la-blank > .blocklyText { fill-opacity: .55; }
 rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3px; pointer-events: none; }

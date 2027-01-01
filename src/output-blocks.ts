@@ -5,9 +5,11 @@
 // Blocks that were put aside, under no hat, keep their pieces for as long as the block they are of is anywhere on the workspace: they are on their way somewhere.
 // created 2026-12-31 by Claude Code
 import * as Blockly from "blockly/core";
-import { toast } from "./dialogs.ts";
+import { step } from "./board-blocks.ts";
+import { choose, toast } from "./dialogs.ts";
 import { DummyField, type Dummy, type Giver, type Piece } from "./dummies.ts";
 import { type Outs, SEVERAL, freshOuts, outsOf } from "./outputs.ts";
+import { type Option, offer, optionsChanged } from "./options.ts";
 import type { Param } from "./procedures.ts";
 import { type BlockState, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
 import { T } from "./strings.ts";
@@ -98,6 +100,31 @@ export function drawOutputs(b: Source, colour = b.getColour()): void {
   }
 }
 
+/** Only those it has are seen. One in the palette has no ids yet, and shows all. */
+function showTiles(b: Source): void { for (const { name } of SEVERAL.get(b.type)!.outs) b.getField(TILE + name)?.setVisible(!b.outs || name in b.outs); }
+/** One is put away or comes back. Pieces of it that are in use are said first. */
+async function turn(b: Source, name: string): Promise<void> {
+  const id = b.outs?.[name], word = T.outputs[b.type]![name]!;
+  const used = id === undefined ? 0 : (b.workspace.getBlocksByType(INDEX_BLOCK, false) as (Blockly.BlockSvg & Piece)[]).filter((q) => q.dummyId?.() === id).length;
+  if (used && !await choose(T.outputAway(word), T.outputUsed(used), [{ label: T.cancel, value: false }, { label: T.outputAwaySure, value: true, kind: "danger" }])) return;
+  if (b.isDeadOrDying()) return;
+  step(() => {
+    const before = JSON.stringify(b.saveExtraState!()), { [name]: was, ...rest } = b.outs ?? {};
+    if (used) for (const q of b.workspace.getBlocksByType(INDEX_BLOCK, false) as (Blockly.BlockSvg & Piece)[]) if (q.dummyId?.() === id) q.dispose(false);
+    b.outs = was === undefined ? { ...rest, [name]: crypto.randomUUID() } : rest;
+    showTiles(b);
+    Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, before, JSON.stringify(b.saveExtraState!())));
+  });
+  void b.queueRender();
+  optionsChanged();
+}
+/** Of those with several: which of them are on it. The last one stays. */
+function outputOptions(b: Blockly.BlockSvg): Option[] {
+  const all = SEVERAL.get(b.type)?.outs, { outs } = b as Source;
+  if (!all || all.length < 2 || !outs) return [];
+  return all.map(({ name }): Option => { const on = name in outs; return { kind: "press", name: `out-${name}`, text: T.outputs[b.type]![name]!, says: (on ? T.outputAway : T.outputBack)(T.outputs[b.type]![name]!), on, idle: on && Object.keys(outs).length === 1, run: () => { if (!b.isDeadOrDying()) void turn(b as Source, name); } }; });
+}
+
 /** What a block with outputs has besides the row, once. */
 export function giveOutputs(b: Source): void {
   if (!b.isInFlyout) b.outs = freshOuts(b.type); // one from a file or the undo list then gets its own back
@@ -110,14 +137,15 @@ export function giveOutputs(b: Source): void {
 }
 
 export function registerOutputBlocks(): void {
+  offer(outputOptions);
   Blockly.Extensions.registerMutator("la_outputs", {
     saveExtraState(this: Source) { return this.outs === undefined ? null : { outs: { ...this.outs } }; },
-    loadExtraState(this: Source, s: { outs: Outs }) { this.outs = { ...s.outs }; },
+    loadExtraState(this: Source, s: { outs: Outs }) { this.outs = { ...s.outs }; showTiles(this); },
   }, function (this: Source) { drawOutputs(this); giveOutputs(this); });
   // one that goes through numbers, with a letter as a sum has it, and gives several things in the end
   Blockly.Extensions.registerMutator("la_sum_outputs", {
     saveExtraState(this: Source & Sum) { const letter = letterOf(this); return letter && { ...letter, outs: { ...(this.outs ?? freshOuts(this.type)) } }; },
-    loadExtraState(this: Source & Sum, s: { index: string; number?: number; outs?: Outs }) { this.index = s.index; this.number = s.number; if (s.outs) this.outs = { ...s.outs }; },
+    loadExtraState(this: Source & Sum, s: { index: string; number?: number; outs?: Outs }) { this.index = s.index; this.number = s.number; if (s.outs) { this.outs = { ...s.outs }; showTiles(this); } },
   }, function (this: Source & Sum) {
     drawOutputs(this);
     giveLetter(this); const letter = this.dummies!;

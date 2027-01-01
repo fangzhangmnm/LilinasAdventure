@@ -89,6 +89,7 @@ v0.3.7 起中间的 `game.txt` 用 UTF-8。最外层的编辑器和播放器打�
 | 说好一个变量装什么 | 板上点名字 → 「装什么」→ `board-blocks.ts pickHolds()` → `app.ts boards.setHolds()` 记进变量的 `holds`，现在的值不动，不进撤销。脚本往里装时 `vm.ts into()` 问 `holds.ts belongs()`，不合就提醒一句，照样装 |
 | 变量名小积木块丢在板上 | 拖着时 `held()` 看手里那块的中间落在哪块板上，亮边（`aim()`）→ 松手 `dropOn()` 在同一个撤销步里：别的板去掉它，这块板按松手的高度放进那一行，小积木块删掉 |
 | 板上的值跟着变 | `app.ts afterFrame()` 里画过新的一帧 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
+| 缩放积木区 | 两指捏合、张开或点缩放钮 → Blockly 改脚本比例。商城取编辑器初始比例，`palette.ts Palette.reflow()` 跳过缩放引起的重排。换内容、在商城里编辑、拖宽窄或换同组积木仍重排。 |
 | 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。拉过了最窄或最宽，边还跟着手再走一点，越拉越沉，松手弹回（`letPaletteWiden()` 的 `pull()` / `spring()`，弹的时候只改宽度，不重排积木）。装不下的横着滚：在空处拖、触控板、Shift 加滚轮，没有滚动条；点分类回到左端。点两下变回平常的宽度。拖的手法在 `drag-edge.ts`，和下一行共用 |
 | 滚积木栏 | `palette.ts notePlace()`：在哪个分类、往下多少 → `app.ts` 停下 0.3 秒后记进 `View.shelf`（这台设备，不分角色）。积木栏重新装完 `toPlace()` 放回那里；导演没有那一类时停在原处，不改记着的 |
 | 积木栏重新装（换角色、换变量） | `refreshPalette()` 等 0.1 秒 → `Palette.show()`：旧的交给 `keep()` 收着，`loadKept()` 按说法和菜单选项找回原来那块，找不到才新建 → 重排。新建的只随变了的积木涨，重排随整个商城涨 |
@@ -229,9 +230,17 @@ v0.3.7 起中间的 `game.txt` 用 UTF-8。最外层的编辑器和播放器打�
 
 **约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits`，默认的不写，别的写 `formula-rules.ts HABIT_LETTERS` 的一个字母（`block-defs.ts HabitField`，印出来的位置归 `formula-look.ts Parts.habits()`），选中以后旁边写全称 → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 字母就是同一个下拉，点它也能换。只随这一块积木涨。
 
-**选中以后旁边的选项**（v0.3.1，Claude Code）：积木上只有主体，能设的都在 `options.ts` 的一张浮层里。哪种积木有哪些，由定义它的文件用 `offer()` 登记（矩阵在 `table-blocks.ts`，约定和加轴减轴在 `made-tables.ts printOptions()`）→ 选中变了、画面动了，`showOptions()` 问一遍选中的那块，选中的是数字就问它所在的那块 → 画在页面上，不进工作区，所以不动排版也不跟着缩放 → 上、下、右、左挑一个压得最少的位置，要看一遍最外层积木的框，随脚本堆数涨。没有事件的变化（翻页、切像素）由改的人叫 `optionsChanged()`。
+**选中以后旁边的选项**（v0.3.1，Claude Code）：积木上只有主体，能设的都在 `options.ts` 的一张浮层里。哪种积木有哪些，由定义它的文件用 `offer()` 登记（矩阵在 `table-blocks.ts`，约定和加轴减轴在 `made-tables.ts printOptions()`）→ 选中变了、画面动了，`showOptions()` 问一遍选中的那块，选中的是数字就问它所在的那块 → 画在页面上，不进工作区，所以不动排版也不跟着缩放；颜色和边线照那块积木的来源（`origins.ts`），几选一的是下拉，列表也是同一个样式 → 上、下、右、左挑一个压得最少的位置，要看一遍最外层积木的框，随脚本堆数涨。没有事件的变化（翻页、切像素）由改的人叫 `optionsChanged()`。
+
+**收起、放回一个输出**（v0.3.9，Claude Code）：选项条上的开关 → `output-blocks.ts turn()` 看这个输出有没有人在用，在用先弹框 → 改 `extraState.outs`、`showTiles()` 重排这一块，合成一步撤销。只碰这一块和找使用处的那一遍。文件里 `outs` 只写留着的，`outputs.ts wrongOuts()` 要求至少一个。
+
+**换一个物理常量**（v0.3.9，Claude Code）：点字母选中那块（`block-defs.ts ConstantField` 在公式里不开菜单）→ `made-tables.ts printOptions()` 给一个下拉，标签带全名、数值、单位 → 改 FN 字段。只碰这一块。
 
 **双击的结果**（v0.3.4，Claude Code）：`app.ts runReporter` 拿到值 → `reply-bubble.ts` 在积木旁边放一个泡泡，到时候自己收。数表只读露出来的那几格 → 点泡泡才交给 `value-panel.ts showValue()` 开结果窗，算的时间是双击那一次的。
+
+**从商城拖出科学积木**（v0.3.8，Claude Code。上标点选和商城缩放修订见[编辑手感第 44 刀](workorders/ux.md#第-44-刀)）：`block-lines.ts LinesDrag.getTargetBlock()` 存下商城里那一块 → `shelves.ts withoutSample()` 去掉样例 → 在脚本里照这份建。`block-look.ts drawInlineInput_()` 让每个可填数的空槽直接接收点击 → `typed-sockets.ts letSocketType()` 在那里放输入框，触屏开数字键盘 → 读成数，造一块数字接上，一步撤销。
+
+**商城里的注释**：`palette.ts layout_()` 排到一块时问 `captionOf()`，有就先画一行字再放积木。每次重排都重画，跟着菜单里选的走。
 
 **这是什么**：右键或长按 → `explain.ts`：名字取 `words/` 里造积木的那句话，用处在 `words/explains.ts`，没写的只有名字和别名。那个文件只有编辑器带，导出的游戏里没有。
 

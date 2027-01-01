@@ -460,7 +460,10 @@ export declare const zh: {
     conventions: string;
     tableFill: string;
     tableExpression: string;
+    socketNumber: string;
     tableSize: string;
+    tableRow: string;
+    tableColumn: string;
     tableSizeTitle: string;
     tableSizeOdd: (axes: number, most: number) => string;
     tablePlace: (at: string) => string;
@@ -641,6 +644,11 @@ export declare const zh: {
     warnActorLost: (who: string) => string;
     warnActorNowhere: (who: string) => string;
     warnOutside: string;
+    outputAway: (name: string) => string;
+    outputBack: (name: string) => string;
+    outputUsed: (n: number) => string;
+    outputAwaySure: string;
+    physicalWhich: string;
     outputsCut: (n: number, names: readonly string[]) => string;
     /** What a block with several outputs calls each of them: outputs.ts. */
     outputs: Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -1365,13 +1373,11 @@ export declare const zh: {
     swapNames: Readonly<Record<string, string | undefined>>;
     swapWho: string;
     /** What can be picked on a block. */
-    logScale: (decades: number) => string;
     /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
     habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
         width: string;
         height: string;
-        byPhase: string;
         inGray: string;
         inColour: string;
         linear: string;

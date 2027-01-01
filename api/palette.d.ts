@@ -4,6 +4,8 @@ import type { PalettePlace } from "./view.ts";
 export declare const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
 /** The bar over the list and the palette (shelf-top.ts): both begin under it. The list is told in styles.css. */
 export declare const TOP = 46;
+/** What the small line over it says. `row`: it is the first of several. */
+export declare function captionOf(b: Blockly.Block, row?: readonly string[]): string | undefined;
 /** The names on the left. The palette never closes, so one of them is always the one it shows: pressing that one goes back to where it begins. */
 declare class ShelfList extends ContinuousToolbox {
     /** Every supplier with its stands, as they are in the list. */

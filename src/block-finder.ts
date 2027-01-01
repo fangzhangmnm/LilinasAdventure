@@ -18,7 +18,7 @@ import { type Origin, inkOf, paintOf } from "./origins.ts";
 import { IconField } from "./controls.ts";
 import { el } from "./dialogs.ts";
 import { type BlockState, SCOPE } from "./project.ts";
-import { originOf } from "./shelves.ts";
+import { originOf, withoutSample } from "./shelves.ts";
 import { T, otherNames } from "./strings.ts";
 import { OTHER, SwapField } from "./swap-field.ts";
 import { parametersOf } from "./timed.ts";
@@ -143,7 +143,7 @@ export function createFinder(host: HTMLElement, ws: Blockly.WorkspaceSvg, carrie
   const blockOf = (row: Row): Block | null => {
     if (row.block) return row.block.isDeadOrDying() ? null : row.block;
     Blockly.Events.setGroup(true);
-    return Blockly.serialization.blocks.append(row.piece!, ws, { recordUndo: true }) as Block;
+    return Blockly.serialization.blocks.append(withoutSample(row.piece!), ws, { recordUndo: true }) as Block;
   };
   const carry = (row: Row, start: PointerEvent, pressed: boolean): void => {
     const block = blockOf(row);

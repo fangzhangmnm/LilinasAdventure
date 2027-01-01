@@ -42,7 +42,7 @@ import { SYSTEMS, SYSTEM_NAMES, TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf
 import { T } from "./strings.ts";
 import { HABIT_LETTERS } from "./formula-rules.ts";
 import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
-import { DECADES } from "./table-picture.ts";
+import { isTypedIn, typeNextTo } from "./typed-sockets.ts";
 import { readComplex, readFraction } from "./values.ts";
 import { MENU, MIDDLE_C } from "./vm.ts";
 
@@ -94,6 +94,14 @@ class HabitField extends Blockly.FieldDropdown {
   /** Asked when the block is laid out (block-look.ts). */
   override isVisible(): boolean { const b = this.getSourceBlock(), usual = b && HABITS[b.type]?.[this.name!]?.[0] === this.getValue(); const yes = super.isVisible() && !usual, root = this.getSvgRoot(); if (root) root.style.display = yes ? "block" : "none"; return yes; }
 }
+/** A letter in a formula. It is no menu there: pressed, the block is chosen, and beside it stands which constant it is, and all the others (made-tables.ts). In words it is a menu as any other. */
+class ConstantField extends Blockly.FieldDropdown {
+  static override fromJson(options: object): ConstantField { return new ConstantField((options as { options: [string, string][] }).options); }
+  override isClickable(): boolean { const b = this.getSourceBlock() as Blockly.BlockSvg | null; return super.isClickable() && !(b && !b.isInFlyout && b.getSvgRoot().classList.contains("la-paper")); }
+  /** In a formula nothing opens at the letter, so no arrow either; on the shelf the corner is drawn by block-look.ts. */
+  protected override createSVGArrow_(): void {}
+  protected override createTextArrow_(): void {}
+}
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
     const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
@@ -117,7 +125,7 @@ class MenuField extends Blockly.FieldDropdown {
     super.doValueUpdate_(value);
     const block = this.getSourceBlock();
     if (this.name === "FN" && block && (/^op_fn\d$/.test(block.type) || block.type === CURVE_BLOCK)) {
-      const style = styleOfScience(block) ?? `${isCurve(value) ? standOfCurve(value) : standOfFn(value)}_block`;
+      const style = styleOfScience(block) ?? `${block.type === CURVE_BLOCK && isCurve(value) ? standOfCurve(value) : standOfFn(value)}_block`;
       if (block.getStyleName() !== style) block.setStyle(style);
     }
     (this.getSourceBlock() as (Blockly.Block & { reshape?: () => void }) | null)?.reshape?.();
@@ -152,7 +160,7 @@ class NumberField extends Blockly.FieldNumber {
   private get place(): ReturnType<typeof placeOf> { const b = this.getSourceBlock(); return b?.type === "la_number" && !b.isShadow() ? placeOf(b) : null; }
   protected override showEditor_(e?: Event, quiet?: boolean): void { this.opened = this.getValue(); this.emptied = false; super.showEditor_(e, quiet); }
   protected override getValueFromEditorText_(text: string): unknown {
-    this.emptied = !text.trim() && this.place !== null;
+    this.emptied = !text.trim() && (this.place !== null || isTypedIn(this.getSourceBlock()));
     return this.emptied ? this.opened : super.getValueFromEditorText_(text);
   }
   override onFinishEditing_(value: unknown): void {
@@ -161,7 +169,8 @@ class NumberField extends Blockly.FieldNumber {
     if (this.emptied) queueMicrotask(() => { if (b && !b.isDeadOrDying()) step(() => b.dispose(false)); }); // when Blockly has cleared away what one types in
   }
   protected override onHtmlInputKeyDown_(e: KeyboardEvent): void {
-    const { place } = this;
+    const { place } = this, own = this.getSourceBlock(), on = e.key === "Tab" && isTypedIn(own) ? own!.outputConnection!.targetBlock() as Blockly.BlockSvg : null;
+    if (on) { const name = on.getInputWithBlock(own!)!.name; e.preventDefault(); e.stopPropagation(); Blockly.WidgetDiv.hide(); typeNextTo(on, name, e.shiftKey); return; }
     if (e.key !== "Tab" || !place) { super.onHtmlInputKeyDown_(e); return; }
     e.preventDefault(); e.stopPropagation();
     Blockly.WidgetDiv.hide();
@@ -175,6 +184,7 @@ const body = (name: string): Json => ({ type: "input_statement", name });
 const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
 /** What there is more than one habit for: one of them is always picked, and there to be seen. */
+const constantMenu = (name: string, options: [string, string][]): Json => ({ ...choice(name, options), type: "la_constant" });
 const habits = (type: string): Json[] => Object.entries(HABITS[type] ?? {}).map(([f, all]) => ({ ...choice(f, all.map((k) => [T.habits[f]![k]!, k])), ...(f in HABIT_LETTERS ? { type: "la_habit" } : {}) }));
 const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = [], retired: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail, retired }); // retired: no longer offered, still shown where a block has it
 /** The variable on the block that names one: no menu. And the socket such a block goes into, to say which variable is meant (board-blocks.ts). */
@@ -203,8 +213,6 @@ const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
 const look = choice("LOOK", [[T.menu.ghost, "ghost"], [T.menu.brightness, "brightness"], [T.menu.hue, "hue"], [T.menu.saturation, "saturation"], [T.menu.stretch, "stretch"], [T.menu.pixelate, "pixelate"], [T.menu.mosaic, "mosaic"], [T.menu.whirl, "whirl"], [T.menu.fisheye, "fisheye"]]);
 /** Colours of the family's library (20260730 ColorNames, Open Color): dark ones to write with, light ones to write on. In the file they are what they are, and not a name. */
 const COLOURS_OF_SPEECH = (["#212529", "#ffffff", "#868e96", "#e03131", "#e8590c", "#fcc419", "#2f9e44", "#0c8599", "#1971c2", "#6741d9", "#f06595", "#ffe3e3", "#fff3bf", "#d3f9d8", "#d0ebff", "#e5dbff", "#ffdeeb"] as const).map((k): [string, string] => [T.speechColours[k], k]);
-const COLOURING = choice("COLOURS", [[T.menu.byPhase, "phase"], [T.menu.inGray, "gray"]]);
-const SCALE = choice("SCALE", [[T.menu.linear, "linear"], ...DECADES.map((d): [string, string] => [T.logScale(d), `log${d}`])]);
 const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
 const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 
@@ -286,8 +294,8 @@ const DEFS: Json[] = [
   // pictures are values: values.ts. What turns one into a table, and back, is no matter of the stage
   def("looks_wear", "looks", "do", T.blocks.looks_wear, [value("PICTURE")]),
   def("looks_costumepicture", "looks", "number", T.blocks.looks_costumepicture, [menu("COSTUME", "costumes")]),
-  def("picture_oftable", "graphics", "number", T.blocks.picture_oftable, [value("TABLE"), COLOURING, SCALE, ...habits("picture_oftable")]),
-  def("picture_oftableupto", "graphics", "number", T.blocks.picture_oftableupto, [value("TABLE"), COLOURING, SCALE, value("MOST"), ...habits("picture_oftableupto")]),
+  def("picture_oftable", "graphics", "number", T.blocks.picture_oftable, [value("TABLE"), ...habits("picture_oftable")]),
+  def("picture_oftableupto", "graphics", "number", T.blocks.picture_oftableupto, [value("TABLE"), value("MOST"), ...habits("picture_oftableupto")]),
   def("picture_aspng", "graphics", "number", T.blocks.picture_aspng, [value("PICTURE")]),
   def("picture_aslossy", "graphics", "number", T.blocks.picture_aslossy, [value("PICTURE"), choice("FORMAT", [["WebP", "webp"], ["JPEG", "jpeg"]]), value("QUALITY")]),
   def("picture_pixels", "graphics", "number", T.blocks.picture_pixels, [value("PICTURE"), choice("AS", [[T.menu.inColour, "colour"], [T.menu.inGray, "gray"]])]),
@@ -491,7 +499,7 @@ const DEFS: Json[] = [
   def("text_split", "words", "number", T.blocks.text_split, [value("TEXT"), value("BY")]),
   def("text_joinlist", "words", "number", T.blocks.text_joinlist, [value("LIST"), value("BY")]),
   def("op_realharmonic", "higher", "number", T.blocks.op_realharmonic, [eol, value("A"), value("B"), value("C"), value("D"), eol, ...habits("op_realharmonic")]),
-  def("op_physical", "nature", "number", "%1", [choice("FN", (Object.keys(PHYSICAL) as PhysicalName[]).map((k) => [`${T.physical[k]} ${PHYSICAL[k].slice(1).filter(Boolean).join(" ")}`, k]))]),
+  def("op_physical", "nature", "number", "%1", [constantMenu("FN", (Object.keys(PHYSICAL) as PhysicalName[]).map((k) => [`${T.physical[k]} ${PHYSICAL[k].slice(1).filter(Boolean).join(" ")}`, k]))]),
   def("op_unit", "nature", "number", "%1 %2", [value("A"), choice("FN", Object.entries(CONVERSIONS).map(([k, q]) => [`${T.units[q.from]} → ${T.units[q.to]}`, k]))]),
   def("op_log", "functions", "number", T.blocks.op_log, [value("A"), value("B")]),
   def("op_constant", "functions", "number", "%1", [choice("FN", [["π", "pi"], ["e", "e"], ["φ", "phi"], ["√2", "sqrt2"], ["γ", "euler_gamma"]])]),
@@ -640,6 +648,7 @@ let defined = false;
 export function defineBlocks(): void {
   if (defined) return;
   defined = true;
+  Blockly.fieldRegistry.register("la_constant", ConstantField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_habit", HabitField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);

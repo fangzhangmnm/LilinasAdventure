@@ -2,7 +2,7 @@
 // dragged off one is an op_index, as the letter of a loop is. It means what came out when that block last ran in this run of the script, for the blocks after it, down to the end of the stack it stands in.
 // This is the list of such blocks and of what each gives. Whoever wants one more adds a line here, what it does in many.ts or vm.ts, a block in block-defs.ts whose mutator is "la_outputs", and the words for it; how the tiles are drawn, what may be
 // connected to them and what becomes of a copy is in output-blocks.ts and sum-blocks.ts, how long a result is kept in vm.ts. All of that goes by this list and by nothing else.
-// Saved in extraState: { outs: { name: id } }, every name of the block with an id of its own. No Blockly in here.
+// Saved in extraState: { outs: { name: id } }, each with an id of its own. What was put away on the block is not among them; one at least is. No Blockly in here.
 // created 2026-12-31 by Claude Code
 import type { Holds } from "./holds.ts";
 import type { BlockState } from "./project.ts";
@@ -47,7 +47,7 @@ export const freshOuts = (type: string): Outs => Object.fromEntries(SEVERAL.get(
 export function wrongOuts(b: BlockState): string | null {
   const { outs } = (b.extraState ?? {}) as { outs?: unknown }, names = SEVERAL.get(b.type)!.outs.map((q) => q.name);
   if (typeof outs !== "object" || outs === null || Array.isArray(outs)) return "outputs have no ids";
-  const ids = Object.values(outs), odd = Object.keys(outs).find((k) => !names.includes(k)) ?? names.find((k) => !Object.hasOwn(outs, k));
+  const ids = Object.values(outs), odd = Object.keys(outs).find((k) => !names.includes(k)) ?? (ids.length ? undefined : names[0]);
   if (odd !== undefined) return `outputs are not those it has: ${odd}`;
   return ids.every((q) => typeof q === "string" && q) && new Set(ids).size === ids.length ? null : "outputs do not have an id each";
 }

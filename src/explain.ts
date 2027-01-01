@@ -4,6 +4,7 @@
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { LANGUAGE, T, otherNames } from "./strings.ts";
+import { captionOf } from "./palette.ts";
 import { openBar } from "./view-bar.ts";
 import { EXPLAINS } from "./words/explains.ts";
 
@@ -23,7 +24,7 @@ function nameOf(b: Blockly.Block): string {
 }
 function explain(b: Blockly.BlockSvg): void {
   const key = keyOf(b), about = EXPLAINS[LANGUAGE][key] ?? EXPLAINS[LANGUAGE][b.type], box = el("div", "explained"), shown = otherNames(key).shown, names = shown.length ? shown : otherNames(b.type).shown;
-  box.append(el("strong", "", nameOf(b)));
+  box.append(el("strong", "", captionOf(b) ?? nameOf(b)));
   if (about) box.append(el("p", "", about));
   if (names.length) box.append(el("small", "", T.calledToo + names.join(", ")));
   openBar({ box }, b.pathObject.svgPath.getBoundingClientRect());

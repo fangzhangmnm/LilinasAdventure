@@ -8,7 +8,7 @@ import * as zh from "blockly/msg/zh-hans";
 import { DIRECTOR_TOOLBOX, NAMED, OWN_CATEGORY, TOOLBOX, defineBlocks, makeTheme } from "./block-defs.ts";
 import { ScriptsChecker, boards, importHere, importsOn, missingImports, paintBoards, setUpBoards } from "./board-blocks.ts";
 import { createFinder } from "./block-finder.ts";
-import { letLineUp, letSideBySide } from "./block-lines.ts";
+import { letLineUp, letSideBySide, taken } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
 import { letBlocksExplain } from "./explain.ts";
 import { letBlocksOpen } from "./explode.ts";
@@ -39,7 +39,7 @@ import { setUpShelfTop } from "./shelf-top.ts";
 import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette, resizeWithPalette } from "./palette.ts";
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
-import { SOON } from "./shelves.ts";
+import { SOON, withoutSample } from "./shelves.ts";
 import { nameDummies } from "./dummies.ts";
 import { setUpOutputs } from "./output-blocks.ts";
 
@@ -130,6 +130,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.ShortcutRegistry.registry.reset();
   for (const register of [items.registerEscape, items.registerDelete, items.registerCopy, items.registerCut, items.registerPaste, items.registerUndo, items.registerRedo]) register();
   registerContinuousToolbox();
+  taken.as = withoutSample;
   registerPalette(hooks.view.palette, hooks.view.shelf, hooks.view.unfolded, hooks);
 
   Blockly.Scrollbar.scrollbarThickness = 12;

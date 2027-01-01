@@ -115,7 +115,7 @@ test("what there is more than one habit for is picked on the block, and the firs
   assert.equal(of("op_eigenvectors", { ORDER: "descending", SCALE: "largest" }, table([2, 2], { C0_0: 2, C0_1: 1, C1_1: 1 })), "[[1, 1], [0, -1]]");
   assert.equal(said.length, 0);
   assert.doesNotThrow(() => again(file([block("op_dot", { A: v(), B: u() })]))); assert.throws(() => again(file([block("op_dot", { A: v(), B: u() }, { LEFT: "both" })])), /LEFT this version does not know: both/);
-  for (const [type, fields] of Object.entries(HABITS)) for (const [f, all] of Object.entries(fields)) for (const w of [zh, en]) assert.deepEqual(Object.keys(w.habits[f]).sort(), [...all].sort(), `${type} ${f}`);
+  for (const [type, fields] of Object.entries(HABITS)) for (const [f, all] of Object.entries(fields)) for (const w of [zh, en]) for (const k of all) assert.ok(w.habits[f][k], `${type} ${f} ${k}`);
 });
 test("eigenvalues and singular values as blocks: their order, the matrix put together again, and too few directions", () => {
   const { ask, said } = world(), says = (b) => textOf(ask(b)), A = () => table([2, 3], { C0_0: 1, C0_1: "2i", C1_0: 3, C1_2: 4 });

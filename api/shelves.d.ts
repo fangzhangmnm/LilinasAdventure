@@ -65,6 +65,8 @@ export type Soon = keyof typeof T.soon;
 export declare const soonOf: (q: Item) => string | undefined;
 /** Small ones that stand side by side, as many as there is room for. */
 export declare const ABREAST: readonly (readonly string[])[];
+/** The same, and in the lists of the others they are as they were: each is a block of its own there. By what is picked on it, where that says what it is (keyOf in swap-groups.ts). */
+export declare const BESIDE: readonly (readonly string[])[];
 /** At the end of the blocks a person made. */
 export declare const WITH_OWN: readonly Item[];
 export declare const SUPPLIERS: readonly Supplier[];
@@ -73,4 +75,14 @@ export declare const SHELVES: readonly Shelf[];
 export declare const standOfCurve: (FN: CurveName) => Stand;
 /** Where the functions of op_fn1, op_fn2 and op_fn3 are at home. Those of one menu are all in one place. Of what the sciences have as well: the one that is not theirs. */
 export declare function standOfFn(FN: string): Stand;
+type Like = {
+    type: string;
+    fields?: Record<string, unknown>;
+    extraState?: unknown;
+    inputs?: unknown;
+};
+/** Whether it is of the sciences, by what is written of it. */
+export declare const isOfScience: (q: Like) => boolean;
+/** As it is taken from the palette: what is in one of the sciences is there as an example, and stays there. The usual numbers of a formula of some field are no example. */
+export declare function withoutSample<Q extends Like>(q: Q): Q;
 export {};

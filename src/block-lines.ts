@@ -541,6 +541,7 @@ declare class Inside implements Blockly.IDragStrategy {
   endDrag(e: PointerEvent | KeyboardEvent | undefined, how: Blockly.DragDisposition): void;
   revertDrag(): void;
   protected getTargetBlock(): Blockly.BlockSvg;
+  protected positionNewBlock(from: Blockly.BlockSvg, made: Blockly.BlockSvg): void;
   protected getSearchRadius(): number;
   protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
   /** Those of what is held that may meet another one. */
@@ -551,12 +552,24 @@ declare class Inside implements Blockly.IDragStrategy {
   protected orphanCanConnectAtEnd(block: Blockly.BlockSvg, pushed: Blockly.BlockSvg, kind: number): boolean;
 }
 const Strategy = Blockly.dragging.BlockDragStrategy as unknown as typeof Inside;
-for (const n of ["getClosestCandidate", "getLocalConnections", "currCandidateIsBetter", "applyConnections", "orphanCanConnectAtEnd"]) if (typeof (Strategy.prototype as unknown as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
+for (const n of ["getClosestCandidate", "getLocalConnections", "currCandidateIsBetter", "applyConnections", "orphanCanConnectAtEnd", "positionNewBlock"]) if (typeof (Strategy.prototype as unknown as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
 
 /** Told of a value that was pushed out of `from` by the one that was put there. */
 export const dropped = { out: (_pushed: Blockly.Block, _from: Blockly.Block): void => {} };
 
+/** What is taken of a block in the palette, by what is written of it. */
+export const taken = { as: (state: Blockly.serialization.blocks.State): Blockly.serialization.blocks.State => state };
+
 export class LinesDrag extends Strategy {
+  /** As Blockly does it, but for `taken`. */
+  protected override getTargetBlock(): Blockly.BlockSvg {
+    const { block } = this, ws = block.workspace.targetWorkspace, state = block.isInFlyout && !block.isShadow() && ws ? Blockly.serialization.blocks.save(block.getRootBlock()) : null;
+    if (!state || !ws) return super.getTargetBlock();
+    const made = Blockly.serialization.blocks.append(taken.as(state), ws, { recordUndo: true }) as Blockly.BlockSvg, undo = Blockly.Events.getRecordUndo();
+    Blockly.Events.setRecordUndo(false);
+    try { made.render(); this.positionNewBlock(block, made); made.setDragging(true); } finally { Blockly.Events.setRecordUndo(undo); }
+    return made;
+  }
   /** The places to the right of something, as they were before the outline got room. */
   private places: Place[] | null = null;
   /** The free sockets, where they are while nothing makes room: read once for each drag. */

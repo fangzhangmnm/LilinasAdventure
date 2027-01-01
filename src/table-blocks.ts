@@ -22,6 +22,7 @@ import { type Colour, NOT_YET, colourOf } from "./tensor-colours.ts";
 import { DOTS, NUMBERS, type Reach, type View, fitted, frameOf, goTo, hasMore, onPage, placeAt, placesSeen, rowAndColumn, turned, viewOf, wordsOf } from "./tensor-view.ts";
 import { type Scalar, im, re } from "./tensor/index.ts";
 import { MOST_TAKEN } from "./value-panel.ts";
+import { typesIn } from "./typed-sockets.ts";
 import { elementText, readRows, sizeText, typedNumber, writtenNumber } from "./values.ts";
 import { readingOf } from "./value-sheet.ts";
 import { closeBar, openBar, viewBar } from "./view-bar.ts";
@@ -43,7 +44,7 @@ const inputAt = (b: Table, name: string): Blockly.Input | null => b.inputList.fi
 const childAt = (b: Table, at: readonly number[]): Block | null => (inputAt(b, elementName(at))?.connection?.targetBlock() ?? null) as Block | null;
 /** Everything that was put into a place, in the order of the places. */
 const filledIn = (b: Table): { at: number[]; child: Block }[] => b.inputList.flatMap((i) => { const child = i.connection?.targetBlock() as Block | null | undefined, at = child && placeNamed(i.name, b.shape); return at ? [{ at, child }] : []; }).sort((p, q) => inOrder(p.at, q.at));
-const numberState = (NUM: number | string): BlockState => ({ type: "la_number", fields: { NUM } });
+export const numberState = (NUM: number | string): BlockState => ({ type: "la_number", fields: { NUM } });
 /** `cells`: by the name of the place, what is typed there. `fill`: what is in all the others, if not 0. */
 export const tableState = (shape: readonly number[], cells: ReadonlyMap<string, number | string>, fill: number | string = 0): BlockState =>
   ({ type: TABLE, extraState: { shape: [...shape] }, inputs: { ...Object.fromEntries([...cells].map(([name, v]) => [name, { block: numberState(v) }])), ...(fill === 0 ? {} : { [FILL]: { block: numberState(fill) } }) } });
@@ -128,7 +129,7 @@ function putNumber(table: Table, name: string, n: number | string): void {
   });
 }
 /** There is no keyboard to type on, so a sheet with keys comes up: the same that Blockly goes by. */
-const coarse = (): boolean => { const u = Blockly.utils.userAgent; return u.MOBILE || u.ANDROID || u.IPAD; };
+export const coarse = (): boolean => { const u = Blockly.utils.userAgent; return u.MOBILE || u.ANDROID || u.IPAD; };
 
 // ---- the size --------------------------------------------------
 
@@ -252,6 +253,11 @@ class Where extends Control {
 const rectOf = (f: Blockly.Field): DOMRect => { const r = f.getScaledBBox(); return new DOMRect(r.left, r.top, r.right - r.left, r.bottom - r.top); };
 
 /** What can be done with it, beside it while it is chosen. */
+/** One row or one column more, and one less: the last. */
+const grow = (b: Table): Option[] => b.shape.slice(-2).flatMap((n, i): Option[] => {
+  const axis = b.shape.length - Math.min(2, b.shape.length) + i, by = (d: number): number[] => b.shape.map((q, k) => (k === axis ? q + d : q)), word = i ? T.tableColumn : T.tableRow, name = i ? "column" : "row";
+  return ([[1, "＋", "more"], [-1, "−", "less"]] as const).map(([d, sign, way]): Option => ({ kind: "press", name: `${way}-${name}`, text: `${sign}${word}`, idle: d < 0 ? n < 2 : !isShape(by(d)), run: () => { if (!b.isDeadOrDying()) setShape(b, by(d)); } }));
+});
 function tableOptions(b: Table): Option[] {
   const press = (name: string, text: string, run: (at: DOMRect) => void, says?: string): Option => ({ kind: "press", name, text, run, ...(says ? { says } : {}) });
   if (b.folded) return [press("fold", T.tableUnfold, () => fold(b, false))];
@@ -259,6 +265,7 @@ function tableOptions(b: Table): Option[] {
   const turn = (by: 1 | -1): void => lookAt(b, turned(b.view, b.shape, by, reachOf(b)), b.pixels && b.picked);
   return [
     press("size", nameOf(b), () => void askSize(b), T.tableSize),
+    ...grow(b),
     ...(b.pixels ? [] : [press("fill", `${T.tableFill} ${all === null ? T.tableExpression : elementText(all)}`, () => void askFill(b), T.tableFillSays), press("socket", b.open ? T.tableFillShut : T.tableFillOpen, () => { b.open = !b.open; redraw(b); })]),
     press("look", b.pixels ? T.lookNumbers : T.lookPixels, () => { b.pixels = !b.pixels; redraw(b); }),
     press("fold", T.tableFold, () => fold(b, true)),
@@ -501,8 +508,8 @@ export function registerTableBlocks(): void {
   });
   // a number that is dropped on another one takes its place; an expression that was there is put down next to the table
   dropped.out = (pushed, from) => {
-    if (!isTable(from) || pushed.getParent()) return;
-    if (pushed.type === "la_number") pushed.dispose(false); else putAside(from, pushed as Block, 0);
+    if (pushed.getParent() || !isTable(from) && !(typesIn(from) && pushed.type === "la_number")) return;
+    if (pushed.type === "la_number") pushed.dispose(false); else putAside(from as Table, pushed as Block, 0);
   };
   offer((b) => (isTable(b) ? tableOptions(b) : []));
   const menu = Blockly.ContextMenuRegistry.registry, about = (b: Blockly.Block | undefined): Table | null => (isTable(b) && !b.isInFlyout ? b : null);
