@@ -1127,6 +1127,12 @@ export const en: Words = {
     SORT: { descending: "descending", ascending: "ascending" },
     READ: { distance: "distance", direction: "direction", dx: "Δx", dy: "Δy" }, MET: { hit: "hit", distance: "distance", x: "x", y: "y" }, ANGLE: { radians: "radians", degrees: "degrees" },
   },
+  shortHabits: {
+    ANGLE: { radians: "rad", degrees: "deg" }, RANGE: { radians: "(−π, π]", radians0: "[0, 2π)", degrees: "(−180°, 180°]", degrees0: "[0°, 360°)" },
+    NORM: { one: "∫=1", fourPi: "∫=4π", racah: "∫=4π/(2l+1)" }, PHASE: { signed: "CS", plain: "no CS" }, EDTH: { minus: "−ð", plus: "+ð" },
+    ORDER: { ascending: "Re↑", descending: "Re↓", magnitude: "|λ|↓" }, SORT: { descending: "σ↓", ascending: "σ↑" }, SCALE: { unit: "‖v‖=1", largest: "max=1" }, COEFFICIENTS: { falling: "xⁿ…1", rising: "1…xⁿ" },
+    FILL: { rows: "rows", columns: "columns" }, LEFT: { conjugate: "conj", plain: "no conj" }, RIGHT: { plain: "no conj", conjugate: "conj" },
+  },
   menu: { width: "width", height: "height", byPhase: "phase", inGray: "gray", inColour: "colour", linear: "linear", rand: "uniform rand", randn: "normal randn", remapClamped: "remap clamped", theScene: "scene", theScreen: "screen", ghost: "ghost", brightness: "brightness", hue: "hue", saturation: "saturation", stretch: "stretch", pixelate: "pixelate", mosaic: "mosaic", whirl: "whirl", fisheye: "fisheye", inBubble: "in a bubble", inBox: "in a box (ADV)", onPage: "on a page (NVL)", noPortrait: "none", ink: "text", paper: "background", contains: "contains", startsWith: "starts with", endsWith: "ends with", upper: "in upper case", lower: "in lower case", strip: "without spaces at the ends", leftButton: "left button", middleButton: "middle button", rightButton: "right button", firstPart: "first", lastPart: "last", permutations: "permutations nPr", combinations: "combinations nCr", normalP: "below", normalQ: "from 0 to", normalR: "above", space: "space", any: "any", anyone: "any sprite", distance: "distance", myself: "myself", myScene: "the scene I am in", mouse: "mouse-pointer", pitch: "pitch", pan: "pan left/right", randomPosition: "random position", leftRight: "left-right", allAround: "all around", dontRotate: "don’t rotate", stopAll: "stop all", exit: "return", nobody: "nobody", edge: "edge" },
   axes: { leftx: "left stick x", lefty: "left stick y", rightx: "right stick x", righty: "right stick y" },
   bases: { "2": "binary", "8": "octal", "16": "hexadecimal" },

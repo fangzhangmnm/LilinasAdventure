@@ -1359,6 +1359,8 @@ export declare const zh: {
     logScale: (decades: number) => string;
     /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
     habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    /** The same in a formula, where there is little room. What the list offers is written out. */
+    shortHabits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
         width: string;
         height: string;

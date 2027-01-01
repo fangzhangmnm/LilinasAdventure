@@ -717,4 +717,20 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 - 求根「解出 x」也可以做成插排，让 x 在式子里是未知数、解完是答案。仓主问了「solve为什么不是插头哑变量？」，提了两种都留的做法，等仓主说。
 - 训练时的损失里放实球谐，原来当常数收，现在不收，会说一声。它的约定成了下拉，不再是普通函数表里的一条。
 
-**测试**（推之前）：单元测试 537 项全过，golden 各页重新生成。界面新加一段 `listed`。跑了 ipad、pc、listed、outputs、science、find、english、formula、explode、sum，都绿，其中 outputs 触屏段和 listed 并跑时红过一次，单跑绿。改前的版本上还跑过 tensors、swap、palette，绿。其余没跑。
+**测试**（推之前）：单元测试 537 项全过，golden 各页重新生成。界面新加一段 `listed`。跑了 ipad、pc、listed、outputs、science、find、english、formula、explode、sum，都绿，其中 outputs 触屏段和 listed 并跑时红过一次，单跑绿。改前的版本上还跑过 tensors、swap、palette，绿。
+
+推后补跑 lists、palette、swap、tensors、player、game、curves、readings、copy、board、for，都绿，其中 game、lists、copy、board 并跑时红过，单跑绿。
+
+## 第 21 刀
+
+> Claude Code · 2026-12-31（美东），v0.2.188，作品格式不变。仓主：「要不要在里面的时候约定可以缩写一下，外面写干净」。
+
+积木放在公式里时，约定下拉写成缩写，拿出来写全称。同一个下拉，点开的列表始终是全称，作品里存的值不变。
+
+- 角度单位 rad、deg，范围写成区间 (−π, π]、[0°, 360°)。
+- 球谐：∫=1、∫=4π、∫=4π/(2l+1)，CS 是带 (−1)ᵐ（Condon–Shortley），ð 写 −ð、+ð。
+- 矩阵和多项式：Re↑、Re↓、|λ|↓，σ↓、σ↑，‖v‖=1、max=1，xⁿ…1、1…xⁿ，逐行、逐列，conj。
+
+词表是 `words/` 里的 `shortHabits`，没有缩写的退回全称。加新约定时在这里补一条，单元测试会查公式里画得出的那些。
+
+**测试**（推之前）：单元测试 538 项全过，golden 各页重新生成。界面跑了 ipad、pc、formula、listed、english、tensors，都绿，其余没跑。

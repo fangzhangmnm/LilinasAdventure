@@ -155,7 +155,7 @@
   "ledger": {
     "curves": { "state": "known-red", "note": "按「神经元」搜出 10 行，断言要 11 行。v0.2.158（4406edf）和 v0.2.159 单跑都红，没有查是哪一次少的（2026-12-31）" },
     "find": { "state": "flaky", "note": "和别的段一起跑时红过两次，红在不同的地方，单跑都绿；没有查原因（2026-12-29）" },
-    "text": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
+    "text": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）。v0.2.186 上四个浏览器同时跑也红，plot、outputs、actors、palette、spawn、imports、board 都在同一类地方红过，单跑都绿；空闲的页面四个同时重载只要一秒多，没查到是什么在等（2026-12-31）" },
     "copy": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
     "board": { "state": "flaky", "note": "复制粘贴变量板那几步有时红（a variable is on one board、what was found is one more block that names it）。v0.2.84 和 v0.2.85 同时各跑四轮，两版都是前两轮绿、后两轮红，单独跑也红过；和哪一版无关，原因没查（2026-12-29）" },
     "game": { "state": "flaky", "note": "「播放声音直到播完」按真的钟算，机器忙的时候红，单跑绿（2026-12-29）。「加声音」里试听那一处也是：和 stage、film、scene 四个一起跑时每次都红在 listened to，v0.2.105 和 v0.2.106 一样，单跑绿（2026-12-30）" },

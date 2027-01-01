@@ -12,6 +12,7 @@ import { AXIS_NAME, FILLED, SUBS, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE,
 import { ORIGINS } from "./origins.ts";
 import { PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { originOf } from "./shelves.ts";
+import { T } from "./strings.ts";
 import { type Table, tableOnPaper } from "./table-look.ts";
 
 const Types = Blockly.blockRendering.Types;
@@ -156,7 +157,8 @@ class Parts {
       } else if (Types.isField(e)) {
         const f = (e as Word).field;
         if (page && f.getSvgRoot()?.matches(".la-sign") && !f.getSourceBlock()?.isInFlyout) { const size = asEver(f); e.width = size.width; e.height = size.height; this.presses.push(e as Word); continue; }
-        const size = fit(f, small || !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}) || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE);
+        const habit = !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}), brief = habit && !page ? T.shortHabits[f.name!]?.[String(f.getValue())] : undefined; // by itself it says all of it
+        const size = fit(f, small || habit || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE, brief === undefined ? undefined : { text: brief, slanted: false });
         if (size) { e.width = size.width; e.height = size.height; }
         this.signs.silent.add(f); if (f.name) this.words.set(f.name, e as Word); this.order.push(e as Word); }
     }
@@ -314,7 +316,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
 };
 /** Y with the order over the degree, of two angles, and what it goes by small after that. */
 function harmonic(p: Parts, l: string, m: string, theta: string, phi: string, ...more: string[]): Box {
-  return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), stacked(row(p.word("ANGLE"), p.word("NORM")), row(p.word("PHASE"), ...more.map((q) => p.word(q)))));
+  return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), p.page ? stacked(row(p.word("ANGLE"), p.word("NORM")), row(...["PHASE", ...more].map((q) => p.word(q)))) : row(...["ANGLE", "NORM", "PHASE", ...more].map((q) => p.word(q))));
 }
 /** With something small at its upper right. */
 function raised(p: Parts, mark: string): Box { const base = p.in("A"), high = p.known(p.text(mark, true), 3); return row(base, lowered(high, -Math.max(6, base.up - 8))); }

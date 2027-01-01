@@ -48,4 +48,5 @@
 - 换模式时回到编辑器视图。边玩边改时，开着的那一场没在演，就照编辑器视图摆。
 - 手机专用的编辑版面拿掉了，只留放大以后能玩的几条。
 - 推前在本机跑过，只有 Chromium：类型检查，`npm test`，红线 `ipad`、`pc`，`sizes` `english` `loops` 和 `ask` 手指鼠标。合并 v0.2.185 之前另跑过 `stage` `scene` `ai` `microbit`（手指和鼠标）、`game` `follow` `film` `pace`，都过。
+- 推后补跑了其余 80 段和 `lines`，只有 Chromium。查出一处程序的毛病：「存成造型」点了以后那一行不收，再点会多存一份，v0.2.189 修了，`pixels` 手指鼠标过。`params` `text` `filmed` 这些是测试还照旧版面点，改了测试，单跑都过。`scope` 在长跑里红过，单跑绿。并行时 `page.reload` 超时的段单跑都绿，记在底账。
 - 图标 `camera-follow`、`collision-shape`、`readout`、`message`、`wifi` 是新画的，在家族图标库里标着 AI 画的。
