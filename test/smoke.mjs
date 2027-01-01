@@ -2,6 +2,7 @@
 // npm run smoke -- --list shows the parts, npm run smoke -- copy math runs those two, npm run smoke runs them all (ai-docs/20261226-test-tiers.md).
 // npm run build first. Screenshots go to tmp/. Playwright is borrowed from the sibling WeebPaint. created 2026-12-25 by Claude Code
 import { get, work, xOf } from "../experiments/actor-ref/work.mjs";
+import { work as twoLists } from "../experiments/lists/work.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer as createHttp } from "node:http";
@@ -2400,6 +2401,55 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(errors, []);
   });
 
+  // ---- lists: put together by hand, then experiments/lists/work.mjs ----
+  both("lists", async (touch) => {
+    const u = await open({ width: 1440, height: 1000 }, touch), { page, hand, tap, take, saved, openText, errors, stageView, onCode } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace"; page.setDefaultTimeout(5000);
+    const load = async (p) => { await openText(writeProject(p)); const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure); await page.waitForTimeout(700); };
+    const now = async () => { await page.waitForTimeout(800); return saved(); }, middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const on = (css) => page.locator(`${WS} ${css}`), held = async (id) => (await now()).variables.find((v) => v.id === id).value;
+    const text = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } });
+    const p = newProject(), [lilina] = p.sprites;
+    p.variables = [{ id: "team", name: "队伍", value: 0, shown: false, spriteId: null }];
+    lilina.scripts.blocks = [
+      { id: "i", type: "data_importboard", x: 60, y: 40, extraState: { cells: ["team"] } },
+      { id: "hat", type: "event_onstage", x: 60, y: 260, next: { block: { id: "set", type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "team" } } } }, VALUE: text("0") } } } },
+      { id: "say", type: "looks_say", x: 520, y: 620, inputs: { TEXT: text("?") } },
+    ];
+    await load(p);
+    /** A block goes with the left end of its edge to there. */
+    const bring = async (type, to) => { const g = await onCode(type); await hand.drag(g, { x: to.x + (g.x - g.left), y: to.y + (g.y - g.top) }); await page.waitForTimeout(300); }, box = (css) => on(css).first().boundingBox();
+    const name = async (to) => { await hand.drag(await middle(page.locator(`${WS} [data-id="i"] > .la-cell`)), to); await page.waitForTimeout(300); };
+    await take("变量", "list_empty", { x: 560, y: 120 }); { const r = await box('[data-id="set"] > .la_text'); await bring("list_empty", { x: r.x + 4, y: r.y + 4 }); }
+    await take("变量", "list_add", { x: 560, y: 220 }); await page.screenshot({ path: `tmp/lists-palette-${how}.png` });
+    { const r = await box('[data-id="set"] > .blocklyPath'); await bring("list_add", { x: r.x, y: r.y + r.height - 2 }); }
+    { const r = await box(".list_add > .blocklyPath"), w = await box(".list_add > .la_text"); await name({ x: w.x + w.width + (r.x + r.width - w.x - w.width) / 2, y: r.y + r.height / 2 }); }
+    await take("控制", "control_foreach", { x: 560, y: 340 });
+    { const r = await box(".control_foreach > .blocklyPath"), w = await box(".control_foreach > .la-tile"); await name({ x: (r.x + w.x) / 2 - 20, y: w.y + w.height / 2 }); }
+    { const r = await box(".control_foreach > .blocklyPath"); await bring("looks_say", { x: r.x + 18, y: r.y + 46 }); }
+    await hand.drag(await middle(on(".control_foreach > .la-tile").first()), await middle(on('[data-id="say"] > .la_text'))); await page.waitForTimeout(400);
+    { const r = await box(".list_add > .blocklyPath"); await bring("control_foreach", { x: r.x, y: r.y + r.height - 2 }); }
+    await page.screenshot({ path: `tmp/lists-hand-${how}.png` });
+    const hat = (await now()).sprites[0].scripts.blocks.find((b) => b.id === "hat"), all = [hat.next.block, hat.next.block.next?.block, hat.next.block.next?.block.next?.block], loop = all[2], named = (b, q = "CELL") => b.inputs[q].block?.fields.VAR.id;
+    assert.deepEqual(all.map((b) => b?.type), ["data_setcell", "list_add", "control_foreach"]); assert.equal(all[0].inputs.VALUE.block.type, "list_empty");
+    assert.deepEqual([named(all[1]), named(loop, "LIST"), loop.fields.INDEX, loop.fields.PACE], ["team", "team", "它", "none"]); assert.match(loop.extraState.index, /^[0-9a-f-]{36}$/);
+    assert.equal(loop.inputs.DO.block.inputs.TEXT.block.extraState.index, loop.extraState.index);
+    await tap(page.locator("#flag")); assert.deepEqual(await held("team"), { list: ["苹果"] });
+    // taken out of its loop, the piece has lost what it came from
+    await hand.drag(await onCode("op_index"), { x: 700, y: 820 }); await page.waitForTimeout(300); assert.deepEqual(errors, []);
+
+    // two lists and the same ones in them
+    await load(twoLists()); await stageView("game"); await tap(page.locator("#flag")); await page.waitForTimeout(500);
+    const press = async (keys) => { for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(200); } }, reads = async (k) => { await press(k); return (await held("seen")).trim(); };
+    assert.equal(await reads("1"), "30 80"); await press("345"); assert.equal(await reads("1"), "80 40"); assert.equal(await reads("2"), "40"); await press("67"); assert.equal(await reads("1"), "80"); assert.equal(await reads("2"), "40 40");
+    await press("839"); assert.equal(await reads("2"), "40 80", "the first has left, and is still read"); await page.screenshot({ path: `tmp/lists-work-${how}.png` });
+    const chase = await held("chase"); assert.equal(chase.list.length, 2); assert.equal(new Set(chase.list.map((q) => q.lost)).size, 2);
+    await tap(page.locator(`${WS} [data-id="i1"] > .la-value`).nth(1)); await page.waitForTimeout(300); assert.match(await page.locator(".answer").last().textContent(), /列表，2 项.*第 0 项.*第 1 项/s); await page.screenshot({ path: `tmp/lists-looked-${how}.png` });
+    assert.equal(await on(".la-warned").count(), 0);
+    // opened again: as many, in the same order
+    await page.reload({ timeout: 30_000 }); await page.waitForSelector("#app:not([inert])", { timeout: 30_000 }); await page.waitForTimeout(900);
+    assert.deepEqual(await held("chase"), chase); assert.deepEqual(errors, []);
+  });
+
   both("explode", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch), { page, hand, saved, tap } = u, name = touch ? "touch" : "mouse", on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`);
     const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
@@ -3791,7 +3841,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const g = await grip("sensing_touchingcategory", ".blocklyFlyout"); assert.ok(g.left < left && g.right <= usual, "scrolled to its end");
     await u.category("声音"); await u.category("侦测"); assert.ok(Math.abs((await grip("sensing_touchingcategory", ".blocklyFlyout")).left - left) < 2);
     // what is planned is there to be seen: not taken out, not found
-    await u.category("控制"); const planned = () => page.locator(".la-soon-forEach").boundingBox(); { const q = await planned(); await hand.drag({ x: q.x + 20, y: q.y + 10 }, { x: q.x + 420, y: q.y + 60 }); } await page.waitForTimeout(300); { const q = await planned(); await hand.press({ x: q.x + 20, y: q.y + 10 }); } // a finger may have scrolled it
+    await u.category("协程和消息"); const planned = () => page.locator(".la-soon-timer").boundingBox(); { const q = await planned(); await hand.drag({ x: q.x + 20, y: q.y + 10 }, { x: q.x + 420, y: q.y + 60 }); } await page.waitForTimeout(300); { const q = await planned(); await hand.press({ x: q.x + 20, y: q.y + 10 }); } // a finger may have scrolled it
     assert.equal(await page.locator(".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas > .blocklyDraggable").count(), 0); assert.equal(await page.locator("dialog[open]").count(), 0);
     const [plus, minus] = [await grip("op_add", ".blocklyFlyout"), await grip("op_subtract", ".blocklyFlyout")]; assert.ok(Math.abs(plus.top - minus.top) < 2 && minus.left > plus.right, "side by side");
     await pull(60); assert.ok(Math.abs(await right() - usual - 60) < 4);

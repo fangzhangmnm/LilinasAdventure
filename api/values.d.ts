@@ -33,7 +33,15 @@ export type Kind = {
     readonly format: "webp" | "jpeg";
     readonly quality: number;
 };
-export type Value = number | string | boolean | Many | Actor | Action | PictureValue;
+/** Things one after the other, each of them whatever it is: numbers in there are numbers and no vector. No list is in a list. It is a value: two variables never have a part in the same one, and whoever
+    changes what is in one of them (vm.ts) changes nothing for the other. The sprites in it are not copied with it, they are only pointed at. */
+export interface ListValue {
+    readonly items: readonly Value[];
+}
+export type Value = number | string | boolean | Many | Actor | Action | PictureValue | ListValue;
+export declare const isList: (v: Value) => v is ListValue;
+/** The same with something done to it, or to each that is in it. */
+export declare const eachIn: (v: Value, run: (one: Value) => Value) => Value;
 export declare const isActor: (v: Value) => v is Actor;
 export declare const isAction: (v: Value) => v is Action;
 export declare const isPicture: (v: Value) => v is PictureValue;
@@ -84,13 +92,13 @@ export declare const writtenNumber: (kept: unknown) => Scalar;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
     not come through here. */
 export declare const readTyped: (typed: string) => Value;
-/** Sprites are equal when they are the same one, actions too, pictures when they look the same, and to nothing else.
+/** Sprites are equal when they are the same one, actions too, pictures when they look the same, lists when they are as long and have equal things in the same places, and to nothing else.
     As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
     shape has to be the same as well, and nothing is stretched for it. */
 export declare const isEqual: (a: Value, b: Value) => boolean;
 export declare const numeric: (v: number | boolean | Many) => number | Many;
 /** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
-    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite, an action, a picture or more than a real number: those cannot be put in order. */
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite, an action, a picture, a list or more than a real number: those cannot be put in order. */
 export declare function order(a: Value, b: Value): number | null;
 /** Rows of numbers as a spreadsheet, a program or this app writes them. Null where one of them is none, and which. */
 export declare function readRows(text: string): {

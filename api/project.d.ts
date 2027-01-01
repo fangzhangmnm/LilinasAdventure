@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.71.0";
+export declare const FORMAT_VERSION = "1.72.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -54,6 +54,8 @@ export declare const placesIn: (shape: readonly number[]) => number[][];
 /** Tables that are worked out: one value everywhere, one for each index, one drawn for each place. Each axis has an id. */
 export declare const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", RESHAPE = "op_reshape", SIZE = "SIZE_", AXIS_NAME = "NAME_";
 export declare const hasSizes: (type: string) => boolean;
+/** The loop that goes through a list. What the one it is at is called is in its field INDEX, like the letter of a sum, and its id where that of a sum is. */
+export declare const FOREACH = "control_foreach";
 /** The loop that goes through numbers. Its axes have an id each, like those of a table, and what is said of an axis is in sockets of these names and the id. */
 export declare const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
 export declare const axesOf: (b: BlockState) => readonly string[];
@@ -247,6 +249,8 @@ export declare const variableOf: (b: BlockState) => string | undefined;
 export declare const CELL = "CELL";
 export declare const NAME_BLOCK = "data_get";
 export declare const isCellBlock: (type: string) => boolean;
+/** They change the list that is in a variable. */
+export declare const changesList: (type: string) => boolean;
 export declare const takesCell: (type: string) => boolean;
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export declare const needsScene: (type: string) => boolean;

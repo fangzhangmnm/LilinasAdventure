@@ -58,7 +58,7 @@ import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { type Many, type PictureValue, actors, glance, hasAxes, isAction, isActor, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type ListValue, type Many, type PictureValue, actors, glance, hasAxes, isAction, isActor, isList, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -118,6 +118,11 @@ function snapshot(): Project {
   return { ...project, messages: used.length ? used : project.messages.slice(0, 1), variables: [...variables.values()] };
 }
 /** A picture that is looked at, as it is once it is written: what was lost can be seen. */
+/** So many of a list are shown one under the other. */
+const MOST_SHOWN = 20;
+function seeList({ items }: ListValue, at: DOMRect): void {
+  answer([T.listText(items.length), ...items.slice(0, MOST_SHOWN).map((v, i) => T.listLine(i, glance(v))), ...(items.length > MOST_SHOWN ? [T.listMore(items.length - MOST_SHOWN)] : [])].join("\n"), at);
+}
 function seePicture(p: PictureValue, at: DOMRect): void { const src = imageOf(p), { kind, size } = aboutImage(src); answer(`${textOf(p)}\n${kind}, ${fileSize({ size })}`, at, { src, pixelated: p.pixelated }); }
 { let said = false; instead.say = (asked, got) => { if (!said) toast(T.otherKind(asked, got)); said = true; }; }
 /** The project as a file. */
@@ -311,6 +316,7 @@ boards.edit = (id) => void (async () => {
     return;
   }
   if (isPicture(held)) { seePicture(held, $("stage").getBoundingClientRect()); return; } // looked at, and not typed
+  if (isList(held)) { seeList(held, $("stage").getBoundingClientRect()); return; }
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
   if (text === null || ((isActor(held) || isAction(held)) && text === textOf(held))) return; // the name of a sprite or of an action, left as it was, is not words
   if (here !== variables || (v.spriteId !== null && watched !== one) || variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
@@ -488,6 +494,7 @@ const editor = createEditor($("blockly"), {
   runReporter: (block, at) => { forgetWrong(); const who = openSprite;
     void runtime.report(block).then((value) => {
       if (isPicture(value)) { seePicture(value, at); return; }
+      if (isList(value)) { seeList(value, at); return; }
       if (!hasAxes(value)) { answer(textOf(value), at); return; }
       if (who !== openSprite) return;
       const id = block.id ?? "", as = JSON.stringify(editor.written(id));

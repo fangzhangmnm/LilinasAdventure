@@ -92,6 +92,9 @@ export declare const zh: {
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
     pictureText: (size: string | null) => string;
+    listText: (n: number) => string;
+    listLine: (at: number, text: string) => string;
+    listMore: (n: number) => string;
     actorNameless: string;
     actorClone: (name: string) => string;
     actorLost: (name: string) => string;
@@ -474,6 +477,12 @@ export declare const zh: {
     resultGone: string;
     resultTake: string;
     resultCannotTake: (most: number) => string;
+    warnListOrder: string;
+    warnListSlot: (slot: string, got: string) => string;
+    warnNoList: (got: string) => string;
+    warnCellNoList: (name: string, got: string) => string;
+    warnItem: (got: string, length: number) => string;
+    warnListInList: string;
     warnManyOrder: string;
     warnMany: (slot: string, size: string | null, got: string) => string;
     warnElement: (at: string | null, size: string | null, got: string) => string;
@@ -939,6 +948,7 @@ export declare const zh: {
     addCase: string;
     /** What is filled in on the blocks in the palette. The template has the slot in it. */
     samples: {
+        each: string;
         thought: string;
         pie: string;
         apple: string;
@@ -1067,6 +1077,7 @@ export declare const zh: {
         control_interruptible: string;
         control_waituntil: string;
         control_for: string;
+        control_foreach: string;
         control_break: string;
         control_while: string;
         control_dountil: string;
@@ -1155,6 +1166,12 @@ export declare const zh: {
         data_changecell: string;
         data_showcell: string;
         data_hidecell: string;
+        list_empty: string;
+        list_add: string;
+        list_length: string;
+        list_item: string;
+        list_replace: string;
+        list_delete: string;
         event_clickbutton: string;
         event_pad: string;
         motion_pointxy: string;
@@ -1437,13 +1454,11 @@ export declare const zh: {
         askPlayer: string;
         choices: string;
         pen: string;
-        lists: string;
         timer: string;
         stopOthers: string;
         textLists: string;
         ofOther: string;
         complexHarmonic: string;
-        forEach: string;
         equations: string;
         complexNumber: string;
         table: string;
@@ -1456,6 +1471,7 @@ export declare const zh: {
     };
     /** The headings in the palette. */
     sections: {
+        lists: string;
         touch: string;
         input: string;
         algebra: string;

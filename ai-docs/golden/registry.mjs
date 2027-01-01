@@ -23,11 +23,14 @@ group('按条件取值','只有被选中的输入才会求值。它可以放进�
 group('做一段','这段程序能有自己的名字和局部变量。已经定义的自制积木、普通调用和尾调用随作品出现。',['procedures_do|做|[段名=更新位置]|do 局部']);
 group('动作','自制积木可以先交给别人，到时候再调用。从「定义」上的名字拖出来，放进自制积木的参数或变量里。给几个值由调用的一方定，和定义对不上时说明原因，不调用。',['procedures_callaction|调用|[动作=走] 给 [值=7] ＋ −||回调 函数引用 callback']);
 group('跳出循环','离开最里面的一层循环，不等这一圈的时间。多维的计数循环整块离开。自制积木里只认它自己里面的循环。',['control_break|跳出循环||break']);
+group('逐个取','从列表的第一项走到最后一项，名字可以改，拖下来用。进循环时列表是什么样就走什么样，中途加的、删的下次再算。',['control_foreach|逐个取|[列表=队伍] 里的每一个 它|foreach for in 遍历']);
 group('return','只离开当前调用或脚本。',['control_stop:this|return||退出 exit']);
 group('变量板','当前实例自己的状态。换克隆会看到各自的值。',['data_board|变量板||variable']);
 group('导入板','手动导入全局变量。还没有连线也保留导入并保护源变量。',['data_importboard|全局变量导入板||import board']);
 group('常量板','同种角色共享，作者可调，脚本只读。',['data_constantboard|常量板||constant']);
 group('改变量','两个动作可复用同一个目标和数值。保留变量小积木，切换的是动作。',['data_setcell|设为|[数=10]|set','data_changecell|增加|[数=10]|change']);
+group('列表的动作','对变量里的那张列表做。第一项是第 0 项。没有那一项就说一声，什么都不做。列表里放不进另一张列表。',['list_add|加到末尾|[东西=苹果]|append push','list_replace|换一项|第 [第几项=0] 项 [东西=梨]|set replace','list_delete|删一项|第 [第几项=0] 项|remove pop']);
+group('读列表','一张列表可以存进变量、递给自制积木。设给另一个变量，那边有自己的一张，里面的角色还是同一只。',['list_empty|空列表||new list array','list_length|有几项|[列表=队伍]|len size','list_item|第几项|[列表=队伍] 第 [第几项=0] 项|item index get']);
 group('四则运算','保留左右两棵算式，换符号。',['op_add|＋||+ 加 add','op_subtract|−||- 减 subtract','op_multiply|×||* 乘 multiply','op_divide|÷||/ 除 divide']);
 group('公式','放进去的积木照教科书排：分数线、根号、上标、取整的半括号，拖出来又是字。结果就是里面那块的值。点「x =」加一条，名字拖进公式里用，按次序各算一次，后面的能用前面的，出了这块就没有意义。',['op_textbook|公式|[式子=1 ÷ 2]|分数线 根号 教科书写法 where 其中 let']);
 group('比较','比较共用两个输入，外形始终表示真假。',['op_gt|>||大于','op_lt|<||小于','op_equals|=||等于','op_ge|≥||大于等于','op_le|≤||小于等于','op_ne|≠||不等于','op_approx|≈||约等于 isapprox allclose']);
@@ -243,9 +246,8 @@ const related={
 for(const g of groups)for(const e of g.items)if(related[e.code])e.alias+=' '+related[e.code];
 // Additional variants are explicitly outside the count of existing blocks.
 const loops=groups[0].items;
-loops.push({code:'plan:each',label:'逐项 · 试案',args:'[列表=步数表]',alias:'foreach item 遍历'},
- {code:'plan:kv',label:'逐对 · 试案',args:'[字典=价格表]',alias:'foreach key value k v 键值'});
-const names={'control_for':['i'],'plan:each':['item'],'plan:kv':['k','v']};
+loops.push({code:'plan:kv',label:'逐对 · 试案',args:'[字典=价格表]',alias:'foreach key value k v 键值'});
+const names={'control_for':['i'],'control_foreach':['它'],'plan:kv':['k','v']};
 // 发现清单按“可能没有想到的做法”选取。每条用同一操作的 id 指回原登记项。
 const discovery={
  'op_curve:relu':'负数能不能直接归零？',
@@ -303,8 +305,8 @@ const suppliers=[
  ]],
  ['基本语言','#985007','语言','决定先做哪句、哪一段会运行，值怎样算、存在哪里，几段脚本怎样同时跑、互相等。换宿主时基本不变，角色的一生、消息投递和任务调度要与宿主约定。',[
   ['生命周期',['上场时|角色或场景上场|1|上场时','生成|我的位置 / 相对位置 / 绝对位置|1|生成','删除此克隆体|移除正在运行的克隆体|1|删除此克隆体','上场与下场|上场 / 下场|1|上场与下场','切换场景|更换正在演出的场景|1|切换场景','角色引用|我 / 谁的 x 坐标|1|角色引用','……的……|别的角色的坐标和变量（accessor），先通了 x|0||ofOther']],
-  ['控制',['如果|if / else if / else|1|分支','switch|看一个值，按它选一段 / 可加否则|1|switch','重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环','for i|i 从…到…，步长 / 加一维 j、k|1|循环@control_for','foreach|item in 列表|0||forEach','while|while 先查 / do until 先做|1|循环@control_while','break|离开最里面的循环|1|跳出循环','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
-  ['变量',['板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板','改变量|设为 / 增加|1|改变量','舞台读数|显示变量 / 隐藏变量|1|变量读数','列表|第几项 / 加一项 / 有几项|0||lists']],
+  ['控制',['如果|if / else if / else|1|分支','switch|看一个值，按它选一段 / 可加否则|1|switch','重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环','for i|i 从…到…，步长 / 加一维 j、k|1|循环@control_for','foreach|列表里的每一个|1|逐个取','while|while 先查 / do until 先做|1|循环@control_while','break|离开最里面的循环|1|跳出循环','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
+  ['变量',['板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板','改变量|设为 / 增加|1|改变量','舞台读数|显示变量 / 隐藏变量|1|变量读数','改列表|加到末尾 / 换一项 / 删一项|1|列表的动作','读列表|空列表 / 有几项 / 第几项|1|读列表']],
   ['运算',['四则运算|+ / − / × / ÷|1|四则运算','乘方|a 的 b 次方|1|幂与根@op_power','整除与余数|商 / 余数|1|余数','比较|> / < / = / ≠ / ≥ / ≤ / ≈|1|比较','逻辑|and / or / not / xor / nand / nor / xnor|1|组合条件,条件取反,逻辑门','按条件取值|满足取 A，否则取 B|1|按条件取值','取整全家|round / floor / ceil / trunc / fract|1|取整与拆数','大小与绝对值|min / max / clamp / abs|1|大小与范围,符号与绝对值','随机数|两端之间取整数或小数|1|随机数,随机小数']],
   ['文字',['连接|cat|1|连接文字','模板|format|1|文字模板','截取|substr / head / tail / 长度|1|截取','找|in / startswith / endswith / find / count|1|找文字','改|replace / upper / lower / strip|1|改文字','拆开与连起来|split / join，要列表|0||textLists']],
   ['协程和消息',['等待|秒 / 帧 / 拍 / 条件 / 下一次广播|1|等待','节奏|第几拍 / 每分钟几拍，导演能改|1|节奏,读节奏','允许打断|收到指定广播就放弃这一段|1|允许打断','收到消息时|启动一段接收脚本|1|收到消息时','广播|发送 / 并等待 / 只给自己|1|广播','舞台读数|显示广播 / 隐藏广播|1|广播读数','计时器|仓主在想|0||timer','停止其他脚本|先看允许打断够不够|0||stopOthers']],

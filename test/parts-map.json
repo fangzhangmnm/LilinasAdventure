@@ -26,7 +26,7 @@
     "src/board-blocks.ts": ["board", "constants", "imports", "lines"],
     "src/control-looks.ts": ["board", "branches"],
     "src/holds.ts": ["board"],
-    "src/holders.ts": ["actors"],
+    "src/holders.ts": ["actors", "lists"],
     "src/origins.ts": ["board", "branches"],
     "src/dummies.ts": ["sum", "custom", "outputs"],
     "src/outputs.ts": ["outputs"],
@@ -114,7 +114,7 @@
     "src/tensor-colours.ts": ["scales", "tensors", "pixels"],
     "src/table-picture.ts": ["pixels"],
     "src/made-tables.ts": ["tensors", "for"],
-    "src/for-blocks.ts": ["for"],
+    "src/for-blocks.ts": ["for", "lists"],
     "src/stand-looks.ts": ["palette"],
     "src/stage-sheet.ts": ["game"],
     "src/source-drop.ts": ["text", "lines"],
@@ -140,7 +140,7 @@
     "src/diagnostics.ts": ["text"],
     "src/announcer.ts": ["text"]
   },
-  "noBrowser": ["src/text-files.d.ts", "src/sha256.ts", "src/information.ts", "src/learning.ts", "src/calc.ts", "src/graphics.ts", "src/definitions.ts", "src/scope.ts", "src/plot.ts", "src/timed.ts", "src/numeric.ts", "src/number-text.ts", "src/quantities.ts", "src/exact-math/", "src/tensor/", "src/ids.ts", "src/pinyin.ts", "src/pinyin-table.ts", "src/starter.ts", "src/starter-art.ts", "src/starter-sounds.ts", "src/values.ts", "src/many.ts", "src/words/", "test/", "experiments/actor-ref/", "experiments/barrage/", "experiments/collections/", "experiments/hand-over/", "experiments/plot-buttons/", "experiments/outputs/", "experiments/tables/", "tools/", "scripts/", "assets/", "bump.sh", "package.json", "package-lock.json", "tsconfig.json", "icon.svg", "icon-192.png", "icon-512.png"],
+  "noBrowser": ["src/text-files.d.ts", "src/sha256.ts", "src/information.ts", "src/learning.ts", "src/calc.ts", "src/graphics.ts", "src/definitions.ts", "src/scope.ts", "src/plot.ts", "src/timed.ts", "src/numeric.ts", "src/number-text.ts", "src/quantities.ts", "src/exact-math/", "src/tensor/", "src/ids.ts", "src/pinyin.ts", "src/pinyin-table.ts", "src/starter.ts", "src/starter-art.ts", "src/starter-sounds.ts", "src/values.ts", "src/many.ts", "src/words/", "test/", "experiments/actor-ref/", "experiments/barrage/", "experiments/collections/", "experiments/hand-over/", "experiments/lists/", "experiments/plot-buttons/", "experiments/outputs/", "experiments/tables/", "tools/", "scripts/", "assets/", "bump.sh", "package.json", "package-lock.json", "tsconfig.json", "icon.svg", "icon-192.png", "icon-512.png"],
   "generated": ["src/version.ts", "api/", "dist/", "ai-docs/", "AGENTS.md", "CLAUDE.md", "README.md", "LICENSE", "private/", "tmp/", ".claude/", ".gitignore", ".npmrc", ".github/"],
   "ledger": {
     "curves": { "state": "known-red", "note": "按「神经元」搜出 10 行，断言要 11 行。v0.2.158（4406edf）和 v0.2.159 单跑都红，没有查是哪一次少的（2026-12-31）" },
