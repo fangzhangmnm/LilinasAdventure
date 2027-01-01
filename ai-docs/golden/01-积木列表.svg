@@ -3,7 +3,7 @@
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.165    ·    01 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.166    ·    01 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
 <text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
@@ -365,11 +365,11 @@
 <rect x="22" y="1772" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
 <rect x="22" y="1772" width="4" height="24" rx="0" fill="#7d2670" stroke="none"/>
 <text x="52" y="1789" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">图片</text>
-<g data-demo="105,0" aria-label="试一试数表变成图片">
+<g data-demo="105,0" aria-label="试一试张量变成图片">
 <rect x="22" y="1796" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
 <rect x="22" y="1796" width="4" height="51" rx="0" fill="#7d2670" stroke="none"/>
 <circle cx="39" cy="1811" r="5" fill="#7d2670" stroke="#7d2670" stroke-width="1.6"/>
-<text x="52" y="1816" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">数表变成图片</text>
+<text x="52" y="1816" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">张量变成图片</text>
 <text x="170" y="1816" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">相位 / 黑白 / RGB(A)，Linear</text>
 <text x="170" y="1838" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Log，可指定上限</text>
 </g>
@@ -385,7 +385,7 @@
 <rect x="22" y="1876" width="4" height="29" rx="0" fill="#7d2670" stroke="none"/>
 <circle cx="39" cy="1891" r="5" fill="#7d2670" stroke="#7d2670" stroke-width="1.6"/>
 <text x="52" y="1896" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">读图片</text>
-<text x="170" y="1896" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">像素读成数表 / 宽 / 高</text>
+<text x="170" y="1896" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">像素读成张量 / 宽 / 高</text>
 </g>
 <rect x="22" y="1567" width="516" height="338" rx="4" fill="none" stroke="#c7d3dc"/>
 <rect x="552" y="68" width="516" height="33" rx="4" fill="#5d6b7a" stroke="none"/>
@@ -622,11 +622,11 @@
 <rect x="552" y="1163" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
 <rect x="552" y="1163" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
 <text x="582" y="1180" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">矢量和矩阵</text>
-<g data-demo="55,0" aria-label="试一试数表">
+<g data-demo="55,0" aria-label="试一试张量">
 <rect x="552" y="1187" width="516" height="51" rx="0" fill="white" stroke="none"/>
 <rect x="552" y="1187" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
 <circle cx="569" cy="1202" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1207" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">数表</text>
+<text x="582" y="1207" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">张量</text>
 <text x="700" y="1207" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">2 × 2 / 4 × 4</text>
 <text x="700" y="1229" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">矢量，1 到 8 条轴，大小能改</text>
 </g>
