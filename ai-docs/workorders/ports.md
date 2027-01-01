@@ -16,7 +16,7 @@
 | 1 | discuss | - | 函数和「做」开头声明参数与局部变量，局部变量上板、可赋值 |
 | 2 | done | 8 | 在自制积木声明有类型的输入和具名输出，各处按同一份声明接线 |
 | 3 | done | 2 | 交回本次调用的结果，区分提前返回、无输出和缺答 |
-| 4 | todo | 3,6 | 调用下沿拖出结果，多处读一次执行的答案 |
+| 4 | done | 3,6 | 调用下沿拖出结果，多处读一次执行的答案 |
 | 5 | discuss | 4 | 用一个双输出纯函数试通接线，接到糖第 5 刀 |
 | 6 | done | - | 不加大嘴巴的输出插排，接通射线，拿 SVD 三个输出验配对 |
 | 7 | done | 6 | 生成积木给出本次生成的角色引用，可直接拖进名单 |
@@ -492,6 +492,20 @@ Claude Code 照这段出了五种画法的预览。仓主挑了「收起，连�
 > 虽然连连看确实不是human-easy的
 
 「用白」读成全用白圆点、不换符号，仓主没有确认。「两层」画成了上层名字和输入、下层输出，中间一道横线，这是猜的。跳过去的线走积木左边的空处。
+
+### 第 4 刀收工
+
+> GPT-6（小版本、变体未知）· Codex · 2027-01-01 美东。仓主本轮派第 4 刀，与第 9 刀并行。程序 `64a7fe4`，已接第 9 刀 `baeed42`。本地 main，未发布。
+
+**试一遍。** `node experiments/outputs/callouts.mjs tmp/callouts.json` 生成[两次向前](../../experiments/outputs/callouts.mjs)。绿旗从 x = 0 走 3、4，等一帧，看三个「抄」里的来源点。实心、空心、实心分别读出 3、7、3。第二块的「过了原点」为真，莉莉娜说出三个数，移动次数仍为 2。点舞台上的莉莉娜，10 枚扣一次 3 枚，连续两次读余额都报 7。
+
+**实现与接续。** [调用](../../src/procedure-blocks.ts)按声明把输出交给[下沿](../../src/output-blocks.ts)，沿用来源点、只读片和断线撤销。普通调用有输出时保存 `extraState.site`，省略时用块 id。作品格式 1.91.0。用 `callOutputId(site, 字段 id)` 标记接线。[复制](../../src/procedures.ts)重发随行调用的标识，定义一起走时也换字段。[共用声明](../../src/procedure-links.ts)让未打开角色里的线跟着删改和撤销。[解释器](../../src/vm.ts)离开分支就停止给外面接这条线。第 10 刀可沿用调用位置与字段的配对，跨角色取答仍待该刀。见[操作路径](../20261225-pipelines.md)。
+
+**验收。**
+
+- `node --test test/{commands,outputs,procedure-ports,procedure-returns,procedures}.test.mjs` 五个文件都过。含循环第二轮缺答保留旧值、提示定位、第三轮恢复，并发重入，单跑下游与分支外误读无补跑或旧值，返回角色号码接点名。回归时发现无输出调用复制多记了标识，已改，沿用原测试。
+- `npm run test:changed -- --since=5c1d80c callouts ports commands outputs` 构建、类型检查、631 项单测和 Chromium 界面 10/10 通过。含 pc、ipad，鼠标和模拟触屏重复拖、同名点、另存重开、整段和仅使用处复制、移到别的帽子保留算式、删来源、撤销重做、改字段名和删除。补验连续从栏里拖两块调用后，`npm run smoke -- --jobs=2 callouts` 与 `npm test` 通过。分档见[对照表](../../test/parts-map.json)。
+- `bash scripts/gen-api.sh`、`node ai-docs/golden/手册.gen.mjs --check` 通过。单文件编辑器断网试绿旗和点击，刷新后再试通过。未测真机，未跑整套界面或 `lines`。
 
 ## 第 5 刀
 
