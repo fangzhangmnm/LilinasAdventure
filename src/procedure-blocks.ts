@@ -11,10 +11,11 @@ import { step } from "./board-blocks.ts";
 import { Control } from "./controls.ts";
 import { toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
+import { type HasAsides, SaidField, keepShut, putAside } from "./drawer.ts";
 import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./dummies.ts";
 import { ORIGINS } from "./origins.ts";
 import { Sign } from "./made-tables.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, WHICH, calledBy, isCall, isParam, isUse, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, TRUTH, WHICH, calledBy, isCall, isKeyword, isParam, isUse, paramsOf, readDo, readProcedure, shadowFor, titleOf, withsOf } from "./procedures.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
 import { type BlockState, walkBlocks } from "./project.ts";
 import { WITH_OWN } from "./shelves.ts";
@@ -25,7 +26,7 @@ import { actions } from "./values.ts";
 export const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 /** What stands where a definition or a parameter is missing. */
 const LOST = "?";
-const LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END", SIGNS = "SIGNS";
+const SAID = "SAID", LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END", SIGNS = "SIGNS";
 
 export type Definition = Blockly.BlockSvg & Giver & { procedure?: Procedure };
 /** Has sockets for parameters. */
@@ -184,16 +185,41 @@ function changePress(b: Press, gives: number): void {
 
 // ---- drawing from the definition -----------------------------------------------------------------------
 
+/** At most so many letters of a default are written on a block. */
+const SAID_MOST = 12;
+const saidOf = (v: string | boolean): string => (typeof v === "boolean" ? T.truth[v ? "true" : "false"] : [...v].length > SAID_MOST ? `${[...v].slice(0, SAID_MOST).join("")}…` : v);
+/** What was typed or picked in the socket of a parameter; null: a block stands in it, or nothing. */
+function typedFor(b: Blockly.Block, id: string): string | boolean | null {
+  const held = b.getInput(ARG + id)?.connection?.targetBlock();
+  return held?.type === "la_text" && held.isShadow() ? String(held.getFieldValue("TEXT")) : held?.type === TRUTH ? held.getFieldValue("IS") === "true" : null;
+}
+/** What goes at the end of a call: those that are not as by default, each with its name. */
+function saidOn(b: Call): string {
+  return paramsOf(shapes.get(b.calls ?? "") ?? { parts: [] }).filter(isKeyword).map((q) => {
+    const v = typedFor(b, q.param);
+    return v === q.default || !b.getInput(ARG + q.param)?.connection?.targetBlock() ? "" : T.paramIs(q.name, v === null ? "…" : saidOf(v));
+  }).join("");
+}
+/** A call in which one of them is as it was by default goes along when that is another one now. */
+function follow(b: Call, was: Procedure, to: Procedure): void {
+  const before = new Map(paramsOf(was).map((q) => [q.param, q]));
+  for (const q of paramsOf(to)) {
+    const old = before.get(q.param), at = b.getInput(ARG + q.param)?.connection, now = typedFor(b, q.param);
+    if (!old || !at || q.default === undefined || q.default === old.default) continue;
+    if (now === null) { if (!at.targetBlock()) quietly(() => at.setShadowState(shadowFor(q.default!) as Blockly.serialization.blocks.State)); } else if (now === (old.default ?? "")) at.targetBlock()!.setFieldValue(typeof q.default === "boolean" ? String(q.default) : q.default, typeof q.default === "boolean" ? "IS" : "TEXT");
+  }
+}
+
 function drawDefinition(b: Definition): void {
   for (const i of [...b.inputList]) b.removeInput(i.name, true);
   const line = b.appendDummyInput(END).appendField(T.define);
   const { parts } = b.procedure!, handle = (text: string): Control => new Control("piece", text), name = parts.find((p) => !isParam(p) && !!p.text.trim());
   if (!name) line.appendField(handle(T.actionWord), NAME);
-  for (const p of parts) if (isParam(p)) line.appendField(new ParamField(p)); else if (p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
+  for (const p of parts) if (isParam(p)) { line.appendField(new ParamField(p)); if (isKeyword(p)) line.appendField(new Blockly.FieldLabel(`= ${saidOf(p.default!)}`)); } else if (p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
 }
 
 /** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. `blank`: what there is to type into, where that is not plain text. */
-export interface Slot { name: string; label: string; param?: Param; tile?: boolean; blank?: Blockly.serialization.blocks.State; /** Takes a condition. */ asks?: boolean }
+export interface Slot { name: string; label: string; param?: Param; tile?: boolean; blank?: Blockly.serialization.blocks.State; /** Takes a condition. */ asks?: boolean; /** It is in the drawer. */ aside?: boolean }
 
 /** A socket that stays keeps what is in it. `ours`: which sockets of the block are laid here at all. */
 export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => name !== MOUTH, before: string | null = null): void {
@@ -203,27 +229,34 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
     if (shadow) typed.set(i.name, shadow);
     b.removeInput(i.name, true);
   }
-  for (const { name, label, param, tile, blank, asks } of want) {
-    const there = b.getInput(name), input = there ?? (name === END || name === HEAD ? b.appendDummyInput(name) : b.appendValueInput(name));
+  for (const { name, label, param, tile, blank, asks, aside } of want) {
+    const there = b.getInput(name), input = there ?? (name === END || name === HEAD || name === SAID ? b.appendDummyInput(name) : b.appendValueInput(name));
     for (const f of [LABEL, TILE, IS]) if (input.fieldRow.some((q) => q.name === f + name)) input.removeField(f + name);
     let at = 0;
     if (label) at = input.insertFieldAt(at, new Blockly.FieldLabel(label), LABEL + name);
     if (tile) { at = input.insertFieldAt(at, new ParamField(param!), TILE + name); input.insertFieldAt(at, new Blockly.FieldLabel("="), IS + name); }
     if (!there && (asks || param?.kind === "boolean")) input.setCheck("Boolean");
     if (!there && (blank || param?.kind === "value")) input.connection!.setShadowState(typed.get(name) ?? blank ?? { type: "la_text", fields: { TEXT: "" } });
+    if (aside) putAside(input); else if (!input.isVisible()) input.setVisible(true);
     b.moveInputBefore(name, before);
   }
 }
 
 /** Sockets in the order of the definition. One with no words of the maker's right in front of it says the name of its parameter; of several,
-    the first one as well, unless the name of the block, which is the first thing written, says it already. */
+    the first one as well, unless the name of the block, which is the first thing written, says it already. Those with a default go to the drawer, with the words in front of them, but not with the name of the block; what is said of them is at the end. */
 function drawCall(b: Call): void {
-  const parts = shapes.get(b.calls ?? "")?.parts ?? [{ text: LOST }], several = paramsOf({ parts }).length > 1, want: Slot[] = [];
+  const parts = shapes.get(b.calls ?? "")?.parts ?? [{ text: LOST }], several = paramsOf({ parts }).filter((q) => !isKeyword(q)).length > 1, want: Slot[] = [], aside: Slot[] = [];
   const before = b.type === TAIL_CALL ? [T.jumpTo] : [];
   let words: string[] = []; // since the last socket
   const socket = (name: string, label: string, param?: Param): void => { want.push({ name, label, param }); words = []; };
   for (const q of parts) {
     if (!isParam(q)) { if (q.text.trim()) words.push(q.text); continue; }
+    if (isKeyword(q)) {
+      const first = want.length ? [] : words.splice(0, 1);
+      aside.push({ name: ARG + q.param, label: words.join(" ") || q.name, param: q, blank: shadowFor(q.default!) as Blockly.serialization.blocks.State, aside: true });
+      words = first;
+      continue;
+    }
     const own = words.join(" ") || q.name;
     if (want.length) { socket(ARG + q.param, own, q); continue; }
     const [name = "", ...rest] = words;
@@ -235,7 +268,11 @@ function drawCall(b: Call): void {
   if (!want.length) words.unshift(...before);
   for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) socket(ARG + id, words.join(" ") || LOST);
   if (words.length) want.push({ name: END, label: words.join(" ") });
-  lay(b, want);
+  if (aside.length) want.push({ name: SAID, label: "" });
+  (b as HasAsides).asides = new Set(aside.map((q) => q.name));
+  lay(b, [...want, ...aside]);
+  const said = b.getInput(SAID);
+  if (said && !said.fieldRow.length) said.appendField(new SaidField((q) => saidOn(q as Call)));
 }
 
 function drawDo(b: Do): void {
@@ -272,6 +309,7 @@ function change(b: Definition, to: Procedure): void {
     for (const c of callsOf(ws, from.id)) setAside(c, keep);
     b.loadExtraState!(to);
     Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, before, after));
+    for (const c of callsOf(ws, from.id)) follow(c, from, to);
   } finally { if (!group) Blockly.Events.setGroup(false); }
 }
 
@@ -350,7 +388,7 @@ export function registerProcedureBlocks(): void {
       if (s.more) this.more = s.more; else delete this.more;
       quietly(() => drawCall(this));
     },
-  });
+  }, function (this: Call) { keepShut(this); });
   Blockly.Extensions.registerMutator("la_action", {
     saveExtraState(this: Action) { return this.calls === undefined ? null : { procedure: this.calls }; },
     loadExtraState(this: Action, s: { procedure: string }) { this.calls = s.procedure; quietly(() => drawAction(this)); },

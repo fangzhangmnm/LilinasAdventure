@@ -10,9 +10,8 @@ import { Control } from "./controls.ts";
 import type { Giver } from "./dummies.ts";
 import { NameField } from "./subs-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { HABIT_LETTERS } from "./formula-rules.ts";
 import { type Option, offer } from "./options.ts";
-import { AXIS_NAME, HABITS, INDEX_AT, INDEX_BLOCK, MOST_AXES, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { AXIS_NAME, INDEX_AT, INDEX_BLOCK, MOST_AXES, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
@@ -121,15 +120,12 @@ function written10(x: number): string {
 const PHYSICAL_NAMES = Object.keys(PHYSICAL) as PhysicalName[];
 /** All of it: what it is called, its letter, how much it is and of what. */
 const sayPhysical = (k: PhysicalName): string => { const [value, letter, unit] = PHYSICAL[k]; return `${T.physical[k]} ${letter} = ${written10(value)}${unit ? ` ${unit}` : ""}`; };
-/** In print they are not on the block, but beside it while it is chosen; and there the conventions of any block are written out. */
+/** In print they are not on the block, but beside it while it is chosen. */
 export function printOptions(b: Blockly.BlockSvg): Option[] {
   if (b.type === TABLE) return [];
   if (b.type === "op_physical") return [{ kind: "pick", name: "FN", says: T.physicalWhich, choices: PHYSICAL_NAMES.map((k) => ({ value: k, label: sayPhysical(k) })), now: String(b.getFieldValue("FN")), take: (v) => { if (!b.isDeadOrDying()) b.setFieldValue(v, "FN"); } }];
   const signs = !b.getSvgRoot().classList.contains("la-paper") ? [] : b.inputList.flatMap((i) => i.fieldRow).filter((f): f is Sign => f instanceof Sign);
-  return [
-    ...signs.map((f): Option => ({ kind: "press", name: f.getText() === "＋" ? "more" : "less", text: f.says, idle: !f.can(b), run: () => { if (!b.isDeadOrDying()) f.press(); } })),
-    ...Object.entries(HABITS[b.type] ?? {}).filter(([name]) => name in HABIT_LETTERS).map(([name, all]): Option => ({ kind: "pick", name, says: T.conventions, choices: all.map((value) => ({ value, label: T.habits[name]![value]! })), now: String(b.getFieldValue(name)), take: (v) => { if (!b.isDeadOrDying()) b.setFieldValue(v, name); } })),
-  ];
+  return signs.map((f): Option => ({ kind: "press", name: f.getText() === "＋" ? "more" : "less", text: f.says, idle: !f.can(b), run: () => { if (!b.isDeadOrDying()) f.press(); } }));
 }
 
 export function registerMadeTables(): void {

@@ -789,9 +789,9 @@ test("a file with a formula: each of its lines has a name, and nothing is in a l
 test("a loop in the file says what a round takes, and how many of those; nothing else is read", () => {
   const known = new Set(["control_forever", "la_number"]);
   const read = (b) => parseProject(writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, [b]), sprite("B", 0, [])), variables: [], messages }), known).sprites[0].scripts.blocks;
-  const loop = block("control_forever"), { EVERY } = loop.inputs;
-  for (const PACE of ["frame", "beat"]) { const b = { ...loop, fields: { PACE } }; assert.deepEqual(read(b), [b]); assert.throws(() => read({ ...b, inputs: {} }), /every how many/); }
-  const none = { ...loop, fields: { PACE: "none" }, inputs: {} }; assert.deepEqual(read(none), [none]); assert.throws(() => read({ ...none, inputs: { EVERY } }), /waits for nothing/);
+  const loop = block("control_forever"), EVERY = block("control_forever", { EVERY: 4 }).inputs.EVERY;
+  for (const PACE of ["frames", "beats"]) { const b = { ...loop, fields: { PACE }, inputs: { EVERY } }; assert.deepEqual(read(b), [b]); assert.throws(() => read({ ...b, inputs: {} }), /every how many/); }
+  for (const PACE of ["frame", "beat", "none"]) { const one = { ...loop, fields: { PACE }, inputs: {} }; assert.deepEqual(read(one), [one]); assert.throws(() => read({ ...one, inputs: { EVERY } }), /counts nothing/); }
   for (const fields of [{}, { PACE: "second" }]) assert.throws(() => read({ ...loop, fields }), /what a round of it takes/);
 });
 test("a block to the right of another runs like one under it, and the file keeps it there", () => {
@@ -931,7 +931,7 @@ const framesOf = (body, more = {}, long = 400) => {
   for (let f = 1, was = 0; f <= long; f++) { vm.tick(); const now = vm.variables.get("v1").value; if (now !== was) at.push(f); was = now; }
   return at;
 };
-const each = (PACE, EVERY, type, inputs) => block(type, { EVERY, ...inputs }, { PACE }), again = (PACE, EVERY, TIMES, ...body) => each(PACE, EVERY, "control_repeat", { TIMES, DO: stack(...body) });
+const each = (unit, EVERY, type, inputs) => (EVERY === 1 || unit === "none" ? block(type, inputs, { PACE: unit }) : block(type, { EVERY, ...inputs }, { PACE: `${unit}s` })), again = (PACE, EVERY, TIMES, ...body) => each(PACE, EVERY, "control_repeat", { TIMES, DO: stack(...body) });
 const beats = (n) => block("control_waitbeats", { BEATS: n }), waitFrames = (n) => block("control_waitframes", { FRAMES: n });
 
 test("a round of a loop takes what it says, and what is waited for inside is a part of it", () => {

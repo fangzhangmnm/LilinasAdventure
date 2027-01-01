@@ -64,7 +64,7 @@ test("a number that is picked is one, a branch may be empty, and without anythin
   reply(0); assert.deepEqual([value("v"), value("w"), vm.question], [6, "", undefined]);
 });
 test("in a loop it is asked every round, and a branch can leave the loop", () => {
-  const again = { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: choose("还来？", "a", ["来", { type: "data_changecell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "v" } } } }, VALUE: { shadow: { type: "la_number", fields: { NUM: 1 } } } } }], ["不", { type: "control_break" }]) } } };
+  const again = { type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: choose("还来？", "a", ["来", { type: "data_changecell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "v" } } } }, VALUE: { shadow: { type: "la_number", fields: { NUM: 1 } } } } }], ["不", { type: "control_break" }]) } } };
   const { vm, value, reply } = setUp(flag(set("v", { block: { type: "la_number", fields: { NUM: 0 } } }), again));
   for (let i = 0; i < 3; i++) { reply(0); vm.tick(); }
   reply(1); vm.tick(); assert.deepEqual([value(), vm.running], [3, false]);

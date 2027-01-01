@@ -1,5 +1,5 @@
 import * as Blockly from "blockly/core";
-/** The line the menu stands on. */
+/** Where the words about it stand, the number in front. */
 export declare const PACE_LINE = "PACE_LINE";
 /** Another one is about to be picked in its menu. */
 export declare function changePace(b: Blockly.Block | null, to: string, change: () => void): void;

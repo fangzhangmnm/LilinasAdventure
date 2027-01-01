@@ -182,7 +182,7 @@ test("a call holds what it was called with until it is over, however that comes"
   }
 });
 test("a mouth that is given up lets go of what came in there, and not of what the block around it has", () => {
-  const inner = b("procedures_do", { ARG_q: get("picked"), DO: b("control_forever", { EVERY: 1, DO: b("looks_say", { TEXT: "x" }) }, { PACE: "frame" }) }, {}, { extraState: { parts: [{ param: "q", name: "q", kind: "value" }] } });
+  const inner = b("procedures_do", { ARG_q: get("picked"), DO: b("control_forever", { DO: b("looks_say", { TEXT: "x" }) }, { PACE: "frame" }) }, {}, { extraState: { parts: [{ param: "q", name: "q", kind: "value" }] } });
   const p = held([b("control_interruptible", { DO: inner }, { MESSAGE: "stop" }), waits()]); p.messages.push({ id: "stop", name: "stop" });
   const { vm, one } = begun(p); vm.clickSprite(one); run(vm); send(vm, "hold"); vm.press("3"); vm.press("6");
   assert.deepEqual(vm.ended, []); send(vm, "stop"); assert.deepEqual(vm.ended, [one]);

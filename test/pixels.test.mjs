@@ -4,10 +4,11 @@ import { test } from "node:test";
 import { makeMask } from "../src/geometry.ts";
 import { newProject } from "../src/starter.ts";
 import { parseProject, writeProject } from "../src/project.ts";
-import { LONGEST_SIDE, decadesOf, dotsOf, pictureSize, pictured, scaled, tableOf } from "../src/table-picture.ts";
+import { LONGEST_SIDE, dotsOf, pictureSize, pictured, scaled, tableOf } from "../src/table-picture.ts";
 import { complex, copied, flat, fromFlat, shapeOf } from "../src/tensor/index.ts";
 import { hasAxes, isMany, isPicture, readNumber, textOf } from "../src/values.ts";
 import { Vm } from "../src/vm.ts";
+import { keyed } from "./keyed.mjs";
 import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
 
@@ -29,7 +30,6 @@ test("by phase: 0 is white, positive red, negative cyan, i a quarter round; the 
 
 test("a logarithmic scale", () => {
   assert.equal(scaled(0, 4), 0); assert.equal(scaled(1, 4), 1); assert.ok(Math.abs(scaled(0.01, 4) - 0.501) < 1e-3); assert.equal(scaled(0.25, 0), 0.25);
-  assert.deepEqual(["linear", "log4", "log5", undefined].map(decadesOf), [0, 4, 0, 0]);
   const [weak, strong] = dots(fromFlat([1, 2], [-0.01, 1]), { ...phase, decades: 4 });
   assert.deepEqual(weak, [127, 255, 255, 255]); assert.deepEqual(strong, [255, 0, 0, 255]);
 });
@@ -55,10 +55,10 @@ test("a picture as a table and back is the same picture", () => {
 });
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}, extraState) => keyed({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const filled = (x, ...size) => block("op_filled", { VALUE: x, ...Object.fromEntries(size.map((n, d) => [`SIZE_${d}`, n])) }, {}, { axes: size.map((_, d) => String(d)) });
-const oftable = (TABLE, more = {}, fields = {}) => block("MOST" in more ? "picture_oftableupto" : "picture_oftable", { TABLE, ...more }, { COLOURS: "phase", SCALE: "linear", ...fields });
+const oftable = (TABLE, more = {}, fields = {}) => block("picture_oftable", { TABLE, ...more }, { COLOURS: "phase", DECADES: 0, ...fields });
 const wear = (...given) => block("looks_wear", { PICTURE: oftable(...given) });
 const photo = pictured({ width: 2, height: 1, data: Uint8ClampedArray.of(255, 255, 255, 255, 0, 0, 0, 255) }, false, 0.5);
 const masks = new Map(["c1", "c2"].map((id) => [id, makeMask(32, 32, new Uint8Array(1024).fill(1), 3)]));

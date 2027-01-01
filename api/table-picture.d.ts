@@ -16,9 +16,6 @@ export interface How {
     decades: number;
     most: number | null;
 }
-export declare const DECADES: readonly [2, 3, 4, 6, 8];
-/** In files: "linear", "log4". */
-export declare const decadesOf: (scale: unknown) => number;
 /** A canvas can be no longer than this everywhere. */
 export declare const LONGEST_SIDE = 4096;
 /** `parts`: 0 where each place is a dot. Null: that is no picture. A vector stands upright. */

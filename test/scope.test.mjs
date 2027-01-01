@@ -3,6 +3,7 @@ import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { keyed } from "./keyed.mjs";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Trace, marks, outline, rangeOf, readingsOf, spectrumOf } from "../src/scope.ts";
@@ -71,7 +72,7 @@ test("what remembers comes out the same at 30 frames a second as at 60", () => {
 // ---- as blocks --------------------------------------------------------------------------------------------
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}, more = {}) => paced({ type, id: `t${made++}`, fields, ...more, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}, more = {}) => paced(keyed({ type, id: `t${made++}`, fields, ...more, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) }));
 const timed = (FN, inputs) => block("op_timed", inputs, { FN }), read = (id) => block("data_get", {}, { VAR: { id } });
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "v", value: 1, shown: true, spriteId: null }],
@@ -154,7 +155,7 @@ test("a system as a block: a step in each frame, all of it from the same one, an
     vm.runLoose("A", b); ticks(vm, 1); const first = got; assert.deepEqual(first.map(Number.isFinite), first.map(() => true), type); assert.deepEqual(vm.said, []);
   }
   const outs = { prey: "p", predators: "q" }, step = block("system_predation", start("system_predation"), {}, { extraState: { outs } }), put = block("data_setcell", { CELL: read("v"), VALUE: block("op_divide", { A: block("op_index", {}, {}, { extraState: { index: "p" } }), B: block("op_index", {}, {}, { extraState: { index: "q" } }) }) }); step.next = { block: put };
-  const vm = make([{ ...block("event_onstage"), next: { block: block("control_forever", { EVERY: 1, DO: step }, { PACE: "frame" }) } }]); vm.greenFlag(); ticks(vm, 31);
+  const vm = make([{ ...block("event_onstage"), next: { block: block("control_forever", { DO: step }, { PACE: "frame" }) } }]); vm.greenFlag(); ticks(vm, 31);
   const all = ["prey", "predators"].map((q) => go(`system_predation.${q}`, Object.values(start("system_predation")), 1, 30)); near(vm.variables.get("v").value, all[0][30] / all[1][30], 1e-12);
   const phase = (RANGE) => { const m = make(); let got; m.give = (_, __, v) => { got = v[1]; }; const b = block("system_lockin", { x: 1, frequency: 0, timeConstant: 0 }, { RANGE }, { extraState: { outs: { amplitude: "a", phase: "b" } } }); for (const _ of [1, 2]) { m.runLoose("A", b); ticks(m, 1); } return got; };
   assert.deepEqual([phase("radians"), phase("degrees")], [Math.PI / 2, 90]);

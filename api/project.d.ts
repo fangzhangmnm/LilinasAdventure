@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.87.0";
+export declare const FORMAT_VERSION = "1.88.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -71,7 +71,7 @@ export declare const SEQUENCE = "op_sequence";
 export declare const RAY = "sensing_ray", READ = "READ", MET = "MET";
 /** A function of a matrix as a whole, by its name in SciPy. */
 export declare const MATRIX_FN = "op_matrixfn", MATRIX_FN_NAMES: readonly string[];
-/** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
+/** Menus on a block that say which of several things it is about. By field; the first is what one from the palette has, and what is meant where the file says nothing. What is as usual unless somebody says otherwise is no menu but a keyword: keywords.ts. */
 export declare const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 export declare const habitOf: (type: string, field: string, fields: Readonly<Record<string, unknown>> | undefined) => string;
 export declare const AT = "op_at", WITH = "op_with", INDEX_AT = "I";
@@ -212,7 +212,9 @@ export interface Project {
 /** What a menu says when there is nothing to choose. */
 export declare const NOTHING = "-";
 export declare const isLoop: (type: string) => boolean;
-export declare const PACE = "PACE", PACES: readonly ["frame", "beat", "none"], NO_PACE = "none", EVERY = "EVERY";
+export declare const PACE = "PACE", PACES: readonly ["frame", "beat", "frames", "beats", "none"], NO_PACE = "none", EVERY = "EVERY";
+/** Whether it says how many. */
+export declare const counted: (pace: unknown) => boolean;
 /** Only what the director says of it counts: there is one tempo, for all. */
 export declare const DIRECTORS = "control_settempo";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */

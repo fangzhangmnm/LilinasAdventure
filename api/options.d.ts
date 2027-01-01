@@ -5,8 +5,7 @@ export type Option = {
     name: string;
     text: string;
     says?: string;
-    idle?: boolean; /** It is there or it is not, and this changes that. */
-    on?: boolean;
+    idle?: boolean;
     run: (at: DOMRect) => void;
 } | {
     kind: "pick";

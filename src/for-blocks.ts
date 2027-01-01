@@ -1,7 +1,9 @@
-// The loop that goes through numbers, along one axis or several: a line for each, "i from 1 to 10 by 1", the last one fastest. The two signs after the first line add a line and take the last one away, as those of a
+// The loop that goes through numbers, along one axis or several: a line for each, "i from 1 to 10", the last one fastest. By how much it goes on is in the drawer (drawer.ts), and is said at the end of the line when it is not 1. The two signs at the end of the first line add a line and take the last one away, as those of a
 // table do (made-tables.ts); what was in it is put down next to the block, and one undo brings it back. A letter is a tile: dragged, it gives a piece to use inside, or in the lines further down.
 // Saved in extraState: see project.ts. What it does: vm.ts. created 2026-12-31 by Claude Code
 import * as Blockly from "blockly/core";
+import { PACE_ASIDE, SaidField, putAside } from "./drawer.ts";
+import { PACE_LINE } from "./pace-blocks.ts";
 import { NameField } from "./subs-blocks.ts";
 import type { Giver } from "./dummies.ts";
 import { HEAD, Sign, type Sized, change, clear, freeLetter, renew, socket } from "./made-tables.ts";
@@ -11,21 +13,33 @@ import { T } from "./strings.ts";
 import { TileDrag } from "./sum-blocks.ts";
 
 /** The end of a line, with nothing on it. */
-const END = "END_";
+const END = "END_", BY = "BY_";
+/** "by 2", once it is not 1. What a block makes of it has no number here. */
+function byOf(b: Blockly.Block, id: string): string {
+  const held = b.getInput(STRIDE + id)?.connection?.targetBlock();
+  return !held ? "" : held.type !== "la_number" ? T.forBy("…") : Number(held.getFieldValue("NUM")) === 1 ? "" : T.forBy(held.getField("NUM")!.getText());
+}
 const socketsOf = (axes: readonly string[]): string[] => axes.flatMap((id) => [FROM + id, TO + id, STRIDE + id]);
 
 function draw(b: Sized): void {
-  const { axes } = b, lines = /^(FROM|TO|STEP|END)_/, want = new Set(socketsOf(axes));
+  const { axes } = b, lines = /^(FROM|TO|STEP|END|BY)_/, want = new Set(socketsOf(axes));
   clear(b, new Set(b.inputList.map((i) => i.name).filter((q) => (lines.test(q) ? want.has(q) : q !== HEAD))));
-  b.appendEndRowInput(HEAD).appendField(new Sign("＋", T.forMore, (q) => (q as Sized).axes.length < MOST_AXES, (q) => setAxes(q as Sized, [...(q as Sized).axes, crypto.randomUUID()])))
+  const signs = b.appendEndRowInput(HEAD).appendField(new Sign("＋", T.forMore, (q) => (q as Sized).axes.length < MOST_AXES, (q) => setAxes(q as Sized, [...(q as Sized).axes, crypto.randomUUID()])))
     .appendField(new Sign("−", T.forLess, (q) => (q as Sized).axes.length > 1, (q) => setAxes(q as Sized, (q as Sized).axes.slice(0, -1))));
-  for (const id of axes) {
+  // what a round takes is said after the last of them, for it is the last one that goes on
+  for (const [n, id] of axes.entries()) {
+    const last = n === axes.length - 1;
     socket(b, FROM + id, 1, [new NameField(b.called.get(AXIS_NAME + id) ?? freeLetter(b)), AXIS_NAME + id], T.forFrom);
     socket(b, TO + id, 10, T.forTo);
-    socket(b, STRIDE + id, 1, T.forStep);
-    b.appendEndRowInput(END + id);
+    b.appendDummyInput(BY + id).appendField(new SaidField((q) => byOf(q, id)));
+    if (last) for (const q of [EVERY, PACE_LINE]) if (b.getInput(q)) b.moveInputBefore(q, null);
+    if (n === 0) b.moveInputBefore(signs.name, null); else if (!last) b.appendEndRowInput(END + id);
   }
-  b.moveInputBefore("DO", null);
+  for (const id of axes) {
+    socket(b, STRIDE + id, 1, [new SaidField((q) => (axes.length > 1 ? T.forStepOf(String(q.getFieldValue(AXIS_NAME + id))) : T.forStep)), "STEP_SAID_" + id]);
+    putAside(b.getInput(STRIDE + id)!);
+  }
+  for (const q of [PACE_ASIDE, "DO"]) b.moveInputBefore(q, null);
 }
 function setAxes(b: Sized, to: readonly string[]): void { change(b, new Set(["DO", EVERY, ...socketsOf(to)]), () => { b.axes = to; draw(b); }); }
 

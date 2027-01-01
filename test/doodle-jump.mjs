@@ -39,7 +39,7 @@ export function doodleJump() {
 
   lilina.scripts.blocks = [at(40, 40, [
     b("event_onstage"), set(speed, 0), set(score, 0), b("motion_goto", { X: 0, Y: -100 }), b("camera_goto", { X: 0, Y: 0 }),
-    b("control_forever", { EVERY: 1, DO: [
+    b("control_forever", { DO: [
       change(speed, -1), b("motion_changey", { DY: get(speed) }),
       b("control_if", { COND: key("left"), DO: [b("motion_point", { DIRECTION: -90 }), b("motion_changex", { DX: -6 })] }),
       b("control_if", { COND: key("right"), DO: [b("motion_point", { DIRECTION: 90 }), b("motion_changex", { DX: 6 })] }),
@@ -57,7 +57,7 @@ export function doodleJump() {
       DO: [b("looks_show"), b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("control_deleteclone")],
       ELSE: [
         b("looks_hide"), set(next, -150), b("motion_goto", { X: 0, Y: -150 }), another(),
-        b("control_forever", { EVERY: 1, DO: [
+        b("control_forever", { DO: [
           b("control_while", { COND: op("op_le", get(next), op("op_add", b("camera_y"), 220)), DO: [
             change(next, op("op_randomint", 50, 90)), b("motion_goto", { X: op("op_randomint", -200, 200), Y: get(next) }), another(),
           ] }, { PACE: "none" }),

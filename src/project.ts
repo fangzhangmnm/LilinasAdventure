@@ -36,6 +36,8 @@
 //   op_quotient, op_percent, op_roundto, op_dms, op_todms, op_bitnot, op_gradians: inputs A, B, C, as many as it takes; what they do is in calc.ts.
 //   op_tobase, op_bits, op_fromradians, op_polar, op_factorial, op_choosing, op_normal, op_physical, op_unit: the same, with a field FN, a name in calc.ts;
 //     those of op_physical and op_unit are in quantities.ts. op_frombase: field FN, "2", "8" or "16", and input A, text.
+//   Keywords: inputs with a default, listed in keywords.ts, which is what one is that is not in the file. For a choice the shadow is a key_ and the name of it, field PICK, one of the words; a text that is one of them does as well,
+//     and any other is said and gives no result. What is called a keyword below is one of these.
 //   op_remap: field FN, "remap" or "clamped"; the number A, from the range B to C to the range D to E.
 //   op_ease: fields FN, a shape, and WAY, "in", "out" or "inout", both in graphics.ts; input A, how much of the way, 0 to 1.
 //   op_noise: inputs A (x), B (y), C (layers, a whole number from 1 to 64), D (the Hurst exponent). The same in gives the same out, in every project.
@@ -44,13 +46,13 @@
 //     or a vector, always as long. Outputs "x", what it went through, "y", what came of it, and "table", both side by side, a row for each.
 //   op_sequence: inputs FIRST, EACH, COUNT. extraState { axes: [id, id] }, as on an op_tabulate with their names in NAME_ and the id: in EACH the first is the one before, the second the number of the one that is
 //     worked out, 2 to COUNT. FIRST may have axes, EACH is always as large. The value is all of them along a new first axis.
-//   math_quadratic (inputs A, B, C), math_cubic (A to D): statements, the highest power first; field ROOTS. "real": each real root once, from the smallest, and the outputs that are left over are NaN. "complex": all
-//     of them, one as often as it is there. Outputs "x1", "x2", "x3". op_polyroots: input A, a vector or a list, field COEFFICIENTS: whether the highest power is first ("falling") or last, and ORDER as on op_eigenvalues; all the roots as a vector.
-//   op_complexpolar: A, the modulus, and B, the angle, in what field ANGLE says. op_complexharmonic: inputs as op_realharmonic, and its fields. op_spinharmonic: the same with a spin weight, inputs A (s), B (l), C (m), D (θ), E (φ); field EDTH, "minus" or "plus", the sign in front of ð.
-//   math_summary: a statement, input A, numbers in any shape or a list; field DIVISOR, "n" or "less", one less; outputs "mean", "std", "count", "sum", "max", "min".
-//   math_fit: a statement, inputs X and Y, as many numbers in each, and AT; field MODEL, a name in statistics.ts, and WAY, "logs" or "direct", see there. Outputs "a", "b", "c", 0 but for a quadratic, "r2", and "estimate", y at AT.
+//   math_quadratic (inputs A, B, C), math_cubic (A to D): statements, the highest power first; keyword ROOTS. "real": each real root once, from the smallest, and the outputs that are left over are NaN. "complex": all
+//     of them, one as often as it is there. Outputs "x1", "x2", "x3". op_polyroots: input A, a vector or a list, keyword COEFFICIENTS: whether the highest power is first ("falling") or last, and ORDER as on op_eigenvalues; all the roots as a vector.
+//   op_complexpolar: A, the modulus, and B, the angle, in what the keyword ANGLE says. op_complexharmonic: as op_realharmonic, keywords too. op_spinharmonic: the same with a spin weight, inputs A (s), B (l), C (m), D (θ), E (φ); keyword EDTH, "minus" or "plus", the sign in front of ð.
+//   math_summary: a statement, input A, numbers in any shape or a list; keyword DIVISOR, "n" or "less", one less; outputs "mean", "std", "count", "sum", "max", "min".
+//   math_fit: a statement, inputs X and Y, as many numbers in each; field MODEL, a name in statistics.ts; keywords AT and WAY, "logs" or "direct", see there. Outputs "a", "b", "c", 0 but for a quadratic, "r2", and "estimate", y at AT.
 //   text_split: TEXT where BY is, as a list of words; every letter when BY is empty. text_joinlist: LIST, all in it as one text with BY between.
-//   op_realharmonic: inputs A (l), B (m), C (θ), D (φ); fields ANGLE, "radians" or "degrees", NORM, "one", "fourPi" or "racah", and PHASE, "plain" or "signed", with (-1)^m; what they mean is in numeric.ts.
+//   op_realharmonic: inputs A (l), B (m), C (θ), D (φ); keywords ANGLE, "radians" or "degrees", NORM, "one", "fourPi" or "racah", and PHASE, "plain" or "signed", with (-1)^m; what they mean is in numeric.ts.
 //   op_gate: field GATE, "xor", "nand", "nor" or "xnor". op_length, op_part (field SIDE, "first" or "last"; B, how many), op_substring (from B to C, both
 //     included): of the text A, counted in code points, the first being 1.
 //   op_has (field HOW, "in", "start" or "end"), op_find, op_count, op_replace: looks for the text B in the text A, capitals as they are; op_find gives the place of
@@ -65,16 +67,16 @@
 //   op_at, op_with: extraState { indices: n }, 1 to 8. Input A is a table, I0, I1, … an index for each of its axes, whole and from 0. op_at is the number in that place. op_with is a new table,
 //     the same but for that place, where VALUE is; A stays as it was. An index that is not there has no result: nothing is rounded, and nothing goes round to the other end.
 //   op_matmul, op_dot, op_cross, op_cross2: inputs A and B. The product of matrices; of vectors, with the conjugate of A on the left; the vector product in three dimensions, and in two,
-//     which is one number. op_dot: field LEFT, "conjugate" or "plain", which is without that. op_multiply is element by element. What each of them does is in tensor/, and which other blocks take many numbers in many.ts.
-//   op_kron, op_outer: inputs A and B. Every number of A times every number of B: as one matrix (of two vectors, one vector), or with the axes of A and then those of B. op_outer: field RIGHT, "plain", or "conjugate": times the conjugate of those of B.
+//     which is one number. op_dot: keyword LEFT, "conjugate" or "plain", which is without that. op_multiply is element by element. What each of them does is in tensor/, and which other blocks take many numbers in many.ts.
+//   op_kron, op_outer: inputs A and B. Every number of A times every number of B: as one matrix (of two vectors, one vector), or with the axes of A and then those of B. op_outer: keyword RIGHT, "plain", or "conjugate": times the conjugate of those of B.
 //   op_transpose, op_adjoint, op_inverse, op_expm, op_det, op_trace: input A, whose last two axes are the matrix. op_adjoint is conjugated as well; op_expm is 1 + A + AA/2 + …. op_norm, op_normalize:
 //     input A: the length of all that is in it, and A over that. op_linearsolve: inputs A and B: the X for which A X is B, B being a vector or a matrix. Where the determinant is 0 there is no result.
 //   op_eigenvalues, op_eigenvectors, op_singularvalues, op_leftsingular, op_rightsingular: input A, whose last two axes are the matrix. Vectors are columns 1 long. The largest number in each is real and
 //     above 0; in a right singular one the phase is what goes with that in the left one. A is left times the diagonal of the singular values times the adjoint of right.
-//     Of eigenvalues field ORDER: "ascending" or "descending" by the real part and then the imaginary one, or "magnitude", the furthest from 0 first. op_eigenvectors: field SCALE, "unit", or "largest":
-//     the largest number in each is 1, and not its length. Of singular ones field SORT, "descending" or "ascending". op_diagonal: input A, a vector, which becomes the diagonal of a matrix.
-//   op_real, op_imag, op_modulus, op_angle, op_conj: input A, of each number by itself. op_angle: field RANGE, "radians", from -π to π, "radians0", from 0 to 2π, "degrees", from -180 to 180, or "degrees0", from 0 to 360.
-//   op_reshape: extraState { axes: ids } and the inputs SIZE_ and the id, as for op_filled; input A: the same numbers in a table of that size, and there have to be as many. Field FILL: in which order
+//     Of eigenvalues keyword ORDER: "ascending" or "descending" by the real part and then the imaginary one, or "magnitude", the furthest from 0 first. op_eigenvectors: keyword SCALE, "unit", or "largest":
+//     the largest number in each is 1, and not its length. Of singular ones keyword SORT, "descending" or "ascending". op_diagonal: input A, a vector, which becomes the diagonal of a matrix.
+//   op_real, op_imag, op_modulus, op_angle, op_conj: input A, of each number by itself. op_angle: keyword RANGE, "radians", from -π to π, "radians0", from 0 to 2π, "degrees", from -180 to 180, or "degrees0", from 0 to 360.
+//   op_reshape: extraState { axes: ids } and the inputs SIZE_ and the id, as for op_filled; input A: the same numbers in a table of that size, and there have to be as many. Keyword FILL: in which order
 //     they are taken and put down, "rows", the last axis fastest, or "columns", the first one fastest.
 //   op_power, op_powereach: input A to the power of B. op_power of a square matrix is that of the matrix, as ^ in Julia: 2 is A times A, 0 the identity, -1 the inverse, 0.5 the square root; a number to the
 //     power of a matrix is exp(ln of it times the matrix). op_powereach is that of each number by itself, as .^. Of two single numbers they are the same.
@@ -94,15 +96,15 @@
 //     "pixelate", "mosaic" (0 or more), "whirl" (degrees) or "fisheye" (-100 or more), and input VALUE; what they do is in looks.ts. looks_clearlooks: all of them 0.
 //     looks_emphasize: field HOW, "flash", "shake", "pop" or "hop", and input SECS; the script does not wait for it.
 //     In the scripts of a scene it is one of the whole picture. Nothing of this changes where one is or what it touches.
-//   picture_oftable, picture_oftableupto: input TABLE, rows x columns, or rows x columns x 3 or 4, which is red, green, blue and how opaque, 0 to 1 each. Fields COLOURS, "phase" or "gray", and
-//     SCALE, "linear" or "log" and how many powers of ten, 2, 3, 4, 6 or 8; input MOST of the second is the number with the full colour. The value is a picture in which a place is a pixel.
-//     Field GRAIN, how it is when it is large: "pixelated", with hard edges, or "smooth". What it is written as goes by that, PNG or WebP, unless it is said:
-//     picture_aspng: input PICTURE; the value is the same picture, to be written as PNG. picture_aslossy: inputs PICTURE and QUALITY, 0 to 100, field FORMAT, "webp" or "jpeg".
+//   picture_oftable: input TABLE, rows x columns, or rows x columns x 3 or 4, which is red, green, blue and how opaque, 0 to 1 each. Keywords COLOURS, "phase" or "gray";
+//     DECADES, how many powers of ten it spans on a logarithmic scale, 0 for a linear one; MOST, the number with the full colour, the largest there is with nothing in it. The value is a picture in which a place is a pixel.
+//     Keyword GRAIN, how it is when it is large: "pixelated", with hard edges, or "smooth". What it is written as goes by that, PNG or WebP, unless it is said:
+//     picture_aspng: input PICTURE; the value is the same picture, to be written as PNG. picture_aslossy: input PICTURE, keyword QUALITY, 0 to 100, field FORMAT, "webp" or "jpeg".
 //     picture_pixels: input PICTURE, field AS, "colour", rows x columns x 4, or "gray", rows x columns, 0 to 1. picture_size: input PICTURE, field SIDE, "width" or "height", in pixels.
 //     looks_costumepicture: field COSTUME, the id of a costume; the value is that as a picture. looks_wear: input PICTURE. It is worn instead of the costume until another one is put on or
 //     everything stops, and that it is worn is not in the file. What the colours are is in table-picture.ts.
 //   ai_use: field WHAT, "answer" or "draw", and the inputs ADDRESS, where an OpenAI-compatible service is, up to what its own paths begin after, "https://api.openai.com/v1", and MODEL: that is the one this sprite
-//     asks from now on, for that. As at first again, none, when everything stops. A key is not in the file: that there is a place for it on the block says nothing about it. ai_ask: inputs TEXT and PICTURE, which may
+//     asks from now on, for that. As at first again, none, when everything stops. A key is not in the file: that there is a place for it on the block says nothing about it. ai_ask: input TEXT and keyword PICTURE, which may
 //     stay empty; output "answer", text. ai_draw: input TEXT; output "picture". The script waits for them; when nothing comes of it the output is empty text, or not a number, and that is said.
 //   motion_goeswith: field WITH, "scene" or "screen": what x and y are a place in from now on. It stays where it is seen; the numbers change. Kept like the pose: the sprite has
 //     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
@@ -113,8 +115,8 @@
 //     each pitch is heard by itself. sound_playnote: the same with an input NOTE, 24 to 96, semitones as MIDI counts them: at 60, middle C, the sound is heard as it was made. la_note:
 //     field NOTE, one of those as text. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
 //   A loop, which is control_forever, control_repeat, control_while, control_dountil, control_for and control_foreach: field PACE says what a round takes. "none": nothing, all rounds are in the same frame unless something inside
-//     waits. "frame": as many frames as the input EVERY says, at least one. "beat": there is a line every so many beats, counted from the start of the game; the first round waits for one, and each of the
-//     others for the next that comes after its last one began. What is waited for inside a round is a part of what it takes. With "none" there is no EVERY.
+//     waits. "frame": one frame; "frames": as many as the input EVERY says, at least one. "beat": there is a line every beat, and with "beats" every so many as EVERY says, counted from the start of the game; the first round waits for one, and each of the
+//     others for the next that comes after its last one began. What is waited for inside a round is a part of what it takes. With the others there is no EVERY.
 //   control_for: goes through numbers, along one axis or several. extraState { axes: ids }, 1 to 8, in order, the last one fastest; for each of them the field NAME_ and its id is the name of what counts there,
 //     and the inputs FROM_, TO_ and STEP_ and its id say from where, to where, that one included when it is come upon, and by how much, which may be less than 0. An op_index with that id, in what is in DO or in
 //     what an axis further down has, is where it stands. They are worked out when that axis begins: again for every number of the axes above it. A step of 0 has no rounds, nor has an end that lies the other way.
@@ -138,7 +140,8 @@
 //     microbit_text: input TEXT, at most 19 letters, digits and signs of ASCII; the script waits until they have gone by. microbit_clear.
 //     These only with the one in assets/microbit, on a micro:bit V2. microbit_whensound, a hat: LOUDNESS, "loud" or "quiet". microbit_loudness: 0 to 255. microbit_playsound, and microbit_playsounduntildone, which waits: EFFECT, "giggle", "happy", "hello",
 //     "mysterious", "sad", "slide", "soaring", "spring", "twinkle" or "yawn". microbit_playtone: inputs NOTE, as in MIDI, and SECS; waits. microbit_stopsounds. It has one sound at a time. Which micro:bit it is, is not in the file.
-//   procedures_definition: extraState { id, parts }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
+//   procedures_definition: extraState { id, parts }, where parts are { text } or { param: id, name, kind: "value" | "boolean", default }. default: text that is not empty, or true or false; only where there is one,
+//     and what the parameter is when the call has no input for it. In a call the shadow for it is a la_text, or a la_truth: field IS, "true" or "false".
 //   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
 //     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
 //   procedures_action: extraState { procedure: id of the definition }: binds the custom block to the instance evaluating it. procedures_callaction: extraState { gives }, a whole number from 0, and inputs
@@ -166,11 +169,11 @@
 //     of it are. Field TARGET, the id of a sprite, it or any clone of it, or "any"; field THEIRS, the id of a collision category, or "any". What is hidden is not in the way.
 //     It is cast once, when the script comes to it, and gives four outputs: "hit", whether there is one, "distance" to the first, and "x" and "y" of where the line meets it; with none, of the end of the line.
 //     sensing_ray: the same line as a value, cast whenever it is asked for; field MET, which of the four it is.
-//   math_topolar: a statement, inputs A, x, and B, y; field RANGE as in op_angle; outputs "r" and "theta". math_frompolar: inputs A, r, and B, the angle; field ANGLE, "radians" or "degrees"; outputs "x" and "y".
+//   math_topolar: a statement, inputs A, x, and B, y; keyword RANGE as in op_angle; outputs "r" and "theta". math_frompolar: inputs A, r, and B, the angle; keyword ANGLE, "radians" or "degrees"; outputs "x" and "y".
 //   linear_unit: a statement, input A; outputs "unit" and "length", what op_normalize and op_norm have.
-//   system_*: a statement, a system that goes on by itself (SYSTEMS in timed.ts), a step each time a script comes to it, one at most in a frame; its inputs go by the names they have there. system_lockin: field RANGE as in op_angle, for the phase.
-//   linear_svd, linear_eigen: a statement, input A, whose last two axes are the matrix, worked out once. linear_svd: field SORT; outputs "u", "s" and "vh", what op_leftsingular and op_singularvalues have, and the adjoint of
-//     what op_rightsingular has: A is u times the diagonal of s times vh. linear_eigen: fields ORDER and SCALE; outputs "values" and "vectors", as op_eigenvalues and op_eigenvectors, both in that one order.
+//   system_*: a statement, a system that goes on by itself (SYSTEMS in timed.ts), a step each time a script comes to it, one at most in a frame; its inputs go by the names they have there. system_lockin: keyword RANGE as in op_angle, for the phase.
+//   linear_svd, linear_eigen: a statement, input A, whose last two axes are the matrix, worked out once. linear_svd: keyword SORT; outputs "u", "s" and "vh", what op_leftsingular and op_singularvalues have, and the adjoint of
+//     what op_rightsingular has: A is u times the diagonal of s times vh. linear_eigen: keywords ORDER and SCALE; outputs "values" and "vectors", as op_eigenvalues and op_eigenvectors, both in that one order.
 //   A block with outputs, which are listed in outputs.ts: extraState { outs: { name: id } }, an id for each of them that is shown, one at least. An op_index with one of these ids is what came out there when the block last ran, in the same run of
 //     the same script or custom block. It is known from the next block on, down to the end of the stack the block stands in, with all that is in these blocks: a round of a loop begins without what the round before
 //     had, and so does each branch. Anywhere else, or as long as that block has not run, it is 0, and that is said.
@@ -222,6 +225,7 @@ import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
 import { type Camera, type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
 import { newId } from "./ids.ts";
+import { keywordOf, wrongPick } from "./keywords.ts";
 import { CHOOSE, CUBIC, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SEVERAL, SPAWNS, SUMMARY, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { MODELS } from "./statistics.ts";
 import { checkProcedures } from "./procedures.ts";
@@ -237,7 +241,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.87.0";
+export const FORMAT_VERSION = "1.88.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -298,7 +302,7 @@ function wrongTable(b: BlockState): string | null {
 }
 /** Tables that are worked out: one value everywhere, one for each index, one drawn for each place. Each axis has an id. */
 export const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", RESHAPE = "op_reshape", SIZE = "SIZE_", AXIS_NAME = "NAME_";
-const HOLDS_BESIDES: Readonly<Record<string, readonly string[]>> = { [FILLED]: ["VALUE"], [TABULATE]: ["EACH"], [RANDOM_TABLE]: [], [RESHAPE]: ["A"] };
+const HOLDS_BESIDES: Readonly<Record<string, readonly string[]>> = { [FILLED]: ["VALUE"], [TABULATE]: ["EACH"], [RANDOM_TABLE]: [], [RESHAPE]: ["A", "FILL"] };
 export const hasSizes = (type: string): boolean => Object.hasOwn(HOLDS_BESIDES, type);
 /** The loop that goes through a list. What the one it is at is called is in its field INDEX, like the letter of a sum, and its id where that of a sum is. */
 export const FOREACH = "control_foreach";
@@ -312,20 +316,9 @@ export const SEQUENCE = "op_sequence";
 export const RAY = "sensing_ray", READ = "READ", MET = "MET";
 /** A function of a matrix as a whole, by its name in SciPy. */
 export const MATRIX_FN = "op_matrixfn", MATRIX_FN_NAMES: readonly string[] = ["sqrtm", "logm", "sinm", "cosm", "tanm", "sinhm", "coshm", "tanhm"];
-/** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
+/** Menus on a block that say which of several things it is about. By field; the first is what one from the palette has, and what is meant where the file says nothing. What is as usual unless somebody says otherwise is no menu but a keyword: keywords.ts. */
 export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
-  ...Object.fromEntries(["picture_oftable", "picture_oftableupto"].map((type) => [type, { COLOURS: ["phase", "gray"], SCALE: ["linear", "log2", "log3", "log4", "log6", "log8"], GRAIN: ["pixelated", "smooth"] }])),
-  op_dot: { LEFT: ["conjugate", "plain"] }, op_outer: { RIGHT: ["plain", "conjugate"] }, op_angle: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, op_reshape: { FILL: ["rows", "columns"] },
-  op_eigenvalues: { ORDER: ["ascending", "descending", "magnitude"] }, op_eigenvectors: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
-  motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] },
-  [TO_POLAR]: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, [FROM_POLAR]: { ANGLE: ["radians", "degrees"] }, system_lockin: { RANGE: ["radians", "radians0", "degrees", "degrees0"] },
-  linear_eigen: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
-  [QUADRATIC]: { ROOTS: ["real", "complex"] }, [CUBIC]: { ROOTS: ["real", "complex"] }, op_polyroots: { COEFFICIENTS: ["falling", "rising"], ORDER: ["ascending", "descending", "magnitude"] },
-  op_complexpolar: { ANGLE: ["radians", "degrees"] }, 
-  op_realharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["plain", "signed"] }, op_complexharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["signed", "plain"] },
-  op_spinharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["signed", "plain"], EDTH: ["minus", "plus"] },
-  [SUMMARY]: { DIVISOR: ["n", "less"] }, [FIT]: { MODEL: MODELS, WAY: ["logs", "direct"] },
-  ...Object.fromEntries(["op_singularvalues", "op_leftsingular", "op_rightsingular", SVD].map((type) => [type, { SORT: ["descending", "ascending"] }])),
+  motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] }, [FIT]: { MODEL: MODELS },
 };
 export const habitOf = (type: string, field: string, fields: Readonly<Record<string, unknown>> | undefined): string => String(fields?.[field] ?? HABITS[type]![field]![0]);
 const wrongHabit = (b: BlockState): string | undefined => Object.entries(HABITS[b.type] ?? {}).find(([f, all]) => !all.includes(habitOf(b.type, f, b.fields)))?.[0];
@@ -478,7 +471,9 @@ export const NOTHING = "-";
 /** The loops, the menu that says what a round of one takes, and the socket that says how many of those. */
 const LOOPS: ReadonlySet<string> = new Set(["control_forever", "control_repeat", "control_while", "control_dountil", FOR, FOREACH]);
 export const isLoop = (type: string): boolean => LOOPS.has(type);
-export const PACE = "PACE", PACES = ["frame", "beat", "none"] as const, NO_PACE = "none", EVERY = "EVERY";
+export const PACE = "PACE", PACES = ["frame", "beat", "frames", "beats", "none"] as const, NO_PACE = "none", EVERY = "EVERY";
+/** Whether it says how many. */
+export const counted = (pace: unknown): boolean => pace === "frames" || pace === "beats";
 /** Only what the director says of it counts: there is one tempo, for all. */
 export const DIRECTORS = "control_settempo";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
@@ -713,7 +708,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (options && !options.includes(String(b.fields?.FN))) fail(`${at} uses an unknown algorithm in ${b.type}`);
       const calc = calcOf(b.type);
       if (calc && !runOf(calc, fnOf(b.type, b.fields))) fail(`${at} uses a function this version does not know: ${String(fnOf(b.type, b.fields))}`);
-      const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k));
+      const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k) && !keywordOf(b.type, k));
       if (odd) fail(`${at} has a ${b.type} ${String(b.fields?.FN ?? "")} with an input it does not take: ${odd}`);
       if (b.type === TIMED_BLOCK) {
         const takes = parametersOf(b.type, b.fields?.FN);
@@ -726,6 +721,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
       if (b.type === MATRIX_FN && !MATRIX_FN_NAMES.includes(String(b.fields?.FN))) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
       { const f = wrongHabit(b); if (f) fail(`${at} has a ${b.type} with a ${f} this version does not know: ${String(b.fields?.[f])}`); }
+      { const odd = wrongPick(b); if (odd !== null) fail(`${at} has a ${b.type} with a choice this version does not know: ${odd}`); }
       if (hasSizes(b.type) || b.type === SEQUENCE || takesIndices(b.type)) { const wrong = !takesIndices(b.type) ? wrongAxes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       if (b.type === FOR) {
         const wrong = wrongAxes(b), known = new Set(["DO", EVERY, ...(wrong ? [] : axesOf(b).flatMap((q) => [FROM + q, TO + q, STRIDE + q]))]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
@@ -774,7 +770,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (isLoop(b.type)) {
         const every = b.inputs?.[EVERY], to = b.fields?.[PACE];
         if (!(PACES as readonly unknown[]).includes(to)) fail(`${at} has a loop that does not say what a round of it takes`);
-        if (!!(every?.block ?? every?.shadow) !== (to !== NO_PACE)) fail(to === NO_PACE ? `${at} has a loop that waits for nothing and says how many` : `${at} has a loop that does not say every how many`);
+        if (!!(every?.block ?? every?.shadow) !== counted(to)) fail(counted(to) ? `${at} has a loop that does not say every how many` : `${at} has a loop that says how many and counts nothing`);
       }
       const sound = b.fields?.SOUND;
       if (sound !== undefined && sound !== NOTHING && !soundIds.has(sound as string)) fail(`${at} uses a sound that is not in the file`);

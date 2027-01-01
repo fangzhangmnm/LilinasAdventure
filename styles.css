@@ -444,17 +444,13 @@ body.scripts #code { grid-row: 1; }
 .option-menu-of { position: relative; padding: 0 12px 0 8px; border: 1px solid var(--block-edge); border-radius: 4px; }
 .option-menu-of::after { content: ""; position: absolute; right: 2px; bottom: 2px; border: 3.5px solid; border-color: transparent currentColor currentColor transparent; }
 .option-press { padding: 0 11px; border: 1px solid color-mix(in srgb, currentColor 75%, transparent); border-radius: 16px; }
-.option-tile { padding: 0 11px 0 9px; border: 1px solid transparent; border-radius: 16px; background: color-mix(in srgb, var(--block-edge) 70%, transparent); }
-.option-tile::before { content: "●"; margin-right: 5px; font-size: 10px; vertical-align: 1px; }
-.option-tile[aria-pressed="false"] { background: none; border: 1px dashed color-mix(in srgb, currentColor 60%, transparent); opacity: .75; }
-.option-tile[aria-pressed="false"]::before { content: "○"; }
 .option-sign { min-width: 32px; border-radius: 6px; font-size: 20px; }
 .option-note { padding: 0 4px; font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .option-sheet button:not(:disabled):hover, .option-menu button:hover { background: color-mix(in srgb, currentColor 18%, transparent); } }
 .option-menu { z-index: 61; display: grid; padding: 4px; max-width: calc(100vw - 16px); max-height: min(70vh, 520px); overflow: auto; }
 .option-menu button { min-height: 34px; padding: 0 14px 0 28px; border-radius: 4px; text-align: left; position: relative; }
 .option-menu button[aria-selected="true"]::before { content: "✓"; position: absolute; left: 9px; }
-@media (pointer: coarse) { .option-sheet button, .option-menu button { min-height: 40px; } .option-press, .option-tile { border-radius: 20px; } .option-sign { min-width: 40px; } }
+@media (pointer: coarse) { .option-sheet button, .option-menu button { min-height: 40px; } .option-press { border-radius: 20px; } .option-sign { min-width: 40px; } }
 
 /* what a table came to: value-panel.ts, and the numbers in it: value-sheet.ts. They come first; everything round them is small */
 .value-panel { position: fixed; z-index: 105; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 28px rgba(20, 24, 40, .2); max-width: calc(100vw - 16px); }
@@ -673,6 +669,13 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 .la-lost > .blocklyPath { fill: #a9adb8; stroke: #8a8f9c; }
 .la-unset > text { fill: #9aa0ad !important; }
 .la-menu > image { display: none; }
+/* the drawer of a block, with its keywords: drawer.ts */
+.la-drawer { filter: drop-shadow(0 3px 7px rgba(20, 24, 40, .3)); }
+.la-drawer-edge { stroke-width: 1; } .la-drawer-ring { fill: none; stroke-width: 1.4; pointer-events: none; }
+.la-paper > .la-drawer > .la-drawer-edge { fill: var(--formula); }
+.la-paper > .la-aside > .blocklyText { fill: #fff; }
+:is(.key_block, .key_block > g) { color: #3b4150; } .key_block > .blocklyField > .blocklyText { fill: #3b4150 !important; } .key_block > .blocklyField > rect { fill: transparent !important; stroke: none !important; }
+.la-keymark > .blocklyText { font-size: 11pt; fill-opacity: .8; }
 .la-corner { fill: currentColor; pointer-events: none; }
 .la-warned > .blocklyPath { stroke: #d6372c; stroke-width: 3px; stroke-dasharray: 7 4; }
 .source { max-height: calc(100dvh - 24px); overflow: auto; margin-top: 12px; }
@@ -688,11 +691,17 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 .procedure .face { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 12px; border-radius: 12px; }
 .procedure .chip { display: inline-flex; align-items: center; height: 40px; max-width: 100%; }
 .procedure .chip input { font: inherit; font-size: 16px; height: 36px; min-width: 0; padding: 0 10px; box-sizing: content-box; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .14); color: #fff; -webkit-user-select: text; user-select: text; }
-.procedure .chip.value input, .procedure .chip.boolean input { border-radius: 18px; background: #fff; color: var(--ink); }
+.procedure .chip.value input:not(.usual), .procedure .chip.boolean input { border-radius: 18px; background: #fff; color: var(--ink); }
 .procedure .chip.boolean input { padding-left: 30px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 -8 16 16'%3E%3Cpath d='M-6 0l4.2 4.6 7.8-9.6' fill='none' stroke='%238a8f9a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 9px center / 16px no-repeat; }
+.procedure .chip .is { margin: 0 6px; color: #fff; }
+.procedure .chip .usual { font: inherit; font-size: 16px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .14); color: #fff; }
+.procedure .chip input.usual { box-sizing: content-box; }
+.procedure .chip .usual::placeholder { color: rgba(255, 255, 255, .7); }
+.procedure .chip .usual option { color: var(--ink); }
+.procedure .help { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
 .procedure .drop { width: 30px; height: 40px; border: 0; background: none; color: #fff; font-size: 20px; }
 /* what a piece is taken hold of by */
-.la-compact .procedure .chip.value input, .la-compact .procedure .chip.boolean input { border-radius: 9px; }
+.la-compact .procedure .chip.value input:not(.usual), .la-compact .procedure .chip.boolean input { border-radius: 9px; }
 .procedure .grip { flex: none; box-sizing: border-box; width: 26px; height: 36px; margin-right: 4px; padding: 9px 6px; border-radius: 6px; background: radial-gradient(circle, rgba(255, 255, 255, .85) 1.3px, transparent 1.7px) 0 0 / 7px 6px content-box, rgba(0, 0, 0, .12); cursor: grab; touch-action: none; }
 .procedure .chip.held { z-index: 1; pointer-events: none; position: fixed; margin: 0; filter: drop-shadow(0 5px 8px rgba(20, 24, 40, .4)); }
 .procedure .spot { display: inline-block; height: 40px; border-radius: 10px; background: rgba(0, 0, 0, .2); }
@@ -704,18 +713,18 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 .la-signs { pointer-events: none; }
 .la-signs > path { fill: none; stroke: #fff; stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round; }
 .la-signs > text { fill: #fff; dominant-baseline: central; }
-.la-signs > text, .la-paper > g > .blocklyText { font: 22px "STIX Two Text", "Times New Roman", Times, serif !important; }
+.la-signs > text, .la-paper > g:not(.la-aside) > .blocklyText { font: 22px "STIX Two Text", "Times New Roman", Times, serif !important; }
 .la-where > .blocklyText { font: italic 20px "STIX Two Text", "Times New Roman", Times, serif !important; }
 .la-signs > text.la-script, .la-paper > .la-script > .blocklyText { font-size: 15px !important; }
 .la-signs > text.la-slanted, .la-paper > .la-slanted > .blocklyText { font-style: italic !important; }
-.la-paper > g > .blocklyText { fill: #fff !important; }
+.la-paper > g:not(.la-aside) > .blocklyText { fill: #fff !important; }
 .la-paper > .blocklyPath:not(.blocklyPathSelected) { fill: var(--formula) !important; }
 .la-paper:not(.la-print) > .blocklyPath:not(.blocklyPathSelected) { stroke: transparent; }
 .la-paper:not(.la-print):is(.la_number, .la_text, .op_index, .la-flat) > .blocklyPath:not(.blocklyPathSelected) { fill: transparent !important; }
 .la-paper.la-inner > .blocklyPath:not(.blocklyPathSelected) { fill: color-mix(in srgb, var(--formula), #000 11%) !important; }
 .la-paper > .blocklyOutlinePath { fill: #fff; fill-opacity: .16; }
-.la-paper > g > rect, .la-paper > g:not(.la-sign) > .la-face { fill: transparent !important; stroke: none !important; }
-.la-paper > g > .la-rim, .la-paper > g > .la-grip, .la-paper > g > .la-icon { display: none; }
+.la-paper > g:not(.la-aside, .la-drawer) > rect, .la-paper > g:not(.la-sign, .la-aside) > .la-face { fill: transparent !important; stroke: none !important; }
+.la-paper > g:not(.la-aside) > .la-rim, .la-paper > g:not(.la-aside) > .la-grip, .la-paper > g > .la-icon { display: none; }
 .la-paper > g > .la-plate { pointer-events: none; }
 .la-silent > :not(.la-more) { display: none !important; }
 .la-silent:not(.la-arrow) { pointer-events: none; }

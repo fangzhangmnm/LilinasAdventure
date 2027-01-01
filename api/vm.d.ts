@@ -522,6 +522,8 @@ export declare class Vm {
     private writtenAs;
     /** A table as a picture. Of one that is none it is said, and there is no result. */
     private colouredIn;
+    /** What is chosen for each keyword of a block that is a choice; of a menu on the block, what is picked there. Null, and a warning, when something in a socket is none of the words it takes. */
+    private picked;
     /** `pitch`: for this time only; not given, it is as the others are. */
     private startSound;
     /** Volume or effects of this one changed: heard at once in what it is playing. */

@@ -25,11 +25,20 @@ export declare const PARAM_BLOCK: Readonly<Record<ParamKind, string>>;
 export declare const isParamBlock: (type: string) => boolean;
 /** Sockets of a call are called this and then the id of the parameter. */
 export declare const ARG = "ARG_";
+/** `default`: what it is called with unless the call says something else. Such a one is a keyword, in the sense of keywords.ts: it is not written on the call, and is in its drawer. */
 export interface Param {
     param: string;
     name: string;
     kind: ParamKind;
+    default?: string | boolean;
 }
+/** What stands for yes or no in the socket of one that has a default. */
+export declare const TRUTH = "la_truth";
+/** What is in the socket of a call as long as it says nothing else. */
+export declare const shadowFor: (v: string | boolean) => BlockState;
+export declare const isKeyword: (p: Param) => boolean;
+/** Values that come without names, in the order of the definition: first for those that have to be said, and what is left for the others. */
+export declare const byOrder: (params: readonly Param[]) => Param[];
 export type Part = {
     text: string;
 } | Param;

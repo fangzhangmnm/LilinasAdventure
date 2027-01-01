@@ -3,11 +3,11 @@
 // become each other is in branch-swap.ts; their branches are added and taken away on the block itself.
 // A block goes by its type; where a menu on it says what it is, by that as well: "op_fn1:trunc".
 // created 2026-12-29 by Claude Code
-import { MATRIX_FN, MATRIX_FN_NAMES } from "./project.ts";
+import { MATRIX_FN, MATRIX_FN_NAMES, PACE, PACES } from "./project.ts";
 import { ABREAST } from "./shelves.ts";
 
 /** The menu that says which one it is. */
-export const WAY: Readonly<Record<string, string>> = { op_fn1: "FN", op_fn2: "FN", op_fn3: "FN", op_gate: "GATE", op_bits: "FN", [MATRIX_FN]: "FN" };
+export const WAY: Readonly<Record<string, string>> = { op_fn1: "FN", op_fn2: "FN", op_fn3: "FN", op_gate: "GATE", op_bits: "FN", [MATRIX_FN]: "FN", control_forever: PACE };
 export const keyOf = (type: string, field: (name: string) => unknown): string => (WAY[type] ? `${type}:${String(field(WAY[type]!))}` : type);
 export const typeOf = (key: string): string => key.split(":")[0]!;
 export const wayOf = (key: string): string | undefined => key.split(":")[1];
@@ -18,12 +18,12 @@ const GROUPS: readonly (readonly string[])[] = [
   ["looks_speechway", "looks_portrait", "looks_speechcolour", "looks_newpage"],
   ["motion_turnright", "motion_turnleft"], ["motion_gototarget", "motion_goto"], ["motion_point", "motion_pointtowards", "motion_pointxy"],
   ["motion_changex", "motion_changey", "motion_setx", "motion_sety"], ["looks_changesize", "looks_setsize"], ["motion_x", "motion_y", "motion_direction", "looks_size"], ["motion_distance", "motion_distancexy"], ["sensing_offset", "sensing_offsetxy"],
-  ["looks_show", "looks_hide"], ["looks_costume", "looks_nextcostume", "looks_costumeby"], ["picture_oftable", "picture_oftableupto"], ["picture_aslossy", "picture_aspng"],
+  ["looks_show", "looks_hide"], ["looks_costume", "looks_nextcostume", "looks_costumeby"], ["picture_aslossy", "picture_aspng"],
   ["looks_changelook", "looks_setlook"],
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_changezoom", "camera_setzoom", "camera_changeangle", "camera_setangle"], ["camera_changelook", "camera_setlook"], ["camera_x", "camera_y", "camera_zoom", "camera_angle"],
   ["event_key", "event_pad"], ["event_click", "event_clickbutton"], ["sensing_key", "sensing_mousedown", "sensing_pad"], ["sensing_mousex", "sensing_mousey", "sensing_axis"],
   ["sound_play", "sound_playuntildone", "sound_playloop", "sound_playpitch", "sound_playnote"], ["microbit_playsound", "microbit_playsounduntildone"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
-  ["control_if", "control_switch"], ["control_forever", "control_repeat", "control_while", "control_dountil", "control_for"],
+  ["control_if", "control_switch"], [...PACES.map((q) => `control_forever:${q}`), "control_repeat", "control_while", "control_dountil", "control_for"],
   ["data_setcell", "data_changecell"], ["data_showcell", "data_hidecell"],
   ["op_mod", "op_quotient"], ["op_and", "op_or", "op_gate:xor", "op_gate:nand", "op_gate:nor", "op_gate:xnor"],
   ["op_round", "op_floor", "op_ceil", "op_fn1:trunc", "op_fn1:fract"], ["op_fn2:min", "op_fn2:max", "op_fn3:min", "op_fn3:max", "op_fn3:clamp"], ["op_abs", "op_fn1:sign"],

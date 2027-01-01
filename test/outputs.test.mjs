@@ -1,4 +1,5 @@
 // Blocks that give several things at once (outputs.ts): a ray, and a decomposition that stands in for any block that only goes by its numbers. created 2026-12-31 by Claude Code
+import { keyed } from "./keyed.mjs";
 import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
@@ -15,7 +16,7 @@ import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}, extraState) => paced({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}, extraState) => paced(keyed({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) }));
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const flag = (...bs) => stack(block("event_onstage"), ...bs), op = (type, A, B) => block(type, { A, B });
 /** Its outputs go by `${name}.hit` and so on. */
@@ -135,7 +136,7 @@ test("the file: every output has an id of its own; the piece in a custom block t
   assert.deepEqual(parseProject(writeProject(p), known).sprites, p.sprites);
   const [one, two] = blocks().filter((b) => b.type === "sensing_raycast"); assert.equal(new Set([...Object.values(outsOf(one)), ...Object.values(outsOf(two))]).size, 8);
   const refused = (change, why) => { const q = JSON.parse(source); change(q.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]).filter((b) => b.type === "sensing_raycast")); assert.throws(() => parseProject(JSON.stringify(q), known), why); };
-  refused(([b]) => { delete b.extraState; }, /outputs have no ids/); refused(([b]) => { b.extraState.outs = {}; }, /outputs are not those it has: hit/); { const q = JSON.parse(source), b = q.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]).find((b) => b.type === "sensing_raycast"); delete b.extraState.outs.y; assert.equal(Object.keys(outsOf([...parseProject(JSON.stringify(q), known).sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)])].find((c) => c.id === b.id))).length, 3, "one is put away"); } refused(([b]) => { b.extraState.outs.z = "z"; }, /not those it has: z/);
+  refused(([b]) => { delete b.extraState; }, /outputs have no ids/); refused(([b]) => { delete b.extraState.outs.x; }, /outputs are not those it has: x/); refused(([b]) => { b.extraState.outs.z = "z"; }, /not those it has: z/);
   refused(([b]) => { b.extraState.outs.x = b.extraState.outs.y; }, /an id each/); refused(([b, c]) => { c.extraState = b.extraState; }, /same id/); refused(([b]) => { b.fields.THEIRS = "gone"; }, /collision category/);
   const s = fromBlocks(stack(when(out("one.hit"), log(out("one.x"))))), scope = [{ param: "one.hit", name: "hit", kind: "boolean" }, { param: "one.distance", name: "distance", kind: "value" }, { param: "one.x", name: "x", kind: "value" }], { procedure, from } = draftOf(s, scope, "f"), { definition, call } = toProcedure(s, procedure, from);
   assert.deepEqual(procedure.parts.slice(1).map((q) => [q.name, q.kind]), [["hit", "boolean"], ["x", "value"]]);

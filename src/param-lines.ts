@@ -8,6 +8,7 @@
 import * as Blockly from "blockly/core";
 import { GRIP } from "./control-looks.ts";
 import { roundedBox } from "./controls.ts";
+import { isAside } from "./drawer.ts";
 import { setInPrint } from "./formula-look.ts";
 
 /** `lose`: the block can do without this parameter, and lets go of it with the value in it. */
@@ -24,7 +25,7 @@ const isWord = (f: Blockly.Field): boolean => f instanceof Blockly.FieldLabel ||
 /** The words in front of a parameter, if it can start a line. */
 export function nameOf(input: Blockly.Input): Blockly.Field | null {
   const b = input.getSourceBlock(), can = which.get(b.type), first = input.fieldRow[0];
-  if (!can || input.type !== VALUE || !input.isVisible() || !first || !isWord(first) || !first.getText().trim()) return null;
+  if (!can || input.type !== VALUE || !input.isVisible() || isAside(input) || !first || !isWord(first) || !first.getText().trim()) return null;
   return (can === "all" ? b.inputList[0] !== input : can.includes(input.name)) ? first : null;
 }
 export const startsRow = (input: Blockly.Input): boolean => { const b = input.getSourceBlock() as Block; return (b.breaks?.includes(input.name) ?? false) && nameOf(input) !== null && !setInPrint(b); };

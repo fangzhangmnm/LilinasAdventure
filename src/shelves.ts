@@ -58,7 +58,7 @@ const play = (type: string): Item => b(type, { SOUND: { shadow: { type: "la_soun
 /** Small ones that stand side by side, as many as there is room for. */
 export const ABREAST: readonly (readonly string[])[] = [["op_add", "op_subtract", "op_multiply", "op_divide"], ["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne", "op_approx"]];
 /** The same, and in the lists of the others they are as they were: each is a block of its own there. By what is picked on it, where that says what it is (keyOf in swap-groups.ts). */
-export const BESIDE: readonly (readonly string[])[] = [...["sind cosd tand", "sin cos tan", "arcsin arccos arctan", "sinh cosh tanh", "erf erfc"].map((q) => q.split(" ").map((k) => `op_fn1:${k}`)), ["op_real", "op_imag"]];
+export const BESIDE: readonly (readonly string[])[] = [...["sind cosd tand", "sin cos tan", "arcsin arccos arctan", "sinh cosh tanh", "erf erfc"].map((q) => q.split(" ").map((k) => `op_fn1:${k}`)), ["op_real", "op_imag"], ["control_forever:frame", "control_forever:beat"]];
 const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) })];
 const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
 const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
@@ -121,7 +121,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "control", contents: [
       b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },
-      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, b(FOREACH, undefined, atOnce), b(BREAK),
+      b("control_forever", undefined, { PACE: "frame" }), b("control_forever", undefined, { PACE: "beat" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, b(FOREACH, undefined, atOnce), b(BREAK),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),
     ] },
     { key: "state", contents: [
@@ -181,7 +181,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "probability", contents: [
       heading(S.counting), b("op_factorial", { A: n(5) }), b("op_choosing", { A: n(5), B: n(2) }),
-      heading(S.statistics), b(SUMMARY), b(FIT, { AT: n(0) }), b("op_normal", { A: n(1) }),
+      heading(S.statistics), b(SUMMARY), b(FIT), b("op_normal", { A: n(1) }),
     ] },
     { key: "nature", contents: [
       b("op_physical"), b("op_unit", { A: n(1) }),
@@ -215,8 +215,8 @@ export const SUPPLIERS: readonly Supplier[] = [
   { key: "graphics", stands: [
     { key: "graphics", contents: [
       fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn2", "pingpong", 3, 2),
-      b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0), C: n(1), D: n(1) }), b("op_noise1", { A: n(0.5), B: n(1), C: n(1) }), b("op_noise3", { A: n(0.5), B: n(0), C: n(0), D: n(1), E: n(1) }), b("op_noise4", { A: n(0.5), B: n(0), C: n(0), D: n(0), E: n(1), F: n(1) }),
-      heading(S.pictures), b("picture_oftable"), b("picture_oftableupto", { MOST: n(1) }), b("picture_aslossy", { PICTURE: { block: { type: "looks_costumepicture" } }, QUALITY: n(85) }), b("picture_aspng", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_pixels", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_size", { PICTURE: { block: { type: "looks_costumepicture" } } }),
+      b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0) }), b("op_noise1", { A: n(0.5) }), b("op_noise3", { A: n(0.5), B: n(0), C: n(0) }), b("op_noise4", { A: n(0.5), B: n(0), C: n(0), D: n(0) }),
+      heading(S.pictures), b("picture_oftable"), b("picture_aslossy", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_aspng", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_pixels", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_size", { PICTURE: { block: { type: "looks_costumepicture" } } }),
     ] },
   ] },
   { key: "learning", stands: [

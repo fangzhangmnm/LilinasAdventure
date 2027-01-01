@@ -7,8 +7,8 @@ import { CURVES } from "../src/calc.ts";
 import { en } from "../src/words/en.ts";
 import { zh } from "../src/words/zh.ts";
 import { EXPLAINS } from "../src/words/explains.ts";
-import { HABITS } from "../src/project.ts";
-import { HABIT_LETTERS } from "../src/formula-rules.ts";
+import { KEYWORD_LETTERS } from "../src/formula-rules.ts";
+import { KEYWORDS, wordFor } from "../src/keywords.ts";
 
 const han = /\p{Script=Han}/u;
 /** Every word of a table with where it is; what is a function is called with something plain. */
@@ -65,12 +65,15 @@ test("every curve has a name, and words in front of each of its inputs", () => {
   assert.ok(otherNames("op_curve:relu").all.includes("ReLU 神经元")); assert.ok(otherNames("op_curve:hill").all.includes("Hill activation"));
 });
 
-test("a convention that is not the usual one leaves one letter on a block, each another one", () => {
-  const drawn = ["op_dot", "op_outer", "op_angle", "op_reshape", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", "op_polyroots", "op_complexpolar", "op_realharmonic", "op_complexharmonic", "op_spinharmonic"];
-  for (const type of drawn) {
-    const odd = Object.entries(HABITS[type]).map(([field, [, ...others]]) => others.map((v) => HABIT_LETTERS[field]?.[v]));
-    assert.ok(odd.flat().every((q) => q && [...q].length === 1), `${type}: ${odd}`);
-    assert.equal(new Set(odd.flat()).size, odd.flat().length, `${type}: one could not tell them apart`);
+test("a keyword has a name and a word for each choice in every language, and one letter on the block when it is not as by default", () => {
+  for (const [type, all] of Object.entries(KEYWORDS)) {
+    const letters = Object.entries(all).flatMap(([name, k]) => {
+      const word = wordFor(name, k);
+      for (const w of [zh, en]) { assert.ok(w.keywords[word], `${type} ${name}`); for (const q of k.picks ?? []) assert.ok(w.habits[name][q], `${type} ${name} ${q}`); }
+      return "picks" in k ? k.picks.slice(1).map((v) => KEYWORD_LETTERS[word]?.[v]) : [KEYWORD_LETTERS[word]?.set];
+    });
+    assert.ok(letters.every((q) => q && [...q].length === 1), `${type}: ${letters}`);
+    assert.equal(new Set(letters).size, letters.length, `${type}: one could not tell them apart`);
   }
 });
 test("what is explained is a block that there is, in every language", () => {

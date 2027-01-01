@@ -216,6 +216,15 @@ export declare const zh: {
     addParamValue: string;
     addParamBoolean: string;
     addParamText: string;
+    /** The default of a parameter, on the page where a block is made; and what it says on a call once it is another. */
+    paramUsual: string;
+    paramUsualShort: string;
+    paramHelp: string;
+    paramIs: (name: string, value: string) => string;
+    truth: {
+        true: string;
+        false: string;
+    };
     paramValue: string;
     paramBoolean: string;
     paramText: string;
@@ -355,12 +364,14 @@ export declare const zh: {
     fpsBody: string;
     beatsTitle: string;
     beatsBody: (least: number, most: number) => string;
-    /** What a round of a loop takes, and the words before the number. */
-    every: string;
-    paces: {
-        frame: string;
-        beat: string;
-        none: string;
+    /** What a round of a loop takes. `alone`: the loop without an end is called by it, with `every` in front of a number. `once`: how the sentence of another one goes on, with `onceEvery` in front of a number. `ask`, `list`: where it is picked. */
+    pace: {
+        every: string;
+        alone: Readonly<Record<string, string>>;
+        onceEvery: string;
+        once: Readonly<Record<string, string>>;
+        ask: string;
+        list: Readonly<Record<string, string>>;
     };
     record: string;
     recordReady: string;
@@ -457,7 +468,6 @@ export declare const zh: {
     tableFillSays: string;
     tableFillOpen: string;
     tableFillShut: string;
-    conventions: string;
     tableFill: string;
     tableExpression: string;
     socketNumber: string;
@@ -508,6 +518,8 @@ export declare const zh: {
     forFrom: string;
     forTo: string;
     forStep: string;
+    forStepOf: (i: string) => string;
+    forBy: (by: string) => string;
     axisMore: string;
     axisLess: string;
     indexMore: string;
@@ -640,16 +652,12 @@ export declare const zh: {
     warnActionLost: (name: string) => string;
     warnActionOff: (name: string) => string;
     warnActionGone: (name: string) => string;
-    warnActionGives: (name: string, needs: number, gives: number) => string;
+    warnActionGives: (name: string, least: number, most: number, gives: number) => string;
     warnActionTruth: (name: string, param: string, got: string) => string;
     warnNoActor: (got: string) => string;
     warnActorLost: (who: string) => string;
     warnActorNowhere: (who: string) => string;
     warnOutside: string;
-    outputAway: (name: string) => string;
-    outputBack: (name: string) => string;
-    outputUsed: (n: number) => string;
-    outputAwaySure: string;
     physicalWhich: string;
     outputsCut: (n: number, names: readonly string[]) => string;
     /** What a block with several outputs calls each of them: outputs.ts. */
@@ -1305,7 +1313,6 @@ export declare const zh: {
         looks_wear: string;
         looks_costumepicture: string;
         picture_oftable: string;
-        picture_oftableupto: string;
         picture_aspng: string;
         picture_aslossy: string;
         picture_pixels: string;
@@ -1377,6 +1384,12 @@ export declare const zh: {
     swapWho: string;
     /** What can be picked on a block. */
     /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
+    /** What is called by a name on a block and is as usual otherwise: keywords.ts. */
+    keywords: Readonly<Record<string, string>>;
+    /** In front of the outputs in the drawer of a block. */
+    alsoGives: string;
+    warnKeyword: (name: string, got: string, takes: string) => string;
+    warnDecades: (got: string) => string;
     habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
         width: string;

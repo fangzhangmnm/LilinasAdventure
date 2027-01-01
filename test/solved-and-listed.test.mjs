@@ -1,5 +1,6 @@
 // The blocks for equations, tables of a function, sequences, statistics, and lists of words: what they give, and what they say when they cannot. Where it says so, compared with NumPy 2.5.1 and SciPy 1.18.1.
 // created 2026-12-31 by Claude Code
+import { keyed } from "./keyed.mjs";
 import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
@@ -17,7 +18,7 @@ import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
 
 let made = 0;
-const b = (type, inputs = {}, fields = {}, extraState) => paced({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? b("la_number", {}, { NUM: v }) : typeof v === "string" ? b("la_text", {}, { TEXT: v }) : v }])) });
+const b = (type, inputs = {}, fields = {}, extraState) => paced(keyed({ type, id: `b${made++}`, fields, ...(extraState ? { extraState } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? b("la_number", {}, { NUM: v }) : typeof v === "string" ? b("la_text", {}, { TEXT: v }) : v }])) }));
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const row = (...all) => b("op_table", Object.fromEntries(all.map((v, i) => [`C${i}`, v])), {}, { shape: [all.length] });
 const letter = (index) => b("op_index", {}, {}, { index }), times = (A, B) => b("op_multiply", { A, B }), plus = (A, B) => b("op_add", { A, B });

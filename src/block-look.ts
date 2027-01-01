@@ -9,6 +9,7 @@ import { type LinesConnection, LinesDrawer, LinesInfo, LinesPreviewer, LinesRend
 import { FOLD, FOLDED, GOLD, RING, TICK, fingers, setCompact, showVendors, teeth } from "./control-looks.ts";
 import { type Signs } from "./boxes.ts";
 import { dress, flat, misdrawn, onPaper, setPrint, shaded, tiny, typeset } from "./formula-look.ts";
+import { hostOf, isAside, layDrawer } from "./drawer.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { TABLE, isBoard as boardType } from "./project.ts";
@@ -60,9 +61,11 @@ class Info extends LinesInfo {
   /** Written as in a textbook (formula-look.ts), and always with short ends. */
   private readonly paper = onPaper(this.block_);
   signs: Signs | null = null;
-  /** What is not shown takes no room. */
+  /** What is not shown takes no room, and what is in a drawer neither (drawer.ts). */
   override createRows_(): void {
-    super.createRows_();
+    const away = this.block_.inputList.filter((i) => isAside(i) && i.isVisible()) as unknown as { visible: boolean }[];
+    for (const i of away) i.visible = false; // the field behind isVisible(): setVisible() would do more
+    try { super.createRows_(); } finally { for (const i of away) i.visible = true; }
     const { Types } = Blockly.blockRendering;
     for (const row of this.inputRows) row.elements = row.elements.filter((e) => !Types.isField(e) || (e as Blockly.blockRendering.Field).field.isVisible());
   }
@@ -126,7 +129,7 @@ function bareMenu(f: Blockly.Field): boolean {
 
 /** How many blocks of its own colour a block sits in, one directly in the other. */
 function layer(b: Blockly.BlockSvg): number {
-  const p = b.outputConnection?.isConnected() ? b.getParent() : null;
+  const p = hostOf(b) as Blockly.BlockSvg | null;
   return p && !b.isShadow() && p.getColour() === b.getColour() ? layer(p) + 1 : 0;
 }
 
@@ -153,7 +156,7 @@ const golden = (b: Blockly.BlockSvg): boolean => !!originOf(b.getStyleName())?.g
 function ringed(b: Blockly.BlockSvg): boolean {
   const origin = originOf(b.getStyleName());
   if (!origin?.ring || b.isShadow() || b.isInsertionMarker() || printed(b) && !b.getSvgRoot().classList.contains("la-print")) return false;
-  for (let p = b.outputConnection?.isConnected() ? b.getParent() : null; p; p = p.outputConnection?.isConnected() ? p.getParent() : null) if (originOf(p.getStyleName()) === origin) return false;
+  for (let p = hostOf(b); p; p = hostOf(p)) if (originOf(p.getStyleName()) === origin) return false;
   return true;
 }
 let rings = 0;
@@ -182,6 +185,17 @@ class Path extends Z.PathObject {
     if (!at.length) { this.ticks?.remove(); this.ticks = null; return; }
     this.ticks ??= createSvgElement(Svg.PATH, { class: "la-tick" }, this.svgRoot);
     this.ticks.setAttribute("d", at.map(({ x, y }) => `M ${x} ${y} ${TICK}`).join(" "));
+  }
+  private drawer: SVGGElement | null = null;
+  /** What its keywords and tiles lie on, beside it: as the block itself. Null: it is shut. */
+  lay(b: Blockly.BlockSvg, at: { x: number; y: number; w: number; h: number } | null): void {
+    if (!at) { this.drawer?.remove(); this.drawer = null; return; }
+    const drawer = this.drawer ??= createSvgElement(Svg.G, { class: "la-drawer" });
+    if (!drawer.firstChild) for (const name of ["la-drawer-edge", "la-drawer-ring"]) createSvgElement(Svg.RECT, { class: name }, drawer);
+    const [edge, ring] = drawer.querySelectorAll("rect"), line = originOf(b.getStyleName())?.ring, put = (on: Element, by: number, rx: number): void => { for (const [k, v] of Object.entries({ x: at.x + by, y: at.y + by, width: at.w - 2 * by, height: at.h - 2 * by, rx })) on.setAttribute(k, String(v)); };
+    put(edge!, 0, 6); put(ring!, (RING.from + RING.to) / 2, 4);
+    edge!.setAttribute("fill", paint(b)); edge!.setAttribute("stroke", b.getColourTertiary()); ring!.setAttribute("stroke", line ?? "none");
+    this.svgPath.after(drawer);
   }
   private folded: SVGPathElement | null = null;
   /** The corner of a note that is turned over, from there on its upper edge. */
@@ -234,6 +248,13 @@ class Drawer extends LinesDrawer {
     if (input.connectedBlock || this.info_.isInsertionMarker) return;
     if (input.input.connection?.getCheck()?.includes("Boolean")) this.asks.push({ x: input.xPos + input.width / 2, y: input.centerline });
     if (!this.block_.isInFlyout) letSocketType(this.block_, input.input);
+  }
+  /** And its drawer: what is in there is drawn as anything on it. */
+  override drawInternals_(): void {
+    super.drawInternals_();
+    const drawer = this.info_.isInsertionMarker ? null : layDrawer(this.block_, this.constants_);
+    (this.block_.pathObject as Path).lay(this.block_, drawer);
+    for (const q of drawer?.parts ?? []) if (Blockly.blockRendering.Types.isInlineInput(q)) this.drawInlineInput_(q as Blockly.blockRendering.InlineInput); else this.layoutField_(q as Blockly.blockRendering.Field);
   }
   override draw(): void {
     super.draw();
