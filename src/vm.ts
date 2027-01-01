@@ -40,6 +40,9 @@
 // Sprites as values: "me" is the very one that runs the script, and stays that one whatever it is called and wherever it goes. Who is on the stage is held by it, and one more time by every variable and every parameter it is in
 // (holders.ts), those of others that are off the stage too. One that left the stage does nothing any more and is not touched; whoever has it can still read it, as it was then. It is over when the last one lets go: the variable is
 // given something else, the call comes to its end or is cut off. What the page is told holds nothing.
+// Lists: a value like any other, so "set A to B" gives A a list of its own, and so does handing one to a custom block. Adding, replacing and taking out are done to a variable. Until two that have the same one part, there is
+// only one of it here, with a count of who has it: a list that only its variable has is changed where it is, however long it is, and one that somebody else has as well is copied first. A list holds the sprites in it, one
+// time for each place they are at, as long as somebody has the list. A loop that goes through one has it until the loop is over, as it was when it began.
 // Blocks that remember (timed.ts): each keeps what it knows for itself, in every sprite and clone separately, and it is gone when everything stops or that one leaves
 // the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // Scopes that are drawn on by hand (plot.ts): each sprite and clone has rows of its own on each of them. A script adds one when it comes to the button of a scope, with what is in the sockets of the button
@@ -58,7 +61,7 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
@@ -75,7 +78,7 @@ import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
-import { type Actor, type Many, type Kind, type PictureValue, type Value, glance, hasAxes, isAction, isActor, isEqual, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { type Actor, type ListValue, type Many, type Kind, type PictureValue, type Value, eachIn, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -295,8 +298,8 @@ interface Call {
   procedure: string | null;
   /** Of a mouth: the message it is given up for, and how many of those had been heard when it began. It belongs to the script or custom block below it. */
   until: { message: string; heard: number } | null;
-  /** The sprites in `args` that it holds, one entry for each time, those of the innermost block last. Of a mouth: only what came in there. */
-  held: string[];
+  /** The sprites and lists in `args` that it holds, and the list a loop goes through, one entry for each time, those of the innermost block last. Of a mouth: only what came in there. */
+  held: Value[];
   /** How many loops of this script or custom block the block that is running is in. */
   loops: number;
 }
@@ -330,6 +333,8 @@ export class Vm {
   readonly sprites: VmSprite[] = [];
   /** These, and those that left and are still in a variable or a parameter. */
   private readonly holders = new Holders<VmSprite>((s) => { for (const v of s.own.values()) this.letGo(v); this.onEnd(s); });
+  /** How many have each list: variables, calls and loops. */
+  private readonly lists = new Map<ListValue, number>();
   /** Nobody holds this one any more. */
   onEnd: (s: VmSprite) => void = () => {};
   /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
@@ -470,12 +475,25 @@ export class Vm {
   valueIn(s: VmSprite, v: Variable): Value { return isOne(v) ? v.value : s.own.get(v.id) ?? 0; }
   /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
   setValueIn(s: VmSprite, v: Variable, value: Value): void {
-    const to = this.known(value);
+    this.assign(s, v, this.known(value));
+  }
+  private assign(s: VmSprite, v: Variable, to: Value): void {
     if (!isOne(v)) { this.keep(s, v, to); return; }
     const was = v.value;
     this.hold(to); // before the old one is let go of: it can be the same
     v.value = to;
     this.letGo(was);
+  }
+  /** Takes so many out of the list that is in this variable, from that place on, and puts others there. */
+  private splice(s: VmSprite, v: Variable, list: ListValue, at: number, many: number, put: readonly Value[]): void {
+    for (const x of put) this.hold(x); // first: it may be one of those that are taken out
+    if (this.lists.get(list) === 1) for (const x of (list.items as Value[]).splice(at, many, ...put)) this.letGo(x);
+    else {
+      const items = list.items.slice();
+      items.splice(at, many, ...put);
+      this.assign(s, v, { items });
+      for (const x of put) this.letGo(x);
+    }
   }
   private keep(s: VmSprite, v: Variable, value: Value): void {
     const was = s.own.get(v.id);
@@ -486,16 +504,29 @@ export class Vm {
 
   // ---- sprites as values: who is held ------------------------------------------------------------------
 
-  private hold(v: Value): void { if (isActor(v) && !v.lost) this.holders.hold(v.actor); }
-  private letGo(v: Value): void { if (isActor(v) && !v.lost) this.holders.letGo(v.actor); }
-  /** One that comes from outside, out of a file or from the page, may be of somebody who is not here. */
-  private known(v: Value): Value { return isActor(v) && !v.lost && !this.holders.get(v.actor) ? { actor: v.actor, of: v.of, lost: true } : v; }
+  private hold(v: Value): void {
+    if (isActor(v) && !v.lost) this.holders.hold(v.actor);
+    if (!isList(v)) return;
+    const n = this.lists.get(v) ?? 0;
+    this.lists.set(v, n + 1);
+    if (!n) for (const x of v.items) this.hold(x);
+  }
+  private letGo(v: Value): void {
+    if (isActor(v) && !v.lost) this.holders.letGo(v.actor);
+    const n = isList(v) && this.lists.get(v);
+    if (!n) return;
+    if (n > 1) { this.lists.set(v as ListValue, n - 1); return; }
+    this.lists.delete(v as ListValue);
+    for (const x of (v as ListValue).items) this.letGo(x);
+  }
+  /** One that comes from outside, out of a file or from the page, may be of somebody who is not here. A list from there is copied: here it will be changed. */
+  private known(v: Value): Value { if (isList(v)) return this.lists.has(v) ? v : eachIn(v, (x) => this.known(x)); return isActor(v) && !v.lost && !this.holders.get(v.actor) ? { actor: v.actor, of: v.of, lost: true } : v; }
   /** Whom it is about, on the stage or not. */
   whoIs(v: Actor): VmSprite | undefined { return v.lost ? undefined : this.holders.get(v.actor); }
-  /** This level of a script knows these from now on, and holds the sprites among them. */
-  private bind(c: Call, values: Iterable<Value>): void { for (const v of values) if (isActor(v) && !v.lost && this.holders.hold(v.actor)) c.held.push(v.actor); }
+  /** This level of a script knows these from now on, and holds the sprites and the lists among them. */
+  private bind(c: Call, values: Iterable<Value>): void { for (const v of values) if (isActor(v) || isList(v)) { this.hold(v); c.held.push(v); } }
   /** All but the first so many of those are over. */
-  private unbind(c: Call, but = 0): void { while (c.held.length > but) this.holders.letGo(c.held.pop()!); }
+  private unbind(c: Call, but = 0): void { while (c.held.length > but) this.letGo(c.held.pop()!); }
   /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
   private end(t: Thread): void { t.dead = true; this.asking.get(t)?.stop(); this.asking.delete(t); for (const c of t.calls) this.unbind(c); }
   /** The stage has nothing to do with these any more. */
@@ -1202,6 +1233,17 @@ export class Vm {
         this.args = c.args = outside;
         return;
       }
+      case FOREACH: {
+        const list = this.listIn(s, id, n, val);
+        if (!list) return;
+        const c = t.calls[t.calls.length - 1]!, outside = c.args, held = c.held.length, at = new Map(outside);
+        this.bind(c, [list]); // from here on nobody changes this one, and whoever is in it stays until the loop is over
+        this.args = c.args = at;
+        yield* this.loop(t, id, (i) => { if (i >= list.items.length) return false; at.set(n.index!, list.items[i]!); return true; });
+        this.args = c.args = outside;
+        this.unbind(c, held);
+        return;
+      }
       case BREAK:
         if (t.calls[t.calls.length - 1]!.loops) t.breaking = true; else this.warn(s, id, "outside", T.warnBreakOutside);
         return;
@@ -1293,6 +1335,7 @@ export class Vm {
 
       case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.input(t, id, "VALUE", true)); return; }
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
+      case "list_add": case "list_replace": case "list_delete": return this.changeList(t, id, n);
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
       case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
       case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
@@ -1490,6 +1533,30 @@ export class Vm {
     if (v.holds && !belongs(value, v.holds)) this.warn(s, id, "holds", T.warnHolds(v.name, T.holds[v.holds], short(glance(value))));
     return value;
   }
+  private changeList(t: Thread, id: string, n: Node): void {
+    const s = t.sprite, c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c));
+    if (!v) return;
+    const list = this.valueIn(s, v);
+    if (!isList(list)) { this.warn(s, id, "list", T.warnCellNoList(v.name, short(glance(list)))); return; }
+    const at = n.type === "list_add" ? list.items.length : this.placeIn(s, id, list, this.input(t, id, "INDEX")), put = n.type === "list_delete" ? [] : [this.input(t, id, "VALUE", true)];
+    if (at === null) return;
+    if (put.some(isList)) { this.warn(s, id, "nested", T.warnListInList); return; }
+    this.splice(s, v, list, at, n.type === "list_add" ? 0 : 1, put);
+  }
+  /** Which one is meant; null, and that is said: there is none. */
+  private placeIn(s: VmSprite, id: string, { items }: ListValue, given: Value): number | null {
+    const at = readNumber(given);
+    if (at !== null && Number.isInteger(at) && at >= 0 && at < items.length) return at;
+    this.warn(s, id, "index", T.warnItem(short(glance(given)), items.length));
+    return null;
+  }
+  /** The list that a block is to do something with. Null, and that is said: it is none. */
+  private listIn(s: VmSprite, id: string, n: Node, val: (name: string) => Value): ListValue | null {
+    const got = val("LIST");
+    if (isList(got)) return got;
+    if (n.inputs.LIST) this.warn(s, id, "list", T.warnNoList(short(glance(got)))); // with nothing in there that was said
+    return null;
+  }
   /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
   private cell(t: Thread, id: string, n: Node): Node | undefined {
     const c = t.program()?.nodes.get(n.inputs[CELL] ?? "");
@@ -1544,7 +1611,7 @@ export class Vm {
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]), undefined, manyOf(n.type));
     const ordered = (holds: (c: number) => boolean): boolean => {
       const c = order(either("A"), either("B"));
-      if (c === null) this.warn(s, id, "order", isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isAction(either("A")) || isAction(either("B")) ? T.warnActionOrder : isPicture(either("A")) || isPicture(either("B")) ? T.warnPictureOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
+      if (c === null) this.warn(s, id, "order", isList(either("A")) || isList(either("B")) ? T.warnListOrder : isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isAction(either("A")) || isAction(either("B")) ? T.warnActionOrder : isPicture(either("A")) || isPicture(either("B")) ? T.warnPictureOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
       return c !== null && holds(c);
     };
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
@@ -1581,6 +1648,12 @@ export class Vm {
       case ACTION: return { action: n.ref };
       case "actor_me": return { actor: s.actor, of: s.id };
       case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
+      case "list_empty": return { items: [] };
+      case "list_length": return this.listIn(s, id, n, val)?.items.length ?? NaN;
+      case "list_item": {
+        const list = this.listIn(s, id, n, val), at = list && this.placeIn(s, id, list, val("INDEX"));
+        return at === null ? NaN : list!.items[at]!;
+      }
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
@@ -1665,6 +1738,7 @@ export class Vm {
       case "op_ne": return !isEqual(either("A"), either("B"));
       case "op_approx": {
         const a = either("A"), b = either("B");
+        if (isList(a) || isList(b)) { this.warn(s, id, "order", T.warnListOrder); return false; }
         if (isActor(a) || isActor(b)) { this.warn(s, id, "order", T.warnActorOrder); return false; }
         if (isAction(a) || isAction(b)) { this.warn(s, id, "order", T.warnActionOrder); return false; }
         if (isPicture(a) || isPicture(b)) { this.warn(s, id, "order", T.warnPictureOrder); return false; }
@@ -1891,7 +1965,7 @@ export class Vm {
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = glance(got);
-    this.warn(s, blockId, `slot ${slot}`, isActor(got) ? T.warnActorSlot(name, short(words)) : isAction(got) ? T.warnActionSlot(name, short(words)) : isPicture(got) ? T.warnPictureSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
+    this.warn(s, blockId, `slot ${slot}`, isList(got) ? T.warnListSlot(name, short(words)) : isActor(got) ? T.warnActorSlot(name, short(words)) : isAction(got) ? T.warnActionSlot(name, short(words)) : isPicture(got) ? T.warnPictureSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;

@@ -600,7 +600,7 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 
 ## 第 17 刀
 
-> Claude Code · 2026-12-31（美东），v0.2.175，作品格式 1.72.0。
+> Claude Code · 2026-12-31（美东），v0.2.176，作品格式 1.73.0。
 
 仓主把 [[0, 1], [1, 0]] 放进「的 2 次方」，得到「要一个数」：「莉莉娜，为什么我们的矩阵还是在被歧视。不是说和julia scipy对齐吗」。听完方案后：「一口气整改」「然后做一个golden svg」「写一下各种数学运算里面放不同数据类型时候的行为」「vector matrix tensor也要分开来」。
 
@@ -630,4 +630,4 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 - 张量不能比大小，没有逐格比较。
 - 解方程只收方阵，不做最小二乘。
 
-**测试**（推之前）：单元测试 479 项全过，golden 各页重新生成。界面跑了 ipad、pc、matrix（新加的一段）、formula、instead、english、find、table、tensors、swap，都绿。`npm run lines` 过。
+**测试**（推之前）：单元测试 494 项全过，golden 各页重新生成。界面跑了 ipad、pc、matrix（新加的一段）、formula、instead、english、find、table、tensors、swap，都绿。`npm run lines` 过。并入列表以后又跑了 ipad、pc、matrix、formula、instead、find、english 的鼠标段，都绿。

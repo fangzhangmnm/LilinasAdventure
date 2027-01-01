@@ -180,6 +180,8 @@ export declare class Vm {
     readonly sprites: VmSprite[];
     /** These, and those that left and are still in a variable or a parameter. */
     private readonly holders;
+    /** How many have each list: variables, calls and loops. */
+    private readonly lists;
     /** Nobody holds this one any more. */
     onEnd: (s: VmSprite) => void;
     /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
@@ -289,14 +291,17 @@ export declare class Vm {
     valueIn(s: VmSprite, v: Variable): Value;
     /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
     setValueIn(s: VmSprite, v: Variable, value: Value): void;
+    private assign;
+    /** Takes so many out of the list that is in this variable, from that place on, and puts others there. */
+    private splice;
     private keep;
     private hold;
     private letGo;
-    /** One that comes from outside, out of a file or from the page, may be of somebody who is not here. */
+    /** One that comes from outside, out of a file or from the page, may be of somebody who is not here. A list from there is copied: here it will be changed. */
     private known;
     /** Whom it is about, on the stage or not. */
     whoIs(v: Actor): VmSprite | undefined;
-    /** This level of a script knows these from now on, and holds the sprites among them. */
+    /** This level of a script knows these from now on, and holds the sprites and the lists among them. */
     private bind;
     /** All but the first so many of those are over. */
     private unbind;
@@ -487,6 +492,11 @@ export declare class Vm {
     private write;
     /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
     private into;
+    private changeList;
+    /** Which one is meant; null, and that is said: there is none. */
+    private placeIn;
+    /** The list that a block is to do something with. Null, and that is said: it is none. */
+    private listIn;
     /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
     private cell;
     private varId;

@@ -96,12 +96,14 @@
 //   sound_playloop: sound_play, over and over; when it loops already it goes on. sound_playpitch: input PITCH, tenths of a semitone, on top of the sprite's own, for this time only;
 //     each pitch is heard by itself. sound_playnote: the same with an input NOTE, 24 to 96, semitones as MIDI counts them: at 60, middle C, the sound is heard as it was made. la_note:
 //     field NOTE, one of those as text. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
-//   A loop, which is control_forever, control_repeat, control_while, control_dountil and control_for: field PACE says what a round takes. "none": nothing, all rounds are in the same frame unless something inside
+//   A loop, which is control_forever, control_repeat, control_while, control_dountil, control_for and control_foreach: field PACE says what a round takes. "none": nothing, all rounds are in the same frame unless something inside
 //     waits. "frame": as many frames as the input EVERY says, at least one. "beat": there is a line every so many beats, counted from the start of the game; the first round waits for one, and each of the
 //     others for the next that comes after its last one began. What is waited for inside a round is a part of what it takes. With "none" there is no EVERY.
 //   control_for: goes through numbers, along one axis or several. extraState { axes: ids }, 1 to 8, in order, the last one fastest; for each of them the field NAME_ and its id is the name of what counts there,
 //     and the inputs FROM_, TO_ and STEP_ and its id say from where, to where, that one included when it is come upon, and by how much, which may be less than 0. An op_index with that id, in what is in DO or in
 //     what an axis further down has, is where it stands. They are worked out when that axis begins: again for every number of the axes above it. A step of 0 has no rounds, nor has an end that lies the other way.
+//   control_foreach: goes through the list in LIST, from the first to the last; field INDEX, what the one it is at is called, and extraState { index: id }; an op_index with that id, in what is in DO, is that one. The list is
+//     taken as it is when the loop begins: what is put into the variable it came from, or taken out, meanwhile is there the next time.
 //   control_break: the innermost loop it stands in is over, whatever its rounds take. Not in a loop, a custom block being a script of its own, it does nothing.
 //   Beats: beatsPerMinute in the project is how many there are in a minute, 20 to 500. control_settempo: input TEMPO, the same from now on until everything stops; only the director has it, for anyone else it does nothing.
 //     control_tempo says it, control_beat how many beats have begun. control_waitbeats: input BEATS. control_waitframes: input FRAMES. Nothing but these, and what says so in words, takes any time.
@@ -157,6 +159,9 @@
 //     something: nothing in a script changes a constant.
 //   data_setcell, data_changecell, data_showcell, data_hidecell: make the variable that the block in their input CELL names VALUE, or that much more, or show or
 //     hide its readout. Only a data_get can be in CELL, as a block and not as a shadow; it is not asked for a value. With nothing in there they do nothing.
+//   list_empty: a list with nothing in it. list_add: VALUE goes to the end of the list in the variable in CELL. list_replace, list_delete: the one at INDEX in there is VALUE from now on, or is taken out, and those after
+//     it move up. CELL is as in data_setcell, and VALUE too. When that variable has no list in it they do nothing. list_item: the one at INDEX of the list in LIST; list_length: how many there are in LIST. The first one is at 0;
+//     an INDEX that is not a whole number, or that there is nothing at, has no result and does nothing. A list does not go into a list.
 //   data_board: a board that some of the variables of the sprite whose scripts it stands in are kept on. Every variable that belongs to one sprite is on exactly
 //     one board, in the scripts of that sprite. data_constantboard is the same for its constants, and neither has any of the other on it. field TITLE: what the group is called, which may be nothing, and may be what another
 //     board is called. extraState { cells: [ids of variables] }, in the order they stand on it; without extraState it is empty. It has no inputs.
@@ -184,6 +189,7 @@
 //   Or { actor }: a sprite, a scene or the app that is in this file, by its id. Or { lost, of }: one that is not, a clone or one that was deleted: clones are not in the file. `lost` is an id
 //   of it alone, so that two of them are told apart, and `of` the id of the sprite it was cloned from. Nothing can be read of it.
 //   Or { image, pixelated, unitsPerPixel }: a picture, as they are of a costume, but never an SVG.
+//   Or { list }: one after the other, any of the above, but no list.
 // created 2026-12-25 by Claude Code
 import { isTempo } from "./beat.ts";
 import { hashes, purposes } from "./information.ts";
@@ -200,12 +206,12 @@ import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts
 import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
-import { type PictureValue, type Value, isAction, isActor, isMany, isPicture, readFraction } from "./values.ts";
+import { type PictureValue, type Value, isAction, isActor, isList, isMany, isPicture, readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.72.0";
+export const FORMAT_VERSION = "1.73.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -263,6 +269,8 @@ function wrongTable(b: BlockState): string | null {
 export const FILLED = "op_filled", TABULATE = "op_tabulate", RANDOM_TABLE = "op_randomtable", RESHAPE = "op_reshape", SIZE = "SIZE_", AXIS_NAME = "NAME_";
 const HOLDS_BESIDES: Readonly<Record<string, readonly string[]>> = { [FILLED]: ["VALUE"], [TABULATE]: ["EACH"], [RANDOM_TABLE]: [], [RESHAPE]: ["A"] };
 export const hasSizes = (type: string): boolean => Object.hasOwn(HOLDS_BESIDES, type);
+/** The loop that goes through a list. What the one it is at is called is in its field INDEX, like the letter of a sum, and its id where that of a sum is. */
+export const FOREACH = "control_foreach";
 /** The loop that goes through numbers. Its axes have an id each, like those of a table, and what is said of an axis is in sockets of these names and the id. */
 export const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
 export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) || b.type === FOR ? (b.extraState as { axes: string[] }).axes : []);
@@ -429,7 +437,7 @@ export interface Project {
 /** What a menu says when there is nothing to choose. */
 export const NOTHING = "-";
 /** The loops, the menu that says what a round of one takes, and the socket that says how many of those. */
-const LOOPS: ReadonlySet<string> = new Set(["control_forever", "control_repeat", "control_while", "control_dountil", FOR]);
+const LOOPS: ReadonlySet<string> = new Set(["control_forever", "control_repeat", "control_while", "control_dountil", FOR, FOREACH]);
 export const isLoop = (type: string): boolean => LOOPS.has(type);
 export const PACE = "PACE", PACES = ["frame", "beat", "none"] as const, NO_PACE = "none", EVERY = "EVERY";
 /** Only what the director says of it counts: there is one tempo, for all. */
@@ -485,7 +493,9 @@ export const variableOf = (b: BlockState): string | undefined => (b.fields?.VAR 
 export const CELL = "CELL";
 export const NAME_BLOCK = "data_get";
 export const isCellBlock = (type: string): boolean => type === NAME_BLOCK;
-export const takesCell = (type: string): boolean => type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell";
+/** They change the list that is in a variable. */
+export const changesList = (type: string): boolean => type === "list_add" || type === "list_replace" || type === "list_delete";
+export const takesCell = (type: string): boolean => type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell" || changesList(type);
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
@@ -527,6 +537,7 @@ const anyNumber = (v: unknown): unknown => (isObj(v) && ["Infinity", "-Infinity"
 /** One of IMAGE_TYPES as a data: address. */
 const isEmbedded = (image: string): boolean => { const kind = IMAGE_TYPES.find((t) => image.startsWith(`data:${t};base64,`)); return !!kind && /^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length)); };
 function readValue(v: unknown, at: string): Value {
+  if (isObj(v) && "list" in v) return { items: arr(v.list, `${at} list`).map((x, i) => (isObj(x) && "list" in x ? fail(`${at} has a list in a list`) : readValue(x, `${at} item ${i}`))) };
   if (isObj(v) && "shape" in v) {
     const part = (list: unknown): number[] => arr(list, `${at} value`).map((x) => { const n = anyNumber(x); return typeof n === "number" ? n : fail(`${at} has something among its numbers that is none`); });
     const { shape } = v, re = part(v.re), im = v.im === undefined ? null : part(v.im);
@@ -670,6 +681,10 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         const wrong = wrongAxes(b), known = new Set(["DO", EVERY, ...(wrong ? [] : axesOf(b).flatMap((q) => [FROM + q, TO + q, STRIDE + q]))]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (wrong ?? odd) fail(`${at} has a ${b.type} whose ${wrong ?? `inputs have one it does not take: ${odd}`}`);
       }
+      if (b.type === FOREACH) {
+        if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
+        if (!str(b.fields?.INDEX, `${at} ${b.type} name`).trim()) fail(`${at} has a ${b.type} that does not say what each is called`);
+      }
       if (SEVERAL.has(b.type)) { const wrong = wrongOuts(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
@@ -755,7 +770,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   }
   unique(sprites.flatMap((s) => s.soundIds), "the sprites' sounds");
   for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
-  for (const { name, value } of variables) if (isActor(value) && !!value.lost === sprites.some((s) => s.id === value.actor)) fail(value.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
+  for (const { name, value: held } of variables) for (const value of isList(held) ? held.items : [held]) if (isActor(value) && !!value.lost === sprites.some((s) => s.id === value.actor)) fail(value.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
   for (const v of variables) if (v.atBirth && !sprites.some((s) => s.id === v.spriteId && s.kind === "sprite")) fail(`variable ${v.name} is said at birth, but is not a sprite's own`);
   for (const s of sprites) {
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
@@ -792,6 +807,7 @@ const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: 
 /** See the end of what is said about the format, at the top. `known`: whether that sprite goes into the file. */
 function writeValue(v: Value, known: (id: string) => boolean, imageOf: (p: PictureValue) => string): unknown {
   if (typeof v === "number") return writeNumber(v);
+  if (isList(v)) return { list: v.items.map((x) => writeValue(x, known, imageOf)) };
   if (isActor(v)) return known(v.actor) ? { actor: v.actor } : { lost: v.actor, of: v.of };
   if (isAction(v)) return { action: v.action };
   if (isPicture(v)) return { image: imageOf(v), pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel };
