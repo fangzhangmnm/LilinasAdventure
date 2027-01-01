@@ -3,12 +3,16 @@
 // 单元测试（test/hand-over.test.mjs）和界面测试（smoke 的 handover 段）用的是同一份。created 2026-12-31 by Claude Code
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { writeProject } from "../../src/project.ts";
+import { freshOuts } from "../../src/outputs.ts";
+import { isSpawn, writeProject } from "../../src/project.ts";
 import { newProject } from "../../src/starter.ts";
 
 const socket = (v) => (typeof v === "number" ? { shadow: b("la_number", {}, { NUM: v }) } : typeof v === "string" ? { shadow: b("la_text", {}, { TEXT: v }) } : { block: v });
 let made = 0;
-export const b = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `h${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, socket(v)])), ...(extraState ? { extraState } : {}) });
+export function b(type, inputs = {}, fields = {}, extraState) {
+  if (isSpawn(type)) extraState = { outs: freshOuts(type), ...extraState };
+  return { type, id: `h${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, socket(v)])), ...(extraState ? { extraState } : {}) };
+}
 export const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 export const at = (x, y, block) => Object.assign(block, { x, y });
 export const word = (text) => ({ text }), gap = (param, name, kind = "value") => ({ param, name, kind });

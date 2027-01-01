@@ -6,7 +6,8 @@
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "../src/starter.ts";
 import { STARTER_ART } from "../src/starter-art.ts";
 import { STARTER_SOUNDS } from "../src/starter-sounds.ts";
-import { GIVE, writeProject } from "../src/project.ts";
+import { freshOuts } from "../src/outputs.ts";
+import { GIVE, isSpawn, writeProject } from "../src/project.ts";
 
 /** The first platform is under her feet; each one after it is somewhat higher. */
 const FIRST = -150, LAYER = 70;
@@ -15,7 +16,7 @@ export function sceneJump() {
   let made = 0;
   const input = (v) => typeof v === "number" ? { shadow: { type: "la_number", id: `s${made++}`, fields: { NUM: v } } }
     : Array.isArray(v) ? { block: chain(v) } : { block: v };
-  const b = (type, inputs = {}, fields = {}) => ({ type, id: `d${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, input(v)])) });
+  const b = (type, inputs = {}, fields = {}) => ({ type, id: `d${made++}`, fields, ...(isSpawn(type) ? { extraState: { outs: freshOuts(type) } } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, input(v)])) });
   const chain = (list) => { for (let i = list.length - 2; i >= 0; i--) list[i].next = { block: list[i + 1] }; return list[0]; };
   const at = (x, y, list) => Object.assign(chain(list), { x, y });
   const op = (type, A, B) => b(type, { A, B });

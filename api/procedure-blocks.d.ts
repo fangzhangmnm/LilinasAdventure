@@ -39,7 +39,7 @@ export interface Slot {
     asks?: boolean;
 }
 /** A socket that stays keeps what is in it. `ours`: which sockets of the block are laid here at all. */
-export declare function lay(b: Holder, want: Slot[], ours?: (name: string) => boolean): void;
+export declare function lay(b: Holder, want: Slot[], ours?: (name: string) => boolean, before?: string | null): void;
 /** After blocks came, went or changed. Returns whether the palette has to offer something else. */
 export declare function syncProcedures(ws: Blockly.WorkspaceSvg): boolean;
 /** The page for a "do": its name and what it knows by name. Null when nothing is to change. */

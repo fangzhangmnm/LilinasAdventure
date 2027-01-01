@@ -196,7 +196,7 @@ function drawDefinition(b: Definition): void {
 export interface Slot { name: string; label: string; param?: Param; tile?: boolean; blank?: Blockly.serialization.blocks.State; /** Takes a condition. */ asks?: boolean }
 
 /** A socket that stays keeps what is in it. `ours`: which sockets of the block are laid here at all. */
-export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => name !== MOUTH): void {
+export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => name !== MOUTH, before: string | null = null): void {
   const typed = (b.typed ??= new Map());
   for (const i of b.inputList.filter((q) => ours(q.name) && !want.some((w) => w.name === q.name))) {
     const shadow = i.connection?.getShadowState(true);
@@ -211,7 +211,7 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
     if (tile) { at = input.insertFieldAt(at, new ParamField(param!), TILE + name); input.insertFieldAt(at, new Blockly.FieldLabel("="), IS + name); }
     if (!there && (asks || param?.kind === "boolean")) input.setCheck("Boolean");
     if (!there && (blank || param?.kind === "value")) input.connection!.setShadowState(typed.get(name) ?? blank ?? { type: "la_text", fields: { TEXT: "" } });
-    b.moveInputBefore(name, null);
+    b.moveInputBefore(name, before);
   }
 }
 

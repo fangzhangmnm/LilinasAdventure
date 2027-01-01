@@ -10,6 +10,7 @@ export interface Several {
     outs: readonly Output[];
 }
 export declare const ASK = "looks_ask", CHOOSE = "looks_choose", RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar", TRAIN = "ml_train", FUNCTION_TABLE = "math_table", QUADRATIC = "math_quadratic", CUBIC = "math_cubic", SUMMARY = "math_summary", FIT = "math_fit";
+export declare const SPAWNS: readonly ["control_clone", "control_clonerelative", "control_cloneabsolute"];
 /** By the type of the block. */
 export declare const SEVERAL: Map<string, Several>;
 export type Outs = Readonly<Record<string, string>>;

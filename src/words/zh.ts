@@ -637,6 +637,7 @@ export const zh = {
   /** What a block with several outputs calls each of them: outputs.ts. */
   outputs: { looks_ask: { answer: "回答" }, looks_choose: { choice: "选了哪项" }, sensing_raycast: { hit: "命中", distance: "距离", x: "x", y: "y" }, sensing_offset: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, sensing_offsetxy: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, math_table: { table: "整张表", x: "x", y: "答案" }, math_quadratic: { x1: "x₁", x2: "x₂" }, math_cubic: { x1: "x₁", x2: "x₂", x3: "x₃" },
     math_summary: { mean: "平均", std: "标准差", count: "个数", sum: "和", max: "最大", min: "最小" }, math_fit: { a: "A", b: "B", c: "C", r2: "R²", estimate: "估的 y" },
+    control_clone: { actor: "这一只" }, control_clonerelative: { actor: "这一只" }, control_cloneabsolute: { actor: "这一只" },
     linear_unit: { unit: "单位矢量", length: "长度" },
     system_spring: { position: "位置", velocity: "每秒变化" }, system_neuron: { voltage: "电位", spikes: "这一拍放电次数" }, system_vanderpol: { x: "x", velocity: "每秒变化" }, system_predation: { prey: "猎物", predators: "捕食者" },
     system_epidemic: { susceptible: "易感", infected: "感染", recovered: "康复" }, system_rlc: { voltage: "电容电压 V", current: "电流 A" }, system_pll: { wave: "正弦", frequency: "频率 Hz" }, system_lockin: { amplitude: "振幅", phase: "相位" },

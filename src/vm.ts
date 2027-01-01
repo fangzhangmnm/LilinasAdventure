@@ -204,6 +204,9 @@ const placesOf = (b: BlockState): readonly Place[] => { const shape = shapeOfTab
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
   const nodes = new Map<string, Node>(), scopes = new Map<string, string>();
+  // A spawn with no wire must not keep a departed sprite alive while its maker waits.
+  // Only a read further down the same script counts, including in a nested input.
+  const unwired = new Map<string, Node>();
   let made = 0;
   const add = (b: BlockState): string => {
     let first = "";
@@ -212,6 +215,7 @@ export function flatten(blocks: BlockState[]): Program {
       const id = cur.id ?? `?${made++}`;
       const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isUse(cur.type) ? calledBy(cur) : isButton(cur.type) ? plotOf(cur)! : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === SUBS ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : cur.type === CALL_ACTION ? givesOf(cur) : 0, outs: outsOf(cur) };
       nodes.set(id, node);
+      if (cur.type === "op_index" && node.index) unwired.delete(node.index);
       if (cur.type === SCOPE) scopes.set(plotOf(cur)!, id);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -219,10 +223,16 @@ export function flatten(blocks: BlockState[]): Program {
         const child = c.block ?? c.shadow;
         if (child) node.inputs[name] = add(child);
       }
+      if (node.outs.actor) unwired.set(node.outs.actor, node);
     }
     return first;
   };
-  const tops = blocks.map(add), procedures = new Map<string, Defined>();
+  const tops = blocks.map((b) => {
+    const top = add(b);
+    for (const n of unwired.values()) n.outs = {};
+    unwired.clear();
+    return top;
+  }), procedures = new Map<string, Defined>();
   blocks.forEach((b, i) => { if (b.type === DEFINITION) { const p = readProcedure(b); procedures.set(p.id, { ...p, topId: tops[i]! }); } });
   return { nodes, tops, procedures, scopes };
 }
@@ -736,12 +746,13 @@ export class Vm {
   private hushMicrobit(): void { if (this.microbitLoud) { this.microbitLoud = false; this.nextMicrobitSound(); this.tellMicrobit(HUSH); } }
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
-  private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
+  private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): Actor {
     const c: VmSprite = { ...of, actor: newId(), x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.holders.add(c.actor, c);
     for (const v of c.own.values()) this.ownership.hold(v);
     this.startHats([ON_STAGE], [c], true, undefined, true);
+    return reference(c);
   }
   private remove(s: VmSprite): void {
     if (!this.has(s)) return;
@@ -1123,7 +1134,11 @@ export class Vm {
     const still = (): boolean => !t.dead && (t.program()?.nodes.has(id) ?? false);
     const place = (who: Point, x: number, y: number): void => { if (Number.isFinite(x) && Number.isFinite(y)) this.place(who, x, y); else this.warn(s, id, "infinite", T.warnNowhere); };
     const move = (x: number, y: number): void => place(s, x, y);
-    if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlace); return; }
+    if (s.kind === "app" && needsScene(n.type)) {
+      this.warn(s, id, "place", T.warnNoPlace);
+      if (n.outs.actor) this.give(t, n, [NaN]);
+      return;
+    }
 
     if (ciphers.includes(n.type)) {
       const field = (name: string) => n.inputs[name] ? textOf(val(name)) : "";
@@ -1356,11 +1371,13 @@ export class Vm {
       }
       case "control_clone": case "control_clonerelative": case "control_cloneabsolute": {
         const of = n.fields.TARGET === MENU.self ? s : this.original(n.fields.TARGET);
+        let born: Actor | undefined;
         if (!of) this.nobody(s, id); else if (of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else {
           const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : this.together(of, s) ? this.placeFor(of, s) : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
           const x = from.x + by.x, y = from.y + by.y;
-          if (Number.isFinite(x) && Number.isFinite(y)) this.clone(of, s, x, y, this.given(t, id, n, of)); else this.warn(s, id, "infinite", T.warnNowhere);
+          if (Number.isFinite(x) && Number.isFinite(y)) born = this.clone(of, s, x, y, this.given(t, id, n, of)); else this.warn(s, id, "infinite", T.warnNowhere);
         }
+        if (n.outs.actor) this.give(t, n, [born ?? NaN]);
         return;
       }
       case "control_deleteclone":

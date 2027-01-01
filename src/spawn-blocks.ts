@@ -2,8 +2,10 @@
 // says can be given at birth. Which those are is said once, at the variable (the page of the sprite); the sockets follow from
 // that and from who is picked in the menu, now and whenever either changes. Nothing typed: as the original has it.
 // A socket with something in it whose variable is not one of these stays, so that it can be seen and taken out.
-// Saved: only what is in a socket. created 2026-12-28 by Claude Code
+// Saved: the output id and what is in a socket. created 2026-12-28 by Claude Code
 import * as Blockly from "blockly/core";
+import { type Source, drawOutputs, giveOutputs } from "./output-blocks.ts";
+import { type Outs, SPAWNS } from "./outputs.ts";
 import { type Slot, lay, quietly } from "./procedure-blocks.ts";
 import { BIRTH_VALUE, type BlockState, GIVE, givenBy, isSpawn, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
@@ -16,7 +18,7 @@ export const births = {
   nameOf: (_variable: string): string | undefined => undefined,
 };
 
-type Spawn = Blockly.BlockSvg & {
+type Spawn = Source & {
   reshape?: () => void;
   typed?: Map<string, Blockly.serialization.blocks.State>;
   /** Variables whose sockets have to be there whatever the menu says: something was in them when the block was loaded. */
@@ -24,15 +26,15 @@ type Spawn = Blockly.BlockSvg & {
   /** What the sockets were last made for. */
   laid?: string;
 };
-const TYPES = ["control_clone", "control_clonerelative", "control_cloneabsolute"];
-const spawns = (ws: Blockly.Workspace): Spawn[] => TYPES.flatMap((t) => ws.getBlocksByType(t, false) as Spawn[]);
+const BIRTH_END = "BIRTH_END";
+const spawns = (ws: Blockly.Workspace): Spawn[] => SPAWNS.flatMap((t) => ws.getBlocksByType(t, false) as Spawn[]);
 
 function reshape(this: Spawn): void {
   const own = births.of(String(this.getFieldValue("TARGET"))), lost = (this.more ?? []).filter((id) => !own.some((v) => v.id === id));
   const all = [...own, ...lost.map((id) => ({ id, name: births.nameOf(id) ?? "?" }))], now = JSON.stringify(all);
   if (now === this.laid) return;
   this.laid = now;
-  quietly(() => lay(this, all.map((v): Slot => ({ name: GIVE + v.id, label: v.name, blank: { type: BIRTH_VALUE, fields: { TEXT: "" } } })), (name) => name.startsWith(GIVE)));
+  quietly(() => lay(this, all.map((v): Slot => ({ name: GIVE + v.id, label: v.name, blank: { type: BIRTH_VALUE, fields: { TEXT: "" } } })), (name) => name.startsWith(GIVE), BIRTH_END));
 }
 
 /** After blocks or variables came, went or changed. */
@@ -83,19 +85,27 @@ class BirthField extends Blockly.FieldTextInput {
 export function registerSpawnBlocks(): void {
   Blockly.fieldRegistry.register("la_birth", BirthField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.Extensions.registerMutator("la_spawn", {
-    // not in the file: what is in a socket says so (see readySpawns). For undoing, copying and the like it is told with the block
+    // Only undo and copying need a list of sockets: readySpawns derives it from the file.
     saveExtraState(this: Spawn, full?: boolean) {
-      if (!full) return null;
+      const saved = this.outs ? { outs: { ...this.outs } } : null;
+      if (!full) return saved;
       const filled = this.inputList.filter((i) => {
         const child = i.name.startsWith(GIVE) ? i.connection?.targetBlock() : null;
         return child && !(child.isShadow() && child.type === BIRTH_VALUE && !child.getFieldValue("TEXT"));
       }).map((i) => i.name.slice(GIVE.length));
       const more = [...new Set([...filled, ...(this.more ?? [])])];
-      return more.length ? { more } : null;
+      return more.length ? { ...saved, more } : saved;
     },
-    loadExtraState(this: Spawn, s: { more?: string[] }) {
+    loadExtraState(this: Spawn, s: { more?: string[]; outs?: Outs }) {
+      if (s.outs) this.outs = { ...s.outs };
       if (s.more) this.more = [...s.more]; else delete this.more;
       this.reshape?.();
     },
-  }, function (this: Spawn) { this.reshape = reshape; this.reshape(); });
+  }, function (this: Spawn) {
+    this.appendEndRowInput(BIRTH_END);
+    drawOutputs(this);
+    giveOutputs(this);
+    this.reshape = reshape;
+    this.reshape();
+  });
 }

@@ -3,13 +3,18 @@
 // 单元测试（test/actors.test.mjs）和界面测试（smoke 的 actors 段）用的是同一份。created 2026-12-31 by Claude Code
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { writeProject } from "../../src/project.ts";
+import { freshOuts } from "../../src/outputs.ts";
+import { isSpawn, writeProject } from "../../src/project.ts";
 import { STARTER_ART } from "../../src/starter-art.ts";
 import { freshSound, freshSprite, newProject } from "../../src/starter.ts";
 
 const socket = (v) => ({ block: typeof v === "number" ? b("la_number", {}, { NUM: v }) : typeof v === "string" ? b("la_text", {}, { TEXT: v }) : v });
 let made = 0;
-export const b = (type, inputs = {}, fields = {}, more = {}) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, socket(v)])), ...more });
+export function b(type, inputs = {}, fields = {}, more = {}) {
+  const block = { type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, socket(v)])), ...more };
+  if (isSpawn(type)) block.extraState = { outs: freshOuts(type), ...block.extraState };
+  return block;
+}
 export const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const at = (x, y, block) => Object.assign(block, { x, y });
 export const me = () => b("actor_me"), xOf = (WHO) => b("actor_x", { WHO }), get = (id) => b("data_get", {}, { VAR: { id } }), set = (id, VALUE) => b("data_setcell", { CELL: get(id), VALUE });

@@ -158,7 +158,7 @@
 //     All else it has is as TARGET has it at that moment, but for the variables it is given a value for: input GIVE_ and the id of one of TARGET's own variables
 //     that says atBirth. What is in there is worked out by whoever runs the block, all of it before the new one is there, and that is there before any script of it
 //     begins. A la_birthvalue is typed into like the la_text in data_setcell; with nothing typed in it, as without the input, the variable is as TARGET has it.
-//     For any other variable the input does nothing.
+//     For any other variable the input does nothing. Output "actor" is a reference to this new one, or NaN if none was made.
 //   event_onstage: a hat. Runs when the one it belongs to comes on stage: with its scene, called on by a block or by hand (again as well, it then begins again),
 //     or just made by one of the three above.
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
@@ -220,7 +220,7 @@ import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
 import { type Camera, type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
 import { newId } from "./ids.ts";
-import { CHOOSE, CUBIC, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SEVERAL, SUMMARY, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
+import { CHOOSE, CUBIC, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SEVERAL, SPAWNS, SUMMARY, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { MODELS } from "./statistics.ts";
 import { checkProcedures } from "./procedures.ts";
 import { isButton, plotOf, wrongButton } from "./plot.ts";
@@ -235,7 +235,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.81.0";
+export const FORMAT_VERSION = "1.85.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -483,7 +483,7 @@ export const DIRECTORS = "control_settempo";
 export const STAGING: Readonly<Record<string, readonly string[]>> = { scene_enter: ["_self_", "_scene_"], scene_leave: ["_self_", "_scene_"], scene_switch: [NOTHING] };
 
 /** The blocks that make a new one of a sprite, and their sockets for the variables of that sprite: this and the id of the variable. */
-export const isSpawn = (type: string): boolean => type === "control_clone" || type === "control_clonerelative" || type === "control_cloneabsolute";
+export const isSpawn = (type: string): boolean => SPAWNS.some((t) => t === type);
 export const GIVE = "GIVE_";
 /** What stands in such a socket to be typed into. Nothing typed: as the original has it. */
 export const BIRTH_VALUE = "la_birthvalue";

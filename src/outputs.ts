@@ -14,6 +14,7 @@ export interface Several { outs: readonly Output[] }
 
 export const ASK = "looks_ask", CHOOSE = "looks_choose", RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar", TRAIN = "ml_train",
   FUNCTION_TABLE = "math_table", QUADRATIC = "math_quadratic", CUBIC = "math_cubic", SUMMARY = "math_summary", FIT = "math_fit";
+export const SPAWNS = ["control_clone", "control_clonerelative", "control_cloneabsolute"] as const;
 const APART = [{ name: "distance" }, { name: "direction" }, { name: "dx" }, { name: "dy" }] as const;
 /** By the type of the block. */
 export const SEVERAL = new Map<string, Several>([
@@ -29,6 +30,7 @@ export const SEVERAL = new Map<string, Several>([
   ["system_spring", { outs: [{ name: "position" }, { name: "velocity" }] }], ["system_neuron", { outs: [{ name: "voltage" }, { name: "spikes" }] }], ["system_vanderpol", { outs: [{ name: "x" }, { name: "velocity" }] }],
   ["system_predation", { outs: [{ name: "prey" }, { name: "predators" }] }], ["system_epidemic", { outs: [{ name: "susceptible" }, { name: "infected" }, { name: "recovered" }] }],
   ["system_rlc", { outs: [{ name: "voltage" }, { name: "current" }] }], ["system_pll", { outs: [{ name: "wave" }, { name: "frequency" }] }], ["system_lockin", { outs: [{ name: "amplitude" }, { name: "phase" }] }],
+  ...SPAWNS.map((type) => [type, { outs: [{ name: "actor" }] }] as const),
   [TRAIN, { outs: [{ name: "loss" }] }],
   ["crypto_hash", { outs: [{ name: "digest", holds: "text" }] }], ["crypto_key", { outs: [{ name: "publicKey", holds: "text" }] }], ["crypto_sign", { outs: [{ name: "signature", holds: "text" }] }],
   ["crypto_verify", { outs: [{ name: "valid", holds: "boolean" }] }], ["crypto_encrypt", { outs: [{ name: "encrypted", holds: "text" }] }], ["crypto_decrypt", { outs: [{ name: "decrypted", holds: "text" }] }],
