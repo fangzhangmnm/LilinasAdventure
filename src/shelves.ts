@@ -10,7 +10,7 @@ import { HEART } from "./microbit.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { CALL_ACTION, DO, WITH } from "./procedures.ts";
 import { BOARD, BREAK, CONSTANT_BOARD, FOR, FOREACH, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
-import { ASK, CHOOSE, EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
+import { ASK, CHOOSE, CUBIC, EIGEN, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SUMMARY, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { T } from "./strings.ts";
 import { FIELDS, SYSTEMS, SYSTEM_NAMES, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
@@ -130,7 +130,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "words", contents: [
       b("op_join", { A: t(T.samples.joinA), B: t(T.samples.joinB) }), b("op_format", { [SLOT + T.samples.slot]: t(T.starter.lilina) }), b("op_length", { A: t(T.samples.hello) }), b("op_part", { A: t(T.samples.hello), B: n(1) }), b("op_substring", { A: t(T.samples.hello), B: n(1), C: n(2) }),
       b("op_has", { A: t(T.samples.pie), B: t(T.samples.apple) }), b("op_find", { A: t(T.samples.pie), B: t(T.samples.apple) }), b("op_count", { A: t(T.samples.pie), B: t(T.samples.apple) }),
-      b("op_replace", { A: t(T.samples.pie), B: t(T.samples.apple), C: t(T.samples.pear) }), b("op_recase", { A: t("Hello") }), soon("textLists"),
+      b("op_replace", { A: t(T.samples.pie), B: t(T.samples.apple), C: t(T.samples.pear) }), b("op_recase", { A: t("Hello") }), b("text_split", { TEXT: t(`${T.samples.apple},${T.samples.pear}`), BY: t(",") }), b("text_joinlist", { BY: t(",") }),
     ] },
     { key: "message", contents: [
       b("control_wait", { SECS: n(1) }), b("control_waitframes", { FRAMES: n(1) }), b("control_waitbeats", { BEATS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
@@ -151,15 +151,15 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "functions", contents: [
       heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), ...powers,
-      fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
+      fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), b(QUADRATIC, { A: n(1), B: n(-3), C: n(2) }), b(CUBIC, { A: n(1), B: n(-6), C: n(11), D: n(-6) }), b("op_polyroots"),
       heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b(TO_POLAR, { A: n(3), B: n(4) }), b(FROM_POLAR, { A: n(5), B: n(1) }), b("op_polar", { A: n(5), B: n(1) }),
-      heading(S.complex), b("la_number", undefined, { NUM: "i" }), b("op_real", { A: z }), b("op_imag", { A: z }), b("op_modulus", { A: z }), b("op_angle", { A: z }), b("op_conj", { A: z }), soon("complexNumber"), soon("complexHarmonic"),
+      heading(S.complex), b("la_number", undefined, { NUM: "i" }), b("op_real", { A: z }), b("op_imag", { A: z }), b("op_modulus", { A: z }), b("op_angle", { A: z }), b("op_conj", { A: z }), b("op_complexpolar", { A: n(5), B: n(1) }),
     ] },
     { key: "higher", contents: [
       heading(S.calculus), b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
-      b("op_integral", { FROM: n(0), TO: n(1), EACH: n(1) }), b("op_derivative", { AT: n(1), EACH: n(1) }), b("op_solve", { AT: n(1), EACH: n(0) }), soon("table"), soon("sequence"),
-      heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }),
+      b("op_integral", { FROM: n(0), TO: n(1), EACH: n(1) }), b("op_derivative", { AT: n(1), EACH: n(1) }), b("op_solve", { AT: n(1), EACH: n(0) }), b(FUNCTION_TABLE, { FROM: n(1), TO: n(20), STEP: n(1), EACH: n(0) }), b("op_sequence", { FIRST: n(1), EACH: n(1), COUNT: n(10) }),
+      heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_complexharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_spinharmonic", { A: n(-2), B: n(2), C: n(2), D: n(0), E: n(0) }),
     ] },
     { key: "linear", contents: [
       heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
@@ -171,7 +171,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "probability", contents: [
       heading(S.counting), b("op_factorial", { A: n(5) }), b("op_choosing", { A: n(5), B: n(2) }),
-      heading(S.statistics), soon("oneVariable"), soon("regression"), b("op_normal", { A: n(1) }),
+      heading(S.statistics), b(SUMMARY), b(FIT, { AT: n(0) }), b("op_normal", { A: n(1) }),
     ] },
     { key: "nature", contents: [
       b("op_physical"), b("op_unit", { A: n(1) }),

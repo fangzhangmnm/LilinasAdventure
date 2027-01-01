@@ -542,12 +542,19 @@ export declare const zh: {
         axes: () => string;
         power: (got: string) => string;
         onePower: () => string;
+        row: () => string;
+        twoRows: () => string;
     };
     warnLost: {
         singular: string;
         directionless: string;
         rootless: string;
         logless: string;
+        fewRoots: string;
+        noUnknown: string;
+        fewPoints: string;
+        logOfThese: string;
+        zeroBelow: string;
     };
     warnComplexTable: (slot: string, size: string) => string;
     warnSeriesShapes: (so: string, k: number, next: string) => string;
@@ -657,6 +664,16 @@ export declare const zh: {
     nthSlot: (n: number) => string;
     warnNotWhole: string;
     warnUnsure: string;
+    warnTableStep: string;
+    warnTableEnds: string;
+    warnTableRow: (size: string) => string;
+    warnEmptyRow: (slot: string) => string;
+    warnSequenceCount: (got: string) => string;
+    tableEach: string;
+    sequenceFirst: string;
+    sequenceEach: string;
+    sequenceBefore: string;
+    sequenceNumber: string;
     warnForStep: string;
     warnForEnds: string;
     warnBreakOutside: string;
@@ -1314,6 +1331,18 @@ export declare const zh: {
         op_polar: string;
         op_choosing: string;
         op_normal: string;
+        math_table: string;
+        op_sequence: string;
+        math_quadratic: string;
+        math_cubic: string;
+        op_polyroots: string;
+        op_complexpolar: string;
+        op_complexharmonic: string;
+        op_spinharmonic: string;
+        math_summary: string;
+        math_fit: string;
+        text_split: string;
+        text_joinlist: string;
         op_realharmonic: string;
         op_integral: string;
         op_derivative: string;
@@ -1327,6 +1356,8 @@ export declare const zh: {
     logScale: (decades: number) => string;
     /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
     habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    /** The same in a formula, where there is little room. What the list offers is written out. */
+    shortHabits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
         width: string;
         height: string;
@@ -1579,15 +1610,7 @@ export declare const zh: {
         pen: string;
         timer: string;
         stopOthers: string;
-        textLists: string;
         ofOther: string;
-        complexHarmonic: string;
-        equations: string;
-        complexNumber: string;
-        table: string;
-        sequence: string;
-        oneVariable: string;
-        regression: string;
         tensors: string;
         ai: string;
         embedded: string;

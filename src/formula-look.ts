@@ -9,6 +9,7 @@ import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, 
 import { calcOf } from "./calc.ts";
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
 import { AXIS_NAME, FILLED, FORMULA, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { T } from "./strings.ts";
 import { type Table, tableOnPaper } from "./table-look.ts";
 
 const Types = Blockly.blockRendering.Types;
@@ -64,12 +65,12 @@ let pen: CanvasRenderingContext2D | null = null;
 function wide(text: string, small: boolean, slanted = false): number { pen ??= document.createElement("canvas").getContext("2d")!; pen.font = `${slanted ? "italic " : ""}${LETTER[small ? 1 : 0]}px ${FAMILY}`; return pen.measureText(text).width; }
 const box = (w: number, h: number): string => `M 0 0 h ${w} v ${h} h ${-w} z`;
 
-/** Makes a field as large as its letters. After Blockly has measured it: what is typed into is laid out anew each time its size is asked for. */
-function fit(f: Blockly.Field, small: boolean): Blockly.utils.Size | null {
+/** Makes a field as large as its letters, or as `short` if it is to say that instead. After Blockly has measured it: what is typed into is laid out anew each time its size is asked for. */
+function fit(f: Blockly.Field, small: boolean, short?: string): Blockly.utils.Size | null {
   const root = f.getSvgRoot(), text = root?.querySelector<SVGTextElement>(":scope > text");
   if (root?.querySelector(":scope > .la-icon") && !text) return (f as unknown as { size_: Blockly.utils.Size }).size_ = new Blockly.utils.Size(0, LINE[small ? 1 : 0]); // nothing but a picture, and there are none in print
   if (!root || !text) return null;
-  const said = (text.textContent ?? "").replace(/(^|[^e])-(?=$|[\d.i])/gi, "$1−"), h = LINE[small ? 1 : 0], slanted = root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
+  const said = (short ?? text.textContent ?? "").replace(/(^|[^e])-(?=$|[\d.i])/gi, "$1−"), h = LINE[small ? 1 : 0], slanted = root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
   if (text.textContent !== said) (text.lastChild ?? text).nodeValue = said;
   root.classList.toggle("la-script", small);
   root.classList.toggle("la-slanted", slanted);
@@ -116,7 +117,7 @@ class Parts {
         if (!i.connectedBlock) { i.width = 26; i.height = LINE[small ? 1 : 0]; }
         this.inputs.set(i.input.name, i); this.order.push(i);
       } else if (Types.isField(e)) {
-        const f = (e as Word).field, size = fit(f, small || !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}) || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE);
+        const f = (e as Word).field, habit = !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}), size = fit(f, small || habit || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE, habit ? T.shortHabits[f.name!]?.[String(f.getValue())] : undefined);
         if (size) { e.width = size.width; e.height = size.height; }
         this.signs.silent.add(f); if (f.name) this.words.set(f.name, e as Word); this.order.push(e as Word); }
     }
@@ -187,8 +188,8 @@ const series = (sign: string, w: number) => (p: Parts): Box => row(limits(p.know
 /** Whether one can see that this is no single number. What is in a variable one cannot. */
 function many(b: Blockly.Block | null): boolean {
   if (!b) return false;
-  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross", "op_kron", "op_outer", "op_linearsolve", "op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_matrixfn", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", RESHAPE].includes(b.type)) return true;
-  return (!!calcOf(b.type) || /^op_(add|subtract|multiply|divide|negate|mod|round|real|imag|modulus|angle|conj|sum|product)$/.test(b.type)) && b.getChildren(false).some(many);
+  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross", "op_kron", "op_outer", "op_linearsolve", "op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_matrixfn", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", "op_polyroots", "op_sequence", RESHAPE].includes(b.type)) return true;
+  return (!!calcOf(b.type) || /^op_(add|subtract|multiply|divide|negate|mod|round|real|imag|modulus|angle|conj|sum|product|complexpolar|realharmonic|complexharmonic|spinharmonic)$/.test(b.type)) && b.getChildren(false).some(many);
 }
 /** Whether a product can go without a sign here: what is at this end of a value does not run into what stands next to it. Two numbers do, a name of several letters does. */
 function clear(b: Blockly.Block | null, end: "left" | "right"): boolean {
@@ -252,6 +253,9 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_filled: (p) => under(squared(p, p.in("VALUE")), p.list(SIZE, "×", (q) => p.in(q))),
   op_randomtable: (p) => under(p.word("FN"), p.list(SIZE, "×")),
   op_tabulate: (p) => under(squared(p, p.in("EACH")), p.list(SIZE, ",", (q) => row(p.word(AXIS_NAME + q.slice(SIZE.length)), p.text("<", true), p.in(q)))),
+  op_complexpolar: (p) => row(p.in("A"), spaced(p.text("∠")), under(p.in("B"), p.word("ANGLE"))),
+  op_realharmonic: (p) => harmonic(p, "A", "B", "C", "D"), op_complexharmonic: (p) => harmonic(p, "A", "B", "C", "D"), op_spinharmonic: (p) => row(lowered(p.in("A"), 8), harmonic(p, "B", "C", "D", "E", "EDTH")),
+  op_polyroots: (p) => under(named(p, "roots"), stacked(p.word("COEFFICIENTS"), p.word("ORDER"))),
   op_floor: (p) => (many(p.value("A")) ? named(p, "floor.") : between(p, p.in("A"), true, false)),
   op_ceil: (p) => (many(p.value("A")) ? named(p, "ceil.") : between(p, p.in("A"), false, true)),
   op_log: (p) => { const base = p.in("A"); return row(p.known(p.text("log")), closer(lowered(base, base.up - 1), 2), p.in("B")); },
@@ -259,6 +263,10 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_integral: (p) => row(upAndDown(p.known(p.sign(20, 28, 28, INTEGRAL)), p.in("TO"), p.in("FROM")), p.in("EACH"), p.text("d"), p.word("INDEX")),
   op_derivative: (p) => { const at = p.in("AT"), each = p.in("EACH"), h = Math.max(24, each.up), low = Math.max(24, each.down); return row(over(p, p.text("d"), row(p.text("d"), p.word("INDEX"))), each, p.sign(4, h, low, `m 2 ${-h} v ${h + low}`), lowered(row(p.text(`${p.letter("INDEX")} =`.trim(), true), at), Math.max(at.up, 10))); },
 };
+/** Y with the order over the degree, of two angles, and what it goes by small after that. */
+function harmonic(p: Parts, l: string, m: string, theta: string, phi: string, ...more: string[]): Box {
+  return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), row(...["ANGLE", "NORM", "PHASE", ...more].map((q) => p.word(q))));
+}
 /** With something small at its upper right. */
 function raised(p: Parts, mark: string): Box { const base = p.in("A"), high = p.known(p.text(mark, true), 3); return row(base, lowered(high, -Math.max(6, base.up - 8))); }
 /** Behind an upright word. */

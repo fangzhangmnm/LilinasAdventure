@@ -16,7 +16,7 @@ import { AXIS_NAME, type BlockState, FOREACH, FORMULA, FROM, INDEX_BLOCK, LETTER
 import { readySpawns } from "./spawn-blocks.ts";
 
 /** An oscilloscope has it with the rest of what it is. */
-type Sum = Blockly.BlockSvg & Giver & { index?: string; number?: number; shape?: { number?: number } };
+export type Sum = Blockly.BlockSvg & Giver & { index?: string; number?: number; shape?: { number?: number } };
 type Index = Blockly.BlockSvg & Piece & { index?: string };
 
 /** The numbers of those that have no name now. */
@@ -105,6 +105,14 @@ class Paster extends Blockly.clipboard.BlockPaster {
   }
 }
 
+/** What a block with a letter that counts has of it, and how that is saved. */
+export function giveLetter(b: Sum): void {
+  if (!b.isInFlyout) { b.index = crypto.randomUUID(); b.number = freeNumber(numbersOn(b.workspace, b)); } // one from a file or the undo list then gets its own back
+  b.dummies = () => (b.index === undefined ? [] : [{ id: b.index, name: String(b.getFieldValue("INDEX")), number: b.number, tile: b.getField("INDEX") as TileField, within: "EACH" }]);
+  b.setDragStrategy(new TileDrag(b));
+}
+export const letterOf = (b: Sum): { index: string; number?: number } | null => (b.index === undefined ? null : { index: b.index, ...(b.getFieldValue("INDEX") ? {} : { number: b.number }) });
+
 export function registerSumBlocks(): void {
   Blockly.fieldRegistry.register("la_tile", TileField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.Extensions.registerMutator("la_index", {
@@ -112,13 +120,9 @@ export function registerSumBlocks(): void {
     loadExtraState(this: Index, s: { index: string }) { this.index = s.index; },
   }, function (this: Index) { this.dummyId = () => this.index ?? null; });
   Blockly.Extensions.registerMutator("la_sum", {
-    saveExtraState(this: Sum) { return this.index === undefined ? null : { index: this.index, ...(this.getFieldValue("INDEX") ? {} : { number: this.number }) }; },
+    saveExtraState(this: Sum) { return letterOf(this); },
     loadExtraState(this: Sum, s: { index: string; number?: number }) { this.index = s.index; this.number = s.number; },
-  }, function (this: Sum) {
-    if (!this.isInFlyout) { this.index = crypto.randomUUID(); this.number = freeNumber(numbersOn(this.workspace, this)); } // one from a file or the undo list then gets its own back
-    this.dummies = () => (this.index === undefined ? [] : [{ id: this.index, name: String(this.getFieldValue("INDEX")), number: this.number, tile: this.getField("INDEX") as TileField, within: "EACH" }]);
-    this.setDragStrategy(new TileDrag(this));
-  });
+  }, function (this: Sum) { giveLetter(this); });
   Blockly.clipboard.registry.unregister(Blockly.clipboard.BlockPaster.TYPE);
   Blockly.clipboard.registry.register(Blockly.clipboard.BlockPaster.TYPE, new Paster());
 }

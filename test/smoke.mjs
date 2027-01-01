@@ -2401,6 +2401,38 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await pick("control_while"); assert.deepEqual(Object.keys((await own()).find((b) => b.id === "R").inputs).sort(), ["DO", "EVERY"]);
     assert.deepEqual(u.errors, []);
   });
+  part("listed", async () => { // equations, tables of a function, sequences, statistics, harmonics, words and lists: out of the palette, and the letters and the outputs on the same block
+    const u = await open({ width: 1440, height: 980 }, false), { page, hand, take, saved, openText, errors } = u; page.setDefaultTimeout(5000);
+    const p = newProject(), [lilina] = p.sprites, only = (blocks) => writeProject({ ...p, sprites: p.sprites.map((s) => ({ ...s, scripts: { ...s.scripts, blocks: s === lilina ? blocks : [] } })), variables: [] });
+    const fresh = async (blocks) => { await openText(only(blocks)); const b = page.locator("dialog[open] .btn.danger"); if (await b.count()) await b.click(); await page.waitForTimeout(700); }, tops = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; };
+    const on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`), middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, onto = async (tile, socket) => { await hand.drag(await middle(tile), await middle(socket)); await page.waitForTimeout(300); };
+    await fresh([]);
+    await take("高等数学", "math_table", { x: 480, y: 120 }); await take("高等数学", "op_sequence", { x: 480, y: 330 }); await take("高等数学", "op_realharmonic", { x: 480, y: 420 }); await take("高等数学", "op_complexharmonic", { x: 480, y: 560 }); await take("高等数学", "op_spinharmonic", { x: 480, y: 700 });
+    { const [table, row] = [".math_table", ".op_sequence"].map(on); await onto(table.locator("> .la-tile").nth(0), table.locator("> .la_number").nth(3)); await onto(row.locator("> .la-tile").nth(1), row.locator("> .la_number").nth(1)); }
+    { const all = await tops(), at = (type) => all.find((b) => b.type === type), table = at("math_table"), row = at("op_sequence"); assert.equal(all.length, 5); assert.equal(table.inputs.EACH.block.extraState.index, table.extraState.index); assert.equal(Object.keys(table.extraState.outs).length, 3); assert.equal(row.inputs.EACH.block.extraState.index, row.extraState.axes[0]); assert.equal(row.fields[`NAME_${row.extraState.axes[0]}`], "上一项"); }
+    await page.screenshot({ path: "tmp/listed-higher.png" });
+    // in a formula its conventions are said in short, the list still writes them out, and out of it so does the block
+    { const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+      await fresh([{ type: "op_textbook", id: "F", x: 480, y: 160, inputs: { BODY: { ...num(0), block: { type: "op_complexharmonic", id: "Y", inputs: { A: num(2), B: num(1), C: num(0.5), D: num(0.3) } } } } }]);
+      const said = () => on(".op_complexharmonic .blocklyDropdownText").evaluateAll((l) => l.map((q) => q.textContent.replace(/[\s▾]/g, "")).filter((w) => /rad|弧度|°|∫|积分|CS|带/.test(w)));
+      assert.deepEqual(await said(), ["rad", "∫=1", "CS"]); await page.screenshot({ path: "tmp/listed-short.png" });
+      await page.mouse.click(...Object.values(await middle(on(".op_complexharmonic .blocklyDropdownText").filter({ hasText: "∫" })))); const offers = page.locator(".blocklyDropDownDiv .blocklyMenuItem"); await offers.first().waitFor(); assert.match((await offers.allTextContents()).join(), /平方积分\s4π/); await offers.nth(1).click(); await page.waitForTimeout(400);
+      assert.deepEqual(await said(), ["rad", "∫=4π", "CS"]);
+      const r = await on(".op_complexharmonic > .blocklyPath").first().boundingBox(); await hand.drag({ x: r.x + 3, y: r.y + r.height / 2 }, { x: 560, y: 620 }); await page.waitForTimeout(400); assert.equal((await tops()).length, 2); assert.deepEqual(await said(), ["弧度", "平方积分4π", "带(−1)ᵐ"]); await page.screenshot({ path: "tmp/listed-long.png" }); }
+    await fresh([]); await take("函数", "math_quadratic", { x: 480, y: 120 }); await take("函数", "math_cubic", { x: 480, y: 220 }); await take("函数", "op_polyroots", { x: 480, y: 320 }); await take("函数", "op_complexpolar", { x: 480, y: 390 });
+    await take("概率统计", "math_summary", { x: 480, y: 460 }); await take("概率统计", "math_fit", { x: 480, y: 570 }); await take("文字", "text_split", { x: 480, y: 760 }); await take("文字", "text_joinlist", { x: 480, y: 830 });
+    await page.screenshot({ path: "tmp/listed-rest.png" }); assert.equal((await tops()).length, 8);
+    // a table of x × x; what came of it is asked for under it, not in it; it runs, a copy goes by ids of its own, and all of it is there after a reload
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), x = { type: "op_index", extraState: { index: "x" } };
+    await fresh([{ type: "event_onstage", id: "flag", x: 60, y: 60, next: { block: { type: "math_table", id: "T", fields: { INDEX: "x" }, extraState: { index: "x", outs: { table: "t", x: "xs", y: "ys" } }, inputs: { FROM: num(1), TO: num(3), STEP: num(1), EACH: { ...num(0), block: { type: "op_multiply", inputs: { A: { block: x }, B: { block: x } } } } }, next: { block: { type: "looks_say", id: "say", inputs: { TEXT: { shadow: { type: "la_text", fields: { TEXT: "" } } } } } } } } }]);
+    const table = on(".math_table"); await onto(table.locator("> .la-tile").nth(1), table.locator("> .la_number").nth(1)); { const all = await tops(); assert.equal(all[0].next.block.inputs.TO.block, undefined, "not into itself"); assert.equal(all.length, 2, "it is put down there, the first thing after opening as well"); } await page.locator("#undo").click();
+    await onto(table.locator("> .la-tile").nth(3), on(".looks_say > .la_text")); { const [flag, ...rest] = await tops(); assert.equal(rest.length, 0); assert.equal(flag.next.block.next.block.inputs.TEXT.block.extraState.index, "ys"); }
+    await page.locator("#flag").click(); await page.waitForTimeout(500); assert.equal(await page.locator("#says .say, #bars .bar").count(), 0, "nothing to complain about"); await page.screenshot({ path: "tmp/listed-run.png" }); await page.locator("#stop").click();
+    const r = await on(".event_onstage > .blocklyPath").first().boundingBox(); await hand.press({ x: r.x + 6, y: r.y + 24 }); for (const key of ["C", "V"]) await page.keyboard.press(`Control+${key}`);
+    const both = await tops(), ids = (b) => [...walkBlocks([b])].filter((q) => q.type === "op_index").map((q) => q.extraState.index), own = (b) => { const t = b.next.block; return [t.extraState.index, t.extraState.index, t.extraState.outs.y]; }; assert.equal(both.length, 2); for (const b of both) assert.deepEqual(ids(b).sort(), own(b).sort()); assert.notDeepEqual(ids(both[0]), ids(both[1]));
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); assert.deepEqual(await tops(), both); assert.deepEqual(errors, []);
+    await u.context.close();
+  });
   both("outputs", async (touch) => { // a block that gives several things: the row of tiles, what comes off it, where that may go, and what happens when the block goes away
     const u = await open({ width: 1280, height: 860 }, touch), { page, hand, tap, take, saved, openText } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(5000);
     const p = newProject(), [lilina] = p.sprites, only = (blocks) => writeProject({ ...p, sprites: p.sprites.map((s) => ({ ...s, scripts: { ...s.scripts, blocks: s === lilina ? blocks : [] } })), variables: [] });

@@ -2,7 +2,7 @@
 // blocks out by it, and so does the page ai-docs/golden/07-UI规范之公式.svg. No Blockly in here. created 2026-12-30 by Claude Code
 
 /** Which sockets are written small, and with them all that is in there. */
-export const SMALL: Readonly<Record<string, readonly string[]>> = { op_power: ["B"], op_root: ["B"], op_log: ["A"], op_expm: ["A"], op_sum: ["FROM", "TO"], op_product: ["FROM", "TO"], op_integral: ["FROM", "TO"], op_derivative: ["AT"], op_filled: ["SIZE_"], op_tabulate: ["SIZE_"], op_randomtable: ["SIZE_"], op_reshape: ["SIZE_"] };
+export const SMALL: Readonly<Record<string, readonly string[]>> = { op_power: ["B"], op_root: ["B"], op_log: ["A"], op_expm: ["A"], op_realharmonic: ["A", "B"], op_complexharmonic: ["A", "B"], op_spinharmonic: ["A", "B", "C"], op_sum: ["FROM", "TO"], op_product: ["FROM", "TO"], op_integral: ["FROM", "TO"], op_derivative: ["AT"], op_filled: ["SIZE_"], op_tabulate: ["SIZE_"], op_randomtable: ["SIZE_"], op_reshape: ["SIZE_"] };
 /** A name that ends in _ stands for all that begin like it. */
 export const isSmall = (type: string, input: string): boolean => !!SMALL[type]?.some((q) => (q.endsWith("_") ? input.startsWith(q) : input === q));
 /** How firmly a value holds together, from a comparison to something that is closed by its own signs. */
@@ -12,6 +12,7 @@ export const HOLDS: Readonly<Record<string, number>> = {
   op_matmul: 3.5, op_cross: 3.5, op_cross2: 3.5, op_dot: 9, op_kron: 3.5, op_outer: 3.5, op_linearsolve: 3.5, op_table: 9, // below a product element by element: next to one of those it has brackets
   op_transpose: 6, op_adjoint: 6, op_inverse: 6, op_expm: 6, op_det: 4, op_trace: 4, op_normalize: 4, op_norm: 9, op_modulus: 9, op_conj: 9, op_reshape: 9,
   op_eigenvalues: 4, op_eigenvectors: 4, op_singularvalues: 4, op_leftsingular: 4, op_rightsingular: 4, op_diagonal: 4, op_real: 4, op_imag: 4, op_angle: 4,
+  op_realharmonic: 9, op_complexharmonic: 9, op_spinharmonic: 9, op_polyroots: 4, op_complexpolar: 3.5,
   op_sqrt: 9, op_root: 9, op_abs: 9, op_floor: 9, op_ceil: 9,
   op_with: 0, op_at: 9, op_filled: 9, op_tabulate: 9, op_randomtable: 9,
 };
@@ -23,7 +24,7 @@ export const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>> = 
   op_matmul: { A: 4.5, B: 4.5 }, op_cross: { A: 4.5, B: 4.5 }, op_cross2: { A: 4.5, B: 4.5 }, op_kron: { A: 4.5, B: 4.5 }, op_outer: { A: 4.5, B: 4.5 }, op_linearsolve: { A: 4.5, B: 4.5 },
   op_transpose: { A: 9 }, op_adjoint: { A: 9 }, op_inverse: { A: 9 }, op_det: { A: 5 }, op_trace: { A: 5 }, op_normalize: { A: 5 }, op_reshape: { A: 5 },
   ...Object.fromEntries(["op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", "op_diagonal", "op_real", "op_imag", "op_angle"].map((t) => [t, { A: 5 }])),
-  op_at: { A: 9 }, op_with: { A: 9 },
+  op_at: { A: 9 }, op_with: { A: 9 }, op_polyroots: { A: 5 }, op_complexpolar: { A: 5, B: 5 },
   op_sum: { EACH: 3 }, op_product: { EACH: 3 }, op_integral: { EACH: 3 }, op_derivative: { EACH: 3 },
 };
 /** Units of the workspace. Normal and small: the letters, the height of a line of them. */

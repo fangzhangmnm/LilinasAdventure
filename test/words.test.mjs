@@ -6,6 +6,7 @@ import { otherNames } from "../src/strings.ts";
 import { CURVES } from "../src/calc.ts";
 import { en } from "../src/words/en.ts";
 import { zh } from "../src/words/zh.ts";
+import { HABITS } from "../src/project.ts";
 
 const han = /\p{Script=Han}/u;
 /** Every word of a table with where it is; what is a function is called with something plain. */
@@ -18,7 +19,7 @@ function* wordsOf(w, at = "") {
 }
 
 test("a block has the same places in every language, each once", () => {
-  const places = (m) => (m.match(/%\d/g) ?? []).sort();
+  const places = (m) => (m.match(/%\d+/g) ?? []).sort((a, b) => +a.slice(1) - +b.slice(1));
   for (const [type, m] of Object.entries(zh.blocks)) {
     assert.deepEqual(places(en.blocks[type]), places(m), type);
     assert.deepEqual(places(m), places(m).map((_, i) => `%${i + 1}`), type);
@@ -60,4 +61,14 @@ test("a block is found by its names in every language; those shown are its own a
 test("every curve has a name, and words in front of each of its inputs", () => {
   for (const w of [zh, en]) assert.deepEqual(Object.entries(w.curves).map(([k, c]) => [k, c.inputs.length]), Object.entries(CURVES).map(([k, c]) => [k, c.inputs.length]));
   assert.ok(otherNames("op_curve:relu").all.includes("ReLU 神经元")); assert.ok(otherNames("op_curve:hill").all.includes("Hill activation"));
+});
+
+test("in a formula a convention is said in short, every choice of it and each in its own way", () => {
+  const drawn = ["op_dot", "op_outer", "op_angle", "op_reshape", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", "op_polyroots", "op_complexpolar", "op_realharmonic", "op_complexharmonic", "op_spinharmonic"];
+  const long = (w) => [...w].reduce((n, c) => n + (han.test(c) ? 2 : 1), 0);
+  for (const words of [zh, en]) for (const type of drawn) for (const [field, all] of Object.entries(HABITS[type])) {
+    const short = all.map((v) => words.shortHabits[field]?.[v]);
+    assert.ok(short.every((w, i) => w && long(w) <= long(words.habits[field][all[i]])), `${type} ${field}: ${short}`);
+    assert.equal(new Set(short).size, all.length);
+  }
 });

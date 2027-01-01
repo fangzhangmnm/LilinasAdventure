@@ -125,11 +125,8 @@ export function besselJ(n: number, x: number): number {
   return all / steps;
 }
 
-/** The real spherical harmonic: with cos mφ for m above 0 and sin |m|φ below, normalized to 1 over the sphere, without the sign (-1)^m, as in computer graphics.
-    θ from the z axis, φ around it, radians. Up from l = |m|, by a recurrence between normalized ones, so that nothing gets too large on the way. */
-export function realHarmonic(l: number, m: number, theta: number, phi: number): number {
-  const k = Math.abs(m);
-  if (!whole(l, m) || l < k || l > 10000) return NaN;
+/** What a spherical harmonic has of θ: normalized to 1 over the sphere, without the sign (-1)^m. Up from l = k, by a recurrence between normalized ones, so that nothing gets too large on the way. */
+function alongTheta(l: number, k: number, theta: number): number {
   const c = M.cos(theta), s = M.sin(theta);
   let last = 0, p = Math.sqrt(1 / (4 * Math.PI));
   for (let i = 1; i <= k; i++) p *= Math.sqrt((2 * i + 1) / (2 * i)) * s;
@@ -137,7 +134,54 @@ export function realHarmonic(l: number, m: number, theta: number, phi: number): 
     const a = Math.sqrt((4 * i * i - 1) / (i * i - k * k)), b = Math.sqrt(((i - 1) ** 2 - k * k) / (4 * (i - 1) ** 2 - 1));
     [last, p] = [p, a * (c * p - b * last)];
   }
+  return p;
+}
+const isHarmonic = (l: number, m: number): boolean => whole(l, m) && l >= Math.abs(m) && l <= 10000;
+/** What there is more than one habit for. `signed`: with (-1)^m for m above 0, and for the real ones below it as well, as in SciPy and quantum mechanics (Condon and Shortley); computer graphics goes without.
+    `norm`: what its square comes to over the whole sphere: 1, 4π, or 4π / (2l + 1), which is that of Racah and Schmidt, and is 1 at the pole for m = 0. */
+export interface HarmonicHabits { signed: boolean; norm: "one" | "fourPi" | "racah" }
+const scaled = (l: number, m: number, { signed, norm }: HarmonicHabits): number => (norm === "one" ? 1 : Math.sqrt((4 * Math.PI) / (norm === "racah" ? 2 * l + 1 : 1))) * (signed && m % 2 ? -1 : 1);
+/** The real spherical harmonic: with cos mφ for m above 0 and sin |m|φ below. θ from the z axis, φ around it, radians. */
+export function realHarmonic(l: number, m: number, theta: number, phi: number, how: HarmonicHabits): number {
+  if (!isHarmonic(l, m)) return NaN;
+  const k = Math.abs(m), p = alongTheta(l, k, theta) * scaled(l, m, how);
   return m === 0 ? p : Math.SQRT2 * p * (m > 0 ? M.cos(k * phi) : M.sin(k * phi));
+}
+/** The complex one, with e^(imφ), its real part and its imaginary one. */
+export function complexHarmonic(l: number, m: number, theta: number, phi: number, how: HarmonicHabits): [number, number] {
+  if (!isHarmonic(l, m)) return [NaN, NaN];
+  const p = alongTheta(l, Math.abs(m), theta) * scaled(l, Math.max(m, 0), how);
+  return [p * M.cos(m * phi), p * M.sin(m * phi)];
+}
+
+/** √(2l over l+k) c^(l+k) s^(l-k), for |k| ≤ l, the factors that grow in turn with those that do not: neither would be a number alone. */
+function outermost(l: number, k: number, c: number, s: number): number {
+  let y = 1, up = l + k, down = l - k;
+  const few = Math.min(up, down);
+  for (let i = 1; i <= few || up || down; ) {
+    if (i <= few && (Math.abs(y) <= 1 || !(up || down))) { y *= Math.sqrt((2 * l - few + i) / i); i++; }
+    else if (up > down) { y *= c; up--; } else { y *= s; down--; }
+  }
+  return y;
+}
+/** Wigner's small d, of whole l, by a recurrence up from the larger of |m| and |k| (Varshalovich 4.8). d(1, 1, 0) is -sin β / √2. */
+function wigner(l: number, m: number, k: number, beta: number): number {
+  const c = M.cos(beta / 2), s = M.sin(beta / 2), z = M.cos(beta), odd = (n: number): number => (n % 2 ? -1 : 1);
+  const from = Math.max(Math.abs(m), Math.abs(k)), corner = (q: number): number => outermost(from, q, c, -s);
+  let last = 0, d = m === from ? corner(k) : k === -from ? corner(-m) : k === from ? odd(m - from) * corner(m) : odd(k + from) * corner(-k);
+  for (let j = from; j < l; j++) {
+    const root = (i: number): number => Math.sqrt((i * i - m * m) * (i * i - k * k));
+    [last, d] = [d, j ? ((2 * j + 1) * (j * (j + 1) * z - m * k) * d - (j + 1) * root(j) * last) / (j * root(j + 1)) : z * d];
+  }
+  return d;
+}
+/** The spherical harmonic of spin weight s, its real part and its imaginary one: of s = 0 the complex one, and ð takes it from s to s + 1 (Newman and Penrose 1966, Goldberg and others 1967).
+    `minus`: whether ð = -(∂θ + …), as it is there and with gravitational waves, or without that sign: then those of odd s are the other way round. */
+export function spinHarmonic(s: number, l: number, m: number, theta: number, phi: number, how: HarmonicHabits, minus: boolean): [number, number] {
+  if (!isHarmonic(l, m) || !isHarmonic(l, s)) return [NaN, NaN];
+  // Wigner's d comes with (-1)^m for m above 0
+  const p = Math.sqrt((2 * l + 1) / (4 * Math.PI)) * wigner(l, m, -s, theta) * (minus && s % 2 ? -1 : 1) * (m > 0 && m % 2 ? -1 : 1) * scaled(l, Math.max(m, 0), how);
+  return [p * M.cos(m * phi), p * M.sin(m * phi)];
 }
 
 // ---- of an expression --------------------------------------------------------------------------------

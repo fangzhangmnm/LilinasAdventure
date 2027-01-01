@@ -2,7 +2,7 @@
 <rect width="1800" height="2968" fill="#fafbf9"/>
 <text x="22" y="43" font-size="31" fill="#192b40" font-weight="800" text-anchor="start">数学运算和数据类型</text>
 <text x="340" y="41" font-size="17" fill="#52667a" font-weight="500" text-anchor="start">同一块积木，接到数、矢量、矩阵、张量各得什么。格子里是解释器当场算出的答案。</text>
-<text x="1778" y="40" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.181    ·    14</text>
+<text x="1778" y="40" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.188    ·    14</text>
 <path d="M 22 57 H 1778" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="70" width="576" height="88" rx="5" fill="#e3f4ef" stroke="none"/>
 <text x="38" y="97" font-size="18" fill="#067165" font-weight="800" text-anchor="start">每个数各算各的</text>

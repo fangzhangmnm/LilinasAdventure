@@ -29,7 +29,7 @@ test("special functions", () => {
   near(besselJ(0, 1), 0.7651976865579666); near(besselJ(3, 5), 0.3648312306136670, 1e-12); near(besselJ(1, 0) + 1, 1); assert.ok(Number.isNaN(besselJ(0.5, 1)));
 });
 test("real spherical harmonics: the ones of graphics, and each has 1 over the sphere and 0 with another", () => {
-  const Y = realHarmonic, th = 0.7, ph = 0.4, x = Math.sin(th) * Math.cos(ph), y = Math.sin(th) * Math.sin(ph), z = Math.cos(th);
+  const Y = (l, m, a, b) => realHarmonic(l, m, a, b, { signed: false, norm: "one" }), th = 0.7, ph = 0.4, x = Math.sin(th) * Math.cos(ph), y = Math.sin(th) * Math.sin(ph), z = Math.cos(th);
   near(Y(0, 0, th, ph), 0.28209479177387814); near(Y(1, -1, th, ph), 0.4886025119029199 * y); near(Y(1, 0, th, ph), 0.4886025119029199 * z); near(Y(1, 1, th, ph), 0.4886025119029199 * x);
   near(Y(2, -2, th, ph), 1.0925484305920792 * x * y); near(Y(2, 0, th, ph), 0.31539156525252005 * (3 * z * z - 1), 1e-12); near(Y(2, 2, th, ph), 0.5462742152960396 * (x * x - y * y), 1e-12);
   const over = (f) => integral((t) => { let all = 0; for (let i = 0; i < 32; i++) all += f(t, (i * Math.PI) / 16); return (all * Math.PI) / 16 * Math.sin(t); }, 0, Math.PI);

@@ -39,7 +39,17 @@
 //   op_ease: fields FN, a shape, and WAY, "in", "out" or "inout", both in graphics.ts; input A, how much of the way, 0 to 1.
 //   op_noise: inputs A (x), B (y), C (layers, a whole number from 1 to 64), D (the Hurst exponent). The same in gives the same out, in every project.
 //   op_noise1, op_noise3, op_noise4: the same with x only, with z, with z and w; the layers and the exponent are the last two.
-//   op_realharmonic: inputs A (l), B (m), C (θ), D (φ), radians; which convention is in numeric.ts.
+//   math_table: a statement, inputs FROM, TO, STEP and EACH, INDEX and extraState as on a sum, and outputs besides. EACH is worked out at FROM and every STEP on, TO with it when it is met, and is one number
+//     or a vector, always as long. Outputs "x", what it went through, "y", what came of it, and "table", both side by side, a row for each.
+//   op_sequence: inputs FIRST, EACH, COUNT. extraState { axes: [id, id] }, as on an op_tabulate with their names in NAME_ and the id: in EACH the first is the one before, the second the number of the one that is
+//     worked out, 2 to COUNT. FIRST may have axes, EACH is always as large. The value is all of them along a new first axis.
+//   math_quadratic (inputs A, B, C), math_cubic (A to D): statements, the highest power first; field ROOTS. "real": each real root once, from the smallest, and the outputs that are left over are NaN. "complex": all
+//     of them, one as often as it is there. Outputs "x1", "x2", "x3". op_polyroots: input A, a vector or a list, field COEFFICIENTS: whether the highest power is first ("falling") or last, and ORDER as on op_eigenvalues; all the roots as a vector.
+//   op_complexpolar: A, the modulus, and B, the angle, in what field ANGLE says. op_complexharmonic: inputs as op_realharmonic, and its fields. op_spinharmonic: the same with a spin weight, inputs A (s), B (l), C (m), D (θ), E (φ); field EDTH, "minus" or "plus", the sign in front of ð.
+//   math_summary: a statement, input A, numbers in any shape or a list; field DIVISOR, "n" or "less", one less; outputs "mean", "std", "count", "sum", "max", "min".
+//   math_fit: a statement, inputs X and Y, as many numbers in each, and AT; field MODEL, a name in statistics.ts, and WAY, "logs" or "direct", see there. Outputs "a", "b", "c", 0 but for a quadratic, "r2", and "estimate", y at AT.
+//   text_split: TEXT where BY is, as a list of words; every letter when BY is empty. text_joinlist: LIST, all in it as one text with BY between.
+//   op_realharmonic: inputs A (l), B (m), C (θ), D (φ); fields ANGLE, "radians" or "degrees", NORM, "one", "fourPi" or "racah", and PHASE, "plain" or "signed", with (-1)^m; what they mean is in numeric.ts.
 //   op_gate: field GATE, "xor", "nand", "nor" or "xnor". op_length, op_part (field SIDE, "first" or "last"; B, how many), op_substring (from B to C, both
 //     included): of the text A, counted in code points, the first being 1.
 //   op_has (field HOW, "in", "start" or "end"), op_find, op_count, op_replace: looks for the text B in the text A, capitals as they are; op_find gives the place of
@@ -208,7 +218,8 @@ import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
 import { type Camera, type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
 import { newId } from "./ids.ts";
-import { CHOOSE, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
+import { CHOOSE, CUBIC, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SEVERAL, SUMMARY, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
+import { MODELS } from "./statistics.ts";
 import { checkProcedures } from "./procedures.ts";
 import { isButton, plotOf, wrongButton } from "./plot.ts";
 import { T } from "./strings.ts";
@@ -222,7 +233,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.78.0";
+export const FORMAT_VERSION = "1.79.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -245,7 +256,7 @@ export interface BlockState {
 /** Blocks with a letter that counts from FROM to TO in what is in EACH. True: added up, false: multiplied. */
 export const SUMS: Readonly<Record<string, boolean>> = { op_sum: true, op_product: false };
 /** The same letter and the same EACH, but it goes through numbers that need not be whole, picked as the working out asks for them. */
-const THROUGH: ReadonlySet<string> = new Set(["op_integral", "op_derivative", "op_solve"]);
+const THROUGH: ReadonlySet<string> = new Set(["op_integral", "op_derivative", "op_solve", FUNCTION_TABLE]);
 export const LETTERED: readonly string[] = [...Object.keys(SUMS), ...THROUGH];
 export const hasLetter = (type: string): boolean => LETTERED.includes(type);
 export const INDEX_BLOCK = "op_index";
@@ -286,8 +297,10 @@ export const hasSizes = (type: string): boolean => Object.hasOwn(HOLDS_BESIDES, 
 export const FOREACH = "control_foreach";
 /** The loop that goes through numbers. Its axes have an id each, like those of a table, and what is said of an axis is in sockets of these names and the id. */
 export const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
-export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) || b.type === FOR ? (b.extraState as { axes: string[] }).axes : []);
+export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) || b.type === FOR || b.type === SEQUENCE ? (b.extraState as { axes: string[] }).axes : []);
 /** One place of a table, by what its indices are worked out to be. */
+/** A row of numbers, each worked out of the one before it. Two axes: what stands for that one, and the number of the one it is at. */
+export const SEQUENCE = "op_sequence";
 /** One line cast like RAYCAST, and one of the things it gives, for where a value is asked for: a condition, a sum. And the menus that say which one, on the distances and on this. */
 export const RAY = "sensing_ray", READ = "READ", MET = "MET";
 /** A function of a matrix as a whole, by its name in SciPy. */
@@ -300,6 +313,11 @@ export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly st
   motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] },
   [TO_POLAR]: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, [FROM_POLAR]: { ANGLE: ["radians", "degrees"] }, system_lockin: { RANGE: ["radians", "radians0", "degrees", "degrees0"] },
   linear_eigen: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
+  [QUADRATIC]: { ROOTS: ["real", "complex"] }, [CUBIC]: { ROOTS: ["real", "complex"] }, op_polyroots: { COEFFICIENTS: ["falling", "rising"], ORDER: ["ascending", "descending", "magnitude"] },
+  op_complexpolar: { ANGLE: ["radians", "degrees"] }, 
+  op_realharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["plain", "signed"] }, op_complexharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["signed", "plain"] },
+  op_spinharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["signed", "plain"], EDTH: ["minus", "plus"] },
+  [SUMMARY]: { DIVISOR: ["n", "less"] }, [FIT]: { MODEL: MODELS, WAY: ["logs", "direct"] },
   ...Object.fromEntries(["op_singularvalues", "op_leftsingular", "op_rightsingular", SVD].map((type) => [type, { SORT: ["descending", "ascending"] }])),
 };
 export const habitOf = (type: string, field: string, fields: Readonly<Record<string, unknown>> | undefined): string => String(fields?.[field] ?? HABITS[type]![field]![0]);
@@ -308,12 +326,13 @@ export const AT = "op_at", WITH = "op_with", INDEX_AT = "I";
 export const takesIndices = (type: string): boolean => type === AT || type === WITH;
 export const indicesOf = (b: BlockState): number => (b.extraState as { indices: number }).indices;
 /** Something in it is worked out again and again, for a letter that counts. */
-export const goesThrough = (type: string): boolean => hasLetter(type) || type === TABULATE;
+export const goesThrough = (type: string): boolean => hasLetter(type) || type === TABULATE || type === SEQUENCE;
 function wrongAxes(b: BlockState): string | null {
   const axes = isObj(b.extraState) ? b.extraState.axes : undefined;
   if (!(Array.isArray(axes) && axes.length >= 1 && axes.length <= MOST_AXES && axes.every((q) => typeof q === "string" && q) && new Set(axes).size === axes.length)) return `axes are not 1 to ${MOST_AXES} ids, each of them once`;
-  if ((b.type === TABULATE || b.type === FOR) && !axes.every((q) => { const name = b.fields?.[AXIS_NAME + q]; return typeof name === "string" && name.trim(); })) return "axes have one without a name";
-  if (b.type === FOR) return null;
+  if (b.type === SEQUENCE && axes.length !== 2) return "axes are not two";
+  if ((b.type === TABULATE || b.type === FOR || b.type === SEQUENCE) && !axes.every((q) => { const name = b.fields?.[AXIS_NAME + q]; return typeof name === "string" && name.trim(); })) return "axes have one without a name";
+  if (b.type === FOR || b.type === SEQUENCE) return null;
   if (b.type === RANDOM_TABLE && !["rand", "randn"].includes(String(b.fields?.FN))) return `numbers are drawn in a way this version does not know: ${String(b.fields?.FN)}`;
   const odd = Object.keys(b.inputs ?? {}).find((k) => !HOLDS_BESIDES[b.type]!.includes(k) && !axes.some((q) => SIZE + q === k));
   return odd ? `inputs have one it does not take: ${odd}` : null;
@@ -689,7 +708,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
       if (b.type === MATRIX_FN && !MATRIX_FN_NAMES.includes(String(b.fields?.FN))) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
       { const f = wrongHabit(b); if (f) fail(`${at} has a ${b.type} with a ${f} this version does not know: ${String(b.fields?.[f])}`); }
-      if (hasSizes(b.type) || takesIndices(b.type)) { const wrong = hasSizes(b.type) ? wrongAxes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
+      if (hasSizes(b.type) || b.type === SEQUENCE || takesIndices(b.type)) { const wrong = !takesIndices(b.type) ? wrongAxes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       if (b.type === FOR) {
         const wrong = wrongAxes(b), known = new Set(["DO", EVERY, ...(wrong ? [] : axesOf(b).flatMap((q) => [FROM + q, TO + q, STRIDE + q]))]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (wrong ?? odd) fail(`${at} has a ${b.type} whose ${wrong ?? `inputs have one it does not take: ${odd}`}`);
