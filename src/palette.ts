@@ -7,9 +7,9 @@ import { el } from "./dialogs.ts";
 import { letEdgeMove } from "./drag-edge.ts";
 import { CALL, TAIL_CALL } from "./procedures.ts";
 import { FOR, IF, isBoard, isSpawn } from "./project.ts";
-import { paintOf } from "./origins.ts";
-import { ABREAST, type Stand, originOf } from "./shelves.ts";
-import { pictureOf } from "./stand-looks.ts";
+import { type Origin, buttonOf } from "./origins.ts";
+import { ABREAST, type Stand, type Supplier, originOf } from "./shelves.ts";
+import { SUPPLIER_LOOKS, pictureOf } from "./stand-looks.ts";
 import { T } from "./strings.ts";
 import { SWAP, inPalette, keyOfBlock } from "./swap-field.ts";
 import { WAY, groupOf, typeOf, wayOf } from "./swap-groups.ts";
@@ -252,10 +252,42 @@ let edge = (): void => {};
 
 /** The names on the left. The palette never closes, so one of them is always the one it shows: pressing that one goes back to where it begins. */
 class ShelfList extends ContinuousToolbox {
-  /** The names of the suppliers are in the palette as well. The plugin calls this without `this`. */
+  /** The names of the suppliers are in the palette as well; of one that is a single stand it is the name of that. The plugin calls this without `this`. */
   protected override convertToolboxItemToFlyoutItems(item: Blockly.IToolboxItem): Blockly.utils.toolbox.FlyoutItemInfoArray {
-    return item instanceof SupplierName ? [{ kind: "label", text: item.supplier, "web-class": OWNER } as Blockly.utils.toolbox.FlyoutItemInfo] : super.convertToolboxItemToFlyoutItems(item);
+    if (item instanceof SupplierName) return item.alone ? [] : [{ kind: "label", text: item.supplier, "web-class": OWNER } as Blockly.utils.toolbox.FlyoutItemInfo];
+    const all = super.convertToolboxItemToFlyoutItems(item);
+    if (item instanceof StandButton && item.alone) (all[0] as { "web-class"?: string })["web-class"] = OWNER;
+    return all;
   }
+  /** Each supplier that can be folded up, with its stands. */
+  private folds(): Map<SupplierName, StandButton[]> {
+    const all = new Map<SupplierName, StandButton[]>();
+    let of: SupplierName | null = null;
+    for (const item of this.getToolboxItems()) if (item instanceof SupplierName) { of = item; if (of.folds) all.set(of, []); } else if (of?.folds && item instanceof StandButton) all.get(of)!.push(item);
+    return all;
+  }
+  /** What is folded up is still in the palette, and can be scrolled to: then its supplier is the one that is lit. Only a press opens one or shuts it, for what is under it moves. */
+  private showFolds(): void {
+    const now = this.getSelectedItem();
+    for (const [supplier, stands] of this.folds()) {
+      const open = unfolded.has(supplier.key);
+      supplier.show(open, !open && stands.some((q) => q === now));
+      for (const q of stands) { const { classList } = q.getDiv()!; classList.add("inside"); classList.toggle("folded", !open); }
+    }
+  }
+  override render(what: Blockly.utils.toolbox.ToolboxInfo): void {
+    super.render(what);
+    for (const [supplier, stands] of this.folds()) supplier.pressed = () => {
+      const open = !unfolded.has(supplier.key), here = stands.some((q) => q === this.getSelectedItem());
+      if (open) unfolded.add(supplier.key); else unfolded.delete(supplier.key);
+      foldsChanged([...unfolded]);
+      if (open && !here) this.setSelectedItem(stands[0]!);
+      this.showFolds();
+      if (open) for (const e of [stands.at(-1)!.getDiv(), supplier.getDiv()]) e?.scrollIntoView({ block: "nearest" });
+    };
+    this.showFolds();
+  }
+  protected override selectItem_(before: Blockly.ISelectableToolboxItem | null, now: Blockly.ISelectableToolboxItem): void { super.selectItem_(before, now); this.showFolds(); }
   /** Not after every change to a block, as the plugin has it: what is in the palette does not follow from that, and making all of it again takes long enough to be felt. */
   override refreshSelection(): void {}
   /** Made again: what is in it is not the same any more. */
@@ -269,31 +301,58 @@ class ShelfList extends ContinuousToolbox {
   }
 }
 
+/** What is round in the list: a picture on the colour of where it is from. */
+function dress(icon: HTMLElement, origin: Origin, picture: string): void {
+  const { paint, edge } = buttonOf(origin);
+  icon.classList.add("categoryBubble");
+  icon.classList.toggle("light", !!edge);
+  icon.classList.toggle("note", !!origin.note);
+  icon.style.background = paint;
+  if (edge) icon.style.setProperty("--edge", edge);
+  icon.innerHTML = picture;
+}
 /** A button: the picture of the stand on its colour, and its name, which is shorter here if it has to be. */
 class StandButton extends ContinuousCategory {
   private get stand(): Stand { return (this.toolboxItemDef_ as { categorystyle: string }).categorystyle.replace(/_category$/, "") as Stand; }
+  /** The only one of its supplier. */
+  get alone(): boolean { return !!(this.toolboxItemDef_ as { alone?: boolean }).alone; }
   override createIconDom_(): Element {
     const icon = super.createIconDom_();
-    const origin = originOf(`${this.stand}_block`)!, { light } = origin;
-    icon.classList.toggle("light", !!light);
-    icon.classList.toggle("note", !!origin.note);
-    (icon as HTMLElement).style.background = paintOf(origin);
-    if (light) (icon as HTMLElement).style.setProperty("--edge", light.edge);
-    icon.innerHTML = pictureOf(this.stand, this.colour_);
+    dress(icon as HTMLElement, originOf(`${this.stand}_block`)!, pictureOf(this.stand, this.colour_));
     return icon;
   }
   override createLabelDom_(name: string): Element { return super.createLabelDom_(T.shortStands[this.stand] ?? name); }
   protected override createDom_(): HTMLDivElement { const div = super.createDom_(); div.title = this.name_; return div; }
 }
 
-/** Over the names of its stands: whose they are. */
+/** Over the names of its stands: whose they are. One of ours is only said; one that folds is a button; of one with a single stand there is a line, and the stand says the rest. */
 class SupplierName extends Blockly.ToolboxItem {
   private readonly div = el("div", "supplier");
-  get supplier(): string { return String((this.toolboxItemDef_ as { name?: string }).name); }
-  override init(): void { this.div.id = this.getId(); this.div.textContent = (this.toolboxItemDef_ as { short?: string }).short ?? this.supplier; }
+  private get said(): { supplier: Supplier["key"]; name: string; short?: string; folds: boolean; alone: boolean } { return this.toolboxItemDef_ as never; }
+  get supplier(): string { return this.said.name; }
+  get key(): string { return this.said.supplier; }
+  get folds(): boolean { return this.said.folds; }
+  get alone(): boolean { return this.said.alone; }
+  pressed = (): void => {};
+  override init(): void {
+    const { div } = this, name = this.said.short ?? this.supplier, look = SUPPLIER_LOOKS[this.said.supplier];
+    div.id = this.getId();
+    if (this.alone) { div.classList.add("alone"); return; }
+    if (!this.folds) { div.textContent = name; return; }
+    div.classList.add("folds"); div.title = this.supplier; div.tabIndex = 0; div.setAttribute("role", "button");
+    const icon = el("div");
+    if (look) dress(icon, look.origin, look.picture);
+    div.append(icon, el("div", "name", name));
+    div.addEventListener("click", () => this.pressed());
+    div.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); this.pressed(); } });
+  }
+  show(open: boolean, on: boolean): void { this.div.classList.toggle("open", open); this.div.classList.toggle("on", on); this.div.setAttribute("aria-expanded", String(open)); }
   override getDiv(): Element { return this.div; }
   override dispose(): void { this.div.remove(); }
 }
+/** The keys of the suppliers that are open, on this device. */
+const unfolded = new Set<string>();
+let foldsChanged = (_: readonly string[]): void => {};
 
 /** After the page gave the scripts more room, or less. */
 export function resizeWithPalette(ws: Blockly.WorkspaceSvg): void {
@@ -317,9 +376,10 @@ inPalette.show = (b, key) => {
   });
 };
 
-/** Before the workspace is made. `width`: null, as usual; `at`: null, from the top. `moved` is told where it is after every scroll. */
-export function registerPalette(width: number | null, at: PalettePlace | null, moved: (at: PalettePlace) => void): void {
-  wanted = width ?? USUAL; place = at; scrolled = moved;
+/** Before the workspace is made. `width`: null, as usual; `at`: null, from the top. `open`: the suppliers that are unfolded. `told.shelf` is told where it is after every scroll, `told.unfolded` what is open after every press. */
+export function registerPalette(width: number | null, at: PalettePlace | null, open: readonly string[], told: { shelf: (at: PalettePlace) => void; unfolded: (keys: readonly string[]) => void }): void {
+  wanted = width ?? USUAL; place = at; scrolled = told.shelf; foldsChanged = told.unfolded;
+  for (const key of open) unfolded.add(key);
   for (const [kind, inflater] of [["block", KeepingBlocks], ["button", KeepingButtons], ["label", KeepingLabels]] as const) Blockly.registry.register(Blockly.registry.Type.FLYOUT_INFLATER, kind, inflater, true);
   Blockly.registry.register(Blockly.registry.Type.FLYOUTS_VERTICAL_TOOLBOX, PALETTE, Palette, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX, SHELF_LIST, ShelfList, true);

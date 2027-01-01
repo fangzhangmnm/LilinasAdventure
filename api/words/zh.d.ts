@@ -1347,6 +1347,7 @@ export declare const zh: {
         basic: string;
         stage: string;
         science: string;
+        information: string;
         graphics: string;
         learning: string;
         ai: string;
@@ -1374,8 +1375,11 @@ export declare const zh: {
         linear: string;
         probability: string;
         nature: string;
+        dynamics: string;
         graphics: string;
-        information: string;
+        encoding: string;
+        cryptography: string;
+        chance: string;
         signals: string;
         learning: string;
         ai: string;
@@ -1433,7 +1437,6 @@ export declare const zh: {
     };
     /** The headings in the palette. */
     sections: {
-        encoding: string;
         touch: string;
         input: string;
         algebra: string;
@@ -1449,9 +1452,6 @@ export declare const zh: {
         tensors: string;
         counting: string;
         statistics: string;
-        random: string;
-        cryptography: string;
-        systems: string;
         pictures: string;
     };
     /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */

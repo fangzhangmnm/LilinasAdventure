@@ -169,7 +169,9 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **哑变量**（求和这一类的下标、自制积木和「做」的参数）：给出它的积木有 `dummies()`（id、名字、编号、在哪个口里算数），用它的那片有 `dummyId()`。每来一批事件，`dummies.ts nameDummies()` 走一遍整个工作区，让每片下标和参数照来源现在的名字和样子显示，不存。没名字的是动物，编号是序数，只说第几个，`dummy-looks.ts` 按它从 `animals.ts` 那张表里取现在排在那里的一只，超过只数从头来，所以动物可以增删、重排，存着的作品不用改；有名字的带点，外面套着几层同名的就换第几种点。 参数说好只装真假的，点后面多一个 ✓。
 
-**一家的样子**：`origins.ts` 里一家一行（底色、渐变、描边、圈、便签、深色字）→ `block-defs.ts makeTheme()` 给 Blockly 纯色和描边 → `block-look.ts` 的 `Path.applyColour()` 换上渐变和便签，`frame()` 描圈，`Drawer.drawTop_()` 折角。积木栏的图标和搜索框是网页，用 `paintOf()`。公式里的一律照公式印。随块数涨，每块只看自己那一家。（Claude Code · 2026-12-31（美东））
+**一家的样子**：`origins.ts` 里一家一行（底色、渐变、描边、圈、便签、深色字）→ `block-defs.ts makeTheme()` 给 Blockly 纯色和描边 → `block-look.ts` 的 `Path.applyColour()` 换上渐变和便签，`frame()` 描圈，`Drawer.drawTop_()` 折角。搜索框是网页，用 `paintOf()`；积木栏左边的圆钮用 `buttonOf()`，可以另有一种底（`button`，图形学是浅底）。公式里的一律照公式印。随块数涨，每块只看自己那一家。（Claude Code · 2026-12-31（美东））
+
+**左栏收放供应商**：`shelves.ts` 里标了 `ours` 的两家一直开着；别家有几个展位的能收放，只有一个展位的直接就是那个展位 → `block-defs.ts toolbox()` 给每家记上 `folds` 或 `alone` → `palette.ts ShelfList`：点那一家 → `unfolded` 改一项 → `showFolds()` 显示或藏起它的展位 → 新开的跳到第一个展位 → `View.unfolded` 记在这台设备。收着的积木还在积木栏里，滚到时亮的是那一家；滚动不开也不收。随展位数涨，不随积木数涨。（Claude Code · 2026-12-31（美东））
 
 **字前面的小图标**：长什么样只写在 `control-looks.ts` 的 `ICONS`，`controls.ts drawIcon()` 画，规范页也从那里取。画哪一枚各问一处：引擎的问 `origins.ts` 的 `engine`，积木定义登记时由 `block-defs.ts withEngine()` 统一加上；变量、常量的问 `board-blocks.ts iconOf()`，板上的名字、拿下来的小块、搜索列表都用它。
 
