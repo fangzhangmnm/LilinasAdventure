@@ -8,6 +8,7 @@ import { decode, play, wakeOnPress } from "./audio.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { Inputs, News, Orders, Parts, Read, Showing, Spot, Standing, Touch } from "./game-talk.ts";
+import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { keyName, scrolls } from "./keys.ts";
 import { type PadState, readPads, rumblePads } from "./pad.ts";
@@ -50,6 +51,8 @@ export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "b
   after?: (round: Round) => void;
   /** Something went wrong in a block. Said once until runtime.forgetWrong(). */
   wrong?: (d: Diagnostic) => void;
+  /** To a big model and back. Without this the network counts as shut. Nobody waits any more when the signal says so. */
+  ask?: (call: AiCall, signal: AbortSignal) => Promise<AiAnswer>;
   /** That place on the page is over the box, where what is let go goes back in. */
   overBox?: (at: Point) => boolean;
 }
@@ -111,7 +114,7 @@ function startThread(): Port {
   return thread;
 }
 
-export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, overBox = () => false, after, wrong, ...hooks }: RuntimeHooks = {}, thread = startThread()): Runtime {
+export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, overBox = () => false, after, wrong, ask, ...hooks }: RuntimeHooks = {}, thread = startThread()): Runtime {
   let game!: Game;
   const input = caller<Inputs>(thread);
   /** How many orders there were, how many of them the game has heard, and what the count was when this game came and when what went wrong was forgotten. */
@@ -126,6 +129,9 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   // ---- what the game says ----
   const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value) => void>(), looking = new Map<number, (picture: PictureValue | null) => void>();
   let questions = 0;
+  /** What is asked of big models right now. */
+  const asking = new Map<number, AbortController>();
+  const unask = (n: number): void => { asking.get(n)?.abort(); asking.delete(n); };
   /** Of the game that is here. What the one before had to say is over. */
   const ours = <A extends unknown[]>(run: ((...given: A) => void) | undefined) => (...given: A): void => { if (heard >= came) run?.(...given); };
   /** The pictures that the game said last, by which one it is: it says their dots once. */
@@ -158,6 +164,12 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     tune(n, tone) { voices.get(n)?.set(tone); },
     hush(n) { voices.get(n)?.stop(); voices.delete(n); },
     rumble: ours(rumblePads),
+    ask: ours((n, call) => {
+      const stop = new AbortController();
+      asking.set(n, stop);
+      void (ask ? ask(call, stop.signal) : Promise.resolve<AiAnswer>({ wrong: "shut", says: "" })).then((answer) => { if (asking.delete(n)) input.answered(n, answer); });
+    }),
+    unask,
     slow: ours(hooks.slow),
     picked: ours(hooks.picked),
     moved: ours(hooks.moved),

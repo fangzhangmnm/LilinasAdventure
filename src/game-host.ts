@@ -1,5 +1,6 @@
 // The game, on its side of game-talk.ts: the interpreter, the clock and the stage. It knows no page: what it plays, and what went wrong, it says.
 // The same in the editor and in the player, so that it is the same game in both. created 2026-12-30 by Claude Code, out of runtime.ts
+import type { AiCall, Asking } from "./ai-talk.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 import type { Inputs, News, Now, Orders, Parts, Read, Showing } from "./game-talk.ts";
@@ -50,6 +51,16 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     voices.set(n, v);
     say.play(n, sound, tone, loop);
     return { get done() { return v.done; }, set: (t) => { if (!v.done) say.tune(n, t); }, stop: () => { if (v.done) return; v.done = true; voices.delete(n); say.hush(n); } };
+  }
+
+  // ---- big models: the page asks them ----
+  const asking = new Map<number, { answer: Asking["answer"] }>();
+  let questions = 0;
+  function ask(call: AiCall): Asking {
+    const n = ++questions, one: { answer: Asking["answer"] } = { answer: undefined };
+    asking.set(n, one);
+    say.ask(n, call);
+    return { get answer() { return one.answer; }, stop: () => { if (asking.delete(n)) say.unask(n); } };
   }
 
   // ---- who is looked at ----
@@ -189,6 +200,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       for (const [to, from] of [[pictures, images], [masks, shapes]] as [Map<string, unknown>, Map<string, unknown>][]) { to.clear(); for (const [id, what] of from) to.set(id, what); }
       vm = new Vm({ ...project, variables: known(p.variables), ...lists }, masks, Math.random, { play, rumble: say.rumble });
       vm.onTick = read;
+      vm.ask = ask;
       vm.pictureOf = pictureOf; sent = new Set();
       vm.onDiagnostic = (d) => { const key = [d.who, d.where, d.why].join("\n"); if (!said.has(key)) { said.add(key); say.wrong(d); } };
       said.clear();
@@ -253,6 +265,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     releaseKeys: () => vm.releaseKeys(),
     pads: (to) => vm.padIs(to),
     ended(n) { const v = voices.get(n); if (v) v.done = true; voices.delete(n); },
+    answered(n, answer) { const q = asking.get(n); if (q) q.answer = answer; asking.delete(n); },
     rest(on) { resting = on; go(); },
     goOn,
     report(n, block) { const s = one(); say.reported(n, s ? vm.report(s.id, block, s) : ""); },

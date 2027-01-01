@@ -200,7 +200,9 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
   ] },
   // not learning: nothing is trained here, a big model made by others is asked
-  { key: "ai", stands: [{ key: "ai", contents: [soon("ai")] }] },
+  { key: "ai", stands: [{ key: "ai", contents: [
+      b("ai_use", { ADDRESS: t("https://api.openai.com/v1"), MODEL: t("") }, { WHAT: "answer" }), b("ai_ask", { TEXT: t(T.samples.question) }), b("ai_draw", { TEXT: t(T.samples.drawing) }), soon("ai"),
+    ] }] },
   { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },
 ];
 export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);

@@ -12,6 +12,8 @@ export interface Page {
   files: Files;
   /** The path of the HTML the browser is to show. */
   entry: string;
+  /** Where it may go, as the rules of a page have it; nowhere without this. */
+  net?: string;
   /** Goes in as it is, not packed: a person without the program can take it out. */
   data?: { id: string; json: string };
 }
@@ -27,8 +29,8 @@ const NAME = "singleFile"; // on globalThis, from boot() to unpacked()
 const HOW = `How to take this apart without a browser: every file of the program is in a <script data-file="path"> further down, as base64 of gzip.
 Copy what is between the tags, then: base64 -d < copied | gunzip`;
 
-/** Nothing in the page may go to the network. */
-const RULES = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; manifest-src data:; worker-src blob:; base-uri 'none'; form-action 'none'";
+/** Nothing in the page may go to the network, but where `net` says. */
+const rules = (net?: string): string => `default-src 'none';${net ? ` connect-src ${net};` : ""} script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; manifest-src data:; worker-src blob:; base-uri 'none'; form-action 'none'`;
 
 const escaped = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const inComment = (s: string): string => s.replace(/-(?=-)/g, "- "); // two of them could end the comment
@@ -41,7 +43,7 @@ function base64(bytes: Uint8Array): string {
 const packed = async (file: Blob): Promise<string> =>
   base64(new Uint8Array(await new Response(file.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()));
 
-export async function singleFile({ title, about, files, entry, data }: Page): Promise<string> {
+export async function singleFile({ title, about, files, entry, data, net }: Page): Promise<string> {
   if (!files.has(entry)) throw new Error(`no ${entry} among the files`);
   const tags = await Promise.all([...files].map(async ([path, file]) => `<script type="text/plain" data-file="${escaped(path)}" data-type="${escaped(file.type)}">${await packed(file)}</script>`));
   return `<!doctype html>
@@ -53,7 +55,7 @@ ${inComment(HOW)}${data ? `\n${inComment(`The data is in the script tag with the
 <html>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${RULES}">
+<meta http-equiv="Content-Security-Policy" content="${rules(net)}">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>${escaped(title)}</title>
 </head>

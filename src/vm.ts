@@ -44,11 +44,14 @@
 // the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // Scopes that are drawn on by hand (plot.ts): each sprite and clone has rows of its own on each of them. A script adds one when it comes to the button of a scope, with what is in the sockets of the button
 // right then; by hand it is what is in those of the scope. The green flag clears them, stopping leaves them. Nothing in a script reads them.
+// Big models (ai-talk.ts): each sprite says for answers and for pictures which one it asks, as it says how it talks; a clone begins with that of its original, and it is gone when everything stops. Only the script that asks waits.
+// What is asked goes by what was said then. Nobody waits for it any more when the script is over; what comes is thrown away.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
 import { ciphers, compute, decode64, encode64, GameRandom } from "./information.ts";
 import { roundsOf, sha256 } from "./sha256.ts";
 import { gradients } from "./learning.ts";
+import { type AiCall, type AiUse, AI_USE, type Asking } from "./ai-talk.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
@@ -131,6 +134,9 @@ export type Way = "bubble" | "box" | "page";
 /** How one says things: where, with which costume as a portrait, in which colours. */
 export interface Speech { way: Way; portrait: string | null; ink: string; paper: string }
 const FIRST_SPEECH: Readonly<Speech> = { way: "bubble", portrait: null, ink: "#2b2f3a", paper: "#ffffff" };
+/** Which big model one asks. null: that was not said. */
+type Whom = Readonly<Record<AiUse, { address: string; model: string } | null>>;
+const NO_AI: Whom = { answer: null, draw: null };
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
 export interface Line { who: string; text: string; thought: boolean; speech: Speech }
 /** Where something is from where it stands. */
@@ -263,6 +269,7 @@ export interface VmSprite extends Pose, Tone {
   spoke: number;
   speech: Speech;
   look: Look;
+  ai: Whom;
   emphasis: { how: Emphasis; from: number; frames: number } | null;
   /** What its bubble says when a press on that is waited for. */
   bursts?: string | null;
@@ -375,6 +382,10 @@ export class Vm {
   onTick: () => void = () => {};
   /** A costume as a picture by itself; null: there is no such costume. The costumes are not here. */
   pictureOf: (costumeId: string) => PictureValue | null = () => null;
+  /** To a big model. Without anybody to take it there the network counts as shut. */
+  ask: (call: AiCall) => Asking = () => ({ answer: { wrong: "shut", says: "" }, stop() {} });
+  /** What scripts are waiting for from there. */
+  private readonly asking = new Map<Thread, Asking>();
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long a frame is worked on. */
@@ -420,7 +431,7 @@ export class Vm {
   addSprite(s: SpriteState): void {
     const one: VmSprite = {
       id: s.id, actor: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, painted: null, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
+      size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, ai: NO_AI, painted: null, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     };
     addInOrder(this.sprites, one);
     this.holders.add(one.actor, one);
@@ -486,7 +497,7 @@ export class Vm {
   /** All but the first so many of those are over. */
   private unbind(c: Call, but = 0): void { while (c.held.length > but) this.holders.letGo(c.held.pop()!); }
   /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
-  private end(t: Thread): void { t.dead = true; for (const c of t.calls) this.unbind(c); }
+  private end(t: Thread): void { t.dead = true; this.asking.get(t)?.stop(); this.asking.delete(t); for (const c of t.calls) this.unbind(c); }
   /** The stage has nothing to do with these any more. */
   private dismiss(gone: ReadonlySet<VmSprite>): void {
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((s) => !gone.has(s)));
@@ -629,7 +640,7 @@ export class Vm {
   /** Without what scripts gave it that is not in the file. */
   private plain(s: VmSprite): void {
     s.bubble = s.emphasis = null; s.pitch = s.pan = 0;
-    s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN }; s.painted = null;
+    s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN }; s.painted = null; s.ai = NO_AI;
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
   stopAll(): void {
@@ -870,6 +881,21 @@ export class Vm {
     SEVERAL.get(n.type)!.outs.forEach(({ name }, i) => { const id = n.outs[name]; if (id !== undefined) now.set(id, values[i]!); });
     this.args = c.args = now;
   }
+  /** Asks a big model, and waits. When nothing comes of it that is said, and there is no result. */
+  private *askAi(t: Thread, id: string, n: Node): Script {
+    const s = t.sprite, use: AiUse = n.type === "ai_draw" ? "draw" : "answer", whom = s.ai[use], text = textOf(this.input(t, id, "TEXT")), nothing = use === "draw" ? NaN : "";
+    // the socket for a picture may stay empty; with something else in it nothing is sent, which could cost something
+    const shown = n.inputs.PICTURE ? this.picture(s, id, this.input(t, id, "PICTURE")) : undefined;
+    if (!whom) this.warn(s, id, "ai none", T.aiNone(T.aiUses[use]));
+    if (!whom || shown === null) { this.give(t, n, [nothing]); return; }
+    const pending = this.ask({ use, ...whom, text, picture: shown?.dots ?? null }), still = (): boolean => !t.dead && t.program()?.nodes.get(id)?.type === n.type;
+    this.asking.set(t, pending);
+    try { while (still() && pending.answer === undefined) yield; } finally { if (pending.answer === undefined) pending.stop(); this.asking.delete(t); }
+    const { answer } = pending;
+    if (!answer || !still()) return;
+    if ("wrong" in answer) this.warn(s, id, `ai ${answer.wrong}`, T.aiWrong[answer.wrong](whom.address, answer.says));
+    this.give(t, n, ["text" in answer ? answer.text : "dots" in answer ? pictured(answer.dots, false) : nothing]);
+  }
   /** The blocks inside a C-shaped block, looked up fresh every time round. */
   private *inside(t: Thread, id: string, name: string): Script {
     const first = t.program()?.nodes.get(id)?.inputs[name];
@@ -1106,6 +1132,8 @@ export class Vm {
         return;
       }
       case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
+      case AI_USE: s.ai = { ...s.ai, [n.fields.WHAT === "draw" ? "draw" : "answer"]: { address: textOf(val("ADDRESS")).trim(), model: textOf(val("MODEL")).trim() } }; return;
+      case "ai_ask": case "ai_draw": return yield* this.askAi(t, id, n);
       case "looks_changelook": case "looks_setlook": {
         const what = n.fields.LOOK as keyof Look, to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type === "looks_changelook" ? s.look[what] : 0);
         s.look[what] = within(what, to);
