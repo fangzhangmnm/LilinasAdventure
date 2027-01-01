@@ -99,6 +99,7 @@ declare class Inside implements Blockly.IDragStrategy {
     endDrag(e: PointerEvent | KeyboardEvent | undefined, how: Blockly.DragDisposition): void;
     revertDrag(): void;
     protected getTargetBlock(): Blockly.BlockSvg;
+    protected positionNewBlock(from: Blockly.BlockSvg, made: Blockly.BlockSvg): void;
     protected getSearchRadius(): number;
     protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
     /** Those of what is held that may meet another one. */
@@ -113,7 +114,13 @@ declare const Strategy: typeof Inside;
 export declare const dropped: {
     out: (_pushed: Blockly.Block, _from: Blockly.Block) => void;
 };
+/** What is taken of a block in the palette, by what is written of it. */
+export declare const taken: {
+    as: (state: Blockly.serialization.blocks.State) => Blockly.serialization.blocks.State;
+};
 export declare class LinesDrag extends Strategy {
+    /** As Blockly does it, but for `taken`. */
+    protected getTargetBlock(): Blockly.BlockSvg;
     /** The places to the right of something, as they were before the outline got room. */
     private places;
     /** The free sockets, where they are while nothing makes room: read once for each drag. */

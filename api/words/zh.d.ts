@@ -460,6 +460,7 @@ export declare const zh: {
     conventions: string;
     tableFill: string;
     tableExpression: string;
+    socketNumber: string;
     tableSize: string;
     tableRow: string;
     tableColumn: string;

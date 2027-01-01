@@ -221,7 +221,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **双击的结果**（v0.3.4，Claude Code）：`app.ts runReporter` 拿到值 → `reply-bubble.ts` 在积木旁边放一个泡泡，到时候自己收。数表只读露出来的那几格 → 点泡泡才交给 `value-panel.ts showValue()` 开结果窗，算的时间是双击那一次的。
 
-**从商城拖出科学积木**（v0.3.6，Claude Code）：`block-lines.ts LinesDrag.getTargetBlock()` 存下商城里那一块 → `shelves.ts withoutSample()` 去掉样例 → 在脚本里照这份建。空位点一下 → `typed-sockets.ts` 在那里放一个输入框 → 读成数，造一块数字接上，一步撤销。
+**从商城拖出科学积木**（v0.3.8，Claude Code）：`block-lines.ts LinesDrag.getTargetBlock()` 存下商城里那一块 → `shelves.ts withoutSample()` 去掉样例 → 在脚本里照这份建。空位点一下 → `typed-sockets.ts` 在那里放一个输入框 → 读成数，造一块数字接上，一步撤销。
 
 **商城里的注释**：`palette.ts layout_()` 排到一块时问 `captionOf()`，有就先画一行字再放积木。每次重排都重画，跟着菜单里选的走。
 

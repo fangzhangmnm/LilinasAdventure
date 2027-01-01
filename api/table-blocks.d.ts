@@ -13,10 +13,13 @@ export declare function placeOf(b: Blockly.Block | null): {
     table: Table;
     at: number[];
 } | null;
+export declare const numberState: (NUM: number | string) => BlockState;
 /** `cells`: by the name of the place, what is typed there. `fill`: what is in all the others, if not 0. */
 export declare const tableState: (shape: readonly number[], cells: ReadonlyMap<string, number | string>, fill?: number | string) => BlockState;
 /** The next place on this page, or the one before; none at the end. An expression is stepped over: there is nothing to type. What is not in sight comes into it. */
 export declare function typeNext(table: Table, at: readonly number[], back: boolean): void;
+/** There is no keyboard to type on, so a sheet with keys comes up: the same that Blockly goes by. */
+export declare const coarse: () => boolean;
 /** What has no place any more is put down next to it. */
 export declare function setShape(b: Table, shape: readonly number[]): void;
 export declare function fold(b: Table, yes: boolean): void;
