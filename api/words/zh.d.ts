@@ -494,6 +494,9 @@ export declare const zh: {
     warnNoPicture: (got: string) => string;
     warnTableNoPicture: (size: string) => string;
     warnPictureSlot: (slot: string, got: string) => string;
+    warnQuality: (got: string, as: number) => string;
+    warnNoSeeThrough: string;
+    otherKind: (asked: string, got: string) => string;
     warnPictureOrder: string;
     warnPictureShape: (size: string) => string;
     warnPictureLong: (size: string, most: number) => string;
@@ -1096,6 +1099,8 @@ export declare const zh: {
         looks_costumepicture: string;
         picture_oftable: string;
         picture_oftableupto: string;
+        picture_aspng: string;
+        picture_aslossy: string;
         picture_pixels: string;
         picture_size: string;
         sound_stop: string;

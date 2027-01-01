@@ -456,6 +456,8 @@ export declare class Vm {
     private named;
     /** What a block is to do something with that takes pictures. Null, and that is said: it is none. */
     private picture;
+    /** The same picture to look at. How it was written before means nothing any more. */
+    private writtenAs;
     /** A table as a picture. Of one that is none it is said, and there is no result. */
     private colouredIn;
     /** `pitch`: for this time only; not given, it is as the others are. */
