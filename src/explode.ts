@@ -16,7 +16,7 @@ function inFormula(b: Blockly.Block): boolean {
   return false;
 }
 /** Of a block that gives one number whatever is in it, and of one that works it out of what is in it. */
-const SINGLE = /^(la_|motion_|sensing_|camera_|looks_|control_|op_(constant|physical|det|trace|norm|dot|cross2|length|randomint|randomreal|find|count|gt|lt|ge|le|equals|ne|approx|and|or|not|gate|integral|derivative|solve)$)/;
+const SINGLE = /^(la_|motion_|sensing_|camera_|looks_|control_|op_(constant|physical|det|trace|norm|dot|cross2|length|randomint|randomreal|find|count|gt|lt|ge|le|equals|ne|approx|and|or|not|gate)$)/;
 /** Whether many numbers may come out of it. What is in a variable, or handed to a custom block, one cannot see here. */
 function mayBeTable(b: Blockly.Block): boolean {
   if (SINGLE.test(b.type)) return false;
@@ -25,7 +25,7 @@ function mayBeTable(b: Blockly.Block): boolean {
     for (let p = b.getSurroundParent(); p; p = p.getSurroundParent()) { const on = p.type === FORMULA ? p.getInput(WHERE + index) : null; if (on) { const given = on.connection!.targetBlock(); return !!given && mayBeTable(given); } }
     return false;
   }
-  return calcOf(b.type) || /^op_(add|subtract|multiply|divide|negate|mod|round|sum|product|choose|real|imag|modulus|angle|conj)$/.test(b.type) ? b.getChildren(false).some(mayBeTable) : true;
+  return calcOf(b.type) || /^op_(add|subtract|multiply|divide|negate|mod|round|sum|product|integral|derivative|solve|choose|real|imag|modulus|angle|conj)$/.test(b.type) ? b.getChildren(false).some(mayBeTable) : true;
 }
 function open(b: Blockly.BlockSvg): void {
   const group = Blockly.Events.getGroup();

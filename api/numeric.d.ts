@@ -38,11 +38,17 @@ export declare function besselJ(n: number, x: number): number;
     θ from the z axis, φ around it, radians. Up from l = |m|, by a recurrence between normalized ones, so that nothing gets too large on the way. */
 export declare function realHarmonic(l: number, m: number, theta: number, phi: number): number;
 type F = (x: number) => number;
+/** So many numbers for one, always as many: the places of a vector, the two parts of a complex number. Each of them is as close as it would be alone. */
+export type Several = (x: number) => ArrayLike<number>;
+export declare function integrals(f: Several, from: number, to: number, unsure?: () => void): Float64Array;
 export declare function integral(f: F, from: number, to: number, unsure?: () => void): number;
 /** From two points on each side: first very near for the size of x, then farther out, as long as that only takes away noise. */
-export declare function derivative(f: F, x: number): number;
-/** One x where f is 0, by Newton's way from `start`. There may be others. Close enough is measured by the size of x. */
-export declare function solve(f: F, start: number): number;
+export declare function derivatives(f: Several, x: number): Float64Array;
+export declare const derivative: (f: F, x: number) => number;
+/** Where all that f gives is 0, by Newton's way from `start`; null: it did not get there. There may be others. Close enough is measured by the size of x.
+    f takes and gives as many numbers. `over`: the step that the slopes, one row for each of them by one x after the other, say for what is left. */
+export declare function zeros(f: (x: readonly number[]) => ArrayLike<number>, start: readonly number[], over: (slopes: readonly (readonly number[])[], left: ArrayLike<number>) => ArrayLike<number>): number[] | null;
+export declare const solve: (f: F, start: number) => number;
 /** Whether they are the same but for the last half of their digits: Julia's isapprox, with what it starts from. Measured by the larger of the two alone,
     so that a very small number is not taken for 0. */
 export declare const isApprox: (a: number, b: number) => boolean;

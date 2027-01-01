@@ -22,3 +22,6 @@ export type Order = "ascending" | "descending" | "magnitude";
 export declare function sortedBy(order: Order, x: Value, values: Value): Value;
 /** Columns 1 long, each times what makes its largest number 1. Which of several just as large that is was settled when its phase was: it is real already. */
 export declare function byLargest(vectors: Value): Value;
+/** The x for which a x comes nearest to b, by the sum of the squares of what is left; of several the one that is shortest. b as in solve(). What a does not reach, as far as its digits tell, is left alone: a singular value
+    below the largest one times the longer side times 2^-52, as in NumPy. */
+export declare function leastSquares(a: Value, b: Value): Value;

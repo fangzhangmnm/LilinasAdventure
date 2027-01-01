@@ -172,6 +172,26 @@ test("sums of tables place by place, and products of them as matrices, the first
   assert.ok(Number.isNaN(over("op_product", 2, table([2, 3], {})))); assert.match(said[0].text, /到 2 这一项.*2 × 3/);
 });
 
+test("an integral, a slope and a root of what is complex or a table, each number by itself", () => {
+  const { ask, said } = world(), t = () => block("op_index", {}, {}, { index: "t" }), times = (A, B) => op("op_multiply", A, B), less = (A, B) => op("op_subtract", A, B), square = () => times(t(), t());
+  const on = (type, inputs) => ask(block(type, Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === "object" ? v : n(v)])), { INDEX: "t" }, { index: "t" }));
+  const area = (FROM, TO, EACH) => on("op_integral", { FROM, TO, EACH }), slope = (AT, EACH) => on("op_derivative", { AT, EACH }), root = (AT, EACH) => on("op_solve", { AT, EACH });
+  const near = (x, y) => { assert.ok(isApprox(x, y, 1e-10), textOf(x)); assert.equal(said.length, 0); };
+  near(area(0, 1, few(t(), square(), 0)), nested([1 / 2, 1 / 3, 0])); near(area(0, 2, times(t(), n("i"))), complex(0, 2)); near(area(0, n("i"), square()), complex(0, -1 / 3)); assert.equal(textOf(area(1, 1, few(t(), 1))), "[0, 0]");
+  near(slope(3, four(square(), t(), 1, 0)), nested([[6, 1], [0, 0]])); near(slope(n("1+i"), square()), complex(2, 2)); near(slope(0, op("op_expm", times(t(), four(0, 1, 1, 0)))), nested([[0, 1], [1, 0]]));
+  near(root(n("1+i"), op("op_add", square(), n(1))), complex(0, 1)); near(root(four(1, 0, 0, 1), less(op("op_matmul", t(), t()), four(7, 10, 15, 22))), nested([[1.5666989036012806, 1.7407765595569784], [2.6111648393354674, 4.177863742936748]]));
+  const at = (i) => block("op_at", { A: t(), I0: n(i) }, {}, { indices: 1 }), x = () => at(0), y = () => at(1);
+  near(root(few(5, 1), few(less(op("op_add", times(x(), x()), times(y(), y())), n(25)), less(less(x(), y()), n(1)))), nested([4, 3]));
+  const none = (v, text) => { assert.ok(flat(v).some(Number.isNaN)); assert.equal(said.length, 1); assert.match(said[0].text, text); };
+  none(root(few(1, 1), x()), /要解的有 2 个数，式子给出 1 个/); none(slope(n("1+i"), op("op_abs", t())), /没有导数/); none(area(few(0, 1), 1, t()), /要一个数，接到的是 2/); none(area(-1, 1, few(t(), op("op_divide", n(1), t()))), /算不出数/);
+});
+test("equations that are too many or too few: what comes nearest, and the shortest", () => {
+  const { ask, said } = world(), x = (A, b) => { const y = ask(op("op_linearsolve", A, b)); assert.equal(said.length, 0); return y; };
+  assert.ok(isApprox(x(table([3, 2], { C0_0: 1, C1_0: 1, C1_1: 1, C2_0: 1, C2_1: 2 }), few(6, 0, 0)), nested([5, -3]))); assert.ok(isApprox(x(table([1, 3], { C0_0: 1, C0_1: 1, C0_2: 1 }), few(3)), nested([1, 1, 1])));
+  assert.ok(isApprox(x(table([3, 2], { C0_0: 1, C0_1: 2, C1_0: 2, C1_1: 4, C2_0: 3, C2_1: 6 }), few(1, 2, 3)), nested([0.2, 0.4])), "the columns go the same way"); assert.deepEqual(shapeOf(x(table([3, 2], { C0_0: 1, C1_1: 1 }), table([3, 4], {}))), [2, 4]);
+  ask(op("op_linearsolve", table([3, 2], { C0_0: 1 }), few(1, 2))); assert.match(said[0].text, /第一个的 3 行和第二个的 2 个数/);
+});
+
 test("a place takes one number: a table in there is refused, and that place alone has no value", () => {
   const { ask, said, vm } = world();
   vm.variables.get("M").value = nested([[1, 2], [3, 4]]);

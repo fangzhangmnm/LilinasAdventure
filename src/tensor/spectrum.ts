@@ -7,9 +7,11 @@
 // above 0; that is a choice, any other phase is as good. Written from the papers, no code was taken over. Only + - * / and the square root: the same bits on every machine.
 // created 2026-12-31 by Claude Code
 import { ShapeError } from "./layout.ts";
-import { type Real, type Value, copied, fromParts, full, im, isComplex, packedReal, re, shapeOf, slice, stack } from "./tensor.ts";
+import { type Real, type Value, copied, fromParts, full, im, isComplex, packedReal, re, reshape, shapeOf, slice, stack } from "./tensor.ts";
 import * as M from "../exact-math/exact.ts";
-import { det, side, evening } from "./linalg.ts";
+import { matmul } from "./contract.ts";
+import { add, mul, sub } from "./elementwise.ts";
+import { adjoint, det, side, evening } from "./linalg.ts";
 
 const EPS = 2 ** -52, { abs, sqrt, max, min } = Math;
 /** n × n, row after row. */
@@ -396,4 +398,16 @@ export function byLargest(vectors: Value): Value {
     for (let i = 0; i < m; i++) { const u = from + i * n + k; x[u] = x[u]! / by; y[u] = y[u]! / by; }
   }
   return isComplex(vectors) ? fromParts(shape, x, y) : packedReal(x, shape);
+}
+
+/** The x for which a x comes nearest to b, by the sum of the squares of what is left; of several the one that is shortest. b as in solve(). What a does not reach, as far as its digits tell, is left alone: a singular value
+    below the largest one times the longer side times 2^-52, as in NumPy. */
+export function leastSquares(a: Value, b: Value): Value {
+  const { values, left, right } = svd(a), [p, q] = [shapeOf(a), shapeOf(b)], column = q.length === 1, given = column ? 0 : q.length - 2, rows = p[p.length - 2]!, n = p[p.length - 1]!;
+  if (!q.length) throw new ShapeError("A number is no right-hand side: it has no axis to go along");
+  if (q[given] !== rows) throw new ShapeError(`[${p}] and [${q}] do not go together: ${rows} against ${q[given]}`, [{ operand: 0, axis: p.length - 2, length: rows }, { operand: 1, axis: given, length: q[given]! }]);
+  const s = copied(values), few = min(rows, n), over = packedReal(s.map((v, k) => { const most = s[k - (k % few)]!; return Number.isNaN(most) ? NaN : v > max(rows, n) * EPS * most ? 1 / v : 0; }), [...shapeOf(values), 1]);
+  const back = adjoint(left), from = (y: Value): Value => matmul(right, mul(over, matmul(back, y))), y = column ? reshape(b, [rows, 1]) : b, first = from(y);
+  const x = add(first, from(sub(y, matmul(a, first)))), found = shapeOf(x); // once more with what rounding left
+  return column ? reshape(x, [...found.slice(0, -2), n]) : x;
 }

@@ -69,8 +69,8 @@ group('双曲函数','双曲和反双曲函数可以独立成组。','sinh cosh 
 group('角度换算','后缀把度、百分度变成弧度。',['op_degrees|度转弧度|[度=90] °|degrees','op_gradians|百分度转弧度|[百分度=100] gon|gradians','op_fromradians|弧度换成度 / 百分度|[弧度=1]']);
 group('数学常数','圆周率、自然常数、黄金分割、√2 和欧拉常数 γ。',['op_constant:pi|π||pi','op_constant:e|e','op_constant:phi|φ||黄金分割','op_constant:sqrt2|√2','op_constant:euler_gamma|γ||欧拉常数']);
 group('求和与求积','每一项都能读到同一个下标。一次求出一个值，中间不逐圈让出一帧。保留表达式和下标绑定。',['op_sum|∑ 求和|i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]|sum','op_product|∏ 求积|i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]|product']);
-group('数值微积分','字母和求和的下标一样拖出来用。积分自己加密取样，不收敛就说没有结果。导数取两侧四点。',['op_integral|∫ 定积分|从 [下界=0] 到 [上界=1] [式子=x × x]|integral','op_derivative|d/dx 某点导数|在 [位置=1] [式子=x × x]|derivative']);
-group('求根','从初值出发用牛顿法找一个，找不到就说没找到。',['op_solve|求根|从 [初值=1] 附近，0 = [式子=x × x − 2]|SOLVE']);
+group('数值微积分','字母和求和的下标一样拖出来用。积分自己加密取样，不收敛就说没有结果。导数取两侧四点。式子可以给出复数、矢量或矩阵，每格各算。两端和位置可以是复数，积分沿直线走。',['op_integral|∫ 定积分|从 [下界=0] 到 [上界=1] [式子=x × x]|integral','op_derivative|d/dx 某点导数|在 [位置=1] [式子=x × x]|derivative']);
+group('求根','从初值出发用牛顿法找一个，找不到就说没找到。初值是矢量或矩阵，就一次解出那么多个数，式子也要给出一样多。初值是复数，就在复数里找。',['op_solve|求根|从 [初值=1] 附近，0 = [式子=x × x − 2]|SOLVE']);
 group('阶乘','n!! 隔一个乘一个。只收非负整数。',['op_factorial|n! / n!!|[数=5]|factorial']);
 group('选取','排列数、组合数。',['op_choosing|nPr / nCr|[总数=5] [取出=2]|排列 组合']);
 group('正态分布','标准正态曲线下的面积。P 从最左到 t，Q 从 0 到 t，R 从 t 到最右。',['op_normal|P / Q / R|[t=1]|normal 高斯']);
@@ -86,7 +86,7 @@ group('换形状','数的个数不变。逐行排是最后一条轴走得最快�
 group('对角阵','矢量放在对角线上，别处是 0。',['op_diagonal|对角阵|[矢量=v]|diagm Diagonal']);
 group('特征值和奇异值','次序在积木上选。NumPy、SciPy 的 eigvals 不保证次序，默认的从小到大同它们的 eigvalsh，也同 Julia。先比实部再比虚部。实矩阵的特征值全是实数就给实数。向量一列一个，次序跟着自己积木上选的走，和特征值选一样的才对得上。前两块是一步算完，几样结果从下沿拖出来，次序只选一次，彼此对得上。A = U · 对角阵(奇异值) · V†，分解给的是 V†，单独那块给的是 V。',['linear_svd|奇异值分解|[矩阵=M] 从大到小 ⟶ U 奇异值 V†|svd SVD','linear_eigen|特征分解|[矩阵=M] 实部从小到大 长度 1，最大的数取正 ⟶ 特征值 特征向量|eig eigen 本征分解','op_eigenvalues|特征值|[矩阵=M] 实部从小到大|eigvals 本征值','op_eigenvectors|特征向量|[矩阵=M] 实部从小到大 长度 1，最大的数取正|eigvecs 本征矢量','op_singularvalues|奇异值|[矩阵=M] 从大到小|svdvals SVD','op_leftsingular|左奇异向量 U|[矩阵=M] 从大到小|SVD','op_rightsingular|右奇异向量 V|[矩阵=M] 从大到小|SVD']);
 group('一个矩阵或矢量','超过两条轴时看最后两条，前面的各算各的。范数和归一化看整张，矩阵的范数是 Frobenius 范数。矩阵指数是 1 + A + AA/2 + …，不是逐项的 exp。名字带 m 的函数同理，照 SciPy 的叫法，平方根就是自乘得 A 的那个矩阵。',['op_transpose|转置|[矩阵=M]|transpose','op_adjoint|共轭转置|[矩阵=M]|adjoint dagger 厄米共轭','op_inverse|逆|[矩阵=M]|inv 逆矩阵','op_det|行列式|[矩阵=M]|det','op_trace|迹|[矩阵=M]|trace','linear_unit|单位矢量和长度|[矢量=v] ⟶ 单位矢量 长度|normalize 归一化 norm','op_norm|范数|[矢量=v]|norm 长度 模长','op_normalize|归一化|[矢量=v]|normalize 单位矢量','op_expm|矩阵指数|[矩阵=M]|expm','op_matrixfn|矩阵函数|sqrtm [矩阵=M]|sqrtm logm sinm cosm tanm 矩阵平方根 矩阵对数']);
-group('线性方程组','求 A x = b 的 x。b 是矢量或矩阵，矩阵时一列一组。行列式是 0 时没有结果。',['op_linearsolve|解方程 A x = b|[A=M] [b=v]|solve linsolve 线性方程组']);
+group('线性方程组','求 A x = b 的 x。b 是矢量或矩阵，矩阵时一列一组。方阵的行列式是 0 时没有结果。A 是长方形时，给误差平方和最小的 x，有好几个就给最短的。',['op_linearsolve|解方程 A x = b|[A=M] [b=v]|solve linsolve lstsq 线性方程组 最小二乘']);
 group('特殊函数','Bessel J 的阶只收整数。实球谐照图形学的约定，角度是弧度，复数版等复数。',['op_fn1:gamma|Γ|[数=5]|gamma','op_fn1:erf|erf|[数=0.5]','op_fn1:erfc|erfc|[数=0.5]','op_fn2:beta|Β|[数=2] [第二=3]|beta','op_realharmonic|实球谐|l [l=2] m [m=0] θ [θ=0] φ [φ=0]|spherical harmonic SH 图形学','op_fn2:besselj|Bessel J|阶 [阶=0] x [x=1]|贝塞尔']);
 group('节奏','整个作品共用一个节奏，开始时照作品设置里的每分钟几拍。只有导演有这块。',['control_settempo|节奏设为|[拍数=120] 拍 / 分|tempo BPM']);
 group('读节奏','第几拍从 1 数，从头开始时重新数。节奏是每分钟几拍。',['control_beat|第几拍||beat','control_tempo|节奏']);

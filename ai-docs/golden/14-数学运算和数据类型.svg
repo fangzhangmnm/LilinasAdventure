@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 2827" width="1800" height="2827" role="img" aria-label="数学运算和数据类型" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-<rect width="1800" height="2827" fill="#fafbf9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 2937" width="1800" height="2937" role="img" aria-label="数学运算和数据类型" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<rect width="1800" height="2937" fill="#fafbf9"/>
 <text x="22" y="43" font-size="31" fill="#192b40" font-weight="800" text-anchor="start">数学运算和数据类型</text>
 <text x="340" y="41" font-size="17" fill="#52667a" font-weight="500" text-anchor="start">同一块积木，接到数、矢量、矩阵、张量各得什么。格子里是解释器当场算出的答案。</text>
-<text x="1778" y="40" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.176    ·    14</text>
+<text x="1778" y="40" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.179    ·    14</text>
 <path d="M 22 57 H 1778" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="70" width="576" height="88" rx="5" fill="#e3f4ef" stroke="none"/>
 <text x="38" y="97" font-size="18" fill="#067165" font-weight="800" text-anchor="start">每个数各算各的</text>
@@ -1142,161 +1142,166 @@
 <text x="1766" y="1466.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <rect x="22" y="1476" width="1756" height="48" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="1476" width="4" height="48" rx="0" fill="#6f358c" stroke="none"/>
-<text x="36" y="1496" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">∫，t 从 0 到 1</text>
+<text x="36" y="1496" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">∫ t × a dt，0 到 1</text>
+<text x="36" y="1515" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">quadgk   ·   si.quad_vec</text>
 <path d="M 340 1476 V 1524" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="475.8" y="1506" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">4</text>
+<text x="475.8" y="1506" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">2</text>
+<rect x="607.6" y="1482" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="615.6" y="1494.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="607.6" y="1502" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="615.6" y="1514.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 627.6 1476 V 1524" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="628.6" y="1477" width="285.6" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="763.4000000000001" y="1505" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要实数</text>
+<text x="763.4000000000001" y="1506" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">1.5+2i</text>
+<rect x="895.2" y="1482" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="903.2" y="1494.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="895.2" y="1502" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="903.2" y="1514.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 915.2 1476 V 1524" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="916.2" y="1477" width="285.6" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1051" y="1505" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要一个数</text>
+<text x="1042.15" y="1505.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
+<text x="1066.3" y="1505.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<path d="M 1030.5 1491 H 1026.5 V 1509 H 1030.5" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1071.5 1491 H 1075.5 V 1509 H 1071.5" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1182.8000000000002" y="1482" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1190.8000000000002" y="1494.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1182.8000000000002" y="1502" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1190.8000000000002" y="1514.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1202.8000000000002 1476 V 1524" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1203.8000000000002" y="1477" width="285.6" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1338.6000000000001" y="1505" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要一个数</text>
+<text x="1323.3000000000002" y="1496.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1323.3000000000002" y="1514.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
+<text x="1353.9" y="1496.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1353.9" y="1514.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.5</text>
+<path d="M 1311.65 1482 H 1307.65 V 1518 H 1311.65" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1365.5500000000002 1482 H 1369.5500000000002 V 1518 H 1365.5500000000002" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1470.4" y="1482" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1478.4" y="1494.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1470.4" y="1502" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1478.4" y="1514.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1490.4 1476 V 1524" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1491.4" y="1477" width="285.6" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1626.2" y="1505" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要一个数</text>
+<text x="1575.95" y="1496.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1575.95" y="1514.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
+<text x="1606.55" y="1496.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1606.55" y="1514.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.5</text>
+<path d="M 1564.3 1482 H 1560.3 V 1518 H 1564.3" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1618.2 1482 H 1622.2 V 1518 H 1618.2" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1645.8500000000001" y="1496.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2.5</text>
+<text x="1645.8500000000001" y="1514.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1676.45" y="1496.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1676.45" y="1514.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2.5</text>
+<path d="M 1634.2 1482 H 1630.2 V 1518 H 1634.2" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1688.1000000000001 1482 H 1692.1000000000001 V 1518 H 1688.1000000000001" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1758" y="1482" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="1494.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1758" y="1502" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="1514.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <rect x="22" y="1524" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
 <rect x="22" y="1524" width="4" height="48" rx="0" fill="#6f358c" stroke="none"/>
-<text x="36" y="1544" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">求导</text>
+<text x="36" y="1544" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">t² × a 在 t = 1 求导</text>
 <path d="M 340 1524 V 1572" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="475.8" y="1554" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">0</text>
+<text x="475.8" y="1554" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">8</text>
 <path d="M 627.6 1524 V 1572" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="628.6" y="1525" width="285.6" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="763.4000000000001" y="1553" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要实数</text>
+<text x="763.4000000000001" y="1554" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">6+8i</text>
 <path d="M 915.2 1524 V 1572" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="916.2" y="1525" width="285.6" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1051" y="1553" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要一个数</text>
+<text x="1042.15" y="1553.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1059.8500000000001" y="1553.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<path d="M 1036.95 1539 H 1032.95 V 1557 H 1036.95" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1065.05 1539 H 1069.05 V 1557 H 1065.05" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1202.8000000000002 1524 V 1572" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1203.8000000000002" y="1525" width="285.6" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1338.6000000000001" y="1553" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要一个数</text>
+<text x="1329.7500000000002" y="1544.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1329.7500000000002" y="1562.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1347.4500000000003" y="1544.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1347.4500000000003" y="1562.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<path d="M 1324.5500000000002 1530 H 1320.5500000000002 V 1566 H 1324.5500000000002" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1352.65 1530 H 1356.65 V 1566 H 1352.65" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1490.4 1524 V 1572" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1491.4" y="1525" width="285.6" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1626.2" y="1553" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要一个数</text>
-<path d="M 22 1572 H 1778" fill="none" stroke="#aebecd" stroke-width="1.5"/>
-<rect x="22" y="1590" width="1756" height="62" rx="4" fill="#192b40" stroke="none"/>
-<text x="36" y="1628" font-size="21" fill="white" font-weight="700" text-anchor="start">接两样东西    a ∘ b</text>
-<text x="429.875" y="1616" font-size="16" fill="white" font-weight="700" text-anchor="middle">数 ∘ 数</text>
-<text x="429.875" y="1639" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">4 ∘ 2</text>
-<text x="609.625" y="1616" font-size="16" fill="white" font-weight="700" text-anchor="middle">矢量 ∘ 数</text>
-<text x="609.625" y="1639" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">v ∘ 2</text>
-<text x="789.375" y="1616" font-size="16" fill="white" font-weight="700" text-anchor="middle">矩阵 ∘ 数</text>
-<text x="789.375" y="1639" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">M ∘ 2</text>
-<text x="969.125" y="1616" font-size="16" fill="white" font-weight="700" text-anchor="middle">数 ∘ 矩阵</text>
-<text x="969.125" y="1639" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">2 ∘ M</text>
-<text x="1148.875" y="1616" font-size="16" fill="white" font-weight="700" text-anchor="middle">矢量 ∘ 矢量</text>
-<text x="1148.875" y="1639" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">v ∘ u</text>
-<text x="1328.625" y="1616" font-size="16" fill="white" font-weight="700" text-anchor="middle">矩阵 ∘ 矢量</text>
-<text x="1328.625" y="1639" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">M ∘ u</text>
-<text x="1508.375" y="1616" font-size="16" fill="white" font-weight="700" text-anchor="middle">矩阵 ∘ 矩阵</text>
-<text x="1508.375" y="1639" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">M ∘ X</text>
-<text x="1688.125" y="1616" font-size="16" fill="white" font-weight="700" text-anchor="middle">张量 ∘ 矩阵</text>
-<text x="1688.125" y="1639" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">T ∘ X</text>
-<rect x="22" y="1652" width="1756" height="26" rx="0" fill="#e3f4ef" stroke="none"/>
-<text x="36" y="1671" font-size="15" fill="#067165" font-weight="700" text-anchor="start">每个数各算各的</text>
-<rect x="22" y="1678" width="1756" height="48" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1678" width="4" height="48" rx="0" fill="#067165" stroke="none"/>
-<text x="36" y="1698" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">＋  −</text>
-<text x="36" y="1717" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a .+ b   ·   a+b</text>
-<path d="M 340 1678 V 1726" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="421.875" y="1708" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">6</text>
-<rect x="499.75" y="1684" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="507.75" y="1696.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="499.75" y="1704" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="507.75" y="1716.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 519.75 1678 V 1726" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="592.7750000000001" y="1707.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="610.4750000000001" y="1707.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
-<path d="M 587.575 1693 H 583.575 V 1711 H 587.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 615.675 1693 H 619.675 V 1711 H 615.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="679.5" y="1684" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="687.5" y="1696.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="679.5" y="1704" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="687.5" y="1716.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 699.5 1678 V 1726" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="772.5250000000001" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="772.5250000000001" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="790.2250000000001" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="790.2250000000001" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<path d="M 767.325 1684 H 763.325 V 1720 H 767.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 795.425 1684 H 799.425 V 1720 H 795.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="859.25" y="1684" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="867.25" y="1696.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="859.25" y="1704" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="867.25" y="1716.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 879.25 1678 V 1726" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="952.2750000000001" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="952.2750000000001" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="969.9750000000001" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="969.9750000000001" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<path d="M 947.075 1684 H 943.075 V 1720 H 947.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 975.175 1684 H 979.175 V 1720 H 975.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1039" y="1684" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1047" y="1696.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1039" y="1704" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1047" y="1716.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1059 1678 V 1726" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1132.025" y="1707.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1149.7250000000001" y="1707.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
-<path d="M 1126.825 1693 H 1122.825 V 1711 H 1126.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1154.925 1693 H 1158.925 V 1711 H 1154.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1218.75" y="1684" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1226.75" y="1696.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1218.75" y="1704" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1226.75" y="1716.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1238.75 1678 V 1726" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1311.775" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="1311.775" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1329.4750000000001" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1329.4750000000001" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<path d="M 1306.575 1684 H 1302.575 V 1720 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1334.675 1684 H 1338.675 V 1720 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1398.5" y="1684" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1406.5" y="1696.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1398.5" y="1704" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1406.5" y="1716.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1418.5 1678 V 1726" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1491.525" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1491.525" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1509.2250000000001" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="1509.2250000000001" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<path d="M 1486.325 1684 H 1482.325 V 1720 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1514.425 1684 H 1518.425 V 1720 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1578.25" y="1684" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1586.25" y="1696.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1578.25" y="1704" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1586.25" y="1716.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1598.25 1678 V 1726" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1649.2250000000001" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1649.2250000000001" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1666.9250000000002" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="1666.9250000000002" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<path d="M 1644.025 1684 H 1640.025 V 1720 H 1644.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1672.125 1684 H 1676.125 V 1720 H 1672.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<text x="1693.325" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<text x="1693.325" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<text x="1711.025" y="1698.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<text x="1711.025" y="1716.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<path d="M 1688.125 1684 H 1684.125 V 1720 H 1688.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1716.225 1684 H 1720.225 V 1720 H 1716.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1758" y="1684" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1766" y="1696.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1758" y="1704" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1766" y="1716.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="1726" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
+<text x="1586.9" y="1544.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1586.9" y="1562.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1604.6000000000001" y="1544.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1604.6000000000001" y="1562.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<path d="M 1581.7 1530 H 1577.7 V 1566 H 1581.7" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1609.8 1530 H 1613.8 V 1566 H 1609.8" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1635.2" y="1544.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">10</text>
+<text x="1635.2" y="1562.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<text x="1661.3" y="1544.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<text x="1661.3" y="1562.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">10</text>
+<path d="M 1625.8 1530 H 1621.8 V 1566 H 1625.8" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1670.7 1530 H 1674.7 V 1566 H 1670.7" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="22" y="1572" width="1756" height="48" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="1572" width="4" height="48" rx="0" fill="#6f358c" stroke="none"/>
+<text x="36" y="1592" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">求根 x × x = a，从 a 找</text>
+<text x="36" y="1611" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">so.newton</text>
+<path d="M 340 1572 V 1620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="475.8" y="1602" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">2</text>
+<rect x="607.6" y="1598" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="615.6" y="1610.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 627.6 1572 V 1620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="763.4000000000001" y="1602" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">2+i</text>
+<rect x="895.2" y="1598" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="903.2" y="1610.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 915.2 1572 V 1620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1042.15" y="1601.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1059.8500000000001" y="1601.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<path d="M 1036.95 1587 H 1032.95 V 1605 H 1036.95" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1065.05 1587 H 1069.05 V 1605 H 1065.05" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1182.8000000000002" y="1598" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1190.8000000000002" y="1610.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1202.8000000000002 1572 V 1620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1319.1000000000001" y="1592.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.41</text>
+<text x="1319.1000000000001" y="1610.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1358.1000000000001" y="1592.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.41</text>
+<text x="1358.1000000000001" y="1610.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.73</text>
+<path d="M 1303.2500000000002 1578 H 1299.2500000000002 V 1614 H 1303.2500000000002" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1373.95 1578 H 1377.95 V 1614 H 1373.95" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1470.4" y="1598" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1478.4" y="1610.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1490.4 1572 V 1620" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1563.35" y="1592.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.41</text>
+<text x="1563.35" y="1610.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1602.35" y="1592.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.41</text>
+<text x="1602.35" y="1610.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.73</text>
+<path d="M 1547.5 1578 H 1543.5 V 1614 H 1547.5" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1618.1999999999998 1578 H 1622.1999999999998 V 1614 H 1618.1999999999998" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1650.05" y="1592.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2.24</text>
+<text x="1650.05" y="1610.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1689.05" y="1592.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1689.05" y="1610.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2.24</text>
+<path d="M 1634.2 1578 H 1630.2 V 1614 H 1634.2" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1704.8999999999999 1578 H 1708.8999999999999 V 1614 H 1704.8999999999999" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1758" y="1598" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="1610.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 22 1620 H 1778" fill="none" stroke="#aebecd" stroke-width="1.5"/>
+<rect x="22" y="1638" width="1756" height="62" rx="4" fill="#192b40" stroke="none"/>
+<text x="36" y="1676" font-size="21" fill="white" font-weight="700" text-anchor="start">接两样东西    a ∘ b</text>
+<text x="429.875" y="1664" font-size="16" fill="white" font-weight="700" text-anchor="middle">数 ∘ 数</text>
+<text x="429.875" y="1687" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">4 ∘ 2</text>
+<text x="609.625" y="1664" font-size="16" fill="white" font-weight="700" text-anchor="middle">矢量 ∘ 数</text>
+<text x="609.625" y="1687" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">v ∘ 2</text>
+<text x="789.375" y="1664" font-size="16" fill="white" font-weight="700" text-anchor="middle">矩阵 ∘ 数</text>
+<text x="789.375" y="1687" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">M ∘ 2</text>
+<text x="969.125" y="1664" font-size="16" fill="white" font-weight="700" text-anchor="middle">数 ∘ 矩阵</text>
+<text x="969.125" y="1687" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">2 ∘ M</text>
+<text x="1148.875" y="1664" font-size="16" fill="white" font-weight="700" text-anchor="middle">矢量 ∘ 矢量</text>
+<text x="1148.875" y="1687" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">v ∘ u</text>
+<text x="1328.625" y="1664" font-size="16" fill="white" font-weight="700" text-anchor="middle">矩阵 ∘ 矢量</text>
+<text x="1328.625" y="1687" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">M ∘ u</text>
+<text x="1508.375" y="1664" font-size="16" fill="white" font-weight="700" text-anchor="middle">矩阵 ∘ 矩阵</text>
+<text x="1508.375" y="1687" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">M ∘ X</text>
+<text x="1688.125" y="1664" font-size="16" fill="white" font-weight="700" text-anchor="middle">张量 ∘ 矩阵</text>
+<text x="1688.125" y="1687" font-size="16" fill="#dbe7f3" font-weight="600" text-anchor="middle">T ∘ X</text>
+<rect x="22" y="1700" width="1756" height="26" rx="0" fill="#e3f4ef" stroke="none"/>
+<text x="36" y="1719" font-size="15" fill="#067165" font-weight="700" text-anchor="start">每个数各算各的</text>
+<rect x="22" y="1726" width="1756" height="48" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="1726" width="4" height="48" rx="0" fill="#067165" stroke="none"/>
-<text x="36" y="1746" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">×</text>
-<text x="36" y="1765" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a .* b   ·   a*b</text>
+<text x="36" y="1746" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">＋  −</text>
+<text x="36" y="1765" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a .+ b   ·   a+b</text>
 <path d="M 340 1726 V 1774" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="421.875" y="1756" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">8</text>
+<text x="421.875" y="1756" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">6</text>
 <rect x="499.75" y="1732" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="1744.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="499.75" y="1752" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="1764.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 519.75 1726 V 1774" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="592.7750000000001" y="1755.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="610.4750000000001" y="1755.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<text x="592.7750000000001" y="1755.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="610.4750000000001" y="1755.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
 <path d="M 587.575 1741 H 583.575 V 1759 H 587.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 615.675 1741 H 619.675 V 1759 H 615.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="679.5" y="1732" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1305,9 +1310,9 @@
 <text x="687.5" y="1764.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 699.5 1726 V 1774" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <text x="772.5250000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="772.5250000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="772.5250000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
 <text x="790.2250000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="790.2250000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<text x="790.2250000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
 <path d="M 767.325 1732 H 763.325 V 1768 H 767.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 795.425 1732 H 799.425 V 1768 H 795.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="859.25" y="1732" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1316,9 +1321,9 @@
 <text x="867.25" y="1764.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 879.25 1726 V 1774" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <text x="952.2750000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="952.2750000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="952.2750000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
 <text x="969.9750000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="969.9750000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<text x="969.9750000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
 <path d="M 947.075 1732 H 943.075 V 1768 H 947.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 975.175 1732 H 979.175 V 1768 H 975.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1039" y="1732" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1326,8 +1331,8 @@
 <rect x="1039" y="1752" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1047" y="1764.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1059 1726 V 1774" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1132.025" y="1755.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1149.7250000000001" y="1755.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<text x="1132.025" y="1755.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1149.7250000000001" y="1755.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
 <path d="M 1126.825 1741 H 1122.825 V 1759 H 1126.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1154.925 1741 H 1158.925 V 1759 H 1154.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1218.75" y="1732" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1335,10 +1340,10 @@
 <rect x="1218.75" y="1752" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1226.75" y="1764.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1238.75 1726 V 1774" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1311.775" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1311.775" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1311.775" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1311.775" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
 <text x="1329.4750000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1329.4750000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<text x="1329.4750000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
 <path d="M 1306.575 1732 H 1302.575 V 1768 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1334.675 1732 H 1338.675 V 1768 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1398.5" y="1732" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
@@ -1346,10 +1351,10 @@
 <rect x="1398.5" y="1752" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1406.5" y="1764.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 1726 V 1774" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1491.525" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
-<text x="1491.525" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1509.2250000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1509.2250000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
+<text x="1491.525" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1491.525" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1509.2250000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1509.2250000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
 <path d="M 1486.325 1732 H 1482.325 V 1768 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1514.425 1732 H 1518.425 V 1768 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1578.25" y="1732" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1357,66 +1362,66 @@
 <rect x="1578.25" y="1752" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="1764.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 1726 V 1774" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1649.2250000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
-<text x="1649.2250000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1666.9250000000002" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1666.9250000000002" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
+<text x="1649.2250000000001" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1649.2250000000001" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1666.9250000000002" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1666.9250000000002" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
 <path d="M 1644.025 1732 H 1640.025 V 1768 H 1644.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1672.125 1732 H 1676.125 V 1768 H 1672.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<text x="1693.325" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
-<text x="1693.325" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1711.025" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1711.025" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
+<text x="1693.325" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1693.325" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1711.025" y="1746.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1711.025" y="1764.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
 <path d="M 1688.125 1732 H 1684.125 V 1768 H 1688.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1716.225 1732 H 1720.225 V 1768 H 1716.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1758" y="1732" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1766" y="1744.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1758" y="1752" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1766" y="1764.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="1774" width="1756" height="48" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="1774" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
 <rect x="22" y="1774" width="4" height="48" rx="0" fill="#067165" stroke="none"/>
-<text x="36" y="1794" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">÷</text>
-<text x="36" y="1813" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a ./ b   ·   a/b</text>
+<text x="36" y="1794" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">×</text>
+<text x="36" y="1813" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a .* b   ·   a*b</text>
 <path d="M 340 1774 V 1822" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="421.875" y="1804" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">2</text>
+<text x="421.875" y="1804" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">8</text>
 <rect x="499.75" y="1780" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="1792.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="499.75" y="1800" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="1812.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 519.75 1774 V 1822" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="592.775" y="1803.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
-<text x="616.9250000000001" y="1803.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<path d="M 581.125 1789 H 577.125 V 1807 H 581.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 622.125 1789 H 626.125 V 1807 H 622.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="592.7750000000001" y="1803.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="610.4750000000001" y="1803.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<path d="M 587.575 1789 H 583.575 V 1807 H 587.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 615.675 1789 H 619.675 V 1807 H 615.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="679.5" y="1780" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="687.5" y="1792.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="679.5" y="1800" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="687.5" y="1812.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 699.5 1774 V 1822" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="766.0749999999999" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="766.0749999999999" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
-<text x="796.675" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="796.675" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.5</text>
-<path d="M 754.425 1780 H 750.425 V 1816 H 754.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 808.325 1780 H 812.325 V 1816 H 808.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="772.5250000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="772.5250000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="790.2250000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="790.2250000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<path d="M 767.325 1780 H 763.325 V 1816 H 767.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 795.425 1780 H 799.425 V 1816 H 795.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="859.25" y="1780" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="867.25" y="1792.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="859.25" y="1800" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="867.25" y="1812.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 879.25 1774 V 1822" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="937.4250000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="937.4250000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="969.975" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="969.975" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.667</text>
-<path d="M 932.225 1780 H 928.225 V 1816 H 932.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 990.025 1780 H 994.025 V 1816 H 990.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="952.2750000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="952.2750000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="969.9750000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="969.9750000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<path d="M 947.075 1780 H 943.075 V 1816 H 947.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 975.175 1780 H 979.175 V 1816 H 975.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1039" y="1780" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1047" y="1792.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1039" y="1800" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1047" y="1812.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1059 1774 V 1822" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <text x="1132.025" y="1803.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1149.7250000000001" y="1803.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1149.7250000000001" y="1803.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
 <path d="M 1126.825 1789 H 1122.825 V 1807 H 1126.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1154.925 1789 H 1158.925 V 1807 H 1154.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1218.75" y="1780" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1424,157 +1429,157 @@
 <rect x="1218.75" y="1800" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1226.75" y="1812.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1238.75 1774 V 1822" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1305.325" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1305.325" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1329.4750000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1329.4750000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.5</text>
-<path d="M 1300.125 1780 H 1296.125 V 1816 H 1300.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1341.125 1780 H 1345.125 V 1816 H 1341.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1311.775" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1311.775" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1329.4750000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1329.4750000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<path d="M 1306.575 1780 H 1302.575 V 1816 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1334.675 1780 H 1338.675 V 1816 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1398.5" y="1780" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1406.5" y="1792.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1398.5" y="1800" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1406.5" y="1812.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 1774 V 1822" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1491.225" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
-<text x="1491.225" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1509.5249999999999" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1509.5249999999999" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
-<path d="M 1485.725 1780 H 1481.725 V 1816 H 1485.725" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1515.025 1780 H 1519.025 V 1816 H 1515.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1491.525" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
+<text x="1491.525" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1509.2250000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1509.2250000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
+<path d="M 1486.325 1780 H 1482.325 V 1816 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1514.425 1780 H 1518.425 V 1816 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1578.25" y="1780" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="1792.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1578.25" y="1800" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="1812.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 1774 V 1822" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1648.325" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
-<text x="1648.325" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1666.625" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1666.625" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
-<path d="M 1642.825 1780 H 1638.825 V 1816 H 1642.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1672.1250000000002 1780 H 1676.1250000000002 V 1816 H 1672.1250000000002" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<text x="1693.625" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
-<text x="1693.625" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1711.925" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1711.925" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
+<text x="1649.2250000000001" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
+<text x="1649.2250000000001" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1666.9250000000002" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1666.9250000000002" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
+<path d="M 1644.025 1780 H 1640.025 V 1816 H 1644.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1672.125 1780 H 1676.125 V 1816 H 1672.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1693.325" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
+<text x="1693.325" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1711.025" y="1794.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1711.025" y="1812.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0</text>
 <path d="M 1688.125 1780 H 1684.125 V 1816 H 1688.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1717.4250000000002 1780 H 1721.4250000000002 V 1816 H 1717.4250000000002" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1716.225 1780 H 1720.225 V 1816 H 1716.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1758" y="1780" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1766" y="1792.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1758" y="1800" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1766" y="1812.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="1822" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="22" y="1822" width="1756" height="48" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="1822" width="4" height="48" rx="0" fill="#067165" stroke="none"/>
-<text x="36" y="1842" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">每格的次方</text>
-<text x="36" y="1861" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a .^ b   ·   np.power(a,b)</text>
+<text x="36" y="1842" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">÷</text>
+<text x="36" y="1861" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a ./ b   ·   a/b</text>
 <path d="M 340 1822 V 1870" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="421.875" y="1852" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">16</text>
+<text x="421.875" y="1852" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">2</text>
 <rect x="499.75" y="1828" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="1840.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="499.75" y="1848" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="1860.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 519.75 1822 V 1870" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="588.575" y="1851.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="610.475" y="1851.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">16</text>
-<path d="M 583.375 1837 H 579.375 V 1855 H 583.375" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 619.875 1837 H 623.875 V 1855 H 619.875" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="592.775" y="1851.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
+<text x="616.9250000000001" y="1851.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<path d="M 581.125 1837 H 577.125 V 1855 H 581.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 622.125 1837 H 626.125 V 1855 H 622.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="679.5" y="1828" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="687.5" y="1840.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="679.5" y="1848" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="687.5" y="1860.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 699.5 1822 V 1870" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="772.5250000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="772.5250000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="790.2250000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="790.2250000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">9</text>
-<path d="M 767.325 1828 H 763.325 V 1864 H 767.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 795.425 1828 H 799.425 V 1864 H 795.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="766.0749999999999" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="766.0749999999999" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
+<text x="796.675" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="796.675" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.5</text>
+<path d="M 754.425 1828 H 750.425 V 1864 H 754.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 808.325 1828 H 812.325 V 1864 H 808.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="859.25" y="1828" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="867.25" y="1840.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="859.25" y="1848" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="867.25" y="1860.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 879.25 1822 V 1870" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="952.2750000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="952.2750000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="969.9750000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="969.9750000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
-<path d="M 947.075 1828 H 943.075 V 1864 H 947.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 975.175 1828 H 979.175 V 1864 H 975.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="937.4250000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="937.4250000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="969.975" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="969.975" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.667</text>
+<path d="M 932.225 1828 H 928.225 V 1864 H 932.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 990.025 1828 H 994.025 V 1864 H 990.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1039" y="1828" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1047" y="1840.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1039" y="1848" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1047" y="1860.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1059 1822 V 1870" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1127.825" y="1851.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1149.7250000000001" y="1851.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">16</text>
-<path d="M 1122.625 1837 H 1118.625 V 1855 H 1122.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1159.125 1837 H 1163.125 V 1855 H 1159.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1132.025" y="1851.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1149.7250000000001" y="1851.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<path d="M 1126.825 1837 H 1122.825 V 1855 H 1126.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1154.925 1837 H 1158.925 V 1855 H 1154.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1218.75" y="1828" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1226.75" y="1840.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1218.75" y="1848" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1226.75" y="1860.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1238.75 1822 V 1870" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1311.775" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1311.775" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1329.4750000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1329.4750000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">9</text>
-<path d="M 1306.575 1828 H 1302.575 V 1864 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1334.675 1828 H 1338.675 V 1864 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1305.325" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1305.325" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1329.4750000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1329.4750000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1.5</text>
+<path d="M 1300.125 1828 H 1296.125 V 1864 H 1300.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1341.125 1828 H 1345.125 V 1864 H 1341.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1398.5" y="1828" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1406.5" y="1840.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1398.5" y="1848" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1406.5" y="1860.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 1822 V 1870" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1491.525" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1491.525" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1509.2250000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1509.2250000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<path d="M 1486.325 1828 H 1482.325 V 1864 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1514.425 1828 H 1518.425 V 1864 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1491.225" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
+<text x="1491.225" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1509.5249999999999" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1509.5249999999999" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
+<path d="M 1485.725 1828 H 1481.725 V 1864 H 1485.725" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1515.025 1828 H 1519.025 V 1864 H 1515.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1578.25" y="1828" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="1840.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1578.25" y="1848" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="1860.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 1822 V 1870" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1649.2250000000001" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1649.2250000000001" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1666.9250000000002" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1666.9250000000002" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<path d="M 1644.025 1828 H 1640.025 V 1864 H 1644.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1672.125 1828 H 1676.125 V 1864 H 1672.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<text x="1693.325" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1693.325" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1711.025" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1711.025" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1648.325" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
+<text x="1648.325" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1666.625" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1666.625" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
+<path d="M 1642.825 1828 H 1638.825 V 1864 H 1642.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1672.1250000000002 1828 H 1676.1250000000002 V 1864 H 1672.1250000000002" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1693.625" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
+<text x="1693.625" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1711.925" y="1842.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1711.925" y="1860.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">∞</text>
 <path d="M 1688.125 1828 H 1684.125 V 1864 H 1688.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1716.225 1828 H 1720.225 V 1864 H 1716.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1717.4250000000002 1828 H 1721.4250000000002 V 1864 H 1717.4250000000002" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1758" y="1828" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1766" y="1840.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1758" y="1848" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1766" y="1860.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="1870" width="1756" height="48" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="1870" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
 <rect x="22" y="1870" width="4" height="48" rx="0" fill="#067165" stroke="none"/>
-<text x="36" y="1890" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">max、min、余数等</text>
-<text x="36" y="1909" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">max.(a, b)   ·   np.maximum(a,b)</text>
+<text x="36" y="1890" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">每格的次方</text>
+<text x="36" y="1909" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a .^ b   ·   np.power(a,b)</text>
 <path d="M 340 1870 V 1918" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="421.875" y="1900" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">4</text>
+<text x="421.875" y="1900" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">16</text>
 <rect x="499.75" y="1876" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="1888.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="499.75" y="1896" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="1908.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 519.75 1870 V 1918" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="592.7750000000001" y="1899.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="610.4750000000001" y="1899.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<path d="M 587.575 1885 H 583.575 V 1903 H 587.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 615.675 1885 H 619.675 V 1903 H 615.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="588.575" y="1899.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="610.475" y="1899.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">16</text>
+<path d="M 583.375 1885 H 579.375 V 1903 H 583.375" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 619.875 1885 H 623.875 V 1903 H 619.875" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="679.5" y="1876" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="687.5" y="1888.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="679.5" y="1896" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="687.5" y="1908.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 699.5 1870 V 1918" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="772.5250000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="772.5250000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="790.2250000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="790.2250000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="772.5250000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="772.5250000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="790.2250000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="790.2250000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">9</text>
 <path d="M 767.325 1876 H 763.325 V 1912 H 767.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 795.425 1876 H 799.425 V 1912 H 795.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="859.25" y="1876" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1582,10 +1587,10 @@
 <rect x="859.25" y="1896" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="867.25" y="1908.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 879.25 1870 V 1918" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="952.2750000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="952.2750000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
 <text x="952.2750000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="969.9750000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="969.9750000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="969.9750000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="969.9750000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
 <path d="M 947.075 1876 H 943.075 V 1912 H 947.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 975.175 1876 H 979.175 V 1912 H 975.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1039" y="1876" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1593,10 +1598,10 @@
 <rect x="1039" y="1896" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1047" y="1908.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1059 1870 V 1918" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1132.025" y="1899.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1149.7250000000001" y="1899.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<path d="M 1126.825 1885 H 1122.825 V 1903 H 1126.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1154.925 1885 H 1158.925 V 1903 H 1154.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1127.825" y="1899.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1149.7250000000001" y="1899.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">16</text>
+<path d="M 1122.625 1885 H 1118.625 V 1903 H 1122.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1159.125 1885 H 1163.125 V 1903 H 1159.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1218.75" y="1876" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1226.75" y="1888.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1218.75" y="1896" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1604,8 +1609,8 @@
 <path d="M 1238.75 1870 V 1918" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <text x="1311.775" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
 <text x="1311.775" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1329.4750000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1329.4750000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1329.4750000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1329.4750000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">9</text>
 <path d="M 1306.575 1876 H 1302.575 V 1912 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1334.675 1876 H 1338.675 V 1912 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1398.5" y="1876" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
@@ -1613,10 +1618,10 @@
 <rect x="1398.5" y="1896" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1406.5" y="1908.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 1870 V 1918" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1491.525" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1491.525" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
 <text x="1491.525" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
 <text x="1509.2250000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1509.2250000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1509.2250000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
 <path d="M 1486.325 1876 H 1482.325 V 1912 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1514.425 1876 H 1518.425 V 1912 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1578.25" y="1876" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
@@ -1624,152 +1629,174 @@
 <rect x="1578.25" y="1896" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="1908.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 1870 V 1918" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1649.2250000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1649.2250000000001" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
 <text x="1649.2250000000001" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
 <text x="1666.9250000000002" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1666.9250000000002" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1666.9250000000002" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
 <path d="M 1644.025 1876 H 1640.025 V 1912 H 1644.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1672.125 1876 H 1676.125 V 1912 H 1672.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<text x="1693.325" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1693.325" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
 <text x="1693.325" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
 <text x="1711.025" y="1890.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1711.025" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1711.025" y="1908.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
 <path d="M 1688.125 1876 H 1684.125 V 1912 H 1688.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1716.225 1876 H 1720.225 V 1912 H 1716.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1758" y="1876" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<rect x="1758" y="1876" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1766" y="1888.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1758" y="1896" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1766" y="1908.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="1918" width="1756" height="26" rx="0" fill="#e6effa" stroke="none"/>
-<text x="36" y="1937" font-size="15" fill="#215da4" font-weight="700" text-anchor="start">整个矩阵一起算</text>
-<rect x="22" y="1944" width="1756" height="48" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="1944" width="4" height="48" rx="0" fill="#215da4" stroke="none"/>
-<text x="36" y="1964" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">次方</text>
-<text x="36" y="1983" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a ^ b   ·   a**b</text>
-<path d="M 340 1944 V 1992" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="421.875" y="1974" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">16</text>
-<rect x="499.75" y="1950" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="507.75" y="1962.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="499.75" y="1970" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="507.75" y="1982.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 519.75 1944 V 1992" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="520.75" y="1945" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="601.625" y="1973" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要方阵</text>
-<rect x="679.5" y="1970" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="687.5" y="1982.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 699.5 1944 V 1992" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="768.325" y="1964.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
-<text x="768.325" y="1982.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<text x="790.225" y="1964.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">10</text>
-<text x="790.225" y="1982.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">11</text>
-<path d="M 763.125 1950 H 759.125 V 1986 H 763.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 799.625 1950 H 803.625 V 1986 H 799.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="859.25" y="1950" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="867.25" y="1962.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="859.25" y="1970" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="867.25" y="1982.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 879.25 1944 V 1992" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="941.625" y="1964.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6.67</text>
-<text x="941.625" y="1982.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4.67</text>
-<text x="980.625" y="1964.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">9.33</text>
-<text x="980.625" y="1982.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">11.3</text>
-<path d="M 925.775 1950 H 921.775 V 1986 H 925.775" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 996.475 1950 H 1000.475 V 1986 H 996.475" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1039" y="1950" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1047" y="1962.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1039" y="1970" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1047" y="1982.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1059 1944 V 1992" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1060" y="1945" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1140.875" y="1973" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">只收一个矩阵一个数</text>
-<rect x="1218.75" y="1970" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1226.75" y="1982.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1238.75 1944 V 1992" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1239.75" y="1945" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1320.625" y="1973" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">只收一个矩阵一个数</text>
-<rect x="1398.5" y="1970" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1406.5" y="1982.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1418.5 1944 V 1992" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1419.5" y="1945" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1500.375" y="1973" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">只收一个矩阵一个数</text>
-<rect x="1578.25" y="1970" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1586.25" y="1982.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1598.25 1944 V 1992" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1599.25" y="1945" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1680.125" y="1973" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">只收一个矩阵一个数</text>
-<rect x="1758" y="1970" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1766" y="1982.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="1992" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="22" y="1918" width="1756" height="48" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="1918" width="4" height="48" rx="0" fill="#067165" stroke="none"/>
+<text x="36" y="1938" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">max、min、余数等</text>
+<text x="36" y="1957" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">max.(a, b)   ·   np.maximum(a,b)</text>
+<path d="M 340 1918 V 1966" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="421.875" y="1948" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">4</text>
+<rect x="499.75" y="1924" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="507.75" y="1936.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="499.75" y="1944" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="507.75" y="1956.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 519.75 1918 V 1966" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="592.7750000000001" y="1947.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="610.4750000000001" y="1947.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<path d="M 587.575 1933 H 583.575 V 1951 H 587.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 615.675 1933 H 619.675 V 1951 H 615.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="679.5" y="1924" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="687.5" y="1936.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="679.5" y="1944" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="687.5" y="1956.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 699.5 1918 V 1966" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="772.5250000000001" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="772.5250000000001" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="790.2250000000001" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="790.2250000000001" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<path d="M 767.325 1924 H 763.325 V 1960 H 767.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 795.425 1924 H 799.425 V 1960 H 795.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="859.25" y="1924" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="867.25" y="1936.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="859.25" y="1944" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="867.25" y="1956.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 879.25 1918 V 1966" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="952.2750000000001" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="952.2750000000001" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="969.9750000000001" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="969.9750000000001" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<path d="M 947.075 1924 H 943.075 V 1960 H 947.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 975.175 1924 H 979.175 V 1960 H 975.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1039" y="1924" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1047" y="1936.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1039" y="1944" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1047" y="1956.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1059 1918 V 1966" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1132.025" y="1947.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1149.7250000000001" y="1947.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<path d="M 1126.825 1933 H 1122.825 V 1951 H 1126.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1154.925 1933 H 1158.925 V 1951 H 1154.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1218.75" y="1924" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1226.75" y="1936.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1218.75" y="1944" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1226.75" y="1956.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1238.75 1918 V 1966" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1311.775" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1311.775" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1329.4750000000001" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1329.4750000000001" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<path d="M 1306.575 1924 H 1302.575 V 1960 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1334.675 1924 H 1338.675 V 1960 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1398.5" y="1924" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1406.5" y="1936.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1398.5" y="1944" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1406.5" y="1956.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1418.5 1918 V 1966" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1491.525" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1491.525" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1509.2250000000001" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1509.2250000000001" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<path d="M 1486.325 1924 H 1482.325 V 1960 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1514.425 1924 H 1518.425 V 1960 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1578.25" y="1924" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="1936.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1578.25" y="1944" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="1956.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1598.25 1918 V 1966" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1649.2250000000001" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1649.2250000000001" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1666.9250000000002" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1666.9250000000002" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<path d="M 1644.025 1924 H 1640.025 V 1960 H 1644.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1672.125 1924 H 1676.125 V 1960 H 1672.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1693.325" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1693.325" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1711.025" y="1938.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1711.025" y="1956.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<path d="M 1688.125 1924 H 1684.125 V 1960 H 1688.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1716.225 1924 H 1720.225 V 1960 H 1716.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1758" y="1924" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="1936.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1758" y="1944" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="1956.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="22" y="1966" width="1756" height="26" rx="0" fill="#e6effa" stroke="none"/>
+<text x="36" y="1985" font-size="15" fill="#215da4" font-weight="700" text-anchor="start">整个矩阵一起算</text>
+<rect x="22" y="1992" width="1756" height="48" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="1992" width="4" height="48" rx="0" fill="#215da4" stroke="none"/>
-<text x="36" y="2012" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">矩阵乘</text>
-<text x="36" y="2031" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a * b   ·   a@b</text>
+<text x="36" y="2012" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">次方</text>
+<text x="36" y="2031" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a ^ b   ·   a**b</text>
 <path d="M 340 1992 V 2040" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="341" y="1993" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="421.875" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="499.75" y="1998" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="421.875" y="2022" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">16</text>
+<rect x="499.75" y="1998" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="2010.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="499.75" y="2018" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="507.75" y="2030.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 519.75 1992 V 2040" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="520.75" y="1993" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="601.625" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="679.5" y="1998" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="687.5" y="2010.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<text x="601.625" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">要方阵</text>
+<rect x="679.5" y="2018" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="687.5" y="2030.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 699.5 1992 V 2040" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="700.5" y="1993" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="781.375" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="859.25" y="1998" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="768.325" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<text x="768.325" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="790.225" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">10</text>
+<text x="790.225" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">11</text>
+<path d="M 763.125 1998 H 759.125 V 2034 H 763.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 799.625 1998 H 803.625 V 2034 H 799.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="859.25" y="1998" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="867.25" y="2010.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="859.25" y="2018" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="867.25" y="2030.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 879.25 1992 V 2040" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="880.25" y="1993" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="961.125" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="1039" y="1998" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="941.625" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6.67</text>
+<text x="941.625" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4.67</text>
+<text x="980.625" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">9.33</text>
+<text x="980.625" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">11.3</text>
+<path d="M 925.775 1998 H 921.775 V 2034 H 925.775" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 996.475 1998 H 1000.475 V 2034 H 996.475" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1039" y="1998" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1047" y="2010.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1039" y="2018" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1047" y="2030.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1059 1992 V 2040" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1140.875" y="2022" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">9</text>
-<rect x="1218.75" y="1998" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
-<text x="1226.75" y="2010.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
-<rect x="1218.75" y="2018" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<rect x="1060" y="1993" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1140.875" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">只收一个矩阵一个数</text>
+<rect x="1218.75" y="2018" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1226.75" y="2030.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1238.75 1992 V 2040" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1311.775" y="2021.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
-<text x="1329.4750000000001" y="2021.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">7</text>
-<path d="M 1306.575 2007 H 1302.575 V 2025 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1334.675 2007 H 1338.675 V 2025 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1398.5" y="1998" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1406.5" y="2010.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1398.5" y="2018" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<rect x="1239.75" y="1993" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1320.625" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">只收一个矩阵一个数</text>
+<rect x="1398.5" y="2018" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1406.5" y="2030.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 1992 V 2040" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1491.525" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1491.525" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="1509.2250000000001" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1509.2250000000001" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<path d="M 1486.325 1998 H 1482.325 V 2034 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1514.425 1998 H 1518.425 V 2034 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1578.25" y="1998" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1586.25" y="2010.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1578.25" y="2018" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<rect x="1419.5" y="1993" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1500.375" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">只收一个矩阵一个数</text>
+<rect x="1578.25" y="2018" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1586.25" y="2030.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 1992 V 2040" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1649.2250000000001" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1649.2250000000001" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="1666.9250000000002" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1666.9250000000002" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<path d="M 1644.025 1998 H 1640.025 V 2034 H 1644.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1672.125 1998 H 1676.125 V 2034 H 1672.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<text x="1693.325" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1693.325" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<text x="1711.025" y="2012.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<text x="1711.025" y="2030.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<path d="M 1688.125 1998 H 1684.125 V 2034 H 1688.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1716.225 1998 H 1720.225 V 2034 H 1716.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1758" y="1998" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
-<text x="1766" y="2010.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
-<rect x="1758" y="2018" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<rect x="1599.25" y="1993" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1680.125" y="2021" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">只收一个矩阵一个数</text>
+<rect x="1758" y="2018" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1766" y="2030.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="2040" width="1756" height="48" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="2040" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
 <rect x="22" y="2040" width="4" height="48" rx="0" fill="#215da4" stroke="none"/>
-<text x="36" y="2060" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">解方程 a x = b</text>
-<text x="36" y="2079" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a \ b   ·   nl.solve(a,b)</text>
+<text x="36" y="2060" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">矩阵乘</text>
+<text x="36" y="2079" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a * b   ·   a@b</text>
 <path d="M 340 2040 V 2088" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="341" y="2041" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
 <text x="421.875" y="2069" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
@@ -1778,106 +1805,123 @@
 <path d="M 519.75 2040 V 2088" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="520.75" y="2041" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
 <text x="601.625" y="2069" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="679.5" y="2046" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="687.5" y="2058.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <path d="M 699.5 2040 V 2088" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="700.5" y="2041" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
 <text x="781.375" y="2069" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="859.25" y="2046" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="867.25" y="2058.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <path d="M 879.25 2040 V 2088" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="880.25" y="2041" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
 <text x="961.125" y="2069" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
 <rect x="1039" y="2046" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1047" y="2058.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <path d="M 1059 2040 V 2088" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1060" y="2041" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1140.875" y="2069" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="1218.75" y="2046" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1226.75" y="2058.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<text x="1140.875" y="2070" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">9</text>
+<rect x="1218.75" y="2046" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
+<text x="1226.75" y="2058.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
+<rect x="1218.75" y="2066" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1226.75" y="2078.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1238.75 2040 V 2088" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1301.125" y="2069.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−0.25</text>
-<text x="1344.625" y="2069.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.75</text>
-<path d="M 1280.775 2055 H 1276.775 V 2073 H 1280.775" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1360.475 2055 H 1364.475 V 2073 H 1360.475" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1311.775" y="2069.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<text x="1329.4750000000001" y="2069.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">7</text>
+<path d="M 1306.575 2055 H 1302.575 V 2073 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1334.675 2055 H 1338.675 V 2073 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1398.5" y="2046" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1406.5" y="2058.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1398.5" y="2066" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1406.5" y="2078.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 2040 V 2088" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1476.375" y="2060.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−0.5</text>
-<text x="1476.375" y="2078.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
-<text x="1520.1749999999997" y="2060.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.75</text>
-<text x="1520.1749999999997" y="2078.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−0.25</text>
-<path d="M 1460.225 2046 H 1456.225 V 2082 H 1460.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1540.525 2046 H 1544.525 V 2082 H 1540.525" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1491.525" y="2060.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1491.525" y="2078.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1509.2250000000001" y="2060.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1509.2250000000001" y="2078.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<path d="M 1486.325 2046 H 1482.325 V 2082 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1514.425 2046 H 1518.425 V 2082 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1578.25" y="2046" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="2058.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1578.25" y="2066" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="2078.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 2040 V 2088" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1680.125" y="2070" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">2 × 2 × 2</text>
+<text x="1649.2250000000001" y="2060.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1649.2250000000001" y="2078.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1666.9250000000002" y="2060.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1666.9250000000002" y="2078.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<path d="M 1644.025 2046 H 1640.025 V 2082 H 1644.025" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1672.125 2046 H 1676.125 V 2082 H 1672.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1693.325" y="2060.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1693.325" y="2078.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1711.025" y="2060.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1711.025" y="2078.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<path d="M 1688.125 2046 H 1684.125 V 2082 H 1688.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1716.225 2046 H 1720.225 V 2082 H 1716.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1758" y="2046" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
 <text x="1766" y="2058.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
 <rect x="1758" y="2066" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1766" y="2078.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="2088" width="1756" height="26" rx="0" fill="#f1eaf7" stroke="none"/>
-<text x="36" y="2107" font-size="15" fill="#6f358c" font-weight="700" text-anchor="start">矢量和矩阵的别的乘法</text>
-<rect x="22" y="2114" width="1756" height="48" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="2114" width="4" height="48" rx="0" fill="#6f358c" stroke="none"/>
-<text x="36" y="2134" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">点乘</text>
-<text x="36" y="2153" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">dot(a, b)   ·   np.vecdot(a,b)</text>
-<path d="M 340 2114 V 2162" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="341" y="2115" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="421.875" y="2143" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="499.75" y="2120" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="507.75" y="2132.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<path d="M 519.75 2114 V 2162" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="520.75" y="2115" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="601.625" y="2143" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<path d="M 699.5 2114 V 2162" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="700.5" y="2115" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="781.375" y="2143" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<path d="M 879.25 2114 V 2162" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="880.25" y="2115" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="961.125" y="2143" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<path d="M 1059 2114 V 2162" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1140.875" y="2144" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">9</text>
-<rect x="1218.75" y="2120" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1226.75" y="2132.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1218.75" y="2140" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1226.75" y="2152.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1238.75 2114 V 2162" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1311.775" y="2143.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
-<text x="1329.4750000000001" y="2143.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">7</text>
-<path d="M 1306.575 2129 H 1302.575 V 2147 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1334.675 2129 H 1338.675 V 2147 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1398.5" y="2120" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
-<text x="1406.5" y="2132.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
-<rect x="1398.5" y="2140" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1406.5" y="2152.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1418.5 2114 V 2162" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1491.525" y="2143.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1509.2250000000001" y="2143.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<path d="M 1486.325 2129 H 1482.325 V 2147 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1514.425 2129 H 1518.425 V 2147 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1578.25" y="2120" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1586.25" y="2132.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1578.25" y="2140" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1586.25" y="2152.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1598.25 2114 V 2162" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1671.275" y="2134.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1671.275" y="2152.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1688.9750000000001" y="2134.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1688.9750000000001" y="2152.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<path d="M 1666.075 2120 H 1662.075 V 2156 H 1666.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1694.175 2120 H 1698.175 V 2156 H 1694.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1758" y="2120" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
-<text x="1766" y="2132.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
-<rect x="1758" y="2140" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1766" y="2152.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="2162" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="22" y="2088" width="1756" height="48" rx="0" fill="white" stroke="none"/>
+<rect x="22" y="2088" width="4" height="48" rx="0" fill="#215da4" stroke="none"/>
+<text x="36" y="2108" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">解方程 a x = b</text>
+<text x="36" y="2127" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a \ b   ·   nl.solve(a,b)</text>
+<path d="M 340 2088 V 2136" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="341" y="2089" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="421.875" y="2117" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="499.75" y="2094" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="507.75" y="2106.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<path d="M 519.75 2088 V 2136" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="520.75" y="2089" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="601.625" y="2117" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<path d="M 699.5 2088 V 2136" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="700.5" y="2089" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="781.375" y="2117" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<path d="M 879.25 2088 V 2136" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="880.25" y="2089" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="961.125" y="2117" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="1039" y="2094" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1047" y="2106.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<path d="M 1059 2088 V 2136" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="1060" y="2089" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1140.875" y="2117" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="1218.75" y="2094" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1226.75" y="2106.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<path d="M 1238.75 2088 V 2136" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1301.125" y="2117.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−0.25</text>
+<text x="1344.625" y="2117.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.75</text>
+<path d="M 1280.775 2103 H 1276.775 V 2121 H 1280.775" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1360.475 2103 H 1364.475 V 2121 H 1360.475" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1398.5" y="2094" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1406.5" y="2106.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1398.5" y="2114" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1406.5" y="2126.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1418.5 2088 V 2136" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1476.375" y="2108.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−0.5</text>
+<text x="1476.375" y="2126.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.5</text>
+<text x="1520.1749999999997" y="2108.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">0.75</text>
+<text x="1520.1749999999997" y="2126.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−0.25</text>
+<path d="M 1460.225 2094 H 1456.225 V 2130 H 1460.225" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1540.525 2094 H 1544.525 V 2130 H 1540.525" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1578.25" y="2094" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="2106.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1578.25" y="2114" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="2126.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1598.25 2088 V 2136" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1680.125" y="2118" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">2 × 2 × 2</text>
+<rect x="1758" y="2094" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
+<text x="1766" y="2106.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
+<rect x="1758" y="2114" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="2126.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="22" y="2136" width="1756" height="26" rx="0" fill="#f1eaf7" stroke="none"/>
+<text x="36" y="2155" font-size="15" fill="#6f358c" font-weight="700" text-anchor="start">矢量和矩阵的别的乘法</text>
+<rect x="22" y="2162" width="1756" height="48" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="2162" width="4" height="48" rx="0" fill="#6f358c" stroke="none"/>
-<text x="36" y="2182" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">二维叉乘</text>
+<text x="36" y="2182" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">点乘</text>
+<text x="36" y="2201" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">dot(a, b)   ·   np.vecdot(a,b)</text>
 <path d="M 340 2162 V 2210" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="341" y="2163" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
 <text x="421.875" y="2191" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="499.75" y="2168" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="507.75" y="2180.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <path d="M 519.75 2162 V 2210" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="520.75" y="2163" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
 <text x="601.625" y="2191" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
@@ -1888,253 +1932,303 @@
 <rect x="880.25" y="2163" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
 <text x="961.125" y="2191" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
 <path d="M 1059 2162 V 2210" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1140.875" y="2192" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">−2</text>
+<text x="1140.875" y="2192" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">9</text>
+<rect x="1218.75" y="2168" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1226.75" y="2180.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1218.75" y="2188" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1226.75" y="2200.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1238.75 2162 V 2210" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1307.275" y="2191.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1329.4750000000001" y="2191.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−1</text>
-<path d="M 1302.075 2177 H 1298.075 V 2195 H 1302.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1339.175 2177 H 1343.175 V 2195 H 1339.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1311.775" y="2191.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<text x="1329.4750000000001" y="2191.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">7</text>
+<path d="M 1306.575 2177 H 1302.575 V 2195 H 1306.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1334.675 2177 H 1338.675 V 2195 H 1334.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1398.5" y="2168" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
+<text x="1406.5" y="2180.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
+<rect x="1398.5" y="2188" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1406.5" y="2200.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 2162 V 2210" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1487.025" y="2191.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1509.2250000000001" y="2191.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−3</text>
-<path d="M 1481.825 2177 H 1477.825 V 2195 H 1481.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1518.925 2177 H 1522.925 V 2195 H 1518.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1491.525" y="2191.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1509.2250000000001" y="2191.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<path d="M 1486.325 2177 H 1482.325 V 2195 H 1486.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1514.425 2177 H 1518.425 V 2195 H 1514.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1578.25" y="2168" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1586.25" y="2180.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1578.25" y="2188" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="2200.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 2162 V 2210" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1666.775" y="2182.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1666.775" y="2200.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
-<text x="1688.9750000000001" y="2182.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−3</text>
-<text x="1688.9750000000001" y="2200.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−5</text>
-<path d="M 1661.575 2168 H 1657.575 V 2204 H 1661.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1698.675 2168 H 1702.675 V 2204 H 1698.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="22" y="2210" width="1756" height="48" rx="0" fill="white" stroke="none"/>
+<text x="1671.275" y="2182.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1671.275" y="2200.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1688.9750000000001" y="2182.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1688.9750000000001" y="2200.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<path d="M 1666.075 2168 H 1662.075 V 2204 H 1666.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1694.175 2168 H 1698.175 V 2204 H 1694.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1758" y="2168" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
+<text x="1766" y="2180.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
+<rect x="1758" y="2188" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="2200.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="22" y="2210" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
 <rect x="22" y="2210" width="4" height="48" rx="0" fill="#6f358c" stroke="none"/>
-<text x="36" y="2230" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">外积</text>
-<text x="36" y="2249" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a * transpose(b)   ·   np.multiply.outer(a,b)</text>
+<text x="36" y="2230" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">二维叉乘</text>
 <path d="M 340 2210 V 2258" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="421.875" y="2240" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">8</text>
-<rect x="499.75" y="2216" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="507.75" y="2228.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="499.75" y="2236" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="507.75" y="2248.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="341" y="2211" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="421.875" y="2239" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
 <path d="M 519.75 2210 V 2258" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="592.7750000000001" y="2239.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="610.4750000000001" y="2239.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
-<path d="M 587.575 2225 H 583.575 V 2243 H 587.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 615.675 2225 H 619.675 V 2243 H 615.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="679.5" y="2216" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="687.5" y="2228.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="679.5" y="2236" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="687.5" y="2248.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="520.75" y="2211" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="601.625" y="2239" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
 <path d="M 699.5 2210 V 2258" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="772.5250000000001" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="772.5250000000001" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="790.2250000000001" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="790.2250000000001" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
-<path d="M 767.325 2216 H 763.325 V 2252 H 767.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 795.425 2216 H 799.425 V 2252 H 795.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="859.25" y="2216" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="867.25" y="2228.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="859.25" y="2236" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="867.25" y="2248.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="700.5" y="2211" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="781.375" y="2239" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
 <path d="M 879.25 2210 V 2258" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="952.2750000000001" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="952.2750000000001" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="969.9750000000001" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="969.9750000000001" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
-<path d="M 947.075 2216 H 943.075 V 2252 H 947.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 975.175 2216 H 979.175 V 2252 H 975.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1039" y="2216" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1047" y="2228.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1039" y="2236" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1047" y="2248.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="880.25" y="2211" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="961.125" y="2239" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
 <path d="M 1059 2210 V 2258" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1132.025" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1132.025" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1149.7250000000001" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1149.7250000000001" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
-<path d="M 1126.825 2216 H 1122.825 V 2252 H 1126.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1154.925 2216 H 1158.925 V 2252 H 1154.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1218.75" y="2216" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1226.75" y="2228.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1218.75" y="2236" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1226.75" y="2248.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<text x="1140.875" y="2240" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">−2</text>
 <path d="M 1238.75 2210 V 2258" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1289.7250000000001" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1289.7250000000001" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1307.4250000000002" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1307.4250000000002" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<path d="M 1284.525 2216 H 1280.525 V 2252 H 1284.525" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1312.625 2216 H 1316.625 V 2252 H 1312.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<text x="1333.825" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1333.825" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
-<text x="1351.525" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1351.525" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
-<path d="M 1328.625 2216 H 1324.625 V 2252 H 1328.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1356.725 2216 H 1360.725 V 2252 H 1356.725" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<rect x="1398.5" y="2216" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
-<text x="1406.5" y="2228.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
-<rect x="1398.5" y="2236" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1406.5" y="2248.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<text x="1307.275" y="2239.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1329.4750000000001" y="2239.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−1</text>
+<path d="M 1302.075 2225 H 1298.075 V 2243 H 1302.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1339.175 2225 H 1343.175 V 2243 H 1339.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1418.5 2210 V 2258" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1500.375" y="2240" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">2 × 2 × 2 × 2</text>
-<rect x="1578.25" y="2216" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1586.25" y="2228.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1578.25" y="2236" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1586.25" y="2248.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<text x="1487.025" y="2239.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1509.2250000000001" y="2239.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−3</text>
+<path d="M 1481.825 2225 H 1477.825 V 2243 H 1481.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1518.925 2225 H 1522.925 V 2243 H 1518.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <path d="M 1598.25 2210 V 2258" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1680.125" y="2240" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">2 × 2 × 2 × 2 × 2</text>
-<rect x="1758" y="2216" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
-<text x="1766" y="2228.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
-<rect x="1758" y="2236" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1766" y="2248.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="2258" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
+<text x="1666.775" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1666.775" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">5</text>
+<text x="1688.9750000000001" y="2230.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−3</text>
+<text x="1688.9750000000001" y="2248.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">−5</text>
+<path d="M 1661.575 2216 H 1657.575 V 2252 H 1661.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1698.675 2216 H 1702.675 V 2252 H 1698.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="22" y="2258" width="1756" height="48" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="2258" width="4" height="48" rx="0" fill="#6f358c" stroke="none"/>
-<text x="36" y="2278" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">克罗内克积</text>
-<text x="36" y="2297" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">kron(a, b)   ·   np.kron(a,b)</text>
+<text x="36" y="2278" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">外积</text>
+<text x="36" y="2297" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a * transpose(b)   ·   np.multiply.outer(a,b)</text>
 <path d="M 340 2258 V 2306" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="341" y="2259" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="421.875" y="2287" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="499.75" y="2264" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="421.875" y="2288" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">8</text>
+<rect x="499.75" y="2264" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="2276.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="499.75" y="2284" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<rect x="499.75" y="2284" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="2296.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 519.75 2258 V 2306" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="520.75" y="2259" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="601.625" y="2287" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="679.5" y="2264" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="592.7750000000001" y="2287.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="610.4750000000001" y="2287.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<path d="M 587.575 2273 H 583.575 V 2291 H 587.575" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 615.675 2273 H 619.675 V 2291 H 615.675" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="679.5" y="2264" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="687.5" y="2276.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="679.5" y="2284" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<rect x="679.5" y="2284" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="687.5" y="2296.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 699.5 2258 V 2306" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="700.5" y="2259" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="781.375" y="2287" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="859.25" y="2264" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="772.5250000000001" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="772.5250000000001" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="790.2250000000001" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="790.2250000000001" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<path d="M 767.325 2264 H 763.325 V 2300 H 767.325" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 795.425 2264 H 799.425 V 2300 H 795.425" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="859.25" y="2264" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="867.25" y="2276.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="859.25" y="2284" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<rect x="859.25" y="2284" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="867.25" y="2296.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 879.25 2258 V 2306" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="880.25" y="2259" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="961.125" y="2287" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<text x="952.2750000000001" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="952.2750000000001" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="969.9750000000001" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="969.9750000000001" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<path d="M 947.075 2264 H 943.075 V 2300 H 947.075" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 975.175 2264 H 979.175 V 2300 H 975.175" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1039" y="2264" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1047" y="2276.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1039" y="2284" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<rect x="1039" y="2284" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1047" y="2296.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1059 2258 V 2306" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1114.325" y="2287.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
-<text x="1132.025" y="2287.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
-<text x="1149.7250000000001" y="2287.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
-<text x="1167.4250000000002" y="2287.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
-<path d="M 1109.125 2273 H 1105.125 V 2291 H 1109.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
-<path d="M 1172.625 2273 H 1176.625 V 2291 H 1172.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1132.025" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1132.025" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1149.7250000000001" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1149.7250000000001" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<path d="M 1126.825 2264 H 1122.825 V 2300 H 1126.825" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1154.925 2264 H 1158.925 V 2300 H 1154.925" fill="none" stroke="#192b40" stroke-width="1.3"/>
 <rect x="1218.75" y="2264" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1226.75" y="2276.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1218.75" y="2284" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1226.75" y="2296.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1238.75 2258 V 2306" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1239.75" y="2259" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1320.625" y="2287" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="1398.5" y="2264" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
-<text x="1406.5" y="2276.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1398.5" y="2284" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1289.7250000000001" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1289.7250000000001" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1307.4250000000002" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1307.4250000000002" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<path d="M 1284.525 2264 H 1280.525 V 2300 H 1284.525" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1312.625 2264 H 1316.625 V 2300 H 1312.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<text x="1333.825" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1333.825" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">3</text>
+<text x="1351.525" y="2278.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1351.525" y="2296.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">6</text>
+<path d="M 1328.625 2264 H 1324.625 V 2300 H 1328.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1356.725 2264 H 1360.725 V 2300 H 1356.725" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1398.5" y="2264" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
+<text x="1406.5" y="2276.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
+<rect x="1398.5" y="2284" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1406.5" y="2296.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 2258 V 2306" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1500.375" y="2288" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">4 × 4</text>
-<rect x="1578.25" y="2264" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1500.375" y="2288" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">2 × 2 × 2 × 2</text>
+<rect x="1578.25" y="2264" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
 <text x="1586.25" y="2276.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
 <rect x="1578.25" y="2284" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1586.25" y="2296.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 2258 V 2306" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1599.25" y="2259" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1680.125" y="2287" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
-<rect x="1758" y="2284" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1680.125" y="2288" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">2 × 2 × 2 × 2 × 2</text>
+<rect x="1758" y="2264" width="16" height="16" rx="3" fill="white" stroke="#9aa8b4"/>
+<text x="1766" y="2276.5" font-size="11.5" fill="#9aa8b4" font-weight="700" text-anchor="middle">J</text>
+<rect x="1758" y="2284" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1766" y="2296.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="2306" width="1756" height="26" rx="0" fill="#fbf0df" stroke="none"/>
-<text x="36" y="2325" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">比较</text>
-<rect x="22" y="2332" width="1756" height="48" rx="0" fill="white" stroke="none"/>
-<rect x="22" y="2332" width="4" height="48" rx="0" fill="#98520b" stroke="none"/>
-<text x="36" y="2352" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">=</text>
-<text x="36" y="2371" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a == b   ·   np.array_equal(a,b)</text>
-<path d="M 340 2332 V 2380" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="421.875" y="2362" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
-<rect x="499.75" y="2338" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="507.75" y="2350.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="499.75" y="2358" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="507.75" y="2370.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 519.75 2332 V 2380" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="601.625" y="2362" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
-<rect x="679.5" y="2338" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="687.5" y="2350.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="679.5" y="2358" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="687.5" y="2370.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 699.5 2332 V 2380" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="781.375" y="2362" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
-<rect x="859.25" y="2338" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="867.25" y="2350.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="859.25" y="2358" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="867.25" y="2370.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 879.25 2332 V 2380" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="961.125" y="2362" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
-<rect x="1039" y="2338" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1047" y="2350.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1039" y="2358" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1047" y="2370.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1059 2332 V 2380" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1140.875" y="2362" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
-<rect x="1218.75" y="2338" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1226.75" y="2350.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1218.75" y="2358" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1226.75" y="2370.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1238.75 2332 V 2380" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1320.625" y="2362" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
-<rect x="1398.5" y="2338" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1406.5" y="2350.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1398.5" y="2358" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1406.5" y="2370.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1418.5 2332 V 2380" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1500.375" y="2362" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
-<rect x="1578.25" y="2338" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1586.25" y="2350.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1578.25" y="2358" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1586.25" y="2370.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<path d="M 1598.25 2332 V 2380" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<text x="1680.125" y="2362" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
-<rect x="1758" y="2338" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1766" y="2350.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
-<rect x="1758" y="2358" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
-<text x="1766" y="2370.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
-<rect x="22" y="2380" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="22" y="2306" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="22" y="2306" width="4" height="48" rx="0" fill="#6f358c" stroke="none"/>
+<text x="36" y="2326" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">克罗内克积</text>
+<text x="36" y="2345" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">kron(a, b)   ·   np.kron(a,b)</text>
+<path d="M 340 2306 V 2354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="341" y="2307" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="421.875" y="2335" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="499.75" y="2312" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="507.75" y="2324.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="499.75" y="2332" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="507.75" y="2344.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 519.75 2306 V 2354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="520.75" y="2307" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="601.625" y="2335" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="679.5" y="2312" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="687.5" y="2324.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="679.5" y="2332" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="687.5" y="2344.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 699.5 2306 V 2354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="700.5" y="2307" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="781.375" y="2335" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="859.25" y="2312" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="867.25" y="2324.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="859.25" y="2332" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="867.25" y="2344.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 879.25 2306 V 2354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="880.25" y="2307" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="961.125" y="2335" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="1039" y="2312" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1047" y="2324.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1039" y="2332" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1047" y="2344.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1059 2306 V 2354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1114.325" y="2335.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">1</text>
+<text x="1132.025" y="2335.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">2</text>
+<text x="1149.7250000000001" y="2335.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">4</text>
+<text x="1167.4250000000002" y="2335.4" font-size="15" fill="#192b40" font-weight="600" text-anchor="middle">8</text>
+<path d="M 1109.125 2321 H 1105.125 V 2339 H 1109.125" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<path d="M 1172.625 2321 H 1176.625 V 2339 H 1172.625" fill="none" stroke="#192b40" stroke-width="1.3"/>
+<rect x="1218.75" y="2312" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1226.75" y="2324.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1218.75" y="2332" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1226.75" y="2344.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1238.75 2306 V 2354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="1239.75" y="2307" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1320.625" y="2335" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="1398.5" y="2312" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1406.5" y="2324.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1398.5" y="2332" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1406.5" y="2344.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1418.5 2306 V 2354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="1500.375" y="2336" font-size="16" fill="#192b40" font-weight="700" text-anchor="middle">4 × 4</text>
+<rect x="1578.25" y="2312" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="2324.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1578.25" y="2332" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="2344.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<path d="M 1598.25 2306 V 2354" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="1599.25" y="2307" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1680.125" y="2335" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">尺寸对不上</text>
+<rect x="1758" y="2332" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1766" y="2344.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="22" y="2354" width="1756" height="26" rx="0" fill="#fbf0df" stroke="none"/>
+<text x="36" y="2373" font-size="15" fill="#98520b" font-weight="700" text-anchor="start">比较</text>
+<rect x="22" y="2380" width="1756" height="48" rx="0" fill="white" stroke="none"/>
 <rect x="22" y="2380" width="4" height="48" rx="0" fill="#98520b" stroke="none"/>
-<text x="36" y="2400" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">&lt;  &gt;  ≤  ≥</text>
-<text x="36" y="2419" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a &lt; b</text>
+<text x="36" y="2400" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">=</text>
+<text x="36" y="2419" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a == b   ·   np.array_equal(a,b)</text>
 <path d="M 340 2380 V 2428" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <text x="421.875" y="2410" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
 <rect x="499.75" y="2386" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="507.75" y="2398.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="499.75" y="2406" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="507.75" y="2418.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 519.75 2380 V 2428" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="520.75" y="2381" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="601.625" y="2409" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<text x="601.625" y="2410" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<rect x="679.5" y="2386" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="687.5" y="2398.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="679.5" y="2406" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="687.5" y="2418.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 699.5 2380 V 2428" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="700.5" y="2381" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="781.375" y="2409" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<text x="781.375" y="2410" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<rect x="859.25" y="2386" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="867.25" y="2398.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="859.25" y="2406" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="867.25" y="2418.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 879.25 2380 V 2428" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="880.25" y="2381" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="961.125" y="2409" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<text x="961.125" y="2410" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<rect x="1039" y="2386" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1047" y="2398.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1039" y="2406" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1047" y="2418.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1059 2380 V 2428" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1060" y="2381" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1140.875" y="2409" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
-<rect x="1218.75" y="2386" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1140.875" y="2410" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<rect x="1218.75" y="2386" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="1226.75" y="2398.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1218.75" y="2406" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1226.75" y="2418.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1238.75 2380 V 2428" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1239.75" y="2381" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1320.625" y="2409" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<text x="1320.625" y="2410" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<rect x="1398.5" y="2386" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1406.5" y="2398.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1398.5" y="2406" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1406.5" y="2418.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1418.5 2380 V 2428" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1419.5" y="2381" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1500.375" y="2409" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<text x="1500.375" y="2410" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<rect x="1578.25" y="2386" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="2398.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1578.25" y="2406" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1586.25" y="2418.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <path d="M 1598.25 2380 V 2428" fill="none" stroke="#d2dce3" stroke-width="1"/>
-<rect x="1599.25" y="2381" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
-<text x="1680.125" y="2409" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
-<path d="M 22 2428 H 1778" fill="none" stroke="#aebecd" stroke-width="1.5"/>
-<text x="36" y="2458" font-size="15.5" fill="#192b40" font-weight="600" text-anchor="start">v = [1, 4]，u = [1, 2]，X = [[0, 1], [1, 0]]，M 和 T 见上表。</text>
+<text x="1680.125" y="2410" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<rect x="1758" y="2386" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="2398.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<rect x="1758" y="2406" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="1766" y="2418.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
+<rect x="22" y="2428" width="1756" height="48" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="22" y="2428" width="4" height="48" rx="0" fill="#98520b" stroke="none"/>
+<text x="36" y="2448" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">&lt;  &gt;  ≤  ≥</text>
+<text x="36" y="2467" font-size="11.5" fill="#52667a" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace">a &lt; b</text>
+<path d="M 340 2428 V 2476" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<text x="421.875" y="2458" font-size="17" fill="#192b40" font-weight="700" text-anchor="middle">假</text>
+<rect x="499.75" y="2434" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
+<text x="507.75" y="2446.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<path d="M 519.75 2428 V 2476" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="520.75" y="2429" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="601.625" y="2457" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<path d="M 699.5 2428 V 2476" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="700.5" y="2429" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="781.375" y="2457" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<path d="M 879.25 2428 V 2476" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="880.25" y="2429" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="961.125" y="2457" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<path d="M 1059 2428 V 2476" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="1060" y="2429" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1140.875" y="2457" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<rect x="1218.75" y="2434" width="16" height="16" rx="3" fill="#c2410c" stroke="#c2410c"/>
+<text x="1226.75" y="2446.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
+<path d="M 1238.75 2428 V 2476" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="1239.75" y="2429" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1320.625" y="2457" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<path d="M 1418.5 2428 V 2476" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="1419.5" y="2429" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1500.375" y="2457" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<path d="M 1598.25 2428 V 2476" fill="none" stroke="#d2dce3" stroke-width="1"/>
+<rect x="1599.25" y="2429" width="177.75" height="46" rx="0" fill="#f3eeee" stroke="none"/>
+<text x="1680.125" y="2457" font-size="13.5" fill="#8d5a55" font-weight="500" text-anchor="middle">比不出先后</text>
+<path d="M 22 2476 H 1778" fill="none" stroke="#aebecd" stroke-width="1.5"/>
+<text x="36" y="2506" font-size="15.5" fill="#192b40" font-weight="600" text-anchor="start">v = [1, 4]，u = [1, 2]，X = [[0, 1], [1, 0]]，M 和 T 见上表。</text>
 <text x="22" y="195" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">每格右边两个小方块是对照，写法在左栏。</text>
 <rect x="314" y="181" width="16" height="16" rx="3" fill="#067165" stroke="#067165"/>
 <text x="322" y="193.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">J</text>
@@ -2152,34 +2246,40 @@
 <text x="602" y="193.5" font-size="11.5" fill="white" font-weight="700" text-anchor="middle">N</text>
 <text x="618" y="195" font-size="15" fill="#192b40" font-weight="500" text-anchor="start">对方的答案不一样，或者对方收、这里不收</text>
 <text x="1778" y="195" font-size="14" fill="#52667a" font-weight="500" text-anchor="end">J = Julia 1.11.2，N = NumPy / SciPy 2.5.1 / 1.18.1</text>
-<rect x="22" y="2472" width="1756" height="36" rx="4" fill="#98520b" stroke="none"/>
-<text x="36" y="2497" font-size="18" fill="white" font-weight="700" text-anchor="start">哪里和别家不一样，哪里还没做</text>
-<rect x="22" y="2508" width="1756" height="31" rx="0" fill="white" stroke="none"/>
-<text x="36" y="2529" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">次方</text>
-<text x="340" y="2529" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">NumPy 的 a**2 对矩阵是每格平方，这里照 Julia，是矩阵自乘。要每格平方，用「每格的次方」。</text>
-<rect x="22" y="2539" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
-<text x="36" y="2560" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">矩阵 ∘ 矢量怎么对齐</text>
-<text x="340" y="2560" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">每格各算时，矢量和矩阵的每一行对上，照 NumPy，从最后一条轴对起。Julia 从第一条轴对起，矢量和每一列对上，张量同理。</text>
-<rect x="22" y="2570" width="1756" height="31" rx="0" fill="white" stroke="none"/>
-<text x="36" y="2591" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">三条轴以上</text>
-<text x="340" y="2591" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">Julia 的矩阵运算不收。这里照 NumPy，看最后两条轴，前面的轴各算各的。点乘和二维叉乘看最后一条轴。</text>
-<rect x="22" y="2601" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
-<text x="36" y="2622" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">单个数放进矩阵的运算</text>
-<text x="340" y="2622" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">Julia 把它当 1 × 1 收，逆、行列式、迹、矩阵指数、归一化都是。这里说要方阵。数乘矩阵用 ×，不用矩阵乘和克罗内克积。</text>
-<rect x="22" y="2632" width="1756" height="31" rx="0" fill="white" stroke="none"/>
-<text x="36" y="2653" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">点乘、外积</text>
-<text x="340" y="2653" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">两个矩阵点乘，Julia 把整张加成一个数，这里照 NumPy 的 vecdot，一行一个。外积把两边的轴接起来，同 NumPy。</text>
-<rect x="22" y="2663" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
-<text x="36" y="2684" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">特征值的次序、比先后</text>
-<text x="340" y="2684" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">特征值从小到大排，次序在积木上选，NumPy 不保证次序。Julia 的矢量能按字典序比先后，这里张量都不比。</text>
-<rect x="22" y="2694" width="1756" height="31" rx="0" fill="white" stroke="none"/>
-<text x="36" y="2715" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">张量里有复数</text>
-<text x="340" y="2715" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">和实数的一样算。只收实数的那些（取整、最大最小、余数、ReLU、单位换算）会说张量里有复数。</text>
-<rect x="22" y="2725" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
-<text x="36" y="2746" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">负数</text>
-<text x="340" y="2746" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">每格各算时，实张量里的负数开平方、取对数得 NaN 并提示。整个矩阵算时，特征值是负的就给复矩阵，同 Julia。</text>
-<rect x="22" y="2756" width="1756" height="31" rx="0" fill="white" stroke="none"/>
-<text x="36" y="2777" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">还没做的</text>
-<text x="340" y="2777" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">积分、求导、求根只收实数。解方程只收方阵，不做最小二乘。矩阵不能参与训练时的求导。</text>
-<text x="22" y="2811" font-size="14" fill="#52667a" font-weight="500" text-anchor="start">Claude Code · 2026-12-31（美东）    由同名 .gen.mjs 生成，不手改。</text>
+<rect x="22" y="2520" width="1756" height="36" rx="4" fill="#98520b" stroke="none"/>
+<text x="36" y="2545" font-size="18" fill="white" font-weight="700" text-anchor="start">哪里和别家不一样，哪里还没做</text>
+<rect x="22" y="2556" width="1756" height="31" rx="0" fill="white" stroke="none"/>
+<text x="36" y="2577" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">次方</text>
+<text x="340" y="2577" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">NumPy 的 a**2 对矩阵是每格平方，这里照 Julia，是矩阵自乘。要每格平方，用「每格的次方」。</text>
+<rect x="22" y="2587" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
+<text x="36" y="2608" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">矩阵 ∘ 矢量怎么对齐</text>
+<text x="340" y="2608" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">每格各算时，矢量和矩阵的每一行对上，照 NumPy，从最后一条轴对起。Julia 从第一条轴对起，矢量和每一列对上，张量同理。</text>
+<rect x="22" y="2618" width="1756" height="31" rx="0" fill="white" stroke="none"/>
+<text x="36" y="2639" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">三条轴以上</text>
+<text x="340" y="2639" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">Julia 的矩阵运算不收。这里照 NumPy，看最后两条轴，前面的轴各算各的。点乘和二维叉乘看最后一条轴。</text>
+<rect x="22" y="2649" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
+<text x="36" y="2670" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">单个数放进矩阵的运算</text>
+<text x="340" y="2670" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">Julia 把它当 1 × 1 收，逆、行列式、迹、矩阵指数、归一化都是。这里说要方阵。数乘矩阵用 ×，不用矩阵乘和克罗内克积。</text>
+<rect x="22" y="2680" width="1756" height="31" rx="0" fill="white" stroke="none"/>
+<text x="36" y="2701" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">点乘、外积</text>
+<text x="340" y="2701" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">两个矩阵点乘，Julia 把整张加成一个数，这里照 NumPy 的 vecdot，一行一个。外积把两边的轴接起来，同 NumPy。</text>
+<rect x="22" y="2711" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
+<text x="36" y="2732" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">特征值的次序、比先后</text>
+<text x="340" y="2732" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">特征值从小到大排，次序在积木上选，NumPy 不保证次序。Julia 的矢量能按字典序比先后，这里张量都不比。</text>
+<rect x="22" y="2742" width="1756" height="31" rx="0" fill="white" stroke="none"/>
+<text x="36" y="2763" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">张量里有复数</text>
+<text x="340" y="2763" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">和实数的一样算。只收实数的那些（取整、最大最小、余数、ReLU、单位换算）会说张量里有复数。</text>
+<rect x="22" y="2773" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
+<text x="36" y="2794" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">负数</text>
+<text x="340" y="2794" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">每格各算时，实张量里的负数开平方、取对数得 NaN 并提示。整个矩阵算时，特征值是负的就给复矩阵，同 Julia。</text>
+<rect x="22" y="2804" width="1756" height="31" rx="0" fill="white" stroke="none"/>
+<text x="36" y="2825" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">积分、求导、求根</text>
+<text x="340" y="2825" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">式子给出复数、矢量、矩阵都行，每格各算。积分的两端和求导的位置是一个数，可以是复数。求根从什么出发就解出什么，有几个数就要几个式子。</text>
+<rect x="22" y="2835" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
+<text x="36" y="2856" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">解方程，A 是长方形</text>
+<text x="340" y="2856" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">给误差平方和最小的 x，有好几个就给最短的，同 Julia 的 \ 和 NumPy 的 lstsq。方阵的行列式是 0 时说没有唯一的解，两家也不收。</text>
+<rect x="22" y="2866" width="1756" height="31" rx="0" fill="white" stroke="none"/>
+<text x="36" y="2887" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">还没做的</text>
+<text x="340" y="2887" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">对矢量求导（梯度、雅可比矩阵）。矩阵不能参与训练时的求导。</text>
+<text x="22" y="2921" font-size="14" fill="#52667a" font-weight="500" text-anchor="start">Claude Code · 2026-12-31（美东）    由同名 .gen.mjs 生成，不手改。</text>
 </svg>

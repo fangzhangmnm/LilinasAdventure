@@ -66,7 +66,8 @@ import {
 import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
-import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
+import { Sideways, Uneven, Unequal, derivativeOf, integralOf, rootOf } from "./calculus.ts";
+import { fromBase, isApprox } from "./numeric.ts";
 import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
@@ -1849,15 +1850,7 @@ export class Vm {
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
       case "op_sum": case "op_product": case "op_integral": case "op_derivative": case "op_solve": {
         if (n.type in SUMS) return this.series(s, id, n, val);
-        const asNumber = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
-        const range = n.type === "op_derivative" || n.type === "op_solve" ? null : [asNumber("FROM", T.sumFrom), asNumber("TO", T.sumTo)] as const, where = range ? 0 : asNumber("AT", T.atPoint), at: { index: string | undefined; k: Value } = { index: n.index, k: 0 };
-        const each = (k: number): number => { at.k = k; return asNumber("EACH", T.sumEach); };
-        this.counting.push(at); // the ends were worked out before: the letter means nothing there
-        try {
-          const y = range ? integral(each, ...range, () => this.warn(s, id, "unsure", T.warnUnsure)) : (n.type === "op_solve" ? solve : derivative)(each, where);
-          if (Number.isNaN(y)) this.warn(s, id, "result", n.type === "op_solve" ? T.warnNoRoot : T.warnBlockNoResult);
-          return y;
-        } finally { this.counting.pop(); }
+        return this.along(s, id, n, val);
       }
       case FORMULA: {
         const were = this.counting.length;
@@ -1954,6 +1947,26 @@ export class Vm {
       this.warn(s, id, "shapes", asks ? T.warnAsks[asks](sizeText(shapeOf(x.find((q) => shapeOf(q).length) ?? x[0]!))) : T.warnShapes(x.map(shapeOf), e.axes));
       return null;
     }
+  }
+  /** ∫, a slope and a root. What is worked out on the way may be complex or a table as well, each number in it by itself; where one goes along is one number, and where a root is looked for is anything. */
+  private along(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
+    const asked = (name: string, called: string): number | Many => { const v = val(name), x = isMany(v) ? v : readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
+    const place = (name: string, called: string): Scalar => { const x = asked(name, called); if (!hasAxes(x)) return x as Scalar; this.notNumber(s, id, called, x); lost = true; return 0; };
+    let lost = false;
+    const roots = n.type === "op_solve", ends = n.type === "op_integral" ? [place("FROM", T.sumFrom), place("TO", T.sumTo)] as const : null, where = ends ? 0 : roots ? asked("AT", T.atPoint) : place("AT", T.atPoint);
+    if (lost) return NaN;
+    const at: { index: string | undefined; k: Value } = { index: n.index, k: 0 }, each = (k: number | Many): number | Many => { at.k = k; return asked("EACH", T.sumEach); };
+    this.counting.push(at); // the ends were worked out before: the letter means nothing there
+    try {
+      const y = ends ? integralOf(each, ...ends, () => this.warn(s, id, "unsure", T.warnUnsure)) : roots ? rootOf(each, where) ?? NaN : derivativeOf(each, where as Scalar);
+      if (hasNaN(y)) this.warn(s, id, "result", roots ? T.warnNoRoot : T.warnBlockNoResult);
+      return y;
+    } catch (e) {
+      const why = e instanceof Uneven ? T.warnUneven(sizeText(e.first), sizeText(e.then)) : e instanceof Unequal ? T.warnUnequal(e.unknowns, e.equations) : e instanceof Sideways ? T.warnSideways : null;
+      if (why === null) throw e;
+      this.warn(s, id, "shapes", why);
+      return NaN;
+    } finally { this.counting.pop(); }
   }
   /** ∑ and ∏. What is worked out each time may be a table as well: added place by place, multiplied as matrices. */
   private series(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {

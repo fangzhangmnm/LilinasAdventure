@@ -4,7 +4,7 @@
 // of them. Of the matrix as a whole are the product, the power ("op_power", as ^ in Julia; that of each number is "op_powereach", as .^), the exponential and the functions in MATRIX_FNS, each a block of its own.
 // created 2026-12-31 by Claude Code
 import { DEGREE, FN1, FN2, calcOf, mod, runOf } from "./calc.ts";
-import { type Real, type Scalar, ShapeError, type Value as Numeric, abs, acos, acosh, add, adjoint, arg, asin, asinh, atan, atanh, condition, conj, cos, cosh, coshm, cosm, cross, cross2, det, diagonal, div, dot, dotu, byLargest, eigen, exp, expm, flat, im, inverse, isComplex, kron, log, log10, logm, map, matmul, mul, neg, norm, normalize, outer, permute, pow, powerOf, powm, re, reshape, shapeOf, sin, sinh, sinhm, sinm, solveBoth, sortedBy, type Order, sqrt, sqrtm, sub, svd, tan, tanh, tanhm, tanm, trace, transpose } from "./tensor/index.ts";
+import { type Real, type Scalar, ShapeError, type Value as Numeric, abs, acos, acosh, add, adjoint, arg, asin, asinh, atan, atanh, condition, conj, cos, cosh, coshm, cosm, cross, cross2, det, diagonal, div, dot, dotu, byLargest, eigen, exp, expm, flat, im, inverse, isComplex, kron, leastSquares, log, log10, logm, map, matmul, mul, neg, norm, normalize, outer, permute, pow, powerOf, powm, re, reshape, shapeOf, sin, sinh, sinhm, sinm, solveBoth, sortedBy, type Order, sqrt, sqrtm, sub, svd, tan, tanh, tanhm, tanm, trace, transpose } from "./tensor/index.ts";
 
 /** What a block that takes one thing asks it to be, said when it is not: rows and columns; as many rows as columns; anything but a single number; for a power,
     one matrix, above or below, and one number. */
@@ -23,6 +23,7 @@ export const PRODUCTS: Readonly<Record<string, How>> = { op_matmul: all(two(matm
 const UNSURE = 2 ** 52;
 /** The inverse that came with a solution, by the solution: how far that is right is asked of it once it is seen to be one. */
 const INVERSES = new WeakMap<object, Numeric>();
+const isOblong = (a: Numeric): boolean => { const shape = shapeOf(a); return shape.length > 1 && shape.at(-1) !== shape.at(-2); };
 /** What is asked of a matrix, or a vector, as a whole. */
 export const LINEAR: Readonly<Record<string, How>> = {
   op_transpose: { ...all((x) => transpose(x!)), asks: "matrix" }, op_adjoint: { ...all((x) => adjoint(x!)), asks: "matrix" },
@@ -30,7 +31,8 @@ export const LINEAR: Readonly<Record<string, How>> = {
   op_expm: { ...all((x) => expm(x!)), asks: "square" }, op_det: { ...all((x) => det(x!)), asks: "square" }, op_trace: { ...all((x) => trace(x!)), asks: "square" },
   // of all that is in it, as in Julia: of a matrix the Frobenius norm
   op_norm: all((x) => norm(x!)), op_normalize: { ...all((x) => normalize(x!, [...shapeOf(x!).keys()])), asks: "axes", lost: "directionless" },
-  op_linearsolve: { ...all((a, b) => { const [x, inverted] = solveBoth(a!, b!); INVERSES.set(x as object, inverted); return x; }), lost: "singular", unsure: ([a], x) => (condition(a!, INVERSES.get(x as object)!) >= UNSURE ? "nearlySingular" : null) },
+  // of more equations than unknowns, or fewer, as \ in Julia: the one that comes nearest, and the shortest of several
+  op_linearsolve: { ...all((a, b) => { if (isOblong(a!)) return leastSquares(a!, b!); const [x, inverted] = solveBoth(a!, b!); INVERSES.set(x as object, inverted); return x; }), lost: "singular", unsure: ([a], x) => { const inverted = INVERSES.get(x as object); return inverted && condition(a!, inverted) >= UNSURE ? "nearlySingular" : null; } },
   op_diagonal: { ...all((x) => diagonal(x!)), asks: "axes" },
   op_eigenvalues: { ...all((x) => eigen(x!).values), asks: "square" }, op_singularvalues: { ...all((x) => svd(x!).values), asks: "matrix" },
   op_eigenvectors: { ...all((x) => eigen(x!).vectors), asks: "square", unsure: (_, y) => { const back = inverse(y); return hasNaN(back) || condition(y, back) >= UNSURE ? "defective" : null; } },

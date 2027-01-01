@@ -28,7 +28,7 @@ const UNARY=[
   ['a 的 2 次方',op('op_power'),'a^2','a**2'],['a 的 −1 次方',op('op_power'),'a^-1','a**-1.0'],['a 的 0.5 次方、sqrtm',op('op_power'),'a^0.5','sl.sqrtm(a)'],['矩阵指数',op('op_expm'),'exp(a)','sl.expm(a)'],['logm',fn('logm','op_matrixfn'),'log(a)','sl.logm(a)'],['sinm、cosm、tanm 等',fn('sinm','op_matrixfn'),'sin(a)','sl.sinm(a)'],
   ['逆',op('op_inverse'),'inv(a)','nl.inv(a)'],['转置',op('op_transpose'),'permutedims(a)','np.matrix_transpose(a)'],['行列式',op('op_det'),'det(a)','nl.det(a)'],['迹',op('op_trace'),'tr(a)','nl.trace(a)'],['特征值',op('op_eigenvalues'),'eigvals(a)','nl.eigvals(a)']]],
  ['整张一起算',[['范数',op('op_norm'),'norm(a)','nl.norm(a)'],['归一化',op('op_normalize'),'normalize(a)','a/nl.norm(a)']]],
- ['一项一项合起来',[['∑，k 从 1 到 2',over('op_sum'),'sum(a for k in 1:2)','sum(a for k in range(2))'],['∏，k 从 1 到 2',over('op_product'),'prod([a for k in 1:2])','a@a if np.ndim(a) else a*a'],['∫，t 从 0 到 1',over('op_integral'),'',''],['求导',over('op_derivative'),'','']]],
+ ['一项一项合起来',[['∑，k 从 1 到 2',over('op_sum'),'sum(a for k in 1:2)','sum(a for k in range(2))'],['∏，k 从 1 到 2',over('op_product'),'prod([a for k in 1:2])','a@a if np.ndim(a) else a*a'],['∫ t × a dt，0 到 1',over('op_integral'),'quadgk(t->t*a,0,1)[1]','si.quad_vec(lambda t:t*a,0,1)[0]'],['t² × a 在 t = 1 求导',over('op_derivative'),'',''],['求根 x × x = a，从 a 找',over('op_solve'),'','so.newton(lambda x:x*x-a,a,lambda x:2*x)']]],
 ];
 const BINARY=[
  ['每个数各算各的',[['＋  −',op('op_add'),'a .+ b','a+b'],['×',op('op_multiply'),'a .* b','a*b'],['÷',op('op_divide'),'a ./ b','a/b'],['每格的次方',op('op_powereach'),'a .^ b','np.power(np.asarray(a,float),b)'],['max、min、余数等',fn('max','op_fn2'),'max.(a, b)','np.maximum(a,b)']]],
@@ -45,7 +45,7 @@ const jobs=()=>[...UNARY.flatMap(([,rows])=>rows.flatMap(([,,jl,py])=>ONE.map(([
 const keyOf=({a,b,jl,py})=>[a,b??'',jl,py].join(' | ');
 if(process.argv.includes('--refs')){
  const at=process.argv.indexOf('--refs'),python=process.argv[at+1],julia=process.argv[at+2]??'julia',dir=mkdtempSync(join(tmpdir(),'refs-')),all=jobs();
- const jl=`using LinearAlgebra
+ const jl=`using LinearAlgebra, QuadGK
 x=4.0; z=3.0+4.0im; v=[1.0,4.0]; M=[2.0 2;1 3]; T=zeros(2,2,2); T[1,:,:]=M; T[2,:,:]=[5.0 4;4 5]; two=2; u=[1.0,2.0]; X=[0.0 1;1 0]
 num(q)=(w=complex(float(q)); "["*join(map(t->isnan(t) ? "\\"NaN\\"" : isinf(t) ? (t>0 ? "\\"Infinity\\"" : "\\"-Infinity\\"") : repr(Float64(t)),(real(w),imag(w))),",")*"]")
 say(y::Bool)="{\\"is\\":$(y)}"
@@ -54,7 +54,7 @@ say(y::AbstractArray)=(q=collect(y); "{\\"shape\\":["*join(size(q),",")*"],\\"fl
 run(f)=try println(say(f())) catch; println("null") end
 println(repr(string(VERSION)))
 ${all.map(j=>j.jl?`run(()->(let a=${j.a}${j.b?`,b=${j.b}`:''}; ${j.jl} end))`:'println("null")').join('\n')}`;
- const py=`import json,warnings,numpy as np,numpy.linalg as nl,scipy,scipy.linalg as sl
+ const py=`import json,warnings,numpy as np,numpy.linalg as nl,scipy,scipy.linalg as sl,scipy.integrate as si,scipy.optimize as so
 warnings.filterwarnings('ignore')
 E=dict(x=4.0,z=3+4j,v=np.array([1.,4.]),M=np.array([[2.,2.],[1.,3.]]),T=np.array([[[2.,2.],[1.,3.]],[[5.,4.],[4.,5.]]]),two=2,u=np.array([1.,2.]),X=np.array([[0.,1.],[1.,0.]]))
 def say(y):
@@ -65,7 +65,7 @@ def say(y):
   return {'shape':list(q.shape),'flat':[[f(np.real(w)),f(np.imag(w))] for w in q.ravel()]}
 print(json.dumps(np.__version__+' / '+scipy.__version__))
 for a,b,s in json.loads(${JSON.stringify(JSON.stringify(all.map(j=>[j.a,j.b,j.py])))}):
-  try: print(json.dumps(say(eval(s,dict(np=np,nl=nl,sl=sl,a=E[a],b=E[b] if b else None))) if s else None))
+  try: print(json.dumps(say(eval(s,dict(np=np,nl=nl,sl=sl,si=si,so=so,a=E[a],b=E[b] if b else None))) if s else None))
   except Exception: print('null')
 `;
  writeFileSync(join(dir,'r.jl'),jl);writeFileSync(join(dir,'r.py'),py);
@@ -91,11 +91,14 @@ function answer(b){
  const short=SHORT.find(([r])=>r.test(told[0]));assert.ok(short,'没有见过的提示 '+told[0]);return {no:short[1]};
 }
 function build(o,jl,a,b){
- if(o.type.startsWith('op_matrixfn')||!b&&!['op_power','op_divide','op_sum','op_product','op_integral','op_derivative'].includes(o.type))return block(o.type,{A:get(a)},o.fields,o.extra);
+ if(o.type.startsWith('op_matrixfn')||!b&&!['op_power','op_divide','op_sum','op_product','op_integral','op_derivative','op_solve'].includes(o.type))return block(o.type,{A:get(a)},o.fields,o.extra);
  if(o.type==='op_divide'&&!b)return block('op_divide',{A:num(1),B:get(a)});
  if(o.type==='op_power'&&!b)return block('op_power',{A:get(a),B:num(SECOND[jl])});
- if(o.type==='op_derivative')return block(o.type,{AT:num(1),EACH:get(a)},o.fields,o.extra);
- if(o.extra)return block(o.type,{FROM:num(o.type==='op_integral'?0:1),TO:num(o.type==='op_integral'?1:2),EACH:get(a)},o.fields,o.extra);
+ const t=()=>block('op_index',{},{},{index:'k'}),times=(A,B)=>block('op_multiply',{A,B});
+ if(o.type==='op_derivative')return block(o.type,{AT:num(1),EACH:times(times(t(),t()),get(a))},o.fields,o.extra);
+ if(o.type==='op_solve')return block(o.type,{AT:get(a),EACH:block('op_subtract',{A:times(t(),t()),B:get(a)})},o.fields,o.extra);
+ if(o.type==='op_integral')return block(o.type,{FROM:num(0),TO:num(1),EACH:times(t(),get(a))},o.fields,o.extra);
+ if(o.extra)return block(o.type,{FROM:num(1),TO:num(2),EACH:get(a)},o.fields,o.extra);
  return block(o.type,{A:get(a),B:get(b)},o.fields,o.extra);
 }
 /** 和外库比：一样 same，对方不收 none，两边都不收 null，别的都是 other。 */
@@ -158,7 +161,7 @@ function section(y,title,cols,groups,cells){
    const [label,o,jl,py]=row;
    box(L,y,W-2*L,ROW,r%2?'#f6f9fb':'white');box(L,y,4,ROW,c);
    text(L+14,y+20,label,16,ink,700);
-   if(jl||py)text(L+14,y+39,[jl,py].filter(Boolean).join('   ·   ').replace('np.power(np.asarray(a,float),b)','np.power(a,b)').replace('a@a if np.ndim(a) else a*a','a@a').replace('sum(a for k in range(2))','同左'),11.5,muted,500,'start',' font-family="DejaVu Sans Mono, Consolas, monospace"');
+   if(jl||py)text(L+14,y+39,[jl,py].filter(Boolean).join('   ·   ').replace('np.power(np.asarray(a,float),b)','np.power(a,b)').replace('a@a if np.ndim(a) else a*a','a@a').replace('sum(a for k in range(2))','同左').replace('quadgk(t->t*a,0,1)[1]','quadgk').replace('si.quad_vec(lambda t:t*a,0,1)[0]','si.quad_vec').replace('so.newton(lambda x:x*x-a,a,lambda x:2*x)','so.newton'),11.5,muted,500,'start',' font-family="DejaVu Sans Mono, Consolas, monospace"');
    cells.forEach(([a,b],i)=>{
     const x=L+LABEL+w*i,mine=answer(build(o,jl,a,b)),[j,n]=refs.cases[keyOf({a,b:b??null,jl,py})]??assert.fail('外库没有这一格，先跑 --refs '+keyOf({a,b,jl,py}));
     line(`M ${x} ${y} V ${y+ROW}`);
@@ -196,7 +199,9 @@ const notes=[
  ['特征值的次序、比先后','特征值从小到大排，次序在积木上选，NumPy 不保证次序。Julia 的矢量能按字典序比先后，这里张量都不比。'],
  ['张量里有复数','和实数的一样算。只收实数的那些（取整、最大最小、余数、ReLU、单位换算）会说张量里有复数。'],
  ['负数','每格各算时，实张量里的负数开平方、取对数得 NaN 并提示。整个矩阵算时，特征值是负的就给复矩阵，同 Julia。'],
- ['还没做的','积分、求导、求根只收实数。解方程只收方阵，不做最小二乘。矩阵不能参与训练时的求导。'],
+ ['积分、求导、求根','式子给出复数、矢量、矩阵都行，每格各算。积分的两端和求导的位置是一个数，可以是复数。求根从什么出发就解出什么，有几个数就要几个式子。'],
+ ['解方程，A 是长方形','给误差平方和最小的 x，有好几个就给最短的，同 Julia 的 \\ 和 NumPy 的 lstsq。方阵的行列式是 0 时说没有唯一的解，两家也不收。'],
+ ['还没做的','对矢量求导（梯度、雅可比矩阵）。矩阵不能参与训练时的求导。'],
 ];
 box(L,y,W-2*L,36,ochre,4);text(L+14,y+25,'哪里和别家不一样，哪里还没做',18,'white',700);y+=36;
 notes.forEach(([a,b],i)=>{box(L,y,W-2*L,31,i%2?'#fffaf2':'white');text(L+14,y+21,a,15.5,ochre,700);text(L+LABEL,y+21,b,15.5);y+=31});

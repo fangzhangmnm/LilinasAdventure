@@ -533,6 +533,8 @@ export declare class Vm {
     private reckoned;
     /** What is given, as numbers, and what is done with them; null, and that is said, when it cannot be. */
     private tried;
+    /** ∫, a slope and a root. What is worked out on the way may be complex or a table as well, each number in it by itself; where one goes along is one number, and where a root is looked for is anything. */
+    private along;
     /** ∑ and ∏. What is worked out each time may be a table as well: added place by place, multiplied as matrices. */
     private series;
     /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */

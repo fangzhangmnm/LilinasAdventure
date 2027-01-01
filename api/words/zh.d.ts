@@ -614,6 +614,9 @@ export declare const zh: {
     sumEach: string;
     atPoint: string;
     warnNoRoot: string;
+    warnUneven: (first: string, then: string) => string;
+    warnUnequal: (unknowns: number, equations: number) => string;
+    warnSideways: string;
     nthSlot: (n: number) => string;
     warnNotWhole: string;
     warnUnsure: string;
