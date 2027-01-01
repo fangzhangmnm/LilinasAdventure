@@ -23,6 +23,7 @@
 | [第零章](11-第零章-参考系.svg) · [第一章](11a-第一章-积木和值.svg) · [数](11b-第一章-数.svg) | 借鉴谁？一块积木和它的值有什么区别？一个数和一格数表怎么分？ | [本轮原话](../talk/20261229-types.md#第零章与第一章)、[生成器](11-语言手册开篇.gen.mjs)。第 10 页保留早期接口试案。开篇独立生成，例题运行当前积木和数值库。GPT-6（小版本、变体未知）· Codex · 2026-12-31（美东）。 |
 | [UI规范之机器学习](12-UI规范之机器学习.svg) | 网络怎么画？层、接缝、残差、收成一块、卷积各长什么样，点和动物怎么分？积木还没做。 | [原话和取舍](../talk/20261229-palette.md#机器学习自成一家三家的颜色)。由[单独的生成器](12-UI规范之机器学习.gen.mjs)画，动物和点取[程序的](../../src/dummy-looks.ts)。（Claude Code · 2026-12-31（美东）） |
 | [UI规范之张量网络和量子计算](13-UI规范之张量网络和量子计算.svg) | 腿、求和、拆开怎么画，线路怎么画，同一张图怎样两种读法，三种线差在哪？第一版，多数没定，积木还没做。 | [张量积木怎么摆](../talk/20261230-tensor-ux.md)、[直接画张量网络](../talk/20261229-types.md#直接画张量网络)、[本轮](../talk/20261229-palette.md#第四轮张量网络和量子计算单独一张)。由[单独的生成器](13-UI规范之张量网络和量子计算.gen.mjs)画。（Claude Code · 2026-12-31（美东）） |
+| [数学运算和数据类型](14-数学运算和数据类型.svg) | 同一块数学积木接到实数、复数、矢量、矩阵、张量各得什么？Julia 和 NumPy / SciPy 怎么给？ | [张量单第 17 刀](../workorders/tensor.md#第-17-刀)、[生成器](14-数学运算和数据类型.gen.mjs)。格子由解释器当场算，两家的答案实测后存在 [14-reference.json](14-reference.json)。（Claude Code · 2026-12-31（美东）） |
 
 
 ## 手册试算的范围
@@ -79,6 +80,10 @@ node ai-docs/golden/10-积木、值和接口.gen.mjs
 node ai-docs/golden/10-积木、值和接口.gen.mjs --check
 node ai-docs/golden/11-语言手册开篇.gen.mjs
 node ai-docs/golden/11-语言手册开篇.gen.mjs --check
+node ai-docs/golden/14-数学运算和数据类型.gen.mjs
+node ai-docs/golden/14-数学运算和数据类型.gen.mjs --check
+# 加了行或改了外库的写法，先重跑外库
+node ai-docs/golden/14-数学运算和数据类型.gen.mjs --refs <装了 SciPy 的 python> <julia>
 ```
 
 ### 第 08 页对拍
@@ -114,6 +119,7 @@ Python 脚本同时调用 Julia。复核原始差异后，用新结果更新 `08
 | [矩阵指数](../../src/tensor/linalg.ts) | 缩放次数照 [Al-Mohy 与 Higham 2009](https://eprints.maths.manchester.ac.uk/1300/1/alhi09a.pdf)，固定 13 阶，不选低阶，不做矩阵平衡。三角阵的对角和次对角照 Higham 2008 式 10.42 重写，SciPy 的 expm 也有这一步。按论文自写，没有搬代码。v0.2.136 以前是只看范数的 [Higham 2005](https://eprints.maths.manchester.ac.uk/634/1/high05e.pdf)，会过度缩放。Claude Code · 2026-12-31 | SciPy 1.18.1 的 `scipy/linalg/_matfuncs.py` 中 expm 说明采用 2009 年算法。Julia 1.11.2 的 [LinearAlgebra/src/dense.jl](https://github.com/JuliaLang/julia/blob/v1.11.2/stdlib/LinearAlgebra/src/dense.jl#L622) 有 Hermitian 分支和矩阵平衡，按范数选阶。均实测。 |
 | [行列式、逆、解方程](../../src/tensor/linalg.ts)、[双倍精度数对](../../src/tensor/doubled.ts) | 3 阶以内按伴随阵展开。两数之积与和的精确拆分照 Dekker 1971（doi 10.1007/BF01397083）和 Knuth《计算机程序设计艺术》第 2 卷 4.2.2，两对数相加照 Hida、Li、Bailey 2001（doi 10.1109/ARITH.2001.930115）。4 阶起仍是列主元消元。接近奇异的提示按 1-范数条件数，阈值 2⁵² 是本仓定的。Claude Code · 2026-12-31 | 08b 的 inverse 三例，参照用有理数。NumPy、SciPy、Julia 均实测，n = 2²⁷ 那例三家都判为奇异。 |
 | [特征值、奇异值](../../src/tensor/spectrum.ts) | 对称、厄米：Householder 化三对角加隐式 QL，偏移的写法照 EISPACK imtql2。一般矩阵：平衡照 Parlett 与 Reinsch 1969（doi 10.1007/BF02165404），QR 双位移照 Francis 1961 和 Golub、Van Loan《矩阵计算》7.5。奇异值：单边 Jacobi，Hestenes 1958，按列长重排照 de Rijk 1989（doi 10.1137/0910023）。按书和论文自写，没有搬代码。排序照 Julia，向量的相位是本仓定的：最大的那个数取正实数。Claude Code · 2026-12-31 | 08b 的 eigenvalues 七例、singular 四例，参照用 mpmath 80、120 位。NumPy、SciPy、Julia 均实测。 |
+| [矩阵的次方和函数](../../src/tensor/matfun.ts)、[复数的反三角和反双曲](../../src/tensor/complex.ts) | 平方根照 Björck、Hammarling 1983（doi 10.1016/0024-3795(83)80010-X）在 Schur 三角阵上递推。对数照 Higham《Functions of Matrices》第 11 章反复开方，[7/7] Padé 写成 7 点 Gauss–Legendre 和，没有照 Al-Mohy 2012 按范数选阶。分数次方是 exp(p ln T)，不是 SciPy 用的 Schur–Padé。三角和双曲由矩阵指数合成。复数的反函数照 Kahan 1987。按书和论文自写，没有搬代码。Claude Code · 2026-12-31 | [08b-matfun.py](08b-matfun.py) 跑 306 例，参照用 mpmath 60 位，SciPy 1.18.1 并排。复数反函数的分支切割对 Julia 1.11.2。结果记在[张量单第 17 刀](../workorders/tensor.md#第-17-刀)，没有进 08c。 |
 | [特殊函数与数值方法](../../src/numeric.ts) | 本仓 `abe4ad9`、`b29bb69` 等。Lanczos 系数和 Gauss–Kronrod 节点未查到直接取自哪一代码库。 | 08 的 [Python](08-reference.py) 与 [Julia](08-reference.jl) 记录具体函数和组合式。 |
 | [缓动与柏林噪声](../../src/graphics.ts)、[按度的三角函数](../../src/calc.ts) | 三维、四维噪声照 [Perlin 2002 参考实现](https://mrl.cs.nyu.edu/~perlin/noise/)，二维是三维的 z=0 平面，一维照 [Gustavson 的 noise1234](https://github.com/stegu/perlin-noise)（公有领域），缓动照 [easings.net](https://easings.net) 登的 Penner 公式，按度的三角函数照 Julia 的 sind、cosd、tand 定行为，算法自写。Claude Code · 2026-12-31 | 2026-12-31 当次对拍，没有进 08 的样本文件。二、三、四维噪声与 Perlin 的 Java 原码（只去掉类型，当 JavaScript 跑）各 100 万点逐位相同，一维与 noise1234 的 C 码（float 换成 double）10 万点逐位相同。随机搜到的最大绝对值，一维 0.752、二维 1、三维 1.036、四维 1.312，不是上界的证明。缓动与 easings.net 源码最多差 5.6e−16，按度的三角函数对 Julia BigFloat 21441 点最多差 1.05、1.07、2.53 ulp。 |
 | [时序](../../src/timed.ts)、[曲线](../../src/calc.ts)、[反传](../../src/learning.ts)、[展开式](../../src/definitions.ts) | 本仓 `3e85a6b`、`d4a0e26`、`563f520`、`41f7343` 等。公式与领域参考见上文，未推定移植关系。 | SIR 的 RK4 对解析解和 SciPy solve_ivp 的 DOP853。其余照表中用例。 |

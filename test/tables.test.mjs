@@ -136,11 +136,40 @@ test("what cannot be done is said, with the sizes, and has no result", () => {
   assert.match(said[0].text, /第一个是 2 × 3，第二个是 2 × 2.*第一个的 3 列和第二个的 2 行/);
   assert.ok(Number.isNaN(ask(op("op_add", wide(), square()))));
   assert.match(said[0].text, /对不上/);
-  assert.ok(Number.isNaN(ask(block("op_fn1", { A: square() }, { FN: "exp" }))), "not guessed: neither place by place nor as a matrix");
+  assert.ok(Number.isNaN(ask(block("op_tobase", { A: square() }, { FN: "2" }))), "it writes words");
   assert.match(said[0].text, /要一个数，接到的是 2 × 2/);
-  assert.ok(Number.isNaN(ask(block("op_sqrt", { A: square() }))));
   assert.ok(Number.isNaN(ask(block("op_mod", { A: n("i"), B: n(2) }))));
   assert.match(said[0].text, /实数.*复数 i/);
+});
+
+const four = (...x) => table([2, 2], Object.fromEntries(x.map((v, k) => [`C${k >> 1}_${k & 1}`, v]))), few = (...x) => table([x.length], Object.fromEntries(x.map((v, k) => [`C${k}`, v])));
+const deep = (x) => block("op_reshape", { A: x, SIZE_a: n(1), SIZE_b: n(2), SIZE_c: n(2) }, {}, { axes: ["a", "b", "c"] });
+test("a power of a matrix is that of the matrix, as ^ in Julia, and that of each number is another block, as .^", () => {
+  const { ask, said } = world(), says = (type, A, B, fields) => textOf(ask(block(type, { A, ...(B && { B }) }, fields))), flip = () => four(0, 1, 1, 0), M4 = () => four(1, 2, 3, 4);
+  assert.equal(says("op_power", flip(), n(2)), "[[1, 0], [0, 1]]"); assert.equal(says("op_power", M4(), n(2)), "[[7, 10], [15, 22]]"); assert.equal(says("op_powereach", M4(), n(2)), "[[1, 4], [9, 16]]");
+  assert.equal(says("op_power", M4(), n(0)), "[[1, 0], [0, 1]]"); assert.equal(says("op_power", four(2, 1, 1, 1), n(-1)), "[[1, -1], [-1, 2]]"); assert.equal(says("op_power", four(4, 0, 0, 9), n(0.5)), "[[2, 0], [0, 3]]");
+  assert.equal(says("op_power", n(2), four(1, 0, 0, 3)), "[[2, 0], [0, 8]]"); assert.equal(says("op_powereach", n(2), M4()), "[[2, 4], [8, 16]]"); assert.equal(says("op_powereach", M4(), M4()), "[[1, 4], [27, 256]]");
+  assert.equal(says("op_power", deep(M4()), n(2)), "[[[7, 10], [15, 22]]]", "each of the matrices on the last two axes"); assert.equal(says("op_powereach", few(1, 2, 3), n(2)), "[1, 4, 9]"); assert.equal(ask(op("op_power", n(3), n(2))), ask(op("op_powereach", n(3), n(2))));
+  assert.equal(said.length, 0);
+  const none = (A, B, text) => { const y = ask(op("op_power", A, B)); assert.ok(flat(y).every(Number.isNaN)); assert.equal(said.length, 1); assert.match(said[0].text, text); };
+  none(few(1, 2, 3), n(2), /接到的是 3，.*每格的/); none(table([2, 3], {}), n(2), /2 × 3/); none(n(2), few(1, 2), /接到的是 2，/); none(M4(), M4(), /底数和指数都是张量/); none(four(1, 2, 2, 4), n(-1), /行列式是 0，没有逆/); none(four(0, 1, 0, 0), n(0.5), /没有这样的根/);
+});
+test("functions of each number take tables, and those of the matrix as a whole are blocks of their own", () => {
+  const { ask, said } = world(), fn = (FN, A, B, type = `op_fn${B ? 2 : 1}`) => ask(block(type, { A, ...(B && { B }) }, { FN })), says = (b) => textOf(ask(b));
+  assert.deepEqual(flat(fn("exp", four(0, 1, 1, 0))), [1, Math.E, Math.E, 1]); assert.equal(says(op("op_sqrt", four(1, 4, 9, 16))), "[[1, 2], [3, 4]]"); assert.equal(says(op("op_abs", few(-1, "3+4i"))), "[1, 5]");
+  assert.equal(says(op("op_round", few(1.2, 2.7))), "[1, 3]"); assert.equal(says(op("op_mod", few(5, 7), n(3))), "[2, 1]"); assert.equal(textOf(fn("max", few(1, 5), n(3))), "[3, 5]"); assert.equal(textOf(fn("gcd", few(12, 9), few(18, 6))), "[6, 3]");
+  assert.equal(says(block("op_curve", { x: few(-1, 2), slope: n(0) }, { FN: "relu" })), "[0, 2]"); assert.deepEqual(shapeOf(fn("sin", deep(four(1, 2, 3, 4)))), [1, 2, 2]);
+  assert.equal(said.length, 0);
+  assert.ok(isApprox(fn("sqrtm", four(7, 10, 15, 22), undefined, "op_matrixfn"), nested([[1.5666989036012806, 1.7407765595569784], [2.6111648393354674, 4.177863742936748]])), "as sqrt in Julia"); assert.equal(textOf(fn("sqrtm", four(4, 0, 0, 9), undefined, "op_matrixfn")), "[[2, 0], [0, 3]]");
+  assert.ok(isApprox(ask(op("op_expm", block("op_matrixfn", { A: four(2, 1, 1, 3) }, { FN: "logm" }))), nested([[2, 1], [1, 3]]))); assert.equal(said.length, 0);
+  const none = (y, text) => { assert.ok(flat(y).some(Number.isNaN)); assert.equal(said.length, 1); assert.match(said[0].text, text); };
+  none(fn("gcd", few(6.5, 4), n(2)), /要整数/); none(ask(op("op_floor", few("i", 1))), /要实数，接到的 2 的张量里有复数/); none(fn("logm", four(1, 2, 2, 4), undefined, "op_matrixfn"), /没有对数/); none(fn("sinm", few(1, 2), undefined, "op_matrixfn"), /行数和列数一样/); none(ask(op("op_sqrt", few(-1, 4))), /负数开平方/);
+  assert.throws(() => again(file([block("op_matrixfn", { A: four(1, 2, 3, 4) }, { FN: "funm" })])), /funm/);
+});
+test("sums of tables place by place, and products of them as matrices, the first on the left", () => {
+  const { ask, said } = world(), k = () => block("op_index", {}, {}, { index: "k" }), over = (type, TO, EACH) => ask(block(type, { FROM: n(1), TO: n(TO), EACH }, { INDEX: "k" }, { index: "k" }));
+  assert.equal(textOf(over("op_sum", 3, few(k(), 1))), "[6, 3]"); assert.equal(textOf(over("op_product", 3, four(1, k(), 0, 1))), "[[1, 6], [0, 1]]"); assert.equal(textOf(over("op_sum", 2, n("i"))), "2i"); assert.equal(over("op_sum", 0, four(1, 1, 1, 1)), 0); assert.equal(said.length, 0);
+  assert.ok(Number.isNaN(over("op_product", 2, table([2, 3], {})))); assert.match(said[0].text, /到 2 这一项.*2 × 3/);
 });
 
 test("a place takes one number: a table in there is refused, and that place alone has no value", () => {

@@ -8,7 +8,7 @@
 import { CURVES, CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { CALL_ACTION, DO, WITH } from "./procedures.ts";
-import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
+import { BOARD, BREAK, CONSTANT_BOARD, FOR, FOREACH, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
 import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { T } from "./strings.ts";
 import { FIELDS, SYSTEMS, SYSTEM_NAMES, TIMED_BLOCK, timedOf } from "./timed.ts";
@@ -17,14 +17,15 @@ import { SLOT } from "./vm.ts";
 type Json = Record<string, unknown>;
 export interface Item { kind: "block" | "label" | "button" | "own"; type?: string; inputs?: Record<string, Json>; fields?: Json; extraState?: Json; text?: string; callbackkey?: string; "web-class"?: string }
 export interface Shelf { key: Stand; contents: Item[] }
-export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
+/** `ours`: what everything is made with. Its stands are always there to be pressed; those of the others are folded up until somebody wants them (palette.ts), and one with a single stand is that stand. */
+export interface Supplier { key: keyof typeof T.suppliers; ours?: true; stands: Shelf[] }
 
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", drawing: "drawing", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "event", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
-  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", information: "science",
-  signals: "science", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
+  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", dynamics: "science",
+  signals: "science", encoding: "information", cryptography: "information", chance: "information", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */
@@ -58,7 +59,7 @@ export const ABREAST: readonly (readonly string[])[] = [["op_add", "op_subtract"
 const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) })];
 const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
 const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
-const power = (x: number, y: number): Item => b("op_power", { A: n(x), B: n(y) });
+const powers = ["op_power", "op_powereach"].map((type) => b(type, { A: n(3), B: n(2) }));
 const table = (shape: readonly number[]): Item => ({ ...b(TABLE), extraState: { shape } });
 const mod = b("op_mod", { A: n(10), B: n(3) }), quotient = b("op_quotient", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), sign = fn("op_fn1", "sign", -3);
 const random = b("op_randomint", { A: n(1), B: n(10) }), randomReal = b("op_randomreal", { A: n(0), B: n(1) });
@@ -69,7 +70,7 @@ const S = T.sections;
 export const WITH_OWN: readonly Item[] = [b(CALL_ACTION, { [WITH + 1]: t("") }, undefined, { gives: 1 })];
 
 export const SUPPLIERS: readonly Supplier[] = [
-  { key: "stage", stands: [
+  { key: "stage", ours: true, stands: [
     { key: "motion", contents: [
       b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
       b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }),
@@ -105,7 +106,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     // the easy way in to what graphics does by hand
     { key: "drawing", contents: [soon("pen")] },
   ] },
-  { key: "basic", stands: [
+  { key: "basic", ours: true, stands: [
     { key: "lifecycle", contents: [
       b("event_onstage"),
       b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
@@ -113,16 +114,17 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "control", contents: [
       b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },
-      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, soon("forEach"), b(BREAK),
+      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, b(FOREACH, undefined, atOnce), b(BREAK),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),
     ] },
     { key: "state", contents: [
       b(BOARD), b(IMPORT_BOARD), b(CONSTANT_BOARD),
       b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }),
-      b("data_showcell"), b("data_hidecell"), soon("lists"),
+      b("data_showcell"), b("data_hidecell"),
+      heading(S.lists), b("list_empty"), b("list_add", { VALUE: t(T.samples.apple) }), b("list_length"), b("list_item", { INDEX: n(0) }), b("list_replace", { INDEX: n(0), VALUE: t(T.samples.pear) }), b("list_delete", { INDEX: n(0) }),
     ] },
     { key: "logic", contents: [
-      ...arithmetic, b("op_negate", { A: n(1) }), power(3, 2), mod, quotient,
+      ...arithmetic, b("op_negate", { A: n(1) }), ...powers, mod, quotient,
       ...compare, b("op_and"), b("op_or"), b("op_not"), b("op_gate", undefined, { GATE: "xor" }), b("op_choose", { A: n(1), B: n(0) }),
       ...rounding, fn("op_fn2", "min", 5, 8), fn("op_fn3", "clamp", 120, 0, 100), abs, sign, random, randomReal,
     ] },
@@ -146,10 +148,10 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "arithmetic", contents: [
       ...arithmetic, b(FORMULA, { BODY: { ...n(0), block: { type: "op_divide", inputs: { A: n(1), B: n(2) } } } }), abs, sign, b("op_percent", { A: n(50) }),
       ...rounding, b("op_roundto", { A: n(3.14159), B: n(2) }), mod, quotient, fn("op_fn2", "gcd", 12, 18),
-      b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }), b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
+      b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }),
     ] },
     { key: "functions", contents: [
-      heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2),
+      heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), ...powers,
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
       heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b(TO_POLAR, { A: n(3), B: n(4) }), b(FROM_POLAR, { A: n(5), B: n(1) }), b("op_polar", { A: n(5), B: n(1) }),
@@ -164,7 +166,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
       heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"), b("op_diagonal"),
       heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), b("op_kron"), b("op_outer"),
-      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b(UNIT), b("op_norm"), b("op_normalize"), b("op_expm"),
+      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b(UNIT), b("op_norm"), b("op_normalize"), b("op_power", { B: n(2) }), b("op_powereach", { B: n(2) }), b("op_expm"), b("op_matrixfn", undefined, { FN: "sqrtm" }),
       heading(S.spectrum), b(SVD), b(EIGEN), b("op_eigenvalues"), b("op_eigenvectors"), b("op_singularvalues"), b("op_leftsingular"), b("op_rightsingular"),
       heading(S.tensors), soon("tensors"),
     ] },
@@ -177,17 +179,27 @@ export const SUPPLIERS: readonly Supplier[] = [
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
         .map((field) => curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)),
     ] },
+    { key: "dynamics", contents: [
+      ...SYSTEM_NAMES.map((type) => b(type, Object.fromEntries(SYSTEMS[type].inputs.map((q) => [q.name, n(q.start as number)])))),
+    ] },
     { key: "signals", contents: [
       ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
-      heading(S.systems), ...SYSTEM_NAMES.map((type) => b(type, Object.fromEntries(SYSTEMS[type].inputs.map((q) => [q.name, n(q.start as number)])))),
     ] },
-    { key: "information", contents: [
-      heading(S.random), random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),
-      heading(S.encoding), b("op_encode64", { A: t("abc") }), b("op_decode64", { A: t("YWJj") }),
-      heading(S.cryptography), b("op_sha256", { A: t("abc") }), b("op_sha256state", { A: t("abc"), GROUP: n(1), ROUND: n(1) }),
+  ] },
+  // of machines, where the sciences are of numbers and of nature
+  { key: "information", stands: [
+    { key: "encoding", contents: [
+      b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
+      b("op_encode64", { A: t("abc") }), b("op_decode64", { A: t("YWJj") }),
+    ] },
+    { key: "cryptography", contents: [
+      b("op_sha256", { A: t("abc") }), b("op_sha256state", { A: t("abc"), GROUP: n(1), ROUND: n(1) }),
       b("crypto_hash", { A: t("abc") }, { FN: "SHA-256" }), b("crypto_key", undefined, { FN: "RSA-PSS" }),
       b("crypto_sign", { A: t("abc"), KEY: t("") }), b("crypto_verify", { A: t("abc"), SIGNATURE: t(""), KEY: t("") }),
       b("crypto_encrypt", { A: t("abc"), KEY: t("") }), b("crypto_decrypt", { A: t(""), KEY: t("") }),
+    ] },
+    { key: "chance", contents: [
+      random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),
     ] },
   ] },
   // the owner, 2026-12-31: whoever makes an engine by hand will put a lot in here

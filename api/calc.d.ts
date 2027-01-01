@@ -11,8 +11,6 @@ export declare const clamp: (x: number, lo: number, hi: number) => number;
 export declare const power: typeof M.pow;
 /** The nth root of x; an odd root of a negative number is negative. */
 export declare function root(x: number, n: number): number;
-/** What `each` gives for every whole number from `from` to `to`, all added or all multiplied; nothing in between is 0 or 1. Null when an end is no whole number. */
-export declare function series(add: boolean, from: number, to: number, each: (k: number) => number): number | null;
 export declare const logBase: (b: number, x: number) => number;
 /** The sine and the cosine of so many degrees, and the tangent, as sind, cosd and tand of Julia. Whole turns and quarters are taken off first, which loses nothing: 180 gives 0, and tand(90) is infinite. */
 declare function sind(x: number): number;

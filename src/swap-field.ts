@@ -33,6 +33,7 @@ const isArg = (q: string): boolean => /^%\d/.test(q);
 function nameOf(key: string): string {
   const way = wayOf(key);
   if (way !== undefined) return T.swapNames[key] ?? labelOfWay(typeOf(key), way);
+  if (T.swapNames[key]) return T.swapNames[key];
   const args = argsOf(key), said = pieces(defs.get(key)!.message0).map((q) => {
     if (!isArg(q)) return { text: q.replace(/%%/g, "%").trim(), slot: false };
     const a = args[Number(q.slice(1)) - 1]!;

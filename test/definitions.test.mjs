@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { CURVES, calcOf, inputsOf, wholeOf } from "../src/calc.ts";
 import { DEFINITIONS, explode } from "../src/definitions.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
+import { isApprox } from "../src/tensor/index.ts";
 import { Vm } from "../src/vm.ts";
 import { oneScene } from "./one-scene.mjs";
 import { listen } from "./told.mjs";
@@ -52,4 +53,9 @@ test("what was in a socket stands after the formula once, under the word that wa
   const named = { type: "op_fn1", fields: { FN: "tan" }, inputs: { A: { block: { type: "op_index", extraState: { index: "q" } } } } }, open = explode(named, undefined, true);
   assert.equal(open.type, "op_divide"); assert.equal(open.inputs.A.block.inputs.A.block.extraState.index, "q"); assert.equal(explode(named).type, "op_textbook"); assert.equal(explode(named).extraState, undefined);
   assert.equal(explode({ type: "op_fn1", fields: { FN: "gamma" }, inputs: {} }), undefined); assert.equal(explode({ type: "op_add", inputs: {} }), undefined);
+});
+test("of a table a power in the formula is that of each number, as the block is", () => {
+  const root = { type: "op_sqrt", inputs: { A: { block: { type: "op_table", extraState: { shape: [2, 2] }, inputs: Object.fromEntries([1, 4, 9, 16].map((NUM, i) => [`C${i >> 1}_${i & 1}`, { shadow: { type: "la_number", fields: { NUM } } }])) } } } };
+  const [want] = say(root), [got, told] = say(explode(root, undefined, false, true));
+  assert.ok(isApprox(got, want)); assert.deepEqual(told, []);
 });

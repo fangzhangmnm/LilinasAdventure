@@ -6,6 +6,7 @@
 // created 2026-12-30 by Claude Code
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, row } from "./boxes.ts";
+import { calcOf } from "./calc.ts";
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
 import { AXIS_NAME, FILLED, FORMULA, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { type Table, tableOnPaper } from "./table-look.ts";
@@ -186,8 +187,8 @@ const series = (sign: string, w: number) => (p: Parts): Box => row(limits(p.know
 /** Whether one can see that this is no single number. What is in a variable one cannot. */
 function many(b: Blockly.Block | null): boolean {
   if (!b) return false;
-  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross", "op_kron", "op_outer", "op_linearsolve", "op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", RESHAPE].includes(b.type)) return true;
-  return /^op_(add|subtract|multiply|divide|negate|real|imag|modulus|angle|conj)$/.test(b.type) && b.getChildren(false).some(many);
+  if ([TABLE, FILLED, TABULATE, RANDOM_TABLE, WITH, "op_matmul", "op_cross", "op_kron", "op_outer", "op_linearsolve", "op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_matrixfn", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", RESHAPE].includes(b.type)) return true;
+  return (!!calcOf(b.type) || /^op_(add|subtract|multiply|divide|negate|mod|round|real|imag|modulus|angle|conj|sum|product)$/.test(b.type)) && b.getChildren(false).some(many);
 }
 /** Whether a product can go without a sign here: what is at this end of a value does not run into what stands next to it. Two numbers do, a name of several letters does. */
 function clear(b: Blockly.Block | null, end: "left" | "right"): boolean {
@@ -210,8 +211,15 @@ function clear(b: Blockly.Block | null, end: "left" | "right"): boolean {
 const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_divide: (p) => over(p, p.in("A"), p.in("B")),
   op_multiply: (p) => row(p.in("A"), p.known(many(p.value("A")) || many(p.value("B")) ? spaced(p.text(".∗")) : clear(p.value("A"), "right") && clear(p.value("B"), "left") ? p.sign(-3, 13, 13, "") : p.text("·"), 5), p.in("B")),
-  // under the raised one is a corner that is the power's own: there it is taken hold of
-  op_power: (p) => { const base = p.in("A"), exponent = p.in("B"); return row(base, closer(lowered(exponent, -(Math.max(1, base.up - 13) + exponent.down)), 5)); },
+  // under the raised one is a corner that is the power's own: there it is taken hold of, and there its list opens
+  op_power: (p) => {
+    const base = p.in("A"), exponent = p.in("B"), whole = row(base, closer(lowered(exponent, -(Math.max(1, base.up - 13) + exponent.down)), 5)), corner = p.known({ w: Math.max(8, exponent.w - 5), up: 0, down: Math.max(8, base.down - 2), put: () => {} });
+    return { ...whole, put: (x, axis) => { whole.put(x, axis); corner.put(x + base.w, axis); } };
+  },
+  // the one of each number, as in Julia
+  op_powereach: (p) => row(p.in("A"), p.known(spaced(p.text(".^")), 3), p.in("B")),
+  // a dot where one can see that it is of each number by itself; a function of the matrix as a whole has the m of SciPy
+  op_fn1: (p) => (many(p.value("A")) ? row(p.word("FN"), closer(p.text("."), 4), closer(p.in("A"), -3)) : p.all()),
   op_transpose: (p) => raised(p, "T"), op_adjoint: (p) => raised(p, "†"), op_inverse: (p) => raised(p, "−1"),
   // the exponential of the matrix, and not of each number in it, which is called exp
   op_expm: (p) => { const exponent = p.in("A"); return row(p.known(p.text("e")), lowered(exponent, -(3 + exponent.down))); },
@@ -225,9 +233,9 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_modulus: (p) => (many(p.value("A")) ? named(p, "abs.") : between(p, p.in("A"), false, false)),
   op_conj: (p) => { const b = p.in("A"), bar = p.known({ w: b.w, up: b.up + 4, down: 0, put: () => {} }); return { w: b.w, up: b.up + 4, down: b.down, put: (x, axis) => { b.put(x, axis); bar.put(x, axis); p.line(`M ${x + 2} ${axis - b.up - 2} h ${b.w - 4}`); } }; },
   op_reshape: (p) => under(named(p, "reshape"), stacked(p.list(SIZE, "×", (q) => p.in(q)), p.word("FILL"))),
-  op_sqrt: (p) => root(p, p.in("A"), null),
-  op_root: (p) => root(p, p.in("A"), p.in("B")),
-  op_abs: (p) => between(p, p.in("A"), false, false),
+  op_sqrt: (p) => (many(p.value("A")) ? named(p, "sqrt.") : root(p, p.in("A"), null)),
+  op_root: (p) => (many(p.value("A")) ? under(named(p, "nthroot."), p.in("B")) : root(p, p.in("A"), p.in("B"))),
+  op_abs: (p) => (many(p.value("A")) ? named(p, "abs.") : between(p, p.in("A"), false, false)),
   // * and .* as in Julia: the one is of matrices, the other place by place
   op_matmul: (p) => row(p.in("A"), p.known(spaced(p.text("∗")), 3), p.in("B")),
   op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, under(p.sign(10, up, down, end(1)), p.word("LEFT"))); },
@@ -244,8 +252,8 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_filled: (p) => under(squared(p, p.in("VALUE")), p.list(SIZE, "×", (q) => p.in(q))),
   op_randomtable: (p) => under(p.word("FN"), p.list(SIZE, "×")),
   op_tabulate: (p) => under(squared(p, p.in("EACH")), p.list(SIZE, ",", (q) => row(p.word(AXIS_NAME + q.slice(SIZE.length)), p.text("<", true), p.in(q)))),
-  op_floor: (p) => between(p, p.in("A"), true, false),
-  op_ceil: (p) => between(p, p.in("A"), false, true),
+  op_floor: (p) => (many(p.value("A")) ? named(p, "floor.") : between(p, p.in("A"), true, false)),
+  op_ceil: (p) => (many(p.value("A")) ? named(p, "ceil.") : between(p, p.in("A"), false, true)),
   op_log: (p) => { const base = p.in("A"); return row(p.known(p.text("log")), closer(lowered(base, base.up - 1), 2), p.in("B")); },
   op_sum: series(SUM, 26), op_product: series(PRODUCT, 28),
   op_integral: (p) => row(upAndDown(p.known(p.sign(20, 28, 28, INTEGRAL)), p.in("TO"), p.in("FROM")), p.in("EACH"), p.text("d"), p.word("INDEX")),

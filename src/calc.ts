@@ -22,13 +22,6 @@ export function root(x: number, n: number): number {
   return x < 0 && Number.isInteger(n) && n % 2 !== 0 ? -M.pow(-x, 1 / n) : M.pow(x, 1 / n);
 }
 
-/** What `each` gives for every whole number from `from` to `to`, all added or all multiplied; nothing in between is 0 or 1. Null when an end is no whole number. */
-export function series(add: boolean, from: number, to: number, each: (k: number) => number): number | null {
-  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) return null;
-  let all = add ? 0 : 1;
-  for (let k = from; k <= to; k++) { const v = each(k); all = add ? all + v : all * v; }
-  return all;
-}
 export const logBase = (b: number, x: number): number => (b === 2 ? M.log2(x) : b === 10 ? M.log10(x) : M.log(x) / M.log(b));
 
 /** [sine, cosine] of 0 to 45 degrees. The degree is taken in two parts, and x in two halves so that nothing of the product is lost: 30 gives 0.5 and not the number before it. */
@@ -130,7 +123,7 @@ export const fnOf = (type: string, fields: Readonly<Record<string, unknown>> | u
 export const CALCS: Readonly<Record<string, Calc>> = {
   op_squareloss: { inputs: AB, run: squareLoss as Run },
   op_binaryloss: { inputs: AB, run: binaryLoss as Run },
-  op_power: { inputs: AB, run: power as Run },
+  op_power: { inputs: AB, run: power as Run }, op_powereach: { inputs: AB, run: power as Run },
   op_sqrt: { inputs: A, run: Math.sqrt as Run },
   op_root: { inputs: AB, run: root as Run },
   op_abs: { inputs: A, run: Math.abs as Run },

@@ -15,6 +15,8 @@ export interface EditorHooks {
     palette: (width: number | null) => void;
     /** The palette was scrolled to here. Told all the while it moves. */
     shelf: (at: PalettePlace) => void;
+    /** The suppliers whose stands are unfolded now. */
+    unfolded: (keys: readonly string[]) => void;
     /** Scripts of the open sprite changed. */
     scripts: (scripts: BlocksState) => void;
     /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */

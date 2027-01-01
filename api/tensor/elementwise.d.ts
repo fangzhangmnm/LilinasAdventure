@@ -19,6 +19,8 @@ export declare const exp: OfOne<[]>;
 export declare const log: OfOne<[]>, sqrt: OfOne<[]>;
 export declare const sin: OfOne<[]>, cos: OfOne<[]>, tan: OfOne<[]>;
 export declare const sinh: OfOne<[]>, cosh: OfOne<[]>, tanh: OfOne<[]>;
+export declare const asin: OfOne<[]>, acos: OfOne<[]>, atan: OfOne<[]>;
+export declare const asinh: OfOne<[]>, acosh: OfOne<[]>, atanh: OfOne<[]>, log10: OfOne<[]>;
 /** One axis or several; nothing said: all of them. */
 export type Axes = number | readonly number[];
 /** From `start` on, f takes in one element after the other. The axes it goes along are gone afterwards. */

@@ -8,7 +8,7 @@ export const isSmall = (type: string, input: string): boolean => !!SMALL[type]?.
 /** How firmly a value holds together, from a comparison to something that is closed by its own signs. */
 export const HOLDS: Readonly<Record<string, number>> = {
   op_and: 0, op_or: 0, op_not: 0, op_gt: 1, op_lt: 1, op_equals: 1, op_ge: 1, op_le: 1, op_ne: 1, op_approx: 1,
-  op_add: 2, op_subtract: 2, op_negate: 2, op_sum: 3, op_product: 3, op_integral: 3, op_derivative: 3, op_multiply: 4, op_log: 4, op_divide: 5, op_power: 6,
+  op_add: 2, op_subtract: 2, op_negate: 2, op_sum: 3, op_product: 3, op_integral: 3, op_derivative: 3, op_multiply: 4, op_log: 4, op_divide: 5, op_power: 6, op_powereach: 5,
   op_matmul: 3.5, op_cross: 3.5, op_cross2: 3.5, op_dot: 9, op_kron: 3.5, op_outer: 3.5, op_linearsolve: 3.5, op_table: 9, // below a product element by element: next to one of those it has brackets
   op_transpose: 6, op_adjoint: 6, op_inverse: 6, op_expm: 6, op_det: 4, op_trace: 4, op_normalize: 4, op_norm: 9, op_modulus: 9, op_conj: 9, op_reshape: 9,
   op_eigenvalues: 4, op_eigenvectors: 4, op_singularvalues: 4, op_leftsingular: 4, op_rightsingular: 4, op_diagonal: 4, op_real: 4, op_imag: 4, op_angle: 4,
@@ -19,7 +19,7 @@ export const HOLDS: Readonly<Record<string, number>> = {
 export const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   op_and: { A: 1, B: 1 }, op_or: { A: 1, B: 1 }, op_not: { A: 1 },
   ...Object.fromEntries(["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne", "op_approx"].map((t) => [t, { A: 2, B: 2 }])),
-  op_add: { A: 2, B: 2 }, op_subtract: { A: 2, B: 3 }, op_negate: { A: 3 }, op_multiply: { A: 4, B: 4 }, op_power: { A: 9 }, op_log: { B: 5 },
+  op_add: { A: 2, B: 2 }, op_subtract: { A: 2, B: 3 }, op_negate: { A: 3 }, op_multiply: { A: 4, B: 4 }, op_power: { A: 9 }, op_powereach: { A: 9, B: 9 }, op_log: { B: 5 },
   op_matmul: { A: 4.5, B: 4.5 }, op_cross: { A: 4.5, B: 4.5 }, op_cross2: { A: 4.5, B: 4.5 }, op_kron: { A: 4.5, B: 4.5 }, op_outer: { A: 4.5, B: 4.5 }, op_linearsolve: { A: 4.5, B: 4.5 },
   op_transpose: { A: 9 }, op_adjoint: { A: 9 }, op_inverse: { A: 9 }, op_det: { A: 5 }, op_trace: { A: 5 }, op_normalize: { A: 5 }, op_reshape: { A: 5 },
   ...Object.fromEntries(["op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular", "op_diagonal", "op_real", "op_imag", "op_angle"].map((t) => [t, { A: 5 }])),
