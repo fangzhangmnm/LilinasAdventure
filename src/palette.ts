@@ -18,8 +18,8 @@ import type { PalettePlace } from "./view.ts";
 export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
 /** CSS pixels. To begin with most blocks fit; the least still shows what a block is. */
 const USUAL = 190, LEAST = 90;
-/** Over it: the field to find a block in (shelf-top.ts). */
-export const TOP = 42;
+/** The bar over the list and the palette (shelf-top.ts): both begin under it. The list is told in styles.css. */
+export const TOP = 46;
 /** What is left for the scripts, whatever is asked for. */
 const SCRIPTS = 160;
 /** On the label that says whose the stands under it are. And the room over the name of a stand, over the line between two suppliers, under that line. */
@@ -101,6 +101,8 @@ let place: PalettePlace | null = null, scrolled = (_: PalettePlace): void => {};
 let past = 0;
 const GIVE = 70, stretched = (d: number): number => Math.sign(d) * GIVE * (1 - 1 / (Math.abs(d) / (GIVE * 1.8) + 1));
 class Palette extends ContinuousFlyout {
+  /** Square: it ends at the bar. */
+  override readonly CORNER_RADIUS = 0;
   override init(target: Blockly.WorkspaceSvg): void {
     super.init(target);
     const inside = this.getWorkspace();
@@ -258,15 +260,6 @@ let filled = (): void => {}, listPressed = (): void => {};
 
 /** The names on the left. The palette never closes, so one of them is always the one it shows: pressing that one goes back to where it begins. */
 class ShelfList extends ContinuousToolbox {
-  /** Over them, and there wherever the list is scrolled to: all of them at once. */
-  readonly all = el("button", "all-stands");
-  override init(): void {
-    super.init();
-    this.all.type = "button"; this.all.title = T.allStandsNote; this.all.setAttribute("aria-pressed", "false");
-    this.all.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="2"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="13.4" width="7.6" height="7.6" rx="2"/></svg>';
-    this.all.append(el("span", "", T.allStands));
-    this.HtmlDiv!.prepend(this.all);
-  }
   /** Every supplier with its stands, as they are in the list. */
   suppliers(): { name: string; stands: StandButton[] }[] {
     const all: { name: string; stands: StandButton[] }[] = [];
@@ -423,7 +416,7 @@ export function registerPalette(width: number | null, at: PalettePlace | null, o
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, SUPPLIER_NAME, SupplierName, true);
   Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, Blockly.ToolboxCategory.registrationName, StandButton, true);
 }
-/** For what is over the palette and in its place (shelf-top.ts). `moved` is told where it is, and how wide, in CSS pixels. */
+/** For the bar over it and what is shown in its place (shelf-top.ts). `moved` is told where it is, and how wide, in CSS pixels. */
 export function overPalette(ws: Blockly.WorkspaceSvg, told: { moved: (left: number, width: number) => void; filled: () => void; listPressed: () => void }): ShelfList {
   const flyout = ws.getFlyout() as Palette, before = edge;
   edge = () => { before(); told.moved(flyout.getX(), flyout.getWidth()); };

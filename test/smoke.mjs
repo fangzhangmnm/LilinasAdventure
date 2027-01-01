@@ -201,7 +201,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const field = page.locator(".shelf-top input"), all = page.locator(".all-stands"), sheet = page.locator(".shelf-sheet.all"), rows = page.locator(".shelf-sheet .finder-row");
     const box = (q) => q.boundingBox(), palette = await page.evaluate(() => { const r = document.querySelector(".blocklyFlyout").getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, bottom: r.bottom }; });
     const top = await box(page.locator(".shelf-top"));
-    assert.ok(Math.abs(top.x - palette.x) < 1 && Math.abs(top.width - palette.width) < 1 && Math.abs(top.y + top.height - palette.y) < 1, "the field is right over the palette");
+    const shelves = await box(page.locator(".blocklyToolbox"));
+    assert.ok(Math.abs(top.x - shelves.x) < 1 && Math.abs(top.x + top.width - palette.x - palette.width) < 1, "the bar is as wide as the list and the palette");
+    for (const q of [shelves, palette]) assert.ok(Math.abs(top.y + top.height - q.y) < 1, `both begin right under it: ${q.y}`);
+    assert.ok(Math.abs(shelves.y + shelves.height - palette.bottom) < 1, "and end together");
     assert.ok(palette.bottom <= 861, `the palette ends where the page does: ${palette.bottom}`);
     await page.screenshot({ path: `tmp/shelftop-${how}.png` });
     await u.tap(all); const open_ = await box(sheet);
