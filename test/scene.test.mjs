@@ -26,7 +26,7 @@ const play = () => block("sound_play", { SOUND: block("la_sound", {}, { SOUND: "
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 /** Where it does not matter which scene it is: "O". make() adds that one when someone is in it. */
 const sprite = (id, blocks = [], more = {}) => ({ id, name: id, kind: "sprite", parentId: "O", onStage: true, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
-const scene = (id, blocks = [], more = {}) => sprite(id, blocks, { kind: "scene", parentId: null, visible: false, camera: { x: 0, y: 0 }, ...more });
+const scene = (id, blocks = [], more = {}) => sprite(id, blocks, { kind: "scene", parentId: null, visible: false, camera: { x: 0, y: 0, zoom: 100, angle: 0 }, ...more });
 const app = (blocks = []) => sprite("Q", blocks, { kind: "app", parentId: null, visible: false });
 const inside = (parentId, id, blocks, more = {}) => sprite(id, blocks, { parentId, ...more });
 const off = { onStage: false };
@@ -179,7 +179,7 @@ test("what is in another scene is nowhere: no touching, no going there, no turni
   assert.deepEqual(["C", "B"].map((id) => [vm.report("A", touch(id)), vm.report("A", report(id))]), [[true, true], [false, false]]);
   for (const type of ["motion_gototarget", "motion_pointtowards", "camera_follow"]) { vm.runLoose("A", block(type, {}, { TARGET: "B" })); run(vm); }
   assert.deepEqual([at(vm, "A"), vm.sprite("A").direction, vm.told.length], [[30, 0], 90, 3]);
-  vm.sprite("B").x = 99; run(vm); assert.deepEqual({ ...vm.cameraOf(vm.sprite("A")) }, { x: 0, y: 0 });
+  vm.sprite("B").x = 99; run(vm); assert.deepEqual({ ...vm.cameraOf(vm.sprite("A")) }, { x: 0, y: 0, zoom: 100, angle: 0 });
   // moved into the other scene she is there; the camera that went with her stays behind
   vm.runLoose("A", block("camera_follow", {}, { TARGET: "A" })); run(vm); vm.moveTo("A", "T"); vm.sprite("A").x = 99; run(vm);
   assert.equal(vm.report("A", touch("B")), true); assert.equal(vm.sprite("S").camera.x, 30); assert.equal(vm.sprite("T").camera.x, 0);
@@ -194,11 +194,11 @@ test("the app has the first turn: it can say who begins, whatever was on stage w
 test("in the file: every sprite in a scene, one app, at least one scene; anything else is refused with the reason", () => {
   const costumes = [{ id: "c1", name: "c", image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] }];
   const p = { format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, costumes, sounds: [], variables: [], messages: [], messagesShown: true, collisionCategories: [{ id: "k", name: "k" }],
-    sprites: [inside("S", "A", [change("S"), enter("_scene_"), leave("A"), enter("S")], off), scene("R", [], { camera: { x: 1, y: 2 } }), scene("S", [], { camera: { x: -3, y: 4.5 }, colour: "#e8657f" }), app()] };
+    sprites: [inside("S", "A", [change("S"), enter("_scene_"), leave("A"), enter("S")], off), scene("R", [], { camera: { x: 1, y: 2, zoom: 100, angle: 0 } }), scene("S", [], { camera: { x: -3, y: 4.5, zoom: 100, angle: 0 }, colour: "#e8657f" }), app()] };
   const known = new Set(["scene_enter", "scene_leave", "scene_switch"]), read = (q) => parseProject(JSON.stringify(q), known);
   const back = parseProject(writeProject(p), known);
   assert.deepEqual(back.sprites.map((s) => [s.kind, s.parentId, s.onStage]), [["sprite", "S", false], ["scene", null, true], ["scene", null, true], ["app", null, true]]);
-  assert.deepEqual([back.sprites.map((s) => s.camera), "camera" in back], [[undefined, { x: 1, y: 2 }, { x: -3, y: 4.5 }, undefined], false]);
+  assert.deepEqual([back.sprites.map((s) => s.camera), "camera" in back], [[undefined, { x: 1, y: 2, zoom: 100, angle: 0 }, { x: -3, y: 4.5, zoom: 100, angle: 0 }, undefined], false]);
   assert.deepEqual(back.sprites.map((s) => s.colour), [undefined, undefined, "#e8657f", undefined]); assert.equal("colour" in back.sprites[1], false, "none is written in for it");
   assert.equal("openingSceneId" in read({ ...p, openingSceneId: "S" }), false, "the first scene is the opening, whatever an older file says besides");
   const refused = (edit, why) => { const q = structuredClone(p); edit(q); assert.throws(() => read(q), why); };
@@ -213,6 +213,7 @@ test("in the file: every sprite in a scene, one app, at least one scene; anythin
   refused((q) => { q.sprites[1].kind = "world"; }, /kind, or one this version does not know/);
   refused((q) => { q.sprites[3].onStage = false; }, /app is not on stage/);
   refused((q) => { q.sprites[1].camera = { x: 1 }; }, /sprite 2 camera y/); refused((q) => { delete q.sprites[1].camera; }, /sprite 2 camera/);
+  refused((q) => { q.sprites[1].camera.zoom = 0; }, /zoom is not above 0/); refused((q) => { delete q.sprites[1].camera.angle; }, /sprite 2 camera angle/);
   refused((q) => { q.sprites[1].kind = "app"; }, /two apps/);
   refused((q) => { q.sprites[0].scripts.blocks[0].fields.TARGET = "A"; }, /not in the file/);
   refused((q) => { q.sprites[0].scripts.blocks[2].fields.TARGET = "gone"; }, /not in the file/);
@@ -243,7 +244,7 @@ test("the director has no place, no looks, no camera and no clones: such blocks 
   const n = { id: "v", name: "v", value: 0, shown: false, spriteId: null }, add = () => block("data_changecell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: 1 });
   const vm = make([scene("S"), inside("S", "A", [received(dx(1))], { x: 30 }), app([flag(dx(5), block("looks_hide"), block("camera_goto", { X: 9, Y: 9 }), block("camera_follow", {}, { TARGET: "A" }), clone("A"), clone("_self_"), send(), add())])], [n]);
   vm.greenFlag(); run(vm, 2);
-  assert.deepEqual([at(vm, "Q"), vm.sprite("S").camera, vm.sprites.length, at(vm, "A")[0], vm.variables.get("v").value], [[0, 0], { x: 0, y: 0 }, 3, 31, 1]); assert.equal(vm.told.length, 6);
+  assert.deepEqual([at(vm, "Q"), vm.sprite("S").camera, vm.sprites.length, at(vm, "A")[0], vm.variables.get("v").value], [[0, 0], { x: 0, y: 0, zoom: 100, angle: 0 }, 3, 31, 1]); assert.equal(vm.told.length, 6);
   const before = vm.told.length, asked = [["motion_x"], ["looks_size"], ["camera_x"], ["sensing_mousex"], ["sensing_touching", { TARGET: "_mouse_" }], ["sensing_touchingcategory", { TARGET: "A", MINE: "any", THEIRS: "any" }]];
   assert.deepEqual(asked.map(([type, fields]) => vm.report("Q", block(type, {}, fields))), [0, 0, 0, 0, false, false]); assert.equal(vm.told.length, before + asked.length);
   vm.sprite("Q").visible = true; vm.sprite("A").visible = false; assert.equal(vm.spriteUnderPointer(), null, "she is nowhere to be found");
@@ -290,7 +291,7 @@ test("the platform game with a title: two rounds, and nothing of the first is le
   play(900);
   const first = value("最高层"), high = Math.max(...platforms().map((s) => s.y));
   assert.ok(first > 10, `climbed to ${first}`); assert.ok(platforms().length < 20, "steps below are gone");
-  fall(); assert.equal(value("记录"), first); assert.ok(view().y > 300, "the camera of the round stays up there"); assert.deepEqual(vm.cameraOf(who("标题")), { x: 0, y: 0 });
+  fall(); assert.equal(value("记录"), first); assert.ok(view().y > 300, "the camera of the round stays up there"); assert.deepEqual(vm.cameraOf(who("标题")), { x: 0, y: 0, zoom: 100, angle: 0 });
   assert.equal(vm.spriteUnderPointer().id, id("锤子"), "and the title is in the picture, without a word about it");
 
   begin(); run(vm, 5);

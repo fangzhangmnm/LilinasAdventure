@@ -38,7 +38,16 @@ export interface Pose {
     direction: number;
     size: number;
     rotationStyle: RotationStyle;
+    /** Degrees that it is seen turned on top of that, clockwise, whatever its rotation style: by another camera than its own. */
+    tilt?: number;
 }
+/** The place in the middle of the screen. zoom: percent, 200 shows everything twice as big. angle: degrees that the camera is turned clockwise, so what it sees turns the other way. */
+export interface Camera extends Point {
+    zoom: number;
+    angle: number;
+}
+/** That of whatever goes with the screen. */
+export declare const STILL: Readonly<Camera>;
 export interface Bounds {
     left: number;
     right: number;
@@ -68,7 +77,12 @@ export declare function isConvex(points: readonly Point[]): boolean;
 export declare const hit: (p: Pose, c: CostumeMask, x: number, y: number, category?: string) => boolean;
 /** Around the picture, whatever shapes are on it. */
 export declare function bounds(p: Pose, c: CostumeMask): Bounds;
-/** What the camera sees. */
+/** A place in the scene -> where it is on the screen, from its middle, y up. */
+export declare function toScreen(c: Camera, p: Point): Point;
+export declare function fromScreen(c: Camera, p: Point): Point;
+/** What `from` sees like that is this for `to`: the same on the screen. */
+export declare const seenBy: (from: Camera, to: Camera, p: Pose) => Pose;
+/** What the camera sees, not zoomed and not turned. */
 export declare const view: (camera: Point, { width, height }: Size) => Bounds;
 export declare function touchesEdge(b: Bounds, v: Bounds): boolean;
 /** Do they share any area? Shapes against shapes exactly; as soon as a picture is part of it, by looking at points of the stage inside the shared box. */

@@ -83,7 +83,9 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_table"), b("looks_tableupto", { MOST: n(1) }), b("looks_pixels"), 
       b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
-    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
+    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"),
+      b("camera_changezoom", { VALUE: n(10) }), b("camera_setzoom", { VALUE: n(100) }), b("camera_changeangle", { VALUE: n(15) }), b("camera_setangle", { VALUE: n(0) }),
+      b("camera_x"), b("camera_y"), b("camera_zoom"), b("camera_angle")] },
     { key: "sound", contents: [
       play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), b("sound_playnote", { SOUND: { shadow: { type: "la_sound" } }, NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } } }), play("sound_stop"),
       b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),

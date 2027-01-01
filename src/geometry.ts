@@ -36,7 +36,13 @@ export interface Pose {
   direction: number;
   size: number;
   rotationStyle: RotationStyle;
+  /** Degrees that it is seen turned on top of that, clockwise, whatever its rotation style: by another camera than its own. */
+  tilt?: number;
 }
+/** The place in the middle of the screen. zoom: percent, 200 shows everything twice as big. angle: degrees that the camera is turned clockwise, so what it sees turns the other way. */
+export interface Camera extends Point { zoom: number; angle: number }
+/** That of whatever goes with the screen. */
+export const STILL: Readonly<Camera> = { x: 0, y: 0, zoom: 100, angle: 0 };
 
 export interface Bounds { left: number; right: number; bottom: number; top: number }
 
@@ -60,8 +66,9 @@ export const isBlank = (c: CostumeMask): boolean => !c.opaque.includes(1);
 
 /** How a rotation style shows a direction: mirrored, then turned clockwise by `angle` radians. */
 export function orientation(p: Pose): { mirror: boolean; angle: number } {
-  if (p.rotationStyle === "all") return { mirror: false, angle: ((p.direction - 90) * Math.PI) / 180 };
-  return { mirror: p.rotationStyle === "left-right" && p.direction < 0, angle: 0 };
+  const tilt = p.tilt ?? 0;
+  if (p.rotationStyle === "all") return { mirror: false, angle: ((p.direction - 90 + tilt) * Math.PI) / 180 };
+  return { mirror: p.rotationStyle === "left-right" && p.direction < 0, angle: (tilt * Math.PI) / 180 };
 }
 
 /** Stage units covered by one costume pixel at this size. */
@@ -143,7 +150,21 @@ export function bounds(p: Pose, c: CostumeMask): Bounds {
   return around([toStage(p, c, x0, y0), toStage(p, c, x1, y0), toStage(p, c, x0, y1), toStage(p, c, x1, y1)]);
 }
 
-/** What the camera sees. */
+/** A place in the scene -> where it is on the screen, from its middle, y up. */
+export function toScreen(c: Camera, p: Point): Point {
+  const a = (c.angle * Math.PI) / 180, cos = cosine(a), sin = sine(a), k = c.zoom / 100, x = p.x - c.x, y = p.y - c.y;
+  return { x: (x * cos - y * sin) * k, y: (x * sin + y * cos) * k };
+}
+export function fromScreen(c: Camera, p: Point): Point {
+  const a = (c.angle * Math.PI) / 180, cos = cosine(a), sin = sine(a), k = 100 / c.zoom, x = p.x * k, y = p.y * k;
+  return { x: c.x + x * cos + y * sin, y: c.y - x * sin + y * cos };
+}
+/** What `from` sees like that is this for `to`: the same on the screen. */
+export const seenBy = (from: Camera, to: Camera, p: Pose): Pose => (from === to ? p : {
+  ...fromScreen(to, toScreen(from, p)), direction: p.direction, rotationStyle: p.rotationStyle, size: (p.size * from.zoom) / to.zoom, tilt: (p.tilt ?? 0) + to.angle - from.angle,
+});
+
+/** What the camera sees, not zoomed and not turned. */
 export const view = (camera: Point, { width, height }: Size): Bounds => ({
   left: camera.x - width / 2, right: camera.x + width / 2, bottom: camera.y - height / 2, top: camera.y + height / 2,
 });

@@ -100,7 +100,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       clones: vm.sprites.length - own.length,
       tops: vm.runningTops(showing.open),
       own: looked && looked.own,
-      carried: carried && { ...now(carried), clone: carried.clone },
+      carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone },
       ...(showing.scene === null ? { eye: { x: 0, y: 0, zoom: 1 }, following: true, where: null } : { eye: stage.eye(), following: stage.following(), where: stage.where() }),
     }, { list: showing.reads.list, rows }, ran);
     rows = [];
