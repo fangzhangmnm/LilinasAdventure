@@ -184,6 +184,8 @@
 //   list_empty: a list with nothing in it. list_add: VALUE goes to the end of the list in the variable in CELL. list_replace, list_delete: the one at INDEX in there is VALUE from now on, or is taken out, and those after
 //     it move up. CELL is as in data_setcell, and VALUE too. When that variable has no list in it they do nothing. list_item: the one at INDEX of the list in LIST; list_length: how many there are in LIST. The first one is at 0;
 //     an INDEX that is not a whole number, or that there is nothing at, has no result and does nothing. A list does not go into a list.
+//   list_removecurrent: ITEM is the op_index of a surrounding control_foreach. When LIST directly names a writable cell, remove this occurrence
+//     from that cell. The link is saved like any use of the loop variable. There are no occurrence ids in the list value.
 //   data_board: a board that some of the variables of the sprite whose scripts it stands in are kept on. Every variable that belongs to one sprite is on exactly
 //     one board, in the scripts of that sprite. data_constantboard is the same for its constants, and neither has any of the other on it. field TITLE: what the group is called, which may be nothing, and may be what another
 //     board is called. extraState { cells: [ids of variables] }, in the order they stand on it; without extraState it is empty. It has no inputs.
@@ -235,7 +237,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.81.0";
+export const FORMAT_VERSION = "1.86.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

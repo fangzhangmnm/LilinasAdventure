@@ -1,7 +1,7 @@
 import type { Holders } from "./holders.ts";
 import type { Variable } from "./project.ts";
-import type { ValueHolds } from "./value-holds.ts";
-import type { Value } from "./values.ts";
+import type { ListWalk, ValueHolds } from "./value-holds.ts";
+import { type ItemValue, type ListValue, type Value } from "./values.ts";
 export declare const variableKind: (v: Variable) => "shared" | "constant" | "own";
 interface Instance {
     id: string;
@@ -24,6 +24,7 @@ export declare class VariableCells {
     readonly declarations: Map<string, Variable>;
     private readonly locations;
     private readonly readers;
+    private readonly walks;
     private readonly instances;
     private readonly holds;
     constructor(instances: Pick<Holders<Instance>, "get" | "all">, holds: ValueHolds);
@@ -34,6 +35,11 @@ export declare class VariableCells {
     /** Readouts and saves use the original even while a clone is selected. */
     original(v: Variable): Value;
     assign(cell: Cell, value: Value): void;
+    private store;
+    /** A copy made by splice continues the same registrations in this cell alone. */
+    splice(cell: Cell, list: ListValue, at: number, many: 0 | 1, put: readonly ItemValue[]): void;
+    /** Borrow the location, never the value or its actors. A deleted or reassigned cell is no longer a target. */
+    walk(cell: Cell, length: number): ListWalk;
     /** Repeated captures share one read-only view. Borrow the location while it exists, never rebind by id. */
     capture(id: string, s: Instance): CellReader | undefined;
 }

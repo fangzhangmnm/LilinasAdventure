@@ -1049,7 +1049,7 @@
 <rect x="1082" y="755" width="4" height="29" rx="0" fill="#ff8c1a" stroke="none"/>
 <circle cx="1099" cy="770" r="5" fill="#ff8c1a" stroke="#ff8c1a" stroke-width="1.6"/>
 <text x="1112" y="775" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">改列表</text>
-<text x="1230" y="775" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">加到末尾 / 换一项 / 删一项</text>
+<text x="1230" y="775" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">追加 / 换项 / 按下标删 / 移除这一项</text>
 </g>
 <g data-demo="14,0" aria-label="试一试读列表">
 <rect x="1082" y="784" width="516" height="29" rx="0" fill="white" stroke="none"/>

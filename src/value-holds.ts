@@ -61,6 +61,8 @@ export class ValueHolds {
 
 type Names = ReadonlyMap<string, Value>;
 const empty: Names = new Map();
+export interface ListWalk { remove(round: number): void; close(): void }
+interface Iteration { id: string; round: number; walk?: ListWalk }
 
 /** One call. A scope owns its additions, never the names it inherited. Pending values can expire
     independently of the scope, e.g. once an output has taken over the selected value. */
@@ -68,6 +70,8 @@ export class CallValues {
   private readonly holds: ValueHolds;
   private names: Names | undefined = empty;
   private readonly held: Value[] = [];
+  private readonly iterations: Iteration[] = [];
+  private outer?: CallValues;
   private pending?: Set<Value[]>;
   constructor(holds: ValueHolds, args?: Names) {
     this.holds = holds;
@@ -78,6 +82,7 @@ export class CallValues {
   mouth(): CallValues {
     const child = new CallValues(this.holds);
     child.names = this.names;
+    child.outer = this;
     return child;
   }
   private keep(v: Value, into = this.held): void {
@@ -85,8 +90,8 @@ export class CallValues {
   }
   /** Enter a stack of blocks. Restore its surroundings on the way out, also on a generator return. */
   scope(): () => void {
-    const outside = this.names, depth = this.held.length;
-    return () => { if (this.names) this.names = outside; this.releaseFrom(depth); };
+    const outside = this.names, depth = this.held.length, loops = this.iterations.length;
+    return () => { if (this.names) this.names = outside; this.releaseFrom(depth, loops); };
   }
   /** Locals and outputs become visible together. */
   bind(entries: Iterable<readonly [string, Value]>): void {
@@ -102,14 +107,28 @@ export class CallValues {
     return this.names = new Map(this.names);
   }
   /** Each round borrows its item from the snapshot held for the whole loop. */
-  each(list: ListValue, id: string): (round: number) => boolean {
+  each(list: ListValue, id: string, walk?: ListWalk): (round: number) => boolean {
     this.keep(list);
+    const here = { id, round: 0, walk };
+    this.iterations.push(here);
     const at = this.names = new Map(this.names);
     return (i) => {
       if (i >= list.items.length) return false;
+      here.round = i;
       at.set(id, list.items[i]!);
       return true;
     };
+  }
+  /** Only the loop's own piece designates an entry. Passing its value to a call cannot do so. */
+  removeCurrent(id: string): "outside" | "readonly" | undefined {
+    for (let i = this.iterations.length - 1; i >= 0; i--) {
+      const here = this.iterations[i]!;
+      if (here.id !== id) continue;
+      if (!here.walk) return "readonly";
+      here.walk.remove(here.round);
+      return;
+    }
+    return this.outer ? this.outer.removeCurrent(id) : "outside";
   }
   /** While suspended. The result may be bound before the returned release function runs. */
   temporary(values: Iterable<Value>): () => void {
@@ -121,13 +140,15 @@ export class CallValues {
   private releaseBatch(batch: Value[]): void {
     if (this.pending?.delete(batch)) for (const v of batch) this.holds.release(v);
   }
-  private releaseFrom(depth: number): void {
+  private releaseFrom(depth: number, loops: number): void {
+    while (this.iterations.length > loops) this.iterations.pop()!.walk?.close();
     while (this.held.length > depth) this.holds.release(this.held.pop()!);
   }
   /** A stopped script may still be running its generator. No generator cleanup is needed to release its values. */
   close(): void {
     this.names = undefined; // a later finally must not restore a closed call's names
+    this.outer = undefined;
     if (this.pending) for (const batch of this.pending) this.releaseBatch(batch);
-    this.releaseFrom(0);
+    this.releaseFrom(0, 0);
   }
 }
