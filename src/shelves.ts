@@ -22,7 +22,7 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", drawing: "drawing", camera: "camera", sound: "sound", sensing: "sensing",
-  lifecycle: "lifecycle", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
+  lifecycle: "event", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
   arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", information: "science",
   signals: "science", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
