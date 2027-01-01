@@ -500,11 +500,17 @@ export declare const zh: {
         matrix: (got: string) => string;
         square: (got: string) => string;
         axes: () => string;
+        power: (got: string) => string;
+        onePower: () => string;
     };
     warnLost: {
         singular: string;
         directionless: string;
+        rootless: string;
+        logless: string;
     };
+    warnComplexTable: (slot: string, size: string) => string;
+    warnSeriesShapes: (so: string, k: number, next: string) => string;
     warnUnsureOf: {
         nearlySingular: string;
         defective: string;
@@ -1119,6 +1125,7 @@ export declare const zh: {
         op_mod: string;
         op_round: string;
         op_power: string;
+        op_powereach: string;
         op_sqrt: string;
         op_root: string;
         op_abs: string;

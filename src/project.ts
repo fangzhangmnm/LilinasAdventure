@@ -63,6 +63,10 @@
 //   op_real, op_imag, op_modulus, op_angle, op_conj: input A, of each number by itself. op_angle: field RANGE, "radians", from -π to π, "radians0", from 0 to 2π, "degrees", from -180 to 180, or "degrees0", from 0 to 360.
 //   op_reshape: extraState { axes: ids } and the inputs SIZE_ and the id, as for op_filled; input A: the same numbers in a table of that size, and there have to be as many. Field FILL: in which order
 //     they are taken and put down, "rows", the last axis fastest, or "columns", the first one fastest.
+//   op_power, op_powereach: input A to the power of B. op_power of a square matrix is that of the matrix, as ^ in Julia: 2 is A times A, 0 the identity, -1 the inverse, 0.5 the square root; a number to the
+//     power of a matrix is exp(ln of it times the matrix). op_powereach is that of each number by itself, as .^. Of two single numbers they are the same.
+//   op_matrixfn: input A, a square matrix, and field FN, "sqrtm", "logm", "sinm", "cosm", "tanm", "sinhm", "coshm" or "tanhm", the function of the matrix as a whole; op_fn1, op_sqrt and all others in calc.ts are
+//     of each number by itself. op_sum and op_product add tables place by place, and multiply them as matrices, the first on the left.
 //   op_approx: inputs A and B; which are close enough is in numeric.ts.
 //   looks_sayuntilclick: until a press on what is said; in the box or on the page, until a press anywhere on the stage. looks_think, looks_thinkfor, looks_thinkuntilclick: the inputs
 //     of looks_say, looks_sayfor and looks_sayuntilclick; it is shown as a thought.
@@ -207,7 +211,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.72.0";
+export const FORMAT_VERSION = "1.73.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -273,6 +277,8 @@ export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) ||
 /** One place of a table, by what its indices are worked out to be. */
 /** One line cast like RAYCAST, and one of the things it gives, for where a value is asked for: a condition, a sum. And the menus that say which one, on the distances and on this. */
 export const RAY = "sensing_ray", READ = "READ", MET = "MET";
+/** A function of a matrix as a whole, by its name in SciPy. */
+export const MATRIX_FN = "op_matrixfn", MATRIX_FN_NAMES: readonly string[] = ["sqrtm", "logm", "sinm", "cosm", "tanm", "sinhm", "coshm", "tanhm"];
 /** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
 export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   ...Object.fromEntries(["picture_oftable", "picture_oftableupto"].map((type) => [type, { GRAIN: ["pixelated", "smooth"] }])),
@@ -668,6 +674,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
       if (isButton(b.type)) { const wrong = wrongButton(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
+      if (b.type === MATRIX_FN && !MATRIX_FN_NAMES.includes(String(b.fields?.FN))) fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);
       { const f = wrongHabit(b); if (f) fail(`${at} has a ${b.type} with a ${f} this version does not know: ${String(b.fields?.[f])}`); }
       if (hasSizes(b.type) || takesIndices(b.type)) { const wrong = hasSizes(b.type) ? wrongAxes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       if (b.type === FOR) {

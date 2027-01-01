@@ -65,6 +65,8 @@ export const exp = unary(M.exp, C.exp);
 export const log = unary(M.log, C.log), sqrt = unary(Math.sqrt, C.sqrt);
 export const sin = unary(M.sin, C.sin), cos = unary(M.cos, C.cos), tan = unary(M.tan, C.tan);
 export const sinh = unary(M.sinh, C.sinh), cosh = unary(M.cosh, C.cosh), tanh = unary(M.tanh, C.tanh);
+export const asin = unary(M.asin, C.asin), acos = unary(M.acos, C.acos), atan = unary(M.atan, C.atan);
+export const asinh = unary(M.asinh, C.asinh), acosh = unary(M.acosh, C.acosh), atanh = unary(M.atanh, C.atanh), log10 = unary(M.log10, C.log10);
 
 // ---- along axes ----------------------------------------------------------------------------------------
 

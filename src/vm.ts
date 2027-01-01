@@ -50,7 +50,7 @@
 // Big models (ai-talk.ts): each sprite says for answers and for pictures which one it asks, as it says how it talks; a clone begins with that of its original, and it is gone when everything stops. Only the script that asks waits.
 // What is asked goes by what was said then. Nobody waits for it any more when the script is over; what comes is thrown away.
 // created 2026-12-25 by Claude Code
-import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
+import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf } from "./calc.ts";
 import { ciphers, compute, decode64, encode64, GameRandom } from "./information.ts";
 import { roundsOf, sha256 } from "./sha256.ts";
 import { gradients } from "./learning.ts";
@@ -63,7 +63,7 @@ import {
 } from "./geometry.ts";
 import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
-import { type Asked, TOGETHER, hasNaN, manyOf, ranged, reshaped, withHabits } from "./many.ts";
+import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
@@ -1642,6 +1642,7 @@ export class Vm {
       case AT: case WITH: return this.inPlace(s, id, n, val);
       case "op_transpose": case "op_adjoint": case "op_inverse": case "op_expm": case "op_det": case "op_trace": case "op_norm": case "op_normalize": case "op_diagonal": case "op_eigenvalues": case "op_eigenvectors": case "op_singularvalues": case "op_leftsingular": case "op_rightsingular":
       case "op_real": case "op_imag": case "op_modulus": case "op_angle": case "op_conj": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")]]);
+      case "op_matrixfn": return this.reckoned(s, id, manyOf(n.type, n.fields.FN), [[T.nthSlot(1), val("A")]]);
       case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case ACTION: return { action: n.ref };
@@ -1771,14 +1772,15 @@ export class Vm {
       case "op_join": return textOf(val("A")) + textOf(val("B"));
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
       case "op_sum": case "op_product": case "op_integral": case "op_derivative": case "op_solve": {
+        if (n.type in SUMS) return this.series(s, id, n, val);
         const asNumber = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
         const range = n.type === "op_derivative" || n.type === "op_solve" ? null : [asNumber("FROM", T.sumFrom), asNumber("TO", T.sumTo)] as const, where = range ? 0 : asNumber("AT", T.atPoint), at: { index: string | undefined; k: Value } = { index: n.index, k: 0 };
         const each = (k: number): number => { at.k = k; return asNumber("EACH", T.sumEach); };
         this.counting.push(at); // the ends were worked out before: the letter means nothing there
         try {
-          const y = range ? (n.type === "op_integral" ? integral(each, ...range, () => this.warn(s, id, "unsure", T.warnUnsure)) : series(SUMS[n.type]!, ...range, each)) : (n.type === "op_solve" ? solve : derivative)(each, where);
-          if (y === null) this.warn(s, id, "result", T.warnBounds); else if (Number.isNaN(y)) this.warn(s, id, "result", n.type === "op_solve" ? T.warnNoRoot : T.warnBlockNoResult);
-          return y ?? NaN;
+          const y = range ? integral(each, ...range, () => this.warn(s, id, "unsure", T.warnUnsure)) : (n.type === "op_solve" ? solve : derivative)(each, where);
+          if (Number.isNaN(y)) this.warn(s, id, "result", n.type === "op_solve" ? T.warnNoRoot : T.warnBlockNoResult);
+          return y;
         } finally { this.counting.pop(); }
       }
       case FORMULA: {
@@ -1834,13 +1836,13 @@ export class Vm {
     const run = runOf(c, fn);
     if (!run) throw new Error(`no function ${String(fn)}`);
     const given = inputsOf(c, fn).map((name, i) => [T.nthSlot(i + 1), val(name)] as const), x = given.map(([, v]) => readNumber(v) ?? 0);
-    if (type === "op_fn3" && fn === "clamp" && x[1]! > x[2]!) this.warn(s, id, "ends", T.warnEnds);
-    const odd = wholeOf(type, fn).filter((i) => !Number.isNaN(x[i]) && !Number.isSafeInteger(x[i]));
-    return this.reckon(s, id, run, given, odd.length ? T.warnNeedsWhole(given[odd[0]!]![0]) : undefined, manyOf(type, type === "op_fn1" ? fn : undefined));
+    if (!given.some(([, v]) => isMany(v)) && type === "op_fn3" && fn === "clamp" && x[1]! > x[2]!) this.warn(s, id, "ends", T.warnEnds);
+    const odd = wholeOf(type, fn).filter((i) => { const v = given[i]![1]; return !isWhole(isMany(v) ? v : x[i]!); });
+    return this.reckon(s, id, run, given, odd.length ? T.warnNeedsWhole(given[odd[0]!]![0]) : undefined, manyOf(type, fn));
   }
   /** Words count as 0, and that is said. NaN goes through whatever is done with it; the block where it came up says so, and no other. */
   private reckon(s: VmSprite, id: string, run: (...x: number[]) => number | string, given: readonly (readonly [string, Value])[], reason: string = T.warnBlockNoResult, many?: ReturnType<typeof manyOf>): Value {
-    if (given.some(([, v]) => isMany(v))) return this.reckoned(s, id, many, given);
+    if (given.some(([, v]) => isMany(v))) return this.reckoned(s, id, many, given, reason);
     const x = given.map(([slot, v]) => { const n = readNumber(v); if (n === null) this.notNumber(s, id, slot, v); return n ?? 0; });
     if (x.some(Number.isNaN)) return NaN;
     const y = run(...x);
@@ -1848,21 +1850,23 @@ export class Vm {
     return y;
   }
   /** The same where something is complex or has axes. What cannot be done with it is said, and there is no result; it does not count as 0. */
-  private reckoned(s: VmSprite, id: string, how: ReturnType<typeof manyOf>, given: readonly (readonly [string, Value])[]): Value {
+  private reckoned(s: VmSprite, id: string, how: ReturnType<typeof manyOf>, given: readonly (readonly [string, Value])[], reason: string = T.warnBlockNoResult): Value {
     return this.tried(s, id, how, given, (x) => {
       const y = how!.run(...x);
       if (!x.some(hasNaN)) {
-        if (hasNaN(y)) this.warn(s, id, "result", how!.lost ? T.warnLost[how!.lost] : T.warnBlockNoResult);
+        const lost = typeof how!.lost === "function" ? how!.lost(x) : how!.lost;
+        if (hasNaN(y)) this.warn(s, id, "result", lost ? T.warnLost[lost] : reason);
         else { const why = how!.unsure?.(x, y); if (why) this.warn(s, id, "unsure", T.warnUnsureOf[why]); }
       }
       return y;
     }) ?? NaN;
   }
   /** What is given, as numbers, and what is done with them; null, and that is said, when it cannot be. */
-  private tried<R>(s: VmSprite, id: string, how: { axes?: boolean; asks?: Asked } | undefined, given: readonly (readonly [string, Value])[], run: (x: (number | Many)[]) => R): R | null {
+  private tried<R>(s: VmSprite, id: string, how: { axes?: boolean; real?: true; asks?: Asked | ((x: readonly (number | Many)[]) => Asked) } | undefined, given: readonly (readonly [string, Value])[], run: (x: (number | Many)[]) => R): R | null {
     let lost = false;
     const x = given.map(([slot, v]): number | Many => {
-      if (isMany(v) && how && (how.axes || !hasAxes(v))) return v;
+      if (isMany(v) && how && (how.axes || !hasAxes(v)) && !(how.real && isComplex(v))) return v;
+      if (isMany(v) && how?.axes && hasAxes(v)) { this.warn(s, id, `slot ${slot}`, T.warnComplexTable(slotName(slot), sizeText(shapeOf(v)))); lost = true; return 0; }
       const n = readNumber(v);
       if (n === null) { this.notNumber(s, id, slot, v); lost ||= isMany(v); }
       return n ?? 0;
@@ -1870,9 +1874,34 @@ export class Vm {
     if (lost) return null;
     try { return run(x); } catch (e) {
       if (!(e instanceof ShapeError)) throw e;
-      this.warn(s, id, "shapes", how!.asks ? T.warnAsks[how!.asks](sizeText(shapeOf(x[0]!))) : T.warnShapes(x.map(shapeOf), e.axes));
+      const asks = typeof how!.asks === "function" ? how!.asks(x) : how!.asks;
+      this.warn(s, id, "shapes", asks ? T.warnAsks[asks](sizeText(shapeOf(x.find((q) => shapeOf(q).length) ?? x[0]!))) : T.warnShapes(x.map(shapeOf), e.axes));
       return null;
     }
+  }
+  /** ∑ and ∏. What is worked out each time may be a table as well: added place by place, multiplied as matrices. */
+  private series(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
+    const end = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
+    const from = end("FROM", T.sumFrom), to = end("TO", T.sumTo), adds = SUMS[n.type]!, at: { index: string | undefined; k: Value } = { index: n.index, k: 0 };
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) { this.warn(s, id, "result", T.warnBounds); return NaN; }
+    let all: number | Many = adds ? 0 : 1;
+    this.counting.push(at); // the ends were worked out before: the letter means nothing there
+    try {
+      for (let k = from; k <= to; k++) {
+        at.k = k;
+        const v = val("EACH"), x = isMany(v) ? v : readNumber(v);
+        if (x === null) this.notNumber(s, id, T.sumEach, v);
+        const next = x ?? 0;
+        if (typeof all === "number" && typeof next === "number") { all = adds ? all + next : all * next; continue; }
+        try { all = joined(adds, all, next); } catch (e) {
+          if (!(e instanceof ShapeError)) throw e;
+          this.warn(s, id, "shapes", T.warnSeriesShapes(sizeText(shapeOf(all)), k, sizeText(shapeOf(next))));
+          return NaN;
+        }
+      }
+    } finally { this.counting.pop(); }
+    if (hasNaN(all)) this.warn(s, id, "result", T.warnBlockNoResult);
+    return all;
   }
   /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */
   private sizes(s: VmSprite, id: string, n: Node, val: (name: string) => Value): number[] | null {

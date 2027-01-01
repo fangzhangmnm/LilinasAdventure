@@ -14,3 +14,13 @@ export declare const cosh: (x: number, y: number) => Parts;
 export declare function tanh(x: number, y: number): Parts;
 /** tan z = -i tanh(iz) */
 export declare function tan(x: number, y: number): Parts;
+export declare function asin(x: number, y: number): Parts;
+export declare function acos(x: number, y: number): Parts;
+export declare function acosh(x: number, y: number): Parts;
+/** asinh z = i asin(-iz) */
+export declare function asinh(x: number, y: number): Parts;
+/** By ¼ ln(|1 + z|² / |1 - z|²) and half the difference of the two angles. */
+export declare function atanh(x: number, y: number): Parts;
+/** atan z = -i atanh(iz) */
+export declare function atan(x: number, y: number): Parts;
+export declare function log10(x: number, y: number): Parts;

@@ -21,7 +21,7 @@ function slopes(op: string, x: number, b: number, y: number): number[] | undefin
     case "op_negate": return [-1];
     case "op_abs": return [Math.sign(x)];
     case "op_sqrt": return [0.5 / y];
-    case "op_power": return [b === 0 ? 0 : b * M.pow(x, b - 1), x === 0 && b > 0 ? 0 : y * M.log(x)];
+    case "op_power": case "op_powereach": return [b === 0 ? 0 : b * M.pow(x, b - 1), x === 0 && b > 0 ? 0 : y * M.log(x)];
     case "op_squareloss": return [2 * (x - b), 2 * (b - x)];
     case "op_binaryloss": return [x > 0 ? (1 - b) - sigmoid(-x) : sigmoid(x) - b, -x];
     case "exp": return [y];

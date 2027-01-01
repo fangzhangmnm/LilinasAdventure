@@ -98,7 +98,7 @@
 - 从第 0 项起，积木栏的小标题写着「第一项是第 0 项」。
 - 列表里不能再放列表，会提示。克隆引用存成断的，次序、重复项和谁是谁都在，再存一遍不变。
 
-**测了什么。** `test/lists.test.mjs` 15 条。推前快档 490 条、红线 `ipad` `pc`。界面段 `lists` 手指和鼠标各一遍，含手搭、两张名单、点开看、重开。推前另跑 `actors` `for` `custom` `handover`，两种手都过。没跑整跑。
+**测了什么。** `test/lists.test.mjs` 15 条。推前快档 490 条、红线 `ipad` `pc`。界面段 `lists` 手指和鼠标各一遍，含手搭、两张名单、点开看、重开。提交 `f127df4`（合并后 `2e0e08e`）。推后补跑 `find custom do sum board imports game scene stage interrupt pace apart swap copy player text film actors for handover`，33 段都过，其中 `game` `copy` 和 `custom` `text` `handover` 两种手并排跑时红、单跑绿，看到原文的几段是重载页面超过 30 秒。没跑整跑。
 
 ## 接手与交付
 

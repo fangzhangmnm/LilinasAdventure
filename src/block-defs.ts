@@ -16,7 +16,7 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, FORMULA, HABITS, IF, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, FORMULA, HABITS, IF, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { PLOT_CLEAR, PLOT_STEP } from "./plot.ts";
 import { registerPlotBlocks } from "./plot-blocks.ts";
 import { STEP } from "./scope.ts";
@@ -375,6 +375,7 @@ const DEFS: Json[] = [
   def("op_kron", "linear", "number", T.blocks.op_kron, [value("A"), value("B")]),
   def("op_outer", "linear", "number", T.blocks.op_outer, [value("A"), value("B"), ...habits("op_outer")]),
   ...(["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular"] as const).map((type) => def(type, "linear", "number", T.blocks[type], [value("A"), ...habits(type)])),
+  def(MATRIX_FN, "linear", "number", "%1 %2", [menu("FN", "nothing", MATRIX_FN_NAMES.map((k) => [k, k])), value("A")]),
   def("op_linearsolve", "linear", "number", T.blocks.op_linearsolve, [value("A"), value("B")]),
   ...(["op_real", "op_imag", "op_modulus", "op_angle", "op_conj"] as const).map((type) => def(type, "functions", "number", T.blocks[type], [value("A"), ...habits(type)])),
   // its places come from its size: table-blocks.ts
@@ -439,6 +440,7 @@ const DEFS: Json[] = [
   def("op_round", "logic", "number", T.blocks.op_round, [value("A")]),
 
   def("op_power", "logic", "number", T.blocks.op_power, [value("A"), value("B")]),
+  def("op_powereach", "logic", "number", T.blocks.op_powereach, [value("A"), value("B")]),
   def("op_sqrt", "functions", "number", T.blocks.op_sqrt, [value("A")]),
   def("op_root", "functions", "number", T.blocks.op_root, [value("A"), value("B")]),
   def("op_abs", "logic", "number", T.blocks.op_abs, [value("A")]),

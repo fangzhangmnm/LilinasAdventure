@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.72.0";
+export declare const FORMAT_VERSION = "1.73.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -62,6 +62,8 @@ export declare const axesOf: (b: BlockState) => readonly string[];
 /** One place of a table, by what its indices are worked out to be. */
 /** One line cast like RAYCAST, and one of the things it gives, for where a value is asked for: a condition, a sum. And the menus that say which one, on the distances and on this. */
 export declare const RAY = "sensing_ray", READ = "READ", MET = "MET";
+/** A function of a matrix as a whole, by its name in SciPy. */
+export declare const MATRIX_FN = "op_matrixfn", MATRIX_FN_NAMES: readonly string[];
 /** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
 export declare const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 export declare const habitOf: (type: string, field: string, fields: Readonly<Record<string, unknown>> | undefined) => string;

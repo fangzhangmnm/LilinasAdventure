@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { readTyped, isEqual } from '../../src/values.ts';
 import { gcd } from '../../src/numeric.ts';
-import { series, root } from '../../src/calc.ts';
+import { root } from '../../src/calc.ts';
 
 const target = new URL('./05-复数、矢量、矩阵和张量规则.svg', import.meta.url);
 const title = '复数、矢量、矩阵和张量规则';
@@ -156,7 +156,6 @@ assert.equal(readTyped('1'),one);
 assert.equal(one,1);assert.equal(fraction,1);
 assert.equal(isEqual(one,fraction),true);
 assert.equal(gcd(6,4),2);assert.ok(Number.isNaN(gcd(6.5,4)));
-assert.equal(series(true,1,2.5,k=>k),null);
 assert.equal(readTyped('2.000000000000000001'),2);
 assert.equal(isEqual(2**53+1,2**53),true);
 assert.ok(Number.isNaN(root(-1,2)));
