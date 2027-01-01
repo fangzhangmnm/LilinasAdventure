@@ -117,11 +117,22 @@ const GIVE = 70, stretched = (d: number): number => Math.sign(d) * GIVE * (1 - 1
 class Palette extends ContinuousFlyout {
   /** Square: it ends at the bar. */
   override readonly CORNER_RADIUS = 0;
+  override getFlyoutScale(): number { return this.targetWorkspace.options.zoomOptions.startScale; }
+  /** Blockly asks for a reflow on every step of a pinch, even at the zoom limits. Only new contents,
+      edits in this flyout and explicit changes of width or choice (again) affect its layout. */
+  private needsLayout = false;
+  override reflow(): void {
+    if (!this.needsLayout) return;
+    this.needsLayout = false;
+    super.reflow();
+  }
   override init(target: Blockly.WorkspaceSvg): void {
     super.init(target);
     const inside = this.getWorkspace();
     inside.addChangeListener((e) => {
       if (e.type === Blockly.Events.VIEWPORT_CHANGE) this.notePlace();
+      // Flyout.show installs its reflow listener after this one.
+      if (e.type === Blockly.Events.BLOCK_CHANGE || e.type === Blockly.Events.BLOCK_FIELD_INTERMEDIATE_CHANGE) this.needsLayout = true;
       if (e.type !== Blockly.Events.BLOCK_CHANGE) return;
       const b = inside.getBlockById((e as Blockly.Events.BlockChange).blockId ?? "")?.getRootBlock();
       if (b) said.delete(b); // changed in the palette: it is made again
@@ -165,6 +176,7 @@ class Palette extends ContinuousFlyout {
   }
   /** Filled again: not a scroll of a person's, and what stands where may have changed. */
   override show(what: Blockly.utils.toolbox.FlyoutDefinition | string): void {
+    this.needsLayout = true;
     super.show(what);
     nameDummies(this.getWorkspace());
     this.dropKept(MOST_KEPT);
@@ -271,7 +283,7 @@ class Palette extends ContinuousFlyout {
   }
   /** From its left end again. */
   override scrollToCategory(category: Blockly.ISelectableToolboxItem): void { this.workspace_.scrollbar?.setX(0); super.scrollToCategory(category); }
-  again(): void { this.reflow(); (this as unknown as { recordScrollPositions: () => void }).recordScrollPositions(); }
+  again(): void { super.reflow(); (this as unknown as { recordScrollPositions: () => void }).recordScrollPositions(); }
 }
 let edge = (): void => {};
 /** Told when the palette is filled again, and when something in the list on the left is pressed. */

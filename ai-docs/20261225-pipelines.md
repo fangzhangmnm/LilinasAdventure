@@ -83,6 +83,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 说好一个变量装什么 | 板上点名字 → 「装什么」→ `board-blocks.ts pickHolds()` → `app.ts boards.setHolds()` 记进变量的 `holds`，现在的值不动，不进撤销。脚本往里装时 `vm.ts into()` 问 `holds.ts belongs()`，不合就提醒一句，照样装 |
 | 变量名小积木块丢在板上 | 拖着时 `held()` 看手里那块的中间落在哪块板上，亮边（`aim()`）→ 松手 `dropOn()` 在同一个撤销步里：别的板去掉它，这块板按松手的高度放进那一行，小积木块删掉 |
 | 板上的值跟着变 | `app.ts afterFrame()` 里画过新的一帧 → `editor.paintBoards()` → `board-blocks.ts paintBoards()`：每块板问 `boards.all()`（这只角色看得见的变量，分 `own`、`constant`、`shared` 三种，值是看的那一只的）和 `boards.whose()`，字不一样才改。手里有积木时不改。碰的东西随板子的块数和板上的行数涨 |
+| 缩放积木区 | 两指捏合、张开或点缩放钮 → Blockly 改脚本比例。商城取编辑器初始比例，`palette.ts Palette.reflow()` 跳过缩放引起的重排。换内容、在商城里编辑、拖宽窄或换同组积木仍重排。 |
 | 拖积木栏的右边沿 | `palette.ts letPaletteWiden()` → 改宽度，`Palette.reflowInternal_()` 取「最宽的积木、人要的宽、给脚本留的」里最小的 → 松手记进 `View.palette`（这台设备）。拉过了最窄或最宽，边还跟着手再走一点，越拉越沉，松手弹回（`letPaletteWiden()` 的 `pull()` / `spring()`，弹的时候只改宽度，不重排积木）。装不下的横着滚：在空处拖、触控板、Shift 加滚轮，没有滚动条；点分类回到左端。点两下变回平常的宽度。拖的手法在 `drag-edge.ts`，和下一行共用 |
 | 滚积木栏 | `palette.ts notePlace()`：在哪个分类、往下多少 → `app.ts` 停下 0.3 秒后记进 `View.shelf`（这台设备，不分角色）。积木栏重新装完 `toPlace()` 放回那里；导演没有那一类时停在原处，不改记着的 |
 | 积木栏重新装（换角色、换变量） | `refreshPalette()` 等 0.1 秒 → `Palette.show()`：旧的交给 `keep()` 收着，`loadKept()` 按说法和菜单选项找回原来那块，找不到才新建 → 重排。新建的只随变了的积木涨，重排随整个商城涨 |
@@ -225,7 +226,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **双击的结果**（v0.3.4，Claude Code）：`app.ts runReporter` 拿到值 → `reply-bubble.ts` 在积木旁边放一个泡泡，到时候自己收。数表只读露出来的那几格 → 点泡泡才交给 `value-panel.ts showValue()` 开结果窗，算的时间是双击那一次的。
 
-**从商城拖出科学积木**（v0.3.8，Claude Code）：`block-lines.ts LinesDrag.getTargetBlock()` 存下商城里那一块 → `shelves.ts withoutSample()` 去掉样例 → 在脚本里照这份建。空位点一下 → `typed-sockets.ts` 在那里放一个输入框 → 读成数，造一块数字接上，一步撤销。
+**从商城拖出科学积木**（v0.3.8，Claude Code。上标点选和商城缩放修订见[编辑手感第 44 刀](workorders/ux.md#第-44-刀)）：`block-lines.ts LinesDrag.getTargetBlock()` 存下商城里那一块 → `shelves.ts withoutSample()` 去掉样例 → 在脚本里照这份建。`block-look.ts drawInlineInput_()` 让每个可填数的空槽直接接收点击 → `typed-sockets.ts letSocketType()` 在那里放输入框，触屏开数字键盘 → 读成数，造一块数字接上，一步撤销。
 
 **商城里的注释**：`palette.ts layout_()` 排到一块时问 `captionOf()`，有就先画一行字再放积木。每次重排都重画，跟着菜单里选的走。
 

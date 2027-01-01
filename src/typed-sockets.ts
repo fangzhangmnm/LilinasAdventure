@@ -16,7 +16,7 @@ export const typesIn = (b: Blockly.Block | null | undefined): boolean => !!b && 
 /** Whether this is a number that was typed into one. */
 export const isTypedIn = (b: Blockly.Block | null): boolean => b?.type === "la_number" && !b.isShadow() && typesIn(b.outputConnection?.targetBlock());
 
-const outlines = (b: Blockly.BlockSvg): ReadonlyMap<string, SVGElement> => (b.pathObject as unknown as { outlines: Map<string, SVGElement> }).outlines;
+const outline = (b: Blockly.BlockSvg, name: string): SVGElement => (b.pathObject as Blockly.zelos.PathObject).getOutlinePath(name);
 const takesNumbers = (i: Blockly.Input): boolean => i.type === Blockly.inputs.inputTypes.VALUE && i.isVisible() && !i.connection!.targetBlock() && (i.connection!.getCheck()?.includes("Number") ?? true);
 function put(b: Blockly.BlockSvg, name: string, text: string): boolean {
   if (!text.trim()) return true;
@@ -36,10 +36,10 @@ export function typeNextTo(b: Blockly.BlockSvg, name: string, back: boolean): vo
   else void Blockly.renderManagement.finishQueuedRenders().then(() => { if (!b.isDeadOrDying()) type(b, to.name); });
 }
 function type(b: Blockly.BlockSvg, name: string): void {
-  const socket = outlines(b).get(name);
-  if (!socket) return;
+  const i = b.getInput(name);
+  if (!i || !takesNumbers(i)) return;
   if (coarse()) { void ask(T.socketNumber, "", { number: true, complex: true }).then((text) => { if (text !== null) put(b, name, text); }); return; }
-  const r = socket.getBoundingClientRect(), input = document.createElement("input"), off = new AbortController(), w = Math.max(r.width, 34);
+  const r = outline(b, name).getBoundingClientRect(), input = document.createElement("input"), off = new AbortController(), w = Math.max(r.width, 34);
   input.className = "socket-number"; input.setAttribute("aria-label", T.socketNumber); input.spellcheck = false; input.autocomplete = "off";
   Object.assign(input.style, { left: `${r.left + (r.width - w) / 2}px`, top: `${r.top}px`, width: `${w}px`, height: `${r.height}px`, fontSize: `${Math.max(11, Math.min(r.height * 0.62, 20 * b.workspace.getAbsoluteScale()))}px` });
   const close = (keep: boolean): void => { if (off.signal.aborted) return; off.abort(); const text = input.value; input.remove(); if (keep) put(b, name, text); };
@@ -55,17 +55,18 @@ function type(b: Blockly.BlockSvg, name: string): void {
   document.body.append(input);
   input.focus();
 }
-/** One for the scripts. */
-export function letSocketsType(ws: Blockly.WorkspaceSvg): void {
-  const svg = ws.getParentSvg();
+/** A listener on the socket itself lets touch hit testing distinguish a small exponent from the menu beside it.
+    Blockly reuses the path on redraw. Leave pointer events free to start a drag or pinch. */
+export function letSocketType(b: Blockly.BlockSvg, i: Blockly.Input): void {
+  if (!typesIn(b) || !takesNumbers(i)) return;
+  const socket = outline(b, i.name);
+  if (socket.onclick) return;
   let down: PointerEvent | null = null;
-  svg.addEventListener("pointerdown", (e) => { down = e; }, { capture: true });
-  svg.addEventListener("click", (e) => {
-    const on = e.target, at = down;
-    if (!(on instanceof SVGElement) || !on.matches(".blocklyOutlinePath") || e.button || !at || Math.hypot(at.clientX - e.clientX, at.clientY - e.clientY) > 5) return;
-    const b = ws.getBlockById(on.closest("[data-id]")?.getAttribute("data-id") ?? "");
-    if (!typesIn(b)) return;
-    const name = [...outlines(b!)].find(([, q]) => q === on)?.[0], i = name === undefined ? null : b!.getInput(name);
-    if (i && takesNumbers(i)) setTimeout(() => { if (!b!.isDeadOrDying()) type(b!, i.name); }); // after Blockly has given the block the focus
-  });
+  socket.onpointerdown = (e) => { down = e; };
+  socket.onclick = (e) => {
+    const at = down;
+    down = null;
+    if (e.button || !at || Math.hypot(at.clientX - e.clientX, at.clientY - e.clientY) > 5) return;
+    setTimeout(() => { if (!b.isDeadOrDying()) type(b, i.name); }); // after Blockly has given the block the focus
+  };
 }

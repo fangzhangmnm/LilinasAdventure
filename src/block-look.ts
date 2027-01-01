@@ -14,7 +14,7 @@ import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { TABLE, isBoard as boardType } from "./project.ts";
 import { ORIGINS, type Origin } from "./origins.ts";
 import { originOf } from "./shelves.ts";
-import { isTypedIn } from "./typed-sockets.ts";
+import { isTypedIn, letSocketType } from "./typed-sockets.ts";
 
 const Z = Blockly.zelos, { createSvgElement } = Blockly.utils.dom, { Svg } = Blockly.utils;
 export const RENDERER = "lilina";
@@ -231,7 +231,9 @@ class Drawer extends LinesDrawer {
   private asks: { x: number; y: number }[] = [];
   override drawInlineInput_(input: Blockly.blockRendering.InlineInput): void {
     super.drawInlineInput_(input);
-    if (!input.connectedBlock && !this.info_.isInsertionMarker && input.input.connection?.getCheck()?.includes("Boolean")) this.asks.push({ x: input.xPos + input.width / 2, y: input.centerline });
+    if (input.connectedBlock || this.info_.isInsertionMarker) return;
+    if (input.input.connection?.getCheck()?.includes("Boolean")) this.asks.push({ x: input.xPos + input.width / 2, y: input.centerline });
+    if (!this.block_.isInFlyout) letSocketType(this.block_, input.input);
   }
   override draw(): void {
     super.draw();

@@ -1959,6 +1959,21 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       const of = async () => Object.fromEntries(Object.entries((await blocks()).find((b) => b.type === "math_quadratic").inputs ?? {}).map(([k, v]) => [k, v.block.fields.NUM])); assert.deepEqual(await of(), { A: 1, B: -3, C: 2 });
       await page.keyboard.press("Control+z"); await page.waitForTimeout(300); assert.deepEqual(await of(), { A: 1, B: -3 }); await press(on(".math_quadratic > .la_number").first()); await page.keyboard.press("Control+a"); await page.keyboard.press("Delete"); await page.keyboard.press("Enter"); await page.waitForTimeout(300); assert.deepEqual(await of(), { B: -3 });
     }
+    // A finger at the centre of either superscript used to miss or open the nearby swap menu.
+    const p = newProject();
+    p.sprites[0].scripts.blocks = [
+      { type: "op_power", extraState: { science: true }, x: 180, y: 150, inputs: { A: { block: { type: "op_table", extraState: { shape: [2, 2] } } } } },
+      { type: "op_expm", x: 400, y: 150 },
+    ];
+    await u.openText(writeProject(p));
+    if (await page.locator("dialog[open] .btn.danger").count()) await tap(page.locator("dialog[open] .btn.danger"));
+    for (const [op, input, value] of [["op_power", "B", 3], ["op_expm", "A", 2]]) {
+      const socket = on(`.${op} > .blocklyOutlinePath`);
+      await socket.waitFor(); await press(socket);
+      assert.equal(await page.locator(touch ? "dialog[open] input" : ".socket-number").count(), 1, op);
+      await type(String(value));
+      assert.equal((await blocks()).find((b) => b.type === op).inputs[input].block.fields.NUM, value);
+    }
     assert.deepEqual(errors, []); await u.context.close();
   });
   // ---- a sum: its letter is dragged off the block, changed on it, and goes with a copy ----
@@ -4169,6 +4184,26 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await card("莉莉娜"); await page.waitForTimeout(500); const own = await costume(); await marks();
     await card("锤子"); await page.waitForTimeout(500); const other = await costume(), [old, all] = await marks(); assert.notEqual(other, own); assert.ok(old > all * 0.8 && old < all, `${old} of ${all}`);
     await card("莉莉娜"); await page.waitForTimeout(500); assert.equal(await costume(), own); assert.equal((await marks())[1], all);
+    // Zoom the scripts with two fingers or the buttons. Even the captions on the scrolled shelf stay put.
+    const scale = () => page.locator(".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas").evaluate((e) => e.getScreenCTM().a);
+    const before = await scale(), sound = await grip("sound_play", ".blocklyFlyout"), caption = await page.locator(".la-caption").first().elementHandle();
+    if (touch) {
+      const cdp = await u.context.newCDPSession(page);
+      const fingers = (type, d) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: d ? [{ id: 1, x: 400, y: 400 }, { id: 2, x: 400 + d, y: 400 }] : [] });
+      await fingers("touchStart", 80);
+      for (const d of [90, 110, 130, 150]) await fingers("touchMove", d);
+      await fingers("touchEnd");
+    } else {
+      await u.tap(page.locator(".blocklyZoomIn .blocklyFocusRing"));
+      await u.tap(page.locator(".blocklyZoomIn .blocklyFocusRing"));
+    }
+    assert.ok(await scale() > before * 1.1, "the scripts grew");
+    assert.deepEqual(await grip("sound_play", ".blocklyFlyout"), sound);
+    assert.ok(await caption.evaluate((e) => e.isConnected), "zoom did not lay out the palette again");
+    await hand.drag(sound, { x: 460, y: 350 });
+    const placed = await u.onCode("sound_play");
+    assert.ok(placed && Math.abs(placed.x - 460) < 5 && Math.abs(placed.y - 350) < 5, "drops under the hand");
+    assert.ok(placed.right - placed.left > sound.right - sound.left, "the new block takes the scale of the scripts");
     assert.deepEqual(u.errors, []); await u.context.close();
   });
 

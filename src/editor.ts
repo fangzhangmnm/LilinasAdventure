@@ -40,7 +40,6 @@ import { PALETTE, SHELF_LIST, letPaletteWiden, refreshPalette, registerPalette, 
 import { type PlaceList, createPlaces } from "./sprite-places.ts";
 import { readySpawns, syncSpawns } from "./spawn-blocks.ts";
 import { SOON, withoutSample } from "./shelves.ts";
-import { letSocketsType } from "./typed-sockets.ts";
 import { nameDummies } from "./dummies.ts";
 import { setUpOutputs } from "./output-blocks.ts";
 
@@ -240,7 +239,6 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   });
 
   letTablesCopy(ws, carrier);
-  letSocketsType(ws);
   showOptions(ws, () => carrier.ground(), () => carrier.busy());
   const selection = createSelection(ws, carrier, (at) => finder.open(at));
   createParamDrag(ws, selection.holds);
