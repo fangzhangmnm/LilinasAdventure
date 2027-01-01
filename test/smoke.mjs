@@ -196,7 +196,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.goto(server.url);
     await page.waitForSelector(".blocklyFlyout .blocklyDraggable");
     await page.waitForFunction(() => window.goOn);
-    for (const id of ["stage", "flag", "stop", "save"]) {
+    for (const id of ["stage", "flag", "stop", "main-menu"]) {
       const r = await page.locator(`#${id}`).boundingBox();
       await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 3 });
       await page.mouse.down(); await page.mouse.up();
@@ -973,7 +973,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   both("instead", async (touch) => {
     const u = await open({ width: 1366, height: 1024 }, touch);
     const { page, hand, tap, saved, errors, openText } = u;
-    const q = await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), menu("save")]); return JSON.parse(await readFile(await d.path(), "utf8")); })(), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), move = (id, x) => ({ type: "motion_move", id, inputs: { STEPS: n(x) } });
+    const q = await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), u.menu("save")]); return JSON.parse(await readFile(await d.path(), "utf8")); })(), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), move = (id, x) => ({ type: "motion_move", id, inputs: { STEPS: n(x) } });
     q.sprites[0].scripts = { languageVersion: 0, blocks: [
       { type: "event_onstage", id: "hat", x: 40, y: 40, next: { block: { type: "control_repeat", fields: { PACE: "frame" }, id: "loop", inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: n(7), DO: { block: move("in", 3) } }, next: { block: move("after", 4) } } } },
       { type: "motion_move", id: "outer", x: 40, y: 330, inputs: { STEPS: { ...n(1), block: { type: "op_round", id: "value", inputs: { A: { ...n(0), block: { type: "op_fn2", id: "angle", fields: { FN: "atan2" }, inputs: { A: n(8), B: n(6) } } } } } } } },
@@ -1357,7 +1357,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   // ---- sprites, pictures, own variables, frame rate, an old file, a clone explosion, a whole game ----
   // the whole picture goes through the camera of its scene: also what goes with the screen and the ground, not what is said, and not in the editor
   part("filmed", async () => {
-    const { page, tap, openText } = await open({ width: 1180, height: 820 }, false), number = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    const { page, tap, openText, stageView } = await open({ width: 1180, height: 820 }, false), number = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
     const then = (...l) => l.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null), set = (LOOK, v) => ({ type: "camera_setlook", fields: { LOOK }, inputs: { VALUE: number(v) } });
     const p = newProject(), [lilina, hammer] = p.sprites;
     lilina.x = -100; hammer.x = 100; hammer.goesWith = "screen";
@@ -1370,8 +1370,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator("#flag")); await page.waitForTimeout(600); await page.screenshot({ path: "tmp/filmed.png" });
     const grey = await seen(0.5); assert.equal(grey.below, 0, "the sprites and the ground have no colour"); assert.ok(grey.above > 100, "what is said has its own");
     await page.waitForTimeout(1200); await page.screenshot({ path: "tmp/filmed-squares.png" }); assert.equal((await seen(0.5)).below, 0);
-    await tap(page.locator("#tabs button").first()); await page.waitForTimeout(300); assert.ok((await seen(0.5)).below > 1000, "the editor shows what there is");
-    await tap(page.locator("#tabs button").last()); await tap(page.locator("#stop")); await page.waitForTimeout(300); assert.ok((await seen(0.5)).below > 1000, "gone when everything stops");
+    await stageView("editor"); await page.waitForTimeout(300); assert.ok((await seen(0.5)).below > 1000, "the editor shows what there is");
+    await stageView("game"); await tap(page.locator("#stop")); await stageView("game"); await page.waitForTimeout(300); assert.ok((await seen(0.5)).below > 1000, "gone when everything stops");
   });
   part("game", async () => {
     const u = await open({ width: 820, height: 1180 }, true);
@@ -2975,8 +2975,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // the mathematics: out of the palette, a function picked from its list, saved and opened again
     await u.menu("new"); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700);
-    await take("运算", "op_power", { x: 420, y: 120 }); const at = await onCode("op_power"); // its left end is a number to be changed
-    await hand.twice({ x: at.right - 16, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
+    await take("运算", "op_power", { x: 420, y: 120 }); const at = await onCode("op_power"); // on its word: at both ends there is something to be changed
+    await hand.twice({ x: at.left + 37, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
     await take("运算", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
     await take("运算", "op_choose", { x: 420, y: 280 }); assert.equal(await say("op_choose"), "0");
     await take("函数", "op_fn1", { x: 420, y: 360 }, 6); // the one with sin
@@ -3187,7 +3187,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual((await words("c")).filter((q) => q !== "clamp"), ["值", "最小", "最大"]);
     await by(await plate("c", 1), -60, 34); assert.deepEqual(await breaks("c"), ["B"]);
     await page.screenshot({ path: `tmp/params-${how}.png` });
-    { const x = await box("x"); await hand.drag({ x: x.x + 8, y: x.y + x.height / 2 }, { x: 900, y: 600 }); } // by the value: it comes out
+    { const x = await box("x"); await hand.drag({ x: x.x + 8, y: x.y + x.height / 2 }, { x: 420, y: 600 }); } // by the value: it comes out
     now = await all(); assert.equal(now.c.inputs.A?.block, undefined); assert.deepEqual(now.c.extraState, { breaks: ["B"] });
     await tap(page.locator("#undo"));
     const menu = async (pick) => { await tap(page.locator(`${WS} [data-id="c"] > .la-menu, ${WS} [data-id="c"] > .blocklyDropdownField:not(.la-swap)`).first()); await page.waitForTimeout(300); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: new RegExp(`^${pick}$`) })); await page.waitForTimeout(300); };
@@ -3745,7 +3745,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
   // ---- what a new one is given at birth: said at the sprite, filled in on the block that makes one ----
   both("spawn", async (touch) => {
-    const { page, hand, tap, edit, take, saved, openText, errors, context } = await open({ width: 1440, height: 900 }, touch), how = touch ? "touch" : "mouse";
+    const { page, hand, tap, edit, turn, take, saved, openText, errors, context } = await open({ width: 1440, height: 900 }, touch), how = touch ? "touch" : "mouse";
     const WS = ".blocklySvg > .blocklyWorkspace", p = newProject(), [lilina, hammer] = p.sprites;
     const v = (id, name, s, more = {}) => ({ id, name, value: 0, shown: false, spriteId: s?.id ?? null, ...more });
     p.variables = [v("L", "层", lilina), v("W", "宽", lilina), v("S", "速度", hammer, { atBirth: true }), v("A", "大家的", null)];
@@ -3759,7 +3759,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const type = async (text) => { await hand.press(await middle(socket().first())); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/spawn-type-${how}.png` });
       if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill(text); await tap(page.locator("dialog .btn.main")); } else { await page.keyboard.type(text); await page.keyboard.press("Enter"); } await page.waitForTimeout(250); };
     const tick = async (name) => { await tap(page.locator("#page .option", { hasText: name })); await page.waitForTimeout(300); }, ticked = () => page.locator("#page .option input").evaluateAll((l) => l.map((i) => i.checked));
-    const done = async () => { await u.turn("scripts"); await page.waitForTimeout(300); };
+    const done = async () => { await turn("scripts"); await page.waitForTimeout(300); };
 
     // nothing is said yet: the block is as it was, and its own variables are offered in the window of the sprite, the shared one not
     await load(p); assert.equal(await socket().count(), 0);

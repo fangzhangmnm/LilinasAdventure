@@ -159,7 +159,7 @@ export function spritePage(h: SpritePageHooks, page: "looks" | "sounds"): Sprite
       if (!p) { worn.replaceChildren(); return; }
       const line = el("div", "costume"), tools = el("div", "do"), pic = el("span", "pic");
       pic.append(picture(imageOf(p)));
-      tools.append(button("btn main", T.keepAsCostume, () => void h.keepPainted(p).then(draw)));
+      tools.append(button("btn main", T.keepAsCostume, () => void h.keepPainted(p).then(() => { worn.replaceChildren(); draw(); })));
       line.append(pic, el("div", "", T.tableWorn(p.dots!.width, p.dots!.height)), tools);
       worn.replaceChildren(line);
     });
