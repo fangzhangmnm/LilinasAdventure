@@ -18,10 +18,12 @@ import * as Qty from '../../src/quantities.ts';
 import * as Text from '../../src/number-text.ts';
 
 import * as Calculus from '../../src/calculus.ts';
+import * as Poly from '../../src/polynomials.ts';
+import * as Stat from '../../src/statistics.ts';
 import * as Scope from '../../src/scope.ts';
 import * as Graphics from '../../src/graphics.ts';
 import {mixed} from './08b-sources.mjs';
-const tables={Calculus,Scope,Graphics,M,Num,Calc,Timed,Linear,Matfun,Pairs,Spectrum,Complex,Elem,Contract,Learn,Qty,Text,
+const tables={Calculus,Poly,Stat,Scope,Graphics,M,Num,Calc,Timed,Linear,Matfun,Pairs,Spectrum,Complex,Elem,Contract,Learn,Qty,Text,
   Curve:Calc.CURVES,Time:Timed.TIMED,System:Timed.SYSTEMS,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
 const groups=[];
 function section(label){groups.push({label,items:[]})}
@@ -66,7 +68,13 @@ row('Num','NORMAL','正态分布 P / Q / R','左右尾分别用 erfc(∓t/√2)/
 row('Num','gamma','Γ','正整数转阶乘，非整数 x < ½ 用反射，x < −150 转对数域。其余 Lanczos 8 项，g=7。','Lanczos · 系数库未考','gamma');
 row('Num','beta','B','正参且和 <100、较小项 >1e−140 时用 Γ 比。其余正参用递推或合并 Lanczos 对数。','本仓 · 外部库未考','beta');
 row('Num','besselJ','Jₙ(x)','整数阶，|n|、|x| ≤ 10000。积分中点数 ceil(|n|+|x|)+40，x=0 单列。','贝塞尔积分 · 本仓','j');
-row('Num','realHarmonic','实球谐','归一化递推，起点 l=|m|，最高 10000。无 Condon–Shortley 相位，正 m 用 cos，负 m 用 sin。','本仓 · 外部库未考');
+row('Num','realHarmonic','实球谐','归一化递推，起点 l=|m|，最高 10000。正 m 用 cos，负 m 用 sin。归一化和 (−1)ᵐ 是系数，下拉里选。','本仓 · 外部库未考');
+row('Num','complexHarmonic','复球谐','同一递推，乘 e^(imφ)。归一化和 (−1)ᵐ 同上。','约定同 SciPy sph_harm_y · 自写');
+row('Num','spinHarmonic','自旋加权球谐 ₛYₗᵐ','(−1)ˢ √((2l+1)/4π) dˡ(m, −s) e^(imφ)。d 从 l = max(|m|, |s|) 的闭式起，三项递推到 l，最高 10000。','Goldberg 1967 · Varshalovich 4.8');
+row('Poly','rootsOf','二次、三次方程','判别式用双倍精度算，差在系数末位以内就当重根。三次先查重根，再从最外面照 Kahan 的牛顿法取一个，除掉它解二次，各补三步牛顿法。','Kahan 1986 · 自写');
+row('Poly','polynomialRoots','多项式全部的根','伴随矩阵的特征值，再各走至多 4 步牛顿法，只收变好的。三次以内的实系数走上一行。','法同 NumPy roots · 自写');
+row('Stat','summary','平均、标准差','Neumaier 补偿求和，离差平方和除以 n 或 n − 1。','Neumaier 1974 · 自写');
+row('Stat','fitted estimate unfitOf','回归','直线的最小二乘，x 或 y 先换成对数、倒数。二次在中心化的坐标里解最小二乘。直接拟合时给定 B 的 A 有闭式，沿 B 粗扫、黄金分割，再两个一起走牛顿法。','法同 linregress、polyfit · 自写');
 row('Num','integral integrals','定积分','Gauss–Kronrod 7/15，8 段起，误差最大段二分，阈值 1e−10，150 段时超过 1e−6 返 NaN。每格各有误差，按最差的一格二分。到 150 段时，比最大那格小 2⁻⁴⁶ 的误差算舍入。','本仓 · 节点库未考','area pulse');
 row('Num','derivative derivatives SHARP ROUGH','数值导数','四点中心差分。h 取 2 的幂，从约 |x|·2⁻²⁸ 或零点 2⁻¹⁰⁰ 起，按 8 倍扩到 2⁻¹⁰·max(1, |x|)。变化超过噪声，且再往外两步也不缩到一半，就停。噪声变大也停。每格各停各的。噪声按 2⁻⁵¹ 估，式子里另有积分、求导、求根时按 2⁻³⁶。','本仓 · 外部库未考');
 row('Num','solve zeros','数值求根','牛顿法，至多 100 步，相对步长 1e−13，末次或不再缩短时 1e−9，另查近零根。走不通时，一个数照 fzero 往两边找变号再二分。几个数时步子减半，到同一雅可比矩阵给的下一步变短为止。','MATLAB fzero · Deuflhard 阻尼 · 自写');
@@ -128,12 +136,13 @@ const covered={
   Spectrum:'byLargest sortedBy',
   Graphics:'EASES EASE_WAYS MOST_LAYERS pingpong remap remapClamped',
   Calculus:'Sideways Unequal Uneven',
+  Stat:'MODELS',
   Scope:'CHANNEL CHANNELS KEPT LEAST_SECONDS MOST_SECONDS STEP marks rangeOf outline',
   Linear:'adjoint diagonal evening side',Num:'BITS bitNot fromBase toBase',Calc:'CALCS EASE fnOf CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
   Elem:'acos acosh asin asinh atan atanh log10 abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
   Timed:'FIELDS SYSTEMS SYSTEM_NAMES TIMED TIMED_BLOCK goesByMenu isSystem isTimed parametersOf timedOf',
   Fn1:'sign fract round trunc', Fn2:'min max step pingpong', Fn3:'clamp min max',
-  Blocks:'op_power op_powereach op_sqrt op_root op_abs op_floor op_ceil op_negate op_degrees op_log op_quotient op_percent op_roundto op_dms op_todms op_tobase op_bits op_bitnot op_gradians op_fromradians op_polar op_factorial op_choosing op_normal op_realharmonic op_physical op_unit op_constant op_fn1 op_fn2 op_fn3 op_curve op_remap op_ease op_noise op_noise1 op_noise3 op_noise4',
+  Blocks:'op_power op_powereach op_sqrt op_root op_abs op_floor op_ceil op_negate op_degrees op_log op_quotient op_percent op_roundto op_dms op_todms op_tobase op_bits op_bitnot op_gradians op_fromradians op_polar op_factorial op_choosing op_normal op_physical op_unit op_constant op_fn1 op_fn2 op_fn3 op_curve op_remap op_ease op_noise op_noise1 op_noise3 op_noise4',
 };
 export function checkCoverage(){
   const paths=groups.flatMap(g=>g.items.filter(i=>i.source==='Path').flatMap(i=>i.names));

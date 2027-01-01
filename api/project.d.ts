@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.78.0";
+export declare const FORMAT_VERSION = "1.80.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -35,8 +35,11 @@ export declare const SUMS: Readonly<Record<string, boolean>>;
 export declare const LETTERED: readonly string[];
 export declare const hasLetter: (type: string) => boolean;
 export declare const INDEX_BLOCK = "op_index";
-/** What is in it is written as in a textbook; its lines "where x = …" have an input and a field each, called these and the id of the line. */
-export declare const FORMULA = "op_textbook", WHERE = "WHERE_", WHERE_NAME = "NAME_";
+/** Works out BODY with values put in for the names in it; its lines "x = …" have an input and a field each, called these and the id of the line. */
+export declare const SUBS = "op_subs", WHERE = "WHERE_", WHERE_NAME = "NAME_";
+/** Of each of these there are two that do the same: one of the basic language, and one of the sciences, which has extraState { science: true }: both-blocks.ts. By type, and where a menu says what it is by that as well. */
+export declare const OF_BOTH: ReadonlySet<string>;
+export declare const isOfBoth: (type: string, fn: unknown) => boolean;
 export declare const linesOf: (b: BlockState) => readonly string[];
 /** Numbers in places, each place an input: `elementName` of where it is. */
 export declare const TABLE = "op_table";
@@ -62,6 +65,8 @@ export declare const FOREACH = "control_foreach";
 export declare const FOR = "control_for", BREAK = "control_break", FROM = "FROM_", TO = "TO_", STRIDE = "STEP_";
 export declare const axesOf: (b: BlockState) => readonly string[];
 /** One place of a table, by what its indices are worked out to be. */
+/** A row of numbers, each worked out of the one before it. Two axes: what stands for that one, and the number of the one it is at. */
+export declare const SEQUENCE = "op_sequence";
 /** One line cast like RAYCAST, and one of the things it gives, for where a value is asked for: a condition, a sum. And the menus that say which one, on the distances and on this. */
 export declare const RAY = "sensing_ray", READ = "READ", MET = "MET";
 /** A function of a matrix as a whole, by its name in SciPy. */

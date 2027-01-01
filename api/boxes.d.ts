@@ -10,6 +10,7 @@ export interface Signs {
         x: number;
         y: number;
         small: boolean;
+        slanted?: boolean;
     }[];
     /** Words that are not shown, because the signs say it. */
     silent: Set<Blockly.Field>;

@@ -18,7 +18,7 @@ function* wordsOf(w, at = "") {
 }
 
 test("a block has the same places in every language, each once", () => {
-  const places = (m) => (m.match(/%\d/g) ?? []).sort();
+  const places = (m) => (m.match(/%\d+/g) ?? []).sort((a, b) => +a.slice(1) - +b.slice(1));
   for (const [type, m] of Object.entries(zh.blocks)) {
     assert.deepEqual(places(en.blocks[type]), places(m), type);
     assert.deepEqual(places(m), places(m).map((_, i) => `%${i + 1}`), type);

@@ -562,6 +562,12 @@ export declare class Vm {
     private along;
     /** ∑ and ∏. What is worked out each time may be a table as well: added place by place, multiplied as matrices. */
     private series;
+    /** A list as a vector, where a row of numbers is asked for. What is in it that is no number counts as 0, and that is said. Null, and that is said: there is nothing in it. */
+    private asRow;
+    /** Everything the letter goes through, and what comes of it each time: both side by side, and each by itself. Null, and that is said: there is no such table. */
+    private listed;
+    /** Each out of the one before it, all of them along a new first axis. */
+    private inTurn;
     /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */
     private sizes;
     /** The number in one place, or the same table with another number there. An index that is not there is said, and there is no result. */

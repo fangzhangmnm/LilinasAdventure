@@ -2,6 +2,7 @@
 // what was in its socket is put down next to the block, and one undo brings it back.
 //   op_filled, op_tabulate, op_randomtable: how long each axis is. An axis has an id, for in op_tabulate it has a letter too, a tile like the one of a sum: dragged, it gives a piece to use in what is worked out for each place.
 //   op_at, op_with: an index for each axis, by its number.
+//   op_sequence: always two, with a letter each, and no sign: the one before, and the number of the one that is worked out.
 // Saved in extraState: see project.ts. What they do: vm.ts. created 2026-12-31 by Claude Code
 import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
@@ -9,7 +10,7 @@ import { Control } from "./controls.ts";
 import type { Giver } from "./dummies.ts";
 import { NameField } from "./subs-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { AXIS_NAME, INDEX_AT, MOST_AXES, SIZE, TABULATE, WITH } from "./project.ts";
+import { AXIS_NAME, INDEX_AT, INDEX_BLOCK, MOST_AXES, SIZE, TABULATE, WITH } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { TileDrag } from "./sum-blocks.ts";
@@ -81,14 +82,15 @@ function drawSizes(b: Sized): void {
 }
 function setAxes(b: Sized, to: readonly string[]): void { change(b, new Set([...besides(b), ...to.map((id) => SIZE + id)]), () => { b.axes = to; drawSizes(b); }); }
 /** Each one that is taken from the palette has axes of its own. */
-export function renew(b: Sized): void {
-  const to = new Map(b.axes.map((id) => [id, crypto.randomUUID()]));
+export function renew(b: Sized, ids: readonly string[] = b.axes.map(() => crypto.randomUUID())): void {
+  const to = new Map(b.axes.map((id, d) => [id, ids[d]!]));
   for (const [id, fresh] of to) {
     for (const i of b.inputList) {
       if (i.name.endsWith(`_${id}`)) i.name = i.name.slice(0, -id.length) + fresh;
       for (const f of i.fieldRow) if (f.name === AXIS_NAME + id) f.name = AXIS_NAME + fresh;
     }
   }
+  for (const q of b.getDescendants(false) as (Blockly.BlockSvg & { index?: string })[]) if (q.type === INDEX_BLOCK && to.has(q.index!)) q.index = to.get(q.index!)!; // written after this, and it goes along
   b.axes = [...to.values()];
 }
 
@@ -108,6 +110,15 @@ function drawIndices(b: Placed): void {
 function setIndices(b: Placed, to: number): void { change(b, new Set(["A", "VALUE", ...indexNames(to)]), () => { b.indices = to; drawIndices(b); }); }
 
 export function registerMadeTables(): void {
+  Blockly.Extensions.registerMutator("la_sequence", {
+    saveExtraState(this: Sized) { if (this.isInFlyout) renew(this); return { axes: [...this.axes] }; },
+    loadExtraState(this: Sized, s: { axes: string[] }) { renew(this, s.axes); },
+  }, function (this: Sized) {
+    this.axes = ["before", "number"]; // as the two fields are called in block-defs.ts
+    renew(this);
+    this.dummies = () => this.axes.map((id) => ({ id, name: String(this.getFieldValue(AXIS_NAME + id)), tile: this.getField(AXIS_NAME + id) as unknown as NameField, within: "EACH" }));
+    this.setDragStrategy(new TileDrag(this));
+  });
   Blockly.Extensions.registerMutator("la_axes", {
     saveExtraState(this: Sized) { if (this.isInFlyout) renew(this); return { axes: [...this.axes] }; }, // its sockets are written after this
     loadExtraState(this: Sized, s: { axes: string[] }) { this.axes = [...s.axes]; quietly(() => drawSizes(this)); },

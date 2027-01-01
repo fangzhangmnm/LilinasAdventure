@@ -9,4 +9,4 @@ export declare class NameField extends DummyInput {
     /** Narrow, for several stand side by side; written as it is in the formula. */
     protected updateSize_(): void;
 }
-export declare function registerFormulaBlocks(): void;
+export declare function registerSubsBlocks(): void;

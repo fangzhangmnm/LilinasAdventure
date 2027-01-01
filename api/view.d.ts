@@ -13,6 +13,8 @@ export interface View {
     indent: number;
     /** The picture of its vendor in front of a block: `engine` in origins.ts. */
     vendors: "hidden" | "shown";
+    /** The blocks of the sciences and what is in them, among the scripts and in the palette: as a textbook has them, or in words. */
+    science: "textbook" | "words";
     /** On which side the stage is while the screen is wider than high; otherwise it is on top. */
     stage: "left" | "right";
     /** The readouts of variables on the stage: none at all, or those the project shows. The project itself is not changed. */

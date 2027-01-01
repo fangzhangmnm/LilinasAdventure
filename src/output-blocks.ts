@@ -11,7 +11,7 @@ import { type Outs, SEVERAL, freshOuts, outsOf } from "./outputs.ts";
 import type { Param } from "./procedures.ts";
 import { type BlockState, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
 import { T } from "./strings.ts";
-import { TileDrag } from "./sum-blocks.ts";
+import { type Sum, TileDrag, giveLetter, letterOf } from "./sum-blocks.ts";
 
 export type Source = Blockly.BlockSvg & Giver & { outs?: Outs };
 
@@ -41,7 +41,9 @@ function fits(source: Source | undefined, b: Blockly.Block): boolean {
 /** Whether a piece in the hand means something in a socket of this block. Anything else in the hand may go there. */
 export function mayGo(held: Blockly.Block, socket: Blockly.Block): boolean {
   const id = held.type === INDEX_BLOCK ? (held as Piece).dummyId?.() : null;
-  return !id || !seen.has(id) || fits(sourcesOn(socket.workspace).get(id), socket);
+  if (!id) return true;
+  const sources = sourcesOn(socket.workspace); // first: of what has only just been opened nothing was seen yet
+  return !seen.has(id) || fits(sources.get(id), socket);
 }
 
 /** The pieces that have lost their block are taken out of their sockets. `group`: the step of the undo list that did it. */
@@ -112,4 +114,14 @@ export function registerOutputBlocks(): void {
     saveExtraState(this: Source) { return this.outs === undefined ? null : { outs: { ...this.outs } }; },
     loadExtraState(this: Source, s: { outs: Outs }) { this.outs = { ...s.outs }; },
   }, function (this: Source) { drawOutputs(this); giveOutputs(this); });
+  // one that goes through numbers, with a letter as a sum has it, and gives several things in the end
+  Blockly.Extensions.registerMutator("la_sum_outputs", {
+    saveExtraState(this: Source & Sum) { const letter = letterOf(this); return letter && { ...letter, outs: { ...(this.outs ?? freshOuts(this.type)) } }; },
+    loadExtraState(this: Source & Sum, s: { index: string; number?: number; outs?: Outs }) { this.index = s.index; this.number = s.number; if (s.outs) this.outs = { ...s.outs }; },
+  }, function (this: Source & Sum) {
+    drawOutputs(this);
+    giveLetter(this); const letter = this.dummies!;
+    giveOutputs(this); const outs = this.dummies!;
+    this.dummies = () => [...letter(), ...outs()];
+  });
 }

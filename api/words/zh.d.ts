@@ -76,6 +76,9 @@ export declare const zh: {
     followTitle: string;
     screens: (n: number) => string;
     viewVendors: string;
+    viewScience: string;
+    viewTextbook: string;
+    viewWords: string;
     viewStage: string;
     viewLeft: string;
     viewRight: string;
@@ -542,12 +545,19 @@ export declare const zh: {
         axes: () => string;
         power: (got: string) => string;
         onePower: () => string;
+        row: () => string;
+        twoRows: () => string;
     };
     warnLost: {
         singular: string;
         directionless: string;
         rootless: string;
         logless: string;
+        fewRoots: string;
+        noUnknown: string;
+        fewPoints: string;
+        logOfThese: string;
+        zeroBelow: string;
     };
     warnComplexTable: (slot: string, size: string) => string;
     warnSeriesShapes: (so: string, k: number, next: string) => string;
@@ -657,6 +667,16 @@ export declare const zh: {
     nthSlot: (n: number) => string;
     warnNotWhole: string;
     warnUnsure: string;
+    warnTableStep: string;
+    warnTableEnds: string;
+    warnTableRow: (size: string) => string;
+    warnEmptyRow: (slot: string) => string;
+    warnSequenceCount: (got: string) => string;
+    tableEach: string;
+    sequenceFirst: string;
+    sequenceEach: string;
+    sequenceBefore: string;
+    sequenceNumber: string;
     warnForStep: string;
     warnForEnds: string;
     warnBreakOutside: string;
@@ -1044,7 +1064,7 @@ export declare const zh: {
         drawing: string;
     };
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
-    formulaAnd: string;
+    subsAnd: string;
     blocks: {
         game_seed: string;
         game_unseed: string;
@@ -1077,7 +1097,7 @@ export declare const zh: {
         system_rlc: string;
         system_pll: string;
         system_lockin: string;
-        op_textbook: string;
+        op_subs: string;
         event_onstage: string;
         event_key: string;
         event_click: string;
@@ -1314,6 +1334,18 @@ export declare const zh: {
         op_polar: string;
         op_choosing: string;
         op_normal: string;
+        math_table: string;
+        op_sequence: string;
+        math_quadratic: string;
+        math_cubic: string;
+        op_polyroots: string;
+        op_complexpolar: string;
+        op_complexharmonic: string;
+        op_spinharmonic: string;
+        math_summary: string;
+        math_fit: string;
+        text_split: string;
+        text_joinlist: string;
         op_realharmonic: string;
         op_integral: string;
         op_derivative: string;
@@ -1579,15 +1611,7 @@ export declare const zh: {
         pen: string;
         timer: string;
         stopOthers: string;
-        textLists: string;
         ofOther: string;
-        complexHarmonic: string;
-        equations: string;
-        complexNumber: string;
-        table: string;
-        sequence: string;
-        oneVariable: string;
-        regression: string;
         tensors: string;
         ai: string;
         embedded: string;

@@ -18,13 +18,13 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, SUBS, HABITS, IF, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, AXIS_NAME, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, SUBS, HABITS, IF, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SEQUENCE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { PLOT_CLEAR, PLOT_STEP } from "./plot.ts";
 import { registerPlotBlocks } from "./plot-blocks.ts";
 import { STEP } from "./scope.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerOutputBlocks } from "./output-blocks.ts";
-import { ASK, CHOOSE, EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
+import { ASK, CHOOSE, CUBIC, EIGEN, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SUMMARY, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
@@ -470,7 +470,19 @@ const DEFS: Json[] = [
   def("op_factorial", "probability", "number", "%1 %2", [value("A"), choice("FN", [["!", "single"], ["!!", "double"]])]),
   def("op_choosing", "probability", "number", T.blocks.op_choosing, [value("A"), value("B"), choice("FN", [[T.menu.permutations, "permutations"], [T.menu.combinations, "combinations"]])]),
   def("op_normal", "probability", "number", T.blocks.op_normal, [choice("FN", [[T.menu.normalP, "P"], [T.menu.normalQ, "Q"], [T.menu.normalR, "R"]]), value("A")]),
-  def("op_realharmonic", "higher", "number", T.blocks.op_realharmonic, [eol, value("A"), value("B"), value("C"), value("D")]),
+  def(FUNCTION_TABLE, "higher", "do", T.blocks.math_table, [tile, eol, value("FROM"), value("TO"), value("STEP"), value("EACH")], { mutator: "la_sum_outputs" }),
+  def(SEQUENCE, "higher", "number", T.blocks.op_sequence, [value("FIRST"), { type: "la_each", name: `${AXIS_NAME}number`, text: T.sequenceNumber }, { type: "la_each", name: `${AXIS_NAME}before`, text: T.sequenceBefore }, value("EACH"), value("COUNT")], { mutator: "la_sequence" }),
+  def(QUADRATIC, "functions", "do", T.blocks.math_quadratic, [value("A"), value("B"), value("C"), ...habits(QUADRATIC)], { mutator: "la_outputs" }),
+  def(CUBIC, "functions", "do", T.blocks.math_cubic, [value("A"), value("B"), value("C"), value("D"), ...habits(CUBIC)], { mutator: "la_outputs" }),
+  def("op_polyroots", "functions", "number", T.blocks.op_polyroots, [value("A"), ...habits("op_polyroots")]),
+  def("op_complexpolar", "functions", "number", T.blocks.op_complexpolar, [value("A"), value("B"), ...habits("op_complexpolar")]),
+  def("op_complexharmonic", "higher", "number", T.blocks.op_complexharmonic, [eol, value("A"), value("B"), value("C"), value("D"), eol, ...habits("op_complexharmonic")]),
+  def("op_spinharmonic", "higher", "number", T.blocks.op_spinharmonic, [eol, value("A"), value("B"), value("C"), value("D"), value("E"), eol, ...habits("op_spinharmonic")]),
+  def(SUMMARY, "probability", "do", T.blocks.math_summary, [value("A"), ...habits(SUMMARY)], { mutator: "la_outputs" }),
+  def(FIT, "probability", "do", T.blocks.math_fit, [value("X"), value("Y"), ...habits(FIT), value("AT")], { mutator: "la_outputs" }),
+  def("text_split", "words", "number", T.blocks.text_split, [value("TEXT"), value("BY")]),
+  def("text_joinlist", "words", "number", T.blocks.text_joinlist, [value("LIST"), value("BY")]),
+  def("op_realharmonic", "higher", "number", T.blocks.op_realharmonic, [eol, value("A"), value("B"), value("C"), value("D"), eol, ...habits("op_realharmonic")]),
   def("op_physical", "nature", "number", "%1", [choice("FN", (Object.keys(PHYSICAL) as PhysicalName[]).map((k) => [`${T.physical[k]} ${PHYSICAL[k].slice(1).filter(Boolean).join(" ")}`, k]))]),
   def("op_unit", "nature", "number", "%1 %2", [value("A"), choice("FN", Object.entries(CONVERSIONS).map(([k, q]) => [`${T.units[q.from]} → ${T.units[q.to]}`, k]))]),
   def("op_log", "functions", "number", T.blocks.op_log, [value("A"), value("B")]),
@@ -551,7 +563,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   [SUBS]: "all",
   motion_goto: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
-  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all", ...Object.fromEntries(SYSTEM_NAMES.map((type) => [type, "all" as const])),
+  op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], math_table: ["FROM", "TO", "STEP", "EACH"], op_sequence: ["EACH", "COUNT"], math_fit: ["Y"], op_realharmonic: ["A", "B", "C", "D"], op_complexharmonic: ["A", "B", "C", "D"], op_spinharmonic: ["A", "B", "C", "D", "E"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all", ...Object.fromEntries(SYSTEM_NAMES.map((type) => [type, "all" as const])),
   procedures_call: "all", procedures_tailcall: "all", procedures_callaction: "all", procedures_do: "all",
 };
 

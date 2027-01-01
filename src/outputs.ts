@@ -12,13 +12,18 @@ export interface Output { name: string; holds?: Holds }
 /** What goes by nothing but the numbers in its sockets is worked out in many.ts, TOGETHER; whatever needs more than that, as a ray needs the others on the stage, in vm.ts. */
 export interface Several { outs: readonly Output[] }
 
-export const ASK = "looks_ask", CHOOSE = "looks_choose", RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar", TRAIN = "ml_train";
+export const ASK = "looks_ask", CHOOSE = "looks_choose", RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar", TRAIN = "ml_train",
+  FUNCTION_TABLE = "math_table", QUADRATIC = "math_quadratic", CUBIC = "math_cubic", SUMMARY = "math_summary", FIT = "math_fit";
 const APART = [{ name: "distance" }, { name: "direction" }, { name: "dx" }, { name: "dy" }] as const;
 /** By the type of the block. */
 export const SEVERAL = new Map<string, Several>([
   [RAYCAST, { outs: [{ name: "hit", holds: "boolean" }, { name: "distance" }, { name: "x" }, { name: "y" }] }],
   [OFFSET, { outs: APART }], [OFFSET_XY, { outs: APART }],
   [TO_POLAR, { outs: [{ name: "r" }, { name: "theta" }] }], [FROM_POLAR, { outs: [{ name: "x" }, { name: "y" }] }],
+  [FUNCTION_TABLE, { outs: [{ name: "table" }, { name: "x" }, { name: "y" }] }],
+  [QUADRATIC, { outs: [{ name: "x1" }, { name: "x2" }] }], [CUBIC, { outs: [{ name: "x1" }, { name: "x2" }, { name: "x3" }] }],
+  [SUMMARY, { outs: [{ name: "mean" }, { name: "std" }, { name: "count" }, { name: "sum" }, { name: "max" }, { name: "min" }] }],
+  [FIT, { outs: [{ name: "a" }, { name: "b" }, { name: "c" }, { name: "r2" }, { name: "estimate" }] }],
   [UNIT, { outs: [{ name: "unit" }, { name: "length" }] }],
   // systems that go on by themselves (SYSTEMS in timed.ts), in the order they give them there
   ["system_spring", { outs: [{ name: "position" }, { name: "velocity" }] }], ["system_neuron", { outs: [{ name: "voltage" }, { name: "spikes" }] }], ["system_vanderpol", { outs: [{ name: "x" }, { name: "velocity" }] }],

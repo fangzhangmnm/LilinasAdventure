@@ -71,6 +71,6 @@ export declare const SUPPLIERS: readonly Supplier[];
 export declare const SHELVES: readonly Shelf[];
 /** Where the curves of a field are at home: what a neural network is made of is of the learning. Those of one menu are of one field. */
 export declare const standOfCurve: (FN: CurveName) => Stand;
-/** Where the functions of op_fn1, op_fn2 and op_fn3 are at home. Those of one menu are all in one place. */
+/** Where the functions of op_fn1, op_fn2 and op_fn3 are at home. Those of one menu are all in one place. Of what the sciences have as well: the one that is not theirs. */
 export declare function standOfFn(FN: string): Stand;
 export {};
