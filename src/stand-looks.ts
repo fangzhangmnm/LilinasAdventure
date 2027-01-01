@@ -7,7 +7,7 @@ import type { Stand, Supplier } from "./shelves.ts";
 /** `c` is what shows through. The middle is 0, 0, and it reaches about 10 each way. */
 type Draw = (c: string) => string;
 const cut = (c: string, width = 1.6): string => `stroke="${c}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-const INK = inkOf(ORIGINS.debug), BLUE = ORIGINS.learning.light!.mark, PLUM = ORIGINS.ai.light!.mark, CODE = ORIGINS.information.light!.mark, PENCIL = ORIGINS.drawing.light!.ink; // of those whose colour is a light one, on which white is not seen
+const INK = inkOf(ORIGINS.debug), BLUE = ORIGINS.learning.light!.mark, PLUM = ORIGINS.ai.light!.mark, CODE = ORIGINS.information.light!.mark; // of those whose colour is a light one, on which white is not seen
 const fat = (width: number): string => cut("#fff", width);
 
 const svg = (inside: string): string => `<svg viewBox="-12 -12 24 24" aria-hidden="true">${inside}</svg>`;
@@ -19,8 +19,6 @@ const PICTURES: Record<Stand, Draw> = {
   talk: (c) => `<path d="M-5 -8H5a5 5 0 0 1 5 5v2.4a5 5 0 0 1 -5 5H-.6L-5.6 8.8V4.3A5 5 0 0 1 -10 -.6V-3a5 5 0 0 1 5 -5Z" fill="#fff"/><circle cx="-4.6" cy="-1.8" r="1.4" fill="${c}"/><circle cy="-1.8" r="1.4" fill="${c}"/><circle cx="4.6" cy="-1.8" r="1.4" fill="${c}"/>`,
   // a shirt with a heart
   looks: (c) => `<path d="M-4 -8l-6 3.6 2.4 4.4 2.4 -1.2V8H5.2V-1.2L7.6 0 10 -4.4 4 -8q-4 3.6 -8 0Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M0 5.2l-2.7 -2.8a1.6 1.6 0 0 1 2.7 -1.8a1.6 1.6 0 0 1 2.7 1.8Z" fill="${c}"/>`,
-  // a plump pencil, and the line it is drawing: as the turtle of Logo does. In its own colours with a dark edge, for white is not seen on yellow
-  drawing: () => `<g transform="translate(1.2 -3) rotate(38) scale(.84)" stroke="${PENCIL}" stroke-width="1.3" stroke-linejoin="round"><path d="M-4.6 -7.4a2.6 2.6 0 0 1 2.6 -2.6H2a2.6 2.6 0 0 1 2.6 2.6V-5.8H-4.6Z" fill="#f58ca4"/><path d="M-4.6 -5.8H4.6V3.4H-4.6Z" fill="#ffc928"/><path d="M-4.6 3.4H4.6L1.5 10.4Q0 12 -1.5 10.4Z" fill="#fff3da"/><path d="M-2 9.1H2L1.5 10.4Q0 12 -1.5 10.4Z" fill="${PENCIL}"/></g><path d="M-4.4 8.8q1.9 -2.6 3.8 0t3.8 0t3.8 -.8" ${cut(PENCIL, 2)}/>`,
   // a film camera with its two reels
   camera: (c) => `<circle cx="-5.2" cy="-5" r="3.8" fill="#fff"/><circle cx="2" cy="-5.6" r="3.2" fill="#fff"/><rect x="-9.4" y="-2.4" width="14" height="10.8" rx="2.6" fill="#fff"/><path d="M5.6 2.4L10 -.4V6.8L5.6 4Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="-5.2" cy="-5" r="1.2" fill="${c}"/><circle cx="2" cy="-5.6" r="1" fill="${c}"/><circle cx="-2.4" cy="3" r="2.5" ${cut(c, 1.5)}/>`,
   // a loudspeaker

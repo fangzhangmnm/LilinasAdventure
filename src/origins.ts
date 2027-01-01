@@ -21,8 +21,6 @@ export const ORIGINS = table({
   event: { colour: "#ffbf00" }, control: { colour: "#ffab19" }, sensing: { colour: "#5cb1d6", engine: "flat" },
   operator: { colour: "#1d8576" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" }, debug: { colour: "#fffdf0", light: { ink: "#4d4a3f", edge: "#9a9684", mark: "#4d4a3f" }, note: true },
   talk: { colour: "#7446d8", engine: "flat" }, camera: { colour: "#8d7fc4", engine: "flat" }, words: { colour: "#2fae93" },
-  // a yellow pencil: lighter than the two yellows, and with dark letters, so that it is not taken for one of them. Its blocks are to end in a band and a pink rubber
-  drawing: { colour: "#ffe95e", engine: "flat", light: { ink: "#5d4300", edge: "#c2a21a", mark: "#7a5a00" } },
   constant: { colour: "#ff8c1a", lock: true },
   shared: { colour: "#b8324a", stamp: true },
   science: { colour: "#66738c", ring: "#ffffff" },
