@@ -25,10 +25,11 @@ declare const HOME: {
     readonly motion: "motion";
     readonly talk: "talk";
     readonly looks: "looks";
+    readonly drawing: "drawing";
     readonly camera: "camera";
     readonly sound: "sound";
     readonly sensing: "sensing";
-    readonly lifecycle: "lifecycle";
+    readonly lifecycle: "event";
     readonly control: "control";
     readonly state: "variable";
     readonly logic: "operator";
@@ -42,9 +43,9 @@ declare const HOME: {
     readonly linear: "science";
     readonly probability: "science";
     readonly nature: "science";
-    readonly graphics: "science";
     readonly information: "science";
     readonly signals: "science";
+    readonly graphics: "graphics";
     readonly learning: "learning";
     readonly ai: "ai";
     readonly embedded: "embedded";

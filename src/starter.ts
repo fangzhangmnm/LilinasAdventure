@@ -1,7 +1,7 @@
 // A new project: one scene, Lilina and the hammer on stage in it, and the app. No blocks yet. Also makes sprites from the built-in pictures.
 // created 2026-12-25 by Claude Code
 import { USUAL_TEMPO } from "./beat.ts";
-import { USUAL_STAGE } from "./geometry.ts";
+import { STILL, USUAL_STAGE } from "./geometry.ts";
 import { FORMAT, FORMAT_VERSION, firstCategories, firstMessages, type Costume, type Project, type Sound, type SpriteState } from "./project.ts";
 import { SCENE_COLOURS } from "./scene-colours.ts";
 import { STARTER_ART } from "./starter-art.ts";
@@ -21,7 +21,7 @@ function fresh(name: string, costumeIds: string[], soundIds: string[], more: Par
 }
 
 /** A scene, or the app: a sprite without a picture. `costume` is its own see-through one. */
-export const freshHolder = (kind: "scene" | "app", name: string, costume: Costume, colour = ""): SpriteState => fresh(name, [costume.id], [], { kind, ...(kind === "scene" ? { camera: { x: 0, y: 0 }, colour } : {}) });
+export const freshHolder = (kind: "scene" | "app", name: string, costume: Costume, colour = ""): SpriteState => fresh(name, [costume.id], [], { kind, ...(kind === "scene" ? { camera: { ...STILL }, colour } : {}) });
 
 /** The costume of a sprite without a picture, as in Scratch: one see-through pixel. Nothing can touch it or press it. */
 export const blankCostume = (name: string): Costume => ({

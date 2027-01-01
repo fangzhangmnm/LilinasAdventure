@@ -55,7 +55,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：放大的只有游戏视图，缩回来还是游戏视图 → `stageChanged()`。`body` 上的 `play`（放大）和 `editing`（编辑器视图）两个类由 `editor-state.ts` 生成，版面在 `styles.css` |
 | 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指拖 → `stage.ts moveEye()`：手下面的那一点跟着手走；舞台右下角「－」「＋」→ `order.zoom()` → `stage.ts zoom()`：一次看 1、2、3、4 屏，中间不动。滚轮和两指捏都不缩放 → 换掉 `eyes` 里这一场的那一份（看哪里、多大；每一场各记各的），不碰作品的摄像机，不存。没有那一份 = 跟着这一场的摄像机；「跟上摄像机」就是把它删掉 |
 | 画舞台 | `game-host.ts frame()` 里有东西变了才画，画在页面交过来的那张画布上（OffscreenCanvas）→ `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图里每个角色用自己那个场景的摄像机画（`vm.cameraOf()`），什么都不多画；编辑器视图整张用一双眼睛看一个场景，多画栅格、碰撞框、这一场的摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
-| 画特效和强调 | `stage.ts drawSprite()`：造型先过 `looks.ts dressed()`（先 `recolour()` 亮度、色相、饱和度，再 `reshape()` 旋涡和鱼眼、像素化、马赛克；算好的留着，一张造型最多留 24 份，第一次算碰造型的每个像素），再过 `crisp.ts` 放大，虚像是画的时候的透明度。强调 = `vm.emphasisOf()` 说做到几成 → `emphasisAt()` 给偏多少、多大、多白；场景自己的强调套在它里面每个角色外面。谁先画按 `vm.inOrder()`，跟着屏幕的在后面、也就是在上面；从哪里看按 `vm.middleFor()`，跟着屏幕的不过摄像机。没有脚本在跑时靠 `vm.moving` 让 `frame()` 接着画 |
+| 画特效和强调 | `stage.ts drawSprite()`：造型先过 `looks.ts dressed()`（先 `recolour()` 亮度、色相、饱和度，再 `reshape()` 旋涡和鱼眼、像素化、马赛克；算好的留着，一张造型最多留 24 份，第一次算碰造型的每个像素），再过 `crisp.ts` 放大，虚像是画的时候的透明度。强调 = `vm.emphasisOf()` 说做到几成 → `emphasisAt()` 给偏多少、多大、多白；场景自己的强调套在它里面每个角色外面。谁先画按 `vm.inOrder()`，跟着屏幕的在后面、也就是在上面；从哪里看按 `vm.cameraFor()`，跟着屏幕的不过摄像机。先到屏幕中心（`lookAtScreen()`，强调套在这里），再过摄像机的缩放和角度（`enterCamera()`）；场景和屏幕之间的换算都在 `geometry.ts` 的 `toScreen()`、`fromScreen()`、`seenBy()`。没有脚本在跑时靠 `vm.moving` 让 `frame()` 接着画 |
 | 说话 | `vm.ts speak()`：六块说和想都走这里，按角色的 `speech.way` 记成 `bubble`，或者加进这个场景的那一页 → `stage.ts drawSpeech()` → `speech.ts`：泡泡跟着角色，对话框和整页画在这个场景的屏幕上 → 点舞台先问 `answers`（等人点的对话框和整页，点哪都算）→ `vm.clickBubble()` |
 | 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和经 `runtime.show()` 交给 `stage.ts` 的那几条）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
 | 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `aim()` 告诉游戏要多大的画（短边 720，长边最多 1280，照作品的舞台比例，`filmSize()`）→ 有积木跑起来的第一拍，或者按了绿旗起，`game-host.ts shoot()` 每一拍用 `stage.drawOn()` 照舞台重画一张送过来 → 第一张到了就 `roll()`，`record.ts` 开录；路上最多 4 张，再多的不画 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候每秒另送 30 张长边 480 的（`gifSize()`），`takePicture()` 交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
@@ -89,7 +89,10 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拖示波器的右下角 | `scope-blocks.ts` 的屏先接手 → 边拖边排 → 松手一个 `mutation` 事件，存进 `extraState.width`、`height`，一步撤销。「高级」折叠走同一种事件 |
 | 往示波器里放变量、拿出来 | 六个输入一直都在，`lay()` 只让有东西的和第一个空的看得见。不另记一份，所以撤销只有拖积木那一步 |
 | 点示波器边上的数 | `setUpScopes()` 认出按在哪一边 → `goOn()` 换 `SECONDS` 或 `RANGE`、`LOW`、`HIGH` 这几个字段，一步撤销 |
-| 绿旗、全部停下时的示波器 | `app.ts` → `editor.playScopes()`：绿旗清空重画，停下就定格 |
+| 绿旗、全部停下时的示波器 | `app.ts` → `editor.playScopes()`：绿旗清空重画，停下就定格。手动画图停下不算定格，点都还在，还能接着点「步进」；看的是克隆体就定格，它已经没了 |
+| 手动画图：脚本走到「步进」「清零」 | `vm.ts` 走到 `plot_step` 当场求横槽和各条纵槽，各一次 → 加进这个实例自己的 `Plot`（`plot.ts`），看不看都加 → 一帧走完 `game-host.ts` 的 `Teller` 只挑眼前那一只新添的行，跟着这一帧的状态送过来 → `feedScopes()` 抄进页面那一份 → `paintScopes()`。随这一帧添的行数涨，最后留 7200 行。清零是换一个空的 `Plot`。换一只看、停住以后继续，整份重发一次 |
+| 手动画图：人点「步进」「清零」 | `scopes.press`（`app.ts`）→ 命令 `pressPlot` → `vm.pressPlot()` 在眼前那一只身上读面板接着的数，读一次，然后和上一行走同一条路。手动画图的面板不在每拍要读的名单里 |
+| 从示波器上拖「步进」「清零」 | `scope-blocks.ts ButtonDrag` 认出按在哪个按钮上 → `pieceOver()` 铸一块 `plot_step` 或 `plot_clear`，带上那台的 `plot` 身份 → 照常拖。动物由 `nameDummies()` 画，来源不在就是「?」。整组复制在 `freshCopy()` 换新身份，单独复制的仍指原来那台 |
 | 换「随时间」那类积木的菜单 | 和响应曲线同一套（`curve-blocks.ts`）：同名的槽留着，没有的拿掉，一步撤销。有哪些、各有哪些槽，只写在 `timed.ts` 的 `TIMED` |
 | 常量板：新建、改数、改名、删 | 和变量板同一套（`board-blocks.ts`，`forConstants()` 分叉）。新建 = Blockly 变量表里类型为 `constant` 的一项 → `app.ts variables()` 记成 `constant: true`。改数 = `boards.edit()` 只收数，写进 `Variable.value`，各只实例都读这一格。改名、删走 `rename()`、`remove()`：在用就不删，移到第一处 |
 | 导入、移除导入全局变量 | 导入板上按「导入」或名字的菜单 → `change()` 改 `extraState.cells`，一个 `mutation` 事件。移除时 `dropImport()` 先数这份脚本里的 `data_get`，有用处就不动，点亮并移到眼前 |
@@ -97,10 +100,18 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 来了用着未导入的全局变量的积木（粘贴、从别处来） | `editor.ts report()` 上报之前查 `missingImports()` → 有就停下上报，`boards.mayImport()` 问 → 导入：`importHere()` 接在粘贴那一个撤销步里；取消：撤销粘贴。拖给别的角色在 `app.ts give()` 里先问，再放 |
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`afterFrame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
 | 加角色、加造型 | 自带的画，或从文件：`pictures.ts open()` 逐个解码 → `picture-sheet.ts askPictures()` 问像素化、多大、压不压缩 → `untouched()` 原样，或 `squeezed()` 重写到上限以内（随像素数涨）→ 超过上限的说一声，窗不关 → `costumeOf()` → `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
-| SVG 造型 | `image` 里就是源码。从文件来的先过 `svg-file.ts completed()`：缺的补上，太大的缩小，`foreignObject` 去掉，做了什么写在加图片的窗里，宽高在那里改 → `svg.ts readSvg()` 定大小或说出为什么不收，读作品时也问它 → 页面上的图用 `srcOf()` 现拼的地址 → 给游戏的位图由 `bitmapOf()` 重画，每单位 4 个像素，最多 400 万像素，勾了像素化的照原来的格数。碰撞和「造型的像素」仍按 SVG 自己的格数。翻面 = `mirroredSvg()`，源码外面套一层，还是 SVG |
-| 用数表当造型 | `vm.ts paint()`：形状画不成图就说一声、不换 → `VmSprite.painted` 记下数表和配色（`table-picture.ts Painted`），这时还没算颜色 → 有人画它、碰它时才算，一份只算一次，随格数涨 → `stage.ts sheetOf()` 变成画布，之后和造型走同一条路（特效、`crisp.ts`、碰撞）。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。不进文件，不告诉页面 |
-| 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏要那一刻的像素，有就多一行 → 按下存的就是看见的那一张：`pictures.ts pngOf()` 变成 PNG，1 格 = 1，勾着像素化 → 之后和加造型一样。看着克隆体时要的是它的 |
-| 造型的像素 | `vm.ts` 问 `pixelsOf()` → `game-host.ts` 把造型画到画布上读回来，`table-picture.ts tableOf()` 变成数表。一张造型的颜色和黑白各只读一次，随像素数涨 |
+| SVG 造型 | `image` 里就是源码。从文件来的先过 `svg-file.ts completed()`：缺的补上，太大的缩小，`foreignObject` 去掉，做了什么写在加图片的窗里，宽高在那里改 → `svg.ts readSvg()` 定大小或说出为什么不收，读作品时也问它 → 页面上的图用 `srcOf()` 现拼的地址 → 给游戏的位图由 `bitmapOf()` 重画，每单位 4 个像素，最多 400 万像素，勾了像素化的照原来的格数。碰撞和「造型的图片」仍按 SVG 自己的格数。翻面 = `mirroredSvg()`，源码外面套一层，还是 SVG |
+| 数表变成图片 | `vm.ts colouredIn()`：画不成的说一声，结果是 NaN → `table-picture.ts dotsOf()` 当场算出每个像素，随格数涨 → `pictured()` 给它一个 GUID，成了 `values.ts PictureValue`，之后不变 |
+| 造型的图片 | `vm.ts` 问 `pictureOf()` → `game-host.ts` 把造型画到画布上读回来，一张造型只读一次，随像素数涨 |
+| 图片的像素 | `table-picture.ts pixelsOf()` 变成数表，一张图片的颜色和黑白各只算一次，随像素数涨 |
+| 换成图片 | `VmSprite.painted` 记下那张图片 → 有人碰它时 `maskOf()` 算碰撞的格子，有人画它时 `stage.ts sheetOf()` 变成画布，一张图片各只算一次 → 之后和造型走同一条路。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。穿着哪张不进文件 |
+| 图片在变量里 | 游戏每帧告诉页面变量的值，图片的像素只送一次，之后只送是哪一张（`game-host.ts tell()` 的 `sent`，`runtime.ts` 的 `held`）。存：`pictures.ts imageOf()`，像素化的写 PNG，别的写 WebP，写不了时不透明的写 JPEG、透明的写 PNG；「图片存成」指定过的照指定的写（`PictureValue.as`）。一张只写一次，随像素数涨；从文件里来的照原来的字节写回。开：`readValue()` 只认格式 → `runtime.ts load()` 解码 |
+| 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏那一刻穿着的图片，有就多一行 → 按下存的就是看见的那一张：`imageOf()`，像素化和 1 格几个单位照图片自己的 → 之后和加造型一样。看着克隆体时要的是它的 |
+| 选用哪个 AI | `vm.ts` 走到 `ai_use`：地址和型号记在这个角色的 `s.ai` 上，回答和画画各一份，当场做完。克隆抄一份，全部停下清空，不进作品 |
+| 问 AI、让 AI 画 | `vm.ts askAi()`：没选过、给的不是图片就说一声，不发 → `ask` → `news.ask` → `runtime.ts` 的 `ask` 钩子 → `ai-wire.ts`：查地址和网络开没开，图片这时才写成 JPEG 或 PNG（积木指定过格式的照它），钥匙在这里加上 → `net.ts send()` → 答案经 `input.answered` 回去 → `give()`，只有这一条脚本等。脚本停了、积木删了、角色离场就 `news.unask`，请求当场断。碰多少：只随这一次的文字和图片涨 |
+| 填钥匙 | 点积木上的钥匙格（`ai-blocks.ts KeyField`）→ `net-sheet.ts askKey()` → `ai-keys.ts`：按地址的 origin 存在这台设备的一格。作品、撤销、游戏线程里都没有它，填过的不再显示 |
+| 打开、关上网络 | 舞台上面的「网络」→ `app.ts openNet()` → `net.ts set()`，记进这台设备的一格。开着时再按，看连过哪些地址、各几次，可以关上；关上时在等的请求当场断。新建、打开文件就回到关。积木开不了 |
+| 玩导出的作品时联网 | 用到 AI 积木的才有这个钮（`ai-talk.ts usesNet()`），导出时 `single-file.ts` 才把 CSP 放宽 → `player-net.ts`：每次打开都是关的，钥匙只在内存里 |
 | 翻面、改大小、改像素化 | 换造型自己的 `image`，或 `picture-sheet.ts askSize()` 问出的 `unitsPerPixel` 和 `pixelated` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
 | 新建、改名、删碰撞类别 | 全部在导演那一页（`sprite-sheet.ts` 的 `categories`）；画框那一页和积木菜单最后一项「新类别…」只能新建 → `project.collisionCategories`，整个作品一份。框或积木还在用的不删，说出是谁 |

@@ -9,6 +9,7 @@ import { createHost } from "../src/game-host.ts";
 import { makeMask } from "../src/geometry.ts";
 import { Vm } from "../src/vm.ts";
 import { b, get, work, xOf } from "../experiments/actor-ref/work.mjs";
+import { pictured } from "../src/table-picture.ts";
 import { textOf } from "../src/values.ts";
 import { sceneJump } from "./scene-jump.mjs";
 
@@ -187,13 +188,26 @@ test("a sprite as a value: the page is told which one it is and gets nothing of 
     const one = host.sprites.find((s) => s.clone && s.x === 30);
     host.clickSprite(one); await on(); u.runtime.order.runLoose(lilina.id, b("control_wait", { SECS: 0 })); await settle(); await on();
     assert.deepEqual(picked.value, { actor: one.actor, of: slime.id }); assert.equal(Object.getPrototypeOf(picked.value), Object.prototype); assert.equal(textOf(picked.value), "史莱姆的克隆体");
-    u.runtime.show({ may: {}, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: lilina.id, born: null, reads: { list: 0, of: [] } });
+    u.runtime.show({ may: {}, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: lilina.id, born: null, reads: { list: 0, of: [], plots: [] } });
     slime.name = "软泥"; u.runtime.tellParts(); await settle(); assert.equal(textOf(picked.value), "软泥的克隆体");
     const seen = await Promise.all([u.runtime.report(get("picked")), u.runtime.report(xOf(get("picked")))]); assert.deepEqual(seen, [picked.value, 30]);
     await press("3"); await press("1"); assert.equal(host.sprite(lilina.id).bubble, "30"); assert.equal(ended, 0);
     const kept = picked.value; u.runtime.order.setValue("picked", 0, null); await settle(); assert.equal(ended, 1, "what the page still has does not count");
     u.runtime.order.setValue("picked", kept, null); await settle(); await on(); assert.equal(picked.value.lost, true, "given back too late: nobody is there");
   } finally { Vm.prototype.tick = tick; }
+});
+
+test("a picture goes to the page once: after that only which one it is, and the page has the same one", async () => {
+  const p = work(), g = game(p), u = setUp(), picked = g.variables.get("picked"), dots = (r) => ({ width: 2, height: 1, data: Uint8ClampedArray.of(r, 0, 0, 255, 0, 0, 0, 255) });
+  let t = 0; const on = async (n = 3) => { for (let i = 0; i < n; i++) await u.frame(t += 40); }, told = () => u.line.game.said.flat(9).filter((q) => q?.variables).map((q) => q.variables.find((v) => v.id === "picked").value).filter((v) => v?.picture);
+  await u.start(g); await on(); const a = pictured(dots(9));
+  u.runtime.order.setValue("picked", a, null); await settle(); await on(); u.runtime.order.runLoose(p.sprites[0].id, b("control_wait", { SECS: 0.2 })); await settle(); await on();
+  const first = picked.value; assert.equal(first.picture, a.picture); assert.deepEqual([...first.dots.data], [...a.dots.data]);
+  assert.ok(told().length > 2); assert.deepEqual(told().map((v) => !!v.dots), told().map((_, i) => i === 0));
+  u.runtime.order.setValue("picked", pictured(dots(7)), null); await settle(); await on(); assert.equal(picked.value.dots.data[0], 7);
+  u.runtime.order.setValue("picked", a, null); await settle(); await on(); assert.equal(picked.value.dots.data[0], 9, "it was gone in between, and is said whole again");
+  // the same project once more: whoever has it now is told from the beginning
+  const h = game(p); h.variables.get("picked").value = a; u.runtime.use(h); await settle(); await on(); assert.equal(h.variables.get("picked").value.dots.data[0], 9);
 });
 
 test("another project: what the one before still had to say is not heard", async () => {
@@ -224,10 +238,10 @@ function loadedWith(...todo) {
 test("what is only for playing takes neither Blockly nor anything of the editor along, and nothing of the device's storage", () => {
   const { seen, outside } = loadedWith("player.ts");
   assert.deepEqual(outside.sort(), ["../build/game.txt", "../own-files.js"]);
-  for (const f of ["app.ts", "editor.ts", "block-defs.ts", "dialogs.ts", "editor-state.ts", "export-window.ts", "pwa-shell.ts", "record.ts", "storage.ts"]) assert.ok(!seen.has(f), f);
+  for (const f of ["app.ts", "editor.ts", "block-defs.ts", "ai-blocks.ts", "editor-state.ts", "export-window.ts", "pwa-shell.ts", "record.ts", "storage.ts"]) assert.ok(!seen.has(f), f);
   // the words are in it twice, for the page and for the thread: half of the whole. 40 kB more since a value can have axes (src/tensor), 15 since there are blocks for all of a table at once, 10 since a table can be a costume, 30 for eigenvalues and singular values with the words for in which order they come, 10 for sounds that loop, notes and beats, 5 for the loop that counts, 15 for what is asked of one matrix and what is said when it has no answer, a little for the sizes of pictures, 4 for those that are an SVG, and 5 for blocks with several outputs
-  // 5 for the words of how far and which way, of polar and of one's length, with a ray as a value, 7 for the names of the animals (animals.ts), 8 for sprites as values (holders.ts) and what is said of them
-  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 627e3);
+  // 5 for the words of how far and which way, of polar and of one's length, with a ray as a value, 7 for the names of the animals (animals.ts), 8 for sprites as values (holders.ts) and what is said of them, 3 for scopes that are drawn on by a script, 4 for a camera that zooms and turns, 8 for pictures as values and what they are written as, 21 for big models: the network, the windows about it (dialogs.ts), what is said when one does not answer and how a picture is written for it
+  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 665e3);
 });
 test("the thread of the game has no page: it takes nothing along that needs one", () => {
   const { seen, outside } = loadedWith("game-thread.ts");

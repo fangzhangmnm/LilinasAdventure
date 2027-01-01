@@ -1,4 +1,4 @@
-import { type Point } from "./geometry.ts";
+import { type Camera, type Point } from "./geometry.ts";
 import { type Pen, type Sheet } from "./canvas.ts";
 import type { Touch } from "./game-talk.ts";
 import type { Variable } from "./project.ts";
@@ -19,7 +19,7 @@ export interface StageHooks {
     /** The scene that is being put together. Each is looked at in its own way. */
     scene: () => string;
     /** Its camera. */
-    camera: () => Point;
+    camera: () => Camera;
     /** Whether this one is here: drawn, and to be picked up. */
     present: (s: VmSprite) => boolean;
     /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */

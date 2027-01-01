@@ -468,7 +468,9 @@
       "onStage": true,
       "camera": {
         "x": 0,
-        "y": 0
+        "y": 0,
+        "zoom": 100,
+        "angle": 0
       },
       "colour": "#2fa58f",
       "costumeIds": [

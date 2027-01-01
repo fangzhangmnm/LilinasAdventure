@@ -1,5 +1,5 @@
 import type { Costume, Sound, SpriteKind } from "./project.ts";
-import type { Dots } from "./table-picture.ts";
+import type { PictureValue } from "./values.ts";
 export declare function icon(id: string): SVGSVGElement;
 /** The file chooser has to open from the tap itself, so the pictures are picked in here. */
 export declare function addSpriteSheet(builtIn: readonly {
@@ -33,9 +33,9 @@ export interface SpriteSheetHooks {
     removeCostume: (id: string) => void;
     addCostumes: (files: File[]) => Promise<void>;
     /** The table it wears as its costume just now, as pixels; null: none. */
-    painted: () => Promise<Dots | null>;
+    painted: () => Promise<PictureValue | null>;
     /** Makes a costume of its own of that. */
-    keepPainted: (dots: Dots) => Promise<void>;
+    keepPainted: (p: PictureValue) => Promise<void>;
     /** `seconds` is null when this device cannot play it. */
     sounds: () => {
         sound: Sound;

@@ -7,17 +7,17 @@ import GAME from "../build/game.txt"; // of game-thread.ts, by scripts/build.sh:
 import { decode, play, wakeOnPress } from "./audio.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { Inputs, News, Orders, Parts, Showing, Spot, Standing, Touch } from "./game-talk.ts";
+import type { Inputs, News, Orders, Parts, Read, Showing, Spot, Standing, Touch } from "./game-talk.ts";
+import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { keyName, scrolls } from "./keys.ts";
 import { type PadState, readPads, rumblePads } from "./pad.ts";
-import { bitmapOf, load as loadPicture } from "./pictures.ts";
+import { bitmapOf, decoded, load as loadPicture } from "./pictures.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable, nameOf } from "./project.ts";
 import { type Eye, fromMiddle, inWorld, onPage } from "./stage-eye.ts";
 import { LANGUAGE } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
-import type { Dots } from "./table-picture.ts";
-import type { Value } from "./values.ts";
+import { type PictureValue, type Value, isPicture } from "./values.ts";
 import type { Voice } from "./vm.ts";
 
 /** A project that is ready to run. */
@@ -40,8 +40,8 @@ export interface Round {
   told: boolean;
   /** Scripts did something. */
   ran: boolean;
-  /** What was in the sockets that Showing.reads asks for, a row for each frame of the game. */
-  rows: (Value | null)[][];
+  /** What Showing.reads asks for, one for each frame of the game. */
+  rows: Read[];
 }
 export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "boxed" | "slow" | "picture">> {
   /** They are keys on the screen, each named in its data-key. */
@@ -51,6 +51,8 @@ export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "b
   after?: (round: Round) => void;
   /** Something went wrong in a block. Said once until runtime.forgetWrong(). */
   wrong?: (d: Diagnostic) => void;
+  /** To a big model and back. Without this the network counts as shut. Nobody waits any more when the signal says so. */
+  ask?: (call: AiCall, signal: AbortSignal) => Promise<AiAnswer>;
   /** That place on the page is over the box, where what is let go goes back in. */
   overBox?: (at: Point) => boolean;
 }
@@ -70,8 +72,8 @@ export interface Runtime {
   tellParts: () => void;
   /** What this reporter block says right now. */
   report: (block: BlockState) => Promise<Value>;
-  /** What a table that this sprite wears as its costume looks like right now; null: it wears none. */
-  painted: (spriteId: string) => Promise<Dots | null>;
+  /** The picture that this sprite wears instead of a costume right now; null: it wears none. */
+  painted: (spriteId: string) => Promise<PictureValue | null>;
   /** The size of the canvas on the page may have changed. */
   resize: () => void;
   /** Where in the world that place on the page is; null: it is not on the stage. */
@@ -89,7 +91,8 @@ export async function load(project: Project): Promise<Game> {
   const images = new Map<string, HTMLImageElement>(), masks = new Map<string, CostumeMask>(), pictures = new Map<string, ImageBitmap>();
   for (const c of project.costumes) { const { image, mask, picture } = await readCostume(c); images.set(c.id, image); masks.set(c.id, mask); pictures.set(c.id, picture); }
   const sounds = new Map(await Promise.all(project.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
-  return { project, variables: new Map(project.variables.map((v) => [v.id, { ...v }])), images, masks, sounds, pictures };
+  const variables = new Map(await Promise.all(project.variables.map(async (v) => [v.id, { ...v, value: isPicture(v.value) ? await decoded(v.value) : v.value }] as const)));
+  return { project, variables, images, masks, sounds, pictures };
 }
 /** `picture`: the same as the image, for the thread. */
 export async function readCostume(c: Costume): Promise<{ image: HTMLImageElement; mask: CostumeMask; picture: ImageBitmap }> {
@@ -101,7 +104,7 @@ export async function readCostume(c: Costume): Promise<{ image: HTMLImageElement
 export const isTyping = (e: Event): boolean => e.target instanceof Element && !!e.target.closest("input, textarea, [contenteditable=true]");
 
 /** As the player has it: the game, all of it, and nobody at work on it. */
-const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [] } };
+const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [], plots: [] } };
 /** That of the player. */
 const EYE: Eye = { x: 0, y: 0, zoom: 1 };
 
@@ -111,7 +114,7 @@ function startThread(): Port {
   return thread;
 }
 
-export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, overBox = () => false, after, wrong, ...hooks }: RuntimeHooks = {}, thread = startThread()): Runtime {
+export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, overBox = () => false, after, wrong, ask, ...hooks }: RuntimeHooks = {}, thread = startThread()): Runtime {
   let game!: Game;
   const input = caller<Inputs>(thread);
   /** How many orders there were, how many of them the game has heard, and what the count was when this game came and when what went wrong was forgotten. */
@@ -124,18 +127,26 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   wakeOnPress();
 
   // ---- what the game says ----
-  const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value) => void>(), looking = new Map<number, (dots: Dots | null) => void>();
+  const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value) => void>(), looking = new Map<number, (picture: PictureValue | null) => void>();
   let questions = 0;
+  /** What is asked of big models right now. */
+  const asking = new Map<number, AbortController>();
+  const unask = (n: number): void => { asking.get(n)?.abort(); asking.delete(n); };
   /** Of the game that is here. What the one before had to say is over. */
   const ours = <A extends unknown[]>(run: ((...given: A) => void) | undefined) => (...given: A): void => { if (heard >= came) run?.(...given); };
+  /** The pictures that the game said last, by which one it is: it says their dots once. */
+  let held = new Map<string, PictureValue>();
   answer<News>(thread, {
     heard(n) { heard = n; },
     frame: ours((to, { list, rows }, ran) => {
+      const next = new Map<string, PictureValue>(), whole = (v: Value): Value => { if (!isPicture(v)) return revived(v); const p = held.get(v.picture) ?? v; next.set(v.picture, p); return p; };
+      const values = to.variables.map((v) => whole(v.value)), own = to.own && new Map([...to.own].map(([id, v]) => [id, whole(v)] as const)); // also when nothing else of it is taken over: the game will not say them again
+      held = next;
       round.ran ||= ran;
-      if (list === showing.reads.list) round.rows.push(...rows.map((r) => r.map(revived)));
+      if (list === showing.reads.list) round.rows.push(...rows.map(({ drawn, values }) => ({ drawn, values: values.map(revived) })));
       if (heard < orders) return;
       round.told = true;
-      Object.assign(now, { ...to, own: to.own && new Map([...to.own].map(([id, v]) => [id, revived(v)])) });
+      Object.assign(now, { ...to, own });
       const { project, variables } = game, sprites = new Map(project.sprites.map((s) => [s.id, s]));
       for (const { goesWith, ...pose } of to.sprites) {
         const s = sprites.get(pose.id);
@@ -143,16 +154,22 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
         Object.assign(s, pose);
         if (goesWith === "screen") s.goesWith = goesWith; else delete s.goesWith;
       }
-      for (const { id, value, shown } of to.variables) { const v = variables.get(id); if (v) { v.value = revived(value); v.shown = shown; } }
+      for (const [i, { id, shown }] of to.variables.entries()) { const v = variables.get(id); if (v) { v.value = values[i]!; v.shown = shown; } }
       project.messagesShown = to.messagesShown;
     }),
     wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
     reported(n, value) { asked.get(n)?.(revived(value)); asked.delete(n); },
-    painted(n, dots) { looking.get(n)?.(dots); looking.delete(n); },
+    painted(n, picture) { looking.get(n)?.(picture); looking.delete(n); },
     play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop && (game.project.sounds.find((q) => q.id === sound)?.loop ?? true), () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
     tune(n, tone) { voices.get(n)?.set(tone); },
     hush(n) { voices.get(n)?.stop(); voices.delete(n); },
     rumble: ours(rumblePads),
+    ask: ours((n, call) => {
+      const stop = new AbortController();
+      asking.set(n, stop);
+      void (ask ? ask(call, stop.signal) : Promise.resolve<AiAnswer>({ wrong: "shut", says: "" })).then((answer) => { if (asking.delete(n)) input.answered(n, answer); });
+    }),
+    unask,
     slow: ours(hooks.slow),
     picked: ours(hooks.picked),
     moved: ours(hooks.moved),

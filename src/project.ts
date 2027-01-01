@@ -74,10 +74,16 @@
 //     "pixelate", "mosaic" (0 or more), "whirl" (degrees) or "fisheye" (-100 or more), and input VALUE; what they do is in looks.ts. looks_clearlooks: all of them 0.
 //     looks_emphasize: field HOW, "flash", "shake", "pop" or "hop", and input SECS; the script does not wait for it.
 //     In the scripts of a scene it is one of the whole picture. Nothing of this changes where one is or what it touches.
-//   looks_table, looks_tableupto: input TABLE, rows x columns, or rows x columns x 3 or 4, which is red, green, blue and how opaque, 0 to 1 each. Fields COLOURS, "phase" or "gray", and
-//     SCALE, "linear" or "log" and how many powers of ten, 2, 3, 4, 6 or 8; input MOST of the second is the number with the full colour. A place is a pixel. It is worn instead of the costume
-//     until another one is put on or everything stops, and is not in the file. looks_pixels: fields COSTUME, the id of a costume, and AS, "colour", rows x columns x 4, or "gray", rows x columns,
-//     0 to 1. What the colours are is in table-picture.ts.
+//   picture_oftable, picture_oftableupto: input TABLE, rows x columns, or rows x columns x 3 or 4, which is red, green, blue and how opaque, 0 to 1 each. Fields COLOURS, "phase" or "gray", and
+//     SCALE, "linear" or "log" and how many powers of ten, 2, 3, 4, 6 or 8; input MOST of the second is the number with the full colour. The value is a picture in which a place is a pixel.
+//     Field GRAIN, how it is when it is large: "pixelated", with hard edges, or "smooth". What it is written as goes by that, PNG or WebP, unless it is said:
+//     picture_aspng: input PICTURE; the value is the same picture, to be written as PNG. picture_aslossy: inputs PICTURE and QUALITY, 0 to 100, field FORMAT, "webp" or "jpeg".
+//     picture_pixels: input PICTURE, field AS, "colour", rows x columns x 4, or "gray", rows x columns, 0 to 1. picture_size: input PICTURE, field SIDE, "width" or "height", in pixels.
+//     looks_costumepicture: field COSTUME, the id of a costume; the value is that as a picture. looks_wear: input PICTURE. It is worn instead of the costume until another one is put on or
+//     everything stops, and that it is worn is not in the file. What the colours are is in table-picture.ts.
+//   ai_use: field WHAT, "answer" or "draw", and the inputs ADDRESS, where an OpenAI-compatible service is, up to what its own paths begin after, "https://api.openai.com/v1", and MODEL: that is the one this sprite
+//     asks from now on, for that. As at first again, none, when everything stops. A key is not in the file: that there is a place for it on the block says nothing about it. ai_ask: inputs TEXT and PICTURE, which may
+//     stay empty; output "answer", text. ai_draw: input TEXT; output "picture". The script waits for them; when nothing comes of it the output is empty text, or not a number, and that is said.
 //   motion_goeswith: field WITH, "scene" or "screen": what x and y are a place in from now on. It stays where it is seen; the numbers change. Kept like the pose: the sprite has
 //     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
 //   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other. motion_distancexy: to the place X, Y in the scene.
@@ -98,6 +104,8 @@
 //   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
 //     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
 //   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
+//   camera_setzoom, camera_changezoom, camera_setangle, camera_changeangle: input VALUE. The camera of a scene in the file: x, y, zoom in percent, 200 shows everything twice as big, and
+//     angle, degrees that it is turned clockwise, so that what it sees turns the other way, around the middle of the screen. What goes with the screen, and what is said, does not.
 //   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
 //   event_pad, sensing_pad, sensing_axis: fields BUTTON (or "any") and AXIS, names in pad.ts.
 //   procedures_definition: extraState { id, parts }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
@@ -149,10 +157,13 @@
 //     at most one such board of the same scripts, and on those of any number of sprites; it is the same one, with one value, for all of them.
 // Only for reading; what runs is the same with and without:
 //   signal_scope: stands by itself, and what is in it is only worked out to be looked at. What is drawn is in the inputs CH_1 to CH_6, each a line of its own.
-//     extraState { width, height, advanced }, or none: width and height of the screen, above 0, in units of the workspace; not there: the usual ones.
-//     Fields: VIEW, "time", "steps" (what is in the input STEP goes to the right; all steps are on the screen, and a smaller one begins anew), "xy" (the first that has something in it to the right, the others up) or "spectrum"; SECONDS, how much is on the screen, 0.1 to 60; RANGE, "auto" or "fixed", then from LOW
+//     extraState { plot, number, width, height, advanced }: plot is the id its buttons know it by, number the animal it is shown with, a whole one from 1, as on a sum without a name; width and height of the screen, above 0, in units of the workspace; not there: the usual ones.
+//     Fields: VIEW, "time", "steps" (what is in the input STEP goes to the right; all steps are on the screen, and a smaller one begins anew), "xy" (the first that has something in it to the right, the others up), "spectrum" or "plot" (nothing is
+//     drawn by the clock, but one row each time its button "step" is pressed or a script comes to a plot_step; what is in STEP goes to the right, with nothing in there the how-manieth row it is, from 0); SECONDS, how much is on the screen, 0.1 to 60; RANGE, "auto" or "fixed", then from LOW
 //     to HIGH; TRIGGER, "none", "rise" or "fall", of the first channel through LEVEL; READ, what is said of each: "now", "min", "max", "mean", "span" or "hz".
 //     advanced: true: the block shows all of these fields. Without it they are not seen, and mean the same. What it has drawn is not in the file.
+//   plot_step, plot_clear: statements, the buttons of a signal_scope put into a script. extraState { plot }: the id of the scope, among the same scripts; with none there they do nothing, and say so.
+//     plot_step has inputs as the scope has them, STEP and CH_1 to CH_6, asked once each when the script comes to it. Each sprite and clone draws on a scope of its own. Nothing in the project goes by what was drawn.
 //   width: a number above 0 in the extraState of a board, of any of the three kinds: at least this wide, in units of the workspace. Not there: as wide as what is on it.
 //   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
 //     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
@@ -164,26 +175,29 @@
 //   written as those are.
 //   Or { actor }: a sprite, a scene or the app that is in this file, by its id. Or { lost, of }: one that is not, a clone or one that was deleted: clones are not in the file. `lost` is an id
 //   of it alone, so that two of them are told apart, and `of` the id of the sprite it was cloned from. Nothing can be read of it.
+//   Or { image, pixelated, unitsPerPixel }: a picture, as they are of a costume, but never an SVG.
 // created 2026-12-25 by Claude Code
 import { isTempo } from "./beat.ts";
 import { hashes, purposes } from "./information.ts";
 import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
-import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
+import { type Camera, type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
+import { newId } from "./ids.ts";
 import { FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { checkProcedures } from "./procedures.ts";
+import { isButton, plotOf, wrongButton } from "./plot.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
 import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts";
 import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
-import { type Value, isActor, isMany, readFraction } from "./values.ts";
+import { type PictureValue, type Value, isActor, isMany, isPicture, readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.64.0";
+export const FORMAT_VERSION = "1.69.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -249,6 +263,7 @@ export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) ||
 export const RAY = "sensing_ray", READ = "READ", MET = "MET";
 /** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
 export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  ...Object.fromEntries(["picture_oftable", "picture_oftableupto"].map((type) => [type, { GRAIN: ["pixelated", "smooth"] }])),
   op_dot: { LEFT: ["conjugate", "plain"] }, op_outer: { RIGHT: ["plain", "conjugate"] }, op_angle: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, op_reshape: { FILL: ["rows", "columns"] },
   op_eigenvalues: { ORDER: ["ascending", "descending", "magnitude"] }, op_eigenvectors: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
   motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] },
@@ -281,7 +296,7 @@ function wrongIndices(b: BlockState): string | null {
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export const indexOf = (b: BlockState): string | undefined => (b.extraState as { index?: string } | undefined)?.index;
 /** The number of one that has no name. */
-export const numberOf = (b: BlockState): number | undefined => (hasLetter(b.type) ? (b.extraState as { number?: number } | undefined)?.number : undefined);
+export const numberOf = (b: BlockState): number | undefined => (hasLetter(b.type) || b.type === SCOPE ? (b.extraState as { number?: number } | undefined)?.number : undefined);
 export const numbersIn = (blocks: BlockState[]): Set<number> => new Set([...walkBlocks(blocks)].flatMap((b) => numberOf(b) ?? []));
 export interface BlocksState { languageVersion: number; blocks: BlockState[] }
 
@@ -320,8 +335,8 @@ export interface SpriteState {
   parentId: string | null;
   /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
   onStage: boolean;
-  /** Of a scene, and only there: the point of it in the middle of the stage. */
-  camera?: Point;
+  /** Of a scene, and only there: how it is seen. */
+  camera?: Camera;
   /** Of a scene, and only there: #rrggbb, for whoever makes the project. Scenes saved before there were any have none. */
   colour?: string;
   /** This sprite's own costumes, in the order "next costume" walks through. */
@@ -431,11 +446,14 @@ export const IMPORT_BOARD = "data_importboard";
 export const isBoard = (type: string): boolean => type === BOARD || type === CONSTANT_BOARD || type === IMPORT_BOARD;
 /** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
 export const SCOPE = "signal_scope";
-export const SCOPE_MENUS = { VIEW: ["time", "steps", "xy", "spectrum"], RANGE: ["auto", "fixed"], TRIGGER: ["none", "rise", "fall"], READ: ["now", "min", "max", "mean", "span", "hz"] } as const;
-export interface ScopeShape { width?: number; height?: number; advanced?: true }
+export const SCOPE_MENUS = { VIEW: ["time", "steps", "xy", "spectrum", "plot"], RANGE: ["auto", "fixed"], TRIGGER: ["none", "rise", "fall"], READ: ["now", "min", "max", "mean", "span", "hz"] } as const;
+/** `plot`: what its buttons know it by. `number`: the animal it has, as a sum without a name. The one in the palette has neither. */
+export interface ScopeShape { plot?: string; number?: number; width?: number; height?: number; advanced?: true }
 /** What is wrong with one, if anything is. */
 function wrongScope(b: BlockState): string | null {
-  const { width = 1, height = 1, advanced } = isObj(b.extraState) ? b.extraState : {};
+  const { plot, number, width = 1, height = 1, advanced } = isObj(b.extraState) ? b.extraState : {};
+  if (typeof plot !== "string" || !plot) return "buttons have no id to know it by";
+  if (!(Number.isInteger(number) && (number as number) > 0)) return "number is not a whole one from 1";
   if (![width, height].every((v) => typeof v === "number" && v > 0)) return "screen is not above 0 in width and height";
   if (advanced !== undefined && advanced !== true) return "advanced is not true";
   const odd = Object.keys(b.inputs ?? {}).find((k) => k !== STEP && !CHANNELS.some((c) => CHANNEL + c === k));
@@ -473,6 +491,10 @@ const str = (v: unknown, at: string): string => (typeof v === "string" ? v : fai
 const num = (v: unknown, at: string): number => (typeof v === "number" && Number.isFinite(v) ? v : fail(`${at} is not a number`));
 const bool = (v: unknown, at: string): boolean => (typeof v === "boolean" ? v : fail(`${at} is not true / false`));
 const arr = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : fail(`${at} is not a list`));
+const cameraIn = (v: unknown, at: string): Camera => {
+  const c = isObj(v) ? { ...point(v, at), zoom: num(v.zoom, `${at} zoom`), angle: num(v.angle, `${at} angle`) } : fail(`${at} is broken`);
+  return c.zoom > 0 ? c : fail(`${at} zoom is not above 0`);
+};
 const point = (v: unknown, at: string): Point => (isObj(v) ? { x: num(v.x, `${at} x`), y: num(v.y, `${at} y`) } : fail(`${at} is broken`));
 const unique = (ids: string[], at: string): void => { if (new Set(ids).size !== ids.length) fail(`${at} has two entries with the same id`); };
 
@@ -492,6 +514,8 @@ export function* walkBlocks(blocks: BlockState[]): Generator<BlockState> {
 const colourOf = (v: unknown, at: string): string => (typeof v === "string" && /^#[0-9a-f]{6}$/.test(v) ? v : fail(`${at} is not a colour`));
 /** Numbers that JSON cannot write are { number: "NaN" } and the like. */
 const anyNumber = (v: unknown): unknown => (isObj(v) && ["Infinity", "-Infinity", "NaN"].includes(String(v.number)) ? Number(v.number) : v);
+/** One of IMAGE_TYPES as a data: address. */
+const isEmbedded = (image: string): boolean => { const kind = IMAGE_TYPES.find((t) => image.startsWith(`data:${t};base64,`)); return !!kind && /^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length)); };
 function readValue(v: unknown, at: string): Value {
   if (isObj(v) && "shape" in v) {
     const part = (list: unknown): number[] => arr(list, `${at} value`).map((x) => { const n = anyNumber(x); return typeof n === "number" ? n : fail(`${at} has something among its numbers that is none`); });
@@ -502,6 +526,12 @@ function readValue(v: unknown, at: string): Value {
   }
   if (isObj(v) && "actor" in v) { const id = str(v.actor, `${at} actor`); return { actor: id, of: id }; }
   if (isObj(v) && "lost" in v) return { actor: str(v.lost, `${at} lost`), of: str(v.of, `${at} of`), lost: true };
+  if (isObj(v) && "image" in v) {
+    const image = str(v.image, `${at} image`), unitsPerPixel = num(v.unitsPerPixel, `${at} unitsPerPixel`);
+    if (!isEmbedded(image)) fail(`${at} has a picture that is not an embedded one`);
+    if (!(unitsPerPixel > 0)) fail(`${at} has a picture whose unitsPerPixel is not above 0`);
+    return { picture: newId(), pixelated: bool(v.pixelated, `${at} pixelated`), unitsPerPixel, dots: null, image };
+  }
   const value = anyNumber(v);
   return typeof value === "number" || typeof value === "string" || typeof value === "boolean" ? value : fail(`${at} has no value`);
 }
@@ -535,8 +565,8 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   const costumes = arr(raw.costumes, "costumes").map((c, i): Costume => {
     const at = `costume ${i + 1}`;
     if (!isObj(c)) return fail(`${at} is broken`);
-    const image = str(c.image, `${at} image`), kind = IMAGE_TYPES.find((t) => image.startsWith(`data:${t};base64,`));
-    if (isSvg(image)) { const size = readSvg(image); if (typeof size === "string") fail(`the SVG of ${at} ${size}`); } else if (!kind || !/^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length))) fail(`${at} is not an embedded picture`);
+    const image = str(c.image, `${at} image`);
+    if (isSvg(image)) { const size = readSvg(image); if (typeof size === "string") fail(`the SVG of ${at} ${size}`); } else if (!isEmbedded(image)) fail(`${at} is not an embedded picture`);
     if (typeof c.pixelated !== "boolean") return fail(`${at} does not say whether it is pixelated`);
     const unitsPerPixel = num(c.unitsPerPixel, `${at} unitsPerPixel`);
     if (!(unitsPerPixel > 0)) fail(`${at} unitsPerPixel is not above 0`);
@@ -620,6 +650,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         if (not) fail(`${at} has a ${b.type} ${String(b.fields?.FN)} with an input it does not take: ${not}`);
       }
       if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
+      if (isButton(b.type)) { const wrong = wrongButton(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
       { const f = wrongHabit(b); if (f) fail(`${at} has a ${b.type} with a ${f} this version does not know: ${String(b.fields?.[f])}`); }
       if (hasSizes(b.type) || takesIndices(b.type)) { const wrong = hasSizes(b.type) ? wrongAxes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
@@ -682,6 +713,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       }
     }
     unique([...walkBlocks(blocks)].flatMap((b) => Object.values(outsOf(b))), `${at}, outputs,`);
+    unique([...walkBlocks(blocks)].flatMap((b) => (b.type === SCOPE ? plotOf(b)! : [])), `${at}, scopes,`);
     try { checkProcedures([...walkBlocks(blocks)]); } catch (e) { fail(`${at}: ${(e as Error).message}`); }
     const size = num(s.size, `${at} size`);
     const { kind } = s;
@@ -692,7 +724,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     const onStage = bool(s.onStage, `${at} onStage`);
     if (kind === "app" && !onStage) fail("the app is not on stage");
     return {
-      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: point(s.camera, `${at} camera`), ...(s.colour === undefined ? {} : { colour: colourOf(s.colour, `${at} colour`) }) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
+      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: cameraIn(s.camera, `${at} camera`), ...(s.colour === undefined ? {} : { colour: colourOf(s.colour, `${at} colour`) }) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
       x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, ...(s.goesWith === undefined ? {} : kind === "sprite" && s.goesWith === "screen" ? { goesWith: "screen" as const } : fail(`${at} goesWith is unknown`)), size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };
@@ -746,14 +778,16 @@ export function isNewerMinor(formatVersion: string): boolean {
 
 const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: String(n) });
 /** See the end of what is said about the format, at the top. `known`: whether that sprite goes into the file. */
-function writeValue(v: Value, known: (id: string) => boolean): unknown {
+function writeValue(v: Value, known: (id: string) => boolean, imageOf: (p: PictureValue) => string): unknown {
   if (typeof v === "number") return writeNumber(v);
   if (isActor(v)) return known(v.actor) ? { actor: v.actor } : { lost: v.actor, of: v.of };
+  if (isPicture(v)) return { image: imageOf(v), pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel };
   if (!isMany(v)) return v;
   const all = flat(v), im = isComplex(v) ? { im: all.map((x) => writeNumber((x as Complex<number>).im)) } : {};
   return { shape: shapeOf(v), re: all.map((x) => writeNumber(typeof x === "number" ? x : x.re)), ...im };
 }
-export function writeProject(p: Project): string {
-  const variables = p.variables.map((v) => ({ ...v, value: writeValue(v.value, (id) => p.sprites.some((s) => s.id === id)) }));
+/** `imageOf`: how a picture is written that did not come from a file. It takes a page (pictures.ts). */
+export function writeProject(p: Project, imageOf: (p: PictureValue) => string = (q) => q.image ?? fail("a picture in a variable was not written")): string {
+  const variables = p.variables.map((v) => ({ ...v, value: writeValue(v.value, (id) => p.sprites.some((s) => s.id === id), imageOf) }));
   return JSON.stringify({ ...p, format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: APP_VERSION, variables });
 }

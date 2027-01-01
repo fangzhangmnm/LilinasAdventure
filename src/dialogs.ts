@@ -128,14 +128,15 @@ export function bar(id: string, text: string, buttons: { label: string; run: () 
   return () => box.remove();
 }
 
-/** A small answer next to a block. */
-export function answer(text: string, at: DOMRect): void {
+/** A small answer next to a block. `image`: a picture to be seen with it. */
+export function answer(text: string, at: DOMRect, image?: { src: string; pixelated: boolean }): void {
   document.querySelector(".answer")?.remove();
   const a = el("div", "answer", text);
+  if (image) { const pic = el("img"); pic.src = image.src; pic.alt = ""; if (image.pixelated) pic.style.imageRendering = "pixelated"; a.prepend(pic); a.classList.add("with-picture"); }
   document.body.append(a);
   const w = a.offsetWidth;
   a.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, at.left + at.width / 2 - w / 2))}px`;
-  a.style.top = `${Math.min(innerHeight - 48, at.bottom + 8)}px`;
+  a.style.top = `${Math.min(innerHeight - (image ? 260 : 48), at.bottom + 8)}px`;
   setTimeout(() => a.remove(), 2500);
   addEventListener("pointerdown", () => a.remove(), { once: true, capture: true });
 }
