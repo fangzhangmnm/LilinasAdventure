@@ -104,6 +104,8 @@
 //   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
 //     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
 //   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
+//   camera_changelook, camera_setlook, camera_clearlooks: as looks_changelook and so on, of the whole picture: full-screen post-processing of all that is in the scene of whoever runs it, also
+//     of what goes with the screen, not of what is said. It is one with the look of the scene itself. Gone when everything stops. Not to be seen in the editor.
 //   camera_setzoom, camera_changezoom, camera_setangle, camera_changeangle: input VALUE. The camera of a scene in the file: x, y, zoom in percent, 200 shows everything twice as big, and
 //     angle, degrees that it is turned clockwise, so that what it sees turns the other way, around the middle of the screen. What goes with the screen, and what is said, does not.
 //   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
@@ -197,7 +199,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.69.0";
+export const FORMAT_VERSION = "1.70.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

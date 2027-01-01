@@ -1156,6 +1156,24 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
   // ---- sprites, pictures, own variables, frame rate, an old file, a clone explosion, a whole game ----
+  // the whole picture goes through the camera of its scene: also what goes with the screen and the ground, not what is said, and not in the editor
+  part("filmed", async () => {
+    const { page, tap, openText } = await open({ width: 1180, height: 820 }, false), number = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    const then = (...l) => l.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null), set = (LOOK, v) => ({ type: "camera_setlook", fields: { LOOK }, inputs: { VALUE: number(v) } });
+    const p = newProject(), [lilina, hammer] = p.sprites;
+    lilina.x = -100; hammer.x = 100; hammer.goesWith = "screen";
+    lilina.scripts.blocks = [{ x: 40, y: 40, ...then({ type: "event_onstage" }, set("saturation", -100), { type: "looks_speechcolour", fields: { WHAT: "paper", COLOUR: "#ffe3e3" } }, { type: "looks_say", inputs: { TEXT: { shadow: { type: "la_text", fields: { TEXT: "啊" } } } } }, { type: "control_wait", inputs: { SECS: number(1) } }, set("pixelate", 300), set("whirl", 90)) }];
+    let made = 0; for (const b of walkBlocks(lilina.scripts.blocks)) b.id ??= `made${made++}`;
+    await openText(writeProject(p)); if (await page.locator("dialog[open] .btn.danger").count()) await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700);
+    /** How many of its pixels have a colour, above `top` of the height and below it, and the different ones there are. */
+    const seen = (top) => page.evaluate((top) => { const c = document.querySelector("#stage"), g = Object.assign(document.createElement("canvas"), { width: c.width, height: c.height }).getContext("2d"); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, all = new Set(); let above = 0, below = 0;
+      for (let i = 0; i < d.length; i += 4) { const coloured = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 6; if (i / 4 / c.width < top * c.height) above += coloured; else { below += coloured; all.add(d[i] * 65536 + d[i + 1] * 256 + d[i + 2]); } } return { above, below, all: all.size }; }, top);
+    await tap(page.locator("#flag")); await page.waitForTimeout(600); await page.screenshot({ path: "tmp/filmed.png" });
+    const grey = await seen(0.5); assert.equal(grey.below, 0, "the sprites and the ground have no colour"); assert.ok(grey.above > 100, "what is said has its own");
+    await page.waitForTimeout(1200); await page.screenshot({ path: "tmp/filmed-squares.png" }); assert.equal((await seen(0.5)).below, 0);
+    await tap(page.locator("#tabs button").first()); await page.waitForTimeout(300); assert.ok((await seen(0.5)).below > 1000, "the editor shows what there is");
+    await tap(page.locator("#tabs button").last()); await tap(page.locator("#stop")); await page.waitForTimeout(300); assert.ok((await seen(0.5)).below > 1000, "gone when everything stops");
+  });
   part("game", async () => {
     const u = await open({ width: 820, height: 1180 }, true);
     const { page, tap, look, take, onCode, hand, saved, openText } = u;

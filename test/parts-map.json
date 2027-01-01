@@ -74,6 +74,7 @@
     "src/param-drag.ts": ["params"],
     "src/pad.ts": ["science"],
     "src/looks.ts": ["game"],
+    "src/screen-effects.ts": ["filmed"],
     "src/beat.ts": ["pace"],
     "src/pace-blocks.ts": ["pace", "instead"],
     "src/loop-region.ts": ["loops"],

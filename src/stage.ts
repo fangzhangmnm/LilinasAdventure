@@ -7,7 +7,8 @@ import { enlarged } from "./crisp.ts";
 import { type Camera, type CostumeMask, type Point, type Pose, type Size, bounds, isBlank, orientation, outline, pixelSize, toScreen } from "./geometry.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 import type { Spot, Touch } from "./game-talk.ts";
-import { type Picture, dressed, emphasisAt, tallOf } from "./looks.ts";
+import { type Look, PLAIN, type Picture, dressed, emphasisAt, recolour, tallOf } from "./looks.ts";
+import { createScreenEffects, isPlain } from "./screen-effects.ts";
 import type { Variable } from "./project.ts";
 import { type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage } from "./speech.ts";
 import { type Eye, MOST_SCREENS, inWorld, screensOf } from "./stage-eye.ts";
@@ -151,11 +152,20 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     };
     if (from) eye = from;
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    g.fillStyle = "#e6f3fb";
+    const there = vm.inOrder().filter((s) => s.kind !== "app" && present(s)), here = there.filter((s) => s.visible); // the app is nowhere
+    /** What the camera of its scene does to all that is in it, in the game. The editor shows what there is, and where the camera is. */
+    const filmed = (s: VmSprite): Look => (from ? PLAIN : (s.parent ?? s).look);
+    // the ground is that of the first scene that is on
+    const first = there.find((s) => s.kind === "scene");
+    g.fillStyle = groundWith(first ? filmed(first) : PLAIN);
     g.fillRect(0, 0, size().width, size().height);
     if (marks) drawGrid();
-    const there = vm.inOrder().filter((s) => s.kind !== "app" && present(s)), here = there.filter((s) => s.visible); // the app is nowhere
-    for (const s of here) { lookShaken(s); drawSprite(vm, s); }
+    for (let i = 0; i < here.length;) { // as many as come one after the other and are in the same scene go through its camera together
+      const scene = here[i]!.parent ?? here[i]!, look = filmed(scene), all: VmSprite[] = [];
+      for (; i < here.length && (here[i]!.parent ?? here[i]!) === scene; i++) all.push(here[i]!);
+      const draw = (): void => { for (const s of all) { lookShaken(s); drawSprite(vm, s); } };
+      if (isPlain(look)) draw(); else drawFilmed(look, draw);
+    }
     for (const s of there) if (s.kind === "scene") {
       const e = vm.emphasisOf(s), white = e ? emphasisAt(e.how, e.t).white : 0;
       if (white) { const { width: w, height: h } = size(); lookAtScreen(s); g.fillStyle = `rgba(255, 255, 255, ${white})`; g.fillRect(-w / 2, -h / 2, w, h); }
@@ -170,6 +180,26 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     if (hooks.readouts("variables")) for (const v of vm.variables.values()) if (v.shown) y = drawReadout(hooks.label(v), glance(vm.valueOf(v)).slice(0, 24), y, false, v.spriteId === null ? ORIGINS.shared.colour : ORIGINS.variable.colour);
     y = 6;
     if (hooks.readouts("messages") && vm.messagesShown) for (const m of vm.sentMessages()) y = drawReadout(T.messageReadout(m.name.slice(0, 24)), String(m.times), y, true, m.lit ? ORIGINS.event.colour : "#a9adb8");
+  }
+
+  /** Nothing of a shape can be seen on it, and behind what is see-through there is only itself. */
+  function groundWith(look: Look): string {
+    const px = new Uint8ClampedArray([0xe6, 0xf3, 0xfb, 255]);
+    recolour(px, look);
+    return `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
+  }
+  const effects = createScreenEffects();
+  function drawFilmed(look: Look, draw: () => void): void {
+    const { width, height } = g.canvas, kept = g, layer = effects.layer(width, height), seen = 1 - look.ghost / 100;
+    if (!seen) return;
+    g = layer.pen;
+    try { draw(); } finally { g = kept; }
+    const pic = effects.apply(layer, look, scale), tall = tallOf(look); // the lower edge stays, as the feet of a sprite
+    g.save();
+    g.setTransform(1 / tall, 0, 0, tall, (width - width / tall) / 2, height - height * tall);
+    g.globalAlpha = seen;
+    g.drawImage(pic, 0, 0);
+    g.restore();
   }
 
   /** A big cell is a screen, and one of them is the screen the camera sees at 0, 0. */
@@ -277,22 +307,23 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   }
   function drawSprite(vm: Vm, s: VmSprite): void {
     const m = vm.mask(s), k = pixelSize(s, m);
+    const look = s.kind === "scene" ? PLAIN : s.look; // that of a scene is of the whole picture
     g.save();
     const costume = s.painted ? sheetOf(s.painted) : hooks.image(s.costumeId), e = s.kind === "scene" ? null : vm.emphasisOf(s), { dx, dy, size: more, white } = emphasisAt(e?.how ?? "flash", e?.t ?? 1);
     g.translate(dx, -dy);
     enter(s);
     g.scale(more, more);
-    if (s.look.stretch) { const tall = tallOf(s.look), foot = (m.h / 2) * k; g.translate(0, foot); g.scale(1 / tall, tall); g.translate(0, -foot); } // it stays on its feet
+    if (look.stretch) { const tall = tallOf(look), foot = (m.h / 2) * k; g.translate(0, foot); g.scale(1 / tall, tall); g.translate(0, -foot); } // it stays on its feet
     const put = (image: Picture, alpha: number): void => {
       const smooth = m.pixelated ? enlarged(image, k * scale * eye.zoom) : image;
       g.imageSmoothingEnabled = smooth !== null; g.imageSmoothingQuality = m.pixelated ? "low" : "high";
       g.globalAlpha = alpha;
       g.drawImage(smooth ?? image, (-m.w / 2) * k, (-m.h / 2) * k, m.w * k, m.h * k);
     };
-    const seen = 1 - s.look.ghost / 100;
+    const seen = 1 - look.ghost / 100;
     const unit = costume.width / m.w / m.unitsPerPixel; // the mask has the pixels of the costume; what is drawn of an SVG has more
-    if (seen) put(dressed(costume, s.look, unit), seen);
-    if (seen && white) put(dressed(costume, s.look, unit, true), seen * white);
+    if (seen) put(dressed(costume, look, unit), seen);
+    if (seen && white) put(dressed(costume, look, unit, true), seen * white);
     g.restore();
   }
 

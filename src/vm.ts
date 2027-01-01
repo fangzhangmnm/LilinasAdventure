@@ -1134,12 +1134,14 @@ export class Vm {
       case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
       case AI_USE: s.ai = { ...s.ai, [n.fields.WHAT === "draw" ? "draw" : "answer"]: { address: textOf(val("ADDRESS")).trim(), model: textOf(val("MODEL")).trim() } }; return;
       case "ai_ask": case "ai_draw": return yield* this.askAi(t, id, n);
-      case "looks_changelook": case "looks_setlook": {
-        const what = n.fields.LOOK as keyof Look, to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type === "looks_changelook" ? s.look[what] : 0);
-        s.look[what] = within(what, to);
+      case "looks_changelook": case "looks_setlook": case "camera_changelook": case "camera_setlook": {
+        const what = n.fields.LOOK as keyof Look, { look } = n.type.startsWith("camera_") ? this.sceneOf(s)! : s; // what a camera does to its picture is the look of its scene
+        const to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type.endsWith("_changelook") ? look[what] : 0);
+        look[what] = within(what, to);
         return;
       }
       case "looks_clearlooks": s.look = { ...PLAIN }; return;
+      case "camera_clearlooks": this.sceneOf(s)!.look = { ...PLAIN }; return;
       case "looks_emphasize": {
         const how = EMPHASES.find((q) => q === n.fields.HOW), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => (Number.isFinite(v) ? Math.max(0, v) : 0));
         if (how) s.emphasis = { how, from: this.frame, frames: Math.max(1, Math.round(secs * this.framesPerSecond)) };

@@ -16,14 +16,20 @@ export const within = (what: keyof Look, v: number): number => (what === "hue" ?
 export const tallOf = (look: Look): number => 2 ** (look.stretch / 100);
 const turn = (hue: number): number => ((Math.round(hue) % 360) + 360) % 360;
 
-/** The pixels, RGBA, in place. */
-export function recolour(px: Uint8ClampedArray, { brightness, saturation, hue }: Pick<Look, "brightness" | "saturation" | "hue">): void {
+type Colours = Pick<Look, "brightness" | "saturation" | "hue">;
+/** First times `b`, then `k` times as far from the luminance, then `m`, by rows, then so much of the way to `white`. */
+export function coloursOf({ brightness, saturation, hue }: Colours): { b: number; k: number; white: number; m: readonly [number, number, number, number, number, number, number, number, number] } {
   const b = 1 + Math.min(100, brightness) / 100, white = Math.max(0, brightness - 100) / 100, k = 1 + saturation / 100, a = (turn(hue) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), R = 0.213, G = 0.715, B = 0.072;
   const m = [
     R + c * (1 - R) - s * R, G - c * G - s * G, B - c * B + s * (1 - B),
     R - c * R + s * 0.143, G + c * (1 - G) + s * 0.14, B - c * B - s * 0.283,
     R - c * R - s * (1 - R), G - c * G + s * G, B + c * (1 - B) + s * B,
   ] as const;
+  return { b, k, white, m };
+}
+/** The pixels, RGBA, in place. */
+export function recolour(px: Uint8ClampedArray, look: Colours): void {
+  const { b, k, white, m } = coloursOf(look);
   for (let i = 0; i < px.length; i += 4) {
     if (!px[i + 3]) continue;
     let r = px[i]! * b, g = px[i + 1]! * b, l = px[i + 2]! * b;

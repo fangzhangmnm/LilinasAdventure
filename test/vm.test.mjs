@@ -983,6 +983,15 @@ test("looks: kept within bounds, handed to clones, gone when everything stops", 
   assert.deepEqual([-100, 0, 100].map((stretch) => tallOf({ ...PLAIN, stretch })), [0.5, 1, 2]);
 });
 
+test("the whole picture: whoever asks, it is the camera of the scene; the sprites keep their own looks, and it is gone when everything stops", () => {
+  const set = (how, LOOK, v) => block(`camera_${how}look`, { VALUE: v }, { LOOK }), vm = make([flag(set("set", "saturation", -300), set("change", "brightness", -40))], [flag(block("looks_setlook", { VALUE: 30 }, { LOOK: "ghost" }))]);
+  vm.greenFlag(); vm.tick();
+  assert.deepEqual(vm.sprite("S").look, { ...PLAIN, saturation: -100, brightness: -40 }); assert.deepEqual([vm.sprite("A").look, vm.sprite("B").look.ghost], [PLAIN, 30]);
+  vm.runLoose("S", block("looks_changelook", { VALUE: 10 }, { LOOK: "brightness" })); vm.tick(); assert.equal(vm.sprite("S").look.brightness, -30);
+  vm.runLoose("B", block("camera_clearlooks")); vm.tick(); assert.deepEqual([vm.sprite("S").look, vm.sprite("B").look.ghost], [PLAIN, 30]);
+  vm.runLoose("A", set("set", "whirl", 90)); vm.tick(); vm.stopAll(); assert.deepEqual(vm.sprite("S").look, PLAIN);
+});
+
 test("colours: brightness is a factor, no saturation is grey, a turned hue keeps the luminance, see-through stays", () => {
   const did = (px, look) => { const d = new Uint8ClampedArray(px); recolour(d, { ...PLAIN, ...look }); return [...d]; };
   assert.deepEqual(did([100, 50, 20, 128], { brightness: 50 }), [150, 75, 30, 128]);
