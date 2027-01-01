@@ -1,6 +1,6 @@
 // What the camera does to the whole picture, after everything in it is drawn: full-screen post-processing. The same colours and shapes as of one sprite (looks.ts), worked out
 // by the graphics card, since it is all the pixels of the screen in every frame. Without one it is looks.ts itself that does it, slower. created 2026-12-31 by Claude Code
-import { type Pen, type Sheet, newSheet } from "./canvas.ts";
+import { type Pen, type Sheet, bareSheet, newSheet } from "./canvas.ts";
 import { type Look, coloursOf, recolour, reshape } from "./looks.ts";
 
 const CORNERS = `#version 300 es
@@ -51,7 +51,7 @@ void main() {
 interface Card { sheet: Sheet; ready: () => boolean | null; draw: (pic: Sheet, look: Look, unit: number) => void; lost: () => boolean }
 /** Null: there is none, or only one that the processor plays, which is slower than looks.ts. */
 function newCard(): Card | null {
-  const { sheet } = bare(), gl = (sheet as OffscreenCanvas).getContext("webgl2", { antialias: false, depth: false, failIfMajorPerformanceCaveat: true }) as WebGL2RenderingContext | null;
+  const sheet = bareSheet(1, 1), gl = (sheet as OffscreenCanvas).getContext("webgl2", { antialias: false, depth: false, failIfMajorPerformanceCaveat: true }) as WebGL2RenderingContext | null;
   if (!gl) return null;
   const program = gl.createProgram();
   for (const [kind, text] of [[gl.VERTEX_SHADER, CORNERS], [gl.FRAGMENT_SHADER, PICTURE]] as const) {
@@ -91,8 +91,6 @@ function newCard(): Card | null {
     },
   };
 }
-/** A canvas has one kind of context for good, so not one that has a pen already. */
-const bare = (): { sheet: Sheet } => ({ sheet: typeof document === "undefined" ? new OffscreenCanvas(1, 1) : document.createElement("canvas") });
 /** How wide the squares are, in pixels, and how many copies there are each way. */
 const gridOf = (look: Look, unit: number): { side: number; times: number } => ({ side: (look.pixelate / 10) * unit, times: Math.round((look.mosaic + 10) / 10) });
 
