@@ -1,5 +1,5 @@
-// How values are written inside a formula block: as LaTeX would print them, and as small. A fraction stands over a line, a power is raised, a root has its bar; numbers and names are
-// letters on the paper, without frames. They are the same blocks as outside, with the same sockets. Since no outline is seen, brackets are put where the order needs them.
+// How the blocks of the sciences are written, and all that is in them: as LaTeX would print them, and as small. Whoever would rather have words says so: setPrint (view.ts). A fraction stands over a line, a power is raised, a root has its bar; numbers and names are
+// letters on the paper, without frames. They are the same blocks as in words, with the same sockets. Since no outline is seen, brackets are put where the order needs them.
 // A finger takes hold of a value by its sign: the line of a fraction, the plus of a sum, a bracket. Everything there belongs to the block it stands for.
 // Every value in there has an axis, the height the line of a fraction is at; what stands side by side has its axes level.
 // Works on what Blockly has measured (block-look.ts asks for it); knows types of blocks and nothing about what they do.
@@ -7,15 +7,18 @@
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, row } from "./boxes.ts";
 import { calcOf } from "./calc.ts";
-import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
-import { AXIS_NAME, FILLED, FORMULA, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SHEET, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
+import { AXIS_NAME, FILLED, SUBS, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { ORIGINS } from "./origins.ts";
+import { type PhysicalName, symbolOf } from "./quantities.ts";
+import { originOf } from "./shelves.ts";
 import { type Table, tableOnPaper } from "./table-look.ts";
 
 const Types = Blockly.blockRendering.Types;
 
 // ---- brackets --------------------------------------------------
 function bracketed(b: Blockly.Block, parent: Blockly.Block, input: string): boolean {
-  if (parent.type === FORMULA || parent.type === TABLE || b.type === FORMULA) return false;
+  if (parent.type === SUBS || parent.type === TABLE || b.type === SUBS) return false;
   const number = b.type === "la_number" ? String(b.getFieldValue("NUM")) : null, signed = number !== null && /^[-−]|[^e][-+]/i.test(number), leaf = !b.inputList.some((i) => i.connection);
   const holds = number !== null ? (signed ? 2 : /[/i]/.test(number) && number !== "i" ? 5 : 9) : leaf ? 9 : HOLDS[b.type] ?? 4;
   const asks = WRITTEN[parent.type] || ASKS[parent.type] ? ASKS[parent.type]?.[input] ?? 0 : 5; // words around it: anything but the plainest is put in brackets
@@ -24,37 +27,50 @@ function bracketed(b: Blockly.Block, parent: Blockly.Block, input: string): bool
 }
 
 // ---- where a block is --------------------------------------------------
-/** Zero outside of a formula; else a sum of these. */
-const IN = 1, SCRIPT = 2, BRACKETS = 4;
+let print = true;
+/** Whether the sciences are written as in a textbook, or in words. Everything has to be drawn again after it (setLook in block-look.ts). */
+export function setPrint(yes: boolean): void { print = yes; }
+/** Whether it is paper: a value of the sciences, and then all that is in it is print too, whoever it is from. Not a table by itself, which has brackets anyway and buttons for a finger. */
+const paper = (b: Blockly.Block): boolean => print && !!b.outputConnection && b.type !== TABLE && !b.isShadow() && originOf(b.getStyleName()) === ORIGINS.science;
+/** Zero if it is not on paper; else a sum of these. PAGE: it is the paper itself, and lies in no other. */
+const IN = 1, SCRIPT = 2, BRACKETS = 4, PAGE = 8;
 const drawn = new WeakMap<Blockly.Block, number>();
 function within(b: Blockly.Block): number {
-  let at = 0, small = 0;
-  for (let q: Blockly.Block | null = b; q && !at; ) {
-    if (q.type === FORMULA) { at = IN; break; }
+  let at = 0, small = 0, over = false, before = 0;
+  for (let q: Blockly.Block | null = b; q; ) {
+    if (paper(q)) { at = IN; small = before; over ||= q !== b; }
+    if (q.type === SUBS) break; // what is in it is as large as the thing itself
     const up: Blockly.Block | null = q.outputConnection?.targetBlock() ?? null, input = up?.getInputWithBlock(q)?.name;
-    if (up && input && isSmall(up.type, input)) small = SCRIPT;
+    if (up && input && isSmall(up.type, input)) before = SCRIPT;
     q = up;
   }
-  const parent = at ? b.outputConnection?.targetBlock() : null;
-  return at && at + small + (parent && within(parent) && bracketed(b, parent, parent.getInputWithBlock(b)?.name ?? "") ? BRACKETS : 0);
+  if (!at) return 0;
+  const parent = over ? b.outputConnection!.targetBlock()! : null;
+  return at + small + (!parent && b.type !== SUBS ? PAGE : 0) + (parent && bracketed(b, parent, parent.getInputWithBlock(b)?.name ?? "") ? BRACKETS : 0);
 }
 function placeOf(b: Blockly.BlockSvg): number {
   const was = drawn.get(b), now = was !== undefined && b.getRootBlock().isDragging() ? was : within(b);
   drawn.set(b, now);
   return now;
 }
-/** Whether it is a formula or in one. What the hand holds stays as it was drawn until it is put down. */
+/** Whether its own parts are laid out as print, which has lines of its own: where it was broken into lines holds for the words. */
+export const setInPrint = (b: Blockly.BlockSvg): boolean => b.type !== SUBS && (b.getRootBlock().isDragging() && drawn.get(b) || within(b)) > 0;
+/** Whether it is print. What the hand holds stays as it was drawn until it is put down. */
 export const onPaper = (b: Blockly.BlockSvg): boolean => placeOf(b) > 0;
-/** Which layers of a formula are a shade darker: every other one, counted from the outside. Numbers and names lie on them without a face of their own, and so does what is FLAT. */
+/** Which layers on a page are a shade darker: every other one, counted from the page. Numbers and names lie on them without a face of their own, and so does what is FLAT. */
 export const flat = (b: Blockly.Block): boolean => FLAT.has(b.type);
 export function shaded(b: Blockly.BlockSvg): boolean {
-  let n = 0;
-  for (let q: Blockly.Block | null = b; q && q.type !== FORMULA; q = q.outputConnection?.targetBlock() ?? null) if (!FLAT.has(q.type)) n++;
-  return n % 2 === 1 && !FLAT.has(b.type) && b.inputList.some((i) => i.connection);
+  let n = 0, deep = 0;
+  for (let q: Blockly.Block | null = b; q; q = q.outputConnection?.targetBlock() ?? null) {
+    if (paper(q)) deep = n;
+    if (q.type === SUBS) break;
+    if (!FLAT.has(q.type)) n++;
+  }
+  return deep % 2 === 1 && !FLAT.has(b.type) && b.inputList.some((i) => i.connection);
 }
 /** Whether it is a number or a name in small letters: a finger needs more room than those take. */
 export const tiny = (b: Blockly.BlockSvg): boolean => !!(placeOf(b) & SCRIPT) && !b.inputList.some((i) => i.connection);
-/** Whether it, or something in it, is somewhere else in a formula, or in or out of one, than when it was drawn. */
+/** Whether it, or something in it, is somewhere else on a page, or on or off one, than when it was drawn. */
 export const misdrawn = (b: Blockly.BlockSvg): boolean => !b.getRootBlock().isDragging() && b.getRootBlock().getDescendants(false).some((d) => drawn.has(d) && drawn.get(d) !== within(d));
 
 // ---- letters --------------------------------------------------
@@ -64,12 +80,16 @@ let pen: CanvasRenderingContext2D | null = null;
 function wide(text: string, small: boolean, slanted = false): number { pen ??= document.createElement("canvas").getContext("2d")!; pen.font = `${slanted ? "italic " : ""}${LETTER[small ? 1 : 0]}px ${FAMILY}`; return pen.measureText(text).width; }
 const box = (w: number, h: number): string => `M 0 0 h ${w} v ${h} h ${-w} z`;
 
-/** Makes a field as large as its letters. After Blockly has measured it: what is typed into is laid out anew each time its size is asked for. */
-function fit(f: Blockly.Field, small: boolean): Blockly.utils.Size | null {
+/** What is written on a menu in a formula instead of what it says by itself, and what that was. */
+const short = new WeakMap<Blockly.Field, { was: string; now: string }>();
+/** Makes a field as large as its letters. `as`: what it says instead. After Blockly has measured it: what is typed into is laid out anew each time its size is asked for. */
+function fit(f: Blockly.Field, small: boolean, as?: { text: string; slanted: boolean }): Blockly.utils.Size | null {
   const root = f.getSvgRoot(), text = root?.querySelector<SVGTextElement>(":scope > text");
   if (root?.querySelector(":scope > .la-icon") && !text) return (f as unknown as { size_: Blockly.utils.Size }).size_ = new Blockly.utils.Size(0, LINE[small ? 1 : 0]); // nothing but a picture, and there are none in print
   if (!root || !text) return null;
-  const said = (text.textContent ?? "").replace(/(^|[^e])-(?=$|[\d.i])/gi, "$1−"), h = LINE[small ? 1 : 0], slanted = root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
+  const there = text.textContent ?? "", mine = short.get(f), own = mine?.now === there ? mine.was : there;
+  if (as) short.set(f, { was: own, now: as.text }); else short.delete(f);
+  const said = as ? as.text : own.replace(/(^|[^e])-(?=$|[\d.i])/gi, "$1−"), h = LINE[small ? 1 : 0], slanted = as ? as.slanted : root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
   if (text.textContent !== said) (text.lastChild ?? text).nodeValue = said;
   root.classList.toggle("la-script", small);
   root.classList.toggle("la-slanted", slanted);
@@ -86,8 +106,8 @@ function fit(f: Blockly.Field, small: boolean): Blockly.utils.Size | null {
 }
 /** Before a block is measured: whether it is print or an ordinary block. */
 export function dress(b: Blockly.BlockSvg): void {
-  const at = placeOf(b), inside = at > 0 && b.type !== FORMULA, root = b.getSvgRoot(), was = root.classList.contains("la-paper");
-  root.classList.toggle("la-paper", inside);
+  const at = placeOf(b), inside = at > 0 && b.type !== SUBS, root = b.getSvgRoot(), was = root.classList.contains("la-paper");
+  root.classList.toggle("la-paper", inside); root.classList.toggle("la-print", !!(at & PAGE));
   if (inside || !was) return;
   for (const i of b.inputList) for (const f of i.fieldRow) {
     const on = f.getSvgRoot();
@@ -108,8 +128,10 @@ class Parts {
   private readonly words = new Map<string, Word>();
   private readonly order: (Input | Word)[] = [];
   readonly small: boolean;
-  constructor(info: Info, small: boolean, under: boolean) { // `under`: its letter stands under a sign
-    this.small = small;
+  /** By itself, where there is room to say all of it; what is in a formula is written short. */
+  readonly page: boolean;
+  constructor(info: Info, small: boolean, under: boolean, page: boolean) { // `under`: its letter stands under a sign
+    this.small = small; this.page = page;
     for (const e of info.inputRows.flatMap((r) => r.elements)) {
       if (Types.isInlineInput(e)) {
         const i = e as Input;
@@ -125,10 +147,13 @@ class Parts {
   all(): Box { this.signs.silent.clear(); return row(...this.order.map(boxOf)); }
   in(name: string): Box { return boxOf(this.inputs.get(name)!); }
   word(name: string): Box { const e = this.words.get(name)!; this.signs.silent.delete(e.field); return boxOf(e); }
+  /** That word, saying something shorter. It is still the menu it was. */
+  as(name: string, text: string, slanted = false): Box { const e = this.words.get(name)!, size = fit(e.field, this.small, { text, slanted }); if (size) { e.width = size.width; e.height = size.height; } return this.word(name); }
+  picked(name: string): string { return String(this.words.get(name)!.field.getValue()); }
   /** The sign it is known by: tapped, it opens the list of others that can take its place. `front`: it can be hit so much further to both sides, over what is there. */
   known(b: Box, front = 0): Box {
     const e = this.words.get("SWAP");
-    if (!e || e.field.getSourceBlock()?.isInFlyout) return b;
+    if (!e || e.field.getSourceBlock()?.isInFlyout && e.field.getSourceBlock()!.getParent()) return b;
     return { ...b, put: (x, axis) => { b.put(x, axis); this.signs.arrow = { field: e.field, w: b.w + 2 * front, up: b.up, down: b.down, front: front > 0 }; e.xPos = x - front; e.centerline = axis; } };
   }
   line(d: string): void { this.signs.lines += `${d} `; }
@@ -203,6 +228,7 @@ function clear(b: Blockly.Block | null, end: "left" | "right"): boolean {
     case "op_sqrt": case "op_abs": return true;
     case "op_sum": case "op_product": case "op_integral": case "op_derivative": return end === "left";
     case "op_constant": return b.getField("FN")!.getText().length === 1;
+    case "op_physical": return symbolOf(b.getFieldValue("FN") as PhysicalName).letter.length === 1;
   }
   const field = b.inputList.length === 1 && !b.inputList[0]!.connection ? b.inputList[0]!.fieldRow[0] : undefined;
   return !!field?.getSvgRoot()?.matches(".la-dummy, .la-cell, .la-bare") && [...field.getText()].length <= 1;
@@ -219,7 +245,12 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   // the one of each number, as in Julia
   op_powereach: (p) => row(p.in("A"), p.known(spaced(p.text(".^")), 3), p.in("B")),
   // a dot where one can see that it is of each number by itself; a function of the matrix as a whole has the m of SciPy
-  op_fn1: (p) => (many(p.value("A")) ? row(p.word("FN"), closer(p.text("."), 4), closer(p.in("A"), -3)) : p.all()),
+  // radians are what it is of where nothing is said; degrees are said
+  op_fn1: (p) => {
+    const [, word, degrees] = (!p.page && /^(sin|cos|tan)(d?)$/.exec(p.picked("FN"))) || [], name = word ? p.as("FN", word) : p.word("FN"), of = degrees ? row(p.in("A"), closer(p.text("°"), 5)) : p.in("A");
+    return many(p.value("A")) ? row(name, closer(p.text("."), 4), closer(of, -3)) : word ? row(name, of) : p.all();
+  },
+  op_physical: (p) => { if (p.page) return p.all(); const { letter, low } = symbolOf(p.picked("FN") as PhysicalName), name = p.as("FN", letter, true); return low ? row(name, closer(lowered(p.text(low, true), 7), 3)) : name; },
   op_transpose: (p) => raised(p, "T"), op_adjoint: (p) => raised(p, "†"), op_inverse: (p) => raised(p, "−1"),
   // the exponential of the matrix, and not of each number in it, which is called exp
   op_expm: (p) => { const exponent = p.in("A"); return row(p.known(p.text("e")), lowered(exponent, -(3 + exponent.down))); },
@@ -300,8 +331,9 @@ function narrow(info: Info): void {
 /** After Blockly has laid it out as words side by side: where everything goes instead. Null: there are no signs on it, and only the axes may have been levelled. */
 export function typeset(info: Info, b: Blockly.BlockSvg): Signs | null {
   const at = placeOf(b);
-  if (b.type !== FORMULA && info.outputConnection && info.inputRows.length === 1 && !b.statementInputCount) {
-    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product"), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : plain, edge = info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0, up = box.up + edge, down = box.down + edge, w = Math.max(LEAST, box.w + 2 * edge);
+  if (b.type !== SUBS && info.outputConnection && info.inputRows.length === 1 && !b.statementInputCount) {
+    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product", !!(at & PAGE)), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : plain, page = at & PAGE, edge = page ? SHEET.side : info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0;
+    const spare = page ? Math.max(SHEET.top, (SHEET.high - box.up - box.down) / 2) : edge, up = box.up + spare, down = box.down + spare, w = Math.max(LEAST, box.w + 2 * edge);
     box.put((w - box.w) / 2, up);
     info.width = info.widthWithChildren = w;
     for (const r of [info.topRow, info.bottomRow]) { r.xPos = info.startX; r.width = r.widthWithConnectedBlocks = w - 2 * info.startX; }
@@ -319,7 +351,7 @@ export function typeset(info: Info, b: Blockly.BlockSvg): Signs | null {
     r.height = height;
     first ??= axis;
   }
-  if (b.type === FORMULA) narrow(info);
+  if (b.type === SUBS) narrow(info);
   if (info.outputConnection) finish(info, info.height + more, first ?? info.height / 2);
   return null;
 }

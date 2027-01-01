@@ -14,6 +14,8 @@ export interface View {
   indent: number;
   /** The picture of its vendor in front of a block: `engine` in origins.ts. */
   vendors: "hidden" | "shown";
+  /** The blocks of the sciences and what is in them, among the scripts and in the palette: as a textbook has them, or in words. */
+  science: "textbook" | "words";
   /** On which side the stage is while the screen is wider than high; otherwise it is on top. */
   stage: "left" | "right";
   /** The readouts of variables on the stage: none at all, or those the project shows. The project itself is not changed. */
@@ -32,7 +34,7 @@ export interface View {
   above: number | null;
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, vendors: "shown", stage: "left", variables: "hidden", messages: "hidden", palette: null, shelf: null, unfolded: [], beside: null, above: null };
+export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, vendors: "shown", science: "textbook", stage: "left", variables: "hidden", messages: "hidden", palette: null, shelf: null, unfolded: [], beside: null, above: null };
 
 /** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
 export const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
@@ -51,6 +53,7 @@ export function parseView(text: string | null): View {
     blocks: v?.blocks === "scratch" || v?.blocks === "python" ? v.blocks : USUAL_VIEW.blocks,
     indent: INDENTS.find((n) => n === v?.indent) ?? USUAL_VIEW.indent,
     vendors: v?.vendors === "hidden" || v?.vendors === "shown" ? v.vendors : USUAL_VIEW.vendors,
+    science: v?.science === "textbook" || v?.science === "words" ? v.science : USUAL_VIEW.science,
     stage: v?.stage === "left" || v?.stage === "right" ? v.stage : USUAL_VIEW.stage,
     variables: v?.variables === "hidden" || v?.variables === "shown" ? v.variables : USUAL_VIEW.variables,
     messages: v?.messages === "hidden" || v?.messages === "shown" ? v.messages : USUAL_VIEW.messages,

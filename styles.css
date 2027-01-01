@@ -653,27 +653,31 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 .procedure .option input { width: 20px; height: 20px; }
 
 #blockly.panning, #blockly.panning * { cursor: grabbing !important; }
-/* in a formula everything is print on one paper: formula-look.ts. The outline of a value is only seen under the mouse and when it is picked */
+/* what is of the sciences, and all that is in it, is print on one paper: formula-look.ts. The outline of a value is only seen under the mouse and when it is picked; .la-print is the paper itself */
 .la-signs { pointer-events: none; }
 .la-signs > path { fill: none; stroke: #fff; stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round; }
 .la-signs > text { fill: #fff; dominant-baseline: central; }
 .la-signs > text, .la-paper > g > .blocklyText { font: 22px "STIX Two Text", "Times New Roman", Times, serif !important; }
 .la-where > .blocklyText { font: italic 20px "STIX Two Text", "Times New Roman", Times, serif !important; }
 .la-signs > text.la-script, .la-paper > .la-script > .blocklyText { font-size: 15px !important; }
-.la-paper > .la-slanted > .blocklyText { font-style: italic !important; }
+.la-signs > text.la-slanted, .la-paper > .la-slanted > .blocklyText { font-style: italic !important; }
 .la-paper > g > .blocklyText { fill: #fff !important; }
-.la-paper > .blocklyPath:not(.blocklyPathSelected) { fill: var(--formula) !important; stroke: transparent; }
-.la-paper:is(.la_number, .la_text, .op_index, .la-flat) > .blocklyPath:not(.blocklyPathSelected) { fill: transparent !important; }
+.la-paper > .blocklyPath:not(.blocklyPathSelected) { fill: var(--formula) !important; }
+.la-paper:not(.la-print) > .blocklyPath:not(.blocklyPathSelected) { stroke: transparent; }
+.la-paper:not(.la-print):is(.la_number, .la_text, .op_index, .la-flat) > .blocklyPath:not(.blocklyPathSelected) { fill: transparent !important; }
 .la-paper.la-inner > .blocklyPath:not(.blocklyPathSelected) { fill: color-mix(in srgb, var(--formula), #000 11%) !important; }
 .la-paper > .blocklyOutlinePath { fill: #fff; fill-opacity: .16; }
 .la-paper > g > rect, .la-paper > g > .la-face { fill: transparent !important; stroke: none !important; }
-.la-paper > g > .la-rim, .la-paper > g > .la-corner, .la-paper > g > .la-grip, .la-paper > g > .la-icon { display: none; }
+.la-paper > g > .la-rim, .la-paper > g > .la-grip, .la-paper > g > .la-icon { display: none; }
 .la-paper > g > .la-plate { pointer-events: none; }
 .la-silent > :not(.la-more) { display: none !important; }
 .la-silent:not(.la-arrow) { pointer-events: none; }
 .la-more > path { fill: #fff; fill-opacity: 0; pointer-events: none; }
 .la-more:hover > path, .blocklySelected > .la-arrow > .la-more > path { fill-opacity: .8; }
-@media (hover: hover) { .la-paper > .blocklyPath:not(.blocklyPathSelected):hover, .la-paper:has(> g:hover:not(.la-paper)) > .blocklyPath:not(.blocklyPathSelected) { stroke: rgba(255, 255, 255, .55); } }
+/* a menu that is a word of its own: where it can be pressed is seen on the block in hand and under the mouse */
+.la-paper > g > .la-corner { fill-opacity: 0; }
+.la-paper > g:hover > .la-corner, .la-paper.blocklySelected > g > .la-corner { fill-opacity: .8; }
+@media (hover: hover) { .la-paper:not(.la-print) > .blocklyPath:not(.blocklyPathSelected):hover, .la-paper:not(.la-print):has(> g:hover:not(.la-paper)) > .blocklyPath:not(.blocklyPathSelected) { stroke: rgba(255, 255, 255, .55); } }
 .la-paper.la-lost > .blocklyPath:not(.blocklyPathSelected) { fill: #a9adb8 !important; }
 .la-paper.la-warned > .blocklyPath:not(.blocklyPathSelected) { stroke: #d6372c; }
 /* what Blockly's own style sheet takes from its folder of pictures; editor.ts gives it no folder */

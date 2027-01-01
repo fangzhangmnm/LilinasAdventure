@@ -2,7 +2,7 @@
 // table do (made-tables.ts); what was in it is put down next to the block, and one undo brings it back. A letter is a tile: dragged, it gives a piece to use inside, or in the lines further down.
 // Saved in extraState: see project.ts. What it does: vm.ts. created 2026-12-31 by Claude Code
 import * as Blockly from "blockly/core";
-import { NameField } from "./formula-blocks.ts";
+import { NameField } from "./subs-blocks.ts";
 import type { Giver } from "./dummies.ts";
 import { HEAD, Sign, type Sized, change, clear, freeLetter, renew, socket } from "./made-tables.ts";
 import { quietly } from "./procedure-blocks.ts";

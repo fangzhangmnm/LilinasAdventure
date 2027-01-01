@@ -49,13 +49,13 @@ test("what was in a socket stands after the formula once, under the word that wa
   const f = explode({ type: "op_curve", fields: { FN: "relu" }, inputs: { x: { block: inner } } }, ["x", "负侧斜率"]);
   assert.deepEqual(Object.values(f.fields), ["x", "负侧斜率"]); assert.equal(JSON.stringify(f).split("op_randomreal").length, 2);
   assert.deepEqual(f.inputs[`WHERE_${f.extraState.where[0]}`].block, inner);
-  // a name in a socket stays that name; in a formula there is then nothing to put around it
-  const named = { type: "op_fn1", fields: { FN: "tan" }, inputs: { A: { block: { type: "op_index", extraState: { index: "q" } } } } }, open = explode(named, undefined, true);
-  assert.equal(open.type, "op_divide"); assert.equal(open.inputs.A.block.inputs.A.block.extraState.index, "q"); assert.equal(explode(named).type, "op_textbook"); assert.equal(explode(named).extraState, undefined);
+  // a name in a socket stays that name; there is then no value to put in, and nothing around it
+  const named = { type: "op_fn1", fields: { FN: "tan" }, inputs: { A: { block: { type: "op_index", extraState: { index: "q" } } } } }, open = explode(named);
+  assert.equal(open.type, "op_divide"); assert.equal(open.inputs.A.block.inputs.A.block.extraState.index, "q"); assert.deepEqual(open.extraState, { science: true }, "the one of the sciences, which is written as the block was");
   assert.equal(explode({ type: "op_fn1", fields: { FN: "gamma" }, inputs: {} }), undefined); assert.equal(explode({ type: "op_add", inputs: {} }), undefined);
 });
 test("of a table a power in the formula is that of each number, as the block is", () => {
   const root = { type: "op_sqrt", inputs: { A: { block: { type: "op_table", extraState: { shape: [2, 2] }, inputs: Object.fromEntries([1, 4, 9, 16].map((NUM, i) => [`C${i >> 1}_${i & 1}`, { shadow: { type: "la_number", fields: { NUM } } }])) } } } };
-  const [want] = say(root), [got, told] = say(explode(root, undefined, false, true));
+  const [want] = say(root), [got, told] = say(explode(root, undefined, true));
   assert.ok(isApprox(got, want)); assert.deepEqual(told, []);
 });

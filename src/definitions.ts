@@ -4,7 +4,7 @@
 // Written as text and read by the little parser below: + - * / ^, comparisons, if(this, then, else), |x|, a function by its name, integral(t, from, to, of what), product(k, from, to, of what).
 // A formula uses blocks that can themselves be taken apart, one layer at a time. No Blockly in here. created 2026-12-30 by Claude Code
 import { CURVE_BLOCK, calcOf, inputsOf } from "./calc.ts";
-import { type BlockState, FORMULA, INDEX_BLOCK, WHERE, WHERE_NAME } from "./project.ts";
+import { type BlockState, SUBS, INDEX_BLOCK, WHERE, WHERE_NAME, isOfBoth } from "./project.ts";
 import { CONVERSIONS } from "./quantities.ts";
 
 /** `of`: what its inputs are called in it, in their order; those of a curve go by the names they have in files. `where`: names for what is used more than once. */
@@ -77,7 +77,7 @@ type Value = { shadow?: BlockState; block?: BlockState };
 const number = (NUM: number): BlockState => ({ type: "la_number", fields: { NUM } }) as BlockState;
 /** As a socket has it when it comes out of the palette: a number can be typed there, also after what is in it is gone. */
 const socket = (b: BlockState): Value => (b.type === "la_number" ? { shadow: b } : { shadow: number(0), block: b });
-const make = (type: string, inputs: Record<string, BlockState>, fields?: Json, extraState?: Json): BlockState =>
+const make = (type: string, inputs: Record<string, BlockState>, fields?: Json, extraState: Json | undefined = isOfBoth(type, fields?.FN) ? { science: true } : undefined): BlockState =>
   ({ type, ...(fields ? { fields } : {}), inputs: Object.fromEntries(Object.entries(inputs).map(([k, b]) => [k, b.type === "op_and" || /^op_(gt|lt|ge|le|equals)$/.test(b.type) ? { block: b } : socket(b)])), ...(extraState ? { extraState } : {}) }) as BlockState;
 const ABC = ["A", "B", "C"], abc = (args: BlockState[]): Record<string, BlockState> => Object.fromEntries(args.map((b, i) => [ABC[i]!, b]));
 /** What a name with brackets after it is: the type of a block, and the function on it. */
@@ -133,9 +133,9 @@ function read(text: string, names: ReadonlyMap<string, string>, id: () => string
 }
 
 /** A formula in the place of this block: what was in its sockets is handed to names after it, once each; a socket with nothing but a name in it goes by that name. Undefined: there is
-    no definition of it here. `words`: what is written in front of the sockets of a curve, in order; its names are those. `inside`: it stands in a formula, and needs none around it
-    when it has no names of its own. `tables`: what is in a socket may be a table. The block is of each number in it, and so is the formula then. */
-export function explode(b: BlockState, words?: readonly string[], inside = false, tables = false, id: () => string = () => crypto.randomUUID()): BlockState | undefined {
+    no definition of it here. `words`: what is written in front of the sockets of a curve, in order; its names are those. Without any names to put values in for it is the
+    formula alone. `tables`: what is in a socket may be a table. The block is of each number in it, and so is the formula then. */
+export function explode(b: BlockState, words?: readonly string[], tables = false, id: () => string = () => crypto.randomUUID()): BlockState | undefined {
   const fn = (b.fields as Json | undefined)?.FN, found = definitionOf(b.type, fn);
   if (!found) return undefined;
   const calc = calcOf(b.type), called = found.of.split(" ").filter(Boolean), inputs = calc ? inputsOf(calc, fn) : ABC.slice(0, called.length);
@@ -147,6 +147,6 @@ export function explode(b: BlockState, words?: readonly string[], inside = false
   });
   for (const [name, is] of found.where ?? []) { const value = socket(read(is, names, id, tables)); line(name, name, value); }
   const body = read(found.is, names, id, tables);
-  if (inside && !where.length) return body;
-  return { type: FORMULA, ...(where.length ? { fields, extraState: { where } } : {}), inputs: { BODY: socket(body), ...values } } as BlockState;
+  if (!where.length) return body;
+  return { type: SUBS, fields, extraState: { where }, inputs: { BODY: socket(body), ...values } } as BlockState;
 }

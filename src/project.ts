@@ -25,10 +25,11 @@
 //     An input for a condition that there is nothing in is no.
 //   op_sum, op_product: field INDEX, the name of what counts, which may be empty: then extraState has a number as well, a whole one from 1, and it is shown as an animal, the one that is in that place now,
 //     by dummy-looks.ts; with a name there is no number. op_index is what counts in use. All three have extraState { index: id }; an op_index means the
-//     innermost sum or product around it with the same id, or a line of an op_textbook with that id.
-//   op_textbook: input BODY, and its value is that of the block. extraState { where: ids } for its "where x = …", in order, none without it; for each of them the
+//     innermost sum or product around it with the same id, or a line of an op_subs with that id.
+//   op_subs: input BODY, and its value is that of the block. extraState { where: ids } for its "where x = …", in order, none without it; for each of them the
 //     field NAME_ and its id, the name, and the input WHERE_ and its id, the value. Each is worked out once, from the top, before BODY; one can use those above it.
-//     How things are written in there is no part of the file.
+//   Arithmetic that the basic language and the sciences both have (OF_BOTH): extraState { science: true } on the one of the sciences. They do the same.
+//     How the blocks of the sciences are written, in words or as in a textbook, is no part of the file: view.ts.
 //   op_integral (inputs FROM, TO, EACH), op_derivative (AT, EACH), op_solve (AT, where it begins to look; EACH, what is to be 0): INDEX and extraState as on a sum.
 //     EACH may be complex or have axes, each number in it is worked out by itself. FROM and TO are one number, real or complex; AT is anything. A slope by something with axes has
 //     the axes of EACH first and then those of AT: the gradient, the Jacobian. A root has as many unknowns as there are numbers in AT, and as many have to be in EACH. op_linearsolve of a matrix that is not square is the x that comes nearest, and the shortest of several.
@@ -249,8 +250,11 @@ const THROUGH: ReadonlySet<string> = new Set(["op_integral", "op_derivative", "o
 export const LETTERED: readonly string[] = [...Object.keys(SUMS), ...THROUGH];
 export const hasLetter = (type: string): boolean => LETTERED.includes(type);
 export const INDEX_BLOCK = "op_index";
-/** What is in it is written as in a textbook; its lines "where x = …" have an input and a field each, called these and the id of the line. */
-export const FORMULA = "op_textbook", WHERE = "WHERE_", WHERE_NAME = "NAME_";
+/** Works out BODY with values put in for the names in it; its lines "x = …" have an input and a field each, called these and the id of the line. */
+export const SUBS = "op_subs", WHERE = "WHERE_", WHERE_NAME = "NAME_";
+/** Of each of these there are two that do the same: one of the basic language, and one of the sciences, which has extraState { science: true }: both-blocks.ts. By type, and where a menu says what it is by that as well. */
+export const OF_BOTH: ReadonlySet<string> = new Set(["op_add", "op_subtract", "op_multiply", "op_divide", "op_power", "op_powereach", "op_mod", "op_quotient", "op_abs", "op_round", "op_floor", "op_ceil", "op_fn1:trunc", "op_fn1:fract", "op_fn1:sign"]);
+export const isOfBoth = (type: string, fn: unknown): boolean => OF_BOTH.has(type) || OF_BOTH.has(`${type}:${String(fn)}`);
 export const linesOf = (b: BlockState): readonly string[] => (b.extraState as { where?: string[] } | undefined)?.where ?? [];
 /** Numbers in places, each place an input: `elementName` of where it is. */
 export const TABLE = "op_table";
@@ -708,13 +712,14 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
           if (name ? number !== undefined : !(Number.isInteger(number) && (number as number) > 0)) fail(`${at} has a ${b.type} that needs either a name or a number from 1`);
         }
       }
-      if (b.type === FORMULA) {
+      if (b.type === SUBS) {
         const where = isObj(b.extraState) ? b.extraState.where ?? [] : [];
         if (!(Array.isArray(where) && where.every((q) => typeof q === "string" && q) && new Set(where).size === where.length)) return fail(`${at} has a formula whose lines are not ids, each of them once`);
         for (const q of where) if (!str(b.fields?.[WHERE_NAME + q], `${at} ${b.type} name`).trim()) fail(`${at} has a formula with a line without a name`);
         const odd = Object.keys(b.inputs ?? {}).find((k) => k !== "BODY" && !where.some((q: string) => WHERE + q === k));
         if (odd) fail(`${at} has a formula with something in a line it does not have: ${odd}`);
       }
+      if (isObj(b.extraState) && b.extraState.science !== undefined && !(b.extraState.science === true && isOfBoth(b.type, b.fields?.FN))) fail(`${at} has a ${b.type} that is not of the sciences as it says`);
       if (isObj(b.extraState) && b.extraState.sameLine !== undefined && b.extraState.sameLine !== true) fail(`${at} has a ${b.type} whose sameLine is not true`);
       const alias = isObj(b.extraState) ? b.extraState.alias : undefined;
       if (alias !== undefined && !(typeof alias === "string" && alias.trim())) fail(`${at} has a ${b.type} whose alias is not text`);

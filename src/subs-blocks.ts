@@ -1,5 +1,5 @@
-// The formula: a block with one socket, and what is in it is written as in a textbook (formula-look.ts). It gives the value of what is in it, no more.
-// After it there can be "where x = …": a name for a value, which means something in this formula and nowhere else. The name is a tile, as the letter of a sum is: dragged, it
+// Subs, as SymPy calls it: what is in its first socket, worked out with values put in for the names in it. How it is written is no business of it (formula-look.ts).
+// After it stands "x = …": a name for a value, which means something in this formula and nowhere else. The name is a tile, as the letter of a sum is: dragged, it
 // gives a piece to use, and tapped, it can be changed. The button after them, "x =", adds one: a plus would be read as part of the formula. They all stand on the
 // line of the formula; dragged down by the grip in front of it, one starts a new line, as any parameter does (param-lines.ts), and dragged onto the palette it is gone.
 // Saved in extraState: see project.ts. created 2026-12-30 by Claude Code
@@ -44,10 +44,10 @@ const HIGH = 26;
 /** In front of a name, to take hold of its line: the grip, and before that a comma where the line goes on. */
 class LineWord extends Blockly.FieldLabel implements Gripped {
   gripAt = 0;
-  constructor() { super(T.formulaAnd); }
+  constructor() { super(T.subsAnd); }
   protected override getDisplayText_(): string {
     const input = this.getParentInput();
-    return !input || startsRow(input) ? "" : T.formulaAnd;
+    return !input || startsRow(input) ? "" : T.subsAnd;
   }
   /** It depends on where it stands, so it is looked at each time. */
   override getSize(): Blockly.utils.Size {
@@ -69,6 +69,17 @@ class More extends Control {
   override getSize(): Blockly.utils.Size { this.isDirty_ = true; return super.getSize(); }
 }
 const written = (b: Formula): string => JSON.stringify(b.saveExtraState!(true) ?? null).replace(/^null$/, "");
+
+/** In the palette, before it is copied out of there: each copy has lines with ids of its own, and what stands for one of them in it goes along. Its fields and sockets are written after this. */
+function renew(b: Formula): void {
+  const pieces = b.getDescendants(false) as (Blockly.Block & { index?: string })[];
+  b.where = b.where.map((id) => {
+    const to = crypto.randomUUID();
+    b.getInput(WHERE + id)!.name = WHERE + to; b.getField(WHERE_NAME + id)!.name = WHERE_NAME + to;
+    for (const q of pieces) if (q.index === id) q.index = to;
+    return to;
+  });
+}
 
 function draw(b: Formula): void {
   for (const i of [...b.inputList]) {
@@ -111,9 +122,9 @@ function lose(b: Formula, input: string): void {
   });
 }
 
-export function registerFormulaBlocks(): void {
-  Blockly.Extensions.registerMutator("la_formula", {
-    saveExtraState(this: Formula) { return this.where.length ? { where: [...this.where] } : null; },
+export function registerSubsBlocks(): void {
+  Blockly.Extensions.registerMutator("la_subs", {
+    saveExtraState(this: Formula) { if (this.isInFlyout) renew(this); return this.where.length ? { where: [...this.where] } : null; },
     loadExtraState(this: Formula, s: { where?: string[] }) { this.where = [...s.where ?? []]; quietly(() => draw(this)); },
   }, function (this: Formula) {
     this.where = [];

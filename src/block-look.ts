@@ -8,7 +8,7 @@ import * as Blockly from "blockly/core";
 import { type LinesConnection, LinesDrawer, LinesInfo, LinesPreviewer, LinesRenderer, lineOf } from "./block-lines.ts";
 import { FOLD, FOLDED, GOLD, RING, TICK, fingers, setCompact, showVendors, teeth } from "./control-looks.ts";
 import { type Signs } from "./boxes.ts";
-import { dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
+import { dress, flat, misdrawn, onPaper, setPrint, shaded, tiny, typeset } from "./formula-look.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { TABLE, isBoard as boardType } from "./project.ts";
@@ -25,9 +25,9 @@ export const RENDERER = "lilina";
 const SCRATCH = { indent: 16, notch: 12, notchWidth: 36, arrow: 20 }, PLAIN = { notch: 4, notchWidth: 24, arrow: 0 };
 /** One character, in the units of the workspace. */
 const CHARACTER = 16;
-/** `indent`: how many characters the inside is moved in without bars. `vendors`: the picture of its vendor in front of a block. */
-export interface Look { bars: boolean; indent: number; vendors: boolean }
-let bars = false, indent = 1, vendors = true;
+/** `indent`: how many characters the inside is moved in without bars. `vendors`: the picture of its vendor in front of a block. `print`: the sciences are written as in a textbook. */
+export interface Look { bars: boolean; indent: number; vendors: boolean; print: boolean }
+let bars = false, indent = 1, vendors = true, print = true;
 
 /** On the last line inside a loop or an if. */
 function endsBody(b: Blockly.BlockSvg): boolean {
@@ -53,11 +53,11 @@ const SHADE = 0.06;
 export const SHOULDER = { in: 16, down: 18, corner: 4 };
 const isBoard = (b: Blockly.Block): boolean => boardType(b.type);
 
-/** What is in a formula is written on one paper, whatever it is of its own (styles.css). */
+/** Print is all on one paper, whatever a block is of its own (styles.css). */
 document.documentElement.style.setProperty("--formula", ORIGINS.science.colour);
 
 class Info extends LinesInfo {
-  /** In a formula: written as in a textbook (formula-look.ts), and always with short ends. */
+  /** Written as in a textbook (formula-look.ts), and always with short ends. */
   private readonly paper = onPaper(this.block_);
   signs: Signs | null = null;
   /** What is not shown takes no room. */
@@ -143,7 +143,7 @@ const sheens = new Map<Origin, string>();
 }
 /** What a block is filled with when it lies in none of its own colour. */
 const paint = (b: Blockly.BlockSvg): string => sheens.get(originOf(b.getStyleName())!) ?? b.getColour();
-/** What is in a formula is print, and looks the same wherever it is from. As it was last drawn: to ask onPaper() would note down that it is drawn already for where it is now (formula-look.ts). */
+/** What is on a page is print, and looks the same wherever it is from. As it was last drawn: to ask onPaper() would note down that it is drawn already for where it is now (formula-look.ts). */
 const printed = (b: Blockly.BlockSvg): boolean => b.getSvgRoot().classList.contains("la-paper");
 
 /** Whether it has gold fingers: of an origin that does, and no value, which goes into other blocks. */
@@ -152,7 +152,7 @@ const golden = (b: Blockly.BlockSvg): boolean => !!originOf(b.getStyleName())?.g
 /** Whether it has a line inside its edge: one of that origin that is in no other value of the same one. */
 function ringed(b: Blockly.BlockSvg): boolean {
   const origin = originOf(b.getStyleName());
-  if (!origin?.ring || b.isShadow() || b.isInsertionMarker() || printed(b)) return false;
+  if (!origin?.ring || b.isShadow() || b.isInsertionMarker() || printed(b) && !b.getSvgRoot().classList.contains("la-print")) return false;
   for (let p = b.outputConnection?.isConnected() ? b.getParent() : null; p; p = p.outputConnection?.isConnected() ? p.getParent() : null) if (originOf(p.getStyleName()) === origin) return false;
   return true;
 }
@@ -167,7 +167,7 @@ class Path extends Z.PathObject {
     if (!s) return;
     this.signs = createSvgElement(Svg.G, { class: "la-signs" }, this.svgRoot);
     createSvgElement(Svg.PATH, { d: s.lines }, this.signs);
-    for (const { text, x, y, small } of s.letters) createSvgElement(Svg.TEXT, { x, y, class: small ? "la-script" : "" }, this.signs).textContent = text;
+    for (const { text, x, y, small, slanted } of s.letters) createSvgElement(Svg.TEXT, { x, y, class: `${small ? "la-script" : ""} ${slanted ? "la-slanted" : ""}` }, this.signs).textContent = text;
   }
   private room: SVGRectElement | null = null;
   /** More room to take hold of a small one, mostly above it, where nothing else is. */
@@ -364,9 +364,9 @@ Blockly.blockRendering.register(RENDERER, Renderer);
 
 /** With or without the bar that closes a loop or an if, and how far its inside is moved in. Before the workspace is made: how it starts. No block moves away for it. */
 export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {
-  if (ws && look.bars === bars && look.vendors === vendors && (bars || look.indent === indent)) return;
-  ({ bars, indent, vendors } = look);
-  setCompact(!bars); showVendors(vendors);
+  if (ws && look.bars === bars && look.vendors === vendors && look.print === print && (bars || look.indent === indent)) return;
+  ({ bars, indent, vendors, print } = look);
+  setCompact(!bars); showVendors(vendors); setPrint(print);
   document.documentElement.classList.toggle("la-compact", !bars);
   document.documentElement.classList.toggle("la-no-vendors", !vendors); // Blockly draws nothing again that is not visible, and leaves what was drawn
   if (!ws) return;
@@ -374,7 +374,7 @@ export function setLook(look: Look, ws?: Blockly.WorkspaceSvg): void {
   const palette = ws.getFlyout()?.getWorkspace(); // it keeps its blocks and uses them again
   for (const w of palette ? [ws, palette] : [ws]) {
     (w.getRenderer().getConstants() as Constants).fit();
-    for (const b of w.getAllBlocks(false)) for (const f of b.getFields()) f.forceRerender();
+    for (const b of w.getAllBlocks(false) as Blockly.BlockSvg[]) { b.applyColour(); for (const f of b.getFields()) f.forceRerender(); }
     for (const top of w.getTopBlocks(false)) redraw(top);
   }
   refreshPalette(ws); // lays the palette out for the new sizes

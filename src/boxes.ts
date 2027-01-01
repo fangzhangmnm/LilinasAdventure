@@ -11,7 +11,7 @@ const Types = Blockly.blockRendering.Types;
 /** What is drawn on a block besides its words and sockets. */
 export interface Signs {
   lines: string;
-  letters: { text: string; x: number; y: number; small: boolean }[];
+  letters: { text: string; x: number; y: number; small: boolean; slanted?: boolean }[];
   /** Words that are not shown, because the signs say it. */
   silent: Set<Blockly.Field>;
   /** The word that opens the list of what can stand here instead: the sign does it, so wide and high about the axis. */

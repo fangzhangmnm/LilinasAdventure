@@ -683,7 +683,7 @@ test("a sum without whole ends gives no number; what is no number inside counts 
   for (const [from, to] of [[1, 2.5], [0.5, 3], [1, op("divide", 1, 0)]]) { const [y, told] = heard(big("op_sum", "x", from, to, 1)); assert.ok(Number.isNaN(y)); assert.equal(told.length, 1); assert.match(told[0].text, /上下限不是整数/); }
   const [y, told] = heard(big("op_sum", "x", 1, 5, "abc")); assert.equal(y, 0); assert.equal(told.length, 1); assert.match(told[0].text, /每次要算的/);
 });
-const formula = (BODY, ...lines) => ({ ...block("op_textbook", { BODY, ...Object.fromEntries(lines.map(([id, , v]) => [`WHERE_${id}`, v])) }, Object.fromEntries(lines.map(([id, name]) => [`NAME_${id}`, name]))), ...(lines.length ? { extraState: { where: lines.map(([id]) => id) } } : {}) });
+const formula = (BODY, ...lines) => ({ ...block("op_subs", { BODY, ...Object.fromEntries(lines.map(([id, , v]) => [`WHERE_${id}`, v])) }, Object.fromEntries(lines.map(([id, name]) => [`NAME_${id}`, name]))), ...(lines.length ? { extraState: { where: lines.map(([id]) => id) } } : {}) });
 test("a formula is worth what is in it; its names are worked out once, from the top, and mean nothing outside", () => {
   assert.deepEqual(heard(formula(op("divide", 1, 2))), [0.5, []]);
   assert.deepEqual(heard(formula(op("multiply", letter("a"), letter("b")), ["a", "x", 3], ["b", "x", op("add", letter("a"), 1)])), [12, []], "one line uses the one above it, whatever they are called");
@@ -757,7 +757,7 @@ test("a file with a sum: its letters need an index each; one whose sum is gone i
   assert.throws(() => parseProject(text({ ...s, extraState: { ...s.extraState, number: 1 } }), known), /either a name or a number/);
 });
 test("a file with a formula: each of its lines has a name, and nothing is in a line it does not have", () => {
-  const known = new Set(["op_textbook", "op_index", "la_number"]);
+  const known = new Set(["op_subs", "op_index", "la_number"]);
   const read = (b) => parseProject(writeProject({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], costumes: ["c1", "c2"].map((id) => ({ id, name: id, image: "data:image/png;base64,AAAA", pixelated: true, unitsPerPixel: 3, shapes: [] })), sounds, ...oneScene(sprite("A", 0, [b]), sprite("B", 0, [])), variables: [], messages }), known).sprites[0].scripts.blocks;
   const f = formula(letter("a"), ["a", "x", 1]);
   assert.deepEqual(read(f), [f]); { const plain = formula(1); assert.deepEqual(read(plain), [plain]); }

@@ -13,12 +13,13 @@ import { createParamDrag } from "./param-drag.ts";
 import { letBlocksOpen } from "./explode.ts";
 import { letHatsHaveAliases } from "./hat-alias.ts";
 import { letBreakBefore } from "./param-lines.ts";
+import { letBothBe } from "./both-blocks.ts";
 import { RENDERER, keepLook, setLook, type Look } from "./block-look.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import type { PalettePlace, View } from "./view.ts";
 import { createCarrier } from "./carry.ts";
 import { readyCalls, setUpProcedures, syncProcedures, ownBlocks } from "./procedure-blocks.ts";
-import { type BlockState, type BlocksState, CELL, FORMULA, SCOPE, elementName, isBoard, isBranching, variableOf, walkBlocks } from "./project.ts";
+import { type BlockState, type BlocksState, CELL, SUBS, SCOPE, elementName, isBoard, isBranching, variableOf, walkBlocks } from "./project.ts";
 import { layButtons, setUpPlots } from "./plot-blocks.ts";
 import { feedScopes, paintScopes, playScopes, scopeReads, setUpScopes } from "./scope-blocks.ts";
 import type { Read, Showing } from "./game-talk.ts";
@@ -109,13 +110,14 @@ export interface Editor {
     lie so close together that a finger hits one and then the other. */
 const DOUBLE_TAP = 500, NEAR = 24;
 
-const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.indent, vendors: v.vendors === "shown" });
+const lookOf = (v: View): Look => ({ bars: v.blocks === "scratch", indent: v.indent, vendors: v.vendors === "shown", print: v.science === "textbook" });
 
 export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.setLocale({ zh, en }[LANGUAGE] as unknown as { [key: string]: string });
   defineBlocks();
   letHatsHaveAliases();
   letBlocksOpen();
+  letBothBe();
   letBreakBefore(NAMED);
   letSideBySide(Object.keys(Blockly.Blocks), handOf);
   letLineUp(Object.keys(Blockly.Blocks).filter(isBranching));
@@ -325,7 +327,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       if (!roots.length) return "gone";
       const root = roots[given++ % roots.length]!;
       let b: Blockly.Block | null = "block" in of ? root : root.getInputTargetBlock("VALUE");
-      while (b?.type === FORMULA) b = b.getInputTargetBlock("BODY");
+      while (b?.type === SUBS) b = b.getInputTargetBlock("BODY");
       const named = "block" in of && b && variableOf(save(b as Blockly.BlockSvg));
       if (named && this.showWritten({ variable: named }, at) === "found") return "found";
       const table = isTable(b) ? b : null, show = (((at && table?.getInputTargetBlock(elementName(at))) ?? table ?? root) as Blockly.BlockSvg);

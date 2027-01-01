@@ -18,6 +18,12 @@ export const PHYSICAL = {
   proton_gyromagnetic: [2.6752218708e8, "γₚ", "1/(s·T)"],
 } as const satisfies Record<string, readonly [number, string, string]>;
 export type PhysicalName = keyof typeof PHYSICAL;
+const LOW: Readonly<Record<string, string>> = { "₀": "0", "₁": "1", "₂": "2", "ₑ": "e", "ₚ": "p", "ₙ": "n", "ᴀ": "A", "ʙ": "B", "ɴ": "N" };
+/** What it is called in a formula: its letter, and what stands lower after that. */
+export function symbolOf(name: PhysicalName): { letter: string; low: string } {
+  const [, symbol] = PHYSICAL[name], [letter, ...low] = symbol === "atm" ? [symbol] : [...symbol];
+  return { letter: letter!, low: low.map((q) => LOW[q] ?? q).join("") };
+}
 
 /** How many of the second one of the first is. By their definitions, but for mmHg and the calorie at 15 °C, which are agreed upon (NIST SP 811). */
 const PAIRS = [

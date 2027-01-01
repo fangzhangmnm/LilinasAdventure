@@ -7,7 +7,7 @@ import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
 import { Control } from "./controls.ts";
 import type { Giver } from "./dummies.ts";
-import { NameField } from "./formula-blocks.ts";
+import { NameField } from "./subs-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { AXIS_NAME, INDEX_AT, MOST_AXES, SIZE, TABULATE, WITH } from "./project.ts";
 import { setAside } from "./source-field.ts";

@@ -13,12 +13,12 @@ import { EASES, EASE_WAYS } from "./graphics.ts";
 import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { registerIcons } from "./controls.ts";
 import { changeCurve, registerCurveBlocks } from "./curve-blocks.ts";
-import { registerFormulaBlocks } from "./formula-blocks.ts";
+import { registerSubsBlocks } from "./subs-blocks.ts";
 import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, FORMULA, HABITS, IF, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, SUBS, HABITS, IF, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { PLOT_CLEAR, PLOT_STEP } from "./plot.ts";
 import { registerPlotBlocks } from "./plot-blocks.ts";
 import { STEP } from "./scope.ts";
@@ -30,6 +30,7 @@ import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
 import { ORIGINS } from "./origins.ts";
 import { ownFile } from "./own-files.ts";
+import { styleOfScience } from "./both-blocks.ts";
 import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfCurve, standOfFn } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
 import { registerDummies } from "./dummies.ts";
@@ -108,7 +109,7 @@ class MenuField extends Blockly.FieldDropdown {
     super.doValueUpdate_(value);
     const block = this.getSourceBlock();
     if (this.name === "FN" && block && (/^op_fn\d$/.test(block.type) || block.type === CURVE_BLOCK)) {
-      const style = `${isCurve(value) ? standOfCurve(value) : standOfFn(value)}_block`;
+      const style = styleOfScience(block) ?? `${isCurve(value) ? standOfCurve(value) : standOfFn(value)}_block`;
       if (block.getStyleName() !== style) block.setStyle(style);
     }
     (this.getSourceBlock() as (Blockly.Block & { reshape?: () => void }) | null)?.reshape?.();
@@ -495,7 +496,7 @@ const DEFS: Json[] = [
   def("op_integral", "higher", "number", T.blocks.op_integral, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_derivative", "higher", "number", T.blocks.op_derivative, [tile, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
   def("op_solve", "higher", "number", T.blocks.op_solve, [tile, eol, value("AT"), value("EACH")], { mutator: "la_sum" }),
-  def(FORMULA, "arithmetic", "number", T.blocks.op_textbook, [value("BODY")], { mutator: "la_formula" }),
+  def(SUBS, "arithmetic", "number", T.blocks.op_subs, [value("BODY")], { mutator: "la_subs" }),
   def("op_index", "higher", "number", "%1", [dummy], { mutator: "la_index", style: "higher_dummy" }),
 
   def("microbit_whenbutton", "microbit", "hat", T.blocks.microbit_whenbutton, [ofMicrobit("BUTTON", BUTTONS)]),
@@ -547,7 +548,7 @@ const DEFS: Json[] = [
 /** Parameters that can start a new line of their block (param-lines.ts): the words in front of each of them are taken hold of.
     Not the signs of arithmetic, and not the words inside one phrase ("a 除以 b 的余数"). */
 export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
-  [FORMULA]: "all",
+  [SUBS]: "all",
   motion_goto: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
   op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all", ...Object.fromEntries(SYSTEM_NAMES.map((type) => [type, "all" as const])),
@@ -625,7 +626,7 @@ export function defineBlocks(): void {
   registerIcons();
   registerDummies();
   registerSumBlocks();
-  registerFormulaBlocks();
+  registerSubsBlocks();
   registerTableBlocks();
   registerMadeTables();
   registerForBlocks();

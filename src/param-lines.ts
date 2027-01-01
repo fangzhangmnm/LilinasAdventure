@@ -8,6 +8,7 @@
 import * as Blockly from "blockly/core";
 import { GRIP } from "./control-looks.ts";
 import { roundedBox } from "./controls.ts";
+import { setInPrint } from "./formula-look.ts";
 
 /** `lose`: the block can do without this parameter, and lets go of it with the value in it. */
 export type Block = Blockly.BlockSvg & { breaks?: string[]; lose?: (input: string) => void };
@@ -26,7 +27,7 @@ export function nameOf(input: Blockly.Input): Blockly.Field | null {
   if (!can || input.type !== VALUE || !input.isVisible() || !first || !isWord(first) || !first.getText().trim()) return null;
   return (can === "all" ? b.inputList[0] !== input : can.includes(input.name)) ? first : null;
 }
-export const startsRow = (input: Blockly.Input): boolean => ((input.getSourceBlock() as Block).breaks?.includes(input.name) ?? false) && nameOf(input) !== null;
+export const startsRow = (input: Blockly.Input): boolean => { const b = input.getSourceBlock() as Block; return (b.breaks?.includes(input.name) ?? false) && nameOf(input) !== null && !setInPrint(b); };
 /** Whether a block, or a value in it, is written on several lines. Such a block has a line of the script to itself. */
 export function tall(b: Blockly.Block): boolean {
   return b.inputList.some((i) => { if (startsRow(i)) return true; const v = i.type === VALUE ? i.connection?.targetBlock() : null; return !!v && tall(v); });

@@ -90,13 +90,14 @@ function readPalette(palette: Blockly.WorkspaceSvg): Named<Row>[] {
   const once = (key: unknown[]): boolean => { const k = JSON.stringify(key); return !seen.has(k) && !!seen.add(k); };
   return palette.getTopBlocks(true).flatMap((block) => {
     const parts = partsOf(block, null);
-    if (!once(["block", block.type, parts])) return [];
+    const colour = block.getColour(); // what the basic language and the sciences both have is there twice
+    if (!once(["block", block.type, parts, colour])) return [];
     const menus = menusOn(block), other = otherNames(block.type), note = other.shown;
     const look = { block, piece: null, origin: originOf(block.getStyleName()), round: !!block.outputConnection, note };
     const picks = menus.flatMap((m) => m.options.flatMap(([text, value]) => {
       const pick: Pick = { slots: m.slots, field: m.field, value }, p = partsOf(block, { pick, text });
       const called = m.slots.length ? { shown: [], all: [] } : otherNames(`${block.type}:${value}`);
-      return once([block.type, words(p, ["word", "choice"]), value]) ? [{ names: [words(p, ["word", "choice"]), ...called.all], row: { ...look, pick, parts: p, note: called.shown.length ? called.shown : note } }] : [];
+      return once([block.type, words(p, ["word", "choice"]), value, colour]) ? [{ names: [words(p, ["word", "choice"]), ...called.all], row: { ...look, pick, parts: p, note: called.shown.length ? called.shown : note } }] : [];
     }));
     return [{ names: [words(parts, ["word"]), ...other.all], row: { ...look, pick: null, parts }, picks }];
   });

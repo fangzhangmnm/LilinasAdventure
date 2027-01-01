@@ -3,7 +3,7 @@
 // In the palette the group is one block, and picking another one there shows that.
 // Nothing of this is saved: a block is what its type says. created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
-import { type BlockState, EVERY, FOR, HABITS, MET, PACE, READ, TO, isBranching, isLoop } from "./project.ts";
+import { type BlockState, EVERY, FOR, HABITS, MET, OF_BOTH, PACE, READ, TO, isBranching, isLoop } from "./project.ts";
 import { rewriteBranches } from "./branch-swap.ts";
 import { placeBeside } from "./procedure-swap.ts";
 import { SHELVES } from "./shelves.ts";
@@ -103,9 +103,9 @@ export function swapTo(b: Blockly.BlockSvg | null, key: string): void {
     for (const [from, input] of Object.entries((old.inputs ?? {}) as Json)) { const to = map.get(from) ?? (stays && more.includes(from) ? from : undefined); if (to !== undefined) inputs[to] = input; }
     if (loops && !b.getInput(EVERY)) delete inputs[EVERY]; // what its rounds take stays as it is
     const names = argsOf(type).map((a) => a.name), kept = Object.fromEntries(Object.entries((old.fields ?? {}) as Json).filter(([f]) => names.includes(f) && f !== WAY[type]));
-    const { sameLine, alias, breaks, ...rest } = (old.extraState ?? {}) as { sameLine?: true; alias?: string; breaks?: string[] } & Json;
+    const { sameLine, alias, breaks, science, ...rest } = (old.extraState ?? {}) as { sameLine?: true; alias?: string; breaks?: string[]; science?: true } & Json;
     const lines = breaks?.flatMap((q) => map.get(q) ?? []) ?? [];
-    const extraState = { ...(alike ? rest : axis ? { axes: [axis] } : {}), ...(sameLine ? { sameLine } : {}), ...(alias ? { alias } : {}), ...(lines.length ? { breaks: lines } : {}) };
+    const extraState = { ...(alike ? rest : axis ? { axes: [axis] } : {}), ...(sameLine ? { sameLine } : {}), ...(science && OF_BOTH.has(key) ? { science } : {}), ...(alias ? { alias } : {}), ...(lines.length ? { breaks: lines } : {}) };
     const extra = branches?.extraState ?? extraState;
     const state = { type, id: b.id, x: at.x, y: at.y, fields: { ...start.fields, ...kept }, inputs: branches?.inputs ?? inputs, ...(Object.keys(extra).length ? { extraState: extra } : {}) } as State;
 

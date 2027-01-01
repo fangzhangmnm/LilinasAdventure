@@ -43,6 +43,9 @@ export const zh = {
   followTitle: "看作品的摄像机看到的那一屏，一直跟着",
   screens: (n: number) => (n === 1 ? "1" : `1/${n}`),
   viewVendors: "供应商图标",
+  viewScience: "科学计算",
+  viewTextbook: "教科书写法",
+  viewWords: "文字",
   viewStage: "舞台",
   viewLeft: "左边",
   viewRight: "右边",
@@ -813,7 +816,7 @@ export const zh = {
   samples: { each: "它", thought: "嗯……", pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字", question: "讲一个冷笑话", askName: "你叫什么名字？", askWhere: "去哪里？", forest: "森林", sea: "海边", drawing: "坐在月亮上的狐狸" },
 
   /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
-  formulaAnd: "，",
+  subsAnd: "，",
   blocks: {
     game_seed: "游戏随机种子设为 %1",
     game_unseed: "恢复系统随机数",
@@ -845,7 +848,7 @@ export const zh = {
     system_rlc: "RLC 电路 电源 V %1 电阻 Ω %2 电感 H %3 电容 F %4",
     system_pll: "锁相环 x %1 中心频率 Hz %2 带宽 Hz %3",
     system_lockin: "锁定放大 x %1 参考频率 Hz %2 时间常数 秒 %3 相位 %4",
-    op_textbook: "公式 %1",
+    op_subs: "代入 %1",
     event_onstage: "%1 当我上场时",
     event_key: "当按下 %1 键",
     event_click: "当角色被点击",
@@ -1254,7 +1257,7 @@ export const zh = {
     op_frombase: "进制, 二进制, 十六进制, hex, bin",
     op_gradians: "百分度, 角度单位",
     op_polar: "Rec, 直角坐标",
-    op_textbook: "教科书写法, 分数线, 上下排, 根号, 上标, 其中, where",
+    op_subs: "代换, 公式, 其中, subs, substitute, where, let",
     op_factorial: "阶乘",
     op_choosing: "排列组合",
     op_normal: "高斯分布",

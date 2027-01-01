@@ -12,7 +12,7 @@ import { plotOf } from "./plot.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { outsOf } from "./outputs.ts";
 import { renewProcedures } from "./procedures.ts";
-import { AXIS_NAME, type BlockState, FOREACH, FORMULA, FROM, INDEX_BLOCK, LETTERED, SCOPE, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
+import { AXIS_NAME, type BlockState, FOREACH, SUBS, FROM, INDEX_BLOCK, LETTERED, SCOPE, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
 
 /** An oscilloscope has it with the rest of what it is. */
@@ -58,12 +58,12 @@ export function freshCopy(states: BlockState[], taken: ReadonlySet<number>): Blo
   const copy = structuredClone(states), all = [...walkBlocks(copy)], fresh = new Map<string, string>(), used = new Set(taken);
   for (const b of all) if (hasLetter(b.type) || b.type === FOREACH) fresh.set(indexOf(b)!, crypto.randomUUID());
   for (const b of all) {
-    const own = b.type === FORMULA ? linesOf(b) : axesOf(b);
+    const own = b.type === SUBS ? linesOf(b) : axesOf(b);
     if (!own.length) continue;
     const to = (name: string): string => { for (const lead of [WHERE, WHERE_NAME, SIZE, AXIS_NAME, FROM, TO, STRIDE]) if (name.startsWith(lead)) return lead + (fresh.get(name.slice(lead.length)) ?? name.slice(lead.length)); return name; };
     for (const id of own) fresh.set(id, crypto.randomUUID());
     const { breaks } = b.extraState as { breaks?: string[] };
-    b.extraState = { ...(b.extraState as object), [b.type === FORMULA ? "where" : "axes"]: own.map((id) => fresh.get(id)!), ...(breaks ? { breaks: breaks.map(to) } : {}) };
+    b.extraState = { ...(b.extraState as object), [b.type === SUBS ? "where" : "axes"]: own.map((id) => fresh.get(id)!), ...(breaks ? { breaks: breaks.map(to) } : {}) };
     for (const part of ["inputs", "fields"] as const) if (b[part]) (b as Record<string, unknown>)[part] = Object.fromEntries(Object.entries(b[part]!).map(([k, v]) => [to(k), v]));
   }
   for (const b of all) {
@@ -89,6 +89,13 @@ export function copier(ws: Blockly.Workspace): (b: BlockState) => BlockState {
   const taken = numbersOn(ws);
   return (b) => { const copy = freshCopy([b], taken); for (const n of numbersIn(copy)) taken.add(n); return copy[0]!; };
 }
+/** In the palette, before it is copied out of there: each copy has an id of its own, and the pieces in it go along, which are written after this. There it gets a number nobody has; here it stays what it is. */
+function forCopy(b: Sum): { index: string; number: number } {
+  const to = crypto.randomUUID();
+  for (const q of b.getDescendants(false) as Index[]) if (q !== b && b.index !== undefined && q.index === b.index) q.index = to;
+  b.index = to;
+  return { index: to, number: freeNumber(numbersOn(b.workspace.targetWorkspace ?? b.workspace)) };
+}
 class Paster extends Blockly.clipboard.BlockPaster {
   override paste(data: Blockly.clipboard.BlockCopyData, ws: Blockly.WorkspaceSvg, at?: Blockly.utils.Coordinate): Blockly.BlockSvg | null {
     const [copy] = freshCopy([data.blockState as BlockState], numbersOn(ws));
@@ -112,7 +119,7 @@ export function registerSumBlocks(): void {
     loadExtraState(this: Index, s: { index: string }) { this.index = s.index; },
   }, function (this: Index) { this.dummyId = () => this.index ?? null; });
   Blockly.Extensions.registerMutator("la_sum", {
-    saveExtraState(this: Sum) { return this.index === undefined ? null : { index: this.index, ...(this.getFieldValue("INDEX") ? {} : { number: this.number }) }; },
+    saveExtraState(this: Sum) { if (this.isInFlyout) return forCopy(this); return this.index === undefined ? null : { index: this.index, ...(this.getFieldValue("INDEX") ? {} : { number: this.number }) }; },
     loadExtraState(this: Sum, s: { index: string; number?: number }) { this.index = s.index; this.number = s.number; },
   }, function (this: Sum) {
     if (!this.isInFlyout) { this.index = crypto.randomUUID(); this.number = freeNumber(numbersOn(this.workspace, this)); } // one from a file or the undo list then gets its own back

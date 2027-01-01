@@ -33,6 +33,8 @@ export const FAMILY = '"STIX Two Text", "Times New Roman", Times, serif';
 export const PAD = 2, WORD = 4, SIGN = 5;
 /** Around a value that has others in it: so much of its layer is seen. */
 export const EDGE = 2;
+/** Around what stands by itself on the ground or in an ordinary block: there is a line inside its edge, and a finger takes hold of it there. `high`: at least as high as any other value. */
+export const SHEET = { side: 9, top: 5, high: 40 } as const;
 /** What is no layer to the eye: where its parts stand says enough. */
 export const FLAT: ReadonlySet<string> = new Set(["op_power", "op_transpose", "op_adjoint", "op_inverse"]);
 /** From the axis at their left end. */

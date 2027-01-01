@@ -9,6 +9,7 @@ import { isUse } from "./procedures.ts";
 import { FOR, IF, isBoard, isSpawn } from "./project.ts";
 import { type Origin, buttonOf } from "./origins.ts";
 import { ABREAST, type Stand, type Supplier, originOf } from "./shelves.ts";
+import { nameDummies } from "./dummies.ts";
 import { SUPPLIER_LOOKS, pictureOf } from "./stand-looks.ts";
 import { T } from "./strings.ts";
 import { SWAP, inPalette, keyOfBlock } from "./swap-field.ts";
@@ -152,6 +153,7 @@ class Palette extends ContinuousFlyout {
   /** Filled again: not a scroll of a person's, and what stands where may have changed. */
   override show(what: Blockly.utils.toolbox.FlyoutDefinition | string): void {
     super.show(what);
+    nameDummies(this.getWorkspace());
     this.dropKept(MOST_KEPT);
     for (const item of [...kept.values()].flat()) rootOf(item).remove();
     this.toPlace();

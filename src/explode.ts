@@ -5,16 +5,11 @@ import { CURVE_BLOCK, calcOf } from "./calc.ts";
 import { wordsOf } from "./curve-blocks.ts";
 import { definitionOf, explode } from "./definitions.ts";
 import { nameDummies } from "./dummies.ts";
-import { type BlockState, FORMULA, INDEX_BLOCK, WHERE } from "./project.ts";
+import { type BlockState, SUBS, INDEX_BLOCK, WHERE } from "./project.ts";
 import { T } from "./strings.ts";
 
 const canOpen = (b: Blockly.Block | undefined): b is Blockly.BlockSvg => !!b && !b.isInFlyout && !b.isShadow() && !b.isDeadOrDying() && !!definitionOf(b.type, b.getFieldValue("FN"));
 
-/** Where it is written as in a textbook. */
-function inFormula(b: Blockly.Block): boolean {
-  for (let inner = b, p = b.getSurroundParent(); p; inner = p, p = p.getSurroundParent()) if (p.type === FORMULA) return p.getInputWithBlock(inner)?.name === "BODY";
-  return false;
-}
 /** Of a block that gives one number whatever is in it, and of one that works it out of what is in it. */
 const SINGLE = /^(la_|motion_|sensing_|camera_|looks_|control_|op_(constant|physical|det|trace|norm|dot|cross2|length|randomint|randomreal|find|count|gt|lt|ge|le|equals|ne|approx|and|or|not|gate)$)/;
 /** Whether many numbers may come out of it. What is in a variable, or handed to a custom block, one cannot see here. */
@@ -22,7 +17,7 @@ function mayBeTable(b: Blockly.Block): boolean {
   if (SINGLE.test(b.type)) return false;
   if (b.type === INDEX_BLOCK) {
     const index = (b.saveExtraState?.() as { index: string } | null)?.index ?? "";
-    for (let p = b.getSurroundParent(); p; p = p.getSurroundParent()) { const on = p.type === FORMULA ? p.getInput(WHERE + index) : null; if (on) { const given = on.connection!.targetBlock(); return !!given && mayBeTable(given); } }
+    for (let p = b.getSurroundParent(); p; p = p.getSurroundParent()) { const on = p.type === SUBS ? p.getInput(WHERE + index) : null; if (on) { const given = on.connection!.targetBlock(); return !!given && mayBeTable(given); } }
     return false;
   }
   return calcOf(b.type) || /^op_(add|subtract|multiply|divide|negate|mod|round|sum|product|integral|derivative|solve|choose|real|imag|modulus|angle|conj)$/.test(b.type) ? b.getChildren(false).some(mayBeTable) : true;
@@ -33,7 +28,7 @@ function open(b: Blockly.BlockSvg): void {
   try {
     // with the ids of what is in it: that moves along, it is no copy
     const old = Blockly.serialization.blocks.save(b, { addNextBlocks: false, saveIds: true }) as BlockState, ws = b.workspace, at = b.getRelativeToSurfaceXY();
-    const made = explode(old, b.type === CURVE_BLOCK ? wordsOf(b.type, b.getFieldValue("FN")) : undefined, inFormula(b), b.getChildren(false).some(mayBeTable))!, outside = b.outputConnection?.targetConnection ?? null;
+    const made = explode(old, b.type === CURVE_BLOCK ? wordsOf(b.type, b.getFieldValue("FN")) : undefined, b.getChildren(false).some(mayBeTable))!, outside = b.outputConnection?.targetConnection ?? null;
     b.unplug(false);
     b.dispose(false);
     const now = Blockly.serialization.blocks.append({ ...made, x: at.x, y: at.y } as Blockly.serialization.blocks.State, ws, { recordUndo: true }) as Blockly.BlockSvg;

@@ -9,7 +9,7 @@ import { CURVES, CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { HEART } from "./microbit.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { CALL_ACTION, DO, WITH } from "./procedures.ts";
-import { BOARD, BREAK, CONSTANT_BOARD, FOR, FOREACH, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
+import { BOARD, BREAK, CONSTANT_BOARD, FOR, FOREACH, IF, IMPORT_BOARD, INDEX_BLOCK, RAY, SCOPE, SUBS, SWITCH, TABLE, WHERE, WHERE_NAME } from "./project.ts";
 import { ASK, CHOOSE, EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { T } from "./strings.ts";
 import { FIELDS, SYSTEMS, SYSTEM_NAMES, TIMED_BLOCK, timedOf } from "./timed.ts";
@@ -66,6 +66,12 @@ const mod = b("op_mod", { A: n(10), B: n(3) }), quotient = b("op_quotient", { A:
 const random = b("op_randomint", { A: n(1), B: n(10) }), randomReal = b("op_randomreal", { A: n(0), B: n(1) });
 /** A round takes nothing. */
 const atOnce = { PACE: "none" };
+/** The one of the sciences, of what the basic language has as well. */
+const ofScience = (q: Item): Item => ({ ...q, extraState: { ...q.extraState, science: true } });
+/** The letter with this id, over a number that stays when it is pulled out. */
+const letter = (v: number): Json => ({ ...n(v), block: { type: INDEX_BLOCK, extraState: { index: "x" } } });
+/** One that goes through numbers, with its letter in use. Each copy has an id of its own: sum-blocks.ts. */
+const through = (type: string, inputs: Record<string, Json>): Item => b(type, { ...inputs, EACH: letter(1) }, undefined, { index: "x", number: 1 });
 const S = T.sections;
 /** At the end of the blocks a person made. */
 export const WITH_OWN: readonly Item[] = [b(CALL_ACTION, { [WITH + 1]: t("") }, undefined, { gives: 1 })];
@@ -145,27 +151,29 @@ export const SUPPLIERS: readonly Supplier[] = [
   ] },
   { key: "science", stands: [
     { key: "arithmetic", contents: [
-      ...arithmetic, b(FORMULA, { BODY: { ...n(0), block: { type: "op_divide", inputs: { A: n(1), B: n(2) } } } }), abs, sign, b("op_percent", { A: n(50) }),
-      ...rounding, b("op_roundto", { A: n(3.14159), B: n(2) }), mod, quotient, fn("op_fn2", "gcd", 12, 18),
+      ...[...arithmetic, abs, sign].map(ofScience),
+      { ...b(SUBS, { BODY: { ...n(0), block: { type: "op_power", extraState: { science: true }, inputs: { A: letter(0), B: n(2) } } }, [`${WHERE}x`]: n(3) }, { [`${WHERE_NAME}x`]: "x" }), extraState: { where: ["x"] } },
+      b("op_percent", { A: n(50) }),
+      ...rounding.map(ofScience), b("op_roundto", { A: n(3.14159), B: n(2) }), ofScience(mod), ofScience(quotient), fn("op_fn2", "gcd", 12, 18),
       b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }),
     ] },
     { key: "functions", contents: [
-      heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), ...powers,
+      heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), ...powers.map(ofScience),
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
       heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b(TO_POLAR, { A: n(3), B: n(4) }), b(FROM_POLAR, { A: n(5), B: n(1) }), b("op_polar", { A: n(5), B: n(1) }),
       heading(S.complex), b("la_number", undefined, { NUM: "i" }), b("op_real", { A: z }), b("op_imag", { A: z }), b("op_modulus", { A: z }), b("op_angle", { A: z }), b("op_conj", { A: z }), soon("complexNumber"), soon("complexHarmonic"),
     ] },
     { key: "higher", contents: [
-      heading(S.calculus), b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
-      b("op_integral", { FROM: n(0), TO: n(1), EACH: n(1) }), b("op_derivative", { AT: n(1), EACH: n(1) }), b("op_solve", { AT: n(1), EACH: n(0) }), soon("table"), soon("sequence"),
+      heading(S.calculus), through("op_sum", { FROM: n(1), TO: n(10) }), through("op_product", { FROM: n(1), TO: n(10) }),
+      through("op_integral", { FROM: n(0), TO: n(1) }), through("op_derivative", { AT: n(1) }), through("op_solve", { AT: n(1) }), soon("table"), soon("sequence"),
       heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }),
     ] },
     { key: "linear", contents: [
       heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
       heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"), b("op_diagonal"),
       heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), b("op_kron"), b("op_outer"),
-      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b(UNIT), b("op_norm"), b("op_normalize"), b("op_power", { B: n(2) }), b("op_powereach", { B: n(2) }), b("op_expm"), b("op_matrixfn", undefined, { FN: "sqrtm" }),
+      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b(UNIT), b("op_norm"), b("op_normalize"), ...["op_power", "op_powereach"].map((type) => ofScience(b(type, { B: n(2) }))), b("op_expm"), b("op_matrixfn", undefined, { FN: "sqrtm" }),
       heading(S.spectrum), b(SVD), b(EIGEN), b("op_eigenvalues"), b("op_eigenvectors"), b("op_singularvalues"), b("op_leftsingular"), b("op_rightsingular"),
       heading(S.tensors), soon("tensors"),
     ] },
@@ -231,10 +239,10 @@ export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);
 
 /** Where the curves of a field are at home: what a neural network is made of is of the learning. Those of one menu are of one field. */
 export const standOfCurve = (FN: CurveName): Stand => (CURVES[FN].field === "neuron" ? "learning" : "nature");
-/** Where the functions of op_fn1, op_fn2 and op_fn3 are at home. Those of one menu are all in one place. */
+/** Where the functions of op_fn1, op_fn2 and op_fn3 are at home. Those of one menu are all in one place. Of what the sciences have as well: the one that is not theirs. */
 export function standOfFn(FN: string): Stand {
-  if (["trunc", "fract", "round", "min", "max", "clamp"].includes(FN)) return "logic";
-  if (["sign", "gcd", "lcm"].includes(FN)) return "arithmetic";
+  if (["trunc", "fract", "round", "min", "max", "clamp", "sign"].includes(FN)) return "logic";
+  if (["gcd", "lcm"].includes(FN)) return "arithmetic";
   if (["exp", "ln", "log"].includes(FN)) return "functions";
   if (["lerp", "step", "smoothstep", "pingpong"].includes(FN)) return "graphics";
   if (["gamma", "erf", "erfc", "beta", "besselj"].includes(FN)) return "higher";

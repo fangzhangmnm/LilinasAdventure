@@ -1,7 +1,8 @@
 // The groups of blocks that can take each other's place, and what is kept. created 2026-12-29 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ABREAST, SHELVES } from "../src/shelves.ts";
+import { OF_BOTH } from "../src/project.ts";
+import { ABREAST, SHELVES, SUPPLIERS, standOfFn } from "../src/shelves.ts";
 import { rewriteBranches } from "../src/branch-swap.ts";
 import { WAY, carryOver, groupOf, keyOf, keysOf, typeOf } from "../src/swap-groups.ts";
 
@@ -19,6 +20,13 @@ test("a stand that has one of a group has the others too, or its list would offe
     const here = s.contents.filter((q) => q.type).map((q) => keyOf(q.type, (f) => q.fields?.[f]));
     for (const g of groups) if (!ABREAST.includes(g) && here.some((k) => g.includes(k))) for (const k of g) assert.ok(here.some((q) => g.includes(q) && typeOf(q) === typeOf(k)), `${s.key} has no ${k}`);
   }
+});
+test("what the basic language and the sciences both have is there twice, and the sciences have their own", () => {
+  const keys = (own) => SUPPLIERS.find((q) => q.key === own).stands.flatMap((s) => s.contents).filter((q) => q.type && !["la_number"].includes(q.type)).map((q) => [keyOf(q.type, (f) => q.fields?.[f]), q.extraState?.science === true]);
+  const basic = keys("basic"), here = new Set(basic.map(([k]) => k)), sciences = keys("science");
+  assert.ok(basic.every(([, of]) => !of));
+  for (const [k, of] of sciences) { assert.equal(of, OF_BOTH.has(k), k); if (here.has(k)) assert.ok(of, `${k} is in both and the same`); }
+  for (const k of OF_BOTH) { const g = groupOf(k); if (g) for (const q of g) assert.ok(OF_BOTH.has(q), `${k} would become ${q}, which the sciences have no block of`); if (k.startsWith("op_fn1:")) assert.equal(standOfFn(k.slice(7)), "logic"); }
 });
 test("what is in an input goes to the one that means the same", () => {
   const map = (from, has, to, takes) => Object.fromEntries(carryOver(from, has, to, takes, value));
