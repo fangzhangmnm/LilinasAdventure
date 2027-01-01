@@ -2,10 +2,10 @@ import type { Sheet } from "./canvas.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { CollisionShape, CostumeMask, Point, Size } from "./geometry.ts";
 import type { PadState } from "./pad.ts";
+import type { PlotNews } from "./plot.ts";
 import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
 import type { Eye } from "./stage-eye.ts";
-import type { Dots } from "./table-picture.ts";
-import type { Value } from "./values.ts";
+import type { PictureValue, Value } from "./values.ts";
 import type { Tone } from "./vm.ts";
 /** A place, on the page in CSS pixels, and on the stage from its middle, y up, past its edge as well. */
 export interface Spot {
@@ -49,10 +49,11 @@ export interface Showing {
     /** The sprite whose scripts are open, "" for nobody, and which of its clones is looked at: VmSprite.born; null: itself. */
     open: string;
     born: number | null;
-    /** The sockets that are read after every frame of the game, and a number that says which list this is. */
+    /** The sockets that are read after every frame of the game, the scopes whose rows are told (plot.ts), and a number that says which list this is: with another one all of them are told anew. */
     reads: {
         list: number;
         of: readonly (readonly [block: string, input: string])[];
+        plots: readonly string[];
     };
 }
 /** What the game is to do, or has to know from now on. These are counted: see Inputs.turn. */
@@ -79,6 +80,8 @@ export interface Orders {
     wear(id: string, costume: string): void;
     /** What the open sprite has for it, or the clone of it that is looked at, if that is still there; of a shared one or a constant there is one for all. */
     setValue(variable: string, value: Value, born: number | null): void;
+    /** A button of a scope, pressed by hand, for the open sprite or the clone that is looked at. */
+    pressPlot(plot: string, what: "step" | "clear", born: number | null): void;
     greenFlag(scene: string | null): void;
     stopAll(): void;
     toggleStack(spriteId: string, top: string): void;
@@ -109,7 +112,7 @@ export interface Inputs {
     goOn(patience?: number): void;
     /** What this reporter block says, in the open sprite or the clone that is looked at. */
     report(n: number, block: BlockState): void;
-    /** The table that sprite wears as its costume, as pixels; of the open one, that of the clone that is looked at. */
+    /** The picture that sprite wears instead of a costume; of the open one, that of the clone that is looked at. */
     painted(n: number, spriteId: string): void;
     /** From the first frame in which something runs, or the green flag, there are pictures of these two sizes: one for each frame of the game, one 30 times a second for so long (ms). */
     film(size: Size, small: Size, long: number): void;
@@ -124,6 +127,7 @@ export interface Standing {
     /** Scripts are running. */
     running: boolean;
     sprites: Now[];
+    /** A picture that was in here, or in `own`, the last time as well comes without its dots: they are the same. */
     variables: {
         id: string;
         value: Value;
@@ -145,10 +149,14 @@ export interface Standing {
     /** Where the pointer is in the world. */
     where: Point | null;
 }
-/** What was in each of the sockets, in the order of Showing.reads: a row for every frame of the game. */
+/** Of one frame of the game: what became of the rows of the scopes in it, and then what was in each of the sockets at its end, in the order of Showing.reads. */
+export interface Read {
+    drawn: PlotNews[];
+    values: (Value | null)[];
+}
 export interface Rows {
     list: number;
-    rows: (Value | null)[][];
+    rows: Read[];
 }
 export interface News {
     /** All orders up to this one have been heard. What is said from here on knows of them. */
@@ -158,7 +166,7 @@ export interface News {
     wrong(d: Diagnostic): void;
     reported(n: number, value: Value): void;
     /** Null: it wears a costume of its own. */
-    painted(n: number, dots: Dots | null): void;
+    painted(n: number, picture: PictureValue | null): void;
     play(voice: number, sound: string, tone: Tone, loop: boolean): void;
     tune(voice: number, tone: Tone): void;
     hush(voice: number): void;

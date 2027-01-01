@@ -1,3 +1,4 @@
+import type { Dots } from "./table-picture.ts";
 import { type Complex, type Scalar, type Tensor } from "./tensor/index.ts";
 /** A complex number, or numbers along axes: a vector, a matrix. Plain numbers are never one of these. */
 export type Many = Tensor | Complex;
@@ -9,8 +10,20 @@ export interface Actor {
     readonly of: string;
     readonly lost?: true;
 }
-export type Value = number | string | boolean | Many | Actor;
+/** A picture: to be looked at, worn and handed on. It is not reckoned with: that is what a table of its pixels is for, and nothing goes from one to the other by itself. It never changes.
+    `picture`: which one it is, a GUID. Pixelated, and how many units of the stage a pixel is, as of a costume. `dots`: to the last pixel. Null only while it is on its way: just read from a
+    file and not decoded (runtime.load), or told to a page that has it already (game-talk.ts).
+    `image`: as it stands in the file it came from. It is written like that again, so that it loses something once and not each time. */
+export interface PictureValue {
+    readonly picture: string;
+    readonly pixelated: boolean;
+    readonly unitsPerPixel: number;
+    readonly dots: Dots | null;
+    readonly image?: string;
+}
+export type Value = number | string | boolean | Many | Actor | PictureValue;
 export declare const isActor: (v: Value) => v is Actor;
+export declare const isPicture: (v: Value) => v is PictureValue;
 export declare const isMany: (v: Value) => v is Many;
 /** What that sprite is called right now; undefined: it is not in the project any more. Whoever has the project says so. */
 export declare const actors: {
@@ -54,13 +67,13 @@ export declare const writtenNumber: (kept: unknown) => Scalar;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
     not come through here. */
 export declare const readTyped: (typed: string) => Value;
-/** Sprites are equal when they are the same one, and to nothing else.
+/** Sprites are equal when they are the same one, pictures when they look the same, and to nothing else.
     As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
     shape has to be the same as well, and nothing is stretched for it. */
 export declare const isEqual: (a: Value, b: Value) => boolean;
 export declare const numeric: (v: number | boolean | Many) => number | Many;
 /** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
-    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite or more than a real number: those cannot be put in order. */
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite, a picture or more than a real number: those cannot be put in order. */
 export declare function order(a: Value, b: Value): number | null;
 /** Rows of numbers as a spreadsheet, a program or this app writes them. Null where one of them is none, and which. */
 export declare function readRows(text: string): {

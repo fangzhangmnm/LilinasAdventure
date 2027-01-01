@@ -22,6 +22,7 @@ export const ORIGINS = table({
   constant: { colour: "#ff8c1a", lock: true },
   shared: { colour: "#b8324a", stamp: true },
   science: { colour: "#66738c", ring: "#ffffff" },
+  graphics: { colour: "#66738c", ring: "#ffffff" }, // those of science until the owner has made its own (ai-docs/talk/20261229-palette.md)
   // silver: much is built of it, so it is plain
   learning: { colour: "#e9edf5", ring: "#7f95e6", light: { ink: "#2c3c78", edge: "#8390b0", mark: "#3d5fd9" }, sheen: { stops: ["#f8fafd", "#d9e0ed"] } },
   // a sticker that shimmers: one block does much, and there are few of them

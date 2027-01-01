@@ -1,6 +1,6 @@
 import { type CostumeMask } from "./geometry.ts";
 import { type Costume } from "./project.ts";
-import type { Dots } from "./table-picture.ts";
+import type { PictureValue } from "./values.ts";
 export interface Picture {
     image: HTMLImageElement;
     mask: CostumeMask;
@@ -10,9 +10,12 @@ export declare const MOST_BYTES = 500000;
 export declare function load(c: Costume): Promise<Picture>;
 /** The same for the thread of the game. An SVG is drawn anew, as fine as it may be needed. */
 export declare function bitmapOf(c: Costume, image: HTMLImageElement): Promise<ImageBitmap>;
-/** The same picture looking the other way, with as many pixels, and written the same way where this browser can. */
+/** The same picture looking the other way, with as many pixels. */
 export declare function turnedRound(c: Costume): Promise<string>;
-export declare function pngOf({ width, height, data }: Dots): string;
+/** A picture as it goes into a file. One that came out of a file is written as it stood there, and any other once, however often it is saved. */
+export declare function imageOf(p: PictureValue): string;
+/** One that was read from a file, with its dots. */
+export declare function decoded(p: PictureValue): Promise<PictureValue>;
 /** A picture that somebody chose, not yet a costume. */
 export interface Chosen {
     name: string;

@@ -1,9 +1,9 @@
 import { type CollisionShape, type Point, type RotationStyle, type Size } from "./geometry.ts";
 import { type Holds } from "./holds.ts";
-import { type Value } from "./values.ts";
+import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.64.0";
+export declare const FORMAT_VERSION = "1.66.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -224,12 +224,15 @@ export declare const isBoard: (type: string) => boolean;
 /** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
 export declare const SCOPE = "signal_scope";
 export declare const SCOPE_MENUS: {
-    readonly VIEW: readonly ["time", "steps", "xy", "spectrum"];
+    readonly VIEW: readonly ["time", "steps", "xy", "spectrum", "plot"];
     readonly RANGE: readonly ["auto", "fixed"];
     readonly TRIGGER: readonly ["none", "rise", "fall"];
     readonly READ: readonly ["now", "min", "max", "mean", "span", "hz"];
 };
+/** `plot`: what its buttons know it by. `number`: the animal it has, as a sum without a name. The one in the palette has neither. */
 export interface ScopeShape {
+    plot?: string;
+    number?: number;
     width?: number;
     height?: number;
     advanced?: true;
@@ -255,4 +258,5 @@ export declare function walkBlocks(blocks: BlockState[]): Generator<BlockState>;
 export declare function parseProject(text: string, knownBlocks: ReadonlySet<string> | null): Project;
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */
 export declare function isNewerMinor(formatVersion: string): boolean;
-export declare function writeProject(p: Project): string;
+/** `imageOf`: how a picture is written that did not come from a file. It takes a page (pictures.ts). */
+export declare function writeProject(p: Project, imageOf?: (p: PictureValue) => string): string;

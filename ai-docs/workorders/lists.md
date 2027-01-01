@@ -48,7 +48,7 @@
 - 存档：本体的引用照存。克隆体本来就不进作品，所以指着克隆体的引用存成断的 `{ lost, of }`，保留身份，变量板上写「史莱姆的克隆体（没有存下来）」，读 x 得 NaN 并提示。另一条路是把甲的状态带进作品，没有做，仍待定。
 - 两只互相存着不会析构，没有找环。例子在单元测试里，留给弱引用那一题。
 
-**测了什么。** `test/actors.test.mjs` 12 条，`test/runtime.test.mjs` 加一条过线程的，`npm run smoke -- actors` 手指和鼠标各一遍，含手搭、点选、离场后再读、重开。推前快档 436 条和红线 `ipad`、`pc` 全过（v0.2.159）。推后的界面段结果记在下面。
+**测了什么。** `test/actors.test.mjs` 12 条，`test/runtime.test.mjs` 加一条过线程的，`npm run smoke -- actors` 手指和鼠标各一遍，含手搭、点选、离场后再读、重开。推前快档 436 条和红线 `ipad`、`pc` 全过（v0.2.159）。推后在同一版上补跑 `actors apart board constants curves film find follow game imports interrupt pace player scene stage text custom do`，除 `curves` 都过，其中 `text-mouse`、`game`、`actors-touch`、`text-touch`、`custom` 两种手并排跑时红、单跑绿，看到原文的几条都是重载页面超过 30 秒。`curves` 单跑也红在「神经元」搜出 10 行、断言要 11 行，合并前的 `4406edf` 上一样红，没有改。没跑整跑。
 
 **给第 2 刀。** 列表装进值里时，在 `vm.ts` 的 `hold()`、`letGo()`、`bind()` 三处往里走一层，存取在 `project.ts writeValue()` 和 `readValue()`。每轮的「它」用 `bind()` 和 `unbind()`，和「做」同一个写法。「说好装什么」里没有加「角色」一项，要一枚图标。
 

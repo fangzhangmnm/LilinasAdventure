@@ -16,6 +16,9 @@ import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
 import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, HABITS, IF, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { PLOT_CLEAR, PLOT_STEP } from "./plot.ts";
+import { registerPlotBlocks } from "./plot-blocks.ts";
+import { STEP } from "./scope.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerOutputBlocks } from "./output-blocks.ts";
 import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
@@ -196,6 +199,8 @@ const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 const tile: Json = { type: "la_tile", name: "INDEX", text: "" };
 /** A dummy variable that was taken off the block that gives it: dummies.ts. */
 const dummy: Json = { type: "la_dummy", name: "NAME" };
+/** The animal of the scope that a button is of: plot-blocks.ts. */
+const scopeMark: Json = { type: "la_scope_mark", name: "NAME" };
 const BASES = (["2", "8", "16"] as const).map((k): [string, string] => [T.bases[k], k]);
 
 /** An octave down from middle C to an octave up, each with its number, its name and how it is sung. */
@@ -450,6 +455,8 @@ const DEFS: Json[] = [
   ...SYSTEM_NAMES.map((type) => def(type, "information", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...habits(type)], { mutator: "la_outputs" })),
   def(TIMED_BLOCK, "information", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
   { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
+  def(PLOT_STEP, "debug", "do", T.blocks.plot_step, [scopeMark, value(STEP)], { mutator: "la_plot_step" }),
+  def(PLOT_CLEAR, "debug", "do", T.blocks.plot_clear, [scopeMark], { mutator: "la_plot_button" }),
   def("op_remap", "graphics", "number", T.blocks.op_remap, [choice("FN", [["remap", "remap"], [T.menu.remapClamped, "clamped"]]), eol, value("A"), value("B"), value("C"), value("D"), value("E")]),
   def(EASE, "graphics", "number", T.blocks.op_ease, [choice("FN", EASES.map((k) => [k, k])), choice("WAY", EASE_WAYS.map((k) => [T.easeWays[k], k])), value("A")]),
   def("op_noise1", "graphics", "number", T.blocks.op_noise1, [eol, value("A"), value("B"), value("C")]),
@@ -576,5 +583,6 @@ export function defineBlocks(): void {
   registerBranchBlocks();
   registerPaceBlocks();
   registerScopeBlocks();
+  registerPlotBlocks();
   Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withClock).map(withEngine));
 }

@@ -188,7 +188,7 @@ test("a sprite as a value: the page is told which one it is and gets nothing of 
     const one = host.sprites.find((s) => s.clone && s.x === 30);
     host.clickSprite(one); await on(); u.runtime.order.runLoose(lilina.id, b("control_wait", { SECS: 0 })); await settle(); await on();
     assert.deepEqual(picked.value, { actor: one.actor, of: slime.id }); assert.equal(Object.getPrototypeOf(picked.value), Object.prototype); assert.equal(textOf(picked.value), "史莱姆的克隆体");
-    u.runtime.show({ may: {}, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: lilina.id, born: null, reads: { list: 0, of: [] } });
+    u.runtime.show({ may: {}, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: lilina.id, born: null, reads: { list: 0, of: [], plots: [] } });
     slime.name = "软泥"; u.runtime.tellParts(); await settle(); assert.equal(textOf(picked.value), "软泥的克隆体");
     const seen = await Promise.all([u.runtime.report(get("picked")), u.runtime.report(xOf(get("picked")))]); assert.deepEqual(seen, [picked.value, 30]);
     await press("3"); await press("1"); assert.equal(host.sprite(lilina.id).bubble, "30"); assert.equal(ended, 0);
@@ -240,8 +240,8 @@ test("what is only for playing takes neither Blockly nor anything of the editor 
   assert.deepEqual(outside.sort(), ["../build/game.txt", "../own-files.js"]);
   for (const f of ["app.ts", "editor.ts", "block-defs.ts", "dialogs.ts", "editor-state.ts", "export-window.ts", "pwa-shell.ts", "record.ts", "storage.ts"]) assert.ok(!seen.has(f), f);
   // the words are in it twice, for the page and for the thread: half of the whole. 40 kB more since a value can have axes (src/tensor), 15 since there are blocks for all of a table at once, 10 since a table can be a costume, 30 for eigenvalues and singular values with the words for in which order they come, 10 for sounds that loop, notes and beats, 5 for the loop that counts, 15 for what is asked of one matrix and what is said when it has no answer, a little for the sizes of pictures, 4 for those that are an SVG, and 5 for blocks with several outputs
-  // 5 for the words of how far and which way, of polar and of one's length, with a ray as a value, 7 for the names of the animals (animals.ts), 8 for sprites as values (holders.ts) and what is said of them, 6 for pictures as values
-  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 633e3);
+  // 5 for the words of how far and which way, of polar and of one's length, with a ray as a value, 7 for the names of the animals (animals.ts), 8 for sprites as values (holders.ts) and what is said of them, 3 for scopes that are drawn on by a script, 6 for pictures as values
+  assert.ok(readFileSync(new URL("../dist/player.mjs", import.meta.url)).length < 637e3);
 });
 test("the thread of the game has no page: it takes nothing along that needs one", () => {
   const { seen, outside } = loadedWith("game-thread.ts");

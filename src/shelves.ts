@@ -23,8 +23,8 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "lifecycle", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
-  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", graphics: "science", information: "science",
-  signals: "science", learning: "learning", ai: "ai", embedded: "embedded",
+  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", information: "science",
+  signals: "science", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */

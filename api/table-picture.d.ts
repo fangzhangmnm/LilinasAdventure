@@ -1,6 +1,7 @@
 import { type CostumeMask } from "./geometry.ts";
 import { type Real, type Shape, type Value } from "./tensor/index.ts";
 import { scaled } from "./tensor-colours.ts";
+import type { PictureValue } from "./values.ts";
 export { scaled };
 /** RGBA, row by row. */
 export interface Dots {
@@ -27,16 +28,11 @@ export declare function pictureSize(shape: Shape): {
     parts: 0 | 3 | 4;
 } | null;
 export declare function dotsOf(table: Value, { colours, decades, most }: How): Dots;
-/** What a sprite wears while a table is its costume. Worked out when somebody looks, and once: the numbers in a table never change. */
-export declare class Painted {
-    private readonly table;
-    private readonly how;
-    private made?;
-    private felt?;
-    constructor(table: Value, how: How);
-    get dots(): Dots;
-    /** At size 100 a place is one unit: how large it is, the size of the sprite says. */
-    get mask(): CostumeMask;
-}
+/** A picture by itself. Without more it is one of a table: a place is a dot, and at size 100 one unit of the stage. How large it is, the size of the sprite says. */
+export declare const pictured: (dots: Dots, pixelated?: boolean, unitsPerPixel?: number) => PictureValue;
+/** Where there is something of it, for whoever wears it. Worked out once. */
+export declare function maskOf({ dots, pixelated, unitsPerPixel }: PictureValue): CostumeMask;
 /** Rows, columns and red, green, blue and how opaque; or, in gray, rows and columns of how bright. From 0 to 1, as they are written in the picture (sRGB). */
 export declare function tableOf({ width, height, data }: Dots, gray: boolean): Real;
+/** The same, each of the two worked out once. */
+export declare function pixelsOf(dots: Dots, gray: boolean): Real;

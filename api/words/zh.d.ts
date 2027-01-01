@@ -91,6 +91,7 @@ export declare const zh: {
     boardRename: string;
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
+    pictureText: (size: string | null) => string;
     actorNameless: string;
     actorClone: (name: string) => string;
     actorLost: (name: string) => string;
@@ -491,6 +492,9 @@ export declare const zh: {
     warnManyCondition: (got: string) => string;
     warnNobody: string;
     warnNoPicture: (got: string) => string;
+    warnTableNoPicture: (size: string) => string;
+    warnPictureSlot: (slot: string, got: string) => string;
+    warnPictureOrder: string;
     warnPictureShape: (size: string) => string;
     warnPictureLong: (size: string, most: number) => string;
     warnPictureMost: (got: string) => string;
@@ -531,6 +535,8 @@ export declare const zh: {
     outputsCut: (n: number, names: readonly string[]) => string;
     /** What a block with several outputs calls each of them: outputs.ts. */
     outputs: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    warnNoScope: string;
+    warnPlotNothing: string;
     warnNoDefinition: string;
     warnParamOutside: string;
     warnTooDeep: string;
@@ -632,12 +638,21 @@ export declare const zh: {
         step: string;
         needsStep: string;
         needsTwo: string;
+        press: string;
+        wipe: string;
+        across: string;
+        up: string;
+        plotEmpty: string[];
+        plotNeeds: string;
+        onlyLast: (n: number) => string;
+        sockets: string[];
         menus: {
             VIEW: {
                 time: string;
                 steps: string;
                 xy: string;
                 spectrum: string;
+                plot: string;
             };
             RANGE: {
                 auto: string;
@@ -900,6 +915,8 @@ export declare const zh: {
         system_vanderpol: string;
         system_predation: string;
         system_epidemic: string;
+        plot_step: string;
+        plot_clear: string;
         system_rlc: string;
         system_pll: string;
         system_lockin: string;
@@ -1069,9 +1086,12 @@ export declare const zh: {
         motion_pointxy: string;
         looks_sayuntilclick: string;
         looks_costumeby: string;
-        looks_table: string;
-        looks_tableupto: string;
-        looks_pixels: string;
+        looks_wear: string;
+        looks_costumepicture: string;
+        picture_oftable: string;
+        picture_oftableupto: string;
+        picture_pixels: string;
+        picture_size: string;
         sound_stop: string;
         camera_gototarget: string;
         sensing_touchingxy: string;
@@ -1114,6 +1134,8 @@ export declare const zh: {
     /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
     habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
+        width: string;
+        height: string;
         byPhase: string;
         inGray: string;
         inColour: string;
@@ -1268,6 +1290,7 @@ export declare const zh: {
         basic: string;
         stage: string;
         science: string;
+        graphics: string;
         learning: string;
         ai: string;
         embedded: string;
@@ -1371,6 +1394,7 @@ export declare const zh: {
         random: string;
         cryptography: string;
         systems: string;
+        pictures: string;
     };
     /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
     also: Readonly<Record<string, string | undefined>>;

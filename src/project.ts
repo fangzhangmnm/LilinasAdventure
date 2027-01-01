@@ -150,10 +150,13 @@
 //     at most one such board of the same scripts, and on those of any number of sprites; it is the same one, with one value, for all of them.
 // Only for reading; what runs is the same with and without:
 //   signal_scope: stands by itself, and what is in it is only worked out to be looked at. What is drawn is in the inputs CH_1 to CH_6, each a line of its own.
-//     extraState { width, height, advanced }, or none: width and height of the screen, above 0, in units of the workspace; not there: the usual ones.
-//     Fields: VIEW, "time", "steps" (what is in the input STEP goes to the right; all steps are on the screen, and a smaller one begins anew), "xy" (the first that has something in it to the right, the others up) or "spectrum"; SECONDS, how much is on the screen, 0.1 to 60; RANGE, "auto" or "fixed", then from LOW
+//     extraState { plot, number, width, height, advanced }: plot is the id its buttons know it by, number the animal it is shown with, a whole one from 1, as on a sum without a name; width and height of the screen, above 0, in units of the workspace; not there: the usual ones.
+//     Fields: VIEW, "time", "steps" (what is in the input STEP goes to the right; all steps are on the screen, and a smaller one begins anew), "xy" (the first that has something in it to the right, the others up), "spectrum" or "plot" (nothing is
+//     drawn by the clock, but one row each time its button "step" is pressed or a script comes to a plot_step; what is in STEP goes to the right, with nothing in there the how-manieth row it is, from 0); SECONDS, how much is on the screen, 0.1 to 60; RANGE, "auto" or "fixed", then from LOW
 //     to HIGH; TRIGGER, "none", "rise" or "fall", of the first channel through LEVEL; READ, what is said of each: "now", "min", "max", "mean", "span" or "hz".
 //     advanced: true: the block shows all of these fields. Without it they are not seen, and mean the same. What it has drawn is not in the file.
+//   plot_step, plot_clear: statements, the buttons of a signal_scope put into a script. extraState { plot }: the id of the scope, among the same scripts; with none there they do nothing, and say so.
+//     plot_step has inputs as the scope has them, STEP and CH_1 to CH_6, asked once each when the script comes to it. Each sprite and clone draws on a scope of its own. Nothing in the project goes by what was drawn.
 //   width: a number above 0 in the extraState of a board, of any of the three kinds: at least this wide, in units of the workspace. Not there: as wide as what is on it.
 //   sameLine: true in the extraState of a statement block: it stands to the right of the one before it, or, when all that are in a mouth have it, of the head.
 //     On the first block of a stack, on a block with a mouth and right after one, it means nothing.
@@ -175,6 +178,7 @@ import { type Holds, isHolds } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { checkProcedures } from "./procedures.ts";
+import { isButton, plotOf, wrongButton } from "./plot.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
 import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts";
@@ -186,7 +190,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.65.0";
+export const FORMAT_VERSION = "1.66.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -284,7 +288,7 @@ function wrongIndices(b: BlockState): string | null {
 /** Which letter: the id shared by a sum and the pieces taken from it. */
 export const indexOf = (b: BlockState): string | undefined => (b.extraState as { index?: string } | undefined)?.index;
 /** The number of one that has no name. */
-export const numberOf = (b: BlockState): number | undefined => (hasLetter(b.type) ? (b.extraState as { number?: number } | undefined)?.number : undefined);
+export const numberOf = (b: BlockState): number | undefined => (hasLetter(b.type) || b.type === SCOPE ? (b.extraState as { number?: number } | undefined)?.number : undefined);
 export const numbersIn = (blocks: BlockState[]): Set<number> => new Set([...walkBlocks(blocks)].flatMap((b) => numberOf(b) ?? []));
 export interface BlocksState { languageVersion: number; blocks: BlockState[] }
 
@@ -434,11 +438,14 @@ export const IMPORT_BOARD = "data_importboard";
 export const isBoard = (type: string): boolean => type === BOARD || type === CONSTANT_BOARD || type === IMPORT_BOARD;
 /** An oscilloscope: the screen is in scope-blocks.ts. What its menus have in them; the first is what a new one says. */
 export const SCOPE = "signal_scope";
-export const SCOPE_MENUS = { VIEW: ["time", "steps", "xy", "spectrum"], RANGE: ["auto", "fixed"], TRIGGER: ["none", "rise", "fall"], READ: ["now", "min", "max", "mean", "span", "hz"] } as const;
-export interface ScopeShape { width?: number; height?: number; advanced?: true }
+export const SCOPE_MENUS = { VIEW: ["time", "steps", "xy", "spectrum", "plot"], RANGE: ["auto", "fixed"], TRIGGER: ["none", "rise", "fall"], READ: ["now", "min", "max", "mean", "span", "hz"] } as const;
+/** `plot`: what its buttons know it by. `number`: the animal it has, as a sum without a name. The one in the palette has neither. */
+export interface ScopeShape { plot?: string; number?: number; width?: number; height?: number; advanced?: true }
 /** What is wrong with one, if anything is. */
 function wrongScope(b: BlockState): string | null {
-  const { width = 1, height = 1, advanced } = isObj(b.extraState) ? b.extraState : {};
+  const { plot, number, width = 1, height = 1, advanced } = isObj(b.extraState) ? b.extraState : {};
+  if (typeof plot !== "string" || !plot) return "buttons have no id to know it by";
+  if (!(Number.isInteger(number) && (number as number) > 0)) return "number is not a whole one from 1";
   if (![width, height].every((v) => typeof v === "number" && v > 0)) return "screen is not above 0 in width and height";
   if (advanced !== undefined && advanced !== true) return "advanced is not true";
   const odd = Object.keys(b.inputs ?? {}).find((k) => k !== STEP && !CHANNELS.some((c) => CHANNEL + c === k));
@@ -631,6 +638,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         if (not) fail(`${at} has a ${b.type} ${String(b.fields?.FN)} with an input it does not take: ${not}`);
       }
       if (b.type === SCOPE) { const wrong = wrongScope(b); if (wrong) fail(`${at} has a scope whose ${wrong}`); }
+      if (isButton(b.type)) { const wrong = wrongButton(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       if (b.type === TABLE) { const wrong = wrongTable(b); if (wrong) fail(`${at} has a table whose ${wrong}`); }
       { const f = wrongHabit(b); if (f) fail(`${at} has a ${b.type} with a ${f} this version does not know: ${String(b.fields?.[f])}`); }
       if (hasSizes(b.type) || takesIndices(b.type)) { const wrong = hasSizes(b.type) ? wrongAxes(b) : wrongIndices(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
@@ -693,6 +701,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       }
     }
     unique([...walkBlocks(blocks)].flatMap((b) => Object.values(outsOf(b))), `${at}, outputs,`);
+    unique([...walkBlocks(blocks)].flatMap((b) => (b.type === SCOPE ? plotOf(b)! : [])), `${at}, scopes,`);
     try { checkProcedures([...walkBlocks(blocks)]); } catch (e) { fail(`${at}: ${(e as Error).message}`); }
     const size = num(s.size, `${at} size`);
     const { kind } = s;

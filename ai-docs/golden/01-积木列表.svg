@@ -3,7 +3,7 @@
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.159    ·    01 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.162    ·    01 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
 <text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
@@ -1209,44 +1209,45 @@
 <circle cx="1106" cy="1667.5" r="7.5" fill="#fffdf0"/>
 <text x="1121" y="1674" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">调试</text>
 <g data-demo="72,0" aria-label="试一试示波器">
-<rect x="1082" y="1681" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="1082" y="1681" width="4" height="29" rx="0" fill="#fffdf0" stroke="none"/>
+<rect x="1082" y="1681" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<rect x="1082" y="1681" width="4" height="51" rx="0" fill="#fffdf0" stroke="none"/>
 <circle cx="1099" cy="1696" r="5" fill="#fffdf0" stroke="#fffdf0" stroke-width="1.6"/>
 <text x="1112" y="1701" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">示波器</text>
-<text x="1230" y="1701" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">随时间 / 莉萨如 / 频谱，画在积木里</text>
+<text x="1230" y="1701" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">随时间 / 莉萨如 / 频谱</text>
+<text x="1230" y="1723" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">手动画图，画在积木里</text>
 </g>
-<rect x="1082" y="68" width="516" height="1642" rx="4" fill="none" stroke="#c7d3dc"/>
-<rect x="1082" y="1720" width="516" height="33" rx="4" fill="#215da4" stroke="none"/>
-<text x="1093" y="1743" font-size="18" fill="white" font-weight="700" text-anchor="start">跨领域对照   /   同一个算式</text>
+<rect x="1082" y="68" width="516" height="1664" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="1082" y="1742" width="516" height="33" rx="4" fill="#215da4" stroke="none"/>
+<text x="1093" y="1765" font-size="18" fill="white" font-weight="700" text-anchor="start">跨领域对照   /   同一个算式</text>
 <g data-demo="130,1" aria-label="ReLU(x)">
-<rect x="1082" y="1753" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<text x="1092" y="1773" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">ReLU(x)</text>
-<text x="1288" y="1773" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
-<text x="1333" y="1773" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">max(x, 0)</text>
+<rect x="1082" y="1775" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="1795" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">ReLU(x)</text>
+<text x="1288" y="1795" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="1333" y="1795" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">max(x, 0)</text>
 </g>
 <g data-demo="133,0" aria-label="看涨到期支付">
-<rect x="1082" y="1782" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<text x="1092" y="1802" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">看涨到期支付</text>
-<text x="1288" y="1802" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
-<text x="1333" y="1802" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ReLU(S − K)</text>
+<rect x="1082" y="1804" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="1824" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">看涨到期支付</text>
+<text x="1288" y="1824" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="1333" y="1824" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">ReLU(S − K)</text>
 </g>
 <g data-demo="136,0" aria-label="Holling II">
-<rect x="1082" y="1811" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<text x="1092" y="1831" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">Holling II</text>
-<text x="1288" y="1831" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
-<text x="1333" y="1831" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">米氏  V=1/h，K=1/(ah)</text>
+<rect x="1082" y="1833" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="1853" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">Holling II</text>
+<text x="1288" y="1853" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="1333" y="1853" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">米氏  V=1/h，K=1/(ah)</text>
 </g>
 <g data-demo="38,0" aria-label="线性插值 lerp">
-<rect x="1082" y="1840" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<text x="1092" y="1860" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">线性插值 lerp</text>
-<text x="1288" y="1860" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
-<text x="1333" y="1860" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">mix(a, b, t)</text>
+<rect x="1082" y="1862" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<text x="1092" y="1882" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">线性插值 lerp</text>
+<text x="1288" y="1882" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="1333" y="1882" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">mix(a, b, t)</text>
 </g>
 <g data-demo="36,1" aria-label="平面长度 hypot">
-<rect x="1082" y="1869" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<text x="1092" y="1889" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">平面长度 hypot</text>
-<text x="1288" y="1889" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
-<text x="1333" y="1889" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">length(vec2(x, y))</text>
+<rect x="1082" y="1891" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<text x="1092" y="1911" font-size="16" fill="#215da4" font-weight="700" text-anchor="start">平面长度 hypot</text>
+<text x="1288" y="1911" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">↔</text>
+<text x="1333" y="1911" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">length(vec2(x, y))</text>
 </g>
 <path d="M 22 2543 L 1598 2543" fill="none" stroke="#192b40" stroke-width="1"/>
 <text x="22" y="2568" font-size="15" fill="#44576a" font-weight="500" text-anchor="start">和程序的积木栏逐个展位对过。已拿掉：停止全部脚本、移到随机位置。旧作品里的照样能跑。</text>

@@ -1,10 +1,9 @@
 import { type Port } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { Inputs, News, Orders, Showing, Standing } from "./game-talk.ts";
+import type { Inputs, News, Orders, Read, Showing, Standing } from "./game-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable } from "./project.ts";
-import type { Dots } from "./table-picture.ts";
-import type { Value } from "./values.ts";
+import { type PictureValue, type Value } from "./values.ts";
 /** A project that is ready to run. */
 export interface Game {
     /** Poses in it are as the game last said. */
@@ -25,8 +24,8 @@ export interface Round {
     told: boolean;
     /** Scripts did something. */
     ran: boolean;
-    /** What was in the sockets that Showing.reads asks for, a row for each frame of the game. */
-    rows: (Value | null)[][];
+    /** What Showing.reads asks for, one for each frame of the game. */
+    rows: Read[];
 }
 export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "boxed" | "slow" | "picture">> {
     /** They are keys on the screen, each named in its data-key. */
@@ -55,8 +54,8 @@ export interface Runtime {
     tellParts: () => void;
     /** What this reporter block says right now. */
     report: (block: BlockState) => Promise<Value>;
-    /** What a table that this sprite wears as its costume looks like right now; null: it wears none. */
-    painted: (spriteId: string) => Promise<Dots | null>;
+    /** The picture that this sprite wears instead of a costume right now; null: it wears none. */
+    painted: (spriteId: string) => Promise<PictureValue | null>;
     /** The size of the canvas on the page may have changed. */
     resize: () => void;
     /** Where in the world that place on the page is; null: it is not on the stage. */

@@ -42,9 +42,9 @@ declare const HOME: {
     readonly linear: "science";
     readonly probability: "science";
     readonly nature: "science";
-    readonly graphics: "science";
     readonly information: "science";
     readonly signals: "science";
+    readonly graphics: "graphics";
     readonly learning: "learning";
     readonly ai: "ai";
     readonly embedded: "embedded";
