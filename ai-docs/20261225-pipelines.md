@@ -217,7 +217,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits`，默认的不写，别的写 `formula-rules.ts HABIT_LETTERS` 的一个字母（`block-defs.ts HabitField`，印出来的位置归 `formula-look.ts Parts.habits()`），选中以后旁边写全称 → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 字母就是同一个下拉，点它也能换。只随这一块积木涨。
 
-**选中以后旁边的选项**（v0.3.1，Claude Code）：积木上只有主体，能设的都在 `options.ts` 的一张浮层里。哪种积木有哪些，由定义它的文件用 `offer()` 登记（矩阵在 `table-blocks.ts`，约定和加轴减轴在 `made-tables.ts printOptions()`）→ 选中变了、画面动了，`showOptions()` 问一遍选中的那块，选中的是数字就问它所在的那块 → 画在页面上，不进工作区，所以不动排版也不跟着缩放 → 上、下、右、左挑一个压得最少的位置，要看一遍最外层积木的框，随脚本堆数涨。没有事件的变化（翻页、切像素）由改的人叫 `optionsChanged()`。
+**选中以后旁边的选项**（v0.3.1，Claude Code）：积木上只有主体，能设的都在 `options.ts` 的一张浮层里。哪种积木有哪些，由定义它的文件用 `offer()` 登记（矩阵在 `table-blocks.ts`，约定和加轴减轴在 `made-tables.ts printOptions()`）→ 选中变了、画面动了，`showOptions()` 问一遍选中的那块，选中的是数字就问它所在的那块 → 画在页面上，不进工作区，所以不动排版也不跟着缩放；颜色和边线照那块积木的来源（`origins.ts`），几选一的是下拉，列表也是同一个样式 → 上、下、右、左挑一个压得最少的位置，要看一遍最外层积木的框，随脚本堆数涨。没有事件的变化（翻页、切像素）由改的人叫 `optionsChanged()`。
 
 **双击的结果**（v0.3.4，Claude Code）：`app.ts runReporter` 拿到值 → `reply-bubble.ts` 在积木旁边放一个泡泡，到时候自己收。数表只读露出来的那几格 → 点泡泡才交给 `value-panel.ts showValue()` 开结果窗，算的时间是双击那一次的。
 

@@ -23,7 +23,7 @@ export type Option = {
     text: string;
 };
 type Offer = (b: Blockly.BlockSvg) => Option[];
-/** This kind of block has these, just now: asked again whenever something may have changed. Each presses in a line of its own kind; those that are picked have a line each. */
+/** This kind of block has these, just now: asked again whenever something may have changed. */
 export declare function offer(of: Offer): void;
 /** Something about a block is another now that no event tells of: how it is looked at. */
 export declare function optionsChanged(): void;

@@ -170,7 +170,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_complexharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_spinharmonic", { A: n(-2), B: n(2), C: n(2), D: n(0), E: n(0) }),
     ] },
     { key: "linear", contents: [
-      heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
+      heading(S.matrices), table([2, 2]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
       heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"), b("op_diagonal"),
       heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), b("op_kron"), b("op_outer"),
       heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b(UNIT), b("op_norm"), b("op_normalize"), ...["op_power", "op_powereach"].map((type) => ofScience(b(type, { B: n(2) }))), b("op_expm"), b("op_matrixfn", undefined, { FN: "sqrtm" }),

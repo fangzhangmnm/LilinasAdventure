@@ -451,6 +451,8 @@ export const zh = {
   tableFill: "全填",
   tableExpression: "式子",
   tableSize: "改大小…",
+  tableRow: "行",
+  tableColumn: "列",
   tableSizeTitle: "几行 × 几列（一个数 = 矢量，也可以写更多条轴）",
   tableSizeOdd: (axes: number, most: number) => `没有改。写成「2 × 3」或者「32 × 64 × 8」，1 到 ${axes} 个从 1 起的整数，一共最多 ${most} 格。`,
   tablePlace: (at: string) => `第 [${at}] 格`,

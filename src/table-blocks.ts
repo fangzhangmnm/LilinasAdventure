@@ -252,6 +252,11 @@ class Where extends Control {
 const rectOf = (f: Blockly.Field): DOMRect => { const r = f.getScaledBBox(); return new DOMRect(r.left, r.top, r.right - r.left, r.bottom - r.top); };
 
 /** What can be done with it, beside it while it is chosen. */
+/** One row or one column more, and one less: the last. */
+const grow = (b: Table): Option[] => b.shape.slice(-2).flatMap((n, i): Option[] => {
+  const axis = b.shape.length - Math.min(2, b.shape.length) + i, by = (d: number): number[] => b.shape.map((q, k) => (k === axis ? q + d : q)), word = i ? T.tableColumn : T.tableRow, name = i ? "column" : "row";
+  return ([[1, "＋", "more"], [-1, "−", "less"]] as const).map(([d, sign, way]): Option => ({ kind: "press", name: `${way}-${name}`, text: `${sign}${word}`, idle: d < 0 ? n < 2 : !isShape(by(d)), run: () => { if (!b.isDeadOrDying()) setShape(b, by(d)); } }));
+});
 function tableOptions(b: Table): Option[] {
   const press = (name: string, text: string, run: (at: DOMRect) => void, says?: string): Option => ({ kind: "press", name, text, run, ...(says ? { says } : {}) });
   if (b.folded) return [press("fold", T.tableUnfold, () => fold(b, false))];
@@ -259,6 +264,7 @@ function tableOptions(b: Table): Option[] {
   const turn = (by: 1 | -1): void => lookAt(b, turned(b.view, b.shape, by, reachOf(b)), b.pixels && b.picked);
   return [
     press("size", nameOf(b), () => void askSize(b), T.tableSize),
+    ...grow(b),
     ...(b.pixels ? [] : [press("fill", `${T.tableFill} ${all === null ? T.tableExpression : elementText(all)}`, () => void askFill(b), T.tableFillSays), press("socket", b.open ? T.tableFillShut : T.tableFillOpen, () => { b.open = !b.open; redraw(b); })]),
     press("look", b.pixels ? T.lookNumbers : T.lookPixels, () => { b.pixels = !b.pixels; redraw(b); }),
     press("fold", T.tableFold, () => fold(b, true)),

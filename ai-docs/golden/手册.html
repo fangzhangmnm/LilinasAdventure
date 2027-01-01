@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- 由手册.gen.mjs 生成，请修改模板或注册表。 -->
-<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。按 v0.3.4 的固定积木入口制作的独立讨论样稿。 -->
+<!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东。按 v0.3.5 的固定积木入口制作的独立讨论样稿。 -->
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -26,13 +26,13 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 .probeNest{background:#128674;border-radius:18px}.probeTree button{border:0;border-radius:14px;padding:5px 10px;color:white;background:transparent;min-height:40px;font-size:17px}.probeTree .atom{background:#effbf5;color:#064b40;font-size:21px;min-width:52px}
 .probeTree .selected,.probeTree.selected{outline:3px solid #ec992b;outline-offset:1px}.probeArea{display:grid;gap:13px;margin:17px 0 0}.probeResults{display:flex;gap:10px;flex-wrap:wrap}.probeBox{flex:1 1 180px;background:white;border:1px solid #afc7d0;border-radius:12px;padding:12px;min-width:0;overflow:auto}.probeBox small{display:block;font-size:13px;color:#506579}.probeBox .matrix{margin:13px auto}.probeBox strong{color:#056655}.probeBox.frozen{background:#f0f3f7}.probeBox.frozen strong{color:#41566e}.probeBox button{min-height:32px;font-size:13px}
 </style>
-<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>积木列表</button><button>语言特性</button><button>试积木</button></nav><div class="small">v0.3.4 · 独立样稿，不改作品</div></header>
+<header class="line between"><h1>莉莉娜 <b>语言与积木</b></h1><nav class="line" id="pages"><button>积木列表</button><button>语言特性</button><button>试积木</button></nav><div class="small">v0.3.5 · 独立样稿，不改作品</div></header>
 <div id="maps" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 2587" width="1620" height="2587" role="img" aria-label="积木列表" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
 <title>积木列表</title><desc>和程序的积木栏逐个展位对过。已拿掉：停止全部脚本、移到随机位置。旧作品里的照样能跑。</desc><!-- GPT-6（小版本、变体未知）· Codex · 2026-12-29 美东 · 手册.gen.mjs -->
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">积木列表</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.3.4    ·    01 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.3.5    ·    01 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="516" height="33" rx="4" fill="#2164af" stroke="none"/>
 <text x="33" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">二维舞台</text>
@@ -706,225 +706,224 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 <rect x="552" y="1134" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
 <text x="582" y="1151" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">矢量和矩阵</text>
 <g data-demo="66,0" aria-label="试一试张量">
-<rect x="552" y="1158" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1158" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
+<rect x="552" y="1158" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1158" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
 <circle cx="569" cy="1173" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
 <text x="582" y="1178" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">张量</text>
-<text x="700" y="1178" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">2 × 2 / 4 × 4</text>
-<text x="700" y="1200" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">矢量，1 到 8 条轴，大小能改</text>
+<text x="700" y="1178" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">2 × 2 / 矢量，1 到 8 条轴，大小能改</text>
 </g>
 <g data-demo="67,0" aria-label="试一试一格">
-<rect x="552" y="1209" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1209" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1224" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1229" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">一格</text>
-<text x="700" y="1229" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">取一格 / 抄一份换一格，下标能放算式</text>
+<rect x="552" y="1187" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1187" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1202" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1207" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">一格</text>
+<text x="700" y="1207" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">取一格 / 抄一份换一格，下标能放算式</text>
 </g>
 <g data-demo="73,0" aria-label="试一试形状">
-<rect x="552" y="1238" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1238" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1253" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1258" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">形状</text>
-<text x="700" y="1258" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">换形状，个数和先后不变</text>
+<rect x="552" y="1216" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1216" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1231" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1236" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">形状</text>
+<text x="700" y="1236" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">换形状，个数和先后不变</text>
 </g>
-<rect x="552" y="1267" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
-<rect x="552" y="1267" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
-<text x="582" y="1284" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">生成</text>
+<rect x="552" y="1245" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
+<rect x="552" y="1245" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
+<text x="582" y="1262" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">生成</text>
 <g data-demo="68,0" aria-label="试一试生成">
-<rect x="552" y="1291" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1291" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1306" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1311" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">生成</text>
-<text x="700" y="1311" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">全填 / 按下标算 / 随机</text>
+<rect x="552" y="1269" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1269" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1284" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1289" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">生成</text>
+<text x="700" y="1289" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">全填 / 按下标算 / 随机</text>
 </g>
 <g data-demo="74,0" aria-label="试一试对角">
-<rect x="552" y="1320" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1320" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1335" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1340" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对角</text>
-<text x="700" y="1340" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">矢量放到对角线上</text>
+<rect x="552" y="1298" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1298" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1313" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1318" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">对角</text>
+<text x="700" y="1318" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">矢量放到对角线上</text>
 </g>
-<rect x="552" y="1349" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
-<rect x="552" y="1349" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
-<text x="582" y="1366" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">乘法</text>
+<rect x="552" y="1327" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
+<rect x="552" y="1327" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
+<text x="582" y="1344" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">乘法</text>
 <g data-demo="69,0" aria-label="试一试乘法">
-<rect x="552" y="1373" width="516" height="51" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1373" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1388" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1393" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">乘法</text>
-<text x="700" y="1393" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">矩阵乘 / 点乘 / 叉乘 / 二维叉乘</text>
-<text x="700" y="1415" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">克罗内克积 / 外积</text>
+<rect x="552" y="1351" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1351" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1366" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1371" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">乘法</text>
+<text x="700" y="1371" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">矩阵乘 / 点乘 / 叉乘 / 二维叉乘</text>
+<text x="700" y="1393" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">克罗内克积 / 外积</text>
 </g>
-<rect x="552" y="1424" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
-<rect x="552" y="1424" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
-<text x="582" y="1441" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">一个矩阵或矢量</text>
+<rect x="552" y="1402" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
+<rect x="552" y="1402" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
+<text x="582" y="1419" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">一个矩阵或矢量</text>
 <g data-demo="76,0" aria-label="试一试变换和性质">
-<rect x="552" y="1448" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1448" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1463" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1468" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">变换和性质</text>
-<text x="700" y="1468" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">转置 / 共轭转置 / 逆 / 行列式 / 迹</text>
-<text x="700" y="1490" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">范数 / 归一化 / 矩阵指数 / sqrtm 等</text>
+<rect x="552" y="1426" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1426" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1441" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1446" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">变换和性质</text>
+<text x="700" y="1446" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">转置 / 共轭转置 / 逆 / 行列式 / 迹</text>
+<text x="700" y="1468" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">范数 / 归一化 / 矩阵指数 / sqrtm 等</text>
 </g>
 <g data-demo="36,0" aria-label="试一试次方">
-<rect x="552" y="1499" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1499" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1514" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1519" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">次方</text>
-<text x="700" y="1519" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">整个矩阵自乘 / 每格各算</text>
+<rect x="552" y="1477" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1477" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1492" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1497" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">次方</text>
+<text x="700" y="1497" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">整个矩阵自乘 / 每格各算</text>
 </g>
 <g data-demo="77,0" aria-label="试一试解方程">
-<rect x="552" y="1528" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1528" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1543" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1548" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">解方程</text>
-<text x="700" y="1548" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">A x = b，一列一组</text>
+<rect x="552" y="1506" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1506" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1521" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1526" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">解方程</text>
+<text x="700" y="1526" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">A x = b，一列一组</text>
 </g>
-<rect x="552" y="1557" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
-<rect x="552" y="1557" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
-<text x="582" y="1574" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">特征值和奇异值</text>
+<rect x="552" y="1535" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
+<rect x="552" y="1535" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
+<text x="582" y="1552" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">特征值和奇异值</text>
 <g data-demo="75,0" aria-label="试一试分解">
-<rect x="552" y="1581" width="516" height="51" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1581" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1596" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1601" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">分解</text>
-<text x="700" y="1601" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">特征值 / 特征向量 / 奇异值</text>
-<text x="700" y="1623" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">左右奇异向量</text>
+<rect x="552" y="1559" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1559" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1574" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1579" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">分解</text>
+<text x="700" y="1579" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">特征值 / 特征向量 / 奇异值</text>
+<text x="700" y="1601" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">左右奇异向量</text>
 </g>
-<rect x="552" y="1632" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
-<rect x="552" y="1632" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
-<text x="582" y="1649" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">张量</text>
+<rect x="552" y="1610" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
+<rect x="552" y="1610" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
+<text x="582" y="1627" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">张量</text>
 <g data-demo="163,0" aria-label="试一试常数">
-<rect x="552" y="1656" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1656" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1671" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1676" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">常数</text>
-<text x="700" y="1676" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">泡利矩阵 / γ 矩阵</text>
+<rect x="552" y="1634" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1634" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1649" r="5" fill="white" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1654" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">常数</text>
+<text x="700" y="1654" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">泡利矩阵 / γ 矩阵</text>
 </g>
 <g>
-<rect x="552" y="1685" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1685" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<text x="569" y="1705" font-size="14" fill="#44576a" font-weight="700" text-anchor="middle">C</text>
-<text x="582" y="1705" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">张量和缩并</text>
-<text x="700" y="1705" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">留给 Codex</text>
+<rect x="552" y="1663" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1663" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<text x="569" y="1683" font-size="14" fill="#44576a" font-weight="700" text-anchor="middle">C</text>
+<text x="582" y="1683" font-size="16" fill="#44576a" font-weight="700" text-anchor="start">张量和缩并</text>
+<text x="700" y="1683" font-size="16" fill="#44576a" font-weight="500" text-anchor="start">留给 Codex</text>
 </g>
-<rect x="552" y="1714" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="1714" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="576" cy="1727.5" r="7.5" fill="#66738c"/>
-<text x="591" y="1734" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">概率统计</text>
-<rect x="552" y="1741" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
-<rect x="552" y="1741" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
-<text x="582" y="1758" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">排列组合</text>
+<rect x="552" y="1692" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="552" y="1692" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="1705.5" r="7.5" fill="#66738c"/>
+<text x="591" y="1712" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">概率统计</text>
+<rect x="552" y="1719" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
+<rect x="552" y="1719" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
+<text x="582" y="1736" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">排列组合</text>
 <g data-demo="60,0" aria-label="试一试阶乘">
-<rect x="552" y="1765" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1765" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1780" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1785" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">阶乘</text>
-<text x="700" y="1785" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">n! / n!!</text>
+<rect x="552" y="1743" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1743" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1758" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1763" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">阶乘</text>
+<text x="700" y="1763" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">n! / n!!</text>
 </g>
 <g data-demo="61,0" aria-label="试一试选取">
-<rect x="552" y="1794" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1794" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1809" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1814" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">选取</text>
-<text x="700" y="1814" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">nPr / nCr</text>
+<rect x="552" y="1772" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1772" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1787" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1792" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">选取</text>
+<text x="700" y="1792" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">nPr / nCr</text>
 </g>
-<rect x="552" y="1823" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
-<rect x="552" y="1823" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
-<text x="582" y="1840" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">统计学</text>
+<rect x="552" y="1801" width="516" height="24" rx="0" fill="#f3f6f8" stroke="none"/>
+<rect x="552" y="1801" width="4" height="24" rx="0" fill="#66738c" stroke="none"/>
+<text x="582" y="1818" font-size="14" fill="#44576a" font-weight="700" text-anchor="start">统计学</text>
 <g data-demo="58,0" aria-label="试一试一组数">
-<rect x="552" y="1847" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1847" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1862" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1867" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">一组数</text>
-<text x="700" y="1867" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">个数 / 和 / 平均 / 标准差 / 最值</text>
+<rect x="552" y="1825" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1825" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1840" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1845" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">一组数</text>
+<text x="700" y="1845" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">个数 / 和 / 平均 / 标准差 / 最值</text>
 </g>
 <g data-demo="59,0" aria-label="试一试两组数与回归">
-<rect x="552" y="1876" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1876" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1891" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1896" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">两组数与回归</text>
-<text x="700" y="1896" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">直线、二次、对数、指数等七种</text>
+<rect x="552" y="1854" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1854" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1869" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1874" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">两组数与回归</text>
+<text x="700" y="1874" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">直线、二次、对数、指数等七种</text>
 </g>
 <g data-demo="62,0" aria-label="试一试正态分布">
-<rect x="552" y="1905" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1905" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1920" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1925" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">正态分布</text>
-<text x="700" y="1925" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">P / Q / R</text>
+<rect x="552" y="1883" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1883" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1898" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1903" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">正态分布</text>
+<text x="700" y="1903" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">P / Q / R</text>
 </g>
-<rect x="552" y="1934" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="1934" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="576" cy="1947.5" r="7.5" fill="#66738c"/>
-<text x="591" y="1954" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">各科公式</text>
+<rect x="552" y="1912" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="552" y="1912" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="1925.5" r="7.5" fill="#66738c"/>
+<text x="591" y="1932" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">各科公式</text>
 <g data-demo="63,0" aria-label="试一试物理化学常数">
-<rect x="552" y="1961" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="1961" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="1976" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="1981" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">物理化学常数</text>
-<text x="700" y="1981" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">光速、普朗克常数等 40 个</text>
+<rect x="552" y="1939" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1939" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1954" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1959" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">物理化学常数</text>
+<text x="700" y="1959" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">光速、普朗克常数等 40 个</text>
 </g>
 <g data-demo="64,0" aria-label="试一试单位换算">
-<rect x="552" y="1990" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="1990" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="2005" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="2010" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">单位换算</text>
-<text x="700" y="2010" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">长度、质量、压强等 40 条</text>
+<rect x="552" y="1968" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="1968" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="1983" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="1988" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">单位换算</text>
+<text x="700" y="1988" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">长度、质量、压强等 40 条</text>
 </g>
 <g data-demo="156,0" aria-label="试一试激活函数和兄弟">
-<rect x="552" y="2019" width="516" height="51" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="2019" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="2034" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="2039" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">激活函数和兄弟</text>
-<text x="700" y="2039" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">神经 / 生化 / 金融 / 机械 / 材料</text>
-<text x="700" y="2061" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">生态</text>
+<rect x="552" y="1997" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="1997" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="2012" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="2017" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">激活函数和兄弟</text>
+<text x="700" y="2017" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">神经 / 生化 / 金融 / 机械 / 材料</text>
+<text x="700" y="2039" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">生态</text>
 </g>
-<rect x="552" y="2070" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="2070" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="576" cy="2083.5" r="7.5" fill="#66738c"/>
-<text x="591" y="2090" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">动力系统</text>
+<rect x="552" y="2048" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="552" y="2048" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="2061.5" r="7.5" fill="#66738c"/>
+<text x="591" y="2068" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">动力系统</text>
 <g data-demo="90,0" aria-label="试一试会自己动的系统">
-<rect x="552" y="2097" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="2097" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="2112" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="2117" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">会自己动的系统</text>
-<text x="700" y="2117" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">弹簧 / LIF / Van der Pol / 捕食</text>
-<text x="700" y="2139" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">SIR / RLC / 锁相</text>
+<rect x="552" y="2075" width="516" height="51" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="2075" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="2090" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="2095" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">会自己动的系统</text>
+<text x="700" y="2095" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">弹簧 / LIF / Van der Pol / 捕食</text>
+<text x="700" y="2117" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">SIR / RLC / 锁相</text>
 </g>
-<rect x="552" y="2148" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
-<rect x="552" y="2148" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="576" cy="2161.5" r="7.5" fill="#66738c"/>
-<text x="591" y="2168" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">信号处理</text>
+<rect x="552" y="2126" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
+<rect x="552" y="2126" width="9" height="27" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="576" cy="2139.5" r="7.5" fill="#66738c"/>
+<text x="591" y="2146" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">信号处理</text>
 <g data-demo="86,0" aria-label="试一试控制器">
-<rect x="552" y="2175" width="516" height="29" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="2175" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="2190" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="2195" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">控制器</text>
-<text x="700" y="2195" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">PID / 限速 / 滞回 / 去抖</text>
+<rect x="552" y="2153" width="516" height="29" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="2153" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="2168" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="2173" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">控制器</text>
+<text x="700" y="2173" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">PID / 限速 / 滞回 / 去抖</text>
 </g>
 <g data-demo="87,0" aria-label="试一试滤波">
-<rect x="552" y="2204" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="2204" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="2219" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="2224" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">滤波</text>
-<text x="700" y="2224" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">低通 / 高通 / 移动平均 / Kalman</text>
+<rect x="552" y="2182" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="2182" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="2197" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="2202" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">滤波</text>
+<text x="700" y="2202" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">低通 / 高通 / 移动平均 / Kalman</text>
 </g>
 <g data-demo="88,0" aria-label="试一试记住过去">
-<rect x="552" y="2233" width="516" height="51" rx="0" fill="white" stroke="none"/>
-<rect x="552" y="2233" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="2248" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="2253" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">记住过去</text>
-<text x="700" y="2253" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">积分 / 变化率 / 延时 / 采样保持</text>
-<text x="700" y="2275" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">峰值</text>
+<rect x="552" y="2211" width="516" height="51" rx="0" fill="white" stroke="none"/>
+<rect x="552" y="2211" width="4" height="51" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="2226" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="2231" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">记住过去</text>
+<text x="700" y="2231" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">积分 / 变化率 / 延时 / 采样保持</text>
+<text x="700" y="2253" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">峰值</text>
 </g>
 <g data-demo="89,0" aria-label="试一试信号源">
-<rect x="552" y="2284" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
-<rect x="552" y="2284" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
-<circle cx="569" cy="2299" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
-<text x="582" y="2304" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">信号源</text>
-<text x="700" y="2304" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">四种波形 / 包络 / 噪声</text>
+<rect x="552" y="2262" width="516" height="29" rx="0" fill="#eff3f6" stroke="none"/>
+<rect x="552" y="2262" width="4" height="29" rx="0" fill="#66738c" stroke="none"/>
+<circle cx="569" cy="2277" r="5" fill="#66738c" stroke="#66738c" stroke-width="1.6"/>
+<text x="582" y="2282" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">信号源</text>
+<text x="700" y="2282" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">四种波形 / 包络 / 噪声</text>
 </g>
-<rect x="552" y="68" width="516" height="2245" rx="4" fill="none" stroke="#c7d3dc"/>
+<rect x="552" y="68" width="516" height="2223" rx="4" fill="none" stroke="#c7d3dc"/>
 <rect x="1082" y="68" width="516" height="33" rx="4" fill="#985007" stroke="none"/>
 <text x="1093" y="91" font-size="19" fill="white" font-weight="700" text-anchor="start">基本语言</text>
 <text x="1587" y="90" font-size="15" fill="white" font-weight="550" text-anchor="end">8 个展位</text>
@@ -1444,7 +1443,7 @@ article{overflow:auto;padding:24px clamp(16px,3vw,40px) 40px;min-width:0}.previe
 <rect width="100%" height="100%" fill="#fbfbf8"/>
 <text x="22" y="41" font-size="29" fill="#192b40" font-weight="800" text-anchor="start">语言特性</text>
 <text x="205" y="39" font-size="17" fill="#44576a" font-weight="500" text-anchor="start">控制、值、消息和作用域放在一起读。下方区分仓主决定、当前实现和手册试验。</text>
-<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.3.4    ·    02 / 02</text>
+<text x="1598" y="38" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.3.5    ·    02 / 02</text>
 <path d="M 22 55 L 1598 55" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="68" width="781" height="35" rx="4" fill="#215da4" stroke="none"/>
 <text x="34" y="92" font-size="19" fill="white" font-weight="700" text-anchor="start">语言核心   /   写下什么，按什么顺序做</text>
@@ -1626,7 +1625,7 @@ const picks=["op_curve:relu","op_curve:sigmoid","op_curve:lif_rate","op_curve:hi
 const presets={"全库":"22222222","发现":"11111111","搭网络":"12212200"};
 const retired=["停止全部脚本","移到随机位置"];
 const sections=[[["动作",["移动","转向","移到","面向","改坐标","改大小","旋转方式","读角色属性","跟着场景还是屏幕"]],["对话",["说话","说话的样子","问玩家","让玩家选"]],["外观",["显示与隐藏","切换造型","读角色属性","换成图片","造型的图片","图形特效","清除图形特效","强调"]],["侦测",["碰撞","到角色的距离","射线","按键时","点击角色时","检查按键","指针坐标","手柄摇杆"]],["镜头",["移动摄像机","摄像机缩放和角度","画面特效","读摄像机坐标"]],["声音",["播放","停止一个声音","音效","清除音效","音量","读音量","手柄震动"]]],[["生命周期",["上场时","生成","删除此克隆体","上场与下场","切换场景","角色引用"]],["控制",["分支","switch","循环","逐个取","跳出循环","做一段","return"]],["变量",["变量板","导入板","常量板","改变量","变量读数","列表的动作","读列表"]],["运算",["四则运算","幂与根","余数","比较","组合条件","条件取反","逻辑门","按条件取值","取整与拆数","大小与范围","符号与绝对值","随机数","随机小数"]],["文字",["连接文字","文字模板","截取","找文字","改文字","文字和列表"]],["协程和消息",["等待","节奏","读节奏","允许打断","收到消息时","广播","广播读数"]],["自制积木",["动作"]],["调试",["示波器"]]],[["算术",["四则运算","代入","符号与绝对值","百分号","取整与拆数","按位数舍入","余数","公约数与公倍数","度分秒"]],["函数",["幂与根","指数与对数","数学常数","二次和三次方程","多项式的根","三角函数","按度的三角函数","双曲函数","角度换算","方向与长度","极坐标","复数","模和辐角","取实部虚部"]],["高等数学",["求和与求积","数值微积分","求根","函数表","数列","特殊函数","球谐函数"]],["线性代数",["张量","取格和换格","换形状","生成张量","对角阵","矩阵和矢量的乘法","一个矩阵或矢量","幂与根","线性方程组","特征值和奇异值","矩阵与表象"]],["概率统计",["阶乘","选取","一组数","回归","正态分布"]],["各科公式",["理化常数","单位换算","神经激活","神经生理","生物化学","金融","机械","材料","生态"]],["动力系统",["会自己动的系统"]],["信号处理",["控制器","随时间滤波","随时间记住","信号源"]]],[["编码",["进位制","逐位逻辑","文字编码"]],["密码学",["摘要","公钥"]],["随机种子",["随机数","随机小数","游戏种子"]]],[["图形学",["插值与阶跃","来回","换个范围","缓动","噪声","张量变成图片","图片存成","图片的像素和大小"]]],[["机器学习",["神经激活","学习"]]],[["GenAI",["大模型"]]],[["micro:bit",["micro:bit 的按钮","micro:bit 的动作","micro:bit 的点阵","micro:bit 的倾斜","micro:bit 的引脚","micro:bit 的麦克风","micro:bit 的喇叭"]]]];
-const suppliers=[["二维舞台","#2164af","宿主","莉莉娜提供角色、造型、碰撞、镜头、输入设备和声音。换一个引擎时分别核对坐标系、对象寿命和碰撞规则。",[["动作",["左转右转移动|低幼糖|1|移动,转向","移到|x y / 对象|1|移到@motion_goto","面向|方位角 / x y / 对象|1|面向","x y|设为 / 增加|1|改坐标","大小|设为 / 增加|1|改大小","旋转方式|左右翻转 / 自由旋转 / 不旋转|1|旋转方式","读自己|x / y / 方向 / 大小|1|读角色属性","跟着场景还是屏幕|场景 / 屏幕|1|跟着场景还是屏幕"]],["对话",["对话泡泡|说 / 说几秒 / 说到泡泡被点击|1|说话","思考泡泡|想 / 想几秒 / 想到泡泡被点击|1|说话@looks_think","说话的样子|放在泡泡、对话框（ADV）、整页文字（NVL） / 头像 / 颜色 / 换新的一页|1|说话的样子","问玩家|打字，返回答案|1|问玩家","选项|choices，像 switch|1|让玩家选"]],["外观",["显示与隐藏|显示 / 隐藏|1|显示与隐藏","切换造型|名字 / 下标 / 文字 / 下一个|1|切换造型","造型编号|读编号|1|读角色属性@looks_costumenumber","换成图片|换上一张图片，不写进作品|1|换成图片","造型的图片|造型变成图片这种值|1|造型的图片","图形特效|虚像 / 亮度 / 色相 / 饱和度，照 WeebPaint 的调色|1|图形特效,清除图形特效","强调|闪白 / 抖动 / 放大 / 跳，角色或整个画面|1|强调","画笔|落笔 / 抬笔 / 图章，跟着世界走|0||pen","自己画特效|shader graph|0||shaders"]],["侦测",["#碰撞","碰到|对象 / x y / 碰撞箱定义|1|碰撞","距离|到某个角色 / 到 x y|1|到角色的距离","射线|碰到吗 / 距离 / x / y|1|射线","#输入","当按下|键 / 手柄（帽子，暂放这里）|1|按键时","当被点击|左键 / 中键 / 右键（帽子，暂放）|1|点击角色时","正按着吗|键 / 鼠标 / 手柄|1|检查按键","读数值|鼠标 x、y / 手柄摇杆|1|指针坐标,手柄摇杆"]],["镜头",["摄像机移到|x y / 对象|1|移动摄像机","摄像机跟随|对象|1|移动摄像机@camera_follow","缩放和角度|设为 / 增加|1|摄像机缩放和角度","画面特效|设为 / 增加 / 清除|1|画面特效","摄像机坐标|x / y / 缩放 / 角度|1|读摄像机坐标"]],["声音",["播放|不等 / 等播完 / 循环 / 带音调 / 弹一个音符|1|播放","停止声音|停一个|1|停止一个声音","音效|音调 / 左右平衡，增加或设为|1|音效","清除音效|全部还原|1|清除音效","音量|增加 / 设为 / 读|1|音量,读音量","手柄震动|强弱 / 秒数|1|手柄震动"]]]],["基本语言","#985007","语言","决定先做哪句、哪一段会运行，值怎样算、存在哪里，几段脚本怎样同时跑、互相等。换宿主时基本不变，角色的一生、消息投递和任务调度要与宿主约定。",[["生命周期",["上场时|角色或场景上场|1|上场时","生成|我的位置 / 相对位置 / 绝对位置|1|生成","删除此克隆体|移除正在运行的克隆体|1|删除此克隆体","上场与下场|上场 / 下场|1|上场与下场","切换场景|更换正在演出的场景|1|切换场景","角色引用|我 / 谁的 x 坐标|1|角色引用","……的……|别的角色的坐标和变量（accessor），先通了 x|0||ofOther"]],["控制",["如果|if / else if / else|1|分支","switch|看一个值，按它选一段 / 可加否则|1|switch","重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环","for i|i 从…到…，步长 / 加一维 j、k|1|循环@control_for","foreach|列表里的每一个|1|逐个取","while|while 先查 / do until 先做|1|循环@control_while","break|离开最里面的循环|1|跳出循环","做一段|do with variables|1|做一段","return|只离开这一层|1|return"]],["变量",["板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板","改变量|设为 / 增加|1|改变量","舞台读数|显示变量 / 隐藏变量|1|变量读数","改列表|加到末尾 / 换一项 / 删一项|1|列表的动作","读列表|空列表 / 有几项 / 第几项|1|读列表"]],["运算",["四则运算|+ / − / × / ÷|1|四则运算","乘方|a 的 b 次方|1|幂与根@op_power","整除与余数|商 / 余数|1|余数","比较|> / \u003c / = / ≠ / ≥ / ≤ / ≈|1|比较","逻辑|and / or / not / xor / nand / nor / xnor|1|组合条件,条件取反,逻辑门","按条件取值|满足取 A，否则取 B|1|按条件取值","取整全家|round / floor / ceil / trunc / fract|1|取整与拆数","大小与绝对值|min / max / clamp / abs|1|大小与范围,符号与绝对值","随机数|两端之间取整数或小数|1|随机数,随机小数"]],["文字",["连接|cat|1|连接文字","模板|format|1|文字模板","截取|substr / head / tail / 长度|1|截取","找|in / startswith / endswith / find / count|1|找文字","改|replace / upper / lower / strip|1|改文字","文字和列表|split / join|1|文字和列表"]],["协程和消息",["等待|秒 / 帧 / 拍 / 条件 / 下一次广播|1|等待","节奏|第几拍 / 每分钟几拍，导演能改|1|节奏,读节奏","允许打断|收到指定广播就放弃这一段|1|允许打断","收到消息时|启动一段接收脚本|1|收到消息时","广播|发送 / 并等待 / 只给自己|1|广播","舞台读数|显示广播 / 隐藏广播|1|广播读数","计时器|仓主在想|0||timer","停止其他脚本|先看允许打断够不够|0||stopOthers"]],["自制积木",["定义与调用|随作品出现|1","动作|从定义的名字拖出来，以后再调用|1|动作"]],["调试",["示波器|随时间 / 莉萨如 / 频谱 / 手动画图，画在积木里|1|示波器"]]]],["科学计算","#5d6b7a","可移植库","按数学含义找函数，选好再给出对应的输入。求和、求积借用语言绑定下标。",[["算术",["四则运算|+ / − / × / ÷|1*|四则运算","代入|把值代进一条式子，x = 3，可以几条|1*|代入","符号|负号 / abs / sign|1*|符号与绝对值","百分号|后缀，等于除以 100|1*|百分号","取整全家|再加按位数舍入 Rnd|1*|取整与拆数,按位数舍入","整数|余数 / gcd / lcm|1|余数,公约数与公倍数","度分秒|60 进位的输入和互转|1*|度分秒"]],["函数",["#代数","根|平方根 / 立方根 / n 次根|1*|幂与根@op_sqrt","幂|平方 / 立方 / n 次方 / 倒数|1*|幂与根@op_power","指数|e^ / 10^ / a^|1*|指数与对数","对数|ln / log10 / log₂ / 任意底|1*|指数与对数@op_log","常数|π / e / φ / √2 / γ|1*|数学常数","解方程|二次 / 三次，每个根一个口 / 任意次全部的根|1*|二次和三次方程,多项式的根","#三角与坐标","三角函数|sin cos tan 和反函数，cot sec csc|1*|三角函数,按度的三角函数","双曲函数|sinh cosh tanh 和反函数|1*|双曲函数","角度单位|度 / 弧度 / 百分度|1*|角度换算","直角与极坐标|Pol / Rec / atan2 / hypot|1*|方向与长度,极坐标","#复数","写法|i，a+bi|1*|复数","极坐标写法|r∠θ|1*|模和辐角","取一部分|实部 / 虚部 / 模 / 辐角 / 共轭|1*|取实部虚部"]],["高等数学",["#微积分","逐项|Σ / Π|1*|求和与求积","数值微积分|∫ 定积分 / d/dx 某点导数|1*|数值微积分","求根|SOLVE，从初值找一个|1*|求根","函数表|x 从…到…，步长|1*|函数表","数列|后一项由前一项算，首项能放矢量|1|数列","#特殊函数","特殊函数|Γ / Β / erf / 贝塞尔|1|特殊函数","球谐函数|实 / 复 / 自旋加权 ₛYₗᵐ|1|球谐函数"]],["线性代数",["#矢量和矩阵","张量|2 × 2 / 4 × 4 / 矢量，1 到 8 条轴，大小能改|1*|张量","一格|取一格 / 抄一份换一格，下标能放算式|1*|取格和换格","形状|换形状，个数和先后不变|1|换形状","#生成","生成|全填 / 按下标算 / 随机|1|生成张量","对角|矢量放到对角线上|1|对角阵","#乘法","乘法|矩阵乘 / 点乘 / 叉乘 / 二维叉乘 / 克罗内克积 / 外积|1*|矩阵和矢量的乘法","#一个矩阵或矢量","变换和性质|转置 / 共轭转置 / 逆 / 行列式 / 迹 / 范数 / 归一化 / 矩阵指数 / sqrtm 等|1*|一个矩阵或矢量","次方|整个矩阵自乘 / 每格各算|1*|幂与根@op_power","解方程|A x = b，一列一组|1|线性方程组","#特征值和奇异值","分解|特征值 / 特征向量 / 奇异值 / 左右奇异向量|1*|特征值和奇异值","#张量","常数|泡利矩阵 / γ 矩阵|0*|矩阵与表象|tensors","张量和缩并|留给 Codex|c||tensors"]],["概率统计",["#排列组合","阶乘|n! / n!!|1*|阶乘","选取|nPr / nCr|1*|选取","#统计学","一组数|个数 / 和 / 平均 / 标准差 / 最值|1*|一组数","两组数与回归|直线、二次、对数、指数等七种|1*|回归","正态分布|P / Q / R|1*|正态分布"]],["各科公式",["物理化学常数|光速、普朗克常数等 40 个|1*|理化常数","单位换算|长度、质量、压强等 40 条|1*|单位换算","激活函数和兄弟|神经 / 生化 / 金融 / 机械 / 材料 / 生态|1|神经激活,神经生理,生物化学,金融,机械,材料,生态"]],["动力系统",["会自己动的系统|弹簧 / LIF / Van der Pol / 捕食 / SIR / RLC / 锁相|1|会自己动的系统"]],["信号处理",["控制器|PID / 限速 / 滞回 / 去抖|1|控制器","滤波|低通 / 高通 / 移动平均 / Kalman|1|随时间滤波","记住过去|积分 / 变化率 / 延时 / 采样保持 / 峰值|1|随时间记住","信号源|四种波形 / 包络 / 噪声|1|信号源"]]]],["信息科学","#2f6fe0","可移植库","讲的是机器：数怎么写成一串 0 和 1，怎么加密，随机从哪里来。密码学使用宿主的 Web Crypto。",[["编码",["进位制|二 / 八 / 十 / 十六，逐位逻辑|1*|进位制,逐位逻辑","Base64|编码 / 解码|1|文字编码"]],["密码学",["摘要|SHA-256 逐轮 / 系统 SHA-2|1|摘要","RSA|生成密钥 / 签名 / 验签 / 加密 / 解密|1|公钥"]],["随机种子",["随机数|随机整数 / 随机小数|1*|随机数,随机小数","游戏种子|设定 / 读取 / 恢复系统随机数|1|游戏种子"]]]],["图形学","#7d2670","可移植库","插值、缓动、噪声和图片。以后手搓渲染器要用的都放这里。图片是一种值，不归任何一家。",[["图形学",["着色器常用|lerp / step / smoothstep|1|插值与阶跃","来回|pingpong|1|来回","换个范围|remap，截断或不截断|1|换个范围","缓动|十种形状，in / out / in-out|1|缓动","噪声|柏林噪声，一到四维，可以叠层|1|噪声","#图片","张量变成图片|相位 / 黑白 / RGB(A)，Linear / Log，可指定上限|1|张量变成图片","图片存成|WebP / JPEG 加质量 / PNG|1|图片存成","读图片|像素读成张量 / 宽 / 高|1|图片的像素和大小"]]]],["机器学习","#3452c4","可移植库","用变量板上的权重搭小网络，在作品里现场训练。训练一步会改写变量。",[["机器学习",["激活|ReLU / Sigmoid / tanh / GELU 等|1|神经激活","训练|权重 / 损失 / 梯度 / 训练一步|1|学习"]]]],["AI","#6a4aa3","宿主","接别人训练好的大模型和生成模型来玩，和机器学习分开。地址、型号和钥匙用自己的。",[["GenAI",["大模型|选用哪个 / 问，可以给它看图 / 画|1|大模型","逐字输出|答案边来边用，先谈语言怎么表达|0||ai"]]]],["嵌入式","#37751f","宿主","接在电脑上的板子，走蓝牙。要用电脑上的 Chrome 或 Edge，在舞台上面点「micro:bit」连上。积木照 Scratch 的，麦克风和喇叭是另加的。",[["micro:bit",["按钮|当按下 / 按下？，A、B 或任意|1|micro:bit 的按钮","动作|移动 / 晃动 / 抛起|1|micro:bit 的动作","点阵|图案 / 文字 / 清空|1|micro:bit 的点阵","倾斜|当倾斜 / 倾斜？/ 几度|1|micro:bit 的倾斜","引脚|0、1、2 和 GND 接通|1|micro:bit 的引脚","麦克风|当周围变大声 / 安静，响度|1|micro:bit 的麦克风","喇叭|音效 / 音调 / 停止|1|micro:bit 的喇叭","别的板子|还没谈|0||embedded"]]]]];
+const suppliers=[["二维舞台","#2164af","宿主","莉莉娜提供角色、造型、碰撞、镜头、输入设备和声音。换一个引擎时分别核对坐标系、对象寿命和碰撞规则。",[["动作",["左转右转移动|低幼糖|1|移动,转向","移到|x y / 对象|1|移到@motion_goto","面向|方位角 / x y / 对象|1|面向","x y|设为 / 增加|1|改坐标","大小|设为 / 增加|1|改大小","旋转方式|左右翻转 / 自由旋转 / 不旋转|1|旋转方式","读自己|x / y / 方向 / 大小|1|读角色属性","跟着场景还是屏幕|场景 / 屏幕|1|跟着场景还是屏幕"]],["对话",["对话泡泡|说 / 说几秒 / 说到泡泡被点击|1|说话","思考泡泡|想 / 想几秒 / 想到泡泡被点击|1|说话@looks_think","说话的样子|放在泡泡、对话框（ADV）、整页文字（NVL） / 头像 / 颜色 / 换新的一页|1|说话的样子","问玩家|打字，返回答案|1|问玩家","选项|choices，像 switch|1|让玩家选"]],["外观",["显示与隐藏|显示 / 隐藏|1|显示与隐藏","切换造型|名字 / 下标 / 文字 / 下一个|1|切换造型","造型编号|读编号|1|读角色属性@looks_costumenumber","换成图片|换上一张图片，不写进作品|1|换成图片","造型的图片|造型变成图片这种值|1|造型的图片","图形特效|虚像 / 亮度 / 色相 / 饱和度，照 WeebPaint 的调色|1|图形特效,清除图形特效","强调|闪白 / 抖动 / 放大 / 跳，角色或整个画面|1|强调","画笔|落笔 / 抬笔 / 图章，跟着世界走|0||pen","自己画特效|shader graph|0||shaders"]],["侦测",["#碰撞","碰到|对象 / x y / 碰撞箱定义|1|碰撞","距离|到某个角色 / 到 x y|1|到角色的距离","射线|碰到吗 / 距离 / x / y|1|射线","#输入","当按下|键 / 手柄（帽子，暂放这里）|1|按键时","当被点击|左键 / 中键 / 右键（帽子，暂放）|1|点击角色时","正按着吗|键 / 鼠标 / 手柄|1|检查按键","读数值|鼠标 x、y / 手柄摇杆|1|指针坐标,手柄摇杆"]],["镜头",["摄像机移到|x y / 对象|1|移动摄像机","摄像机跟随|对象|1|移动摄像机@camera_follow","缩放和角度|设为 / 增加|1|摄像机缩放和角度","画面特效|设为 / 增加 / 清除|1|画面特效","摄像机坐标|x / y / 缩放 / 角度|1|读摄像机坐标"]],["声音",["播放|不等 / 等播完 / 循环 / 带音调 / 弹一个音符|1|播放","停止声音|停一个|1|停止一个声音","音效|音调 / 左右平衡，增加或设为|1|音效","清除音效|全部还原|1|清除音效","音量|增加 / 设为 / 读|1|音量,读音量","手柄震动|强弱 / 秒数|1|手柄震动"]]]],["基本语言","#985007","语言","决定先做哪句、哪一段会运行，值怎样算、存在哪里，几段脚本怎样同时跑、互相等。换宿主时基本不变，角色的一生、消息投递和任务调度要与宿主约定。",[["生命周期",["上场时|角色或场景上场|1|上场时","生成|我的位置 / 相对位置 / 绝对位置|1|生成","删除此克隆体|移除正在运行的克隆体|1|删除此克隆体","上场与下场|上场 / 下场|1|上场与下场","切换场景|更换正在演出的场景|1|切换场景","角色引用|我 / 谁的 x 坐标|1|角色引用","……的……|别的角色的坐标和变量（accessor），先通了 x|0||ofOther"]],["控制",["如果|if / else if / else|1|分支","switch|看一个值，按它选一段 / 可加否则|1|switch","重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环","for i|i 从…到…，步长 / 加一维 j、k|1|循环@control_for","foreach|列表里的每一个|1|逐个取","while|while 先查 / do until 先做|1|循环@control_while","break|离开最里面的循环|1|跳出循环","做一段|do with variables|1|做一段","return|只离开这一层|1|return"]],["变量",["板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板","改变量|设为 / 增加|1|改变量","舞台读数|显示变量 / 隐藏变量|1|变量读数","改列表|加到末尾 / 换一项 / 删一项|1|列表的动作","读列表|空列表 / 有几项 / 第几项|1|读列表"]],["运算",["四则运算|+ / − / × / ÷|1|四则运算","乘方|a 的 b 次方|1|幂与根@op_power","整除与余数|商 / 余数|1|余数","比较|> / \u003c / = / ≠ / ≥ / ≤ / ≈|1|比较","逻辑|and / or / not / xor / nand / nor / xnor|1|组合条件,条件取反,逻辑门","按条件取值|满足取 A，否则取 B|1|按条件取值","取整全家|round / floor / ceil / trunc / fract|1|取整与拆数","大小与绝对值|min / max / clamp / abs|1|大小与范围,符号与绝对值","随机数|两端之间取整数或小数|1|随机数,随机小数"]],["文字",["连接|cat|1|连接文字","模板|format|1|文字模板","截取|substr / head / tail / 长度|1|截取","找|in / startswith / endswith / find / count|1|找文字","改|replace / upper / lower / strip|1|改文字","文字和列表|split / join|1|文字和列表"]],["协程和消息",["等待|秒 / 帧 / 拍 / 条件 / 下一次广播|1|等待","节奏|第几拍 / 每分钟几拍，导演能改|1|节奏,读节奏","允许打断|收到指定广播就放弃这一段|1|允许打断","收到消息时|启动一段接收脚本|1|收到消息时","广播|发送 / 并等待 / 只给自己|1|广播","舞台读数|显示广播 / 隐藏广播|1|广播读数","计时器|仓主在想|0||timer","停止其他脚本|先看允许打断够不够|0||stopOthers"]],["自制积木",["定义与调用|随作品出现|1","动作|从定义的名字拖出来，以后再调用|1|动作"]],["调试",["示波器|随时间 / 莉萨如 / 频谱 / 手动画图，画在积木里|1|示波器"]]]],["科学计算","#5d6b7a","可移植库","按数学含义找函数，选好再给出对应的输入。求和、求积借用语言绑定下标。",[["算术",["四则运算|+ / − / × / ÷|1*|四则运算","代入|把值代进一条式子，x = 3，可以几条|1*|代入","符号|负号 / abs / sign|1*|符号与绝对值","百分号|后缀，等于除以 100|1*|百分号","取整全家|再加按位数舍入 Rnd|1*|取整与拆数,按位数舍入","整数|余数 / gcd / lcm|1|余数,公约数与公倍数","度分秒|60 进位的输入和互转|1*|度分秒"]],["函数",["#代数","根|平方根 / 立方根 / n 次根|1*|幂与根@op_sqrt","幂|平方 / 立方 / n 次方 / 倒数|1*|幂与根@op_power","指数|e^ / 10^ / a^|1*|指数与对数","对数|ln / log10 / log₂ / 任意底|1*|指数与对数@op_log","常数|π / e / φ / √2 / γ|1*|数学常数","解方程|二次 / 三次，每个根一个口 / 任意次全部的根|1*|二次和三次方程,多项式的根","#三角与坐标","三角函数|sin cos tan 和反函数，cot sec csc|1*|三角函数,按度的三角函数","双曲函数|sinh cosh tanh 和反函数|1*|双曲函数","角度单位|度 / 弧度 / 百分度|1*|角度换算","直角与极坐标|Pol / Rec / atan2 / hypot|1*|方向与长度,极坐标","#复数","写法|i，a+bi|1*|复数","极坐标写法|r∠θ|1*|模和辐角","取一部分|实部 / 虚部 / 模 / 辐角 / 共轭|1*|取实部虚部"]],["高等数学",["#微积分","逐项|Σ / Π|1*|求和与求积","数值微积分|∫ 定积分 / d/dx 某点导数|1*|数值微积分","求根|SOLVE，从初值找一个|1*|求根","函数表|x 从…到…，步长|1*|函数表","数列|后一项由前一项算，首项能放矢量|1|数列","#特殊函数","特殊函数|Γ / Β / erf / 贝塞尔|1|特殊函数","球谐函数|实 / 复 / 自旋加权 ₛYₗᵐ|1|球谐函数"]],["线性代数",["#矢量和矩阵","张量|2 × 2 / 矢量，1 到 8 条轴，大小能改|1*|张量","一格|取一格 / 抄一份换一格，下标能放算式|1*|取格和换格","形状|换形状，个数和先后不变|1|换形状","#生成","生成|全填 / 按下标算 / 随机|1|生成张量","对角|矢量放到对角线上|1|对角阵","#乘法","乘法|矩阵乘 / 点乘 / 叉乘 / 二维叉乘 / 克罗内克积 / 外积|1*|矩阵和矢量的乘法","#一个矩阵或矢量","变换和性质|转置 / 共轭转置 / 逆 / 行列式 / 迹 / 范数 / 归一化 / 矩阵指数 / sqrtm 等|1*|一个矩阵或矢量","次方|整个矩阵自乘 / 每格各算|1*|幂与根@op_power","解方程|A x = b，一列一组|1|线性方程组","#特征值和奇异值","分解|特征值 / 特征向量 / 奇异值 / 左右奇异向量|1*|特征值和奇异值","#张量","常数|泡利矩阵 / γ 矩阵|0*|矩阵与表象|tensors","张量和缩并|留给 Codex|c||tensors"]],["概率统计",["#排列组合","阶乘|n! / n!!|1*|阶乘","选取|nPr / nCr|1*|选取","#统计学","一组数|个数 / 和 / 平均 / 标准差 / 最值|1*|一组数","两组数与回归|直线、二次、对数、指数等七种|1*|回归","正态分布|P / Q / R|1*|正态分布"]],["各科公式",["物理化学常数|光速、普朗克常数等 40 个|1*|理化常数","单位换算|长度、质量、压强等 40 条|1*|单位换算","激活函数和兄弟|神经 / 生化 / 金融 / 机械 / 材料 / 生态|1|神经激活,神经生理,生物化学,金融,机械,材料,生态"]],["动力系统",["会自己动的系统|弹簧 / LIF / Van der Pol / 捕食 / SIR / RLC / 锁相|1|会自己动的系统"]],["信号处理",["控制器|PID / 限速 / 滞回 / 去抖|1|控制器","滤波|低通 / 高通 / 移动平均 / Kalman|1|随时间滤波","记住过去|积分 / 变化率 / 延时 / 采样保持 / 峰值|1|随时间记住","信号源|四种波形 / 包络 / 噪声|1|信号源"]]]],["信息科学","#2f6fe0","可移植库","讲的是机器：数怎么写成一串 0 和 1，怎么加密，随机从哪里来。密码学使用宿主的 Web Crypto。",[["编码",["进位制|二 / 八 / 十 / 十六，逐位逻辑|1*|进位制,逐位逻辑","Base64|编码 / 解码|1|文字编码"]],["密码学",["摘要|SHA-256 逐轮 / 系统 SHA-2|1|摘要","RSA|生成密钥 / 签名 / 验签 / 加密 / 解密|1|公钥"]],["随机种子",["随机数|随机整数 / 随机小数|1*|随机数,随机小数","游戏种子|设定 / 读取 / 恢复系统随机数|1|游戏种子"]]]],["图形学","#7d2670","可移植库","插值、缓动、噪声和图片。以后手搓渲染器要用的都放这里。图片是一种值，不归任何一家。",[["图形学",["着色器常用|lerp / step / smoothstep|1|插值与阶跃","来回|pingpong|1|来回","换个范围|remap，截断或不截断|1|换个范围","缓动|十种形状，in / out / in-out|1|缓动","噪声|柏林噪声，一到四维，可以叠层|1|噪声","#图片","张量变成图片|相位 / 黑白 / RGB(A)，Linear / Log，可指定上限|1|张量变成图片","图片存成|WebP / JPEG 加质量 / PNG|1|图片存成","读图片|像素读成张量 / 宽 / 高|1|图片的像素和大小"]]]],["机器学习","#3452c4","可移植库","用变量板上的权重搭小网络，在作品里现场训练。训练一步会改写变量。",[["机器学习",["激活|ReLU / Sigmoid / tanh / GELU 等|1|神经激活","训练|权重 / 损失 / 梯度 / 训练一步|1|学习"]]]],["AI","#6a4aa3","宿主","接别人训练好的大模型和生成模型来玩，和机器学习分开。地址、型号和钥匙用自己的。",[["GenAI",["大模型|选用哪个 / 问，可以给它看图 / 画|1|大模型","逐字输出|答案边来边用，先谈语言怎么表达|0||ai"]]]],["嵌入式","#37751f","宿主","接在电脑上的板子，走蓝牙。要用电脑上的 Chrome 或 Edge，在舞台上面点「micro:bit」连上。积木照 Scratch 的，麦克风和喇叭是另加的。",[["micro:bit",["按钮|当按下 / 按下？，A、B 或任意|1|micro:bit 的按钮","动作|移动 / 晃动 / 抛起|1|micro:bit 的动作","点阵|图案 / 文字 / 清空|1|micro:bit 的点阵","倾斜|当倾斜 / 倾斜？/ 几度|1|micro:bit 的倾斜","引脚|0、1、2 和 GND 接通|1|micro:bit 的引脚","麦克风|当周围变大声 / 安静，响度|1|micro:bit 的麦克风","喇叭|音效 / 音调 / 停止|1|micro:bit 的喇叭","别的板子|还没谈|0||embedded"]]]]];
 const $=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
@@ -2042,7 +2041,7 @@ function paintExample(){
   if(s.lost&&!s.values['步数'])root.append(el('p',s.lost+' 的来源已消失。移动的步数槽留空，其余积木保留。','hint'))
  }
  $('explain').textContent=(local.length?'试案。把移动步数的「手填」改成接入 '+local.join(' 或 ')+'，再改成「一直重复」。局部名字只在本循环体内有来源。':item.hint||g.note);
- $('info').textContent=item.lab?'手册试算 · 尚未接入编辑器':(item.code.startsWith('plan:')?'循环语法试案 · v0.3.4 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
+ $('info').textContent=item.lab?'手册试算 · 尚未接入编辑器':(item.code.startsWith('plan:')?'循环语法试案 · v0.3.5 尚未提供':'现有积木 · '+item.code)+(g.items.length>1?'  ／  此处试用块面下拉切换':'  ／  试排为独立入口');
  $('why').textContent=cfg[0]+'  ·  '+cfg[2];$('desc').textContent=cfg[3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'')
 }
 function render(){paintShelf();paintExample()}

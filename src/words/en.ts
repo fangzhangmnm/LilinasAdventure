@@ -440,6 +440,8 @@ export const en: Words = {
   tableFill: "all",
   tableExpression: "expression",
   tableSize: "Change size…",
+  tableRow: " row",
+  tableColumn: " column",
   tableSizeTitle: "Rows × columns (one number = a vector, or more axes)",
   tableSizeOdd: (axes, most) => `Nothing changed. Write “2 × 3” or “32 × 64 × 8”: 1 to ${axes} whole numbers from 1, with ${most} places at most.`,
   tablePlace: (at) => `Place [${at}]`,

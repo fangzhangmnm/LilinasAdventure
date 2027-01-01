@@ -7,7 +7,7 @@
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, row } from "./boxes.ts";
 import { calcOf } from "./calc.ts";
-import { ASKS, FAMILY, FLAT, HABIT_LETTERS, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SHEET, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
+import { CALLED, ASKS, FAMILY, FLAT, HABIT_LETTERS, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SHEET, SIGN, SUM, WORD, isSmall, WITHOUT } from "./formula-rules.ts";
 import { AXIS_NAME, FILLED, SUBS, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { ORIGINS } from "./origins.ts";
 import { PHYSICAL, type PhysicalName } from "./quantities.ts";
@@ -20,8 +20,8 @@ const Types = Blockly.blockRendering.Types;
 function bracketed(b: Blockly.Block, parent: Blockly.Block, input: string): boolean {
   if (parent.type === SUBS || parent.type === TABLE || b.type === SUBS) return false;
   const number = b.type === "la_number" ? String(b.getFieldValue("NUM")) : null, signed = number !== null && /^[-−]|[^e][-+]/i.test(number), leaf = !b.inputList.some((i) => i.connection);
-  const holds = number !== null ? (signed ? 2 : /[/i]/.test(number) && number !== "i" ? 5 : 9) : leaf ? 9 : HOLDS[b.type] ?? 4;
-  const asks = WRITTEN[parent.type] || ASKS[parent.type] ? ASKS[parent.type]?.[input] ?? 0 : 5; // words around it: anything but the plainest is put in brackets
+  const fn = b.getFieldValue("FN"), holds = number !== null ? (signed ? 2 : /[/i]/.test(number) && number !== "i" ? 5 : 9) : leaf || b.type === "op_fn1" && !WITHOUT.has(fn) ? 9 : HOLDS[b.type] ?? 4;
+  const asks = parent.type === "op_fn1" && WITHOUT.has(parent.getFieldValue("FN")) ? 5 : WRITTEN[parent.type] || ASKS[parent.type] ? ASKS[parent.type]?.[input] ?? 0 : 5; // words around it: anything but the plainest is put in brackets
   if (b.type === parent.type && b.type === "op_matmul") return false; // which of two goes first makes no difference
   return holds < asks || holds === 2 && (signed || b.type === "op_negate") && input === "B" && (parent.type === "op_add" || parent.type === "op_subtract"); // no two signs in a row
 }
@@ -41,7 +41,7 @@ function within(b: Blockly.Block): number {
     if (paper(q)) { at = IN; small = before; over ||= q !== b; }
     if (q.type === SUBS) break; // what is in it is as large as the thing itself
     const up: Blockly.Block | null = q.outputConnection?.targetBlock() ?? null, input = up?.getInputWithBlock(q)?.name;
-    if (up && input && isSmall(up.type, input)) before = SCRIPT;
+    if (up && input && isSmall(up.type, input, up.type === "op_fn2" && up.getFieldValue("FN"))) before = SCRIPT;
     q = up;
   }
   if (!at) return 0;
@@ -179,7 +179,7 @@ class Parts {
   line(d: string): void { this.signs.lines += `${d} `; }
   sign(w: number, up: number, down: number, d: string): Box { return { w, up, down, put: (x, axis) => this.line(`M ${x} ${axis} ${d}`) }; }
   value(name: string): Blockly.Block | null { return this.inputs.get(name)!.connectedBlock; }
-  text(text: string, small = this.small): Box { const h = LINE[small ? 1 : 0] / 2; return { w: wide(text, small) + PAD, up: h, down: h, put: (x, axis) => { this.signs.letters.push({ text, x: x + PAD / 2, y: axis, small }); } }; }
+  text(text: string, small = this.small, slanted = false): Box { const h = LINE[small ? 1 : 0] / 2; return { w: wide(text, small, slanted) + PAD, up: h, down: h, put: (x, axis) => { this.signs.letters.push({ text, x: x + PAD / 2, y: axis, small, slanted }); } }; }
   /** Its rows and columns, each empty place saying what it counts as. */
   table(b: Table, info: Info): Box { return tableOnPaper(b, info.inputRows.flatMap((r) => r.elements), this.signs, this.small, LINE[1], boxOf); }
   /** Those whose name begins like this, in order, with a sign between them. */
@@ -227,6 +227,14 @@ function upAndDown(sign: Box, top: Box, bottom: Box): Box {
     put: (x, axis) => { sign.put(x, axis); top.put(x + sign.w + 4, axis - 3 - top.down); bottom.put(x + sign.w, axis + 3 + bottom.up); },
   };
 }
+/** One up and one down right at a letter, one over the other: about the height of its top and of its foot. */
+function scripts(letter: Box, top: Box, bottom: Box): Box {
+  const w = Math.max(top.w, bottom.w), high = Math.min(8, top.down - 2), low = Math.min(8, bottom.up - 2);
+  return {
+    w: letter.w + w - 4, up: Math.max(letter.up, top.up + high), down: Math.max(letter.down, bottom.down + low),
+    put: (x, axis) => { letter.put(x, axis); top.put(x + letter.w - 3 + (w - top.w) / 2, axis - high); bottom.put(x + letter.w - 5 + (w - bottom.w) / 2, axis + low); },
+  };
+}
 const series = (sign: string, w: number) => (p: Parts): Box => row(limits(p.known(p.sign(w, 17, 17, sign)), p.in("TO"), row(p.word("INDEX"), p.text("=", true), p.in("FROM"))), p.in("EACH"));
 
 /** Whether one can see that this is no single number. What is in a variable one cannot. */
@@ -268,25 +276,33 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   // radians are what it is of where nothing is said; degrees are said
   op_fn1: (p) => {
     const [, word, degrees] = /^(sin|cos|tan)(d?)$/.exec(p.picked("FN")) ?? [], name = word ? p.as("FN", word) : p.word("FN"), of = degrees ? row(p.in("A"), closer(p.text("°"), 5)) : p.in("A");
-    return many(p.value("A")) ? row(name, closer(p.text("."), 4), closer(of, -3)) : word ? row(name, of) : p.all();
+    const each = many(p.value("A"));
+    if (WITHOUT.has(p.picked("FN"))) return each ? row(name, closer(p.text("."), 4), closer(of, -3)) : word ? row(name, of) : p.all();
+    return applied(p, each ? row(name, closer(p.text("."), 4)) : name, "A");
   },
+  op_fn2: (p) => {
+    const fn = p.picked("FN");
+    if (fn === "besselj") { const order = p.in("A"); return applied(p, row(p.as("FN", "J", true), closer(lowered(order, 8), 7)), "B"); }
+    return applied(p, p.as("FN", CALLED[fn] ?? fn), "A", "B");
+  },
+  op_fn3: (p) => applied(p, p.as("FN", p.picked("FN")), "A", "B", "C"),
   op_physical: (p) => { if (p.page) return p.all(); const { letter, low } = symbolOf(p.picked("FN") as PhysicalName), name = p.as("FN", letter, true); return low ? row(name, closer(lowered(p.text(low, true), 7), 3)) : name; },
   op_transpose: (p) => raised(p, "T"), op_adjoint: (p) => raised(p, "†"), op_inverse: (p) => raised(p, "−1"),
   // the exponential of the matrix, and not of each number in it, which is called exp
   op_expm: (p) => { const exponent = p.in("A"); return row(p.known(p.text("e")), lowered(exponent, -(3 + exponent.down))); },
-  op_det: (p) => named(p, "det"), op_trace: (p) => named(p, "tr"), op_normalize: (p) => named(p, "normalize"),
+  op_det: (p) => named(p, "det"), op_trace: (p) => named(p, "tr"), op_normalize: (p) => called(p, "normalize"),
   op_norm: (p) => { const b = p.in("A"), up = Math.max(b.up, 12), down = Math.max(b.down, 12), bars = `m 2 ${-up} v ${up + down} m 4 ${-up - down} v ${up + down}`; return row(p.known(p.sign(8, up, down, bars)), b, p.sign(8, up, down, bars)); },
   // the names they have in Julia
-  op_eigenvalues: (p) => under(named(p, "eigvals"), p.habits("ORDER")), op_eigenvectors: (p) => under(named(p, "eigvecs"), p.habits("ORDER", "SCALE")), op_singularvalues: (p) => under(named(p, "svdvals"), p.habits("SORT")), op_diagonal: (p) => named(p, "diagm"),
-  op_leftsingular: (p) => under(row(named(p, "svd"), p.text(".U")), p.habits("SORT")), op_rightsingular: (p) => under(row(named(p, "svd"), p.text(".V")), p.habits("SORT")),
-  op_real: (p) => named(p, "real"), op_imag: (p) => named(p, "imag"), op_angle: (p) => under(named(p, "angle"), p.habits("RANGE")),
+  op_eigenvalues: (p) => under(called(p, "eigvals"), p.habits("ORDER")), op_eigenvectors: (p) => under(called(p, "eigvecs"), p.habits("ORDER", "SCALE")), op_singularvalues: (p) => under(called(p, "svdvals"), p.habits("SORT")), op_diagonal: (p) => called(p, "diagm"),
+  op_leftsingular: (p) => under(row(called(p, "svd"), p.text(".U")), p.habits("SORT")), op_rightsingular: (p) => under(row(called(p, "svd"), p.text(".V")), p.habits("SORT")),
+  op_real: (p) => called(p, "real"), op_imag: (p) => called(p, "imag"), op_angle: (p) => under(called(p, "angle"), p.habits("RANGE")),
   // |A| of a matrix would be read as its determinant: with a dot, as everywhere where it is one number after the other
-  op_modulus: (p) => (many(p.value("A")) ? named(p, "abs.") : between(p, p.in("A"), false, false)),
+  op_modulus: (p) => (many(p.value("A")) ? called(p, "abs.") : between(p, p.in("A"), false, false)),
   op_conj: (p) => { const b = p.in("A"), bar = p.known({ w: b.w, up: b.up + 4, down: 0, put: () => {} }); return { w: b.w, up: b.up + 4, down: b.down, put: (x, axis) => { b.put(x, axis); bar.put(x, axis); p.line(`M ${x + 2} ${axis - b.up - 2} h ${b.w - 4}`); } }; },
-  op_reshape: (p) => under(named(p, "reshape"), both(p.list(SIZE, "×", (q) => p.in(q)), p.habits("FILL"))),
-  op_sqrt: (p) => (many(p.value("A")) ? named(p, "sqrt.") : root(p, p.in("A"), null)),
-  op_root: (p) => (many(p.value("A")) ? under(named(p, "nthroot."), p.in("B")) : root(p, p.in("A"), p.in("B"))),
-  op_abs: (p) => (many(p.value("A")) ? named(p, "abs.") : between(p, p.in("A"), false, false)),
+  op_reshape: (p) => under(called(p, "reshape"), both(p.list(SIZE, "×", (q) => p.in(q)), p.habits("FILL"))),
+  op_sqrt: (p) => (many(p.value("A")) ? called(p, "sqrt.") : root(p, p.in("A"), null)),
+  op_root: (p) => (many(p.value("A")) ? under(called(p, "nthroot."), p.in("B")) : root(p, p.in("A"), p.in("B"))),
+  op_abs: (p) => (many(p.value("A")) ? called(p, "abs.") : between(p, p.in("A"), false, false)),
   // * and .* as in Julia: the one is of matrices, the other place by place
   op_matmul: (p) => p.page && !(p.value("A") && p.value("B")) ? p.all() : row(p.in("A"), p.known(p.sign(3, 13, 13, ""), 6), p.in("B")), // one next to the other, with a little room: names may be longer than a letter
   op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, under(p.sign(10, up, down, end(1)), p.habits("LEFT"))); },
@@ -305,9 +321,9 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_tabulate: (p) => under(squared(p, p.in("EACH")), p.list(SIZE, ",", (q) => row(p.word(AXIS_NAME + q.slice(SIZE.length)), p.text("<", true), p.in(q)))),
   op_complexpolar: (p) => row(p.in("A"), spaced(p.text("∠")), under(p.in("B"), p.habits("ANGLE"))),
   op_realharmonic: (p) => harmonic(p, "A", "B", "C", "D"), op_complexharmonic: (p) => harmonic(p, "A", "B", "C", "D"), op_spinharmonic: (p) => row(lowered(p.in("A"), 8), harmonic(p, "B", "C", "D", "E", "EDTH")),
-  op_polyroots: (p) => under(named(p, "roots"), p.habits("COEFFICIENTS", "ORDER")),
-  op_floor: (p) => (many(p.value("A")) ? named(p, "floor.") : between(p, p.in("A"), true, false)),
-  op_ceil: (p) => (many(p.value("A")) ? named(p, "ceil.") : between(p, p.in("A"), false, true)),
+  op_polyroots: (p) => under(called(p, "roots"), p.habits("COEFFICIENTS", "ORDER")),
+  op_floor: (p) => (many(p.value("A")) ? called(p, "floor.") : between(p, p.in("A"), true, false)),
+  op_ceil: (p) => (many(p.value("A")) ? called(p, "ceil.") : between(p, p.in("A"), false, true)),
   op_log: (p) => { const base = p.in("A"); return row(p.known(p.text("log")), closer(lowered(base, base.up - 1), 2), p.in("B")); },
   op_sum: series(SUM, 26), op_product: series(PRODUCT, 28),
   op_integral: (p) => row(upAndDown(p.known(p.sign(20, 28, 28, INTEGRAL)), p.in("TO"), p.in("FROM")), p.in("EACH"), p.text("d"), p.word("INDEX")),
@@ -315,7 +331,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
 };
 /** Y with the order over the degree, of two angles, and what it goes by small after that. */
 function harmonic(p: Parts, l: string, m: string, theta: string, phi: string, ...more: string[]): Box {
-  return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), p.habits("ANGLE", "NORM", "PHASE", ...more));
+  return under(row(scripts(p.known(p.text("Y", false, true)), p.in(m), p.in(l)), closer(brackets(p, row(p.in(theta), closer(p.text(","), 3), p.in(phi))), 2)), p.habits("ANGLE", "NORM", "PHASE", ...more));
 }
 /** Whether it can only be one number: made of numbers and nothing else. A name may stand for a table. */
 const single = (b: Blockly.Block | null): boolean => !b || !many(b) && b.getDescendants(false).every((q) => /^(la_number|op_(constant|physical|add|subtract|multiply|divide|negate|power|sqrt|fn1))$/.test(q.type));
@@ -323,8 +339,16 @@ const single = (b: Blockly.Block | null): boolean => !b || !many(b) && b.getDesc
 const eachByEach = (a: Blockly.Block | null, b: Blockly.Block | null): boolean => (many(a) && !single(b)) || (many(b) && !single(a));
 /** With something small at its upper right. */
 function raised(p: Parts, mark: string): Box { const base = p.in("A"), high = p.known(p.text(mark, true), 3); return row(base, lowered(high, -Math.max(6, base.up - 8))); }
-/** Behind an upright word. */
+/** Behind an upright word: the two that have no brackets in a textbook. */
 const named = (p: Parts, word: string): Box => row(p.known(p.text(word)), closer(p.in("A"), -3));
+/** A function of these, in brackets. A table has its own. */
+function applied(p: Parts, name: Box, ...of: string[]): Box {
+  const [one] = of;
+  if (of.length === 1 && p.value(one!)?.type === TABLE) return row(name, closer(p.in(one!), -1));
+  return row(name, closer(brackets(p, row(...of.flatMap((q, i) => [...(i ? [closer(p.text(","), 3)] : []), p.in(q)]))), 2));
+}
+/** The same, by a word that is the sign it is known by. */
+const called = (p: Parts, word: string): Box => applied(p, closer(p.known(p.text(word)), -3), "A");
 /** Between two square brackets. */
 function squared(p: Parts, b: Box): Box {
   const w = b.w + 14, up = Math.max(12, b.up), down = Math.max(12, b.down), side = (x: number, axis: number, turn: number): string => `M ${x + turn} ${axis - up} h ${-turn} v ${up + down} h ${turn}`;

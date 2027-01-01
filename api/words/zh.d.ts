@@ -461,6 +461,8 @@ export declare const zh: {
     tableFill: string;
     tableExpression: string;
     tableSize: string;
+    tableRow: string;
+    tableColumn: string;
     tableSizeTitle: string;
     tableSizeOdd: (axes: number, most: number) => string;
     tablePlace: (at: string) => string;

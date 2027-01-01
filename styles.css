@@ -436,14 +436,20 @@ body.scripts #code { grid-row: 1; }
 .answer.with-picture img { display: block; width: 200px; max-height: 200px; object-fit: contain; margin-bottom: 4px; }
 .explained { max-width: min(360px, calc(100vw - 48px)); } .explained strong { font-size: 15px; } .explained p { margin: 4px 0 0; font-size: 14px; line-height: 1.6; } .explained small { display: block; margin-top: 6px; color: #6b7180; overflow-wrap: anywhere; }
 /* what can be set about the block that is chosen, beside it: options.ts. It does not grow with the blocks */
-.option-sheet { position: fixed; z-index: 60; display: grid; gap: 6px; max-width: min(460px, calc(100vw - 16px)); padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(20, 24, 40, .18); touch-action: manipulation; }
-.option-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.option-sheet .btn { min-height: 34px; min-width: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.option-sheet .btn:disabled { opacity: .4; }
-.option-sheet .pick { flex-wrap: wrap; }
-.option-sheet .pick button { flex: 1 1 auto; padding: 0 8px; font-size: 13px; }
-.option-note { padding: 0 6px; color: #6b7180; font-size: 13px; }
-@media (pointer: coarse) { .option-sheet .btn, .option-sheet .pick button { min-height: 40px; } }
+.option-sheet, .option-menu { position: fixed; z-index: 60; background: var(--block-paint); color: var(--block-ink); border: 1px solid var(--block-edge); border-radius: 6px; box-shadow: 0 4px 14px rgba(20, 24, 40, .28); font-size: 14px; font-weight: 600; touch-action: manipulation; }
+.option-sheet { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: min(540px, calc(100vw - 16px)); padding: 7px; outline: 1.4px solid var(--block-ring); outline-offset: -3.4px; }
+.option-sheet button { min-height: 32px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.option-sheet button:disabled { opacity: .4; cursor: default; }
+.option-menu-of { position: relative; padding: 0 12px 0 8px; border: 1px solid var(--block-edge); border-radius: 4px; }
+.option-menu-of::after { content: ""; position: absolute; right: 2px; bottom: 2px; border: 3.5px solid; border-color: transparent currentColor currentColor transparent; }
+.option-press { padding: 0 11px; border: 1px solid color-mix(in srgb, currentColor 75%, transparent); border-radius: 16px; }
+.option-sign { min-width: 32px; border-radius: 6px; font-size: 20px; }
+.option-note { padding: 0 4px; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .option-sheet button:not(:disabled):hover, .option-menu button:hover { background: color-mix(in srgb, currentColor 18%, transparent); } }
+.option-menu { z-index: 61; display: grid; padding: 4px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; }
+.option-menu button { min-height: 34px; padding: 0 14px 0 28px; border-radius: 4px; text-align: left; position: relative; }
+.option-menu button[aria-selected="true"]::before { content: "✓"; position: absolute; left: 9px; }
+@media (pointer: coarse) { .option-sheet button, .option-menu button { min-height: 40px; } .option-press { border-radius: 20px; } .option-sign { min-width: 40px; } }
 
 /* what a table came to: value-panel.ts, and the numbers in it: value-sheet.ts. They come first; everything round them is small */
 .value-panel { position: fixed; z-index: 105; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 28px rgba(20, 24, 40, .2); max-width: calc(100vw - 16px); }
