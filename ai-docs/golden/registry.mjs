@@ -69,8 +69,8 @@ group('双曲函数','双曲和反双曲函数可以独立成组。','sinh cosh 
 group('角度换算','后缀把度、百分度变成弧度。',['op_degrees|度转弧度|[度=90] °|degrees','op_gradians|百分度转弧度|[百分度=100] gon|gradians','op_fromradians|弧度换成度 / 百分度|[弧度=1]']);
 group('数学常数','圆周率、自然常数、黄金分割、√2 和欧拉常数 γ。',['op_constant:pi|π||pi','op_constant:e|e','op_constant:phi|φ||黄金分割','op_constant:sqrt2|√2','op_constant:euler_gamma|γ||欧拉常数']);
 group('求和与求积','每一项都能读到同一个下标。一次求出一个值，中间不逐圈让出一帧。保留表达式和下标绑定。',['op_sum|∑ 求和|i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]|sum','op_product|∏ 求积|i 从 [下界=1] 到 [上界=10] 每项 [式子=i × i]|product']);
-group('数值微积分','字母和求和的下标一样拖出来用。积分自己加密取样，不收敛就说没有结果。导数取两侧四点。',['op_integral|∫ 定积分|从 [下界=0] 到 [上界=1] [式子=x × x]|integral','op_derivative|d/dx 某点导数|在 [位置=1] [式子=x × x]|derivative']);
-group('求根','从初值出发用牛顿法找一个，找不到就说没找到。',['op_solve|求根|从 [初值=1] 附近，0 = [式子=x × x − 2]|SOLVE']);
+group('数值微积分','字母和求和的下标一样拖出来用。积分自己加密取样，不收敛就说没有结果。导数取两侧四点。式子可以给出复数、矢量或矩阵，每格各算。两端和位置可以是复数，积分沿直线走。',['op_integral|∫ 定积分|从 [下界=0] 到 [上界=1] [式子=x × x]|integral','op_derivative|d/dx 某点导数|在 [位置=1] [式子=x × x]|derivative']);
+group('求根','从初值出发用牛顿法找一个，找不到就说没找到。初值是矢量或矩阵，就一次解出那么多个数，式子也要给出一样多。初值是复数，就在复数里找。',['op_solve|求根|从 [初值=1] 附近，0 = [式子=x × x − 2]|SOLVE']);
 group('阶乘','n!! 隔一个乘一个。只收非负整数。',['op_factorial|n! / n!!|[数=5]|factorial']);
 group('选取','排列数、组合数。',['op_choosing|nPr / nCr|[总数=5] [取出=2]|排列 组合']);
 group('正态分布','标准正态曲线下的面积。P 从最左到 t，Q 从 0 到 t，R 从 t 到最右。',['op_normal|P / Q / R|[t=1]|normal 高斯']);
@@ -86,7 +86,7 @@ group('换形状','数的个数不变。逐行排是最后一条轴走得最快�
 group('对角阵','矢量放在对角线上，别处是 0。',['op_diagonal|对角阵|[矢量=v]|diagm Diagonal']);
 group('特征值和奇异值','次序在积木上选。NumPy、SciPy 的 eigvals 不保证次序，默认的从小到大同它们的 eigvalsh，也同 Julia。先比实部再比虚部。实矩阵的特征值全是实数就给实数。向量一列一个，次序跟着自己积木上选的走，和特征值选一样的才对得上。前两块是一步算完，几样结果从下沿拖出来，次序只选一次，彼此对得上。A = U · 对角阵(奇异值) · V†，分解给的是 V†，单独那块给的是 V。',['linear_svd|奇异值分解|[矩阵=M] 从大到小 ⟶ U 奇异值 V†|svd SVD','linear_eigen|特征分解|[矩阵=M] 实部从小到大 长度 1，最大的数取正 ⟶ 特征值 特征向量|eig eigen 本征分解','op_eigenvalues|特征值|[矩阵=M] 实部从小到大|eigvals 本征值','op_eigenvectors|特征向量|[矩阵=M] 实部从小到大 长度 1，最大的数取正|eigvecs 本征矢量','op_singularvalues|奇异值|[矩阵=M] 从大到小|svdvals SVD','op_leftsingular|左奇异向量 U|[矩阵=M] 从大到小|SVD','op_rightsingular|右奇异向量 V|[矩阵=M] 从大到小|SVD']);
 group('一个矩阵或矢量','超过两条轴时看最后两条，前面的各算各的。范数和归一化看整张，矩阵的范数是 Frobenius 范数。矩阵指数是 1 + A + AA/2 + …，不是逐项的 exp。名字带 m 的函数同理，照 SciPy 的叫法，平方根就是自乘得 A 的那个矩阵。',['op_transpose|转置|[矩阵=M]|transpose','op_adjoint|共轭转置|[矩阵=M]|adjoint dagger 厄米共轭','op_inverse|逆|[矩阵=M]|inv 逆矩阵','op_det|行列式|[矩阵=M]|det','op_trace|迹|[矩阵=M]|trace','linear_unit|单位矢量和长度|[矢量=v] ⟶ 单位矢量 长度|normalize 归一化 norm','op_norm|范数|[矢量=v]|norm 长度 模长','op_normalize|归一化|[矢量=v]|normalize 单位矢量','op_expm|矩阵指数|[矩阵=M]|expm','op_matrixfn|矩阵函数|sqrtm [矩阵=M]|sqrtm logm sinm cosm tanm 矩阵平方根 矩阵对数']);
-group('线性方程组','求 A x = b 的 x。b 是矢量或矩阵，矩阵时一列一组。行列式是 0 时没有结果。',['op_linearsolve|解方程 A x = b|[A=M] [b=v]|solve linsolve 线性方程组']);
+group('线性方程组','求 A x = b 的 x。b 是矢量或矩阵，矩阵时一列一组。方阵的行列式是 0 时没有结果。A 是长方形时，给误差平方和最小的 x，有好几个就给最短的。',['op_linearsolve|解方程 A x = b|[A=M] [b=v]|solve linsolve lstsq 线性方程组 最小二乘']);
 group('特殊函数','Bessel J 的阶只收整数。实球谐照图形学的约定，角度是弧度，复数版等复数。',['op_fn1:gamma|Γ|[数=5]|gamma','op_fn1:erf|erf|[数=0.5]','op_fn1:erfc|erfc|[数=0.5]','op_fn2:beta|Β|[数=2] [第二=3]|beta','op_realharmonic|实球谐|l [l=2] m [m=0] θ [θ=0] φ [φ=0]|spherical harmonic SH 图形学','op_fn2:besselj|Bessel J|阶 [阶=0] x [x=1]|贝塞尔']);
 group('节奏','整个作品共用一个节奏，开始时照作品设置里的每分钟几拍。只有导演有这块。',['control_settempo|节奏设为|[拍数=120] 拍 / 分|tempo BPM']);
 group('读节奏','第几拍从 1 数，从头开始时重新数。节奏是每分钟几拍。',['control_beat|第几拍||beat','control_tempo|节奏']);
@@ -168,6 +168,13 @@ group('张量变成图片','函数，自己不改角色。一格一个像素，�
 group('图片存成','函数。指定存进作品、发出去时的格式和质量。眼前的图不变，双击看得见压过的样子、格式和大小。JPEG 没有透明。',['picture_aslossy|图片存成 WebP 或 JPEG|[图片=照片] [格式=WebP] 质量 [质量=85]|imwrite 压缩','picture_aspng|图片存成 PNG|[图片=照片]|无损']);
 group('图片的像素和大小','像素是张量，每个数 0 到 1。颜色是行 × 列 × 4，黑白是行 × 列。宽和高按像素数。',['picture_pixels|图片的像素|[图片=照片] [读成=颜色]|imread','picture_size|图片的宽或高|[图片=照片] [哪边=宽]|分辨率']);
 group('大模型','接别人训练好的模型，地址、型号、钥匙都用自己的。接口照 OpenAI，兼容的都能用，本机的也行。作品要联网，先在舞台上面把网络打开。钥匙只存在这台设备上，不进作品。',['ai_use|选用哪个 AI|[做什么=回答] 的 AI 找 [地址=https://api.openai.com/v1] 的 [型号=型号] ，钥匙 [钥匙=没填]|OpenAI LLM base_url key model','ai_ask|问 AI|[文字=你好] 给它看 [图片=照片] ⟶ 回答|ChatGPT 看图','ai_draw|让 AI 画|[文字=月亮上的狐狸] ⟶ 图片|文生图 GenAI']);
+group('micro:bit 的按钮','帽子在按下的那一下跑一次，一直按着不再跑。「任意」照 Scratch：按着 A 再按 B 不算新的一下。',['microbit_whenbutton|当按下按钮|[按钮=A]|microbit','microbit_button|按下按钮？|[按钮=A] ？|microbit']);
+group('micro:bit 的动作','移动、晃动、抛起由板子自己认。',['microbit_whengesture|当被|[动作=移动]|microbit 手势 摇一摇']);
+group('micro:bit 的点阵','5 × 5 个灯。点开格子画图案，接进来的文字要 25 个 0 和 1。图案和清空不占时间，文字滚完才往下走，最多 19 个英文字母、数字或半角符号。全部停下以后还亮着。',['microbit_show|显示|[图案=爱心]|microbit LED','microbit_text|显示文本|[文字=Hello!]|microbit 滚动','microbit_clear|清空屏幕||microbit 关灯']);
+group('micro:bit 的倾斜','歪 15 度以上算倾斜。倾角是度，往反方向是负的。',['microbit_whentilted|当向……倾斜|[方向=任意]|microbit 加速度','microbit_tilted|向……倾斜？|[方向=任意] ？|microbit 加速度','microbit_tilt|倾角|向 [方向=前]|microbit 角度']);
+group('micro:bit 的引脚','引脚和 GND 接通的那一下跑一次。可以夹水果、铝箔，也可以用手。',['microbit_whenpin|当引脚接地|[引脚=0]|microbit 鳄鱼夹']);
+group('micro:bit 的麦克风','要第二代的板子，放莉莉娜的程序。板子只送一个响度，0 到 255，不送录音。作品里有这两块时麦克风才开，板子上的小灯跟着亮。',['microbit_whensound|当周围变|[响度=大声]|microbit 麦克风 拍手','microbit_loudness|声音响度||microbit 麦克风']);
+group('micro:bit 的喇叭','也要第二代的板子和莉莉娜的程序。音效是板子自带的。同时只响一个，后来的接替前面的。全部停下时跟着停。',['microbit_playsound|播放音效|[音效=咯咯笑]|microbit 喇叭','microbit_playsounduntildone|播放音效等待播完|[音效=咯咯笑]|microbit 喇叭','microbit_playtone|播放音调|[音符=60] 持续 [数=0.5] 秒|microbit 喇叭 蜂鸣器','microbit_stopsounds|停止所有声音||microbit 喇叭']);
 group('改大小','相对和绝对数值要明写。',['looks_changesize|大小增加|[数=10]','looks_setsize|大小设为|[数=10] %']);
 group('碰撞','选分类碰撞后露出双方的碰撞类别。碰撞箱在角色的造型里画。',['sensing_touchingxy|碰到坐标|x [x=0] y [y=0] ?','sensing_touching|碰到|[目标=史莱姆] ?','sensing_touchingcategory|按类别碰撞|我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?']);
 group('射线','从自己的中心出发，不碰自己，碰得到自己的克隆体。没碰到时，距离是射线的长，x、y 是射线的尽头。开着碰撞框时画出来。走到它才射，只射一次，四样结果从下沿拖出来，下面的积木都能接，再射一次才换。写在一行里、放进条件里的用第二块，问一次射一次。',['sensing_raycast|射线|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] ⟶ 命中 距离 x y|raycast 视线 一发 命中 测距','sensing_ray|射线，读一样|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] [读=命中]|raycast 视线 命中 测距']);
@@ -335,7 +342,7 @@ const suppliers=[
   ['机器学习',['激活|ReLU / Sigmoid / tanh / GELU 等|1|神经激活','训练|权重 / 损失 / 梯度 / 训练一步|1|学习']]
  ]],
  ['AI','#6a4aa3','宿主','接别人训练好的大模型和生成模型来玩，和机器学习分开。地址、型号和钥匙用自己的。',[['GenAI',['大模型|选用哪个 / 问，可以给它看图 / 画|1|大模型','逐字输出|答案边来边用，先谈语言怎么表达|0||ai']]]],
- ['嵌入式','#37751f','宿主','还没谈。',[['嵌入式',['还没谈||0||embedded']]]]
+ ['嵌入式','#37751f','宿主','接在电脑上的板子，走蓝牙。要用电脑上的 Chrome 或 Edge，在舞台上面点「micro:bit」连上。积木照 Scratch 的，麦克风和喇叭是另加的。',[['micro:bit',['按钮|当按下 / 按下？，A、B 或任意|1|micro:bit 的按钮','动作|移动 / 晃动 / 抛起|1|micro:bit 的动作','点阵|图案 / 文字 / 清空|1|micro:bit 的点阵','倾斜|当倾斜 / 倾斜？/ 几度|1|micro:bit 的倾斜','引脚|0、1、2 和 GND 接通|1|micro:bit 的引脚','麦克风|当周围变大声 / 安静，响度|1|micro:bit 的麦克风','喇叭|音效 / 音调 / 停止|1|micro:bit 的喇叭','别的板子|还没谈|0||embedded']]]]
 ];
 // 从积木栏拿掉的，旧作品里还在的照样能跑。
 const retired=['停止全部脚本','移到随机位置'];

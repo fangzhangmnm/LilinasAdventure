@@ -4,11 +4,12 @@
 // created 2026-12-27 by Claude Code
 import * as Blockly from "blockly/core";
 import { ask } from "./dialogs.ts";
+import { MICROBIT_HATS } from "./microbit.ts";
 import { T } from "./strings.ts";
 
 type Hat = Blockly.BlockSvg & { alias?: string };
 const ROW = "ALIAS";
-const HATS: readonly string[] = ["event_onstage", "event_key", "event_click", "event_clickbutton", "event_pad", "event_received"];
+const HATS: readonly string[] = ["event_onstage", "event_key", "event_click", "event_clickbutton", "event_pad", "event_received", ...MICROBIT_HATS];
 
 /** Undo, redo and files come through here as well. */
 function put(b: Hat, alias: string): void {

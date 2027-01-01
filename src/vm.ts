@@ -49,6 +49,8 @@
 // right then; by hand it is what is in those of the scope. The green flag clears them, stopping leaves them. Nothing in a script reads them.
 // Big models (ai-talk.ts): each sprite says for answers and for pictures which one it asks, as it says how it talks; a clone begins with that of its original, and it is gone when everything stops. Only the script that asks waits.
 // What is asked goes by what was said then. Nobody waits for it any more when the script is over; what comes is thrown away.
+// A micro:bit (microbit.ts): the hats are those of Scratch: they begin when something comes to be so, not while it stays so. Not as in Scratch: showing a picture takes no time, for only what says so does; only
+// letters are waited for. Without one connected everything about it is no, or 0, and that is said. What it shows stays when everything stops.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf } from "./calc.ts";
 import { ciphers, compute, decode64, encode64, GameRandom } from "./information.ts";
@@ -64,9 +66,11 @@ import {
 import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
-import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
+import { Sideways, Uneven, Unequal, derivativeOf, integralOf, rootOf } from "./calculus.ts";
+import { fromBase, isApprox } from "./numeric.ts";
 import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
+import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
 import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, WHICH, calledBy, givesOf, isUse, paramOf, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
@@ -121,6 +125,9 @@ export interface Speaker {
 /** Sockets that grow out of what is written on a block are called this and then their name. */
 export const SLOT = "SLOT_";
 export const slotName = (slot: string): string => (slot.startsWith("#") ? T.namelessSlot(slot.slice(1)) : slot);
+
+/** What a block about a micro:bit asks for: Microbit.on. */
+const askedOf = (n: Node): string => { const [what, field] = ASKED[n.type]!; return `${what}:${String(n.fields[field])}`; };
 
 const NO_SPEAKER: Speaker = { play: () => null };
 const MAX_PITCH = 360; // three octaves
@@ -351,6 +358,15 @@ export class Vm {
   private pads: PadState = { held: new Set(), sticks: {} };
   /** Pressed since the last tick, held or not. */
   private readonly padTapped = new Set<string>();
+  /** The micro:bit as it is now; null: there is none. */
+  microbit: Microbit | null = null;
+  /** What came to be so since the last tick, however short. */
+  private readonly microbitNews = new Set<string>();
+  /** The number of its sound that was asked for last; whether there may be one. It has one at a time. */
+  private microbitPlays = 0;
+  private microbitLoud = false;
+  /** What it is told. */
+  tellMicrobit: (bytes: Uint8Array) => void = () => {};
   private readonly programs = new Map<string, Program>();
   private readonly held = new Map<string, number>();
   /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
@@ -715,6 +731,30 @@ export class Vm {
     for (const b of fresh) { this.padTapped.add(b); this.startHats(["event_pad"], this.present(this.sprites), false, (n) => n.fields.BUTTON === b || n.fields.BUTTON === MENU.any); }
   }
 
+  /** How the micro:bit is now. */
+  microbitIs(now: Microbit | null): void {
+    const was = this.microbit, fresh = [...now?.on ?? []].filter((q) => !was?.on.has(q));
+    this.microbit = now;
+    for (const q of fresh) { this.microbitNews.add(q); this.startHats(MICROBIT_HATS, this.present(this.sprites), false, (n) => askedOf(n) === q); }
+  }
+  /** Before anything that is about it. */
+  private microbitFor(s: VmSprite, id: string): Microbit | null {
+    if (!this.microbit) this.warn(s, id, "microbit", T.warnNoMicrobit);
+    return this.microbit;
+  }
+  /** Before anything about its microphone or its speaker. */
+  private microbitSound(s: VmSprite, id: string): NonNullable<Microbit["sound"]> | null {
+    const it = this.microbitFor(s, id);
+    if (it && !it.sound) this.warn(s, id, "microbit sound", T.warnMicrobitSound);
+    return it?.sound ?? null;
+  }
+  /** A number for the next of its sounds, other than that of the one before and of the one it says it has played. */
+  private nextMicrobitSound(): number {
+    const after = (q: number): number => q % 255 + 1, next = after(this.microbitPlays);
+    return this.microbitPlays = next === this.microbit?.sound?.played ? after(next) : next;
+  }
+  private hushMicrobit(): void { if (this.microbitLoud) { this.microbitLoud = false; this.nextMicrobitSound(); this.tellMicrobit(HUSH); } }
+
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
     const c: VmSprite = { ...of, actor: newId(), x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
@@ -885,6 +925,7 @@ export class Vm {
     this.onTick();
     this.tapped.clear();
     this.padTapped.clear();
+    this.microbitNews.clear();
     this.clicked = false;
     return ran;
   }
@@ -1096,7 +1137,7 @@ export class Vm {
         this.give(t, n, [found?.loss ?? NaN]);
         return;
       }
-      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: return;
+      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: case "microbit_whenbutton": case "microbit_whengesture": case "microbit_whentilted": case "microbit_whenpin": case "microbit_whensound": return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
       case "event_broadcastself": this.broadcast(t, id, [s]); yield "sent"; return;
@@ -1196,6 +1237,37 @@ export class Vm {
         this.speaker.rumble?.(secs ? strength / 100 : 0, secs);
         return;
       }
+      case "microbit_show": {
+        const leds = ledsIn(textOf(val("LEDS")));
+        if (leds === null) this.warn(s, id, "microbit leds", T.warnMicrobitLeds);
+        else if (this.microbitFor(s, id)) this.tellMicrobit(ledsMessage(leds));
+        return;
+      }
+      case "microbit_clear": if (this.microbitFor(s, id)) this.tellMicrobit(ledsMessage(NO_LEDS)); return;
+      case "microbit_text": {
+        const { bytes, cut, odd, seconds } = textMessage(textOf(val("TEXT")));
+        if (odd) this.warn(s, id, "microbit letters", T.warnMicrobitLetters);
+        if (cut) this.warn(s, id, "microbit long", T.warnMicrobitLong);
+        if (!this.microbitFor(s, id) || !bytes) return;
+        this.tellMicrobit(bytes);
+        yield* this.pause(seconds);
+        return;
+      }
+      case "microbit_playsound": case "microbit_playsounduntildone": {
+        if (!this.microbitSound(s, id)) return;
+        const mine = this.nextMicrobitSound();
+        this.microbitLoud = true; this.tellMicrobit(soundMessage(mine, String(n.fields.EFFECT)));
+        if (n.type === "microbit_playsounduntildone") while (still() && this.microbitPlays === mine && this.microbit?.sound && this.microbit.sound.played !== mine) yield;
+        return;
+      }
+      case "microbit_playtone": {
+        const note = this.takenAs(s, id, n, "NOTE", number("NOTE"), (v) => clamp(v, 0, 127)), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => clamp(v, 0, LONGEST_TONE));
+        if (!this.microbitSound(s, id) || !secs) return;
+        this.microbitLoud = true; this.tellMicrobit(toneMessage(this.nextMicrobitSound(), note, secs));
+        yield* this.pause(secs);
+        return;
+      }
+      case "microbit_stopsounds": if (this.microbitSound(s, id)) { this.microbitLoud = true; this.hushMicrobit(); } return;
       case "sound_changeeffect": case "sound_seteffect": {
         const [what, most] = n.fields.EFFECT === "pan" ? ["pan", MAX_PAN] as const : ["pitch", MAX_PITCH] as const;
         s[what] = clamp((n.type === "sound_changeeffect" ? s[what] : 0) + number("VALUE"), -most, most);
@@ -1518,6 +1590,7 @@ export class Vm {
   private hush(): void {
     for (const p of this.playing.values()) p.voice.stop();
     this.playing.clear();
+    this.hushMicrobit();
   }
 
   private read(s: VmSprite, n: Node): Value {
@@ -1689,6 +1762,10 @@ export class Vm {
         return button === MENU.any ? this.pads.held.size + this.padTapped.size > 0 : this.pads.held.has(button) || this.padTapped.has(button);
       }
       case "sensing_axis": return this.pads.sticks[String(n.fields.AXIS)] ?? 0;
+      case "microbit_button": case "microbit_tilted": { const q = askedOf(n); return !!this.microbitFor(s, id)?.on.has(q) || this.microbitNews.has(q); }
+      case "microbit_tilt": return this.microbitFor(s, id)?.tilt[n.fields.DIRECTION as Direction] ?? 0;
+      case "microbit_loudness": return this.microbitSound(s, id)?.level ?? 0;
+      case "la_leds": return String(n.fields.LEDS);
       case "sensing_mousedown": return this.mouse.down || this.clicked;
       case "sensing_mousex": return this.pointerOf(s).x;
       case "sensing_mousey": return this.pointerOf(s).y;
@@ -1773,15 +1850,7 @@ export class Vm {
       case "op_format": return fill(readTemplate(String(n.fields.TEMPLATE)), (slot) => val(SLOT + slot), (slot, got) => this.notNumber(s, id, slot, got));
       case "op_sum": case "op_product": case "op_integral": case "op_derivative": case "op_solve": {
         if (n.type in SUMS) return this.series(s, id, n, val);
-        const asNumber = (name: string, called: string): number => { const v = val(name), x = readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
-        const range = n.type === "op_derivative" || n.type === "op_solve" ? null : [asNumber("FROM", T.sumFrom), asNumber("TO", T.sumTo)] as const, where = range ? 0 : asNumber("AT", T.atPoint), at: { index: string | undefined; k: Value } = { index: n.index, k: 0 };
-        const each = (k: number): number => { at.k = k; return asNumber("EACH", T.sumEach); };
-        this.counting.push(at); // the ends were worked out before: the letter means nothing there
-        try {
-          const y = range ? integral(each, ...range, () => this.warn(s, id, "unsure", T.warnUnsure)) : (n.type === "op_solve" ? solve : derivative)(each, where);
-          if (Number.isNaN(y)) this.warn(s, id, "result", n.type === "op_solve" ? T.warnNoRoot : T.warnBlockNoResult);
-          return y;
-        } finally { this.counting.pop(); }
+        return this.along(s, id, n, val);
       }
       case FORMULA: {
         const were = this.counting.length;
@@ -1878,6 +1947,26 @@ export class Vm {
       this.warn(s, id, "shapes", asks ? T.warnAsks[asks](sizeText(shapeOf(x.find((q) => shapeOf(q).length) ?? x[0]!))) : T.warnShapes(x.map(shapeOf), e.axes));
       return null;
     }
+  }
+  /** ∫, a slope and a root. What is worked out on the way may be complex or a table as well, each number in it by itself; where one goes along is one number, and where a root is looked for is anything. */
+  private along(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
+    const asked = (name: string, called: string): number | Many => { const v = val(name), x = isMany(v) ? v : readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
+    const place = (name: string, called: string): Scalar => { const x = asked(name, called); if (!hasAxes(x)) return x as Scalar; this.notNumber(s, id, called, x); lost = true; return 0; };
+    let lost = false;
+    const roots = n.type === "op_solve", ends = n.type === "op_integral" ? [place("FROM", T.sumFrom), place("TO", T.sumTo)] as const : null, where = ends ? 0 : roots ? asked("AT", T.atPoint) : place("AT", T.atPoint);
+    if (lost) return NaN;
+    const at: { index: string | undefined; k: Value } = { index: n.index, k: 0 }, each = (k: number | Many): number | Many => { at.k = k; return asked("EACH", T.sumEach); };
+    this.counting.push(at); // the ends were worked out before: the letter means nothing there
+    try {
+      const y = ends ? integralOf(each, ...ends, () => this.warn(s, id, "unsure", T.warnUnsure)) : roots ? rootOf(each, where) ?? NaN : derivativeOf(each, where as Scalar);
+      if (hasNaN(y)) this.warn(s, id, "result", roots ? T.warnNoRoot : T.warnBlockNoResult);
+      return y;
+    } catch (e) {
+      const why = e instanceof Uneven ? T.warnUneven(sizeText(e.first), sizeText(e.then)) : e instanceof Unequal ? T.warnUnequal(e.unknowns, e.equations) : e instanceof Sideways ? T.warnSideways : null;
+      if (why === null) throw e;
+      this.warn(s, id, "shapes", why);
+      return NaN;
+    } finally { this.counting.pop(); }
   }
   /** ∑ and ∏. What is worked out each time may be a table as well: added place by place, multiplied as matrices. */
   private series(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {

@@ -4,6 +4,8 @@
 import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { PROJECT_TAG } from "./ids.ts";
 import { writePage } from "./page-text.ts";
+import { usesMicrobit, usesMicrophone } from "./microbit.ts";
+import { createMicrobitButton } from "./microbit-sheet.ts";
 import { createPlayerNet } from "./player-net.ts";
 import { parseProject } from "./project.ts";
 import { createRuntime, load } from "./runtime.ts";
@@ -18,8 +20,10 @@ async function start(): Promise<void> {
   const text = document.getElementById(PROJECT_TAG)?.textContent;
   if (!text) throw new Error(T.playerEmpty);
   const project = parseProject(text, null), net = createPlayerNet($<HTMLButtonElement>("net"), project); // the editor that wrote it knew its blocks
+  const microbit = createMicrobitButton($<HTMLButtonElement>("microbit"), (now) => runtime.microbit(now));
+  microbit.wanted(usesMicrobit(project), usesMicrophone(project));
   const game = await load(project);
-  const runtime = createRuntime($<HTMLCanvasElement>("stage"), { buttons: document.querySelectorAll<HTMLElement>("#pad button"), away: () => !playing || document.querySelector("dialog[open]") !== null, ask: net.ask, wrong: net.wrong }); // a browser from before threads could draw says so here
+  const runtime = createRuntime($<HTMLCanvasElement>("stage"), { buttons: document.querySelectorAll<HTMLElement>("#pad button"), away: () => !playing || document.querySelector("dialog[open]") !== null, ask: net.ask, microbit: microbit.send, wrong: (d) => { net.wrong(d); if (d.why === "microbit" && !microbit.connected) $("microbit").classList.add("wrong"); } }); // a browser from before threads could draw says so here
   runtime.use(game);
   runtime.start();
   new ResizeObserver(() => runtime.resize()).observe($("stage"));

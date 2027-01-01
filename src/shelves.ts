@@ -6,6 +6,7 @@
 // No Blockly in here: what the blocks are is in block-defs.ts. The blocks a person made come in where `own` stands (procedure-blocks.ts).
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
 import { CURVES, CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
+import { HEART } from "./microbit.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { CALL_ACTION, DO, WITH } from "./procedures.ts";
 import { BOARD, BREAK, CONSTANT_BOARD, FOR, FOREACH, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
@@ -25,7 +26,7 @@ const HOME = {
   motion: "motion", talk: "talk", looks: "looks", drawing: "drawing", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "event", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
   arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", dynamics: "science",
-  signals: "science", encoding: "information", cryptography: "information", chance: "information", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
+  signals: "science", encoding: "information", cryptography: "information", chance: "information", graphics: "graphics", learning: "learning", ai: "ai", microbit: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */
@@ -220,7 +221,13 @@ export const SUPPLIERS: readonly Supplier[] = [
   { key: "ai", stands: [{ key: "ai", contents: [
       b("ai_use", { ADDRESS: t("https://api.openai.com/v1"), MODEL: t("") }, { WHAT: "answer" }), b("ai_ask", { TEXT: t(T.samples.question) }), b("ai_draw", { TEXT: t(T.samples.drawing) }), soon("ai"),
     ] }] },
-  { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },
+  // a stand for each board. The blocks and their order are those of Scratch's own extension
+  { key: "embedded", stands: [{ key: "microbit", contents: [
+      b("microbit_whenbutton"), b("microbit_button"), b("microbit_whengesture"),
+      b("microbit_show", { LEDS: { shadow: { type: "la_leds", fields: { LEDS: HEART } } } }), b("microbit_text", { TEXT: t("Hello!") }), b("microbit_clear"),
+      b("microbit_whentilted"), b("microbit_tilted"), b("microbit_tilt"), b("microbit_whenpin"),
+      b("microbit_whensound"), b("microbit_loudness"), b("microbit_playsound"), b("microbit_playsounduntildone"), b("microbit_playtone", { NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } }, SECS: n(0.5) }), b("microbit_stopsounds"), soon("embedded"),
+    ] }] },
 ];
 export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);
 

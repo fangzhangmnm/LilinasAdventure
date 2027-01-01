@@ -53,7 +53,7 @@ declare const HOME: {
     readonly graphics: "graphics";
     readonly learning: "learning";
     readonly ai: "ai";
-    readonly embedded: "embedded";
+    readonly microbit: "embedded";
 };
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */

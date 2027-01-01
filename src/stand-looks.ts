@@ -78,7 +78,7 @@ const PICTURES: Record<Stand, Draw> = {
     return `${limbs(1.8, PLUM)}${body} fill="${PLUM}" stroke="${PLUM}" stroke-width="1.8"/>${limbs(0, "#fff")}${body} fill="#fff"/>${head} fill="#fff" stroke="${PLUM}" stroke-width=".9"/><path d="M-2.6 -6.6H2.6" ${cut(PLUM, 0.9)}/><circle cx="-2.6" cy="-6.6" r="1.2" fill="${PLUM}"/><circle cx="2.6" cy="-6.6" r="1.2" fill="${PLUM}"/>`;
   },
   // a chip that looks at you
-  embedded: (c) => `<path d="M-3.6 -9.4V9.4M0 -9.4V9.4M3.6 -9.4V9.4M-9.4 -3.6H9.4M-9.4 0H9.4M-9.4 3.6H9.4" ${fat(1.6)}/><rect x="-6.6" y="-6.6" width="13.2" height="13.2" rx="2.8" fill="#fff"/><circle cx="-2.6" cy="-1" r="1.2" fill="${c}"/><circle cx="2.6" cy="-1" r="1.2" fill="${c}"/><path d="M-1.8 2.4q1.8 1.4 3.6 0" ${cut(c, 1.2)}/>`,
+  microbit: (c) => `<path d="M-3.6 -9.4V9.4M0 -9.4V9.4M3.6 -9.4V9.4M-9.4 -3.6H9.4M-9.4 0H9.4M-9.4 3.6H9.4" ${fat(1.6)}/><rect x="-6.6" y="-6.6" width="13.2" height="13.2" rx="2.8" fill="#fff"/><circle cx="-2.6" cy="-1" r="1.2" fill="${c}"/><circle cx="2.6" cy="-1" r="1.2" fill="${c}"/><path d="M-1.8 2.4q1.8 1.4 3.6 0" ${cut(c, 1.2)}/>`,
 };
 
 /** Of one stand, as the text of an <svg>. */

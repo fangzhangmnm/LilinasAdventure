@@ -7,6 +7,8 @@ import { CURVES, CURVE_BLOCK, EASE, FN_GROUPS, curvesOf, isCurve } from "./calc.
 import { registerBranchBlocks } from "./branch-blocks.ts";
 import { PACE_LINE, changePace, isPaced, registerPaceBlocks } from "./pace-blocks.ts";
 import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
+import { registerLeds } from "./leds-field.ts";
+import { BUTTONS, DIRECTIONS, GESTURES, HEART, LOUDNESS, PINS, SOUNDS } from "./microbit.ts";
 import { EASES, EASE_WAYS } from "./graphics.ts";
 import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { registerIcons } from "./controls.ts";
@@ -203,6 +205,9 @@ const dummy: Json = { type: "la_dummy", name: "NAME" };
 /** The animal of the scope that a button is of: plot-blocks.ts. */
 const scopeMark: Json = { type: "la_scope_mark", name: "NAME" };
 const BASES = (["2", "8", "16"] as const).map((k): [string, string] => [T.bases[k], k]);
+
+/** What one asks a micro:bit about. */
+const ofMicrobit = (name: string, all: readonly (keyof typeof T.microbit)[]): Json => choice(name, all.map((k) => [T.microbit[k], k]));
 
 /** An octave down from middle C to an octave up, each with its number, its name and how it is sung. */
 const NOTES = Array.from({ length: 25 }, (_, i): [string, string] => {
@@ -491,6 +496,24 @@ const DEFS: Json[] = [
   def(FORMULA, "arithmetic", "number", T.blocks.op_textbook, [value("BODY")], { mutator: "la_formula" }),
   def("op_index", "higher", "number", "%1", [dummy], { mutator: "la_index", style: "higher_dummy" }),
 
+  def("microbit_whenbutton", "microbit", "hat", T.blocks.microbit_whenbutton, [ofMicrobit("BUTTON", BUTTONS)]),
+  def("microbit_button", "microbit", "boolean", T.blocks.microbit_button, [ofMicrobit("BUTTON", BUTTONS)]),
+  def("microbit_whengesture", "microbit", "hat", T.blocks.microbit_whengesture, [ofMicrobit("GESTURE", GESTURES)]),
+  def("microbit_show", "microbit", "do", T.blocks.microbit_show, [value("LEDS")]),
+  def("microbit_text", "microbit", "do", T.blocks.microbit_text, [value("TEXT")]),
+  def("microbit_clear", "microbit", "do", T.blocks.microbit_clear),
+  def("microbit_whentilted", "microbit", "hat", T.blocks.microbit_whentilted, [ofMicrobit("DIRECTION", ["any", ...DIRECTIONS])]),
+  def("microbit_tilted", "microbit", "boolean", T.blocks.microbit_tilted, [ofMicrobit("DIRECTION", ["any", ...DIRECTIONS])]),
+  def("microbit_tilt", "microbit", "number", T.blocks.microbit_tilt, [ofMicrobit("DIRECTION", DIRECTIONS)]),
+  def("microbit_whenpin", "microbit", "hat", T.blocks.microbit_whenpin, [choice("PIN", PINS.map((p) => [p, p]))]),
+  def("microbit_whensound", "microbit", "hat", T.blocks.microbit_whensound, [ofMicrobit("LOUDNESS", LOUDNESS)]),
+  def("microbit_loudness", "microbit", "number", T.blocks.microbit_loudness),
+  def("microbit_playsound", "microbit", "do", T.blocks.microbit_playsound, [ofMicrobit("EFFECT", SOUNDS)]),
+  def("microbit_playsounduntildone", "microbit", "do", T.blocks.microbit_playsounduntildone, [ofMicrobit("EFFECT", SOUNDS)]),
+  def("microbit_playtone", "microbit", "do", T.blocks.microbit_playtone, [value("NOTE"), value("SECS")]),
+  def("microbit_stopsounds", "microbit", "do", T.blocks.microbit_stopsounds),
+  { type: "la_leds", message0: "%1", args0: [{ type: "la_ledlights", name: "LEDS", leds: HEART }], output: "String", style: "value_block" },
+
   def(NAME_BLOCK, "state", "number", "%1", [name]),
   def(CONSTANT_BLOCK, "constant", "number", "%1", [constant]),
   def("data_setcell", "state", "do", T.blocks.data_setcell, [cell, value("VALUE")]),
@@ -587,7 +610,7 @@ function withEngine(d: Json): Json {
 const led = (d: Json, by: Json): Json => ({ ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [by, ...(d.args0 as Json[])] });
 /** The blocks at which a script always waits, or may. A loop has the clock while its rounds take anything: pace-blocks.ts. */
 const WAITS: ReadonlySet<string> = new Set(["control_wait", "control_waitframes", "control_waitbeats", "control_waituntil", "event_waitreceived", "event_broadcastwait", "sound_playuntildone",
-  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", "ai_ask", "ai_draw", ...ciphers]);
+  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", "ai_ask", "ai_draw", "microbit_text", "microbit_playsounduntildone", "microbit_playtone", ...ciphers]);
 const withClock = (d: Json): Json => (WAITS.has(String(d.type)) ? led(d, { type: "la_sign", icon: "clock" }) : d);
 
 let defined = false;
@@ -615,5 +638,6 @@ export function defineBlocks(): void {
   registerScopeBlocks();
   registerPlotBlocks();
   registerAiBlocks();
+  registerLeds();
   Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withClock).map(withEngine));
 }

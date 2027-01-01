@@ -6,7 +6,7 @@
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
 import { type LinesConnection, LinesDrawer, LinesInfo, LinesPreviewer, LinesRenderer, lineOf } from "./block-lines.ts";
-import { FOLD, FOLDED, RING, TICK, setCompact, showVendors, teeth } from "./control-looks.ts";
+import { FOLD, FOLDED, GOLD, RING, TICK, fingers, setCompact, showVendors, teeth } from "./control-looks.ts";
 import { type Signs } from "./boxes.ts";
 import { dress, flat, misdrawn, onPaper, shaded, tiny, typeset } from "./formula-look.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
@@ -101,6 +101,7 @@ class Info extends LinesInfo {
     super.addElemSpacing_();
     const head = isBoard(this.block_) ? this.inputRows[0]?.elements : undefined;
     if (head) for (const e of [head[0], head[head.length - 1]]) if (e && Blockly.blockRendering.Types.isSpacer(e)) e.width += SHOULDER.in;
+    if (golden(this.block_)) for (const row of this.inputRows) { const end = row.elements[row.elements.length - 1]; if (end && Blockly.blockRendering.Types.isSpacer(end)) end.width += GOLD.room; }
     const { asked } = this.block_ as { asked?: number }, last = head?.[head.length - 1]; // of a board: how wide it was made by hand
     const short = asked && head ? asked - head.reduce((w, e) => w + e.width, 0) : 0;
     if (last && short > 0) last.width += short;
@@ -144,6 +145,9 @@ const sheens = new Map<Origin, string>();
 const paint = (b: Blockly.BlockSvg): string => sheens.get(originOf(b.getStyleName())!) ?? b.getColour();
 /** What is in a formula is print, and looks the same wherever it is from. As it was last drawn: to ask onPaper() would note down that it is drawn already for where it is now (formula-look.ts). */
 const printed = (b: Blockly.BlockSvg): boolean => b.getSvgRoot().classList.contains("la-paper");
+
+/** Whether it has gold fingers: of an origin that does, and no value, which goes into other blocks. */
+const golden = (b: Blockly.BlockSvg): boolean => !!originOf(b.getStyleName())?.gold && !b.outputConnection;
 
 /** Whether it has a line inside its edge: one of that origin that is in no other value of the same one. */
 function ringed(b: Blockly.BlockSvg): boolean {
@@ -201,6 +205,17 @@ class Path extends Z.PathObject {
     for (const p of this.ring.querySelectorAll("path")) p.setAttribute("d", this.svgPath.getAttribute("d") ?? "");
     this.svgRoot.append(this.ring);
   }
+  private fingers: SVGGElement | null = null;
+  /** In front of the line inside the edge, which goes down on their left instead: from `top`, so wide and so high. */
+  gild(b: Blockly.BlockSvg, size: { width: number; top: number; high: number } | null): void {
+    this.fingers?.remove(); this.fingers = null;
+    if (!size || !golden(b)) return;
+    const { width, top, high } = size, x = width - GOLD.room, mid = (RING.from + RING.to) / 2, ring = originOf(b.getStyleName())!.ring!;
+    this.fingers = createSvgElement(Svg.G, { class: "la-gold", transform: `translate(0 ${top})` }, this.svgRoot);
+    createSvgElement(Svg.PATH, { d: `M ${x} ${RING.from - 0.3} H ${width - 1} V ${high - RING.from + 0.3} H ${x} z`, fill: paint(b) }, this.fingers);
+    createSvgElement(Svg.PATH, { d: `M ${x} ${mid} V ${high - mid}`, stroke: ring, "stroke-width": RING.to - RING.from, "stroke-linecap": "square" }, this.fingers);
+    createSvgElement(Svg.PATH, { d: fingers(width, high), fill: GOLD.face, stroke: GOLD.edge, "stroke-width": 0.8 }, this.fingers);
+  }
   override applyColour(block: Blockly.BlockSvg): void {
     super.applyColour(block);
     if (!block.getRootBlock().isDragging()) { this.svgRoot.classList.toggle("la-inner", shaded(block)); this.svgRoot.classList.toggle("la-flat", flat(block)); }
@@ -221,6 +236,8 @@ class Drawer extends LinesDrawer {
     super.draw();
     const path = this.block_.pathObject as Path;
     path.tick(this.asks); path.reach(!this.info_.isInsertionMarker && tiny(this.block_) ? this.info_ : null); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
+    const { startY, bottomRow, rows } = this.info_, first = rows[0]!; // a hat has its bow above
+    path.gild(this.block_, this.info_.isInsertionMarker ? null : { width: first.width, top: startY, high: bottomRow.baseline - startY });
   }
   private get note(): boolean { return !!originOf(this.block_.getStyleName())?.note; }
   /** A board is no script and must not look like one: over its shoulders stands a plate with its name, as wide as the board, where an event has a bow at its left end. */

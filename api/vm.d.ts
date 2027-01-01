@@ -5,6 +5,7 @@ import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind
 import { type Emphasis, type Look } from "./looks.ts";
 import { type Outs } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
+import { type Microbit } from "./microbit.ts";
 import { Plot } from "./plot.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Out } from "./timed.ts";
@@ -202,6 +203,15 @@ export declare class Vm {
     private pads;
     /** Pressed since the last tick, held or not. */
     private readonly padTapped;
+    /** The micro:bit as it is now; null: there is none. */
+    microbit: Microbit | null;
+    /** What came to be so since the last tick, however short. */
+    private readonly microbitNews;
+    /** The number of its sound that was asked for last; whether there may be one. It has one at a time. */
+    private microbitPlays;
+    private microbitLoud;
+    /** What it is told. */
+    tellMicrobit: (bytes: Uint8Array) => void;
     private readonly programs;
     private readonly held;
     /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
@@ -382,6 +392,15 @@ export declare class Vm {
     clickSprite(s: VmSprite, button?: string): void;
     /** What the gamepads say now. */
     padIs(now: PadState): void;
+    /** How the micro:bit is now. */
+    microbitIs(now: Microbit | null): void;
+    /** Before anything that is about it. */
+    private microbitFor;
+    /** Before anything about its microphone or its speaker. */
+    private microbitSound;
+    /** A number for the next of its sounds, other than that of the one before and of the one it says it has played. */
+    private nextMicrobitSound;
+    private hushMicrobit;
     /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
     private clone;
     private remove;
@@ -514,6 +533,8 @@ export declare class Vm {
     private reckoned;
     /** What is given, as numbers, and what is done with them; null, and that is said, when it cannot be. */
     private tried;
+    /** ∫, a slope and a root. What is worked out on the way may be complex or a table as well, each number in it by itself; where one goes along is one number, and where a root is looked for is anything. */
+    private along;
     /** ∑ and ∏. What is worked out each time may be a table as well: added place by place, multiplied as matrices. */
     private series;
     /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */

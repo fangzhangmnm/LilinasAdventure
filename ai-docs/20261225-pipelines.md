@@ -110,6 +110,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏那一刻穿着的图片，有就多一行 → 按下存的就是看见的那一张：`imageOf()`，像素化和 1 格几个单位照图片自己的 → 之后和加造型一样。看着克隆体时要的是它的 |
 | 选用哪个 AI | `vm.ts` 走到 `ai_use`：地址和型号记在这个角色的 `s.ai` 上，回答和画画各一份，当场做完。克隆抄一份，全部停下清空，不进作品 |
 | 问 AI、让 AI 画 | `vm.ts askAi()`：没选过、给的不是图片就说一声，不发 → `ask` → `news.ask` → `runtime.ts` 的 `ask` 钩子 → `ai-wire.ts`：查地址和网络开没开，图片这时才写成 JPEG 或 PNG（积木指定过格式的照它），钥匙在这里加上 → `net.ts send()` → 答案经 `input.answered` 回去 → `give()`，只有这一条脚本等。脚本停了、积木删了、角色离场就 `news.unask`，请求当场断。碰多少：只随这一次的文字和图片涨 |
+| micro:bit 的读数 | 蓝牙通知 → `microbit-link.ts` → `microbit.ts heardFrom()` → `runtime.microbit()`，攒到下一帧，开着窗时不送 → `input.microbit` → `vm.ts microbitIs()`：从不是变成是的那些开帽子。碰多少：每次十几个字节 |
+| micro:bit 显示、出声 | `vm.ts` 拼字节 → `tellMicrobit` → `news.microbit` → `microbit-link.ts send()`：灯、声音、麦克风各留最后一个，等板子收到上一个再写。文字和音调按算好的秒数等，音效等板子报放完 |
 | 填钥匙 | 点积木上的钥匙格（`ai-blocks.ts KeyField`）→ `net-sheet.ts askKey()` → `ai-keys.ts`：按地址的 origin 存在这台设备的一格。作品、撤销、游戏线程里都没有它，填过的不再显示 |
 | 打开、关上网络 | 舞台上面的「网络」→ `app.ts openNet()` → `net.ts set()`，记进这台设备的一格。开着时再按，看连过哪些地址、各几次，可以关上；关上时在等的请求当场断。新建、打开文件就回到关。积木开不了 |
 | 玩导出的作品时联网 | 用到 AI 积木的才有这个钮（`ai-talk.ts usesNet()`），导出时 `single-file.ts` 才把 CSP 放宽 → `player-net.ts`：每次打开都是关的，钥匙只在内存里 |
@@ -158,6 +160,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 **数学的规则**：一条规则只写一份，在 `calc.ts`（幂、根、函数、取余、角度）。数学积木从那里拿（`vm.ts calculated()`，按 `CALCS` 表走）。数学积木接到不是数的当 0、算不出数，都跳 warning；原有的加减乘除照 Scratch 不跳。「如果…那么…否则」只算选中的那一边，给出来的可以是文字。函数名存在积木的 `FN` 里，打开文件时认不得的名字整份拒开。
 
 **数学积木接到复数或张量**（v0.2.176，Claude Code）：分派只在 `many.ts`。`manyOf()` 先查 `MANY`（整张一起算的，含 `POWER`、`MATRIX_FNS`，核在 `src/tensor/`），再看每格各算的：`CALCS` 里的实函数自动逐格，收复数的那几个在 `COMPLEX` 有自己的核，没有的遇到复数就说要实数。所以往 `CALCS` 加一个实函数，张量不用另写。尺寸从最后一条轴对齐。∑ ∏ 在 `vm.ts series()` 逐项合起来，∏ 用矩阵乘。各种类型的答案见 [golden 14](golden/14-数学运算和数据类型.svg)，改了这里要重新生成。每格各算随格子数涨，整张一起算的随 n³ 涨。
+
+**积分、求导、求根**（v0.2.179，Claude Code）：`vm.ts along()` 取两端或位置，把式子包成函数交给 `calculus.ts`。那里把复数拆成实部虚部、把张量摊成一排数，叫 `numeric.ts` 的 `integrals()`、`derivatives()`、`zeros()`，单个实数就是只有一格的情形。先当实数算，碰到第一个复数就连虚部一起从头来。式子每个取样点走一遍：积分最少 120 次，求导约 8 次，求根每一步是未知数的个数乘求导的次数。长方形的解方程在 `many.ts` 转给 `tensor/spectrum.ts leastSquares()`。
 
 **积木栏**：供应商、展位、颜色、放什么和没做的灰色占位，只写在 `shelves.ts`（没有 Blockly，手册生成器也读它）→ `block-defs.ts` 的 `TOOLBOX` 和导演那一份（去掉要在场景里才有意义的）。「调用与消息」是现做的：`procedure-blocks.ts withOwnBlocks()` 把自制积木接在「做」后面。同一块可以在几个包里，搜索只列一次。同组的积木在一个展位里只露一块，其余的藏在同一个位置，搜索还读得到。整栏重做只在 `refreshPalette()` 被叫到时发生（自制积木、变量、角色、外观变了），平常改积木不重做。插件的积木回收关掉了：它按种类只记一块，同种多块会串。
 

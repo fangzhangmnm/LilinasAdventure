@@ -30,6 +30,8 @@
 //     field NAME_ and its id, the name, and the input WHERE_ and its id, the value. Each is worked out once, from the top, before BODY; one can use those above it.
 //     How things are written in there is no part of the file.
 //   op_integral (inputs FROM, TO, EACH), op_derivative (AT, EACH), op_solve (AT, where it begins to look; EACH, what is to be 0): INDEX and extraState as on a sum.
+//     EACH may be complex or have axes, each number in it is worked out by itself. FROM, TO and the AT of a slope are one number, real or complex; the AT of op_solve is anything, and there are as many
+//     unknowns as numbers in it, and as many have to be in EACH. op_linearsolve of a matrix that is not square is the x that comes nearest, and the shortest of several.
 //   op_quotient, op_percent, op_roundto, op_dms, op_todms, op_bitnot, op_gradians: inputs A, B, C, as many as it takes; what they do is in calc.ts.
 //   op_tobase, op_bits, op_fromradians, op_polar, op_factorial, op_choosing, op_normal, op_physical, op_unit: the same, with a field FN, a name in calc.ts;
 //     those of op_physical and op_unit are in quantities.ts. op_frombase: field FN, "2", "8" or "16", and input A, text.
@@ -116,6 +118,12 @@
 //     angle, degrees that it is turned clockwise, so that what it sees turns the other way, around the middle of the screen. What goes with the screen, and what is said, does not.
 //   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
 //   event_pad, sensing_pad, sensing_axis: fields BUTTON (or "any") and AXIS, names in pad.ts.
+//   microbit_*: a micro:bit that runs the program of Scratch, or the one in assets/microbit. microbit_whenbutton (a hat), microbit_button: field BUTTON, "A", "B" or "any". microbit_whengesture, a hat: GESTURE, "moved", "shaken" or "jumped".
+//     microbit_whentilted, a hat, and microbit_tilted: DIRECTION, "front", "back", "left", "right" or "any": by 15 degrees or more. microbit_tilt: one of the first four; in degrees, below 0 the other way.
+//     microbit_whenpin, a hat: PIN, "0", "1" or "2": joined to GND. microbit_show: input LEDS, text: 5 x 5 lights from the upper left, row by row, 0 off and 1 on; la_leds: field LEDS, one of those.
+//     microbit_text: input TEXT, at most 19 letters, digits and signs of ASCII; the script waits until they have gone by. microbit_clear.
+//     These only with the one in assets/microbit, on a micro:bit V2. microbit_whensound, a hat: LOUDNESS, "loud" or "quiet". microbit_loudness: 0 to 255. microbit_playsound, and microbit_playsounduntildone, which waits: EFFECT, "giggle", "happy", "hello",
+//     "mysterious", "sad", "slide", "soaring", "spring", "twinkle" or "yawn". microbit_playtone: inputs NOTE, as in MIDI, and SECS; waits. microbit_stopsounds. It has one sound at a time. Which micro:bit it is, is not in the file.
 //   procedures_definition: extraState { id, parts }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
 //   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
 //     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
@@ -211,7 +219,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.73.0";
+export const FORMAT_VERSION = "1.75.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

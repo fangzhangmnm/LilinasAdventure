@@ -5,6 +5,7 @@ import { type Port, answer, caller } from "./calls.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 import type { Inputs, News, Now, Orders, Parts, Read, Showing } from "./game-talk.ts";
 import type { CostumeMask, Size } from "./geometry.ts";
+import type { Microbit } from "./microbit.ts";
 import { Teller } from "./plot.ts";
 import type { Variable } from "./project.ts";
 import { type Stage, createStage } from "./stage.ts";
@@ -192,6 +193,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     }
     return it;
   }
+  /** Whatever project is here. */
+  let microbit: Microbit | null = null;
   const heard: Orders & Inputs = {
     begin(sheet, ask) { canvas = sheet; asks = ask; },
     turn(n) { say.heard(n); wanted = true; },
@@ -202,6 +205,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       vm = new Vm({ ...project, variables: known(p.variables), ...lists }, masks, Math.random, { play, rumble: say.rumble });
       vm.onTick = read;
       vm.ask = ask;
+      vm.tellMicrobit = say.microbit; vm.microbit = microbit;
       vm.pictureOf = pictureOf; sent = new Set();
       vm.onDiagnostic = (d) => { const key = [d.who, d.where, d.why].join("\n"); if (!said.has(key)) { said.add(key); say.wrong(d); } };
       said.clear();
@@ -265,6 +269,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     keyUp: (key) => vm.keyUp(key),
     releaseKeys: () => vm.releaseKeys(),
     pads: (to) => vm.padIs(to),
+    microbit(to) { microbit = to; vm?.microbitIs(to); },
     ended(n) { const v = voices.get(n); if (v) v.done = true; voices.delete(n); },
     answered(n, answer) { const q = asking.get(n); if (q) q.answer = answer; asking.delete(n); },
     rest(on) { resting = on; go(); },

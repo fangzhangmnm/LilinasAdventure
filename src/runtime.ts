@@ -11,6 +11,7 @@ import type { Inputs, News, Orders, Parts, Read, Showing, Spot, Standing, Touch 
 import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { keyName, scrolls } from "./keys.ts";
+import { type Microbit, same } from "./microbit.ts";
 import { type PadState, readPads, rumblePads } from "./pad.ts";
 import { bitmapOf, decoded, load as loadPicture } from "./pictures.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable, nameOf } from "./project.ts";
@@ -53,6 +54,8 @@ export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "b
   wrong?: (d: Diagnostic) => void;
   /** To a big model and back. Without this the network counts as shut. Nobody waits any more when the signal says so. */
   ask?: (call: AiCall, signal: AbortSignal) => Promise<AiAnswer>;
+  /** What the micro:bit is told. Without this nobody hears it. */
+  microbit?: (bytes: Uint8Array) => void;
   /** That place on the page is over the box, where what is let go goes back in. */
   overBox?: (at: Point) => boolean;
 }
@@ -64,6 +67,8 @@ export interface Runtime {
   /** What the game is to do. It does so when it comes to it; how things stand then is in `now` and in the project. */
   readonly order: Orders;
   readonly input: Pick<Inputs, "goOn" | "film" | "taken" | "filmEnd">;
+  /** The micro:bit is like this now; null: it is not there. While the person is at something else the game does not hear of it; then it hears how it is by then. */
+  microbit: (now: Microbit | null) => void;
   /** As it was said last. */
   readonly now: Standing;
   /** What there is on the stage besides the game, and what is to be told. What has not changed is not said again. */
@@ -115,7 +120,7 @@ function startThread(): Port {
   return thread;
 }
 
-export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, overBox = () => false, after, wrong, ask, ...hooks }: RuntimeHooks = {}, thread = startThread()): Runtime {
+export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, overBox = () => false, after, wrong, ask, microbit, ...hooks }: RuntimeHooks = {}, thread = startThread()): Runtime {
   let game!: Game;
   const input = caller<Inputs>(thread);
   /** How many orders there were, how many of them the game has heard, and what the count was when this game came and when what went wrong was forgotten. */
@@ -165,6 +170,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     tune(n, tone) { voices.get(n)?.set(tone); },
     hush(n) { voices.get(n)?.stop(); voices.delete(n); },
     rumble: ours(rumblePads),
+    microbit: ours(microbit),
     ask: ours((n, call) => {
       const stop = new AbortController();
       asking.set(n, stop);
@@ -236,9 +242,18 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     input.pads(p);
   }
 
+  /** How the micro:bit was, one after the other, since the game heard of it: it can be shorter than a frame. */
+  let board: Microbit | null = null, boards: (Microbit | null)[] = [];
+  function tellBoard(): void {
+    if (away()) { boards = boards.slice(-1); return; }
+    for (const b of boards) if (!same(b, board)) input.microbit(board = b);
+    boards = [];
+  }
+
   function frame(): void {
     requestAnimationFrame(frame);
     if (!away()) tellPads();
+    tellBoard();
     const it = heard < orders ? { ...round, told: false } : round; // it is about to say it anew
     round = { told: false, ran: false, rows: [] };
     after?.(it);
@@ -259,6 +274,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   }
   return {
     order, input, now, show,
+    microbit(b) { if (document.hidden) boards = []; boards.push(b); }, // nobody draws then, and nobody takes them away
     use(next) {
       game = next;
       const { sprites, messagesShown, framesPerSecond, beatsPerMinute, stage } = game.project;

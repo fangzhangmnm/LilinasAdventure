@@ -22,7 +22,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["looks_changelook", "looks_setlook"],
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_changezoom", "camera_setzoom", "camera_changeangle", "camera_setangle"], ["camera_changelook", "camera_setlook"], ["camera_x", "camera_y", "camera_zoom", "camera_angle"],
   ["event_key", "event_pad"], ["event_click", "event_clickbutton"], ["sensing_key", "sensing_mousedown", "sensing_pad"], ["sensing_mousex", "sensing_mousey", "sensing_axis"],
-  ["sound_play", "sound_playuntildone", "sound_playloop", "sound_playpitch", "sound_playnote"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
+  ["sound_play", "sound_playuntildone", "sound_playloop", "sound_playpitch", "sound_playnote"], ["microbit_playsound", "microbit_playsounduntildone"], ["sound_changeeffect", "sound_seteffect"], ["sound_changevolume", "sound_setvolume"],
   ["control_if", "control_switch"], ["control_forever", "control_repeat", "control_while", "control_dountil", "control_for"],
   ["data_setcell", "data_changecell"], ["data_showcell", "data_hidecell"],
   ["op_mod", "op_quotient"], ["op_and", "op_or", "op_gate:xor", "op_gate:nand", "op_gate:nor", "op_gate:xnor"],

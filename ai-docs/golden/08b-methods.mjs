@@ -17,10 +17,11 @@ import * as Learn from '../../src/learning.ts';
 import * as Qty from '../../src/quantities.ts';
 import * as Text from '../../src/number-text.ts';
 
+import * as Calculus from '../../src/calculus.ts';
 import * as Scope from '../../src/scope.ts';
 import * as Graphics from '../../src/graphics.ts';
 import {mixed} from './08b-sources.mjs';
-const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Matfun,Pairs,Spectrum,Complex,Elem,Contract,Learn,Qty,Text,
+const tables={Calculus,Scope,Graphics,M,Num,Calc,Timed,Linear,Matfun,Pairs,Spectrum,Complex,Elem,Contract,Learn,Qty,Text,
   Curve:Calc.CURVES,Time:Timed.TIMED,System:Timed.SYSTEMS,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
 const groups=[];
 function section(label){groups.push({label,items:[]})}
@@ -34,6 +35,7 @@ row('Linear','solve solveBoth inverse','线性求解与逆','1 至 3 阶用伴�
 row('Linear','condition','接近奇异的提示','1-范数条件数 ‖A‖₁ · ‖A⁻¹‖₁ ≥ 2⁵² 时给值并提示。A⁻¹ 是算出来的那个，所以只是估计。','条件数定义 · 本仓阈值');
 row('Spectrum','eigen schur','特征值和特征向量','A = A† 时 Householder 化三对角，隐式 QL，偏移照 imtql2，末 2 × 2 直接解。其余先平衡，化 Hessenberg，再用带位移 QR 到三角：实阵 Francis 双位移，复阵 Wilkinson 单位移。向量回代求。非对角元 ≤ 2⁻⁵² × 相邻对角元之和作 0，一段 60 轮不收敛给 NaN。','Francis 1961、Parlett 与 Reinsch 1969、EISPACK 算法','eigenvalues');
 row('Spectrum','svd','奇异值分解','单边 Jacobi：列两两正交化，每轮先按列长从大到小排。内积 ≤ 2⁻⁵² √m × 两列长之积作已正交，60 轮不收敛给 NaN。比最大元素小 10³⁰⁸ 倍的数作 0。奇异值是列长，2 × 2 的小的那个取 |det| / σ₁，det 见上。0 的那几列用 Gram–Schmidt 补齐。','Hestenes 1958、de Rijk 1989','singular');
+row('Spectrum','leastSquares','最小二乘','A 不是方阵时用。x = V Σ⁺ U† b，再用余量改正一次。小于最大奇异值 × max(行, 列) × 2⁻⁵² 的奇异值作 0，所以有好几个解时给最短的。','界限同 NumPy lstsq · 自写');
 row('Matfun','sqrtm','矩阵平方根 sqrtm','A = A† 时由特征值和特征向量合成，末位误差造成的负特征值作 0。其余先化复 Schur 三角阵，再用 Björck–Hammarling 递推。实阵没有负特征值时舍去虚部。','Björck、Hammarling 1983 · Higham 2008');
 row('Matfun','logm','矩阵对数 logm','三角阵反复开方到 ‖T − I‖₁ ≤ 0.264，[7/7] Padé 写成 7 点 Gauss–Legendre 和，乘回 2ˢ。对角用标量 ln，次对角用两个特征值的差商。特征值有 0 时给 NaN。','Higham 2008 第 11 章 · Al-Mohy 2012');
 row('Matfun','powm powerOf','矩阵的次方','整数次方反复平方，负的先求逆。半整数用平方根。其余在三角阵里算 exp(p ln T)。行列式为 0 时用特征分解，向量组条件数 ≥ 2²⁶ 判没有。数的矩阵次方是 exp(ln c · A)。','定义 · 依赖 expm、logm');
@@ -65,9 +67,10 @@ row('Num','gamma','Γ','正整数转阶乘，非整数 x < ½ 用反射，x < �
 row('Num','beta','B','正参且和 <100、较小项 >1e−140 时用 Γ 比。其余正参用递推或合并 Lanczos 对数。','本仓 · 外部库未考','beta');
 row('Num','besselJ','Jₙ(x)','整数阶，|n|、|x| ≤ 10000。积分中点数 ceil(|n|+|x|)+40，x=0 单列。','贝塞尔积分 · 本仓','j');
 row('Num','realHarmonic','实球谐','归一化递推，起点 l=|m|，最高 10000。无 Condon–Shortley 相位，正 m 用 cos，负 m 用 sin。','本仓 · 外部库未考');
-row('Num','integral','定积分','Gauss–Kronrod 7/15，8 段起，误差最大段二分，阈值 1e−10，150 段时超过 1e−6 返 NaN。','本仓 · 节点库未考','area pulse');
-row('Num','derivative','数值导数','四点中心差分。h 从 |x|·2⁻¹⁰ 或零点 2⁻¹⁰⁰ 起，按 8 倍扩步，变化超过噪声估计即停。','本仓 · 外部库未考');
-row('Num','solve','数值求根','牛顿法，至多 100 步。常规相对步长 1e−13，末次 1e−9，另查近零根。','本仓 · 外部库未考');
+row('Num','integral integrals','定积分','Gauss–Kronrod 7/15，8 段起，误差最大段二分，阈值 1e−10，150 段时超过 1e−6 返 NaN。每格各有误差，按最差的一格二分。到 150 段时，比最大那格小 2⁻⁴⁶ 的误差算舍入。','本仓 · 节点库未考','area pulse');
+row('Num','derivative derivatives','数值导数','四点中心差分。h 从 |x|·2⁻¹⁰ 或零点 2⁻¹⁰⁰ 起，按 8 倍扩步，变化超过噪声估计即停，每格各停各的。','本仓 · 外部库未考');
+row('Num','solve zeros','数值求根','牛顿法，至多 100 步。常规相对步长 1e−13，末次 1e−9，另查近零根。多个未知数时雅可比矩阵逐列求导，步长取最大的一格。','本仓 · 外部库未考');
+row('Calculus','integralOf derivativeOf rootOf','复数和张量的积分、求导、求根','实部虚部各当一格，用上面三行的核。复数两端沿直线。复数处求导沿实、虚两个方向各算一次，差超过 1e−6 判没有导数。复数求根时实部虚部是两个未知数。','本仓 · 依赖上三行');
 row('Num','quotient roundTo fromDms toDms isApprox','商、舍入、角度、≈','商从余数反推，roundTo 十进制移位，角秒输出到 0.01″，≈ 默认相对容差 2⁻²⁶。','本仓 · 见 08 第 04 栏','q');
 row('Num','factorial permutations combinations gcd lcm','整数运算','阶乘、排列用浮点连乘，组合取较短边逐步乘除。gcd 取余，lcm 先除后乘。','本仓 · binary64','comb');
 section('04    复数    /    src/tensor/complex.ts    ·    初等函数沿用基础数学核');
@@ -124,6 +127,7 @@ export {groups};
 const covered={
   Spectrum:'byLargest sortedBy',
   Graphics:'EASES EASE_WAYS MOST_LAYERS pingpong remap remapClamped',
+  Calculus:'Sideways Unequal Uneven',
   Scope:'CHANNEL CHANNELS KEPT LEAST_SECONDS MOST_SECONDS STEP marks rangeOf outline',
   Linear:'adjoint diagonal evening side',Num:'BITS bitNot fromBase toBase',Calc:'CALCS EASE fnOf CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
   Elem:'acos acosh asin asinh atan atanh log10 abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
