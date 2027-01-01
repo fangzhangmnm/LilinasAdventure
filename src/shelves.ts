@@ -192,7 +192,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "graphics", contents: [
       fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn2", "pingpong", 3, 2),
       b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0), C: n(1), D: n(1) }), b("op_noise1", { A: n(0.5), B: n(1), C: n(1) }), b("op_noise3", { A: n(0.5), B: n(0), C: n(0), D: n(1), E: n(1) }), b("op_noise4", { A: n(0.5), B: n(0), C: n(0), D: n(0), E: n(1), F: n(1) }),
-      heading(S.pictures), b("picture_oftable"), b("picture_oftableupto", { MOST: n(1) }), b("picture_pixels", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_size", { PICTURE: { block: { type: "looks_costumepicture" } } }),
+      heading(S.pictures), b("picture_oftable"), b("picture_oftableupto", { MOST: n(1) }), b("picture_aslossy", { PICTURE: { block: { type: "looks_costumepicture" } }, QUALITY: n(85) }), b("picture_aspng", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_pixels", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_size", { PICTURE: { block: { type: "looks_costumepicture" } } }),
     ] },
   ] },
   { key: "learning", stands: [

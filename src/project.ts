@@ -76,6 +76,8 @@
 //     In the scripts of a scene it is one of the whole picture. Nothing of this changes where one is or what it touches.
 //   picture_oftable, picture_oftableupto: input TABLE, rows x columns, or rows x columns x 3 or 4, which is red, green, blue and how opaque, 0 to 1 each. Fields COLOURS, "phase" or "gray", and
 //     SCALE, "linear" or "log" and how many powers of ten, 2, 3, 4, 6 or 8; input MOST of the second is the number with the full colour. The value is a picture in which a place is a pixel.
+//     Field GRAIN, how it is when it is large: "pixelated", with hard edges, or "smooth". What it is written as goes by that, PNG or WebP, unless it is said:
+//     picture_aspng: input PICTURE; the value is the same picture, to be written as PNG. picture_aslossy: inputs PICTURE and QUALITY, 0 to 100, field FORMAT, "webp" or "jpeg".
 //     picture_pixels: input PICTURE, field AS, "colour", rows x columns x 4, or "gray", rows x columns, 0 to 1. picture_size: input PICTURE, field SIDE, "width" or "height", in pixels.
 //     looks_costumepicture: field COSTUME, the id of a costume; the value is that as a picture. looks_wear: input PICTURE. It is worn instead of the costume until another one is put on or
 //     everything stops, and that it is worn is not in the file. What the colours are is in table-picture.ts.
@@ -192,7 +194,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.67.0";
+export const FORMAT_VERSION = "1.68.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -258,6 +260,7 @@ export const axesOf = (b: BlockState): readonly string[] => (hasSizes(b.type) ||
 export const RAY = "sensing_ray", READ = "READ", MET = "MET";
 /** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
 export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  ...Object.fromEntries(["picture_oftable", "picture_oftableupto"].map((type) => [type, { GRAIN: ["pixelated", "smooth"] }])),
   op_dot: { LEFT: ["conjugate", "plain"] }, op_outer: { RIGHT: ["plain", "conjugate"] }, op_angle: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, op_reshape: { FILL: ["rows", "columns"] },
   op_eigenvalues: { ORDER: ["ascending", "descending", "magnitude"] }, op_eigenvectors: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
   motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] },
