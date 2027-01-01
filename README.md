@@ -2,8 +2,8 @@
 
 把积木拼起来，让莉莉娜动起来。
 
-- 正式版：https://fangzhangmnm.github.io/LilinasAdventure/
-- 开发版：https://fangzhangmnm.github.io/LilinasAdventure/dev/
+- 正式版：https://lilina.weebpaint.com/
+- 开发版：https://lilina.weebpaint.com/dev/
 
 舞台上有莉莉娜和一把锤子，各有各的积木；还能加平台、史莱姆和金币，从图片加自己的角色和造型，或者加一个没有画的空角色来放管全局的积木。声音有自带的几个，也能从文件加。从左边拖出来，点一下就跑；或者拼在「当绿旗被点击」下面，按绿旗。跑着的时候也能改。iPad 上有屏幕按键，电脑上用键盘。
 
