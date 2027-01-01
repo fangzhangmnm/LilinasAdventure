@@ -14,8 +14,9 @@ button:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
 /* The one full-screen fixed box, opaque: iOS looks for it at the top of the screen. Nothing inside it may be fixed. */
 #app { position: fixed; inset: 0; background-color: var(--panel); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--st) var(--sr) 0 var(--sl); }
 
-#top { min-width: 0; display: flex; align-items: center; gap: 18px; height: 46px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); }
-#top h1 { font-size: 16px; font-weight: 650; margin: 0 auto 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#top { min-width: 0; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 10px 0 6px; border-bottom: 1px solid var(--line); }
+#top h1 { font-size: 16px; font-weight: 650; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#version { margin-right: auto; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .tools { display: flex; gap: 2px; }
 .tool { display: inline-flex; align-items: center; gap: 5px; height: 36px; min-width: 36px; padding: 0 8px; justify-content: center; border-radius: 8px; font-size: 14px; white-space: nowrap; }
 .tool svg { width: 20px; height: 20px; flex: none; }
@@ -60,7 +61,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 /* Several blocks at once, and where they can go */
 .frame { position: fixed; z-index: 100; border: 1.5px solid var(--pick); background: rgba(76, 143, 240, .12); pointer-events: none; }
 
-/* How scripts are drawn: a button over them, and the window it opens (view-window.ts) */
+/* Over the scripts: whose they are, the pages of the one who is open, and how scripts are drawn (view-window.ts) */
 #strip { position: absolute; inset: 0 0 auto; height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; background: var(--c); border-bottom: 2px solid var(--d); color: #fff; }
 #whose { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
 #whose img { flex: none; width: 34px; height: 34px; padding: 2px; border: 2px solid var(--d); border-radius: 9px; background: #fff; object-fit: contain; }
@@ -73,8 +74,55 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #whose svg { width: 15px; height: 15px; }
 #strip button svg { width: 18px; height: 18px; }
 #strip :is(#whole, #undo-here, #redo-here) { display: grid; place-items: center; width: 36px; padding: 0; }
+#strip button:disabled { opacity: .45; cursor: default; }
 #strip #whole[aria-pressed="true"], #strip #view[aria-pressed="true"] { background: #ffd43b; }
 .view-window { position: fixed; width: 324px; padding: 0 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 32px rgba(20, 24, 40, .24); }
+/* the pages: the one that is open is joined to what is under it */
+#pages { flex: none; align-self: flex-end; max-width: 62%; }
+.wbe-tabs { display: flex; gap: 3px; }
+#strip .wbe-tabs button { height: 36px; min-width: 52px; padding: 0 12px; border-width: 2px 2px 0; border-radius: 10px 10px 0 0; background: var(--m); color: var(--ink); }
+#strip .wbe-tabs button[aria-selected="true"] { height: 40px; margin-bottom: -2px; background: var(--paper); font-weight: 650; }
+.wbe-tabs [hidden] { display: none; }
+#page { position: absolute; inset: 46px 0 0; z-index: 90; overflow: auto; overscroll-behavior: contain; background: var(--paper); }
+#page[hidden] { display: none; }
+.page-body { width: min(560px, 100%); margin: 0 auto; padding: 16px 16px calc(24px + var(--sb)); }
+.page-body h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 650; }
+.page-body > h3:first-child { margin-top: 0; }
+.page-body p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--soft); }
+.page-body .costume { background: #fff; }
+.page-body .costume.on { background: #eef5ff; }
+.page-body .stage-size { max-width: 300px; }
+.page-body .beats { width: 7em; font-size: 17px; padding: 7px 10px; text-align: center; }
+.page-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); }
+.page-end p { margin: 0; flex: 1 1 200px; }
+/* the menu of the whole thing, and any other that @internal/workbench-elements makes */
+.menu-panel { position: fixed; z-index: 110; min-width: 200px; max-height: calc(100vh - 24px); overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 32px rgba(20, 24, 40, .24); }
+.menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 14px 0 10px; border-radius: 8px; font-size: 15px; text-align: left; }
+.menu-item svg { flex: none; width: 21px; height: 21px; }
+@media (hover: hover) { .menu-item:hover { background: #f0eee6; } }
+.menu-item:active { background: #e8e5da; }
+.popup-menu-sep { margin: 5px 8px; border: 0; border-top: 1px solid var(--line); }
+/* safety and privacy */
+.safe { margin-top: 12px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; }
+.safe.wrong { border-color: #d6372c; background: #fdebe9; }
+.safe header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet .safe h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; color: var(--ink); }
+.safe h3 svg { width: 22px; height: 22px; }
+.safe header .pick { width: 116px; }
+.sheet .safe p { margin: 8px 0 0; font-size: 14px; }
+.key-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; }
+.key-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.key-row .btn { min-height: 36px; padding: 0 10px; font-size: 14px; }
+.key-row svg { display: block; width: 18px; height: 18px; }
+/* what the stage shows */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tiles button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 72px; padding: 6px 2px; border: 2px solid var(--line); border-radius: 11px; background: #fff; font-size: 12px; line-height: 1.25; }
+.tiles svg { width: 28px; height: 28px; }
+.tiles button[aria-pressed="true"] { border-color: var(--pick); background: #dbe8fd; }
+.tiles button:disabled { opacity: .4; cursor: default; }
+.view-window details { margin-top: 10px; }
+.view-window summary { min-height: 32px; line-height: 32px; font-size: 14px; color: var(--soft); cursor: pointer; }
+.view-window p { margin: 2px 0 8px; font-size: 13px; line-height: 1.5; color: var(--soft); }
 .view-window header { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-right: -8px; cursor: move; touch-action: none; }
 .view-window h2 { margin: 0; font-size: 15px; font-weight: 650; }
 .view-window .close { width: 40px; height: 40px; font-size: 20px; color: var(--soft); }
@@ -88,7 +136,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #side { display: flex; flex-direction: column; gap: 10px; padding: 8px 10px calc(10px + var(--sb)); border-left: 1px solid var(--line); min-height: 0; overflow: auto; background: var(--panel); }
 #run { display: flex; align-items: center; gap: 6px; flex: none; }
 #flag, #stop, #run .tool:has(small) { display: grid; justify-items: center; align-content: center; gap: 2px; width: 54px; height: 50px; padding: 0; border-radius: 10px; }
-#run .tool:has(small) { width: 42px; }
+#run .tool:has(small) { width: 46px; }
+#stop { margin-right: auto; }
 #run small { font-size: 11px; line-height: 13px; color: var(--soft); white-space: nowrap; }
 #run .tool svg { height: 28px; }
 #flag img, #stop img { width: 28px; height: 28px; pointer-events: none; }
@@ -96,22 +145,19 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #flag:active, #stop:active { background: #e8e5da; }
 #film { color: #c8372d; }
 #film[aria-pressed="true"] { background: #c8372d; color: #fff; }
-#film[aria-pressed="true"] small { color: #fff; }
+#film[aria-pressed="true"] small { color: #fff; font-variant-numeric: tabular-nums; }
+#film.late small { color: #ffe14d; font-weight: 700; }
 #film[aria-pressed="mixed"] { background: #fbe3e0; }
 #film[aria-pressed="mixed"] svg { animation: ready 1s steps(2, jump-none) infinite; }
 @keyframes ready { from { opacity: 1; } to { opacity: .2; } }
-#run #settings { margin-left: auto; width: auto; min-width: 58px; padding: 0 3px; }
-#settings small { font-variant-numeric: tabular-nums; }
-#fps { color: var(--soft); font-variant-numeric: tabular-nums; } /* also the clock while recording */
-#fps.late { color: #c8372d; font-weight: 600; }
+/* what the project may use: nothing, something, or something it wanted and did not get (safety-sheet.ts) */
+#guard { color: var(--soft); }
+#guard .signs { display: flex; align-items: center; justify-content: center; height: 28px; }
+#guard svg:not(:only-child) { width: 20px; }
+#guard.open, #guard.open small { color: #2b7a3d; } #guard.open { background: #dff2e1; }
+#guard.wrong, #guard.wrong small { color: #c33d35; } #guard.wrong { background: #fdebe9; }
+#sight[aria-pressed="true"] { background: #dbe8fd; }
 #stagebox { flex: none; width: 100%; }
-/* What the stage shows: the place where things are put, or the game. What is only for the first keeps its place while it is not there. */
-#views { display: flex; align-items: center; gap: 4px; height: 34px; margin-bottom: 6px; }
-#tabs { margin-right: auto; padding: 2px; }
-#tabs button { height: 28px; padding: 0 12px; }
-#shapes, #follow { gap: 0; height: 32px; color: var(--soft); visibility: hidden; }
-.editing #shapes, .editing #follow { visibility: visible; }
-#shapes[aria-pressed="true"], #follow[aria-pressed="true"] { background: #dbe8fd; color: var(--ink); }
 #screen { position: relative; }
 #where { display: none; position: absolute; left: 7px; bottom: 7px; padding: 1px 7px; border-radius: 6px; background: rgba(255, 255, 255, .82); color: #4a4f5c; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .editing #where:not(:empty) { display: block; }
@@ -194,52 +240,26 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 @media (max-aspect-ratio: 1/1) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   #side { grid-row: 1; border-left: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; overflow: visible;
-    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(var(--cards), 1fr); gap: 8px 12px; }
-  #stagebox { grid-column: 1; grid-row: 1 / 3; align-self: start; }
-  #run { grid-column: 2; grid-row: 1; }
-  #cast { grid-column: 2; grid-row: 2; height: 0; min-height: 100%; }
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(calc(var(--cards) - 8px), 1fr); gap: 8px 12px; }
+  #run { grid-column: 1; grid-row: 1; }
+  #stagebox { grid-column: 1; grid-row: 2; align-self: start; }
+  #cast { grid-column: 2; grid-row: 1 / 3; height: 0; min-height: 100%; }
   #code { grid-row: 2; }
   /* the edge was moved: the stage is as wide as its height lets it, and the cards have the rest */
   .set-above { container-type: size; grid-template-rows: clamp(270px, calc(var(--above) * 100%), calc(100% - 200px)) minmax(0, 1fr); }
   .set-above #side { min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr);
-    grid-template-columns: min(66%, calc((clamp(270px, calc(var(--above) * 100cqh), calc(100cqh - 200px)) - 62px) * var(--ratio, 1.3333))) minmax(0, 1fr); }
+    grid-template-columns: min(66%, calc((clamp(270px, calc(var(--above) * 100cqh), calc(100cqh - 200px)) - 79px) * var(--ratio, 1.3333))) minmax(0, 1fr); }
   .set-above #stage { width: 100%; }
 }
+
+/* A telephone: the editor is not laid out for it, only what it takes to play. */
 @media (max-width: 600px) {
-  .tool span:not(#version), #hint { display: none; }
-  #fps { font-size: 12px; }
-  #run #settings { min-width: 40px; padding: 0; }
-  #run #stage-size { display: none; } /* no room */
-  #strip { gap: 5px; padding: 0 6px; }
-  #strip button { padding: 0 9px; }
-  #top { gap: 4px; padding: 0 6px 0 10px; }
-  #top h1 { font-size: 14px; }
-  :root { --cards: 205px; }
-  #run { gap: 2px; }
-  #flag, #stop { width: 42px; }
-  #run .tool:has(small) { width: 32px; }
+  #run { gap: 1px; }
+  #flag, #stop { width: 37px; }
+  #run .tool:has(small) { width: 31px; min-width: 0; }
+  #run .tool svg { width: 19px; }
   #run small { font-size: 10px; }
   #side { padding: 6px; gap: 6px; }
-  .card span, .tab span { font-size: 12px; line-height: 15px; }
-  .card i, .tab i { font-size: 10px; line-height: 12px; }
-  .card small { display: none; }
-  .card img { width: 28px; height: 28px; }
-  .director img { width: 54px; height: 28px; }
-  .card.add { font-size: 12px; }
-  .card.add b { font-size: 18px; line-height: 20px; }
-  #folder { padding: 0 4px 4px; }
-  #folder header { justify-items: start; height: 32px; padding: 0 82px 0 37px; font-size: 13px; }
-  #bin { top: 3px; width: 32px; height: 26px; }
-  #flag-scene { top: 3px; height: 26px; padding: 0 5px 0 3px; font-size: 11px; }
-  #sprites { padding: 9px 4px 4px; gap: 4px; }
-  #views { gap: 1px; }
-  #tabs button { padding: 0 6px; font-size: 12px; }
-  #views .tool { padding: 0 5px; min-width: 0; font-size: 12px; }
-  #follow span { display: none; }
-  #where { left: 4px; bottom: 34px; }
-  body:not(.play) #film[aria-pressed="false"] { display: none; } /* no room beside the flag; it is there on the enlarged stage */
-  body:not(.play) #run #settings { display: none; } /* the same */
-  body:not(.play) #run:not(:has(#film[aria-pressed="false"])) #net { display: none; } /* left the enlarged stage while recording: the way to stop it stays */
   #pad button { width: 40px; height: 34px; font-size: 16px; border-radius: 8px; }
   #pad button.space { width: 40px; font-size: 12px; }
   .arrows { grid-template-columns: repeat(3, 32px); gap: 3px; }
@@ -251,16 +271,12 @@ body.play #side { position: absolute; inset: calc(-46px - 1px) 0 0 0; z-index: 9
 body.play #run { align-self: stretch; }
 body:not(.play) #full, #run #full[hidden] { display: none; }
 #full[aria-pressed="true"] { background: #e8e5da; }
-#run #microbit { width: auto; padding: 0 6px; } #run #microbit[hidden] { display: none; } #microbit b { font-size: 13px; font-weight: 600; } #microbit.wrong { color: #c33d35; }
 .sheet ol { margin: 0; padding-left: 1.4em; line-height: 1.6; } .sheet .senses { font-variant-numeric: tabular-nums; } .sheet ol a { white-space: nowrap; }
 .la-leds rect:not(.la-hit) { fill: #c3c8cd !important; stroke: none !important; } .la-leds rect.on { fill: #d8322b !important; }
 .leds { display: grid; grid-template-columns: repeat(5, 34px); gap: 5px; padding: 8px; touch-action: none; } .leds button { height: 34px; border: 0; border-radius: 7px; background: #dfe3e6; } .leds button[aria-pressed="true"] { background: #d8322b; }
 .leds-row { display: flex; gap: 6px; justify-content: center; padding: 0 8px 8px; }
-#microbit[aria-pressed="true"] { background: #dff2e1; } #microbit[aria-pressed="true"], #microbit[aria-pressed="true"] small { color: #2b7a3d; }
-#net[aria-pressed="true"] { background: #dff2e1; } #net[aria-pressed="true"], #net[aria-pressed="true"] small { color: #2b7a3d; }
 body.play #cast { display: none; }
 body.play #stagebox { flex: 1 1 0; min-height: 0; aspect-ratio: auto; display: grid; place-items: center; container-type: size; align-self: stretch; }
-body.play #views { display: none; }
 body.play #screen { display: contents; }
 body.play #stage { width: min(100cqw, calc(100cqh * var(--ratio, 1.3333))); }
 body.play #pad { align-self: stretch; margin-top: 0; }
@@ -338,7 +354,6 @@ body.scripts #code { grid-row: 1; }
 .costume .do { display: flex; gap: 6px; }
 .costume .btn { padding: 0 10px; min-width: 40px; display: grid; place-items: center; font-size: 14px; }
 .costume .btn svg { width: 18px; height: 18px; }
-@media (max-width: 600px) { .costume:not(.sound) .do { grid-column: 1 / -1; justify-content: flex-end; } }
 .costume .btn.has { background: #dbe8fd; }
 .picture-sizes .field { width: 5.5em; height: auto; margin: 0; font-size: 16px; padding: 7px 8px; text-align: center; }
 .picture-sizes .option .field { width: 5.5em; height: auto; }
@@ -349,10 +364,8 @@ body.scripts #code { grid-row: 1; }
 .btn:disabled { opacity: .35; }
 .blank { border: 2px dashed #b9b6a8; border-radius: 8px; }
 .pic .blank { display: block; width: 100%; height: 100%; }
-.stage-size + p { margin: 0 0 18px; }
 .pick + p { margin-top: 10px; }
 .stage-size { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 10px 0; }
-.stage-size + p + h3 ~ .field { font-size: 17px; padding: 7px 10px; text-align: center; width: 7em; margin: 10px 0; }
 .stage-size .field { font-size: 17px; padding: 7px 10px; text-align: center; min-width: 0; }
 .gallery { display: flex; flex-wrap: wrap; gap: 8px; }
 .gallery .btn { height: auto; display: grid; justify-items: center; gap: 4px; padding: 10px 14px; }

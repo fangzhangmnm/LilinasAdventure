@@ -7,6 +7,8 @@ export interface Keys {
   get: (origin: string) => string | undefined;
   /** null: none any more. Returns whether it will be there the next time as well. */
   set: (origin: string, key: string | null) => boolean;
+  /** Where there is one for. */
+  origins: () => string[];
 }
 /** What goes into a header. Null: this is no key, there is a space or a strange letter in it. */
 export const keyIn = (typed: string): string | null => { const k = typed.trim(); return /^[\x21-\x7e]+$/.test(k) ? k : null; };
@@ -20,6 +22,7 @@ export function createKeys(shelf?: Shelf): Keys {
     try { return JSON.parse(text) as Record<string, string>; } catch { return here; }
   };
   return {
+    origins: () => Object.keys(all()),
     get: (origin) => { const now = all(); return Object.hasOwn(now, origin) ? now[origin] : undefined; },
     set(origin, key) {
       const { [origin]: _, ...rest } = all();

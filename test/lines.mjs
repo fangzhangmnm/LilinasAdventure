@@ -51,7 +51,7 @@ try {
   const load = async (...tops) => {
     const p = newProject();
     p.sprites[0].scripts.blocks = tops.map(([x, y, lines]) => ({ ...stack(lines), x, y }));
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#open").click()]);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#main-menu").click().then(() => page.locator('.menu-item[data-id="open"]').click())]);
     await chooser.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(writeProject(p)) });
     await page.waitForTimeout(500);
     if (await page.locator("dialog[open] .btn").count()) await page.locator("dialog[open] .btn", { hasText: "直接换掉" }).click();

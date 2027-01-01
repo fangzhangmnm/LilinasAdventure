@@ -52,6 +52,8 @@ export interface Showing {
     may: Readonly<Record<"playPointer" | "dragSprite" | "moveEye", boolean>>;
     /** The scene that is being put together; null: only what the player sees. */
     scene: string | null;
+    /** The scene whose box is open: what is put on the stage while the game runs goes into it. */
+    box: string;
     /** The colours of the collision categories, by id, while their shapes are shown. */
     shapes: Readonly<Record<string, string>> | null;
     readouts: Readonly<Record<"variables" | "messages", boolean>>;

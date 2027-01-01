@@ -19,6 +19,8 @@ export interface View {
     variables: "hidden" | "shown";
     /** The same for the messages that were sent. */
     messages: "hidden" | "shown";
+    /** How playing and putting things in place go together: StageMode in editor-state.ts. */
+    mode: "apart" | "together";
     /** How wide the palette is, in CSS pixels; null: as usual. Set at its edge and not in the window. */
     palette: number | null;
     /** The same place whosever scripts are open. null: at the top. Set by scrolling it and not in the window. */

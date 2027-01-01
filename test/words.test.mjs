@@ -12,7 +12,7 @@ const han = /\p{Script=Han}/u;
 function* wordsOf(w, at = "") {
   for (const [k, v] of Object.entries(w)) {
     if (typeof v === "string") yield [at + k, v];
-    else if (typeof v === "function") yield [at + k, /^(messageParams|inlineAgain|useForAllBody|templateSlots|sharedKept|mayImport)$/.test(k) ? v(["a", "b"], 2) : k === "warnShapes" ? v([[2, 3], [2], []], [{ operand: 0, axis: 1, length: 3 }, { operand: 1, axis: 0, length: 2 }]) : v(1, 2, 3, 4)];
+    else if (typeof v === "function") yield [at + k, /^(messageParams|inlineAgain|useForAllBody|templateSlots|sharedKept|mayImport|safetySays)$/.test(k) ? v(["a", "b"], 2) : k === "warnShapes" ? v([[2, 3], [2], []], [{ operand: 0, axis: 1, length: 3 }, { operand: 1, axis: 0, length: 2 }]) : v(1, 2, 3, 4)];
     else yield* wordsOf(v, `${at}${k}.`);
   }
 }
