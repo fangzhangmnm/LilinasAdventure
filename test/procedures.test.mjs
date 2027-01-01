@@ -236,7 +236,7 @@ test("a file: broken definitions and calls are refused with a reason; a call wit
   assert.throws(check(flag(block("procedures_call"))), /which custom block/);
   assert.throws(check(flag(block("procedures_tailcall"))), /which custom block/);
   assert.throws(check(flag(dx(block("argument_reporter_boolean")))), /which parameter/);
-  for (const s of [undefined, { id: "x", parts: [] }, { id: "x", parts: [{ param: "p", name: "n", kind: "list" }] }, { id: "x", parts: [{ param: "p", name: "n", kind: "value" }, { param: "p", name: "m", kind: "value" }] }])
+  for (const s of [undefined, { id: "x", parts: [] }, { id: "x", parts: [{ param: "p", name: "n", kind: "unknown" }] }, { id: "x", parts: [{ param: "p", name: "n", kind: "value" }, { param: "p", name: "m", kind: "value" }] }])
     assert.throws(check({ type: "procedures_definition", extraState: s }), /custom block/);
 });
 

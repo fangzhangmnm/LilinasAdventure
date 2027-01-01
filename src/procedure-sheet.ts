@@ -2,7 +2,8 @@
 // created 2026-12-26 by Claude Code
 import { ORIGINS } from "./origins.ts";
 import { el, sheet } from "./dialogs.ts";
-import { type ParamKind, type Procedure, isParam } from "./procedures.ts";
+import { type Answer, type ParamKind, type Part, PORT_TYPES, type PortType, type Procedure, isParam } from "./procedures.ts";
+import { readTyped } from "./values.ts";
 import { T } from "./strings.ts";
 
 export const newProcedure = (): Procedure => ({ id: crypto.randomUUID(), parts: [{ text: T.procedureName }] });
@@ -13,19 +14,24 @@ export function editProcedure(title: string, was: Procedure, local = false): Pro
     const { box, body, row } = sheet(title);
     box.classList.add("wide", "procedure");
     let answer: Procedure | null = null;
-    const face = el("div", "face"), add = el("div", "adders");
+    const face = el("div", "face"), out = el("div", "face answers"), add = el("div", "adders"), error = el("p", "port-error", T.wrongDefault);
+    out.style.background = ORIGINS.custom.colour;
     face.style.background = ORIGINS.custom.colour;
-    const items: { chip: HTMLElement; input: HTMLInputElement; usual?: HTMLInputElement | HTMLSelectElement; param?: { id: string; kind: ParamKind } }[] = [];
+    interface Item { chip: HTMLElement; input: HTMLInputElement; usual?: HTMLInputElement | HTMLSelectElement; param?: { id: string; kind: ParamKind }; output: boolean }
+    const items: Item[] = [];
     const no = el("button", "btn", T.cancel), yes = el("button", "btn main", T.ok);
 
     /** A parameter needs a name, and something has to be written on the block. */
     function check(): void {
       for (const { input, usual } of items) for (const q of [input, ...(usual instanceof HTMLInputElement ? [usual] : [])]) q.style.width = `${Math.max(2, [...(q.value || q.placeholder)].reduce((n, c) => n + (c > "⹿" ? 1 : 0.62), 0)) + 0.6}em`;
-      yes.disabled = items.some((i) => i.param && !i.input.value.trim()) || (!local && !items.some((i) => i.input.value.trim()));
+      out.hidden = !out.childElementCount;
+      error.hidden = !items.some(({ param, usual }) => param?.kind === "number" && usual?.value.trim() && typeof readTyped(usual.value) !== "number");
+      yes.disabled = !error.hidden || items.some((i) => i.param && !i.input.value.trim()) || (!local && !items.some((i) => !i.output && i.input.value.trim()));
     }
     /** From here until it is let go. A grey spot stands where it would go, and the others make room for that. */
     function move(chip: HTMLElement, grip: HTMLElement, start: PointerEvent): void {
       start.preventDefault();
+      const face = chip.parentElement!;
       const r = chip.getBoundingClientRect(), spot = el("span", "spot"), all = new AbortController(), on = { signal: all.signal };
       spot.style.width = `${r.width}px`;
       chip.before(spot);
@@ -61,9 +67,9 @@ export function editProcedure(title: string, was: Procedure, local = false): Pro
       of.addEventListener("input", check);
       return of;
     }
-    function put(text: string, param?: { id: string; kind: ParamKind }, now?: string | boolean): HTMLInputElement {
+    function put(text: string, param?: { id: string; kind: ParamKind }, now?: string | boolean, output = false): HTMLInputElement {
       const chip = el("span", `chip ${param?.kind ?? "text"}`), grip = el("span", "grip"), input = el("input"), drop = el("button", "drop", "×");
-      const usual = param && !local ? usualFor(param.kind, now) : undefined, item = { chip, input, ...(param ? { param } : {}), ...(usual ? { usual } : {}) };
+      const item: Item = { chip, input, output, ...(param ? { param } : {}) };
       input.type = "text"; input.value = text; input.autocomplete = "off"; input.spellcheck = false;
       input.setAttribute("autocapitalize", "off");
       input.setAttribute("aria-label", param ? (param.kind === "boolean" ? T.paramBoolean : T.paramValue) : T.paramText);
@@ -71,14 +77,38 @@ export function editProcedure(title: string, was: Procedure, local = false): Pro
       drop.addEventListener("click", () => { items.splice(items.indexOf(item), 1); chip.remove(); check(); });
       input.addEventListener("input", check);
       input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(); } });
-      chip.append(grip, input, ...(usual ? [el("span", "is", "="), usual] : []), drop);
+      chip.append(grip, input);
+      if (param && !local) {
+        const select = el("select", "port-type"), is = el("span", "is", "=");
+        select.setAttribute("aria-label", T.portType);
+        if (!output) select.append(new Option(T.portKinds.value, "value"));
+        for (const kind of PORT_TYPES) select.append(new Option(T.portKinds[kind], kind));
+        select.value = param.kind;
+        chip.append(select);
+        const show = (value?: string | boolean): void => {
+          is.remove(); item.usual?.remove(); delete item.usual;
+          chip.className = param.kind === "boolean" ? "chip boolean" : "chip value";
+          if (!output && param.kind !== "actor" && param.kind !== "list") {
+            item.usual = usualFor(param.kind, value);
+            select.after(is, item.usual);
+          }
+        };
+        select.addEventListener("change", () => {
+          const keep = param.kind !== "boolean" && select.value !== "boolean" ? item.usual?.value : undefined;
+          param.kind = select.value as ParamKind;
+          show(keep); check();
+        });
+        show(now);
+      }
+      chip.append(drop);
       grip.title = T.movePart;
       grip.addEventListener("pointerdown", (e) => { if (e.isPrimary && e.button === 0) move(chip, grip, e); });
-      face.append(chip);
+      (output ? out : face).append(chip);
       items.push(item);
       return input;
     }
     for (const p of was.parts) if (isParam(p)) put(p.name, { id: p.param, kind: p.kind }, p.default); else put(p.text);
+    for (const q of was.outputs ?? []) put(q.name, { id: q.param, kind: q.kind }, undefined, true);
     const adder = (label: string, kind: ParamKind | "text", text: string): void => {
       const b = el("button", "btn", label);
       b.type = "button";
@@ -88,15 +118,24 @@ export function editProcedure(title: string, was: Procedure, local = false): Pro
     adder(local ? T.addLocalValue : T.addParamValue, "value", T.paramValue);
     adder(local ? T.addLocalBoolean : T.addParamBoolean, "boolean", T.paramBoolean);
     adder(T.addParamText, "text", T.paramText);
-    body.append(face, add, ...(local ? [] : [el("p", "help", T.paramHelp)]));
+    if (!local) {
+      const more = el("button", "btn", T.addOutput);
+      more.addEventListener("click", () => {
+        const input = put(T.outputName(out.childElementCount + 1), { id: crypto.randomUUID(), kind: "number" }, undefined, true);
+        check(); input.focus(); input.select();
+      });
+      add.append(more);
+    }
+    body.append(face, ...(local ? [] : [out]), add, ...(local ? [] : [error, el("p", "help", T.paramHelp)]));
 
     function done(): void {
       if (yes.disabled) return;
-      const parts = items.filter((i) => i.input.value.trim()).map(({ input, param, usual }) => {
+      const parts: Part[] = items.filter((i) => !i.output && i.input.value.trim()).map(({ input, param, usual }) => {
         const text = input.value.trim(), now = usual?.value.trim();
         return param ? { param: param.id, name: text, kind: param.kind, ...(now ? { default: param.kind === "boolean" ? now === "true" : now } : {}) } : { text };
       });
-      answer = { id: was.id, parts };
+      const outputs: Answer[] = items.filter((i) => i.output).map(({ input, param }) => ({ param: param!.id, name: input.value.trim(), kind: param!.kind as PortType }));
+      answer = { id: was.id, parts, ...(outputs.length ? { outputs } : {}) };
       box.close();
     }
     no.addEventListener("click", () => box.close());

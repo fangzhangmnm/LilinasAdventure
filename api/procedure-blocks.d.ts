@@ -1,7 +1,7 @@
 import * as Blockly from "blockly/core";
 import { type Giver } from "./dummies.ts";
 import { type Param, type Part, type Procedure } from "./procedures.ts";
-import { type BlockState } from "./project.ts";
+import { type BlockState, type SpriteState } from "./project.ts";
 export declare const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 export type Definition = Blockly.BlockSvg & Giver & {
     procedure?: Procedure;
@@ -20,6 +20,7 @@ export type Call = Holder & {
     /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
     more?: string[];
 };
+export declare function learnDeclarations(sprites: readonly SpriteState[]): void;
 /** Every definition in a project, before one of its sprites is opened. */
 export declare function learnProcedures(blocks: BlockState[]): void;
 /** Blocks about to be put on the workspace: calls that carry more than their definition has are told so, for Blockly refuses a socket that is not there. */
@@ -41,6 +42,8 @@ export interface Slot {
 }
 /** A socket that stays keeps what is in it. `ours`: which sockets of the block are laid here at all. */
 export declare function lay(b: Holder, want: Slot[], ours?: (name: string) => boolean, before?: string | null): void;
+/** Reject provably wrong drops. Loaded or previously connected values remain editable. */
+export declare function fitsPort(a: Blockly.Connection, b: Blockly.Connection): boolean;
 /** After blocks came, went or changed. Returns whether the palette has to offer something else. */
 export declare function syncProcedures(ws: Blockly.WorkspaceSvg): boolean;
 /** The page for a "do": its name and what it knows by name. Null when nothing is to change. */

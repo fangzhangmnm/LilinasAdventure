@@ -9,7 +9,7 @@ import { bar, choose } from "./dialogs.ts";
 import { type Call, type Definition, type Do, askDo, callsOf, definitionOf, isHanded } from "./procedure-blocks.ts";
 import { type Inlined, type Segment, breaksOut, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, hasTailCall, nameIn, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
-import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, paramsOf, readProcedure } from "./procedures.ts";
+import { DEFINITION, DO, MOUTH, type Param, type Procedure, RETURN, TAIL_CALL, isCall, paramsOf, readProcedure } from "./procedures.ts";
 import { outputsAbove } from "./output-blocks.ts";
 import { AXIS_NAME, type BlockState, FOR, FOREACH, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
@@ -162,7 +162,7 @@ interface Uses { d: Definition; p: Procedure; outside: Call[]; stays: string | n
 function usesOf(b: Blockly.Block | null | undefined): Uses | null {
   if (!b || b.isInFlyout) return null;
   const d = definitionOf(b);
-  if (!d) return null;
+  if (!d || d.procedure?.outputs?.length || d.getDescendants(false).some((q) => q.type === RETURN)) return null;
   const p = d.procedure!, all = callsOf(d.workspace, p.id).filter((c) => !c.isInsertionMarker()), outside = all.filter((c) => c.getRootBlock() !== d), stays = outside.length < all.length ? T.inlineRecursive : isHanded(d.workspace, p.id) ? T.inlineHanded : null;
   if (b === d ? stays !== null || !outside.length : !outside.includes(b as Call)) return null;
   return { d, p, outside, stays };

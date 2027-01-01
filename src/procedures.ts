@@ -2,10 +2,13 @@
 // The definition is the only place where the words, the parameters and "all at once" are written. A call knows the
 // definition by id, a piece of a parameter knows the parameter by id; names are looked up when they are shown.
 // created 2026-12-26 by Claude Code
-import type { BlockState } from "./project.ts";
+import type { BlockState, Variable } from "./project.ts";
+import { type Value, classify, readTyped } from "./values.ts";
+import { T } from "./strings.ts";
 
 export const DEFINITION = "procedures_definition";
 export const CALL = "procedures_call";
+export const RETURN = "procedures_return";
 /** "Jump to" replaces the current call. Its destination returns directly to the caller. */
 export const TAIL_CALL = "procedures_tailcall";
 /** "Do": a custom block written where it is used. It says what it is called and what it knows by name, what those are to begin with stands
@@ -17,16 +20,21 @@ export const isCall = (type: string): boolean => type === CALL || type === TAIL_
 /** A custom block that is not called but handed over, to be called later by whoever gets it: a value (values.ts Action). It comes off the definition. */
 export const ACTION = "procedures_action";
 /** All that name a definition. */
-export const isUse = (type: string): boolean => isCall(type) || type === ACTION;
+export const isUse = (type: string): boolean => isCall(type) || type === ACTION || type === RETURN;
 /** Calls the action in its socket WHICH, whatever that is at that moment, with what stands in WITH and 1, 2 …: the first is for the first parameter and so on. */
 export const CALL_ACTION = "procedures_callaction";
 export const WHICH = "ACTION", WITH = "WITH_";
 /** How many values a CALL_ACTION hands over. */
 export const givesOf = (b: BlockState): number => Number(obj(b.extraState)?.gives);
-/** "value": a number or words. "boolean": true or false. */
-export type ParamKind = "value" | "boolean";
-/** The block that gives what a parameter was called with. */
-export const PARAM_BLOCK: Readonly<Record<ParamKind, string>> = { value: "argument_reporter_string_number", boolean: "argument_reporter_boolean" };
+/** Kinds the author can declare on either side of the call. */
+export const PORT_TYPES = ["number", "text", "boolean", "actor", "list"] as const;
+export type PortType = (typeof PORT_TYPES)[number];
+/** A general input accepts any value. Outputs are always named and typed. */
+export type ParamKind = "value" | PortType;
+const isPortType = (kind: unknown): kind is PortType => PORT_TYPES.some((k) => k === kind);
+/** Values other than booleans share the round parameter reporter. */
+const ROUND = "argument_reporter_string_number";
+export const PARAM_BLOCK: Readonly<Record<ParamKind, string>> = { value: ROUND, number: ROUND, text: ROUND, actor: ROUND, list: ROUND, boolean: "argument_reporter_boolean" };
 export const isParamBlock = (type: string): boolean => type === PARAM_BLOCK.value || type === PARAM_BLOCK.boolean;
 /** Sockets of a call are called this and then the id of the parameter. */
 export const ARG = "ARG_";
@@ -41,13 +49,48 @@ export const isKeyword = (p: Param): boolean => p.default !== undefined;
 /** Values that come without names, in the order of the definition: first for those that have to be said, and what is left for the others. */
 export const byOrder = (params: readonly Param[]): Param[] => [...params.filter((q) => !isKeyword(q)), ...params.filter(isKeyword)];
 export type Part = { text: string } | Param;
+export interface Answer extends Param { kind: PortType; default?: never }
 export interface Procedure {
   id: string;
   /** What is written on the block, in order. */
   parts: Part[];
+  /** Out parameters use the same socket convention as inputs, on a return. */
+  outputs?: Answer[];
 }
 export const isParam = (p: Part): p is Param => "param" in p;
 export const paramsOf = (p: { parts: readonly Part[] }): Param[] => p.parts.filter(isParam);
+
+/** A bare socket for actors, lists and a truth value without a default. */
+export function editorFor(q: Param): BlockState | undefined {
+  if (q.default !== undefined) return shadowFor(q.default);
+  return q.kind === "value" || q.kind === "text" || q.kind === "number" ? shadowFor("") : undefined;
+}
+/** An existing numeric literal also fits the ordinary typing slot. Preserve its exact state on undo. */
+export const editorKind = (type?: string): string | undefined => type === "la_number" ? "la_text" : type;
+
+export const fieldsOf = (p: Procedure, type: string): Param[] => type === RETURN ? p.outputs ?? [] : paramsOf(p);
+export const usualOf = (q: Param): Value | undefined => typeof q.default === "string" && q.kind !== "text" ? readTyped(q.default) : q.default;
+/** A text socket that accepts both numbers and words is parsed only at that socket. */
+export const readsNumber = (q: Param): boolean => q.kind === "number" || q.kind === "value";
+export type Actual = ReturnType<typeof classify>["kind"] | "missing";
+export const portProblem = (p: Procedure, q: Param, actual: Actual): string | undefined =>
+  (q.kind === "value" && actual !== "missing") || q.kind === actual ? undefined : T.wrongPort(titleOf(p, T.actionGap), q.name, T.portKinds[q.kind], T.portKinds[actual]);
+
+/** A parameter wired straight to a declared receiver must also fit the receiver. */
+export function receiverProblem(v: Variable, actual: Actual): string | undefined {
+  return v.holds && v.holds !== actual ? T.wrongReceiver(v.name, T.portKinds[v.holds], T.portKinds[actual]) : undefined;
+}
+
+/** Read a row once, accepting only a complete set. A caller may deliver the map as a unit. */
+export function checkedRow(p: Procedure, fields: readonly Param[], read: (q: Param) => Value | undefined, reject: (q: Param, why: string) => void): Map<string, Value> | undefined {
+  const row = new Map<string, Value>();
+  for (const q of fields) {
+    const v = read(q), why = portProblem(p, q, v === undefined ? "missing" : classify(v).kind);
+    if (why !== undefined) { reject(q, why); return undefined; }
+    row.set(q.param, v!);
+  }
+  return row;
+}
 
 const obj = (v: unknown): Record<string, unknown> | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const word = (v: unknown): v is string => typeof v === "string" && v !== "";
@@ -63,9 +106,9 @@ function readParts(list: unknown): Part[] {
     const p = obj(q);
     if (!p) return bad("is broken");
     if (p.param === undefined) return typeof p.text === "string" ? { text: p.text } : bad("has a label that is not text");
-    if (!word(p.param) || !word(p.name) || (p.kind !== "value" && p.kind !== "boolean")) return bad("has a broken parameter");
+    if (!word(p.param) || !word(p.name) || !p.name.trim() || (p.kind !== "value" && !isPortType(p.kind))) return bad("has a broken parameter");
     const usual = p.default;
-    if (usual !== undefined && (typeof usual !== (p.kind === "boolean" ? "boolean" : "string") || usual === "")) return bad("has a parameter whose default is not one");
+    if (usual !== undefined && (typeof usual !== (p.kind === "boolean" ? "boolean" : "string") || usual === "" || p.kind === "actor" || p.kind === "list" || (p.kind === "number" && typeof readTyped(String(usual)) !== "number"))) return bad("has a parameter whose default is not one");
     return { param: p.param, name: p.name, kind: p.kind, ...(usual === undefined ? {} : { default: usual as string | boolean }) };
   });
   const ids = parts.filter(isParam).map((p) => p.param);
@@ -80,7 +123,14 @@ export function readProcedure(b: BlockState): Procedure {
   if (!s || !word(s.id)) return bad("is broken");
   const parts = readParts(s.parts);
   if (!parts.length) bad("has nothing written on it");
-  return { id: s.id, parts };
+  if (s.outputs === undefined) return { id: s.id, parts };
+  const outputs = readParts(s.outputs).map((q): Answer => {
+    if (!isParam(q) || !isPortType(q.kind) || isKeyword(q)) return bad("has a broken output");
+    return { param: q.param, name: q.name, kind: q.kind };
+  });
+  const ids = [...parts.filter(isParam), ...outputs].map((q) => q.param);
+  if (new Set(ids).size !== ids.length) bad("uses one id for input and output");
+  return { id: s.id, parts, outputs };
 }
 /** What a "do" says: it may well say nothing. */
 export const readDo = (b: BlockState): Part[] => readParts(obj(b.extraState)?.parts);
@@ -107,26 +157,27 @@ export function checkProcedures(blocks: BlockState[]): void {
       if (!Number.isSafeInteger(gives) || (gives as number) < 0) throw new Error("a call of an action does not say how many values it hands over");
       for (const name of Object.keys(b.inputs ?? {})) if (name !== WHICH && !withsOf(gives as number).includes(name)) throw new Error(`a call of an action has a socket it does not have: ${name}`);
     }
-    if (!isCall(b.type)) continue;
+    if (!isCall(b.type) && b.type !== RETURN) continue;
     if (!word(obj(b.extraState)?.procedure)) throw new Error("a call does not say which custom block");
-    const p = defined.get(calledBy(b)), known = p && new Set(paramsOf(p).map((q) => ARG + q.param));
+    const p = defined.get(calledBy(b)), known = p && new Set(fieldsOf(p, b.type).map((q) => ARG + q.param));
     for (const name of Object.keys(b.inputs ?? {})) if (!name.startsWith(ARG) || (known && !known.has(name))) throw new Error(`a call has a socket its custom block does not have: ${name}`);
   }
 }
 
 /** For copies, in place: a copied definition is a custom block of its own, and what a copied "do" knows by name is its own, and what is copied along with it goes with the new one. */
 export function renewProcedures(blocks: BlockState[]): void {
-  const fresh = new Map<string, string>(), renew = (id: string): string => { const to = crypto.randomUUID(); fresh.set(id, to); return to; };
-  const own = (parts: Part[]): Part[] => parts.map((q) => (isParam(q) ? { ...q, param: renew(q.param) } : q));
+  const definitions = new Map<string, string>(), fresh = new Map<string, string>();
+  const renew = (map: Map<string, string>, id: string): string => { const to = crypto.randomUUID(); map.set(id, to); return to; };
+  const own = (parts: Part[]): Part[] => parts.map((q) => (isParam(q) ? { ...q, param: renew(fresh, q.param) } : q));
   for (const b of blocks) {
-    if (b.type === DEFINITION) { const p = readProcedure(b); b.extraState = { ...p, id: renew(p.id), parts: own(p.parts) }; }
+    if (b.type === DEFINITION) { const p = readProcedure(b); b.extraState = { ...p, id: renew(definitions, p.id), parts: own(p.parts), ...(p.outputs ? { outputs: own(p.outputs) } : {}) }; }
     if (b.type === DO) b.extraState = { ...(b.extraState as object), parts: own(readDo(b)) };
   }
-  if (!fresh.size) return;
+  if (!fresh.size && !definitions.size) return;
   const to = (k: string): string => (k.startsWith(ARG) ? ARG + (fresh.get(k.slice(ARG.length)) ?? k.slice(ARG.length)) : k);
   for (const b of blocks) {
     if (isParamBlock(b.type) && fresh.has(paramOf(b))) b.extraState = { param: fresh.get(paramOf(b)) };
-    const called = isUse(b.type) ? fresh.get(calledBy(b)) : undefined;
+    const called = isUse(b.type) ? definitions.get(calledBy(b)) : undefined;
     if (b.type !== DO && called === undefined) continue;
     const { breaks } = b.extraState as { breaks?: string[] };
     b.extraState = { ...(b.extraState as object), ...(called === undefined ? {} : { procedure: called }), ...(breaks ? { breaks: breaks.map(to) } : {}) };

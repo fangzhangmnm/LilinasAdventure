@@ -689,6 +689,12 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 
 /* the page where a block is made */
 .procedure .face { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 12px; border-radius: 12px; }
+.sheet.procedure:has(.answers:not([hidden])) { width: min(760px, calc(100vw - 32px)); }
+.procedure .answers { margin-top: 3px; }
+.procedure .answers[hidden] { display: none; }
+.procedure .answers::before { content: "→"; color: white; font-size: 22px; }
+.procedure .port-type { margin-left: 4px; padding: 0 4px; height: 36px; max-width: 9em; border: none; border-radius: 7px; color: var(--ink); background: #fffef1; font: inherit; font-size: 14px; }
+.procedure .port-error { color: #b82935; font-size: 14px; }
 .procedure .chip { display: inline-flex; align-items: center; height: 40px; max-width: 100%; }
 .procedure .chip input { font: inherit; font-size: 16px; height: 36px; min-width: 0; padding: 0 10px; box-sizing: content-box; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .14); color: #fff; -webkit-user-select: text; user-select: text; }
 .procedure .chip.value input:not(.usual), .procedure .chip.boolean input { border-radius: 18px; background: #fff; color: var(--ink); }

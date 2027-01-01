@@ -29,7 +29,8 @@ import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, or
 import { loopSheet } from "./loop-sheet.ts";
 import { askPictures, askSize } from "./picture-sheet.ts";
 import { type Chosen, close as closePicture, aboutImage, costumeOf, imageOf, instead, open as openPicture, turnedRound } from "./pictures.ts";
-import { learnProcedures } from "./procedure-blocks.ts";
+import { learnDeclarations } from "./procedure-blocks.ts";
+import { checkWires, syncDeclarations } from "./procedure-links.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { openExport, saveBeforeUpdate } from "./export-window.ts";
@@ -96,7 +97,7 @@ function present(game: Game): void {
   watched = null;
   ({ project, variables, images, masks, sounds: buffers } = game);
   const p = project;
-  for (const s of p.sprites) learnProcedures(s.scripts.blocks);
+  learnDeclarations(p.sprites);
   const opening = p.sprites.find((s) => s.kind === "scene")!.id;
   setScene(opening);
   onNow = scenesOn();
@@ -415,9 +416,11 @@ const editor = createEditor($("blockly"), {
     for (const [from, id] of pasted) putOnBoard(id, from, scripts.blocks);
     pasted.clear();
     current().scripts = scripts;
+    syncDeclarations(current(), project.sprites, (s) => runtime.order.scripts(s.id, s.scripts.blocks));
     lookAgain();
     runtime.order.scripts(openSprite, scripts.blocks);
     forgetWrong();
+    reportPorts();
     suggestName(scripts.blocks);
     if (repoint) setTimeout(() => openScripts(openSprite));
     showHint();
@@ -505,6 +508,11 @@ const editor = createEditor($("blockly"), {
 
 /** What is wrong in the scripts since things last started; they go on all the same. The block says it, or the director where it is out of sight. */
 const diagnostics = createDiagnostics((all) => { editor.setWarned(new Set(all.filter((d) => d.severity !== "hint").map((d) => d.where))); announcer.hear(all); });
+function reportPorts(): void {
+  checkWires(current().scripts.blocks, variables, (b, why, text) => {
+    if (b.id) diagnostics.add({ severity: "error", who: openSprite, where: b.id, why, text });
+  });
+}
 function forgetWrong(): void { diagnostics.clear(); safety.forget(); runtime.order.forgetWrong(); }
 /** With more nameless ones than there are animals two of them look the same. Said once for each that comes after that. */
 const suggested = new Set<string>();
@@ -532,6 +540,7 @@ function openScripts(spriteId: string): void {
   if (home !== null && home !== editorState().scene) turnTo(home);
   const seen = [...variables.values()].filter((v) => v.spriteId === null || v.spriteId === spriteId);
   editor.open(spriteId, current().scripts, seen.map((v) => ({ id: v.id, name: v.name, type: v.constant ? CONSTANT : "" })), current().kind === "app");
+  reportPorts();
   setPlaces();
   for (const c of $("cast").querySelectorAll<HTMLElement>("[data-id]")) c.classList.toggle("on", c.dataset.id === spriteId);
   showWhose();

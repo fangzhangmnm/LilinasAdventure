@@ -217,6 +217,29 @@ export declare const zh: {
     addParamBoolean: string;
     addParamText: string;
     /** The default of a parameter, on the page where a block is made; and what it says on a call once it is another. */
+    portKinds: {
+        value: string;
+        number: string;
+        text: string;
+        boolean: string;
+        actor: string;
+        list: string;
+        action: string;
+        tensor: string;
+        complex: string;
+        picture: string;
+        unknown: string;
+        missing: string;
+    };
+    portType: string;
+    outputName: (n: number) => string;
+    addOutput: string;
+    shareProcedure: string;
+    shareHelp: string;
+    wrongPort: (name: string, field: string, expected: string, got: string) => string;
+    wrongReceiver: (name: string, expected: string, got: string) => string;
+    wrongReturn: (name: string) => string;
+    wrongDefault: string;
     paramUsual: string;
     paramUsualShort: string;
     paramHelp: string;
@@ -653,7 +676,6 @@ export declare const zh: {
     warnActionOff: (name: string) => string;
     warnActionGone: (name: string) => string;
     warnActionGives: (name: string, least: number, most: number, gives: number) => string;
-    warnActionTruth: (name: string, param: string, got: string) => string;
     warnNoActor: (got: string) => string;
     warnActorLost: (who: string) => string;
     warnActorNowhere: (who: string) => string;
@@ -1209,6 +1231,7 @@ export declare const zh: {
         control_waituntil: string;
         control_for: string;
         control_foreach: string;
+        procedures_return: string;
         control_break: string;
         control_while: string;
         control_dountil: string;

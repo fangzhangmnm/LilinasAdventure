@@ -495,6 +495,9 @@ export declare class Vm {
     /** Resolve a definition on one instance. Even for a bound action all arguments are evaluated
         here, on the caller, before the new level becomes current. */
     private callee;
+    /** The three ways to fill a declaration: by input id, by position, or by output id.
+        Always read in the current frame, even for an action bound to a different sprite. */
+    private readRow;
     /** What is written on that custom block, whoever's it is. */
     titleOf(action: string): string | undefined;
     /** What stands in the sockets for these parameters. */

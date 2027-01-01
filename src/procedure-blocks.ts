@@ -9,21 +9,23 @@ import * as Blockly from "blockly/core";
 import { type Candidate, LinesDrag } from "./block-lines.ts";
 import { step } from "./board-blocks.ts";
 import { Control } from "./controls.ts";
-import { toast } from "./dialogs.ts";
+import { choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { type HasAsides, SaidField, keepShut, putAside } from "./drawer.ts";
 import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./dummies.ts";
 import { ORIGINS } from "./origins.ts";
 import { Sign } from "./made-tables.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, TRUTH, WHICH, calledBy, isCall, isKeyword, isParam, isUse, paramsOf, readDo, readProcedure, shadowFor, titleOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, RETURN, TAIL_CALL, TRUTH, WHICH, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, isCall, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, shadowFor, titleOf, withsOf } from "./procedures.ts";
+import { knownKind, knownNames } from "./procedure-links.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
-import { type BlockState, walkBlocks } from "./project.ts";
+import { type BlockState, type SpriteState, nameOf, walkBlocks } from "./project.ts";
 import { WITH_OWN } from "./shelves.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { actions } from "./values.ts";
 
 export const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
+const SHARE = "LA_SHARE_PROCEDURE";
 /** What stands where a definition or a parameter is missing. */
 const LOST = "?";
 const SAID = "SAID", LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END", SIGNS = "SIGNS";
@@ -51,6 +53,20 @@ type Parameter = Blockly.BlockSvg & Piece & { param?: string };
 const shapes = new Map<string, Procedure>();
 const title = (id: string): string | undefined => { const p = shapes.get(id); return p && titleOf(p, T.actionGap); };
 actions.nameOf = title;
+let cast: readonly SpriteState[] = [];
+export function learnDeclarations(sprites: readonly SpriteState[]): void {
+  cast = sprites;
+  shapes.clear();
+  for (const s of cast) learnProcedures(s.scripts.blocks);
+}
+function available(ws: Blockly.Workspace): Map<string, { owner: string; p: Procedure }> {
+  const here = new Set(definitions(ws).map((d) => d.procedure!.id)), choices = new Map<string, { owner: string; p: Procedure }>();
+  for (const s of cast) for (const b of s.scripts.blocks) if (b.type === DEFINITION) {
+    const p = readProcedure(b);
+    if (!here.has(p.id) && !choices.has(p.id)) choices.set(p.id, { owner: nameOf(s), p });
+  }
+  return choices;
+}
 /** Every definition in a project, before one of its sprites is opened. */
 export function learnProcedures(blocks: BlockState[]): void {
   for (const b of walkBlocks(blocks)) if (b.type === DEFINITION) { const p = readProcedure(b); shapes.set(p.id, p); }
@@ -59,8 +75,8 @@ export function learnProcedures(blocks: BlockState[]): void {
 export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
   const copy = structuredClone(blocks);
   learnProcedures(copy);
-  for (const b of walkBlocks(copy)) if (isCall(b.type)) {
-    const p = shapes.get(calledBy(b)), known = new Set(p ? paramsOf(p).map((q) => ARG + q.param) : []);
+  for (const b of walkBlocks(copy)) if (isCall(b.type) || b.type === RETURN) {
+    const p = shapes.get(calledBy(b)), known = new Set(p ? fieldsOf(p, b.type).map((q) => ARG + q.param) : []);
     const more = Object.keys(b.inputs ?? {}).filter((k) => !known.has(k)).map((k) => k.slice(ARG.length));
     const { more: _, ...kept } = b.extraState as { more?: string[] };
     b.extraState = { ...kept, ...(more.length ? { more } : {}) };
@@ -72,6 +88,7 @@ const definitions = (ws: Blockly.Workspace): Definition[] => (ws.getBlocksByType
 const dos = (ws: Blockly.Workspace): Do[] => (ws.getBlocksByType(DO, false) as Do[]).filter((b) => !b.isInsertionMarker());
 const allCalls = (ws: Blockly.Workspace): Call[] => [CALL, TAIL_CALL].flatMap((t) => ws.getBlocksByType(t, false) as Call[]);
 export const callsOf = (ws: Blockly.Workspace, id: string): Call[] => allCalls(ws).filter((b) => b.calls === id);
+const wired = (ws: Blockly.Workspace, id: string): Call[] => [...callsOf(ws, id), ...(ws.getBlocksByType(RETURN, false) as Call[]).filter((b) => b.calls === id)];
 const actionsOf = (ws: Blockly.Workspace, id: string): Action[] => (ws.getBlocksByType(ACTION, false) as Action[]).filter((b) => b.calls === id && !b.isInsertionMarker());
 /** Whether it is handed over somewhere: then something calls it that cannot be seen from here. */
 export const isHanded = (ws: Blockly.Workspace, id: string): boolean => actionsOf(ws, id).length > 0;
@@ -210,12 +227,15 @@ function follow(b: Call, was: Procedure, to: Procedure): void {
   }
 }
 
+const answerNames = (p: Procedure): string => p.outputs?.length ? "  →  " + p.outputs.map((q) => q.name + " · " + T.portKinds[q.kind]).join("    ") : "";
+const kindOf = (q: Param): string => q.kind === "value" || q.kind === "boolean" ? "" : " · " + T.portKinds[q.kind];
 function drawDefinition(b: Definition): void {
   for (const i of [...b.inputList]) b.removeInput(i.name, true);
   const line = b.appendDummyInput(END).appendField(T.define);
   const { parts } = b.procedure!, handle = (text: string): Control => new Control("piece", text), name = parts.find((p) => !isParam(p) && !!p.text.trim());
   if (!name) line.appendField(handle(T.actionWord), NAME);
-  for (const p of parts) if (isParam(p)) { line.appendField(new ParamField(p)); if (isKeyword(p)) line.appendField(new Blockly.FieldLabel(`= ${saidOf(p.default!)}`)); } else if (p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
+  for (const p of parts) if (isParam(p)) { line.appendField(new ParamField(p)); if (kindOf(p)) line.appendField(kindOf(p)); if (isKeyword(p)) line.appendField(new Blockly.FieldLabel(`= ${saidOf(p.default!)}`)); } else if (p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
+  if (b.procedure!.outputs?.length) line.appendField(answerNames(b.procedure!));
 }
 
 /** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. `blank`: what there is to type into, where that is not plain text. */
@@ -226,7 +246,7 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
   const typed = (b.typed ??= new Map());
   for (const i of b.inputList.filter((q) => ours(q.name) && !want.some((w) => w.name === q.name))) {
     const shadow = i.connection?.getShadowState(true);
-    if (shadow) typed.set(i.name, shadow);
+    if (shadow) typed.set(i.name + ":" + editorKind(shadow.type), shadow);
     b.removeInput(i.name, true);
   }
   for (const { name, label, param, tile, blank, asks, aside } of want) {
@@ -235,8 +255,19 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
     let at = 0;
     if (label) at = input.insertFieldAt(at, new Blockly.FieldLabel(label), LABEL + name);
     if (tile) { at = input.insertFieldAt(at, new ParamField(param!), TILE + name); input.insertFieldAt(at, new Blockly.FieldLabel("="), IS + name); }
-    if (!there && (asks || param?.kind === "boolean")) input.setCheck("Boolean");
-    if (!there && (blank || param?.kind === "value")) input.connection!.setShadowState(typed.get(name) ?? blank ?? { type: "la_text", fields: { TEXT: "" } });
+    if (asks || param?.kind === "boolean") input.setCheck("Boolean");
+    else if (param && there) input.setCheck(null);
+    const shadow = blank ?? (param && editorFor(param) as Blockly.serialization.blocks.State | undefined) ?? null;
+    if (!there && shadow) input.connection!.setShadowState(typed.get(name + ":" + editorKind(shadow.type)) ?? shadow);
+    if (there && param) {
+      const at = input.connection!, was = at.getShadowState(true);
+      // A change of type can exchange a text editor for a truth menu or a bare socket.
+      // Keep a connected reporter, and remember what was typed for undo.
+      if (editorKind(was?.type) !== editorKind(shadow?.type)) {
+        if (was) typed.set(name + ":" + editorKind(was.type), was);
+        at.setShadowState(shadow && (typed.get(name + ":" + editorKind(shadow.type)) ?? shadow));
+      }
+    }
     if (aside) putAside(input); else if (!input.isVisible()) input.setVisible(true);
     b.moveInputBefore(name, before);
   }
@@ -245,7 +276,15 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
 /** Sockets in the order of the definition. One with no words of the maker's right in front of it says the name of its parameter; of several,
     the first one as well, unless the name of the block, which is the first thing written, says it already. Those with a default go to the drawer, with the words in front of them, but not with the name of the block; what is said of them is at the end. */
 function drawCall(b: Call): void {
-  const parts = shapes.get(b.calls ?? "")?.parts ?? [{ text: LOST }], several = paramsOf({ parts }).filter((q) => !isKeyword(q)).length > 1, want: Slot[] = [], aside: Slot[] = [];
+  const declaration = shapes.get(b.calls ?? "");
+  if (b.type === RETURN) {
+    const slots: Slot[] = [{ name: HEAD, label: T.blocks.procedures_return + "  " + (title(b.calls ?? "") ?? LOST) }];
+    for (const q of declaration?.outputs ?? []) slots.push({ name: ARG + q.param, label: q.name + " · " + T.portKinds[q.kind], param: q });
+    for (const id of b.more ?? []) slots.push({ name: ARG + id, label: LOST });
+    lay(b, slots);
+    return;
+  }
+  const parts = declaration?.parts ?? [{ text: LOST }], several = paramsOf({ parts }).filter((q) => !isKeyword(q)).length > 1, want: Slot[] = [], aside: Slot[] = [];
   const before = b.type === TAIL_CALL ? [T.jumpTo] : [];
   let words: string[] = []; // since the last socket
   const socket = (name: string, label: string, param?: Param): void => { want.push({ name, label, param }); words = []; };
@@ -253,20 +292,22 @@ function drawCall(b: Call): void {
     if (!isParam(q)) { if (q.text.trim()) words.push(q.text); continue; }
     if (isKeyword(q)) {
       const first = want.length ? [] : words.splice(0, 1);
-      aside.push({ name: ARG + q.param, label: words.join(" ") || q.name, param: q, blank: shadowFor(q.default!) as Blockly.serialization.blocks.State, aside: true });
+      aside.push({ name: ARG + q.param, label: (words.join(" ") || q.name) + kindOf(q), param: q, blank: shadowFor(q.default!) as Blockly.serialization.blocks.State, aside: true });
       words = first;
       continue;
     }
-    const own = words.join(" ") || q.name;
+    const said = words.join(" ");
+    const own = (said && kindOf(q) && !said.endsWith(q.name) ? said + " " + q.name : said || q.name) + kindOf(q);
     if (want.length) { socket(ARG + q.param, own, q); continue; }
     const [name = "", ...rest] = words;
     if (!several || (!rest.length && name.endsWith(q.name))) { socket(ARG + q.param, [...before, own].join(" "), q); continue; }
     const head = [...before, ...words.slice(0, 1)].join(" ");
     if (head) want.push({ name: HEAD, label: head });
-    socket(ARG + q.param, rest.join(" ") || q.name, q);
+    socket(ARG + q.param, (rest.join(" ") || q.name) + kindOf(q), q);
   }
   if (!want.length) words.unshift(...before);
   for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) socket(ARG + id, words.join(" ") || LOST);
+  if (declaration?.outputs?.length) words.push(answerNames(declaration));
   if (words.length) want.push({ name: END, label: words.join(" ") });
   if (aside.length) want.push({ name: SAID, label: "" });
   (b as HasAsides).asides = new Set(aside.map((q) => q.name));
@@ -287,11 +328,31 @@ function drawDo(b: Do): void {
   b.moveInputBefore(MOUTH, null);
 }
 
+/** Reject provably wrong drops. Loaded or previously connected values remain editable. */
+export function fitsPort(a: Blockly.Connection, b: Blockly.Connection): boolean {
+  const socket = a.getParentInput() ? a : b, input = socket.getParentInput();
+  if (!input) return true;
+  const dest = socket.getSourceBlock() as Call, src = (socket === a ? b : a).getSourceBlock();
+  const action = dest.type === CALL_ACTION && input.name.startsWith(WITH) ? dest.getInputTargetBlock(WHICH) as Action | null : null;
+  if (action?.type !== ACTION && !((isCall(dest.type) || dest.type === RETURN) && input.name.startsWith(ARG))) return true;
+  const p = shapes.get((action ?? dest).calls ?? "");
+  if (!p) return true;
+  const q = action ? byOrder(paramsOf(p))[Number(input.name.slice(WITH.length)) - 1] : fieldsOf(p, dest.type).find((v) => ARG + v.param === input.name);
+  if (!q || q.kind === "value") return true;
+  const state = (c: Blockly.Block): BlockState => ({ type: c.type, extraState: c.saveExtraState?.(), fields: { NUM: c.getFieldValue("NUM"), TEXT: c.getFieldValue("TEXT") } });
+  const names = (src as Piece).dummyId ? knownNames(dest.workspace.getAllBlocks(false).filter((b) =>
+    !b.isInsertionMarker() && (b.type === DEFINITION || b.type === DO || "outs" in b)).map(state)) : new Map();
+  const kind = knownKind(state(src), q, names);
+  const problem = kind && portProblem(p, q, kind);
+  if (problem) { toast(problem); return false; }
+  return true;
+}
+
 const drawn = new WeakMap<Blockly.Workspace, string>();
 /** After blocks came, went or changed. Returns whether the palette has to offer something else. */
 export function syncProcedures(ws: Blockly.WorkspaceSvg): boolean {
   const defined = definitions(ws), here = new Set(defined.map((d) => d.procedure!.id));
-  for (const c of [...allCalls(ws), ...(ws.getBlocksByType(ACTION, false) as Action[])]) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
+  for (const c of [...allCalls(ws), ...(ws.getBlocksByType(RETURN, false) as Call[]), ...(ws.getBlocksByType(ACTION, false) as Action[])]) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
   const now = JSON.stringify(defined.map((d) => d.procedure)), was = drawn.get(ws);
   drawn.set(ws, now);
   return was !== now;
@@ -302,11 +363,10 @@ export function syncProcedures(ws: Blockly.WorkspaceSvg): boolean {
 function change(b: Definition, to: Procedure): void {
   const from = b.procedure!, ws = b.workspace, before = JSON.stringify(from), after = JSON.stringify(to);
   if (before === after) return;
-  const keep = new Set(paramsOf(to).map((q) => ARG + q.param));
   const group = Blockly.Events.getGroup();
   if (!group) Blockly.Events.setGroup(true);
   try {
-    for (const c of callsOf(ws, from.id)) setAside(c, keep);
+    for (const c of wired(ws, from.id)) setAside(c, new Set(fieldsOf(to, c.type).map((q) => ARG + q.param)));
     b.loadExtraState!(to);
     Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, before, after));
     for (const c of callsOf(ws, from.id)) follow(c, from, to);
@@ -327,8 +387,8 @@ function changeDo(b: Do, parts: Part[]): void {
 export const askDo = (title: string, parts: Part[]): Promise<Part[] | null> =>
   editProcedure(title, { id: "", parts: parts.some((q) => !isParam(q)) ? parts : [{ text: "" }, ...parts] }, true).then((p) => p && p.parts);
 
-async function make(ws: Blockly.WorkspaceSvg): Promise<void> {
-  const p = await editProcedure(T.newProcedure, newProcedure());
+async function make(ws: Blockly.WorkspaceSvg, share = false): Promise<void> {
+  const p = share ? await choose(T.shareProcedure, T.shareHelp, [...available(ws).values()].map(({ owner, p }) => ({ label: owner + " · " + titleOf(p, T.actionGap) + answerNames(p), value: p }))) : await editProcedure(T.newProcedure, newProcedure());
   if (!p) return;
   const view = ws.getMetricsManager().getViewMetrics(true);
   const b = Blockly.serialization.blocks.append({ type: DEFINITION, extraState: p, x: view.left + 30, y: view.top + 30 }, ws, { recordUndo: true }) as Blockly.BlockSvg;
@@ -360,13 +420,15 @@ function keepIfCalled(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): voi
 export function ownBlocks(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition {
   return [
     { kind: "button", text: T.newProcedure, callbackkey: NEW_PROCEDURE },
-    ...definitions(ws).flatMap((d) => [CALL, TAIL_CALL].map((type) => ({ kind: "block", type, extraState: { procedure: d.procedure!.id } }))),
+    ...(available(ws).size ? [{ kind: "button", text: T.shareProcedure, callbackkey: SHARE }] : []),
+    ...definitions(ws).flatMap((d) => [CALL, TAIL_CALL, RETURN].map((type) => ({ kind: "block", type, extraState: { procedure: d.procedure!.id } }))),
     ...WITH_OWN,
   ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }
 
 /** Once per workspace, before its palette is filled. */
 export function setUpProcedures(ws: Blockly.WorkspaceSvg): void {
+  ws.registerButtonCallback(SHARE, () => void make(ws, true));
   ws.registerButtonCallback(NEW_PROCEDURE, () => void make(ws));
   ws.addChangeListener((e) => keepIfCalled(ws, e));
 }
@@ -377,7 +439,7 @@ export function registerProcedureBlocks(): void {
     loadExtraState(this: Definition, s: Procedure) {
       this.procedure = structuredClone(s);
       shapes.set(s.id, this.procedure);
-      quietly(() => { drawDefinition(this); for (const c of callsOf(this.workspace, s.id)) { delete c.more; drawCall(c); } for (const a of actionsOf(this.workspace, s.id)) drawAction(a); });
+      quietly(() => { drawDefinition(this); for (const c of wired(this.workspace, s.id)) { delete c.more; drawCall(c); } for (const a of actionsOf(this.workspace, s.id)) drawAction(a); });
     },
   }, function (this: Definition) { this.dummies = given(this, null); this.setDragStrategy(new NamesDrag(this)); });
   Blockly.Extensions.registerMutator("la_call", {

@@ -23,7 +23,8 @@ import { type IconName, roomOf } from "./control-looks.ts";
 import { Control, drawIcon } from "./controls.ts";
 import { HOLDS, type Holds } from "./holds.ts";
 import { mayGo } from "./output-blocks.ts";
-import { quietly } from "./procedure-blocks.ts";
+import { ARG, RETURN, isCall } from "./procedures.ts";
+import { fitsPort, quietly } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, IMPORT_BOARD, NAME_BLOCK, TABLE, cellsOf, isBoard, isCellBlock } from "./project.ts";
 import { originOf } from "./shelves.ts";
 import { T } from "./strings.ts";
@@ -463,13 +464,17 @@ export function setUpBoards(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
 /** Only a block that names a variable fits into this socket, and that block fits wherever a value goes. One that names a constant goes into no socket like that. */
 export class ScriptsChecker extends LinesChecker {
   override doTypeChecks(a: Blockly.Connection, b: Blockly.Connection): boolean {
+    // Type edits and undo may leave a wire in need of repair. Preserve it on load.
+    // The drag check below uses the declaration, including for boolean sockets.
+    const dest = a.isSuperior() ? a : b, type = dest.getSourceBlock().type;
+    if ((isCall(type) || type === RETURN) && dest.getParentInput()?.name.startsWith(ARG)) return true;
     const socket = [a, b].find((c) => c.getCheck()?.includes(NAMES));
     if (!socket) return super.doTypeChecks(a, b) && !(a.getSourceBlock().type === TABLE && b.getSourceBlock().type === TABLE); // a table does not go into a place of another one: it is spread over them
     const other = socket === a ? b : a, block = other.getSourceBlock();
     return other === block.outputConnection && isCellBlock(block.type);
   }
   /** What is in the hand goes nowhere where it would mean nothing. Only the hand is kept from it: what is read from a file or undone is as it was. */
-  override doDragChecks(a: Blockly.RenderedConnection, b: Blockly.RenderedConnection, distance: number): boolean { return super.doDragChecks(a, b, distance) && mayGo(a.getSourceBlock(), b.getSourceBlock()); }
+  override doDragChecks(a: Blockly.RenderedConnection, b: Blockly.RenderedConnection, distance: number): boolean { return super.doDragChecks(a, b, distance) && mayGo(a.getSourceBlock(), b.getSourceBlock()) && fitsPort(a, b); }
 }
 
 /** Copies of blocks, about to be put somewhere. A copy of a board is empty: its variables, or its imports, are on the board it was copied from. */

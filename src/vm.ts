@@ -73,7 +73,7 @@ import { ASK, CHOOSE, FUNCTION_TABLE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEV
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, TRUTH, WHICH, byOrder, calledBy, givesOf, isKeyword, isUse, paramOf, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, RETURN, TAIL_CALL, TRUTH, WHICH, byOrder, calledBy, checkedRow, fieldsOf, givesOf, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
@@ -265,8 +265,6 @@ function typed(program: Program, id: string): Value | null {
   const n = program.nodes.get(id);
   return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readTyped(String(n.fields.TEXT ?? "")) : null;
 }
-/** The default of a parameter, read as what is typed into a call. */
-const usualOf = (q: Param): Value | undefined => (typeof q.default === "string" ? readTyped(q.default) : q.default);
 
 export interface VmSprite extends Pose, Tone {
   /** The sprite it is, or was cloned from. */
@@ -1411,6 +1409,17 @@ export class Vm {
         return;
       }
       case DO: return yield* this.inside(t, id, MOUTH, this.handed(t, id, n, n.locals));
+      case RETURN: {
+        const p = this.programs.get(s.id)?.procedures.get(n.ref);
+        if (!p || t.calls.at(-1)?.procedure !== n.ref) {
+          this.warn(s, id, "return", p ? T.wrongReturn(titleOf(p, T.actionGap)) : T.warnNoDefinition);
+          return;
+        }
+        // Check all out parameters at the source. Hand-off to the caller belongs to ports-3.
+        this.readRow(t, id, n, p);
+        yield "return";
+        return;
+      }
       case CALL: case CALL_ACTION: return yield* this.call(t, id, n);
       case TAIL_CALL: return yield* this.tailCall(t, id, n);
 
@@ -1451,7 +1460,21 @@ export class Vm {
         return;
       }
 
-      case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.input(t, id, "VALUE", true)); return; }
+      case "data_setcell": {
+        const c = this.cell(t, id, n);
+        if (!c) return;
+        const value = this.input(t, id, "VALUE", true);
+        if (c.declaration.holds) {
+          const source = t.program()?.nodes.get(n.inputs.VALUE ?? "");
+          const owner = t.program()?.procedures.get(t.calls.at(-1)?.procedure ?? "");
+          if (source && isParamBlock(source.type) && owner && paramsOf(owner).some((q) => q.param === source.ref)) {
+            const problem = receiverProblem(c.declaration, classify(value).kind);
+            if (problem) { this.warn(s, id, "VALUE", problem); return; }
+          }
+        }
+        this.write(s, id, c, value);
+        return;
+      }
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[c.declaration.name, c.value], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
       case "list_add": case "list_replace": case "list_delete": return this.changeList(t, id, n);
       case "list_removecurrent": {
@@ -1501,7 +1524,8 @@ export class Vm {
       // A call tapped in the palette comes without any definitions.
       const p = this.programs.get(s.id)?.procedures.get(n.ref);
       if (!p) { this.warn(s, id, "definition", T.warnNoDefinition); return undefined; }
-      return { sprite: s, p, args: new Map(this.handed(t, id, n, paramsOf(p))) };
+      const args = this.readRow(t, id, n, p);
+      return args && { sprite: s, p, args };
     }
     const no = (why: string): undefined => { this.warn(s, id, "action", why); return undefined; };
     if (n.inputs[WHICH] === undefined) return no(T.warnActionMissing);
@@ -1512,14 +1536,27 @@ export class Vm {
     if (sprite !== s && (!this.has(sprite) || !this.inPlay(sprite))) return no(T.warnActionOff(name));
     const p = this.programs.get(sprite.id)?.procedures.get(what.action);
     if (!p) return no(T.warnActionGone(name));
-    const params = byOrder(paramsOf(p)), args = new Map<string, Value>(params.flatMap((q) => (isKeyword(q) ? [[q.param, usualOf(q)!]] : []))), least = params.length - args.size;
+    const params = byOrder(paramsOf(p)), least = params.filter((q) => !isKeyword(q)).length;
     if (n.indices < least || n.indices > params.length) return no(T.warnActionGives(name, least, params.length, n.indices));
-    for (const [i, input] of withsOf(n.indices).entries()) {
-      const q = params[i]!, v = n.inputs[input] === undefined ? "" : this.input(t, id, input, true);
-      if (q.kind === "boolean" && typeof v !== "boolean") return no(T.warnActionTruth(name, q.name, short(glance(v))));
-      args.set(q.param, v);
-    }
-    return { sprite, p, args };
+    const args = this.readRow(t, id, n, p, params);
+    return args && { sprite, p, args };
+  }
+
+  /** The three ways to fill a declaration: by input id, by position, or by output id.
+      Always read in the current frame, even for an action bound to a different sprite. */
+  private readRow(t: Thread, id: string, n: Node, p: Procedure, positional?: Param[]): Map<string, Value> | undefined {
+    const slots = positional && withsOf(n.indices);
+    let i = 0;
+    return checkedRow(p, positional ?? fieldsOf(p, n.type), (q) => {
+      const slot = slots ? slots[i++] : ARG + q.param;
+      if (slot === undefined) return usualOf(q);
+      if (n.inputs[slot] !== undefined) return this.input(t, id, slot, readsNumber(q));
+      if (n.type === RETURN) return undefined;
+      if (isKeyword(q)) return usualOf(q);
+      if (q.kind === "value") return "";
+      if (q.kind === "boolean" && !positional) return this.sorry(t.sprite, id);
+      return undefined;
+    }, (q, why) => this.warn(t.sprite, id, ARG + q.param, why));
   }
   /** What is written on that custom block, whoever's it is. */
   titleOf(action: string): string | undefined {
@@ -1528,7 +1565,7 @@ export class Vm {
   }
   /** What stands in the sockets for these parameters. */
   private handed(t: Thread, id: string, n: Node, params: readonly Param[]): [string, Value][] {
-    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : usualOf(q) ?? (q.kind === "boolean" ? this.sorry(t.sprite, id) : "")]);
+    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, readsNumber(q)) : usualOf(q) ?? (q.kind === "boolean" ? this.sorry(t.sprite, id) : "")]);
   }
 
   /** What a block that makes a new one of `of` says its variables begin with. */

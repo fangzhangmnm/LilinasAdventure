@@ -3,7 +3,7 @@
 // On the saved form. Pure: no Blockly, no page.
 // What runs should be the same before and after; where that cannot be, the result says so and the page tells the person.
 // created 2026-12-27 by Claude Code
-import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, TRUTH, shadowFor, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
+import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, RETURN, TAIL_CALL, TRUTH, shadowFor, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
 import { BREAK, type BlockState, FOR, INDEX_BLOCK, goesThrough, headOf, indexOf, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 
@@ -13,7 +13,7 @@ const stackOf = (first: BlockState): BlockState[] => { const all = [first]; for 
 
 /** "Exit" ends a custom block when it is in one, and the whole script when it is not. A tail call hands the rest of that turn to its destination. */
 const isPlainExit = (b: BlockState): boolean => b.type === "control_stop" && b.fields?.WHAT === "this";
-const isExit = (b: BlockState): boolean => b.type === TAIL_CALL || isPlainExit(b);
+const isExit = (b: BlockState): boolean => b.type === TAIL_CALL || b.type === RETURN || isPlainExit(b);
 export const hasExit = (first: BlockState): boolean => [...walkBlocks([first])].some(isExit);
 export const hasTailCall = (first: BlockState): boolean => [...walkBlocks([first])].some((b) => b.type === TAIL_CALL);
 const plainExit = (): BlockState => ({ type: "control_stop", fields: { WHAT: "this" } });
@@ -155,6 +155,7 @@ function fill(q: Param, said: Socket | undefined, there: Socket, fresh: (b: Bloc
   if (given?.shadow?.type === TRUTH) return real(structuredClone(given.shadow));
   if (q.kind === "boolean") return shadow ? real({ type: "op_and" }) : {};
   const typed = given?.shadow;
+  if (q.kind === "text" && typed?.type === "la_text") return real(structuredClone(typed));
   if (typed && typed.type !== "la_text") return real(structuredClone(typed));
   const text = String(typed?.fields?.TEXT ?? ""), fraction = readFraction(text), number = fraction ? null : readNumber(text);
   if (fraction || (number !== null && Number.isFinite(number) && (shadow?.type === "la_number" || (typeof readTyped(text) === "number" && !(shadow && textOf(number) === text))))) {

@@ -97,6 +97,7 @@
     "src/svg-file.ts": ["game"],
     "src/picture-sheet.ts": ["game"],
     "src/procedure-blocks.ts": ["custom", "handover", "bound", "defaults"],
+    "src/procedure-links.ts": ["ports"],
     "src/procedure-rewrite.ts": ["swap", "do"],
     "src/procedure-sheet.ts": ["custom", "params", "defaults"],
     "src/procedure-swap.ts": ["swap", "do"],

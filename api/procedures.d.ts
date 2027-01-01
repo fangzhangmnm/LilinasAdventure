@@ -1,6 +1,8 @@
-import type { BlockState } from "./project.ts";
+import type { BlockState, Variable } from "./project.ts";
+import { type Value, classify } from "./values.ts";
 export declare const DEFINITION = "procedures_definition";
 export declare const CALL = "procedures_call";
+export declare const RETURN = "procedures_return";
 /** "Jump to" replaces the current call. Its destination returns directly to the caller. */
 export declare const TAIL_CALL = "procedures_tailcall";
 /** "Do": a custom block written where it is used. It says what it is called and what it knows by name, what those are to begin with stands
@@ -18,9 +20,11 @@ export declare const CALL_ACTION = "procedures_callaction";
 export declare const WHICH = "ACTION", WITH = "WITH_";
 /** How many values a CALL_ACTION hands over. */
 export declare const givesOf: (b: BlockState) => number;
-/** "value": a number or words. "boolean": true or false. */
-export type ParamKind = "value" | "boolean";
-/** The block that gives what a parameter was called with. */
+/** Kinds the author can declare on either side of the call. */
+export declare const PORT_TYPES: readonly ["number", "text", "boolean", "actor", "list"];
+export type PortType = (typeof PORT_TYPES)[number];
+/** A general input accepts any value. Outputs are always named and typed. */
+export type ParamKind = "value" | PortType;
 export declare const PARAM_BLOCK: Readonly<Record<ParamKind, string>>;
 export declare const isParamBlock: (type: string) => boolean;
 /** Sockets of a call are called this and then the id of the parameter. */
@@ -42,15 +46,35 @@ export declare const byOrder: (params: readonly Param[]) => Param[];
 export type Part = {
     text: string;
 } | Param;
+export interface Answer extends Param {
+    kind: PortType;
+    default?: never;
+}
 export interface Procedure {
     id: string;
     /** What is written on the block, in order. */
     parts: Part[];
+    /** Out parameters use the same socket convention as inputs, on a return. */
+    outputs?: Answer[];
 }
 export declare const isParam: (p: Part) => p is Param;
 export declare const paramsOf: (p: {
     parts: readonly Part[];
 }) => Param[];
+/** A bare socket for actors, lists and a truth value without a default. */
+export declare function editorFor(q: Param): BlockState | undefined;
+/** An existing numeric literal also fits the ordinary typing slot. Preserve its exact state on undo. */
+export declare const editorKind: (type?: string) => string | undefined;
+export declare const fieldsOf: (p: Procedure, type: string) => Param[];
+export declare const usualOf: (q: Param) => Value | undefined;
+/** A text socket that accepts both numbers and words is parsed only at that socket. */
+export declare const readsNumber: (q: Param) => boolean;
+export type Actual = ReturnType<typeof classify>["kind"] | "missing";
+export declare const portProblem: (p: Procedure, q: Param, actual: Actual) => string | undefined;
+/** A parameter wired straight to a declared receiver must also fit the receiver. */
+export declare function receiverProblem(v: Variable, actual: Actual): string | undefined;
+/** Read a row once, accepting only a complete set. A caller may deliver the map as a unit. */
+export declare function checkedRow(p: Procedure, fields: readonly Param[], read: (q: Param) => Value | undefined, reject: (q: Param, why: string) => void): Map<string, Value> | undefined;
 /** Which definition a call, of either kind, or an action is about. */
 export declare const calledBy: (b: BlockState) => string;
 /** Which parameter a piece stands for. */
