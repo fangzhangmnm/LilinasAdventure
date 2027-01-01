@@ -1,0 +1,178 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东）。实测数据由 check.mjs 写入。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>莉莉娜的影子 · 金币、低通和朋友名单</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f5ee;color:#162e3e;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main{max-width:982px;padding:clamp(15px,4vw,42px) 20px 20px;margin:auto}
+header,nav,.steps,.ports,footer,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{gap:18px;margin-bottom:24px}
+img{image-rendering:pixelated;vertical-align:middle}
+header img{width:68px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,4.2vw,36px);letter-spacing:.01em}
+h2{font-size:clamp(19px,3vw,24px);margin:6px 0 18px}
+small,footer{font-size:14px;color:#526672}
+header small{font-weight:650;letter-spacing:.06em}
+button{font:inherit;font-weight:630;border:1px solid #cfd7d6;background:#fff;color:#233e50;cursor:pointer;min-height:44px;padding:7px 14px;border-radius:9px}
+button:focus-visible{outline:3px solid #d36818;outline-offset:3px}
+button:hover{border-color:#11675d}
+button[aria-pressed=true]{background:#dff5ee;color:#005449;border-color:#168575}
+nav{gap:4px}
+nav button{flex:1;border-radius:10px 10px 0 0;border:0;background:#e4e8e6}
+nav button[aria-pressed=true]{background:#193949;color:white}
+section{background:white;padding:clamp(16px,4vw,32px);border-radius:0 0 14px 14px;border:1px solid #ced9d7;border-top:4px solid #193949}
+.bar{justify-content:space-between}
+.tag{font-size:14px;font-weight:700;color:#00685b}
+.steps{gap:7px}
+.steps button{font-size:15px}
+#display{margin-top:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gauge{background:#edf7f4;border-radius:10px;padding:14px 16px;display:grid}
+.gauge:nth-child(2){background:#fff2d8}
+.gauge:nth-child(3){background:#f1effb}
+strong{font:750 clamp(28px,5vw,44px)/1.4 system-ui;font-variant-numeric:tabular-nums}
+.ports{margin-top:15px;background:#f4f6f6;border-radius:8px;padding:10px 16px;justify-content:space-evenly}
+.ports b{margin-left:8px;color:#a43b28}
+#why{margin:18px 0;font-size:17px}
+aside{padding:15px 18px;border-left:4px solid #cf7c21;background:#fffaef}
+aside b{color:#895019;display:block;margin-bottom:3px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:10px 12px;text-align:left;border-bottom:1px solid #e0e6e5}
+td{font-weight:620}
+th{font-size:14px;color:#415b69;background:#f1f6f5}
+td:last-child{color:#00685b}
+td img{width:26px;margin-right:6px}
+td small{font-weight:450;margin-left:9px}
+footer{justify-content:space-between;gap:4px;margin-top:14px}
+@media(max-width:640px){
+  main{padding:18px 10px}header{gap:8px;margin:0 0 16px 4px}header img{width:clamp(34px,11vw,46px)}h1{font-size:clamp(21px,6vw,24px)}
+  nav button{padding:7px 4px;font-size:15px}
+  .steps{gap:5px}.steps button{font-size:14px;padding:6px 9px}
+  .grid{grid-template-columns:1fr;gap:6px}.gauge{grid-template-columns:1fr auto;padding:9px 12px}
+  .gauge strong{grid-column:2;grid-row:1/3;align-self:center}
+  td,th{padding:9px 4px;font-size:14px}td img{display:none}td small{display:block;margin:0}
+  .ports{justify-content:space-between;padding:10px 7px;font-size:14px}.ports b{margin-left:3px}
+}
+</style>
+<main>
+  <header><img id="hero" alt=""><div><small>莉莉娜的冒险　/　影子实验 03</small><h1>影子会带走哪些状态？</h1></div></header>
+  <nav aria-label="实验"><button>金币</button><button>两台低通</button><button>朋友名单</button></nav>
+  <section>
+    <div class="bar"><span class="tag" id="kind"></span><small id="guide"></small></div>
+    <h2 id="title"></h2>
+    <div class="steps" role="group" aria-label="选择对照"></div>
+    <div aria-live="polite">
+      <div id="display"></div>
+      <p id="why"></p>
+      <aside id="fact"></aside>
+    </div>
+  </section>
+  <footer><span>离线回放 · 现行 VM 实测与影子试案分列</span><span>GPT-6（小版本、变体未知）· Codex · 2027-01-01 美东</span></footer>
+</main>
+<script type="application/json" id="results">{"vm":{"same":{"warm":[[7,7],[8,8]],"after":[[4.604486381738919,4.604486381738919],[5.262270150558765,5.262270150558765]]},"reversed":{"warm":[[-7,-7],[-8,-8]],"after":[[-4.604486381738919,-4.604486381738919],[-5.262270150558765,-5.262270150558765]]},"one":{"warm":[[7,-7],[8,-8]],"after":[[5.677270882402251,-5.677270882402251],[6.488309579888287,-6.488309579888287]]},"two":{"warm":[[7,-7],[8,-8]],"after":[[4.604486381738919,-4.604486381738919],[5.262270150558765,-5.262270150558765]]},"swapped":{"warm":[[7,-7],[8,-8]],"after":[[0,-4.604486381738919],[0,-5.262270150558765]]},"friends":{"coins":[21,10],"history":[5.334880910911033,0],"saved":"甲","self":"乙","own":[["史莱姆","甲"],["史莱姆","乙"]],"team":["史莱姆","乙"]}},"trial":{"instruments":{"warm":[[7,-7],[8,-8]],"after":[[4.604486381738919,-4.604486381738919],[5.262270150558765,-5.262270150558765]],"resumed":[4.604486381738919,-4.604486381738919],"cold":[0,0]},"lists":[[["史莱姆","甲"],["史莱姆","乙"],["史莱姆","甲"],["史莱姆","甲"]],[["史莱姆","甲"],["史莱姆","乙"],["史莱姆","丙"],["史莱姆","甲"]],[["史莱姆","丁"],["史莱姆","乙"],["史莱姆","丙"],["史莱姆","丁"]]],"balances":[[10,10,0,10,10],[10,21,0,10,21],[10,21,99,99,99],[10,21,"无入口","无入口","无入口"],[10,31,0,0,0]]},"lilina":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB5UlEQVR42o2TMWhTURSGvxdK11C8hUcQdHlCQyOhQ+FJfNIipEMhHcTBDA6d2kXa5ySB4OCkScjSdKiDQiC+LhY6dBAaRZQmS0ogQ5NFaNPQxiGZuh0H8555MRUPXO49937nP+ce7tUAdGUIQDKsKDa6AHS6TY0R05UhybACoNjo0uk2tQk3ECARjwK1AYCMCiTDasBAsfEJgAlXzdl4yP0XW8A6AL1szhcc3FwgEY8OGCB3B4CAbZlyfnny5wB4H8+NJqeXPfT555cn2JYpGoBtmfLm8zeeP7hHL3vI6V4FgJuJeQCfH9xcwGUzX75r2nCDAKJrb70swwLuen8p4muy5gYvH9Q92Im0eVwPeUJOpE3s3Q/mXz7z9vaXInS6TS0wfK9KOu+tn3zY4ONa8PdIvebr01uc7lV8DEDAzV5J57k42gFgMjbD4vSUBy1OTzEZmwHg4miHSjrP8kEdXRkScMsOzZkA1AqrrBR6qN2MJ6B2M6wUetQKqwCE5kyvsb4GDvsiImepWTlLzYqIyDiGcaYrQ2zLFNsype+U5Kp9LLZlynUB2ri3/qq0zc+tpA+8sV7k9t1HY/+IT6BcbXllu1autv5ZxV8iujKk75SkXG1J3ymJu8f/mq4MuWofy/B8HfsLAl7qOtMRWTkAAAAASUVORK5CYII=","slime":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkElEQVR42mNgGAU0B/+hGCdgwqd5zm1nhjm3nRnwGcKET/PeZ58Y9j77hNcQJnyaGRgYGJyl+BgYGBhwGoLTC8vtTzMwMDAw7H32iSFFdS/RYYBiOzLY++wTQ+RBUwxXMKIbAFXEQMBlcH0s2BQd3KmCVbO9+x2CXmBcbn8aq0J79zsYtmPzAnICwgYYqZ5UAZ2COHamWOZYAAAAAElFTkSuQmCC"}</script>
+<script>
+const $ = selector => document.querySelector(selector);
+const { vm, trial, lilina, slime } = JSON.parse($("#results").textContent);
+$("#hero").src = lilina;
+const num = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
+const pair = row => row.map(num).join("，");
+const table = (head, rows) =>
+  "<table><thead><tr>" + head.map(h => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" +
+  rows.map(row => "<tr>" + row.map(v => "<td>" + v + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+const coins = {
+  title: "甲有 10 枚金币时生出影子。影子第一次改金币前，会读到几枚？",
+  guide: "按顺序点，比较三种起点",
+  buttons: ["刚出生", "甲改到 21", "影子写 99", "剪掉入口", "同名重建"],
+  show(i) {
+    const [once, port, ...values] = trial.balances[i];
+    const labels = [["新生", "用定义里的初值 0"], ["复制运行中的甲", "用出生那一刻的值"], ["持续委托", "自己写入前跟着甲"]];
+    const gauges = labels.map(([label, sub], k) =>
+      '<div class="gauge"><b>' + label + '</b><strong>' + values[k] + '</strong><small>' + sub + '</small></div>').join("");
+    const view = '<div class="grid">' + gauges + '</div><div class="ports"><span>一次读数<b>' + once +
+      '</b></span><span>指定甲的格<b>' + port + '</b></span></div>';
+    const why = [
+      "后两种都读到 10。让甲先改一次，才能看出影子有没有继续向甲取值。",
+      "影子还没写过自己的格。此时三种答案刚好分开。沿着「本机金币」找得到格子，单看这条线却推不出格子里有几枚。",
+      "三种影子都写了自己的格。第三种盖住了甲的值，甲的格仍是 21。",
+      "本尊在共用定义里剪掉「金币」。先查入口，影子写过的 99 也无处可找。独立读口还能读甲的旧格。",
+      "新声明另开一格，从 0 开始。实验再把甲的旧格改到 31，只有指定旧格的读口跟着变。旧覆盖项 99 也没串回来。"
+    ][i];
+    const f = vm.friends;
+    return ["影子试案", view, why, "现行 VM · 同一次生成",
+      "甲改到 " + f.coins[0] + " 后，乙的私有金币仍是 " + f.coins[1] +
+      "。隔了三帧再输入 0，甲的低通从 10 续算出 " + num(f.history[0]) + "，乙的低通第一次采样就答 0。"];
+  }
+};
+const filters = {
+  title: "同一帧，X 输入 7，Y 输入 −7。两路用了几台低通？",
+  guide: "前三帧用 1 Hz，第四帧输入归零 · 每秒 30 帧",
+  buttons: ["调用两次", "反过来调用", "摆两块", "两块改 2 Hz", "只换 X 并改 2 Hz", "一份定义摆两台"],
+  show(i) {
+    const data = [vm.same, vm.reversed, vm.one, vm.two, vm.swapped, trial.instruments][i];
+    const view = table(["莉莉娜", "第 3 帧 · X，Y", "第 4 帧 · X，Y"],
+      data.warm.map((r, k) => [(k + 7) + " 号", pair(r), pair(data.after[k])]));
+    const why = [
+      "自制积木里只放了一块低通。X 先问，Y 得到同一帧的第一次输出。第四帧把频率改到 2 Hz，仍共用一份历史。",
+      "这次 Y 先问，两个数都变负。决定答案的是谁先问到这台仪器。第四帧仍改到 2 Hz。",
+      "X、Y 各摆一块低通，频率保持 1 Hz。两只莉莉娜各有两份历史，四个输出各不相同。",
+      "一起把截止频率改到 2 Hz，保留原来的两块。四份历史各自续算，正负号都保住了。",
+      "从同样的第三帧出发，仍改到 2 Hz，同时给 X 换新积木。只有 X 从 0 开始，Y 继续算。",
+      "同一份滤波程序放在 X、Y 两台上，第四帧都改到 2 Hz。示波器另从 X 拉一根线，读到同一帧的输出，没让它多算一次。"
+    ][i];
+    return [i === 5 ? "影子试案" : "现行 VM 实测", view, why, "影子试案 · 从七号的第三帧分出两只",
+      "第四帧都改到 2 Hz 并输入 0。复制运行状态得到 " + pair(trial.instruments.resumed) +
+      "，新生得到 " + pair(trial.instruments.cold) + "。续算用到了上次的输出和采样时刻。"];
+  }
+};
+const friends = {
+  title: "甲的名单里有史莱姆和「我」。名单给了别人，「我」还是谁？",
+  guide: "看丙和丁分别改动了谁的名单",
+  buttons: ["刚出生", "丙把末项换成自己", "丁也换成自己"],
+  show(i) {
+    const labels = ["本尊", "上场时算「我」", "复制当时的名单", "与甲共用名单"];
+    const view = table(["谁", "名单从哪来", "现在有谁"], trial.lists[i].map(([first, second], k) =>
+      ["甲乙丙丁"[k], labels[k], '<img src="' + slime + '" alt="">' + first + "、" + second]));
+    const why = [
+      "乙出生时重新算「我」，填入乙。丙拿到的是已经算出的甲。丁连名单也与甲共用。四只看到的都是外面那一只史莱姆。",
+      "丙删除末项，再添加自己。只有丙的名单变了。名单里的史莱姆没有被复制。",
+      "丁也删除末项，再添加自己。甲和丁一起变，乙和丙不动。四只仍指向同一个史莱姆。"
+    ][i];
+    const f = vm.friends;
+    return ["影子试案", view, why, "现行 VM · 只看甲和乙",
+      "乙接到的旧句柄是" + f.saved + "，上场时再算「我」得到" + f.self + "。点乙修改名单后，甲的私有格里是" +
+      f.own[0].join("、") + "，乙的是" + f.own[1].join("、") + "。导入同一个全局格，两只都看到" + f.team.join("、") + "。"];
+  }
+};
+const nav = [...document.querySelectorAll("nav button")];
+const selected = [1, 0, 0];
+function pick(k) {
+  nav.forEach((b, i) => b.setAttribute("aria-pressed", i === k));
+  const scene = [coins, filters, friends][k];
+  $("#guide").textContent = scene.guide;
+  $("#title").textContent = scene.title;
+  const buttons = scene.buttons.map((text, i) => {
+    const b = document.createElement("button");
+    b.textContent = text;
+    b.onclick = () => render(i);
+    return b;
+  });
+  function render(i) {
+    selected[k] = i;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+    const [kind, view, why, label, fact] = scene.show(i);
+    $("#kind").textContent = kind;
+    $("#display").innerHTML = view;
+    $("#why").textContent = why;
+    $("#fact").innerHTML = "<b>" + label + "</b>" + fact;
+  }
+  $(".steps").replaceChildren(...buttons);
+  render(selected[k]);
+}
+nav.forEach((b, k) => b.onclick = () => pick(k));
+pick(0);
+</script>
+</html>
