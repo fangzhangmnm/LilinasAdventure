@@ -27,6 +27,7 @@ export const SEVERAL = new Map<string, Several>([
   [TRAIN, { outs: [{ name: "loss" }] }],
   ["crypto_hash", { outs: [{ name: "digest", holds: "text" }] }], ["crypto_key", { outs: [{ name: "publicKey", holds: "text" }] }], ["crypto_sign", { outs: [{ name: "signature", holds: "text" }] }],
   ["crypto_verify", { outs: [{ name: "valid", holds: "boolean" }] }], ["crypto_encrypt", { outs: [{ name: "encrypted", holds: "text" }] }], ["crypto_decrypt", { outs: [{ name: "decrypted", holds: "text" }] }],
+  ["ai_ask", { outs: [{ name: "answer", holds: "text" }] }], ["ai_draw", { outs: [{ name: "picture" }] }],
   [SVD, { outs: [{ name: "u" }, { name: "s" }, { name: "vh" }] }],
   [EIGEN, { outs: [{ name: "values" }, { name: "vectors" }] }],
 ]);

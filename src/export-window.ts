@@ -1,8 +1,11 @@
 // What can be taken away besides the project as a file of its own. Two pages that need nothing next to them: the project only to be played, and this
 // very editor, without a project in it, for the day the site is gone or has moved on. created 2026-12-30 by Claude Code
+import { usesNet } from "./ai-talk.ts";
 import { el, sheet, toast } from "./dialogs.ts";
 import { PROJECT_TAG } from "./ids.ts";
 import { OtherVersion, ownFiles } from "./own-files.ts";
+import { NET_SOURCES } from "./net.ts";
+import type { Project } from "./project.ts";
 import { type Files, singleFile } from "./single-file.ts";
 import { fileName, fileOf, fileSize, saveFiles } from "./storage.ts";
 import { T } from "./strings.ts";
@@ -17,10 +20,10 @@ const PLAYER: readonly string[] = ["./player.html", "./dist/player.mjs", "./asse
 
 const pageFile = (name: string, html: string): File => fileOf(name, new Blob([html], { type: "text/html" }));
 const editorFile = async (files: Files): Promise<File> =>
-  pageFile(`${T.exportEditorStem}-${APP_VERSION}.html`, await singleFile({ title: T.appName, about: ABOUT_EDITOR, files, entry: "./index.html" }));
+  pageFile(`${T.exportEditorStem}-${APP_VERSION}.html`, await singleFile({ title: T.appName, about: ABOUT_EDITOR, files, entry: "./index.html", net: NET_SOURCES }));
 async function playFile(files: Files, name: string, project: string): Promise<File> {
   const title = name.trim() || T.appName, stem = title.replace(/[\\/:*?"<>|\s\u0000-\u001f]+/g, " ").trim() || T.fileStem;
-  return pageFile(fileName(stem, "html"), await singleFile({ title, about: ABOUT_PLAYER, files: new Map(PLAYER.map((path) => [path, files.get(path)!])), entry: "./player.html", data: { id: PROJECT_TAG, json: project } }));
+  return pageFile(fileName(stem, "html"), await singleFile({ title, about: ABOUT_PLAYER, files: new Map(PLAYER.map((path) => [path, files.get(path)!])), entry: "./player.html", ...(usesNet(JSON.parse(project) as Project) ? { net: NET_SOURCES } : {}), data: { id: PROJECT_TAG, json: project } }));
 }
 const whyNot = (e: unknown): string => { console.warn("export", e); return e instanceof OtherVersion ? T.exportOtherVersion : T.exportFailed; };
 

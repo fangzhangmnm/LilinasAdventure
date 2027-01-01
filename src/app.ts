@@ -2,6 +2,11 @@
 // says; scripts, names, costumes and sounds are this side's own, and the game is told of them.
 // created 2026-12-25 by Claude Code
 import "./chosen-language.ts";
+import { aiKeys, keysChanged } from "./ai-blocks.ts";
+import { createKeys } from "./ai-keys.ts";
+import { createWire } from "./ai-wire.ts";
+import { createNet } from "./net.ts";
+import { askKey, beenTo } from "./net-sheet.ts";
 import { createAnnouncer, inSight } from "./announcer.ts";
 import { fromAudioFile, listenIn, play } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
@@ -39,7 +44,7 @@ import { askStage } from "./stage-sheet.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "./starter.ts";
-import { fileName, fileSize, onOtherTab, pickFile, readSlot, readView, saveFile, writeSlot, writeView } from "./storage.ts";
+import { fileName, fileSize, keyShelf, onOtherTab, pickFile, readNet, readSlot, readView, saveFile, writeNet, writeSlot, writeView } from "./storage.ts";
 import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
@@ -164,6 +169,7 @@ async function openText(text: string): Promise<Game | null> {
 }
 /** A project the person chose replaces whatever autosave was waiting on. */
 function take(game: Game): void {
+  openNet(false); // that was for the other one
   present(game);
   if (isNewerMinor(project.formatVersion)) toast(T.newerMinor);
   changed();
@@ -1009,11 +1015,36 @@ function editSprite(s: SpriteState): void {
   });
 }
 
+// ---- the network -----------------------------------------------------------------------------------------
+
+const net = createNet(showNet), keys = createKeys(keyShelf);
+function showNet(): void {
+  const b = $("net");
+  b.setAttribute("aria-pressed", String(net.open));
+  b.querySelector("small")!.textContent = net.open ? T.netOpen : T.netShut;
+}
+/** For the project that is here now, until another one is. */
+function openNet(open: boolean): void {
+  net.set(open); writeNet(open);
+  if (open) document.getElementById("bar-net")?.remove();
+}
+function turnNet(open: boolean): void { openNet(open); toast(open ? T.netOpened : T.netNowShut); }
+$("net").addEventListener("click", () => void (async () => {
+  if (!net.open) { turnNet(true); return; }
+  if (await choose<"shut" | "stay">(T.netSheet, beenTo(net), [{ label: T.netShutIt, value: "shut" }, { label: T.ok, value: "stay", kind: "main" }]) === "shut") turnNet(false);
+})());
+aiKeys.has = (origin) => keys.get(origin) !== undefined;
+aiKeys.edit = (origin) => askKey(keys, origin, keysChanged);
+const askAi = createWire(net, keys, (to) => {
+  if (!document.getElementById("bar-net")) bar("net", T.netWanted(to.origin), [{ label: T.netOpenIt, run: () => turnNet(true) }, { label: T.netLater, run: () => {} }]);
+});
+
 const runtime = createRuntime($<HTMLCanvasElement>("stage"), {
   buttons: document.querySelectorAll<HTMLElement>("#pad button"),
   away: () => windowOpen(),
   after: afterFrame,
   wrong: (d) => diagnostics.add(d),
+  ask: askAi,
   slow(ms, clones) {
     bar("slow", T.slow((ms / 1000).toFixed(1), clones), [
       { label: T.slowStop, run: () => { runtime.order.stopAll(); unstick(); } }, { label: T.slowGo, run: () => unstick(ms * 3) },
@@ -1286,7 +1317,7 @@ $("about").addEventListener("click", () => void (async () => {
 async function start(): Promise<void> {
   const saved = readSlot();
   if (saved !== null) {
-    try { present(await load(parseProject(saved, KNOWN_BLOCKS))); }
+    try { present(await load(parseProject(saved, KNOWN_BLOCKS))); net.set(readNet()); }
     catch (e) {
       paused = "bad-save";
       present(await load(newProject()));
@@ -1304,8 +1335,8 @@ async function start(): Promise<void> {
   onOtherTab((text) => {
     paused = "other-tab";
     bar("slot", T.otherTab, [
-      { label: T.otherTabTheirs, run: () => void (async () => { const game = await openText(text); if (game) { paused = null; present(game); } })() },
-      { label: T.otherTabMine, run: () => { paused = null; saveNow(); } },
+      { label: T.otherTabTheirs, run: () => void (async () => { const game = await openText(text); if (game) { paused = null; net.set(readNet()); present(game); } })() },
+      { label: T.otherTabMine, run: () => { paused = null; writeNet(net.open); saveNow(); } },
     ]);
   });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (recording) { left = true; recording.stop(); } flush(); } });

@@ -1,5 +1,6 @@
 import { type CostumeMask } from "./geometry.ts";
 import { type Costume } from "./project.ts";
+import { type Dots } from "./table-picture.ts";
 import type { PictureValue } from "./values.ts";
 export interface Picture {
     image: HTMLImageElement;
@@ -26,6 +27,10 @@ export declare const aboutImage: (address: string) => {
 export declare function imageOf(p: PictureValue): string;
 /** One that was read from a file, with its dots. */
 export declare function decoded(p: PictureValue): Promise<PictureValue>;
+/** As it is sent to somebody who may not know WebP, as what runs on one's own machine often does not: JPEG, or PNG where something of it can be seen through. As it was asked for, if it was. */
+export declare function sentAs(p: PictureValue): string;
+/** Whatever picture is there. */
+export declare function dotsFrom(address: string): Promise<Dots>;
 /** A picture that somebody chose, not yet a costume. */
 export interface Chosen {
     name: string;
