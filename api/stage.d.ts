@@ -1,6 +1,6 @@
 import { type Camera, type Point } from "./geometry.ts";
 import { type Pen, type Sheet } from "./canvas.ts";
-import type { Touch } from "./game-talk.ts";
+import type { Field, Touch } from "./game-talk.ts";
 import type { Variable } from "./project.ts";
 import { type Eye } from "./stage-eye.ts";
 import type { Vm, VmSprite } from "./vm.ts";
@@ -48,6 +48,8 @@ export interface Stage {
     /** So wide it is on the page, in CSS pixels, with so many real ones to each. */
     room: (width: number, dpr: number) => void;
     touch: (t: Touch) => void;
+    /** Where the player types, in the picture that was drawn last; null: nothing is to be typed, or whoever asks is not here. */
+    field: () => Field | null;
     /** Look where the camera of the scene looks, and go on doing so until the view is moved by hand. */
     follow: () => void;
     /** Put this one in the middle of the view, and let its frame blink. */

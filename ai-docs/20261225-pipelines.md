@@ -162,7 +162,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **数学积木接到复数或张量**（v0.2.176，Claude Code）：分派只在 `many.ts`。`manyOf()` 先查 `MANY`（整张一起算的，含 `POWER`、`MATRIX_FNS`，核在 `src/tensor/`），再看每格各算的：`CALCS` 里的实函数自动逐格，收复数的那几个在 `COMPLEX` 有自己的核，没有的遇到复数就说要实数。所以往 `CALCS` 加一个实函数，张量不用另写。尺寸从最后一条轴对齐。∑ ∏ 在 `vm.ts series()` 逐项合起来，∏ 用矩阵乘。各种类型的答案见 [golden 14](golden/14-数学运算和数据类型.svg)，改了这里要重新生成。每格各算随格子数涨，整张一起算的随 n³ 涨。
 
-**积分、求导、求根**（v0.2.179，Claude Code）：`vm.ts along()` 取两端或位置，把式子包成函数交给 `calculus.ts`。那里把复数拆成实部虚部、把张量摊成一排数，叫 `numeric.ts` 的 `integrals()`、`derivatives()`、`zeros()`，单个实数就是只有一格的情形。先当实数算，碰到第一个复数就连虚部一起从头来。式子每个取样点走一遍：积分最少 120 次，求导约 8 次，求根每一步是未知数的个数乘求导的次数。长方形的解方程在 `many.ts` 转给 `tensor/spectrum.ts leastSquares()`。
+**积分、求导、求根**（v0.2.179，Claude Code）：`vm.ts along()` 取两端或位置，把式子包成函数交给 `calculus.ts`。那里把复数拆成实部虚部、把张量摊成一排数，叫 `numeric.ts` 的 `integrals()`、`derivatives()`、`zeros()`，单个实数就是只有一格的情形。先当实数算，碰到第一个复数就连虚部一起从头来。式子每个取样点走一遍：积分最少 120 次，求导约 30 次（在 0 处约 130 次），对矢量求导再乘它的个数，求根每一步是未知数的个数乘求导的次数。一层套一层时次数相乘。长方形的解方程在 `many.ts` 转给 `tensor/spectrum.ts leastSquares()`。
 
 **积木栏**：供应商、展位、颜色、放什么和没做的灰色占位，只写在 `shelves.ts`（没有 Blockly，手册生成器也读它）→ `block-defs.ts` 的 `TOOLBOX` 和导演那一份（去掉要在场景里才有意义的）。「调用与消息」是现做的：`procedure-blocks.ts withOwnBlocks()` 把自制积木接在「做」后面。同一块可以在几个包里，搜索只列一次。同组的积木在一个展位里只露一块，其余的藏在同一个位置，搜索还读得到。整栏重做只在 `refreshPalette()` 被叫到时发生（自制积木、变量、角色、外观变了），平常改积木不重做。插件的积木回收关掉了：它按种类只记一块，同种多块会串。
 

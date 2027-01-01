@@ -206,6 +206,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     for (const q of [shelves, palette]) assert.ok(Math.abs(top.y + top.height - q.y) < 1, `both begin right under it: ${q.y}`);
     assert.ok(Math.abs(shelves.y + shelves.height - palette.bottom) < 1, "and end together");
     assert.ok(palette.bottom <= 861, `the palette ends where the page does: ${palette.bottom}`);
+    assert.ok(await page.locator(".blocklyToolbox").evaluate((e) => e.scrollWidth <= e.clientWidth), "no name makes the list wider than it is");
     await page.screenshot({ path: `tmp/shelftop-${how}.png` });
     await u.tap(all); const open_ = await box(sheet);
     assert.ok(Math.abs(open_.width - palette.width) < 1 && Math.abs(open_.x - palette.x) < 1, "in the place of the palette");
