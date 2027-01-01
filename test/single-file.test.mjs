@@ -27,6 +27,7 @@ test("the data is plain JSON in its own tag, whatever is in it", async () => {
   assert.doesNotMatch(await page(), /<script type="application\/json"/);
 });
 test("nothing in the page may go to the network", async () => assert.match(await page(), /Content-Security-Policy" content="default-src 'none'; (?!.*connect-src)/));
+test("but where it was said that it may", async () => assert.match(await page({ net: "https:" }), /Content-Security-Policy" content="default-src 'none'; connect-src https:; script-src/));
 test("an entry that is not there is an error, not a page that does not open", async () => { await assert.rejects(page({ entry: "./no.html" })); });
 
 test("single-file.ts knows none of the app; only own-files.ts asks it what the page carries", () => {

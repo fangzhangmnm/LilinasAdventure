@@ -2,12 +2,12 @@
 <rect width="1800" height="2827" fill="#fafbf9"/>
 <text x="22" y="43" font-size="31" fill="#192b40" font-weight="800" text-anchor="start">数学运算和数据类型</text>
 <text x="340" y="41" font-size="17" fill="#52667a" font-weight="500" text-anchor="start">同一块积木，接到数、矢量、矩阵、张量各得什么。格子里是解释器当场算出的答案。</text>
-<text x="1778" y="40" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.164    ·    14</text>
+<text x="1778" y="40" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.173    ·    14</text>
 <path d="M 22 57 H 1778" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="70" width="576" height="88" rx="5" fill="#e3f4ef" stroke="none"/>
 <text x="38" y="97" font-size="18" fill="#067165" font-weight="800" text-anchor="start">每个数各算各的</text>
 <text x="38" y="122" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">＋ × ÷、平方根、exp、取整这些，什么尺寸都收，</text>
-<text x="38" y="146" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">尺寸不变。公式里能看出是数表时带点，写成 sqrt.、.∗。</text>
+<text x="38" y="146" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">尺寸不变。公式里能看出是张量时带点，写成 sqrt.、.∗。</text>
 <rect x="612" y="70" width="576" height="88" rx="5" fill="#e6effa" stroke="none"/>
 <text x="628" y="97" font-size="18" fill="#215da4" font-weight="800" text-anchor="start">整个矩阵一起算</text>
 <text x="628" y="122" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">次方、矩阵乘、逆、名字带 m 的函数，只收方阵或对得上</text>
@@ -2171,13 +2171,13 @@
 <text x="340" y="2653" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">两个矩阵点乘，Julia 把整张加成一个数，这里照 NumPy 的 vecdot，一行一个。外积把两边的轴接起来，同 NumPy。</text>
 <rect x="22" y="2663" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
 <text x="36" y="2684" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">特征值的次序、比先后</text>
-<text x="340" y="2684" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">特征值从小到大排，次序在积木上选，NumPy 不保证次序。Julia 的矢量能按字典序比先后，这里数表都不比。</text>
+<text x="340" y="2684" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">特征值从小到大排，次序在积木上选，NumPy 不保证次序。Julia 的矢量能按字典序比先后，这里张量都不比。</text>
 <rect x="22" y="2694" width="1756" height="31" rx="0" fill="white" stroke="none"/>
-<text x="36" y="2715" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">数表里有复数</text>
-<text x="340" y="2715" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">和实数的一样算。只收实数的那些（取整、最大最小、余数、ReLU、单位换算）会说数表里有复数。</text>
+<text x="36" y="2715" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">张量里有复数</text>
+<text x="340" y="2715" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">和实数的一样算。只收实数的那些（取整、最大最小、余数、ReLU、单位换算）会说张量里有复数。</text>
 <rect x="22" y="2725" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
 <text x="36" y="2746" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">负数</text>
-<text x="340" y="2746" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">每格各算时，实数表里的负数开平方、取对数得 NaN 并提示。整个矩阵算时，特征值是负的就给复矩阵，同 Julia。</text>
+<text x="340" y="2746" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">每格各算时，实张量里的负数开平方、取对数得 NaN 并提示。整个矩阵算时，特征值是负的就给复矩阵，同 Julia。</text>
 <rect x="22" y="2756" width="1756" height="31" rx="0" fill="white" stroke="none"/>
 <text x="36" y="2777" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">还没做的</text>
 <text x="340" y="2777" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">积分、求导、求根只收实数。解方程只收方阵，不做最小二乘。矩阵不能参与训练时的求导。</text>

@@ -85,6 +85,9 @@
 //     picture_pixels: input PICTURE, field AS, "colour", rows x columns x 4, or "gray", rows x columns, 0 to 1. picture_size: input PICTURE, field SIDE, "width" or "height", in pixels.
 //     looks_costumepicture: field COSTUME, the id of a costume; the value is that as a picture. looks_wear: input PICTURE. It is worn instead of the costume until another one is put on or
 //     everything stops, and that it is worn is not in the file. What the colours are is in table-picture.ts.
+//   ai_use: field WHAT, "answer" or "draw", and the inputs ADDRESS, where an OpenAI-compatible service is, up to what its own paths begin after, "https://api.openai.com/v1", and MODEL: that is the one this sprite
+//     asks from now on, for that. As at first again, none, when everything stops. A key is not in the file: that there is a place for it on the block says nothing about it. ai_ask: inputs TEXT and PICTURE, which may
+//     stay empty; output "answer", text. ai_draw: input TEXT; output "picture". The script waits for them; when nothing comes of it the output is empty text, or not a number, and that is said.
 //   motion_goeswith: field WITH, "scene" or "screen": what x and y are a place in from now on. It stays where it is seen; the numbers change. Kept like the pose: the sprite has
 //     "goesWith": "screen" in the file then. Those that go with the screen are in front of all that do not, and touch what they are seen on.
 //   motion_distance: field TARGET as in motion_pointtowards; from the middle of the one to the middle of the other. motion_distancexy: to the place X, Y in the scene.
@@ -105,6 +108,8 @@
 //   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
 //     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
 //   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
+//   camera_changelook, camera_setlook, camera_clearlooks: as looks_changelook and so on, of the whole picture: full-screen post-processing of all that is in the scene of whoever runs it, also
+//     of what goes with the screen, not of what is said. It is one with the look of the scene itself. Gone when everything stops. Not to be seen in the editor.
 //   camera_setzoom, camera_changezoom, camera_setangle, camera_changeangle: input VALUE. The camera of a scene in the file: x, y, zoom in percent, 200 shows everything twice as big, and
 //     angle, degrees that it is turned clockwise, so that what it sees turns the other way, around the middle of the screen. What goes with the screen, and what is said, does not.
 //   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
@@ -198,7 +203,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.69.0";
+export const FORMAT_VERSION = "1.71.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

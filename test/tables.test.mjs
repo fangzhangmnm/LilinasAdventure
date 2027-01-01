@@ -152,7 +152,7 @@ test("a power of a matrix is that of the matrix, as ^ in Julia, and that of each
   assert.equal(says("op_power", deep(M4()), n(2)), "[[[7, 10], [15, 22]]]", "each of the matrices on the last two axes"); assert.equal(says("op_powereach", few(1, 2, 3), n(2)), "[1, 4, 9]"); assert.equal(ask(op("op_power", n(3), n(2))), ask(op("op_powereach", n(3), n(2))));
   assert.equal(said.length, 0);
   const none = (A, B, text) => { const y = ask(op("op_power", A, B)); assert.ok(flat(y).every(Number.isNaN)); assert.equal(said.length, 1); assert.match(said[0].text, text); };
-  none(few(1, 2, 3), n(2), /接到的是 3，.*每格的/); none(table([2, 3], {}), n(2), /2 × 3/); none(n(2), few(1, 2), /接到的是 2，/); none(M4(), M4(), /底数和指数都是数表/); none(four(1, 2, 2, 4), n(-1), /行列式是 0，没有逆/); none(four(0, 1, 0, 0), n(0.5), /没有这样的根/);
+  none(few(1, 2, 3), n(2), /接到的是 3，.*每格的/); none(table([2, 3], {}), n(2), /2 × 3/); none(n(2), few(1, 2), /接到的是 2，/); none(M4(), M4(), /底数和指数都是张量/); none(four(1, 2, 2, 4), n(-1), /行列式是 0，没有逆/); none(four(0, 1, 0, 0), n(0.5), /没有这样的根/);
 });
 test("functions of each number take tables, and those of the matrix as a whole are blocks of their own", () => {
   const { ask, said } = world(), fn = (FN, A, B, type = `op_fn${B ? 2 : 1}`) => ask(block(type, { A, ...(B && { B }) }, { FN })), says = (b) => textOf(ask(b));
@@ -163,7 +163,7 @@ test("functions of each number take tables, and those of the matrix as a whole a
   assert.ok(isApprox(fn("sqrtm", four(7, 10, 15, 22), undefined, "op_matrixfn"), nested([[1.5666989036012806, 1.7407765595569784], [2.6111648393354674, 4.177863742936748]])), "as sqrt in Julia"); assert.equal(textOf(fn("sqrtm", four(4, 0, 0, 9), undefined, "op_matrixfn")), "[[2, 0], [0, 3]]");
   assert.ok(isApprox(ask(op("op_expm", block("op_matrixfn", { A: four(2, 1, 1, 3) }, { FN: "logm" }))), nested([[2, 1], [1, 3]]))); assert.equal(said.length, 0);
   const none = (y, text) => { assert.ok(flat(y).some(Number.isNaN)); assert.equal(said.length, 1); assert.match(said[0].text, text); };
-  none(fn("gcd", few(6.5, 4), n(2)), /要整数/); none(ask(op("op_floor", few("i", 1))), /要实数，接到的 2 的数表里有复数/); none(fn("logm", four(1, 2, 2, 4), undefined, "op_matrixfn"), /没有对数/); none(fn("sinm", few(1, 2), undefined, "op_matrixfn"), /行数和列数一样/); none(ask(op("op_sqrt", few(-1, 4))), /负数开平方/);
+  none(fn("gcd", few(6.5, 4), n(2)), /要整数/); none(ask(op("op_floor", few("i", 1))), /要实数，接到的 2 的张量里有复数/); none(fn("logm", four(1, 2, 2, 4), undefined, "op_matrixfn"), /没有对数/); none(fn("sinm", few(1, 2), undefined, "op_matrixfn"), /行数和列数一样/); none(ask(op("op_sqrt", few(-1, 4))), /负数开平方/);
   assert.throws(() => again(file([block("op_matrixfn", { A: four(1, 2, 3, 4) }, { FN: "funm" })])), /funm/);
 });
 test("sums of tables place by place, and products of them as matrices, the first on the left", () => {

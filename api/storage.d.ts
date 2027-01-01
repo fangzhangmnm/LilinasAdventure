@@ -1,8 +1,14 @@
+import type { Shelf } from "./ai-keys.ts";
 import { type View } from "./view.ts";
 export declare function readSlot(): string | null;
 export declare function writeSlot(text: string): boolean;
 export declare function readView(): View;
 export declare function writeView(view: View): void;
+/** The keys for big models: ai-keys.ts. */
+export declare const keyShelf: Shelf;
+/** Whether the project in the slot may use the network. */
+export declare function readNet(): boolean;
+export declare function writeNet(open: boolean): void;
 /** Another tab wrote the slot. */
 export declare function onOtherTab(run: (text: string) => void): void;
 export declare const fileOf: (name: string, data: string | Blob) => File;

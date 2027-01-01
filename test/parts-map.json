@@ -30,6 +30,13 @@
     "src/origins.ts": ["board", "branches"],
     "src/dummies.ts": ["sum", "custom", "outputs"],
     "src/outputs.ts": ["outputs"],
+    "src/ai-talk.ts": ["ai"],
+    "src/ai-wire.ts": ["ai"],
+    "src/ai-keys.ts": ["ai"],
+    "src/ai-blocks.ts": ["ai"],
+    "src/net.ts": ["ai"],
+    "src/net-sheet.ts": ["ai"],
+    "src/player-net.ts": ["ai", "player"],
     "src/output-blocks.ts": ["outputs"],
     "src/dummy-looks.ts": ["sum"],
     "src/animals.ts": ["sum"],
@@ -67,6 +74,7 @@
     "src/param-drag.ts": ["params"],
     "src/pad.ts": ["science"],
     "src/looks.ts": ["game"],
+    "src/screen-effects.ts": ["filmed"],
     "src/beat.ts": ["pace"],
     "src/pace-blocks.ts": ["pace", "instead"],
     "src/loop-region.ts": ["loops"],
@@ -140,6 +148,7 @@
     "text": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
     "copy": { "state": "flaky", "note": "和别的段一起跑时红：十个浏览器同时起，page.reload 撞上 Playwright 的 30 秒；单跑绿（2026-12-29）" },
     "board": { "state": "flaky", "note": "复制粘贴变量板那几步有时红（a variable is on one board、what was found is one more block that names it）。v0.2.84 和 v0.2.85 同时各跑四轮，两版都是前两轮绿、后两轮红，单独跑也红过；和哪一版无关，原因没查（2026-12-29）" },
-    "game": { "state": "flaky", "note": "「播放声音直到播完」按真的钟算，机器忙的时候红，单跑绿（2026-12-29）。「加声音」里试听那一处也是：和 stage、film、scene 四个一起跑时每次都红在 listened to，v0.2.105 和 v0.2.106 一样，单跑绿（2026-12-30）" }
+    "game": { "state": "flaky", "note": "「播放声音直到播完」按真的钟算，机器忙的时候红，单跑绿（2026-12-29）。「加声音」里试听那一处也是：和 stage、film、scene 四个一起跑时每次都红在 listened to，v0.2.105 和 v0.2.106 一样，单跑绿（2026-12-30）" },
+    "film": { "state": "flaky", "note": "录出来的声音只有 0.12 秒：和别的段一起跑时红，紧跟着的单独复跑也红过一次，机器闲下来连跑三次都绿（2026-12-31，v0.2.167）。没查原因" }
   }
 }

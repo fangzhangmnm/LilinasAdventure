@@ -238,7 +238,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   #follow span { display: none; }
   #where { left: 4px; bottom: 34px; }
   body:not(.play) #film[aria-pressed="false"] { display: none; } /* no room beside the flag; it is there on the enlarged stage */
-  body:not(.play) #run:not(:has(#film[aria-pressed="false"])) #fps { display: none; } /* left the enlarged stage while recording: the way to stop it stays */
+  body:not(.play) #run #settings { display: none; } /* the same */
+  body:not(.play) #run:not(:has(#film[aria-pressed="false"])) #net { display: none; } /* left the enlarged stage while recording: the way to stop it stays */
   #pad button { width: 40px; height: 34px; font-size: 16px; border-radius: 8px; }
   #pad button.space { width: 40px; font-size: 12px; }
   .arrows { grid-template-columns: repeat(3, 32px); gap: 3px; }
@@ -250,6 +251,7 @@ body.play #side { position: absolute; inset: calc(-46px - 1px) 0 0 0; z-index: 9
 body.play #run { align-self: stretch; }
 body:not(.play) #full, #run #full[hidden] { display: none; }
 #full[aria-pressed="true"] { background: #e8e5da; }
+#net[aria-pressed="true"] { background: #dff2e1; } #net[aria-pressed="true"], #net[aria-pressed="true"] small { color: #2b7a3d; }
 body.play #cast { display: none; }
 body.play #stagebox { flex: 1 1 0; min-height: 0; aspect-ratio: auto; display: grid; place-items: center; container-type: size; align-self: stretch; }
 body.play #views { display: none; }
@@ -302,6 +304,8 @@ body.scripts #code { grid-row: 1; }
 .btn.danger { color: #c33d35; }
 .btn:active { filter: brightness(.94); }
 .field { width: 100%; font: inherit; font-size: 20px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; -webkit-user-select: text; user-select: text; color: inherit; background: #fff; }
+.been { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
+.been small { color: var(--soft); margin-left: 8px; white-space: nowrap; }
 .field:focus { outline: none; border-color: var(--pick); }
 .option { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
 .option input { width: 20px; height: 20px; margin: 0; accent-color: var(--pick); }

@@ -77,7 +77,7 @@ row('Complex','exp sin cos sinh cosh','exp / sin / cos / sinh / cosh','实虚部
 row('Complex','asin acos acosh asinh atanh atan log10','复反三角 / 反双曲 / log10','反正弦、反余弦、反双曲余弦由 √(1 ± z)、√(z ± 1) 的实虚部合成，其余用 i 的恒等式换。log10 的实部用模，虚部是辐角 / ln 10。分支切割和 Julia 一致。','Kahan 1987 · 自写');
 row('Complex','tanh tan','复 tanh / tan','|Re z| > 20 时实部取符号，虚部取 2sin(2y)exp(−2|x|)。tan z = −i tanh(iz)。','源码注明 Kahan · 7d861a5');
 section('05    标量、训练与展开式    /    src/{calc,graphics,learning,definitions,quantities,number-text}.ts');
-row('Calc','root power logBase mod','根、幂、对数','二次根用 Math.sqrt，三次根用 cbrt，其余用 pow。对数底 2 与 10 特化。∑ 和 ∏ 在解释器里按索引顺序，数表的 ∏ 按矩阵乘。','本仓 · 见基础数学','mod');
+row('Calc','root power logBase mod','根、幂、对数','二次根用 Math.sqrt，三次根用 cbrt，其余用 pow。对数底 2 与 10 特化。∑ 和 ∏ 在解释器里按索引顺序，张量的 ∏ 按矩阵乘。','本仓 · 见基础数学','mod');
 row('Fn1','sind cosd tand sin cos tan arcsin arccos arctan cot sec csc sinh cosh tanh asinh acosh atanh ln log exp gamma erf erfc','角度与单参函数','按度的先折到 0–45°，π/180 分两段乘并补尾差，45° 取 √½，tand = sind/cosd。余切、正割、余割直接取倒数。其余调用上述核。','本仓 · 见 01–03','sind');
 row('Fn2','atan2 hypot gcd lcm beta besselj','双参函数','转入对应初等核、整数运算或特殊函数。','本仓 · 见 02–03','j beta hypot');
 row('Fn3','lerp smoothstep hypot','插值、三元斜边','lerp 用 a+(b−a)t，smoothstep 截到 [0,1] 后用 t²(3−2t)。三元斜边共用 hypot 核。','本仓 · 插值定义');
@@ -129,7 +129,7 @@ const covered={
   Elem:'acos acosh asin asinh atan atanh log10 abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
   Timed:'FIELDS SYSTEMS SYSTEM_NAMES TIMED TIMED_BLOCK goesByMenu isSystem isTimed parametersOf timedOf',
   Fn1:'sign fract round trunc', Fn2:'min max step pingpong', Fn3:'clamp min max',
-  Blocks:'op_power op_sqrt op_root op_abs op_floor op_ceil op_negate op_degrees op_log op_quotient op_percent op_roundto op_dms op_todms op_tobase op_bits op_bitnot op_gradians op_fromradians op_polar op_factorial op_choosing op_normal op_realharmonic op_physical op_unit op_constant op_fn1 op_fn2 op_fn3 op_curve op_remap op_ease op_noise op_noise1 op_noise3 op_noise4',
+  Blocks:'op_power op_powereach op_sqrt op_root op_abs op_floor op_ceil op_negate op_degrees op_log op_quotient op_percent op_roundto op_dms op_todms op_tobase op_bits op_bitnot op_gradians op_fromradians op_polar op_factorial op_choosing op_normal op_realharmonic op_physical op_unit op_constant op_fn1 op_fn2 op_fn3 op_curve op_remap op_ease op_noise op_noise1 op_noise3 op_noise4',
 };
 export function checkCoverage(){
   const paths=groups.flatMap(g=>g.items.filter(i=>i.source==='Path').flatMap(i=>i.names));

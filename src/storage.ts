@@ -3,13 +3,14 @@
 // Next to it, how this device likes to see scripts (view.ts).
 // created 2026-12-25 by Claude Code
 import * as ids from "./ids.ts";
+import type { Shelf } from "./ai-keys.ts";
 import { isSingleFile } from "./own-files.ts";
 import { APP_VERSION } from "./version.ts";
 import { parseView, type View } from "./view.ts";
 
 // A browser shows every HTML file on the disk the same storage: an editor saved as one file keeps its slots apart by its version.
 const slot = (key: string): string => (isSingleFile ? `${key}:${APP_VERSION}` : key);
-const SAVE_KEY = slot(ids.SAVE_KEY), VIEW_KEY = slot(ids.VIEW_KEY);
+const SAVE_KEY = slot(ids.SAVE_KEY), VIEW_KEY = slot(ids.VIEW_KEY), KEYS_KEY = slot(ids.KEYS_KEY), NET_KEY = slot(ids.NET_KEY);
 
 export function readSlot(): string | null {
   try { return localStorage.getItem(SAVE_KEY); } catch { return null; }
@@ -23,6 +24,14 @@ export function readView(): View {
 export function writeView(view: View): void {
   try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch { /* it holds until the page is closed */ }
 }
+/** The keys for big models: ai-keys.ts. */
+export const keyShelf: Shelf = {
+  read() { try { return localStorage.getItem(KEYS_KEY); } catch { return null; } },
+  write(text) { try { localStorage.setItem(KEYS_KEY, text); return true; } catch { return false; } },
+};
+/** Whether the project in the slot may use the network. */
+export function readNet(): boolean { try { return localStorage.getItem(NET_KEY) === "open"; } catch { return false; } }
+export function writeNet(open: boolean): void { try { if (open) localStorage.setItem(NET_KEY, "open"); else localStorage.removeItem(NET_KEY); } catch { /* it holds until the page is closed */ } }
 /** Another tab wrote the slot. */
 export function onOtherTab(run: (text: string) => void): void {
   window.addEventListener("storage", (e: StorageEvent) => { if (e.key === SAVE_KEY && e.newValue !== null) run(e.newValue); });

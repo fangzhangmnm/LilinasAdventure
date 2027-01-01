@@ -4,6 +4,8 @@ export const APP_NS = "lilinas-adventure-7c1e5b0f42a94d63";
 export const SAVE_KEY = `${APP_NS}:project`;
 /** How the editor draws scripts on this device; not part of a project. */
 export const VIEW_KEY = `${APP_NS}:view`;
+/** The keys for big models, and whether the project in the slot may use the network; not part of a project either. */
+export const KEYS_KEY = `${APP_NS}:ai-keys`, NET_KEY = `${APP_NS}:net`;
 /** Where the project is in a page that is only for playing: the id of its script tag. */
 export const PROJECT_TAG = "lilinas-adventure-project";
 /** As crypto.randomUUID(), which a page that did not come over https has not: a game that was exported can be anywhere. */

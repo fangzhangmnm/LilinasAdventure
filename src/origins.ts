@@ -11,18 +11,19 @@ export interface Sheen { stops: readonly string[]; slant?: true }
 export interface Origin { colour: string; engine?: IconName; stamp?: true; ring?: string; lock?: true; pill?: true; light?: Light; sheen?: Sheen; note?: true }
 const table = <K extends string>(t: Record<K, Origin>): Readonly<Record<K, Origin>> => t;
 
-/** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next four were
- * parts of one of those, and are a darker or a greyer one beside it. What comes from outside has one look for all of its classes. */
+/** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next ones were
+ * parts of one of those, and are a darker or a greyer one beside it. When scripts run is in two yellows that are close, as in Scratch: what begins them and what they wait for, and control. What comes from outside has one look for all of its classes. */
 export const ORIGINS = table({
   // the engine in two dimensions, with its sound and its input: one in three dimensions will have an input of its own
   motion: { colour: "#4c97ff", engine: "flat" }, looks: { colour: "#9966ff", engine: "flat" }, sound: { colour: "#cf63cf", engine: "flat" },
   event: { colour: "#ffbf00" }, control: { colour: "#ffab19" }, sensing: { colour: "#5cb1d6", engine: "flat" },
-  operator: { colour: "#2fae93" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" }, debug: { colour: "#fffdf0", light: { ink: "#4d4a3f", edge: "#9a9684", mark: "#4d4a3f" }, note: true },
-  talk: { colour: "#7446d8", engine: "flat" }, camera: { colour: "#8d7fc4", engine: "flat" }, words: { colour: "#1d8576" }, lifecycle: { colour: "#bf860b" },
+  operator: { colour: "#1d8576" }, variable: { colour: "#ff8c1a" }, custom: { colour: "#ff6680" }, debug: { colour: "#fffdf0", light: { ink: "#4d4a3f", edge: "#9a9684", mark: "#4d4a3f" }, note: true },
+  talk: { colour: "#7446d8", engine: "flat" }, camera: { colour: "#8d7fc4", engine: "flat" }, drawing: { colour: "#7cc242", engine: "flat" }, words: { colour: "#2fae93" },
   constant: { colour: "#ff8c1a", lock: true },
   shared: { colour: "#b8324a", stamp: true },
   science: { colour: "#66738c", ring: "#ffffff" },
-  graphics: { colour: "#66738c", ring: "#ffffff" }, // those of science until the owner has made its own (ai-docs/talk/20261229-palette.md)
+  // the first picture of a shader: a block of it does much, and the sums around it are print in a formula
+  graphics: { colour: "#7d2670", ring: "#ffdcb8", sheen: { stops: ["#15399e", "#9a1f6e", "#b0470f"], slant: true } },
   // silver: much is built of it, so it is plain
   learning: { colour: "#e9edf5", ring: "#7f95e6", light: { ink: "#2c3c78", edge: "#8390b0", mark: "#3d5fd9" }, sheen: { stops: ["#f8fafd", "#d9e0ed"] } },
   // a sticker that shimmers: one block does much, and there are few of them

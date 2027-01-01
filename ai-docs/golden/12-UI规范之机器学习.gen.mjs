@@ -11,7 +11,7 @@ const tag=(x,y,s,c)=>`<rect x="${x}" y="${y-15}" width="${wd(s,13)+14}" height="
 const head=(x,y,s,k,c)=>t(x,y,s,{z:22,w:700})+(k?tag(x+wd(s,22)+14,y-2,k,c):'');
 const animal=(i,x,y,r=13)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${BLUE}" stroke="#fff" stroke-width="1.4"/><g transform="translate(${x} ${y}) scale(${r*.068})">${ANIMALS[i](0,0,BLUE)}</g>`;
 const wire=(d,c=BLUE,w=3)=>`<path d="${d}" fill="none" stroke="${PAPER}" stroke-width="${w+4}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const plus=(x,y)=>`<circle cx="${x}" cy="${y}" r="16" fill="#2fae93" stroke="#1f7663"/><path d="M${x-7} ${y}H${x+7}M${x} ${y-7}V${y+7}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+const plus=(x,y)=>`<circle cx="${x}" cy="${y}" r="16" fill="${ORIGINS.operator.colour}" stroke="#135a50"/><path d="M${x-7} ${y}H${x+7}M${x} ${y-7}V${y+7}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
 /** 维度多大，边多宽：翻一倍宽一格 */
 const wide=n=>Math.min(260,90+Math.log2(n)*30);
 /** 一层：上边是进来的维度，下边是出去的。上下一样宽就是长方块 */
