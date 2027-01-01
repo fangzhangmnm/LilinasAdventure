@@ -76,7 +76,7 @@ export interface Runtime {
   /** After names, lists or variables of the project have changed. */
   tellParts: () => void;
   /** What this reporter block says right now. */
-  report: (block: BlockState) => Promise<Value>;
+  report: (block: BlockState) => Promise<Value | null>;
   /** The picture that this sprite wears instead of a costume right now; null: it wears none. */
   painted: (spriteId: string) => Promise<PictureValue | null>;
   /** The size of the canvas on the page may have changed. */
@@ -134,7 +134,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   wakeOnPress();
 
   // ---- what the game says ----
-  const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value) => void>(), looking = new Map<number, (picture: PictureValue | null) => void>();
+  const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value | null) => void>(), looking = new Map<number, (picture: PictureValue | null) => void>();
   let questions = 0;
   /** What is asked of big models right now. */
   const asking = new Map<number, AbortController>();
@@ -172,7 +172,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
       project.messagesShown = to.messagesShown;
     }),
     wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
-    reported(n, value) { asked.get(n)?.(received(value)); asked.delete(n); },
+    reported(n, value) { asked.get(n)?.(value === null ? null : received(value)); asked.delete(n); },
     painted(n, picture) { looking.get(n)?.(picture); looking.delete(n); },
     play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop && (game.project.sounds.find((q) => q.id === sound)?.loop ?? true), () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
     tune(n, tone) { voices.get(n)?.set(tone); },

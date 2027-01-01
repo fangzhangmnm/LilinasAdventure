@@ -426,8 +426,10 @@ export declare class Vm {
     toggleStack(spriteId: string, topId: string): void;
     /** Double-tapping a block in the palette: run that one block. */
     runLoose(spriteId: string, block: BlockState): void;
+    /** Probes have no surrounding statement to skip. Send no result back to the editor. */
+    private probe;
     /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
-    report(spriteId: string, block: BlockState, asked?: VmSprite): Value;
+    report(spriteId: string, block: BlockState, asked?: VmSprite): Value | null;
     /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
     readSocket(s: VmSprite, blockId: string, name: string): Value | null;
     /** What this one has on that scope; undefined: nothing was ever drawn, or not since the flag. */
@@ -551,6 +553,8 @@ export declare class Vm {
     /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
     private into;
     private changeList;
+    /** A legal but absent position returns null only for the branch. Invalid inputs have no result in either form. */
+    private lookup;
     /** Which one is meant; null, and that is said: there is none. */
     private placeIn;
     /** The list that a block is to do something with. Null, and that is said: it is none. */

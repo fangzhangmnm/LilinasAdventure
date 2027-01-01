@@ -2,8 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { b, get, me, same, set, stack, when, xOf } from "../experiments/actor-ref/work.mjs";
-import { action, press } from "../experiments/hand-over/work.mjs";
-import { add, call, define, drop, each, empty, item, join, last, letter, param, put, size, swap, work } from "../experiments/lists/work.mjs";
+import { answer, implementation } from "../experiments/outputs/declarations.mjs";
+import { callOutputId } from "../src/procedures.ts";
+import { action, call as invoke, gap, press, word } from "../experiments/hand-over/work.mjs";
+import { add, call, define, drop, each, empty, item, join, last, letter, lookup, param, put, size, swap, work } from "../experiments/lists/work.mjs";
 import { makeMask } from "../src/geometry.ts";
 import { draftOf, fromBlocks } from "../src/procedure-rewrite.ts";
 import { FORMAT_VERSION, parseProject, walkBlocks, writeProject } from "../src/project.ts";
@@ -15,8 +17,8 @@ import { listen } from "./told.mjs";
 
 const mask = makeMask(16, 16, new Uint8Array(256).fill(1), 3);
 const run = (vm, n = 2) => { for (let i = 0; i < n; i++) vm.tick(); };
-function play(p = work()) {
-  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, mask])), () => 0.5);
+function play(p = work(), draw = () => 0.5) {
+  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, mask])), draw);
   vm.told = []; listen(vm, vm.told); vm.ended = []; vm.onEnd = (s) => vm.ended.push(s);
   vm.slime = p.sprites.find((s) => s.name === "史莱姆").id; vm.lilina = p.sprites[0].id;
   vm.press = (keys) => { for (const k of keys) { vm.keyDown(k); vm.keyUp(k); run(vm); } };
@@ -48,8 +50,8 @@ test("numbers and words: add, how many, take one, replace, take out; a stack", (
 });
 test("a place that is not there is said, and nothing else is read or written", () => {
   const ask = (INDEX, ...all) => { const vm = made(flag(...fill("a", ...all), put("a", INDEX, 9), drop("a", INDEX))); const before = vm.told.length, got = vm.report("A", item(get("a"), INDEX)); return [vm.list("a"), got, before, vm.told.length - before]; };
-  for (const at of [-1, 2, 0.5, "x"]) assert.deepEqual(ask(at, 1, 2), [[1, 2], NaN, 2, 1], String(at));
-  assert.deepEqual(ask(0), [[], NaN, 2, 1], "an empty one");
+  for (const at of [-1, 2, 0.5, "x"]) assert.deepEqual(ask(at, 1, 2), [[1, 2], null, 2, 1], String(at));
+  assert.deepEqual(ask(0), [[], null, 2, 1], "an empty one");
   assert.deepEqual(ask(0, 1, 2).slice(0, 2), [[2], 2], "the first is at 0");
 });
 test("where there is no list it is said and nothing is done; a list does not go into a list", () => {
@@ -270,4 +272,130 @@ test("custom blocks to be called later can be in one, and are called one after t
   const vm = made(note("x"), note("y"), flag(set("b", ""), ...fill("a", action("x"), action("y")), swap("a"), each(get("a"), "q", press(letter("q"), 7)))); run(vm);
   const receiver = { actor: "A", of: "A" };
   assert.deepEqual([vm.of("b"), vm.list("a")], ["y7x7", [{ action: "y", receiver }, { action: "x", receiver }]]); assert.deepEqual(vm.told, []);
+});
+
+// GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET · lists-3
+test("a failed lookup skips its consumer, including arithmetic, append and calls, then continues", () => {
+  const missing = () => item(get("a"), 0), plus = () => b("op_add", { A: missing(), B: 1 });
+  const use = set("b", plus());
+  const vm = made(flag(...fill("a"), set("b", 42), set("b", missing()), use, add("a", missing()),
+    call("use", "value", plus()), set("c", 5)), define("use", "value", set("b", 77)));
+  assert.deepEqual([vm.of("b"), vm.list("a"), vm.of("c")], [42, [], 5]);
+  assert.match(vm.told[0], /第 0 项.*空/);
+  assert.equal(vm.report("A", plus()), null);
+  assert.equal(vm.readSocket(vm.sprite("A"), use.id, "VALUE"), null);
+  const full = made(flag(...fill("a", 8), set("b", item(get("a"), 0)), set("b", item(get("a"), -1))));
+  assert.equal(full.of("b"), 8); assert.match(full.told[0], /-1.*1 项/);
+});
+test("both forms distinguish a present 0, false, empty text or NaN from a missing position", () => {
+  for (const [given, expected] of [[0, 0], [same(1, 2), false], [text(""), ""], [b("op_divide", { A: 0, B: 0 }), NaN]]) {
+    const vm = made(flag(...fill("a", given), set("b", 42), set("c", 43), set("b", item(get("a"), "0")),
+      lookup(get("a"), "0", "one", set("c", letter("one")), set("c", 44))));
+    assert.deepEqual([vm.of("b"), vm.of("c")], [expected, expected]);
+  }
+  for (const i of [0, -1, 2]) {
+    const vm = made(flag(...fill("a", ...(i ? [7] : [])), lookup(get("a"), i, "x", set("b", 1), set("b", 2)),
+      lookup(get("a"), i, "y", set("b", 3)), set("c", 4)));
+    assert.deepEqual([vm.of("b"), vm.of("c"), vm.told], [2, 4, []]);
+  }
+});
+test("bad list or position is marked at its input and cannot run either arm", () => {
+  for (const [list, at, key] of [[7, 0, "LIST"], [empty(), 0.5, "INDEX"], [empty(), "x", "INDEX"], [empty(), "", "INDEX"]]) {
+    for (const direct of [true, false]) {
+      const q = direct ? item(list, at) : lookup(list, at, "q", set("b", 1), set("b", 2));
+      const vm = made(flag(set("b", 42))), warnings = [];
+      vm.onDiagnostic = (d) => warnings.push(d);
+      vm.runLoose("A", stack(direct ? set("b", q) : q, set("c", 3))); vm.tick();
+      assert.deepEqual([vm.of("b"), vm.of("c"), warnings.map((d) => d.where)], [42, 3, [q.inputs[key].block.id]]);
+    }
+  }
+  const unfilled = made(flag(...fill("a", 7), b("control_ifitem", { LIST: get("a"), DO: set("b", 1), ELSE: set("b", 2) }, {}, { extraState: { index: "q", default: true } })));
+  assert.equal(unfilled.of("b"), 0); assert.equal(unfilled.told.length, 1);
+});
+test("nested hits bind once, keep the original item after a replacement and cannot remove an entry", () => {
+  const vm = made(flag(...fill("a", 7), lookup(get("a"), 0, "x", stack(put("a", 0, 8), wait(),
+    lookup(get("a"), 0, "y", set("b", join(letter("x"), letter("y")))), set("c", letter("x")), remove("x")))));
+  run(vm); assert.deepEqual([vm.of("b"), vm.of("c"), vm.list("a"), vm.told.length], ["78", 7, [8], 1]);
+  const loop = made(flag(...fill("a", 1, 2), each(get("a"), "row", lookup(get("a"), 0, "q", stack(remove("row"), stopLoop())), set("b", 10)), set("c", 8)));
+  assert.deepEqual([loop.list("a"), loop.of("b"), loop.of("c"), loop.told], [[2], 0, 8, []]);
+});
+test("one draw for the list, one for the index, regardless of reads of the result", () => {
+  for (const direct of [true, false]) {
+    let draws = 0;
+    const vm = play(work(), () => { draws++; return 0.75; });
+    const die = () => b("op_randomint", { A: 0, B: 1 });
+    const list = b("op_choose", { COND: same(die(), 1), A: get("team"), B: empty() });
+    vm.runLoose(vm.lilina, stack(...fill("team", 7, 8), direct ? set("seen", item(list, die())) :
+      lookup(list, die(), "q", set("seen", join(letter("q"), letter("q"))))));
+    run(vm);
+    assert.deepEqual([vm.of("seen"), draws, vm.told], [direct ? 8 : "88", 2, []]);
+  }
+});
+test("overlapping calls to one query keep separate values and resume their own callers", () => {
+  const vm = made(define("read", "i", lookup(get("a"), param("i"), "q", stack(wait(), set("b", join(get("b"), letter("q")))))),
+    flag(...fill("a", 7, 8), set("b", ""), call("read", "i", 0)), flag(call("read", "i", 1)));
+  run(vm); assert.deepEqual([vm.of("b"), vm.told], ["78", []]);
+});
+test("the reopened chase: Q misses, 3 adds number seven, Q shows only its x. R draws once. X removes just the first entry", () => {
+  let draws = 0;
+  const p = parseProject(writeProject(work()), null), vm = play(p, () => { draws++; return 0.1; });
+  vm.greenFlag(); run(vm);
+  assert.equal(vm.sees("q"), "没找到");
+  vm.press("3"); assert.equal(vm.sees("q"), "30");
+  vm.press("4"); assert.equal(vm.sees("q"), "30");
+  assert.equal(vm.sees("r"), "80 / 80"); assert.equal(draws, 1);
+  vm.press("3x"); assert.equal(vm.sees("2"), "80"); assert.deepEqual(vm.told, []);
+  const q = [...walkBlocks(p.sprites[0].scripts.blocks)].find((b) => b.type === "control_ifitem" && b.extraState.default);
+  for (const extra of [{}, { index: "" }, { index: "a" }, { index: "a", default: true, cases: ["b"] }]) {
+    q.extraState = extra;
+    assert.throws(() => parseProject(writeProject(p), null), /index|ELSE|cases/);
+  }
+});
+test("only the found actor is held through a wait, until completion, early return, interruption or stop", () => {
+  for (const end of ["done", "return", "cancel", "stop"]) {
+    const p = work(), [girl] = p.sprites;
+    p.messages.push({ id: "cancel", name: "打断" });
+    const early = b("procedures_return", {}, {}, { extraState: { procedure: "read" } });
+    const found = lookup(get("team"), 0, "chosen", stack(set("team", empty()), b("control_waitframes", { FRAMES: 15 }),
+      set("seen", xOf(letter("chosen"))), ...(end === "return" ? [early] : [])));
+    const guarded = b("control_interruptible", { DO: found }, { MESSAGE: "cancel" });
+    girl.scripts.blocks.push(define("read", "arg", guarded, ...(end === "return" ? [set("seen", 999)] : [])));
+    const { vm, one, two } = begun(p);
+    vm.press("3"); vm.runLoose(vm.lilina, call("read", "arg", 0)); vm.tick();
+    vm.press("59"); vm.press("8");
+    assert.equal(vm.has(one), false); assert.deepEqual(vm.ended, []);
+    assert.equal(vm.holders.held.get(one.actor).count, 1);
+    assert.equal(vm.holders.held.get(two.actor).count, 1);
+    if (end === "cancel") vm.runLoose(vm.lilina, b("event_broadcast", { MESSAGE: "打断" }));
+    if (end === "stop") vm.stopAll();
+    run(vm, 20);
+    assert.equal(vm.ended.filter((who) => who === one).length, 1);
+    assert.equal(vm.of("seen"), end === "done" || end === "return" ? 40 : "", end);
+    assert.deepEqual(vm.told, []);
+  }
+});
+
+test("a successful lookup without a wire releases the actor while its branch is still waiting", () => {
+  const { vm, one } = begun();
+  vm.press("3");
+  vm.runLoose(vm.lilina, lookup(get("team"), 0, "unused", stack(set("team", empty()), b("control_waitframes", { FRAMES: 30 }), set("seen", 1))));
+  vm.tick(); vm.press("98");
+  assert.deepEqual(vm.ended, [one]); assert.equal(vm.of("seen"), "");
+  run(vm, 30); assert.equal(vm.of("seen"), 1); assert.deepEqual(vm.told, []);
+});
+
+test("a query can return its bound value across a wait, a failed direct read cannot supply even one field", () => {
+  const hit = invoke("query"), miss = invoke("direct");
+  const out = (site, name) => letter(callOutputId(site.id, name));
+  const fields = [gap("x", "位置", "number"), gap("ok", "有效", "boolean")];
+  const vm = made(flag(...fill("a", 7), set("b", 42), set("c", 43), hit, set("b", out(hit, "x")),
+    miss, set("b", out(miss, "x")), set("c", out(miss, "ok"))),
+    implementation("query", [word("找首项")], fields, lookup(get("a"), 0, "hit",
+      stack(set("a", empty()), wait(), answer("query", { x: letter("hit"), ok: same(1, 1) }))),
+      answer("query", { x: 0, ok: same(0, 1) })),
+    implementation("direct", [word("读首项")], fields, answer("direct", { x: item(get("a"), 0), ok: same(1, 1) })));
+  assert.equal(vm.of("b"), 42);
+  run(vm);
+  assert.deepEqual([vm.of("b"), vm.of("c")], [7, 43]);
+  assert.match(vm.told[0], /第 0 项.*空/);
 });

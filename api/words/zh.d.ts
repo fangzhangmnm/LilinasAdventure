@@ -592,6 +592,8 @@ export declare const zh: {
     warnListSlot: (slot: string, got: string) => string;
     warnNoList: (got: string) => string;
     warnCellNoList: (name: string, got: string) => string;
+    warnLookupInput: string;
+    warnListIndex: (got: string) => string;
     warnItem: (got: string, length: number) => string;
     warnListInList: string;
     warnListSource: string;
@@ -1111,6 +1113,8 @@ export declare const zh: {
         sound: string;
     };
     /** On the lines of an if and a switch, and in the menu of their plus. */
+    thisItem: string;
+    itemMissing: string;
     elseIf: string;
     switchCase: string;
     otherwise: string;
@@ -1248,6 +1252,7 @@ export declare const zh: {
         control_beat: string;
         control_repeat: string;
         control_forever: string;
+        control_ifitem: string;
         control_if: string;
         control_switch: string;
         control_interruptible: string;

@@ -61,7 +61,7 @@ export interface Runtime {
     /** After names, lists or variables of the project have changed. */
     tellParts: () => void;
     /** What this reporter block says right now. */
-    report: (block: BlockState) => Promise<Value>;
+    report: (block: BlockState) => Promise<Value | null>;
     /** The picture that this sprite wears instead of a costume right now; null: it wears none. */
     painted: (spriteId: string) => Promise<PictureValue | null>;
     /** The size of the canvas on the page may have changed. */

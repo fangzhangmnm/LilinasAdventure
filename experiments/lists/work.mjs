@@ -11,6 +11,8 @@ import { b, get, key, me, same, set, stack, when, xOf } from "../actor-ref/work.
 export const empty = () => b("list_empty"), size = (LIST) => b("list_length", { LIST }), item = (LIST, INDEX) => b("list_item", { LIST, INDEX }), last = (id) => b("op_subtract", { A: size(get(id)), B: 1 });
 export const add = (id, VALUE) => b("list_add", { VALUE, CELL: get(id) }), put = (id, INDEX, VALUE) => b("list_replace", { CELL: get(id), INDEX, VALUE }), drop = (id, INDEX) => b("list_delete", { CELL: get(id), INDEX });
 export const letter = (index) => b("op_index", {}, {}, { extraState: { index } }), each = (LIST, index, ...DO) => b("control_foreach", { LIST, DO: stack(...DO) }, { INDEX: "它", PACE: "none" }, { extraState: { index } });
+// GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET
+export const lookup = (LIST, INDEX, index, DO, ELSE) => b("control_ifitem", { LIST, INDEX, DO, ...(ELSE ? { ELSE } : {}) }, {}, { extraState: { index, ...(ELSE ? { default: true } : {}) } });
 export const param = (id) => b("argument_reporter_string_number", {}, {}, { extraState: { param: id } }), join = (A, B) => b("op_join", { A, B });
 export const define = (id, name, ...bs) => stack(b("procedures_definition", {}, {}, { extraState: { id, parts: [{ text: id }, { param: name, name, kind: "value" }] } }), ...bs), call = (procedure, name, v) => b("procedures_call", { [`ARG_${name}`]: v }, {}, { extraState: { procedure } });
 /** 交换队伍的首项和末项：首项先暂存，再替换两次。 */
@@ -25,21 +27,27 @@ export function work() {
   p.sprites = [lilina, slime, ...p.sprites.filter((s) => s.kind !== "sprite")];
   p.messages = [{ id: "walk", name: "走到 40" }, { id: "leave", name: "删除自己" }];
   const shared = [["team", "队伍"], ["chase", "追击"], ["spare", "备用"], ["seen", "读到"]];
-  p.variables = [...shared.map(([id, name]) => ({ id, name, value: id === "seen" ? "" : { items: [] }, shown: true, spriteId: null })), { id: "born", name: "要报到", value: 0, shown: false, spriteId: slime.id, atBirth: true }];
+  p.variables = [...shared.map(([id, name]) => ({ id, name, value: id === "seen" ? "" : { items: [] }, shown: true, spriteId: null })), { id: "born", name: "队员号", value: 0, shown: false, spriteId: slime.id, atBirth: true }];
   const imports = (id, ...cells) => at(40, 40, b("data_importboard", {}, {}, { id, extraState: { cells } })), told = (MESSAGE) => stack(b("event_received", {}, { MESSAGE })), say = (MESSAGE) => b("event_broadcast", { MESSAGE: b("la_message", {}, { MESSAGE }) });
-  const born = (x, y) => b("control_cloneabsolute", { X: x, Y: y, GIVE_born: 1 }, { TARGET: slime.id });
+  const born = (x, y, number) => b("control_cloneabsolute", { X: x, Y: y, GIVE_born: number }, { TARGET: slime.id });
+  // Q 查追击的首项，R 随机选队员读两次，X 逐项移除追击的第一笔登记。
+  const show = (value) => stack(set("seen", value), b("looks_say", { TEXT: get("seen") }));
+  const random = b("op_randomint", { A: 0, B: last("team") });
   Object.assign(lilina, { x: -150, y: -20 });
   lilina.scripts.blocks = [
-    imports("i1", ...shared.map(([id]) => id)),
-    at(40, 260, define("查看名单", "名单", set("seen", b("la_text", {}, { TEXT: "" })), each(param("名单"), "it", set("seen", join(get("seen"), join(xOf(letter("it")), b("la_text", {}, { TEXT: " " }))))), b("looks_say", { TEXT: get("seen") }))),
-    at(40, 560, stack(b("event_onstage"), set("team", empty()), set("chase", empty()), born(30, 60), born(80, -20))),
-    at(40, 820, key("1", call("查看名单", "名单", get("team")))), at(40, 920, key("2", call("查看名单", "名单", get("chase")))),
-    at(620, 40, key("3", add("chase", item(get("team"), 0)))), at(620, 140, key("4", swap("team"))), at(620, 340, key("5", say("walk"))), at(620, 440, key("6", drop("team", last("team")))),
-    at(620, 540, key("7", add("chase", item(get("chase"), 0)))), at(620, 640, key("8", drop("chase", 0))), at(620, 740, key("9", say("leave"))), at(620, 840, key("0", set("spare", get("team")), drop("team", 0))),
+    at(590, 40, imports("i1", ...shared.map(([id]) => id))),
+    at(590, 335, key("q", lookup(get("chase"), 0, "first", show(xOf(letter("first"))), show("没找到")))),
+    at(590, 750, key("r", lookup(get("team"), random, "picked", show(join(xOf(letter("picked")), join(" / ", xOf(letter("picked")))))))),
+    at(40, 480, key("x", each(get("chase"), "entry", b("list_removecurrent", { ITEM: letter("entry") }), b("control_break")))),
+    at(590, 1040, define("查看名单", "名单", set("seen", b("la_text", {}, { TEXT: "" })), each(param("名单"), "it", set("seen", join(get("seen"), join(xOf(letter("it")), b("la_text", {}, { TEXT: " " }))))), b("looks_say", { TEXT: get("seen") }))),
+    at(40, 40, stack(b("event_onstage"), set("team", empty()), set("chase", empty()), born(30, 60, 7), born(80, -20, 8))),
+    at(40, 760, key("1", call("查看名单", "名单", get("team")))), at(40, 900, key("2", call("查看名单", "名单", get("chase")))),
+    at(1140, 40, key("3", add("chase", item(get("team"), 0)))), at(1140, 190, key("4", swap("team"))), at(40, 1050, key("5", say("walk"))), at(40, 1200, key("6", drop("team", last("team")))),
+    at(1140, 460, key("7", add("chase", item(get("chase"), 0)))), at(1140, 600, key("8", drop("chase", 0))), at(1140, 1040, key("9", say("leave"))), at(1140, 1180, key("0", set("spare", get("team")), drop("team", 0))),
   ];
   slime.scripts.blocks = [
     imports("i2", "team", "chase"), at(40, 180, b("data_board", {}, { TITLE: "" }, { extraState: { cells: ["born"] } })),
-    at(40, 300, stack(b("event_onstage"), when(same(get("born"), 1), add("team", me())))),
+    at(40, 300, stack(b("event_onstage"), when(b("op_gt", { A: get("born"), B: 0 }), add("team", me())))),
     at(40, 500, stack(told("walk"), when(same(item(get("chase"), 0), me()), b("motion_setx", { X: 40 })))),
     at(40, 680, stack(told("leave"), when(same(item(get("chase"), 0), me()), b("control_deleteclone")))),
   ];

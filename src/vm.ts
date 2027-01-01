@@ -63,7 +63,7 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Keyword, PICK, isKey, keywordOf, keywordsOf, wordFor } from "./keywords.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
@@ -222,7 +222,7 @@ export function flatten(blocks: BlockState[]): Program {
     else procedures.set(p.id, p);
     return p;
   });
-  // A spawn or call with no wire must not keep a departed sprite alive while its maker waits.
+  // A spawn, call or lookup with no wire must not keep a departed sprite alive while its maker waits.
   // Only a read further down the same script counts, including in a nested input.
   const pending = new Map<string, () => void>(), sites: string[] = [];
   let made = 0;
@@ -243,9 +243,14 @@ export function flatten(blocks: BlockState[]): Program {
       if (cur.type === SCOPE) scopes.set(plotOf(cur)!, id);
       if (prev) prev.next = id; else first = id;
       prev = node;
+      // Only a piece in the success arm can keep this item alive across a wait.
+      const item = cur.type === IF_ITEM ? node.index : undefined;
+      if (item) node.index = undefined;
       for (const [name, c] of Object.entries(cur.inputs ?? {})) {
         const child = c.block ?? c.shadow;
+        if (item && name === "DO") pending.set(item, () => { node.index = item; });
         if (child) node.inputs[name] = add(child);
+        if (item && name === "DO") pending.delete(item);
       }
       const initial = node.outs;
       if (initial.actor) {
@@ -351,7 +356,7 @@ const reference = (s: VmSprite): Actor => ({ actor: s.actor, of: s.id });
     "late" = until somebody wants to go on with this frame;
     "sent" = a message went out, which may be what a mouth around this block is given up for. */
 type Script = Generator<void | "call" | Call | "sent" | "late" | "return", void, void>;
-/** A missing call result cannot be used as a numeric zero. Skip the statement that tried to read it. */
+/** A failed lookup or missing call result has no value. Skip the statement that tried to read it. */
 const NO_ANSWER = Symbol("no answer");
 /** A script, a custom block that is being called, or the mouth of a block that can be interrupted: that is a level of its own, so that it can be given up
     together with everything above it, the way an exception unwinds a stack. */
@@ -815,19 +820,23 @@ export class Vm {
     const program = flatten([block]);
     this.threads.push(this.thread(this.sprite(spriteId), program.tops[0]!, () => program, true));
   }
-  /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
-  report(spriteId: string, block: BlockState, asked: VmSprite = this.sprite(spriteId)): Value {
-    const program = flatten([block]);
+  /** Probes have no surrounding statement to skip. Send no result back to the editor. */
+  private probe(s: VmSprite, program: Program, child: string): Value | null {
     this.args = undefined;
-    return this.value(asked, program, program.tops[0]!);
+    try { return this.value(s, program, child); }
+    catch (error) { if (error !== NO_ANSWER) throw error; return null; }
+  }
+  /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
+  report(spriteId: string, block: BlockState, asked: VmSprite = this.sprite(spriteId)): Value | null {
+    const program = flatten([block]);
+    return this.probe(asked, program, program.tops[0]!);
   }
 
   /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
   readSocket(s: VmSprite, blockId: string, name: string): Value | null {
     const program = this.programs.get(s.id), child = program?.nodes.get(blockId)?.inputs[name];
     if (!program || !child) return null;
-    this.args = undefined;
-    return this.value(s, program, child);
+    return this.probe(s, program, child);
   }
 
   /** What this one has on that scope; undefined: nothing was ever drawn, or not since the flag. */
@@ -1413,6 +1422,11 @@ export class Vm {
       case "control_waituntil":
         while (still() && !truth("COND")) yield;
         return;
+      case IF_ITEM: {
+        const found = this.lookup(s, id, n, val);
+        if (found === null) return yield* this.inside(t, id, ELSE);
+        return yield* this.inside(t, id, "DO", n.index ? [[n.index, found]] : undefined);
+      }
       case "control_if": {
         if (truth("COND")) return yield* this.inside(t, id, "DO");
         const holds = n.cases.find((q) => truth(CASE + q));
@@ -1826,6 +1840,24 @@ export class Vm {
     if (put !== undefined && isList(put)) { this.warn(s, id, "nested", T.warnListInList); return; }
     this.cells.splice(cell, list, at, n.type === "list_add" ? 0 : 1, put === undefined ? [] : [put]);
   }
+  /** A legal but absent position returns null only for the branch. Invalid inputs have no result in either form. */
+  private lookup(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value | null {
+    if (!n.inputs.LIST || !n.inputs.INDEX) { this.warn(s, id, "lookup", T.warnLookupInput); throw NO_ANSWER; }
+    const list = val("LIST"), given = val("INDEX");
+    if (!isList(list)) {
+      this.warn(s, n.inputs.LIST, "list", T.warnNoList(short(glance(list))));
+      throw NO_ANSWER;
+    }
+    const at = readNumber(given);
+    if (at === null || !Number.isInteger(at)) {
+      this.warn(s, n.inputs.INDEX, "index", T.warnListIndex(short(glance(given))));
+      throw NO_ANSWER;
+    }
+    if (at >= 0 && at < list.items.length) return list.items[at]!;
+    if (n.type === IF_ITEM) return null;
+    this.warn(s, id, "index", T.warnItem(short(glance(given)), list.items.length));
+    throw NO_ANSWER;
+  }
   /** Which one is meant; null, and that is said: there is none. */
   private placeIn(s: VmSprite, id: string, { items }: ListValue, given: Value): number | null {
     const at = readNumber(given);
@@ -1947,10 +1979,7 @@ export class Vm {
       case "text_split": { const by = textOf(val("BY")), text = textOf(val("TEXT")); return { items: by === "" ? [...text] : text.split(by) }; }
       case "text_joinlist": { const list = this.listIn(s, id, n, val), by = textOf(val("BY")); return list ? list.items.map(textOf).join(by) : ""; }
       case "list_length": return this.listIn(s, id, n, val)?.items.length ?? NaN;
-      case "list_item": {
-        const list = this.listIn(s, id, n, val), at = list && this.placeIn(s, id, list, val("INDEX"));
-        return at === null ? NaN : list!.items[at]!;
-      }
+      case "list_item": return this.lookup(s, id, n, val)!;
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;

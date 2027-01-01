@@ -157,6 +157,8 @@
 //   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
 //   control_while, control_dountil: inputs COND and DO. The first asks before every round and goes on at yes; the second does DO once, then asks after every round and stops at yes.
 //   control_stop with WHAT "all" and motion_gototarget to "_random_": not offered any more, and they do what they always did.
+//   control_ifitem: LIST and INDEX as in list_item. A hit binds extraState.index to the item for DO only. If extraState.default is true,
+//     ELSE runs on a missing position. Bad inputs run neither arm. A failed direct read skips its consuming statement.
 //   control_if, control_switch: extraState { cases: ids, default: true }; what is not there is none of them, and without either there is no extraState. An if has the inputs COND and DO, a switch
 //     VALUE; for each case CASE_ and its id, a condition or what the value is compared with, and DO_ and its id, the blocks; ELSE, with a default only. The first that holds, from the
 //     top, runs and no other; when none does, ELSE. Conditions after that one are not worked out. VALUE is worked out once, and compared as op_equals does; a la_text typed
@@ -248,14 +250,15 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.92.0";
+export const FORMAT_VERSION = "1.93.0";
 
 /** The names of the inputs of a case are these and its id. */
+export const IF_ITEM = "control_ifitem";
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches { cases?: string[]; default?: true }
-export const isBranching = (type: string): boolean => type === IF || type === SWITCH || type === CHOOSE;
+export const isBranching = (type: string): boolean => type === IF || type === SWITCH || type === CHOOSE || type === IF_ITEM;
 /** What is always there in one of them, besides the cases. */
-export const headOf = (type: string): readonly string[] => (type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
+export const headOf = (type: string): readonly string[] => (type === IF_ITEM ? ["LIST", "INDEX", "DO"] : type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -734,9 +737,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         const wrong = wrongAxes(b), known = new Set(["DO", EVERY, ...(wrong ? [] : axesOf(b).flatMap((q) => [FROM + q, TO + q, STRIDE + q]))]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (wrong ?? odd) fail(`${at} has a ${b.type} whose ${wrong ?? `inputs have one it does not take: ${odd}`}`);
       }
-      if (b.type === FOREACH) {
+      if (b.type === FOREACH || b.type === IF_ITEM) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
-        if (!str(b.fields?.INDEX, `${at} ${b.type} name`).trim()) fail(`${at} has a ${b.type} that does not say what each is called`);
+        if (b.type === FOREACH && !str(b.fields?.INDEX, `${at} ${b.type} name`).trim()) fail(`${at} has a ${b.type} that does not say what each is called`);
       }
       if (SEVERAL.has(b.type)) { const wrong = wrongOuts(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       const sum = hasLetter(b.type);
@@ -764,6 +767,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (isBranching(b.type)) {
         const { cases = [], default: otherwise } = isObj(b.extraState) ? b.extraState : {};
         if (!(Array.isArray(cases) && cases.every((q) => typeof q === "string" && q) && new Set(cases).size === cases.length)) return fail(`${at} has a ${b.type} whose cases are not ids, each of them once`);
+        if (b.type === IF_ITEM && cases.length) fail(`${at} has a ${b.type} with extra cases`);
         if (otherwise !== undefined && (otherwise !== true || b.type === CHOOSE)) fail(`${at} has a ${b.type} whose default is not true`);
         const known = new Set([...headOf(b.type), ...cases.flatMap((q: string) => [CASE + q, CASE_DO + q]), ...(otherwise ? [ELSE] : [])]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (odd) fail(`${at} has a ${b.type} with something in a branch it does not have: ${odd}`);

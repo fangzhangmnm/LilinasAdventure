@@ -12,7 +12,7 @@ import { plotOf } from "./plot.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { outsOf } from "./outputs.ts";
 import { renewProcedures } from "./procedures.ts";
-import { AXIS_NAME, type BlockState, FOREACH, SUBS, FROM, INDEX_BLOCK, LETTERED, SCOPE, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
+import { AXIS_NAME, type BlockState, FOREACH, IF_ITEM, SUBS, FROM, INDEX_BLOCK, LETTERED, SCOPE, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
 
 /** An oscilloscope has it with the rest of what it is. */
@@ -56,7 +56,7 @@ export class TileDrag extends LinesDrag {
     what is copied keeps its own unless it is one of those. */
 export function freshCopy(states: BlockState[], taken: ReadonlySet<number>): BlockState[] {
   const copy = structuredClone(states), all = [...walkBlocks(copy)], fresh = new Map<string, string>(), used = new Set(taken);
-  for (const b of all) if (hasLetter(b.type) || b.type === FOREACH) fresh.set(indexOf(b)!, crypto.randomUUID());
+  for (const b of all) if (hasLetter(b.type) || b.type === FOREACH || b.type === IF_ITEM) fresh.set(indexOf(b)!, crypto.randomUUID());
   for (const b of all) {
     const own = b.type === SUBS ? linesOf(b) : axesOf(b);
     if (!own.length) continue;

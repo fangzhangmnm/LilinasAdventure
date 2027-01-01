@@ -2769,6 +2769,97 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(errors, []);
   });
 
+  // GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET · lists-3
+  both("lookup", async (touch) => {
+    const u = await open({ width: 1480, height: 960 }, touch, touch ? "en-US" : "zh-CN");
+    const { page, hand, tap, take, saved, openText, errors } = u, how = touch ? "touch" : "mouse";
+    page.setDefaultTimeout(6000);
+    const on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`), at = (id, css) => on(`[data-id="${id}"] > ${css}`);
+    const mid = async (el) => { const r = await el.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const edge = async (id) => { const r = await at(id, ".blocklyPath").first().boundingBox(); return { x: r.x + (id === "sum" ? 1.5 : 5), y: r.y + 15 }; };
+    const later = async () => { await page.waitForTimeout(700); return saved(); };
+    const tops = async () => (await later()).sprites[0].scripts.blocks;
+    const load = async (p) => {
+      await openText(writeProject(p));
+      const sure = page.locator("dialog[open] .btn.danger");
+      if (await sure.count()) await tap(sure);
+      await page.waitForTimeout(650);
+    };
+    const undo = () => tap(page.locator("#undo")), redo = () => tap(page.locator("#redo"));
+    const tile = (id) => at(id, ".la-tile").first();
+    // Match the left plug, even when the label is wider than the number it replaces.
+    const plug = async (el) => { const r = await el.boundingBox(); return { x: r.x + 12, y: r.y + r.height / 2 }; };
+    const drag = async (id, dest) => hand.drag(await plug(tile(id)), await plug(dest));
+    const p = newProject(), [girl] = p.sprites;
+    girl.scripts.blocks = [];
+    await load(p);
+    await take(touch ? "Control" : "控制", "control_ifitem", { x: 500, y: 230 });
+    const [fresh] = await tops();
+    assert.match(fresh.extraState.index, /^[0-9a-f-]{36}$/);
+    assert.match(await tile(fresh.id).textContent(), touch ? /this\sitem/ : /这一项/);
+    await tap(at(fresh.id, ".la-sign")); assert.deepEqual((await tops())[0].extraState, { ...fresh.extraState, default: true });
+    await tap(at(fresh.id, ".la-sign")); assert.deepEqual((await tops())[0].extraState, fresh.extraState);
+    await undo(); assert.equal((await tops())[0].extraState.default, true);
+    await redo(); assert.deepEqual((await tops())[0].extraState, fresh.extraState);
+
+    const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+    const say = (id) => ({ id, type: "looks_say", inputs: { TEXT: { shadow: { type: "la_text", fields: { TEXT: "?" } } } } });
+    const query = (id, n, body) => ({ type: "control_ifitem", id, extraState: { index: id + "-item", default: true },
+      inputs: { LIST: { block: get("team") }, INDEX: num(n), DO: { block: body }, ELSE: { block: say(id + "-miss") } } });
+    const sum = { id: "sum", type: "op_add", inputs: { A: num(0), B: num(0) } };
+    const read = { id: "read", type: "data_setcell", inputs: { CELL: { block: get("seen") }, VALUE: { block: sum } } };
+    const outer = query("outer", 0, query("inner", 1, read));
+    outer.next = { block: say("after") };
+    p.variables = [["team", "队伍", { items: [7, 8] }], ["seen", "读到", 42]].map(([id, name, value]) => ({ id, name, value, spriteId: null, shown: false }));
+    girl.scripts.blocks = [imports(580, "team", "seen"), { type: "event_onstage", id: "hat", x: 50, y: 40, next: { block: outer } },
+      { type: "event_key", fields: { KEY: "a" }, x: 560, y: 40, next: { block: say("other") } }];
+    await load(p);
+    const mark = (id) => tile(id).locator(".la-mark").innerHTML();
+    assert.notEqual(await mark("outer"), await mark("inner"));
+    await drag("outer", at("sum", ".la_number").first());
+    await drag("inner", at("sum", ".la_number").last());
+    const pieces = (b) => {
+      const add = [...walkBlocks([b])].find((q) => q.type === "op_add");
+      return ["A", "B"].flatMap((name) => add?.inputs[name]?.block?.extraState?.index ?? []);
+    };
+    const ids = async () => pieces((await tops()).find((b) => b.id === "hat"));
+    assert.deepEqual(await ids(), ["outer-item", "inner-item"]);
+    await page.screenshot({ path: `tmp/lookup-${how}.png` });
+    // Neither head nor miss nor another stack is in scope. A failed drop is a loose piece.
+    for (const [id, css] of [["outer", ".la_number"], ["outer-miss", ".la_text"], ["after", ".la_text"], ["other", ".la_text"]]) {
+      await drag("outer", at(id, css).first());
+      assert.equal(await at(id, ".op_index").count(), 0, id);
+      assert.equal((await tops()).filter((b) => b.type === "op_index").length, 1, id);
+      await undo(); await page.waitForTimeout(200);
+    }
+    await tap(page.locator("#flag")); assert.equal((await later()).variables.find((v) => v.id === "seen").value, 15);
+    await page.reload({ timeout: 30000 }); await page.waitForSelector("#app:not([inert])", { timeout: 30000 });
+    assert.deepEqual(await ids(), ["outer-item", "inner-item"]);
+    await hand.press(await edge("hat"));
+    for (const k of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${k}`);
+    const copy = (await tops()).find((b) => b.id !== "hat" && b.type === "event_onstage");
+    const keys = [...walkBlocks([copy])].filter((b) => b.type === "control_ifitem").map((b) => b.extraState.index);
+    assert.deepEqual(pieces(copy), keys); assert.equal(new Set([...keys, "outer-item", "inner-item"]).size, 4);
+    await undo(); await page.waitForTimeout(350);
+    // Taking one piece away leaves the other plugged in.
+    await hand.drag(await mid(at("sum", ".op_index").last()), await mid(at("inner-miss", ".la_text")));
+    assert.deepEqual(await ids(), ["outer-item"]); assert.equal(await at("inner-miss", ".op_index").count(), 0);
+    await undo(); assert.deepEqual(await ids(), ["outer-item", "inner-item"]);
+    // Move the expression into the outer success arm, outside the inner one.
+    await hand.drag(await edge("sum"), await mid(at("inner-miss", ".la_text")));
+    assert.deepEqual(await ids(), ["outer-item"]); assert.equal(await at("inner-miss", ".op_add").count(), 1);
+    await undo(); assert.deepEqual(await ids(), ["outer-item", "inner-item"]);
+    await redo(); assert.deepEqual(await ids(), ["outer-item"]);
+    await undo(); assert.deepEqual(await ids(), ["outer-item", "inner-item"]);
+    await hand.drag(await edge("sum"), { x: 805, y: 745 });
+    assert.deepEqual(await ids(), []); assert.equal(await at("sum", ".op_index").count(), 0);
+    await undo(); assert.deepEqual(await ids(), ["outer-item", "inner-item"]);
+    await hand.press(await edge("inner")); await page.keyboard.press("Delete");
+    assert.deepEqual(await ids(), []); assert.equal(await on(".control_ifitem").count(), 1);
+    await undo(); assert.deepEqual(await ids(), ["outer-item", "inner-item"]);
+    assert.deepEqual(errors, []);
+  });
+
   // ---- lists: put together by hand, then experiments/lists/work.mjs ----
   both("lists", async (touch) => {
     const u = await open({ width: 1440, height: 1000 }, touch), { page, hand, tap, take, saved, openText, errors, stageView, onCode } = u, how = touch ? "touch" : "mouse", WS = ".blocklySvg > .blocklyWorkspace"; page.setDefaultTimeout(5000);
@@ -2826,7 +2917,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // two lists and the same ones in them
     await load(twoLists()); await stageView("game"); await tap(page.locator("#flag")); await page.waitForTimeout(500);
-    const press = async (keys) => { for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(200); } }, reads = async (k) => { await press(k); return (await held("seen")).trim(); };
+    const press = async (keys) => { for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(200); } }, reads = async (k) => { await press(k); return String(await held("seen")).trim(); };
+    assert.equal(await reads("q"), "没找到"); await press("3"); assert.equal(await reads("q"), "30");
+    assert.match(await reads("r"), /^(30|80) \/ \1$/); await press("x"); assert.equal(await reads("q"), "没找到");
     assert.equal(await reads("1"), "30 80"); await press("345"); assert.equal(await reads("1"), "80 40"); assert.equal(await reads("2"), "40"); await press("67"); assert.equal(await reads("1"), "80"); assert.equal(await reads("2"), "40 40");
     await press("839"); assert.equal(await reads("2"), "40 80", "the first has left, and is still read"); await page.screenshot({ path: `tmp/lists-work-${how}.png` });
     const chase = await held("chase"); assert.equal(chase.list.length, 2); assert.equal(new Set(chase.list.map((q) => q.lost)).size, 2);

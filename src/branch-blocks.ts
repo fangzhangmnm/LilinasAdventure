@@ -6,11 +6,13 @@
 // Saved in extraState: see project.ts. created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
+import { DummyField } from "./dummies.ts";
+import { TileDrag } from "./sum-blocks.ts";
 import { Control } from "./controls.ts";
 import { type Outs, CHOOSE } from "./outputs.ts";
 import { type Source, drawOutputs, giveOutputs } from "./output-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { type Branches, CASE, CASE_DO, ELSE, IF, SWITCH, headOf } from "./project.ts";
+import { type Branches, CASE, CASE_DO, ELSE, IF, IF_ITEM, SWITCH, headOf } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 
@@ -18,10 +20,12 @@ import { T } from "./strings.ts";
 /** `outputs`: it has a row of them, under everything (output-blocks.ts), and no "else". */
 interface Kind { again: string; choice: string; typed: boolean; outputs?: true }
 const KINDS: Readonly<Record<string, Kind>> = {
+  [IF_ITEM]: { again: "", choice: "", typed: false },
   [IF]: { again: T.elseIf, choice: T.elseIf, typed: false },
   [SWITCH]: { again: T.switchCase, choice: T.addCase, typed: true },
   [CHOOSE]: { again: T.picked, choice: "", typed: true, outputs: true },
 };
+type Lookup = Branching & { index?: string };
 type Branching = Source & {
   shape: Branches;
   /** What was typed into branches that went away, in case that is undone. */
@@ -37,14 +41,15 @@ const written = (b: Branching): string => JSON.stringify(b.saveExtraState!(true)
 function draw(b: Branching): void {
   const { shape } = b, { again, typed, outputs } = KINDS[b.type]!, want = socketsOf(b, shape);
   for (const i of [...b.inputList]) {
-    if (want.has(i.name)) continue;
+    if (want.has(i.name) || i.name === "FOUND") continue;
     const shadow = i.connection?.getShadowState(true);
     if (shadow) b.typed.set(i.name, shadow);
     b.removeInput(i.name);
   }
   const mouth = (name: string): void => { if (!b.getInput(name)) b.appendStatementInput(name); b.moveInputBefore(name, null); };
   const minus = (without: () => Branches): Control => new Control("sign", "−", () => change(b, without()));
-  b.appendEndRowInput(HEAD).appendField(new Control("sign", "＋", (_, f) => grow(b, f)));
+  const head = b.appendEndRowInput(HEAD);
+  if (b.type !== IF_ITEM || !shape.default) head.appendField(new Control("sign", "＋", (_, f) => grow(b, f)));
   if (want.has("DO")) mouth("DO");
   for (const id of casesOf(shape)) {
     if (!b.getInput(CASE + id)) {
@@ -57,7 +62,7 @@ function draw(b: Branching): void {
   }
   if (outputs) drawOutputs(b);
   if (!want.has(ELSE)) return;
-  const line = b.appendDummyInput(OTHERWISE).appendField(T.otherwise);
+  const line = b.appendDummyInput(OTHERWISE).appendField(b.type === IF_ITEM ? T.itemMissing : T.otherwise);
   line.appendField(minus(() => ({ cases: [...casesOf(b.shape)] })));
   mouth(ELSE);
 }
@@ -74,6 +79,7 @@ function change(b: Branching, to: Branches): void {
 }
 /** The plus: one more branch; while there is no "else", it asks which of the two. */
 function grow(b: Branching, at: Blockly.Field): void {
+  if (b.type === IF_ITEM) return change(b, { default: true });
   const more = (): void => change(b, { ...b.shape, cases: [...casesOf(b.shape), crypto.randomUUID()] });
   if (b.shape.default || KINDS[b.type]!.outputs) { more(); return; }
   const menu = new Blockly.Menu(), pop = Blockly.DropDownDiv;
@@ -105,6 +111,18 @@ export function registerBranchBlocks(): void {
     saveExtraState(this: Branching): Branches | null { const s = saved(this); return Object.keys(s).length ? s : null; },
     loadExtraState(this: Branching, s: Branches) { load(this, s); },
   }, function (this: Branching) { begin(this); });
+  // The tile stays in the head when the optional branch opens or closes.
+  Blockly.Extensions.registerMutator("la_lookup", {
+    saveExtraState(this: Lookup) { return this.index ? { ...saved(this), index: this.index } : null; },
+    loadExtraState(this: Lookup, s: Branches & { index: string }) { this.index = s.index; load(this, s); },
+  }, function (this: Lookup) {
+    if (!this.isInFlyout) this.index = crypto.randomUUID();
+    const tile = new DummyField(T.thisItem, this.getColour());
+    this.getInput("FOUND")!.appendField(tile);
+    this.dummies = () => this.index ? [{ id: this.index, name: T.thisItem, tile, within: "DO", style: "control_dummy" }] : [];
+    this.setDragStrategy(new TileDrag(this));
+    begin(this);
+  });
   Blockly.Extensions.registerMutator("la_choices", {
     saveExtraState(this: Branching) { return { ...saved(this), ...(this.outs ? { outs: { ...this.outs } } : {}) }; },
     loadExtraState(this: Branching, s: Branches & { outs?: Outs }) { if (s.outs) this.outs = { ...s.outs }; load(this, s); }, // from the palette it comes without

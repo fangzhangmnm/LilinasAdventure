@@ -497,6 +497,7 @@ const editor = createEditor($("blockly"), {
   runPalette: (block) => { forgetWrong(); runtime.order.runLoose(openSprite, block); },
   runReporter: (block, at) => { forgetWrong(); const who = openSprite;
     void runtime.report(block).then((value) => {
+      if (value === null) return;
       if (isPicture(value)) { seePicture(value, at); return; }
       if (isList(value)) { seeList(value, at); return; }
       if (!hasAxes(value)) { answer(textOf(value), at); return; }

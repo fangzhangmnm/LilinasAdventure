@@ -158,7 +158,7 @@ export interface News {
   /** Something changed, or was read. `ran`: scripts did something in it. */
   frame(now: Standing, rows: Rows, ran: boolean): void;
   wrong(d: Diagnostic): void;
-  reported(n: number, value: Value): void;
+  reported(n: number, value: Value | null): void;
   /** Null: it wears a costume of its own. */
   painted(n: number, picture: PictureValue | null): void;
   play(voice: number, sound: string, tone: Tone, loop: boolean): void;

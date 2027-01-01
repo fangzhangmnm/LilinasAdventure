@@ -23,6 +23,7 @@ group('按条件取值','只有被选中的输入才会求值。它可以放进�
 group('做一段','这段程序能有自己的名字和局部变量。自制积木可声明输入类型和具名输出，其他角色能沿用同一声明。定义、普通调用、尾调用和返回随作品出现。从调用下沿拖出答案，同名看圆点。拖几次都只读这一次的答案。点「新建点名」，在接收帽下搭自己的做法。别处用「能…吗？」问一只角色有没有接，再用「让…」给它下命令。也可以点「让」选「如果是指定角色」或「试着让」，只填一次目标。点「＋」展开「否则」或「没接到」。',['procedures_do|做|[段名=更新位置]|do 局部']);
 group('动作','自制积木可以先交给别人，到时候再调用。从「定义」上的名字拖出来，放进自制积木的参数或变量里。给几个值由调用的一方定，先给没有平时的值的参数，有的可以不给。和定义对不上时说明原因，不调用。',['procedures_callaction|调用|[动作=走] 给 [值=7] ＋ −||回调 函数引用 callback']);
 group('跳出循环','离开最里面的一层循环，不等这一圈的时间。多维的「让 i 从…数到…」整块离开。自制积木里只认它自己里面的循环。',['control_break|跳出循环||break']);
+group('查询列表','从第 0 项起查一次。把「这一项」拖到找到时执行的那一支。点＋展开「没找到」。下标不是整数或接错列表时两支都不走。',['control_ifitem|如果在|[列表=追击] 找到第 [下标=0] 项 ＋|lookup if let 下标 没找到']);
 group('逐个取','从列表的第一项走到最后一项，名字可以改，拖下来用。进循环时列表是什么样就走什么样，中途加的、删的下次再算。',['control_foreach|逐个取|[列表=队伍] 里的每一个 它|foreach for in 遍历']);
 group('return','只离开当前调用或脚本。',['control_stop:this|return||退出 exit']);
 group('变量板','当前实例自己的状态。换克隆会看到各自的值。',['data_board|变量板||variable']);
@@ -30,7 +31,7 @@ group('导入板','手动导入全局变量。还没有连线也保留导入并�
 group('常量板','同种角色共享，作者可调，脚本只读。',['data_constantboard|常量板||constant']);
 group('改变量','让甲抄选中，甲就记住这一刻的值。抄角色号码，仍是那一只。抄动作，调用时才执行。换成增加时保留两边的接线。',['data_setcell|让|[变量=甲] 抄 [值=选中]|抄 赋值 设为 copy set','data_changecell|增加|[数=10]|change']);
 group('列表的动作','对变量里的那张列表做。下标从 0 起，越界会提示。列表里放不进另一张列表。逐个取时把列表名直接接在循环头，拖下「它」可只移除本次登记。',['list_add|加到末尾|[东西=苹果]|append push','list_replace|换一项|第 [第几项=0] 项 [东西=梨]|set replace','list_delete|删一项|第 [第几项=0] 项|remove pop','list_removecurrent|从本表移除这一项|[循环项=它]|foreach remove current 删除当前项']);
-group('读列表','一张列表可以存进变量、递给自制积木。抄进另一格，两张表各自增删，里面的角色还是同一只。',['list_empty|空列表||new list array','list_length|有几项|[列表=队伍]|len size','list_item|第几项|[列表=队伍] 第 [第几项=0] 项|item index get']);
+group('读列表','抄到另一格，两张表各自增删，里面的角色还是同一只。直读缺项会提示并跳过使用它的指令。允许缺项时用控制里的「如果在…找到第…项」。',['list_empty|空列表||new list array','list_length|有几项|[列表=队伍]|len size','list_item|第几项|[列表=队伍] 第 [第几项=0] 项|item index get']);
 group('四则运算','保留左右两棵算式，换符号。',['op_add|＋||+ 加 add','op_subtract|−||- 减 subtract','op_multiply|×||* 乘 multiply','op_divide|÷||/ 除 divide']);
 group('代入','把值代进一条式子，像 SymPy 的 subs，用圆括号说就是 f(x = 3)。点「x =」加一条，名字拖进式子里用，按次序各算一次，后面的能用前面的，出了这块就没有意义。怎么印出来和它无关：科学计算的积木本来就照教科书排，「视图」里可以换成文字。',['op_subs|代入|[式子=x 的 2 次方] x = [值=3]|公式 subs substitute where 其中 let']);
 group('比较','比较共用两个输入，外形始终表示真假。',['op_gt|>||大于','op_lt|<||小于','op_equals|=||等于','op_ge|≥||大于等于','op_le|≤||小于等于','op_ne|≠||不等于','op_approx|≈||约等于 isapprox allclose']);
@@ -265,7 +266,7 @@ for(const g of groups)for(const e of g.items)if(related[e.code])e.alias+=' '+rel
 // Additional variants are explicitly outside the count of existing blocks.
 const loops=groups[0].items;
 loops.push({code:'plan:kv',label:'逐对 · 试案',args:'[字典=价格表]',alias:'foreach key value k v 键值'});
-const names={'control_for':['i'],'control_foreach':['它'],'plan:kv':['k','v']};
+const names={'control_for':['i'],'control_foreach':['它'],'control_ifitem':['这一项'],'plan:kv':['k','v']};
 // 发现清单按“可能没有想到的做法”选取。每条用同一操作的 id 指回原登记项。
 const discovery={
  'op_curve:relu':'负数能不能直接归零？',
@@ -322,7 +323,7 @@ const suppliers=[
  ]],
  ['基本语言','#985007','语言','决定先做哪句、哪一段会运行，值怎样算、存在哪里，几段脚本怎样同时跑、互相等。换宿主时基本不变，角色的一生、消息投递和任务调度要与宿主约定。',[
   ['生命周期',['上场时|角色或场景上场|1|上场时','生成|我的位置 / 相对位置 / 绝对位置|1|生成','删除此克隆体|移除正在运行的克隆体|1|删除此克隆体','上场与下场|上场 / 下场|1|上场与下场','切换场景|更换正在演出的场景|1|切换场景','角色引用|我 / 谁的 x 坐标|1|角色引用','……的……|别的角色的坐标和变量（accessor），先通了 x|0||ofOther']],
-  ['控制',['如果|if / else if / else|1|分支','switch|看一个值，按它选一段 / 可加否则|1|switch','重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环','for i|i 从…到…，步长 / 加一维 j、k|1|循环@control_for','foreach|列表里的每一个|1|逐个取','while|while 先查 / do until 先做|1|循环@control_while','break|离开最里面的循环|1|跳出循环','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
+  ['控制',['如果|if / else if / else|1|分支','switch|看一个值，按它选一段 / 可加否则|1|switch','重复|forever / for n 次，每 n 帧 / 拍 / 不等|1|循环','for i|i 从…到…，步长 / 加一维 j、k|1|循环@control_for','查询列表|找到这一项 / 没找到|1|查询列表','foreach|列表里的每一个|1|逐个取','while|while 先查 / do until 先做|1|循环@control_while','break|离开最里面的循环|1|跳出循环','做一段|do with variables|1|做一段','return|只离开这一层|1|return']],
   ['变量',['板|变量板 / 导入板 / 常量板|1|变量板,导入板,常量板','改变量|抄 / 增加|1|改变量','舞台读数|显示变量 / 隐藏变量|1|变量读数','改列表|追加 / 换项 / 按下标删 / 移除这一项|1|列表的动作','读列表|空列表 / 有几项 / 第几项|1|读列表']],
   ['运算',['四则运算|+ / − / × / ÷|1|四则运算','乘方|a 的 b 次方|1|幂与根@op_power','整除与余数|商 / 余数|1|余数','比较|> / < / = / ≠ / ≥ / ≤ / ≈|1|比较','逻辑|and / or / not / xor / nand / nor / xnor|1|组合条件,条件取反,逻辑门','按条件取值|满足取 A，否则取 B|1|按条件取值','取整全家|round / floor / ceil / trunc / fract|1|取整与拆数','大小与绝对值|min / max / clamp / abs|1|大小与范围,符号与绝对值','随机数|两端之间取整数或小数|1|随机数,随机小数']],
   ['文字',['连接|cat|1|连接文字','模板|format|1|文字模板','截取|substr / head / tail / 长度|1|截取','找|in / startswith / endswith / find / count|1|找文字','改|replace / upper / lower / strip|1|改文字','文字和列表|split / join|1|文字和列表']],

@@ -546,6 +546,8 @@ export const zh = {
   warnListSlot: (slot: string, got: string) => `${slot} 接到的是列表「${got}」，不是数，当 0 算。`,
   warnNoList: (got: string) => `要接一张列表，接到的是「${got}」。`,
   warnCellNoList: (name: string, got: string) => `「${name}」里现在是「${got}」，不是列表，什么都没做。先让「${name}」抄「空列表」。`,
+  warnLookupInput: "列表和下标都要填，才能取这一项。",
+  warnListIndex: (got: string) => `列表下标要填整数，接到的是「${got}」。`,
   warnItem: (got: string, length: number) => (length ? `没有第 ${got} 项。这张列表有 ${length} 项，从第 0 项到第 ${length - 1} 项，要整数。` : `没有第 ${got} 项，这张列表是空的。`),
   warnListInList: "列表里还放不进另一张列表，什么都没做。要把里面的东西一个个加进去，用「对于…里的每一个」。",
   warnListSource: "这次循环只拿到了列表的值。要移除这一项，把变量板上的列表名直接拖到循环头。",
@@ -885,6 +887,7 @@ export const zh = {
     category: "普通", message: "消息1", picture: "图片", sound: "声音",
   },
   /** On the lines of an if and a switch, and in the menu of their plus. */
+  thisItem: "这一项", itemMissing: "没找到",
   elseIf: "否则如果", switchCase: "是", otherwise: "否则", addCase: "是……", picked: "选了",
   /** What is filled in on the blocks in the palette. The template has the slot in it. */
   samples: { each: "它", thought: "嗯……", pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字", question: "讲一个冷笑话", askName: "你叫什么名字？", askWhere: "去哪里？", forest: "森林", sea: "海边", drawing: "坐在月亮上的狐狸" },
@@ -1001,6 +1004,7 @@ export const zh = {
     control_beat: "第几拍",
     control_repeat: "重复 %1 次 %2 %3 %4 %5 %6",
     control_forever: "%1 %2 %3 %4",
+    control_ifitem: "如果在 %1 找到第 %2 项 %3",
     control_if: "如果 %1",
     control_switch: "看 %1",
     control_interruptible: "可以被 %1 打断 %2 %3",
@@ -1443,6 +1447,7 @@ export const zh = {
     "op_timed:wandering": "OU 过程, 随机游走, 噪声",
     event_onstage: "当绿旗被点击, 当场景开始时, 当作为克隆体启动时, 当我出生时",
     control_for: "for, 计数循环, 循环, 多维, 嵌套, 遍历, 从…到, 步长, range, product, 双重循环",
+    control_ifitem: "列表, 查询, 下标, 索引, 这一项, 没找到, 查找, lookup, if let",
     control_foreach: "foreach, for each, for in, 遍历, 逐个, 逐项, 列表循环",
     list_empty: "新列表, 数组, 清空列表, list, array, clear, []",
     list_add: "列表, 追加, 压栈, 入队, append, push",
