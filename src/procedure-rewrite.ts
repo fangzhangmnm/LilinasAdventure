@@ -4,7 +4,7 @@
 // What runs should be the same before and after; where that cannot be, the result says so and the page tells the person.
 // created 2026-12-27 by Claude Code
 import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
-import { BREAK, type BlockState, FOR, INDEX_BLOCK, goesThrough, indexOf, isBranching, isLoop, walkBlocks } from "./project.ts";
+import { BREAK, type BlockState, FOR, INDEX_BLOCK, goesThrough, headOf, indexOf, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 
 type Socket = { block?: BlockState; shadow?: BlockState };
@@ -141,7 +141,7 @@ const steady = (arg: BlockState): boolean => [...walkBlocks([arg])].every((b) =>
 /** Asked for once, before anything in the body has been done. */
 function asksOnceFirst(first: BlockState, param: string): boolean {
   if (["control_waituntil", "control_while", "control_dountil", FOR].includes(first.type)) return false;
-  const heads = socketsOf(first).filter(([name]) => (isBranching(first.type) ? name === "COND" || name === "VALUE" : name !== "DO")).flatMap(([, s]) => (s.block ? [s.block] : []));
+  const heads = socketsOf(first).filter(([name]) => (isBranching(first.type) ? name !== "DO" && headOf(first.type).includes(name) : name !== "DO")).flatMap(([, s]) => (s.block ? [s.block] : []));
   const all = [...walkBlocks(heads)];
   return !all.some((b) => goesThrough(b.type)) && all.some((b) => isParamBlock(b.type) && paramOf(b) === param);
 }

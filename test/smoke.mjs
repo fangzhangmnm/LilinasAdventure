@@ -221,6 +221,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     for (const q of [shelves, palette]) assert.ok(Math.abs(top.y + top.height - q.y) < 1, `both begin right under it: ${q.y}`);
     assert.ok(Math.abs(shelves.y + shelves.height - palette.bottom) < 1, "and end together");
     assert.ok(palette.bottom <= 861, `the palette ends where the page does: ${palette.bottom}`);
+    assert.ok(await page.locator(".blocklyToolbox").evaluate((e) => e.scrollWidth <= e.clientWidth), "no name makes the list wider than it is");
     await page.screenshot({ path: `tmp/shelftop-${how}.png` });
     await u.tap(all); const open_ = await box(sheet);
     assert.ok(Math.abs(open_.width - palette.width) < 1 && Math.abs(open_.x - palette.x) < 1, "in the place of the palette");
@@ -284,6 +285,63 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     server.unref();
     return Object.assign(it, { address: `http://127.0.0.1:${server.address().port}/v1`, close: () => { server.closeAllConnections(); server.close(); } });
   };
+  both("ask", async (touch) => { // the player is asked something: in the bubble, in the box and on the page, each in its own way; in the game, in the editor and in what is only to be played
+    const how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, tap, saved, openText } = u; page.setDefaultTimeout(5000);
+    const p = newProject(), she = p.sprites.find((s) => s.name === "莉莉娜"), words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } }), out = (index) => ({ block: { type: "op_index", extraState: { index } } });
+    const chain = ([first, ...rest]) => (rest.length ? { ...first, next: { block: chain(rest) } } : first), way = (WAY) => ({ type: "looks_speechway", fields: { WAY } }), ask = (TEXT, o) => ({ type: "looks_ask", id: `Q${o}`, extraState: { outs: { answer: o } }, inputs: { TEXT: words(TEXT) } });
+    const set = (id, VALUE) => ({ type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id } } } }, VALUE } });
+    she.scripts.blocks = [chain([{ type: "event_onstage", x: 40, y: 40 }, ask("你叫什么名字？", "a"), set("name", out("a")), way("box"), ask("第一个数是多少？", "b"), way("page"), { type: "looks_say", inputs: { TEXT: words("从前有一座山。") } }, ask("第二个数是多少？", "c"), set("sum", { block: { type: "op_add", inputs: { A: out("b"), B: out("c") } } }), { type: "looks_say", inputs: { TEXT: out("a") } }]),
+      { type: "data_board", x: 420, y: 320, fields: { TITLE: "" }, extraState: { cells: ["name", "sum"] } }];
+    p.variables = ["name", "sum"].map((id) => ({ id, name: id, value: "", shown: true, spriteId: she.id }));
+    /** The field is over the one that is drawn: what is typed is on the canvas in the same place. */
+    const play = async (at, go, shots, press) => {
+      const field = at.locator(".ask-box input"), shot = (name) => at.screenshot({ path: `tmp/ask-${shots}-${name}-${how}.png` }), type = async (text) => { if (touch) await press(field); await at.keyboard.type(text); await at.waitForTimeout(150); };
+      await go(); await field.waitFor(); await shot("bubble-empty"); assert.equal(await at.evaluate(() => document.activeElement?.closest(".ask-box") !== null), true, "what is typed is for this at once");
+      await type("莉莉娜"); await shot("bubble"); await at.keyboard.press("Enter"); await at.waitForTimeout(200);
+      assert.equal(await field.inputValue(), ""); await type("3"); await shot("box"); await press(at.locator(".ask-box button")); await at.waitForTimeout(200);
+      await type("4"); await shot("page"); await at.keyboard.press("Enter"); await at.waitForTimeout(300); assert.equal(await field.isVisible(), false); await shot("done");
+    };
+    await openText(writeProject(p)); await u.stageView("game"); const value = async (id) => (await saved()).variables.find((v) => v.id === id).value;
+    await play(page, () => tap(page.locator("#flag")), "game", tap); await page.waitForTimeout(600); assert.deepEqual([await value("name"), await value("sum")], ["莉莉娜", 7]);
+    // where things are put in place it is asked as well, and stopping takes it away
+    await u.stageView("editor"); await tap(page.locator("#flag")); await page.locator(".ask-box input").waitFor(); await page.screenshot({ path: `tmp/ask-editor-${how}.png` });
+    await tap(page.locator("#stop")); await page.waitForTimeout(300); assert.equal(await page.locator(".ask-box input").isVisible(), false); assert.deepEqual(u.errors, []);
+    // only to be played
+    const { html } = await exportPlay(u, "问"), at = new URL(`../tmp/play-ask-${how}.html`, import.meta.url); await writeFile(at, html);
+    const only = await u.context.newPage(), errors = []; only.on("pageerror", (e) => errors.push(e.message)); await u.page.close(); await only.bringToFront(); await only.goto(at.href); await only.waitForSelector("#cover:not([hidden])");
+    const press = (l) => (touch ? l.tap() : l.click()); await play(only, () => press(only.locator("#cover")), "only", press); assert.deepEqual(errors, []);
+  });
+  both("choose", async (touch) => { // the player picks: small bubbles, a column in the middle, lines on the page; and the block, whose branches come and go over its row of outputs
+    const how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, hand, tap, take, saved, openText } = u; page.setDefaultTimeout(5000);
+    const p = newProject(), she = p.sprites.find((s) => s.name === "莉莉娜"), words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } }), out = (index) => ({ block: { type: "op_index", extraState: { index } } });
+    const chain = ([first, ...rest]) => (rest.length ? { ...first, next: { block: chain(rest) } } : first), way = (WAY) => ({ type: "looks_speechway", fields: { WAY } }), cell = (id) => ({ block: { type: "data_get", fields: { VAR: { id } } } }), add = (id, B) => ({ type: "data_setcell", inputs: { CELL: cell(id), VALUE: { block: { type: "op_join", inputs: { A: cell(id), B } } } } });
+    const choose = (TEXT, o, items) => ({ type: "looks_choose", id: `C${o}`, extraState: { cases: items.map((_, i) => `${i}`), outs: { choice: o } }, inputs: { TEXT: words(TEXT), ...Object.fromEntries(items.flatMap((q, i) => [[`CASE_${i}`, words(q)], [`DO_${i}`, { block: add("went", words(`${o}${i}`)) }]])) } });
+    she.scripts.blocks = [chain([{ type: "event_onstage", x: 40, y: 40 }, choose("去哪里？", "a", ["森林", "海边", "一直待在这里，哪里都不去"]), add("one", out("a")), way("box"), choose("带上什么？", "b", ["锤子", "地图"]), add("one", out("b")), way("page"), { type: "looks_say", inputs: { TEXT: words("天快黑了。") } }, choose("怎么办？", "c", ["生火", "回家", "接着走"]), add("one", out("c"))]),
+      { type: "data_board", x: 520, y: 320, fields: { TITLE: "" }, extraState: { cells: ["went", "one"] } }];
+    p.variables = ["went", "one"].map((id) => ({ id, name: id, value: "", shown: false, spriteId: she.id })); await openText(writeProject(p));
+    const value = async (id) => (await saved()).variables.find((v) => v.id === id).value, both = async (to) => { for (let i = 0; i < 30 && (await value("one")) !== to[1]; i++) await page.waitForTimeout(100); assert.deepEqual([await value("went"), await value("one")], to); };
+    /** On the stage, in its units, from its top left corner. */
+    const spot = async (at, x, y) => { const r = await at.locator("#stage").boundingBox(); return { x: r.x + (x * r.width) / 480, y: r.y + (y * r.height) / 360 }; }, over = async (at, x, y) => { const q = await spot(at, x, y); if (!touch) await at.mouse.move(q.x, q.y); await at.waitForTimeout(200); return q; };
+    const shot = (name) => page.locator("#stage").screenshot({ path: `tmp/choose-${name}-${how}.png` });
+    await u.stageView("game"); await tap(page.locator("#flag")); await page.waitForTimeout(400); await shot("bubble-before");
+    await hand.press(await spot(page, 20, 340)); await page.waitForTimeout(200); await shot("bubble"); // beside them nothing is picked
+    const pick = async (x, y, name) => { const q = await over(page, x, y); await shot(name); await hand.press(q); await page.waitForTimeout(200); };
+    await pick(345, 73, "bubble-over");
+    await pick(240, 108, "box"); await pick(240, 158, "page"); await shot("page-after"); await both(["a1b0c1", "海边锤子回家"]); // while it runs nothing is saved
+    // in the editor too, and there the press moves nothing
+    await u.stageView("editor"); const stood = await u.pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(400); await shot("editor"); await hand.press(await spot(page, 345, 30)); await page.waitForTimeout(200); await tap(page.locator("#stop")); await both(["a1b0c1a0", "海边锤子回家森林"]); assert.deepEqual(await u.pos("莉莉娜"), stood);
+
+    // the block: the plus asks nothing, a branch that is taken away takes what was in it out, and the output stays the same one all the while
+    const fresh = newProject(); fresh.sprites.forEach((q) => { q.scripts.blocks = []; }); await openText(writeProject(fresh)); { const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure); } await page.waitForTimeout(700);
+    const WS = ".blocklySvg > .blocklyWorkspace", own = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, sign = (q, n = 0) => tap(page.locator(`${WS} .looks_choose > .la-control`, { hasText: q }).nth(n)), middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    await take("对话", "looks_choose", { x: 480, y: 160 }); let [b] = await own(); const { choice } = b.extraState.outs; assert.deepEqual([b.extraState.cases.length, typeof choice, b.inputs.CASE_1.shadow.fields.TEXT], [2, "string", "森林"]);
+    await take("对话", "looks_say", { x: 520, y: 520 }); await hand.drag(await middle(page.locator(`${WS} .looks_choose > .la-tile`)), await middle(page.locator(`${WS} .looks_say .la_text`)));
+    await sign("＋"); [b] = await own(); assert.equal(b.extraState.cases.length, 3); assert.equal(b.extraState.outs.choice, choice); await page.screenshot({ path: `tmp/choose-block-${how}.png` });
+    await sign("−", 0); [b] = await own(); assert.deepEqual([b.extraState.cases.length, b.extraState.outs.choice, b.inputs.CASE_1], [2, choice, undefined]);
+    await tap(page.locator("#undo")); [b] = await own(); assert.deepEqual([b.extraState.cases.length, b.extraState.outs.choice, b.inputs.CASE_1.shadow.fields.TEXT], [3, choice, "森林"]);
+    { const all = [...walkBlocks(await own())]; assert.equal(all.find((q) => q.type === "op_index").extraState.index, choice); }
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); [b] = await own(); assert.equal(b.extraState.outs.choice, choice); assert.equal(await page.locator(`${WS} .looks_choose > .la-tile`).count(), 1); assert.deepEqual(u.errors, []);
+  });
   both("ai", async (touch) => {
     const ai = await model(), how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, tap, saved, openText } = u;
     page.setDefaultTimeout(5000);
@@ -4412,7 +4470,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
   part("loops", async () => { // where a sound loops: dragged, typed, listened to, saved, and played like that by the block
-    const u = await open({ width: 390, height: 844 }, true), { page, tap, hand, saved, openText } = u;
+    const u = await open({ width: 744, height: 1133 }, true), { page, tap, hand, saved, openText } = u;
     const rate = 8000, n = rate * 4, wav = Buffer.alloc(44 + n * 2); // four seconds that get louder each second
     wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
     wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(n * 2, 40);
@@ -4547,7 +4605,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
   part("english", async () => {
     const other = /\p{Script=Han}|[「」，。（）]/u, KEY = "lilinas-adventure-7c1e5b0f42a94d63";
-    for (const [name, w, h, touch] of [["pc", 1440, 860, false], ["ipad", 1133, 744, true], ["phone", 390, 844, true]]) {
+    for (const [name, w, h, touch] of [["pc", 1440, 860, false], ["ipad", 1133, 744, true], ["ipad-tall", 744, 1133, true]]) {
       const u = await open({ width: w, height: h }, touch, "en-US"), { page, tap, errors } = u;
       /** All that can be read on the page, seen or read aloud, but for the names of the languages. */
       const left = async (where) => {
@@ -4654,8 +4712,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await context.close();
   });
 
-  part("sizes", async () => {
-  for (const [name, w, h] of [["phone", 390, 844], ["phone-wide", 844, 390], ["ipad-tall", 744, 1133]]) {
+  part("sizes", async () => { // on a telephone one only has to be able to play
+  for (const [name, w, h] of [["phone", 390, 844], ["ipad-tall", 744, 1133], ["ipad-wide", 1133, 744]]) {
     const u = await open({ width: w, height: h }, true);
     await u.page.screenshot({ path: `tmp/${name}.png` });
     const tools = await u.page.locator("#run > *:visible").evaluateAll((l) => l.map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.right]; })), stage = await u.page.locator("#stage").boundingBox();

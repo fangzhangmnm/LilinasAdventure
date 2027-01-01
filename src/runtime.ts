@@ -4,10 +4,11 @@
 // The project on this side is kept as the game says it is (game-talk.ts). What was said before the game heard of the last order is not taken over: it did not
 // know yet, and says it anew once it does. created 2026-12-30 by Claude Code, out of app.ts
 import GAME from "../build/game.txt"; // of game-thread.ts, by scripts/build.sh: in here, so that it is there wherever this is, and of the same version
+import { createAskBox } from "./ask-box.ts";
 import { decode, play, wakeOnPress } from "./audio.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { Inputs, News, Orders, Parts, Read, Showing, Spot, Standing, Touch } from "./game-talk.ts";
+import type { Field, Inputs, News, Orders, Parts, Read, Showing, Spot, Standing, Touch } from "./game-talk.ts";
 import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { keyName, scrolls } from "./keys.ts";
@@ -106,8 +107,9 @@ export async function readCostume(c: Costume): Promise<{ image: HTMLImageElement
   return { ...a, picture: await bitmapOf(c, a.image) };
 }
 
+const isTypingAt = (e: Element): boolean => !!e.closest("input, textarea, [contenteditable=true]");
 /** It goes into a text. */
-export const isTyping = (e: Event): boolean => e.target instanceof Element && !!e.target.closest("input, textarea, [contenteditable=true]");
+export const isTyping = (e: Event): boolean => e.target instanceof Element && isTypingAt(e.target);
 
 /** As the player has it: the game, all of it, and nobody at work on it. */
 const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, box: "", shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [], plots: [] } };
@@ -177,12 +179,17 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
       void (ask ? ask(call, stop.signal) : Promise.resolve<AiAnswer>({ wrong: "shut", says: "" })).then((answer) => { if (asking.delete(n)) input.answered(n, answer); });
     }),
     unask,
+    field: ours((at) => { field = at; }),
     slow: ours(hooks.slow),
     picked: ours(hooks.picked),
     moved: ours(hooks.moved),
     boxed: ours(hooks.boxed),
     picture: (...given) => hooks.picture?.(...given),
   });
+
+  // ---- what the player is asked ----
+  let field: Field | null = null;
+  const box = createAskBox(canvas, () => !away() && !(document.activeElement && isTypingAt(document.activeElement)), (n, text) => input.drafted(n, text), (n, text) => input.replied(n, text));
 
   // ---- the pointer ----
   const size = () => game.project.stage;
@@ -254,6 +261,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     requestAnimationFrame(frame);
     if (!away()) tellPads();
     tellBoard();
+    box.show(field, canvas.clientWidth / size().width);
     const it = heard < orders ? { ...round, told: false } : round; // it is about to say it anew
     round = { told: false, ran: false, rows: [] };
     after?.(it);
@@ -276,7 +284,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     order, input, now, show,
     microbit(b) { if (document.hidden) boards = []; boards.push(b); }, // nobody draws then, and nobody takes them away
     use(next) {
-      game = next;
+      game = next; field = null;
       const { sprites, messagesShown, framesPerSecond, beatsPerMinute, stage } = game.project;
       order.use({ sprites, messagesShown, framesPerSecond, beatsPerMinute, stage }, parts(), game.pictures, game.masks);
       came = orders;

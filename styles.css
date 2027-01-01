@@ -251,35 +251,15 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
     grid-template-columns: min(66%, calc((clamp(270px, calc(var(--above) * 100cqh), calc(100cqh - 200px)) - 79px) * var(--ratio, 1.3333))) minmax(0, 1fr); }
   .set-above #stage { width: 100%; }
 }
+
+/* A telephone: the editor is not laid out for it, only what it takes to play. */
 @media (max-width: 600px) {
-  #hint { display: none; }
-  #strip { gap: 5px; padding: 0 6px; }
-  #strip button { padding: 0 9px; }
-  #strip .wbe-tabs button { min-width: 40px; padding: 0 5px; }
-  #strip #view { padding: 0 6px; }
-  #whose span { display: none; }
-  #top { gap: 4px; padding: 0 6px 0 4px; }
-  #top h1 { font-size: 14px; }
-  :root { --cards: 205px; }
   #run { gap: 1px; }
   #flag, #stop { width: 37px; }
   #run .tool:has(small) { width: 31px; min-width: 0; }
   #run .tool svg { width: 19px; }
   #run small { font-size: 10px; }
   #side { padding: 6px; gap: 6px; }
-  .card span, .tab span { font-size: 12px; line-height: 15px; }
-  .card i, .tab i { font-size: 10px; line-height: 12px; }
-  .card small { display: none; }
-  .card img { width: 28px; height: 28px; }
-  .director img { width: 54px; height: 28px; }
-  .card.add { font-size: 12px; }
-  .card.add b { font-size: 18px; line-height: 20px; }
-  #folder { padding: 0 4px 4px; }
-  #folder header { justify-items: start; height: 32px; padding: 0 82px 0 37px; font-size: 13px; }
-  #bin { top: 3px; width: 32px; height: 26px; }
-  #flag-scene { top: 3px; height: 26px; padding: 0 5px 0 3px; font-size: 11px; }
-  #sprites { padding: 9px 4px 4px; gap: 4px; }
-  #where { left: 4px; bottom: 34px; }
   #pad button { width: 40px; height: 34px; font-size: 16px; border-radius: 8px; }
   #pad button.space { width: 40px; font-size: 12px; }
   .arrows { grid-template-columns: repeat(3, 32px); gap: 3px; }
@@ -311,6 +291,7 @@ body.scripts #code { grid-row: 1; }
 /* Blockly */
 .blocklySvg { background-color: var(--paper); }
 .blocklyToolbox { padding: 4px 0; border-right: 1px solid var(--line); width: 46px; top: 46px; height: calc(100% - 46px) !important; }
+.blocklyToolboxCategoryGroup { overflow-x: clip; }
 .blocklyToolboxCategory { border-radius: 8px; padding: 2px 0 !important; margin: 0 1px 1px !important; }
 .supplier { margin: 6px 1px 2px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--ink); }
 .supplier:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -321,7 +302,7 @@ body.scripts #code { grid-row: 1; }
 .supplier.folds.open::after { rotate: 45deg; }
 .supplier.folds.on { background: linear-gradient(#eef0f5, #eef0f5) 0 5px / 100% 100% no-repeat; border-radius: 0 0 8px 8px; }
 .supplier.alone { margin-bottom: 0; padding-top: 4px; }
-.supplier.alone + * .blocklyToolboxCategoryLabel { font-weight: 700; color: var(--ink); }
+.supplier.alone + * .blocklyToolboxCategoryLabel { margin-inline: -6px; font-weight: 700; letter-spacing: -.4px; color: var(--ink); } /* "micro:bit" cannot be broken, and would make all of the list wider */
 /* the stands under it */
 .inside { background: #f1efe8; }
 .inside.folded { display: none; }
@@ -373,7 +354,6 @@ body.scripts #code { grid-row: 1; }
 .costume .do { display: flex; gap: 6px; }
 .costume .btn { padding: 0 10px; min-width: 40px; display: grid; place-items: center; font-size: 14px; }
 .costume .btn svg { width: 18px; height: 18px; }
-@media (max-width: 600px) { .costume:not(.sound) .do { grid-column: 1 / -1; justify-content: flex-end; } }
 .costume .btn.has { background: #dbe8fd; }
 .picture-sizes .field { width: 5.5em; height: auto; margin: 0; font-size: 16px; padding: 7px 8px; text-align: center; }
 .picture-sizes .option .field { width: 5.5em; height: auto; }

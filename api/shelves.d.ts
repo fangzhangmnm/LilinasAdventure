@@ -27,7 +27,6 @@ declare const HOME: {
     readonly motion: "motion";
     readonly talk: "talk";
     readonly looks: "looks";
-    readonly drawing: "drawing";
     readonly camera: "camera";
     readonly sound: "sound";
     readonly sensing: "sensing";

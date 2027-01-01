@@ -22,6 +22,7 @@ for (name,a,b),d in zip(cases,out['lsq']):
 P=M(A); E=lambda t: mp.expm(P*t); one=mp.eye(4)
 area=mp.inverse(P)*(E(1)-one); print(f"∫ expm(tA) 0..1   莉莉娜 {off(cx(out['area'],(4,4)),area):.1e}  SciPy quad_vec {off(I.quad_vec(lambda t:L.expm(A*t),0,1,epsrel=1e-10)[0],area):.1e}")
 print(f"d/dt expm(tA)     莉莉娜 {off(cx(out['slope'],(4,4)),P*E(mp.mpf(.7))):.1e}")
+v0=mp.matrix([.1,.2,-.1,.3]); Q=P+P.T; q=1+(v0.T*P*v0)[0]; G=Q*v0; print(f"ln(1+vᵀAv) 的二阶导 莉莉娜 {off(cx(out['hess'],(4,4)),Q/q-G*G.T/q**2):.1e}")
 one1=lambda v: mp.matrix([[v]]); g=lambda z: mp.exp(z*z); z=mp.mpc(.3,.4)
 print(f"∫ exp(z²) 0..1+i  莉莉娜 {off(cx(out['arc'],(1,1)),one1(mp.quad(g,[0,mp.mpc(1,1)]))):.1e}"); print(f"d/dz exp(z²)      莉莉娜 {off(cx(out['steep'],(1,1)),one1(2*z*g(z))):.1e}")
 R=mp.sqrtm(P+9*one); print(f"X X = A + 9       莉莉娜 {off(cx(out['root'],(4,4)),R):.1e}"); print(f"exp z = −2        莉莉娜 {off(cx(out['zero'],(1,1)),one1(mp.mpc(mp.log(2),mp.pi))):.1e}")

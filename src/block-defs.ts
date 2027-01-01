@@ -24,7 +24,7 @@ import { registerPlotBlocks } from "./plot-blocks.ts";
 import { STEP } from "./scope.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerOutputBlocks } from "./output-blocks.ts";
-import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
+import { ASK, CHOOSE, EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
@@ -258,6 +258,8 @@ const DEFS: Json[] = [
   def("looks_sayfor", "talk", "do", T.blocks.looks_sayfor, [value("TEXT"), value("SECS")]),
   def("looks_say", "talk", "do", T.blocks.looks_say, [value("TEXT")]),
   def("looks_sayuntilclick", "talk", "do", T.blocks.looks_sayuntilclick, [value("TEXT")]),
+  def(ASK, "talk", "do", T.blocks.looks_ask, [value("TEXT")], { mutator: "la_outputs" }),
+  def(CHOOSE, "talk", "do", T.blocks.looks_choose, [value("TEXT")], { mutator: "la_choices" }),
   def("looks_think", "talk", "do", T.blocks.looks_think, [value("TEXT")]),
   def("looks_thinkfor", "talk", "do", T.blocks.looks_thinkfor, [value("TEXT"), value("SECS")]),
   def("looks_thinkuntilclick", "talk", "do", T.blocks.looks_thinkuntilclick, [value("TEXT")]),
@@ -610,7 +612,7 @@ function withEngine(d: Json): Json {
 const led = (d: Json, by: Json): Json => ({ ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [by, ...(d.args0 as Json[])] });
 /** The blocks at which a script always waits, or may. A loop has the clock while its rounds take anything: pace-blocks.ts. */
 const WAITS: ReadonlySet<string> = new Set(["control_wait", "control_waitframes", "control_waitbeats", "control_waituntil", "event_waitreceived", "event_broadcastwait", "sound_playuntildone",
-  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", "ai_ask", "ai_draw", "microbit_text", "microbit_playsounduntildone", "microbit_playtone", ...ciphers]);
+  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", ASK, CHOOSE, "ai_ask", "ai_draw", "microbit_text", "microbit_playsounduntildone", "microbit_playtone", ...ciphers]);
 const withClock = (d: Json): Json => (WAITS.has(String(d.type)) ? led(d, { type: "la_sign", icon: "clock" }) : d);
 
 let defined = false;

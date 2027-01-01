@@ -6,14 +6,14 @@ import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
 import { type Camera, type CostumeMask, type Point, type Pose, type Size, bounds, fromScreen, isBlank, orientation, outline, pixelSize, toScreen } from "./geometry.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
-import type { Spot, Touch } from "./game-talk.ts";
+import type { Field, Spot, Touch } from "./game-talk.ts";
 import { type Look, PLAIN, type Picture, dressed, emphasisAt, recolour, tallOf } from "./looks.ts";
 import { createScreenEffects, isPlain } from "./screen-effects.ts";
 import type { Variable } from "./project.ts";
-import { type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage } from "./speech.ts";
+import { type Asked, type Box, FONT, type Portrait, type Said, drawBox, drawBubble, drawPage } from "./speech.ts";
 import { type Eye, MOST_SCREENS, inWorld, screensOf } from "./stage-eye.ts";
 import { T } from "./strings.ts";
-import type { Cast, Vm, VmSprite, Way } from "./vm.ts";
+import type { Cast, Question, Vm, VmSprite, Way } from "./vm.ts";
 import { type PictureValue, glance } from "./values.ts";
 
 export interface StageHooks {
@@ -60,6 +60,8 @@ export interface Stage {
   /** So wide it is on the page, in CSS pixels, with so many real ones to each. */
   room: (width: number, dpr: number) => void;
   touch: (t: Touch) => void;
+  /** Where the player types, in the picture that was drawn last; null: nothing is to be typed, or whoever asks is not here. */
+  field: () => Field | null;
   /** Look where the camera of the scene looks, and go on doing so until the view is moved by hand. */
   follow: () => void;
   /** Put this one in the middle of the view, and let its frame blink. */
@@ -107,13 +109,15 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
 
   function draw(): void {
     fit();
+    field = picks = null;
     const marks = hooks.marks();
     if (marks) paint(editorEye(), marks, hooks.present); else paint(null, null, vmHas);
   }
   function drawOn(sheet: Sheet, pen: Pen): void {
-    const kept = [g, scale] as const;
+    const kept = [g, scale] as const, here = [field, picks] as const, hand = mouse; // on another canvas they are somewhere else
     [g, scale] = [pen, sheet.width / size().width];
-    try { paint(null, null, vmHas); } finally { [g, scale] = kept; }
+    mouse = null;
+    try { paint(null, null, vmHas); } finally { [g, scale] = kept; [field, picks] = here; mouse = hand; }
   }
 
   /** For the player: only what is in play. */
@@ -339,18 +343,39 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   const saidBy = (vm: Vm, s: VmSprite): Said => ({ text: s.bubble!, thought: s.thinks, speech: s.speech, name: hooks.nameOf(s.id), waits: vm.waitsForPress(s) });
   /** What a press can answer, the one in front at the end. `box`: where it is, in units of the world, y down; null: a press anywhere will do. */
   const answers: { sprite: VmSprite; eye: Eye; box: Box | null }[] = [];
+  let field: Field | null = null;
+  /** What can be picked in it, and from where on the stage, from its middle, y up, to there. */
+  let picks: { n: number; slots: Box[]; to: (p: Point) => Point } | null = null;
+  /** Where a mouse is on the stage; a finger is nowhere before it presses. */
+  let mouse: Point | null = null;
+  const within = (b: Box, { x, y }: Point): boolean => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+  /** What is asked, as it is to be drawn now that the units and the corner are those of whoever asks, and what becomes of its slots afterwards. */
+  function asking(q: Question, drawIt: (asked: Asked) => void): void {
+    const k = 1 / scale, m = g.getTransform(), slots: Box[] = [], back = m.inverse();
+    const to = (p: Point): Point => { const x = (p.x + size().width / 2) / k, y = (size().height / 2 - p.y) / k; return { x: back.a * x + back.c * y + back.e, y: back.b * x + back.d * y + back.f }; }, hand = mouse && to(mouse);
+    drawIt({ of: q, over: (b) => hand !== null && within(b, hand), slots });
+    if (q.items) picks = { n: q.n, slots, to };
+    const [at] = slots;
+    if (!q.items && at) field = { n: q.n, w: at.w, h: at.h, matrix: [m.a * k, m.b * k, m.c * k, m.d * k, (m.a * at.x + m.c * at.y + m.e) * k, (m.b * at.x + m.d * at.y + m.f) * k] };
+  }
   /** What is said by these, `present` or not to be seen, and on the pages of their scenes. */
   function drawSpeech(vm: Vm, seen: readonly VmSprite[], present: readonly VmSprite[], lookUpright: (s: VmSprite) => Pose, lookAtScreen: (s: VmSprite) => void): void {
     answers.length = 0;
-    for (const s of seen) if (s.bubble !== null && s.speech.way === "bubble") {
-      const b = bounds(lookUpright(s), vm.mask(s)), w = size().width / eye.zoom, h = size().height / eye.zoom;
-      answers.push({ sprite: s, eye, box: drawBubble(g, saidBy(vm, s), { left: b.left, right: b.right, top: -b.top }, { x: eye.x - w / 2, y: -eye.y - h / 2, w, h }, portrait) });
-    }
+    /** Whoever asks says nothing else. One that is hidden has no bubble, but the player has to be able to answer: it asks in the box. */
+    const q = vm.question, asker = q && present.includes(q.who) ? q.who : null, where = q?.speech.way === "bubble" && !seen.includes(q.who) ? "box" : q?.speech.way;
+    const asks = (): Said => ({ text: q!.text, thought: false, speech: q!.speech, name: hooks.nameOf(q!.who.id), waits: false });
+    const bubble = (s: VmSprite, said: Said, asked?: Asked): Box => { const b = bounds(lookUpright(s), vm.mask(s)), w = size().width / eye.zoom, h = size().height / eye.zoom; return drawBubble(g, said, { left: b.left, right: b.right, top: -b.top }, { x: eye.x - w / 2, y: -eye.y - h / 2, w, h }, portrait, asked); };
+    for (const s of seen) if (s !== asker && s.bubble !== null && s.speech.way === "bubble") answers.push({ sprite: s, eye, box: bubble(s, saidBy(vm, s)) });
+    if (asker && where === "bubble") { lookUpright(asker); asking(q!, (asked) => { bubble(asker, asks(), asked); }); }
     /** The corner of the screen of the scene this one is in becomes 0, 0. */
     const enterScreen = (s: VmSprite): void => { lookAtScreen(s); g.translate(-size().width / 2, -size().height / 2); };
-    const latest = (way: Way): VmSprite | undefined => present.filter((s) => s.bubble !== null && s.speech.way === way).reduce<VmSprite | undefined>((a, s) => (a && a.spoke > s.spoke ? a : s), undefined);
-    const reader = latest("page"), speaker = latest("box");
-    for (const s of present) if (s.kind === "scene" && vm.pageOf(s).length) { enterScreen(s); drawPage(g, vm.pageOf(s), hooks.nameOf, !!reader && vm.waitsForPress(reader), size(), portrait); }
+    const latest = (way: Way): VmSprite | undefined => present.filter((s) => s !== asker && s.bubble !== null && s.speech.way === way).reduce<VmSprite | undefined>((a, s) => (a && a.spoke > s.spoke ? a : s), undefined);
+    const reader = asker && where === "page" ? undefined : latest("page"), speaker = asker && where === "box" ? undefined : latest("box");
+    for (const s of present) if (s.kind === "scene") {
+      const page = (asked?: Asked): void => drawPage(g, vm.pageOf(s), hooks.nameOf, !!reader && vm.waitsForPress(reader), size(), portrait, asked && { ...asked, speech: q!.speech });
+      if (asker && where === "page" && (asker.parent ?? asker) === s) { enterScreen(s); asking(q!, page); } else if (vm.pageOf(s).length) { enterScreen(s); page(); }
+    }
+    if (asker && where === "box") { enterScreen(asker); asking(q!, (asked) => drawBox(g, asks(), size(), portrait, asked)); }
     if (speaker) { enterScreen(speaker); drawBox(g, saidBy(vm, speaker), size(), portrait); }
     for (const s of [reader, speaker]) if (s && vm.waitsForPress(s)) answers.push({ sprite: s, eye, box: null });
   }
@@ -409,6 +434,10 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     const { id, type, button, at } = t;
     const vm = hooks.vm(), mouse = type === "mouse";
     if (playing !== null) return;
+    if (picks && !button && !drag && !grips.size) { // that is all this press is for
+      const p = picks.to(inside(at)), i = picks.slots.findIndex((b) => within(b, p));
+      if (i >= 0) { vm.reply(picks.n, i); return; }
+    }
     if (hooks.can("playPointer")) {
       if (drag || grips.size) return;
       playing = id;
@@ -466,6 +495,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     if (played && !moved) hooks.vm().clickSprite(sprite); else hooks.picked(sprite);
   }
   function touch(t: Touch): void {
+    mouse = t.type === "mouse" && t.what !== "leave" ? inside(t.at) : null;
     switch (t.what) {
       case "down": down(t); return;
       case "move": move(t); return;
@@ -492,5 +522,5 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     for (let i = 0; i <= BLINKS; i++) setTimeout(hooks.looked, i * BLINK + 5);
   }
 
-  return { draw, drawOn, room, touch, find, zoom, eye: editorEye, follow: () => { eyes.delete(hooks.scene()); hooks.looked(); }, following: () => !eyes.has(hooks.scene()), where: () => (hover ? world(hover) : null) };
+  return { draw, drawOn, field: () => field, room, touch, find, zoom, eye: editorEye, follow: () => { eyes.delete(hooks.scene()); hooks.looked(); }, following: () => !eyes.has(hooks.scene()), where: () => (hover ? world(hover) : null) };
 }

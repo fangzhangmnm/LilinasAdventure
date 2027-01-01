@@ -12,7 +12,7 @@ export interface Output { name: string; holds?: Holds }
 /** What goes by nothing but the numbers in its sockets is worked out in many.ts, TOGETHER; whatever needs more than that, as a ray needs the others on the stage, in vm.ts. */
 export interface Several { outs: readonly Output[] }
 
-export const RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar", TRAIN = "ml_train";
+export const ASK = "looks_ask", CHOOSE = "looks_choose", RAYCAST = "sensing_raycast", SVD = "linear_svd", EIGEN = "linear_eigen", UNIT = "linear_unit", OFFSET = "sensing_offset", OFFSET_XY = "sensing_offsetxy", TO_POLAR = "math_topolar", FROM_POLAR = "math_frompolar", TRAIN = "ml_train";
 const APART = [{ name: "distance" }, { name: "direction" }, { name: "dx" }, { name: "dy" }] as const;
 /** By the type of the block. */
 export const SEVERAL = new Map<string, Several>([
@@ -27,6 +27,7 @@ export const SEVERAL = new Map<string, Several>([
   [TRAIN, { outs: [{ name: "loss" }] }],
   ["crypto_hash", { outs: [{ name: "digest", holds: "text" }] }], ["crypto_key", { outs: [{ name: "publicKey", holds: "text" }] }], ["crypto_sign", { outs: [{ name: "signature", holds: "text" }] }],
   ["crypto_verify", { outs: [{ name: "valid", holds: "boolean" }] }], ["crypto_encrypt", { outs: [{ name: "encrypted", holds: "text" }] }], ["crypto_decrypt", { outs: [{ name: "decrypted", holds: "text" }] }],
+  [ASK, { outs: [{ name: "answer" }] }], [CHOOSE, { outs: [{ name: "choice" }] }],
   ["ai_ask", { outs: [{ name: "answer", holds: "text" }] }], ["ai_draw", { outs: [{ name: "picture" }] }],
   [SVD, { outs: [{ name: "u" }, { name: "s" }, { name: "vh" }] }],
   [EIGEN, { outs: [{ name: "values" }, { name: "vectors" }] }],

@@ -92,6 +92,8 @@ export declare const writtenNumber: (kept: unknown) => Scalar;
 /** What somebody typed where numbers and words both go: 50 and 7/7 are numbers, 007 and the rest are words. What a block hands over is what it is, and does
     not come through here. */
 export declare const readTyped: (typed: string) => Value;
+/** What the player typed: a number when it is one, as of readTyped(), so that it can be compared with one. 1/2 stays as it is, it may be a day, and so does a whole number with more digits than are kept. */
+export declare const readAnswer: (typed: string) => Value;
 /** Sprites are equal when they are the same one, actions too, pictures when they look the same, lists when they are as long and have equal things in the same places, and to nothing else.
     As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
     shape has to be the same as well, and nothing is stretched for it. */

@@ -185,6 +185,14 @@ test("an integral, a slope and a root of what is complex or a table, each number
   const none = (v, text) => { assert.ok(flat(v).some(Number.isNaN)); assert.equal(said.length, 1); assert.match(said[0].text, text); };
   none(root(few(1, 1), x()), /要解的有 2 个数，式子给出 1 个/); none(slope(n("1+i"), op("op_abs", t())), /没有导数/); none(area(few(0, 1), 1, t()), /要一个数，接到的是 2/); none(area(-1, 1, few(t(), op("op_divide", n(1), t()))), /算不出数/);
 });
+test("slopes by a vector or a matrix: the gradient, the Jacobian, and both once more", () => {
+  const { ask, said } = world(), letter = (index) => () => block("op_index", {}, {}, { index }), t = letter("t"), u = letter("u"), by = (AT, EACH, index = "t") => block("op_derivative", { AT, EACH }, { INDEX: index }, { index });
+  const near = (b, y) => { const x = ask(b); assert.ok(isApprox(x, y, 1e-8), textOf(x)); assert.equal(said.length, 0); };
+  near(by(few(1, 2, 3), op("op_dot", t(), t())), nested([2, 4, 6])); near(by(four(1, 2, 3, 4), op("op_det", t())), nested([[4, -3], [-2, 1]]));
+  near(by(few(5, 7), op("op_matmul", table([3, 2], { C0_0: 1, C1_1: 2, C2_0: 3, C2_1: 4 }), t())), nested([[1, 0], [0, 2], [3, 4]])); near(by(few(0, 0), by(t(), op("op_dot", u(), op("op_matmul", four(1, 2, 2, 5), u())), "u")), nested([[2, 4], [4, 10]]));
+  near(by(few("1+i", 2), op("op_multiply", t(), t())), nested([[complex(2, 2), 0], [0, 4]])); near(by(n(0), by(t(), block("op_fn1", { A: u() }, { FN: "exp" }), "u")), 1);
+  assert.deepEqual(shapeOf(ask(by(four(1, 2, 3, 4), few(1, 2, 3)))), [3, 2, 2], "those of the expression first");
+});
 test("equations that are too many or too few: what comes nearest, and the shortest", () => {
   const { ask, said } = world(), x = (A, b) => { const y = ask(op("op_linearsolve", A, b)); assert.equal(said.length, 0); return y; };
   assert.ok(isApprox(x(table([3, 2], { C0_0: 1, C1_0: 1, C1_1: 1, C2_0: 1, C2_1: 2 }), few(6, 0, 0)), nested([5, -3]))); assert.ok(isApprox(x(table([1, 3], { C0_0: 1, C0_1: 1, C0_2: 1 }), few(3)), nested([1, 1, 1])));

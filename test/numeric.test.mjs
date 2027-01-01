@@ -59,3 +59,9 @@ test("quantities: forty of each, there and back, and what is worked out agrees w
   assert.equal(CONVERSIONS["f-c"].run(212), 100); near(CONVERSIONS["km_h-m_s"].run(36), 10);
   for (const [k, v] of Object.entries({ reduced_planck: 1.054571817e-34, flux_quantum: 2.067833848e-15, conductance_quantum: 7.748091729e-5, gas: 8.314462618, faraday: 96485.33212, molar_volume: 22.71095464e-3, stefan_boltzmann: 5.670374419e-8, first_radiation: 3.741771852e-16, second_radiation: 1.438776877e-2 })) near(PHYSICAL[k][0], v, 1e-9);
 });
+test("slopes where f turns fast beside x, and roots that Newton's way alone does not reach", () => {
+  const near = (x, y, off) => assert.ok(Math.abs(x - y) <= off * Math.abs(y), `${x} ${y}`);
+  near(derivative(Math.sin, 1000), Math.cos(1000), 1e-9); near(derivative((x) => Math.sin(1000 * x), 1), 1000 * Math.cos(1000), 1e-9); near(derivative(Math.exp, 40), Math.exp(40), 1e-10); near(derivative((x) => x * x, 1e-15), 2e-15, 1e-12);
+  assert.equal(solve(Math.atan, 3), 0); near(solve((x) => x ** 3 - 2 * x + 2, 0), -1.7692923542386314, 1e-15); assert.equal(solve(Math.log, 7.7), 1); assert.equal(solve(Math.cbrt, 1), 0);
+  for (const f of [(x) => 1 / x, (x) => (x < 1 ? -1 : 1), (x) => x * x + 1, (x) => Math.exp(-x)]) assert.ok(Number.isNaN(solve(f, 0.5)), String(f));
+});

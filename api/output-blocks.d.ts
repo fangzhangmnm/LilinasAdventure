@@ -1,6 +1,11 @@
 import * as Blockly from "blockly/core";
+import { type Giver } from "./dummies.ts";
+import { type Outs } from "./outputs.ts";
 import type { Param } from "./procedures.ts";
 import { type BlockState } from "./project.ts";
+export type Source = Blockly.BlockSvg & Giver & {
+    outs?: Outs;
+};
 /** Whether what `source` gives is known at `b`: it comes after it, or is inside of something that does. */
 export declare function reaches(source: Blockly.Block, b: Blockly.Block): boolean;
 /** Whether a piece in the hand means something in a socket of this block. Anything else in the hand may go there. */
@@ -11,4 +16,8 @@ export declare function outputsAbove(b: Blockly.Block): Param[];
 export declare function withoutLost(blocks: BlockState[]): void;
 /** Once per workspace. Not while something is in the hand: where it is going is not known yet. */
 export declare function setUpOutputs(ws: Blockly.WorkspaceSvg): void;
+/** The row, under all else there is. */
+export declare function drawOutputs(b: Source, colour?: string): void;
+/** What a block with outputs has besides the row, once. */
+export declare function giveOutputs(b: Source): void;
 export declare function registerOutputBlocks(): void;

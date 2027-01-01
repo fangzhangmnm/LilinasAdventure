@@ -132,6 +132,9 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     if (of.length || drawn.length) rows.push({ drawn, values: of.map(([block, input]) => { const v = vm.readSocket(who, block, input); return v === null ? v : eachIn(v, (x) => (isPicture(x) ? light(x) : x)); }) }); // a picture is no number, and nobody looks at it there
   }
 
+  let fieldSaid = "null";
+  function tellField(): void { const at = stage.field(), said = JSON.stringify(at); if (said !== fieldSaid) { fieldSaid = said; say.field(at); } }
+
   // ---- the clock ----
   function frame(time: number): void {
     if (resting) { going = false; return; }
@@ -147,7 +150,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     const { moving } = vm, drawn = ran || wanted || wentOut || moving || moved; // moved: once more when it is over
     moved = moving;
     wanted = false;
-    if (drawn) stage.draw();
+    if (drawn) { stage.draw(); tellField(); }
     if (stepped) shoot(ran);
     if (drawn || rows.length) tell(ran);
     const took = performance.now() - began;
@@ -271,6 +274,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     keyDown: (key) => vm.keyDown(key),
     keyUp: (key) => vm.keyUp(key),
     releaseKeys: () => vm.releaseKeys(),
+    drafted(n, text) { vm.draft(n, text); wanted = true; },
+    replied: (n, text) => vm.reply(n, text),
     pads: (to) => vm.padIs(to),
     microbit(to) { microbit = to; vm?.microbitIs(to); },
     ended(n) { const v = voices.get(n); if (v) v.done = true; voices.delete(n); },

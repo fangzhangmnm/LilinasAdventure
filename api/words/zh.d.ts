@@ -14,9 +14,54 @@ export declare const zh: {
     manifest: string;
     notOurs: string;
     ok: string;
+    askField: string;
     cancel: string;
     close: string;
     view: string;
+    viewTitle: string;
+    startShort: string;
+    stopShort: string;
+    menuButton: string;
+    settings: string;
+    projectSettings: string;
+    pages: {
+        scripts: string;
+        looks: string;
+        project: string;
+        sounds: string;
+    };
+    pagesMore: string;
+    stageSide: string;
+    stageSideBody: string;
+    sightTitle: string;
+    showOnStage: (what: string) => string;
+    advanced: string;
+    modeTitle: string;
+    modeApart: string;
+    modeTogether: string;
+    modeApartBody: string;
+    modeTogetherBody: string;
+    safetyTitle: string;
+    safetyShort: string;
+    safetyShut: string;
+    safetySays: (now: string[]) => string;
+    safetyState: {
+        net: (wanted: boolean) => string;
+        microbit: (wanted: boolean) => string;
+    };
+    safetyWhat: string;
+    safetyBody: string;
+    safetyNet: string;
+    safetyNetBody: string;
+    safetyMicrobitBody: string;
+    safetyWay: string;
+    shut: string;
+    opened: string;
+    keysTitle: string;
+    keysBody: string;
+    keysNone: string;
+    keyChange: string;
+    keyDropOf: (origin: string) => string;
     viewLanguage: string;
     languageTitle: string;
     languageBody: string;
@@ -28,7 +73,6 @@ export declare const zh: {
     stageEditor: string;
     stageGame: string;
     follow: string;
-    followWhat: string;
     followTitle: string;
     screens: (n: number) => string;
     viewVendors: string;
@@ -191,8 +235,6 @@ export declare const zh: {
     played: string;
     notPlayed: string;
     isOpening: string;
-    edit: string;
-    editThis: (name: string) => string;
     colour: string;
     colours: string[];
     moved: (name: string, to: string) => string;
@@ -203,8 +245,6 @@ export declare const zh: {
     flagSceneShort: string;
     flagScene: (name: string) => string;
     flagAll: string;
-    editScene: string;
-    editApp: string;
     deleteScene: string;
     deleteSceneBody: string;
     lastScene: string;
@@ -214,8 +254,6 @@ export declare const zh: {
     blankSize: string;
     addSpriteBody: string;
     fromPictures: string;
-    editSprite: string;
-    spriteName: string;
     costumes: string;
     addCostume: string;
     tableWorn: (width: number, height: number) => string;
@@ -306,7 +344,6 @@ export declare const zh: {
     showShapes: string;
     notANumber: string;
     fps: (n: number) => string;
-    stageSheet: string;
     stageMeasure: string;
     stageWidth: string;
     stageHeight: string;
@@ -638,7 +675,6 @@ export declare const zh: {
     open: string;
     saveFile: string;
     about: string;
-    start: string;
     stopAll: string;
     recordShort: string;
     microbitOff: string;
@@ -658,7 +694,6 @@ export declare const zh: {
     microbitAllOn: string;
     microbitAllOff: string;
     microbitTakeOff: string;
-    microbitLater: string;
     microbitWanted: string;
     microbitCannot: string;
     microbitElsewhere: string;
@@ -677,15 +712,12 @@ export declare const zh: {
     netShut: string;
     netOpen: string;
     netTitle: string;
-    netOpened: string;
-    netNowShut: string;
     netSheet: string;
     netBeen: string;
     netNowhere: string;
     netTimes: (n: number) => string;
     netShutIt: string;
     netOpenIt: string;
-    netLater: string;
     netWanted: (to: string) => string;
     netPlayer: string;
     keyTitle: string;
@@ -991,6 +1023,7 @@ export declare const zh: {
     switchCase: string;
     otherwise: string;
     addCase: string;
+    picked: string;
     /** What is filled in on the blocks in the palette. The template has the slot in it. */
     samples: {
         each: string;
@@ -1004,6 +1037,10 @@ export declare const zh: {
         template: string;
         slot: string;
         question: string;
+        askName: string;
+        askWhere: string;
+        forest: string;
+        sea: string;
         drawing: string;
     };
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
@@ -1072,6 +1109,8 @@ export declare const zh: {
         looks_think: string;
         looks_thinkfor: string;
         looks_thinkuntilclick: string;
+        looks_ask: string;
+        looks_choose: string;
         looks_speechway: string;
         looks_newpage: string;
         looks_portrait: string;
@@ -1463,7 +1502,6 @@ export declare const zh: {
         talk: string;
         motion: string;
         looks: string;
-        drawing: string;
         camera: string;
         sound: string;
         sensing: string;
@@ -1538,8 +1576,6 @@ export declare const zh: {
     };
     soon: {
         shaders: string;
-        askPlayer: string;
-        choices: string;
         pen: string;
         timer: string;
         stopOthers: string;

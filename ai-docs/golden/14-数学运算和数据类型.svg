@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 2937" width="1800" height="2937" role="img" aria-label="数学运算和数据类型" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
-<rect width="1800" height="2937" fill="#fafbf9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 2968" width="1800" height="2968" role="img" aria-label="数学运算和数据类型" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<rect width="1800" height="2968" fill="#fafbf9"/>
 <text x="22" y="43" font-size="31" fill="#192b40" font-weight="800" text-anchor="start">数学运算和数据类型</text>
 <text x="340" y="41" font-size="17" fill="#52667a" font-weight="500" text-anchor="start">同一块积木，接到数、矢量、矩阵、张量各得什么。格子里是解释器当场算出的答案。</text>
-<text x="1778" y="40" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.179    ·    14</text>
+<text x="1778" y="40" font-size="17" fill="#215da4" font-weight="700" text-anchor="end">莉莉娜    /    v0.2.181    ·    14</text>
 <path d="M 22 57 H 1778" fill="none" stroke="#192b40" stroke-width="2"/>
 <rect x="22" y="70" width="576" height="88" rx="5" fill="#e3f4ef" stroke="none"/>
 <text x="38" y="97" font-size="18" fill="#067165" font-weight="800" text-anchor="start">每个数各算各的</text>
@@ -2274,12 +2274,15 @@
 <text x="340" y="2794" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">每格各算时，实张量里的负数开平方、取对数得 NaN 并提示。整个矩阵算时，特征值是负的就给复矩阵，同 Julia。</text>
 <rect x="22" y="2804" width="1756" height="31" rx="0" fill="white" stroke="none"/>
 <text x="36" y="2825" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">积分、求导、求根</text>
-<text x="340" y="2825" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">式子给出复数、矢量、矩阵都行，每格各算。积分的两端和求导的位置是一个数，可以是复数。求根从什么出发就解出什么，有几个数就要几个式子。</text>
+<text x="340" y="2825" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">式子给出复数、矢量、矩阵都行，每格各算。积分的两端是一个数，可以是复数。求根从什么出发就解出什么，有几个数就要几个式子。</text>
 <rect x="22" y="2835" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
-<text x="36" y="2856" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">解方程，A 是长方形</text>
-<text x="340" y="2856" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">给误差平方和最小的 x，有好几个就给最短的，同 Julia 的 \ 和 NumPy 的 lstsq。方阵的行列式是 0 时说没有唯一的解，两家也不收。</text>
+<text x="36" y="2856" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">对矢量、矩阵求导</text>
+<text x="340" y="2856" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">位置放矢量，式子给一个数得梯度，给矢量得雅可比矩阵，一行一个式子。结果的轴先是式子的，后是位置的，同 JAX 和 PyTorch。</text>
 <rect x="22" y="2866" width="1756" height="31" rx="0" fill="white" stroke="none"/>
-<text x="36" y="2887" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">还没做的</text>
-<text x="340" y="2887" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">对矢量求导（梯度、雅可比矩阵）。矩阵不能参与训练时的求导。</text>
-<text x="22" y="2921" font-size="14" fill="#52667a" font-weight="500" text-anchor="start">Claude Code · 2026-12-31（美东）    由同名 .gen.mjs 生成，不手改。</text>
+<text x="36" y="2887" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">解方程，A 是长方形</text>
+<text x="340" y="2887" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">给误差平方和最小的 x，有好几个就给最短的，同 Julia 的 \ 和 NumPy 的 lstsq。方阵的行列式是 0 时说没有唯一的解，两家也不收。</text>
+<rect x="22" y="2897" width="1756" height="31" rx="0" fill="#fffaf2" stroke="none"/>
+<text x="36" y="2918" font-size="15.5" fill="#98520b" font-weight="700" text-anchor="start">还没做的</text>
+<text x="340" y="2918" font-size="15.5" fill="#192b40" font-weight="500" text-anchor="start">矩阵不能参与训练时的求导。</text>
+<text x="22" y="2952" font-size="14" fill="#52667a" font-weight="500" text-anchor="start">Claude Code · 2026-12-31（美东）    由同名 .gen.mjs 生成，不手改。</text>
 </svg>
