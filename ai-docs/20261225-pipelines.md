@@ -209,7 +209,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 - 数列不是插排。两片名字照按下标算那块存成 `axes`，mutator 是 `made-tables.ts` 的 `la_sequence`，算在 `vm.ts inTurn()`，随项数涨。
 - 随内容变多而变贵的：每次改动把这个工作区的读数和来源各走一遍。
 
-**约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits` → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 公式里 `formula-look.ts` 把同一个下拉写成右下角的小字。只随这一块积木涨。
+**约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits`，在公式里写 `shortHabits` 的缩写（`formula-look.ts fit()`，出公式重画成全称） → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 公式里 `formula-look.ts` 把同一个下拉写成右下角的小字。只随这一块积木涨。
 
 **自制积木**（规则在 `procedures.ts`，编辑器那一侧在 `procedure-blocks.ts`）：正本只有定义那块积木的 `extraState`：`{ id, parts }`，`parts` 是文字和参数排成的一行。调用只存定义的 id，槽叫 `ARG_` 加参数的 id；参数片只存参数的 id。名字、样子都现查，所以改定义只有一步撤销，调用和参数片跟着回去。`shapes` 记着见过的每个定义长什么样，好在调用比定义先装进来时也有槽；定义不在这个角色里的调用画成灰的。从定义上拖参数和求和拖下标是同一份 `drag-piece.ts`。所有复制都经过 `sum-blocks.ts freshCopy()`：复制的定义换新 id，一起复制的调用和参数片跟着换。
 

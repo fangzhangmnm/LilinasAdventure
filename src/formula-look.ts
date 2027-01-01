@@ -9,6 +9,7 @@ import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, 
 import { calcOf } from "./calc.ts";
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
 import { AXIS_NAME, FILLED, FORMULA, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { T } from "./strings.ts";
 import { type Table, tableOnPaper } from "./table-look.ts";
 
 const Types = Blockly.blockRendering.Types;
@@ -64,12 +65,12 @@ let pen: CanvasRenderingContext2D | null = null;
 function wide(text: string, small: boolean, slanted = false): number { pen ??= document.createElement("canvas").getContext("2d")!; pen.font = `${slanted ? "italic " : ""}${LETTER[small ? 1 : 0]}px ${FAMILY}`; return pen.measureText(text).width; }
 const box = (w: number, h: number): string => `M 0 0 h ${w} v ${h} h ${-w} z`;
 
-/** Makes a field as large as its letters. After Blockly has measured it: what is typed into is laid out anew each time its size is asked for. */
-function fit(f: Blockly.Field, small: boolean): Blockly.utils.Size | null {
+/** Makes a field as large as its letters, or as `short` if it is to say that instead. After Blockly has measured it: what is typed into is laid out anew each time its size is asked for. */
+function fit(f: Blockly.Field, small: boolean, short?: string): Blockly.utils.Size | null {
   const root = f.getSvgRoot(), text = root?.querySelector<SVGTextElement>(":scope > text");
   if (root?.querySelector(":scope > .la-icon") && !text) return (f as unknown as { size_: Blockly.utils.Size }).size_ = new Blockly.utils.Size(0, LINE[small ? 1 : 0]); // nothing but a picture, and there are none in print
   if (!root || !text) return null;
-  const said = (text.textContent ?? "").replace(/(^|[^e])-(?=$|[\d.i])/gi, "$1−"), h = LINE[small ? 1 : 0], slanted = root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
+  const said = (short ?? text.textContent ?? "").replace(/(^|[^e])-(?=$|[\d.i])/gi, "$1−"), h = LINE[small ? 1 : 0], slanted = root.matches(".la-dummy, .la-cell, .la-bare") && f.getSourceBlock()?.type !== "op_constant";
   if (text.textContent !== said) (text.lastChild ?? text).nodeValue = said;
   root.classList.toggle("la-script", small);
   root.classList.toggle("la-slanted", slanted);
@@ -116,7 +117,7 @@ class Parts {
         if (!i.connectedBlock) { i.width = 26; i.height = LINE[small ? 1 : 0]; }
         this.inputs.set(i.input.name, i); this.order.push(i);
       } else if (Types.isField(e)) {
-        const f = (e as Word).field, size = fit(f, small || !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}) || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE);
+        const f = (e as Word).field, habit = !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}), size = fit(f, small || habit || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE, habit ? T.shortHabits[f.name!]?.[String(f.getValue())] : undefined);
         if (size) { e.width = size.width; e.height = size.height; }
         this.signs.silent.add(f); if (f.name) this.words.set(f.name, e as Word); this.order.push(e as Word); }
     }
@@ -264,7 +265,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
 };
 /** Y with the order over the degree, of two angles, and what it goes by small after that. */
 function harmonic(p: Parts, l: string, m: string, theta: string, phi: string, ...more: string[]): Box {
-  return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), stacked(row(p.word("ANGLE"), p.word("NORM")), row(p.word("PHASE"), ...more.map((q) => p.word(q)))));
+  return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), row(...["ANGLE", "NORM", "PHASE", ...more].map((q) => p.word(q))));
 }
 /** With something small at its upper right. */
 function raised(p: Parts, mark: string): Box { const base = p.in("A"), high = p.known(p.text(mark, true), 3); return row(base, lowered(high, -Math.max(6, base.up - 8))); }

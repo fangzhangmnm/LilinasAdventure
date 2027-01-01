@@ -2411,6 +2411,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     { const [table, row] = [".math_table", ".op_sequence"].map(on); await onto(table.locator("> .la-tile").nth(0), table.locator("> .la_number").nth(3)); await onto(row.locator("> .la-tile").nth(1), row.locator("> .la_number").nth(1)); }
     { const all = await tops(), at = (type) => all.find((b) => b.type === type), table = at("math_table"), row = at("op_sequence"); assert.equal(all.length, 5); assert.equal(table.inputs.EACH.block.extraState.index, table.extraState.index); assert.equal(Object.keys(table.extraState.outs).length, 3); assert.equal(row.inputs.EACH.block.extraState.index, row.extraState.axes[0]); assert.equal(row.fields[`NAME_${row.extraState.axes[0]}`], "上一项"); }
     await page.screenshot({ path: "tmp/listed-higher.png" });
+    // in a formula its conventions are said in short, the list still writes them out, and out of it so does the block
+    { const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
+      await fresh([{ type: "op_textbook", id: "F", x: 480, y: 160, inputs: { BODY: { ...num(0), block: { type: "op_complexharmonic", id: "Y", inputs: { A: num(2), B: num(1), C: num(0.5), D: num(0.3) } } } } }]);
+      const said = () => on(".op_complexharmonic .blocklyDropdownText").evaluateAll((l) => l.map((q) => q.textContent.replace(/[\s▾]/g, "")).filter((w) => /rad|弧度|°|∫|积分|CS|带/.test(w)));
+      assert.deepEqual(await said(), ["rad", "∫=1", "CS"]); await page.screenshot({ path: "tmp/listed-short.png" });
+      await page.mouse.click(...Object.values(await middle(on(".op_complexharmonic .blocklyDropdownText").filter({ hasText: "∫" })))); const offers = page.locator(".blocklyDropDownDiv .blocklyMenuItem"); await offers.first().waitFor(); assert.match((await offers.allTextContents()).join(), /平方积分\s4π/); await offers.nth(1).click(); await page.waitForTimeout(400);
+      assert.deepEqual(await said(), ["rad", "∫=4π", "CS"]);
+      const r = await on(".op_complexharmonic > .blocklyPath").first().boundingBox(); await hand.drag({ x: r.x + 3, y: r.y + r.height / 2 }, { x: 560, y: 620 }); await page.waitForTimeout(400); assert.equal((await tops()).length, 2); assert.deepEqual(await said(), ["弧度", "平方积分4π", "带(−1)ᵐ"]); await page.screenshot({ path: "tmp/listed-long.png" }); }
     await fresh([]); await take("函数", "math_quadratic", { x: 480, y: 120 }); await take("函数", "math_cubic", { x: 480, y: 220 }); await take("函数", "op_polyroots", { x: 480, y: 320 }); await take("函数", "op_complexpolar", { x: 480, y: 390 });
     await take("概率统计", "math_summary", { x: 480, y: 460 }); await take("概率统计", "math_fit", { x: 480, y: 570 }); await take("文字", "text_split", { x: 480, y: 760 }); await take("文字", "text_joinlist", { x: 480, y: 830 });
     await page.screenshot({ path: "tmp/listed-rest.png" }); assert.equal((await tops()).length, 8);
