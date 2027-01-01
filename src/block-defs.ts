@@ -555,6 +555,7 @@ const DEFS: Json[] = [
   def("list_item", "state", "number", T.blocks.list_item, [value("LIST"), value("INDEX")]),
   def("list_replace", "state", "do", T.blocks.list_replace, [cell, value("INDEX"), value("VALUE")]),
   def("list_delete", "state", "do", T.blocks.list_delete, [cell, value("INDEX")]),
+  def("list_removecurrent", "state", "do", T.blocks.list_removecurrent, [value("ITEM")]),
   def("data_showcell", "state", "do", T.blocks.data_showcell, [cell]),
   def("data_hidecell", "state", "do", T.blocks.data_hidecell, [cell]),
   // what is on it comes from the variables it keeps: board-blocks.ts

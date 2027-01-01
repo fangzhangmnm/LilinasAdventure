@@ -6,8 +6,8 @@ import { type BlockState } from "./project.ts";
 export type Source = Blockly.BlockSvg & Giver & {
     outs?: Outs;
 };
-/** Whether what `source` gives is known at `b`: it comes after it, or is inside of something that does. */
-export declare function reaches(source: Blockly.Block, b: Blockly.Block): boolean;
+/** Outputs reach the stack below their source. A loop piece reaches its body instead. */
+export declare function reaches(source: Blockly.Block, b: Blockly.Block, within?: string | null): boolean;
 /** Whether a piece in the hand means something in a socket of this block. Anything else in the hand may go there. */
 export declare function mayGo(held: Blockly.Block, socket: Blockly.Block): boolean;
 /** What the blocks above `b` have given by then, as the names a custom block takes: for one that is made of `b` and what comes after it. */

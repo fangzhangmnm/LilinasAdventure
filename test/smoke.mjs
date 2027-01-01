@@ -2750,6 +2750,25 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual([named(all[1]), named(loop, "LIST"), loop.fields.INDEX, loop.fields.PACE], ["team", "team", "它", "none"]); assert.match(loop.extraState.index, /^[0-9a-f-]{36}$/);
     assert.equal(loop.inputs.DO.block.inputs.TEXT.block.extraState.index, loop.extraState.index);
     await tap(page.locator("#flag")); assert.deepEqual(await held("team"), { list: ["苹果"] });
+    // ports-11: designate a loop by dragging its piece, undo and restore that wire, then run the reopened script.
+    await take("变量", "list_removecurrent", { x: 550, y: 680 });
+    { const r = await box('[data-id="say"] > .blocklyPath'); await bring("list_removecurrent", { x: r.x, y: r.y + r.height - 2 }); }
+    const entry = on(".list_removecurrent > .op_index");
+    { const r = await box(".list_removecurrent > .blocklyPath"); await hand.drag(await middle(on(".control_foreach > .la-tile").first()), { x: r.x + r.width - 26, y: r.y + r.height / 2 }); }
+    await page.waitForTimeout(400); assert.equal(await entry.count(), 1);
+    await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.equal(await entry.count(), 0);
+    await tap(page.locator("#redo")); await page.waitForTimeout(300); assert.equal(await entry.count(), 1);
+    const edited = (await now()).sprites[0].scripts.blocks.find((b) => b.id === "hat").next.block.next.block.next.block;
+    assert.equal(edited.inputs.DO.block.next.block.inputs.ITEM.block.extraState.index, loop.extraState.index);
+    await page.screenshot({ path: `tmp/lists-remove-${how}.png` });
+    await page.reload({ timeout: 30_000 }); await page.waitForSelector("#app:not([inert])", { timeout: 30_000 }); await page.waitForTimeout(900);
+    assert.equal(await entry.count(), 1);
+    await tap(page.locator("#flag")); assert.deepEqual(await held("team"), { list: [] });
+    assert.equal(await on(".la-warned").count(), 0);
+    // Move the command before its loop. Only the wire is cut, and undo puts it back.
+    { const r = await box(".list_add > .blocklyPath"); await bring("list_removecurrent", { x: r.x, y: r.y + r.height - 2 }); }
+    assert.equal(await entry.count(), 0); assert.equal(await on(".list_removecurrent").count(), 1);
+    await tap(page.locator("#undo")); await page.waitForTimeout(400); assert.equal(await entry.count(), 1);
     // taken out of its loop, the piece has lost what it came from
     await hand.drag(await onCode("op_index"), { x: 700, y: 820 }); await page.waitForTimeout(300); assert.deepEqual(errors, []);
 

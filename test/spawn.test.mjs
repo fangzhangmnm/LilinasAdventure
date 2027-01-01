@@ -184,3 +184,16 @@ test("two births reopen with three wires; a missing or shared output id cannot s
   delete second.extraState;
   assert.throws(() => parseProject(writeProject(p)), /outputs have no ids/);
 });
+
+test("two births: removing a registration from the first list keeps the other wire and both actors", () => {
+  const p = twoBirths(), [hammer, lilina] = p.sprites;
+  let last = hammer.scripts.blocks.find((b) => b.type === "event_onstage");
+  while (last.next) last = last.next.block;
+  const removeFirst = when(block("op_equals", { A: out("entry"), B: out("first") }), block("list_removecurrent", { ITEM: out("entry") }));
+  last.next = { block: { ...block("control_foreach", { LIST: get("all"), DO: removeFirst }, { INDEX: "它", PACE: "none" }), extraState: { index: "entry" } } };
+  const vm = new Vm(parseProject(writeProject(p)), new Map(p.costumes.map((c) => [c.id, mask])));
+  vm.greenFlag(); run(vm);
+  assert.equal(clones(vm, lilina.id).length, 2);
+  assert.deepEqual(value(vm, "all").items.map((a) => vm.whoIs(a).own.get("B")), [8]);
+  assert.deepEqual(value(vm, "team").items.map((a) => vm.whoIs(a).own.get("B")), [7]);
+});

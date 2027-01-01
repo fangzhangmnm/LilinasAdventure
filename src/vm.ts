@@ -1350,7 +1350,12 @@ export class Vm {
         if (list === null) return;
         const { values } = t.calls.at(-1)!, leave = values.scope();
         try {
-          yield* this.loop(t, id, list ? values.each(list, n.index!) : this.through(t, id, n));
+          if (list) {
+            const source = t.program()?.nodes.get(n.inputs.LIST!);
+            const cell = source && isCellBlock(source.type) ? this.cells.at(this.varId(source), s) : undefined;
+            const walk = cell && !cell.declaration.constant ? this.cells.walk(cell, list.items.length) : undefined;
+            yield* this.loop(t, id, values.each(list, n.index!, walk));
+          } else yield* this.loop(t, id, this.through(t, id, n));
         } finally { leave(); }
         return;
       }
@@ -1441,6 +1446,12 @@ export class Vm {
       case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.input(t, id, "VALUE", true)); return; }
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[c.declaration.name, c.value], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
       case "list_add": case "list_replace": case "list_delete": return this.changeList(t, id, n);
+      case "list_removecurrent": {
+        const item = t.program()?.nodes.get(n.inputs.ITEM ?? "");
+        const issue = item?.type === "op_index" && item.index ? t.calls.at(-1)!.values.removeCurrent(item.index) : "outside";
+        if (issue) this.warn(s, id, issue, issue === "readonly" ? T.warnListSource : T.warnListPiece);
+        return;
+      }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n); if (c) c.declaration.shown = n.type === "data_showcell"; return; }
       case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
       case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
@@ -1642,8 +1653,7 @@ export class Vm {
     const put = n.type === "list_delete" ? undefined : this.input(t, id, "VALUE", true);
     if (at === null) return;
     if (put !== undefined && isList(put)) { this.warn(s, id, "nested", T.warnListInList); return; }
-    const changed = this.ownership.splice(list, at, n.type === "list_add" ? 0 : 1, put === undefined ? [] : [put]);
-    if (changed !== list) this.cells.assign(cell, changed);
+    this.cells.splice(cell, list, at, n.type === "list_add" ? 0 : 1, put === undefined ? [] : [put]);
   }
   /** Which one is meant; null, and that is said: there is none. */
   private placeIn(s: VmSprite, id: string, { items }: ListValue, given: Value): number | null {

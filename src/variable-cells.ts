@@ -2,8 +2,8 @@
 // A declaration names a variable. Binding it in a running game identifies the storage used by this read or write.
 import type { Holders } from "./holders.ts";
 import type { Variable } from "./project.ts";
-import type { ValueHolds } from "./value-holds.ts";
-import type { Value } from "./values.ts";
+import type { ListWalk, ValueHolds } from "./value-holds.ts";
+import { isList, type ItemValue, type ListValue, type Value } from "./values.ts";
 
 export const variableKind = (v: Variable) => v.spriteId === null ? "shared" : v.constant ? "constant" : "own";
 
@@ -28,10 +28,35 @@ export class Cell {
   }
 }
 
+/** One walk's snapshot ordinals in live order. Only deletion and replacement need a map.
+    Appends are beyond the tracked prefix. A replacement has no ordinal in this snapshot. */
+class Entries {
+  private readonly length: number;
+  private order?: number[];
+  private first = 0;
+  constructor(length: number) { this.length = length; }
+  edit(at: number, replace: boolean): void {
+    if (at >= (this.order?.length ?? this.length)) return;
+    const order = this.order ??= Array.from({ length: this.length }, (_, i) => i);
+    if (replace) order[at] = -1;
+    else {
+      order.splice(at, 1);
+      if (at < this.first) this.first--;
+    }
+  }
+  /** Requests within one walk are in nondecreasing round order, even after a wait. */
+  position(round: number): number {
+    if (!this.order) return round;
+    while (this.first < this.order.length && this.order[this.first]! < round) this.first++;
+    return this.order[this.first] === round ? this.first : -1;
+  }
+}
+
 export class VariableCells {
   readonly declarations = new Map<string, Variable>();
   private readonly locations = new WeakMap<Variable, Cell | WeakMap<Instance, Cell>>();
   private readonly readers = new WeakMap<Cell, CellReader>();
+  private readonly walks = new WeakMap<Cell, Set<Entries>>();
   private readonly instances: Pick<Holders<Instance>, "get" | "all">;
   private readonly holds: ValueHolds;
 
@@ -92,10 +117,40 @@ export class VariableCells {
   }
 
   assign(cell: Cell, value: Value): void {
+    this.walks.delete(cell); // whole-list assignment, even from another cell sharing the same value
+    this.store(cell, value);
+  }
+
+  private store(cell: Cell, value: Value): void {
     const { declaration, owner } = cell, was = cell.value;
     this.holds.hold(value); // before letting go: it can be the same value
     if (owner) owner.own.set(declaration.id, value); else declaration.value = value;
     this.holds.release(was);
+  }
+
+  /** A copy made by splice continues the same registrations in this cell alone. */
+  splice(cell: Cell, list: ListValue, at: number, many: 0 | 1, put: readonly ItemValue[]): void {
+    const walks = this.walks.get(cell);
+    if (many && walks) for (const entries of walks) entries.edit(at, put.length !== 0);
+    const changed = this.holds.splice(list, at, many, put);
+    if (changed !== list) this.store(cell, changed);
+  }
+
+  /** Borrow the location, never the value or its actors. A deleted or reassigned cell is no longer a target. */
+  walk(cell: Cell, length: number): ListWalk {
+    const entries = new Entries(length), walks = this.walks.get(cell) ?? new Set<Entries>();
+    walks.add(entries);
+    this.walks.set(cell, walks);
+    return {
+      remove: (round) => {
+        if (!this.walks.get(cell)?.has(entries) || this.at(cell.declaration.id, cell.owner) !== cell) return;
+        const at = entries.position(round), list = cell.value;
+        if (at >= 0 && isList(list)) this.splice(cell, list, at, 1, []);
+      },
+      close: () => {
+        if (walks.delete(entries) && !walks.size && this.walks.get(cell) === walks) this.walks.delete(cell);
+      },
+    };
   }
 
   /** Repeated captures share one read-only view. Borrow the location while it exists, never rebind by id. */

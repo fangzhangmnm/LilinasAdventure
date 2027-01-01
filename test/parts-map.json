@@ -45,7 +45,7 @@
     "src/microbit-link.ts": ["microbit"],
     "src/microbit-sheet.ts": ["microbit", "player"],
     "src/leds-field.ts": ["microbit"],
-    "src/output-blocks.ts": ["outputs", "choose", "listed"],
+    "src/output-blocks.ts": ["outputs", "choose", "listed", "lists"],
     "src/dummy-looks.ts": ["sum"],
     "src/animals.ts": ["sum"],
     "src/controls.ts": ["board", "branches", "sum", "custom"],
