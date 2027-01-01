@@ -275,6 +275,7 @@ body.scripts #code { grid-row: 1; }
 /* Blockly */
 .blocklySvg { background-color: var(--paper); }
 .blocklyToolbox { padding: 4px 0; border-right: 1px solid var(--line); width: 46px; top: 46px; height: calc(100% - 46px) !important; }
+.blocklyToolboxCategoryGroup { overflow-x: clip; }
 .blocklyToolboxCategory { border-radius: 8px; padding: 2px 0 !important; margin: 0 1px 1px !important; }
 .supplier { margin: 6px 1px 2px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--ink); }
 .supplier:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -285,7 +286,7 @@ body.scripts #code { grid-row: 1; }
 .supplier.folds.open::after { rotate: 45deg; }
 .supplier.folds.on { background: linear-gradient(#eef0f5, #eef0f5) 0 5px / 100% 100% no-repeat; border-radius: 0 0 8px 8px; }
 .supplier.alone { margin-bottom: 0; padding-top: 4px; }
-.supplier.alone + * .blocklyToolboxCategoryLabel { font-weight: 700; color: var(--ink); }
+.supplier.alone + * .blocklyToolboxCategoryLabel { margin-inline: -6px; font-weight: 700; letter-spacing: -.4px; color: var(--ink); } /* "micro:bit" cannot be broken, and would make all of the list wider */
 /* the stands under it */
 .inside { background: #f1efe8; }
 .inside.folded { display: none; }
