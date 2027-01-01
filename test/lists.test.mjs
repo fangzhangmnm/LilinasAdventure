@@ -68,6 +68,27 @@ test("set gives a list of its own, and so does a call; the things in it are not 
   // the same object is not seen from outside either
   const mine = { items: [1] }, vm = made(); vm.setValueIn(vm.sprite("A"), vm.variables.get("a"), mine); vm.runLoose("A", add("a", 2)); vm.tick(); assert.deepEqual([mine.items, vm.list("a")], [[1], [1, 2]]);
 });
+// GPT-6 (minor version and variant unknown) · Codex · 2026-12-31
+const offerList = () => b("looks_choose", { TEXT: "next", CASE_x: get("a") }, {}, { extraState: { cases: ["x"], outs: { choice: "picked" } } });
+test("a player shown [1] gets [1] even if another script appends 2", () => {
+  const vm = made(flag(...fill("a", 1), offerList(), set("b", letter("picked"))));
+  assert.deepEqual(vm.question.items, ["[1]"]);
+  vm.runLoose("A", add("a", 2)); vm.tick();
+  vm.reply(vm.question.n, 0); vm.tick();
+  assert.deepEqual([vm.list("a"), vm.list("b")], [[1, 2], [1]]);
+});
+test("a list offered as a choice keeps its contents, even in the queue behind another question", () => {
+  const ask = b("looks_ask", { TEXT: "first" }, {}, { extraState: { outs: { answer: "first" } } });
+  const vm = made(flag(...fill("a", 1, 2), ask), flag(offerList(), set("b", letter("picked"))));
+  assert.equal(vm.question.text, "first");
+  vm.runLoose("A", drop("a", 0)); vm.tick();
+  vm.reply(vm.question.n, "ok"); vm.tick(); assert.deepEqual(vm.question.items, ["[1, 2]"]);
+  vm.reply(vm.question.n, 0); vm.tick();
+  assert.deepEqual([vm.list("a"), vm.list("b")], [[2], [1, 2]]);
+  const before = vm.of("b"); vm.runLoose("A", add("b", 3)); vm.tick();
+  assert.equal(vm.of("b"), before, "the question and its output have both let go");
+  assert.deepEqual(vm.told, []);
+});
 test("one that only its variable has is changed where it is, however long", () => {
   const vm = made(flag(set("a", empty()))), a = vm.of("a"); vm.runLoose("A", b("control_repeat", { TIMES: 100_000, DO: add("a", 1) }, { PACE: "none" }));
   vm.tick(); assert.equal(vm.list("a").length, 100_000); assert.equal(vm.of("a"), a);

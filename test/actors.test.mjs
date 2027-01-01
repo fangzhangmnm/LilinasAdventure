@@ -90,6 +90,81 @@ const waits = () => b("control_wait", { SECS: 1 });
 const definition = (...bs) => stack(b("procedures_definition", {}, {}, { extraState: { id: "stay", parts: [{ text: "stay" }, { param: WHO, name: "谁", kind: "value" }] } }), ...bs), stay = (type, v) => b(type, { [`ARG_${WHO}`]: v }, {}, { extraState: { procedure: "stay" } });
 const held = (body, ...definitions) => { const p = slimeGame([], [], [...definitions, received("hold", ...body)]); p.messages.push({ id: "hold", name: "hold" }); return p; };
 
+// GPT-6 (minor version and variant unknown) · Codex · 2026-12-31
+const choice = () => b("looks_choose", { TEXT: "?", CASE_a: get("picked"), CASE_b: get("picked"), CASE_c: "other", DO_a: waits(), DO_c: waits() }, {},
+  { extraState: { cases: ["a", "b", "c"], outs: { choice: "answer" } } });
+const answer = () => b("op_index", {}, {}, { extraState: { index: "answer" } });
+function waitingForChoice(p) {
+  const { vm, one } = begun(p);
+  vm.clickSprite(one); run(vm); send(vm, "hold");
+  vm.press("2"); vm.press("3"); vm.press("6"); // the clone moved, left the stage, then lost its variable
+  assert.equal(vm.has(one), false);
+  assert.deepEqual(vm.ended, [], "the choices are the last holders");
+  return { vm, one };
+}
+test("choices hold a clone across frames, then only the output holds it during the branch", () => {
+  for (const picked of [0, 2]) {
+    const { vm, one } = waitingForChoice(held([choice(), b("looks_say", { TEXT: xOf(answer()) })]));
+    vm.reply(vm.question.n, picked); vm.tick();
+    assert.deepEqual(vm.ended, picked === 0 ? [] : [one], "unused choices go before the branch waits");
+    if (picked === 0) {
+      run(vm, 40);
+      assert.equal(vm.sprite(vm.lilina).bubble, "40"); assert.deepEqual(vm.told, []);
+      assert.deepEqual(vm.ended, [one], "the output ends with the stack");
+    }
+    vm.stopAll(); assert.equal(vm.ended.filter((s) => s === one).length, 1);
+  }
+});
+test("stopping, editing away or interrupting the question releases its choices even without an answer", () => {
+  for (const end of [(vm) => vm.stopAll(), (vm) => { vm.setScripts(vm.lilina, []); vm.tick(); }, (vm) => send(vm, "stop")]) {
+    const p = held([b("control_interruptible", { DO: choice() }, { MESSAGE: "stop" }), waits()]);
+    p.messages.push({ id: "stop", name: "stop" });
+    const { vm, one } = waitingForChoice(p), id = vm.question.n;
+    end(vm); assert.equal(vm.question, undefined); assert.equal(vm.ended.filter((s) => s === one).length, 1);
+    vm.reply(id, 0); vm.stopAll(); assert.equal(vm.ended.filter((s) => s === one).length, 1);
+  }
+});
+test("a replacement question releases the old choices and ignores its late reply", () => {
+  const { vm, one } = waitingForChoice(held([choice()])), old = vm.question.n;
+  send(vm, "hold");
+  assert.deepEqual(vm.ended, [one]); assert.notEqual(vm.question.n, old);
+  vm.reply(old, 0); vm.tick(); assert.notEqual(vm.question, undefined);
+  vm.stopAll();
+});
+test("break and early return release the chosen output while the enclosing script is still waiting", () => {
+  for (const action of ["control_break", "control_stop"]) {
+    const ask = choice();
+    ask.inputs.DO_a.block = b(action, {}, { WHAT: "this" });
+    const p = action === "control_break"
+      ? held([b("control_forever", { DO: ask }, { PACE: "none" }), waits()])
+      : held([stay("procedures_call", 0), waits()], definition(ask));
+    const { vm, one } = waitingForChoice(p);
+    vm.reply(vm.question.n, 0); vm.tick();
+    assert.deepEqual(vm.ended, [one], action); assert.equal(vm.running, true);
+    run(vm, 40); assert.equal(vm.running, false); assert.deepEqual(vm.told, []);
+  }
+});
+test("an interrupt releases the pending choices but leaves the outer parameter alive", () => {
+  const p = held([stay("procedures_call", get("picked"))], definition(
+    b("control_interruptible", { DO: choice() }, { MESSAGE: "stop" }),
+    b("looks_say", { TEXT: xOf(param()) }), waits()));
+  p.messages.push({ id: "stop", name: "stop" });
+  const { vm, one } = waitingForChoice(p);
+  send(vm, "stop");
+  assert.equal(vm.question, undefined); assert.deepEqual(vm.ended, []);
+  assert.equal(vm.sprite(vm.lilina).bubble, "40");
+  run(vm, 40); assert.deepEqual(vm.ended, [one]); assert.deepEqual(vm.told, []);
+});
+test("a tail call takes the last reference out of an interruptible mouth before that mouth closes", () => {
+  const inner = stack(choice(), stay("procedures_tailcall", answer()));
+  const p = held([b("control_interruptible", { DO: inner }, { MESSAGE: "stop" })],
+    definition(waits(), b("looks_say", { TEXT: xOf(param()) })));
+  const { vm, one } = waitingForChoice(p);
+  vm.reply(vm.question.n, 1); vm.tick(); assert.deepEqual(vm.ended, []);
+  run(vm, 40); assert.equal(vm.sprite(vm.lilina).bubble, "40");
+  assert.deepEqual(vm.ended, [one]); assert.deepEqual(vm.told, []);
+});
+
 test("a call holds what it was called with until it is over, however that comes", () => {
   const ways = {
     call: [[stay("procedures_call", get("picked"))], definition(waits(), b("looks_say", { TEXT: xOf(param()) }))],

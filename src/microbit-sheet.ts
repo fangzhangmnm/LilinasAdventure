@@ -6,7 +6,7 @@ import { type MicrobitLink, createMicrobitLink } from "./microbit-link.ts";
 import { T } from "./strings.ts";
 
 /** The program it needs: ours, for the second kind of micro:bit, from the site this page is of, or else from the one of every day; and Scratch's, for both kinds, without the microphone and the speaker. */
-const HOME = "https://fangzhangmnm.github.io/LilinasAdventure/", PROGRAM = `${HOME}${location.href.startsWith(HOME) && !location.href.startsWith(`${HOME}dev/`) ? "" : "dev/"}assets/microbit/lilina-microbit-v2.hex`;
+const HOME = "https://lilina.weebpaint.com/", PROGRAM = `${HOME}${location.href.startsWith(HOME) && !location.href.startsWith(`${HOME}dev/`) ? "" : "dev/"}assets/microbit/lilina-microbit-v2.hex`;
 const OLDER = "https://downloads.scratch.mit.edu/microbit/scratch-microbit-1.2.0.hex.zip";
 
 export interface MicrobitWindow {

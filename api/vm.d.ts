@@ -193,8 +193,7 @@ export declare class Vm {
     readonly sprites: VmSprite[];
     /** These, and those that left and are still in a variable or a parameter. */
     private readonly holders;
-    /** How many have each list: variables, calls and loops. */
-    private readonly lists;
+    private readonly ownership;
     /** Nobody holds this one any more. */
     onEnd: (s: VmSprite) => void;
     /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
@@ -264,8 +263,8 @@ export declare class Vm {
     ask: (call: AiCall) => Asking;
     /** What scripts are waiting for from there. */
     private readonly asking;
-    /** What the custom block running right now was called with. */
-    private args;
+    /** The names visible to the running block. An editor read is outside all calls. */
+    private args?;
     /** Milliseconds; only for how long a frame is worked on. */
     clock: () => number;
     /** The sums and products being worked out right now, innermost last, and how far each has counted. */
@@ -316,19 +315,8 @@ export declare class Vm {
     /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
     setValueIn(s: VmSprite, v: Variable, value: Value): void;
     private assign;
-    /** Takes so many out of the list that is in this variable, from that place on, and puts others there. */
-    private splice;
-    private keep;
-    private hold;
-    private letGo;
-    /** One that comes from outside, out of a file or from the page, may be of somebody who is not here. A list from there is copied: here it will be changed. */
-    private known;
     /** Whom it is about, on the stage or not. */
     whoIs(v: Actor): VmSprite | undefined;
-    /** This level of a script knows these from now on, and holds the sprites and the lists among them. */
-    private bind;
-    /** All but the first so many of those are over. */
-    private unbind;
     /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
     private end;
     /** The stage has nothing to do with these any more. */
@@ -467,6 +455,9 @@ export declare class Vm {
     private askAi;
     /** Asks the player, and waits; first for those who asked before. Undefined: it was given up. */
     private askPlayer;
+    /** Keep the choices from the moment they join the queue. Hand the selected value to the output
+        before letting go of all the choices, and before entering a branch that can itself wait. */
+    private choose;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
     /** A loop, whichever: `more` says whether there is another round after so many; null: not found out yet, ask again. What a round takes at least is in its menu, looked up fresh every time. */

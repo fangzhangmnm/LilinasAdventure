@@ -78,11 +78,12 @@ import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
 import { type Go, type Out, type Parameter, SYSTEMS, TIMED, TIMED_BLOCK, isSystem, isTimed, normal } from "./timed.ts";
 import { Holders } from "./holders.ts";
+import { CallValues, ValueHolds } from "./value-holds.ts";
 import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, flat, fromFlat, full, isComplex, generated, replaced, scattered, shapeOf, stack, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
-import { type Actor, type Comparison, type ListValue, type Many, type Kind, type PictureValue, type Value, classify, compare, eachIn, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { type Actor, type Comparison, type ListValue, type Many, type Kind, type PictureValue, type Value, classify, compare, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -305,14 +306,12 @@ type Script = Generator<void | "call" | Call | "sent" | "late" | "return", void,
 interface Call {
   run: Script;
   program: () => Program | undefined;
-  /** What it was called with, by parameter, what the "do" and the loops that count around the block that is running know by name, and what came out of the blocks before it that have outputs. */
-  args: ReadonlyMap<string, Value>;
+  /** Parameters, locals, indices, outputs and anything this call is waiting with. */
+  values: CallValues;
   /** The custom block; nothing goes by it, it says where a script is. */
   procedure: string | null;
   /** Of a mouth: the message it is given up for, and how many of those had been heard when it began. It belongs to the script or custom block below it. */
   until: { message: string; heard: number } | null;
-  /** The sprites and lists in `args` that it holds, and the list a loop goes through, one entry for each time, those of the innermost block last. Of a mouth: only what came in there. */
-  held: Value[];
   /** How many loops of this script or custom block the block that is running is in. */
   loops: number;
 }
@@ -339,15 +338,12 @@ interface Thread {
 /** `pitch`: on top of that of the one who plays. */
 interface Playing { key: string; sound: string; by: VmSprite; voice: Voice; until: boolean; loop: boolean; pitch: number; frame: number }
 
-const NO_ARGS: ReadonlyMap<string, Value> = new Map();
-
 export class Vm {
   /** Sprites and their clones, bottom layer first; then the scenes, then the app. */
   readonly sprites: VmSprite[] = [];
   /** These, and those that left and are still in a variable or a parameter. */
-  private readonly holders = new Holders<VmSprite>((s) => { for (const v of s.own.values()) this.letGo(v); this.onEnd(s); });
-  /** How many have each list: variables, calls and loops. */
-  private readonly lists = new Map<ListValue, number>();
+  private readonly holders = new Holders<VmSprite>((s) => { for (const v of s.own.values()) this.ownership.release(v); this.onEnd(s); });
+  private readonly ownership = new ValueHolds(this.holders);
   /** Nobody holds this one any more. */
   onEnd: (s: VmSprite) => void = () => {};
   /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
@@ -413,8 +409,8 @@ export class Vm {
   ask: (call: AiCall) => Asking = () => ({ answer: { wrong: "shut", says: "" }, stop() {} });
   /** What scripts are waiting for from there. */
   private readonly asking = new Map<Thread, Asking>();
-  /** What the custom block running right now was called with. */
-  private args = NO_ARGS;
+  /** The names visible to the running block. An editor read is outside all calls. */
+  private args?: CallValues;
   /** Milliseconds; only for how long a frame is worked on. */
   clock: () => number = () => performance.now();
   /** The sums and products being worked out right now, innermost last, and how far each has counted. */
@@ -475,15 +471,15 @@ export class Vm {
   }
   setVariable(v: Variable): void {
     this.variables.set(v.id, v);
-    v.value = this.known(v.value);
-    if (isOne(v)) this.hold(v.value); else for (const s of this.sprites) if (s.id === v.spriteId) this.keep(s, v, v.value);
+    v.value = this.ownership.known(v.value);
+    if (isOne(v)) this.ownership.hold(v.value); else for (const s of this.sprites) if (s.id === v.spriteId) this.assign(s, v, v.value);
   }
   dropVariable(id: string): void {
     const v = this.variables.get(id);
     if (!v) return;
     this.variables.delete(id);
-    if (isOne(v)) { this.letGo(v.value); return; }
-    for (const s of [...this.holders.all()]) { const was = s.own.get(id); if (s.own.delete(id)) this.letGo(was!); }
+    if (isOne(v)) { this.ownership.release(v.value); return; }
+    for (const s of [...this.holders.all()]) { const was = s.own.get(id); if (s.own.delete(id)) this.ownership.release(was!); }
   }
   /** For saving: poses and values as they are now. */
   state(): { messagesShown: boolean; variables: Variable[] } {
@@ -499,60 +495,21 @@ export class Vm {
   valueIn(s: VmSprite, v: Variable): Value { return isOne(v) ? v.value : s.own.get(v.id) ?? 0; }
   /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
   setValueIn(s: VmSprite, v: Variable, value: Value): void {
-    this.assign(s, v, this.known(value));
+    this.assign(s, v, this.ownership.known(value));
   }
   private assign(s: VmSprite, v: Variable, to: Value): void {
-    if (!isOne(v)) { this.keep(s, v, to); return; }
-    const was = v.value;
-    this.hold(to); // before the old one is let go of: it can be the same
-    v.value = to;
-    this.letGo(was);
-  }
-  /** Takes so many out of the list that is in this variable, from that place on, and puts others there. */
-  private splice(s: VmSprite, v: Variable, list: ListValue, at: number, many: number, put: readonly Value[]): void {
-    for (const x of put) this.hold(x); // first: it may be one of those that are taken out
-    if (this.lists.get(list) === 1) for (const x of (list.items as Value[]).splice(at, many, ...put)) this.letGo(x);
-    else {
-      const items = list.items.slice();
-      items.splice(at, many, ...put);
-      this.assign(s, v, { items });
-      for (const x of put) this.letGo(x);
-    }
-  }
-  private keep(s: VmSprite, v: Variable, value: Value): void {
-    const was = s.own.get(v.id);
-    this.hold(value);
-    s.own.set(v.id, value);
-    if (was !== undefined) this.letGo(was);
+    const shared = isOne(v), was = shared ? v.value : s.own.get(v.id);
+    this.ownership.hold(to); // before the old one is let go of: it can be the same
+    if (shared) v.value = to; else s.own.set(v.id, to);
+    if (was !== undefined) this.ownership.release(was);
   }
 
   // ---- sprites as values: who is held ------------------------------------------------------------------
 
-  private hold(v: Value): void {
-    if (isActor(v) && !v.lost) this.holders.hold(v.actor);
-    if (!isList(v)) return;
-    const n = this.lists.get(v) ?? 0;
-    this.lists.set(v, n + 1);
-    if (!n) for (const x of v.items) this.hold(x);
-  }
-  private letGo(v: Value): void {
-    if (isActor(v) && !v.lost) this.holders.letGo(v.actor);
-    const n = isList(v) && this.lists.get(v);
-    if (!n) return;
-    if (n > 1) { this.lists.set(v as ListValue, n - 1); return; }
-    this.lists.delete(v as ListValue);
-    for (const x of (v as ListValue).items) this.letGo(x);
-  }
-  /** One that comes from outside, out of a file or from the page, may be of somebody who is not here. A list from there is copied: here it will be changed. */
-  private known(v: Value): Value { if (isList(v)) return this.lists.has(v) ? v : eachIn(v, (x) => this.known(x)); return isActor(v) && !v.lost && !this.holders.get(v.actor) ? { actor: v.actor, of: v.of, lost: true } : v; }
   /** Whom it is about, on the stage or not. */
   whoIs(v: Actor): VmSprite | undefined { return v.lost ? undefined : this.holders.get(v.actor); }
-  /** This level of a script knows these from now on, and holds the sprites and the lists among them. */
-  private bind(c: Call, values: Iterable<Value>): void { for (const v of values) if (isActor(v) || isList(v)) { this.hold(v); c.held.push(v); } }
-  /** All but the first so many of those are over. */
-  private unbind(c: Call, but = 0): void { while (c.held.length > but) this.letGo(c.held.pop()!); }
   /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
-  private end(t: Thread): void { t.dead = true; this.asking.get(t)?.stop(); this.asking.delete(t); this.questions.delete(t); for (const c of t.calls) this.unbind(c); }
+  private end(t: Thread): void { t.dead = true; this.asking.get(t)?.stop(); this.asking.delete(t); this.questions.delete(t); for (const c of t.calls) c.values.close(); }
   /** The stage has nothing to do with these any more. */
   private dismiss(gone: ReadonlySet<VmSprite>): void {
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((s) => !gone.has(s)));
@@ -775,7 +732,7 @@ export class Vm {
     const c: VmSprite = { ...of, actor: newId(), x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.holders.add(c.actor, c);
-    for (const v of c.own.values()) this.hold(v);
+    for (const v of c.own.values()) this.ownership.hold(v);
     this.startHats([ON_STAGE], [c], true, undefined, true);
   }
   private remove(s: VmSprite): void {
@@ -799,7 +756,7 @@ export class Vm {
   /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
   report(spriteId: string, block: BlockState, asked: VmSprite = this.sprite(spriteId)): Value {
     const program = flatten([block]);
-    this.args = NO_ARGS;
+    this.args = undefined;
     return this.value(asked, program, program.tops[0]!);
   }
 
@@ -807,7 +764,7 @@ export class Vm {
   readSocket(s: VmSprite, blockId: string, name: string): Value | null {
     const program = this.programs.get(s.id), child = program?.nodes.get(blockId)?.inputs[name];
     if (!program || !child) return null;
-    this.args = NO_ARGS;
+    this.args = undefined;
     return this.value(s, program, child);
   }
 
@@ -867,7 +824,7 @@ export class Vm {
   }
   private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
     const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], breaking: false, due: 0, dueIn: -1, dead: false };
-    t.calls.push({ run: this.stack(t, topId), program, args: NO_ARGS, procedure: null, until: null, held: [], loops: 0 });
+    t.calls.push({ run: this.stack(t, topId), program, values: new CallValues(this.ownership), procedure: null, until: null, loops: 0 });
     return t;
   }
   /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
@@ -878,7 +835,7 @@ export class Vm {
       if (given) while (this.leave(t) !== given);
       const c = t.calls[t.calls.length - 1];
       if (!c) { t.dead = true; return; }
-      this.args = c.args;
+      this.args = c.values;
       const r = c.run.next();
       if (r.done) this.leave(t);
       else if (r.value === undefined || r.value === "late") return;
@@ -892,8 +849,7 @@ export class Vm {
   private leave(t: Thread): Call {
     const c = t.calls.pop()!;
     if (c.until) t.mouths.pop();
-    c.run.return(); // what it still has to put right, it does
-    this.unbind(c);
+    try { c.run.return(); } finally { c.values.close(); }
     return c;
   }
   /** Wherever one could go round and round within a frame. */
@@ -948,10 +904,11 @@ export class Vm {
   // ---- statements ------------------------------------------------------------------------------------
 
   /** What comes out of the blocks in here is known until the end of it and no longer: the next round, and whoever comes after the branch, has nothing of it. */
-  private *stack(t: Thread, first: string): Script {
-    const c = t.calls[t.calls.length - 1]!, outside = c.args, held = c.held.length;
+  private *stack(t: Thread, first: string, locals?: [string, Value][]): Script {
+    const { values } = t.calls.at(-1)!, leave = values.scope();
     let id: string | null = first;
     try {
+      if (locals) values.bind(locals);
       while (id !== null && !t.dead) {
         const n: Node | undefined = t.program()?.nodes.get(id);
         if (!n) return; // the block was taken away while running
@@ -959,14 +916,13 @@ export class Vm {
         if (t.breaking) return;
         id = t.program()?.nodes.get(id)?.next ?? null;
       }
-    } finally { if (c.args !== outside) this.args = c.args = outside; this.unbind(c, held); }
+    } finally { leave(); }
   }
   /** What came out of a block, in the order of its outputs. It belongs to this level of this script alone: another clone, another script or the same custom block further up has its own. */
   private give(t: Thread, n: Node, values: readonly Value[]): void {
-    const c = t.calls[t.calls.length - 1]!, now = new Map(c.args);
-    this.bind(c, values);
-    SEVERAL.get(n.type)!.outs.forEach(({ name }, i) => { const id = n.outs[name]; if (id !== undefined) now.set(id, values[i]!); });
-    this.args = c.args = now;
+    const outputs: [string, Value][] = [];
+    SEVERAL.get(n.type)!.outs.forEach(({ name }, i) => { const id = n.outs[name]; if (id !== undefined) outputs.push([id, values[i]!]); });
+    t.calls.at(-1)!.values.bind(outputs);
   }
   /** Asks a big model, and waits. When nothing comes of it that is said, and there is no result. */
   private *askAi(t: Thread, id: string, n: Node): Script {
@@ -984,8 +940,8 @@ export class Vm {
     this.give(t, n, ["text" in answer ? answer.text : "dots" in answer ? pictured(answer.dots, false) : nothing]);
   }
   /** Asks the player, and waits; first for those who asked before. Undefined: it was given up. */
-  private *askPlayer(t: Thread, id: string, type: string, given: Value, items: readonly string[] | null): Generator<void, string | number | undefined, void> {
-    const s = t.sprite, text = textOf(given), still = (): boolean => !t.dead && t.program()?.nodes.get(id)?.type === type;
+  private *askPlayer(t: Thread, id: string, type: string, text: string, items: readonly string[] | null): Generator<void, string | number | undefined, void> {
+    const s = t.sprite, still = (): boolean => !t.dead && t.program()?.nodes.get(id)?.type === type;
     const q: Question & { open: boolean } = { n: ++questions, who: s, text, speech: s.speech, items, draft: "", open: false };
     this.questions.set(t, q);
     try {
@@ -1002,10 +958,25 @@ export class Vm {
       return q.answer;
     } finally { if (this.questions.get(t) === q) this.questions.delete(t); }
   }
+  /** Keep the choices from the moment they join the queue. Hand the selected value to the output
+      before letting go of all the choices, and before entering a branch that can itself wait. */
+  private *choose(t: Thread, id: string, n: Node): Generator<void, string | undefined, void> {
+    const text = textOf(this.input(t, id, "TEXT"));
+    if (!n.cases.length) { this.give(t, n, [""]); return; }
+    const items = n.cases.map((q) => this.input(t, id, CASE + q));
+    const release = t.calls.at(-1)!.values.temporary(items);
+    try {
+      const picked = yield* this.askPlayer(t, id, n.type, text, items.map(textOf));
+      if (typeof picked !== "number" || n.cases[picked] === undefined) return;
+      const one = items[picked]!;
+      this.give(t, n, [typeof one === "string" ? readAnswer(one) : one]);
+      return n.cases[picked];
+    } finally { release(); }
+  }
   /** The blocks inside a C-shaped block, looked up fresh every time round. */
-  private *inside(t: Thread, id: string, name: string): Script {
+  private *inside(t: Thread, id: string, name: string, locals?: [string, Value][]): Script {
     const first = t.program()?.nodes.get(id)?.inputs[name];
-    if (first) yield* this.stack(t, first);
+    if (first) yield* this.stack(t, first, locals);
   }
   /** A loop, whichever: `more` says whether there is another round after so many; null: not found out yet, ask again. What a round takes at least is in its menu, looked up fresh every time. */
   private *loop(t: Thread, id: string, more: (rounds: number) => boolean | null): Script {
@@ -1050,8 +1021,8 @@ export class Vm {
   }
   /** Every number along every axis of a loop that counts, the last axis fastest; `at` is told where each of them stands. An axis is worked out when it begins, with those above it where they are. One that has
       nothing in it is passed over one at a time, for there may be no end of those. */
-  private through(t: Thread, id: string, n: Node, at: Map<string, Value>): () => boolean | null {
-    const s = t.sprite, open: { from: number; step: number; rounds: number; k: number }[] = [];
+  private through(t: Thread, id: string, n: Node): () => boolean | null {
+    const s = t.sprite, at = t.calls.at(-1)!.values.indices(), open: { from: number; step: number; rounds: number; k: number }[] = [];
     const stand = (): void => { const d = open.length - 1, { from, step, k } = open[d]!; at.set(n.axes[d]!, k ? from + k * step : from); };
     const begin = (axis: string): void => {
       const [from, to, step] = [FROM, TO, STRIDE].map((q) => this.numberIn(s, id, n, q + axis, this.input(t, id, q + axis))) as [number, number, number];
@@ -1239,16 +1210,13 @@ export class Vm {
       }
       case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
       case ASK: {
-        const typed = yield* this.askPlayer(t, id, n.type, val("TEXT"), null);
+        const typed = yield* this.askPlayer(t, id, n.type, textOf(val("TEXT")), null);
         if (typed !== undefined) this.give(t, n, [readAnswer(String(typed))]);
         return;
       }
       case CHOOSE: {
-        const text = val("TEXT"), items = n.cases.map((q) => ({ q, says: val(CASE + q) }));
-        const picked = items.length ? yield* this.askPlayer(t, id, n.type, text, items.map(({ says }) => textOf(says))) : undefined, one = typeof picked === "number" ? items[picked] : undefined;
-        if (items.length && !one) return;
-        this.give(t, n, [one ? (typeof one.says === "string" ? readAnswer(one.says) : one.says) : ""]);
-        if (one) yield* this.inside(t, id, CASE_DO + one.q);
+        const q = yield* this.choose(t, id, n);
+        if (q !== undefined) yield* this.inside(t, id, CASE_DO + q);
         return;
       }
       case AI_USE: s.ai = { ...s.ai, [n.fields.WHAT === "draw" ? "draw" : "answer"]: { address: textOf(val("ADDRESS")).trim(), model: textOf(val("MODEL")).trim() } }; return;
@@ -1345,22 +1313,13 @@ export class Vm {
       case "control_forever": return yield* this.loop(t, id, () => true);
       case "control_while": return yield* this.loop(t, id, () => truth("COND"));
       case "control_dountil": return yield* this.loop(t, id, (i) => i === 0 || !truth("COND"));
-      case FOR: {
-        const c = t.calls[t.calls.length - 1]!, outside = c.args, at = new Map(outside);
-        this.args = c.args = at; // the same one in every round: nothing that was begun in a round is left when the next one comes
-        yield* this.loop(t, id, this.through(t, id, n, at));
-        this.args = c.args = outside;
-        return;
-      }
-      case FOREACH: {
-        const list = this.listIn(s, id, n, val);
-        if (!list) return;
-        const c = t.calls[t.calls.length - 1]!, outside = c.args, held = c.held.length, at = new Map(outside);
-        this.bind(c, [list]); // from here on nobody changes this one, and whoever is in it stays until the loop is over
-        this.args = c.args = at;
-        yield* this.loop(t, id, (i) => { if (i >= list.items.length) return false; at.set(n.index!, list.items[i]!); return true; });
-        this.args = c.args = outside;
-        this.unbind(c, held);
+      case FOR: case FOREACH: {
+        const list = n.type === FOREACH ? this.listIn(s, id, n, val) : undefined;
+        if (list === null) return;
+        const { values } = t.calls.at(-1)!, leave = values.scope();
+        try {
+          yield* this.loop(t, id, list ? values.each(list, n.index!) : this.through(t, id, n));
+        } finally { leave(); }
         return;
       }
       case BREAK:
@@ -1399,20 +1358,12 @@ export class Vm {
       case "control_interruptible": {
         const first = n.inputs[MOUTH], c = t.calls[t.calls.length - 1]!, message = String(n.fields.MESSAGE);
         if (!first) return;
-        const mouth: Call = { ...c, held: [], run: this.stack(t, first), until: { message, heard: s.heard.get(message) ?? 0 } };
+        const mouth: Call = { ...c, values: c.values.mouth(), run: this.stack(t, first), until: { message, heard: s.heard.get(message) ?? 0 } };
         t.calls.push(mouth); t.mouths.push(mouth);
         yield "call";
         return;
       }
-      case DO: {
-        const c = t.calls[t.calls.length - 1]!, outside = c.args, held = c.held.length, own = this.handed(t, id, n, n.locals);
-        this.bind(c, own.map(([, v]) => v));
-        this.args = c.args = new Map([...outside, ...own]);
-        yield* this.inside(t, id, MOUTH);
-        this.args = c.args = outside;
-        this.unbind(c, held);
-        return;
-      }
+      case DO: return yield* this.inside(t, id, MOUTH, this.handed(t, id, n, n.locals));
       case CALL: case CALL_ACTION: return yield* this.call(t, id, n);
       case TAIL_CALL: return yield* this.tailCall(t, id, n);
 
@@ -1488,7 +1439,7 @@ export class Vm {
   }
 
   /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
-  private callee(t: Thread, id: string, n: Node): Pick<Call, "program" | "args"> & { p: Defined } | undefined {
+  private callee(t: Thread, id: string, n: Node): { program: Call["program"]; args: Map<string, Value>; p: Defined } | undefined {
     // always the sprite's own definitions: a call tapped in the palette comes without any
     const program = (): Program | undefined => this.programs.get(t.sprite.id);
     if (n.type === CALL_ACTION) {
@@ -1540,9 +1491,7 @@ export class Vm {
 
   /** A custom block about to run. What it is called with is held from here on, before whoever called it lets go. */
   private begun(t: Thread, { p, program, args }: NonNullable<ReturnType<Vm["callee"]>>): Call {
-    const c: Call = { run: this.stack(t, p.topId), program, args, procedure: p.id, until: null, held: [], loops: 0 };
-    this.bind(c, args.values());
-    return c;
+    return { run: this.stack(t, p.topId), program, values: new CallValues(this.ownership, args), procedure: p.id, until: null, loops: 0 };
   }
   /** The custom block goes on top; this one goes on when that is over. */
   private *call(t: Thread, id: string, n: Node): Script {
@@ -1663,7 +1612,8 @@ export class Vm {
     const at = n.type === "list_add" ? list.items.length : this.placeIn(s, id, list, this.input(t, id, "INDEX")), put = n.type === "list_delete" ? [] : [this.input(t, id, "VALUE", true)];
     if (at === null) return;
     if (put.some(isList)) { this.warn(s, id, "nested", T.warnListInList); return; }
-    this.splice(s, v, list, at, n.type === "list_add" ? 0 : 1, put);
+    const changed = this.ownership.splice(list, at, n.type === "list_add" ? 0 : 1, put);
+    if (changed !== list) this.assign(s, v, changed);
   }
   /** Which one is meant; null, and that is said: there is none. */
   private placeIn(s: VmSprite, id: string, { items }: ListValue, given: Value): number | null {
@@ -1911,14 +1861,14 @@ export class Vm {
       }
       case "op_index": {
         for (let i = this.counting.length - 1; i >= 0; i--) if (this.counting[i]!.index === n.index) return this.counting[i]!.k;
-        const k = this.args.get(n.index ?? "");
+        const k = this.args?.get(n.index ?? "");
         if (k !== undefined) return k;
         this.warn(s, id, "outside", T.warnOutside);
         return 0;
       }
       case "data_get": case CONSTANT_BLOCK: if (!this.variables.has(this.varId(n))) this.nobody(s, id); return this.read(s, n);
       case "argument_reporter_string_number": case "argument_reporter_boolean": {
-        const v = this.args.get(n.ref);
+        const v = this.args?.get(n.ref);
         if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);
         return v ?? 0;
       }

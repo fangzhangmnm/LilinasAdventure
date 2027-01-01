@@ -1,6 +1,8 @@
 // Names this app owns on a shared origin (localStorage keys, cache prefix).
 // created 2026-12-25 by Claude Code
 export const APP_NS = "lilinas-adventure-7c1e5b0f42a94d63";
+/** dev and prod are two versions on one origin: what each keeps goes by its own names. Must match service-worker.js. */
+export const IS_DEV = typeof location !== "undefined" && location.pathname.includes("/dev/");
 export const SAVE_KEY = `${APP_NS}:project`;
 /** How the editor draws scripts on this device; not part of a project. */
 export const VIEW_KEY = `${APP_NS}:view`;
@@ -17,4 +19,4 @@ export function newId(): string {
 /** Must match service-worker.js. */
 export const SHELL_CACHE_PREFIX = "lilinas-adventure-";
 /** The files of the version that is running, for own-files.ts. The worker leaves it alone: must match service-worker.js. */
-export const KEPT_CACHE = "lilinas-adventure-kept";
+export const KEPT_CACHE = IS_DEV ? "lilinas-adventure-dev-kept" : "lilinas-adventure-kept";

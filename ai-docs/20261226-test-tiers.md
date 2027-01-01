@@ -23,6 +23,8 @@
 
 沿用创仓 `ab3a0a0` 的分支和补丁号约定。要推 `main` 部署开发版 `/dev/` 时，随程序发出的内容有改动才用 `./bump.sh vX.Y.Z-YYYY-MM-DD` 升一次程序补丁号。只改文档、测试、脚本不升号。程序号与作品号分开。推 `prod` 部署正式版 `/` 须仓主明确批准本次和目标，目标提交快档、红线都绿，无须为此整跑。
 
+网址是 `lilina.weebpaint.com`（仓主 2026-12-31）。`prod` 从 v0.2.69（`c28e246`，宣发视频那一版）单独拉出，做 early preview，`main` 还债不等它。预览版的毛病在 `prod` 上改。从老提交推 `prod` 时要带上 `main` 现在的 `deploy.yml`，不然开发版会少文件。itch 的包 = `prod` 整站去掉 `service-worker.js`，butler 推 `fangzhangmnm/adventures:html`。Claude Code · 2026-12-31
+
 ## 怎么跑
 
 1. 同一份代码同一段只跑一次。合并、升补丁号、记账、改注释不重跑已过的界面段。解决冲突改变了行为，只复查受影响的部分。

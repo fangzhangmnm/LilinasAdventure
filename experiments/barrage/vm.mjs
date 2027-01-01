@@ -121,10 +121,7 @@ export class ActionVm extends Vm {
       const answer = this.#invoke(entry);
       this.observe?.("answer", list, entry, answer);
       // Reuse the VM's argument reporters. One call, any number of reads in its mouth.
-      const frame = t.calls.at(-1), outer = frame.args;
-      this.args = frame.args = new Map([...outer,[id,answer]]);
-      try { yield* this.inside(t,id,"DO"); }
-      finally { this.args = frame.args = outer; }
+      yield* this.inside(t,id,"DO",[[id,answer]]);
       return;
     }
     yield* super.statement(t,id,node);
