@@ -992,6 +992,7 @@ export declare const zh: {
     switchCase: string;
     otherwise: string;
     addCase: string;
+    picked: string;
     /** What is filled in on the blocks in the palette. The template has the slot in it. */
     samples: {
         each: string;
@@ -1006,6 +1007,9 @@ export declare const zh: {
         slot: string;
         question: string;
         askName: string;
+        askWhere: string;
+        forest: string;
+        sea: string;
         drawing: string;
     };
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
@@ -1075,6 +1079,7 @@ export declare const zh: {
         looks_thinkfor: string;
         looks_thinkuntilclick: string;
         looks_ask: string;
+        looks_choose: string;
         looks_speechway: string;
         looks_newpage: string;
         looks_portrait: string;
@@ -1541,7 +1546,6 @@ export declare const zh: {
     };
     soon: {
         shaders: string;
-        choices: string;
         pen: string;
         timer: string;
         stopOthers: string;
