@@ -71,6 +71,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拆开一块自制积木 | 调用或定义的菜单「拆开这块自制积木」、Ctrl+Alt+G → `inlineProcedure()`：数定义外面有几处在用；多于一处就问「只拆这一处」还是全拆；只有一处直接拆 → `fromCall()`，再 `toBlocks()`：参数换成调用里填的 → 放回原处。全拆完删定义，只拆一处留着。一步撤销。跑起来会和原来不一样的地方（退出、参数里会变的值）弹一条说出来。拆的是「跳转到…」时，后面还有东西就补一块「退出」 |
 | 删自制积木的定义 | 删得掉就删。定义外面还有调用在用：撤销这一步，说一声（照 Scratch）。从哪条路删的都一样，`keepIfCalled()` 看的是删除事件 |
 | 新建、改名、删变量 | 全局的在全局变量导入板上按「＋」（新建并导入），只归一个角色的在变量板上按「＋」，都走 `boards.name(哪一种)`，只问名字→ Blockly 的变量表 → `app.ts variables()`；全局变量有任何角色导入着就不让删（零接线也算），说出是谁；编辑器撤销那一步。编辑器的变量表里仍有全部全局变量，导没导入另看导入板。改名、删除的入口是板上的名字和变量名小积木块的右键菜单，两处都叫 Blockly 自己的 `Variables.renameVariable` / `deleteVariable` |
+| 从定义的名字上拖出动作 | `procedure-blocks.ts NamesDrag`：按下的地方在第一段字上 → 新放一块 `procedures_action`，接着拖的是它（`ActionDrag`），定义不动。手下面是接值的槽，就照平常接进去；靠近命令串，就用一块藏着的调用预览，放手时换成 `procedures_call`。放在空地上的动作再拖到命令串上也一样。都是一步撤销 |
 | 从板上拖名字 | `board-blocks.ts BoardDrag.getTargetBlock()`：按下的地方在名字上 → `drag-piece.ts pieceOver()` 在名字上新放一块 `data_get`，接着拖的是它，板子不动。和自制积木定义上的参数片同一套 |
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
 | 说好一个变量装什么 | 板上点名字 → 「装什么」→ `board-blocks.ts pickHolds()` → `app.ts boards.setHolds()` 记进变量的 `holds`，现在的值不动，不进撤销。脚本往里装时 `vm.ts into()` 问 `holds.ts belongs()`，不合就提醒一句，照样装 |
@@ -193,6 +194,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 **约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits` → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 公式里 `formula-look.ts` 把同一个下拉写成右下角的小字。只随这一块积木涨。
 
 **自制积木**（规则在 `procedures.ts`，编辑器那一侧在 `procedure-blocks.ts`）：正本只有定义那块积木的 `extraState`：`{ id, parts }`，`parts` 是文字和参数排成的一行。调用只存定义的 id，槽叫 `ARG_` 加参数的 id；参数片只存参数的 id。名字、样子都现查，所以改定义只有一步撤销，调用和参数片跟着回去。`shapes` 记着见过的每个定义长什么样，好在调用比定义先装进来时也有槽；定义不在这个角色里的调用画成灰的。从定义上拖参数和求和拖下标是同一份 `drag-piece.ts`。所有复制都经过 `sum-blocks.ts freshCopy()`：复制的定义换新 id，一起复制的调用和参数片跟着换。
+
+**动作**（[工单](workorders/custom-blocks.md)第 10 刀，Claude Code · 2026-12-31（美东），作品格式 1.71.0）：自制积木本身当一个值，`values.ts Action`，里面只有定义的 id。给出它的是 `procedures_action`，能进参数和变量，能比是不是同一个，不能算数。名字现查：页面问 `procedure-blocks.ts` 的 `shapes`，游戏线程问 `vm.ts titleOf()`。「调用〔动作〕给…」（`procedures_callaction`，给几个存在 `extraState.gives`）运行到时才由 `vm.ts acted()` 找定义，值按位置配给参数，以后和普通调用走同一条。不是动作、定义不在这个角色里、个数不等、真假的参数给的不是真假：说明原因，什么都不调用。
 
 跑的时候（`vm.ts`）：一条脚本是一摞 `calls`，最上面的在跑；调用 = 往上放一个，跑完拿掉，`step()` 一直跑到有人说「等下一帧」。用一摞而不是生成器套生成器，所以套多深都不占 JavaScript 的栈；套到十万层停掉这条脚本并说一声。规则照 scratch-vm：
 - 参数只看最近一次调用；不在调用里就是 0，跳一条 warning。找不到定义就什么都不做，接着往下，也跳一条。

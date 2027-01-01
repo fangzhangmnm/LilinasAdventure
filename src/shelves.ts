@@ -7,7 +7,7 @@
 // created 2026-12-29 by Claude Opus 5.6 · Claude Code, out of block-defs.ts
 import { CURVES, CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
-import { DO } from "./procedures.ts";
+import { CALL_ACTION, DO, WITH } from "./procedures.ts";
 import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
 import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { T } from "./strings.ts";
@@ -46,7 +46,7 @@ const n = (v: number): Json => ({ shadow: { type: "la_number", fields: { NUM: v 
 /** A complex number to begin with. */
 const z: Json = { shadow: { type: "la_number", fields: { NUM: "3+4i" } } };
 const t = (v: string): Json => ({ shadow: { type: "la_text", fields: { TEXT: v } } });
-const b = (type: string, inputs?: Record<string, Json>, fields?: Json): Item => ({ kind: "block", type, ...(inputs ? { inputs } : {}), ...(fields ? { fields } : {}) });
+const b = (type: string, inputs?: Record<string, Json>, fields?: Json, extraState?: Json): Item => ({ kind: "block", type, ...(inputs ? { inputs } : {}), ...(fields ? { fields } : {}), ...(extraState ? { extraState } : {}) });
 const fn = (type: string, FN: string, ...x: number[]): Item => b(type, Object.fromEntries(x.map((v, i) => ["ABC"[i]!, n(v)])), { FN });
 /** Its sockets come with what is picked: curve-blocks.ts. */
 const curve = (FN: CurveName): Item => b(CURVE_BLOCK, undefined, { FN });
@@ -66,6 +66,8 @@ const random = b("op_randomint", { A: n(1), B: n(10) }), randomReal = b("op_rand
 /** A round takes nothing. */
 const atOnce = { PACE: "none" };
 const S = T.sections;
+/** At the end of the blocks a person made. */
+export const WITH_OWN: readonly Item[] = [b(CALL_ACTION, { [WITH + 1]: t("") }, undefined, { gives: 1 })];
 
 export const SUPPLIERS: readonly Supplier[] = [
   { key: "stage", ours: true, stands: [
@@ -136,7 +138,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("event_received"), broadcast("event_broadcast"), broadcast("event_broadcastwait"), broadcast("event_broadcastself"),
       b("event_showmessages"), b("event_hidemessages"), soon("timer"), soon("stopOthers"),
     ] },
-    { key: "custom", contents: [{ kind: "own" }] },
+    { key: "custom", contents: [{ kind: "own" }, ...WITH_OWN] },
     { key: "debug", contents: [
       b(SCOPE),
     ] },

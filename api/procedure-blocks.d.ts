@@ -25,6 +25,8 @@ export declare function learnProcedures(blocks: BlockState[]): void;
 /** Blocks about to be put on the workspace: calls that carry more than their definition has are told so, for Blockly refuses a socket that is not there. */
 export declare function readyCalls<B extends BlockState>(blocks: B[]): B[];
 export declare const callsOf: (ws: Blockly.Workspace, id: string) => Call[];
+/** Whether it is handed over somewhere: then something calls it that cannot be seen from here. */
+export declare const isHanded: (ws: Blockly.Workspace, id: string) => boolean;
 /** What follows from a definition is not a step of its own in the undo list. */
 export declare function quietly(run: () => void): void;
 /** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. `blank`: what there is to type into, where that is not plain text. */
@@ -42,7 +44,7 @@ export declare function lay(b: Holder, want: Slot[], ours?: (name: string) => bo
 export declare function syncProcedures(ws: Blockly.WorkspaceSvg): boolean;
 /** The page for a "do": its name and what it knows by name. Null when nothing is to change. */
 export declare const askDo: (title: string, parts: Part[]) => Promise<Part[] | null>;
-/** The definition behind the block the menu was opened on; from the palette too. */
+/** The definition behind the block the menu was opened on, a call, an action or itself; from the palette too. */
 export declare function definitionOf(b: Blockly.Block | undefined): Definition | undefined;
 /** What there is to take: a button to make one, and those that are made. */
 export declare function ownBlocks(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.FlyoutDefinition;

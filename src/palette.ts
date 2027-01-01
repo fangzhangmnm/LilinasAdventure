@@ -5,7 +5,7 @@ import { ContinuousCategory, ContinuousFlyout, ContinuousToolbox, RecyclableBloc
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { letEdgeMove } from "./drag-edge.ts";
-import { CALL, TAIL_CALL } from "./procedures.ts";
+import { isUse } from "./procedures.ts";
 import { FOR, IF, isBoard, isSpawn } from "./project.ts";
 import { type Origin, buttonOf } from "./origins.ts";
 import { ABREAST, type Stand, type Supplier, originOf } from "./shelves.ts";
@@ -39,7 +39,7 @@ const behind = (e: unknown): boolean => e instanceof Blockly.BlockSvg && e.getSv
 
 /** What the menus on it offer that are made anew each time: they may ask the project, or go by whose scripts are open. null: more of it than its menus does, such as the variables there are. */
 function menusSay(b: Blockly.Block): string | null {
-  if (isBoard(b.type) || isSpawn(b.type) || b.type === CALL || b.type === TAIL_CALL) return null;
+  if (isBoard(b.type) || isSpawn(b.type) || isUse(b.type)) return null;
   let all = "";
   for (const input of b.inputList) {
     for (const f of input.fieldRow) {

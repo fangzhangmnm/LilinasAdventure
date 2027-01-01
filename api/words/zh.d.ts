@@ -112,6 +112,17 @@ export declare const zh: {
     boardLeft: (sprite: string) => string;
     define: string;
     jumpTo: string;
+    /** A custom block that is handed over, to be called later. */
+    action: (name: string) => string;
+    actionWord: string;
+    actionGap: (name: string) => string;
+    actionNameless: string;
+    callAction: string;
+    actionWith: string;
+    actionAnd: string;
+    actionMore: string;
+    actionLess: string;
+    findDefinition: string;
     doBlock: string;
     makeDo: string;
     editDo: string;
@@ -146,6 +157,7 @@ export declare const zh: {
     inlineStops: string;
     inlineAgain: (names: string[]) => string;
     inlineLoose: string;
+    inlineHanded: string;
     inlineRecursive: string;
     procedureName: string;
     addParamValue: string;
@@ -544,6 +556,13 @@ export declare const zh: {
     nameIt: string;
     warnActorSlot: (slot: string, got: string) => string;
     warnActorOrder: string;
+    warnActionSlot: (slot: string, got: string) => string;
+    warnActionOrder: string;
+    warnActionMissing: string;
+    warnNoAction: (got: string) => string;
+    warnActionGone: (name: string) => string;
+    warnActionGives: (name: string, needs: number, gives: number) => string;
+    warnActionTruth: (name: string, param: string, got: string) => string;
     warnNoActor: (got: string) => string;
     warnActorLost: (who: string) => string;
     warnActorNowhere: (who: string) => string;

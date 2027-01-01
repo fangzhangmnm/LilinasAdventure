@@ -113,6 +113,8 @@
 //   procedures_definition: extraState { id, parts }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
 //   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
 //     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
+//   procedures_action: extraState { procedure: id of the definition }: a value, that custom block itself, to be called later. procedures_callaction: extraState { gives }, a whole number from 0, and inputs
+//     ACTION and WITH_1 to WITH_gives: calls what is in ACTION with those, in the order of the parameters. Nothing is called unless there are as many of them as there are parameters.
 //   procedures_do: extraState { parts }, there may be none; the blocks are in its input DO, and ARG_ and the id of a parameter is what that parameter is in there.
 //   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
 //   control_while, control_dountil: inputs COND and DO. The first asks before every round and goes on at yes; the second does DO once, then asks after every round and stops at yes.
@@ -194,12 +196,12 @@ import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts
 import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
-import { type PictureValue, type Value, isActor, isMany, isPicture, readFraction } from "./values.ts";
+import { type PictureValue, type Value, isAction, isActor, isMany, isPicture, readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.70.0";
+export const FORMAT_VERSION = "1.71.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -528,6 +530,7 @@ function readValue(v: unknown, at: string): Value {
   }
   if (isObj(v) && "actor" in v) { const id = str(v.actor, `${at} actor`); return { actor: id, of: id }; }
   if (isObj(v) && "lost" in v) return { actor: str(v.lost, `${at} lost`), of: str(v.of, `${at} of`), lost: true };
+  if (isObj(v) && "action" in v) return { action: str(v.action, `${at} action`) };
   if (isObj(v) && "image" in v) {
     const image = str(v.image, `${at} image`), unitsPerPixel = num(v.unitsPerPixel, `${at} unitsPerPixel`);
     if (!isEmbedded(image)) fail(`${at} has a picture that is not an embedded one`);
@@ -783,6 +786,7 @@ const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: 
 function writeValue(v: Value, known: (id: string) => boolean, imageOf: (p: PictureValue) => string): unknown {
   if (typeof v === "number") return writeNumber(v);
   if (isActor(v)) return known(v.actor) ? { actor: v.actor } : { lost: v.actor, of: v.of };
+  if (isAction(v)) return { action: v.action };
   if (isPicture(v)) return { image: imageOf(v), pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel };
   if (!isMany(v)) return v;
   const all = flat(v), im = isComplex(v) ? { im: all.map((x) => writeNumber((x as Complex<number>).im)) } : {};

@@ -1,4 +1,4 @@
-// What a value can be: a number, words, yes or no, as in Scratch; many numbers at once or a complex one, which is reckoned with in tensor/; a sprite, which is only pointed at; and a picture. And reading a number out of one.
+// What a value can be: a number, words, yes or no, as in Scratch; many numbers at once or a complex one, which is reckoned with in tensor/; a sprite or a custom block, which are only pointed at; and a picture. And reading a number out of one.
 // created 2026-12-26 by Claude Code
 import { numberText, shortText } from "./number-text.ts";
 import { T } from "./strings.ts";
@@ -11,6 +11,8 @@ export type Many = Tensor | Complex;
     So it can go to the page and into a file. `actor`: the id of that one alone; a sprite that is no clone has the one it has in the project. `of`: the sprite it is or was cloned from, for what it is called.
     `lost`: that one is not there: it was a clone, and clones are not in the file. Two that are lost are still told apart. */
 export interface Actor { readonly actor: string; readonly of: string; readonly lost?: true }
+/** One certain custom block, whatever it is called, to be called later by whoever has this. It has nothing of it: the definition is looked up when it is called (vm.ts). `action`: the id of the definition. */
+export interface Action { readonly action: string }
 /** A picture: to be looked at, worn and handed on. It is not reckoned with: that is what a table of its pixels is for, and nothing goes from one to the other by itself. It never changes.
     `picture`: which one it is, a GUID. Pixelated, and how many units of the stage a pixel is, as of a costume. `dots`: to the last pixel. Null only while it is on its way: just read from a
     file and not decoded (runtime.load), or told to a page that has it already (game-talk.ts).
@@ -18,10 +20,13 @@ export interface Actor { readonly actor: string; readonly of: string; readonly l
     `image`: as it stands in the file it came from. It is written like that again, so that it loses something once and not each time. */
 export interface PictureValue { readonly picture: string; readonly pixelated: boolean; readonly unitsPerPixel: number; readonly dots: Dots | null; readonly as?: Kind; readonly image?: string }
 export type Kind = { readonly format: "png" } | { readonly format: "webp" | "jpeg"; readonly quality: number };
-export type Value = number | string | boolean | Many | Actor | PictureValue;
+export type Value = number | string | boolean | Many | Actor | Action | PictureValue;
 export const isActor = (v: Value): v is Actor => typeof v === "object" && "actor" in v;
+export const isAction = (v: Value): v is Action => typeof v === "object" && "action" in v;
 export const isPicture = (v: Value): v is PictureValue => typeof v === "object" && "picture" in v;
-export const isMany = (v: Value): v is Many => typeof v === "object" && !("actor" in v) && !("picture" in v);
+export const isMany = (v: Value): v is Many => typeof v === "object" && !("actor" in v) && !("action" in v) && !("picture" in v);
+/** What is written on that custom block right now; undefined: there is none any more. Whoever has the definitions says so. */
+export const actions = { nameOf: (_action: string): string | undefined => undefined };
 /** What that sprite is called right now; undefined: it is not in the project any more. Whoever has the project says so. */
 export const actors = { nameOf: (of: string): string | undefined => of };
 const actorText = ({ actor, of, lost }: Actor): string => { const name = actors.nameOf(of) ?? T.actorNameless; return actor === of ? name : lost ? T.actorLost(name) : T.actorClone(name); };
@@ -53,7 +58,7 @@ export function glance(v: Value): string {
 /** The width first, as of any picture; of a table the rows are first. */
 const sizeAcross = ({ width, height }: Dots): string => sizeText([width, height]);
 /** What it says when it is said, or put into text. */
-export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : isActor(v) ? actorText(v) : isPicture(v) ? T.pictureText(v.dots && sizeAcross(v.dots)) : !isMany(v) ? String(v) : hasAxes(v) ? nestedText(rows(v)) : complexText(v as Complex<number>, numberText));
+export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : isActor(v) ? actorText(v) : isAction(v) ? actions.nameOf(v.action) ?? T.actionNameless : isPicture(v) ? T.pictureText(v.dots && sizeAcross(v.dots)) : !isMany(v) ? String(v) : hasAxes(v) ? nestedText(rows(v)) : complexText(v as Complex<number>, numberText));
 /** Where in a text another one begins, in letters (code points), the first being 1; 0: nowhere. Capitals matter, and nothing at all is at the very beginning: as in Python. */
 export const findText = (text: string, what: string): number => { const at = text.indexOf(what); return at < 0 ? 0 : [...text.slice(0, at)].length + 1; };
 /** How many times it is in there, none of them overlapping, and the text with something else in all those places. By letters where there is nothing to look for, as Python does. */
@@ -97,14 +102,14 @@ export const readTyped = (typed: string): Value => readFraction(typed)?.value ??
 
 /** To the last pixel, and shown alike. */
 const samePicture = (a: PictureValue, b: PictureValue): boolean => a.picture === b.picture || (a.pixelated === b.pixelated && a.unitsPerPixel === b.unitsPerPixel && a.dots!.width === b.dots!.width && a.dots!.height === b.dots!.height && a.dots!.data.every((x, i) => x === b.dots!.data[i]));
-/** Sprites are equal when they are the same one, pictures when they look the same, and to nothing else.
+/** Sprites are equal when they are the same one, actions too, pictures when they look the same, and to nothing else.
     As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
     shape has to be the same as well, and nothing is stretched for it. */
-export const isEqual = (a: Value, b: Value): boolean => (isActor(a) || isActor(b) ? isActor(a) && isActor(b) && a.actor === b.actor : isPicture(a) || isPicture(b) ? isPicture(a) && isPicture(b) && samePicture(a, b) : typeof a === "string" || typeof b === "string" ? a === b : isMany(a) || isMany(b) ? same(numeric(a), numeric(b)) : Number(a) === Number(b));
+export const isEqual = (a: Value, b: Value): boolean => (isActor(a) || isActor(b) ? isActor(a) && isActor(b) && a.actor === b.actor : isAction(a) || isAction(b) ? isAction(a) && isAction(b) && a.action === b.action : isPicture(a) || isPicture(b) ? isPicture(a) && isPicture(b) && samePicture(a, b) : typeof a === "string" || typeof b === "string" ? a === b : isMany(a) || isMany(b) ? same(numeric(a), numeric(b)) : Number(a) === Number(b));
 export const numeric = (v: number | boolean | Many): number | Many => (typeof v === "boolean" ? Number(v) : v);
 
 /** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
-    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite, a picture or more than a real number: those cannot be put in order. */
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite, an action, a picture or more than a real number: those cannot be put in order. */
 export function order(a: Value, b: Value): number | null {
   if (typeof a === "object" || typeof b === "object") return null;
   if (typeof a !== "string" && typeof b !== "string") { const x = Number(a), y = Number(b); return x === y ? 0 : x < y ? -1 : x > y ? 1 : NaN; }

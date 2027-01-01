@@ -9,6 +9,15 @@ export declare const DO = "procedures_do";
 export declare const MOUTH = "DO";
 /** Both of them name a definition and hand things over to it. */
 export declare const isCall: (type: string) => boolean;
+/** A custom block that is not called but handed over, to be called later by whoever gets it: a value (values.ts Action). It comes off the definition. */
+export declare const ACTION = "procedures_action";
+/** All that name a definition. */
+export declare const isUse: (type: string) => boolean;
+/** Calls the action in its socket WHICH, whatever that is at that moment, with what stands in WITH and 1, 2 …: the first is for the first parameter and so on. */
+export declare const CALL_ACTION = "procedures_callaction";
+export declare const WHICH = "ACTION", WITH = "WITH_";
+/** How many values a CALL_ACTION hands over. */
+export declare const givesOf: (b: BlockState) => number;
 /** "value": a number or words. "boolean": true or false. */
 export type ParamKind = "value" | "boolean";
 /** The block that gives what a parameter was called with. */
@@ -33,14 +42,19 @@ export declare const isParam: (p: Part) => p is Param;
 export declare const paramsOf: (p: {
     parts: readonly Part[];
 }) => Param[];
-/** Which definition a call, of either kind, is about. */
+/** Which definition a call, of either kind, or an action is about. */
 export declare const calledBy: (b: BlockState) => string;
 /** Which parameter a piece stands for. */
 export declare const paramOf: (b: BlockState) => string;
+/** What is written on it, where nothing can be put into it. */
+export declare const titleOf: (p: {
+    parts: readonly Part[];
+}, gap: (name: string) => string) => string;
 /** What a definition block says, or an error with the reason. */
 export declare function readProcedure(b: BlockState): Procedure;
 /** What a "do" says: it may well say nothing. */
 export declare const readDo: (b: BlockState) => Part[];
+export declare const withsOf: (gives: number) => string[];
 /** All blocks of one sprite: definitions, calls and pieces that can be read and fit each other. A call whose definition is not here is fine: it does nothing. */
 export declare function checkProcedures(blocks: BlockState[]): void;
 /** For copies, in place: a copied definition is a custom block of its own, and what a copied "do" knows by name is its own, and what is copied along with it goes with the new one. */

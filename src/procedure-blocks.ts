@@ -2,23 +2,30 @@
 // their sockets from it and pieces take their name from it, now and whenever it changes. Undoing the change of the
 // definition brings all of that back. Dragging a parameter on the definition gives a piece, like the letter of a sum.
 // A "do" is both in one: it says what it is called and what it knows by name, and has the sockets for what those are.
+// What stands first in the name on a definition is taken off it as well: the custom block itself, an "action". Put into a socket, it is handed over, to be called later by a "call" that has it in its own socket.
+// Put into a stack there is nothing it could be but a call, and it becomes one.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
-import { LinesDrag } from "./block-lines.ts";
+import { type Candidate, LinesDrag } from "./block-lines.ts";
+import { step } from "./board-blocks.ts";
+import { Control } from "./controls.ts";
 import { toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./dummies.ts";
 import { ORIGINS } from "./origins.ts";
-import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, calledBy, isCall, isParam, paramsOf, readDo, readProcedure } from "./procedures.ts";
+import { Sign } from "./made-tables.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, WHICH, calledBy, isCall, isParam, isUse, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
 import { type BlockState, walkBlocks } from "./project.ts";
+import { WITH_OWN } from "./shelves.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
+import { actions } from "./values.ts";
 
 export const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 /** What stands where a definition or a parameter is missing. */
 const LOST = "?";
-const LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END";
+const LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END", SIGNS = "SIGNS";
 
 export type Definition = Blockly.BlockSvg & Giver & { procedure?: Procedure };
 /** Has sockets for parameters. */
@@ -33,10 +40,16 @@ export type Call = Holder & {
   /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
   more?: string[];
 };
+/** The custom block itself, as a value. */
+type Action = Blockly.BlockSvg & { calls?: string };
+/** Calls an action that is in its socket. */
+type Press = Holder & { gives?: number };
 type Parameter = Blockly.BlockSvg & Piece & { param?: string };
 
 /** What every custom block seen so far looks like: a call can be there before its definition, or in another sprite. */
 const shapes = new Map<string, Procedure>();
+const title = (id: string): string | undefined => { const p = shapes.get(id); return p && titleOf(p, T.actionGap); };
+actions.nameOf = title;
 /** Every definition in a project, before one of its sprites is opened. */
 export function learnProcedures(blocks: BlockState[]): void {
   for (const b of walkBlocks(blocks)) if (b.type === DEFINITION) { const p = readProcedure(b); shapes.set(p.id, p); }
@@ -58,6 +71,9 @@ const definitions = (ws: Blockly.Workspace): Definition[] => (ws.getBlocksByType
 const dos = (ws: Blockly.Workspace): Do[] => (ws.getBlocksByType(DO, false) as Do[]).filter((b) => !b.isInsertionMarker());
 const allCalls = (ws: Blockly.Workspace): Call[] => [CALL, TAIL_CALL].flatMap((t) => ws.getBlocksByType(t, false) as Call[]);
 export const callsOf = (ws: Blockly.Workspace, id: string): Call[] => allCalls(ws).filter((b) => b.calls === id);
+const actionsOf = (ws: Blockly.Workspace, id: string): Action[] => (ws.getBlocksByType(ACTION, false) as Action[]).filter((b) => b.calls === id && !b.isInsertionMarker());
+/** Whether it is handed over somewhere: then something calls it that cannot be seen from here. */
+export const isHanded = (ws: Blockly.Workspace, id: string): boolean => actionsOf(ws, id).length > 0;
 /** What follows from a definition is not a step of its own in the undo list. */
 export function quietly(run: () => void): void {
   Blockly.Events.disable();
@@ -76,6 +92,8 @@ class ParamField extends DummyField {
 const given = (b: Blockly.Block, within: string | null) => (): Dummy[] => [...b.getFields()].flatMap((f) => (f instanceof ParamField ? [{ id: f.param.param, name: f.param.name, tile: f, within, ...(f.param.kind === "boolean" ? { holds: "boolean" } : {}) }] : []));
 class NamesDrag extends LinesDrag {
   protected override getTargetBlock(): Blockly.BlockSvg {
+    const name = this.block.getField(NAME)?.getSvgRoot();
+    if (pressedOn(name)) return pieceOver(name, this.block.workspace, { type: ACTION, extraState: { procedure: (this.block as Definition).procedure!.id } });
     for (const f of this.block.getFields()) {
       const tile = f instanceof ParamField ? f.getSvgRoot() : null;
       if (!pressedOn(tile)) continue;
@@ -89,12 +107,89 @@ class NamesDrag extends LinesDrag {
   }
 }
 
+// ---- the custom block itself ---------------------------------------------------------------------------
+
+/** The first words of the name, on the definition. */
+const NAME = "NAME";
+/** It fits into a socket. Held over a stack it shows where a call would go, and let go there it is that call, all in one step. */
+class ActionDrag extends LinesDrag {
+  /** The call it would be, as long as it is held. Nobody sees it, and nobody hears of it. */
+  private call: Call | null = null;
+  override startDrag(e?: PointerEvent | KeyboardEvent): Blockly.IDraggable {
+    const held = super.startDrag(e), { calls } = this.block as Action;
+    this.forget();
+    if (held === this.block && calls !== undefined) quietly(() => {
+      const at = this.block.getRelativeToSurfaceXY(), call = Blockly.serialization.blocks.append({ type: CALL, extraState: { procedure: calls }, x: at.x, y: at.y }, this.block.workspace) as Call;
+      for (const b of call.getDescendants(false)) b.setInsertionMarker(true);
+      call.getSvgRoot().style.display = "none";
+      call.render();
+      this.call = call;
+    });
+    return held;
+  }
+  private forget(): void { const { call } = this; this.call = null; if (call && !call.isDeadOrDying()) quietly(() => call.dispose(false)); }
+  /** Only where it stands in a stack: its sockets are for later. */
+  protected override getLocalConnections(block: Blockly.BlockSvg): Blockly.RenderedConnection[] { return block === this.call ? [block.previousConnection!, block.nextConnection!] : super.getLocalConnections(block); }
+  protected override getClosestCandidate(block: Blockly.BlockSvg, by: { x: number; y: number }): Candidate | null {
+    return super.getClosestCandidate(block, by) ?? (this.call ? super.getClosestCandidate(this.call, by) : null);
+  }
+  protected override orphanCanConnectAtEnd(block: Blockly.BlockSvg, pushed: Blockly.BlockSvg, kind: number): boolean {
+    return super.orphanCanConnectAtEnd(this.call && kind !== Blockly.ConnectionType.OUTPUT_VALUE ? this.call : block, pushed, kind);
+  }
+  override endDrag(e: PointerEvent | KeyboardEvent | undefined, how: Blockly.DragDisposition): void {
+    const to = this.connectionCandidate, { call } = this, above = call && to?.local === call.previousConnection, becomes = !!call && to?.local.getSourceBlock() === call && how === Blockly.DragDisposition.COMMIT;
+    if (becomes) this.connectionCandidate = null;
+    super.endDrag(e, how);
+    this.forget();
+    if (becomes) this.become(to!, !!above);
+  }
+  override revertDrag(): void { super.revertDrag(); this.forget(); }
+  private become(to: Candidate, above: boolean): void {
+    const { block } = this, { x, y } = block.getRelativeToSurfaceXY(), group = Blockly.Events.getGroup();
+    const call = Blockly.serialization.blocks.append({ type: CALL, extraState: { procedure: (block as Action).calls! }, x, y }, block.workspace, { recordUndo: true }) as Call;
+    (call.getDragStrategy() as LinesDrag).put({ ...to, local: above ? call.previousConnection! : call.nextConnection! });
+    block.getSvgRoot().style.display = "none";
+    setTimeout(() => { // whoever moved it still has it in hand
+      const was = Blockly.Events.getGroup();
+      Blockly.Events.setGroup(group);
+      try { if (!call.isDeadOrDying()) Blockly.getFocusManager().focusNode(call); if (!block.isDeadOrDying()) block.dispose(false); } finally { Blockly.Events.setGroup(was); }
+    });
+  }
+}
+
+function drawAction(b: Action): void {
+  for (const i of [...b.inputList]) b.removeInput(i.name, true);
+  b.appendDummyInput(END).appendField(T.action(title(b.calls ?? "") ?? LOST));
+}
+
+const givesIn = (b: Press): number => b.gives ?? 0;
+function drawPress(b: Press): void {
+  lay(b, [{ name: WHICH, label: T.callAction }, ...withsOf(givesIn(b)).map((name, i) => ({ name, label: i ? T.actionAnd : T.actionWith, blank: { type: "la_text", fields: { TEXT: "" } } }))], (name) => name !== SIGNS);
+  if (!b.getInput(SIGNS)) b.appendDummyInput(SIGNS)
+    .appendField(new Control("sign", "＋", (q) => changePress(q as Press, givesIn(q as Press) + 1)), "MORE")
+    .appendField(new Sign("−", T.actionLess, (q) => givesIn(q as Press) > 0, (q) => changePress(q as Press, givesIn(q as Press) - 1)), "LESS");
+  b.getField("MORE")!.setTooltip(T.actionMore);
+  b.getField("LESS")!.getSvgRoot()?.classList.toggle("la-idle", !givesIn(b));
+  b.moveInputBefore(SIGNS, null);
+}
+function changePress(b: Press, gives: number): void {
+  if (b.isInFlyout || b.isDeadOrDying()) return;
+  step(() => {
+    const written = (): string => JSON.stringify(b.saveExtraState!(true)), before = written();
+    setAside(b, new Set([WHICH, ...withsOf(gives)]));
+    b.loadExtraState!({ ...(JSON.parse(before) as object), gives });
+    Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, before, written()));
+  });
+}
+
 // ---- drawing from the definition -----------------------------------------------------------------------
 
 function drawDefinition(b: Definition): void {
   for (const i of [...b.inputList]) b.removeInput(i.name, true);
   const line = b.appendDummyInput(END).appendField(T.define);
-  for (const p of b.procedure!.parts) line.appendField(isParam(p) ? new ParamField(p) : new Blockly.FieldLabel(p.text));
+  const { parts } = b.procedure!, handle = (text: string): Control => new Control("piece", text), name = parts.find((p) => !isParam(p) && !!p.text.trim());
+  if (!name) line.appendField(handle(T.actionWord), NAME);
+  for (const p of parts) if (isParam(p)) line.appendField(new ParamField(p)); else if (p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
 }
 
 /** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. `blank`: what there is to type into, where that is not plain text. */
@@ -159,7 +254,7 @@ const drawn = new WeakMap<Blockly.Workspace, string>();
 /** After blocks came, went or changed. Returns whether the palette has to offer something else. */
 export function syncProcedures(ws: Blockly.WorkspaceSvg): boolean {
   const defined = definitions(ws), here = new Set(defined.map((d) => d.procedure!.id));
-  for (const c of allCalls(ws)) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
+  for (const c of [...allCalls(ws), ...(ws.getBlocksByType(ACTION, false) as Action[])]) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
   const now = JSON.stringify(defined.map((d) => d.procedure)), was = drawn.get(ws);
   drawn.set(ws, now);
   return was !== now;
@@ -202,22 +297,22 @@ async function make(ws: Blockly.WorkspaceSvg): Promise<void> {
   b.bumpNeighbours();
 }
 
-/** The definition behind the block the menu was opened on; from the palette too. */
+/** The definition behind the block the menu was opened on, a call, an action or itself; from the palette too. */
 export function definitionOf(b: Blockly.Block | undefined): Definition | undefined {
   if (!b) return undefined;
   const ws = (b.workspace as Blockly.WorkspaceSvg).targetWorkspace ?? b.workspace;
-  const id = b.type === DEFINITION ? (b as Definition).procedure?.id : isCall(b.type) ? (b as Call).calls : undefined;
+  const id = b.type === DEFINITION ? (b as Definition).procedure?.id : isUse(b.type) ? (b as Call | Action).calls : undefined;
   return id === undefined ? undefined : definitions(ws).find((d) => d.procedure!.id === id);
 }
 
-/** As in Scratch: a definition stays as long as something outside of it calls it. Whichever way it was deleted, it comes back. */
+/** As in Scratch: a definition stays as long as something outside of it calls it or hands it over. Whichever way it was deleted, it comes back. */
 function keepIfCalled(ws: Blockly.WorkspaceSvg, e: Blockly.Events.Abstract): void {
   if (e.type !== Blockly.Events.BLOCK_DELETE || !e.recordUndo) return;
   const was = (e as Blockly.Events.BlockDelete).oldJson as BlockState | undefined;
   if (was?.type !== DEFINITION) return;
   const { id } = readProcedure(was);
   setTimeout(() => { // the rest of the deletion is still on its way to the undo list
-    if (!callsOf(ws, id).length || definitions(ws).some((d) => d.procedure!.id === id)) return;
+    if (!(callsOf(ws, id).length || isHanded(ws, id)) || definitions(ws).some((d) => d.procedure!.id === id)) return;
     ws.undo(false);
     toast(T.procedureKept);
   });
@@ -228,6 +323,7 @@ export function ownBlocks(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.Flyou
   return [
     { kind: "button", text: T.newProcedure, callbackkey: NEW_PROCEDURE },
     ...definitions(ws).flatMap((d) => [CALL, TAIL_CALL].map((type) => ({ kind: "block", type, extraState: { procedure: d.procedure!.id } }))),
+    ...WITH_OWN,
   ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
 }
 
@@ -243,7 +339,7 @@ export function registerProcedureBlocks(): void {
     loadExtraState(this: Definition, s: Procedure) {
       this.procedure = structuredClone(s);
       shapes.set(s.id, this.procedure);
-      quietly(() => { drawDefinition(this); for (const c of callsOf(this.workspace, s.id)) { delete c.more; drawCall(c); } });
+      quietly(() => { drawDefinition(this); for (const c of callsOf(this.workspace, s.id)) { delete c.more; drawCall(c); } for (const a of actionsOf(this.workspace, s.id)) drawAction(a); });
     },
   }, function (this: Definition) { this.dummies = given(this, null); this.setDragStrategy(new NamesDrag(this)); });
   Blockly.Extensions.registerMutator("la_call", {
@@ -255,6 +351,14 @@ export function registerProcedureBlocks(): void {
       quietly(() => drawCall(this));
     },
   });
+  Blockly.Extensions.registerMutator("la_action", {
+    saveExtraState(this: Action) { return this.calls === undefined ? null : { procedure: this.calls }; },
+    loadExtraState(this: Action, s: { procedure: string }) { this.calls = s.procedure; quietly(() => drawAction(this)); },
+  }, function (this: Action) { this.setDragStrategy(new ActionDrag(this)); });
+  Blockly.Extensions.registerMutator("la_call_action", {
+    saveExtraState(this: Press) { return { gives: givesIn(this) }; },
+    loadExtraState(this: Press, s: { gives: number }) { this.gives = s.gives; quietly(() => drawPress(this)); },
+  }, function (this: Press) { quietly(() => drawPress(this)); });
   Blockly.Extensions.registerMutator("la_do", {
     saveExtraState(this: Do) { return { parts: structuredClone(this.parts ?? []) }; },
     loadExtraState(this: Do, s: { parts: Part[] }) {
@@ -274,7 +378,18 @@ export function registerProcedureBlocks(): void {
       const d = definitionOf(scope.block);
       if (d) void editProcedure(T.editProcedure, d.procedure!).then((p) => { if (p && !d.isDeadOrDying()) change(d, p); });
     },
-  });  if (!menu.getItem("la_edit_do")) menu.register({
+  });
+  if (!menu.getItem("la_find_definition")) menu.register({
+    id: "la_find_definition", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.findDefinition,
+    preconditionFn: (scope) => (scope.block?.type !== DEFINITION && definitionOf(scope.block) ? "enabled" : "hidden"),
+    callback: (scope) => {
+      const d = definitionOf(scope.block);
+      if (!d) return;
+      d.workspace.centerOnBlock(d.id);
+      Blockly.getFocusManager().focusNode(d);
+    },
+  });
+  if (!menu.getItem("la_edit_do")) menu.register({
     id: "la_edit_do", weight: 0, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, displayText: T.editDo,
     preconditionFn: (scope) => (scope.block?.type === DO && !scope.block.isInFlyout ? "enabled" : "hidden"),
     callback: (scope) => {
