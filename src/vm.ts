@@ -73,7 +73,7 @@ import { ASK, CHOOSE, FUNCTION_TABLE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEV
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, type Param, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, byOrder, callOutputId, callSiteOf, calledBy, checkedRow, fieldsOf, givesOf, isCallOutput, isDeclaration, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, type CommandCondition, type Param, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, byOrder, callOutputId, callSiteOf, calledBy, checkedRow, commandOptions, fieldsOf, givesOf, isCallOutput, isDeclaration, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
@@ -187,6 +187,7 @@ interface Node {
   outsideCall?: true;
   /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
   ref: string;
+  condition?: CommandCondition;
   /** Of a "do": what it knows by name. */
   locals: readonly Param[];
   /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
@@ -232,6 +233,7 @@ export function flatten(blocks: BlockState[]): Program {
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
       const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isUse(cur.type) ? calledBy(cur) : isButton(cur.type) ? plotOf(cur)! : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === SUBS ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : cur.type === CALL_ACTION ? givesOf(cur) : 0, outs: outsOf(cur) };
+      if (cur.type === TELL) node.condition = commandOptions(cur).condition;
       nodes.set(id, node);
       if (cur.type === "op_index" && node.index) {
         const wire = pending.get(node.index);
@@ -1559,27 +1561,39 @@ export class Vm {
     }
   }
 
-  /** A capability check runs no body. Resolve again on every call. */
-  private receiver(who: Value, command: string): { sprite: VmSprite; p: Defined } | string {
+  /** null is a condition that did not match. A diagnostic is never a miss.
+      A retained instance can still be recognised by its definition after it has left. */
+  private receiver(who: Value, command: string, site?: Node): { sprite: VmSprite; p: Defined } | string | null {
     if (!isActor(who)) return T.warnNoActor(short(glance(who)));
-    const sprite = this.whoIs(who);
-    if (!sprite) return T.warnCommandLost;
-    if (!this.has(sprite) || !this.inPlay(sprite)) return T.warnCommandOff;
-    const p = this.programs.get(sprite.id)?.receivers.get(command);
+    const sprite = this.whoIs(who), condition = site?.condition;
+    const p = sprite && this.programs.get(sprite.id)?.receivers.get(command);
+    if (condition) {
+      // A dangling reference is a wiring error, even if this particular actor wouldn't match.
+      if (p === undefined && !this.hasCommand(command)) return T.warnCommandUnwired;
+      if (condition === "is" && (!sprite || sprite.id !== site?.fields.TARGET)) return null;
+    }
+    if (!sprite) return condition === "try" ? null : T.warnCommandLost;
+    if (!this.has(sprite) || !this.inPlay(sprite)) return condition === "try" ? null : T.warnCommandOff;
     if (p === null) return T.warnCommandAmbiguous;
-    if (!p) return T.warnCommandAbsent;
+    if (!p) return condition === "try" ? null : T.warnCommandAbsent;
     return { sprite, p };
+  }
+
+  private hasCommand(command: string): boolean {
+    for (const program of this.programs.values()) if (program.receivers.has(command)) return true;
+    return false;
   }
 
   /** Resolve a definition on one instance. Even for a bound action all arguments are evaluated
       here, on the caller, before the new level becomes current. */
-  private callee(t: Thread, id: string, n: Node): { sprite: VmSprite; p: Defined; args: Map<string, Value> } | undefined {
+  private callee(t: Thread, id: string, n: Node): { sprite: VmSprite; p: Defined; args: Map<string, Value> } | null | undefined {
     const s = t.sprite;
     if (n.type !== CALL_ACTION) {
       // A call tapped in the palette comes without any definitions.
       const target = n.type === TELL
-        ? n.inputs[WHO] === undefined ? T.warnCommandMissing : this.receiver(this.input(t, id, WHO), n.ref)
+        ? n.inputs[WHO] === undefined ? T.warnCommandMissing : this.receiver(this.input(t, id, WHO), n.ref, n)
         : { sprite: s, p: this.programs.get(s.id)?.procedures.get(n.ref) };
+      if (target === null) return null;
       if (typeof target === "string") { this.warn(s, id, WHO, target); return undefined; }
       const { sprite, p } = target;
       if (!p) { this.warn(s, id, "definition", T.warnNoDefinition); return undefined; }
@@ -1681,6 +1695,7 @@ export class Vm {
   private *call(t: Thread, id: string, n: Node): Script {
     yield* this.look(t, id); // before anything is worked out: what is, is held at once
     const to = this.callee(t, id, n);
+    if (to === null) return yield* this.inside(t, id, ELSE);
     if (!to) return;
     if (t.calls.length > MAX_CALLS) {
       this.warn(t.sprite, id, "depth", T.warnTooDeep);

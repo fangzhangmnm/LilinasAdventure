@@ -4,6 +4,7 @@
 import { get, work, xOf } from "../experiments/actor-ref/work.mjs";
 import { callOutputId } from "../src/procedures.ts";
 import { commands } from "../experiments/outputs/commands.mjs";
+import { conditional } from "../experiments/outputs/conditional.mjs";
 import { declarations } from "../experiments/outputs/declarations.mjs";
 import { twoBirths } from "../experiments/outputs/spawn.mjs";
 import { work as twoLists } from "../experiments/lists/work.mjs";
@@ -3543,6 +3544,69 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.category("自制积木"); await page.screenshot({ path: `tmp/handover-palette-${how}.png` });
     const file = await tops(); await page.reload({ timeout: 30000 }); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(900); assert.deepEqual(await tops(), file); assert.deepEqual(await run(), [10, 0]); assert.deepEqual(u.errors, []);
   });
+  both("conditional", async (touch) => {
+    const u = await open({ width: 1440, height: 960 }, touch), { page, hand, tap, saved } = u;
+    const how = touch ? "touch" : "mouse", ws = ".blocklySvg > .blocklyWorkspace", p = conditional();
+    page.setDefaultTimeout(4500);
+    const [maker, slime, box] = p.sprites;
+    const [first, second, last] = [...walkBlocks(maker.scripts.blocks)].filter((b) => b.type === "procedures_tell");
+    first.extraState = { procedure: "hit" }; delete first.fields.TARGET;
+    const wait = () => page.waitForTimeout(750), load = async (json) => {
+      await u.openText(json);
+      const ok = page.locator("dialog[open] .btn.danger"); if (await ok.count()) await tap(ok);
+      await wait();
+    };
+    await load(writeProject(p));
+    const at = (b) => page.locator(ws + ' [data-id="' + b.id + '"]');
+    const calls = async () => [...walkBlocks((await saved()).sprites[0].scripts.blocks)].filter((b) => b.type === "procedures_tell");
+    const pick = async (b, text, index = 0) => {
+      await tap(at(b).locator(":scope > .blocklyDropdownField").nth(index));
+      const option = page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: text });
+      await option.waitFor(); await tap(option); await wait();
+    };
+    const sign = async (b, text) => { await tap(at(b).locator(":scope > .la-control", { hasText: text })); await wait(); };
+    const undo = async () => { await tap(page.locator("#undo")); await wait(); };
+    const check = async (b, condition, role, mouth) => {
+      const c = (await calls()).find((q) => q.id === b.id);
+      assert.deepEqual([c.extraState.condition, c.fields?.TARGET, !!c.extraState.otherwise], [condition, role?.id, mouth]);
+      assert.equal(c.inputs.WHO.block.extraState.index, b.inputs.WHO.block.extraState.index);
+      assert.equal(c.inputs.ARG_damage.shadow.fields.TEXT, "10");
+      assert.equal(c.inputs.ELSE?.block?.id, mouth && b.inputs.ELSE ? b.inputs.ELSE.block.id : undefined);
+    };
+    await pick(first, "如果是指定角色"); await pick(first, "史莱姆", 1);
+    await check(first, "is", slime, false);
+    await sign(first, "＋"); await check(first, "is", slime, true);
+    await sign(first, "−"); await check(first, "is", slime, false);
+    await pick(second, "试着让"); await check(second, "try", null, true);
+    assert.match(await at(second).textContent(), /没接到/);
+    await undo(); await check(second, "is", slime, true);
+    await pick(last, "如果是指定角色"); await pick(last, "木箱", 1);
+    await check(last, "is", box, true);
+    await pick(last, "直接点名"); await check(last, undefined, null, false);
+    assert.equal((await saved()).sprites[0].scripts.blocks.some((b) => b.id === last.inputs.ELSE.block.id), true);
+    await undo(); await check(last, "is", box, true);
+    await pick(last, "试着让"); await sign(last, "−"); await check(last, "try", null, false);
+    await undo(); await check(last, "try", null, true);
+    if (!touch) {
+      const r = await at(last).locator(":scope > .blocklyPath").boundingBox();
+      await page.mouse.click(r.x + 5, r.y + 14, { button: "right" });
+      await page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: "复制" }).click();
+      await page.mouse.move(590, 160, { steps: 8 }); await hand.press({ x: 590, y: 160 }); await wait();
+      const all = await calls(), copy = all.find((q) => ![first.id, second.id, last.id].includes(q.id));
+      assert.equal(all.length, 4); assert.equal(copy.extraState.condition, "try");
+      assert.equal(copy.inputs.ELSE.block.type, "looks_say"); assert.notEqual(copy.inputs.ELSE.block.id, last.inputs.ELSE.block.id);
+      await undo(); await check(last, "try", null, true);
+    }
+    const [file] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
+    await load(await readFile(await file.path(), "utf8"));
+    await check(first, "is", slime, false); await check(second, "is", slime, true); await check(last, "try", null, true);
+    await tap(page.locator("#flag")); await wait();
+    assert.equal(await page.locator(ws + " .la-warned").count(), 0);
+    await page.screenshot({ path: `tmp/conditional-${how}.png`, scale: "css" });
+    await tap(page.locator("#stop")); await wait();
+    assert.deepEqual(u.errors, []);
+  });
+
   both("commands", async (touch) => {
     const u = await open({ width: 1440, height: 960 }, touch), { page, hand, tap, saved, category, onCode, take } = u;
     const how = touch ? "touch" : "mouse", ws = ".blocklySvg > .blocklyWorkspace", dialog = page.locator("dialog.procedure[open]");

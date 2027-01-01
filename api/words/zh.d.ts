@@ -195,6 +195,14 @@ export declare const zh: {
     tellTo: string;
     canBefore: string;
     canAfter: (name: string) => string;
+    commandDirect: string;
+    commandTry: string;
+    commandIf: string;
+    commandIfRole: string;
+    commandIs: string;
+    commandThen: string;
+    commandMiss: string;
+    warnCommandUnwired: string;
     warnCommandMissing: string;
     warnCommandLost: string;
     warnCommandOff: string;

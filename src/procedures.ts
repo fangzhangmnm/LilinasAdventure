@@ -9,6 +9,9 @@ import { T } from "./strings.ts";
 export const DEFINITION = "procedures_definition";
 /** A receiver has its own body and shares the command declaration with the other receivers. */
 export const RECEIVE = "procedures_receive", TELL = "procedures_tell", CAN = "procedures_can", WHO = "WHO";
+/** No condition means the ordinary, strict call. Only the "is" form has a TARGET field. */
+export type CommandCondition = "is" | "try";
+export interface CommandOptions { condition?: CommandCondition; otherwise?: true }
 export const isDeclaration = (type: string): boolean => type === DEFINITION || type === RECEIVE;
 export const isDirected = (type: string): boolean => type === TELL || type === CAN;
 export const recipient = (): Param => ({ param: WHO, name: T.recipient, kind: "actor" });
@@ -104,6 +107,13 @@ export function checkedRow(p: Procedure, fields: readonly Param[], read: (q: Par
 
 const obj = (v: unknown): Record<string, unknown> | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const word = (v: unknown): v is string => typeof v === "string" && v !== "";
+export function commandOptions(b: BlockState): CommandOptions {
+  const state = obj(b.extraState), condition = state?.condition, otherwise = state?.otherwise;
+  if (condition !== undefined && (b.type !== TELL || (condition !== "try" && condition !== "is"))) throw new Error("unknown command condition");
+  if (otherwise !== undefined && (!condition || otherwise !== true)) throw new Error("unexpected command branch");
+  if (condition === "is" ? !word(b.fields?.TARGET) : b.fields?.TARGET !== undefined) throw new Error("wrong sprite field for this command condition");
+  return { condition, otherwise };
+}
 /** Which definition a call, of either kind, or an action is about. */
 export const calledBy = (b: BlockState): string => String(obj(b.extraState)?.procedure ?? "");
 /** Blockly may omit or replace block ids in a copy. The site travels with a call and is renewed with its wires. */
@@ -174,9 +184,9 @@ export function checkProcedures(blocks: BlockState[], commands: ReadonlyMap<stri
     }
     if (isDirected(b.type)) {
       if (!word(obj(b.extraState)?.procedure)) throw new Error("a directed call does not say which command");
-      const p = commands.get(calledBy(b));
+      const p = commands.get(calledBy(b)), { otherwise } = commandOptions(b);
       for (const key of Object.keys(b.inputs ?? {})) {
-        if (key === WHO) continue;
+        if (key === WHO || (otherwise && key === "ELSE")) continue;
         if (b.type === CAN || !key.startsWith(ARG) || (p && !paramsOf(p).some((q) => ARG + q.param === key))) throw new Error(`a directed call has an unknown socket: ${key}`);
       }
     }

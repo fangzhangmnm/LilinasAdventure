@@ -12,6 +12,7 @@ import { dress, flat, misdrawn, onPaper, setPrint, shaded, tiny, typeset } from 
 import { hostOf, isAside, layDrawer } from "./drawer.ts";
 import { dropKept, refreshPalette } from "./palette.ts";
 import { drawPlate, redraw, tall } from "./param-lines.ts";
+import { COMMAND_MISS } from "./command-blocks.ts";
 import { TELL } from "./procedures.ts";
 import { TABLE, isBoard as boardType } from "./project.ts";
 import { ORIGINS, type Origin } from "./origins.ts";
@@ -72,7 +73,7 @@ class Info extends LinesInfo {
   }
   protected override populateBottomRow_(): void {
     super.populateBottomRow_();
-    if (this.block_.type === TELL) this.bottomRow.minHeight += 9;
+    if (this.block_.type === TELL && !this.block_.statementInputCount) this.bottomRow.minHeight += 9;
   }
   override measure(): void {
     dress(this.block_);
@@ -273,7 +274,12 @@ class Drawer extends LinesDrawer {
     path.tick(this.asks); const free = this.block_.type === TABLE && !this.block_.getParent();
     path.reach(!this.info_.isInsertionMarker && (free || tiny(this.block_)) ? this.info_ : null, free); path.write(this.info_.isInsertionMarker ? null : (this.info_ as Info).signs); path.frame(this.block_);
     const { startY, bottomRow, rows } = this.info_, first = rows[0]!; // a hat has its bow above
-    if (this.block_.type === TELL && !this.info_.isInsertionMarker) path.command(first.width, bottomRow.baseline);
+    if (this.block_.type === TELL && !this.info_.isInsertionMarker) {
+      // The command ends above the miss branch. The last row can be inside that branch.
+      const miss = this.block_.statementInputCount && rows.find((row) => row.elements.some((e) =>
+        Blockly.blockRendering.Types.isField(e) && (e as Blockly.blockRendering.Field).parentInput.name === COMMAND_MISS));
+      path.command(first.width, miss ? miss.yPos + 4 : bottomRow.baseline);
+    }
     path.gild(this.block_, this.info_.isInsertionMarker ? null : { width: first.width, top: startY, high: bottomRow.baseline - startY });
   }
   private get note(): boolean { return !!originOf(this.block_.getStyleName())?.note; }

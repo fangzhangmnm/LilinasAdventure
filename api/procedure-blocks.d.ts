@@ -1,6 +1,6 @@
 import * as Blockly from "blockly/core";
 import { type Giver } from "./dummies.ts";
-import { type Param, type Part, type Procedure } from "./procedures.ts";
+import { type CommandOptions, type Param, type Part, type Procedure } from "./procedures.ts";
 import { type BlockState, type SpriteState } from "./project.ts";
 export declare const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 export type Definition = Blockly.BlockSvg & Giver & {
@@ -15,7 +15,7 @@ export type Do = Holder & {
     parts?: Part[];
 };
 /** Of either kind: a regular call or a tail call. */
-export type Call = Holder & {
+export type Call = Holder & CommandOptions & {
     site?: string;
     calls?: string;
     /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */

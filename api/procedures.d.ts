@@ -3,6 +3,12 @@ import { type Value, classify } from "./values.ts";
 export declare const DEFINITION = "procedures_definition";
 /** A receiver has its own body and shares the command declaration with the other receivers. */
 export declare const RECEIVE = "procedures_receive", TELL = "procedures_tell", CAN = "procedures_can", WHO = "WHO";
+/** No condition means the ordinary, strict call. Only the "is" form has a TARGET field. */
+export type CommandCondition = "is" | "try";
+export interface CommandOptions {
+    condition?: CommandCondition;
+    otherwise?: true;
+}
 export declare const isDeclaration: (type: string) => boolean;
 export declare const isDirected: (type: string) => boolean;
 export declare const recipient: () => Param;
@@ -82,6 +88,7 @@ export declare const portProblem: (p: Procedure, q: Param, actual: Actual) => st
 export declare function receiverProblem(v: Variable, actual: Actual): string | undefined;
 /** Read a row once, accepting only a complete set. A caller may deliver the map as a unit. */
 export declare function checkedRow(p: Procedure, fields: readonly Param[], read: (q: Param) => Value | undefined, reject: (q: Param, why: string) => void): Map<string, Value> | undefined;
+export declare function commandOptions(b: BlockState): CommandOptions;
 /** Which definition a call, of either kind, or an action is about. */
 export declare const calledBy: (b: BlockState) => string;
 /** Blockly may omit or replace block ids in a copy. The site travels with a call and is renewed with its wires. */

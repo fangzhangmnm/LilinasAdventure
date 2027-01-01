@@ -8,6 +8,7 @@
 import * as Blockly from "blockly/core";
 import { type Candidate, LinesDrag } from "./block-lines.ts";
 import { step } from "./board-blocks.ts";
+import { commandInput, drawCondition } from "./command-blocks.ts";
 import { Control } from "./controls.ts";
 import { choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
@@ -16,10 +17,10 @@ import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./d
 import { drawAnswers } from "./output-blocks.ts";
 import { ORIGINS } from "./origins.ts";
 import { Sign } from "./made-tables.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type CommandOptions, type Param, type Part, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
 import { knownKind, knownNames } from "./procedure-links.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
-import { type BlockState, type SpriteState, nameOf, walkBlocks } from "./project.ts";
+import { type BlockState, ELSE, type SpriteState, nameOf, walkBlocks } from "./project.ts";
 import { WITH_OWN } from "./shelves.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
@@ -39,7 +40,7 @@ type Holder = Blockly.BlockSvg & Giver & {
 };
 export type Do = Holder & { parts?: Part[] };
 /** Of either kind: a regular call or a tail call. */
-export type Call = Holder & {
+export type Call = Holder & CommandOptions & {
   site?: string;
   calls?: string;
   /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
@@ -99,7 +100,7 @@ export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
   learnProcedures(copy);
   for (const b of walkBlocks(copy)) if (isCall(b.type) || b.type === RETURN || b.type === TELL) {
     const p = declarationOf(b.type, calledBy(b)), known = new Set(p ? fieldsOf(p, b.type).map((q) => ARG + q.param) : []);
-    if (b.type === TELL) known.add(WHO);
+    if (b.type === TELL) { known.add(WHO); known.add(ELSE); }
     const more = Object.keys(b.inputs ?? {}).filter((k) => !known.has(k)).map((k) => k.slice(ARG.length));
     const { more: _, ...kept } = b.extraState as { more?: string[] };
     b.extraState = { ...kept, ...(more.length ? { more } : {}) };
@@ -301,7 +302,7 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
 
 /** Sockets in the order of the definition. One with no words of the maker's right in front of it says the name of its parameter; of several,
     the first one as well, unless the name of the block, which is the first thing written, says it already. Those with a default go to the drawer, with the words in front of them, but not with the name of the block; what is said of them is at the end. */
-function drawCall(b: Call): void {
+function drawCall(b: Call, target?: string): void {
   const declaration = declarationOf(b.type, b.calls ?? "");
   const mark = declaration && isDirected(b.type) ? commandMark(declaration) : "";
   if (b.type === CAN) {
@@ -343,8 +344,9 @@ function drawCall(b: Call): void {
   if (words.length) want.push({ name: END, label: words.join(" ") });
   if (aside.length) want.push({ name: SAID, label: "" });
   (b as HasAsides).asides = new Set(aside.map((q) => q.name));
-  if (b.type === TELL) want.unshift({ name: WHO, label: T.blocks.procedures_tell + mark });
-  lay(b, [...want, ...aside]);
+  if (b.type === TELL) want.unshift({ name: WHO, label: mark });
+  lay(b, [...want, ...aside], b.type === TELL ? commandInput : undefined);
+  if (b.type === TELL) drawCondition(b, cast, target);
   if (b.type === CALL) drawAnswers(b, declaration?.outputs ?? []);
   const said = b.getInput(SAID);
   if (said && !said.fieldRow.length) said.appendField(new SaidField((q) => saidOn(q as Call)));
@@ -417,7 +419,7 @@ function change(b: Definition, to: Procedure): void {
     const uses = b.type === RECEIVE ? directed(ws).filter((c) => c.calls === from.id) : wired(ws, from.id);
     for (const c of uses) {
       const keep = new Set(fieldsOf(to, c.type).map((q) => ARG + q.param));
-      if (isDirected(c.type)) keep.add(WHO);
+      if (isDirected(c.type)) { keep.add(WHO); keep.add(ELSE); }
       setAside(c, keep);
     }
     b.loadExtraState!(to);
@@ -519,13 +521,15 @@ export function registerProcedureBlocks(): void {
     saveExtraState(this: Call, full?: boolean) {
       if (this.calls === undefined) return null;
       const site = this.type === CALL && !this.isInFlyout && this.dummies?.().length ? this.site ?? this.id : undefined;
-      return { procedure: this.calls, ...(site ? { site } : {}), ...(full && this.more ? { more: this.more } : {}) };
+      return { procedure: this.calls, ...(site ? { site } : {}), ...(this.condition ? { condition: this.condition } : {}),
+        ...(this.otherwise ? { otherwise: true } : {}), ...(full && this.more ? { more: this.more } : {}) };
     },
-    loadExtraState(this: Call, s: { procedure: string; site?: string; more?: string[] }) {
+    loadExtraState(this: Call, s: CommandOptions & { procedure: string; site?: string; target?: string; more?: string[] }) {
       this.calls = s.procedure;
       if (s.site) this.site = s.site; else delete this.site;
+      if (this.type === TELL) { this.condition = s.condition; this.otherwise = s.otherwise; }
       if (s.more) this.more = s.more; else delete this.more;
-      quietly(() => drawCall(this));
+      quietly(() => drawCall(this, s.target));
     },
   }, function (this: Call) { keepShut(this); });
   Blockly.Extensions.registerMutator("la_action", {

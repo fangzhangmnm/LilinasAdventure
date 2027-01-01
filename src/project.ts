@@ -143,6 +143,8 @@
 //   procedures_definition: the first implementation carries { id, parts, outputs? }, the others { id }. On read all refer to the same declaration.
 //   procedures_receive: same sharing, without outputs. The stack below this hat implements the command on this sprite.
 //   procedures_tell and procedures_can: { procedure: command id }, input WHO takes one actor. Only tell has ARG_ inputs.
+//     Tell may also have condition: "is" (field TARGET names a sprite definition) or "try" (can receive this command).
+//     With a condition, otherwise: true opens statement ELSE for a miss. Errors never take this branch.
 //   parts are { text } or { param: id, name, kind, default? }. kind is value, number, text, boolean, actor or list. Outputs are typed out parameters,
 //   never value, never with defaults. procedures_return uses { procedure: id } and ARG_ + output id. default: nonempty text or true or false; only where there is one,
 //     and what the parameter is when the call has no input for it. In a call the shadow for it is a la_text, or a la_truth: field IS, "true" or "false".
@@ -233,7 +235,7 @@ import { newId } from "./ids.ts";
 import { keywordOf, wrongPick } from "./keywords.ts";
 import { CHOOSE, CUBIC, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SEVERAL, SPAWNS, SUMMARY, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { MODELS } from "./statistics.ts";
-import { RECEIVE, type Procedure, checkProcedures, isDeclaration, readProcedure } from "./procedures.ts";
+import { RECEIVE, TELL, type Procedure, checkProcedures, isDeclaration, readProcedure } from "./procedures.ts";
 import { isButton, plotOf, wrongButton } from "./plot.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
@@ -246,7 +248,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.91.0";
+export const FORMAT_VERSION = "1.92.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -833,6 +835,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   for (const s of sprites) {
     if (s.parentId !== null && !sprites.some((q) => q.id === s.parentId && q.kind === "scene")) fail(`${s.name} is in a scene that is not in the file`);
     for (const b of walkBlocks(s.scripts.blocks)) {
+      if (b.type === TELL && b.fields?.TARGET !== undefined && !sprites.some((q) => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a command condition");
       if (!Object.hasOwn(STAGING, b.type)) continue;
       const target = b.fields?.TARGET;
       if (!STAGING[b.type]!.includes(target as string) && !sprites.some((q) => q.id === target && (b.type === "scene_switch" ? q.kind === "scene" : q.kind !== "app"))) fail(`${s.name} has a ${b.type} for someone who is not in the file`);

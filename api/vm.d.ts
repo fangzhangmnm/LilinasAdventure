@@ -7,7 +7,7 @@ import { type Outs } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { type Microbit } from "./microbit.ts";
 import { Plot } from "./plot.ts";
-import { type Param, type Procedure } from "./procedures.ts";
+import { type CommandCondition, type Param, type Procedure } from "./procedures.ts";
 import { type Out } from "./timed.ts";
 import { type CellReader } from "./variable-cells.ts";
 import { type Actor, type PictureValue, type Value } from "./values.ts";
@@ -108,6 +108,7 @@ interface Node {
     outsideCall?: true;
     /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
     ref: string;
+    condition?: CommandCondition;
     /** Of a "do": what it knows by name. */
     locals: readonly Param[];
     /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
@@ -495,8 +496,10 @@ export declare class Vm {
     /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
     private speak;
     private statement;
-    /** A capability check runs no body. Resolve again on every call. */
+    /** null is a condition that did not match. A diagnostic is never a miss.
+        A retained instance can still be recognised by its definition after it has left. */
     private receiver;
+    private hasCommand;
     /** Resolve a definition on one instance. Even for a bound action all arguments are evaluated
         here, on the caller, before the new level becomes current. */
     private callee;

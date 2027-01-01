@@ -195,7 +195,7 @@ export function checkWires(blocks: BlockState[], variables: ReadonlyMap<string, 
     if (!directed && !isCall(b.type) && b.type !== RETURN && action?.type !== ACTION) continue;
     const p = (directed ? commands : declarations).get(calledBy(action ?? b));
     if (directed) {
-      if (!p) { warn(b, "receiver", T.warnCommandAbsent); continue; }
+      if (!p) { warn(b, "receiver", T.warnCommandUnwired); continue; }
       const socket = b.inputs?.[WHO], child = socket?.block ?? socket?.shadow, q = recipient();
       const actual = child && knownKind(child, q, names);
       const why = actual && portProblem(p, q, actual);
