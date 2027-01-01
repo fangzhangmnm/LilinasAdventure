@@ -3,6 +3,7 @@
 // The project on the page is the one that is saved. Who is in it, what they are called and what their scripts are is decided there, and the game is told.
 // Where they are and what is in the variables is decided by the game, and the page is told, after every frame that changed something.
 // created 2026-12-30 by Claude Code
+import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { Sheet } from "./canvas.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { CollisionShape, CostumeMask, Point, Pose, Size } from "./geometry.ts";
@@ -89,6 +90,8 @@ export interface Inputs {
   pads(now: PadState): void;
   /** That sound was played to its end. */
   ended(voice: number): void;
+  /** What came of News.ask. */
+  answered(n: number, answer: AiAnswer): void;
   /** Nobody sees the page: the game stands still. */
   rest(on: boolean): void;
   /** After News.slow. It is said again when a frame takes longer than this (ms). */
@@ -144,6 +147,10 @@ export interface News {
   tune(voice: number, tone: Tone): void;
   hush(voice: number): void;
   rumble(strength: number, seconds: number): void;
+  /** A script wants this of a big model, and waits. */
+  ask(n: number, call: AiCall): void;
+  /** It does not wait for that any more. */
+  unask(n: number): void;
   slow(ms: number, clones: number): void;
   picked(id: string, born: number | null): void;
   moved(): void;

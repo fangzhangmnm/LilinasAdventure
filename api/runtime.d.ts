@@ -1,6 +1,7 @@
 import { type Port } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { Inputs, News, Orders, Read, Showing, Standing } from "./game-talk.ts";
+import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable } from "./project.ts";
 import { type PictureValue, type Value } from "./values.ts";
@@ -35,6 +36,8 @@ export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "b
     after?: (round: Round) => void;
     /** Something went wrong in a block. Said once until runtime.forgetWrong(). */
     wrong?: (d: Diagnostic) => void;
+    /** To a big model and back. Without this the network counts as shut. Nobody waits any more when the signal says so. */
+    ask?: (call: AiCall, signal: AbortSignal) => Promise<AiAnswer>;
     /** That place on the page is over the box, where what is let go goes back in. */
     overBox?: (at: Point) => boolean;
 }
@@ -76,4 +79,4 @@ export declare function readCostume(c: Costume): Promise<{
 }>;
 /** It goes into a text. */
 export declare const isTyping: (e: Event) => boolean;
-export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, overBox, after, wrong, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;
+export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, overBox, after, wrong, ask, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;

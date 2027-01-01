@@ -104,8 +104,19 @@ export function imageOf(p: PictureValue): string {
 }
 /** One that was read from a file, with its dots. */
 export async function decoded(p: PictureValue): Promise<PictureValue> {
-  const img = await decode(p.image!), width = img.naturalWidth, height = img.naturalHeight;
-  return { ...p, dots: { width, height, data: paint(img, width, height).getImageData(0, 0, width, height).data as Dots["data"] } };
+  return { ...p, dots: await dotsFrom(p.image!) };
+}
+
+/** As it is sent to somebody who may not know WebP, as what runs on one's own machine often does not: JPEG, or PNG where something of it can be seen through. As it was asked for, if it was. */
+export function sentAs(p: PictureValue): string {
+  if (p.as) return imageOf(p);
+  const g = drawn(p.dots!);
+  return addressIn(g, kindsFor(g, false).includes("image/jpeg") ? ["image/jpeg"] : ["image/png"], QUALITY);
+}
+/** Whatever picture is there. */
+export async function dotsFrom(address: string): Promise<Dots> {
+  const img = await decode(address), width = img.naturalWidth, height = img.naturalHeight;
+  return { width, height, data: paint(img, width, height).getImageData(0, 0, width, height).data as Dots["data"] };
 }
 
 /** A picture that somebody chose, not yet a costume. */

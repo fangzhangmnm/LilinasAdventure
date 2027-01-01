@@ -29,7 +29,7 @@ declare const HOME: {
     readonly camera: "camera";
     readonly sound: "sound";
     readonly sensing: "sensing";
-    readonly lifecycle: "lifecycle";
+    readonly lifecycle: "event";
     readonly control: "control";
     readonly state: "variable";
     readonly logic: "operator";
