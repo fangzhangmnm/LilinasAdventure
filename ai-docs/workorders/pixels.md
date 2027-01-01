@@ -226,7 +226,7 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 
 **测试。** 快档和界面 game 全过，之后只改了一句提示的字。只有 Chromium。
 
-> Claude Code · 2026-12-31（美东）。第 10 刀，v0.2.162，作品格式 1.66.0。
+> Claude Code · 2026-12-31（美东）。第 10 刀，v0.2.163，作品格式 1.67.0。
 
 代码：值在 [values.ts](../../src/values.ts) 的 `PictureValue`，像素和数表互转在 [table-picture.ts](../../src/table-picture.ts)，存成哪种格式在 [pictures.ts](../../src/pictures.ts)。怎么走见[操作路径](../20261225-pipelines.md)的「数表变成图片」到「存成造型」六行。
 
@@ -235,4 +235,4 @@ pyplot 其余的配置不搬：`alpha`、`aspect`、`extent` 已有虚像、拉�
 - 数表变成的图片一律像素化，存成 PNG。照片读成数表、算完再变回图片，也是这样，会比 WebP 大。
 - 变量里的图片没有大小上限，自动存档放不下时照旧提示存成文件。
 
-**测试。** 合进 v0.2.161 以后：快档 448 项全过，红线 ipad、pc 全过。pixels（加了图片放进变量、存下再打开）合并前跑的鼠标一遍，过。推后补跑的段见下。只有 Chromium，没有在 WebKit 上测：那里写不了 WebP 时该写 JPEG 的那条路没有真的走过。
+**测试。** 合进 v0.2.162 以后：快档 448 项全过，红线 ipad、pc 全过。pixels（加了图片放进变量、存下再打开）合并前跑的鼠标一遍，过。推后补跑的段见下。只有 Chromium，没有在 WebKit 上测：那里写不了 WebP 时该写 JPEG 的那条路没有真的走过。

@@ -1016,6 +1016,12 @@ export declare const zh: {
         scene_switch: string;
         camera_goto: string;
         camera_follow: string;
+        camera_changezoom: string;
+        camera_setzoom: string;
+        camera_changeangle: string;
+        camera_setangle: string;
+        camera_zoom: string;
+        camera_angle: string;
         camera_x: string;
         camera_y: string;
         sensing_touching: string;

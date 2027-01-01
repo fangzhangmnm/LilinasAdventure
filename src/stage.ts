@@ -4,7 +4,7 @@
 // created 2026-12-25 by Claude Code
 import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
-import { type CostumeMask, type Point, type Size, isBlank, orientation, outline, pixelSize, view } from "./geometry.ts";
+import { type Camera, type CostumeMask, type Point, type Pose, type Size, bounds, isBlank, orientation, outline, pixelSize, toScreen } from "./geometry.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 import type { Spot, Touch } from "./game-talk.ts";
 import { type Picture, dressed, emphasisAt, tallOf } from "./looks.ts";
@@ -30,7 +30,7 @@ export interface StageHooks {
   /** The scene that is being put together. Each is looked at in its own way. */
   scene: () => string;
   /** Its camera. */
-  camera: () => Point;
+  camera: () => Camera;
   /** Whether this one is here: drawn, and to be picked up. */
   present: (s: VmSprite) => boolean;
   /** What is drawn on top for whoever is putting things in place; null: only what the player sees. */
@@ -126,19 +126,28 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
       const k = scale * eye.zoom;
       g.setTransform(k, 0, 0, k, scale * (size().width / 2) - k * eye.x, scale * (size().height / 2) + k * eye.y);
     };
-    const lookAt = (s: VmSprite): void => {
-      if (!from) { look(through(vm.middleFor(s))); return; }
-      if (s.goesWith === "scene") { look(from); return; }
-      const c = vm.cameraOf(s); // it is where the camera shows it
-      look({ x: from.x - c.x, y: from.y - c.y, zoom: from.zoom });
+    const lookAt = (s: VmSprite): void => { if (from && s.goesWith === "scene") look(from); else { lookAtScreen(s); if (s.goesWith === "scene") enterCamera(vm.cameraOf(s)); } };
+    /** 0, 0 is the middle of the screen of its scene, and nothing of the camera is in it. In the editor that is where the camera is. */
+    const lookAtScreen = (s: VmSprite): void => {
+      look(from ?? { x: 0, y: 0, zoom: 1 });
+      if (!from) return;
+      const c = vm.cameraOf(s), k = 100 / c.zoom;
+      g.translate(c.x, -c.y); g.rotate((c.angle * Math.PI) / 180); g.scale(k, k);
+      eye = { ...from, zoom: from.zoom * k };
+    };
+    const enterCamera = (c: Camera): void => {
+      const k = c.zoom / 100;
+      g.scale(k, k); g.rotate((-c.angle * Math.PI) / 180); g.translate(-c.x, c.y);
+      eye = { x: c.x, y: c.y, zoom: eye.zoom * k };
     };
     /** What is said stays where it is while the whole picture is emphasized. */
     const lookShaken = (s: VmSprite): void => {
-      lookAt(s);
       const scene = s.parent, e = scene && vm.emphasisOf(scene);
-      if (!e) return;
-      const { dx, dy, size: k } = emphasisAt(e.how, e.t), c = vm.middleFor(s);
-      g.translate(c.x + dx, -c.y - dy); g.scale(k, k); g.translate(-c.x, c.y);
+      if (!e) { lookAt(s); return; }
+      const { dx, dy, size: k } = emphasisAt(e.how, e.t);
+      lookAtScreen(s);
+      g.translate(dx, -dy); g.scale(k, k);
+      if (s.goesWith === "scene") enterCamera(vm.cameraOf(s));
     };
     if (from) eye = from;
     g.setTransform(scale, 0, 0, scale, 0, 0);
@@ -149,11 +158,12 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     for (const s of here) { lookShaken(s); drawSprite(vm, s); }
     for (const s of there) if (s.kind === "scene") {
       const e = vm.emphasisOf(s), white = e ? emphasisAt(e.how, e.t).white : 0;
-      if (white) { lookAt(s); const v = view(vm.cameraOf(s), size()); g.fillStyle = `rgba(255, 255, 255, ${white})`; g.fillRect(v.left, -v.top, v.right - v.left, v.top - v.bottom); }
+      if (white) { const { width: w, height: h } = size(); lookAtScreen(s); g.fillStyle = `rgba(255, 255, 255, ${white})`; g.fillRect(-w / 2, -h / 2, w, h); }
     }
     if (marks?.shapeColour) for (const s of here) { lookAt(s); drawShapes(vm, s, marks.shapeColour); }
     if (marks?.shapeColour) for (const r of vm.casts()) if (present(r.by)) { lookAt(r.by); drawRay(r); }
-    drawSpeech(vm, here, there, lookAt);
+    // upright and as big as ever, whatever the camera does: in the game on the screen, in the editor in the scene
+    drawSpeech(vm, here, there, (s) => { look(from ?? { x: 0, y: 0, zoom: 1 }); return from ? vm.inScene(s) : vm.onScreen(s); }, lookAtScreen);
     if (marks && from) { look(from); drawFrames(vm, marks.sprite, lookAt); }
     g.setTransform(scale, 0, 0, scale, 0, 0);
     let y = 6;
@@ -182,18 +192,22 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   }
   /** What the camera sees, and the sprite whose scripts are open. */
   function drawFrames(vm: Vm, s: VmSprite | null, lookAt: (s: VmSprite) => void): void {
-    const px = dense / (scale * eye.zoom), v = view(hooks.camera(), size());
-    g.lineWidth = 3 * px; g.strokeStyle = "#f07f2e";
-    g.strokeRect(v.left, -v.top, v.right - v.left, v.top - v.bottom);
+    const c = hooks.camera(), w = (size().width * 100) / c.zoom, h = (size().height * 100) / c.zoom;
+    g.save();
+    g.translate(c.x, -c.y); g.rotate((c.angle * Math.PI) / 180);
+    g.lineWidth = (3 * dense) / (scale * eye.zoom); g.strokeStyle = "#f07f2e";
+    g.strokeRect(-w / 2, -h / 2, w, h);
+    g.restore();
     const since = found ? performance.now() - found.since : Infinity;
     if (found && since < BLINKS * BLINK && hooks.present(found.sprite)) { // a hidden one too
       lookAt(found.sprite);
-      drawFrame(vm, found.sprite, px, Math.floor(since / BLINK) % 2 ? 3 : 7);
+      drawFrame(vm, found.sprite, Math.floor(since / BLINK) % 2 ? 3 : 7);
       if (found.sprite === s) return;
     }
-    if (s?.visible) { lookAt(s); drawFrame(vm, s, px, 3); }
+    if (s?.visible) { lookAt(s); drawFrame(vm, s, 3); }
   }
-  function drawFrame(vm: Vm, s: VmSprite, px: number, width: number): void {
+  function drawFrame(vm: Vm, s: VmSprite, width: number): void {
+    const px = dense / (scale * eye.zoom);
     /** Like that around its card: yellow, with a dark edge. */
     const ring = (): void => { for (const [w, colour] of [[width + 3, "#2f3440"], [width, "#ffd43b"]] as const) { g.lineWidth = w * px; g.strokeStyle = colour; g.stroke(); } };
     // nothing to see on it: a cross where it is
@@ -295,15 +309,14 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   /** What a press can answer, the one in front at the end. `box`: where it is, in units of the world, y down; null: a press anywhere will do. */
   const answers: { sprite: VmSprite; eye: Eye; box: Box | null }[] = [];
   /** What is said by these, `present` or not to be seen, and on the pages of their scenes. */
-  function drawSpeech(vm: Vm, seen: readonly VmSprite[], present: readonly VmSprite[], lookAt: (s: VmSprite) => void): void {
+  function drawSpeech(vm: Vm, seen: readonly VmSprite[], present: readonly VmSprite[], lookUpright: (s: VmSprite) => Pose, lookAtScreen: (s: VmSprite) => void): void {
     answers.length = 0;
     for (const s of seen) if (s.bubble !== null && s.speech.way === "bubble") {
-      lookAt(s);
-      const b = vm.boundsOf(s), w = size().width / eye.zoom, h = size().height / eye.zoom;
+      const b = bounds(lookUpright(s), vm.mask(s)), w = size().width / eye.zoom, h = size().height / eye.zoom;
       answers.push({ sprite: s, eye, box: drawBubble(g, saidBy(vm, s), { left: b.left, right: b.right, top: -b.top }, { x: eye.x - w / 2, y: -eye.y - h / 2, w, h }, portrait) });
     }
     /** The corner of the screen of the scene this one is in becomes 0, 0. */
-    const enterScreen = (s: VmSprite): void => { lookAt(s); const c = vm.middleFor(s); g.translate(c.x - size().width / 2, -c.y - size().height / 2); };
+    const enterScreen = (s: VmSprite): void => { lookAtScreen(s); g.translate(-size().width / 2, -size().height / 2); };
     const latest = (way: Way): VmSprite | undefined => present.filter((s) => s.bubble !== null && s.speech.way === way).reduce<VmSprite | undefined>((a, s) => (a && a.spoke > s.spoke ? a : s), undefined);
     const reader = latest("page"), speaker = latest("box");
     for (const s of present) if (s.kind === "scene" && vm.pageOf(s).length) { enterScreen(s); drawPage(g, vm.pageOf(s), hooks.nameOf, !!reader && vm.waitsForPress(reader), size(), portrait); }
@@ -339,8 +352,10 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     hooks.looked();
   }
 
+  /** A place in the scene, as this one counts places. */
+  const placeOf = (s: VmSprite, p: Point): Point => (s.goesWith === "screen" ? toScreen(hooks.vm().cameraOf(s), p) : p);
   /** The sprite in the hand goes where the hand is, there on the stage. */
-  const bring = (d: { sprite: VmSprite; dx: number; dy: number }, to: Point): void => { const p = world(to); hooks.vm().place(d.sprite, Math.round(p.x + d.dx), Math.round(p.y + d.dy)); };
+  const bring = (d: { sprite: VmSprite; dx: number; dy: number }, to: Point): void => { const p = placeOf(d.sprite, world(to)); hooks.vm().place(d.sprite, Math.round(p.x + d.dx), Math.round(p.y + d.dy)); };
   const far = (a: Spot, b: Spot): boolean => Math.hypot(a.page.x - b.page.x, a.page.y - b.page.y) >= TAP_SLOP;
 
   /** The pointer the project holds for its mouse button. What a press is, is settled when it begins. */
@@ -377,7 +392,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     hover = inside(at);
     hooks.looked();
     const p = world(hover), s = grips.size || (mouse && button === 1) ? null : vm.spriteAt(p.x, p.y, hooks.present);
-    if (s && hooks.can("dragSprite")) drag = { pointer: id, type, sprite: s, dx: s.x - p.x, dy: s.y - p.y, start: { x: s.x, y: s.y }, from: at, last: at, moved: false };
+    if (s && hooks.can("dragSprite")) drag = { pointer: id, type, sprite: s, dx: s.x - placeOf(s, p).x, dy: s.y - placeOf(s, p).y, start: { x: s.x, y: s.y }, from: at, last: at, moved: false };
     else if (hooks.can("moveEye")) { grips.set(id, at); gripType = type; }
   }
   function move({ id, at }: Touch): void {
@@ -433,7 +448,8 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     hooks.looked();
   }
   function find(s: VmSprite): void {
-    eyes.set(hooks.scene(), { x: s.x, y: s.y, zoom: editorEye().zoom });
+    const { x, y } = hooks.vm().inScene(s);
+    eyes.set(hooks.scene(), { x, y, zoom: editorEye().zoom });
     found = { sprite: s, since: performance.now() };
     for (let i = 0; i <= BLINKS; i++) setTimeout(hooks.looked, i * BLINK + 5);
   }

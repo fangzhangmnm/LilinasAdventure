@@ -99,6 +99,8 @@
 //   looks_costumeby: input COSTUME, the name of one of its own costumes, or else its number,
 //     round and round. sound_stop: input SOUND, as in sound_play; what this sprite or a clone of it is playing of that sound.
 //   motion_pointxy, sensing_touchingxy: inputs X and Y, a place in the scene. camera_gototarget: field TARGET, the id of a sprite.
+//   camera_setzoom, camera_changezoom, camera_setangle, camera_changeangle: input VALUE. The camera of a scene in the file: x, y, zoom in percent, 200 shows everything twice as big, and
+//     angle, degrees that it is turned clockwise, so that what it sees turns the other way, around the middle of the screen. What goes with the screen, and what is said, does not.
 //   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
 //   event_pad, sensing_pad, sensing_axis: fields BUTTON (or "any") and AXIS, names in pad.ts.
 //   procedures_definition: extraState { id, parts }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
@@ -173,7 +175,7 @@
 import { isTempo } from "./beat.ts";
 import { hashes, purposes } from "./information.ts";
 import { calcOf, fnOf, inputsOf, runOf } from "./calc.ts";
-import { type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
+import { type Camera, type CollisionShape, type Point, type RotationStyle, type Size, USUAL_STAGE, isConvex } from "./geometry.ts";
 import { type Holds, isHolds } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
@@ -190,7 +192,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.66.0";
+export const FORMAT_VERSION = "1.67.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -327,8 +329,8 @@ export interface SpriteState {
   parentId: string | null;
   /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
   onStage: boolean;
-  /** Of a scene, and only there: the point of it in the middle of the stage. */
-  camera?: Point;
+  /** Of a scene, and only there: how it is seen. */
+  camera?: Camera;
   /** Of a scene, and only there: #rrggbb, for whoever makes the project. Scenes saved before there were any have none. */
   colour?: string;
   /** This sprite's own costumes, in the order "next costume" walks through. */
@@ -483,6 +485,10 @@ const str = (v: unknown, at: string): string => (typeof v === "string" ? v : fai
 const num = (v: unknown, at: string): number => (typeof v === "number" && Number.isFinite(v) ? v : fail(`${at} is not a number`));
 const bool = (v: unknown, at: string): boolean => (typeof v === "boolean" ? v : fail(`${at} is not true / false`));
 const arr = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : fail(`${at} is not a list`));
+const cameraIn = (v: unknown, at: string): Camera => {
+  const c = isObj(v) ? { ...point(v, at), zoom: num(v.zoom, `${at} zoom`), angle: num(v.angle, `${at} angle`) } : fail(`${at} is broken`);
+  return c.zoom > 0 ? c : fail(`${at} zoom is not above 0`);
+};
 const point = (v: unknown, at: string): Point => (isObj(v) ? { x: num(v.x, `${at} x`), y: num(v.y, `${at} y`) } : fail(`${at} is broken`));
 const unique = (ids: string[], at: string): void => { if (new Set(ids).size !== ids.length) fail(`${at} has two entries with the same id`); };
 
@@ -712,7 +718,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     const onStage = bool(s.onStage, `${at} onStage`);
     if (kind === "app" && !onStage) fail("the app is not on stage");
     return {
-      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: point(s.camera, `${at} camera`), ...(s.colour === undefined ? {} : { colour: colourOf(s.colour, `${at} colour`) }) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
+      id: str(s.id, `${at} id`), name: str(s.name, `${at} name`), kind, parentId, onStage, ...(kind === "scene" ? { camera: cameraIn(s.camera, `${at} camera`), ...(s.colour === undefined ? {} : { colour: colourOf(s.colour, `${at} colour`) }) } : {}), costumeIds: own, costumeId, soundIds: heard, volume,
       x: num(s.x, `${at} x`), y: num(s.y, `${at} y`), direction: num(s.direction, `${at} direction`), rotationStyle, ...(s.goesWith === undefined ? {} : kind === "sprite" && s.goesWith === "screen" ? { goesWith: "screen" as const } : fail(`${at} goesWith is unknown`)), size,
       visible: bool(s.visible, `${at} visible`), scripts: { languageVersion: num(s.scripts.languageVersion, `${at} languageVersion`), blocks },
     };

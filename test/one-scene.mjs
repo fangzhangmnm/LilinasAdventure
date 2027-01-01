@@ -2,5 +2,5 @@
 const holder = (id, kind, like) => ({ ...like, id, name: id, kind, parentId: null, onStage: true, soundIds: [], x: 0, y: 0, visible: false, scripts: { languageVersion: 0, blocks: [] } });
 /** `sprites` of a project. The scene and the app wear what the first sprite wears, and are not visible. */
 export const oneScene = (...sprites) => ({
-  sprites: [...sprites.map((s) => ({ kind: "sprite", parentId: "S", onStage: true, ...s })), { ...holder("S", "scene", sprites[0]), camera: { x: 0, y: 0 } }, holder("Q", "app", sprites[0])],
+  sprites: [...sprites.map((s) => ({ kind: "sprite", parentId: "S", onStage: true, ...s })), { ...holder("S", "scene", sprites[0]), camera: { x: 0, y: 0, zoom: 100, angle: 0 } }, holder("Q", "app", sprites[0])],
 });
