@@ -29,7 +29,7 @@ test("a waiting call keeps a mixed list once per owner and a live actor once per
   const ended = [], actors = new Holders((id) => ended.push(id)), holds = new ValueHolds(actors);
   const who = { actor: "a", of: "a" }, gone = { actor: "b", of: "a" };
   actors.add("a", "a");
-  const outside = { items: [who, nested([7]), gone, { action: "a" }, who] };
+  const outside = { items: [who, nested([7]), gone, { action: "a", receiver: who }, who] };
   const list = holds.known(outside);
   assert.notEqual(list.items, outside.items);
   assert.deepEqual(list.items[2], { ...gone, lost: true });
@@ -45,7 +45,10 @@ test("a waiting call keeps a mixed list once per owner and a live actor once per
   assert.equal(holds.splice(list, 0, 1, []), list);
   assert.deepEqual(ended, []);
   assert.equal(holds.splice(list, 3, 1, []), list);
+  assert.deepEqual(ended, [], "the action still owns the actor");
+  assert.equal(holds.splice(list, 2, 1, []), list);
   assert.deepEqual(ended, ["a"]);
+  assert.deepEqual(holds.known(outside).items[3], { action: "a", receiver: { ...who, lost: true } });
   outer.close();
   assert.deepEqual(ended, ["a"]);
 });
@@ -53,7 +56,7 @@ test("a waiting call keeps a mixed list once per owner and a live actor once per
 test("the same kinds in a mixed list, across a thread and through a file", () => {
   const p = newProject(), id = p.sprites[0].id;
   const picture = { picture: "p", dots: null, pixelated: true, unitsPerPixel: 1, image: p.costumes[0].image };
-  const list = { items: [1, "1", true, complex(1, 0), nested([1]), nested([complex(1, 0)]), { actor: id, of: id }, { action: "a" }, picture] };
+  const list = { items: [1, "1", true, complex(1, 0), nested([1]), nested([complex(1, 0)]), { actor: id, of: id }, { action: "a", receiver: { actor: id, of: id } }, picture] };
   const check = (v) => {
     assert.equal(classify(v).kind, "list");
     assert.equal(isMany(v), false);
@@ -83,6 +86,11 @@ test("file errors in a list identify the item, and neither direction admits a se
   assert.throws(read({ shape: [2], re: [1] }), /variable 1 item 1 has not as many numbers/);
   assert.throws(read({ image: "invalid", unitsPerPixel: 1, pixelated: true }), /variable 1 item 1 has a picture/);
   assert.throws(read({ lost: id, of: id }), /variable mixed.*lost and is in the file/);
+  for (const receiver of [undefined, 1, { actor: 7 }, { lost: "clone" }, { list: [] }]) {
+    assert.throws(read({ action: "heal", receiver }), /variable 1 item 1 receiver/);
+  }
+  assert.throws(read({ action: "heal", receiver: { actor: "missing" } }), /not in the file/);
+  assert.throws(read({ action: "heal", receiver: { lost: id, of: id } }), /lost and is in the file/);
   assert.throws(read({ list: [] }), /list in a list/);
   p.variables[0].value = { items: [{ items: [] }] };
   assert.throws(() => writeProject(p), /list in a list/);
@@ -100,7 +108,7 @@ test("unrelated records and data still in transit are never math objects", () =>
 
 test("comparison keeps its own number rules and the same warning priority on both sides", () => {
   const less = (c) => c < 0;
-  const list = { items: [1] }, actor = { actor: "a", of: "a" }, action = { action: "a" }, picture = { picture: "p", pixelated: true, unitsPerPixel: 1, dots: null };
+  const list = { items: [1] }, actor = { actor: "a", of: "a" }, action = { action: "a", receiver: actor }, picture = { picture: "p", pixelated: true, unitsPerPixel: 1, dots: null };
   for (const [x, y, warning] of [[list, actor, T.warnListOrder], [actor, action, T.warnActorOrder], [action, picture, T.warnActionOrder], [picture, complex(1, 0), T.warnPictureOrder]]) {
     for (const test of [less, "approx"]) {
       assert.equal(compare(x, y, test), warning);

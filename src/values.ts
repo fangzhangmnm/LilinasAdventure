@@ -12,8 +12,8 @@ export type Many = Tensor | Complex;
     So it can go to the page and into a file. `actor`: the id of that one alone; a sprite that is no clone has the one it has in the project. `of`: the sprite it is or was cloned from, for what it is called.
     `lost`: that one is not there: it was a clone, and clones are not in the file. Two that are lost are still told apart. */
 export interface Actor { readonly actor: string; readonly of: string; readonly lost?: true }
-/** One certain custom block, whatever it is called, to be called later by whoever has this. It has nothing of it: the definition is looked up when it is called (vm.ts). `action`: the id of the definition. */
-export interface Action { readonly action: string }
+/** The definition is looked up when called. The instance was chosen when the action was handed over. */
+export interface Action { readonly action: string; readonly receiver: Actor }
 /** A picture: to be looked at, worn and handed on. It is not reckoned with: that is what a table of its pixels is for, and nothing goes from one to the other by itself. It never changes.
     `picture`: which one it is, a GUID. Pixelated, and how many units of the stage a pixel is, as of a costume. `dots`: to the last pixel. Null only while it is on its way: just read from a
     file and not decoded (runtime.load), or told to a page that has it already (game-talk.ts).
@@ -54,6 +54,11 @@ export function classify(v: Value) {
 type Classified = ReturnType<typeof classify>;
 export const isActor = (v: Value): v is Actor => classify(v).kind === "actor";
 export const isAction = (v: Value): v is Action => classify(v).kind === "action";
+/** The one actor reference carried by a single value, including a bound action. */
+export function actorIn(item: ItemValue): Actor | undefined {
+  const { kind, value } = classify(item);
+  return kind === "actor" ? value : kind === "action" ? value.receiver : undefined;
+}
 export const isPicture = (v: Value): v is PictureValue => classify(v).kind === "picture";
 export function isMany(v: Value): v is Many {
   const { kind } = classify(v);
@@ -125,7 +130,10 @@ function written({ kind, value }: Classified): string {
     case "tensor": return nestedText(rows(value));
     case "list": return `[${value.items.map(textOf).join(", ")}]`;
     case "actor": return actorText(value);
-    case "action": return actions.nameOf(value.action) ?? T.actionNameless;
+    case "action": {
+      const name = actions.nameOf(value.action) ?? T.actionNameless;
+      return value.receiver.lost ? `${name} · ${actorText(value.receiver)}` : name;
+    }
     case "picture": return T.pictureText(value.dots && sizeAcross(value.dots));
   }
 }
@@ -185,7 +193,7 @@ export function isEqual(a: Value, b: Value): boolean {
   switch (left.kind) {
     case "list": return right.kind === "list" && sameList(left.value, right.value);
     case "actor": return right.kind === "actor" && left.value.actor === right.value.actor;
-    case "action": return right.kind === "action" && left.value.action === right.value.action;
+    case "action": return right.kind === "action" && left.value.action === right.value.action && left.value.receiver.actor === right.value.receiver.actor;
     case "picture": return right.kind === "picture" && samePicture(left.value, right.value);
     case "text": return left.value === b;
     default: return equalNumbers(left, right, false) ?? false;

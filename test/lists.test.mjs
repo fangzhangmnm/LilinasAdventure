@@ -174,5 +174,6 @@ test("first and last change places, with one kept aside", () => {
 test("custom blocks to be called later can be in one, and are called one after the other", () => {
   const note = (word) => define(word, "n", set("b", join(get("b"), word)), set("b", join(get("b"), param("n"))));
   const vm = made(note("x"), note("y"), flag(set("b", ""), ...fill("a", action("x"), action("y")), swap("a"), each(get("a"), "q", press(letter("q"), 7)))); run(vm);
-  assert.deepEqual([vm.of("b"), vm.list("a")], ["y7x7", [{ action: "y" }, { action: "x" }]]); assert.deepEqual(vm.told, []);
+  const receiver = { actor: "A", of: "A" };
+  assert.deepEqual([vm.of("b"), vm.list("a")], ["y7x7", [{ action: "y", receiver }, { action: "x", receiver }]]); assert.deepEqual(vm.told, []);
 });

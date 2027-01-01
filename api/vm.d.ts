@@ -319,6 +319,8 @@ export declare class Vm {
     whoIs(v: Actor): VmSprite | undefined;
     /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
     private end;
+    /** The owner takes its script with it. A departing guest ends only its call and everything inside. */
+    private stopFor;
     /** The stage has nothing to do with these any more. */
     private dismiss;
     /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
@@ -435,6 +437,7 @@ export declare class Vm {
     private thread;
     /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
     private step;
+    private leaveThrough;
     /** Takes the innermost level off, wherever it was. */
     private leave;
     /** Wherever one could go round and round within a frame. */
@@ -486,10 +489,9 @@ export declare class Vm {
     /** Says it, or thinks it; "" is nothing. `waits`: the script stays until that is over. Returns what it says now. */
     private speak;
     private statement;
-    /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
+    /** Resolve a definition on one instance. Even for a bound action all arguments are evaluated
+        here, on the caller, before the new level becomes current. */
     private callee;
-    /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
-    private acted;
     /** What is written on that custom block, whoever's it is. */
     titleOf(action: string): string | undefined;
     /** What stands in the sockets for these parameters. */

@@ -3290,6 +3290,48 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(errors, []);
   });
 
+  // GPT-6 (minor version and variant unknown) · Codex · 2026-12-31 (ET)
+  both("bound", async (touch) => {
+    const { page, hand, tap, saved, openText, stageView, errors } = await open({ width: 1366, height: 1024 }, touch);
+    const source = await readFile(new URL("../experiments/hand-over/heal.json", import.meta.url), "utf8");
+    await openText(source);
+    const replace = page.locator("dialog[open] .btn.danger");
+    if (await replace.count()) await tap(replace);
+    const blocks = async () => [...walkBlocks((await saved()).sprites[0].scripts.blocks)];
+    const of = (id, part) => page.locator(`.blocklySvg > .blocklyWorkspace [data-id="${id}"] > ${part}`).first();
+    const all = [...walkBlocks(JSON.parse(source).sprites[0].scripts.blocks)];
+    const def = all.find((b) => b.extraState?.id === "heal"), slot = all.find((b) => b.type === "procedures_action");
+    const board = all.find((b) => b.type === "data_board");
+    const name = of(def.id, ".la-piece");
+    await name.waitFor(); await page.waitForTimeout(700);
+    const r = await name.boundingBox(), dest = await of(slot.id, ".blocklyPath").boundingBox();
+    await hand.drag({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: dest.x + r.width / 2 + 6, y: dest.y + dest.height / 2 + 4 });
+    await page.waitForTimeout(850);
+    const wired = async () => (await blocks()).find((b) => b.type === "data_setcell" && b.inputs.CELL.block.fields.VAR.id === "next").inputs.VALUE.block;
+    const action = await wired();
+    assert.notEqual(action.id, slot.id);
+    assert.deepEqual([action.type, action.extraState.procedure], ["procedures_action", "heal"]);
+    const run = async () => {
+      await tap(page.locator("#flag")); await page.waitForTimeout(1600); await stageView("editor");
+      const stage = await page.locator("#stage").boundingBox();
+      for (const [number, x] of [[7, -134], [8, 82]]) {
+        await hand.press({ x: stage.x + (0.5 + x / 480) * stage.width, y: stage.y + (0.5 - 48 / 360) * stage.height });
+        await page.waitForTimeout(350);
+        const values = await page.locator(`.blocklySvg > .blocklyWorkspace [data-id="${board.id}"] > .la-value`).allTextContents();
+        assert.deepEqual(values, [String(number), "10"]);
+      }
+      const vars = (await saved()).variables;
+      assert.equal(vars.find((v) => v.id === "mine").value, 0);
+      const held = vars.find((v) => v.id === "next").value;
+      assert.equal(held.action, "heal"); assert.ok(held.receiver.lost);
+      return held.receiver.lost;
+    };
+    const old = await run();
+    await page.reload({ timeout: 30000 }); await page.waitForSelector("#app:not([inert])");
+    assert.deepEqual(await wired(), action);
+    assert.notEqual(await run(), old);
+    assert.deepEqual(errors, []);
+  });
   both("handover", async (touch) => { // a custom block taken off its definition by its name: into a socket it is handed over, into a stack it is called
     const u = await open({ width: 1366, height: 1024 }, touch), { page, hand, tap, pos, saved, openText } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(10000);
     const on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`), of = (id, css) => on(`[data-id="${id}"] > ${css}`), tops = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, own = async () => [...walkBlocks(await tops())], count = async (type) => (await own()).filter((b) => b.type === type).length;

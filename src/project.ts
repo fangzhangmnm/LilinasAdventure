@@ -141,7 +141,7 @@
 //   procedures_definition: extraState { id, parts }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
 //   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
 //     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
-//   procedures_action: extraState { procedure: id of the definition }: a value, that custom block itself, to be called later. procedures_callaction: extraState { gives }, a whole number from 0, and inputs
+//   procedures_action: extraState { procedure: id of the definition }: binds the custom block to the instance evaluating it. procedures_callaction: extraState { gives }, a whole number from 0, and inputs
 //     ACTION and WITH_1 to WITH_gives: calls what is in ACTION with those, in the order of the parameters. Nothing is called unless there are as many of them as there are parameters.
 //   procedures_do: extraState { parts }, there may be none; the blocks are in its input DO, and ARG_ and the id of a parameter is what that parameter is in there.
 //   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
@@ -210,6 +210,7 @@
 //   written as those are.
 //   Or { actor }: a sprite, a scene or the app that is in this file, by its id. Or { lost, of }: one that is not, a clone or one that was deleted: clones are not in the file. `lost` is an id
 //   of it alone, so that two of them are told apart, and `of` the id of the sprite it was cloned from. Nothing can be read of it.
+//   Or { action, receiver }: the id of a custom block and a reference as above to the instance that will execute it.
 //   Or { image, pixelated, unitsPerPixel }: a picture, as they are of a costume, but never an SVG.
 //   Or { list }: one after the other, any of the above, but no list.
 // created 2026-12-25 by Claude Code
@@ -229,12 +230,12 @@ import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts
 import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
-import { type ItemValue, type PictureValue, type Value, classify, eachIn, isActor, readFraction, visitIn } from "./values.ts";
+import { type Actor, type ItemValue, type PictureValue, type Value, actorIn, classify, eachIn, readFraction, visitIn } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.80.0";
+export const FORMAT_VERSION = "1.81.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -580,6 +581,11 @@ function readValue(v: unknown, at: string): Value {
   });
   return { items };
 }
+function readActor(v: unknown, at: string): Actor {
+  if (isObj(v) && "actor" in v) { const id = str(v.actor, `${at} actor`); return { actor: id, of: id }; }
+  if (isObj(v) && "lost" in v) return { actor: str(v.lost, `${at} lost`), of: str(v.of, `${at} of`), lost: true };
+  return fail(`${at} is not a sprite reference`);
+}
 function readItem(v: unknown, at: string): ItemValue {
   if (isObj(v) && "shape" in v) {
     const part = (list: unknown): number[] => arr(list, `${at} value`).map((x) => { const n = anyNumber(x); return typeof n === "number" ? n : fail(`${at} has something among its numbers that is none`); });
@@ -588,9 +594,8 @@ function readItem(v: unknown, at: string): ItemValue {
     if (re.length !== shape.reduce((n: number, d: number) => n * d, 1) || (im && im.length !== re.length)) return fail(`${at} has not as many numbers as its shape says`);
     return im ? fromParts(shape as number[], re, im) : fromFlat(shape, re) as Tensor;
   }
-  if (isObj(v) && "actor" in v) { const id = str(v.actor, `${at} actor`); return { actor: id, of: id }; }
-  if (isObj(v) && "lost" in v) return { actor: str(v.lost, `${at} lost`), of: str(v.of, `${at} of`), lost: true };
-  if (isObj(v) && "action" in v) return { action: str(v.action, `${at} action`) };
+  if (isObj(v) && "action" in v) return { action: str(v.action, `${at} action`), receiver: readActor(v.receiver, `${at} receiver`) };
+  if (isObj(v) && ("actor" in v || "lost" in v)) return readActor(v, at);
   if (isObj(v) && "image" in v) {
     const image = str(v.image, `${at} image`), unitsPerPixel = num(v.unitsPerPixel, `${at} unitsPerPixel`);
     if (!isEmbedded(image)) fail(`${at} has a picture that is not an embedded one`);
@@ -815,8 +820,9 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   unique(sprites.flatMap((s) => s.soundIds), "the sprites' sounds");
   for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
   for (const { name, value } of variables) visitIn(value, (item) => {
-    if (isActor(item) && !!item.lost === sprites.some((s) => s.id === item.actor)) {
-      fail(item.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
+    const who = actorIn(item);
+    if (who && !!who.lost === sprites.some((s) => s.id === who.actor)) {
+      fail(who.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
     }
   });
   for (const v of variables) if (v.atBirth && !sprites.some((s) => s.id === v.spriteId && s.kind === "sprite")) fail(`variable ${v.name} is said at birth, but is not a sprite's own`);
@@ -851,6 +857,7 @@ export function isNewerMinor(formatVersion: string): boolean {
   return Number(formatVersion.split(".")[1]) > Number(FORMAT_VERSION.split(".")[1]);
 }
 
+const writeActor = (who: Actor, known: (id: string) => boolean) => known(who.actor) ? { actor: who.actor } : { lost: who.actor, of: who.of };
 const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: String(n) });
 /** See the end of what is said about the format, at the top. `known`: whether that sprite goes into the file. */
 function writeItem(v: ItemValue, known: (id: string) => boolean, imageOf: (p: PictureValue) => string): unknown {
@@ -859,8 +866,8 @@ function writeItem(v: ItemValue, known: (id: string) => boolean, imageOf: (p: Pi
     case "number": return writeNumber(value);
     case "text": case "boolean": return value;
     case "list": return fail("a variable has a list in a list");
-    case "actor": return known(value.actor) ? { actor: value.actor } : { lost: value.actor, of: value.of };
-    case "action": return { action: value.action };
+    case "actor": return writeActor(value, known);
+    case "action": return { action: value.action, receiver: writeActor(value.receiver, known) };
     case "picture": return { image: imageOf(value), pixelated: value.pixelated, unitsPerPixel: value.unitsPerPixel };
     case "complex": case "tensor": {
       const all = flat(value), im = isComplex(value) ? { im: all.map((x) => writeNumber((x as Complex<number>).im)) } : {};

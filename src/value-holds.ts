@@ -1,7 +1,7 @@
 // Runtime ownership of values in one VM. The page and a saved file own no part of it.
 // GPT-6 (minor version and variant unknown) · Codex · 2026-12-31
 import type { Holders } from "./holders.ts";
-import { eachIn, isActor, isList, visitIn, type ItemValue, type ListValue, type Value } from "./values.ts";
+import { actorIn, eachIn, isAction, isList, visitIn, type ItemValue, type ListValue, type Value } from "./values.ts";
 
 type Actors = Pick<Holders<unknown>, "get" | "hold" | "letGo">;
 
@@ -16,9 +16,20 @@ export class ValueHolds {
     if (isList(v) && this.lists.has(v)) return v;
     return eachIn(v, this.knownItem);
   }
-  private knownItem = (v: ItemValue): ItemValue => isActor(v) && !v.lost && !this.actors.get(v.actor) ? { ...v, lost: true } : v;
-  private holdItem = (v: ItemValue): boolean => isActor(v) && !v.lost && this.actors.hold(v.actor);
-  private releaseItem = (v: ItemValue): void => { if (isActor(v) && !v.lost) this.actors.letGo(v.actor); };
+  private knownItem = (v: ItemValue): ItemValue => {
+    const who = actorIn(v);
+    if (!who || who.lost || this.actors.get(who.actor)) return v;
+    const lost = { ...who, lost: true } as const;
+    return isAction(v) ? { ...v, receiver: lost } : lost;
+  };
+  private holdItem = (v: ItemValue): boolean => {
+    const who = actorIn(v);
+    return !!who && !who.lost && this.actors.hold(who.actor);
+  };
+  private releaseItem = (v: ItemValue): void => {
+    const who = actorIn(v);
+    if (who && !who.lost) this.actors.letGo(who.actor);
+  };
   /** True only if there will be something to release. */
   hold(v: Value): boolean {
     if (!isList(v)) return this.holdItem(v);

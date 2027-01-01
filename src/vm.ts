@@ -296,6 +296,8 @@ export interface VmSprite extends Pose, Tone {
   born?: number;
 }
 
+const reference = (s: VmSprite): Actor => ({ actor: s.actor, of: s.id });
+
 /** What a script says when it lets go: nothing = until the next frame; "return" = done here;
     "call" = something was put on top, run that and come back; a call = a custom block that takes the place of this one, run that;
     "late" = until somebody wants to go on with this frame;
@@ -304,6 +306,8 @@ type Script = Generator<void | "call" | Call | "sent" | "late" | "return", void,
 /** A script, a custom block that is being called, or the mouth of a block that can be interrupted: that is a level of its own, so that it can be given up
     together with everything above it, the way an exception unwinds a stack. */
 interface Call {
+  /** Whose blocks, private variables and "me" this level uses. */
+  readonly sprite: VmSprite;
   run: Script;
   program: () => Program | undefined;
   /** Parameters, locals, indices, outputs and anything this call is waiting with. */
@@ -316,7 +320,13 @@ interface Call {
   loops: number;
 }
 interface Thread {
-  sprite: VmSprite;
+  /** The hat belongs to this instance throughout, even while calling someone else. */
+  readonly owner: VmSprite;
+  /** The instance at the top of the stack. */
+  readonly sprite: VmSprite;
+  /** A departure during this generator's own turn must wait for it to yield before unwinding. */
+  executing: boolean;
+  unwind?: Call;
   topId: string;
   /** Where the blocks running right now are. */
   program: () => Program | undefined;
@@ -510,6 +520,17 @@ export class Vm {
   whoIs(v: Actor): VmSprite | undefined { return v.lost ? undefined : this.holders.get(v.actor); }
   /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
   private end(t: Thread): void { t.dead = true; this.asking.get(t)?.stop(); this.asking.delete(t); this.questions.delete(t); for (const c of t.calls) c.values.close(); }
+  /** The owner takes its script with it. A departing guest ends only its call and everything inside. */
+  private stopFor(gone: (s: VmSprite) => boolean): void {
+    for (const t of this.threads) {
+      if (t.dead) continue;
+      if (gone(t.owner)) { this.end(t); continue; }
+      const from = t.calls.find((c) => c === t.unwind || gone(c.sprite));
+      if (!from) continue;
+      if (t.executing) t.unwind = from;
+      else this.leaveThrough(t, from);
+    }
+  }
   /** The stage has nothing to do with these any more. */
   private dismiss(gone: ReadonlySet<VmSprite>): void {
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((s) => !gone.has(s)));
@@ -596,7 +617,7 @@ export class Vm {
 
   get running(): boolean { return this.threads.length > 0; }
   runningTops(spriteId: string): Set<string> {
-    return new Set(this.threads.filter((t) => t.sprite.id === spriteId && !t.loose).map((t) => t.topId));
+    return new Set(this.threads.filter((t) => t.owner.id === spriteId && !t.loose).map((t) => t.topId));
   }
 
   /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
@@ -640,7 +661,7 @@ export class Vm {
     s.onStage = false;
     const scene = s.kind === "scene", over = (q: VmSprite): boolean => (scene ? this.sceneOf(q) === s : q === s);
     // finished ones keep their place until the end of the tick
-    for (const t of this.threads) if (over(t.sprite)) this.end(t);
+    this.stopFor(over);
     if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead);
     for (const p of this.playing.values()) if (over(p.by) && (scene || p.until)) p.voice.stop();
     for (const q of this.sprites) if (over(q)) { q.bubble = q.emphasis = null; q.memory.clear(); if (scene) this.plain(q); }
@@ -737,14 +758,14 @@ export class Vm {
   }
   private remove(s: VmSprite): void {
     if (!this.has(s)) return;
-    for (const t of this.threads) if (t.sprite === s) this.end(t);
+    this.stopFor((q) => q === s);
     this.dismiss(new Set([s]));
     for (const p of this.playing.values()) if (p.by === s && p.until) p.voice.stop();
   }
 
   /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
   toggleStack(spriteId: string, topId: string): void {
-    const old = this.threads.filter((t) => t.sprite.id === spriteId && !t.loose && t.topId === topId);
+    const old = this.threads.filter((t) => t.owner.id === spriteId && !t.loose && t.topId === topId);
     if (old.length) { for (const t of old) this.end(t); if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead); return; }
     this.threads.push(this.thread(this.sprite(spriteId), topId, () => this.programs.get(spriteId), false));
   }
@@ -803,8 +824,8 @@ export class Vm {
     // a clone was just born: nothing of it can be there yet
     if (!born) this.threads.forEach((t, i) => {
       if (t.loose) return;
-      const tops = place.get(t.sprite);
-      if (tops) tops.set(t.topId, i); else place.set(t.sprite, new Map([[t.topId, i]]));
+      const tops = place.get(t.owner);
+      if (tops) tops.set(t.topId, i); else place.set(t.owner, new Map([[t.topId, i]]));
     });
     const started: Thread[] = [];
     for (let k = sprites.length - 1; k >= 0; k--) {
@@ -823,27 +844,39 @@ export class Vm {
     return started;
   }
   private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
-    const t: Thread = { sprite, topId, program: () => t.calls[t.calls.length - 1]?.program(), loose, calls: [], mouths: [], breaking: false, due: 0, dueIn: -1, dead: false };
-    t.calls.push({ run: this.stack(t, topId), program, values: new CallValues(this.ownership), procedure: null, until: null, loops: 0 });
+    const t: Thread = {
+      owner: sprite, topId, loose, calls: [], mouths: [], executing: false, breaking: false, due: 0, dueIn: -1, dead: false,
+      get sprite() { return this.calls[this.calls.length - 1]!.sprite; },
+      program: () => t.calls[t.calls.length - 1]?.program(),
+    };
+    t.calls.push({ sprite, run: this.stack(t, topId), program, values: new CallValues(this.ownership), procedure: null, until: null, loops: 0 });
     return t;
   }
   /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
   private step(t: Thread): void {
     this.turnSince = this.clock();
     while (!t.dead) {
-      const given = t.mouths.find((m) => (t.sprite.heard.get(m.until!.message) ?? 0) !== m.until!.heard); // the outermost one: the others go with it
-      if (given) while (this.leave(t) !== given);
+      const given = t.mouths.find((m) => (m.sprite.heard.get(m.until!.message) ?? 0) !== m.until!.heard); // the outermost one: the others go with it
+      if (given) this.leaveThrough(t, given);
       const c = t.calls[t.calls.length - 1];
       if (!c) { t.dead = true; return; }
       this.args = c.values;
+      t.executing = true;
       const r = c.run.next();
-      if (r.done) this.leave(t);
+      t.executing = false;
+      if (t.unwind) {
+        this.leaveThrough(t, t.unwind);
+        t.unwind = undefined;
+      } else if (r.done) this.leave(t);
       else if (r.value === undefined || r.value === "late") return;
       else if (r.value === "return" || typeof r.value === "object") {
         while (this.leave(t).until); // out of the mouths, and out of what they are in
         if (typeof r.value === "object") t.calls.push(r.value);
       }
     }
+  }
+  private leaveThrough(t: Thread, from: Call): void {
+    while (this.leave(t) !== from);
   }
   /** Takes the innermost level off, wherever it was. */
   private leave(t: Thread): Call {
@@ -886,7 +919,7 @@ export class Vm {
     const ran = this.threads.length > 0;
     for (; i < this.threads.length; i++) { // it grows and is changed on the way
       const t = this.threads[i]!;
-      if (!t.dead && t.sprite.young < 2) this.step(t);
+      if (!t.dead && t.owner.young < 2) this.step(t);
       if (this.late) { this.late = false; this.halfway = i; return ran; }
     }
     this.ticking = false;
@@ -1371,6 +1404,7 @@ export class Vm {
         const who = n.fields.TARGET === MENU.self ? s : n.fields.TARGET === MENU.scene ? this.sceneOf(s) : this.original(n.fields.TARGET);
         if (!who && s.kind !== "app") this.nobody(s, id); else if (!who || who.kind === "app") this.warn(s, id, "app", T.warnAppStays);
         else if (n.type === "scene_enter") this.bringOn(who); else this.takeOff(who);
+        if (t.unwind) yield; // the caller survives this departure
         return;
       }
       case "scene_switch": {
@@ -1438,25 +1472,24 @@ export class Vm {
     }
   }
 
-  /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
-  private callee(t: Thread, id: string, n: Node): { program: Call["program"]; args: Map<string, Value>; p: Defined } | undefined {
-    // always the sprite's own definitions: a call tapped in the palette comes without any
-    const program = (): Program | undefined => this.programs.get(t.sprite.id);
-    if (n.type === CALL_ACTION) {
-      const args = this.acted(t, id, n, program());
-      return args && { ...args, program };
+  /** Resolve a definition on one instance. Even for a bound action all arguments are evaluated
+      here, on the caller, before the new level becomes current. */
+  private callee(t: Thread, id: string, n: Node): { sprite: VmSprite; p: Defined; args: Map<string, Value> } | undefined {
+    const s = t.sprite;
+    if (n.type !== CALL_ACTION) {
+      // A call tapped in the palette comes without any definitions.
+      const p = this.programs.get(s.id)?.procedures.get(n.ref);
+      if (!p) { this.warn(s, id, "definition", T.warnNoDefinition); return undefined; }
+      return { sprite: s, p, args: new Map(this.handed(t, id, n, paramsOf(p))) };
     }
-    const p = program()?.procedures.get(n.ref);
-    if (!p) { this.warn(t.sprite, id, "definition", T.warnNoDefinition); return undefined; }
-    return { p, program, args: new Map(this.handed(t, id, n, paramsOf(p))) };
-  }
-  /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
-  private acted(t: Thread, id: string, n: Node, program: Program | undefined): { p: Defined; args: Map<string, Value> } | undefined {
-    const s = t.sprite, no = (why: string): undefined => { this.warn(s, id, "action", why); return undefined; };
+    const no = (why: string): undefined => { this.warn(s, id, "action", why); return undefined; };
     if (n.inputs[WHICH] === undefined) return no(T.warnActionMissing);
     const what = this.input(t, id, WHICH);
     if (!isAction(what)) return no(T.warnNoAction(short(glance(what))));
-    const p = program?.procedures.get(what.action), name = short(textOf(what));
+    const sprite = this.whoIs(what.receiver), name = short(textOf(what));
+    if (!sprite) return no(T.warnActionLost(name));
+    if (sprite !== s && (!this.has(sprite) || !this.inPlay(sprite))) return no(T.warnActionOff(name));
+    const p = this.programs.get(sprite.id)?.procedures.get(what.action);
     if (!p) return no(T.warnActionGone(name));
     const params = paramsOf(p), args = new Map<string, Value>();
     if (params.length !== n.indices) return no(T.warnActionGives(name, params.length, n.indices));
@@ -1465,7 +1498,7 @@ export class Vm {
       if (q.kind === "boolean" && typeof v !== "boolean") return no(T.warnActionTruth(name, q.name, short(glance(v))));
       args.set(q.param, v);
     }
-    return { p, args };
+    return { sprite, p, args };
   }
   /** What is written on that custom block, whoever's it is. */
   titleOf(action: string): string | undefined {
@@ -1490,8 +1523,8 @@ export class Vm {
   }
 
   /** A custom block about to run. What it is called with is held from here on, before whoever called it lets go. */
-  private begun(t: Thread, { p, program, args }: NonNullable<ReturnType<Vm["callee"]>>): Call {
-    return { run: this.stack(t, p.topId), program, values: new CallValues(this.ownership, args), procedure: p.id, until: null, loops: 0 };
+  private begun(t: Thread, { sprite, p, args }: NonNullable<ReturnType<Vm["callee"]>>): Call {
+    return { sprite, run: this.stack(t, p.topId), program: () => this.programs.get(sprite.id), values: new CallValues(this.ownership, args), procedure: p.id, until: null, loops: 0 };
   }
   /** The custom block goes on top; this one goes on when that is over. */
   private *call(t: Thread, id: string, n: Node): Script {
@@ -1726,8 +1759,8 @@ export class Vm {
       case "op_matrixfn": return this.reckoned(s, id, manyOf(n.type, n.fields.FN), [[T.nthSlot(1), val("A")]]);
       case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
-      case ACTION: return { action: n.ref };
-      case "actor_me": return { actor: s.actor, of: s.id };
+      case ACTION: return { action: n.ref, receiver: reference(s) };
+      case "actor_me": return reference(s);
       case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
       case "list_empty": return { items: [] };
       case "text_split": { const by = textOf(val("BY")), text = textOf(val("TEXT")); return { items: by === "" ? [...text] : text.split(by) }; }

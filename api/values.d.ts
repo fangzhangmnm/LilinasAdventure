@@ -10,9 +10,10 @@ export interface Actor {
     readonly of: string;
     readonly lost?: true;
 }
-/** One certain custom block, whatever it is called, to be called later by whoever has this. It has nothing of it: the definition is looked up when it is called (vm.ts). `action`: the id of the definition. */
+/** The definition is looked up when called. The instance was chosen when the action was handed over. */
 export interface Action {
     readonly action: string;
+    readonly receiver: Actor;
 }
 /** A picture: to be looked at, worn and handed on. It is not reckoned with: that is what a table of its pixels is for, and nothing goes from one to the other by itself. It never changes.
     `picture`: which one it is, a GUID. Pixelated, and how many units of the stage a pixel is, as of a costume. `dots`: to the last pixel. Null only while it is on its way: just read from a
@@ -81,6 +82,8 @@ export declare function classify(v: Value): {
 };
 export declare const isActor: (v: Value) => v is Actor;
 export declare const isAction: (v: Value) => v is Action;
+/** The one actor reference carried by a single value, including a bound action. */
+export declare function actorIn(item: ItemValue): Actor | undefined;
 export declare const isPicture: (v: Value) => v is PictureValue;
 export declare function isMany(v: Value): v is Many;
 /** It has axes, so it does not go where one number is asked for. */

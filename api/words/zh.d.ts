@@ -632,6 +632,8 @@ export declare const zh: {
     warnActionOrder: string;
     warnActionMissing: string;
     warnNoAction: (got: string) => string;
+    warnActionLost: (name: string) => string;
+    warnActionOff: (name: string) => string;
     warnActionGone: (name: string) => string;
     warnActionGives: (name: string, needs: number, gives: number) => string;
     warnActionTruth: (name: string, param: string, got: string) => string;
