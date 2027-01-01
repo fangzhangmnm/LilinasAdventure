@@ -453,6 +453,7 @@ export declare const zh: {
     tableFilled: (size: string, fill: string, filled: number) => string;
     explain: string;
     calledToo: string;
+    resultMore: string;
     tableFillSays: string;
     tableFillOpen: string;
     tableFillShut: string;

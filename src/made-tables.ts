@@ -10,6 +10,7 @@ import { Control } from "./controls.ts";
 import type { Giver } from "./dummies.ts";
 import { NameField } from "./subs-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
+import { HABIT_LETTERS } from "./formula-rules.ts";
 import { type Option, offer } from "./options.ts";
 import { AXIS_NAME, HABITS, INDEX_AT, INDEX_BLOCK, MOST_AXES, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { setAside } from "./source-field.ts";
@@ -111,13 +112,13 @@ function drawIndices(b: Placed): void {
 }
 function setIndices(b: Placed, to: number): void { change(b, new Set(["A", "VALUE", ...indexNames(to)]), () => { b.indices = to; drawIndices(b); }); }
 
-/** In print they are not on the block, but beside it while it is chosen; and there its conventions are written out. */
+/** In print they are not on the block, but beside it while it is chosen; and there the conventions of any block are written out. */
 export function printOptions(b: Blockly.BlockSvg): Option[] {
-  if (b.type === TABLE || !b.getSvgRoot().classList.contains("la-paper")) return [];
-  const signs = b.inputList.flatMap((i) => i.fieldRow).filter((f): f is Sign => f instanceof Sign);
+  if (b.type === TABLE) return [];
+  const signs = !b.getSvgRoot().classList.contains("la-paper") ? [] : b.inputList.flatMap((i) => i.fieldRow).filter((f): f is Sign => f instanceof Sign);
   return [
     ...signs.map((f): Option => ({ kind: "press", name: f.getText() === "＋" ? "more" : "less", text: f.says, idle: !f.can(b), run: () => { if (!b.isDeadOrDying()) f.press(); } })),
-    ...Object.entries(HABITS[b.type] ?? {}).map(([name, all]): Option => ({ kind: "pick", name, says: T.conventions, choices: all.map((value) => ({ value, label: T.habits[name]![value]! })), now: String(b.getFieldValue(name)), take: (v) => { if (!b.isDeadOrDying()) b.setFieldValue(v, name); } })),
+    ...Object.entries(HABITS[b.type] ?? {}).filter(([name]) => name in HABIT_LETTERS).map(([name, all]): Option => ({ kind: "pick", name, says: T.conventions, choices: all.map((value) => ({ value, label: T.habits[name]![value]! })), now: String(b.getFieldValue(name)), take: (v) => { if (!b.isDeadOrDying()) b.setFieldValue(v, name); } })),
   ];
 }
 

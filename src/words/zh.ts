@@ -443,6 +443,7 @@ export const zh = {
   tableFilled: (size: string, fill: string, filled: number) => `${size}　全填 ${fill}　另填 ${filled} 格`,
   explain: "这是什么",
   calledToo: "也叫：",
+  resultMore: "点开看全部",
   tableFillSays: "没填的格子都当这个数",
   tableFillOpen: "填积木",
   tableFillShut: "收起填的口",

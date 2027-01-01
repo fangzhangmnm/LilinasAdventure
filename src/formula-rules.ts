@@ -29,10 +29,11 @@ export const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>> = 
 };
 /** Units of the workspace. Normal and small: the letters, the height of a line of them. */
 /** What a convention that is not the usual one leaves on a block: one letter, lower, and nothing where it is the usual one (HABITS in project.ts). Written out it is in the sheet of the block (options.ts) and in the list that opens at the letter.
-    F: the order of Fortran, as in NumPy. C: Condon and Shortley. R: Racah. T: transposed and no more. ∞: the largest is 1, the norm of that name. */
+    F: the order of Fortran, as in NumPy. C: Condon and Shortley. R: Racah. T: transposed and no more. s: the standard deviation of a sample. D: fitted directly. ∞: the largest is 1, the norm of that name. */
 export const HABIT_LETTERS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   ANGLE: { radians: "r", degrees: "°" }, RANGE: { radians: "r", radians0: "+", degrees: "°", degrees0: "d" }, NORM: { one: "1", fourPi: "π", racah: "R" }, PHASE: { signed: "C", plain: "P" }, EDTH: { minus: "−", plus: "+" },
   ORDER: { ascending: "↑", descending: "↓", magnitude: "M" }, SORT: { descending: "↓", ascending: "↑" }, SCALE: { unit: "1", largest: "∞" }, COEFFICIENTS: { falling: "f", rising: "r" }, FILL: { rows: "C", columns: "F" },
+  ROOTS: { real: "ℝ", complex: "ℂ" }, DIVISOR: { n: "n", less: "s" }, WAY: { logs: "L", direct: "D" },
   LEFT: { conjugate: "*", plain: "T" }, RIGHT: { plain: "T", conjugate: "*" },
 };
 export const LETTER = [22, 15] as const, LINE = [28, 20] as const;

@@ -40,6 +40,7 @@ import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
 import { SYSTEMS, SYSTEM_NAMES, TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
+import { HABIT_LETTERS } from "./formula-rules.ts";
 import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
 import { DECADES } from "./table-picture.ts";
 import { readComplex, readFraction } from "./values.ts";
@@ -86,6 +87,13 @@ const PAD: [string, string][] = [
   ...PAD_BUTTONS.map((k): [string, string] => [{ up: "↑", down: "↓", left: "←", right: "→" }[k as string] ?? k.toUpperCase(), k]), [T.menu.any, MENU.any],
 ];
 
+/** A convention: nothing on the block while it is the usual one, one letter when it is another. All of it is in the list, and beside the block while that is chosen (options.ts). */
+class HabitField extends Blockly.FieldDropdown {
+  static override fromJson(options: object): HabitField { return new HabitField((options as { options: [string, string][] }).options); }
+  protected override getDisplayText_(): string { return HABIT_LETTERS[this.name!]?.[String(this.getValue())] ?? super.getDisplayText_(); }
+  /** Asked when the block is laid out (block-look.ts). */
+  override isVisible(): boolean { const b = this.getSourceBlock(), usual = b && HABITS[b.type]?.[this.name!]?.[0] === this.getValue(); const yes = super.isVisible() && !usual, root = this.getSvgRoot(); if (root) root.style.display = yes ? "block" : "none"; return yes; }
+}
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
     const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
@@ -167,7 +175,7 @@ const body = (name: string): Json => ({ type: "input_statement", name });
 const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
 /** What there is more than one habit for: one of them is always picked, and there to be seen. */
-const habits = (type: string): Json[] => Object.entries(HABITS[type] ?? {}).map(([f, all]) => choice(f, all.map((k) => [T.habits[f]![k]!, k])));
+const habits = (type: string): Json[] => Object.entries(HABITS[type] ?? {}).map(([f, all]) => ({ ...choice(f, all.map((k) => [T.habits[f]![k]!, k])), ...(f in HABIT_LETTERS ? { type: "la_habit" } : {}) }));
 const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = [], retired: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail, retired }); // retired: no longer offered, still shown where a block has it
 /** The variable on the block that names one: no menu. And the socket such a block goes into, to say which variable is meant (board-blocks.ts). */
 const name: Json = { type: "la_name", name: "VAR", variable: T.viewVariables, variableTypes: [""], defaultType: "" };
@@ -632,6 +640,7 @@ let defined = false;
 export function defineBlocks(): void {
   if (defined) return;
   defined = true;
+  Blockly.fieldRegistry.register("la_habit", HabitField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();

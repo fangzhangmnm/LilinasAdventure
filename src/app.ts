@@ -19,7 +19,7 @@ import { within } from "./carry.ts";
 import { categoryColour, collisionSheet } from "./collision-sheet.ts";
 import { createDiagnostics } from "./diagnostics.ts";
 import { ANIMALS } from "./dummy-looks.ts";
-import { answer, ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
+import { ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
 import { type Page, type StageView, can, editorState, setPage, setPlayed, setScene, setScriptsSize, setStageMode, setStageSize, setStageView } from "./editor-state.ts";
 import type { Now, Showing } from "./game-talk.ts";
@@ -62,6 +62,7 @@ import { withoutLost } from "./output-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
+import { answer, answerTable, hush as hushAnswer } from "./reply-bubble.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
 import { type ListValue, type Many, type PictureValue, actors, glance, hasAxes, isAction, isActor, isList, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
@@ -123,7 +124,7 @@ const MOST_SHOWN = 20;
 function seeList({ items }: ListValue, at: DOMRect): void {
   answer([T.listText(items.length), ...items.slice(0, MOST_SHOWN).map((v, i) => T.listLine(i, glance(v))), ...(items.length > MOST_SHOWN ? [T.listMore(items.length - MOST_SHOWN)] : [])].join("\n"), at);
 }
-function seePicture(p: PictureValue, at: DOMRect): void { const src = imageOf(p), { kind, size } = aboutImage(src); answer(`${textOf(p)}\n${kind}, ${fileSize({ size })}`, at, { src, pixelated: p.pixelated }); }
+function seePicture(p: PictureValue, at: DOMRect): void { const src = imageOf(p), { kind, size } = aboutImage(src); answer(`${textOf(p)}\n${kind}, ${fileSize({ size })}`, at, { image: { src, pixelated: p.pixelated } }); }
 { let said = false; instead.say = (asked, got) => { if (!said) toast(T.otherKind(asked, got)); said = true; }; }
 /** The project as a file. */
 const written = (): string => writeProject(snapshot(), imageOf);
@@ -497,8 +498,8 @@ const editor = createEditor($("blockly"), {
       if (isList(value)) { seeList(value, at); return; }
       if (!hasAxes(value)) { answer(textOf(value), at); return; }
       if (who !== openSprite) return;
-      const id = block.id ?? "", as = JSON.stringify(editor.written(id));
-      showValue({ value, says: (time) => T.resultOf(nameOfBlock(block), time), still: () => JSON.stringify(editor.written(id)) === as, source: (q) => editor.showWritten({ block: id }, q), take: takeValues }, at);
+      const id = block.id ?? "", as = JSON.stringify(editor.written(id)), then = new Date();
+      answerTable(value, at, () => showValue({ value, then, says: (time) => T.resultOf(nameOfBlock(block), time), still: () => JSON.stringify(editor.written(id)) === as, source: (q) => editor.showWritten({ block: id }, q), take: takeValues }, at));
     }); }, // as the boards: of the one that is looked at
 });
 
@@ -525,7 +526,7 @@ const announcer = createAnnouncer({
 
 /** One tap on a card does this, whoever it is. The box and the editor's stage go along to the scene of the sprite; the director is in none, and leaves them. */
 function openScripts(spriteId: string): void {
-  if (openSprite !== spriteId) { watched = null; closePanel(); }
+  if (openSprite !== spriteId) { watched = null; closePanel(); hushAnswer(); }
   openSprite = spriteId;
   const home = sceneOf(current());
   if (home !== null && home !== editorState().scene) turnTo(home);

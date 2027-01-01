@@ -8,7 +8,7 @@ export declare const HOLDS: Readonly<Record<string, number>>;
 export declare const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>>;
 /** Units of the workspace. Normal and small: the letters, the height of a line of them. */
 /** What a convention that is not the usual one leaves on a block: one letter, lower, and nothing where it is the usual one (HABITS in project.ts). Written out it is in the sheet of the block (options.ts) and in the list that opens at the letter.
-    F: the order of Fortran, as in NumPy. C: Condon and Shortley. R: Racah. T: transposed and no more. ∞: the largest is 1, the norm of that name. */
+    F: the order of Fortran, as in NumPy. C: Condon and Shortley. R: Racah. T: transposed and no more. s: the standard deviation of a sample. D: fitted directly. ∞: the largest is 1, the norm of that name. */
 export declare const HABIT_LETTERS: Readonly<Record<string, Readonly<Record<string, string>>>>;
 export declare const LETTER: readonly [22, 15], LINE: readonly [28, 20];
 export declare const FAMILY = "\"STIX Two Text\", \"Times New Roman\", Times, serif";

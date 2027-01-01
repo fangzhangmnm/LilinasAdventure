@@ -432,6 +432,7 @@ export const en: Words = {
   tableFilled: (size, fill, filled) => `${size}, all ${fill}, but ${filled}`,
   explain: "What is this?",
   calledToo: "Also called: ",
+  resultMore: "Press to see all of it",
   tableFillSays: "What every place that is empty counts as",
   tableFillOpen: "Fill with a block",
   tableFillShut: "Hide that socket",

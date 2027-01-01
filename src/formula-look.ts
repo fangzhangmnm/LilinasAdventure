@@ -166,7 +166,7 @@ class Parts {
   as(name: string, text: string, slanted = false): Box { const e = this.words.get(name)!, size = fit(e.field, this.small || name in HABIT_LETTERS, { text, slanted }); if (size) { e.width = size.width; e.height = size.height; } return this.word(name); }
   /** One letter for each of its conventions that is not the usual one. Null: all are. */
   habits(...names: string[]): Box | null {
-    const all = HABITS[this.words.get(names[0]!)!.field.getSourceBlock()!.type]!, odd = names.filter((q) => this.picked(q) !== all[q]![0]);
+    const odd = names.filter((q) => this.words.has(q)); // the usual ones have hidden themselves: HabitField in block-defs.ts
     return odd.length ? row(...odd.map((q) => this.as(q, HABIT_LETTERS[q]![this.picked(q)]!))) : null;
   }
   picked(name: string): string { return String(this.words.get(name)!.field.getValue()); }

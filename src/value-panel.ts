@@ -1,4 +1,4 @@
-// What a table came to, to be looked at: a small window over the page that stays until it is closed. The numbers are what is seen first (value-sheet.ts); when it was worked out, and what can
+// What a table came to, to be looked at: a small window over the page that stays until it is closed. Of a block the result is said in a bubble first (reply-bubble.ts), and this opens when that is pressed. The numbers are what is seen first (value-sheet.ts); when it was worked out, and what can
 // be done with it, stand round them, small. Nothing in it works anything out again, and it does not follow what happens afterwards, but says when the blocks have changed since. From here one gets to the block
 // that was written for a number, and can take the values: a table of its own, which nothing that is done to it leads back from.
 // Of a large one a part is seen: which axes and which page, tensor-view.ts says; the little map says where in the page that is. Only the scale of the colours needs all the numbers, once.
@@ -23,6 +23,8 @@ export interface Shown {
   value: Many;
   /** Whose it is and when, in words. */
   says: (time: string) => string;
+  /** When it was worked out, if that is not now. */
+  then?: Date;
   still: () => boolean;
   source: (at: readonly number[] | null) => "found" | "whole" | "gone";
   take: (taken: Taken) => void;
@@ -55,9 +57,9 @@ const room = (): { width: number; height: number } => ({ width: Math.min(700, in
 let scale: Scale = { decades: 0, lock: null };
 /** As large as a dot can be made. */
 const LARGEST_DOT = 48;
-export function showValue({ value, says, still, source, take }: Shown, near: DOMRect): void {
+export function showValue({ value, says, then = new Date(), still, source, take }: Shown, near: DOMRect): void {
   closePanel();
-  const shape = shapeOf(value), box = el("div", "value-panel"), when = says(new Date().toLocaleTimeString([], { hourCycle: "h23" }));
+  const shape = shapeOf(value), box = el("div", "value-panel"), when = says(then.toLocaleTimeString([], { hourCycle: "h23" }));
   box.setAttribute("role", "dialog"); box.setAttribute("aria-label", T.resultTitle);
   const button = (text: string, cls: string, run: () => void, title = ""): HTMLButtonElement => { const b = el("button", `btn ${cls}`, text); b.type = "button"; if (title) { b.title = title; b.setAttribute("aria-label", title); } b.addEventListener("click", run); return b; };
   let view = viewOf(shape), pixels = false, largestOf: number | null = null, dot: number | null = null, picked = false;
@@ -124,4 +126,5 @@ export function showValue({ value, says, still, source, take }: Shown, near: DOM
   document.body.append(box);
   setNear(box, near);
   open = { box, stale, still };
+  lookAgain();
 }
