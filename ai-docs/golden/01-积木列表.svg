@@ -1035,7 +1035,7 @@
 <rect x="1082" y="697" width="4" height="29" rx="0" fill="#ff8c1a" stroke="none"/>
 <circle cx="1099" cy="712" r="5" fill="#ff8c1a" stroke="#ff8c1a" stroke-width="1.6"/>
 <text x="1112" y="717" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">改变量</text>
-<text x="1230" y="717" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">设为 / 增加</text>
+<text x="1230" y="717" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">抄 / 增加</text>
 </g>
 <g data-demo="154,0" aria-label="试一试舞台读数">
 <rect x="1082" y="726" width="516" height="29" rx="0" fill="white" stroke="none"/>
