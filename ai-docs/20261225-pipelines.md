@@ -105,7 +105,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 造型的图片 | `vm.ts` 问 `pictureOf()` → `game-host.ts` 把造型画到画布上读回来，一张造型只读一次，随像素数涨 |
 | 图片的像素 | `table-picture.ts pixelsOf()` 变成数表，一张图片的颜色和黑白各只算一次，随像素数涨 |
 | 换成图片 | `VmSprite.painted` 记下那张图片 → 有人碰它时 `maskOf()` 算碰撞的格子，有人画它时 `stage.ts sheetOf()` 变成画布，一张图片各只算一次 → 之后和造型走同一条路。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。穿着哪张不进文件 |
-| 图片在变量里 | 游戏每帧告诉页面变量的值，图片的像素只送一次，之后只送是哪一张（`game-host.ts tell()` 的 `sent`，`runtime.ts` 的 `held`）。存：`pictures.ts imageOf()`，像素化的写 PNG，别的写 WebP，写不了时不透明的写 JPEG、透明的写 PNG，一张只写一次，随像素数涨；从文件里来的照原来的字节写回。开：`readValue()` 只认格式 → `runtime.ts load()` 解码 |
+| 图片在变量里 | 游戏每帧告诉页面变量的值，图片的像素只送一次，之后只送是哪一张（`game-host.ts tell()` 的 `sent`，`runtime.ts` 的 `held`）。存：`pictures.ts imageOf()`，像素化的写 PNG，别的写 WebP，写不了时不透明的写 JPEG、透明的写 PNG；「图片存成」指定过的照指定的写（`PictureValue.as`）。一张只写一次，随像素数涨；从文件里来的照原来的字节写回。开：`readValue()` 只认格式 → `runtime.ts load()` 解码 |
 | 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏那一刻穿着的图片，有就多一行 → 按下存的就是看见的那一张：`imageOf()`，像素化和 1 格几个单位照图片自己的 → 之后和加造型一样。看着克隆体时要的是它的 |
 | 翻面、改大小、改像素化 | 换造型自己的 `image`，或 `picture-sheet.ts askSize()` 问出的 `unitsPerPixel` 和 `pixelated` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |

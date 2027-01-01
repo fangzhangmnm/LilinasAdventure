@@ -19,7 +19,7 @@ import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { loopSheet } from "./loop-sheet.ts";
 import { askPictures, askSize } from "./picture-sheet.ts";
-import { type Chosen, close as closePicture, costumeOf, imageOf, open as openPicture, turnedRound } from "./pictures.ts";
+import { type Chosen, close as closePicture, aboutImage, costumeOf, imageOf, instead, open as openPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -112,7 +112,9 @@ function snapshot(): Project {
   const used = project.messages.filter((m) => ids.has(m.id));
   return { ...project, messages: used.length ? used : project.messages.slice(0, 1), variables: [...variables.values()] };
 }
-const seen = (p: PictureValue): { src: string; pixelated: boolean } => ({ src: imageOf(p), pixelated: p.pixelated });
+/** A picture that is looked at, as it is once it is written: what was lost can be seen. */
+function seePicture(p: PictureValue, at: DOMRect): void { const src = imageOf(p), { kind, size } = aboutImage(src); answer(`${textOf(p)}\n${kind}, ${fileSize({ size })}`, at, { src, pixelated: p.pixelated }); }
+{ let said = false; instead.say = (asked, got) => { if (!said) toast(T.otherKind(asked, got)); said = true; }; }
 /** The project as a file. */
 const written = (): string => writeProject(snapshot(), imageOf);
 const hasBlocks = (): boolean => project.sprites.some((s) => s.scripts.blocks.length > 0);
@@ -302,7 +304,7 @@ boards.edit = (id) => void (async () => {
     showValue({ value: held, says: (time) => T.resultHeld(v.name, time), still: () => variables.get(id) === v && isHeld(valueOf(v), held), source: (q) => editor.showWritten({ variable: id }, q), take: takeValues }, over);
     return;
   }
-  if (isPicture(held)) { answer(textOf(held), $("stage").getBoundingClientRect(), seen(held)); return; } // looked at, and not typed
+  if (isPicture(held)) { seePicture(held, $("stage").getBoundingClientRect()); return; } // looked at, and not typed
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
   if (text === null || (isActor(held) && text === textOf(held))) return; // the name of a sprite, left as it was, is not words
   if (here !== variables || (v.spriteId !== null && watched !== one) || variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
@@ -478,7 +480,8 @@ const editor = createEditor($("blockly"), {
   runPalette: (block) => { forgetWrong(); runtime.order.runLoose(openSprite, block); },
   runReporter: (block, at) => { forgetWrong(); const who = openSprite;
     void runtime.report(block).then((value) => {
-      if (!hasAxes(value)) { answer(textOf(value), at, isPicture(value) ? seen(value) : undefined); return; }
+      if (isPicture(value)) { seePicture(value, at); return; }
+      if (!hasAxes(value)) { answer(textOf(value), at); return; }
       if (who !== openSprite) return;
       const id = block.id ?? "", as = JSON.stringify(editor.written(id));
       showValue({ value, says: (time) => T.resultOf(nameOfBlock(block), time), still: () => JSON.stringify(editor.written(id)) === as, source: (q) => editor.showWritten({ block: id }, q), take: takeValues }, at);

@@ -60,6 +60,7 @@ const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next =
 const filled = (x, ...size) => block("op_filled", { VALUE: x, ...Object.fromEntries(size.map((n, d) => [`SIZE_${d}`, n])) }, {}, { axes: size.map((_, d) => String(d)) });
 const oftable = (TABLE, more = {}, fields = {}) => block("MOST" in more ? "picture_oftableupto" : "picture_oftable", { TABLE, ...more }, { COLOURS: "phase", SCALE: "linear", ...fields });
 const wear = (...given) => block("looks_wear", { PICTURE: oftable(...given) });
+const photo = pictured({ width: 2, height: 1, data: Uint8ClampedArray.of(255, 255, 255, 255, 0, 0, 0, 255) }, false, 0.5);
 const masks = new Map(["c1", "c2"].map((id) => [id, makeMask(32, 32, new Uint8Array(1024).fill(1), 3)]));
 const sprite = (id, x, blocks) => ({ id, name: id, costumeIds: ["c1", "c2"], costumeId: "c1", soundIds: [], volume: 100, x, y: 0, direction: 90, rotationStyle: "left-right", size: 100, visible: true, scripts: { languageVersion: 0, blocks } });
 const make = (...bs) => new Vm({ ...oneScene(sprite("A", 0, [stack(block("event_onstage"), ...bs)]), sprite("B", 150, [])), variables: [], messages: [], sounds: [], costumes: [{ id: "c1", name: "one" }, { id: "c2", name: "two" }], framesPerSecond: 30, beatsPerMinute: 120 }, masks);
@@ -73,6 +74,21 @@ test("a picture of a table is worn until another costume or the end, and it is w
   for (let i = 0; i < 10; i++) vm.tick();
   assert.equal(a.painted, null); assert.equal(a.costumeId, "c2"); assert.equal(vm.mask(a).w, 32);
   vm.greenFlag(); vm.tick(); assert.ok(a.painted); vm.stopAll(); assert.equal(a.painted, null);
+});
+
+test("whether it is pixelated or smooth is said on the block", () => {
+  const as = (fields) => { const p = make().report("A", oftable(filled(1, 2, 2), {}, fields)); return [p.pixelated, p.unitsPerPixel]; };
+  assert.deepEqual([as({}), as({ GRAIN: "pixelated" }), as({ GRAIN: "smooth" })], [[true, 1], [true, 1], [false, 1]]);
+});
+
+test("what it is to be written as is said by a block, and it is the same picture to look at", () => {
+  const vm = make(), told = [], clear = pictured({ width: 1, height: 1, data: Uint8ClampedArray.of(9, 9, 9, 100) }); listen(vm, told);
+  const as = (type, more = {}, fields = {}, of = photo) => { vm.pictureOf = () => of; return vm.report("A", block(type, { PICTURE: block("looks_costumepicture", {}, { COSTUME: "c1" }), ...more }, fields)); };
+  const p = as("picture_aslossy", { QUALITY: 60 }, { FORMAT: "jpeg" }); assert.deepEqual([p.as, p.dots, p.pixelated, p.unitsPerPixel], [{ format: "jpeg", quality: 60 }, photo.dots, false, 0.5]); assert.notEqual(p.picture, photo.picture);
+  assert.deepEqual(as("picture_aspng").as, { format: "png" }); assert.equal(as("picture_aspng", {}, {}, { ...photo, image: "data:image/webp;base64,AAAA" }).image, undefined, "how it was written before is over"); assert.equal(told.length, 0);
+  assert.equal(as("picture_aslossy", { QUALITY: 200 }, { FORMAT: "webp" }).as.quality, 100); assert.match(told[0], /200/);
+  as("picture_aslossy", { QUALITY: 50 }, { FORMAT: "webp" }, clear); assert.equal(told.length, 1); as("picture_aslossy", { QUALITY: 50 }, { FORMAT: "jpeg" }, clear); assert.match(told[1], /JPEG/);
+  assert.ok(Number.isNaN(vm.report("A", block("picture_aspng", { PICTURE: 5 }))));
 });
 
 test("each clone has its own", () => {
@@ -90,7 +106,6 @@ test("a table that is no picture is said, and there is none; what takes a pictur
   assert.match(wrong(block("looks_wear", { PICTURE: 5 }))[0], /5/); assert.match(wrong(block("looks_wear", { PICTURE: filled(1, 2, 3) }))[0], /2 × 3/, "a table is not taken for one by itself");
 });
 
-const photo = pictured({ width: 2, height: 1, data: Uint8ClampedArray.of(255, 255, 255, 255, 0, 0, 0, 255) }, false, 0.5);
 test("a costume as a picture comes from whoever has the pictures, and is worn as large as it is there", () => {
   const vm = make(block("looks_wear", { PICTURE: block("looks_costumepicture", {}, { COSTUME: "c2" }) })), told = [];
   vm.pictureOf = (id) => (id === "c2" ? photo : null);

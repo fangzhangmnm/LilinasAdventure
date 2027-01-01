@@ -269,8 +269,10 @@ const DEFS: Json[] = [
   // pictures are values: values.ts. What turns one into a table, and back, is no matter of the stage
   def("looks_wear", "looks", "do", T.blocks.looks_wear, [value("PICTURE")]),
   def("looks_costumepicture", "looks", "number", T.blocks.looks_costumepicture, [menu("COSTUME", "costumes")]),
-  def("picture_oftable", "graphics", "number", T.blocks.picture_oftable, [value("TABLE"), COLOURING, SCALE]),
-  def("picture_oftableupto", "graphics", "number", T.blocks.picture_oftableupto, [value("TABLE"), COLOURING, SCALE, value("MOST")]),
+  def("picture_oftable", "graphics", "number", T.blocks.picture_oftable, [value("TABLE"), COLOURING, SCALE, ...habits("picture_oftable")]),
+  def("picture_oftableupto", "graphics", "number", T.blocks.picture_oftableupto, [value("TABLE"), COLOURING, SCALE, value("MOST"), ...habits("picture_oftableupto")]),
+  def("picture_aspng", "graphics", "number", T.blocks.picture_aspng, [value("PICTURE")]),
+  def("picture_aslossy", "graphics", "number", T.blocks.picture_aslossy, [value("PICTURE"), choice("FORMAT", [["WebP", "webp"], ["JPEG", "jpeg"]]), value("QUALITY")]),
   def("picture_pixels", "graphics", "number", T.blocks.picture_pixels, [value("PICTURE"), choice("AS", [[T.menu.inColour, "colour"], [T.menu.inGray, "gray"]])]),
   def("picture_size", "graphics", "number", T.blocks.picture_size, [value("PICTURE"), choice("SIDE", [[T.menu.width, "width"], [T.menu.height, "height"]])]),
   def("looks_changesize", "motion", "do", T.blocks.looks_changesize, [value("DELTA")]),

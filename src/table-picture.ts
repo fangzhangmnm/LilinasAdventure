@@ -77,6 +77,13 @@ export function tableOf({ width, height, data }: Dots, gray: boolean): Real {
   if (!gray) return generated([height, width, 4], () => data[i++]! / 255);
   return generated([height, width], () => { const o = 4 * i++; return (0.2126 * data[o]! + 0.7152 * data[o + 1]! + 0.0722 * data[o + 2]!) / 255; });
 }
+const clear = new WeakMap<Dots, boolean>();
+/** Whether anything behind it can be seen through it. */
+export function seeThrough(dots: Dots): boolean {
+  let it = clear.get(dots);
+  if (it === undefined) clear.set(dots, it = dots.data.some((x, i) => i % 4 === 3 && x < 255));
+  return it;
+}
 const read = new WeakMap<Dots, [colour?: Real, gray?: Real]>();
 /** The same, each of the two worked out once. */
 export function pixelsOf(dots: Dots, gray: boolean): Real {

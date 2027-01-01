@@ -14,8 +14,10 @@ export interface Actor { readonly actor: string; readonly of: string; readonly l
 /** A picture: to be looked at, worn and handed on. It is not reckoned with: that is what a table of its pixels is for, and nothing goes from one to the other by itself. It never changes.
     `picture`: which one it is, a GUID. Pixelated, and how many units of the stage a pixel is, as of a costume. `dots`: to the last pixel. Null only while it is on its way: just read from a
     file and not decoded (runtime.load), or told to a page that has it already (game-talk.ts).
+    `as`: what somebody wants it written as, in a file or to be sent, `quality` from 0 to 100; without it that goes by what it is (pictures.ts).
     `image`: as it stands in the file it came from. It is written like that again, so that it loses something once and not each time. */
-export interface PictureValue { readonly picture: string; readonly pixelated: boolean; readonly unitsPerPixel: number; readonly dots: Dots | null; readonly image?: string }
+export interface PictureValue { readonly picture: string; readonly pixelated: boolean; readonly unitsPerPixel: number; readonly dots: Dots | null; readonly as?: Kind; readonly image?: string }
+export type Kind = { readonly format: "png" } | { readonly format: "webp" | "jpeg"; readonly quality: number };
 export type Value = number | string | boolean | Many | Actor | PictureValue;
 export const isActor = (v: Value): v is Actor => typeof v === "object" && "actor" in v;
 export const isPicture = (v: Value): v is PictureValue => typeof v === "object" && "picture" in v;
