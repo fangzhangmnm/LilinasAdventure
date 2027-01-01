@@ -221,6 +221,10 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **双击的结果**（v0.3.4，Claude Code）：`app.ts runReporter` 拿到值 → `reply-bubble.ts` 在积木旁边放一个泡泡，到时候自己收。数表只读露出来的那几格 → 点泡泡才交给 `value-panel.ts showValue()` 开结果窗，算的时间是双击那一次的。
 
+**从商城拖出科学积木**（v0.3.6，Claude Code）：`block-lines.ts LinesDrag.getTargetBlock()` 存下商城里那一块 → `shelves.ts withoutSample()` 去掉样例 → 在脚本里照这份建。空位点一下 → `typed-sockets.ts` 在那里放一个输入框 → 读成数，造一块数字接上，一步撤销。
+
+**商城里的注释**：`palette.ts layout_()` 排到一块时问 `captionOf()`，有就先画一行字再放积木。每次重排都重画，跟着菜单里选的走。
+
 **这是什么**：右键或长按 → `explain.ts`：名字取 `words/` 里造积木的那句话，用处在 `words/explains.ts`，没写的只有名字和别名。那个文件只有编辑器带，导出的游戏里没有。
 
 **自制积木**（规则在 `procedures.ts`，编辑器那一侧在 `procedure-blocks.ts`）：正本只有定义那块积木的 `extraState`：`{ id, parts }`，`parts` 是文字和参数排成的一行。调用只存定义的 id，槽叫 `ARG_` 加参数的 id；参数片只存参数的 id。名字、样子都现查，所以改定义只有一步撤销，调用和参数片跟着回去。`shapes` 记着见过的每个定义长什么样，好在调用比定义先装进来时也有槽；定义不在这个角色里的调用画成灰的。从定义上拖参数和求和拖下标是同一份 `drag-piece.ts`。所有复制都经过 `sum-blocks.ts freshCopy()`：复制的定义换新 id，一起复制的调用和参数片跟着换。

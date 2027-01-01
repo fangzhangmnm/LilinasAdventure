@@ -57,6 +57,8 @@ const play = (type: string): Item => b(type, { SOUND: { shadow: { type: "la_soun
 
 /** Small ones that stand side by side, as many as there is room for. */
 export const ABREAST: readonly (readonly string[])[] = [["op_add", "op_subtract", "op_multiply", "op_divide"], ["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne", "op_approx"]];
+/** The same, and in the lists of the others they are as they were: each is a block of its own there. By what is picked on it, where that says what it is (keyOf in swap-groups.ts). */
+export const BESIDE: readonly (readonly string[])[] = [...["sind cosd tand", "sin cos tan", "arcsin arccos arctan", "sinh cosh tanh", "erf erfc"].map((q) => q.split(" ").map((k) => `op_fn1:${k}`)), ["op_real", "op_imag"]];
 const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) })];
 const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
 const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
@@ -160,14 +162,14 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "functions", contents: [
       heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), ...powers.map(ofScience),
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), b(QUADRATIC, { A: n(1), B: n(-3), C: n(2) }), b(CUBIC, { A: n(1), B: n(-6), C: n(11), D: n(-6) }), b("op_polyroots"),
-      heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
+      heading(S.trigonometry), ...["sind", "cosd", "tand"].map((k) => fn("op_fn1", k, 0)), ...["sin", "cos", "tan", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh"].map((k) => fn("op_fn1", k, 1)), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b(TO_POLAR, { A: n(3), B: n(4) }), b(FROM_POLAR, { A: n(5), B: n(1) }), b("op_polar", { A: n(5), B: n(1) }),
       heading(S.complex), b("la_number", undefined, { NUM: "i" }), b("op_real", { A: z }), b("op_imag", { A: z }), b("op_modulus", { A: z }), b("op_angle", { A: z }), b("op_conj", { A: z }), b("op_complexpolar", { A: n(5), B: n(1) }),
     ] },
     { key: "higher", contents: [
       heading(S.calculus), through("op_sum", { FROM: n(1), TO: n(10) }), through("op_product", { FROM: n(1), TO: n(10) }),
       through("op_integral", { FROM: n(0), TO: n(1) }), through("op_derivative", { AT: n(1) }), through("op_solve", { AT: n(1) }), through(FUNCTION_TABLE, { FROM: n(1), TO: n(20), STEP: n(1) }), b(SEQUENCE, { FIRST: n(1), EACH: { ...n(1), block: { type: "op_multiply", extraState: { science: true }, inputs: { A: letter(0), B: n(2) } } }, COUNT: n(10) }, undefined, { axes: ["x", "n"] }),
-      heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_complexharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_spinharmonic", { A: n(-2), B: n(2), C: n(2), D: n(0), E: n(0) }),
+      heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn1", "erf", 1), fn("op_fn1", "erfc", 1), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_complexharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_spinharmonic", { A: n(-2), B: n(2), C: n(2), D: n(0), E: n(0) }),
     ] },
     { key: "linear", contents: [
       heading(S.matrices), table([2, 2]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
@@ -247,4 +249,18 @@ export function standOfFn(FN: string): Stand {
   if (["lerp", "step", "smoothstep", "pingpong"].includes(FN)) return "graphics";
   if (["gamma", "erf", "erfc", "beta", "besselj"].includes(FN)) return "higher";
   return "functions";
+}
+
+const ofSciences = new Set<string>(SUPPLIERS.find((q) => q.key === "science")!.stands.map((q) => q.key)), typesOf = (science: boolean): Set<string> => new Set(SUPPLIERS.flatMap((q) => ((q.key === "science") === science ? q.stands : [])).flatMap((q) => q.contents.flatMap((c) => c.type ?? [])));
+const onlyThere = typesOf(true);
+for (const type of typesOf(false)) onlyThere.delete(type);
+type Like = { type: string; fields?: Record<string, unknown>; extraState?: unknown; inputs?: unknown };
+/** Whether it is of the sciences, by what is written of it. */
+export const isOfScience = (q: Like): boolean => !!(q.extraState as { science?: true } | undefined)?.science || (/^op_fn\d$/.test(q.type) ? ofSciences.has(standOfFn(String(q.fields?.FN))) : onlyThere.has(q.type));
+const sampled = new Set(SHELVES.flatMap((s) => s.contents.flatMap((q) => (q.inputs ? [q.type!] : []))));
+/** As it is taken from the palette: what is in one of the sciences is there as an example, and stays there. The usual numbers of a formula of some field are no example. */
+export function withoutSample<Q extends Like>(q: Q): Q {
+  if (!isOfScience(q) || !sampled.has(q.type)) return q;
+  const { inputs: _, ...rest } = q;
+  return rest as Q;
 }

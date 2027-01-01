@@ -6,15 +6,16 @@ import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { letEdgeMove } from "./drag-edge.ts";
 import { isUse } from "./procedures.ts";
-import { FOR, IF, isBoard, isSpawn } from "./project.ts";
-import { type Origin, buttonOf } from "./origins.ts";
-import { ABREAST, type Stand, type Supplier, originOf } from "./shelves.ts";
+import { FOR, IF, TABLE, isBoard, isSpawn } from "./project.ts";
+import { ORIGINS, type Origin, buttonOf } from "./origins.ts";
+import { ABREAST, BESIDE, type Stand, type Supplier, originOf } from "./shelves.ts";
 import { nameDummies } from "./dummies.ts";
 import { SUPPLIER_LOOKS, pictureOf } from "./stand-looks.ts";
-import { T } from "./strings.ts";
+import { LANGUAGE, T } from "./strings.ts";
 import { SWAP, inPalette, keyOfBlock } from "./swap-field.ts";
 import { WAY, groupOf, typeOf, wayOf } from "./swap-groups.ts";
 import type { PalettePlace } from "./view.ts";
+import { CAPTIONS } from "./words/captions.ts";
 
 export const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
 /** CSS pixels. To begin with most blocks fit; the least still shows what a block is. */
@@ -35,6 +36,18 @@ function groupOfItem(e: unknown): readonly string[] | undefined {
   if (!(e instanceof Blockly.BlockSvg) || e.type === FOR || (e.type === IF && e.saveExtraState?.())) return undefined; // the one with an "else" is there to be found: it is not another kind; and the loops that count, along one axis and along two
   const group = groupOf(keyOfBlock(e));
   return group && !ABREAST.includes(group) ? group : undefined;
+}
+const isScience = (b: Blockly.BlockSvg): boolean => originOf(b.getStyleName()) === ORIGINS.science || b.type === "la_number";
+/** Those that stand side by side with it. */
+const rowOf = (b: Blockly.BlockSvg): readonly string[] | undefined => ABREAST.find((q) => q.includes(b.type)) ?? BESIDE.find((q) => q.includes(keyOfBlock(b)));
+/** How high the line over a block is, in units of the blocks, and how much of that its letters are above. */
+const CAPTION = 20, LETTERS = 13;
+/** What the small line over it says. `row`: it is the first of several. */
+export function captionOf(b: Blockly.Block, row?: readonly string[]): string | undefined {
+  const all = CAPTIONS[LANGUAGE], key = keyOfBlock(b), plain = [key, b.type].map((k) => all[k]).find(Boolean);
+  if (row) return all[`${row[0]}+`];
+  if (b.type === TABLE) return all[`${TABLE}:${(b as Blockly.Block & { shape?: readonly number[] }).shape?.length}`];
+  return b.type === "la_number" ? all[`la_number:${b.getFieldValue("NUM")}`] : plain;
 }
 /** The one of each group that was picked last, for as long as the page is open. */
 const picked = new Map<readonly string[], string>();
@@ -227,6 +240,8 @@ class Palette extends ContinuousFlyout {
   protected override layout_(contents: Blockly.FlyoutItem[]): void {
     this.workspace_.scale = this.getFlyoutScale();
     const start = this.MARGIN + this.tabWidth_, room = (wanted - 8) / this.workspace_.scale; // the bar on the right is that thin
+    const canvas = this.workspace_.getCanvas();
+    for (const old of canvas.querySelectorAll(":scope > .la-caption")) old.remove();
     const front = this.front(contents), first = new Map<Blockly.BlockSvg, Blockly.BlockSvg>(); // of a group: the one shown, by the one in whose place it is
     for (const [q, place] of front) if (!behind(q)) first.set(place, q);
     let skip = false, x = start, y = this.MARGIN, tall = 0, row: readonly string[] | undefined, bottom = 0, named = true;
@@ -235,7 +250,7 @@ class Palette extends ContinuousFlyout {
       if (!gap) skip = place !== undefined && place !== own; // with the gap under it
       if (skip) { if (gap) { const g = own.getBoundingRectangle(); own.moveBy(start - g.left, y - g.top); } continue; }
       const e = place ? first.get(place)! : own, r = e.getBoundingRectangle();
-      const mine = e instanceof Blockly.BlockSvg ? ABREAST.find((q) => q.includes(e.type)) : undefined;
+      const mine = e instanceof Blockly.BlockSvg ? rowOf(e) : undefined;
       if (gap && row) { tall = Math.max(tall, r.getHeight()); continue; } // the gap under the last one: only taken when the row is over
       if (row && (mine !== row || x + r.getWidth() > room)) { y += tall; x = start; tall = 0; }
       const label = labelled(item), owner = !!label && isOwner(label);
@@ -245,6 +260,8 @@ class Palette extends ContinuousFlyout {
         group.querySelector("line")?.remove();
         if (bottom) Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.LINE, { x1: -start, x2: 4000, y1: -UNDER_LINE, y2: -UNDER_LINE }, group);
       } else if (label && !named && this.toolboxItemIsLabel(item)) y = Math.max(y, bottom + OVER_STAND);
+      const line = e instanceof Blockly.BlockSvg && !gap && mine === undefined ? captionOf(e) : e instanceof Blockly.BlockSvg && mine && mine !== row ? captionOf(e, mine) : undefined;
+      if (line && isScience(e as Blockly.BlockSvg)) { Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.TEXT, { class: "la-caption", x: start, y: y + LETTERS }, canvas).textContent = line; y += CAPTION; }
       if (!gap) { named = owner; bottom = y + r.getHeight(); }
       e.moveBy(x - r.left, y - r.top);
       if (mine) { x += r.getWidth() + 6; tall = Math.max(tall, r.getHeight() + this.GAP_Y); } else y += r.getHeight();

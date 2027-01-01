@@ -43,6 +43,7 @@ import { T } from "./strings.ts";
 import { HABIT_LETTERS } from "./formula-rules.ts";
 import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
 import { DECADES } from "./table-picture.ts";
+import { isTypedIn, typeNextTo } from "./typed-sockets.ts";
 import { readComplex, readFraction } from "./values.ts";
 import { MENU, MIDDLE_C } from "./vm.ts";
 
@@ -117,7 +118,7 @@ class MenuField extends Blockly.FieldDropdown {
     super.doValueUpdate_(value);
     const block = this.getSourceBlock();
     if (this.name === "FN" && block && (/^op_fn\d$/.test(block.type) || block.type === CURVE_BLOCK)) {
-      const style = styleOfScience(block) ?? `${isCurve(value) ? standOfCurve(value) : standOfFn(value)}_block`;
+      const style = styleOfScience(block) ?? `${block.type === CURVE_BLOCK && isCurve(value) ? standOfCurve(value) : standOfFn(value)}_block`;
       if (block.getStyleName() !== style) block.setStyle(style);
     }
     (this.getSourceBlock() as (Blockly.Block & { reshape?: () => void }) | null)?.reshape?.();
@@ -152,7 +153,7 @@ class NumberField extends Blockly.FieldNumber {
   private get place(): ReturnType<typeof placeOf> { const b = this.getSourceBlock(); return b?.type === "la_number" && !b.isShadow() ? placeOf(b) : null; }
   protected override showEditor_(e?: Event, quiet?: boolean): void { this.opened = this.getValue(); this.emptied = false; super.showEditor_(e, quiet); }
   protected override getValueFromEditorText_(text: string): unknown {
-    this.emptied = !text.trim() && this.place !== null;
+    this.emptied = !text.trim() && (this.place !== null || isTypedIn(this.getSourceBlock()));
     return this.emptied ? this.opened : super.getValueFromEditorText_(text);
   }
   override onFinishEditing_(value: unknown): void {
@@ -161,7 +162,8 @@ class NumberField extends Blockly.FieldNumber {
     if (this.emptied) queueMicrotask(() => { if (b && !b.isDeadOrDying()) step(() => b.dispose(false)); }); // when Blockly has cleared away what one types in
   }
   protected override onHtmlInputKeyDown_(e: KeyboardEvent): void {
-    const { place } = this;
+    const { place } = this, own = this.getSourceBlock(), on = e.key === "Tab" && isTypedIn(own) ? own!.outputConnection!.targetBlock() as Blockly.BlockSvg : null;
+    if (on) { const name = on.getInputWithBlock(own!)!.name; e.preventDefault(); e.stopPropagation(); Blockly.WidgetDiv.hide(); typeNextTo(on, name, e.shiftKey); return; }
     if (e.key !== "Tab" || !place) { super.onHtmlInputKeyDown_(e); return; }
     e.preventDefault(); e.stopPropagation();
     Blockly.WidgetDiv.hide();

@@ -147,7 +147,7 @@ class Parts {
     for (const e of info.inputRows.flatMap((r) => r.elements)) {
       if (Types.isInlineInput(e)) {
         const i = e as Input;
-        if (!i.connectedBlock) { i.width = 26; i.height = LINE[small ? 1 : 0]; }
+        if (!i.connectedBlock) { const own = i.input.getSourceBlock(), low = small || isSmall(own.type, i.input.name, own.type === "op_fn2" && own.getFieldValue("FN")); i.width = low ? 20 : 26; i.height = LINE[low ? 1 : 0]; }
         this.inputs.set(i.input.name, i); this.order.push(i);
       } else if (Types.isField(e)) {
         const f = (e as Word).field;
@@ -227,8 +227,9 @@ function upAndDown(sign: Box, top: Box, bottom: Box): Box {
     put: (x, axis) => { sign.put(x, axis); top.put(x + sign.w + 4, axis - 3 - top.down); bottom.put(x + sign.w, axis + 3 + bottom.up); },
   };
 }
-/** One up and one down right at a letter, one over the other: about the height of its top and of its foot. */
-function scripts(letter: Box, top: Box, bottom: Box): Box {
+/** One up and one down right at a letter, one over the other: about the height of its top and of its foot. `apart`: one of them is an empty socket, which is as large as it is drawn. */
+function scripts(letter: Box, top: Box, bottom: Box, apart: boolean): Box {
+  if (apart) return upAndDown(letter, { ...top, put: (x, axis) => top.put(x - 2, axis) }, bottom);
   const w = Math.max(top.w, bottom.w), high = Math.min(8, top.down - 2), low = Math.min(8, bottom.up - 2);
   return {
     w: letter.w + w - 4, up: Math.max(letter.up, top.up + high), down: Math.max(letter.down, bottom.down + low),
@@ -331,7 +332,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
 };
 /** Y with the order over the degree, of two angles, and what it goes by small after that. */
 function harmonic(p: Parts, l: string, m: string, theta: string, phi: string, ...more: string[]): Box {
-  return under(row(scripts(p.known(p.text("Y", false, true)), p.in(m), p.in(l)), closer(brackets(p, row(p.in(theta), closer(p.text(","), 3), p.in(phi))), 2)), p.habits("ANGLE", "NORM", "PHASE", ...more));
+  return under(row(scripts(p.known(p.text("Y", false, true)), p.in(m), p.in(l), !p.value(m) || !p.value(l)), closer(brackets(p, row(p.in(theta), closer(p.text(","), 3), p.in(phi))), 2)), p.habits("ANGLE", "NORM", "PHASE", ...more));
 }
 /** Whether it can only be one number: made of numbers and nothing else. A name may stand for a table. */
 const single = (b: Blockly.Block | null): boolean => !b || !many(b) && b.getDescendants(false).every((q) => /^(la_number|op_(constant|physical|add|subtract|multiply|divide|negate|power|sqrt|fn1))$/.test(q.type));

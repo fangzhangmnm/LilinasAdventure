@@ -121,6 +121,7 @@
     "src/tensor-view.ts": ["tensors", "readings"],
     "src/tensor-colours.ts": ["scales", "tensors", "pixels"],
     "src/table-picture.ts": ["pixels"],
+    "src/typed-sockets.ts": ["typed", "formula"],
     "src/reply-bubble.ts": ["readings", "pixels"],
     "src/options.ts": ["tensors", "listed", "scales"],
     "src/explain.ts": ["matrix"],

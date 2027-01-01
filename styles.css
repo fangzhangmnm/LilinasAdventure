@@ -315,6 +315,7 @@ body.scripts #code { grid-row: 1; }
 .blocklyToolboxSelected { background-color: #eef0f5 !important; }
 .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ink) !important; }
 .blocklyFlyoutLabelText { font-weight: 650 !important; font-size: 15px !important; }
+.la-caption { font: 12.5px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #716c5d; pointer-events: none; user-select: none; }
 .la-section .blocklyFlyoutLabelText, .la-section.blocklyFlyoutLabel .blocklyFlyoutLabelText { font-weight: 550 !important; font-size: 13px !important; opacity: .75; }
 .la-supplier .blocklyFlyoutLabelText, .la-supplier.blocklyFlyoutLabel .blocklyFlyoutLabelText { font-weight: 750 !important; font-size: 18px !important; fill: var(--ink) !important; }
 .la-supplier line { stroke: var(--soft); stroke-opacity: .55; stroke-width: 1.5; }
@@ -651,6 +652,9 @@ rect.la-hole-full, text.la-hole-full { cursor: grab; }
 .la-blank > rect:not(.la-hit) { fill: #fff !important; fill-opacity: 0 !important; stroke: none !important; }
 @media (hover: hover) { .la-blank:hover > rect:not(.la-hit) { fill-opacity: .18 !important; } }
 .op_table > .blocklyOutlinePath { pointer-events: none; }
+/* an empty socket that one types in: typed-sockets.ts */
+.la-science > .blocklyOutlinePath, .la-paper > .blocklyOutlinePath { cursor: text; }
+.socket-number { position: fixed; z-index: 70; box-sizing: border-box; padding: 0 3px; border: 0; border-radius: 6px; background: #fff; color: #293853; text-align: center; font-family: "STIX Two Text", "Times New Roman", Times, serif; outline: 2px solid #ffd43b; -webkit-user-select: text; user-select: text; }
 .la-blank > text { fill: #fff !important; }
 .la-paper > .la-blank > .blocklyText { fill-opacity: .55; }
 rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3px; pointer-events: none; }

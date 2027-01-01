@@ -14,6 +14,7 @@ import { drawPlate, redraw, tall } from "./param-lines.ts";
 import { TABLE, isBoard as boardType } from "./project.ts";
 import { ORIGINS, type Origin } from "./origins.ts";
 import { originOf } from "./shelves.ts";
+import { isTypedIn } from "./typed-sockets.ts";
 
 const Z = Blockly.zelos, { createSvgElement } = Blockly.utils.dom, { Svg } = Blockly.utils;
 export const RENDERER = "lilina";
@@ -108,7 +109,7 @@ class Info extends LinesInfo {
   protected override finalizeOutputConnection_(): void {
     const row = this.inputRows[0];
     // Taller things keep the height they need.
-    if (this.outputConnection && !this.hasStatementInput && this.inputRows.length === 1 && row && row.height <= HEIGHT && !this.block_.isShadow()) {
+    if (this.outputConnection && !this.hasStatementInput && this.inputRows.length === 1 && row && row.height <= HEIGHT && !this.block_.isShadow() && !isTypedIn(this.block_)) { // what is typed in is as high as where it is typed
       const spare = HEIGHT - this.rows.reduce((h, r) => h + r.height, 0);
       this.topRow.height += spare / 2;
       this.bottomRow.height += spare / 2;

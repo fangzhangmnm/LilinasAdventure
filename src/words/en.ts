@@ -439,6 +439,7 @@ export const en: Words = {
   conventions: "Convention",
   tableFill: "all",
   tableExpression: "expression",
+  socketNumber: "A number",
   tableSize: "Change size…",
   tableRow: " row",
   tableColumn: " column",

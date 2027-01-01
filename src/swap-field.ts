@@ -6,7 +6,7 @@ import * as Blockly from "blockly/core";
 import { type BlockState, EVERY, FOR, HABITS, MET, OF_BOTH, PACE, READ, TO, isBranching, isLoop } from "./project.ts";
 import { rewriteBranches } from "./branch-swap.ts";
 import { placeBeside } from "./procedure-swap.ts";
-import { SHELVES } from "./shelves.ts";
+import { SHELVES, withoutSample } from "./shelves.ts";
 import { setAside } from "./source-field.ts";
 import { T, calledElse } from "./strings.ts";
 import { copier } from "./sum-blocks.ts";
@@ -78,7 +78,7 @@ function fresh(key: string): { inputs: Json; fields: Json } {
   const type = typeOf(key), way = wayOf(key), all = SHELVES.flatMap((s) => s.contents.filter((q) => q.type === type)), group = groupOf(key) ?? [];
   const by = (q: typeof all[number]): string => keyOf(type, (f) => q.fields?.[f]);
   const like = all.find((q) => by(q) === key) ?? all.find((q) => group.includes(by(q))) ?? all[0];
-  return { inputs: structuredClone(like?.inputs ?? {}) as Json, fields: { ...like?.fields, ...(way === undefined ? {} : { [WAY[type]!]: way }) } };
+  return { inputs: structuredClone((like && withoutSample(like as { type: string }) === like ? like.inputs : undefined) ?? {}) as Json, fields: { ...like?.fields, ...(way === undefined ? {} : { [WAY[type]!]: way }) } };
 }
 
 /** Filled in by the palette: shows another one of a group there. */

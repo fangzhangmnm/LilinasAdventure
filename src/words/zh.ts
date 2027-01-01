@@ -450,6 +450,7 @@ export const zh = {
   conventions: "约定",
   tableFill: "全填",
   tableExpression: "式子",
+  socketNumber: "填一个数",
   tableSize: "改大小…",
   tableRow: "行",
   tableColumn: "列",
