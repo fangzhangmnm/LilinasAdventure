@@ -110,7 +110,7 @@ export async function readCostume(c: Costume): Promise<{ image: HTMLImageElement
 export const isTyping = (e: Event): boolean => e.target instanceof Element && !!e.target.closest("input, textarea, [contenteditable=true]");
 
 /** As the player has it: the game, all of it, and nobody at work on it. */
-const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [], plots: [] } };
+const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, box: "", shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [], plots: [] } };
 /** That of the player. */
 const EYE: Eye = { x: 0, y: 0, zoom: 1 };
 

@@ -1,4 +1,4 @@
-// The sheets behind the sprite cards: add a sprite, and change one (name, costumes, sounds, delete).
+// Adding a sprite, and the pages over the scripts of whoever is open: how it looks, of the director what belongs to the project, and its sounds. Its name is changed over them, with the pencil.
 // They only show and ask; app.ts owns what happens. created 2026-12-25 by Claude Code
 import { showPicture } from "./crisp-page.ts";
 import { ask, el, sheet, toast } from "./dialogs.ts";
@@ -45,11 +45,9 @@ export function addSpriteSheet(builtIn: readonly { name: string; costumes: Costu
   box.showModal();
 }
 
-export interface SpriteSheetHooks {
-  /** A scene and the app have no picture; the app also keeps its name and stays. */
+export interface SpritePageHooks {
+  /** A scene and the app have no picture; the app also stays. */
   kind: SpriteKind;
-  name: string;
-  rename: (name: string) => void;
   /** Its costumes as they are now; `width` and `height` in stage units at size 100. */
   costumes: () => { costume: Costume; current: boolean; blank: boolean; width: number; height: number; shapes: number }[];
   use: (id: string) => void;
@@ -80,19 +78,19 @@ export interface SpriteSheetHooks {
   births?: () => { id: string; name: string; on: boolean }[];
   /** Returns whether it is so now. */
   setBirth?: (id: string, on: boolean) => boolean;
-  /** Of the app: the collision categories of the whole project. */
+  /** Of the app: what belongs to the project, and the collision categories of all of it. */
+  project?: () => HTMLElement[];
   categories?: { list: () => { id: string; name: string; colour: string }[]; add: () => Promise<void>; rename: (id: string) => Promise<void>; remove: (id: string) => void };
   /** Of a scene. */
   colour?: { now: string; set: (colour: string) => void };
   /** Why it cannot be deleted, where that is so. */
   stays?: string;
-  /** Resolves to true when it is gone. */
-  removeSprite: () => Promise<boolean>;
+  removeSprite: () => void;
 }
 
 const short = (n: number): string => String(Number(n.toFixed(2)));
 
-function addSoundSheet(h: SpriteSheetHooks, done: () => void): void {
+function addSoundSheet(h: SpritePageHooks, done: () => void): void {
   const { box, body, row } = sheet(T.addSound);
   body.append(...h.builtInSounds.map((s, i) => {
     const line = el("div", "costume sound"), tools = el("div", "do");
@@ -107,15 +105,18 @@ function addSoundSheet(h: SpriteSheetHooks, done: () => void): void {
   box.showModal();
 }
 
-export function spriteSheet(h: SpriteSheetHooks): void {
-  const { box, body, row } = sheet({ sprite: T.editSprite, scene: T.editScene, app: T.editApp }[h.kind]);
-  box.classList.add("wide");
-  const name = el("input", "field"), list = el("div"), heard = el("div");
-  name.type = "text"; name.value = h.name; name.autocomplete = "off"; name.setAttribute("aria-label", T.spriteName);
-  const rename = (): void => { const v = name.value.trim(); if (v && v !== h.name) { h.name = v; h.rename(v); } else name.value = h.name; };
-  name.addEventListener("change", rename);
-
-  function draw(): void {
+export interface SpritePage {
+  box: HTMLElement;
+  /** It wears this one now: scripts may change it while the page is there. */
+  wears: (costumeId: string) => void;
+  /** Look whether it wears a table. */
+  look: () => void;
+}
+/** `page`: one of the two beside the scripts. */
+export function spritePage(h: SpritePageHooks, page: "looks" | "sounds"): SpritePage {
+  const box = el("div", "page-body"), list = el("div"), worn = el("div"), lines = new Map<string, HTMLElement>();
+  function costumes(): void {
+    lines.clear();
     list.replaceChildren(...h.costumes().map(({ costume: c, current, blank, width, height, shapes }) => {
       const line = el("div", `costume${current ? " on" : ""}`), about = el("div", "", c.name), tools = el("div", "do");
       const pic = button("", "", () => { h.use(c.id); draw(); }, c.name);
@@ -127,9 +128,12 @@ export function spriteSheet(h: SpriteSheetHooks): void {
         button("btn", icon("flip-horizontal"), () => void h.turnRound(c.id).then(draw), T.turnRound),
         button("btn danger", icon("trash-can"), () => { h.removeCostume(c.id); draw(); }, T.remove));
       line.append(pic, about, tools);
+      lines.set(c.id, line);
       return line;
     }));
-    heard.replaceChildren(...h.sounds().map(({ sound: s, seconds }) => {
+  }
+  function sounds(): void {
+    list.replaceChildren(...h.sounds().map(({ sound: s, seconds }) => {
       const line = el("div", "costume sound"), about = el("div", "", s.name), tools = el("div", "do"), listen = button("btn", icon("play"), () => h.hear(s), T.hear);
       about.append(el("small", "", seconds === null ? T.unplayable : T.seconds(seconds.toFixed(seconds < 10 ? 1 : 0))));
       const loop = button(`btn${s.loop ? " has" : ""}`, T.loop, () => h.loop(s.id, draw), T.loopTitle(s.name));
@@ -142,22 +146,43 @@ export function spriteSheet(h: SpriteSheetHooks): void {
       return line;
     }));
   }
-  draw();
-  const worn = el("div");
-  // the game may go on: what is kept is what is shown here, and that is how it was when the sheet was opened
-  if (h.kind === "sprite") void h.painted().then((p) => {
-    if (!p) return;
-    const line = el("div", "costume"), tools = el("div", "do"), pic = el("span", "pic");
-    pic.append(picture(imageOf(p)));
-    tools.append(button("btn main", T.keepAsCostume, () => void h.keepPainted(p).then(() => { worn.replaceChildren(); draw(); })));
-    line.append(pic, el("div", "", T.tableWorn(p.dots!.width, p.dots!.height)), tools);
-    worn.append(line);
-  });
-  if (h.kind !== "app") body.append(name);
-  if (h.kind === "sprite") body.append(el("h3", "", T.costumes), worn, list,
-    button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })));
-  body.append(
-    el("h3", "", T.sounds), heard, button("btn", T.addSound, () => addSoundSheet(h, draw)));
+  function draw(): void { if (page === "sounds") sounds(); else costumes(); }
+  /** The game may go on: what is kept is what is shown here. */
+  let shown = "", looking = false;
+  function look(): void {
+    if (page !== "looks" || h.kind !== "sprite" || looking) return;
+    looking = true;
+    void h.painted().then((p) => {
+      looking = false;
+      if ((p?.picture ?? "") === shown) return;
+      shown = p?.picture ?? "";
+      if (!p) { worn.replaceChildren(); return; }
+      const line = el("div", "costume"), tools = el("div", "do"), pic = el("span", "pic");
+      pic.append(picture(imageOf(p)));
+      tools.append(button("btn main", T.keepAsCostume, () => void h.keepPainted(p).then(draw)));
+      line.append(pic, el("div", "", T.tableWorn(p.dots!.width, p.dots!.height)), tools);
+      worn.replaceChildren(line);
+    });
+  }
+  if (page === "sounds") {
+    draw();
+    box.append(list, button("btn", T.addSound, () => addSoundSheet(h, draw)));
+    return { box, wears: () => {}, look };
+  }
+  if (h.kind === "sprite") {
+    draw(); look();
+    box.append(worn, list, button("btn", T.addCostume, () => void pickPictures().then(async (files) => { if (files.length) { await h.addCostumes(files); draw(); } })));
+  }
+  if (h.project) box.append(...h.project());
+  if (h.colour) {
+    const { now, set } = h.colour, row = el("div", "colours"), all = SCENE_COLOURS.map((c, i) => {
+      const b = button("", "", () => { set(c); for (const q of all) q.setAttribute("aria-pressed", String(q === b)); }, T.colours[i]);
+      b.style.background = c; b.setAttribute("aria-pressed", String(c === now));
+      return b;
+    });
+    row.append(...all);
+    box.append(el("h3", "", T.colour), row);
+  }
   if (h.categories) {
     const { list: all, add, rename: call, remove } = h.categories, rows = el("div");
     const show = (): void => rows.replaceChildren(...all().map((q) => {
@@ -167,11 +192,11 @@ export function spriteSheet(h: SpriteSheetHooks): void {
       return line;
     }));
     show();
-    body.append(el("h3", "", T.collisionCategories), rows, button("btn", T.newCategory, () => void add().then(show)), el("p", "", T.categoriesBody));
+    box.append(el("h3", "", T.collisionCategories), rows, button("btn", T.newCategory, () => void add().then(show)), el("p", "", T.categoriesBody));
   }
   if (h.births) {
     const all = h.births();
-    body.append(el("h3", "", T.births), ...all.map(({ id, name, on }) => {
+    box.append(el("h3", "", T.births), ...all.map(({ id, name, on }) => {
       const line = el("label", "option"), box = el("input");
       box.type = "checkbox"; box.checked = on;
       box.addEventListener("change", () => { if (!h.setBirth!(id, box.checked)) box.checked = !box.checked; });
@@ -180,22 +205,10 @@ export function spriteSheet(h: SpriteSheetHooks): void {
     }), el("p", "", all.length ? T.birthsBody : T.noBirths));
   }
   if (h.kind !== "app") {
-    const remove = button("btn danger", h.kind === "scene" ? T.deleteScene : T.deleteSprite, () => void h.removeSprite().then((gone) => { if (gone) box.close(); }));
-    if (h.stays) { remove.disabled = true; body.append(el("p", "", h.stays)); }
+    const remove = button("btn danger", h.kind === "scene" ? T.deleteScene : T.deleteSprite, () => h.removeSprite()), row = el("div", "page-end");
+    if (h.stays) { remove.disabled = true; row.append(el("p", "", h.stays)); }
     row.append(remove);
+    box.append(row);
   }
-  if (h.colour) {
-    const { now, set } = h.colour, row = el("div", "colours"), all = SCENE_COLOURS.map((c, i) => {
-      const b = button("", "", () => { set(c); for (const q of all) q.setAttribute("aria-pressed", String(q === b)); }, T.colours[i]);
-      b.style.background = c; b.setAttribute("aria-pressed", String(c === now));
-      return b;
-    });
-    row.append(...all);
-    body.append(el("h3", "", T.colour), row);
-  }
-  row.append(button("btn main", T.ok, () => box.close()));
-  box.addEventListener("pointerdown", (e) => { if (e.target === box) box.close(); });
-  box.addEventListener("close", () => { rename(); h.hush(); });
-  box.showModal();
-  name.blur();
+  return { box, look, wears: (id) => { for (const [one, line] of lines) line.classList.toggle("on", one === id); } };
 }

@@ -9,6 +9,7 @@ import type { Microbit } from "./microbit.ts";
 import { Teller } from "./plot.ts";
 import type { Variable } from "./project.ts";
 import { type Stage, createStage } from "./stage.ts";
+import type { Eye } from "./stage-eye.ts";
 import { T } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
 import { type Dots, pictured } from "./table-picture.ts";
@@ -104,6 +105,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   const now = ({ id, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, goesWith, camera }: VmSprite): Now => ({ id, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, goesWith, ...(camera ? { camera: { ...camera } } : {}) });
   /** The pictures the page has already: those in the variables as it was told last. They are big and never change, so of these it is only told which one it is. */
   let sent = new Set<string>();
+  /** The game as it is played, while a hand puts things in place in it: as its camera looks. */
+  const throughCamera = (): Eye => { const { x, y, zoom } = vm.cameraOf(carried ?? vm.sprite(showing.box)); return { x, y, zoom: zoom / 100 }; };
   const light = (v: PictureValue): PictureValue => ({ picture: v.picture, pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel, dots: null });
   function tell(ran: boolean): void {
     const there = new Set<string>(), once = (v: Value): Value => { if (!isPicture(v)) return v; there.add(v.picture); return sent.has(v.picture) ? light(v) : v; };
@@ -118,7 +121,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       tops: vm.runningTops(showing.open),
       own: looked && new Map([...looked.own].map(([id, v]) => [id, eachIn(v, once)])),
       carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone },
-      ...(showing.scene === null ? { eye: { x: 0, y: 0, zoom: 1 }, following: true, where: null } : { eye: stage.eye(), following: stage.following(), where: stage.where() }),
+      ...(showing.scene === null ? { eye: showing.may.dragSprite ? throughCamera() : { x: 0, y: 0, zoom: 1 }, following: true, where: null } : { eye: stage.eye(), following: stage.following(), where: stage.where() }),
     }, { list: showing.reads.list, rows }, ran);
     rows = []; sent = there;
   }

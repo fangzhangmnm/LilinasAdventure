@@ -4,7 +4,7 @@
 // created 2026-12-25 by Claude Code
 import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
-import { type Camera, type CostumeMask, type Point, type Pose, type Size, bounds, isBlank, orientation, outline, pixelSize, toScreen } from "./geometry.ts";
+import { type Camera, type CostumeMask, type Point, type Pose, type Size, bounds, fromScreen, isBlank, orientation, outline, pixelSize, toScreen } from "./geometry.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 import type { Spot, Touch } from "./game-talk.ts";
 import { type Look, PLAIN, type Picture, dressed, emphasisAt, recolour, tallOf } from "./looks.ts";
@@ -26,7 +26,7 @@ export interface StageHooks {
   nameOf: (spriteId: string) => string;
   /** Whether variables, or messages, have their readouts at all, on the stage and in the film of it (view.ts). */
   readouts: (of: "variables" | "messages") => boolean;
-  /** playPointer: the pointer is the game's. The others are for putting things in place. */
+  /** playPointer: the pointer is the game's. The others are for putting things in place. With dragSprite as well, one that is dragged is put somewhere, and one that is only pressed is clicked in the game once it is let go. */
   can: (action: "playPointer" | "dragSprite" | "moveEye") => boolean;
   /** The scene that is being put together. Each is looked at in its own way. */
   scene: () => string;
@@ -383,10 +383,14 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     hooks.looked();
   }
 
-  /** A place in the scene, as this one counts places. */
-  const placeOf = (s: VmSprite, p: Point): Point => (s.goesWith === "screen" ? toScreen(hooks.vm().cameraOf(s), p) : p);
+  /** A place on the stage, as this one counts places: through its own camera in the game, and through the one eye otherwise. */
+  const placeOf = (s: VmSprite, on: Point): Point => {
+    if (hooks.can("playPointer")) return fromScreen(hooks.vm().cameraFor(s), on);
+    return s.goesWith === "screen" ? toScreen(hooks.vm().cameraOf(s), world(on)) : world(on);
+  };
+  const hold = (s: VmSprite, { id, type, at }: Touch): void => { const p = placeOf(s, inside(at)); drag = { pointer: id, type, sprite: s, dx: s.x - p.x, dy: s.y - p.y, start: { x: s.x, y: s.y }, from: at, last: at, moved: false }; };
   /** The sprite in the hand goes where the hand is, there on the stage. */
-  const bring = (d: { sprite: VmSprite; dx: number; dy: number }, to: Point): void => { const p = placeOf(d.sprite, world(to)); hooks.vm().place(d.sprite, Math.round(p.x + d.dx), Math.round(p.y + d.dy)); };
+  const bring = (d: { sprite: VmSprite; dx: number; dy: number }, to: Point): void => { const p = placeOf(d.sprite, to); hooks.vm().place(d.sprite, Math.round(p.x + d.dx), Math.round(p.y + d.dy)); };
   const far = (a: Spot, b: Spot): boolean => Math.hypot(a.page.x - b.page.x, a.page.y - b.page.y) >= TAP_SLOP;
 
   /** The pointer the project holds for its mouse button. What a press is, is settled when it begins. */
@@ -401,7 +405,8 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   /** The middle between the fingers, or where the one pointer is. */
   const grasp = (): Point => { const l = [...grips.values()]; return { x: l.reduce((n, q) => n + q.on.x, 0) / l.length, y: l.reduce((n, q) => n + q.on.y, 0) / l.length }; };
 
-  function down({ id, type, button, at }: Touch): void {
+  function down(t: Touch): void {
+    const { id, type, button, at } = t;
     const vm = hooks.vm(), mouse = type === "mouse";
     if (playing !== null) return;
     if (hooks.can("playPointer")) {
@@ -412,7 +417,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
       const p = inside(at), over = [...answers].reverse().find(({ eye: e, box: q }) => { if (!q) return true; const x = e.x + p.x / e.zoom - q.x, y = -e.y - p.y / e.zoom - q.y; return x >= 0 && x <= q.w && y >= 0 && y <= q.h; });
       if (over && vm.clickBubble(over.sprite)) return;
       const s = vm.spriteUnderPointer();
-      if (s) vm.clickSprite(s);
+      if (s?.kind === "sprite" && hooks.can("dragSprite")) hold(s, t); else if (s) vm.clickSprite(s);
       return;
     }
     if (drag || grips.size) { // a second finger: from now on the two of them move the view
@@ -423,12 +428,12 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     hover = inside(at);
     hooks.looked();
     const p = world(hover), s = grips.size || (mouse && button === 1) ? null : vm.spriteAt(p.x, p.y, hooks.present);
-    if (s && hooks.can("dragSprite")) drag = { pointer: id, type, sprite: s, dx: s.x - placeOf(s, p).x, dy: s.y - placeOf(s, p).y, start: { x: s.x, y: s.y }, from: at, last: at, moved: false };
+    if (s && hooks.can("dragSprite")) hold(s, t);
     else if (hooks.can("moveEye")) { grips.set(id, at); gripType = type; }
   }
   function move({ id, at }: Touch): void {
-    if (hooks.can("playPointer")) { if (playing === null || playing === id) tellGame(at); return; }
-    if (drag ? drag.pointer === id : !grips.size || grips.has(id)) { hover = inside(at); hooks.looked(); }
+    if (hooks.can("playPointer")) { if (playing === null || playing === id) tellGame(at); }
+    else if (drag ? drag.pointer === id : !grips.size || grips.has(id)) { hover = inside(at); hooks.looked(); }
     if (drag?.pointer === id) {
       drag.last = at;
       if (!drag.moved && !far(at, drag.from)) return;
@@ -446,7 +451,8 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   }
   /** `cut`: it was taken away, not let go. */
   function release({ id, overBox }: Touch, cut: boolean): void {
-    if (playing === id) { playing = null; hooks.vm().mouseUp(); return; }
+    const played = playing === id;
+    if (played) { playing = null; hooks.vm().mouseUp(); }
     if (grips.delete(id)) { panning &&= grips.size > 0; return; }
     if (drag?.pointer !== id) return;
     const held = drag, { sprite, moved, start, last } = held;
@@ -456,7 +462,8 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
       if (overBox && !sprite.clone && !cut) { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite, last.page); } else bring(held, inside(last)); // a clone has no place in the box
       hooks.moved();
     }
-    if (!cut) hooks.picked(sprite);
+    if (cut) return;
+    if (played && !moved) hooks.vm().clickSprite(sprite); else hooks.picked(sprite);
   }
   function touch(t: Touch): void {
     switch (t.what) {
