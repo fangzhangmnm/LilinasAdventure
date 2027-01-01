@@ -30,6 +30,61 @@ function make(cast, variables) {
 const run = (vm, ticks = 1) => { for (let i = 0; i < ticks; i++) vm.tick(); };
 const clones = (vm, id) => vm.sprites.filter((s) => s.clone && s.id === id);
 
+// GPT-6 (minor version and variant unknown) · Codex · 2026-12-31 ET
+test("a captured read follows its cell through edits, never another owner, declaration or game", () => {
+  const scene = () => make([sprite("A"), sprite("B")], [
+    own("hp", "A", 5), own("other", "B", 5, { name: "hp" }), own("score", null, 5), own("base", "A", 5, { constant: true }),
+  ]);
+  const vm = scene(), a = vm.sprite("A"), b = vm.sprite("B"), other = scene();
+  const spawn = () => { vm.runLoose("A", block("control_clone", {}, { TARGET: "_self_" })); run(vm); return clones(vm, "A").at(-1); };
+  const seven = spawn(), eight = spawn(), hp = vm.variables.get("hp"), base = vm.variables.get("base");
+  const read = vm.captureCell(seven, "hp"), shared = vm.captureCell(seven, "score"), fixed = vm.captureCell(seven, "base");
+  assert.equal(vm.captureCell(b, "hp"), undefined);
+  assert.equal(vm.captureCell(b, "base"), undefined);
+  assert.equal(vm.captureCell(a, "gone"), undefined);
+  assert.equal(vm.captureCell(other.sprite("A"), "hp"), undefined);
+  assert.notEqual(other.captureCell(other.sprite("A"), "score"), shared);
+  assert.equal(vm.captureCell(b, "score"), shared);
+  assert.equal(vm.captureCell(eight, "base"), fixed);
+  assert.notEqual(vm.captureCell(eight, "hp"), read);
+  assert.notEqual(vm.captureCell(a, "hp"), read);
+  hp.name = "renamed";
+  vm.setValueIn(seven, hp, 3); vm.setValueIn(a, base, 9);
+  assert.equal(vm.captureCell(seven, "hp"), read);
+  assert.deepEqual([read.read(), fixed.read(), vm.valueIn(eight, hp)], [3, 9, 5]);
+  vm.stopAll();
+  assert.equal(read.read(), undefined);
+  assert.equal(vm.captureCell(seven, "hp"), undefined);
+  assert.equal(spawn().born, seven.born);
+  assert.equal(read.read(), undefined);
+  assert.equal(shared.read(), 5); assert.equal(fixed.read(), 9);
+  vm.dropVariable("score"); vm.setVariable(own("score", null, 42));
+  assert.equal(shared.read(), undefined);
+  assert.equal(vm.captureCell(b, "score").read(), 42);
+});
+
+test("using another sprite's private declaration as my own never creates a spurious cell", () => {
+  const vm = make([sprite("A"), sprite("B")], [own("hp", "A", 5)]);
+  vm.runLoose("B", set("hp", 99)); run(vm);
+  assert.equal(vm.sprite("B").own.has("hp"), false);
+  assert.equal(vm.told.length, 1);
+  assert.equal(vm.valueOf(vm.variables.get("hp")), 5);
+});
+
+test("a borrowed cell follows the existing actor holds, including replacement of the last holder", () => {
+  const vm = make([sprite("A")], [own("hp", "A", 5), own("keep", null, 0)]), a = vm.sprite("A");
+  vm.runLoose("A", block("control_clone", {}, { TARGET: "_self_" })); run(vm);
+  const [s] = clones(vm, "A"), hp = vm.captureCell(s, "hp"), ended = [];
+  vm.onEnd = actor => ended.push(actor);
+  const actor = vm.report("A", block("actor_me"), s);
+  vm.setValueIn(a, vm.variables.get("keep"), actor);
+  vm.stopAll();
+  vm.setVariable(own("keep", null, actor));
+  assert.equal(hp.read(), 5); assert.deepEqual(ended, []);
+  vm.dropVariable("keep");
+  assert.equal(hp.read(), undefined); assert.deepEqual(ended, [s]);
+});
+
 test("each has its own: the sprite 10, its clones 7 and 4; changed by hand one at a time, and only the sprite itself is saved", () => {
   const vm = make([sprite("A", [onstage(when(equals(name("hp"), text("10")), clone(7), clone(4)))])], [own("hp", "A", 10, { atBirth: true }), own("all", null, 1)]);
   vm.greenFlag(); run(vm);

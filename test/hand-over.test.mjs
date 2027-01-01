@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LATER, RISE, WALK, action, b, call, define, game, gap, get, param, press, set, stack, word, work } from "../experiments/hand-over/work.mjs";
 import { born, healing } from "../experiments/hand-over/heal.mjs";
+import { loss, weights } from "../experiments/hand-over/weights.mjs";
 import { makeMask } from "../src/geometry.ts";
 import { renewProcedures } from "../src/procedures.ts";
 import { parseProject, walkBlocks, writeProject } from "../src/project.ts";
@@ -76,6 +77,25 @@ const wait = (FRAMES) => b("control_waitframes", { FRAMES });
 const dx = (DX) => b("motion_changex", { DX });
 const me = () => b("actor_me");
 const clones = (vm) => vm.sprites.filter((s) => s.clone).sort((a, b) => a.born - b.born);
+test("training in a handed-over action updates the chosen clone and the shared weight together", () => {
+  const p = weights(), vm = play(p);
+  vm.greenFlag(); ticks(vm, 2);
+  const [seven, eight] = clones(vm), hammer = vm.sprite(p.sprites[1].id);
+  const gradient = (s, id) => vm.report(s.id, b("op_gradient", { LOSS: loss(), CELL: get(id) }), s);
+  const values = () => [seven.own.get("w"), eight.own.get("w"), vm.reads("g"), vm.reads("w"), vm.reads("mine")];
+  assert.deepEqual(values(), [5, 5, 5, 5, 5]);
+  assert.equal(gradient(seven, "w"), 16);
+  vm.clickSprite(seven); ticks(vm, 2);
+  assert.deepEqual(values(), [3, 5, 3, 5, 5]);
+  assert.equal(gradient(seven, "g"), 8);
+  assert.equal(gradient(eight, "g"), 12);
+  vm.clickSprite(eight); ticks(vm, 2);
+  assert.deepEqual(values(), [3, 3.5, 1.5, 5, 5]);
+  assert.equal(hammer.bubble, "共用 g = 1.5\n我的 w = 5");
+  assert.deepEqual(vm.told, []);
+  const again = play({ ...p, ...vm.state() });
+  assert.deepEqual(["w", "mine", "g"].map(id => again.reads(id)), [5, 5, 1.5]);
+});
 // Keep the same two private boards and their shared slot, replace just the scripts.
 function withScripts(heroBlocks, hammerBlocks = []) {
   const p = healing(), [hero, hammer] = p.sprites;

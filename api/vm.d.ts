@@ -9,6 +9,7 @@ import { type Microbit } from "./microbit.ts";
 import { Plot } from "./plot.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Out } from "./timed.ts";
+import { type CellReader } from "./variable-cells.ts";
 import { type Actor, type PictureValue, type Value } from "./values.ts";
 export declare const MIN_SIZE = 5;
 /** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
@@ -197,7 +198,8 @@ export declare class Vm {
     /** Nobody holds this one any more. */
     onEnd: (s: VmSprite) => void;
     /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
-    readonly variables: Map<string, Variable>;
+    private readonly cells;
+    readonly variables: ReadonlyMap<string, Variable>;
     framesPerSecond: number;
     /** What the player sees of a scene, in units. */
     stage: Size;
@@ -312,9 +314,10 @@ export declare class Vm {
     valueOf(v: Variable): Value;
     /** What this one has for it: a clone has its own of what belongs to its sprite. Scripts read the same way. */
     valueIn(s: VmSprite, v: Variable): Value;
+    /** For handing a live read to another expression. No access to the variable table or to assignment. */
+    captureCell(s: VmSprite, id: string): CellReader | undefined;
     /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
-    setValueIn(s: VmSprite, v: Variable, value: Value): void;
-    private assign;
+    setValueIn(s: VmSprite | undefined, v: Variable, value: Value): void;
     /** Whom it is about, on the stage or not. */
     whoIs(v: Actor): VmSprite | undefined;
     /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
@@ -525,7 +528,6 @@ export declare class Vm {
     private retune;
     private toneOf;
     private hush;
-    private read;
     private write;
     /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
     private into;
@@ -534,7 +536,7 @@ export declare class Vm {
     private placeIn;
     /** The list that a block is to do something with. Null, and that is said: it is none. */
     private listIn;
-    /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
+    /** Bind the name in a socket once, before evaluating the rest of the command. */
     private cell;
     private varId;
     private resize;

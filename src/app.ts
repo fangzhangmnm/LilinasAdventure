@@ -12,7 +12,8 @@ import { askKey } from "./net-sheet.ts";
 import { createAnnouncer, inSight } from "./announcer.ts";
 import { fromAudioFile, listenIn, play } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
-import { CONSTANT, type Kind, boards } from "./board-blocks.ts";
+import { CONSTANT, boards } from "./board-blocks.ts";
+import { variableKind } from "./variable-cells.ts";
 import * as Blockly from "blockly/core";
 import { createTabStrip, openPopupMenu } from "@internal/workbench-elements";
 import { within } from "./carry.ts";
@@ -258,9 +259,8 @@ const valueOf = (v: Variable): Variable["value"] => (watched === null ? undefine
 /** A tap on a card is the sprite itself; a tap on the stage is whichever was under it. */
 function watch(born: number | null): void { watched = born; repaint(); }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
-const kindOf = (v: Variable): Kind => (v.spriteId === null ? "shared" : v.constant ? "constant" : "own");
 scopes.press = (plot, what) => { runtime.order.pressPlot(plot, what, watched); };
-boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(glance(valueOf(v))), kind: kindOf(v) }]));
+boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(glance(valueOf(v))), kind: variableKind(v) }]));
 actors.nameOf = (id) => { const s = project.sprites.find((q) => q.id === id); return s && nameOf(s); };
 boards.shared = (id) => variables.get(id)?.spriteId === null;
 boards.holds = (id) => variables.get(id)?.holds;
@@ -302,7 +302,7 @@ const takeValues: Shown["take"] = ({ shape, cells, fill }) => editor.put(tableSt
 boards.edit = (id) => void (async () => {
   const v = variables.get(id), one = watched, here = variables;
   if (!v) return;
-  const put = (value: Variable["value"]): void => { if (one === null || v.spriteId === null || v.constant) v.value = value; runtime.order.setValue(id, value, one); repaint(); saveSoon(); };
+  const put = (value: Variable["value"]): void => { if (one === null || variableKind(v) !== "own") v.value = value; runtime.order.setValue(id, value, one); repaint(); saveSoon(); };
   if (v.constant) { // one for all of them: whichever is looked at, and whether that one is still there, does not matter
     const text = await ask(T.constantValueTitle(v.name), String(v.value)), n = text === null ? null : readFraction(text)?.value ?? readNumber(text.trim());
     if (text === null || here !== variables || variables.get(id) !== v) return;

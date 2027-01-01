@@ -30,8 +30,9 @@ python3 tools/inline-sprites.py --check
 mkdir -p dist build
 # src/exact-math is after fdlibm, which asks for this to stay with it
 SUN="/* exact-math, after fdlibm: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved. Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted, provided that this notice is preserved. */"
-bundle() { "$ESBUILD" "$1" --bundle --format="${3:-esm}" --target=es2020 --minify --legal-comments=eof --banner:js="$SUN" --log-level=warning --outfile="$2"; }
-bundle src/game-thread.ts build/game.txt iife
+bundle() { "$ESBUILD" "$1" --bundle --format="${3:-esm}" --charset="${4:-ascii}" --target=es2020 --minify --legal-comments=eof --banner:js="$SUN" --log-level=warning --outfile="$2"; }
+# game.txt is embedded as a string. Escape its non-ASCII text once, in the outer bundle.
+bundle src/game-thread.ts build/game.txt iife utf8
 bundle src/player.ts dist/player.mjs
 bundle src/app.ts dist/tmp.mjs
 HASH=$(sha256sum dist/tmp.mjs | cut -c1-12)

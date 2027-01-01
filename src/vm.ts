@@ -79,6 +79,7 @@ import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
 import { type Go, type Out, type Parameter, SYSTEMS, TIMED, TIMED_BLOCK, isSystem, isTimed, normal } from "./timed.ts";
 import { Holders } from "./holders.ts";
 import { CallValues, ValueHolds } from "./value-holds.ts";
+import { type Cell, type CellReader, VariableCells } from "./variable-cells.ts";
 import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, flat, fromFlat, full, isComplex, generated, replaced, scattered, shapeOf, stack, tabulate } from "./tensor/index.ts";
@@ -248,8 +249,6 @@ function typed(program: Program, id: string): Value | null {
   const n = program.nodes.get(id);
   return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readTyped(String(n.fields.TEXT ?? "")) : null;
 }
-/** There is one value of it, not one in each clone. */
-const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
 
 export interface VmSprite extends Pose, Tone {
   /** The sprite it is, or was cloned from. */
@@ -357,7 +356,8 @@ export class Vm {
   /** Nobody holds this one any more. */
   onEnd: (s: VmSprite) => void = () => {};
   /** `value` here is for shared variables and for constants; a sprite's own variables are in its `own`. */
-  readonly variables = new Map<string, Variable>();
+  private readonly cells = new VariableCells(this.holders, this.ownership);
+  readonly variables: ReadonlyMap<string, Variable> = this.cells.declarations;
   framesPerSecond: number;
   /** What the player sees of a scene, in units. */
   stage: Size;
@@ -479,18 +479,8 @@ export class Vm {
     this.unfollow(id);
     for (const v of [...this.variables.values()]) if (v.spriteId === id) this.dropVariable(v.id);
   }
-  setVariable(v: Variable): void {
-    this.variables.set(v.id, v);
-    v.value = this.ownership.known(v.value);
-    if (isOne(v)) this.ownership.hold(v.value); else for (const s of this.sprites) if (s.id === v.spriteId) this.assign(s, v, v.value);
-  }
-  dropVariable(id: string): void {
-    const v = this.variables.get(id);
-    if (!v) return;
-    this.variables.delete(id);
-    if (isOne(v)) { this.ownership.release(v.value); return; }
-    for (const s of [...this.holders.all()]) { const was = s.own.get(id); if (s.own.delete(id)) this.ownership.release(was!); }
-  }
+  setVariable(v: Variable): void { this.cells.declare(v); }
+  dropVariable(id: string): void { this.cells.drop(id); }
   /** For saving: poses and values as they are now. */
   state(): { messagesShown: boolean; variables: Variable[] } {
     return { messagesShown: this.messagesShown, variables: [...this.variables.values()].map((v) => ({ ...v, value: this.valueOf(v) })) };
@@ -500,18 +490,15 @@ export class Vm {
     return [...this.sent].map(([id, s]) => ({ name: this.messages.find((m) => m.id === id)?.name ?? id, times: s.times, lit: this.frame - s.frame < MESSAGE_LIT * this.framesPerSecond }));
   }
   /** What a readout shows: a sprite's own variable is read from the sprite itself, not from its clones. */
-  valueOf(v: Variable): Value { return isOne(v) ? v.value : this.sprite(v.spriteId!).own.get(v.id) ?? 0; }
+  valueOf(v: Variable): Value { return this.cells.original(v); }
   /** What this one has for it: a clone has its own of what belongs to its sprite. Scripts read the same way. */
-  valueIn(s: VmSprite, v: Variable): Value { return isOne(v) ? v.value : s.own.get(v.id) ?? 0; }
+  valueIn(s: VmSprite, v: Variable): Value { return this.cells.at(v.id, s)?.value ?? 0; }
+  /** For handing a live read to another expression. No access to the variable table or to assignment. */
+  captureCell(s: VmSprite, id: string): CellReader | undefined { return this.cells.capture(id, s); }
   /** By hand, for this one alone: the sprite it was cloned from and the other clones keep what they have. A constant is one for all of them. */
-  setValueIn(s: VmSprite, v: Variable, value: Value): void {
-    this.assign(s, v, this.ownership.known(value));
-  }
-  private assign(s: VmSprite, v: Variable, to: Value): void {
-    const shared = isOne(v), was = shared ? v.value : s.own.get(v.id);
-    this.ownership.hold(to); // before the old one is let go of: it can be the same
-    if (shared) v.value = to; else s.own.set(v.id, to);
-    if (was !== undefined) this.ownership.release(was);
+  setValueIn(s: VmSprite | undefined, v: Variable, value: Value): void {
+    const cell = this.cells.at(v.id, s);
+    if (cell) this.cells.assign(cell, this.ownership.known(value));
   }
 
   // ---- sprites as values: who is held ------------------------------------------------------------------
@@ -1165,13 +1152,10 @@ export class Vm {
       case "game_unseed": this.draws.state = null; return;
       case "ml_train": {
         const rate = readNumber(val("RATE")), found = this.gradients(s, t.program()!, n), g = found?.by;
-        const updates = new Map<Variable, number>();
-        if (g && rate !== null) for (const [key, d] of g) {
-          const v = this.variables.get(key)!;
-          updates.set(v, readNumber(this.valueIn(s, v))! - rate * d);
-        }
+        const updates = new Map<Cell, number>();
+        if (g && rate !== null) for (const [cell, d] of g) updates.set(cell, readNumber(cell.value)! - rate * d);
         if (!updates.size || ![...updates.values()].every(Number.isFinite)) this.warn(s, id, "gradient", T.warnGradient);
-        else for (const [v, value] of updates) this.setValueIn(s, v, this.into(s, id, v, value));
+        else for (const [cell, value] of updates) this.write(s, id, cell, value);
         this.give(t, n, [found?.loss ?? NaN]);
         return;
       }
@@ -1438,9 +1422,9 @@ export class Vm {
       }
 
       case "data_setcell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.input(t, id, "VALUE", true)); return; }
-      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[this.variables.get(this.varId(c))?.name ?? "", this.read(s, c)], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
+      case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[c.declaration.name, c.value], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
       case "list_add": case "list_replace": case "list_delete": return this.changeList(t, id, n);
-      case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c)); if (v) v.shown = n.type === "data_showcell"; return; }
+      case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n); if (c) c.declaration.shown = n.type === "data_showcell"; return; }
       case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
       case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
       case OFFSET_XY: { const { distance, direction, dx, dy } = this.apart(s, { x: number("X"), y: number("Y") }); this.give(t, n, [distance, direction, dx, dy]); return; }
@@ -1624,13 +1608,8 @@ export class Vm {
     this.hushMicrobit();
   }
 
-  private read(s: VmSprite, n: Node): Value {
-    const v = this.variables.get(this.varId(n));
-    return v ? this.valueIn(s, v) : 0;
-  }
-  private write(s: VmSprite, id: string, n: Node, value: Value): void {
-    const v = this.variables.get(this.varId(n));
-    if (v) this.setValueIn(s, v, this.into(s, id, v, value));
+  private write(s: VmSprite, id: string, cell: Cell, value: Value): void {
+    this.cells.assign(cell, this.ownership.known(this.into(s, id, cell.declaration, value)));
   }
   /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
   private into(s: VmSprite, id: string, v: Variable, value: Value): Value {
@@ -1638,16 +1617,16 @@ export class Vm {
     return value;
   }
   private changeList(t: Thread, id: string, n: Node): void {
-    const s = t.sprite, c = this.cell(t, id, n), v = c && this.variables.get(this.varId(c));
-    if (!v) return;
-    const list = this.valueIn(s, v);
-    if (!isList(list)) { this.warn(s, id, "list", T.warnCellNoList(v.name, short(glance(list)))); return; }
+    const s = t.sprite, cell = this.cell(t, id, n);
+    if (!cell) return;
+    const list = cell.value;
+    if (!isList(list)) { this.warn(s, id, "list", T.warnCellNoList(cell.declaration.name, short(glance(list)))); return; }
     const at = n.type === "list_add" ? list.items.length : this.placeIn(s, id, list, this.input(t, id, "INDEX"));
     const put = n.type === "list_delete" ? undefined : this.input(t, id, "VALUE", true);
     if (at === null) return;
     if (put !== undefined && isList(put)) { this.warn(s, id, "nested", T.warnListInList); return; }
     const changed = this.ownership.splice(list, at, n.type === "list_add" ? 0 : 1, put === undefined ? [] : [put]);
-    if (changed !== list) this.assign(s, v, changed);
+    if (changed !== list) this.cells.assign(cell, changed);
   }
   /** Which one is meant; null, and that is said: there is none. */
   private placeIn(s: VmSprite, id: string, { items }: ListValue, given: Value): number | null {
@@ -1663,14 +1642,13 @@ export class Vm {
     if (n.inputs.LIST) this.warn(s, id, "list", T.warnNoList(short(glance(got)))); // with nothing in there that was said
     return null;
   }
-  /** The block that names a variable in the socket of this one. It stands for the variable itself, not for what it is right now. */
-  private cell(t: Thread, id: string, n: Node): Node | undefined {
-    const c = t.program()?.nodes.get(n.inputs[CELL] ?? "");
-    const constant = c && this.variables.get(this.varId(c))?.constant;
-    if (c && !this.variables.has(this.varId(c))) { this.nobody(t.sprite, id); return undefined; }
-    if (c && isCellBlock(c.type) && !constant) return c;
-    this.warn(t.sprite, id, "cell", constant ? T.warnConstant : T.warnNoCell);
-    return undefined;
+  /** Bind the name in a socket once, before evaluating the rest of the command. */
+  private cell(t: Thread, id: string, n: Node): Cell | undefined {
+    const node = t.program()?.nodes.get(n.inputs[CELL] ?? "");
+    const cell = node && this.cells.at(this.varId(node), t.sprite);
+    if (node && !cell) { this.nobody(t.sprite, id); return; }
+    if (node && isCellBlock(node.type) && !cell?.declaration.constant) return cell;
+    this.warn(t.sprite, id, "cell", cell?.declaration.constant ? T.warnConstant : T.warnNoCell);
   }
   private varId(n: Node): string { return String((n.fields.VAR as { id?: string } | undefined)?.id ?? ""); }
 
@@ -1697,12 +1675,12 @@ export class Vm {
     return (literal ? typed(program, child) : null) ?? this.value(t.sprite, program, child);
   }
 
-  private gradients(s: VmSprite, program: Program, n: Node): ReturnType<typeof gradients> {
+  private gradients(s: VmSprite, program: Program, n: Node) {
     return gradients(program.nodes, n.inputs.LOSS, id => readNumber(this.value(s, program, id)) ?? NaN, id => {
       const node = program.nodes.get(id);
       if (!node || !isCellBlock(node.type)) return;
-      const v = this.variables.get(this.varId(node));
-      return v && !v.constant ? v.id : undefined;
+      const cell = this.cells.at(this.varId(node), s);
+      if (cell && !cell.declaration.constant) return { key: cell, value: readNumber(cell.value) ?? NaN };
     });
   }
 
@@ -1839,7 +1817,8 @@ export class Vm {
         const cell = program.nodes.get(n.inputs.CELL ?? "");
         if (!cell || !isCellBlock(cell.type)) { this.warn(s, id, "cell", T.warnNoCell); return NaN; }
         if (n.type === "op_weight") return val(CELL);
-        const d = this.gradients(s, program, n)?.by.get(this.varId(cell));
+        const target = this.cells.at(this.varId(cell), s);
+        const d = target && this.gradients(s, program, n)?.by.get(target);
         if (d === undefined) this.warn(s, id, "gradient", T.warnGradient);
         return d ?? NaN;
       }
@@ -1900,7 +1879,11 @@ export class Vm {
         this.warn(s, id, "outside", T.warnOutside);
         return 0;
       }
-      case "data_get": case CONSTANT_BLOCK: if (!this.variables.has(this.varId(n))) this.nobody(s, id); return this.read(s, n);
+      case "data_get": case CONSTANT_BLOCK: {
+        const cell = this.cells.at(this.varId(n), s);
+        if (!cell) this.nobody(s, id);
+        return cell?.value ?? 0;
+      }
       case "argument_reporter_string_number": case "argument_reporter_boolean": {
         const v = this.args?.get(n.ref);
         if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);

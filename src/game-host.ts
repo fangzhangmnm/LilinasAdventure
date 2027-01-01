@@ -14,6 +14,7 @@ import { T } from "./strings.ts";
 import { type Dots, pictured } from "./table-picture.ts";
 import { type PictureValue, type Value, actions, actors, eachIn, glance, isPicture } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
+import { variableKind } from "./variable-cells.ts";
 
 /** Clones have no limit, nor have rounds of a loop; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. Without anybody to ask it is worked on until it is done, with a look at what the page says in between. */
 const PATIENCE = 1000;
@@ -261,8 +262,11 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     place: (id, x, y) => vm.place(vm.sprite(id), x, y),
     wear: (id, costume) => wear(vm.sprite(id), costume),
     setValue(id, given, born) {
-      const v = vm.variables.get(id), one = v && (v.spriteId === null || v.constant), s = one ? vm.sprites[0] : born === null ? original(showing.open) : looked && looked.born === born && vm.has(looked) ? looked : undefined; // of what there is one of, whoever is asked says the same
-      if (v && s) vm.setValueIn(s, v, received(given));
+      const v = vm.variables.get(id);
+      if (!v) return;
+      const s = variableKind(v) !== "own" ? undefined : born === null ? original(showing.open)
+        : looked && looked.born === born && vm.has(looked) ? looked : undefined;
+      vm.setValueIn(s, v, received(given));
     },
     pressPlot(plot, what, born) { const s = born === null ? original(showing.open) : looked?.born === born ? one() : undefined; if (s) vm.pressPlot(s, plot, what); },
     greenFlag(scene) { vm.greenFlag(scene); if (film) film.cue = true; },

@@ -41,17 +41,19 @@ function slopes(op: string, x: number, b: number, y: number): number[] | undefin
   }
 }
 
-export function gradients(nodes: ReadonlyMap<string, Expression>, root: string | undefined, read: (id: string) => number,
-  variable: (cell: string) => string | undefined): { loss: number; by: Map<string, number> } | undefined {
-  const result = new Map<string, number>();
+/** The caller binds a weight to its actual location. Node ids describe the expression only. */
+export function gradients<Key>(nodes: Pick<ReadonlyMap<string, Expression>, "get">, root: string | undefined, read: (id: string) => number,
+  weight: (id: string) => { key: Key; value: number } | undefined): { loss: number; by: Map<Key, number> } | undefined {
+  const result = new Map<Key, number>();
   function visit(id?: string): Term | undefined {
     if (!id) return;
     const n = nodes.get(id);
     if (!n) return;
     if (n.type === "op_weight") {
-      const cell = n.inputs.CELL, key = cell && variable(cell);
-      if (!key || !cell) return;
-      return { value: read(cell), back: scale => result.set(key, (result.get(key) ?? 0) + scale) };
+      const bound = n.inputs.CELL && weight(n.inputs.CELL);
+      if (!bound) return;
+      const { key, value } = bound;
+      return { value, back: scale => result.set(key, (result.get(key) ?? 0) + scale) };
     }
     if (["la_number", "data_get", "data_constant", "argument_reporter_string_number", "op_index", "op_constant"].includes(n.type))
       return { value: read(id) };

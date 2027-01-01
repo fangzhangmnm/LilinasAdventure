@@ -98,7 +98,7 @@ row('Curve','gelu gelu_tanh','两种 GELU','正态版 xΦ(x)。tanh 版以 √(2
 row('Curve','sigmoid softplus silu tanh relu step','激活曲线','Sigmoid 依符号改写，Softplus 提取线性项再用 log1p。SiLU 乘 Sigmoid，tanh 用实核。','本仓 · 563f520 核查点','sigmoid soft');
 row('Curve','lif_rate hill discount resonance maxwell weibull','其他非线性曲线','LIF 用 log1p，Hill 用幂，折现和松弛用 exp，共振用 hypot，Weibull 用 −expm1。','本仓 · 见基础数学');
 row('Curve','michaelis_menten call_payoff spring holling2 logistic_growth','代数曲线','按模型公式直接计算。无独立的截断或迭代。','本仓 · calc.ts');
-row('Learn','gradients','梯度和损失','标量反向模式，tanh 版 GELU 对近似式求导。|x| 在 0 取 0，ReLU 在 0 取负侧斜率。','本仓 563f520');
+row('Learn','gradients','梯度和损失','标量反传按实际格累加，tanh 版 GELU 对近似式求导。|x| 在 0 取 0，ReLU 在 0 取负侧斜率。','本仓 563f520');
 row('Blocks','op_squareloss op_binaryloss','平方误差 / 二元交叉熵','误差平方直接乘。交叉熵按 logit 符号拆出线性项，再加 log1p(exp(−|x|))。','本仓 563f520','bce');
 row('Qty','PHYSICAL CONVERSIONS','物理常数与单位','表列小数、定义量及派生式均转双精度；实测常数有效位见原表。换算用比例或仿射式。','源码注明 CODATA / NIST');
 row('Text','numberText','数字转文字','最多 10 位有效数字；舍入后绝对值在 [0.01,1e10) 用普通记法，否则用科学记法。','本仓 b29bb69');

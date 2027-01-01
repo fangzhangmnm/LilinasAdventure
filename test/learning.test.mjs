@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { example } from "../tools/learning-example.mjs";
 import { parseProject, writeProject } from "../src/project.ts";
-import { Vm } from "../src/vm.ts";
+import { Vm, flatten } from "../src/vm.ts";
+import { weights } from "../experiments/hand-over/weights.mjs";
+import { expression, differentiate, preview } from "../experiments/expression-ports/expression.mjs";
+import { rehearse } from "../experiments/expression-ports/rehearse.mjs";
 import { CURVES } from "../src/calc.ts";
 import { beta, gamma, besselJ, BITS, fromBase, NORMAL, erfc } from "../src/numeric.ts";
 
@@ -53,6 +56,30 @@ test("one reverse pass accumulates tied weights, never updates sample reads and 
   train(b("op_curve", { x: v(), threshold: 0 }, { FN: "step" }), 1);
   assert.deepEqual(messages, ["gradient", "gradient"]); assert.ok(Number.isNaN(lost));
   assert.deepEqual([read("w"), read("v")], [0, 2]);
+});
+
+// GPT-6 (minor version and variant unknown) · Codex · 2026-12-31 ET
+test("two equal readings can mean one shared location, two clones or two wires to one clone", () => {
+  const p = weights(), vm = new Vm(p, new Map()), hammer = p.sprites[1].id;
+  vm.greenFlag(); vm.tick(); vm.tick();
+  const [seven, eight] = vm.sprites.filter(s => s.clone);
+  const pack = node => { const program = flatten([node]); return expression(program, program.tops[0]); };
+  const input = id => b("data_get", {}, { VAR: { id } });
+  const twice = pack(b("op_multiply", { A: 2, B: b("op_weight", { CELL: input("x") }) }));
+  const difference = pack(b("op_subtract", { A: input("a"), B: input("b") }));
+  const report = tree => vm.report(hammer, tree);
+  const bind = (s, id) => twice.bind(new Map([["x", vm.captureCell(s, id)]]));
+  for (const [id, second, expected] of [["w", eight, [2, -2]], ["w", seven, [0]], ["g", eight, [0]], ["g", vm.sprite(hammer), [0]]]) {
+    const sample = difference.bind(new Map([["a", bind(seven, id)], ["b", bind(second, id)]])).sample();
+    assert.equal(preview(sample, report), 0);
+    assert.deepEqual([...differentiate(sample).values()], expected);
+    const trial = rehearse(sample, 0.25, overrides => preview(sample, report, overrides));
+    assert.equal(trial, expected.length === 2 ? -2 : 0);
+    assert.equal(preview(sample, report), 0);
+  }
+  assert.deepEqual([seven.own.get("w"), eight.own.get("w"), vm.variables.get("g").value], [5, 5, 5]);
+  vm.setVariable({ id: "k", spriteId: seven.id, name: "k", constant: true, shown: false, value: 5 });
+  assert.throws(() => bind(seven, "k"), /weight needs a variable/);
 });
 
 test("all trainable activation inputs and parameters against central differences, including negative sharpness", () => {
