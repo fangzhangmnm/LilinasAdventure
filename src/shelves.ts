@@ -23,7 +23,7 @@ export interface Supplier { key: keyof typeof T.suppliers; ours?: true; stands: 
 
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
-  motion: "motion", talk: "talk", looks: "looks", drawing: "drawing", camera: "camera", sound: "sound", sensing: "sensing",
+  motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "event", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
   arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", dynamics: "science",
   signals: "science", encoding: "information", cryptography: "information", chance: "information", graphics: "graphics", learning: "learning", ai: "ai", microbit: "embedded",
@@ -86,7 +86,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("looks_speechway", undefined, { WAY: "box" }), b("looks_newpage"), b("looks_portrait"), b("looks_speechcolour"), b(ASK, { TEXT: t(T.samples.askName) }), { ...b(CHOOSE, { TEXT: t(T.samples.askWhere), CASE_1: t(T.samples.forest), CASE_2: t(T.samples.sea) }), extraState: { cases: ["1", "2"] } },
     ] },
     { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_wear", { PICTURE: { block: { type: "picture_oftable" } } }), b("looks_costumepicture"), 
-      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("shaders")] },
+      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
     // the two hats are only here for the time being
     { key: "sensing", contents: [
       heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b(OFFSET), b(OFFSET_XY, { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
@@ -104,8 +104,6 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
       b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), b("sound_rumble", { STRENGTH: n(100), SECS: n(0.2) }),
     ] },
-    // the easy way in to what graphics does by hand
-    { key: "drawing", contents: [soon("pen")] },
   ] },
   { key: "basic", ours: true, stands: [
     { key: "lifecycle", contents: [

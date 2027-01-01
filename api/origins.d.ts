@@ -30,7 +30,7 @@ export interface Origin {
 }
 /** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next ones were
  * parts of one of those, and are a darker or a greyer one beside it. When scripts run is in two yellows that are close, as in Scratch: what begins them and what they wait for, and control. What comes from outside has one look for all of its classes. */
-export declare const ORIGINS: Readonly<Record<"drawing" | "sound" | "custom" | "talk" | "sensing" | "graphics" | "learning" | "science" | "information" | "embedded" | "control" | "constant" | "camera" | "motion" | "looks" | "event" | "operator" | "variable" | "debug" | "words" | "shared" | "ai", Origin>>;
+export declare const ORIGINS: Readonly<Record<"sound" | "custom" | "talk" | "sensing" | "graphics" | "learning" | "science" | "information" | "embedded" | "control" | "constant" | "camera" | "motion" | "looks" | "event" | "operator" | "variable" | "debug" | "words" | "shared" | "ai", Origin>>;
 /** What is written on a block of it is of this colour. */
 export declare const inkOf: (o: Origin | null | undefined) => string;
 /** What a page fills with to look like a block of it. */

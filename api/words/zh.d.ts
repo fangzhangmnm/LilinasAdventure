@@ -1471,7 +1471,6 @@ export declare const zh: {
         talk: string;
         motion: string;
         looks: string;
-        drawing: string;
         camera: string;
         sound: string;
         sensing: string;
