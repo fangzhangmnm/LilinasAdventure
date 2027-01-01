@@ -3,6 +3,7 @@
 // Saved in extraState: see project.ts. What it does: vm.ts. created 2026-12-31 by Claude Code
 import * as Blockly from "blockly/core";
 import { NameField } from "./formula-blocks.ts";
+import type { Giver } from "./dummies.ts";
 import { HEAD, Sign, type Sized, change, clear, freeLetter, renew, socket } from "./made-tables.ts";
 import { quietly } from "./procedure-blocks.ts";
 import { AXIS_NAME, EVERY, FROM, MOST_AXES, STRIDE, TO } from "./project.ts";
@@ -28,7 +29,22 @@ function draw(b: Sized): void {
 }
 function setAxes(b: Sized, to: readonly string[]): void { change(b, new Set(["DO", EVERY, ...socketsOf(to)]), () => { b.axes = to; draw(b); }); }
 
+/** The loop that goes through a list: what the one it is at is called is a tile on it, there always is a name. Saved as the letter of a sum is. */
+type Each = Blockly.BlockSvg & Giver & { index?: string };
+class EachField extends NameField {
+  static override fromJson(options: object): EachField { return new EachField((options as { text: string }).text); }
+}
+
 export function registerForBlocks(): void {
+  Blockly.fieldRegistry.register("la_each", EachField as unknown as Blockly.fieldRegistry.RegistrableField);
+  Blockly.Extensions.registerMutator("la_foreach", {
+    saveExtraState(this: Each) { return this.index === undefined ? null : { index: this.index }; },
+    loadExtraState(this: Each, s: { index: string }) { this.index = s.index; },
+  }, function (this: Each) {
+    if (!this.isInFlyout) this.index = crypto.randomUUID(); // one from a file or the undo list then gets its own back
+    this.dummies = () => (this.index === undefined ? [] : [{ id: this.index, name: String(this.getFieldValue("INDEX")), tile: this.getField("INDEX") as unknown as NameField, within: "DO", style: "control_dummy" }]);
+    this.setDragStrategy(new TileDrag(this));
+  });
   Blockly.Extensions.registerMutator("la_for", {
     saveExtraState(this: Sized) { if (this.isInFlyout) renew(this); return { axes: [...this.axes] }; },
     loadExtraState(this: Sized, s: { axes: string[] }) { this.axes = [...s.axes]; quietly(() => draw(this)); },

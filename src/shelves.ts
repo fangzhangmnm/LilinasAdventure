@@ -8,7 +8,7 @@
 import { CURVES, CURVE_BLOCK, EASE, type CurveName, curvesOf } from "./calc.ts";
 import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { DO } from "./procedures.ts";
-import { BOARD, BREAK, CONSTANT_BOARD, FOR, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
+import { BOARD, BREAK, CONSTANT_BOARD, FOR, FOREACH, FORMULA, IF, IMPORT_BOARD, RAY, SCOPE, SWITCH, TABLE } from "./project.ts";
 import { EIGEN, FROM_POLAR, OFFSET, OFFSET_XY, RAYCAST, SVD, TO_POLAR, UNIT } from "./outputs.ts";
 import { T } from "./strings.ts";
 import { FIELDS, SYSTEMS, SYSTEM_NAMES, TIMED_BLOCK, timedOf } from "./timed.ts";
@@ -110,13 +110,14 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "control", contents: [
       b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },
-      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, soon("forEach"), b(BREAK),
+      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, b(FOREACH, undefined, atOnce), b(BREAK),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),
     ] },
     { key: "state", contents: [
       b(BOARD), b(IMPORT_BOARD), b(CONSTANT_BOARD),
       b("data_setcell", { VALUE: t("0") }), b("data_changecell", { VALUE: n(1) }),
-      b("data_showcell"), b("data_hidecell"), soon("lists"),
+      b("data_showcell"), b("data_hidecell"),
+      heading(S.lists), b("list_empty"), b("list_add", { VALUE: t(T.samples.apple) }), b("list_length"), b("list_item", { INDEX: n(0) }), b("list_replace", { INDEX: n(0), VALUE: t(T.samples.pear) }), b("list_delete", { INDEX: n(0) }),
     ] },
     { key: "logic", contents: [
       ...arithmetic, b("op_negate", { A: n(1) }), power(3, 2), mod, quotient,

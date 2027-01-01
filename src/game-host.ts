@@ -11,7 +11,7 @@ import { type Stage, createStage } from "./stage.ts";
 import { T } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
 import { type Dots, pictured } from "./table-picture.ts";
-import { type PictureValue, type Value, actors, glance, isPicture } from "./values.ts";
+import { type PictureValue, type Value, actors, eachIn, glance, isPicture } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
 
 /** Clones have no limit, nor have rounds of a loop; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. Without anybody to ask it is worked on until it is done, with a look at what the page says in between. */
@@ -110,11 +110,11 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     say.frame({
       running: vm.running,
       sprites: own.map(now),
-      variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: once(vm.valueOf(v)), shown: v.shown })),
+      variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: eachIn(vm.valueOf(v), once), shown: v.shown })),
       messagesShown: vm.messagesShown,
       clones: vm.sprites.length - own.length,
       tops: vm.runningTops(showing.open),
-      own: looked && new Map([...looked.own].map(([id, v]) => [id, once(v)])),
+      own: looked && new Map([...looked.own].map(([id, v]) => [id, eachIn(v, once)])),
       carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone },
       ...(showing.scene === null ? { eye: { x: 0, y: 0, zoom: 1 }, following: true, where: null } : { eye: stage.eye(), following: stage.following(), where: stage.where() }),
     }, { list: showing.reads.list, rows }, ran);
@@ -124,7 +124,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     const { of, plots } = showing.reads, who = of.length || plots.length ? one() : undefined;
     if (!who) return;
     const drawn = teller.news(who, plots, (plot) => vm.plotIn(who, plot));
-    if (of.length || drawn.length) rows.push({ drawn, values: of.map(([block, input]) => { const v = vm.readSocket(who, block, input); return v !== null && isPicture(v) ? light(v) : v; }) }); // a picture is no number, and nobody looks at it there
+    if (of.length || drawn.length) rows.push({ drawn, values: of.map(([block, input]) => { const v = vm.readSocket(who, block, input); return v === null ? v : eachIn(v, (x) => (isPicture(x) ? light(x) : x)); }) }); // a picture is no number, and nobody looks at it there
   }
 
   // ---- the clock ----
@@ -170,7 +170,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   }
 
   // ---- what the page says ----
-  const known = (all: readonly Variable[]): Variable[] => all.map((v) => ({ ...v, value: revived(v.value) }));
+  const known = (all: readonly Variable[]): Variable[] => all.map((v) => ({ ...v, value: eachIn(v.value, revived) }));
   function know(p: Parts): void {
     names = new Map(p.sprites.map((s) => [s.id, s]));
     for (const k of ["messages", "costumes", "sounds"] as const) (lists[k] as unknown[]).splice(0, Infinity, ...p[k]);
@@ -247,7 +247,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     wear: (id, costume) => wear(vm.sprite(id), costume),
     setValue(id, given, born) {
       const v = vm.variables.get(id), one = v && (v.spriteId === null || v.constant), s = one ? vm.sprites[0] : born === null ? original(showing.open) : looked && looked.born === born && vm.has(looked) ? looked : undefined; // of what there is one of, whoever is asked says the same
-      if (v && s) vm.setValueIn(s, v, revived(given));
+      if (v && s) vm.setValueIn(s, v, eachIn(given, revived));
     },
     pressPlot(plot, what, born) { const s = born === null ? original(showing.open) : looked?.born === born ? one() : undefined; if (s) vm.pressPlot(s, plot, what); },
     greenFlag(scene) { vm.greenFlag(scene); if (film) film.cue = true; },

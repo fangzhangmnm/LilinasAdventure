@@ -1,0 +1,151 @@
+// Lists: what is in them, who has one, going through one, and what a file and the page get of them. created 2026-12-31 by Claude Code
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { b, get, me, same, set, stack, xOf } from "../experiments/actor-ref/work.mjs";
+import { add, call, define, drop, each, empty, item, join, last, letter, param, put, size, swap, work } from "../experiments/lists/work.mjs";
+import { makeMask } from "../src/geometry.ts";
+import { draftOf, fromBlocks } from "../src/procedure-rewrite.ts";
+import { FORMAT_VERSION, parseProject, walkBlocks, writeProject } from "../src/project.ts";
+import { complex, isSame, nested } from "../src/tensor/index.ts";
+import { glance, isEqual, isList, isMany, readNumber, textOf } from "../src/values.ts";
+import { Vm } from "../src/vm.ts";
+import { oneScene } from "./one-scene.mjs";
+import { listen } from "./told.mjs";
+
+const mask = makeMask(16, 16, new Uint8Array(256).fill(1), 3);
+const run = (vm, n = 2) => { for (let i = 0; i < n; i++) vm.tick(); };
+function play(p = work()) {
+  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, mask])), () => 0.5);
+  vm.told = []; listen(vm, vm.told); vm.ended = []; vm.onEnd = (s) => vm.ended.push(s);
+  vm.slime = p.sprites.find((s) => s.name === "史莱姆").id; vm.lilina = p.sprites[0].id;
+  vm.press = (keys) => { for (const k of keys) { vm.keyDown(k); vm.keyUp(k); run(vm); } };
+  vm.of = (id) => vm.valueOf(vm.variables.get(id));
+  /** What the custom block that goes through a list read. */
+  vm.sees = (k) => { vm.press(k); return String(vm.of("seen")).trim(); };
+  return vm;
+}
+function begun(p) { const vm = play(p); vm.greenFlag(); run(vm); const [one, two] = vm.sprites.filter((s) => s.clone).sort((q, r) => q.x - r.x); return { vm, one, two }; }
+
+/** One sprite with variables a, b and c, and these scripts run once. */
+const VARS = ["a", "b", "c"];
+function made(...blocks) {
+  const sprite = { id: "A", name: "A", costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks } };
+  const vm = new Vm({ ...oneScene(sprite), variables: VARS.map((id) => ({ id, name: id, value: 0, shown: false, spriteId: null })), messages: [{ id: "hit", name: "hit" }], sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]));
+  vm.told = []; listen(vm, vm.told); vm.clock = () => 0;
+  vm.of = (id) => vm.valueOf(vm.variables.get(id)); vm.list = (id) => vm.of(id).items;
+  vm.greenFlag(); vm.tick();
+  return vm;
+}
+const flag = (...bs) => stack(b("event_onstage"), ...bs), fill = (id, ...all) => [set(id, empty()), ...all.map((v) => add(id, v))], text = (TEXT) => b("la_text", {}, { TEXT });
+
+test("numbers and words: add, how many, take one, replace, take out; a stack", () => {
+  const vm = made(flag(...fill("a", 3, "x", 5), set("b", size(get("a"))), set("c", item(get("a"), 2)), put("a", 1, 7), drop("a", 0)));
+  assert.deepEqual([vm.list("a"), vm.of("b"), vm.of("c")], [[7, 5], 3, 5]); assert.deepEqual(vm.told, []);
+  // push 3, push 4, pop: 4 comes off and 3 is left
+  const s = made(flag(...fill("a", 3, 4), set("b", item(get("a"), last("a"))), drop("a", last("a"))));
+  assert.deepEqual([s.of("b"), s.list("a")], [4, [3]]); assert.deepEqual(s.told, []);
+});
+test("a place that is not there is said, and nothing else is read or written", () => {
+  const ask = (INDEX, ...all) => { const vm = made(flag(...fill("a", ...all), put("a", INDEX, 9), drop("a", INDEX))); const before = vm.told.length, got = vm.report("A", item(get("a"), INDEX)); return [vm.list("a"), got, before, vm.told.length - before]; };
+  for (const at of [-1, 2, 0.5, "x"]) assert.deepEqual(ask(at, 1, 2), [[1, 2], NaN, 2, 1], String(at));
+  assert.deepEqual(ask(0), [[], NaN, 2, 1], "an empty one");
+  assert.deepEqual(ask(0, 1, 2).slice(0, 2), [[2], 2], "the first is at 0");
+});
+test("where there is no list it is said and nothing is done; a list does not go into a list", () => {
+  const vm = made(flag(add("a", 1), each(5, "q", set("b", 1)), set("c", size(7)))); assert.deepEqual([vm.of("a"), vm.of("b")], [0, 0]); assert.ok(Number.isNaN(vm.of("c"))); assert.equal(vm.told.length, 3);
+  const two = made(flag(...fill("a", 1), ...fill("b"), add("b", get("a")))); assert.deepEqual(two.list("b"), []); assert.equal(two.told.length, 1);
+  assert.equal(made(flag(set("a", b("list_length")))).told.length, 1, "an empty socket is said once");
+});
+
+test("set gives a list of its own, and so does a call; the things in it are not copied", () => {
+  for (const change of [drop("a", 0), add("a", 9), put("a", 0, 9)]) {
+    const vm = made(flag(...fill("a", 1, 2), set("b", get("a")), change)); assert.deepEqual(vm.list("b"), [1, 2], change.type); assert.notDeepEqual(vm.list("a"), [1, 2]);
+  }
+  const keep = define("f", "L", set("b", param("L")), add("b", 9), set("c", join(get("c"), size(param("L")))));
+  const twice = made(flag(...fill("a", 1, 2), call("f", "L", get("a")), call("f", "L", get("a")), set("a", join(size(get("a")), ""))), keep);
+  assert.deepEqual([twice.of("a"), twice.list("b"), twice.of("c")], ["2", [1, 2, 9], "022"]);
+  // the same object is not seen from outside either
+  const mine = { items: [1] }, vm = made(); vm.setValueIn(vm.sprite("A"), vm.variables.get("a"), mine); vm.runLoose("A", add("a", 2)); vm.tick(); assert.deepEqual([mine.items, vm.list("a")], [[1], [1, 2]]);
+});
+test("one that only its variable has is changed where it is, however long", () => {
+  const vm = made(flag(set("a", empty()))), a = vm.of("a"); vm.runLoose("A", b("control_repeat", { TIMES: 100_000, DO: add("a", 1) }, { PACE: "none" }));
+  vm.tick(); assert.equal(vm.list("a").length, 100_000); assert.equal(vm.of("a"), a);
+});
+
+test("going through one: in order, as it was at the beginning; one in another reaches the outer one", () => {
+  const log = (v) => set("c", join(get("c"), v));
+  let vm = made(flag(set("c", text("")), ...fill("a", 1, 2, 3), each(get("a"), "q", log(letter("q")), add("a", 9), drop("a", 0)))); assert.equal(vm.of("c"), "123"); assert.deepEqual(vm.list("a"), [9, 9, 9]);
+  vm = made(flag(set("c", text("")), ...fill("a", 1, 2), ...fill("b", "x", "y"), each(get("a"), "q", each(get("b"), "r", log(join(letter("q"), letter("r"))))))); assert.equal(vm.of("c"), "1x1y2x2y"); assert.deepEqual(vm.told, []);
+  vm = made(flag(set("c", text("")), set("a", empty()), each(get("a"), "q", log("no")))); assert.equal(vm.of("c"), ""); assert.deepEqual(vm.told, []);
+  vm = made(flag(...fill("a", 1, 2), each(get("a"), "q", set("b", letter("q")), b("control_break")))); assert.equal(vm.of("b"), 1);
+  // outside of it there is none
+  vm = made(flag(...fill("a", 1), each(get("a"), "q", set("b", 1)), set("b", letter("q")))); assert.equal(vm.of("b"), 0); assert.equal(vm.told.length, 1);
+  // over several frames
+  vm = made(flag(set("c", text("")), ...fill("a", 1, 2, 3), each(get("a"), "q", b("control_waitframes", { FRAMES: 1 }), log(letter("q"))))); vm.runLoose("A", set("a", 0)); run(vm, 5); assert.equal(vm.of("c"), "123"); assert.equal(vm.running, false);
+});
+test("made into a custom block, what is inside gets the one it is at as a parameter", () => {
+  const body = set("b", letter("q")), draft = draftOf(fromBlocks(body), [{ param: "q", name: "它", kind: "value" }]);
+  assert.match(JSON.stringify(draft), /"name":"它"/);
+});
+
+test("two lists and the same ones in them: the team changes places, the chase does not", () => {
+  const { vm, one, two } = begun();
+  assert.equal(vm.sees("1"), "30 80"); assert.equal(vm.sees("2"), "");
+  vm.press("34"); vm.press("5"); assert.equal(one.x, 40);
+  assert.equal(vm.sees("1"), "80 40"); assert.equal(vm.sees("2"), "40");
+  vm.press("6"); assert.equal(vm.sees("1"), "80"); assert.equal(vm.sees("2"), "40", "out of the team, still in the chase");
+  vm.press("7"); assert.equal(vm.sees("2"), "40 40", "there twice"); vm.press("8"); assert.equal(vm.sees("2"), "40");
+  vm.press("3"); vm.press("9"); assert.equal(vm.has(one), false); assert.equal(vm.sees("2"), "40 80"); assert.deepEqual(vm.ended, []);
+  assert.deepEqual(vm.of("chase").items.map((v) => v.actor), [one.actor, two.actor]);
+  vm.press("8"); assert.deepEqual(vm.ended, [one], "the last place it was at"); assert.equal(vm.sees("2"), "80"); assert.deepEqual(vm.told, []);
+});
+test("the spare has the team as it was; who is in both is the same one", () => {
+  const { vm, one } = begun(); vm.press("0");
+  assert.deepEqual([vm.of("spare").items.length, vm.of("team").items.length], [2, 1]);
+  vm.press("3"); assert.equal(vm.of("spare").items[1].actor, vm.of("chase").items[0].actor); assert.equal(vm.of("spare").items[0].actor, one.actor);
+});
+
+test("a loop has all of them until it is over, a list each as often as it is in there", () => {
+  const p = work(), lilina = p.sprites[0]; p.messages.push({ id: "go", name: "go" });
+  lilina.scripts.blocks.push(stack(b("event_received", {}, { MESSAGE: "go" }), each(get("chase"), "w", b("control_waitframes", { FRAMES: 10 }), set("seen", xOf(letter("w"))))));
+  const send = (vm) => { vm.runLoose(vm.lilina, b("event_broadcast", { MESSAGE: "go" })); run(vm); };
+  const ends = { over: (vm) => run(vm, 30), stop: (vm) => vm.stopAll(), again: (vm) => send(vm), offstage: (vm) => vm.goOff(vm.lilina) };
+  for (const [name, end] of Object.entries(ends)) {
+    const { vm, one } = begun(p); vm.press("3775"); send(vm);
+    vm.press("9"); vm.runLoose(vm.lilina, drop("team", 0)); run(vm); vm.press("888"); assert.deepEqual([vm.of("chase").items.length, vm.ended.length], [0, 0], `${name}: only the loop has it`);
+    end(vm); assert.deepEqual(vm.ended, [one], name); if (name === "over") assert.equal(vm.of("seen"), 40);
+  }
+  // given something else, and the variable deleted
+  for (const leave of [(vm) => { vm.runLoose(vm.lilina, set("chase", empty())); run(vm); }, (vm) => vm.dropVariable("chase")]) {
+    const { vm, one } = begun(); vm.press("37"); vm.press("9"); vm.runLoose(vm.lilina, drop("team", 0)); run(vm); assert.deepEqual(vm.ended, []); leave(vm); assert.deepEqual(vm.ended, [one]);
+  }
+});
+test("a clone has a list of its own from the start", () => {
+  const p = work(), slime = p.sprites[1]; p.variables.push({ id: "bag", name: "包", value: { items: [1] }, shown: false, spriteId: slime.id }); slime.scripts.blocks[1].extraState.cells.push("bag");
+  const { vm, one, two } = begun(p); vm.runLoose(vm.slime, add("bag", 2)); run(vm);
+  assert.deepEqual([vm.sprite(vm.slime), one, two].map((s) => s.own.get("bag").items), [[1, 2], [1], [1]]);
+});
+
+test("written and read: the order, one that is there twice, who is lost; again the same; other values are as they were", () => {
+  const p = work(), { vm, one, two } = begun(p); vm.press("373");
+  vm.setValueIn(vm.sprites[0], vm.variables.get("spare"), { items: [vm.report(vm.lilina, me()), vm.report(vm.slime, me(), one), 1.5, "1.5", true, NaN, complex(0, 1), nested([[1, 2], [3, 4]])] });
+  const text = writeProject({ ...p, variables: vm.state().variables }), q = parseProject(text, null), value = (id) => q.variables.find((v) => v.id === id).value.items;
+  const lost = (s) => ({ lost: s.actor, of: vm.slime }), file = JSON.parse(text); assert.equal(file.formatVersion, FORMAT_VERSION);
+  assert.deepEqual(file.variables.find((v) => v.id === "chase").value, { list: [lost(one), lost(one), lost(one)] }); assert.deepEqual(file.variables.find((v) => v.id === "team").value, { list: [lost(one), lost(two)] });
+  const mixed = value("spare"); assert.deepEqual(mixed.slice(2, 6), [1.5, "1.5", true, NaN]); assert.deepEqual(mixed[0], { actor: vm.lilina, of: vm.lilina }); assert.ok(isEqual(mixed[6], complex(0, 1)) && isSame(mixed[7], nested([[1, 2], [3, 4]])));
+  assert.ok(isEqual(value("chase")[0], value("team")[0]) && !isEqual(value("team")[0], value("team")[1]));
+  const { savedWith: _, ...first } = file, { savedWith: __, ...second } = JSON.parse(writeProject(q)); assert.deepEqual(second, first);
+  const again = play(q); assert.equal(again.report(again.lilina, size(get("chase"))), 3); assert.ok(Number.isNaN(again.report(again.lilina, xOf(item(get("chase"), 0))))); assert.equal(again.report(again.lilina, xOf(item(get("spare"), 0))), -150);
+  const odd = (v) => { const r = JSON.parse(text); r.variables[0].value = v; return () => parseProject(JSON.stringify(r), null); };
+  assert.throws(odd({ list: [{ list: [] }] }), /a list in a list/); assert.throws(odd({ list: [{ actor: "nobody" }] }), /not in the file/); assert.throws(odd({ list: 3 }), /not a list/);
+});
+
+test("what it is and is not: no vector, no number, no order; written down, and at a glance", () => {
+  const l = { items: [1, "a"] }; assert.deepEqual([isList(l), isMany(l), readNumber(l), textOf(l), glance(l)], [true, false, null, "[1, a]", "[1, a]"]); assert.match(glance({ items: [1, 2, 3, 4, 5] }), /5/);
+  assert.ok(isEqual(l, { items: [1, "a"] }) && !isEqual(l, { items: ["a", 1] }) && !isEqual({ items: [1] }, 1) && !isEqual({ items: [1, 2] }, nested([1, 2])));
+  const vm = made(flag(...fill("a", 1, 2))), ask = (block) => { vm.told.length = 0; return [vm.report("A", block), vm.told.length]; };
+  assert.deepEqual(ask(b("op_add", { A: get("a"), B: 1 })), [1, 1]); assert.deepEqual(ask(b("op_lt", { A: get("a"), B: get("a") })), [false, 1]); assert.deepEqual(ask(b("op_approx", { A: get("a"), B: get("a") })), [false, 1]); assert.deepEqual(ask(same(get("a"), get("a"))), [true, 0]);
+});
+test("first and last change places, with one kept aside", () => {
+  const vm = made(flag(...fill("a", 1, 2, 3), swap("a"))); assert.deepEqual(vm.list("a"), [3, 2, 1]); assert.deepEqual(vm.told, []);
+});

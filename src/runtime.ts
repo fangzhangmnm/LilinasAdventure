@@ -17,7 +17,7 @@ import { type BlockState, type Costume, type Project, type Sound, type Variable,
 import { type Eye, fromMiddle, inWorld, onPage } from "./stage-eye.ts";
 import { LANGUAGE } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
-import { type PictureValue, type Value, isPicture } from "./values.ts";
+import { type PictureValue, type Value, eachIn, isList, isPicture } from "./values.ts";
 import type { Voice } from "./vm.ts";
 
 /** A project that is ready to run. */
@@ -91,7 +91,8 @@ export async function load(project: Project): Promise<Game> {
   const images = new Map<string, HTMLImageElement>(), masks = new Map<string, CostumeMask>(), pictures = new Map<string, ImageBitmap>();
   for (const c of project.costumes) { const { image, mask, picture } = await readCostume(c); images.set(c.id, image); masks.set(c.id, mask); pictures.set(c.id, picture); }
   const sounds = new Map(await Promise.all(project.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
-  const variables = new Map(await Promise.all(project.variables.map(async (v) => [v.id, { ...v, value: isPicture(v.value) ? await decoded(v.value) : v.value }] as const)));
+  const shown = async (v: Value): Promise<Value> => (isPicture(v) ? decoded(v) : v);
+  const variables = new Map(await Promise.all(project.variables.map(async (v) => [v.id, { ...v, value: isList(v.value) ? { items: await Promise.all(v.value.items.map(shown)) } : await shown(v.value) }] as const)));
   return { project, variables, images, masks, sounds, pictures };
 }
 /** `picture`: the same as the image, for the thread. */
@@ -140,10 +141,10 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     heard(n) { heard = n; },
     frame: ours((to, { list, rows }, ran) => {
       const next = new Map<string, PictureValue>(), whole = (v: Value): Value => { if (!isPicture(v)) return revived(v); const p = held.get(v.picture) ?? v; next.set(v.picture, p); return p; };
-      const values = to.variables.map((v) => whole(v.value)), own = to.own && new Map([...to.own].map(([id, v]) => [id, whole(v)] as const)); // also when nothing else of it is taken over: the game will not say them again
+      const values = to.variables.map((v) => eachIn(v.value, whole)), own = to.own && new Map([...to.own].map(([id, v]) => [id, eachIn(v, whole)] as const)); // also when nothing else of it is taken over: the game will not say them again
       held = next;
       round.ran ||= ran;
-      if (list === showing.reads.list) round.rows.push(...rows.map(({ drawn, values }) => ({ drawn, values: values.map(revived) })));
+      if (list === showing.reads.list) round.rows.push(...rows.map(({ drawn, values }) => ({ drawn, values: values.map((v) => (v === null ? v : eachIn(v, revived))) })));
       if (heard < orders) return;
       round.told = true;
       Object.assign(now, { ...to, own });
@@ -158,7 +159,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
       project.messagesShown = to.messagesShown;
     }),
     wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
-    reported(n, value) { asked.get(n)?.(revived(value)); asked.delete(n); },
+    reported(n, value) { asked.get(n)?.(eachIn(value, revived)); asked.delete(n); },
     painted(n, picture) { looking.get(n)?.(picture); looking.delete(n); },
     play: ours((n, sound, tone, loop) => { const b = game.sounds.get(sound); if (b) voices.set(n, play(b, tone, loop && (game.project.sounds.find((q) => q.id === sound)?.loop ?? true), () => { voices.delete(n); input.ended(n); })); else input.ended(n); }),
     tune(n, tone) { voices.get(n)?.set(tone); },

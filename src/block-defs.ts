@@ -16,7 +16,7 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, HABITS, IF, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, FORMULA, HABITS, IF, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { PLOT_CLEAR, PLOT_STEP } from "./plot.ts";
 import { registerPlotBlocks } from "./plot-blocks.ts";
 import { STEP } from "./scope.ts";
@@ -315,6 +315,7 @@ const DEFS: Json[] = [
   def("control_while", "control", "do", T.blocks.control_while, [value("COND", "Boolean"), ...pace, body("DO")], paced),
   def("control_dountil", "control", "do", T.blocks.control_dountil, [...pace, body("DO"), value("COND", "Boolean")], paced),
   def(FOR, "control", "do", T.blocks.control_for, [...pace, body("DO")], { ...paced, mutator: "la_for" }),
+  def(FOREACH, "control", "do", T.blocks.control_foreach, [value("LIST"), { type: "la_each", name: "INDEX", text: T.samples.each }, ...pace, body("DO")], { ...paced, mutator: "la_foreach" }),
   def(BREAK, "control", "end", T.blocks.control_break),
   def("control_stop", "control", "end", "%1", [menu("WHAT", "nothing", [[T.menu.exit, "this"]], [], [[T.menu.stopAll, "all"]])]),
 
@@ -489,6 +490,12 @@ const DEFS: Json[] = [
   def(CONSTANT_BLOCK, "constant", "number", "%1", [constant]),
   def("data_setcell", "state", "do", T.blocks.data_setcell, [cell, value("VALUE")]),
   def("data_changecell", "state", "do", T.blocks.data_changecell, [cell, value("VALUE")]),
+  def("list_empty", "state", "number", T.blocks.list_empty),
+  def("list_add", "state", "do", T.blocks.list_add, [value("VALUE"), cell]),
+  def("list_length", "state", "number", T.blocks.list_length, [value("LIST")]),
+  def("list_item", "state", "number", T.blocks.list_item, [value("LIST"), value("INDEX")]),
+  def("list_replace", "state", "do", T.blocks.list_replace, [cell, value("INDEX"), value("VALUE")]),
+  def("list_delete", "state", "do", T.blocks.list_delete, [cell, value("INDEX")]),
   def("data_showcell", "state", "do", T.blocks.data_showcell, [cell]),
   def("data_hidecell", "state", "do", T.blocks.data_hidecell, [cell]),
   // what is on it comes from the variables it keeps: board-blocks.ts
