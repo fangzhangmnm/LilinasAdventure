@@ -252,9 +252,9 @@ body.play #run { align-self: stretch; }
 body:not(.play) #full, #run #full[hidden] { display: none; }
 #full[aria-pressed="true"] { background: #e8e5da; }
 #run #microbit { width: auto; padding: 0 6px; } #run #microbit[hidden] { display: none; } #microbit b { font-size: 13px; font-weight: 600; } #microbit.wrong { color: #c33d35; }
-.sheet ol { margin: 0; padding-left: 1.4em; line-height: 1.6; } .sheet .senses { font-variant-numeric: tabular-nums; }
+.sheet ol { margin: 0; padding-left: 1.4em; line-height: 1.6; } .sheet .senses { font-variant-numeric: tabular-nums; } .sheet ol a { white-space: nowrap; }
 .la-leds rect:not(.la-hit) { fill: #c3c8cd !important; stroke: none !important; } .la-leds rect.on { fill: #d8322b !important; }
-.leds { display: grid; grid-template-columns: repeat(5, 34px); gap: 5px; padding: 8px; touch-action: none; } .leds button { height: 34px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, .28); cursor: pointer; } .leds button[aria-pressed="true"] { background: #fff; }
+.leds { display: grid; grid-template-columns: repeat(5, 34px); gap: 5px; padding: 8px; touch-action: none; } .leds button { height: 34px; border: 0; border-radius: 7px; background: #dfe3e6; } .leds button[aria-pressed="true"] { background: #d8322b; }
 .leds-row { display: flex; gap: 6px; justify-content: center; padding: 0 8px 8px; }
 #microbit[aria-pressed="true"] { background: #dff2e1; } #microbit[aria-pressed="true"], #microbit[aria-pressed="true"] small { color: #2b7a3d; }
 #net[aria-pressed="true"] { background: #dff2e1; } #net[aria-pressed="true"], #net[aria-pressed="true"] small { color: #2b7a3d; }

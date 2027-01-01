@@ -66,7 +66,7 @@ import { type Asked, TOGETHER, hasNaN, manyOf, ranged, reshaped, withHabits } fr
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
-import { ASKED, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, textMessage } from "./microbit.ts";
+import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
 import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, WHICH, calledBy, givesOf, isUse, paramOf, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
@@ -356,6 +356,9 @@ export class Vm {
   microbit: Microbit | null = null;
   /** What came to be so since the last tick, however short. */
   private readonly microbitNews = new Set<string>();
+  /** The number of its sound that was asked for last; whether there may be one. It has one at a time. */
+  private microbitPlays = 0;
+  private microbitLoud = false;
   /** What it is told. */
   tellMicrobit: (bytes: Uint8Array) => void = () => {};
   private readonly programs = new Map<string, Program>();
@@ -707,6 +710,18 @@ export class Vm {
     if (!this.microbit) this.warn(s, id, "microbit", T.warnNoMicrobit);
     return this.microbit;
   }
+  /** Before anything about its microphone or its speaker. */
+  private microbitSound(s: VmSprite, id: string): NonNullable<Microbit["sound"]> | null {
+    const it = this.microbitFor(s, id);
+    if (it && !it.sound) this.warn(s, id, "microbit sound", T.warnMicrobitSound);
+    return it?.sound ?? null;
+  }
+  /** A number for the next of its sounds, other than that of the one before and of the one it says it has played. */
+  private nextMicrobitSound(): number {
+    const after = (q: number): number => q % 255 + 1, next = after(this.microbitPlays);
+    return this.microbitPlays = next === this.microbit?.sound?.played ? after(next) : next;
+  }
+  private hushMicrobit(): void { if (this.microbitLoud) { this.microbitLoud = false; this.nextMicrobitSound(); this.tellMicrobit(HUSH); } }
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
@@ -1090,7 +1105,7 @@ export class Vm {
         this.give(t, n, [found?.loss ?? NaN]);
         return;
       }
-      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: case "microbit_whenbutton": case "microbit_whengesture": case "microbit_whentilted": case "microbit_whenpin": return;
+      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: case "microbit_whenbutton": case "microbit_whengesture": case "microbit_whentilted": case "microbit_whenpin": case "microbit_whensound": return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
       case "event_broadcastself": this.broadcast(t, id, [s]); yield "sent"; return;
@@ -1206,6 +1221,21 @@ export class Vm {
         yield* this.pause(seconds);
         return;
       }
+      case "microbit_playsound": case "microbit_playsounduntildone": {
+        if (!this.microbitSound(s, id)) return;
+        const mine = this.nextMicrobitSound();
+        this.microbitLoud = true; this.tellMicrobit(soundMessage(mine, String(n.fields.EFFECT)));
+        if (n.type === "microbit_playsounduntildone") while (still() && this.microbitPlays === mine && this.microbit?.sound && this.microbit.sound.played !== mine) yield;
+        return;
+      }
+      case "microbit_playtone": {
+        const note = this.takenAs(s, id, n, "NOTE", number("NOTE"), (v) => clamp(v, 0, 127)), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => clamp(v, 0, LONGEST_TONE));
+        if (!this.microbitSound(s, id) || !secs) return;
+        this.microbitLoud = true; this.tellMicrobit(toneMessage(this.nextMicrobitSound(), note, secs));
+        yield* this.pause(secs);
+        return;
+      }
+      case "microbit_stopsounds": if (this.microbitSound(s, id)) { this.microbitLoud = true; this.hushMicrobit(); } return;
       case "sound_changeeffect": case "sound_seteffect": {
         const [what, most] = n.fields.EFFECT === "pan" ? ["pan", MAX_PAN] as const : ["pitch", MAX_PITCH] as const;
         s[what] = clamp((n.type === "sound_changeeffect" ? s[what] : 0) + number("VALUE"), -most, most);
@@ -1516,6 +1546,7 @@ export class Vm {
   private hush(): void {
     for (const p of this.playing.values()) p.voice.stop();
     this.playing.clear();
+    this.hushMicrobit();
   }
 
   private read(s: VmSprite, n: Node): Value {
@@ -1658,6 +1689,7 @@ export class Vm {
       case "sensing_axis": return this.pads.sticks[String(n.fields.AXIS)] ?? 0;
       case "microbit_button": case "microbit_tilted": { const q = askedOf(n); return !!this.microbitFor(s, id)?.on.has(q) || this.microbitNews.has(q); }
       case "microbit_tilt": return this.microbitFor(s, id)?.tilt[n.fields.DIRECTION as Direction] ?? 0;
+      case "microbit_loudness": return this.microbitSound(s, id)?.level ?? 0;
       case "la_leds": return String(n.fields.LEDS);
       case "sensing_mousedown": return this.mouse.down || this.clicked;
       case "sensing_mousex": return this.pointerOf(s).x;

@@ -22,6 +22,7 @@
 | 大模型、网络锁、作品联网 | [AI 积木和网络锁](workorders/ai-blocks.md)。往外发只走 [net.ts](../src/net.ts)，以后的多人也从那里走。能连哪些地址在工单的「定了的」。 |
 | 机器学习和密码学 | [训练与追锤子例子](workorders/ml.md#标量网络已跑通)、[手写 SHA-256 和系统实现](workorders/ux.md#信息科学及相邻项独立核查)、[信息科学操作路径](20261225-pipelines.md)。 |
 | 科学计算原型 | [示波器和有记忆的积木](workorders/scope.md)，[神经网络与声音处理两个用例](workorders/ml.md#科学计算测试案例)，[虚拟仪器的时间问题](talk/20261229-sound-switch.md#虚拟仪器和内部状态)。 |
+| micro:bit | [工单](workorders/microbit.md)，[同行和浏览器的调研](talk/20261231-embedded.md)。板子的程序在 `microbit/`。 |
 | 外部设备与其他方向 | [海上女霸王](workorders/sea-queen.md)含[串口与 USB](workorders/sea-queen.md#第-13-刀)。另见[糖](workorders/adult.md)和[早期游戏单](workorders/game.md)。小孩与大人二分及 2.x 的旧计划已撤回。 |
 
 ## 作品约定

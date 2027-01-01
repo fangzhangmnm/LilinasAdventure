@@ -213,7 +213,8 @@ export const SUPPLIERS: readonly Supplier[] = [
   { key: "embedded", stands: [{ key: "microbit", contents: [
       b("microbit_whenbutton"), b("microbit_button"), b("microbit_whengesture"),
       b("microbit_show", { LEDS: { shadow: { type: "la_leds", fields: { LEDS: HEART } } } }), b("microbit_text", { TEXT: t("Hello!") }), b("microbit_clear"),
-      b("microbit_whentilted"), b("microbit_tilted"), b("microbit_tilt"), b("microbit_whenpin"), soon("embedded"),
+      b("microbit_whentilted"), b("microbit_tilted"), b("microbit_tilt"), b("microbit_whenpin"),
+      b("microbit_whensound"), b("microbit_loudness"), b("microbit_playsound"), b("microbit_playsounduntildone"), b("microbit_playtone", { NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } }, SECS: n(0.5) }), b("microbit_stopsounds"), soon("embedded"),
     ] }] },
 ];
 export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);

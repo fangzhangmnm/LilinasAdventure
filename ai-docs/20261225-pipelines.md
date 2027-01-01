@@ -110,6 +110,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏那一刻穿着的图片，有就多一行 → 按下存的就是看见的那一张：`imageOf()`，像素化和 1 格几个单位照图片自己的 → 之后和加造型一样。看着克隆体时要的是它的 |
 | 选用哪个 AI | `vm.ts` 走到 `ai_use`：地址和型号记在这个角色的 `s.ai` 上，回答和画画各一份，当场做完。克隆抄一份，全部停下清空，不进作品 |
 | 问 AI、让 AI 画 | `vm.ts askAi()`：没选过、给的不是图片就说一声，不发 → `ask` → `news.ask` → `runtime.ts` 的 `ask` 钩子 → `ai-wire.ts`：查地址和网络开没开，图片这时才写成 JPEG 或 PNG（积木指定过格式的照它），钥匙在这里加上 → `net.ts send()` → 答案经 `input.answered` 回去 → `give()`，只有这一条脚本等。脚本停了、积木删了、角色离场就 `news.unask`，请求当场断。碰多少：只随这一次的文字和图片涨 |
+| micro:bit 的读数 | 蓝牙通知 → `microbit-link.ts` → `microbit.ts heardFrom()` → `runtime.microbit()`，攒到下一帧，开着窗时不送 → `input.microbit` → `vm.ts microbitIs()`：从不是变成是的那些开帽子。碰多少：每次十几个字节 |
+| micro:bit 显示、出声 | `vm.ts` 拼字节 → `tellMicrobit` → `news.microbit` → `microbit-link.ts send()`：灯、声音、麦克风各留最后一个，等板子收到上一个再写。文字和音调按算好的秒数等，音效等板子报放完 |
 | 填钥匙 | 点积木上的钥匙格（`ai-blocks.ts KeyField`）→ `net-sheet.ts askKey()` → `ai-keys.ts`：按地址的 origin 存在这台设备的一格。作品、撤销、游戏线程里都没有它，填过的不再显示 |
 | 打开、关上网络 | 舞台上面的「网络」→ `app.ts openNet()` → `net.ts set()`，记进这台设备的一格。开着时再按，看连过哪些地址、各几次，可以关上；关上时在等的请求当场断。新建、打开文件就回到关。积木开不了 |
 | 玩导出的作品时联网 | 用到 AI 积木的才有这个钮（`ai-talk.ts usesNet()`），导出时 `single-file.ts` 才把 CSP 放宽 → `player-net.ts`：每次打开都是关的，钥匙只在内存里 |

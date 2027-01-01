@@ -170,6 +170,8 @@ group('micro:bit 的动作','移动、晃动、抛起由板子自己认。',['mi
 group('micro:bit 的点阵','5 × 5 个灯。点开格子画图案，接进来的文字要 25 个 0 和 1。图案和清空不占时间，文字滚完才往下走，最多 19 个英文字母、数字或半角符号。全部停下以后还亮着。',['microbit_show|显示|[图案=爱心]|microbit LED','microbit_text|显示文本|[文字=Hello!]|microbit 滚动','microbit_clear|清空屏幕||microbit 关灯']);
 group('micro:bit 的倾斜','歪 15 度以上算倾斜。倾角是度，往反方向是负的。',['microbit_whentilted|当向……倾斜|[方向=任意]|microbit 加速度','microbit_tilted|向……倾斜？|[方向=任意] ？|microbit 加速度','microbit_tilt|倾角|向 [方向=前]|microbit 角度']);
 group('micro:bit 的引脚','引脚和 GND 接通的那一下跑一次。可以夹水果、铝箔，也可以用手。',['microbit_whenpin|当引脚接地|[引脚=0]|microbit 鳄鱼夹']);
+group('micro:bit 的麦克风','要第二代的板子，放莉莉娜的程序。板子只送一个响度，0 到 255，不送录音。作品里有这两块时麦克风才开，板子上的小灯跟着亮。',['microbit_whensound|当周围变|[响度=大声]|microbit 麦克风 拍手','microbit_loudness|声音响度||microbit 麦克风']);
+group('micro:bit 的喇叭','也要第二代的板子和莉莉娜的程序。音效是板子自带的。同时只响一个，后来的接替前面的。全部停下时跟着停。',['microbit_playsound|播放音效|[音效=咯咯笑]|microbit 喇叭','microbit_playsounduntildone|播放音效等待播完|[音效=咯咯笑]|microbit 喇叭','microbit_playtone|播放音调|[音符=60] 持续 [数=0.5] 秒|microbit 喇叭 蜂鸣器','microbit_stopsounds|停止所有声音||microbit 喇叭']);
 group('改大小','相对和绝对数值要明写。',['looks_changesize|大小增加|[数=10]','looks_setsize|大小设为|[数=10] %']);
 group('碰撞','选分类碰撞后露出双方的碰撞类别。碰撞箱在角色的造型里画。',['sensing_touchingxy|碰到坐标|x [x=0] y [y=0] ?','sensing_touching|碰到|[目标=史莱姆] ?','sensing_touchingcategory|按类别碰撞|我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?']);
 group('射线','从自己的中心出发，不碰自己，碰得到自己的克隆体。没碰到时，距离是射线的长，x、y 是射线的尽头。开着碰撞框时画出来。走到它才射，只射一次，四样结果从下沿拖出来，下面的积木都能接，再射一次才换。写在一行里、放进条件里的用第二块，问一次射一次。',['sensing_raycast|射线|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] ⟶ 命中 距离 x y|raycast 视线 一发 命中 测距','sensing_ray|射线，读一样|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] [读=命中]|raycast 视线 命中 测距']);

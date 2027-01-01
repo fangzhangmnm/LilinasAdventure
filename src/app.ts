@@ -5,7 +5,7 @@ import "./chosen-language.ts";
 import { aiKeys, keysChanged } from "./ai-blocks.ts";
 import { createKeys } from "./ai-keys.ts";
 import { createWire } from "./ai-wire.ts";
-import { usesMicrobit } from "./microbit.ts";
+import { usesMicrobit, usesMicrophone } from "./microbit.ts";
 import { createMicrobitButton } from "./microbit-sheet.ts";
 import { createNet } from "./net.ts";
 import { askKey, beenTo } from "./net-sheet.ts";
@@ -1046,7 +1046,7 @@ const askAi = createWire(net, keys, (to) => {
 
 /** It stays connected whichever project is here. */
 const microbit = createMicrobitButton($<HTMLButtonElement>("microbit"), (now) => runtime.microbit(now), () => { if (microbit.connected) document.getElementById("bar-microbit")?.remove(); });
-function showMicrobit(): void { microbit.wanted(usesMicrobit(project)); }
+function showMicrobit(): void { microbit.wanted(usesMicrobit(project), usesMicrophone(project)); }
 
 const runtime = createRuntime($<HTMLCanvasElement>("stage"), {
   buttons: document.querySelectorAll<HTMLElement>("#pad button"),

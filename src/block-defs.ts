@@ -8,7 +8,7 @@ import { registerBranchBlocks } from "./branch-blocks.ts";
 import { PACE_LINE, changePace, isPaced, registerPaceBlocks } from "./pace-blocks.ts";
 import { PAD_AXES, PAD_BUTTONS } from "./pad.ts";
 import { registerLeds } from "./leds-field.ts";
-import { BUTTONS, DIRECTIONS, GESTURES, HEART, PINS } from "./microbit.ts";
+import { BUTTONS, DIRECTIONS, GESTURES, HEART, LOUDNESS, PINS, SOUNDS } from "./microbit.ts";
 import { EASES, EASE_WAYS } from "./graphics.ts";
 import { CONVERSIONS, PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { registerIcons } from "./controls.ts";
@@ -503,6 +503,12 @@ const DEFS: Json[] = [
   def("microbit_tilted", "microbit", "boolean", T.blocks.microbit_tilted, [ofMicrobit("DIRECTION", ["any", ...DIRECTIONS])]),
   def("microbit_tilt", "microbit", "number", T.blocks.microbit_tilt, [ofMicrobit("DIRECTION", DIRECTIONS)]),
   def("microbit_whenpin", "microbit", "hat", T.blocks.microbit_whenpin, [choice("PIN", PINS.map((p) => [p, p]))]),
+  def("microbit_whensound", "microbit", "hat", T.blocks.microbit_whensound, [ofMicrobit("LOUDNESS", LOUDNESS)]),
+  def("microbit_loudness", "microbit", "number", T.blocks.microbit_loudness),
+  def("microbit_playsound", "microbit", "do", T.blocks.microbit_playsound, [ofMicrobit("EFFECT", SOUNDS)]),
+  def("microbit_playsounduntildone", "microbit", "do", T.blocks.microbit_playsounduntildone, [ofMicrobit("EFFECT", SOUNDS)]),
+  def("microbit_playtone", "microbit", "do", T.blocks.microbit_playtone, [value("NOTE"), value("SECS")]),
+  def("microbit_stopsounds", "microbit", "do", T.blocks.microbit_stopsounds),
   { type: "la_leds", message0: "%1", args0: [{ type: "la_ledlights", name: "LEDS", leds: HEART }], output: "String", style: "value_block" },
 
   def(NAME_BLOCK, "state", "number", "%1", [name]),
@@ -592,7 +598,7 @@ function withEngine(d: Json): Json {
 const led = (d: Json, by: Json): Json => ({ ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [by, ...(d.args0 as Json[])] });
 /** The blocks at which a script always waits, or may. A loop has the clock while its rounds take anything: pace-blocks.ts. */
 const WAITS: ReadonlySet<string> = new Set(["control_wait", "control_waitframes", "control_waitbeats", "control_waituntil", "event_waitreceived", "event_broadcastwait", "sound_playuntildone",
-  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", "ai_ask", "ai_draw", "microbit_text", ...ciphers]);
+  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", "ai_ask", "ai_draw", "microbit_text", "microbit_playsounduntildone", "microbit_playtone", ...ciphers]);
 const withClock = (d: Json): Json => (WAITS.has(String(d.type)) ? led(d, { type: "la_sign", icon: "clock" }) : d);
 
 let defined = false;

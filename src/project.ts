@@ -110,10 +110,12 @@
 //     angle, degrees that it is turned clockwise, so that what it sees turns the other way, around the middle of the screen. What goes with the screen, and what is said, does not.
 //   event_clickbutton: a hat; field BUTTON, "left", "middle" or "right". A finger is "left".
 //   event_pad, sensing_pad, sensing_axis: fields BUTTON (or "any") and AXIS, names in pad.ts.
-//   microbit_*: a micro:bit that runs the program of Scratch. microbit_whenbutton (a hat), microbit_button: field BUTTON, "A", "B" or "any". microbit_whengesture, a hat: GESTURE, "moved", "shaken" or "jumped".
+//   microbit_*: a micro:bit that runs the program of Scratch, or the one in assets/microbit. microbit_whenbutton (a hat), microbit_button: field BUTTON, "A", "B" or "any". microbit_whengesture, a hat: GESTURE, "moved", "shaken" or "jumped".
 //     microbit_whentilted, a hat, and microbit_tilted: DIRECTION, "front", "back", "left", "right" or "any": by 15 degrees or more. microbit_tilt: one of the first four; in degrees, below 0 the other way.
 //     microbit_whenpin, a hat: PIN, "0", "1" or "2": joined to GND. microbit_show: input LEDS, text: 5 x 5 lights from the upper left, row by row, 0 off and 1 on; la_leds: field LEDS, one of those.
-//     microbit_text: input TEXT, at most 19 letters, digits and signs of ASCII; the script waits until they have gone by. microbit_clear. Which micro:bit it is, is not in the file.
+//     microbit_text: input TEXT, at most 19 letters, digits and signs of ASCII; the script waits until they have gone by. microbit_clear.
+//     These only with the one in assets/microbit, on a micro:bit V2. microbit_whensound, a hat: LOUDNESS, "loud" or "quiet". microbit_loudness: 0 to 255. microbit_playsound, and microbit_playsounduntildone, which waits: EFFECT, "giggle", "happy", "hello",
+//     "mysterious", "sad", "slide", "soaring", "spring", "twinkle" or "yawn". microbit_playtone: inputs NOTE, as in MIDI, and SECS; waits. microbit_stopsounds. It has one sound at a time. Which micro:bit it is, is not in the file.
 //   procedures_definition: extraState { id, parts }, where parts are { text } or { param: id, name, kind: "value" | "boolean" }.
 //   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
 //     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
