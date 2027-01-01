@@ -125,11 +125,8 @@ export function besselJ(n: number, x: number): number {
   return all / steps;
 }
 
-/** The real spherical harmonic: with cos mφ for m above 0 and sin |m|φ below, normalized to 1 over the sphere, without the sign (-1)^m, as in computer graphics.
-    θ from the z axis, φ around it, radians. Up from l = |m|, by a recurrence between normalized ones, so that nothing gets too large on the way. */
-export function realHarmonic(l: number, m: number, theta: number, phi: number): number {
-  const k = Math.abs(m);
-  if (!whole(l, m) || l < k || l > 10000) return NaN;
+/** What a spherical harmonic has of θ: normalized to 1 over the sphere, without the sign (-1)^m. Up from l = k, by a recurrence between normalized ones, so that nothing gets too large on the way. */
+function alongTheta(l: number, k: number, theta: number): number {
   const c = M.cos(theta), s = M.sin(theta);
   let last = 0, p = Math.sqrt(1 / (4 * Math.PI));
   for (let i = 1; i <= k; i++) p *= Math.sqrt((2 * i + 1) / (2 * i)) * s;
@@ -137,7 +134,20 @@ export function realHarmonic(l: number, m: number, theta: number, phi: number): 
     const a = Math.sqrt((4 * i * i - 1) / (i * i - k * k)), b = Math.sqrt(((i - 1) ** 2 - k * k) / (4 * (i - 1) ** 2 - 1));
     [last, p] = [p, a * (c * p - b * last)];
   }
+  return p;
+}
+const isHarmonic = (l: number, m: number): boolean => whole(l, m) && l >= Math.abs(m) && l <= 10000;
+/** The real spherical harmonic: with cos mφ for m above 0 and sin |m|φ below, without the sign (-1)^m, as in computer graphics. θ from the z axis, φ around it, radians. */
+export function realHarmonic(l: number, m: number, theta: number, phi: number): number {
+  if (!isHarmonic(l, m)) return NaN;
+  const k = Math.abs(m), p = alongTheta(l, k, theta);
   return m === 0 ? p : Math.SQRT2 * p * (m > 0 ? M.cos(k * phi) : M.sin(k * phi));
+}
+/** The complex one, with e^(imφ), its real part and its imaginary one. `signed`: with (-1)^m for m above 0, as in SciPy and quantum mechanics (Condon and Shortley). */
+export function complexHarmonic(l: number, m: number, theta: number, phi: number, signed: boolean): [number, number] {
+  if (!isHarmonic(l, m)) return [NaN, NaN];
+  const p = alongTheta(l, Math.abs(m), theta) * (signed && m > 0 && m % 2 ? -1 : 1);
+  return [p * M.cos(m * phi), p * M.sin(m * phi)];
 }
 
 // ---- of an expression --------------------------------------------------------------------------------

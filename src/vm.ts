@@ -63,12 +63,12 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
 import { Sideways, Uneven, Unequal, derivativeOf, integralOf, rootOf } from "./calculus.ts";
 import { fromBase, isApprox } from "./numeric.ts";
-import { ASK, CHOOSE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
+import { ASK, CHOOSE, FUNCTION_TABLE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
@@ -80,7 +80,7 @@ import { type Go, type Out, type Parameter, SYSTEMS, TIMED, TIMED_BLOCK, isSyste
 import { Holders } from "./holders.ts";
 import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
-import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
+import { type Scalar, ShapeError, at as elementAt, flat, fromFlat, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, stack, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
 import { type Actor, type ListValue, type Many, type Kind, type PictureValue, type Value, eachIn, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, numeric, order, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
@@ -233,6 +233,8 @@ export function toNumber(v: Value): number {
   return Number.isNaN(n) ? 0 : n;
 }
 /** For a warning. */
+/** How many there are from one to the other, with both ends: 0 to 0.3 by 0.1 has 0.3 in it. */
+const stepsIn = (from: number, to: number, step: number): number => { const far = (to - from) / step; return far < 0 ? 0 : Math.floor(far + 1e-9 * Math.max(1, far)) + 1; };
 const short = (words: string): string => (words.length > 20 ? `${words.slice(0, 20)}…` : words);
 const clamp = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n));
 export function toBool(v: Value): boolean {
@@ -1057,7 +1059,7 @@ export class Vm {
       let rounds = 0;
       if (step === 0) this.warn(s, id, "result", T.warnForStep);
       else if (!Number.isFinite(from) || !Number.isFinite(step)) this.warn(s, id, "result", T.warnForEnds);
-      else { const far = (to - from) / step; rounds = far < 0 ? 0 : Math.floor(far + 1e-9 * Math.max(1, far)) + 1; } // 0 to 0.3 by 0.1 has 0.3 in it
+      else rounds = stepsIn(from, to, step);
       open.push({ from, step, rounds, k: 0 });
     };
     /** From the innermost one outwards, the first that is not over yet. */
@@ -1468,12 +1470,14 @@ export class Vm {
           this.give(t, n, SEVERAL.get(n.type)!.outs.map((_, i) => (made ? (i === at ? ranged(made[i]!, habitOf(n.type, "RANGE", n.fields)) : made[i]!) : NaN)));
           return;
         }
-        const how = TOGETHER.get(n.type);
+        if (n.type === FUNCTION_TABLE) { this.give(t, n, this.listed(s, id, n, val) ?? [NaN, NaN, NaN]); return; }
+        const how = TOGETHER.get(n.type), is = (name: string): string => habitOf(n.type, name, n.fields);
         if (!how) return;
-        const made = this.tried(s, id, { axes: how.axes ?? true, asks: how.asks }, how.takes.map((name, i) => [T.nthSlot(i + 1), val(name)]), (x) => {
-          const all = how.run(x, (name) => habitOf(n.type, name, n.fields));
+        const given = how.takes.map((name, i) => { const v = val(name), slot = T.nthSlot(i + 1); return [slot, how.lists ? this.asRow(s, id, slot, v) : v] as const; });
+        const made = given.some(([, v]) => v === null) ? null : this.tried(s, id, { axes: how.axes ?? true, asks: how.asks, ...(how.real ? { real: true } : {}) }, given as [string, Value][], (x) => {
+          const found = how.run(x, is), all = SEVERAL.get(n.type)!.outs.map((_, i) => found[i] ?? NaN);
           if (!x.some(hasNaN)) {
-            if (all.some(hasNaN)) this.warn(s, id, "result", how.lost ? T.warnLost[how.lost] : T.warnBlockNoResult);
+            if (all.some(hasNaN)) { const lost = typeof how.lost === "function" ? how.lost(x, is) : how.lost; this.warn(s, id, "result", lost ? T.warnLost[lost] : T.warnBlockNoResult); }
             else { const why = how.unsure?.(x, all); if (why) this.warn(s, id, "unsure", T.warnUnsureOf[why]); }
           }
           return all;
@@ -1761,6 +1765,13 @@ export class Vm {
       case AT: case WITH: return this.inPlace(s, id, n, val);
       case "op_transpose": case "op_adjoint": case "op_inverse": case "op_expm": case "op_det": case "op_trace": case "op_norm": case "op_normalize": case "op_diagonal": case "op_eigenvalues": case "op_eigenvectors": case "op_singularvalues": case "op_leftsingular": case "op_rightsingular":
       case "op_real": case "op_imag": case "op_modulus": case "op_angle": case "op_conj": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")]]);
+      case "op_complexpolar": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, ["A", "B"].map((name, i) => [T.nthSlot(i + 1), val(name)] as const));
+      case "op_complexharmonic": {
+        const given = ["A", "B", "C", "D"].map((name, i) => [T.nthSlot(i + 1), val(name)] as const), odd = given.slice(0, 2).find(([, v]) => !isWhole(isMany(v) ? v : readNumber(v) ?? 0));
+        return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, given, odd ? T.warnNeedsWhole(odd[0]) : undefined);
+      }
+      case "op_polyroots": { const v = this.asRow(s, id, T.nthSlot(1), val("A")); return v === null ? NaN : this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), v]]); }
+      case SEQUENCE: return this.inTurn(s, id, n, val);
       case "op_matrixfn": return this.reckoned(s, id, manyOf(n.type, n.fields.FN), [[T.nthSlot(1), val("A")]]);
       case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
@@ -1768,6 +1779,8 @@ export class Vm {
       case "actor_me": return { actor: s.actor, of: s.id };
       case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
       case "list_empty": return { items: [] };
+      case "text_split": { const by = textOf(val("BY")), text = textOf(val("TEXT")); return { items: by === "" ? [...text] : text.split(by) }; }
+      case "text_joinlist": { const list = this.listIn(s, id, n, val), by = textOf(val("BY")); return list ? list.items.map(textOf).join(by) : ""; }
       case "list_length": return this.listIn(s, id, n, val)?.items.length ?? NaN;
       case "list_item": {
         const list = this.listIn(s, id, n, val), at = list && this.placeIn(s, id, list, val("INDEX"));
@@ -2037,6 +2050,55 @@ export class Vm {
     } finally { this.counting.pop(); }
     if (hasNaN(all)) this.warn(s, id, "result", T.warnBlockNoResult);
     return all;
+  }
+  /** A list as a vector, where a row of numbers is asked for. What is in it that is no number counts as 0, and that is said. Null, and that is said: there is nothing in it. */
+  private asRow(s: VmSprite, id: string, slot: string, v: Value): Value | null {
+    if (!isList(v)) return v;
+    if (!v.items.length) { this.warn(s, id, `slot ${slot}`, T.warnEmptyRow(slotName(slot))); return null; }
+    return fromFlat([v.items.length], v.items.map((q) => { if (isMany(q) && !hasAxes(q)) return q as Scalar; const x = readNumber(q); if (x === null) this.notNumber(s, id, slot, q); return x ?? 0; }));
+  }
+  /** Everything the letter goes through, and what comes of it each time: both side by side, and each by itself. Null, and that is said: there is no such table. */
+  private listed(s: VmSprite, id: string, n: Node, val: (name: string) => Value): [Value, Value, Value] | null {
+    const [from, to, step] = ["FROM", "TO", "STEP"].map((name) => this.numberIn(s, id, n, name, val(name))) as [number, number, number], rounds = step && Number.isFinite(from) && Number.isFinite(step) ? stepsIn(from, to, step) : 0;
+    if (!rounds) { this.warn(s, id, "result", step ? T.warnTableEnds : T.warnTableStep); return null; }
+    if (!(rounds <= MOST_PLACES)) { this.warn(s, id, "size", T.warnTooMany(String(rounds), MOST_PLACES)); return null; }
+    const at: { index: string | undefined; k: Value } = { index: n.index, k: 0 }, went: number[] = [], rows: Scalar[] = [], beside: Scalar[] = [];
+    let first: readonly number[] | null = null;
+    this.counting.push(at); // the ends were worked out before: the letter means nothing there
+    try {
+      for (let k = 0; k < rounds; k++) {
+        const x = k ? from + k * step : from;
+        at.k = x;
+        const v = val("EACH"), y = isMany(v) ? v : readNumber(v);
+        if (y === null) this.notNumber(s, id, T.tableEach, v);
+        const shape = shapeOf(y ?? 0), one = flat(y ?? 0);
+        first ??= shape;
+        if (shape.length > 1) { this.warn(s, id, "shapes", T.warnTableRow(sizeText(shape))); return null; }
+        if (shape.length !== first.length || shape[0] !== first[0]) { this.warn(s, id, "shapes", T.warnUneven(sizeText(first), sizeText(shape))); return null; }
+        if (rounds * (one.length + 1) > MOST_PLACES) { this.warn(s, id, "size", T.warnTooMany(sizeText([rounds, one.length + 1]), MOST_PLACES)); return null; }
+        went.push(x); beside.push(x);
+        for (const q of one) { rows.push(q); beside.push(q); }
+      }
+    } finally { this.counting.pop(); }
+    return [fromFlat([rounds, beside.length / rounds], beside), fromFlat([rounds], went), fromFlat([rounds, ...first!], rows)];
+  }
+  /** Each out of the one before it, all of them along a new first axis. */
+  private inTurn(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
+    const asked = (name: string, called: string): number | Many => { const v = val(name), x = isMany(v) ? v : readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
+    const first = asked("FIRST", T.sequenceFirst), wanted = val("COUNT"), count = readNumber(wanted), shape = shapeOf(first);
+    if (count === null || !Number.isSafeInteger(count) || count < 1) { this.warn(s, id, "size", T.warnSequenceCount(short(glance(wanted)))); return NaN; }
+    if (count * placesOfShape(shape) > MOST_PLACES) { this.warn(s, id, "size", T.warnTooMany(sizeText([count, ...shape]), MOST_PLACES)); return NaN; }
+    const all: (number | Many)[] = [first], before: { index: string | undefined; k: Value } = { index: n.axes[0], k: first }, at: { index: string | undefined; k: Value } = { index: n.axes[1], k: 1 };
+    this.counting.push(before, at);
+    try {
+      for (let k = 2; k <= count; k++) {
+        at.k = k;
+        const next = asked("EACH", T.sequenceEach), now = shapeOf(next);
+        if (now.length !== shape.length || now.some((q, d) => q !== shape[d])) { this.warn(s, id, "shapes", T.warnUneven(sizeText(shape), sizeText(now))); return NaN; }
+        all.push(next); before.k = next;
+      }
+    } finally { this.counting.length -= 2; }
+    return shape.length ? stack(all, 0) : fromFlat([count], all as Scalar[]);
   }
   /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */
   private sizes(s: VmSprite, id: string, n: Node, val: (name: string) => Value): number[] | null {

@@ -11,7 +11,7 @@ import { type Outs, SEVERAL, freshOuts, outsOf } from "./outputs.ts";
 import type { Param } from "./procedures.ts";
 import { type BlockState, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
 import { T } from "./strings.ts";
-import { TileDrag } from "./sum-blocks.ts";
+import { type Sum, TileDrag, giveLetter, letterOf } from "./sum-blocks.ts";
 
 export type Source = Blockly.BlockSvg & Giver & { outs?: Outs };
 
@@ -112,4 +112,14 @@ export function registerOutputBlocks(): void {
     saveExtraState(this: Source) { return this.outs === undefined ? null : { outs: { ...this.outs } }; },
     loadExtraState(this: Source, s: { outs: Outs }) { this.outs = { ...s.outs }; },
   }, function (this: Source) { drawOutputs(this); giveOutputs(this); });
+  // one that goes through numbers, with a letter as a sum has it, and gives several things in the end
+  Blockly.Extensions.registerMutator("la_sum_outputs", {
+    saveExtraState(this: Source & Sum) { const letter = letterOf(this); return letter && { ...letter, outs: { ...this.outs } }; },
+    loadExtraState(this: Source & Sum, s: { index: string; number?: number; outs: Outs }) { this.index = s.index; this.number = s.number; this.outs = { ...s.outs }; },
+  }, function (this: Source & Sum) {
+    drawOutputs(this);
+    giveLetter(this); const letter = this.dummies!;
+    giveOutputs(this); const outs = this.dummies!;
+    this.dummies = () => [...letter(), ...outs()];
+  });
 }
