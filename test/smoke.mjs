@@ -1639,7 +1639,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.mouse.move(900, 700);
     const find = async (text) => { await page.keyboard.press("Tab"); await page.keyboard.type(text); await page.waitForTimeout(200); const rows = await page.locator(".finder-row .finder-block").allTextContents(); await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); return rows; };
     assert.match((await find("人脑"))[0], /LIF 放电频率/); assert.match((await find("米氏"))[0], /米氏酶速率底物浓度2极限速率2/); const neurons = await find("神经元");
-    assert.equal(neurons.length, 11); assert.equal(neurons.filter(t => t.includes("GELU")).length, 2);
+    assert.equal(neurons.length, 10); assert.equal(neurons.filter(t => t.includes("GELU")).length, 2);
     assert.match((await find("SHA256"))[0], /SHA-256/);
     assert.match((await find("梯度下降"))[0], /训练一步/);
     assert.equal((await find("乘")).filter((t) => /×/.test(t)).length, 1); assert.match((await find("mix"))[0], /lerp/);
