@@ -64,3 +64,7 @@ test("what is no action and no call of one does not open", () => {
   open(press(action("nowhere"), 1, 2)); open(press(null)); assert.throws(() => open({ ...action("a"), extraState: {} }), /which custom block/);
   for (const gives of [undefined, -1, 0.5, "1"]) assert.throws(() => open(odd({ extraState: { gives } })), /how many values/); assert.throws(() => open(odd({ extraState: { gives: 0 } })), /WITH_1/);
 });
+test("the work on the disk opens; when the format has moved on, experiments/hand-over/work.mjs writes it anew", async () => {
+  const { readFileSync } = await import("node:fs"), { parseProject } = await import("../src/project.ts");
+  assert.equal(parseProject(readFileSync(new URL("../experiments/hand-over/later.json", import.meta.url), "utf8"), null).sprites[0].scripts.blocks.length > 0, true);
+});

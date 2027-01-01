@@ -95,6 +95,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"),
       b("camera_changezoom", { VALUE: n(10) }), b("camera_setzoom", { VALUE: n(100) }), b("camera_changeangle", { VALUE: n(15) }), b("camera_setangle", { VALUE: n(0) }),
+      b("camera_changelook", { VALUE: n(-10) }, { LOOK: "saturation" }), b("camera_setlook", { VALUE: n(-100) }, { LOOK: "saturation" }), b("camera_clearlooks"),
       b("camera_x"), b("camera_y"), b("camera_zoom"), b("camera_angle")] },
     { key: "sound", contents: [
       play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), b("sound_playnote", { SOUND: { shadow: { type: "la_sound" } }, NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } } }), play("sound_stop"),
