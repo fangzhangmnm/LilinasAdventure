@@ -20,6 +20,14 @@ export declare const RING: {
     from: number;
     to: number;
 };
+/** The gold fingers at the right edge of a statement: how much wider it is for them, how wide and from where to where each of the four is in a line of `h`, and their two colours. */
+export declare const GOLD: {
+    room: number;
+    wide: number;
+    face: string;
+    edge: string;
+};
+export declare const fingers: (right: number, h: number) => string;
 declare const ICONS: {
     readonly lock: {
         readonly wide: 14;
@@ -54,6 +62,12 @@ declare const ICONS: {
         readonly wide: 16;
         readonly d: "M 14.9 9 A 6.9 6.9 0 1 1 1.1 9 A 6.9 6.9 0 1 1 14.9 9 Z M 8 5 V 9.3 L 11 11";
         readonly line: 1.8;
+    };
+    readonly chip: {
+        readonly wide: 18;
+        readonly d: string;
+        readonly solid: true;
+        readonly line: 0;
     };
     readonly flat: {
         readonly wide: 18;

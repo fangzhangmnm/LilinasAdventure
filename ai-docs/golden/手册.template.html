@@ -65,7 +65,7 @@ const state=()=>({j:0,values:{},wire:'',tail:false,park:false,elsePark:false});
 const states=groups.map(state), history=[];
 states[groups.findIndex(g=>g.name==='幂与根')].j=1;
 let current=0,levels=[],expanded=new Set([0]),query='',preset='全库';
-const sampleKeys=['control_forever','plan:each','op_sqrt','op_divide','op_fn2:atan2','op_curve:relu','op_curve:lif_rate','op_curve:hill','plan:tensor:1','plan:tensor:2','plan:tensor:3','event_broadcast','looks_say'];
+const sampleKeys=['control_forever','control_foreach','op_sqrt','op_divide','op_fn2:atan2','op_curve:relu','op_curve:lif_rate','op_curve:hill','plan:tensor:1','plan:tensor:2','plan:tensor:3','event_broadcast','looks_say'];
 const sampleNames=['循环','foreach','根号','分数','方向与长度','神经激活','放电频率','Hill','γ 矩阵','矩阵指数','看中间值','广播','说话'];
 function remember(){
  history.push([current,structuredClone(states[current])]);
@@ -103,7 +103,7 @@ function paintShelf(){
  $('pkgNote').textContent=query?'搜索包含已收起的供应商':preset==='搭网络'?'基本语言、科学计算和机器学习全开':preset==='发现'?'看看你可能没想过的做法':preset==='自定'?'自定 · 每家分别设置':'点供应商名展开，点右边选多少';
  $('desc').textContent=packages[groups[current].pkg][3]+(preset==='搭网络'?' “搭网络”只演示如何选包，样稿不训练网络。':'');
  const shelf=$('shelf');shelf.replaceChildren();let count=0;
- const order=preset==='发现'?[1,2,0,3,4,5]:preset==='搭网络'?[3,2,1,0,4,5]:packages.map((_,p)=>p);
+ const first=preset==='发现'?[1,2,0]:preset==='搭网络'?[5,2,1,0]:[],order=[...first,...packages.map((_,p)=>p).filter(p=>!first.includes(p))];
  order.forEach(p=>{
   const [name,color]=packages[p];
   const wrap=el('section');wrap.style.setProperty('--c',color);

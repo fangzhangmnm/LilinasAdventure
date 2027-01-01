@@ -18,7 +18,7 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FORMULA, HABITS, IF, IMPORT_BOARD, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, FORMULA, HABITS, IF, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { PLOT_CLEAR, PLOT_STEP } from "./plot.ts";
 import { registerPlotBlocks } from "./plot-blocks.ts";
 import { STEP } from "./scope.ts";
@@ -320,6 +320,7 @@ const DEFS: Json[] = [
   def("control_while", "control", "do", T.blocks.control_while, [value("COND", "Boolean"), ...pace, body("DO")], paced),
   def("control_dountil", "control", "do", T.blocks.control_dountil, [...pace, body("DO"), value("COND", "Boolean")], paced),
   def(FOR, "control", "do", T.blocks.control_for, [...pace, body("DO")], { ...paced, mutator: "la_for" }),
+  def(FOREACH, "control", "do", T.blocks.control_foreach, [value("LIST"), { type: "la_each", name: "INDEX", text: T.samples.each }, ...pace, body("DO")], { ...paced, mutator: "la_foreach" }),
   def(BREAK, "control", "end", T.blocks.control_break),
   def("control_stop", "control", "end", "%1", [menu("WHAT", "nothing", [[T.menu.exit, "this"]], [], [[T.menu.stopAll, "all"]])]),
 
@@ -379,6 +380,7 @@ const DEFS: Json[] = [
   def("op_kron", "linear", "number", T.blocks.op_kron, [value("A"), value("B")]),
   def("op_outer", "linear", "number", T.blocks.op_outer, [value("A"), value("B"), ...habits("op_outer")]),
   ...(["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular"] as const).map((type) => def(type, "linear", "number", T.blocks[type], [value("A"), ...habits(type)])),
+  def(MATRIX_FN, "linear", "number", "%1 %2", [menu("FN", "nothing", MATRIX_FN_NAMES.map((k) => [k, k])), value("A")]),
   def("op_linearsolve", "linear", "number", T.blocks.op_linearsolve, [value("A"), value("B")]),
   ...(["op_real", "op_imag", "op_modulus", "op_angle", "op_conj"] as const).map((type) => def(type, "functions", "number", T.blocks[type], [value("A"), ...habits(type)])),
   // its places come from its size: table-blocks.ts
@@ -393,19 +395,19 @@ const DEFS: Json[] = [
   def(RANDOM_TABLE, "linear", "number", T.blocks.op_randomtable, [choice("FN", [[T.menu.rand, "rand"], [T.menu.randn, "randn"]])], { mutator: "la_axes" }),
   def(AT, "linear", "number", T.blocks.op_at, [value("A")], { mutator: "la_indices" }),
   def(WITH, "linear", "number", T.blocks.op_with, [value("A")], { mutator: "la_indices" }),
-  def("game_seed", "information", "do", T.blocks.game_seed, [value("A")]),
-  def("game_unseed", "information", "do", T.blocks.game_unseed),
-  def("op_seed", "information", "number", T.blocks.op_seed),
-  def("op_encode64", "information", "number", T.blocks.op_encode64, [value("A")]),
-  def("op_decode64", "information", "number", T.blocks.op_decode64, [value("A")]),
-  def("op_sha256", "information", "number", T.blocks.op_sha256, [value("A")]),
-  def("op_sha256state", "information", "number", T.blocks.op_sha256state, [value("A"), value("GROUP"), value("ROUND")]),
-  def("crypto_hash", "information", "do", T.blocks.crypto_hash, [choice("FN", hashes.map(k => [k, k])), value("A")], { mutator: "la_outputs" }),
-  def("crypto_key", "information", "do", T.blocks.crypto_key, [choice("FN", purposes.map(k => [k, k]))], { mutator: "la_outputs" }),
-  def("crypto_sign", "information", "do", T.blocks.crypto_sign, [value("A"), value("KEY")], { mutator: "la_outputs" }),
-  def("crypto_verify", "information", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY")], { mutator: "la_outputs" }),
-  def("crypto_encrypt", "information", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
-  def("crypto_decrypt", "information", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  def("game_seed", "chance", "do", T.blocks.game_seed, [value("A")]),
+  def("game_unseed", "chance", "do", T.blocks.game_unseed),
+  def("op_seed", "chance", "number", T.blocks.op_seed),
+  def("op_encode64", "encoding", "number", T.blocks.op_encode64, [value("A")]),
+  def("op_decode64", "encoding", "number", T.blocks.op_decode64, [value("A")]),
+  def("op_sha256", "cryptography", "number", T.blocks.op_sha256, [value("A")]),
+  def("op_sha256state", "cryptography", "number", T.blocks.op_sha256state, [value("A"), value("GROUP"), value("ROUND")]),
+  def("crypto_hash", "cryptography", "do", T.blocks.crypto_hash, [choice("FN", hashes.map(k => [k, k])), value("A")], { mutator: "la_outputs" }),
+  def("crypto_key", "cryptography", "do", T.blocks.crypto_key, [choice("FN", purposes.map(k => [k, k]))], { mutator: "la_outputs" }),
+  def("crypto_sign", "cryptography", "do", T.blocks.crypto_sign, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_verify", "cryptography", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_encrypt", "cryptography", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_decrypt", "cryptography", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
   // which one is asked, with what; the key is for a person and not for the script: ai-blocks.ts
   def("ai_use", "ai", "do", T.blocks.ai_use, [choice("WHAT", [[T.aiUses.answer, "answer"], [T.aiUses.draw, "draw"]]), value("ADDRESS"), value("MODEL"), { type: "la_key", name: "KEY" }], { extensions: ["la_key"] }),
   def("ai_ask", "ai", "do", T.blocks.ai_ask, [value("TEXT"), value("PICTURE")], { mutator: "la_outputs" }),
@@ -416,7 +418,7 @@ const DEFS: Json[] = [
   def("op_gradient", "learning", "number", T.blocks.op_gradient, [value("LOSS"), cell]),
   def("ml_train", "learning", "do", T.blocks.ml_train, [value("LOSS"), value("RATE")], { mutator: "la_outputs" }),
   def("op_randomint", "logic", "number", T.blocks.op_randomint, [value("A"), value("B")]),
-  def("op_randomreal", "information", "number", T.blocks.op_randomreal, [value("A"), value("B")]),
+  def("op_randomreal", "logic", "number", T.blocks.op_randomreal, [value("A"), value("B")]),
   def("op_gt", "logic", "boolean", "%1 > %2", [value("A"), value("B")]),
   def("op_lt", "logic", "boolean", "%1 < %2", [value("A"), value("B")]),
   def("op_equals", "logic", "boolean", "%1 = %2", [value("A"), value("B")]),
@@ -443,6 +445,7 @@ const DEFS: Json[] = [
   def("op_round", "logic", "number", T.blocks.op_round, [value("A")]),
 
   def("op_power", "logic", "number", T.blocks.op_power, [value("A"), value("B")]),
+  def("op_powereach", "logic", "number", T.blocks.op_powereach, [value("A"), value("B")]),
   def("op_sqrt", "functions", "number", T.blocks.op_sqrt, [value("A")]),
   def("op_root", "functions", "number", T.blocks.op_root, [value("A"), value("B")]),
   def("op_abs", "logic", "number", T.blocks.op_abs, [value("A")]),
@@ -454,10 +457,10 @@ const DEFS: Json[] = [
   def("op_roundto", "arithmetic", "number", T.blocks.op_roundto, [value("A"), value("B")]),
   def("op_dms", "arithmetic", "number", "%1 ° %2 ′ %3 ″", [value("A"), value("B"), value("C")]),
   def("op_todms", "arithmetic", "number", T.blocks.op_todms, [value("A")]),
-  def("op_tobase", "arithmetic", "number", T.blocks.op_tobase, [value("A"), choice("FN", BASES)]),
-  def("op_frombase", "arithmetic", "number", T.blocks.op_frombase, [choice("FN", BASES), value("A")]),
-  def("op_bits", "arithmetic", "number", "%1 %2 %3", [value("A"), menu("FN", "nothing", ["and", "or", "xor", "xnor"].map((k) => [T.bitwise(k), k])), value("B")]),
-  def("op_bitnot", "arithmetic", "number", `${T.bitwise("not")} %1`, [value("A")]),
+  def("op_tobase", "encoding", "number", T.blocks.op_tobase, [value("A"), choice("FN", BASES)]),
+  def("op_frombase", "encoding", "number", T.blocks.op_frombase, [choice("FN", BASES), value("A")]),
+  def("op_bits", "encoding", "number", "%1 %2 %3", [value("A"), menu("FN", "nothing", ["and", "or", "xor", "xnor"].map((k) => [T.bitwise(k), k])), value("B")]),
+  def("op_bitnot", "encoding", "number", `${T.bitwise("not")} %1`, [value("A")]),
   def("op_gradians", "functions", "number", "%1 gon", [value("A")]),
   def("op_fromradians", "functions", "number", T.blocks.op_fromradians, [value("A"), choice("FN", [["°", "degrees"], ["gon", "gradians"]])]),
   def("op_polar", "functions", "number", T.blocks.op_polar, [value("A"), value("B"), choice("FN", [["x", "x"], ["y", "y"]])]),
@@ -473,8 +476,8 @@ const DEFS: Json[] = [
   def("op_fn2", "logic", "number", "%1 %2 %3 %4", [menu("FN", "fn2"), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
   def("op_fn3", "logic", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
-  ...SYSTEM_NAMES.map((type) => def(type, "information", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...habits(type)], { mutator: "la_outputs" })),
-  def(TIMED_BLOCK, "information", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
+  ...SYSTEM_NAMES.map((type) => def(type, "dynamics", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...habits(type)], { mutator: "la_outputs" })),
+  def(TIMED_BLOCK, "signals", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
   { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
   def(PLOT_STEP, "debug", "do", T.blocks.plot_step, [scopeMark, value(STEP)], { mutator: "la_plot_step" }),
   def(PLOT_CLEAR, "debug", "do", T.blocks.plot_clear, [scopeMark], { mutator: "la_plot_button" }),
@@ -515,6 +518,12 @@ const DEFS: Json[] = [
   def(CONSTANT_BLOCK, "constant", "number", "%1", [constant]),
   def("data_setcell", "state", "do", T.blocks.data_setcell, [cell, value("VALUE")]),
   def("data_changecell", "state", "do", T.blocks.data_changecell, [cell, value("VALUE")]),
+  def("list_empty", "state", "number", T.blocks.list_empty),
+  def("list_add", "state", "do", T.blocks.list_add, [value("VALUE"), cell]),
+  def("list_length", "state", "number", T.blocks.list_length, [value("LIST")]),
+  def("list_item", "state", "number", T.blocks.list_item, [value("LIST"), value("INDEX")]),
+  def("list_replace", "state", "do", T.blocks.list_replace, [cell, value("INDEX"), value("VALUE")]),
+  def("list_delete", "state", "do", T.blocks.list_delete, [cell, value("INDEX")]),
   def("data_showcell", "state", "do", T.blocks.data_showcell, [cell]),
   def("data_hidecell", "state", "do", T.blocks.data_hidecell, [cell]),
   // what is on it comes from the variables it keeps: board-blocks.ts
@@ -582,7 +591,10 @@ const stand = ({ key, contents }: Shelf, keep: (q: Item) => boolean): object => 
   kind: "category", name: T.stands[key], categorystyle: `${key}_category`, ...(contents.some((q) => q.kind === "own") ? { custom: OWN_CATEGORY } : { contents: contents.filter(keep).map((q) => (q.inputs ? { ...q, inputs: Object.fromEntries(Object.entries(q.inputs).filter(([, v]) => !v.block || keep(v.block as Item))) } : q)).filter((q, i, all) => q.kind !== "label" || (all[i + 1] ?? q).kind !== "label") }),
 });
 const toolbox = (keep: (q: Item) => boolean): { kind: string; contents: object[] } => ({
-  kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => [{ kind: SUPPLIER_NAME, name: T.suppliers[s.key], short: T.shortSuppliers[s.key] }, ...s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }).map((q) => stand(q, keep))]),
+  kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => {
+    const stands = s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }), alone = !s.ours && stands.length === 1;
+    return stands.length ? [{ kind: SUPPLIER_NAME, supplier: s.key, name: T.suppliers[s.key], short: T.shortSuppliers[s.key], folds: !s.ours && !alone, alone }, ...stands.map((q) => ({ ...stand(q, keep), alone }))] : [];
+  }),
 });
 /** The blocks a person made are not a list that stays. */
 export const TOOLBOX = toolbox((q) => q.type !== DIRECTORS);

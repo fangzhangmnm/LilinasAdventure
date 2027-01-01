@@ -1,20 +1,21 @@
 // What blocks that are known for ordinary numbers do with a complex number, and with many numbers at once; and the products there are of those. A block is here by what it is called in
 // files, "op_fn1:exp" where a menu on it says which one. One that is not here takes ordinary numbers only.
-// Nothing here goes by the shape of what it is given: × is always element by element, and the product of matrices is a block of its own. A function that somebody could take for that of the
-// matrix as a whole, exp or a power, is for one number, complex or not, and refuses a table until there are blocks that say which of the two they are.
+// What a block does never depends on the shape of what it is given. × and every function of numbers, exp as well as the whole part, are of each number by itself; what has one place only goes along with all
+// of them. Of the matrix as a whole are the product, the power ("op_power", as ^ in Julia; that of each number is "op_powereach", as .^), the exponential and the functions in MATRIX_FNS, each a block of its own.
 // created 2026-12-31 by Claude Code
-import { DEGREE, FN1, FN2, calcOf } from "./calc.ts";
-import { type Value as Numeric, abs, add, adjoint, arg, condition, conj, cos, cosh, cross, cross2, det, diagonal, div, dot, dotu, byLargest, eigen, exp, expm, flat, im, inverse, isComplex, kron, log, map, matmul, mul, neg, norm, normalize, outer, permute, pow, re, reshape, shapeOf, sin, sinh, solveBoth, sortedBy, type Order, sqrt, sub, svd, tan, tanh, trace, transpose } from "./tensor/index.ts";
+import { DEGREE, FN1, FN2, calcOf, mod, runOf } from "./calc.ts";
+import { type Real, type Scalar, ShapeError, type Value as Numeric, abs, acos, acosh, add, adjoint, arg, asin, asinh, atan, atanh, condition, conj, cos, cosh, coshm, cosm, cross, cross2, det, diagonal, div, dot, dotu, byLargest, eigen, exp, expm, flat, im, inverse, isComplex, kron, log, log10, logm, map, matmul, mul, neg, norm, normalize, outer, permute, pow, powerOf, powm, re, reshape, shapeOf, sin, sinh, sinhm, sinm, solveBoth, sortedBy, type Order, sqrt, sqrtm, sub, svd, tan, tanh, tanhm, tanm, trace, transpose } from "./tensor/index.ts";
 
-/** What a block that takes one thing asks it to be, said when it is not: rows and columns; as many rows as columns; anything but a single number. */
-export type Asked = "matrix" | "square" | "axes";
-/** Why one of them has no result although the shapes are right: its determinant is 0; it is 0 long. */
-export type Lost = "singular" | "directionless";
+/** What a block that takes one thing asks it to be, said when it is not: rows and columns; as many rows as columns; anything but a single number; for a power,
+    one matrix, above or below, and one number. */
+export type Asked = "matrix" | "square" | "axes" | "power" | "onePower";
+/** Why one of them has no result although the shapes are right: its determinant is 0; it is 0 long; there is no such root of it; there is no logarithm of it. */
+export type Lost = "singular" | "directionless" | "rootless" | "logless";
 /** What is to be known of an answer that stands: the least change in what was given would make another one of it; there are fewer directions than columns. */
 export type Unsure = "nearlySingular" | "defective";
-/** `axes`: what has axes is welcome as well. */
-interface How { run: (...x: Numeric[]) => Numeric; axes: boolean; asks?: Asked; lost?: Lost; unsure?: (x: readonly Numeric[], y: Numeric) => Unsure | null }
-const all = (run: (...x: Numeric[]) => Numeric): How => ({ run, axes: true }), one = (run: (x: Numeric) => Numeric): How => ({ run, axes: false });
+/** `axes`: what has axes is welcome as well. `real`: nothing complex is. */
+interface How { run: (...x: Numeric[]) => Numeric; axes: boolean; real?: true; asks?: Asked | ((x: readonly Numeric[]) => Asked); lost?: Lost | ((x: readonly Numeric[]) => Lost | undefined); unsure?: (x: readonly Numeric[], y: Numeric) => Unsure | null }
+const all = (run: (...x: Numeric[]) => Numeric): How => ({ run, axes: true });
 const two = (f: (a: Numeric, b: Numeric) => Numeric) => (...x: Numeric[]): Numeric => f(x[0]!, x[1]!);
 /** The products of vectors and matrices. */
 export const PRODUCTS: Readonly<Record<string, How>> = { op_matmul: all(two(matmul)), op_dot: all(two(dot)), op_cross: all(two(cross)), op_cross2: all(two(cross2)), op_kron: all(two(kron)), op_outer: all(two(outer)) };
@@ -37,13 +38,58 @@ export const LINEAR: Readonly<Record<string, How>> = {
 };
 /** Of each number by itself. */
 export const PARTS: Readonly<Record<string, How>> = { op_real: all((x) => re(x!)), op_imag: all((x) => im(x!)), op_modulus: all((x) => abs(x!)), op_angle: all((x) => arg(x!)), op_conj: all((x) => conj(x!)) };
-const MANY: Readonly<Record<string, How>> = {
-  ...PRODUCTS, ...LINEAR, ...PARTS,
-  op_add: all(two(add)), op_subtract: all(two(sub)), op_multiply: all(two(mul)), op_divide: all(two(div)), op_negate: all((x) => neg(x!)),
-  op_power: { run: two(pow), axes: false }, op_sqrt: one(sqrt), op_abs: one(abs),
-  ...Object.fromEntries(Object.entries({ exp, ln: log, sin, cos, tan, sinh, cosh, tanh }).map(([k, f]) => [`op_fn1:${k}`, one(f)])),
+const nearlySingular = (a: Numeric): Unsure | null => (condition(a, inverse(a)) >= UNSURE ? "nearlySingular" : null);
+/** A function of the matrix as a whole, by the names of SciPy. That of exp is a block of its own, op_expm. */
+export const MATRIX_FNS: Readonly<Record<string, How>> = {
+  sqrtm: { ...all((x) => sqrtm(x!)), asks: "square", lost: "rootless", unsure: ([a]) => nearlySingular(a!) }, logm: { ...all((x) => logm(x!)), asks: "square", lost: "logless", unsure: ([a]) => nearlySingular(a!) },
+  ...Object.fromEntries(Object.entries({ sinm, cosm, tanm, sinhm, coshm, tanhm }).map(([k, f]): [string, How] => [k, { ...all((x) => f(x!)), asks: "square" }])),
 };
-export const manyOf = (type: string, fn?: unknown): How | undefined => { const key = fn === undefined ? type : `${type}:${String(fn)}`; return Object.hasOwn(MANY, key) ? MANY[key] : undefined; };
+const single = (x: Numeric): x is Scalar => !shapeOf(x).length;
+/** To a whole number below 0 it is the inverse that is raised, and in between it is a root: both hang on how far it is from a matrix without an inverse. */
+const wholeAbove = (p: Scalar): boolean => !isComplex(p) && Number.isInteger(p) && p >= 0;
+const POWER: How = {
+  run: (a, b) => {
+    if (single(a!)) return single(b!) ? pow(a, b) : powerOf(a, b!);
+    if (!single(b!)) throw new ShapeError("The power of a matrix takes one matrix and one number");
+    return powm(a!, b);
+  },
+  axes: true,
+  asks: ([a, b]) => (single(a!) || single(b!) ? "power" : "onePower"),
+  lost: ([a, b]) => (single(a!) || !single(b!) ? undefined : !isComplex(b) && Number.isInteger(b) ? "singular" : "rootless"),
+  unsure: ([a, b]) => (single(a!) || !single(b!) || wholeAbove(b) ? null : nearlySingular(a!)),
+};
+const MANY: Readonly<Record<string, How>> = {
+  ...PRODUCTS, ...LINEAR, ...PARTS, ...Object.fromEntries(Object.entries(MATRIX_FNS).map(([k, how]) => [`op_matrixfn:${k}`, how])),
+  op_add: all(two(add)), op_subtract: all(two(sub)), op_multiply: all(two(mul)), op_divide: all(two(div)), op_negate: all((x) => neg(x!)),
+  op_power: POWER, op_powereach: all(two(pow)),
+};
+/** Of each number by itself, where it has a meaning for complex ones as well. Real ones are reckoned the way the block does a single one. */
+const ONE = 1, COMPLEX: Readonly<Record<string, (...x: Numeric[]) => Numeric>> = {
+  op_sqrt: (x) => sqrt(x!), op_abs: (x) => abs(x!), op_root: (x, n) => pow(x!, div(ONE, n!)), op_log: (b, x) => div(log(x!), log(b!)),
+  ...Object.fromEntries(Object.entries({
+    exp, ln: log, log: log10, sin, cos, tan, sinh, cosh, tanh, arcsin: asin, arccos: acos, arctan: atan, asinh, acosh, atanh,
+    cot: (x: Numeric) => div(ONE, tan(x)), sec: (x: Numeric) => div(ONE, cos(x)), csc: (x: Numeric) => div(ONE, sin(x)),
+  }).map(([k, f]) => [`op_fn1:${k}`, (x: Numeric) => f(x)])),
+};
+/** These write a number down: that is words, and no place of a table. */
+const WORDS = new Set(["op_todms", "op_tobase"]), BESIDES: Readonly<Record<string, (...x: number[]) => number>> = { op_mod: mod, op_round: Math.round };
+function eachOf(type: string, fn: unknown, key: string): How | undefined {
+  const calc = calcOf(type), run = (calc ? runOf(calc, fn) : Object.hasOwn(BESIDES, type) ? BESIDES[type] : undefined) as ((...x: number[]) => number) | undefined;
+  if (!run || WORDS.has(type)) return undefined;
+  const wide = Object.hasOwn(COMPLEX, key) ? COMPLEX[key] : undefined, real = (...x: Numeric[]): Numeric => map(run, ...(x as Real[]));
+  return wide ? all((...x) => (x.some(isComplex) ? wide(...x) : real(...x))) : { ...all(real), real: true };
+}
+const EACH = new Map<string, How | undefined>();
+export function manyOf(type: string, fn?: unknown): How | undefined {
+  const key = fn === undefined ? type : `${type}:${String(fn)}`;
+  if (Object.hasOwn(MANY, key)) return MANY[key];
+  if (!EACH.has(key)) EACH.set(key, eachOf(type, fn, key));
+  return EACH.get(key);
+}
+/** All of them together, or multiplied one after the other, the first on the left; two that have axes as matrices, as prod does in Julia. */
+export const joined = (add_: boolean, all: Numeric, next: Numeric): Numeric => (add_ ? add(all, next) : single(all) || single(next) ? mul(all, next) : matmul(all, next));
+/** Whether every number in it is whole, or none. */
+export const isWhole = (x: Numeric): boolean => !isComplex(x) && flat(x).every((q) => Number.isNaN(q) || Number.isSafeInteger(q));
 /** An angle the way a menu RANGE says. */
 export const ranged = (v: number, range: string): number => { const degrees = range.startsWith("degrees"), w = degrees ? v / DEGREE : v; return range.endsWith("0") && w < 0 ? w + (degrees ? 360 : 2 * Math.PI) : w; };
 /** Those there is more than one habit for (HABITS in project.ts), the way the menus on the block say. */

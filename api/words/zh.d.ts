@@ -92,6 +92,9 @@ export declare const zh: {
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
     pictureText: (size: string | null) => string;
+    listText: (n: number) => string;
+    listLine: (at: number, text: string) => string;
+    listMore: (n: number) => string;
     actorNameless: string;
     actorClone: (name: string) => string;
     actorLost: (name: string) => string;
@@ -474,6 +477,12 @@ export declare const zh: {
     resultGone: string;
     resultTake: string;
     resultCannotTake: (most: number) => string;
+    warnListOrder: string;
+    warnListSlot: (slot: string, got: string) => string;
+    warnNoList: (got: string) => string;
+    warnCellNoList: (name: string, got: string) => string;
+    warnItem: (got: string, length: number) => string;
+    warnListInList: string;
     warnManyOrder: string;
     warnMany: (slot: string, size: string | null, got: string) => string;
     warnElement: (at: string | null, size: string | null, got: string) => string;
@@ -491,11 +500,17 @@ export declare const zh: {
         matrix: (got: string) => string;
         square: (got: string) => string;
         axes: () => string;
+        power: (got: string) => string;
+        onePower: () => string;
     };
     warnLost: {
         singular: string;
         directionless: string;
+        rootless: string;
+        logless: string;
     };
+    warnComplexTable: (slot: string, size: string) => string;
+    warnSeriesShapes: (so: string, k: number, next: string) => string;
     warnUnsureOf: {
         nearlySingular: string;
         defective: string;
@@ -620,6 +635,39 @@ export declare const zh: {
     start: string;
     stopAll: string;
     recordShort: string;
+    microbitOff: string;
+    microbitOn: string;
+    microbitButton: string;
+    microbitTitle: string;
+    microbitThere: (name: string) => string;
+    microbitSteps: string[];
+    microbitProgram: string;
+    microbitOlder: string;
+    microbitJoin: string;
+    microbitJoining: string;
+    microbitJoined: (name: string) => string;
+    microbitNow: string;
+    microbitPin: (p: string) => string;
+    microbitLight: (row: number, column: number) => string;
+    microbitAllOn: string;
+    microbitAllOff: string;
+    microbitTakeOff: string;
+    microbitLater: string;
+    microbitWanted: string;
+    microbitCannot: string;
+    microbitElsewhere: string;
+    microbitTrouble: {
+        barred: () => string;
+        stranger: () => string;
+        quiet: () => string;
+        gone: () => string;
+        failed: (says: string) => string;
+    };
+    warnNoMicrobit: string;
+    warnMicrobitSound: string;
+    warnMicrobitLeds: string;
+    warnMicrobitLetters: string;
+    warnMicrobitLong: string;
     netShut: string;
     netOpen: string;
     netTitle: string;
@@ -939,6 +987,7 @@ export declare const zh: {
     addCase: string;
     /** What is filled in on the blocks in the palette. The template has the slot in it. */
     samples: {
+        each: string;
         thought: string;
         pie: string;
         apple: string;
@@ -1067,6 +1116,7 @@ export declare const zh: {
         control_interruptible: string;
         control_waituntil: string;
         control_for: string;
+        control_foreach: string;
         control_break: string;
         control_while: string;
         control_dountil: string;
@@ -1108,6 +1158,7 @@ export declare const zh: {
         op_mod: string;
         op_round: string;
         op_power: string;
+        op_powereach: string;
         op_sqrt: string;
         op_root: string;
         op_abs: string;
@@ -1155,6 +1206,12 @@ export declare const zh: {
         data_changecell: string;
         data_showcell: string;
         data_hidecell: string;
+        list_empty: string;
+        list_add: string;
+        list_length: string;
+        list_item: string;
+        list_replace: string;
+        list_delete: string;
         event_clickbutton: string;
         event_pad: string;
         motion_pointxy: string;
@@ -1172,6 +1229,22 @@ export declare const zh: {
         camera_gototarget: string;
         sensing_touchingxy: string;
         sensing_pad: string;
+        microbit_whenbutton: string;
+        microbit_button: string;
+        microbit_whengesture: string;
+        microbit_show: string;
+        microbit_text: string;
+        microbit_clear: string;
+        microbit_whentilted: string;
+        microbit_tilted: string;
+        microbit_tilt: string;
+        microbit_whenpin: string;
+        microbit_whensound: string;
+        microbit_loudness: string;
+        microbit_playsound: string;
+        microbit_playsounduntildone: string;
+        microbit_playtone: string;
+        microbit_stopsounds: string;
         sensing_axis: string;
         op_length: string;
         op_part: string;
@@ -1366,6 +1439,7 @@ export declare const zh: {
         basic: string;
         stage: string;
         science: string;
+        information: string;
         graphics: string;
         learning: string;
         ai: string;
@@ -1393,12 +1467,15 @@ export declare const zh: {
         linear: string;
         probability: string;
         nature: string;
+        dynamics: string;
         graphics: string;
-        information: string;
+        encoding: string;
+        cryptography: string;
+        chance: string;
         signals: string;
         learning: string;
         ai: string;
-        embedded: string;
+        microbit: string;
     };
     /** On the narrow buttons of the palette, where the whole name has no room. */
     shortStands: Partial<Record<string, string>>;
@@ -1428,18 +1505,41 @@ export declare const zh: {
         "#e5dbff": string;
         "#ffdeeb": string;
     };
+    /** What one asks a micro:bit about. */
+    microbit: {
+        A: string;
+        B: string;
+        any: string;
+        moved: string;
+        shaken: string;
+        jumped: string;
+        front: string;
+        back: string;
+        left: string;
+        right: string;
+        loud: string;
+        quiet: string;
+        giggle: string;
+        happy: string;
+        hello: string;
+        mysterious: string;
+        sad: string;
+        slide: string;
+        soaring: string;
+        spring: string;
+        twinkle: string;
+        yawn: string;
+    };
     soon: {
         shaders: string;
         askPlayer: string;
         choices: string;
         pen: string;
-        lists: string;
         timer: string;
         stopOthers: string;
         textLists: string;
         ofOther: string;
         complexHarmonic: string;
-        forEach: string;
         equations: string;
         complexNumber: string;
         table: string;
@@ -1452,7 +1552,7 @@ export declare const zh: {
     };
     /** The headings in the palette. */
     sections: {
-        encoding: string;
+        lists: string;
         touch: string;
         input: string;
         algebra: string;
@@ -1468,9 +1568,6 @@ export declare const zh: {
         tensors: string;
         counting: string;
         statistics: string;
-        random: string;
-        cryptography: string;
-        systems: string;
         pictures: string;
     };
     /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */

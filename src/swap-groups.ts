@@ -3,10 +3,11 @@
 // become each other is in branch-swap.ts; their branches are added and taken away on the block itself.
 // A block goes by its type; where a menu on it says what it is, by that as well: "op_fn1:trunc".
 // created 2026-12-29 by Claude Code
+import { MATRIX_FN, MATRIX_FN_NAMES } from "./project.ts";
 import { ABREAST } from "./shelves.ts";
 
 /** The menu that says which one it is. */
-export const WAY: Readonly<Record<string, string>> = { op_fn1: "FN", op_fn2: "FN", op_fn3: "FN", op_gate: "GATE", op_bits: "FN" };
+export const WAY: Readonly<Record<string, string>> = { op_fn1: "FN", op_fn2: "FN", op_fn3: "FN", op_gate: "GATE", op_bits: "FN", [MATRIX_FN]: "FN" };
 export const keyOf = (type: string, field: (name: string) => unknown): string => (WAY[type] ? `${type}:${String(field(WAY[type]!))}` : type);
 export const typeOf = (key: string): string => key.split(":")[0]!;
 export const wayOf = (key: string): string | undefined => key.split(":")[1];
@@ -32,7 +33,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["op_dms", "op_todms"], ["op_tobase", "op_frombase"], ["op_bits:and", "op_bits:or", "op_bits:xor", "op_bits:xnor", "op_bitnot"],
   ["op_sqrt", "op_root"], ["op_fn1:exp", "op_fn1:ln", "op_fn1:log", "op_log"],
   ["op_degrees", "op_gradians", "op_fromradians"], ["op_fn2:atan2", "op_fn2:hypot", "op_fn3:hypot"],
-  ["op_sum", "op_product"], ["op_matmul", "op_dot", "op_cross", "op_cross2", "op_kron", "op_outer"], ["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize"], ["op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular"], ["op_real", "op_imag", "op_modulus", "op_angle", "op_conj"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"], ["op_noise1", "op_noise", "op_noise3", "op_noise4"],
+  ["op_sum", "op_product"], ["op_matmul", "op_dot", "op_cross", "op_cross2", "op_kron", "op_outer"], ["op_transpose", "op_adjoint", "op_inverse", "op_det", "op_trace", "op_norm", "op_normalize"], ["op_expm", ...MATRIX_FN_NAMES.map((k) => `${MATRIX_FN}:${k}`)], ["op_power", "op_powereach"], ["op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular"], ["op_real", "op_imag", "op_modulus", "op_angle", "op_conj"], ["op_fn2:step", "op_fn3:lerp", "op_fn3:smoothstep"], ["op_noise1", "op_noise", "op_noise3", "op_noise4"],
 ];
 /** Those it can be changed into, itself among them; none when it stands alone. */
 export const groupOf = (key: string): readonly string[] | undefined => GROUPS.find((g) => g.includes(key));

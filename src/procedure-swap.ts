@@ -11,7 +11,7 @@ import { type Inlined, type Segment, breaksOut, draftOf, endsInExit, fromBlocks,
 import { editProcedure } from "./procedure-sheet.ts";
 import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, paramsOf, readProcedure } from "./procedures.ts";
 import { outputsAbove } from "./output-blocks.ts";
-import { AXIS_NAME, type BlockState, FOR, isBranching, isLoop, walkBlocks } from "./project.ts";
+import { AXIS_NAME, type BlockState, FOR, FOREACH, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { copier } from "./sum-blocks.ts";
@@ -66,6 +66,7 @@ function scopeOf(b: Block): { names: Param[]; under: Procedure | undefined } {
   const root = b.getRootBlock(), under = root.type === DEFINITION ? (root as Definition).procedure : undefined, names: Param[] = [];
   for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) {
     if (c.type === DO) names.push(...paramsOf({ parts: (c as Do).parts ?? [] }));
+    if (c.type === FOREACH) names.push({ param: (c as Block & { index: string }).index, name: String(c.getFieldValue("INDEX")), kind: "value" });
     if (c.type === FOR) names.push(...(c as Block & { axes: readonly string[] }).axes.map((param): Param => ({ param, name: String(c!.getFieldValue(AXIS_NAME + param)), kind: "value" })));
   }
   return { names: [...(under ? paramsOf(under) : []), ...names, ...outputsAbove(b)], under };

@@ -8,6 +8,12 @@ export interface Singular {
     readonly left: Value;
     readonly right: Value;
 }
+/** a = u t u†, t being a triangle, zeros below the diagonal, and u unitary; in complex numbers also where a is real. Not balanced, or u would not be unitary. Null: no end was found, or something
+    in it is no number. A single matrix. */
+export declare function schur(a: Value): {
+    readonly t: Value;
+    readonly u: Value;
+} | null;
 export declare function eigen(a: Value): Eigen;
 export declare function svd(a: Value): Singular;
 /** Eigenvalues come by the real part and then the imaginary one: from the smallest, from the largest; or from the one that is furthest from 0. */

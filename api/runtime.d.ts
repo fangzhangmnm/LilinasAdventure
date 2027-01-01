@@ -3,6 +3,7 @@ import type { Diagnostic } from "./diagnostics.ts";
 import type { Inputs, News, Orders, Read, Showing, Standing } from "./game-talk.ts";
 import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
+import { type Microbit } from "./microbit.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable } from "./project.ts";
 import { type PictureValue, type Value } from "./values.ts";
 /** A project that is ready to run. */
@@ -38,6 +39,8 @@ export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "b
     wrong?: (d: Diagnostic) => void;
     /** To a big model and back. Without this the network counts as shut. Nobody waits any more when the signal says so. */
     ask?: (call: AiCall, signal: AbortSignal) => Promise<AiAnswer>;
+    /** What the micro:bit is told. Without this nobody hears it. */
+    microbit?: (bytes: Uint8Array) => void;
     /** That place on the page is over the box, where what is let go goes back in. */
     overBox?: (at: Point) => boolean;
 }
@@ -49,6 +52,8 @@ export interface Runtime {
     /** What the game is to do. It does so when it comes to it; how things stand then is in `now` and in the project. */
     readonly order: Orders;
     readonly input: Pick<Inputs, "goOn" | "film" | "taken" | "filmEnd">;
+    /** The micro:bit is like this now; null: it is not there. While the person is at something else the game does not hear of it; then it hears how it is by then. */
+    microbit: (now: Microbit | null) => void;
     /** As it was said last. */
     readonly now: Standing;
     /** What there is on the stage besides the game, and what is to be told. What has not changed is not said again. */
@@ -79,4 +84,4 @@ export declare function readCostume(c: Costume): Promise<{
 }>;
 /** It goes into a text. */
 export declare const isTyping: (e: Event) => boolean;
-export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, overBox, after, wrong, ask, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;
+export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, overBox, after, wrong, ask, microbit, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;

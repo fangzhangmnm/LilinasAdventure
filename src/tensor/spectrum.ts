@@ -252,6 +252,21 @@ function eigenOf(a: Value): Eigen {
   return { values: real ? packedReal(s, [n]) : fromParts([n], s, t), vectors: !complex && real ? packedReal(vx, [n, n]) : fromParts([n, n], vx, vy) };
 }
 
+/** a = u t u†, t being a triangle, zeros below the diagonal, and u unitary; in complex numbers also where a is real. Not balanced, or u would not be unitary. Null: no end was found, or something
+    in it is no number. A single matrix. */
+export function schur(a: Value): { readonly t: Value; readonly u: Value } | null {
+  const n = side(a), [x, y] = [copied(re(a)), copied(im(a))], even = evening(x, y), h: Square = { n, x, y }, z = unit(n);
+  if (![...x, ...y].every(Number.isFinite)) return null;
+  const clear = x.every((v, k) => k % n >= Math.floor(k / n) || (v === 0 && y[k] === 0));
+  if (!clear) {
+    for (let i = 0; i < n * n; i++) { x[i] = x[i]! * even; y[i] = y[i]! * even; }
+    reduce(h, z);
+    if (!triangle(h, z, false)) return null;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = i * n + j; x[k] = j < i ? 0 : x[k]! / even; y[k] = j < i ? 0 : y[k]! / even; }
+  }
+  return { t: fromParts([n, n], x, y), u: fromParts([n, n], z.x, z.y) };
+}
+
 /** Two columns turned towards each other, the second one times `by` before. */
 function turnReal(f: Float64Array, g: Float64Array, by: number, c: number, s: number): void {
   for (let i = 0; i < f.length; i++) { const a = f[i]!, b = g[i]! * by; f[i] = c * a - s * b; g[i] = s * a + c * b; }

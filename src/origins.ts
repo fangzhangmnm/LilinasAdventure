@@ -7,8 +7,10 @@ import { type IconName, type Look, lookOf } from "./control-looks.ts";
 export interface Light { ink: string; edge: string; mark: string }
 /** From the top down, or, `slant`, from the upper left corner to the lower right. */
 export interface Sheen { stops: readonly string[]; slant?: true }
+/** What its round button in the palette is like, where it is not as its blocks are. */
+export interface Button extends Sheen { edge: string }
 /** `stamp`: its names have the edge of a stamp. `ring`: a line of this colour inside the edge. `lock`: a padlock in front of its names. `pill`: round at both ends. `sheen`: its blocks go from one colour to the next, and `colour` is for what cannot be drawn so. `gold`: gold fingers at the right edge of its statements, as a card has them that is put into a slot. `note`: a piece of paper that is stuck on and no part of the work, with a dashed outline and one corner folded. `engine`: the picture in front of its blocks, of the engine they come with; the language itself has none. */
-export interface Origin { colour: string; engine?: IconName; stamp?: true; ring?: string; lock?: true; pill?: true; light?: Light; sheen?: Sheen; note?: true; gold?: true }
+export interface Origin { colour: string; engine?: IconName; stamp?: true; ring?: string; lock?: true; pill?: true; light?: Light; sheen?: Sheen; button?: Button; note?: true; gold?: true }
 const table = <K extends string>(t: Record<K, Origin>): Readonly<Record<K, Origin>> => t;
 
 /** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next ones were
@@ -23,7 +25,9 @@ export const ORIGINS = table({
   shared: { colour: "#b8324a", stamp: true },
   science: { colour: "#66738c", ring: "#ffffff" },
   // the first picture of a shader: a block of it does much, and the sums around it are print in a formula
-  graphics: { colour: "#7d2670", ring: "#ffdcb8", sheen: { stops: ["#15399e", "#9a1f6e", "#b0470f"], slant: true } },
+  graphics: { colour: "#7d2670", ring: "#ffdcb8", sheen: { stops: ["#15399e", "#9a1f6e", "#b0470f"], slant: true }, button: { stops: ["#eef1ff", "#fdeef6", "#fff0e2"], slant: true, edge: "#b5478f" } },
+  // white paper with blue print, and a relation of learning and ai: all three are about machines
+  information: { colour: "#fcfdff", ring: "#8db8ff", light: { ink: "#1c4fb4", edge: "#2f6fe0", mark: "#2f6fe0" } },
   // silver: much is built of it, so it is plain
   learning: { colour: "#e9edf5", ring: "#7f95e6", light: { ink: "#2c3c78", edge: "#8390b0", mark: "#3d5fd9" }, sheen: { stops: ["#f8fafd", "#d9e0ed"] } },
   // a sticker that shimmers: one block does much, and there are few of them
@@ -34,7 +38,9 @@ export const ORIGINS = table({
 /** What is written on a block of it is of this colour. */
 export const inkOf = (o: Origin | null | undefined): string => o?.light?.ink ?? "#ffffff";
 /** What a page fills with to look like a block of it. */
-export const paintOf = ({ colour, sheen }: Origin): string => (sheen ? `linear-gradient(${sheen.slant ? "115deg" : "180deg"}, ${sheen.stops.join(", ")})` : colour);
+export const paintOf = ({ colour, sheen }: Pick<Origin, "colour" | "sheen">): string => (sheen ? `linear-gradient(${sheen.slant ? "115deg" : "180deg"}, ${sheen.stops.join(", ")})` : colour);
+/** The same for its round button, and the edge of that if it is a light one. */
+export const buttonOf = (o: Origin): { paint: string; edge: string | undefined } => ({ paint: paintOf(o.button ? { colour: o.colour, sheen: o.button } : o), edge: o.button?.edge ?? o.light?.edge });
 const LIGHT: ReadonlyMap<string, Light> = new Map(Object.values(ORIGINS as Readonly<Record<string, Origin>>).flatMap((o) => (o.light ? [[o.colour, o.light] as const] : [])));
 /** A dummy variable on a block of this colour: darker, and on a light one of its mark, for what is on it is white. */
 export function dummyOn(colour: string): Look {
