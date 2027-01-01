@@ -27,6 +27,7 @@
     "src/control-looks.ts": ["board", "branches"],
     "src/holds.ts": ["board"],
     "src/holders.ts": ["actors", "lists"],
+    "src/value-holds.ts": ["actors", "lists", "choose", "outputs", "custom", "do", "interrupt"],
     "src/origins.ts": ["board", "branches"],
     "src/dummies.ts": ["sum", "custom", "outputs"],
     "src/outputs.ts": ["outputs", "listed"],
