@@ -2,13 +2,10 @@ import { ContinuousCategory, ContinuousToolbox } from "@blockly/continuous-toolb
 import * as Blockly from "blockly/core";
 import type { PalettePlace } from "./view.ts";
 export declare const PALETTE = "LilinaPalette", SHELF_LIST = "LilinaShelfList", SUPPLIER_NAME = "supplier";
-/** Over it: the field to find a block in (shelf-top.ts). */
-export declare const TOP = 42;
+/** The bar over the list and the palette (shelf-top.ts): both begin under it. The list is told in styles.css. */
+export declare const TOP = 46;
 /** The names on the left. The palette never closes, so one of them is always the one it shows: pressing that one goes back to where it begins. */
 declare class ShelfList extends ContinuousToolbox {
-    /** Over them, and there wherever the list is scrolled to: all of them at once. */
-    readonly all: HTMLButtonElement;
-    init(): void;
     /** Every supplier with its stands, as they are in the list. */
     suppliers(): {
         name: string;
@@ -52,7 +49,7 @@ export declare function registerPalette(width: number | null, at: PalettePlace |
     shelf: (at: PalettePlace) => void;
     unfolded: (keys: readonly string[]) => void;
 }): void;
-/** For what is over the palette and in its place (shelf-top.ts). `moved` is told where it is, and how wide, in CSS pixels. */
+/** For the bar over it and what is shown in its place (shelf-top.ts). `moved` is told where it is, and how wide, in CSS pixels. */
 export declare function overPalette(ws: Blockly.WorkspaceSvg, told: {
     moved: (left: number, width: number) => void;
     filled: () => void;
