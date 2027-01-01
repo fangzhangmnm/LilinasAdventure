@@ -1,3 +1,4 @@
+import { type AiCall, type AiUse, type Asking } from "./ai-talk.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { type Bounds, type Camera, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
 import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
@@ -57,6 +58,11 @@ export interface Speech {
     ink: string;
     paper: string;
 }
+/** Which big model one asks. null: that was not said. */
+type Whom = Readonly<Record<AiUse, {
+    address: string;
+    model: string;
+} | null>>;
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
 export interface Line {
     who: string;
@@ -156,6 +162,7 @@ export interface VmSprite extends Pose, Tone {
     spoke: number;
     speech: Speech;
     look: Look;
+    ai: Whom;
     emphasis: {
         how: Emphasis;
         from: number;
@@ -229,6 +236,10 @@ export declare class Vm {
     onTick: () => void;
     /** A costume as a picture by itself; null: there is no such costume. The costumes are not here. */
     pictureOf: (costumeId: string) => PictureValue | null;
+    /** To a big model. Without anybody to take it there the network counts as shut. */
+    ask: (call: AiCall) => Asking;
+    /** What scripts are waiting for from there. */
+    private readonly asking;
     /** What the custom block running right now was called with. */
     private args;
     /** Milliseconds; only for how long a frame is worked on. */
@@ -407,6 +418,8 @@ export declare class Vm {
     private stack;
     /** What came out of a block, in the order of its outputs. It belongs to this level of this script alone: another clone, another script or the same custom block further up has its own. */
     private give;
+    /** Asks a big model, and waits. When nothing comes of it that is said, and there is no result. */
+    private askAi;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
     /** A loop, whichever: `more` says whether there is another round after so many; null: not found out yet, ask again. What a round takes at least is in its menu, looked up fresh every time. */
@@ -456,6 +469,8 @@ export declare class Vm {
     private named;
     /** What a block is to do something with that takes pictures. Null, and that is said: it is none. */
     private picture;
+    /** The same picture to look at. How it was written before means nothing any more. */
+    private writtenAs;
     /** A table as a picture. Of one that is none it is said, and there is no result. */
     private colouredIn;
     /** `pitch`: for this time only; not given, it is as the others are. */

@@ -74,8 +74,8 @@ import { Holders } from "./holders.ts";
 import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
-import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf } from "./table-picture.ts";
-import { type Actor, type Many, type PictureValue, type Value, glance, hasAxes, isActor, isEqual, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
+import { type Actor, type Many, type Kind, type PictureValue, type Value, glance, hasAxes, isActor, isEqual, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -888,7 +888,7 @@ export class Vm {
     const shown = n.inputs.PICTURE ? this.picture(s, id, this.input(t, id, "PICTURE")) : undefined;
     if (!whom) this.warn(s, id, "ai none", T.aiNone(T.aiUses[use]));
     if (!whom || shown === null) { this.give(t, n, [nothing]); return; }
-    const pending = this.ask({ use, ...whom, text, picture: shown?.dots ?? null }), still = (): boolean => !t.dead && t.program()?.nodes.get(id)?.type === n.type;
+    const pending = this.ask({ use, ...whom, text, picture: shown ?? null }), still = (): boolean => !t.dead && t.program()?.nodes.get(id)?.type === n.type;
     this.asking.set(t, pending);
     try { while (still() && pending.answer === undefined) yield; } finally { if (pending.answer === undefined) pending.stop(); this.asking.delete(t); }
     const { answer } = pending;
@@ -1413,6 +1413,8 @@ export class Vm {
     this.warn(s, id, "picture", hasAxes(v) ? T.warnTableNoPicture(sizeText(shapeOf(v))) : T.warnNoPicture(short(textOf(v))));
     return null;
   }
+  /** The same picture to look at. How it was written before means nothing any more. */
+  private writtenAs(p: PictureValue | null, as: Kind): Value { return p ? { ...pictured(p.dots!, p.pixelated, p.unitsPerPixel), as } : NaN; }
   /** A table as a picture. Of one that is none it is said, and there is no result. */
   private colouredIn(s: VmSprite, id: string, n: Node, table: Value, most: number | null): Value {
     if (!hasAxes(table)) { this.warn(s, id, "table", T.warnNoTable(short(textOf(table)))); return NaN; }
@@ -1420,7 +1422,7 @@ export class Vm {
     if (!size || (size.parts && isComplex(table))) { this.warn(s, id, "table", T.warnPictureShape(sizeText(shape))); return NaN; }
     if (Math.max(size.width, size.height) > LONGEST_SIDE) { this.warn(s, id, "table", T.warnPictureLong(sizeText(shape), LONGEST_SIDE)); return NaN; }
     if (most !== null && !(most > 0 && most < Infinity)) { this.warn(s, id, "most", T.warnPictureMost(textOf(most))); return NaN; }
-    return pictured(dotsOf(table, { colours: n.fields.COLOURS === "gray" ? "gray" : "phase", decades: decadesOf(n.fields.SCALE), most }));
+    return pictured(dotsOf(table, { colours: n.fields.COLOURS === "gray" ? "gray" : "phase", decades: decadesOf(n.fields.SCALE), most }), habitOf(n.type, "GRAIN", n.fields) === "pixelated");
   }
   /** `pitch`: for this time only; not given, it is as the others are. */
   private startSound(t: Thread, id: string, until: boolean, loop = false, pitch?: number): Playing | undefined {
@@ -1561,6 +1563,13 @@ export class Vm {
       case "sound_volume": return s.volume;
       case "looks_costumepicture": { const p = this.pictureOf(String(n.fields.COSTUME)); if (!p) this.nobody(s, id); return p ?? NaN; }
       case "picture_oftable": case "picture_oftableupto": return this.colouredIn(s, id, n, val("TABLE"), n.type === "picture_oftableupto" ? number("MOST") : null);
+      case "picture_aspng": return this.writtenAs(this.picture(s, id, val("PICTURE")), { format: "png" });
+      case "picture_aslossy": {
+        const p = this.picture(s, id, val("PICTURE")), asked = number("QUALITY"), quality = Math.min(100, Math.max(0, asked)), format = n.fields.FORMAT === "jpeg" ? "jpeg" : "webp";
+        if (quality !== asked) this.warn(s, id, "quality", T.warnQuality(textOf(asked), quality));
+        if (p && format === "jpeg" && seeThrough(p.dots!)) this.warn(s, id, "see-through", T.warnNoSeeThrough);
+        return this.writtenAs(p, { format, quality });
+      }
       case "picture_pixels": { const p = this.picture(s, id, val("PICTURE")); return p ? pixelsOf(p.dots!, n.fields.AS === "gray") : NaN; }
       case "picture_size": { const p = this.picture(s, id, val("PICTURE")); return p ? p.dots![n.fields.SIDE === "height" ? "height" : "width"] : NaN; }
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;

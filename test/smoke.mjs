@@ -1227,7 +1227,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     });
     await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(700);
     { const c = (await saved()).costumes.find((q) => q.name === "照片"), [w] = await leftmost(c.image);
-      assert.match(c.image, /^data:image\/jpeg/); assert.ok((c.image.length * 3) / 4 < 5.1e5); assert.ok(Math.abs(w * c.unitsPerPixel - 240) < 1e-6); assert.equal(c.pixelated, false); }
+      assert.match(c.image, /^data:image\/webp/); assert.ok((c.image.length * 3) / 4 < 5.1e5); assert.ok(Math.abs(w * c.unitsPerPixel - 240) < 1e-6); assert.equal(c.pixelated, false); }
 
     // an SVG is kept as its source, turned round as one, and drawn as large as its viewBox
     const arrow = '<?xml version="1.0"?><!-- drawn by hand --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="20" height="20" fill="#f00"/><rect x="20" width="20" height="20" fill="#00f"/></svg>';
@@ -1992,15 +1992,18 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // pictures in variables: a photo gets small and one of a table stays exact; opened and saved again they are to the letter what they were
     const photo = await page.evaluate(() => { const g = Object.assign(document.createElement("canvas"), { width: 64, height: 48 }).getContext("2d"), q = g.createLinearGradient(0, 0, 64, 48); q.addColorStop(0, "#d9480f"); q.addColorStop(1, "#1864ab"); g.fillStyle = q; g.fillRect(0, 0, 64, 48); return g.canvas.toDataURL("image/png"); });
     const q = newProject(), she = q.sprites.find((s) => s.name === "莉莉娜"), face = { ...q.costumes[0], id: "face", name: "照片", image: photo, pixelated: false, unitsPerPixel: 1, shapes: [] };
-    q.costumes.push(face); she.costumeIds.push("face"); q.variables = ["shot", "heat"].map((id) => ({ id, name: id, value: 0, shown: false, spriteId: she.id }));
+    q.costumes.push(face); she.costumeIds.push("face"); q.variables = ["shot", "heat", "soft", "small", "exact"].map((id) => ({ id, name: id, value: 0, shown: false, spriteId: she.id }));
     const keepIn = (id, block, next) => ({ type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id } } } }, VALUE: { block } }, ...(next ? { next: { block: next } } : {}) });
     const taken = { type: "looks_costumepicture", id: "T", x: 420, y: 40, fields: { COSTUME: "face" } };
-    she.scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: keepIn("shot", { ...taken, id: "U", x: undefined, y: undefined }, keepIn("heat", made_(table))) } }, taken, { type: "data_board", x: 40, y: 260, fields: { TITLE: "" }, extraState: { cells: ["shot", "heat"] } }];
+    she.scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: keepIn("shot", { ...taken, id: "U", x: undefined, y: undefined }, keepIn("heat", made_(table), keepIn("soft", { ...made_(structuredClone(table)), fields: { COLOURS: "phase", SCALE: "linear", GRAIN: "smooth" } }, keepIn("small", { type: "picture_aslossy", fields: { FORMAT: "jpeg" }, inputs: { PICTURE: { block: { ...taken, id: "J", x: undefined, y: undefined } }, QUALITY: num(20) } }, keepIn("exact", { type: "picture_aspng", inputs: { PICTURE: { block: { ...taken, id: "P", x: undefined, y: undefined } } } }))))) } }, taken, { type: "data_board", x: 40, y: 260, fields: { TITLE: "" }, extraState: { cells: ["shot", "heat", "soft", "small", "exact"] } }];
     const load = async (text) => { await openText(text); if (await page.locator("dialog[open] .btn.danger").count()) await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(900); }, values = async () => Object.fromEntries((await saved()).variables.map((v) => [v.id, v.value]));
     await load(writeProject(q)); await tap(page.locator("#flag")); await page.waitForTimeout(1200);
-    const { shot, heat } = await values(); assert.match(shot.image, /^data:image\/webp;/); assert.deepEqual([shot.pixelated, heat.pixelated], [false, true]); assert.match(heat.image, /^data:image\/png;/); assert.deepEqual(await pixels(heat.image), { size: [3, 2], data: [...row, ...row] });
-    await tap(page.locator("#stop")); await load(JSON.stringify(await saved())); assert.deepEqual(await values(), { shot, heat }, "opened, not run"); await page.screenshot({ path: `tmp/pixels-kept-in-variables-${how}.png` });
-    { const r = await page.locator(`.blocklySvg > .blocklyWorkspace [data-id="T"] > .blocklyPath`).first().boundingBox(); await u.hand.twice({ x: r.x + 5, y: r.y + r.height / 2 }); await page.locator(".answer img").waitFor(); assert.match(await page.locator(".answer").textContent(), /图片 64 × 48/); await page.screenshot({ path: `tmp/pixels-answer-${how}.png` }); }
+    const { shot, heat, soft, small, exact } = await values(); assert.match(small.image, /^data:image\/jpeg;/); assert.match(exact.image, /^data:image\/png;/); assert.deepEqual(await pixels(exact.image), await pixels(photo)); assert.match(soft.image, /^data:image\/webp;/); assert.equal(soft.pixelated, false); assert.match(shot.image, /^data:image\/webp;/); assert.deepEqual([shot.pixelated, heat.pixelated], [false, true]); assert.match(heat.image, /^data:image\/png;/); assert.deepEqual(await pixels(heat.image), { size: [3, 2], data: [...row, ...row] });
+    await tap(page.locator("#stop")); await load(JSON.stringify(await saved())); assert.deepEqual(await values(), { shot, heat, soft, small, exact }, "opened, not run"); await page.screenshot({ path: `tmp/pixels-kept-in-variables-${how}.png` });
+    { const r = await page.locator(`.blocklySvg > .blocklyWorkspace [data-id="T"] > .blocklyPath`).first().boundingBox(); await u.hand.twice({ x: r.x + 5, y: r.y + r.height / 2 }); await page.locator(".answer img").waitFor(); assert.match(await page.locator(".answer").textContent(), /图片 64 × 48\s+WebP, \d+ KB/); await page.screenshot({ path: `tmp/pixels-answer-${how}.png` });
+      // as where a canvas has no WebP: it gives a PNG without a word
+      await page.evaluate(() => { const was = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function (type, q) { return was.call(this, type === "image/webp" ? "image/png" : type, q); }; });
+      await page.waitForTimeout(3000); await u.hand.twice({ x: r.x + 5, y: r.y + r.height / 2 }); await page.locator(".answer img").waitFor(); assert.match(await page.locator(".answer").textContent(), /JPEG, \d+ KB/); }
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });

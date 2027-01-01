@@ -494,6 +494,9 @@ export declare const zh: {
     warnNoPicture: (got: string) => string;
     warnTableNoPicture: (size: string) => string;
     warnPictureSlot: (slot: string, got: string) => string;
+    warnQuality: (got: string, as: number) => string;
+    warnNoSeeThrough: string;
+    otherKind: (asked: string, got: string) => string;
     warnPictureOrder: string;
     warnPictureShape: (size: string) => string;
     warnPictureLong: (size: string, most: number) => string;
@@ -517,6 +520,19 @@ export declare const zh: {
     warnGradient: string;
     warnRound: string;
     warnBase64: string;
+    aiUses: {
+        answer: string;
+        draw: string;
+    };
+    aiNone: (use: string) => string;
+    aiWrong: {
+        shut: () => string;
+        address: (to: string) => string;
+        unreachable: (to: string) => string;
+        key: (to: string, says: string) => string;
+        refused: (to: string, says: string) => string;
+        odd: (to: string) => string;
+    };
     cryptoFailure: {
         unavailable: string;
         private: string;
@@ -585,6 +601,31 @@ export declare const zh: {
     start: string;
     stopAll: string;
     recordShort: string;
+    netShut: string;
+    netOpen: string;
+    netTitle: string;
+    netOpened: string;
+    netNowShut: string;
+    netSheet: string;
+    netBeen: string;
+    netNowhere: string;
+    netTimes: (n: number) => string;
+    netShutIt: string;
+    netOpenIt: string;
+    netLater: string;
+    netWanted: (to: string) => string;
+    netPlayer: string;
+    keyTitle: string;
+    keyBody: (to: string) => string;
+    keyWhere: string;
+    keyNone: string;
+    keyThere: string;
+    keyElse: string;
+    keyAgain: string;
+    keyDrop: string;
+    keyOdd: string;
+    keyNoPlace: string;
+    keyGone: string;
     enlargeStage: string;
     enlarge: string;
     full: string;
@@ -888,6 +929,8 @@ export declare const zh: {
         joinB: string;
         template: string;
         slot: string;
+        question: string;
+        drawing: string;
     };
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
     formulaAnd: string;
@@ -904,6 +947,9 @@ export declare const zh: {
         crypto_sign: string;
         crypto_verify: string;
         crypto_encrypt: string;
+        ai_use: string;
+        ai_ask: string;
+        ai_draw: string;
         crypto_decrypt: string;
         op_weight: string;
         op_squareloss: string;
@@ -1096,6 +1142,8 @@ export declare const zh: {
         looks_costumepicture: string;
         picture_oftable: string;
         picture_oftableupto: string;
+        picture_aspng: string;
+        picture_aslossy: string;
         picture_pixels: string;
         picture_size: string;
         sound_stop: string;
@@ -1313,6 +1361,7 @@ export declare const zh: {
         talk: string;
         motion: string;
         looks: string;
+        drawing: string;
         camera: string;
         sound: string;
         sensing: string;

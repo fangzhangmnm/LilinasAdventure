@@ -21,8 +21,8 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
-  motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
-  lifecycle: "lifecycle", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
+  motion: "motion", talk: "talk", looks: "looks", drawing: "drawing", camera: "camera", sound: "sound", sensing: "sensing",
+  lifecycle: "event", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
   arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", information: "science",
   signals: "science", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
@@ -82,7 +82,9 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("looks_speechway", undefined, { WAY: "box" }), b("looks_newpage"), b("looks_portrait"), b("looks_speechcolour"), soon("askPlayer"), soon("choices"),
     ] },
     { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_wear", { PICTURE: { block: { type: "picture_oftable" } } }), b("looks_costumepicture"), 
-      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
+      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("shaders")] },
+    // to graphics what the operators are to the sciences: the easy way in, and plain where that one is fancy
+    { key: "drawing", contents: [soon("pen")] },
     { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"),
       b("camera_changezoom", { VALUE: n(10) }), b("camera_setzoom", { VALUE: n(100) }), b("camera_changeangle", { VALUE: n(15) }), b("camera_setangle", { VALUE: n(0) }),
       b("camera_x"), b("camera_y"), b("camera_zoom"), b("camera_angle")] },
@@ -190,7 +192,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "graphics", contents: [
       fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn2", "pingpong", 3, 2),
       b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0), C: n(1), D: n(1) }), b("op_noise1", { A: n(0.5), B: n(1), C: n(1) }), b("op_noise3", { A: n(0.5), B: n(0), C: n(0), D: n(1), E: n(1) }), b("op_noise4", { A: n(0.5), B: n(0), C: n(0), D: n(0), E: n(1), F: n(1) }),
-      heading(S.pictures), b("picture_oftable"), b("picture_oftableupto", { MOST: n(1) }), b("picture_pixels", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_size", { PICTURE: { block: { type: "looks_costumepicture" } } }),
+      heading(S.pictures), b("picture_oftable"), b("picture_oftableupto", { MOST: n(1) }), b("picture_aslossy", { PICTURE: { block: { type: "looks_costumepicture" } }, QUALITY: n(85) }), b("picture_aspng", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_pixels", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_size", { PICTURE: { block: { type: "looks_costumepicture" } } }),
     ] },
   ] },
   { key: "learning", stands: [

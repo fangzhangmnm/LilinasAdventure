@@ -34,5 +34,7 @@ export declare const pictured: (dots: Dots, pixelated?: boolean, unitsPerPixel?:
 export declare function maskOf({ dots, pixelated, unitsPerPixel }: PictureValue): CostumeMask;
 /** Rows, columns and red, green, blue and how opaque; or, in gray, rows and columns of how bright. From 0 to 1, as they are written in the picture (sRGB). */
 export declare function tableOf({ width, height, data }: Dots, gray: boolean): Real;
+/** Whether anything behind it can be seen through it. */
+export declare function seeThrough(dots: Dots): boolean;
 /** The same, each of the two worked out once. */
 export declare function pixelsOf(dots: Dots, gray: boolean): Real;

@@ -105,8 +105,13 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 造型的图片 | `vm.ts` 问 `pictureOf()` → `game-host.ts` 把造型画到画布上读回来，一张造型只读一次，随像素数涨 |
 | 图片的像素 | `table-picture.ts pixelsOf()` 变成数表，一张图片的颜色和黑白各只算一次，随像素数涨 |
 | 换成图片 | `VmSprite.painted` 记下那张图片 → 有人碰它时 `maskOf()` 算碰撞的格子，有人画它时 `stage.ts sheetOf()` 变成画布，一张图片各只算一次 → 之后和造型走同一条路。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。穿着哪张不进文件 |
-| 图片在变量里 | 游戏每帧告诉页面变量的值，图片的像素只送一次，之后只送是哪一张（`game-host.ts tell()` 的 `sent`，`runtime.ts` 的 `held`）。存：`pictures.ts imageOf()`，像素化的写 PNG，别的写 WebP，写不了时不透明的写 JPEG、透明的写 PNG，一张只写一次，随像素数涨；从文件里来的照原来的字节写回。开：`readValue()` 只认格式 → `runtime.ts load()` 解码 |
+| 图片在变量里 | 游戏每帧告诉页面变量的值，图片的像素只送一次，之后只送是哪一张（`game-host.ts tell()` 的 `sent`，`runtime.ts` 的 `held`）。存：`pictures.ts imageOf()`，像素化的写 PNG，别的写 WebP，写不了时不透明的写 JPEG、透明的写 PNG；「图片存成」指定过的照指定的写（`PictureValue.as`）。一张只写一次，随像素数涨；从文件里来的照原来的字节写回。开：`readValue()` 只认格式 → `runtime.ts load()` 解码 |
 | 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏那一刻穿着的图片，有就多一行 → 按下存的就是看见的那一张：`imageOf()`，像素化和 1 格几个单位照图片自己的 → 之后和加造型一样。看着克隆体时要的是它的 |
+| 选用哪个 AI | `vm.ts` 走到 `ai_use`：地址和型号记在这个角色的 `s.ai` 上，回答和画画各一份，当场做完。克隆抄一份，全部停下清空，不进作品 |
+| 问 AI、让 AI 画 | `vm.ts askAi()`：没选过、给的不是图片就说一声，不发 → `ask` → `news.ask` → `runtime.ts` 的 `ask` 钩子 → `ai-wire.ts`：查地址和网络开没开，图片这时才写成 JPEG 或 PNG（积木指定过格式的照它），钥匙在这里加上 → `net.ts send()` → 答案经 `input.answered` 回去 → `give()`，只有这一条脚本等。脚本停了、积木删了、角色离场就 `news.unask`，请求当场断。碰多少：只随这一次的文字和图片涨 |
+| 填钥匙 | 点积木上的钥匙格（`ai-blocks.ts KeyField`）→ `net-sheet.ts askKey()` → `ai-keys.ts`：按地址的 origin 存在这台设备的一格。作品、撤销、游戏线程里都没有它，填过的不再显示 |
+| 打开、关上网络 | 舞台上面的「网络」→ `app.ts openNet()` → `net.ts set()`，记进这台设备的一格。开着时再按，看连过哪些地址、各几次，可以关上；关上时在等的请求当场断。新建、打开文件就回到关。积木开不了 |
+| 玩导出的作品时联网 | 用到 AI 积木的才有这个钮（`ai-talk.ts usesNet()`），导出时 `single-file.ts` 才把 CSP 放宽 → `player-net.ts`：每次打开都是关的，钥匙只在内存里 |
 | 翻面、改大小、改像素化 | 换造型自己的 `image`，或 `picture-sheet.ts askSize()` 问出的 `unitsPerPixel` 和 `pixelated` → 重新算碰撞用的格子；碰撞框跟着翻、跟着放大缩小；位置和方向不动 |
 | 画碰撞框 | 角色那一页 → `collision-sheet.ts`（在放大的造型上拖，放手才交出去）→ `app.ts setShapes()`：造型的 `shapes` 和 `masks` 里那一份一起换 → vm 下一次问就是新的 |
 | 新建、改名、删碰撞类别 | 全部在导演那一页（`sprite-sheet.ts` 的 `categories`）；画框那一页和积木菜单最后一项「新类别…」只能新建 → `project.collisionCategories`，整个作品一份。框或积木还在用的不删，说出是谁 |

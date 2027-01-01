@@ -1,5 +1,6 @@
 import { type CostumeMask } from "./geometry.ts";
 import { type Costume } from "./project.ts";
+import { type Dots } from "./table-picture.ts";
 import type { PictureValue } from "./values.ts";
 export interface Picture {
     image: HTMLImageElement;
@@ -12,10 +13,24 @@ export declare function load(c: Costume): Promise<Picture>;
 export declare function bitmapOf(c: Costume, image: HTMLImageElement): Promise<ImageBitmap>;
 /** The same picture looking the other way, with as many pixels. */
 export declare function turnedRound(c: Costume): Promise<string>;
-/** A picture as it goes into a file. One that came out of a file is written as it stood there, and any other once, however often it is saved. */
+/** Somebody asked for a kind that this browser cannot write, and it became another. */
+export declare const instead: {
+    say: (_asked: string, _got: string) => void;
+};
+/** What kind that is, and how large. */
+export declare const nameOfKind: (type: string) => string;
+export declare const aboutImage: (address: string) => {
+    kind: string;
+    size: number;
+};
+/** A picture as it goes into a file. One that came out of a file is written as it stood there, and any other once, however often it is saved: as it was asked for, or else by what it is. */
 export declare function imageOf(p: PictureValue): string;
 /** One that was read from a file, with its dots. */
 export declare function decoded(p: PictureValue): Promise<PictureValue>;
+/** As it is sent to somebody who may not know WebP, as what runs on one's own machine often does not: JPEG, or PNG where something of it can be seen through. As it was asked for, if it was. */
+export declare function sentAs(p: PictureValue): string;
+/** Whatever picture is there. */
+export declare function dotsFrom(address: string): Promise<Dots>;
 /** A picture that somebody chose, not yet a costume. */
 export interface Chosen {
     name: string;

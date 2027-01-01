@@ -2,11 +2,12 @@
 // and on one's own machine; fewer have the second. Pure: who sends it is ai-wire.ts, who asks is vm.ts. What the owner chose: ai-docs/workorders/ai-blocks.md. created 2026-12-31 by Claude Code
 import { type BlockState, type Project, walkBlocks } from "./project.ts";
 import type { Dots } from "./table-picture.ts";
+import type { PictureValue } from "./values.ts";
 
 /** What it is wanted for. Each sprite says for each of them which one it asks. */
 export type AiUse = "answer" | "draw";
 /** `address`: what goes before /chat/completions, as it was written. There is no key in here: the game knows none. */
-export interface AiCall { use: AiUse; address: string; model: string; text: string; picture: Dots | null }
+export interface AiCall { use: AiUse; address: string; model: string; text: string; picture: PictureValue | null }
 /** shut: the network is not open. address: that is none, or none this app goes to. unreachable: nobody there, or a page may not ask. key: it wants another one, or one at all. refused: for any other reason, `says`. odd: what came is no answer. */
 export type AiWrong = "shut" | "address" | "unreachable" | "key" | "refused" | "odd";
 export type AiAnswer = { text: string } | { dots: Dots } | { wrong: AiWrong; says: string };
