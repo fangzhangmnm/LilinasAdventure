@@ -631,3 +631,4 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 - 解方程只收方阵，不做最小二乘。
 
 **测试**（推之前）：单元测试 494 项全过，golden 各页重新生成。界面跑了 ipad、pc、matrix（新加的一段）、formula、instead、english、find、table、tensors、swap，都绿。`npm run lines` 过。并入列表以后又跑了 ipad、pc、matrix、formula、instead、find、english 的鼠标段，都绿。
+推后在 `364a54c` 上跑了 lists、pace、game、interrupt、scene、sizes、science、palette、curves、player、apart，都绿。game 和 apart 并跑时红过，单跑绿。其余界面段没有跑。
