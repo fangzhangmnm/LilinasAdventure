@@ -595,3 +595,4 @@ for (const terms of [[a,b,c], [c,b,a]]) console.log(rows(contract(terms, [i,l]))
 - 程序在 `src/block-lines.ts` 的 `holeUnder()` 和 `src/table-blocks.ts` 的 `TableDrag`，走法见[操作路径](../20261225-pipelines.md)。
 
 **测试。** 七种积木 × 四种尺寸 × 四种落法拖过一遍，除 8 × 8 正中外全放得进。`table` 段加了这两条，旧版上放不进框和跑进矩阵都复现过。
+推后在 `775b498` 上跑了 ipad、pc、table、tensors、formula、pen，都绿。`npm run lines` 在「否则」右边放积木那一条红，v0.2.159 上同样红：那一条变宽以后，测试里写死的落点没跟上。落点改成照实际右边算，整份过。整套界面测试没有跑。

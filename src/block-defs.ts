@@ -1,5 +1,6 @@
 // The blocks: words, shapes and colours. What they do is in vm.ts, which of them are in the palette and where in shelves.ts.
 // created 2026-12-25 by Claude Code
+import { registerAiBlocks } from "./ai-blocks.ts";
 import * as Blockly from "blockly/core";
 import { ciphers, hashes, purposes } from "./information.ts";
 import { CURVES, CURVE_BLOCK, EASE, FN_GROUPS, curvesOf, isCurve } from "./calc.ts";
@@ -266,10 +267,15 @@ const DEFS: Json[] = [
   def("looks_costume", "looks", "do", T.blocks.looks_costume, [menu("COSTUME", "costumes")]),
   def("looks_nextcostume", "looks", "do", T.blocks.looks_nextcostume),
   def("looks_costumeby", "looks", "do", T.blocks.looks_costumeby, [value("COSTUME")]),
-  // a table of numbers as the costume, and the pixels of a costume as a table: table-picture.ts
-  def("looks_table", "looks", "do", T.blocks.looks_table, [value("TABLE"), COLOURING, SCALE]),
-  def("looks_tableupto", "looks", "do", T.blocks.looks_tableupto, [value("TABLE"), COLOURING, SCALE, value("MOST")]),
-  def("looks_pixels", "looks", "number", T.blocks.looks_pixels, [menu("COSTUME", "costumes"), choice("AS", [[T.menu.inColour, "colour"], [T.menu.inGray, "gray"]])]),
+  // pictures are values: values.ts. What turns one into a table, and back, is no matter of the stage
+  def("looks_wear", "looks", "do", T.blocks.looks_wear, [value("PICTURE")]),
+  def("looks_costumepicture", "looks", "number", T.blocks.looks_costumepicture, [menu("COSTUME", "costumes")]),
+  def("picture_oftable", "graphics", "number", T.blocks.picture_oftable, [value("TABLE"), COLOURING, SCALE, ...habits("picture_oftable")]),
+  def("picture_oftableupto", "graphics", "number", T.blocks.picture_oftableupto, [value("TABLE"), COLOURING, SCALE, value("MOST"), ...habits("picture_oftableupto")]),
+  def("picture_aspng", "graphics", "number", T.blocks.picture_aspng, [value("PICTURE")]),
+  def("picture_aslossy", "graphics", "number", T.blocks.picture_aslossy, [value("PICTURE"), choice("FORMAT", [["WebP", "webp"], ["JPEG", "jpeg"]]), value("QUALITY")]),
+  def("picture_pixels", "graphics", "number", T.blocks.picture_pixels, [value("PICTURE"), choice("AS", [[T.menu.inColour, "colour"], [T.menu.inGray, "gray"]])]),
+  def("picture_size", "graphics", "number", T.blocks.picture_size, [value("PICTURE"), choice("SIDE", [[T.menu.width, "width"], [T.menu.height, "height"]])]),
   def("looks_changesize", "motion", "do", T.blocks.looks_changesize, [value("DELTA")]),
   def("looks_setsize", "motion", "do", T.blocks.looks_setsize, [value("SIZE")]),
   def("looks_show", "looks", "do", T.blocks.looks_show),
@@ -327,8 +333,14 @@ const DEFS: Json[] = [
   def("camera_goto", "camera", "do", T.blocks.camera_goto, [eol, value("X"), value("Y")]),
   def("camera_gototarget", "camera", "do", T.blocks.camera_gototarget, [target()]),
   def("camera_follow", "camera", "do", T.blocks.camera_follow, [menu("TARGET", "sprites", [], [[T.menu.nobody, MENU.none]])]),
+  def("camera_changezoom", "camera", "do", T.blocks.camera_changezoom, [value("VALUE")]),
+  def("camera_setzoom", "camera", "do", T.blocks.camera_setzoom, [value("VALUE")]),
+  def("camera_changeangle", "camera", "do", T.blocks.camera_changeangle, [value("VALUE")]),
+  def("camera_setangle", "camera", "do", T.blocks.camera_setangle, [value("VALUE")]),
   def("camera_x", "camera", "number", T.blocks.camera_x),
   def("camera_y", "camera", "number", T.blocks.camera_y),
+  def("camera_zoom", "camera", "number", T.blocks.camera_zoom),
+  def("camera_angle", "camera", "number", T.blocks.camera_angle),
 
   def("sensing_touching", "sensing", "boolean", T.blocks.sensing_touching, [menu("TARGET", "sprites", [MOUSE], [], [[T.menu.edge, MENU.edge]])]),
   def("sensing_touchingcategory", "sensing", "boolean", T.blocks.sensing_touchingcategory, [collisionCategory("MINE"), target(), collisionCategory("THEIRS")]),
@@ -386,6 +398,10 @@ const DEFS: Json[] = [
   def("crypto_verify", "information", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY")], { mutator: "la_outputs" }),
   def("crypto_encrypt", "information", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
   def("crypto_decrypt", "information", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  // which one is asked, with what; the key is for a person and not for the script: ai-blocks.ts
+  def("ai_use", "ai", "do", T.blocks.ai_use, [choice("WHAT", [[T.aiUses.answer, "answer"], [T.aiUses.draw, "draw"]]), value("ADDRESS"), value("MODEL"), { type: "la_key", name: "KEY" }], { extensions: ["la_key"] }),
+  def("ai_ask", "ai", "do", T.blocks.ai_ask, [value("TEXT"), value("PICTURE")], { mutator: "la_outputs" }),
+  def("ai_draw", "ai", "do", T.blocks.ai_draw, [value("TEXT")], { mutator: "la_outputs" }),
   def("op_weight", "learning", "number", T.blocks.op_weight, [cell]),
   def("op_squareloss", "learning", "number", T.blocks.op_squareloss, [value("A"), value("B")]),
   def("op_binaryloss", "learning", "number", T.blocks.op_binaryloss, [value("A"), value("B")]),
@@ -556,7 +572,7 @@ function withEngine(d: Json): Json {
 const led = (d: Json, by: Json): Json => ({ ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [by, ...(d.args0 as Json[])] });
 /** The blocks at which a script always waits, or may. A loop has the clock while its rounds take anything: pace-blocks.ts. */
 const WAITS: ReadonlySet<string> = new Set(["control_wait", "control_waitframes", "control_waitbeats", "control_waituntil", "event_waitreceived", "event_broadcastwait", "sound_playuntildone",
-  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", ...ciphers]);
+  "looks_sayfor", "looks_sayuntilclick", "looks_thinkfor", "looks_thinkuntilclick", "ai_ask", "ai_draw", ...ciphers]);
 const withClock = (d: Json): Json => (WAITS.has(String(d.type)) ? led(d, { type: "la_sign", icon: "clock" }) : d);
 
 let defined = false;
@@ -583,5 +599,6 @@ export function defineBlocks(): void {
   registerPaceBlocks();
   registerScopeBlocks();
   registerPlotBlocks();
+  registerAiBlocks();
   Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withClock).map(withEngine));
 }

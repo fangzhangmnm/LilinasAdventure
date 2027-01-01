@@ -1,9 +1,9 @@
-import { type CollisionShape, type Point, type RotationStyle, type Size } from "./geometry.ts";
+import { type Camera, type CollisionShape, type RotationStyle, type Size } from "./geometry.ts";
 import { type Holds } from "./holds.ts";
-import { type Value } from "./values.ts";
+import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.65.0";
+export declare const FORMAT_VERSION = "1.70.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches {
@@ -115,8 +115,8 @@ export interface SpriteState {
     parentId: string | null;
     /** It takes part, as long as what it is in does. Kept until someone changes it, like a variable. */
     onStage: boolean;
-    /** Of a scene, and only there: the point of it in the middle of the stage. */
-    camera?: Point;
+    /** Of a scene, and only there: how it is seen. */
+    camera?: Camera;
     /** Of a scene, and only there: #rrggbb, for whoever makes the project. Scenes saved before there were any have none. */
     colour?: string;
     /** This sprite's own costumes, in the order "next costume" walks through. */
@@ -258,4 +258,5 @@ export declare function walkBlocks(blocks: BlockState[]): Generator<BlockState>;
 export declare function parseProject(text: string, knownBlocks: ReadonlySet<string> | null): Project;
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */
 export declare function isNewerMinor(formatVersion: string): boolean;
-export declare function writeProject(p: Project): string;
+/** `imageOf`: how a picture is written that did not come from a file. It takes a page (pictures.ts). */
+export declare function writeProject(p: Project, imageOf?: (p: PictureValue) => string): string;

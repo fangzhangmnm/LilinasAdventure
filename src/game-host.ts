@@ -1,5 +1,6 @@
 // The game, on its side of game-talk.ts: the interpreter, the clock and the stage. It knows no page: what it plays, and what went wrong, it says.
 // The same in the editor and in the player, so that it is the same game in both. created 2026-12-30 by Claude Code, out of runtime.ts
+import type { AiCall, Asking } from "./ai-talk.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
 import type { Inputs, News, Now, Orders, Parts, Read, Showing } from "./game-talk.ts";
@@ -9,8 +10,8 @@ import type { Variable } from "./project.ts";
 import { type Stage, createStage } from "./stage.ts";
 import { T } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
-import { type Dots, tableOf } from "./table-picture.ts";
-import { type Value, actions, actors, glance } from "./values.ts";
+import { type Dots, pictured } from "./table-picture.ts";
+import { type PictureValue, type Value, actions, actors, glance, isPicture } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
 
 /** Clones have no limit, nor have rounds of a loop; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. Without anybody to ask it is worked on until it is done, with a look at what the page says in between. */
@@ -52,6 +53,16 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     return { get done() { return v.done; }, set: (t) => { if (!v.done) say.tune(n, t); }, stop: () => { if (v.done) return; v.done = true; voices.delete(n); say.hush(n); } };
   }
 
+  // ---- big models: the page asks them ----
+  const asking = new Map<number, { answer: Asking["answer"] }>();
+  let questions = 0;
+  function ask(call: AiCall): Asking {
+    const n = ++questions, one: { answer: Asking["answer"] } = { answer: undefined };
+    asking.set(n, one);
+    say.ask(n, call);
+    return { get answer() { return one.answer; }, stop: () => { if (asking.delete(n)) say.unask(n); } };
+  }
+
   // ---- who is looked at ----
   const original = (id: string): VmSprite | undefined => vm.sprites.find((s) => s.id === id && !s.clone);
   const one = (): VmSprite | undefined => (looked && vm.has(looked) ? looked : original(showing.open));
@@ -90,27 +101,31 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
 
   // ---- what is said after a frame ----
   const now = ({ id, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, goesWith, camera }: VmSprite): Now => ({ id, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, goesWith, ...(camera ? { camera: { ...camera } } : {}) });
+  /** The pictures the page has already: those in the variables as it was told last. They are big and never change, so of these it is only told which one it is. */
+  let sent = new Set<string>();
+  const light = (v: PictureValue): PictureValue => ({ picture: v.picture, pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel, dots: null });
   function tell(ran: boolean): void {
+    const there = new Set<string>(), once = (v: Value): Value => { if (!isPicture(v)) return v; there.add(v.picture); return sent.has(v.picture) ? light(v) : v; };
     if (looked && !vm.has(looked)) looked = null;
     const own = vm.sprites.filter((s) => !s.clone);
     say.frame({
       running: vm.running,
       sprites: own.map(now),
-      variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: vm.valueOf(v), shown: v.shown })),
+      variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: once(vm.valueOf(v)), shown: v.shown })),
       messagesShown: vm.messagesShown,
       clones: vm.sprites.length - own.length,
       tops: vm.runningTops(showing.open),
-      own: looked && looked.own,
-      carried: carried && { ...now(carried), clone: carried.clone },
+      own: looked && new Map([...looked.own].map(([id, v]) => [id, once(v)])),
+      carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone },
       ...(showing.scene === null ? { eye: { x: 0, y: 0, zoom: 1 }, following: true, where: null } : { eye: stage.eye(), following: stage.following(), where: stage.where() }),
     }, { list: showing.reads.list, rows }, ran);
-    rows = [];
+    rows = []; sent = there;
   }
   function read(): void {
     const { of, plots } = showing.reads, who = of.length || plots.length ? one() : undefined;
     if (!who) return;
     const drawn = teller.news(who, plots, (plot) => vm.plotIn(who, plot));
-    if (of.length || drawn.length) rows.push({ drawn, values: of.map(([block, input]) => vm.readSocket(who, block, input)) });
+    if (of.length || drawn.length) rows.push({ drawn, values: of.map(([block, input]) => { const v = vm.readSocket(who, block, input); return v !== null && isPicture(v) ? light(v) : v; }) }); // a picture is no number, and nobody looks at it there
   }
 
   // ---- the clock ----
@@ -162,20 +177,20 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     for (const k of ["messages", "costumes", "sounds"] as const) (lists[k] as unknown[]).splice(0, Infinity, ...p[k]);
   }
   const wear = (s: VmSprite, id: string): void => vm.wear(s, id);
-  /** The pixels of a costume as tables, once somebody asked: in colour, in gray. */
-  const asTables = new WeakMap<ImageBitmap, [colour?: Value, gray?: Value]>();
-  function pixelsOf(id: string, gray: boolean): Value | null {
+  /** The costumes as pictures by themselves, once somebody asked. */
+  const asPictures = new WeakMap<ImageBitmap, PictureValue>();
+  function pictureOf(id: string): PictureValue | null {
     const pic = pictures.get(id);
     if (!pic) return null;
-    let both = asTables.get(pic);
-    if (!both) asTables.set(pic, both = []);
-    return both[gray ? 1 : 0] ??= (() => {
-      const { w: width, h: height } = masks.get(id)!, { pen } = newSheet(width, height, { willReadFrequently: true });
+    let it = asPictures.get(pic);
+    if (!it) {
+      const { w: width, h: height, pixelated, unitsPerPixel } = masks.get(id)!, { pen } = newSheet(width, height, { willReadFrequently: true });
       pen.imageSmoothingQuality = "high";
       pen.drawImage(pic, 0, 0, width, height); // of an SVG the bitmap is finer
       const dots: Dots = { width, height, data: pen.getImageData(0, 0, width, height).data as Dots["data"] };
-      return tableOf(dots, gray);
-    })();
+      asPictures.set(pic, it = pictured(dots, pixelated, unitsPerPixel));
+    }
+    return it;
   }
   const heard: Orders & Inputs = {
     begin(sheet, ask) { canvas = sheet; asks = ask; },
@@ -186,7 +201,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       for (const [to, from] of [[pictures, images], [masks, shapes]] as [Map<string, unknown>, Map<string, unknown>][]) { to.clear(); for (const [id, what] of from) to.set(id, what); }
       vm = new Vm({ ...project, variables: known(p.variables), ...lists }, masks, Math.random, { play, rumble: say.rumble });
       vm.onTick = read;
-      vm.pixelsOf = pixelsOf;
+      vm.ask = ask;
+      vm.pictureOf = pictureOf; sent = new Set();
       vm.onDiagnostic = (d) => { const key = [d.who, d.where, d.why].join("\n"); if (!said.has(key)) { said.add(key); say.wrong(d); } };
       said.clear();
       looked = carried = null; rows = []; teller.forget();
@@ -250,10 +266,11 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     releaseKeys: () => vm.releaseKeys(),
     pads: (to) => vm.padIs(to),
     ended(n) { const v = voices.get(n); if (v) v.done = true; voices.delete(n); },
+    answered(n, answer) { const q = asking.get(n); if (q) q.answer = answer; asking.delete(n); },
     rest(on) { resting = on; go(); },
     goOn,
     report(n, block) { const s = one(); say.reported(n, s ? vm.report(s.id, block, s) : ""); },
-    painted(n, id) { const s = looked?.id === id ? one() : original(id); say.painted(n, s?.painted?.dots ?? null); },
+    painted(n, id) { const s = looked?.id === id ? one() : original(id); say.painted(n, s?.painted ?? null); },
     film(size, small, long) {
       const sheet = (of: Size, how: CanvasRenderingContext2DSettings): { sheet: Sheet; pen: Pen } => newSheet(of.width, of.height, how);
       const a = sheet(size, { alpha: false }), b = sheet(small, { alpha: false, willReadFrequently: true });

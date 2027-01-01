@@ -4,10 +4,10 @@ import { showPicture } from "./crisp-page.ts";
 import { ask, el, sheet, toast } from "./dialogs.ts";
 import type { Costume, Sound, SpriteKind } from "./project.ts";
 import { SCENE_COLOURS } from "./scene-colours.ts";
-import { pngOf } from "./pictures.ts";
+import { imageOf } from "./pictures.ts";
 import { pickPictures, pickSounds } from "./storage.ts";
 import { srcOf } from "./svg.ts";
-import type { Dots } from "./table-picture.ts";
+import type { PictureValue } from "./values.ts";
 import { T } from "./strings.ts";
 
 export function icon(id: string): SVGSVGElement {
@@ -61,9 +61,9 @@ export interface SpriteSheetHooks {
   removeCostume: (id: string) => void;
   addCostumes: (files: File[]) => Promise<void>;
   /** The table it wears as its costume just now, as pixels; null: none. */
-  painted: () => Promise<Dots | null>;
+  painted: () => Promise<PictureValue | null>;
   /** Makes a costume of its own of that. */
-  keepPainted: (dots: Dots) => Promise<void>;
+  keepPainted: (p: PictureValue) => Promise<void>;
   /** `seconds` is null when this device cannot play it. */
   sounds: () => { sound: Sound; seconds: number | null }[];
   hear: (s: Sound) => void;
@@ -145,12 +145,12 @@ export function spriteSheet(h: SpriteSheetHooks): void {
   draw();
   const worn = el("div");
   // the game may go on: what is kept is what is shown here, and that is how it was when the sheet was opened
-  if (h.kind === "sprite") void h.painted().then((dots) => {
-    if (!dots) return;
+  if (h.kind === "sprite") void h.painted().then((p) => {
+    if (!p) return;
     const line = el("div", "costume"), tools = el("div", "do"), pic = el("span", "pic");
-    pic.append(picture(pngOf(dots)));
-    tools.append(button("btn main", T.keepAsCostume, () => void h.keepPainted(dots).then(() => { worn.replaceChildren(); draw(); })));
-    line.append(pic, el("div", "", T.tableWorn(dots.width, dots.height)), tools);
+    pic.append(picture(imageOf(p)));
+    tools.append(button("btn main", T.keepAsCostume, () => void h.keepPainted(p).then(() => { worn.replaceChildren(); draw(); })));
+    line.append(pic, el("div", "", T.tableWorn(p.dots!.width, p.dots!.height)), tools);
     worn.append(line);
   });
   if (h.kind !== "app") body.append(name);

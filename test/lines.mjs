@@ -154,7 +154,7 @@ try {
   // ---- if / else: each by itself ----
   await load([40, 40, [[either("f")], [show("z")]]], [40, 400, [[move("a")]]], [400, 400, [[face("b")]]]);
   const whole = await box("f");
-  await drag("b", { x: whole.left + 90, y: whole.bottom - 62 }, () => shot("hold-else")); await is("f:(b) / z || a");
+  await drag("b", { x: whole.right + 4, y: whole.top + 52 }, () => shot("hold-else")); await is("f:(b) / z || a");
   { const f = await box("f"); await drag("a", { x: f.right + 4, y: f.top + 4 }, () => shot("hold-do")); } await is("f(a):(b) / z"); await shot("either");
   await drag("b", { x: 1000, y: 700 }); await is("f(a) / z || b");
 

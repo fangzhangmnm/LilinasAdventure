@@ -91,6 +91,7 @@ export declare const zh: {
     boardRename: string;
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
+    pictureText: (size: string | null) => string;
     actorNameless: string;
     actorClone: (name: string) => string;
     actorLost: (name: string) => string;
@@ -111,6 +112,17 @@ export declare const zh: {
     boardLeft: (sprite: string) => string;
     define: string;
     jumpTo: string;
+    /** A custom block that is handed over, to be called later. */
+    action: (name: string) => string;
+    actionWord: string;
+    actionGap: (name: string) => string;
+    actionNameless: string;
+    callAction: string;
+    actionWith: string;
+    actionAnd: string;
+    actionMore: string;
+    actionLess: string;
+    findDefinition: string;
     doBlock: string;
     makeDo: string;
     editDo: string;
@@ -145,6 +157,7 @@ export declare const zh: {
     inlineStops: string;
     inlineAgain: (names: string[]) => string;
     inlineLoose: string;
+    inlineHanded: string;
     inlineRecursive: string;
     procedureName: string;
     addParamValue: string;
@@ -491,6 +504,12 @@ export declare const zh: {
     warnManyCondition: (got: string) => string;
     warnNobody: string;
     warnNoPicture: (got: string) => string;
+    warnTableNoPicture: (size: string) => string;
+    warnPictureSlot: (slot: string, got: string) => string;
+    warnQuality: (got: string, as: number) => string;
+    warnNoSeeThrough: string;
+    otherKind: (asked: string, got: string) => string;
+    warnPictureOrder: string;
     warnPictureShape: (size: string) => string;
     warnPictureLong: (size: string, most: number) => string;
     warnPictureMost: (got: string) => string;
@@ -513,6 +532,19 @@ export declare const zh: {
     warnGradient: string;
     warnRound: string;
     warnBase64: string;
+    aiUses: {
+        answer: string;
+        draw: string;
+    };
+    aiNone: (use: string) => string;
+    aiWrong: {
+        shut: () => string;
+        address: (to: string) => string;
+        unreachable: (to: string) => string;
+        key: (to: string, says: string) => string;
+        refused: (to: string, says: string) => string;
+        odd: (to: string) => string;
+    };
     cryptoFailure: {
         unavailable: string;
         private: string;
@@ -524,6 +556,13 @@ export declare const zh: {
     nameIt: string;
     warnActorSlot: (slot: string, got: string) => string;
     warnActorOrder: string;
+    warnActionSlot: (slot: string, got: string) => string;
+    warnActionOrder: string;
+    warnActionMissing: string;
+    warnNoAction: (got: string) => string;
+    warnActionGone: (name: string) => string;
+    warnActionGives: (name: string, needs: number, gives: number) => string;
+    warnActionTruth: (name: string, param: string, got: string) => string;
     warnNoActor: (got: string) => string;
     warnActorLost: (who: string) => string;
     warnActorNowhere: (who: string) => string;
@@ -581,6 +620,31 @@ export declare const zh: {
     start: string;
     stopAll: string;
     recordShort: string;
+    netShut: string;
+    netOpen: string;
+    netTitle: string;
+    netOpened: string;
+    netNowShut: string;
+    netSheet: string;
+    netBeen: string;
+    netNowhere: string;
+    netTimes: (n: number) => string;
+    netShutIt: string;
+    netOpenIt: string;
+    netLater: string;
+    netWanted: (to: string) => string;
+    netPlayer: string;
+    keyTitle: string;
+    keyBody: (to: string) => string;
+    keyWhere: string;
+    keyNone: string;
+    keyThere: string;
+    keyElse: string;
+    keyAgain: string;
+    keyDrop: string;
+    keyOdd: string;
+    keyNoPlace: string;
+    keyGone: string;
     enlargeStage: string;
     enlarge: string;
     full: string;
@@ -884,6 +948,8 @@ export declare const zh: {
         joinB: string;
         template: string;
         slot: string;
+        question: string;
+        drawing: string;
     };
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
     formulaAnd: string;
@@ -900,6 +966,9 @@ export declare const zh: {
         crypto_sign: string;
         crypto_verify: string;
         crypto_encrypt: string;
+        ai_use: string;
+        ai_ask: string;
+        ai_draw: string;
         crypto_decrypt: string;
         op_weight: string;
         op_squareloss: string;
@@ -1012,6 +1081,12 @@ export declare const zh: {
         scene_switch: string;
         camera_goto: string;
         camera_follow: string;
+        camera_changezoom: string;
+        camera_setzoom: string;
+        camera_changeangle: string;
+        camera_setangle: string;
+        camera_zoom: string;
+        camera_angle: string;
         camera_x: string;
         camera_y: string;
         sensing_touching: string;
@@ -1082,9 +1157,14 @@ export declare const zh: {
         motion_pointxy: string;
         looks_sayuntilclick: string;
         looks_costumeby: string;
-        looks_table: string;
-        looks_tableupto: string;
-        looks_pixels: string;
+        looks_wear: string;
+        looks_costumepicture: string;
+        picture_oftable: string;
+        picture_oftableupto: string;
+        picture_aspng: string;
+        picture_aslossy: string;
+        picture_pixels: string;
+        picture_size: string;
         sound_stop: string;
         camera_gototarget: string;
         sensing_touchingxy: string;
@@ -1127,6 +1207,8 @@ export declare const zh: {
     /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
     habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
+        width: string;
+        height: string;
         byPhase: string;
         inGray: string;
         inColour: string;
@@ -1281,6 +1363,7 @@ export declare const zh: {
         basic: string;
         stage: string;
         science: string;
+        graphics: string;
         learning: string;
         ai: string;
         embedded: string;
@@ -1297,6 +1380,7 @@ export declare const zh: {
         talk: string;
         motion: string;
         looks: string;
+        drawing: string;
         camera: string;
         sound: string;
         sensing: string;
@@ -1384,6 +1468,7 @@ export declare const zh: {
         random: string;
         cryptography: string;
         systems: string;
+        pictures: string;
     };
     /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
     also: Readonly<Record<string, string | undefined>>;

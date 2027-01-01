@@ -23,5 +23,8 @@ export declare function bar(id: string, text: string, buttons: {
     run: () => void;
     keep?: boolean;
 }[]): () => void;
-/** A small answer next to a block. */
-export declare function answer(text: string, at: DOMRect): void;
+/** A small answer next to a block. `image`: a picture to be seen with it. */
+export declare function answer(text: string, at: DOMRect, image?: {
+    src: string;
+    pixelated: boolean;
+}): void;

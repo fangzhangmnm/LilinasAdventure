@@ -1,10 +1,10 @@
 import { type Port } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { Inputs, News, Orders, Read, Showing, Standing } from "./game-talk.ts";
+import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { CostumeMask, Point } from "./geometry.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable } from "./project.ts";
-import type { Dots } from "./table-picture.ts";
-import type { Value } from "./values.ts";
+import { type PictureValue, type Value } from "./values.ts";
 /** A project that is ready to run. */
 export interface Game {
     /** Poses in it are as the game last said. */
@@ -36,6 +36,8 @@ export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "b
     after?: (round: Round) => void;
     /** Something went wrong in a block. Said once until runtime.forgetWrong(). */
     wrong?: (d: Diagnostic) => void;
+    /** To a big model and back. Without this the network counts as shut. Nobody waits any more when the signal says so. */
+    ask?: (call: AiCall, signal: AbortSignal) => Promise<AiAnswer>;
     /** That place on the page is over the box, where what is let go goes back in. */
     overBox?: (at: Point) => boolean;
 }
@@ -55,8 +57,8 @@ export interface Runtime {
     tellParts: () => void;
     /** What this reporter block says right now. */
     report: (block: BlockState) => Promise<Value>;
-    /** What a table that this sprite wears as its costume looks like right now; null: it wears none. */
-    painted: (spriteId: string) => Promise<Dots | null>;
+    /** The picture that this sprite wears instead of a costume right now; null: it wears none. */
+    painted: (spriteId: string) => Promise<PictureValue | null>;
     /** The size of the canvas on the page may have changed. */
     resize: () => void;
     /** Where in the world that place on the page is; null: it is not on the stage. */
@@ -77,4 +79,4 @@ export declare function readCostume(c: Costume): Promise<{
 }>;
 /** It goes into a text. */
 export declare const isTyping: (e: Event) => boolean;
-export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, overBox, after, wrong, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;
+export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, overBox, after, wrong, ask, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;

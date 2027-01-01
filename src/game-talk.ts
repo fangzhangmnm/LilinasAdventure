@@ -3,15 +3,15 @@
 // The project on the page is the one that is saved. Who is in it, what they are called and what their scripts are is decided there, and the game is told.
 // Where they are and what is in the variables is decided by the game, and the page is told, after every frame that changed something.
 // created 2026-12-30 by Claude Code
+import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { Sheet } from "./canvas.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { CollisionShape, CostumeMask, Point, Size } from "./geometry.ts";
+import type { CollisionShape, CostumeMask, Point, Pose, Size } from "./geometry.ts";
 import type { PadState } from "./pad.ts";
 import type { PlotNews } from "./plot.ts";
 import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
 import type { Eye } from "./stage-eye.ts";
-import type { Dots } from "./table-picture.ts";
-import type { Value } from "./values.ts";
+import type { PictureValue, Value } from "./values.ts";
 import type { Tone } from "./vm.ts";
 
 /** A place, on the page in CSS pixels, and on the stage from its middle, y up, past its edge as well. */
@@ -90,13 +90,15 @@ export interface Inputs {
   pads(now: PadState): void;
   /** That sound was played to its end. */
   ended(voice: number): void;
+  /** What came of News.ask. */
+  answered(n: number, answer: AiAnswer): void;
   /** Nobody sees the page: the game stands still. */
   rest(on: boolean): void;
   /** After News.slow. It is said again when a frame takes longer than this (ms). */
   goOn(patience?: number): void;
   /** What this reporter block says, in the open sprite or the clone that is looked at. */
   report(n: number, block: BlockState): void;
-  /** The table that sprite wears as its costume, as pixels; of the open one, that of the clone that is looked at. */
+  /** The picture that sprite wears instead of a costume; of the open one, that of the clone that is looked at. */
   painted(n: number, spriteId: string): void;
   /** From the first frame in which something runs, or the green flag, there are pictures of these two sizes: one for each frame of the game, one 30 times a second for so long (ms). */
   film(size: Size, small: Size, long: number): void;
@@ -112,6 +114,7 @@ export interface Standing {
   /** Scripts are running. */
   running: boolean;
   sprites: Now[];
+  /** A picture that was in here, or in `own`, the last time as well comes without its dots: they are the same. */
   variables: { id: string; value: Value; shown: boolean }[];
   messagesShown: boolean;
   clones: number;
@@ -119,8 +122,8 @@ export interface Standing {
   tops: ReadonlySet<string>;
   /** What the clone that is looked at has of its own, by variable; null: none is looked at, or it is gone. */
   own: ReadonlyMap<string, Value> | null;
-  /** The one that is dragged on the stage. */
-  carried: (Now & { clone: boolean }) | null;
+  /** The one that is dragged on the stage, as it would stand in the scene to be seen like that. */
+  carried: (Now & Pick<Pose, "tilt"> & { clone: boolean }) | null;
   eye: Eye;
   /** It is that of the camera. */
   following: boolean;
@@ -139,11 +142,15 @@ export interface News {
   wrong(d: Diagnostic): void;
   reported(n: number, value: Value): void;
   /** Null: it wears a costume of its own. */
-  painted(n: number, dots: Dots | null): void;
+  painted(n: number, picture: PictureValue | null): void;
   play(voice: number, sound: string, tone: Tone, loop: boolean): void;
   tune(voice: number, tone: Tone): void;
   hush(voice: number): void;
   rumble(strength: number, seconds: number): void;
+  /** A script wants this of a big model, and waits. */
+  ask(n: number, call: AiCall): void;
+  /** It does not wait for that any more. */
+  unask(n: number): void;
   slow(ms: number, clones: number): void;
   picked(id: string, born: number | null): void;
   moved(): void;

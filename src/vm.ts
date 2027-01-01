@@ -44,16 +44,19 @@
 // the stage. A step goes over all the time since the one before, however many frames that is; asked again within a frame it says the same and takes no step.
 // Scopes that are drawn on by hand (plot.ts): each sprite and clone has rows of its own on each of them. A script adds one when it comes to the button of a scope, with what is in the sockets of the button
 // right then; by hand it is what is in those of the scope. The green flag clears them, stopping leaves them. Nothing in a script reads them.
+// Big models (ai-talk.ts): each sprite says for answers and for pictures which one it asks, as it says how it talks; a clone begins with that of its original, and it is gone when everything stops. Only the script that asks waits.
+// What is asked goes by what was said then. Nobody waits for it any more when the script is over; what comes is thrown away.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
 import { ciphers, compute, decode64, encode64, GameRandom } from "./information.ts";
 import { roundsOf, sha256 } from "./sha256.ts";
 import { gradients } from "./learning.ts";
+import { type AiCall, type AiUse, AI_USE, type Asking } from "./ai-talk.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { atan2, cos, sin } from "./exact-math/exact.ts";
 import {
-  type Bounds, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, USUAL_STAGE,
-  type Ray, bounds, hit, overlaps, rayHit, touchesEdge, view, wrapDirection,
+  type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
+  type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
 import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, FORMULA, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
@@ -71,8 +74,8 @@ import { Holders } from "./holders.ts";
 import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
-import { LONGEST_SIDE, Painted, decadesOf, pictureSize } from "./table-picture.ts";
-import { type Actor, type Many, type Value, glance, hasAxes, isAction, isActor, isEqual, isMany, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
+import { type Actor, type Many, type Kind, type PictureValue, type Value, glance, hasAxes, isAction, isActor, isEqual, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -85,6 +88,8 @@ const MESSAGE_LIT = 0.3;
 const PATIENCE = 1000, LOOKS = 16;
 /** So many calls inside calls are a block that never stops calling itself. The script ends there, before the memory does. */
 const MAX_CALLS = 100_000;
+/** Of a camera, in percent. */
+const MIN_ZOOM = 1, MAX_ZOOM = 10000;
 export const MIN_SIZE = 5;
 /** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
 export const MAX_SIZE = 100000;
@@ -129,6 +134,9 @@ export type Way = "bubble" | "box" | "page";
 /** How one says things: where, with which costume as a portrait, in which colours. */
 export interface Speech { way: Way; portrait: string | null; ink: string; paper: string }
 const FIRST_SPEECH: Readonly<Speech> = { way: "bubble", portrait: null, ink: "#2b2f3a", paper: "#ffffff" };
+/** Which big model one asks. null: that was not said. */
+type Whom = Readonly<Record<AiUse, { address: string; model: string } | null>>;
+const NO_AI: Whom = { answer: null, draw: null };
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
 export interface Line { who: string; text: string; thought: boolean; speech: Speech }
 /** Where something is from where it stands. */
@@ -235,8 +243,8 @@ export interface VmSprite extends Pose, Tone {
   clone: boolean;
   /** The scene a sprite is in; null: this is a scene, or the app. */
   parent: VmSprite | null;
-  /** Of a scene: the point of it in the middle of the stage. */
-  camera?: Point;
+  /** Of a scene: how it is seen. */
+  camera?: Camera;
   /** What x and y are a place in. */
   goesWith: Anchor;
   /** Its own state; whether it takes part is inPlay(). */
@@ -249,8 +257,8 @@ export interface VmSprite extends Pose, Tone {
   heard: Map<string, number>;
   costumeIds: string[];
   costumeId: string;
-  /** The table it wears instead of that costume. Not in the file: another costume, or the end of everything, takes it off. */
-  painted: Painted | null;
+  /** The picture it wears instead of that costume. Not in the file: another costume, or the end of everything, takes it off. */
+  painted: PictureValue | null;
   soundIds: string[];
   visible: boolean;
   /** What it says right now. On a page only what is waited for; the lines are in pageOf(). */
@@ -261,6 +269,7 @@ export interface VmSprite extends Pose, Tone {
   spoke: number;
   speech: Speech;
   look: Look;
+  ai: Whom;
   emphasis: { how: Emphasis; from: number; frames: number } | null;
   /** What its bubble says when a press on that is waited for. */
   bursts?: string | null;
@@ -371,8 +380,12 @@ export class Vm {
   onDiagnostic: (d: Diagnostic) => void = () => {};
   /** At the end of every frame, before what was pressed in it is forgotten. */
   onTick: () => void = () => {};
-  /** The pixels of a costume as a table, in colour or in gray; null: there is no such costume. The pictures are not here. */
-  pixelsOf: (costumeId: string, gray: boolean) => Value | null = () => null;
+  /** A costume as a picture by itself; null: there is no such costume. The costumes are not here. */
+  pictureOf: (costumeId: string) => PictureValue | null = () => null;
+  /** To a big model. Without anybody to take it there the network counts as shut. */
+  ask: (call: AiCall) => Asking = () => ({ answer: { wrong: "shut", says: "" }, stop() {} });
+  /** What scripts are waiting for from there. */
+  private readonly asking = new Map<Thread, Asking>();
   /** What the custom block running right now was called with. */
   private args = NO_ARGS;
   /** Milliseconds; only for how long a frame is worked on. */
@@ -418,7 +431,7 @@ export class Vm {
   addSprite(s: SpriteState): void {
     const one: VmSprite = {
       id: s.id, actor: s.id, kind: s.kind, parent: s.parentId === null ? null : this.sprite(s.parentId), onStage: s.onStage, ...(s.camera ? { camera: { ...s.camera } } : {}), clone: false, own: new Map(), memory: new Map(), heard: new Map(), costumeIds: s.costumeIds, costumeId: s.costumeId, soundIds: s.soundIds, x: s.x, y: s.y, direction: s.direction,
-      size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, painted: null, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
+      size: s.size, rotationStyle: s.rotationStyle, goesWith: s.goesWith ?? "scene", visible: s.visible, bubble: null, thinks: false, spoke: 0, speech: { ...FIRST_SPEECH }, look: { ...PLAIN }, ai: NO_AI, painted: null, emphasis: null, young: 0, volume: s.volume, pitch: 0, pan: 0,
     };
     addInOrder(this.sprites, one);
     this.holders.add(one.actor, one);
@@ -484,7 +497,7 @@ export class Vm {
   /** All but the first so many of those are over. */
   private unbind(c: Call, but = 0): void { while (c.held.length > but) this.holders.letGo(c.held.pop()!); }
   /** The script does not go on, wherever it is. It may be the one that runs right now: its JavaScript is left as it stands. */
-  private end(t: Thread): void { t.dead = true; for (const c of t.calls) this.unbind(c); }
+  private end(t: Thread): void { t.dead = true; this.asking.get(t)?.stop(); this.asking.delete(t); for (const c of t.calls) this.unbind(c); }
   /** The stage has nothing to do with these any more. */
   private dismiss(gone: ReadonlySet<VmSprite>): void {
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((s) => !gone.has(s)));
@@ -502,7 +515,7 @@ export class Vm {
   private original(id: unknown): VmSprite | undefined { return this.sprites.find((q) => q.id === id && !q.clone); }
   wear(s: VmSprite, costumeId: string): void { s.costumeId = costumeId; s.painted = null; }
   mask(s: VmSprite): CostumeMask {
-    if (s.painted) return s.painted.mask;
+    if (s.painted) return maskOf(s.painted);
     const m = this.masks.get(s.costumeId);
     if (!m) throw new Error(`no costume ${s.costumeId}`);
     return m;
@@ -516,24 +529,27 @@ export class Vm {
   private sceneOf(s: VmSprite): VmSprite | null { return s.kind === "scene" ? s : s.parent; }
 
   /** The camera that shows this one: its scene's. The app has none, and is nowhere to be seen. */
-  cameraOf(s: VmSprite): Point {
+  cameraOf(s: VmSprite): Camera {
     const camera = this.sceneOf(s)?.camera;
     if (!camera) throw new Error(`no camera shows ${s.id}`);
     return camera;
   }
-  /** The place in the middle of the screen, as this one counts places. */
-  middleFor(s: VmSprite): Point { return s.goesWith === "screen" ? { x: 0, y: 0 } : this.cameraOf(s); }
+  /** The one it is seen through itself: nothing moves what goes with the screen. */
+  cameraFor(s: VmSprite): Camera { return s.goesWith === "screen" ? STILL : this.cameraOf(s); }
+  /** How it is seen on the screen, and how it would stand in its scene to be seen like that. */
+  onScreen(s: VmSprite): Pose { return seenBy(this.cameraFor(s), STILL, s); }
+  inScene(s: VmSprite): Pose { return seenBy(this.cameraFor(s), this.cameraOf(s), s); }
   /** Where `o` is, as `s`, of the same scene, counts places: where it is seen. */
   private placeFor(s: VmSprite, o: VmSprite): Point {
-    if (s.goesWith === o.goesWith) return o;
-    const a = this.middleFor(s), b = this.middleFor(o);
-    return { x: o.x - b.x + a.x, y: o.y - b.y + a.y };
+    return s.goesWith === o.goesWith ? o : fromScreen(this.cameraFor(s), toScreen(this.cameraFor(o), o));
   }
   private goWith(s: VmSprite, id: string, to: Anchor): void {
     if (s.kind !== "sprite") { this.warn(s, id, "scene", T.warnSceneStays); return; }
     if (to === s.goesWith) return;
-    const { x, y } = this.placeFor({ ...s, goesWith: to }, s);
+    const { x, y, size, tilt } = to === "screen" ? this.onScreen(s) : this.inScene(s);
     s.goesWith = to; s.x = x; s.y = y;
+    this.resize(s, size);
+    if (s.rotationStyle === "all") this.face(s, s.direction + tilt!); // the others are never seen turned by their direction, and stand upright where they are now
     if (to === "screen" && !s.clone && this.follows.get(s.parent!) === s.id) { this.unfollow(s.id); this.warn(s, id, "camera", T.warnFollowsScreen); }
   }
   /** From back to front: those that go with the screen are in front of all the others. */
@@ -545,7 +561,7 @@ export class Vm {
   /** Topmost visible sprite that is seen at this place of the scene, by the same rule as touching the pointer. Later sprites are drawn on top.
       A place is only one within one scene: `among` picks out those that are in it. */
   spriteAt(x: number, y: number, among: (s: VmSprite) => boolean = (s) => this.inPlay(s)): VmSprite | null {
-    return this.topmost((s) => { if (s.goesWith === "scene") return { x, y }; const c = this.cameraOf(s); return { x: x - c.x, y: y - c.y }; }, among);
+    return this.topmost((s) => { return s.goesWith === "scene" ? { x, y } : toScreen(this.cameraOf(s), { x, y }); }, among);
   }
   /** The one the pointer is on in the game, each seen through its own camera. */
   spriteUnderPointer(): VmSprite | null { return this.topmost((s) => this.pointerOf(s), (s) => this.inPlay(s)); }
@@ -560,7 +576,7 @@ export class Vm {
   /** Not a place (1 / 0 and the like): stay. */
   place(s: Point, x: number, y: number): void { if (Number.isFinite(x) && Number.isFinite(y)) { s.x = x; s.y = y; } }
   /** Where the pointer is for this one. */
-  pointerOf(s: VmSprite): Point { const { x, y } = this.middleFor(s); return { x: this.mouse.x + x, y: this.mouse.y + y }; }
+  pointerOf(s: VmSprite): Point { return fromScreen(this.cameraFor(s), this.mouse); }
   private lookAt(s: VmSprite, x: number, y: number): void { if (x !== s.x || y !== s.y) this.face(s, 90 - (atan2(y - s.y, x - s.x) * 180) / Math.PI); }
   private face(s: VmSprite, direction: number): void { if (Number.isFinite(direction)) s.direction = wrapDirection(direction); }
 
@@ -624,7 +640,7 @@ export class Vm {
   /** Without what scripts gave it that is not in the file. */
   private plain(s: VmSprite): void {
     s.bubble = s.emphasis = null; s.pitch = s.pan = 0;
-    s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN }; s.painted = null;
+    s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN }; s.painted = null; s.ai = NO_AI;
   }
   /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
   stopAll(): void {
@@ -865,6 +881,21 @@ export class Vm {
     SEVERAL.get(n.type)!.outs.forEach(({ name }, i) => { const id = n.outs[name]; if (id !== undefined) now.set(id, values[i]!); });
     this.args = c.args = now;
   }
+  /** Asks a big model, and waits. When nothing comes of it that is said, and there is no result. */
+  private *askAi(t: Thread, id: string, n: Node): Script {
+    const s = t.sprite, use: AiUse = n.type === "ai_draw" ? "draw" : "answer", whom = s.ai[use], text = textOf(this.input(t, id, "TEXT")), nothing = use === "draw" ? NaN : "";
+    // the socket for a picture may stay empty; with something else in it nothing is sent, which could cost something
+    const shown = n.inputs.PICTURE ? this.picture(s, id, this.input(t, id, "PICTURE")) : undefined;
+    if (!whom) this.warn(s, id, "ai none", T.aiNone(T.aiUses[use]));
+    if (!whom || shown === null) { this.give(t, n, [nothing]); return; }
+    const pending = this.ask({ use, ...whom, text, picture: shown ?? null }), still = (): boolean => !t.dead && t.program()?.nodes.get(id)?.type === n.type;
+    this.asking.set(t, pending);
+    try { while (still() && pending.answer === undefined) yield; } finally { if (pending.answer === undefined) pending.stop(); this.asking.delete(t); }
+    const { answer } = pending;
+    if (!answer || !still()) return;
+    if ("wrong" in answer) this.warn(s, id, `ai ${answer.wrong}`, T.aiWrong[answer.wrong](whom.address, answer.says));
+    this.give(t, n, ["text" in answer ? answer.text : "dots" in answer ? pictured(answer.dots, false) : nothing]);
+  }
   /** The blocks inside a C-shaped block, looked up fresh every time round. */
   private *inside(t: Thread, id: string, name: string): Script {
     const first = t.program()?.nodes.get(id)?.inputs[name];
@@ -1090,7 +1121,7 @@ export class Vm {
       case "looks_costume": if (this.masks.has(String(n.fields.COSTUME))) this.wear(s, String(n.fields.COSTUME)); else this.nobody(s, id); return;
       case "looks_costumeby": { const c = this.named(s, id, n, "COSTUME", s.costumeIds, this.costumes, val("COSTUME"), T.warnNoCostume); if (c !== undefined) this.wear(s, c); return; }
       case "looks_nextcostume": this.wear(s, s.costumeIds[(s.costumeIds.indexOf(s.costumeId) + 1) % s.costumeIds.length]!); return;
-      case "looks_table": case "looks_tableupto": this.paint(s, id, n, val("TABLE"), n.type === "looks_tableupto" ? number("MOST") : null); return;
+      case "looks_wear": { const p = this.picture(s, id, val("PICTURE")); if (p) s.painted = p; return; }
       case "looks_changesize": this.resize(s, s.size + number("DELTA")); return;
       case "looks_setsize": this.resize(s, number("SIZE")); return;
       case "looks_speechway": s.speech.way = n.fields.WAY as Way; return;
@@ -1101,6 +1132,8 @@ export class Vm {
         return;
       }
       case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
+      case AI_USE: s.ai = { ...s.ai, [n.fields.WHAT === "draw" ? "draw" : "answer"]: { address: textOf(val("ADDRESS")).trim(), model: textOf(val("MODEL")).trim() } }; return;
+      case "ai_ask": case "ai_draw": return yield* this.askAi(t, id, n);
       case "looks_changelook": case "looks_setlook": {
         const what = n.fields.LOOK as keyof Look, to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type === "looks_changelook" ? s.look[what] : 0);
         s.look[what] = within(what, to);
@@ -1234,11 +1267,17 @@ export class Vm {
       }
 
       case "camera_goto": this.follows.delete(this.sceneOf(s)!); place(this.cameraOf(s), number("X"), number("Y")); return;
+      case "camera_changezoom": case "camera_setzoom": case "camera_changeangle": case "camera_setangle": {
+        const c = this.cameraOf(s), v = this.takenAs(s, id, n, "VALUE", number("VALUE"), (q) => (Number.isFinite(q) ? q : n.type === "camera_setzoom" ? c.zoom : n.type === "camera_setangle" ? c.angle : 0));
+        if (n.type === "camera_setzoom" || n.type === "camera_changezoom") c.zoom = clamp((n.type === "camera_changezoom" ? c.zoom : 0) + v, MIN_ZOOM, MAX_ZOOM);
+        else c.angle = wrapDirection((n.type === "camera_changeangle" ? c.angle : 0) + v);
+        return;
+      }
       case "camera_gototarget": {
         const who = this.original(n.fields.TARGET);
         if (!who) this.nobody(s, id);
         else if (!this.together(who, s)) this.warn(s, id, "elsewhere", T.warnElsewhere);
-        else { this.follows.delete(this.sceneOf(s)!); const p = this.placeFor({ ...who, goesWith: "scene" }, who); this.place(this.cameraOf(s), p.x, p.y); }
+        else { this.follows.delete(this.sceneOf(s)!); const p = this.inScene(who); this.place(this.cameraOf(s), p.x, p.y); }
         return;
       }
       case "camera_follow": {
@@ -1395,14 +1434,22 @@ export class Vm {
     if (count === null || !Number.isFinite(count) || !own.length) { this.warn(s, id, "name", none(name)); return undefined; }
     return own[mod(this.takenAs(s, id, n, slot, count, Math.trunc) - 1, own.length)];
   }
-  /** A table instead of a costume. One that is no picture is said, and what it wears stays on. */
-  private paint(s: VmSprite, id: string, n: Node, table: Value, most: number | null): void {
-    if (!hasAxes(table)) { this.warn(s, id, "table", T.warnNoPicture(short(textOf(table)))); return; }
+  /** What a block is to do something with that takes pictures. Null, and that is said: it is none. */
+  private picture(s: VmSprite, id: string, v: Value): PictureValue | null {
+    if (isPicture(v)) return v;
+    this.warn(s, id, "picture", hasAxes(v) ? T.warnTableNoPicture(sizeText(shapeOf(v))) : T.warnNoPicture(short(textOf(v))));
+    return null;
+  }
+  /** The same picture to look at. How it was written before means nothing any more. */
+  private writtenAs(p: PictureValue | null, as: Kind): Value { return p ? { ...pictured(p.dots!, p.pixelated, p.unitsPerPixel), as } : NaN; }
+  /** A table as a picture. Of one that is none it is said, and there is no result. */
+  private colouredIn(s: VmSprite, id: string, n: Node, table: Value, most: number | null): Value {
+    if (!hasAxes(table)) { this.warn(s, id, "table", T.warnNoTable(short(textOf(table)))); return NaN; }
     const shape = shapeOf(table), size = pictureSize(shape);
-    if (!size || (size.parts && isComplex(table))) { this.warn(s, id, "table", T.warnPictureShape(sizeText(shape))); return; }
-    if (Math.max(size.width, size.height) > LONGEST_SIDE) { this.warn(s, id, "table", T.warnPictureLong(sizeText(shape), LONGEST_SIDE)); return; }
-    if (most !== null && !(most > 0 && most < Infinity)) { this.warn(s, id, "most", T.warnPictureMost(textOf(most))); return; }
-    s.painted = new Painted(table, { colours: n.fields.COLOURS === "gray" ? "gray" : "phase", decades: decadesOf(n.fields.SCALE), most });
+    if (!size || (size.parts && isComplex(table))) { this.warn(s, id, "table", T.warnPictureShape(sizeText(shape))); return NaN; }
+    if (Math.max(size.width, size.height) > LONGEST_SIDE) { this.warn(s, id, "table", T.warnPictureLong(sizeText(shape), LONGEST_SIDE)); return NaN; }
+    if (most !== null && !(most > 0 && most < Infinity)) { this.warn(s, id, "most", T.warnPictureMost(textOf(most))); return NaN; }
+    return pictured(dotsOf(table, { colours: n.fields.COLOURS === "gray" ? "gray" : "phase", decades: decadesOf(n.fields.SCALE), most }), habitOf(n.type, "GRAIN", n.fields) === "pixelated");
   }
   /** `pitch`: for this time only; not given, it is as the others are. */
   private startSound(t: Thread, id: string, until: boolean, loop = false, pitch?: number): Playing | undefined {
@@ -1454,9 +1501,11 @@ export class Vm {
 
   private resize(s: VmSprite, size: number): void { s.size = clamp(size, MIN_SIZE, MAX_SIZE); }
   private target(s: VmSprite, blockId: string, what: unknown): { x: number; y: number } | null {
-    const camera = this.middleFor(s);
     if (what === MENU.mouse) return this.pointerOf(s);
-    if (what === MENU.random) return { x: Math.round(camera.x + (this.draws.next() - 0.5) * this.stage.width), y: Math.round(camera.y + (this.draws.next() - 0.5) * this.stage.height) };
+    if (what === MENU.random) { // on the screen
+      const x = (this.draws.next() - 0.5) * this.stage.width, y = (this.draws.next() - 0.5) * this.stage.height, p = fromScreen(this.cameraFor(s), { x, y });
+      return { x: Math.round(p.x), y: Math.round(p.y) };
+    }
     const o = this.original(what);
     if (o && !this.together(o, s)) { this.warn(s, blockId, "elsewhere", T.warnElsewhere); return null; }
     if (!o) this.nobody(s, blockId);
@@ -1493,7 +1542,7 @@ export class Vm {
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]), undefined, manyOf(n.type));
     const ordered = (holds: (c: number) => boolean): boolean => {
       const c = order(either("A"), either("B"));
-      if (c === null) this.warn(s, id, "order", isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isAction(either("A")) || isAction(either("B")) ? T.warnActionOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
+      if (c === null) this.warn(s, id, "order", isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isAction(either("A")) || isAction(either("B")) ? T.warnActionOrder : isPicture(either("A")) || isPicture(either("B")) ? T.warnPictureOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
       return c !== null && holds(c);
     };
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
@@ -1540,7 +1589,17 @@ export class Vm {
       case "control_tempo": return this.beat.tempo;
       case "control_beat": return this.beat.line(1) + 1;
       case "sound_volume": return s.volume;
-      case "looks_pixels": { const all = this.pixelsOf(String(n.fields.COSTUME), n.fields.AS === "gray"); if (!all) this.nobody(s, id); return all ?? NaN; }
+      case "looks_costumepicture": { const p = this.pictureOf(String(n.fields.COSTUME)); if (!p) this.nobody(s, id); return p ?? NaN; }
+      case "picture_oftable": case "picture_oftableupto": return this.colouredIn(s, id, n, val("TABLE"), n.type === "picture_oftableupto" ? number("MOST") : null);
+      case "picture_aspng": return this.writtenAs(this.picture(s, id, val("PICTURE")), { format: "png" });
+      case "picture_aslossy": {
+        const p = this.picture(s, id, val("PICTURE")), asked = number("QUALITY"), quality = Math.min(100, Math.max(0, asked)), format = n.fields.FORMAT === "jpeg" ? "jpeg" : "webp";
+        if (quality !== asked) this.warn(s, id, "quality", T.warnQuality(textOf(asked), quality));
+        if (p && format === "jpeg" && seeThrough(p.dots!)) this.warn(s, id, "see-through", T.warnNoSeeThrough);
+        return this.writtenAs(p, { format, quality });
+      }
+      case "picture_pixels": { const p = this.picture(s, id, val("PICTURE")); return p ? pixelsOf(p.dots!, n.fields.AS === "gray") : NaN; }
+      case "picture_size": { const p = this.picture(s, id, val("PICTURE")); return p ? p.dots![n.fields.SIDE === "height" ? "height" : "width"] : NaN; }
       case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
       case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": if (!this.original(n.fields.TARGET) && n.fields.TARGET !== MENU.edge && n.fields.TARGET !== MENU.mouse) this.nobody(s, id); return this.touching(s, n.fields.TARGET);
@@ -1559,6 +1618,8 @@ export class Vm {
       case "sensing_mousey": return this.pointerOf(s).y;
       case "camera_x": return this.cameraOf(s).x;
       case "camera_y": return this.cameraOf(s).y;
+      case "camera_zoom": return this.cameraOf(s).zoom;
+      case "camera_angle": return this.cameraOf(s).angle;
       case "op_add": return reckon((a, b) => a + b, "A", "B");
       case "op_subtract": return reckon((a, b) => a - b, "A", "B");
       case "op_multiply": return reckon((a, b) => a * b, "A", "B");
@@ -1603,6 +1664,7 @@ export class Vm {
         const a = either("A"), b = either("B");
         if (isActor(a) || isActor(b)) { this.warn(s, id, "order", T.warnActorOrder); return false; }
         if (isAction(a) || isAction(b)) { this.warn(s, id, "order", T.warnActionOrder); return false; }
+        if (isPicture(a) || isPicture(b)) { this.warn(s, id, "order", T.warnPictureOrder); return false; }
         if (typeof a !== "string" && typeof b !== "string") return isMany(a) || isMany(b) ? isManyApprox(numeric(a), numeric(b)) : isApprox(Number(a), Number(b));
         this.warn(s, id, "order", T.warnNoApprox);
         return false;
@@ -1798,16 +1860,16 @@ export class Vm {
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = glance(got);
-    this.warn(s, blockId, `slot ${slot}`, isActor(got) ? T.warnActorSlot(name, short(words)) : isAction(got) ? T.warnActionSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
+    this.warn(s, blockId, `slot ${slot}`, isActor(got) ? T.warnActorSlot(name, short(words)) : isAction(got) ? T.warnActionSlot(name, short(words)) : isPicture(got) ? T.warnPictureSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;
-    if (what === MENU.edge) return touchesEdge(this.boundsOf(s), view(this.middleFor(s), this.stage));
+    if (what === MENU.edge) return touchesEdge(bounds(this.onScreen(s), this.mask(s)), view(STILL, this.stage));
     if (what === MENU.mouse) { const p = this.pointerOf(s); return hit(s, this.mask(s), p.x, p.y); }
     return this.touchingCategory(s, what, ANY_CATEGORY, ANY_CATEGORY);
   }
   /** Where `o`, of the same scene, stands for touching, as `s` counts places. */
-  private poseFor(s: VmSprite, o: VmSprite): Pose { return s.goesWith === o.goesWith ? o : { ...o, ...this.placeFor(s, o) }; }
+  private poseFor(s: VmSprite, o: VmSprite): Pose { return s.goesWith === o.goesWith ? o : seenBy(this.cameraFor(o), this.cameraFor(s), o); }
   /** The ray that a block says. Its sockets are asked once each. */
   /** Who is in its menu TARGET: the sprite itself, not a clone of it, as "go to" and "point towards" have it. */
   private whereIs(s: VmSprite, id: string, n: Node): Point | null { return n.fields.TARGET === s.id && !s.clone ? s : this.target(s, id, n.fields.TARGET); }

@@ -2,6 +2,11 @@
 // says; scripts, names, costumes and sounds are this side's own, and the game is told of them.
 // created 2026-12-25 by Claude Code
 import "./chosen-language.ts";
+import { aiKeys, keysChanged } from "./ai-blocks.ts";
+import { createKeys } from "./ai-keys.ts";
+import { createWire } from "./ai-wire.ts";
+import { createNet } from "./net.ts";
+import { askKey, beenTo } from "./net-sheet.ts";
 import { createAnnouncer, inSight } from "./announcer.ts";
 import { fromAudioFile, listenIn, play } from "./audio.ts";
 import { KNOWN_BLOCKS, menus } from "./block-defs.ts";
@@ -19,7 +24,7 @@ import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { loopSheet } from "./loop-sheet.ts";
 import { askPictures, askSize } from "./picture-sheet.ts";
-import { type Chosen, close as closePicture, costumeOf, open as openPicture, pngOf, turnedRound } from "./pictures.ts";
+import { type Chosen, close as closePicture, aboutImage, costumeOf, imageOf, instead, open as openPicture, turnedRound } from "./pictures.ts";
 import { learnProcedures } from "./procedure-blocks.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
@@ -39,7 +44,7 @@ import { askStage } from "./stage-sheet.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "./starter.ts";
-import { fileName, fileSize, onOtherTab, pickFile, readSlot, readView, saveFile, writeSlot, writeView } from "./storage.ts";
+import { fileName, fileSize, keyShelf, onOtherTab, pickFile, readNet, readSlot, readView, saveFile, writeNet, writeSlot, writeView } from "./storage.ts";
 import type { View } from "./view.ts";
 import { createViewWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
@@ -53,7 +58,7 @@ import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { type Many, actors, glance, hasAxes, isAction, isActor, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type Many, type PictureValue, actors, glance, hasAxes, isAction, isActor, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -112,6 +117,11 @@ function snapshot(): Project {
   const used = project.messages.filter((m) => ids.has(m.id));
   return { ...project, messages: used.length ? used : project.messages.slice(0, 1), variables: [...variables.values()] };
 }
+/** A picture that is looked at, as it is once it is written: what was lost can be seen. */
+function seePicture(p: PictureValue, at: DOMRect): void { const src = imageOf(p), { kind, size } = aboutImage(src); answer(`${textOf(p)}\n${kind}, ${fileSize({ size })}`, at, { src, pixelated: p.pixelated }); }
+{ let said = false; instead.say = (asked, got) => { if (!said) toast(T.otherKind(asked, got)); said = true; }; }
+/** The project as a file. */
+const written = (): string => writeProject(snapshot(), imageOf);
 const hasBlocks = (): boolean => project.sprites.some((s) => s.scripts.blocks.length > 0);
 
 // ---- saving ----------------------------------------------------------------------------------------------
@@ -121,7 +131,7 @@ function saveNow(): boolean {
   clearTimeout(saveTimer);
   saveTimer = 0;
   if (paused) return false;
-  if (writeSlot(writeProject(snapshot()))) { document.getElementById("bar-autosave")?.remove(); return true; }
+  if (writeSlot(written())) { document.getElementById("bar-autosave")?.remove(); return true; }
   if (!document.getElementById("bar-autosave")) bar("autosave", T.autosaveFailed, [{ label: T.saveFirst, run: () => void saveToFile(), keep: true }]);
   return false;
 }
@@ -132,7 +142,7 @@ function flush(): void { if (saveTimer || runtime.now.running) saveNow(); }
 
 async function saveToFile(): Promise<boolean> {
   const name = fileName(T.fileStem);
-  const r = await saveFile(name, writeProject(snapshot()));
+  const r = await saveFile(name, written());
   if (r === "saved") toast(T.saved(name));
   if (r === "failed") toast(T.saveFileFailed);
   return r === "saved";
@@ -159,6 +169,7 @@ async function openText(text: string): Promise<Game | null> {
 }
 /** A project the person chose replaces whatever autosave was waiting on. */
 function take(game: Game): void {
+  openNet(false); // that was for the other one
   present(game);
   if (isNewerMinor(project.formatVersion)) toast(T.newerMinor);
   changed();
@@ -299,6 +310,7 @@ boards.edit = (id) => void (async () => {
     showValue({ value: held, says: (time) => T.resultHeld(v.name, time), still: () => variables.get(id) === v && isHeld(valueOf(v), held), source: (q) => editor.showWritten({ variable: id }, q), take: takeValues }, over);
     return;
   }
+  if (isPicture(held)) { seePicture(held, $("stage").getBoundingClientRect()); return; } // looked at, and not typed
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
   if (text === null || ((isActor(held) || isAction(held)) && text === textOf(held))) return; // the name of a sprite or of an action, left as it was, is not words
   if (here !== variables || (v.spriteId !== null && watched !== one) || variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
@@ -474,6 +486,7 @@ const editor = createEditor($("blockly"), {
   runPalette: (block) => { forgetWrong(); runtime.order.runLoose(openSprite, block); },
   runReporter: (block, at) => { forgetWrong(); const who = openSprite;
     void runtime.report(block).then((value) => {
+      if (isPicture(value)) { seePicture(value, at); return; }
       if (!hasAxes(value)) { answer(textOf(value), at); return; }
       if (who !== openSprite) return;
       const id = block.id ?? "", as = JSON.stringify(editor.written(id));
@@ -949,11 +962,11 @@ function editSprite(s: SpriteState): void {
       redraw();
     },
     painted: () => runtime.painted(s.id),
-    keepPainted: async (dots) => {
+    keepPainted: async (p) => {
       const taken = new Set(s.costumeIds.map((id) => costume(id).name));
       let n = 1;
       while (taken.has(T.tableCostume(n))) n++;
-      const c: Costume = { id: crypto.randomUUID(), name: T.tableCostume(n), image: pngOf(dots), pixelated: true, unitsPerPixel: 1, shapes: [] };
+      const c: Costume = { id: crypto.randomUUID(), name: T.tableCostume(n), image: imageOf(p), pixelated: p.pixelated, unitsPerPixel: p.unitsPerPixel, shapes: [] };
       await setPicture(c); project.costumes.push(c); s.costumeIds.push(c.id); putOn(c.id);
       redraw();
       toast(T.tableKept(c.name));
@@ -1002,11 +1015,36 @@ function editSprite(s: SpriteState): void {
   });
 }
 
+// ---- the network -----------------------------------------------------------------------------------------
+
+const net = createNet(showNet), keys = createKeys(keyShelf);
+function showNet(): void {
+  const b = $("net");
+  b.setAttribute("aria-pressed", String(net.open));
+  b.querySelector("small")!.textContent = net.open ? T.netOpen : T.netShut;
+}
+/** For the project that is here now, until another one is. */
+function openNet(open: boolean): void {
+  net.set(open); writeNet(open);
+  if (open) document.getElementById("bar-net")?.remove();
+}
+function turnNet(open: boolean): void { openNet(open); toast(open ? T.netOpened : T.netNowShut); }
+$("net").addEventListener("click", () => void (async () => {
+  if (!net.open) { turnNet(true); return; }
+  if (await choose<"shut" | "stay">(T.netSheet, beenTo(net), [{ label: T.netShutIt, value: "shut" }, { label: T.ok, value: "stay", kind: "main" }]) === "shut") turnNet(false);
+})());
+aiKeys.has = (origin) => keys.get(origin) !== undefined;
+aiKeys.edit = (origin) => askKey(keys, origin, keysChanged);
+const askAi = createWire(net, keys, (to) => {
+  if (!document.getElementById("bar-net")) bar("net", T.netWanted(to.origin), [{ label: T.netOpenIt, run: () => turnNet(true) }, { label: T.netLater, run: () => {} }]);
+});
+
 const runtime = createRuntime($<HTMLCanvasElement>("stage"), {
   buttons: document.querySelectorAll<HTMLElement>("#pad button"),
   away: () => windowOpen(),
   after: afterFrame,
   wrong: (d) => diagnostics.add(d),
+  ask: askAi,
   slow(ms, clones) {
     bar("slow", T.slow((ms / 1000).toFixed(1), clones), [
       { label: T.slowStop, run: () => { runtime.order.stopAll(); unstick(); } }, { label: T.slowGo, run: () => unstick(ms * 3) },
@@ -1238,7 +1276,7 @@ createViewWindow($("view"), look, (chosen) => {
 for (const id of ["undo", "undo-here"]) $(id).addEventListener("click", () => editor.undo());
 for (const id of ["redo", "redo-here"]) $(id).addEventListener("click", () => editor.redo());
 $("save").addEventListener("click", () => void saveToFile());
-$("take-away").addEventListener("click", () => openExport(writeProject(snapshot())));
+$("take-away").addEventListener("click", () => openExport(written()));
 $("new").addEventListener("click", () => void (async () => { if (await mayReplace(T.newTitle)) take(await load(newProject())); })());
 $("open").addEventListener("click", () => void (async () => {
   const file = await pickFile();
@@ -1247,7 +1285,7 @@ $("open").addEventListener("click", () => void (async () => {
 })());
 
 const offerUpdate = (): void => void bar("update", T.updateReady, [
-  { label: T.saveBeforeUpdate, run: () => void saveBeforeUpdate(writeProject(snapshot())), keep: true },
+  { label: T.saveBeforeUpdate, run: () => void saveBeforeUpdate(written()), keep: true },
   { label: T.later, run: () => {} },
   { label: T.reload, run: () => void pwa.reload() },
 ]);
@@ -1279,7 +1317,7 @@ $("about").addEventListener("click", () => void (async () => {
 async function start(): Promise<void> {
   const saved = readSlot();
   if (saved !== null) {
-    try { present(await load(parseProject(saved, KNOWN_BLOCKS))); }
+    try { present(await load(parseProject(saved, KNOWN_BLOCKS))); net.set(readNet()); }
     catch (e) {
       paused = "bad-save";
       present(await load(newProject()));
@@ -1297,8 +1335,8 @@ async function start(): Promise<void> {
   onOtherTab((text) => {
     paused = "other-tab";
     bar("slot", T.otherTab, [
-      { label: T.otherTabTheirs, run: () => void (async () => { const game = await openText(text); if (game) { paused = null; present(game); } })() },
-      { label: T.otherTabMine, run: () => { paused = null; saveNow(); } },
+      { label: T.otherTabTheirs, run: () => void (async () => { const game = await openText(text); if (game) { paused = null; net.set(readNet()); present(game); } })() },
+      { label: T.otherTabMine, run: () => { paused = null; writeNet(net.open); saveNow(); } },
     ]);
   });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (recording) { left = true; recording.stop(); } flush(); } });

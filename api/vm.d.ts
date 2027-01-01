@@ -1,5 +1,6 @@
+import { type AiCall, type AiUse, type Asking } from "./ai-talk.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import { type Bounds, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
+import { type Bounds, type Camera, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
 import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
 import { type Emphasis, type Look } from "./looks.ts";
 import { type Outs } from "./outputs.ts";
@@ -7,8 +8,7 @@ import type { PadState } from "./pad.ts";
 import { Plot } from "./plot.ts";
 import { type Param, type Procedure } from "./procedures.ts";
 import { type Out } from "./timed.ts";
-import { Painted } from "./table-picture.ts";
-import { type Actor, type Value } from "./values.ts";
+import { type Actor, type PictureValue, type Value } from "./values.ts";
 export declare const MIN_SIZE = 5;
 /** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
 export declare const MAX_SIZE = 100000;
@@ -58,6 +58,11 @@ export interface Speech {
     ink: string;
     paper: string;
 }
+/** Which big model one asks. null: that was not said. */
+type Whom = Readonly<Record<AiUse, {
+    address: string;
+    model: string;
+} | null>>;
 /** A line on a page. `who`: the id of the sprite; `speech`: as it was when that was said. */
 export interface Line {
     who: string;
@@ -85,7 +90,7 @@ interface Node {
     next: string | null;
     /** Of a sum or product and the letters that belong to it. */
     index: string | undefined;
-    /** Of a call: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
+    /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
     ref: string;
     /** Of a "do": what it knows by name. */
     locals: readonly Param[];
@@ -97,7 +102,7 @@ interface Node {
     places: readonly Place[];
     /** Of a table that is worked out: the ids of its axes. */
     axes: readonly string[];
-    /** Of a block that is about one place: how many indices it has. */
+    /** Of a block that is about one place: how many indices it has. Of a call of an action: how many values it hands over. */
     indices: number;
     /** Of a block that gives several things: the ids of those, by name. */
     outs: Outs;
@@ -126,8 +131,8 @@ export interface VmSprite extends Pose, Tone {
     clone: boolean;
     /** The scene a sprite is in; null: this is a scene, or the app. */
     parent: VmSprite | null;
-    /** Of a scene: the point of it in the middle of the stage. */
-    camera?: Point;
+    /** Of a scene: how it is seen. */
+    camera?: Camera;
     /** What x and y are a place in. */
     goesWith: Anchor;
     /** Its own state; whether it takes part is inPlay(). */
@@ -145,8 +150,8 @@ export interface VmSprite extends Pose, Tone {
     heard: Map<string, number>;
     costumeIds: string[];
     costumeId: string;
-    /** The table it wears instead of that costume. Not in the file: another costume, or the end of everything, takes it off. */
-    painted: Painted | null;
+    /** The picture it wears instead of that costume. Not in the file: another costume, or the end of everything, takes it off. */
+    painted: PictureValue | null;
     soundIds: string[];
     visible: boolean;
     /** What it says right now. On a page only what is waited for; the lines are in pageOf(). */
@@ -157,6 +162,7 @@ export interface VmSprite extends Pose, Tone {
     spoke: number;
     speech: Speech;
     look: Look;
+    ai: Whom;
     emphasis: {
         how: Emphasis;
         from: number;
@@ -228,8 +234,12 @@ export declare class Vm {
     onDiagnostic: (d: Diagnostic) => void;
     /** At the end of every frame, before what was pressed in it is forgotten. */
     onTick: () => void;
-    /** The pixels of a costume as a table, in colour or in gray; null: there is no such costume. The pictures are not here. */
-    pixelsOf: (costumeId: string, gray: boolean) => Value | null;
+    /** A costume as a picture by itself; null: there is no such costume. The costumes are not here. */
+    pictureOf: (costumeId: string) => PictureValue | null;
+    /** To a big model. Without anybody to take it there the network counts as shut. */
+    ask: (call: AiCall) => Asking;
+    /** What scripts are waiting for from there. */
+    private readonly asking;
     /** What the custom block running right now was called with. */
     private args;
     /** Milliseconds; only for how long a frame is worked on. */
@@ -308,9 +318,12 @@ export declare class Vm {
     /** The scene this is in, or is; null: it is the app. */
     private sceneOf;
     /** The camera that shows this one: its scene's. The app has none, and is nowhere to be seen. */
-    cameraOf(s: VmSprite): Point;
-    /** The place in the middle of the screen, as this one counts places. */
-    middleFor(s: VmSprite): Point;
+    cameraOf(s: VmSprite): Camera;
+    /** The one it is seen through itself: nothing moves what goes with the screen. */
+    cameraFor(s: VmSprite): Camera;
+    /** How it is seen on the screen, and how it would stand in its scene to be seen like that. */
+    onScreen(s: VmSprite): Pose;
+    inScene(s: VmSprite): Pose;
     /** Where `o` is, as `s`, of the same scene, counts places: where it is seen. */
     private placeFor;
     private goWith;
@@ -405,6 +418,8 @@ export declare class Vm {
     private stack;
     /** What came out of a block, in the order of its outputs. It belongs to this level of this script alone: another clone, another script or the same custom block further up has its own. */
     private give;
+    /** Asks a big model, and waits. When nothing comes of it that is said, and there is no result. */
+    private askAi;
     /** The blocks inside a C-shaped block, looked up fresh every time round. */
     private inside;
     /** A loop, whichever: `more` says whether there is another round after so many; null: not found out yet, ask again. What a round takes at least is in its menu, looked up fresh every time. */
@@ -433,6 +448,10 @@ export declare class Vm {
     private statement;
     /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
     private callee;
+    /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
+    private acted;
+    /** What is written on that custom block, whoever's it is. */
+    titleOf(action: string): string | undefined;
     /** What stands in the sockets for these parameters. */
     private handed;
     /** What a block that makes a new one of `of` says its variables begin with. */
@@ -452,8 +471,12 @@ export declare class Vm {
     private soundFor;
     /** One of these by its name, or else by its number, round and round. */
     private named;
-    /** A table instead of a costume. One that is no picture is said, and what it wears stays on. */
-    private paint;
+    /** What a block is to do something with that takes pictures. Null, and that is said: it is none. */
+    private picture;
+    /** The same picture to look at. How it was written before means nothing any more. */
+    private writtenAs;
+    /** A table as a picture. Of one that is none it is said, and there is no result. */
+    private colouredIn;
     /** `pitch`: for this time only; not given, it is as the others are. */
     private startSound;
     /** Volume or effects of this one changed: heard at once in what it is playing. */

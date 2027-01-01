@@ -3,7 +3,7 @@ import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bounds, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, rayHit, shapesFor, toStage, touchesEdge, view } from "../src/geometry.ts";
+import { bounds, fromScreen, hit, isBlank, isConvex, makeMask, mirroredShapes, outline, overlaps, rayHit, shapesFor, toScreen, toStage, touchesEdge, view } from "../src/geometry.ts";
 import { filmSize, gifSize } from "../src/record.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { PLAIN, emphasisAt, recolour, reshape, tallOf } from "../src/looks.ts";
@@ -376,7 +376,7 @@ test("the world goes on past the stage, and the edge is the edge of what the cam
   vm.mouse.x = 10; vm.mouse.y = 20;
   assert.equal(vm.report("A", block("sensing_mousex")), 1010); assert.equal(vm.report("A", block("sensing_mousey")), -880);
   assert.equal(vm.report("A", block("camera_x")), 1000);
-  assert.deepEqual(vm.sprite("S").camera, { x: 1000, y: -900 });
+  assert.deepEqual(vm.sprite("S").camera, { x: 1000, y: -900, zoom: 100, angle: 0 });
 });
 
 test("a following camera has no lag, and lets go on stop or when it is moved", () => {
@@ -1008,6 +1008,34 @@ test("the four that move the pixels: nothing at 0, and each does what it is call
   assert.deepEqual(at(did({ pixelate: 1e9 }, half), 5, 5).slice(0, 3), [255, 0, 0], "what is not there to see has no colour");
 });
 
+test("a camera zoomed and turned: there and back, the pointer, the edge and a random place are those of what is seen", () => {
+  const c = { x: 30, y: -20, zoom: 250, angle: 37 }, p = fromScreen(c, toScreen(c, { x: 5, y: 9 })); near(p.x, 5); near(p.y, 9);
+  const right = toScreen({ x: 0, y: 0, zoom: 200, angle: 90 }, { x: 0, y: 10 }); near(right.x, -20); near(right.y, 0); // the camera turned right: what was up is on the left
+  const vm = make([], [], [], () => 0.75), a = vm.sprite("A"), camera = vm.cameraOf(a), touches = (TARGET) => vm.report("A", block("sensing_touching", {}, { TARGET }));
+  Object.assign(camera, { zoom: 200, angle: 90 }); Object.assign(vm.mouse, { x: -200, y: 0 });
+  near(vm.pointerOf(a).x, 0); near(vm.pointerOf(a).y, 100);
+  vm.place(a, 0, 100); assert.equal(vm.spriteUnderPointer().id, "A"); assert.equal(touches("_mouse_"), true);
+  // 480 x 360, twice as big: up to 120 to its sides, which are now up and down in the scene; half of her is 48
+  vm.place(a, 0, 71); assert.equal(touches("_edge_"), false); vm.place(a, 0, 73); assert.equal(touches("_edge_"), true);
+  vm.place(a, 41, 0); assert.equal(touches("_edge_"), false); vm.place(a, 43, 0); assert.equal(touches("_edge_"), true);
+  vm.runLoose("A", block("motion_gototarget", {}, { TARGET: "_random_" })); vm.tick();
+  const { x, y } = toScreen(camera, a); assert.ok(Math.abs(x) <= 240 && Math.abs(y) <= 180);
+});
+test("the blocks of the camera: percent, never 0, degrees that go round, and what is no number changes nothing", () => {
+  const does = (type, VALUE) => block(`camera_${type}`, { VALUE }), told = (...blocks) => { const vm = make([flag(...blocks)]); vm.greenFlag(); vm.tick(); return [vm.report("A", block("camera_zoom")), vm.report("A", block("camera_angle"))]; };
+  assert.deepEqual(told(), [100, 0]); assert.deepEqual(told(does("setzoom", 200), does("changezoom", -50), does("setangle", 350), does("changeangle", 20)), [150, 10]);
+  assert.deepEqual(told(does("setzoom", -5)), [1, 0]); assert.deepEqual(told(does("setzoom", 80), does("setzoom", "abc")).slice(1), [0]);
+});
+test("to the screen and back under a camera that is zoomed and turned: seen the same all along", () => {
+  const vm = make([], []), a = vm.sprite("A"), b = vm.sprite("B"), go = (WITH) => { vm.runLoose("A", block("motion_goeswith", {}, { WITH })); vm.tick(); };
+  Object.assign(vm.cameraOf(a), { x: 40, y: 10, zoom: 200, angle: 30 }); Object.assign(a, { x: 60, y: 25, direction: 120, rotationStyle: "all" });
+  const corners = () => { const s = vm.onScreen(a); return [[0, 0], [32, 0], [0, 32]].flatMap(([u, v]) => { const p = toStage(s, vm.mask(a), u, v); return [p.x, p.y]; }); };
+  const before = corners(); go("screen"); corners().forEach((v, i) => near(v, before[i])); assert.deepEqual([a.size, a.direction], [200, 90]);
+  // both of them are touched as they are seen: b is under her, twice as big and turned
+  const p = fromScreen(vm.cameraOf(a), a); vm.place(b, p.x, p.y); const on = (who, TARGET) => vm.report(who, block("sensing_touching", {}, { TARGET }));
+  assert.deepEqual([on("A", "B"), on("B", "A")], [true, true]); vm.place(b, p.x + 130, p.y); assert.deepEqual([on("A", "B"), on("B", "A")], [false, false]);
+  go("scene"); corners().forEach((v, i) => near(v, before[i])); near(a.size, 100); near(a.direction, 120);
+});
 test("going with the screen: seen where it was, in front, touched and pressed where it is seen, whatever the camera does", () => {
   const set = (WITH) => block("motion_goeswith", {}, { WITH });
   const vm = make([flag(set("screen"))], []), a = vm.sprite("A"), b = vm.sprite("B"), camera = vm.cameraOf(a);

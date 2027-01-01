@@ -4,6 +4,7 @@
 import { get, work, xOf } from "../experiments/actor-ref/work.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer as createHttp } from "node:http";
 import { createRequire } from "node:module";
 import { gunzipSync } from "node:zlib";
 import { serve } from "./server.mjs";
@@ -198,6 +199,90 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
     return { name: d.suggestedFilename(), html: await readFile(await d.path(), "utf8") };
   };
+
+  // ---- big models: the network is shut until somebody opens it, the key goes to its own place and into no file ----
+  /** One that knows one key, says back what it was asked, and draws a red square. `heard`: what came, `hold`: it does not answer until this is called. */
+  const model = async () => {
+    const heard = [], PNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==", it = { heard, slow: false };
+    const server = createHttp((req, res) => {
+      const say = (status, body) => { res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-private-network": "true" }); res.end(JSON.stringify(body)); };
+      if (req.method === "OPTIONS") { say(200, {}); return; }
+      let body = "";
+      req.on("data", (d) => { body += d; }).on("end", () => {
+        const asked = JSON.parse(body), one = { path: req.url, key: req.headers.authorization, asked, cut: false };
+        heard.push(one); res.on("close", () => { if (!res.writableEnded) one.cut = true; });
+        if (it.slow) return;
+        if (one.key !== "Bearer sk-right") { say(401, { error: { message: "Incorrect API key" } }); return; }
+        if (req.url === "/v1/images/generations") { say(200, { data: [{ b64_json: PNG }] }); return; }
+        const { content } = asked.messages[0];
+        say(200, { choices: [{ message: { role: "assistant", content: typeof content === "string" ? `听见：${content}` : `看见：${content[1].image_url.url.slice(0, 15)}` } }] });
+      });
+    });
+    await new Promise((r) => server.listen(0, "127.0.0.1", r));
+    server.unref();
+    return Object.assign(it, { address: `http://127.0.0.1:${server.address().port}/v1`, close: () => { server.closeAllConnections(); server.close(); } });
+  };
+  both("ai", async (touch) => {
+    const ai = await model(), how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, tap, saved, openText } = u;
+    page.setDefaultTimeout(5000);
+    const p = newProject(), she = p.sprites.find((s) => s.name === "莉莉娜"), words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } }), out = (index) => ({ block: { type: "op_index", extraState: { index } } });
+    const chain = ([first, ...rest]) => (rest.length ? { ...first, next: { block: chain(rest) } } : first), use = (WHAT, id) => ({ type: "ai_use", id, fields: { WHAT }, inputs: { ADDRESS: words(ai.address), MODEL: words("m") } });
+    she.scripts.blocks = [chain([{ type: "event_onstage", x: 40, y: 40 }, use("answer", "A"), use("draw", "D"), { type: "ai_ask", id: "Q", extraState: { outs: { answer: "a" } }, inputs: { TEXT: words("你好") } }, { type: "looks_say", inputs: { TEXT: out("a") } },
+      { type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "said" } } } }, VALUE: out("a") } },
+      { type: "ai_draw", id: "P", extraState: { outs: { picture: "p" } }, inputs: { TEXT: words("红的") } }, { type: "looks_wear", inputs: { PICTURE: out("p") } },
+      { type: "ai_ask", id: "L", extraState: { outs: { answer: "l" } }, inputs: { TEXT: words("这是什么"), PICTURE: out("p") } }, { type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "seen" } } } }, VALUE: out("l") } }]),
+    { type: "data_board", x: 420, y: 320, fields: { TITLE: "" }, extraState: { cells: ["said", "seen"] } }];
+    p.variables = ["said", "seen"].map((id) => ({ id, name: id, value: "", shown: false, spriteId: she.id }));
+    await openText(writeProject(p));
+    const text = (v) => saved().then((q) => q.variables.find((o) => o.id === v).value), until = async (v, to) => { for (let i = 0; i < 40 && (await text(v)) !== to; i++) await page.waitForTimeout(100); assert.equal(await text(v), to); };
+    const net = page.locator("#net"), flag = page.locator("#flag"), place = (id) => page.locator(`.blocklySvg > .blocklyWorkspace [data-id="${id}"] > .la-control`), isOpen = () => net.getAttribute("aria-pressed");
+    await page.waitForTimeout(600); await page.screenshot({ path: `tmp/ai-blocks-${how}.png` });
+
+    // shut: nothing leaves
+    assert.equal(await isOpen(), "false");
+    await tap(flag); await page.locator("#bar-net").waitFor(); await page.screenshot({ path: `tmp/ai-shut-${how}.png` });
+    assert.equal(ai.heard.length, 0);
+    await tap(page.locator("#bar-net .btn").first()); assert.equal(await isOpen(), "true"); assert.equal(await page.locator("#bar-net").count(), 0);
+
+    // open and without a key: it is asked, and says no
+    u.errors.length = 0; await tap(flag); await page.waitForTimeout(800);
+    assert.deepEqual(ai.heard.map((q) => q.key), [undefined, undefined], "and without a picture there is nothing to show it"); await page.screenshot({ path: `tmp/ai-nokey-${how}.png` });
+    assert.ok(u.errors.every((e) => /401/.test(e)), u.errors.join("\n")); u.errors.length = 0; // the browser says that by itself
+
+    // the key, on the block; both blocks are of the same place
+    assert.deepEqual(await Promise.all(["A", "D"].map((id) => place(id).textContent())), ["没填", "没填"]);
+    await tap(place("A")); await page.locator("dialog input").fill("sk right"); await page.screenshot({ path: `tmp/ai-key-${how}.png` });
+    await tap(page.locator("dialog .btn.main")); assert.equal(await page.locator("dialog[open]").count(), 1, "with a space in it that is none");
+    await page.locator("dialog input").fill(" sk-right "); await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(200);
+    assert.deepEqual(await Promise.all(["A", "D"].map((id) => place(id).textContent())), ["填了", "填了"]);
+    ai.heard.length = 0; await tap(flag); await until("seen", "看见：data:image/jpeg"); await until("said", "听见：你好");
+    assert.deepEqual(ai.heard.map((q) => [q.path, q.key]), [["/v1/chat/completions", "Bearer sk-right"], ["/v1/images/generations", "Bearer sk-right"], ["/v1/chat/completions", "Bearer sk-right"]]);
+    await page.screenshot({ path: `tmp/ai-done-${how}.png` });
+    assert.doesNotMatch(JSON.stringify(await saved()), /sk-right/); assert.equal(await page.evaluate(() => Object.entries(localStorage).filter(([, v]) => v.includes("sk-right")).length), 1);
+    await tap(net); await page.screenshot({ path: `tmp/ai-been-${how}.png` }); assert.match(await page.locator("dialog .been").textContent(), new RegExp(`${new URL(ai.address).origin}5 次`)); await tap(page.locator("dialog .btn.main")); assert.equal(await isOpen(), "true");
+
+    // the same page again: it is as it was. One that is waited for is cut off by shutting the network, and by stopping
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600); assert.equal(await isOpen(), "true"); assert.equal(await place("A").textContent(), "填了");
+    ai.slow = true; ai.heard.length = 0; await tap(flag); await page.waitForTimeout(400); assert.equal(ai.heard.length, 1); await tap(page.locator("#stop")); await page.waitForTimeout(300); assert.equal(ai.heard[0].cut, true);
+    await tap(flag); await page.waitForTimeout(400); await tap(net); await tap(page.locator("dialog .btn").first()); await page.waitForTimeout(300); assert.equal(ai.heard[1].cut, true); assert.equal(await isOpen(), "false"); assert.equal(ai.heard.length, 2, "nothing more goes");
+    // another project: shut
+    await tap(net); assert.equal(await isOpen(), "true"); await tap(page.locator("#new")); await tap(page.locator("dialog .btn.danger")); await page.waitForTimeout(500); assert.equal(await isOpen(), "false");
+    await page.locator(".blocklyToolboxCategory", { hasText: "AI" }).click(); await page.waitForTimeout(700); await page.screenshot({ path: `tmp/ai-palette-${how}.png` });
+    assert.deepEqual(u.errors, []);
+
+    // only to be played, from the disk: shut every time, and the key is typed there
+    ai.slow = false; ai.heard.length = 0; await openText(writeProject(p));
+    const { html } = await exportPlay(u, "AI"), at = new URL(`../tmp/play-ai-${how}.html`, import.meta.url); await writeFile(at, html);
+    assert.doesNotMatch(html, /sk-right/);
+    const play = await u.context.newPage(), errors = []; play.on("pageerror", (e) => errors.push(e.message)); await u.page.close(); await play.bringToFront();
+    await play.goto(at.href); await play.waitForSelector("#cover:not([hidden])"); await play.waitForTimeout(300); await play.screenshot({ path: `tmp/play-ai-cover-${how}.png` });
+    const press = (l) => (touch ? l.tap() : l.click());
+    await press(play.locator("#cover")); await play.waitForTimeout(500); assert.equal(ai.heard.length, 0); assert.match(await play.locator("#net").getAttribute("class"), /wrong/); await play.screenshot({ path: `tmp/play-ai-shut-${how}.png` });
+    await press(play.locator("#net")); assert.deepEqual(await play.locator("dialog h3").allTextContents(), [new URL(ai.address).origin]); await play.locator("dialog input").fill("sk-right"); await play.screenshot({ path: `tmp/play-ai-net-${how}.png` });
+    await press(play.locator("dialog .btn.main")); await press(play.locator("#again")); await play.waitForTimeout(1200);
+    assert.deepEqual(ai.heard.map((q) => q.key), ["Bearer sk-right", "Bearer sk-right", "Bearer sk-right"]); await play.screenshot({ path: `tmp/play-ai-${how}.png` }); assert.deepEqual(errors, []);
+    ai.close(); await u.context.close();
+  });
 
   // ---- a project saved as one file only to be played: from the disk, and in a frame on somebody else's site, as on itch ----
   part("player", async () => {
@@ -1142,7 +1227,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     });
     await tap(page.locator("dialog .sheet-row .btn.main")); await page.waitForTimeout(700);
     { const c = (await saved()).costumes.find((q) => q.name === "照片"), [w] = await leftmost(c.image);
-      assert.match(c.image, /^data:image\/jpeg/); assert.ok((c.image.length * 3) / 4 < 5.1e5); assert.ok(Math.abs(w * c.unitsPerPixel - 240) < 1e-6); assert.equal(c.pixelated, false); }
+      assert.match(c.image, /^data:image\/webp/); assert.ok((c.image.length * 3) / 4 < 5.1e5); assert.ok(Math.abs(w * c.unitsPerPixel - 240) < 1e-6); assert.equal(c.pixelated, false); }
 
     // an SVG is kept as its source, turned round as one, and drawn as large as its viewBox
     const arrow = '<?xml version="1.0"?><!-- drawn by hand --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="20" height="20" fill="#f00"/><rect x="20" width="20" height="20" fill="#00f"/></svg>';
@@ -1868,17 +1953,18 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
-  // ---- a table as the costume, kept as one, and a costume read as a table ----
+  // ---- a picture of a table is worn and kept as a costume, a costume is read as a table, and pictures in variables are saved and opened ----
   both("pixels", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch), { page, tap, saved, openText, edit } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(5000);
     const num = (NUM) => ({ block: { type: "la_number", fields: { NUM } } }), p = newProject(), lilina = p.sprites.find((s) => s.name === "莉莉娜"), [first] = lilina.costumeIds;
     const index = (id) => ({ block: { type: "op_index", extraState: { index: id } } });
     // 2 rows, 3 columns: what is on the left is red, in the middle white, on the right cyan
     const table = { type: "op_tabulate", extraState: { axes: ["i", "j"] }, fields: { NAME_i: "i", NAME_j: "j" }, inputs: { EACH: { block: { type: "op_subtract", inputs: { A: num(1), B: index("j") } } }, SIZE_i: num(2), SIZE_j: num(3) } };
-    const look = (TABLE, id) => ({ type: "looks_table", id, fields: { COLOURS: "phase", SCALE: "linear" }, inputs: { TABLE: { block: TABLE } } });
+    const made_ = (TABLE) => ({ type: "picture_oftable", fields: { COLOURS: "phase", SCALE: "linear" }, inputs: { TABLE: { block: TABLE } } }), look = (TABLE, id) => ({ type: "looks_wear", id, inputs: { PICTURE: { block: made_(TABLE) } } });
+    const own = { type: "looks_costumepicture", fields: { COSTUME: first } }, set = (id, block) => ({ type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id } } } }, VALUE: { block } } });
     lilina.scripts.blocks = [
       { type: "event_onstage", x: 40, y: 40, next: { block: look(table, "W") } },
-      { type: "event_key", x: 40, y: 260, fields: { KEY: "space" }, next: { block: look({ type: "looks_pixels", fields: { COSTUME: first, AS: "colour" } }, "R") } },
+      { type: "event_key", x: 40, y: 260, fields: { KEY: "space" }, next: { block: look({ type: "picture_pixels", fields: { AS: "colour" }, inputs: { PICTURE: { block: own } } }, "R") } },
     ];
     await openText(writeProject(p));
     /** Every pixel of an embedded picture. */
@@ -1893,15 +1979,31 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await edit("莉莉娜"); await keep.waitFor(); await page.screenshot({ path: `tmp/pixels-sheet-${how}.png` });
     await tap(keep); await page.waitForTimeout(800); assert.equal(await keep.count(), 0); await page.screenshot({ path: `tmp/pixels-kept-${how}.png` }); await close();
     let now = await mine(); const made = now.all.at(-1);
-    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "数表 1", 1, made.id]);
+    assert.deepEqual([now.all.length, made.name, made.unitsPerPixel, now.worn], [had + 1, "图片 1", 1, made.id]);
     const row = [255, 0, 0, 255, 255, 255, 255, 255, 0, 255, 255, 255]; assert.deepEqual(await pixels(made.image), { size: [3, 2], data: [...row, ...row] });
 
     // her first costume, read as a table and worn again, is the same picture where there is anything to see
     await page.keyboard.press("Space"); await page.waitForTimeout(400);
     await edit("莉莉娜"); await tap(keep); await page.waitForTimeout(800); await close();
     now = await mine(); const [was, is] = [await pixels(now.all.find((c) => c.id === first).image), await pixels(now.all.at(-1).image)];
-    assert.equal(now.all.at(-1).name, "数表 2"); assert.deepEqual(is, was);
-    await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await close();
+    assert.equal(now.all.at(-1).name, "图片 2"); assert.deepEqual(is, was);
+    await tap(page.locator("#stop")); await page.waitForTimeout(300); await edit("莉莉娜"); await page.waitForTimeout(300); assert.equal(await keep.count(), 0, "stopped, it is off"); await page.keyboard.press("Escape"); await page.waitForTimeout(400); // its button is further down by now
+
+    // pictures in variables: a photo gets small and one of a table stays exact; opened and saved again they are to the letter what they were
+    const photo = await page.evaluate(() => { const g = Object.assign(document.createElement("canvas"), { width: 64, height: 48 }).getContext("2d"), q = g.createLinearGradient(0, 0, 64, 48); q.addColorStop(0, "#d9480f"); q.addColorStop(1, "#1864ab"); g.fillStyle = q; g.fillRect(0, 0, 64, 48); return g.canvas.toDataURL("image/png"); });
+    const q = newProject(), she = q.sprites.find((s) => s.name === "莉莉娜"), face = { ...q.costumes[0], id: "face", name: "照片", image: photo, pixelated: false, unitsPerPixel: 1, shapes: [] };
+    q.costumes.push(face); she.costumeIds.push("face"); q.variables = ["shot", "heat", "soft", "small", "exact"].map((id) => ({ id, name: id, value: 0, shown: false, spriteId: she.id }));
+    const keepIn = (id, block, next) => ({ type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id } } } }, VALUE: { block } }, ...(next ? { next: { block: next } } : {}) });
+    const taken = { type: "looks_costumepicture", id: "T", x: 420, y: 40, fields: { COSTUME: "face" } };
+    she.scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: keepIn("shot", { ...taken, id: "U", x: undefined, y: undefined }, keepIn("heat", made_(table), keepIn("soft", { ...made_(structuredClone(table)), fields: { COLOURS: "phase", SCALE: "linear", GRAIN: "smooth" } }, keepIn("small", { type: "picture_aslossy", fields: { FORMAT: "jpeg" }, inputs: { PICTURE: { block: { ...taken, id: "J", x: undefined, y: undefined } }, QUALITY: num(20) } }, keepIn("exact", { type: "picture_aspng", inputs: { PICTURE: { block: { ...taken, id: "P", x: undefined, y: undefined } } } }))))) } }, taken, { type: "data_board", x: 40, y: 260, fields: { TITLE: "" }, extraState: { cells: ["shot", "heat", "soft", "small", "exact"] } }];
+    const load = async (text) => { await openText(text); if (await page.locator("dialog[open] .btn.danger").count()) await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(900); }, values = async () => Object.fromEntries((await saved()).variables.map((v) => [v.id, v.value]));
+    await load(writeProject(q)); await tap(page.locator("#flag")); await page.waitForTimeout(1200);
+    const { shot, heat, soft, small, exact } = await values(); assert.match(small.image, /^data:image\/jpeg;/); assert.match(exact.image, /^data:image\/png;/); assert.deepEqual(await pixels(exact.image), await pixels(photo)); assert.match(soft.image, /^data:image\/webp;/); assert.equal(soft.pixelated, false); assert.match(shot.image, /^data:image\/webp;/); assert.deepEqual([shot.pixelated, heat.pixelated], [false, true]); assert.match(heat.image, /^data:image\/png;/); assert.deepEqual(await pixels(heat.image), { size: [3, 2], data: [...row, ...row] });
+    await tap(page.locator("#stop")); await load(JSON.stringify(await saved())); assert.deepEqual(await values(), { shot, heat, soft, small, exact }, "opened, not run"); await page.screenshot({ path: `tmp/pixels-kept-in-variables-${how}.png` });
+    { const r = await page.locator(`.blocklySvg > .blocklyWorkspace [data-id="T"] > .blocklyPath`).first().boundingBox(); await u.hand.twice({ x: r.x + 5, y: r.y + r.height / 2 }); await page.locator(".answer img").waitFor(); assert.match(await page.locator(".answer").textContent(), /图片 64 × 48\s+WebP, \d+ KB/); await page.screenshot({ path: `tmp/pixels-answer-${how}.png` });
+      // as where a canvas has no WebP: it gives a PNG without a word
+      await page.evaluate(() => { const was = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function (type, q) { return was.call(this, type === "image/webp" ? "image/png" : type, q); }; });
+      await page.waitForTimeout(3000); await u.hand.twice({ x: r.x + 5, y: r.y + r.height / 2 }); await page.locator(".answer img").waitFor(); assert.match(await page.locator(".answer").textContent(), /JPEG, \d+ KB/); }
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
@@ -2429,7 +2531,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await hand.drag(await at(-200, -120), await at(180, 80)); await page.waitForTimeout(400); eye = [eye[0] - 380 / zoom, eye[1] - 200 / zoom];
     await hand.drag(await w(...await pos("莉莉娜"), eye), await w(-120, 60, eye)); await page.waitForTimeout(500);
     near(await pos("莉莉娜"), [-120, 60], 30, "home");
-    const home = await pos("莉莉娜"); assert.deepEqual(await camera(), { x: 0, y: 0 }, "the camera of the scene has not moved");
+    const home = await pos("莉莉娜"); assert.deepEqual(await camera(), { x: 0, y: 0, zoom: 100, angle: 0 }, "the camera of the scene has not moved");
     if (touch) { // a second finger on the way: she stays where the first one had her, and is not picked
       const p = await w(...home, eye), send = (type, l) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: l.map((q, id) => ({ ...q, id })) });
       await tap(page.locator(".card", { hasText: "锤子" }));

@@ -21,10 +21,10 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
-  motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
-  lifecycle: "lifecycle", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
-  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", graphics: "science", information: "science",
-  signals: "science", learning: "learning", ai: "ai", embedded: "embedded",
+  motion: "motion", talk: "talk", looks: "looks", drawing: "drawing", camera: "camera", sound: "sound", sensing: "sensing",
+  lifecycle: "event", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
+  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", information: "science",
+  signals: "science", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */
@@ -83,14 +83,8 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("looks_think", { TEXT: t(T.samples.thought) }), b("looks_thinkfor", { TEXT: t(T.samples.thought), SECS: n(2) }), b("looks_thinkuntilclick", { TEXT: t(T.samples.thought) }),
       b("looks_speechway", undefined, { WAY: "box" }), b("looks_newpage"), b("looks_portrait"), b("looks_speechcolour"), soon("askPlayer"), soon("choices"),
     ] },
-    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_table"), b("looks_tableupto", { MOST: n(1) }), b("looks_pixels"), 
-      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
-    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"), b("camera_x"), b("camera_y")] },
-    { key: "sound", contents: [
-      play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), b("sound_playnote", { SOUND: { shadow: { type: "la_sound" } }, NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } } }), play("sound_stop"),
-      b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
-      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), b("sound_rumble", { STRENGTH: n(100), SECS: n(0.2) }),
-    ] },
+    { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_wear", { PICTURE: { block: { type: "picture_oftable" } } }), b("looks_costumepicture"), 
+      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("shaders")] },
     // the two hats are only here for the time being
     { key: "sensing", contents: [
       heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b(OFFSET), b(OFFSET_XY, { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
@@ -99,6 +93,16 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),
       b("sensing_key"), b("sensing_mousedown"), b("sensing_mousex"), b("sensing_mousey"), b("sensing_pad"), b("sensing_axis"),
     ] },
+    { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"),
+      b("camera_changezoom", { VALUE: n(10) }), b("camera_setzoom", { VALUE: n(100) }), b("camera_changeangle", { VALUE: n(15) }), b("camera_setangle", { VALUE: n(0) }),
+      b("camera_x"), b("camera_y"), b("camera_zoom"), b("camera_angle")] },
+    { key: "sound", contents: [
+      play("sound_play"), play("sound_playuntildone"), play("sound_playloop"), b("sound_playpitch", { SOUND: { shadow: { type: "la_sound" } }, PITCH: n(20) }), b("sound_playnote", { SOUND: { shadow: { type: "la_sound" } }, NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } } }), play("sound_stop"),
+      b("sound_changeeffect", { VALUE: n(10) }), b("sound_seteffect", { VALUE: n(100) }), b("sound_cleareffects"),
+      b("sound_changevolume", { VALUE: n(-10) }), b("sound_setvolume", { VALUE: n(100) }), b("sound_volume"), b("sound_rumble", { STRENGTH: n(100), SECS: n(0.2) }),
+    ] },
+    // the easy way in to what graphics does by hand
+    { key: "drawing", contents: [soon("pen")] },
   ] },
   { key: "basic", stands: [
     { key: "lifecycle", contents: [
@@ -172,10 +176,6 @@ export const SUPPLIERS: readonly Supplier[] = [
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
         .map((field) => curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)),
     ] },
-    { key: "graphics", contents: [
-      fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn2", "pingpong", 3, 2),
-      b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0), C: n(1), D: n(1) }), b("op_noise1", { A: n(0.5), B: n(1), C: n(1) }), b("op_noise3", { A: n(0.5), B: n(0), C: n(0), D: n(1), E: n(1) }), b("op_noise4", { A: n(0.5), B: n(0), C: n(0), D: n(0), E: n(1), F: n(1) }),
-    ] },
     { key: "signals", contents: [
       ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
       heading(S.systems), ...SYSTEM_NAMES.map((type) => b(type, Object.fromEntries(SYSTEMS[type].inputs.map((q) => [q.name, n(q.start as number)])))),
@@ -189,6 +189,14 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("crypto_encrypt", { A: t("abc"), KEY: t("") }), b("crypto_decrypt", { A: t(""), KEY: t("") }),
     ] },
   ] },
+  // the owner, 2026-12-31: whoever makes an engine by hand will put a lot in here
+  { key: "graphics", stands: [
+    { key: "graphics", contents: [
+      fn("op_fn3", "lerp", 2, 8, 0.5), fn("op_fn2", "step", 0, 0.5), fn("op_fn2", "pingpong", 3, 2),
+      b("op_remap", { A: n(75), B: n(60), C: n(90), D: n(0), E: n(100) }, { FN: "remap" }), b(EASE, { A: n(0.5) }, { FN: "quad", WAY: "out" }), b("op_noise", { A: n(0.5), B: n(0), C: n(1), D: n(1) }), b("op_noise1", { A: n(0.5), B: n(1), C: n(1) }), b("op_noise3", { A: n(0.5), B: n(0), C: n(0), D: n(1), E: n(1) }), b("op_noise4", { A: n(0.5), B: n(0), C: n(0), D: n(0), E: n(1), F: n(1) }),
+      heading(S.pictures), b("picture_oftable"), b("picture_oftableupto", { MOST: n(1) }), b("picture_aslossy", { PICTURE: { block: { type: "looks_costumepicture" } }, QUALITY: n(85) }), b("picture_aspng", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_pixels", { PICTURE: { block: { type: "looks_costumepicture" } } }), b("picture_size", { PICTURE: { block: { type: "looks_costumepicture" } } }),
+    ] },
+  ] },
   { key: "learning", stands: [
     { key: "learning", contents: [
       curve("relu"), b("op_weight"), b("op_squareloss", { A: n(0.8), B: n(1) }), b("op_binaryloss", { A: n(2), B: n(1) }),
@@ -196,7 +204,9 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
   ] },
   // not learning: nothing is trained here, a big model made by others is asked
-  { key: "ai", stands: [{ key: "ai", contents: [soon("ai")] }] },
+  { key: "ai", stands: [{ key: "ai", contents: [
+      b("ai_use", { ADDRESS: t("https://api.openai.com/v1"), MODEL: t("") }, { WHAT: "answer" }), b("ai_ask", { TEXT: t(T.samples.question) }), b("ai_draw", { TEXT: t(T.samples.drawing) }), soon("ai"),
+    ] }] },
   { key: "embedded", stands: [{ key: "embedded", contents: [soon("embedded")] }] },
 ];
 export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);
