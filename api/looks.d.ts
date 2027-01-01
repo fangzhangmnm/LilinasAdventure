@@ -16,8 +16,16 @@ export declare const PLAIN: Readonly<Look>;
 export declare const within: (what: keyof Look, v: number) => number;
 /** That many times as high, and as many times less wide: as jelly, it covers as much as before. 100 is twice as high, -100 half. */
 export declare const tallOf: (look: Look) => number;
+type Colours = Pick<Look, "brightness" | "saturation" | "hue">;
+/** First times `b`, then `k` times as far from the luminance, then `m`, by rows, then so much of the way to `white`. */
+export declare function coloursOf({ brightness, saturation, hue }: Colours): {
+    b: number;
+    k: number;
+    white: number;
+    m: readonly [number, number, number, number, number, number, number, number, number];
+};
 /** The pixels, RGBA, in place. */
-export declare function recolour(px: Uint8ClampedArray, { brightness, saturation, hue }: Pick<Look, "brightness" | "saturation" | "hue">): void;
+export declare function recolour(px: Uint8ClampedArray, look: Colours): void;
 type Shape = Pick<Look, "pixelate" | "mosaic" | "whirl" | "fisheye">;
 /** The pixels moved about, in an array of its own. `unit`: how many of them are one unit of the stage at size 100. */
 export declare function reshape(px: Uint8ClampedArray, w: number, h: number, { pixelate, mosaic, whirl, fisheye }: Shape, unit: number): Uint8ClampedArray;

@@ -61,6 +61,8 @@ export type Soon = keyof typeof T.soon;
 export declare const soonOf: (q: Item) => string | undefined;
 /** Small ones that stand side by side, as many as there is room for. */
 export declare const ABREAST: readonly (readonly string[])[];
+/** At the end of the blocks a person made. */
+export declare const WITH_OWN: readonly Item[];
 export declare const SUPPLIERS: readonly Supplier[];
 export declare const SHELVES: readonly Shelf[];
 /** Where the curves of a field are at home: what a neural network is made of is of the learning. Those of one menu are of one field. */

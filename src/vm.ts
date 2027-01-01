@@ -68,7 +68,7 @@ import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
-import { ARG, CALL, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, calledBy, isCall, paramOf, paramsOf, readDo, readProcedure } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, WHICH, calledBy, givesOf, isUse, paramOf, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
@@ -78,7 +78,7 @@ import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
-import { type Actor, type ListValue, type Many, type Kind, type PictureValue, type Value, eachIn, glance, hasAxes, isActor, isEqual, isList, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { type Actor, type ListValue, type Many, type Kind, type PictureValue, type Value, eachIn, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, numeric, order, readComplex, readFraction, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -163,7 +163,7 @@ interface Node {
   next: string | null;
   /** Of a sum or product and the letters that belong to it. */
   index: string | undefined;
-  /** Of a call: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
+  /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
   ref: string;
   /** Of a "do": what it knows by name. */
   locals: readonly Param[];
@@ -175,7 +175,7 @@ interface Node {
   places: readonly Place[];
   /** Of a table that is worked out: the ids of its axes. */
   axes: readonly string[];
-  /** Of a block that is about one place: how many indices it has. */
+  /** Of a block that is about one place: how many indices it has. Of a call of an action: how many values it hands over. */
   indices: number;
   /** Of a block that gives several things: the ids of those, by name. */
   outs: Outs;
@@ -196,7 +196,7 @@ export function flatten(blocks: BlockState[]): Program {
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
-      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isCall(cur.type) ? calledBy(cur) : isButton(cur.type) ? plotOf(cur)! : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : 0, outs: outsOf(cur) };
+      const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isUse(cur.type) ? calledBy(cur) : isButton(cur.type) ? plotOf(cur)! : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === FORMULA ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : cur.type === CALL_ACTION ? givesOf(cur) : 0, outs: outsOf(cur) };
       nodes.set(id, node);
       if (cur.type === SCOPE) scopes.set(plotOf(cur)!, id);
       if (prev) prev.next = id; else first = id;
@@ -1165,12 +1165,14 @@ export class Vm {
       case "looks_speechcolour": s.speech[n.fields.WHAT === "paper" ? "paper" : "ink"] = String(n.fields.COLOUR); return;
       case AI_USE: s.ai = { ...s.ai, [n.fields.WHAT === "draw" ? "draw" : "answer"]: { address: textOf(val("ADDRESS")).trim(), model: textOf(val("MODEL")).trim() } }; return;
       case "ai_ask": case "ai_draw": return yield* this.askAi(t, id, n);
-      case "looks_changelook": case "looks_setlook": {
-        const what = n.fields.LOOK as keyof Look, to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type === "looks_changelook" ? s.look[what] : 0);
-        s.look[what] = within(what, to);
+      case "looks_changelook": case "looks_setlook": case "camera_changelook": case "camera_setlook": {
+        const what = n.fields.LOOK as keyof Look, { look } = n.type.startsWith("camera_") ? this.sceneOf(s)! : s; // what a camera does to its picture is the look of its scene
+        const to = this.takenAs(s, id, n, "VALUE", number("VALUE"), (v) => (Number.isFinite(v) ? v : 0)) + (n.type.endsWith("_changelook") ? look[what] : 0);
+        look[what] = within(what, to);
         return;
       }
       case "looks_clearlooks": s.look = { ...PLAIN }; return;
+      case "camera_clearlooks": this.sceneOf(s)!.look = { ...PLAIN }; return;
       case "looks_emphasize": {
         const how = EMPHASES.find((q) => q === n.fields.HOW), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => (Number.isFinite(v) ? Math.max(0, v) : 0));
         if (how) s.emphasis = { how, from: this.frame, frames: Math.max(1, Math.round(secs * this.framesPerSecond)) };
@@ -1292,7 +1294,7 @@ export class Vm {
         this.unbind(c, held);
         return;
       }
-      case CALL: return yield* this.call(t, id, n);
+      case CALL: case CALL_ACTION: return yield* this.call(t, id, n);
       case TAIL_CALL: return yield* this.tailCall(t, id, n);
 
       case "scene_enter": case "scene_leave": {
@@ -1367,9 +1369,36 @@ export class Vm {
   /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
   private callee(t: Thread, id: string, n: Node): Pick<Call, "program" | "args"> & { p: Defined } | undefined {
     // always the sprite's own definitions: a call tapped in the palette comes without any
-    const program = (): Program | undefined => this.programs.get(t.sprite.id), p = program()?.procedures.get(n.ref);
+    const program = (): Program | undefined => this.programs.get(t.sprite.id);
+    if (n.type === CALL_ACTION) {
+      const args = this.acted(t, id, n, program());
+      return args && { ...args, program };
+    }
+    const p = program()?.procedures.get(n.ref);
     if (!p) { this.warn(t.sprite, id, "definition", T.warnNoDefinition); return undefined; }
     return { p, program, args: new Map(this.handed(t, id, n, paramsOf(p))) };
+  }
+  /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
+  private acted(t: Thread, id: string, n: Node, program: Program | undefined): { p: Defined; args: Map<string, Value> } | undefined {
+    const s = t.sprite, no = (why: string): undefined => { this.warn(s, id, "action", why); return undefined; };
+    if (n.inputs[WHICH] === undefined) return no(T.warnActionMissing);
+    const what = this.input(t, id, WHICH);
+    if (!isAction(what)) return no(T.warnNoAction(short(glance(what))));
+    const p = program?.procedures.get(what.action), name = short(textOf(what));
+    if (!p) return no(T.warnActionGone(name));
+    const params = paramsOf(p), args = new Map<string, Value>();
+    if (params.length !== n.indices) return no(T.warnActionGives(name, params.length, n.indices));
+    for (const [i, input] of withsOf(n.indices).entries()) {
+      const q = params[i]!, v = n.inputs[input] === undefined ? "" : this.input(t, id, input, true);
+      if (q.kind === "boolean" && typeof v !== "boolean") return no(T.warnActionTruth(name, q.name, short(glance(v))));
+      args.set(q.param, v);
+    }
+    return { p, args };
+  }
+  /** What is written on that custom block, whoever's it is. */
+  titleOf(action: string): string | undefined {
+    for (const program of this.programs.values()) { const p = program.procedures.get(action); if (p) return titleOf(p, T.actionGap); }
+    return undefined;
   }
   /** What stands in the sockets for these parameters. */
   private handed(t: Thread, id: string, n: Node, params: readonly Param[]): [string, Value][] {
@@ -1582,7 +1611,7 @@ export class Vm {
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]), undefined, manyOf(n.type));
     const ordered = (holds: (c: number) => boolean): boolean => {
       const c = order(either("A"), either("B"));
-      if (c === null) this.warn(s, id, "order", isList(either("A")) || isList(either("B")) ? T.warnListOrder : isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isPicture(either("A")) || isPicture(either("B")) ? T.warnPictureOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
+      if (c === null) this.warn(s, id, "order", isList(either("A")) || isList(either("B")) ? T.warnListOrder : isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isAction(either("A")) || isAction(either("B")) ? T.warnActionOrder : isPicture(either("A")) || isPicture(either("B")) ? T.warnPictureOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
       return c !== null && holds(c);
     };
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
@@ -1615,6 +1644,7 @@ export class Vm {
       case "op_real": case "op_imag": case "op_modulus": case "op_angle": case "op_conj": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")]]);
       case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
+      case ACTION: return { action: n.ref };
       case "actor_me": return { actor: s.actor, of: s.id };
       case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
       case "list_empty": return { items: [] };
@@ -1709,6 +1739,7 @@ export class Vm {
         const a = either("A"), b = either("B");
         if (isList(a) || isList(b)) { this.warn(s, id, "order", T.warnListOrder); return false; }
         if (isActor(a) || isActor(b)) { this.warn(s, id, "order", T.warnActorOrder); return false; }
+        if (isAction(a) || isAction(b)) { this.warn(s, id, "order", T.warnActionOrder); return false; }
         if (isPicture(a) || isPicture(b)) { this.warn(s, id, "order", T.warnPictureOrder); return false; }
         if (typeof a !== "string" && typeof b !== "string") return isMany(a) || isMany(b) ? isManyApprox(numeric(a), numeric(b)) : isApprox(Number(a), Number(b));
         this.warn(s, id, "order", T.warnNoApprox);
@@ -1905,7 +1936,7 @@ export class Vm {
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
     const name = slotName(slot), words = glance(got);
-    this.warn(s, blockId, `slot ${slot}`, isList(got) ? T.warnListSlot(name, short(words)) : isActor(got) ? T.warnActorSlot(name, short(words)) : isPicture(got) ? T.warnPictureSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
+    this.warn(s, blockId, `slot ${slot}`, isList(got) ? T.warnListSlot(name, short(words)) : isActor(got) ? T.warnActorSlot(name, short(words)) : isAction(got) ? T.warnActionSlot(name, short(words)) : isPicture(got) ? T.warnPictureSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;

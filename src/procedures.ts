@@ -14,6 +14,15 @@ export const DO = "procedures_do";
 export const MOUTH = "DO";
 /** Both of them name a definition and hand things over to it. */
 export const isCall = (type: string): boolean => type === CALL || type === TAIL_CALL;
+/** A custom block that is not called but handed over, to be called later by whoever gets it: a value (values.ts Action). It comes off the definition. */
+export const ACTION = "procedures_action";
+/** All that name a definition. */
+export const isUse = (type: string): boolean => isCall(type) || type === ACTION;
+/** Calls the action in its socket WHICH, whatever that is at that moment, with what stands in WITH and 1, 2 …: the first is for the first parameter and so on. */
+export const CALL_ACTION = "procedures_callaction";
+export const WHICH = "ACTION", WITH = "WITH_";
+/** How many values a CALL_ACTION hands over. */
+export const givesOf = (b: BlockState): number => Number(obj(b.extraState)?.gives);
 /** "value": a number or words. "boolean": true or false. */
 export type ParamKind = "value" | "boolean";
 /** The block that gives what a parameter was called with. */
@@ -34,7 +43,7 @@ export const paramsOf = (p: { parts: readonly Part[] }): Param[] => p.parts.filt
 
 const obj = (v: unknown): Record<string, unknown> | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const word = (v: unknown): v is string => typeof v === "string" && v !== "";
-/** Which definition a call, of either kind, is about. */
+/** Which definition a call, of either kind, or an action is about. */
 export const calledBy = (b: BlockState): string => String(obj(b.extraState)?.procedure ?? "");
 /** Which parameter a piece stands for. */
 export const paramOf = (b: BlockState): string => String(obj(b.extraState)?.param ?? "");
@@ -53,6 +62,8 @@ function readParts(list: unknown): Part[] {
   if (new Set(ids).size !== ids.length) bad("has two parameters with the same id");
   return parts;
 }
+/** What is written on it, where nothing can be put into it. */
+export const titleOf = (p: { parts: readonly Part[] }, gap: (name: string) => string): string => p.parts.map((q) => (isParam(q) ? gap(q.name) : q.text)).join("").replace(/\s+/g, " ").trim();
 /** What a definition block says, or an error with the reason. */
 export function readProcedure(b: BlockState): Procedure {
   const s = obj(b.extraState);
@@ -63,6 +74,8 @@ export function readProcedure(b: BlockState): Procedure {
 }
 /** What a "do" says: it may well say nothing. */
 export const readDo = (b: BlockState): Part[] => readParts(obj(b.extraState)?.parts);
+
+export const withsOf = (gives: number): string[] => Array.from({ length: gives }, (_, i) => WITH + (i + 1));
 
 /** All blocks of one sprite: definitions, calls and pieces that can be read and fit each other. A call whose definition is not here is fine: it does nothing. */
 export function checkProcedures(blocks: BlockState[]): void {
@@ -77,6 +90,12 @@ export function checkProcedures(blocks: BlockState[]): void {
     if (b.type === DO) {
       const known = new Set([MOUTH, ...paramsOf({ parts: readDo(b) }).map((q) => ARG + q.param)]);
       for (const name of Object.keys(b.inputs ?? {})) if (!known.has(name)) throw new Error(`a "do" has a socket it does not speak of: ${name}`);
+    }
+    if (b.type === ACTION && !word(obj(b.extraState)?.procedure)) throw new Error("an action does not say which custom block");
+    if (b.type === CALL_ACTION) {
+      const gives = obj(b.extraState)?.gives;
+      if (!Number.isSafeInteger(gives) || (gives as number) < 0) throw new Error("a call of an action does not say how many values it hands over");
+      for (const name of Object.keys(b.inputs ?? {})) if (name !== WHICH && !withsOf(gives as number).includes(name)) throw new Error(`a call of an action has a socket it does not have: ${name}`);
     }
     if (!isCall(b.type)) continue;
     if (!word(obj(b.extraState)?.procedure)) throw new Error("a call does not say which custom block");
@@ -97,7 +116,7 @@ export function renewProcedures(blocks: BlockState[]): void {
   const to = (k: string): string => (k.startsWith(ARG) ? ARG + (fresh.get(k.slice(ARG.length)) ?? k.slice(ARG.length)) : k);
   for (const b of blocks) {
     if (isParamBlock(b.type) && fresh.has(paramOf(b))) b.extraState = { param: fresh.get(paramOf(b)) };
-    const called = isCall(b.type) ? fresh.get(calledBy(b)) : undefined;
+    const called = isUse(b.type) ? fresh.get(calledBy(b)) : undefined;
     if (b.type !== DO && called === undefined) continue;
     const { breaks } = b.extraState as { breaks?: string[] };
     b.extraState = { ...(b.extraState as object), ...(called === undefined ? {} : { procedure: called }), ...(breaks ? { breaks: breaks.map(to) } : {}) };

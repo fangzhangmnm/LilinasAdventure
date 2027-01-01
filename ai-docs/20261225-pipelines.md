@@ -36,11 +36,11 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拖、改、删积木，撤销 | Blockly 事件 → `editor.report()`（拖着的时候等放手）→ 整份脚本换进 `project` 和 vm → 半秒后自动存 |
 | 打字找积木 | Tab、按着 Shift 点空地、空地上的右键菜单（手指是长按） → `block-finder.ts`：现读积木栏里的每一块（文字、槽、菜单里的每一项），`block-match.ts` 排先后（字面对得上的在前，拼音在后；拼音 = `pinyin.ts` 加一张「字 → 读音」的表，全拼、首字母、最后一个字没打完都行，多音字几个读音都认）→ 选中的那块由 Blockly 的 `Dragger` 从积木栏复制一份，挂在鼠标上，再按一下放下；从列表里直接拖出来也行。右键或 Esc 扔掉。挂着的时候 `ws.isDragging()` 算在拖。没有鼠标就放在小窗的位置。积木栏里有的就搜得到，英文名和别名写在 `block-defs.ts` 的 `src/words/` 里的 `also`，逗号隔开 |
 | 换成同组的另一块 | 点块上的字（`swap-field.ts SwapField`，不存盘；一块里本来就有函数菜单的，用那个菜单）→ `swapTo()`：`swap-groups.ts carryOver()` 按含义对槽 → 没处去的积木 `setAside()` 放旁边 → 存下来、拆掉、用同一个 id 造新的一块 → 接回外面和后面，接不上的放旁边。整个算一步撤销。在积木栏里点，只换那一组露哪一块（`palette.ts front()`） |
-| 填一张数表 | 点空格子打字 → `table-blocks.ts` 当场造一块数字接进那一格，Tab 走到下一格。粘贴制表符隔开的文字、从已有的数上往外铺，都走同一个铺开：从那一格起往右往下填，已有的表达式放到旁边，一步撤销，一次最多 256 个数。拖格子里的积木 = 移动；要复制，用 ⧉ 或者按着 Alt 拖（`table-copy.ts`），手里挂着副本可以连着放。右键改尺寸、「全填…」、折起。只有看得见的和填了东西的格子有槽，所以随看得见的格数和另填的格数涨，不随表的大小涨 |
-| 翻一张大表、切成像素、换行列 | 数表积木上的按钮（`table-look.ts`）或者结果窗（`value-panel.ts`）→ `tensor-view.ts` 算出新的 `View`：哪条轴当行、当列、翻页，加一个完整下标。点范围开 `view-bar.ts` 的小窗，每条轴一行 → 积木只补看得见的槽。结果窗停在哪另记一个 `Frame`，拖动、滚轮、按小图只改它，选中的格子不变，用 `partIn()` 只读窗口里的。像素的颜色归 `tensor-colours.ts`，结果窗第一次切像素要扫一遍整张求最大模长。`View` 不进作品、不进撤销 |
-| 改像素的色标 | 结果窗或数表积木上的 `scale-bar.ts` → 一份 `Scale`（几个数量级、锁定的上限）→ `tensor-colours.ts colourOf()` 重上一遍看得见的点。结果窗的那份留给下一个结果。积木默认各有一份，框选几张右键共用时指向同一份，其中一张的数变了，别的也重画。不进作品、不进撤销 |
+| 填一个张量 | 点空格子打字 → `table-blocks.ts` 当场造一块数字接进那一格，Tab 走到下一格。粘贴制表符隔开的文字、从已有的数上往外铺，都走同一个铺开：从那一格起往右往下填，已有的表达式放到旁边，一步撤销，一次最多 256 个数。拖格子里的积木 = 移动；要复制，用 ⧉ 或者按着 Alt 拖（`table-copy.ts`），手里挂着副本可以连着放。右键改尺寸、「全填…」、折起。只有看得见的和填了东西的格子有槽，所以随看得见的格数和另填的格数涨，不随表的大小涨 |
+| 翻一张大表、切成像素、换行列 | 张量积木上的按钮（`table-look.ts`）或者结果窗（`value-panel.ts`）→ `tensor-view.ts` 算出新的 `View`：哪条轴当行、当列、翻页，加一个完整下标。点范围开 `view-bar.ts` 的小窗，每条轴一行 → 积木只补看得见的槽。结果窗停在哪另记一个 `Frame`，拖动、滚轮、按小图只改它，选中的格子不变，用 `partIn()` 只读窗口里的。像素的颜色归 `tensor-colours.ts`，结果窗第一次切像素要扫一遍整张求最大模长。`View` 不进作品、不进撤销 |
+| 改像素的色标 | 结果窗或张量积木上的 `scale-bar.ts` → 一份 `Scale`（几个数量级、锁定的上限）→ `tensor-colours.ts colourOf()` 重上一遍看得见的点。结果窗的那份留给下一个结果。积木默认各有一份，框选几张右键共用时指向同一份，其中一张的数变了，别的也重画。不进作品、不进撤销 |
 | 全填、按下标算、每格各抽，取一格、换一格 | `made-tables.ts` 管积木上的轴和下标（＋、− 一步撤销，拿掉的槽里的积木放旁边）→ `vm.ts` 先算尺寸，再算格子：全填一次，按下标算和 randn、rand 随格数涨。取一格只读一个数。换一格抄一整张，随表的大小涨 |
-| 看一组数算出来是多少 | 双击数表、乘法或变量，或者点变量板上带轴的值 → `app.ts` 看到值带轴 → `value-panel.ts showValue()` 开面板，里面的数由 `value-sheet.ts` 画：放得下就整张排出来，放不下就开一扇窗口拖着看。看值、找回写它的积木（`editor.ts written()`、`showWritten()`）、取一份值变成新的数表。脚本改了，`lookAgain()` 重对一遍，值不重算，只标出这块积木后来改过。随窗口里看得见的格子数涨，「取一份值」随整张涨 |
+| 看一组数算出来是多少 | 双击张量、乘法或变量，或者点变量板上带轴的值 → `app.ts` 看到值带轴 → `value-panel.ts showValue()` 开面板，里面的数由 `value-sheet.ts` 画：放得下就整张排出来，放不下就开一扇窗口拖着看。看值、找回写它的积木（`editor.ts written()`、`showWritten()`）、取一份值变成新的张量。脚本改了，`lookAgain()` 重对一遍，值不重算，只标出这块积木后来改过。随窗口里看得见的格子数涨，「取一份值」随整张涨 |
 | 炸开一块科学积木 | 右键（手指长按）→ `explode.ts open()`：存下来 → `definitions.ts explode()` 把 `DEFINITIONS` 里那一条式子读成积木，槽里的东西挪到公式的 `WHERE_`，本来就是名字的直接用那个名字，在公式里又没有新名字时不套公式 → 拆掉原来那块，接回原处，一步撤销。只随这一块里的积木数涨 |
 | 移动画布 | 滚轮、手指在空地上拖（Blockly 自带）；按住鼠标中键拖，压在积木上也一样（`pan.ts`）。手里挂着积木时中键不动作 |
 | 复制一块积木 | 右键「复制」、Ctrl+D、Ctrl+C：连下面的一起（`selection.ts`，照 Scratch）。右键和 Ctrl+D 复制的由 `carry.ts` 挂在鼠标上，再按一下放下，和打字找到的积木走同一条；手指点的放在旁边。按着 Ctrl 拖 = 只拿走这一块，Blockly 自带 |
@@ -55,7 +55,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 放大、缩回舞台 | 舞台上的放大钮，放大时按 Esc 缩回 → `app.ts enlarge()` → `editor-state.ts setStageSize()`：放大的只有游戏视图，缩回来还是游戏视图 → `stageChanged()`。`body` 上的 `play`（放大）和 `editing`（编辑器视图）两个类由 `editor-state.ts` 生成，版面在 `styles.css` |
 | 编辑器视图里平移、缩放 | 空地上拖（鼠标左键、一根手指、笔）、鼠标中键拖（压在角色上也一样）、两指拖 → `stage.ts moveEye()`：手下面的那一点跟着手走；舞台右下角「－」「＋」→ `order.zoom()` → `stage.ts zoom()`：一次看 1、2、3、4 屏，中间不动。滚轮和两指捏都不缩放 → 换掉 `eyes` 里这一场的那一份（看哪里、多大；每一场各记各的），不碰作品的摄像机，不存。没有那一份 = 跟着这一场的摄像机；「跟上摄像机」就是把它删掉 |
 | 画舞台 | `game-host.ts frame()` 里有东西变了才画，画在页面交过来的那张画布上（OffscreenCanvas）→ `stage.draw()` → `paint(看哪里, 多画的)`：游戏视图里每个角色用自己那个场景的摄像机画（`vm.cameraOf()`），什么都不多画；编辑器视图整张用一双眼睛看一个场景，多画栅格、碰撞框、这一场的摄像机的框、打开着脚本的角色的框。录舞台的 `drawOn()` 永远画游戏视图那一份 |
-| 画特效和强调 | `stage.ts drawSprite()`：造型先过 `looks.ts dressed()`（先 `recolour()` 亮度、色相、饱和度，再 `reshape()` 旋涡和鱼眼、像素化、马赛克；算好的留着，一张造型最多留 24 份，第一次算碰造型的每个像素），再过 `crisp.ts` 放大，虚像是画的时候的透明度。强调 = `vm.emphasisOf()` 说做到几成 → `emphasisAt()` 给偏多少、多大、多白；场景自己的强调套在它里面每个角色外面。谁先画按 `vm.inOrder()`，跟着屏幕的在后面、也就是在上面；从哪里看按 `vm.cameraFor()`，跟着屏幕的不过摄像机。先到屏幕中心（`lookAtScreen()`，强调套在这里），再过摄像机的缩放和角度（`enterCamera()`）；场景和屏幕之间的换算都在 `geometry.ts` 的 `toScreen()`、`fromScreen()`、`seenBy()`。没有脚本在跑时靠 `vm.moving` 让 `frame()` 接着画 |
+| 画特效和强调 | `stage.ts drawSprite()`：造型先过 `looks.ts dressed()`（先 `recolour()` 亮度、色相、饱和度，再 `reshape()` 旋涡和鱼眼、像素化、马赛克；算好的留着，一张造型最多留 24 份，第一次算碰造型的每个像素），再过 `crisp.ts` 放大，虚像是画的时候的透明度。强调 = `vm.emphasisOf()` 说做到几成 → `emphasisAt()` 给偏多少、多大、多白；场景自己的强调套在它里面每个角色外面。谁先画按 `vm.inOrder()`，跟着屏幕的在后面、也就是在上面；从哪里看按 `vm.cameraFor()`，跟着屏幕的不过摄像机。先到屏幕中心（`lookAtScreen()`，强调套在这里），再过摄像机的缩放和角度（`enterCamera()`）；场景和屏幕之间的换算都在 `geometry.ts` 的 `toScreen()`、`fromScreen()`、`seenBy()`。画面特效：同一场的角色挨着的一串先画在另一张画布上（`drawFilmed()`），整张过 `screen-effects.ts`，再贴回来，随屏幕的像素数涨；没有画面特效时不走这条。没有脚本在跑时靠 `vm.moving` 让 `frame()` 接着画 |
 | 说话 | `vm.ts speak()`：六块说和想都走这里，按角色的 `speech.way` 记成 `bubble`，或者加进这个场景的那一页 → `stage.ts drawSpeech()` → `speech.ts`：泡泡跟着角色，对话框和整页画在这个场景的屏幕上 → 点舞台先问 `answers`（等人点的对话框和整页，点哪都算）→ `vm.clickBubble()` |
 | 现在能做什么 | `editor-state.ts can()`：一张表，按编辑器的状态（编辑器、游戏、放大的游戏，三种里的一种）回答作品收不收鼠标、拖角色、点角色换脚本、平移缩放、Tab 搜积木、积木的键盘快捷键、Esc 缩回舞台各能不能做。`app.ts`（键盘，和经 `runtime.show()` 交给 `stage.ts` 的那几条）、`selection.ts` 都问它；`src/` 里别的文件不读写它生成的类，`test/editor-state.test.mjs` 守着。作品有没有脚本在跑不在这份状态里，那是 `vm.running` |
 | 录舞台（红点） | `app.ts film()` → `audio.ts listenIn()` 把放出来的声音接一路，闪着等 → `aim()` 告诉游戏要多大的画（短边 720，长边最多 1280，照作品的舞台比例，`filmSize()`）→ 有积木跑起来的第一拍，或者按了绿旗起，`game-host.ts shoot()` 每一拍用 `stage.drawOn()` 照舞台重画一张送过来 → 第一张到了就 `roll()`，`record.ts` 开录；路上最多 4 张，再多的不画 → 再按一下、按「停止」，或者页面被切走 → 小窗写几秒、多大 → `storage.ts saveFile()`。视频只在内存里，不进 `project`。GIF：录的时候每秒另送 30 张长边 480 的（`gifSize()`），`takePicture()` 交给 `reel.ts` 存和上一帧的差 → 小窗打开就由 `gif.ts toGif()` 做出来（随录的长短涨） |
@@ -71,6 +71,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拆开一块自制积木 | 调用或定义的菜单「拆开这块自制积木」、Ctrl+Alt+G → `inlineProcedure()`：数定义外面有几处在用；多于一处就问「只拆这一处」还是全拆；只有一处直接拆 → `fromCall()`，再 `toBlocks()`：参数换成调用里填的 → 放回原处。全拆完删定义，只拆一处留着。一步撤销。跑起来会和原来不一样的地方（退出、参数里会变的值）弹一条说出来。拆的是「跳转到…」时，后面还有东西就补一块「退出」 |
 | 删自制积木的定义 | 删得掉就删。定义外面还有调用在用：撤销这一步，说一声（照 Scratch）。从哪条路删的都一样，`keepIfCalled()` 看的是删除事件 |
 | 新建、改名、删变量 | 全局的在全局变量导入板上按「＋」（新建并导入），只归一个角色的在变量板上按「＋」，都走 `boards.name(哪一种)`，只问名字→ Blockly 的变量表 → `app.ts variables()`；全局变量有任何角色导入着就不让删（零接线也算），说出是谁；编辑器撤销那一步。编辑器的变量表里仍有全部全局变量，导没导入另看导入板。改名、删除的入口是板上的名字和变量名小积木块的右键菜单，两处都叫 Blockly 自己的 `Variables.renameVariable` / `deleteVariable` |
+| 从定义的名字上拖出动作 | `procedure-blocks.ts NamesDrag`：按下的地方在第一段字上 → 新放一块 `procedures_action`，接着拖的是它（`ActionDrag`），定义不动。手下面是接值的槽，就照平常接进去；靠近命令串，就用一块藏着的调用预览，放手时换成 `procedures_call`。放在空地上的动作再拖到命令串上也一样。都是一步撤销 |
 | 从板上拖名字 | `board-blocks.ts BoardDrag.getTargetBlock()`：按下的地方在名字上 → `drag-piece.ts pieceOver()` 在名字上新放一块 `data_get`，接着拖的是它，板子不动。和自制积木定义上的参数片同一套 |
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
 | 说好一个变量装什么 | 板上点名字 → 「装什么」→ `board-blocks.ts pickHolds()` → `app.ts boards.setHolds()` 记进变量的 `holds`，现在的值不动，不进撤销。脚本往里装时 `vm.ts into()` 问 `holds.ts belongs()`，不合就提醒一句，照样装 |
@@ -101,9 +102,9 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 点舞台上的一只 | `stage.ts` 把点到的那一只（克隆体也是它自己）交给 `app.ts`：不是打开着的角色就先换角色，再 `watch()` 记下看的是它。点角色卡 = 看原型。`afterFrame()` 每帧查看的那只还在不在，不在了退回原型、说一声 |
 | 加角色、加造型 | 自带的画，或从文件：`pictures.ts open()` 逐个解码 → `picture-sheet.ts askPictures()` 问像素化、多大、压不压缩 → `untouched()` 原样，或 `squeezed()` 重写到上限以内（随像素数涨）→ 超过上限的说一声，窗不关 → `costumeOf()` → `project` 加一份 → `vm.addSprite`。加的造型马上换上。空角色 = 普通角色加一张透明造型，`vm.ts` 不认识它 |
 | SVG 造型 | `image` 里就是源码。从文件来的先过 `svg-file.ts completed()`：缺的补上，太大的缩小，`foreignObject` 去掉，做了什么写在加图片的窗里，宽高在那里改 → `svg.ts readSvg()` 定大小或说出为什么不收，读作品时也问它 → 页面上的图用 `srcOf()` 现拼的地址 → 给游戏的位图由 `bitmapOf()` 重画，每单位 4 个像素，最多 400 万像素，勾了像素化的照原来的格数。碰撞和「造型的图片」仍按 SVG 自己的格数。翻面 = `mirroredSvg()`，源码外面套一层，还是 SVG |
-| 数表变成图片 | `vm.ts colouredIn()`：画不成的说一声，结果是 NaN → `table-picture.ts dotsOf()` 当场算出每个像素，随格数涨 → `pictured()` 给它一个 GUID，成了 `values.ts PictureValue`，之后不变 |
+| 张量变成图片 | `vm.ts colouredIn()`：画不成的说一声，结果是 NaN → `table-picture.ts dotsOf()` 当场算出每个像素，随格数涨 → `pictured()` 给它一个 GUID，成了 `values.ts PictureValue`，之后不变 |
 | 造型的图片 | `vm.ts` 问 `pictureOf()` → `game-host.ts` 把造型画到画布上读回来，一张造型只读一次，随像素数涨 |
-| 图片的像素 | `table-picture.ts pixelsOf()` 变成数表，一张图片的颜色和黑白各只算一次，随像素数涨 |
+| 图片的像素 | `table-picture.ts pixelsOf()` 变成张量，一张图片的颜色和黑白各只算一次，随像素数涨 |
 | 换成图片 | `VmSprite.painted` 记下那张图片 → 有人碰它时 `maskOf()` 算碰撞的格子，有人画它时 `stage.ts sheetOf()` 变成画布，一张图片各只算一次 → 之后和造型走同一条路。换任何造型走 `vm.wear()`，和停止、下场一样把它拿掉。穿着哪张不进文件 |
 | 图片在变量里 | 游戏每帧告诉页面变量的值，图片的像素只送一次，之后只送是哪一张（`game-host.ts tell()` 的 `sent`，`runtime.ts` 的 `held`）。存：`pictures.ts imageOf()`，像素化的写 PNG，别的写 WebP，写不了时不透明的写 JPEG、透明的写 PNG；「图片存成」指定过的照指定的写（`PictureValue.as`）。一张只写一次，随像素数涨；从文件里来的照原来的字节写回。开：`readValue()` 只认格式 → `runtime.ts load()` 解码 |
 | 存成造型 | 打开角色那一页时 `runtime.painted()` 问游戏那一刻穿着的图片，有就多一行 → 按下存的就是看见的那一张：`imageOf()`，像素化和 1 格几个单位照图片自己的 → 之后和加造型一样。看着克隆体时要的是它的 |
@@ -133,7 +134,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **循环**（六种都走 `loop()`）：每圈开头现查 `PACE` 和 `EVERY`。不等 = 直接下一圈，只看一眼 `look()`。帧 = 记下开头的帧号，做完等到满 `EVERY` 帧，里面等掉的算在内。拍 = 第一圈先等到一条拍线（`toLine()`），做完等下一条比开头那条晚的，已经在线上就不等，错过的不补。所以循环套循环不会多出帧来。
 
-**计数循环**（`control_for`，一维和多维同一种）：给 `loop()` 的那个「还有没有下一圈」是 `through()`。每一维有起点、步长、圈数、第几圈，最下面一维先走，走完上一维才走一步，下面的重新算起点、终点、步长，所以下面的行能用上面的 i。i 记在这一层调用的 `args` 里，和「做」的局部变量放在一处，等待、打断不会串，自制积木里看不见。积木上加减行在 `for-blocks.ts`，和数表的轴共用 `made-tables.ts` 的画法。每圈的代价不随维数以外的东西涨。
+**计数循环**（`control_for`，一维和多维同一种）：给 `loop()` 的那个「还有没有下一圈」是 `through()`。每一维有起点、步长、圈数、第几圈，最下面一维先走，走完上一维才走一步，下面的重新算起点、终点、步长，所以下面的行能用上面的 i。i 记在这一层调用的 `args` 里，和「做」的局部变量放在一处，等待、打断不会串，自制积木里看不见。积木上加减行在 `for-blocks.ts`，和张量的轴共用 `made-tables.ts` 的画法。每圈的代价不随维数以外的东西涨。
 
 **跳出循环**（`control_break`）：在线程上记一笔 `breaking`，一叠叠积木往外退，退到最里面的 `loop()` 清掉。每层调用自己数在几层循环里（`loops`），一层也没有就提醒一句，什么也不做。
 
@@ -177,7 +178,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **公式**（`op_textbook`）：一个槽 `BODY`，值就是里面那块的值。后面可以有几条「x = …」，每条的 id 按次序存在 `extraState.where`，名字是字段 `NAME_` 加 id，值是输入 `WHERE_` 加 id。点最后的按钮加一条，走 `formula-blocks.ts change()`。平时都在一行，拖三个点换行，走「参数断行」那一条，存在 `extraState.breaks`；拖到积木栏上松手，`param-drag.ts` 叫积木自己的 `lose()`，那一条连值一起删，是一步撤销。名字那片是哑变量，拖出来的也是 `op_index`，和求和走同一条（`dummies.ts`、`sum-blocks.ts TileDrag`）；`freshCopy()` 给每一条换新 id，`breaks` 里的名字一起换。执行：`vm.ts` 按次序每条算一次，放进 `counting`，再算 `BODY`，出来就拿掉。
 
-**公式里的画法**：`block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts onPaper()` 说在公式里 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。数表照 `table-look.ts` 画成方括号围着的格子；矩阵乘写 ∗，有一边看得出是数表的逐项乘写 .∗，照 Julia。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
+**公式里的画法**：`block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts onPaper()` 说在公式里 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。张量照 `table-look.ts` 画成方括号围着的格子；矩阵乘写 ∗，有一边看得出是张量的逐项乘写 .∗，照 Julia。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
 
 **输出插排**（射线、到某处的距离和方向、极坐标来回、单位矢量和长度、奇异值分解、特征分解、会自己动的系统、训练一步、系统摘要和 RSA）：有哪几块、各给几样，只有一张表 `outputs.ts SEVERAL`。积木上 `output-blocks.ts draw()` 把输出画成下沿的一排名字，每个输出一个 id，存在 `extraState.outs`。拖出来的是 `op_index`，名字、点、公式、抽成自制积木都走上面哑变量那一条。
 
@@ -191,6 +192,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 **约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits` → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 公式里 `formula-look.ts` 把同一个下拉写成右下角的小字。只随这一块积木涨。
 
 **自制积木**（规则在 `procedures.ts`，编辑器那一侧在 `procedure-blocks.ts`）：正本只有定义那块积木的 `extraState`：`{ id, parts }`，`parts` 是文字和参数排成的一行。调用只存定义的 id，槽叫 `ARG_` 加参数的 id；参数片只存参数的 id。名字、样子都现查，所以改定义只有一步撤销，调用和参数片跟着回去。`shapes` 记着见过的每个定义长什么样，好在调用比定义先装进来时也有槽；定义不在这个角色里的调用画成灰的。从定义上拖参数和求和拖下标是同一份 `drag-piece.ts`。所有复制都经过 `sum-blocks.ts freshCopy()`：复制的定义换新 id，一起复制的调用和参数片跟着换。
+
+**动作**（[工单](workorders/custom-blocks.md)第 10 刀，Claude Code · 2026-12-31（美东），作品格式 1.71.0）：自制积木本身当一个值，`values.ts Action`，里面只有定义的 id。给出它的是 `procedures_action`，能进参数和变量，能比是不是同一个，不能算数。名字现查：页面问 `procedure-blocks.ts` 的 `shapes`，游戏线程问 `vm.ts titleOf()`。「调用〔动作〕给…」（`procedures_callaction`，给几个存在 `extraState.gives`）运行到时才由 `vm.ts acted()` 找定义，值按位置配给参数，以后和普通调用走同一条。不是动作、定义不在这个角色里、个数不等、真假的参数给的不是真假：说明原因，什么都不调用。
 
 跑的时候（`vm.ts`）：一条脚本是一摞 `calls`，最上面的在跑；调用 = 往上放一个，跑完拿掉，`step()` 一直跑到有人说「等下一帧」。用一摞而不是生成器套生成器，所以套多深都不占 JavaScript 的栈；套到十万层停掉这条脚本并说一声。规则照 scratch-vm：
 - 参数只看最近一次调用；不在调用里就是 0，跳一条 warning。找不到定义就什么都不做，接着往下，也跳一条。
@@ -277,6 +280,15 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 - 离开舞台的那一只不在 `sprites` 里，所以不调度、不画、不碰，只能从引用读。
 - 页面和游戏线程之间过的只有这两个 id，不算持有。页面还给游戏一个已经析构的，按断了算。名字每次写字时现查（`actors.nameOf`，两边各接自己的名单）。
 - 存：在作品里的写 `{ actor }`，克隆体和删掉的本体写 `{ lost, of }`，重开后是断的，读它出一条提示，几个断的之间照样分得清谁是谁。存不改眼前这一局。
+
+**列表**（[工单](workorders/lists.md)第 2 刀，Claude Code · 2026-12-31（美东），作品格式 1.72.0）：`values.ts ListValue`，里面只有 `items`，装什么值都行，唯独不装列表。数值库不认它，所以数的列表不是向量。
+- 列表是值：「设为」、递给自制积木、克隆体照抄变量，得到的都是自己的一份。里面的角色引用照旧只是指着，不抄角色。加、换、删改的是插在 `CELL` 里的那个变量（`vm.ts changeList()` → `splice()`）。
+- 没改之前不真抄。`vm.lists` 数每张表有几处拿着（变量、调用参数、正在走的循环）。只有这个变量拿着就原地改，代价只随改动涨（删前面的那一项，后面的要挪一格）；还有别处拿着就先抄一张再改，随表长涨。
+- 表里每一项替它指着的角色算一份持有，同一只登记两次算两份。表的最后一处放手时，里面的一起放。从文件或页面进来的表先抄一份，由 `known()` 逐项认人。
+- 「对于…里的每一个」（`control_foreach`）：开始时 `bind()` 住那张表，走完、跳出、被停、下场才放，所以中途增删只影响下一次。这一项记在这一层调用的 `args` 里，键是 `extraState.index`，和计数循环的 i 同一个写法。圈数照开始时的长度。
+- 取、换、删的位置从 0 起。负数、小数、越界、空表：取得 NaN，换和删不做，都出一条提示。
+- 给页面看：整张表随每一帧的变量读数抄到页面线程，随表长涨。变量板上超过 4 项只写项数，点它看前 20 项（`app.ts seeList()`），不能打字改。
+- 存：`{ list: [...] }`，里面逐项照别的值写；表里再有表的文件拒开。
 
 **坐标和摄像机**（v0.2.57，[工单](workorders/scene.md)第 28 刀）：每个场景一个坐标系、一个摄像机（场景的 `VmSprite.camera`，画面中心在这个场景里的位置），导演没有。`vm.cameraOf(谁)` 按它在哪个场景给出那一个；每个摄像机在跟谁记在 `follows`。鼠标坐标（`pointerOf()`）、碰到鼠标、碰到边缘、随机位置、积木里的摄像机都用自己那一个；游戏里点到谁由 `spriteUnderPointer()` 逐个按各自的摄像机算。两边不在一个坐标系：碰不到；移到、面向、摄像机跟随不做，出一条提示。变量读数不跟着动。
 

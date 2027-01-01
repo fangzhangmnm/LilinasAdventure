@@ -11,7 +11,7 @@ import { type Stage, createStage } from "./stage.ts";
 import { T } from "./strings.ts";
 import { revived } from "./tensor/index.ts";
 import { type Dots, pictured } from "./table-picture.ts";
-import { type PictureValue, type Value, actors, eachIn, glance, isPicture } from "./values.ts";
+import { type PictureValue, type Value, actions, actors, eachIn, glance, isPicture } from "./values.ts";
 import { Vm, type VmSprite, type Voice } from "./vm.ts";
 
 /** Clones have no limit, nor have rounds of a loop; a frame that takes this long (ms) stops the clock and asks, instead of going on as if nothing were. Without anybody to ask it is worked on until it is done, with a look at what the page says in between. */
@@ -69,6 +69,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   /** On the stage of the editor: who is out of the box in front, whether that scene is played or not. Nothing of another scene, whose places are not in it. */
   const present = (s: VmSprite): boolean => (showing.scene === null ? vm.inPlay(s) : s.kind === "sprite" && s.onStage && s.parent!.id === showing.scene);
 
+  actions.nameOf = (id) => vm.titleOf(id);
   actors.nameOf = (id) => (names.has(id) ? nameOf(id) : undefined);
   const nameOf = (id: string): string => { const s = names.get(id); return s?.kind === "app" ? T.app : s?.name ?? ""; };
   const newStage = (): Stage => {

@@ -58,7 +58,7 @@ import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { type ListValue, type Many, type PictureValue, actors, glance, hasAxes, isActor, isList, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type ListValue, type Many, type PictureValue, actors, glance, hasAxes, isAction, isActor, isList, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -318,7 +318,7 @@ boards.edit = (id) => void (async () => {
   if (isPicture(held)) { seePicture(held, $("stage").getBoundingClientRect()); return; } // looked at, and not typed
   if (isList(held)) { seeList(held, $("stage").getBoundingClientRect()); return; }
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
-  if (text === null || (isActor(held) && text === textOf(held))) return; // the name of a sprite, left as it was, is not words
+  if (text === null || ((isActor(held) || isAction(held)) && text === textOf(held))) return; // the name of a sprite or of an action, left as it was, is not words
   if (here !== variables || (v.spriteId !== null && watched !== one) || variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
   put(readTyped(text));
 })();

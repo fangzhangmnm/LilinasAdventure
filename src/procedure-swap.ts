@@ -6,7 +6,7 @@ import * as Blockly from "blockly/core";
 import { ownLine, standAlone } from "./block-lines.ts";
 import { menus } from "./block-defs.ts";
 import { bar, choose } from "./dialogs.ts";
-import { type Call, type Definition, type Do, askDo, callsOf, definitionOf } from "./procedure-blocks.ts";
+import { type Call, type Definition, type Do, askDo, callsOf, definitionOf, isHanded } from "./procedure-blocks.ts";
 import { type Inlined, type Segment, breaksOut, draftOf, endsInExit, fromBlocks, fromCall, fromDo, hasExit, hasTailCall, nameIn, toBlocks, toDo, toMessage, toProcedure, wordsOf } from "./procedure-rewrite.ts";
 import { editProcedure } from "./procedure-sheet.ts";
 import { DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, isCall, paramsOf, readProcedure } from "./procedures.ts";
@@ -156,15 +156,16 @@ export async function makeMessage(run: Block[]): Promise<void> {
 
 // ---- a custom block -> a "do", or its blocks; a "do" -> its blocks ----------------------------------------
 
-interface Uses { d: Definition; p: Procedure; outside: Call[]; recursive: boolean }
+/** `stays`: somebody else may still call it, from inside of it or because it was handed over: why it has to stay. */
+interface Uses { d: Definition; p: Procedure; outside: Call[]; stays: string | null }
 /** Who calls the custom block that `b` is about. Null when there is nothing to take apart here. */
 function usesOf(b: Blockly.Block | null | undefined): Uses | null {
   if (!b || b.isInFlyout) return null;
   const d = definitionOf(b);
   if (!d) return null;
-  const p = d.procedure!, all = callsOf(d.workspace, p.id).filter((c) => !c.isInsertionMarker()), outside = all.filter((c) => c.getRootBlock() !== d), recursive = outside.length < all.length;
-  if (b === d ? recursive || !outside.length : !outside.includes(b as Call)) return null;
-  return { d, p, outside, recursive };
+  const p = d.procedure!, all = callsOf(d.workspace, p.id).filter((c) => !c.isInsertionMarker()), outside = all.filter((c) => c.getRootBlock() !== d), stays = outside.length < all.length ? T.inlineRecursive : isHanded(d.workspace, p.id) ? T.inlineHanded : null;
+  if (b === d ? stays !== null || !outside.length : !outside.includes(b as Call)) return null;
+  return { d, p, outside, stays };
 }
 export const canOpenCall = (b: Blockly.Block | null | undefined): boolean => usesOf(b) !== null;
 export const canInline = (b: Blockly.Block | null | undefined): boolean => canOpenCall(b) || (!!b && isUnit(b) && !b.isInFlyout);
@@ -201,7 +202,7 @@ export async function inlineProcedure(b: Blockly.Block, asDo = false): Promise<v
   let uses = usesOf(b);
   if (!uses) return;
   let all = true;
-  if (uses.recursive) all = false;
+  if (uses.stays) all = false;
   else if (uses.outside.length > 1) {
     const n = uses.outside.length, name = wordsOf(uses.p);
     const [title, body, one, every] = asDo ? [T.callToDoTitle(name), T.callToDoBody(n), T.callToDoOne, T.callToDoAll(n)] : [T.inlineTitle(name), T.inlineBody(n), T.inlineOne, T.inlineAll(n)];
@@ -214,13 +215,13 @@ export async function inlineProcedure(b: Blockly.Block, asDo = false): Promise<v
     uses = usesOf(b);
     if (!uses) return;
   }
-  const { d, outside, recursive } = uses, p = readProcedure({ type: DEFINITION, extraState: d.procedure }), told = new Set<string>(), ws = d.workspace;
+  const { d, outside, stays } = uses, p = readProcedure({ type: DEFINITION, extraState: d.procedure }), told = new Set<string>(), ws = d.workspace;
   together(() => {
     for (const c of all ? outside : [b as Call]) openCall(c, d, p, told, asDo);
     if (all) d.dispose(false);
     Blockly.getFocusManager().focusTree(ws);
   });
-  if (recursive) told.add(T.inlineRecursive);
+  if (stays) told.add(stays);
   tell([...told]);
 }
 

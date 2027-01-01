@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { b, get, me, same, set, stack, xOf } from "../experiments/actor-ref/work.mjs";
+import { action, press } from "../experiments/hand-over/work.mjs";
 import { add, call, define, drop, each, empty, item, join, last, letter, param, put, size, swap, work } from "../experiments/lists/work.mjs";
 import { makeMask } from "../src/geometry.ts";
 import { draftOf, fromBlocks } from "../src/procedure-rewrite.ts";
@@ -148,4 +149,9 @@ test("what it is and is not: no vector, no number, no order; written down, and a
 });
 test("first and last change places, with one kept aside", () => {
   const vm = made(flag(...fill("a", 1, 2, 3), swap("a"))); assert.deepEqual(vm.list("a"), [3, 2, 1]); assert.deepEqual(vm.told, []);
+});
+test("custom blocks to be called later can be in one, and are called one after the other", () => {
+  const note = (word) => define(word, "n", set("b", join(get("b"), word)), set("b", join(get("b"), param("n"))));
+  const vm = made(note("x"), note("y"), flag(set("b", ""), ...fill("a", action("x"), action("y")), swap("a"), each(get("a"), "q", press(letter("q"), 7)))); run(vm);
+  assert.deepEqual([vm.of("b"), vm.list("a")], ["y7x7", [{ action: "y" }, { action: "x" }]]); assert.deepEqual(vm.told, []);
 });

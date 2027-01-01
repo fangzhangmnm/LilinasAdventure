@@ -13,7 +13,7 @@
 // Saved in extraState: { sameLine: true } on the block that stands to the right of another one, or of the head it is in: then all
 // that are in that mouth have it. On the first block of a stack, on a block with a mouth or on several lines, and right after one, it means nothing.
 // Nothing of Blockly's own is changed: each block of these types gets members, connections and a drag strategy of its own when it is made (`members`), through
-// mixin(), makeConnection_() and setDragStrategy(). Four methods and two fields that LinesDrag goes by are private in Blockly's strategy (`Inside`): look at them
+// mixin(), makeConnection_() and setDragStrategy(). Five methods and two fields that LinesDrag goes by are private in Blockly's strategy (`Inside`): look at them
 // again when Blockly is upgraded; a missing method stops the page at once. Written against 13.5.1, left to right only.
 // created 2026-12-26 by Claude Code
 import * as Blockly from "blockly/core";
@@ -22,7 +22,7 @@ import { nameOf, startsRow, tall } from "./param-lines.ts";
 type Block = Blockly.BlockSvg & { sameLine?: boolean };
 type Conn = Blockly.RenderedConnection;
 type Side = "right" | "below";
-interface Candidate { local: Conn; neighbour: Conn; distance: number; side?: Side; /** From here to there, once the hand has moved by `delta`. */ gap?: (delta: Point) => number }
+export interface Candidate { local: Conn; neighbour: Conn; distance: number; side?: Side; /** From here to there, once the hand has moved by `delta`. */ gap?: (delta: Point) => number }
 interface Point { x: number; y: number }
 
 const isNext = (c: Conn): boolean => c === c.getSourceBlock().nextConnection;
@@ -547,9 +547,11 @@ declare class Inside implements Blockly.IDragStrategy {
   protected getLocalConnections(block: Blockly.BlockSvg): Conn[];
   protected currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean;
   protected applyConnections(c: Candidate): void;
+  /** Whether what it pushes away fits under what is held. `kind`: of the connection of what is held. */
+  protected orphanCanConnectAtEnd(block: Blockly.BlockSvg, pushed: Blockly.BlockSvg, kind: number): boolean;
 }
 const Strategy = Blockly.dragging.BlockDragStrategy as unknown as typeof Inside;
-for (const n of ["getClosestCandidate", "getLocalConnections", "currCandidateIsBetter", "applyConnections"]) if (typeof (Strategy.prototype as unknown as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
+for (const n of ["getClosestCandidate", "getLocalConnections", "currCandidateIsBetter", "applyConnections", "orphanCanConnectAtEnd"]) if (typeof (Strategy.prototype as unknown as Record<string, unknown>)[n] !== "function") throw new Error(`block-lines: this Blockly has no ${n}`);
 
 /** Told of a value that was pushed out of `from` by the one that was put there. */
 export const dropped = { out: (_pushed: Blockly.Block, _from: Blockly.Block): void => {} };
@@ -611,6 +613,8 @@ export class LinesDrag extends Strategy {
     }
     return best;
   }
+  /** Connects it there, as if it had been dragged there. */
+  put(c: Candidate): void { this.applyConnections(c); }
   protected override currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean {
     return now.gap ? other.distance > now.gap(by) - Blockly.config.currentConnectionPreference : super.currCandidateIsBetter(now, by, other);
   }
