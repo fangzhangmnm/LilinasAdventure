@@ -176,7 +176,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **左栏收放供应商**：`shelves.ts` 里标了 `ours` 的两家一直开着；别家有几个展位的能收放，只有一个展位的直接就是那个展位 → `block-defs.ts toolbox()` 给每家记上 `folds` 或 `alone` → `palette.ts ShelfList`：点那一家 → `unfolded` 改一项 → `showFolds()` 显示或藏起它的展位 → 新开的跳到第一个展位 → `View.unfolded` 记在这台设备。收着的积木还在积木栏里，滚到时亮的是那一家；滚动不开也不收。随展位数涨，不随积木数涨。（Claude Code · 2026-12-31（美东））
 
-**积木栏顶上的找积木和「全部」**：`palette.ts` 的画布让出顶上 `TOP` 这一条，`shelf-top.ts` 在那里放框，在积木原来的地方放两张换着显示的页：找到的积木、全部展位。两张页的位置和宽度跟着 `overPalette()` 报的积木栏走。展位从左栏现有的那些读（`ShelfList.suppliers()`），点了走 `goTo()`。框和 Tab 打开的小窗用同一份 `block-finder.ts listIn()`；框在点进去时、积木栏重填时才重读有哪些积木，随积木数涨。（Claude Code · 2026-12-31（美东））
+**积木栏顶上的找积木和「全部」**：左栏（`styles.css`）和 `palette.ts` 的画布都从 `TOP` 以下开始，`shelf-top.ts` 在上面放一条横跨两者的栏，在积木原来的地方放两张换着显示的页，显示时积木藏起来：找到的积木、全部展位。两张页的位置和宽度跟着 `overPalette()` 报的积木栏走。展位从左栏现有的那些读（`ShelfList.suppliers()`），点了走 `goTo()`。框和 Tab 打开的小窗用同一份 `block-finder.ts listIn()`；框在点进去时、积木栏重填时才重读有哪些积木，随积木数涨。（Claude Code · 2026-12-31（美东））
 
 **字前面的小图标**：长什么样只写在 `control-looks.ts` 的 `ICONS`，`controls.ts drawIcon()` 画，规范页也从那里取。画哪一枚各问一处：引擎的问 `origins.ts` 的 `engine`，积木定义登记时由 `block-defs.ts withEngine()` 统一加上；变量、常量的问 `board-blocks.ts iconOf()`，板上的名字、拿下来的小块、搜索列表都用它。
 
