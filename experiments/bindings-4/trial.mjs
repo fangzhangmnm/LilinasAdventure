@@ -1,6 +1,8 @@
 // GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东）
 // bindings-4 · 只在这份实验里试强删。沿用 VM 的调度、调用栈、持有者和变量格。
-import { actorIn, eachIn, isAction, isEqual, isList, textOf } from "../../src/values.ts";
+import { newId } from "../../src/ids.ts";
+import { CASE, CASE_DO, ELSE, SWITCH } from "../../src/project.ts";
+import { actorIn, eachIn, isAction, isActor, isEqual, isList, textOf } from "../../src/values.ts";
 import { Vm } from "../../src/vm.ts";
 
 // 区分「没有主人」、没接输入的 null、失去声明的 undefined 和文字 "nil"。
@@ -9,6 +11,28 @@ export const nil = Object.freeze(new Nil());
 
 export class Trial extends Vm {
   #deleted = new Set();
+
+  constructor(...args) {
+    super(...args);
+    // 初次登记保留作品里的身份。重用声明时，在 Holders 接手前另发实例号，
+    // 让「我」、绑定动作、旧值放手都用同一套键。只改这台实验机。
+    const originals = new Set(this.sprites.map(s => s.id));
+    const add = this.holders.add.bind(this.holders);
+    this.holders.add = (id, who) => {
+      if (!who.clone) {
+        if (originals.has(id)) who.actor = newId();
+        originals.add(id);
+      }
+      add(who.actor, who);
+    };
+  }
+
+  // 私有格的读数按声明找当前本尊，不能拿声明 ID 当 Holders 的键。
+  valueOf(v) {
+    if (v.spriteId === null || v.constant) return super.valueOf(v);
+    const owner = this.original(v.spriteId);
+    return owner && this.valueIn(owner, v);
+  }
 
   force(who) {
     if (this.holders.get(who.actor) !== who) return;
@@ -35,11 +59,21 @@ export class Trial extends Vm {
 
   // 参数跨帧后由原来的 CallValues 取出。就在积木读值时转成 nil，早于下一次赋值。
   value(s, program, id) {
-    // 本例的等号两边都接读块。只在试验强删后给这条比较补 nil 的语义。
-    const n = program.nodes.get(id);
-    if (this.#deleted.size && n?.type === "op_equals" && n.inputs.A && n.inputs.B)
-      return this.equal(this.value(s, program, n.inputs.A), this.value(s, program, n.inputs.B));
+    const type = program.nodes.get(id)?.type;
+    if (type === "op_equals" || type === "op_ne") {
+      // report 也可以在调用栈外执行。借用 input 保留手填数字和空槽的原有行为。
+      const source = { sprite: s, program: () => program };
+      const same = this.equal(this.input(source, id, "A", true), this.input(source, id, "B", true));
+      return type === "op_equals" ? same : !same;
+    }
     return this.read(super.value(s, program, id));
+  }
+
+  *statement(t, id, n) {
+    if (n.type !== SWITCH) return yield* super.statement(t, id, n);
+    const value = this.input(t, id, "VALUE", true);
+    const match = n.cases.find(q => this.equal(value, this.input(t, id, CASE + q, true)));
+    return yield* this.inside(t, id, match === undefined ? ELSE : CASE_DO + match);
   }
 
   equal(a, b) {
@@ -53,7 +87,13 @@ export class Trial extends Vm {
   show(v) {
     const x = this.read(v);
     if (isAction(x) && x.receiver === nil) return textOf(x) + "（接收者 nil）";
-    return textOf(x);
+    // textOf 原用 actor !== of 认克隆。只在排字时还原本尊的称呼。
+    return textOf(eachIn(x, item => isActor(item) && this.whoIs(item)?.clone === false
+      ? { ...item, actor: item.of } : item));
+  }
+
+  speak(s, v, thinks, waits) {
+    return super.speak(s, this.show(v), thinks, waits);
   }
 
   // 只存样例的观测值。实验 JSON 用 null，和现行作品文件分开。
