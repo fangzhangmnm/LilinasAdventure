@@ -238,7 +238,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   #follow span { display: none; }
   #where { left: 4px; bottom: 34px; }
   body:not(.play) #film[aria-pressed="false"] { display: none; } /* no room beside the flag; it is there on the enlarged stage */
-  body:not(.play) #run:not(:has(#film[aria-pressed="false"])) #fps { display: none; } /* left the enlarged stage while recording: the way to stop it stays */
+  body:not(.play) #run #settings { display: none; } /* the same */
+  body:not(.play) #run:not(:has(#film[aria-pressed="false"])) #net { display: none; } /* left the enlarged stage while recording: the way to stop it stays */
   #pad button { width: 40px; height: 34px; font-size: 16px; border-radius: 8px; }
   #pad button.space { width: 40px; font-size: 12px; }
   .arrows { grid-template-columns: repeat(3, 32px); gap: 3px; }
