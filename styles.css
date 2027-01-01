@@ -520,6 +520,7 @@ body svg .blocklyDraggable.blocklyDraggable .blocklyDropdownText { fill: current
 .la-press > text, .la-sign > text { font-weight: 700; }
 .la-sign > text { font-size: 20px; }
 @media (hover: hover) { .la-press:hover > .la-face, .la-sign:hover > .la-face { fill-opacity: .2; } }
+.la-print > .la-sign > .la-face { stroke-opacity: .6; } /* next to what is calculated it is not to be read as a plus */
 .la-press:active > .la-face, .la-sign:active > .la-face { fill-opacity: .32; }
 .la-icon { pointer-events: none; }
 .la-no-vendors .la-vendor { display: none; }
@@ -680,7 +681,7 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 .la-paper:not(.la-print):is(.la_number, .la_text, .op_index, .la-flat) > .blocklyPath:not(.blocklyPathSelected) { fill: transparent !important; }
 .la-paper.la-inner > .blocklyPath:not(.blocklyPathSelected) { fill: color-mix(in srgb, var(--formula), #000 11%) !important; }
 .la-paper > .blocklyOutlinePath { fill: #fff; fill-opacity: .16; }
-.la-paper > g > rect, .la-paper > g > .la-face { fill: transparent !important; stroke: none !important; }
+.la-paper > g > rect, .la-paper > g:not(.la-sign) > .la-face { fill: transparent !important; stroke: none !important; }
 .la-paper > g > .la-rim, .la-paper > g > .la-grip, .la-paper > g > .la-icon { display: none; }
 .la-paper > g > .la-plate { pointer-events: none; }
 .la-silent > :not(.la-more) { display: none !important; }

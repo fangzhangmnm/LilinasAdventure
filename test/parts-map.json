@@ -66,6 +66,7 @@
     "src/editor.ts": ["tap"],
     "src/subs-blocks.ts": ["formula"],
     "src/formula-look.ts": ["formula", "table", "matrix"],
+    "src/both-blocks.ts": ["formula", "explode"],
     "src/formula-rules.ts": ["formula", "table", "matrix"],
     "src/fn-names.ts": ["params"],
     "src/full-screen.ts": ["player", "stage"],

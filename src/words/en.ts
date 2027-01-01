@@ -1359,7 +1359,7 @@ export const en: Words = {
     op_add: "add, plus",
     op_subtract: "subtract, minus",
     op_multiply: "multiply, times",
-    op_divide: "divide",
+    op_divide: "divide, fraction",
     op_negate: "negate, minus",
     op_degrees: "degrees",
     op_gt: "greater than",

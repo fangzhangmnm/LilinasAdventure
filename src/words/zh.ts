@@ -1382,7 +1382,7 @@ export const zh = {
     op_add: "加",
     op_subtract: "减",
     op_multiply: "乘",
-    op_divide: "除",
+    op_divide: "除, 分数, 分数线",
     op_negate: "负",
     op_degrees: "角度",
     op_gt: "大于",

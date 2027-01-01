@@ -10,7 +10,7 @@ import { calcOf } from "./calc.ts";
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SHEET, SIGN, SUM, WORD, isSmall } from "./formula-rules.ts";
 import { AXIS_NAME, FILLED, SUBS, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { ORIGINS } from "./origins.ts";
-import { type PhysicalName, symbolOf } from "./quantities.ts";
+import { PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { originOf } from "./shelves.ts";
 import { type Table, tableOnPaper } from "./table-look.ts";
 
@@ -76,10 +76,18 @@ export const misdrawn = (b: Blockly.BlockSvg): boolean => !b.getRootBlock().isDr
 // ---- letters --------------------------------------------------
 /** The two ends of a block need this much (ENDS in block-look.ts). */
 const LEAST = 17;
+/** How much room a finger has at the least on a letter that is dragged from here: what the tile has that it is elsewhere. */
+const FINGER = 38;
 let pen: CanvasRenderingContext2D | null = null;
 function wide(text: string, small: boolean, slanted = false): number { pen ??= document.createElement("canvas").getContext("2d")!; pen.font = `${slanted ? "italic " : ""}${LETTER[small ? 1 : 0]}px ${FAMILY}`; return pen.measureText(text).width; }
 const box = (w: number, h: number): string => `M 0 0 h ${w} v ${h} h ${-w} z`;
 
+const LOW: Readonly<Record<string, string>> = { "₀": "0", "₁": "1", "₂": "2", "ₑ": "e", "ₚ": "p", "ₙ": "n", "ᴀ": "A", "ʙ": "B", "ɴ": "N" };
+/** What it is called in a formula: its letter, and what stands lower after that. */
+function symbolOf(name: PhysicalName): { letter: string; low: string } {
+  const [, symbol] = PHYSICAL[name], [letter, ...low] = symbol === "atm" ? [symbol] : [...symbol];
+  return { letter: letter!, low: low.map((q) => LOW[q] ?? q).join("") };
+}
 /** What is written on a menu in a formula instead of what it says by itself, and what that was. */
 const short = new WeakMap<Blockly.Field, { was: string; now: string }>();
 /** Makes a field as large as its letters. `as`: what it says instead. After Blockly has measured it: what is typed into is laid out anew each time its size is asked for. */
@@ -100,10 +108,16 @@ function fit(f: Blockly.Field, small: boolean, as?: { text: string; slanted: boo
   text.setAttribute("x", String((w - words) / 2)); text.setAttribute("y", String(h / 2));
   for (const q of root.querySelectorAll(":scope > rect")) for (const [k, v] of Object.entries({ x: 0, width: w, height: h })) q.setAttribute(k, String(v));
   root.querySelector(":scope > .la-face")?.setAttribute("d", box(w, h));
+  if (root.matches(".la-tile")) { // it is taken hold of by more than its letter; the blocks beside it lie over that
+    const hit = root.querySelector(":scope > .la-hit") ?? Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.RECT, { class: "la-hit" }, root), room = Math.max(w, FINGER), high = Math.max(h, FINGER);
+    for (const [k, v] of Object.entries({ x: (w - room) / 2, y: (h - high) / 2, width: room, height: high })) hit.setAttribute(k, String(v));
+  }
   mark?.setAttribute("transform", `translate(${w / 2} ${h / 2}) scale(${h / 34})`);
   mark?.classList.toggle("la-away", !animal);
   return size;
 }
+/** As large as it is on other blocks, whatever it was made before. */
+function asEver(f: Blockly.Field): Blockly.utils.Size { (f as unknown as { isDirty_: boolean }).isDirty_ = true; f.getSvgRoot()?.classList.remove("la-script", "la-slanted"); return f.getSize(); }
 /** Before a block is measured: whether it is print or an ordinary block. */
 export function dress(b: Blockly.BlockSvg): void {
   const at = placeOf(b), inside = at > 0 && b.type !== SUBS, root = b.getSvgRoot(), was = root.classList.contains("la-paper");
@@ -111,7 +125,7 @@ export function dress(b: Blockly.BlockSvg): void {
   if (inside || !was) return;
   for (const i of b.inputList) for (const f of i.fieldRow) {
     const on = f.getSvgRoot();
-    (f as unknown as { isDirty_: boolean }).isDirty_ = true; on?.classList.remove("la-script", "la-slanted"); on?.querySelector(":scope > .la-mark")?.classList.remove("la-away");
+    (f as unknown as { isDirty_: boolean }).isDirty_ = true; on?.classList.remove("la-script", "la-slanted"); on?.querySelector(":scope > .la-mark")?.classList.remove("la-away"); if (on?.matches(".la-tile")) on.querySelector(":scope > .la-hit")?.remove();
   }
 }
 
@@ -127,6 +141,8 @@ class Parts {
   private readonly inputs = new Map<string, Input>();
   private readonly words = new Map<string, Word>();
   private readonly order: (Input | Word)[] = [];
+  /** The buttons for one more of something and one less, which it has where it stands by itself. */
+  private readonly presses: Word[] = [];
   readonly small: boolean;
   /** By itself, where there is room to say all of it; what is in a formula is written short. */
   readonly page: boolean;
@@ -138,11 +154,14 @@ class Parts {
         if (!i.connectedBlock) { i.width = 26; i.height = LINE[small ? 1 : 0]; }
         this.inputs.set(i.input.name, i); this.order.push(i);
       } else if (Types.isField(e)) {
-        const f = (e as Word).field, size = fit(f, small || !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}) || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE);
+        const f = (e as Word).field;
+        if (page && f.getSvgRoot()?.matches(".la-sign") && !f.getSourceBlock()?.isInFlyout) { const size = asEver(f); e.width = size.width; e.height = size.height; this.presses.push(e as Word); continue; }
+        const size = fit(f, small || !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {}) || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE);
         if (size) { e.width = size.width; e.height = size.height; }
         this.signs.silent.add(f); if (f.name) this.words.set(f.name, e as Word); this.order.push(e as Word); }
     }
   }
+  withPresses(b: Box): Box { return this.presses.length ? row(b, { w: 8, up: 0, down: 0, put: () => {} }, ...this.presses.map(boxOf)) : b; }
   /** All of it, as it comes. */
   all(): Box { this.signs.silent.clear(); return row(...this.order.map(boxOf)); }
   in(name: string): Box { return boxOf(this.inputs.get(name)!); }
@@ -332,7 +351,7 @@ function narrow(info: Info): void {
 export function typeset(info: Info, b: Blockly.BlockSvg): Signs | null {
   const at = placeOf(b);
   if (b.type !== SUBS && info.outputConnection && info.inputRows.length === 1 && !b.statementInputCount) {
-    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product", !!(at & PAGE)), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : plain, page = at & PAGE, edge = page ? SHEET.side : info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0;
+    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product", !!(at & PAGE)), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : p.withPresses(plain), page = at & PAGE, edge = page ? SHEET.side : info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0;
     const spare = page ? Math.max(SHEET.top, (SHEET.high - box.up - box.down) / 2) : edge, up = box.up + spare, down = box.down + spare, w = Math.max(LEAST, box.w + 2 * edge);
     box.put((w - box.w) / 2, up);
     info.width = info.widthWithChildren = w;

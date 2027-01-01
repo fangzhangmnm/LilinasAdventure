@@ -6,7 +6,7 @@ import { ANIMALS } from '../../src/dummy-looks.ts';
 import { ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, SMALL, SUM } from '../../src/formula-rules.ts';
 import { GRIP, lookOf } from '../../src/control-looks.ts';
 import { ORIGINS } from '../../src/origins.ts';
-const target=new URL('./07-UI规范之公式.svg',import.meta.url),W=1760,H=1370,C=ORIGINS.science.colour,grey='#6b6a64',ink='#33373d',hold='#2f6fd0';
+const target=new URL('./07-UI规范之公式.svg',import.meta.url),W=1760,H=1470,C=ORIGINS.science.colour,grey='#6b6a64',ink='#33373d',hold='#2f6fd0';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'),mixed=k=>'#'+[1,3,5].map(i=>Math.round(parseInt(C.slice(i,i+2),16)*(1-k)).toString(16).padStart(2,'0')).join(''),dark=mixed(.11);
 const t=(x,y,s,{size=17,fill=ink,weight=400,anchor='start'}={})=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}">${esc(s)}</text>`;
 // 一段印出来的字：[宽, 轴以上, 轴以下, 画法(x, 轴)]。字宽按 Times 估
@@ -25,7 +25,7 @@ const limits=(sign,w,top,low)=>{const all=Math.max(w,top[0],low[0]);return [all,
 const paper=(b,x,m)=>`<rect x="${x-8}" y="${m-b[1]-7}" width="${b[0]+16}" height="${b[1]+b[2]+14}" rx="8" fill="${C}"/>`+b[3](x,m);
 const zone=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#ffd43b" fill-opacity=".45"/>`;
 let o=`<style>.m{fill:#fff;text-anchor:middle;dominant-baseline:central;font-family:${FAMILY.replace(/"/g,"'")}}.l{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}</style><rect width="${W}" height="${H}" fill="#fbfaf6"/>`;
-o+=t(48,64,'UI规范之公式',{size:32,weight:700})+t(48,96,'放进公式的积木，看上去尽量像 LaTeX 印出来的，拿起来还是积木。拖出去又变回字。',{size:18,fill:grey})+t(W-48,64,'Claude Code · 2026-12-31',{size:14,fill:'#8a8981',anchor:'end'});
+o+=t(48,64,'UI规范之公式',{size:32,weight:700})+t(48,96,'科学计算的积木和里面的一切，看上去尽量像 LaTeX 印出来的，拿起来还是积木。积木栏里也这样。想看文字，在脚本的「视图」里换。',{size:18,fill:grey})+t(W-48,64,'Claude Code · 2026-12-31',{size:14,fill:'#8a8981',anchor:'end'});
 const head=(x,y,s)=>t(x,y,s,{size:22,weight:700}),L=48,R=920;
 o+=`<path d="M880 130V${H-60}" stroke="#d9d6cc"/>`;
 // 样子
@@ -72,12 +72,18 @@ o+=t(R,512,'按符号就是按那一层。拖是拿起来，点是出下拉。�
 {const m=782,x=R+8,b=round(row(v('a'),op('+'),n('1')));o+=paper(b,x,m)+zone(x,m-14,9,28)+zone(x+b[0]-9,m-14,9,28)+t(R+170,m-6,'括号：括号里那一整块',{size:17})+t(R+170,m+18,'＋ 也一样，拿起整个加法',{size:15,fill:grey});}
 o+=t(R,848,'平时不画下拉的小三角。鼠标在符号上，或者选中了那一层，才出来。',{size:17})+t(R,876,'拖在手上时保持原来的样子，放下才变。',{size:17});
 // 其中
-o+=head(R,940,'名字和外框');
+o+=head(R,940,'代入');
 {const m=988,tile=q=>{const w=Math.max(26,wide(q,0)+16);return [w,13,16,(x,y)=>`<rect x="${x}" y="${y-13+2.5}" width="${w}" height="26" rx="13" fill="${mixed(.44)}"/><rect x="${x}" y="${y-13}" width="${w}" height="26" rx="13" fill="${lookOf('dummy',C).face}" stroke="${lookOf('dummy',C).edge}"/>`+v(q)[3](x+(w-v(q)[0])/2,y)]},grip=[17,6,6,(x,y)=>`<path d="${GRIP}" transform="translate(${x+6} ${y})" fill="#fff" fill-opacity=".5"/>`],word=(q,box)=>{const w=q.length*16+(box?16:4);return [w,12,12,(x,y)=>(box?`<rect x="${x}" y="${y-12}" width="${w}" height="24" rx="12" fill="none" stroke="#fff" stroke-opacity=".75"/>`:'')+t(x+w/2,y+5.5,q,{size:16,fill:'#fff',weight:700,anchor:'middle'})]};
 const press=q=>{const w=wide(q,0)+18;return [w+6,12,12,(x,y)=>`<rect x="${x+6}" y="${y-12}" width="${w}" height="24" rx="12" fill="none" stroke="#fff" stroke-opacity=".75"/>`+v('x')[3](x+14,y)+op('=')[3](x+14+v('x')[0],y)]};
-o+=paper(row(word('公式'),power(v('a'),n('2',1)),v('b'),word('，'),grip,tile('a'),op('='),n('3'),word('，'),grip,tile('b'),op('='),n('5'),press('x =')),R+8,m);}
-o+=t(R,1036,'最后的「x =」是按钮，点一下加一个名字。不用 ＋，会读成算式里的加。',{size:17})+t(R,1062,'名字是凸的，能拖进公式。点它改名，空着就还叫原来的。三个点贴着自己管的名字。',{size:17})+t(R,1088,'平时都排在一行。抓三个点往下拖，另起一行。拖到积木栏上松手，这一条就删掉。',{size:17});
+o+=paper(row(word('代入'),power(v('a'),n('2',1)),v('b'),word('，'),grip,tile('a'),op('='),n('3'),word('，'),grip,tile('b'),op('='),n('5'),press('x =')),R+8,m);}
+o+=t(R,1036,'最后的「x =」是按钮，点一下加一个名字。不用 ＋，会读成算式里的加。',{size:17})+t(R,1062,'名字是凸的，能拖进前面的式子。点它改名，空着就还叫原来的。三个点贴着自己管的名字。',{size:17})+t(R,1088,'平时都排在一行。抓三个点往下拖，另起一行。拖到积木栏上松手，这一条就删掉。',{size:17});
 o+=t(R,1118,'积木规范里有名字的哑变量带一个点，公式里靠近 LaTeX 优先，不带。删掉以后，公式里还在用的显示「?」，撤销就回来。',{size:15,fill:grey});
+// 单独放着和在算式里
+o+=head(L,1386,'外面写全，里面写字母');
+{const m=1430,low=(a,b)=>row(v(a),move(n(b,1),7,-3));let x=L+8;for(const b of [say('气体常数 R J/(mol·K)'),row(v('R'),v('T')),row(low('N','A'),v('k'))]){o+=paper(b,x,m);x+=b[0]+36}
+o+=t(R,1386,'常量单独放着写名字、字母、单位。进了算式只剩字母，点字母照样换。',{size:17});
+x=R+8;for(const b of [say('sin 弧度 0'),row(say('sin'),v('x')),row(say('sin'),n('90'),move(say('°'),0,-5))]){o+=paper(b,x,m);x+=b[0]+36}
+o+=t(x,m+6,'算式里弧度不写，度要写。',{size:17});}
 const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif">${o}</svg>\n`;
 if(process.argv.includes('--check'))assert.ok(readFileSync(target,'utf8')===svg,'请重新生成第 07 页');else writeFileSync(target,svg);
 console.log('UI规范之公式',process.argv.includes('--check')?'一致':'已生成',W+'×'+H);
