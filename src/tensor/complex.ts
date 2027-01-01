@@ -42,3 +42,20 @@ export function tanh(x: number, y: number): Parts {
 }
 /** tan z = -i tanh(iz) */
 export function tan(x: number, y: number): Parts { const [p, q] = tanh(-y, x); return [q, -p]; }
+
+// Their inverses, Kahan's formulas (Branch cuts for complex elementary functions, 1987): two square roots and real functions, so that nothing is lost next to the cuts and far out.
+const conjTimes = (a: Parts, b: Parts): Parts => [a[0] * b[0] + a[1] * b[1], a[0] * b[1] - a[1] * b[0]];
+export function asin(x: number, y: number): Parts { const p = sqrt(1 - x, -y), q = sqrt(1 + x, y); return [M.atan2(x, p[0] * q[0] - p[1] * q[1]), M.asinh(conjTimes(p, q)[1])]; }
+export function acos(x: number, y: number): Parts { const p = sqrt(1 - x, -y), q = sqrt(1 + x, y); return [2 * M.atan2(p[0], q[0]), M.asinh(conjTimes(q, p)[1])]; }
+export function acosh(x: number, y: number): Parts { const p = sqrt(x - 1, y), q = sqrt(x + 1, y); return [M.asinh(conjTimes(p, q)[0]), 2 * M.atan2(p[1], q[0])]; }
+/** asinh z = i asin(-iz) */
+export function asinh(x: number, y: number): Parts { const [p, q] = asin(y, -x); return [-q, p]; }
+/** By ¼ ln(|1 + z|² / |1 - z|²) and half the difference of the two angles. */
+export function atanh(x: number, y: number): Parts {
+  const p = Math.abs(x), sign = x < 0 || Object.is(x, -0) ? -1 : 1, d = (1 - p) * (1 - p) + y * y; // as if x were above 0: it is odd
+  if (p > 2 ** 500 || Math.abs(y) > 2 ** 500) return [over(1, 0, x, y)[0], (Math.PI / 2) * (y < 0 || Object.is(y, -0) ? -1 : 1)];
+  return [sign * (M.log1p((4 * p) / d) / 4), M.atan2(2 * y, (1 - p) * (1 + p) - y * y) / 2];
+}
+/** atan z = -i atanh(iz) */
+export function atan(x: number, y: number): Parts { const [p, q] = atanh(-y, x); return [q, -p]; }
+export function log10(x: number, y: number): Parts { return [M.log10(M.hypot(x, y)), M.atan2(y, x) / M.log(10)]; }

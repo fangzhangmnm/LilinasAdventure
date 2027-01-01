@@ -89,8 +89,8 @@ const CALLS: Readonly<Record<string, string>> = {
 const SIGNS: Readonly<Record<string, [type: string, holds: number]>> = {
   "<": ["op_lt", 1], ">": ["op_gt", 1], "<=": ["op_le", 1], ">=": ["op_ge", 1], "=": ["op_equals", 1], "+": ["op_add", 2], "-": ["op_subtract", 2], "*": ["op_multiply", 3], "/": ["op_divide", 3], "^": ["op_power", 5],
 };
-/** `names`: what a name stands for, by the id of what gives it. */
-function read(text: string, names: ReadonlyMap<string, string>, id: () => string): BlockState {
+/** `names`: what a name stands for, by the id of what gives it. `tables`: there may be many numbers in them, and a power is that of each. */
+function read(text: string, names: ReadonlyMap<string, string>, id: () => string, tables: boolean): BlockState {
   const words = text.match(/\d+(?:\.\d+)?|[\p{L}_][\p{L}\d_]*|[<>]=|\S/gu) ?? [];
   let at = 0;
   const wrong = (): never => { throw new Error(`cannot read "${text}" at ${words[at] ?? "its end"}`); };
@@ -102,7 +102,7 @@ function read(text: string, names: ReadonlyMap<string, string>, id: () => string
       const sign = SIGNS[words[at] ?? ""];
       if (!sign || sign[1] < holds) return left;
       at++;
-      left = make(sign[0], { A: left, B: whole(sign[1] + 1, known) });
+      left = make(tables && sign[0] === "op_power" ? "op_powereach" : sign[0], { A: left, B: whole(sign[1] + 1, known) });
     }
   }
   function one(known: ReadonlyMap<string, string>): BlockState {
@@ -134,8 +134,8 @@ function read(text: string, names: ReadonlyMap<string, string>, id: () => string
 
 /** A formula in the place of this block: what was in its sockets is handed to names after it, once each; a socket with nothing but a name in it goes by that name. Undefined: there is
     no definition of it here. `words`: what is written in front of the sockets of a curve, in order; its names are those. `inside`: it stands in a formula, and needs none around it
-    when it has no names of its own. */
-export function explode(b: BlockState, words?: readonly string[], inside = false, id: () => string = () => crypto.randomUUID()): BlockState | undefined {
+    when it has no names of its own. `tables`: what is in a socket may be a table. The block is of each number in it, and so is the formula then. */
+export function explode(b: BlockState, words?: readonly string[], inside = false, tables = false, id: () => string = () => crypto.randomUUID()): BlockState | undefined {
   const fn = (b.fields as Json | undefined)?.FN, found = definitionOf(b.type, fn);
   if (!found) return undefined;
   const calc = calcOf(b.type), called = found.of.split(" ").filter(Boolean), inputs = calc ? inputsOf(calc, fn) : ABC.slice(0, called.length);
@@ -145,8 +145,8 @@ export function explode(b: BlockState, words?: readonly string[], inside = false
     const value = (b.inputs?.[inputs[i]!] as Value | undefined) ?? socket(number(0));
     if (value.block?.type === INDEX_BLOCK) names.set(name, (value.block.extraState as { index: string }).index); else line(name, words?.[i] ?? name, value);
   });
-  for (const [name, is] of found.where ?? []) { const value = socket(read(is, names, id)); line(name, name, value); }
-  const body = read(found.is, names, id);
+  for (const [name, is] of found.where ?? []) { const value = socket(read(is, names, id, tables)); line(name, name, value); }
+  const body = read(found.is, names, id, tables);
   if (inside && !where.length) return body;
   return { type: FORMULA, ...(where.length ? { fields, extraState: { where } } : {}), inputs: { BODY: socket(body), ...values } } as BlockState;
 }

@@ -58,7 +58,7 @@ export const ABREAST: readonly (readonly string[])[] = [["op_add", "op_subtract"
 const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) })];
 const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
 const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
-const power = (x: number, y: number): Item => b("op_power", { A: n(x), B: n(y) });
+const powers = ["op_power", "op_powereach"].map((type) => b(type, { A: n(3), B: n(2) }));
 const table = (shape: readonly number[]): Item => ({ ...b(TABLE), extraState: { shape } });
 const mod = b("op_mod", { A: n(10), B: n(3) }), quotient = b("op_quotient", { A: n(10), B: n(3) }), abs = b("op_abs", { A: n(-1) }), sign = fn("op_fn1", "sign", -3);
 const random = b("op_randomint", { A: n(1), B: n(10) }), randomReal = b("op_randomreal", { A: n(0), B: n(1) });
@@ -117,7 +117,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("data_showcell"), b("data_hidecell"), soon("lists"),
     ] },
     { key: "logic", contents: [
-      ...arithmetic, b("op_negate", { A: n(1) }), power(3, 2), mod, quotient,
+      ...arithmetic, b("op_negate", { A: n(1) }), ...powers, mod, quotient,
       ...compare, b("op_and"), b("op_or"), b("op_not"), b("op_gate", undefined, { GATE: "xor" }), b("op_choose", { A: n(1), B: n(0) }),
       ...rounding, fn("op_fn2", "min", 5, 8), fn("op_fn3", "clamp", 120, 0, 100), abs, sign, random, randomReal,
     ] },
@@ -144,7 +144,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }), b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
     ] },
     { key: "functions", contents: [
-      heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2),
+      heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), ...powers,
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), soon("equations"),
       heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b(TO_POLAR, { A: n(3), B: n(4) }), b(FROM_POLAR, { A: n(5), B: n(1) }), b("op_polar", { A: n(5), B: n(1) }),
@@ -159,7 +159,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),
       heading(S.made), b("op_filled", { VALUE: n(0) }), b("op_tabulate", { EACH: n(0) }), b("op_randomtable"), b("op_diagonal"),
       heading(S.products), b("op_matmul"), b("op_dot"), b("op_cross"), b("op_cross2"), b("op_kron"), b("op_outer"),
-      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b(UNIT), b("op_norm"), b("op_normalize"), b("op_expm"),
+      heading(S.ofMatrix), b("op_transpose"), b("op_adjoint"), b("op_inverse"), b("op_linearsolve"), b("op_det"), b("op_trace"), b(UNIT), b("op_norm"), b("op_normalize"), b("op_power", { B: n(2) }), b("op_powereach", { B: n(2) }), b("op_expm"), b("op_matrixfn", undefined, { FN: "sqrtm" }),
       heading(S.spectrum), b(SVD), b(EIGEN), b("op_eigenvalues"), b("op_eigenvectors"), b("op_singularvalues"), b("op_leftsingular"), b("op_rightsingular"),
       heading(S.tensors), soon("tensors"),
     ] },

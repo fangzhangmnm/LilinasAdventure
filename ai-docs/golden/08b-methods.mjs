@@ -7,6 +7,7 @@ import * as Num from '../../src/numeric.ts';
 import * as Calc from '../../src/calc.ts';
 import * as Timed from '../../src/timed.ts';
 import * as Linear from '../../src/tensor/linalg.ts';
+import * as Matfun from '../../src/tensor/matfun.ts';
 import * as Spectrum from '../../src/tensor/spectrum.ts';
 import * as Pairs from '../../src/tensor/doubled.ts';
 import * as Complex from '../../src/tensor/complex.ts';
@@ -19,7 +20,7 @@ import * as Text from '../../src/number-text.ts';
 import * as Scope from '../../src/scope.ts';
 import * as Graphics from '../../src/graphics.ts';
 import {mixed} from './08b-sources.mjs';
-const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Pairs,Spectrum,Complex,Elem,Contract,Learn,Qty,Text,
+const tables={Scope,Graphics,M,Num,Calc,Timed,Linear,Matfun,Pairs,Spectrum,Complex,Elem,Contract,Learn,Qty,Text,
   Curve:Calc.CURVES,Time:Timed.TIMED,System:Timed.SYSTEMS,Fn1:Calc.FN1,Fn2:Calc.FN2,Fn3:Calc.FN3,Blocks:Calc.CALCS};
 const groups=[];
 function section(label){groups.push({label,items:[]})}
@@ -31,8 +32,12 @@ row('Linear','expm halvings','矩阵指数 expm','[13/13] Padé 加平方 s 次�
 row('Linear','det','行列式 det','1 至 3 阶展开，用双倍精度数对。3 阶或复数的结果 ≤ 2⁻⁹⁸ × 各积之和作 0。跨度超 2²⁸⁰ 或 4 阶起列主元消元。','Dekker 1971、Hida 2001','det');
 row('Linear','solve solveBoth inverse','线性求解与逆','1 至 3 阶用伴随阵除以行列式，中间是双倍精度数对。4 阶起或跨度过大时列主元消元回代。行列式或主元为 0 判奇异。','同上 · 消元 7d861a5','inverse');
 row('Linear','condition','接近奇异的提示','1-范数条件数 ‖A‖₁ · ‖A⁻¹‖₁ ≥ 2⁵² 时给值并提示。A⁻¹ 是算出来的那个，所以只是估计。','条件数定义 · 本仓阈值');
-row('Spectrum','eigen','特征值和特征向量','A = A† 时 Householder 化三对角，隐式 QL，偏移照 imtql2，末 2 × 2 直接解。其余先平衡，化 Hessenberg，再用带位移 QR 到三角：实阵 Francis 双位移，复阵 Wilkinson 单位移。向量回代求。非对角元 ≤ 2⁻⁵² × 相邻对角元之和作 0，一段 60 轮不收敛给 NaN。','Francis 1961、Parlett 与 Reinsch 1969、EISPACK 算法','eigenvalues');
+row('Spectrum','eigen schur','特征值和特征向量','A = A† 时 Householder 化三对角，隐式 QL，偏移照 imtql2，末 2 × 2 直接解。其余先平衡，化 Hessenberg，再用带位移 QR 到三角：实阵 Francis 双位移，复阵 Wilkinson 单位移。向量回代求。非对角元 ≤ 2⁻⁵² × 相邻对角元之和作 0，一段 60 轮不收敛给 NaN。','Francis 1961、Parlett 与 Reinsch 1969、EISPACK 算法','eigenvalues');
 row('Spectrum','svd','奇异值分解','单边 Jacobi：列两两正交化，每轮先按列长从大到小排。内积 ≤ 2⁻⁵² √m × 两列长之积作已正交，60 轮不收敛给 NaN。比最大元素小 10³⁰⁸ 倍的数作 0。奇异值是列长，2 × 2 的小的那个取 |det| / σ₁，det 见上。0 的那几列用 Gram–Schmidt 补齐。','Hestenes 1958、de Rijk 1989','singular');
+row('Matfun','sqrtm','矩阵平方根 sqrtm','A = A† 时由特征值和特征向量合成，末位误差造成的负特征值作 0。其余先化复 Schur 三角阵，再用 Björck–Hammarling 递推。实阵没有负特征值时舍去虚部。','Björck、Hammarling 1983 · Higham 2008');
+row('Matfun','logm','矩阵对数 logm','三角阵反复开方到 ‖T − I‖₁ ≤ 0.264，[7/7] Padé 写成 7 点 Gauss–Legendre 和，乘回 2ˢ。对角用标量 ln，次对角用两个特征值的差商。特征值有 0 时给 NaN。','Higham 2008 第 11 章 · Al-Mohy 2012');
+row('Matfun','powm powerOf','矩阵的次方','整数次方反复平方，负的先求逆。半整数用平方根。其余在三角阵里算 exp(p ln T)。行列式为 0 时用特征分解，向量组条件数 ≥ 2²⁶ 判没有。数的矩阵次方是 exp(ln c · A)。','定义 · 依赖 expm、logm');
+row('Matfun','sinm cosm tanm sinhm coshm tanhm','矩阵的三角和双曲函数','A = A† 时按特征值。其余由 exp(±iA)、exp(±A) 合成，‖A‖₁ ≤ 1 的奇函数用 Taylor 到 19 次，正切是解方程。','与 SciPy 同式 · 自写');
 row('Pairs','product plus minus times','双倍精度数对','一个数写成高低两段。积按 2²⁷ + 1 拆分，和用 TwoSum，两对相加的相对误差约 2⁻¹⁰⁵。乘数小于 2⁻³⁰⁰ 或大于 2³⁰⁰ 时不保证。','Dekker 1971、Knuth、Hida 2001');
 row('Contract','contract dot dotu matmul cross cross2 outer kron trace','缩并、矩阵乘、点积','贪心最小化中间元素净增量，逐项乘加。dot 共轭左项，dotu 不共轭。','本仓 7d861a5 / a6c353f');
 row('Elem','norm normalize','范数、归一化','逐切片按实部、虚部绝对值最大者缩放，平方求和后开方。方向在缩放域算。','本仓 563f520','norm tiny');
@@ -69,9 +74,10 @@ section('04    复数    /    src/tensor/complex.ts    ·    初等函数沿用�
 row('Complex','times over','复乘 / 复除','乘法直接展开。除法按分母分量绝对值分支，先求小分量与大分量之比。','Smith 法 · 7d861a5');
 row('Complex','log sqrt pow','log / sqrt / pow','主值分支。平方根用模与实部重建。纯实整数指数 |n| ≤ 1024 时平方乘，否则走 exp(w log z)。','本仓 7d861a5');
 row('Complex','exp sin cos sinh cosh','exp / sin / cos / sinh / cosh','实虚部分解，调用实数 exp、三角和双曲核。大参数可能产生溢出乘零。','本仓 7d861a5');
+row('Complex','asin acos acosh asinh atanh atan log10','复反三角 / 反双曲 / log10','反正弦、反余弦、反双曲余弦由 √(1 ± z)、√(z ± 1) 的实虚部合成，其余用 i 的恒等式换。log10 的实部用模，虚部是辐角 / ln 10。分支切割和 Julia 一致。','Kahan 1987 · 自写');
 row('Complex','tanh tan','复 tanh / tan','|Re z| > 20 时实部取符号，虚部取 2sin(2y)exp(−2|x|)。tan z = −i tanh(iz)。','源码注明 Kahan · 7d861a5');
 section('05    标量、训练与展开式    /    src/{calc,graphics,learning,definitions,quantities,number-text}.ts');
-row('Calc','root power logBase series mod','根、幂、对数、连加乘','二次根用 Math.sqrt，三次根用 cbrt，其余用 pow。对数底 2 与 10 特化。连加乘按索引顺序。','本仓 · 见基础数学','mod');
+row('Calc','root power logBase mod','根、幂、对数','二次根用 Math.sqrt，三次根用 cbrt，其余用 pow。对数底 2 与 10 特化。∑ 和 ∏ 在解释器里按索引顺序，数表的 ∏ 按矩阵乘。','本仓 · 见基础数学','mod');
 row('Fn1','sind cosd tand sin cos tan arcsin arccos arctan cot sec csc sinh cosh tanh asinh acosh atanh ln log exp gamma erf erfc','角度与单参函数','按度的先折到 0–45°，π/180 分两段乘并补尾差，45° 取 √½，tand = sind/cosd。余切、正割、余割直接取倒数。其余调用上述核。','本仓 · 见 01–03','sind');
 row('Fn2','atan2 hypot gcd lcm beta besselj','双参函数','转入对应初等核、整数运算或特殊函数。','本仓 · 见 02–03','j beta hypot');
 row('Fn3','lerp smoothstep hypot','插值、三元斜边','lerp 用 a+(b−a)t，smoothstep 截到 [0,1] 后用 t²(3−2t)。三元斜边共用 hypot 核。','本仓 · 插值定义');
@@ -120,7 +126,7 @@ const covered={
   Graphics:'EASES EASE_WAYS MOST_LAYERS pingpong remap remapClamped',
   Scope:'CHANNEL CHANNELS KEPT LEAST_SECONDS MOST_SECONDS STEP marks rangeOf outline',
   Linear:'adjoint diagonal evening side',Num:'BITS bitNot fromBase toBase',Calc:'CALCS EASE fnOf CONSTANTS CURVES CURVE_BLOCK DEGREE FN1 FN2 FN3 FN_GROUPS GRADIAN binaryLoss calcOf clamp curvesOf inputsOf isCurve runOf sigmoid squareLoss wholeOf',
-  Elem:'abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
+  Elem:'acos acosh asin asinh atan atanh log10 abs add arg conj cos cosh div exp log map mul neg pow product sin sinh sqrt sub tan tanh',
   Timed:'FIELDS SYSTEMS SYSTEM_NAMES TIMED TIMED_BLOCK goesByMenu isSystem isTimed parametersOf timedOf',
   Fn1:'sign fract round trunc', Fn2:'min max step pingpong', Fn3:'clamp min max',
   Blocks:'op_power op_sqrt op_root op_abs op_floor op_ceil op_negate op_degrees op_log op_quotient op_percent op_roundto op_dms op_todms op_tobase op_bits op_bitnot op_gradians op_fromradians op_polar op_factorial op_choosing op_normal op_realharmonic op_physical op_unit op_constant op_fn1 op_fn2 op_fn3 op_curve op_remap op_ease op_noise op_noise1 op_noise3 op_noise4',
