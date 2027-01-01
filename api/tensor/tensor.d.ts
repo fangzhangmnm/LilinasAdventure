@@ -50,7 +50,8 @@ export interface OfTwo<A extends unknown[] = []> {
     (a: Value, b: Value, ...rest: A): Value;
 }
 export declare function bilinear<A extends unknown[]>(f: (make: Make, a: Real, b: Real, ...rest: A) => Real, minus: (make: Make, a: Real, b: Real) => Real, plus: (make: Make, a: Real, b: Real) => Real): OfTwo<A>;
-export declare const isComplex: (x: Value) => x is Complex;
+export declare const isTensor: (x: unknown) => x is Tensor;
+export declare const isComplex: (x: unknown) => x is Complex;
 export declare const re: (x: Value) => Real;
 /** Of a real value: 0 everywhere. */
 export declare const im: (x: Value) => Real;

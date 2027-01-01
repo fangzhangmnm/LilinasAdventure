@@ -80,9 +80,9 @@ import { type Go, type Out, type Parameter, SYSTEMS, TIMED, TIMED_BLOCK, isSyste
 import { Holders } from "./holders.ts";
 import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
-import { type Scalar, ShapeError, at as elementAt, flat, fromFlat, full, isComplex, generated, isApprox as isManyApprox, replaced, scattered, shapeOf, stack, tabulate } from "./tensor/index.ts";
+import { type Scalar, ShapeError, at as elementAt, flat, fromFlat, full, isComplex, generated, replaced, scattered, shapeOf, stack, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
-import { type Actor, type ListValue, type Many, type Kind, type PictureValue, type Value, eachIn, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, numeric, order, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { type Actor, type Comparison, type ListValue, type Many, type Kind, type PictureValue, type Value, classify, compare, eachIn, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -226,22 +226,21 @@ export function flatten(blocks: BlockState[]): Program {
 }
 
 export function toNumber(v: Value): number {
-  if (typeof v === "object") return 0;
-  if (typeof v === "number") return Number.isNaN(v) ? 0 : v;
-  if (typeof v === "boolean") return v ? 1 : 0;
-  const n = Number(v.trim() === "" ? 0 : v);
-  return Number.isNaN(n) ? 0 : n;
+  const n = readNumber(v);
+  return n === null || Number.isNaN(n) ? 0 : n;
 }
-/** For a warning. */
 /** How many there are from one to the other, with both ends: 0 to 0.3 by 0.1 has 0.3 in it. */
 const stepsIn = (from: number, to: number, step: number): number => { const far = (to - from) / step; return far < 0 ? 0 : Math.floor(far + 1e-9 * Math.max(1, far)) + 1; };
 const short = (words: string): string => (words.length > 20 ? `${words.slice(0, 20)}…` : words);
 const clamp = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n));
 export function toBool(v: Value): boolean {
-  if (typeof v === "object") return false;
-  if (typeof v === "boolean") return v;
-  if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
-  return v !== "" && v !== "0" && v.toLowerCase() !== "false";
+  const { kind, value } = classify(v);
+  switch (kind) {
+    case "boolean": return value;
+    case "number": return value !== 0 && !Number.isNaN(value);
+    case "text": return value !== "" && value !== "0" && value.toLowerCase() !== "false";
+    default: return false;
+  }
 }
 /** What was typed into a slot that takes numbers and words alike; null when a block stands there. */
 function typed(program: Program, id: string): Value | null {
@@ -1732,10 +1731,11 @@ export class Vm {
     const truth = (name: string): boolean => this.truth(s, id, val(name));
     const place = (name: string, least: number): number => this.takenAs(s, id, n, name, number(name), (v) => Math.max(least, Math.round(v)));
     const reckon = (run: (...x: number[]) => number, ...names: string[]): Value => this.reckon(s, id, run, names.map((name, i) => [T.nthSlot(i + 1), val(name)]), undefined, manyOf(n.type));
-    const ordered = (holds: (c: number) => boolean): boolean => {
-      const c = order(either("A"), either("B"));
-      if (c === null) this.warn(s, id, "order", isList(either("A")) || isList(either("B")) ? T.warnListOrder : isActor(either("A")) || isActor(either("B")) ? T.warnActorOrder : isAction(either("A")) || isAction(either("B")) ? T.warnActionOrder : isPicture(either("A")) || isPicture(either("B")) ? T.warnPictureOrder : isMany(either("A")) || isMany(either("B")) ? T.warnManyOrder : T.warnNoOrder);
-      return c !== null && holds(c);
+    const compared = (test: Comparison): boolean => {
+      const result = compare(either("A"), either("B"), test);
+      if (typeof result === "boolean") return result;
+      this.warn(s, id, "order", result);
+      return false;
     };
     if (s.kind === "app" && needsScene(n.type)) { this.warn(s, id, "place", T.warnNoPlaceValue); return n.type.startsWith("sensing_touching") ? false : 0; }
     switch (n.type) {
@@ -1866,22 +1866,13 @@ export class Vm {
         return NaN;
       }
       case "op_randomreal": return reckon((a, b) => randomBetween(a, b, this.draws.next()), "A", "B");
-      case "op_gt": return ordered((c) => c > 0);
-      case "op_lt": return ordered((c) => c < 0);
+      case "op_gt": return compared((c) => c > 0);
+      case "op_lt": return compared((c) => c < 0);
       case "op_equals": return isEqual(either("A"), either("B"));
-      case "op_ge": return ordered((c) => c >= 0);
-      case "op_le": return ordered((c) => c <= 0);
+      case "op_ge": return compared((c) => c >= 0);
+      case "op_le": return compared((c) => c <= 0);
       case "op_ne": return !isEqual(either("A"), either("B"));
-      case "op_approx": {
-        const a = either("A"), b = either("B");
-        if (isList(a) || isList(b)) { this.warn(s, id, "order", T.warnListOrder); return false; }
-        if (isActor(a) || isActor(b)) { this.warn(s, id, "order", T.warnActorOrder); return false; }
-        if (isAction(a) || isAction(b)) { this.warn(s, id, "order", T.warnActionOrder); return false; }
-        if (isPicture(a) || isPicture(b)) { this.warn(s, id, "order", T.warnPictureOrder); return false; }
-        if (typeof a !== "string" && typeof b !== "string") return isMany(a) || isMany(b) ? isManyApprox(numeric(a), numeric(b)) : isApprox(Number(a), Number(b));
-        this.warn(s, id, "order", T.warnNoApprox);
-        return false;
-      }
+      case "op_approx": return compared("approx");
       case "op_choose": return either(truth("COND") ? "A" : "B"); // the other one is not worked out
       case "op_and": return truth("A") && truth("B");
       case "op_or": return truth("A") || truth("B");
@@ -2138,9 +2129,9 @@ export class Vm {
   }
   /** Whether a condition holds. Words are neither yes nor no: that is said, and they go by the rule of toBool. */
   private truth(s: VmSprite, id: string, v: Value): boolean {
-    const holds = toBool(v);
-    if (typeof v === "string") this.warn(s, id, "condition", T.warnCondition(short(v), holds));
-    else if (typeof v === "object") this.warn(s, id, "condition", T.warnManyCondition(short(glance(v))));
+    const holds = toBool(v), { kind, value } = classify(v);
+    if (kind === "text") this.warn(s, id, "condition", T.warnCondition(short(value), holds));
+    else if (kind !== "number" && kind !== "boolean") this.warn(s, id, "condition", T.warnManyCondition(short(glance(v))));
     return holds;
   }
   /** The sprite that a block is to read something of. When there is none it is said, and there is no answer. */
@@ -2161,8 +2152,17 @@ export class Vm {
     return false;
   }
   private notNumber(s: VmSprite, blockId: string, slot: string, got: Value): void {
-    const name = slotName(slot), words = glance(got);
-    this.warn(s, blockId, `slot ${slot}`, isList(got) ? T.warnListSlot(name, short(words)) : isActor(got) ? T.warnActorSlot(name, short(words)) : isAction(got) ? T.warnActionSlot(name, short(words)) : isPicture(got) ? T.warnPictureSlot(name, short(words)) : isMany(got) ? T.warnMany(name, hasAxes(got) ? sizeText(shapeOf(got)) : null, short(words)) : words.trim() === "" ? T.warnBlank(name) : T.warnWords(name, short(words)));
+    const name = slotName(slot), words = short(glance(got)), { kind, value } = classify(got);
+    const say = (text: string) => this.warn(s, blockId, `slot ${slot}`, text);
+    switch (kind) {
+      case "list": return say(T.warnListSlot(name, words));
+      case "actor": return say(T.warnActorSlot(name, words));
+      case "action": return say(T.warnActionSlot(name, words));
+      case "picture": return say(T.warnPictureSlot(name, words));
+      case "tensor": return say(T.warnMany(name, sizeText(shapeOf(value)), words));
+      case "complex": return say(T.warnMany(name, null, words));
+      default: return say(kind === "text" && !value.trim() ? T.warnBlank(name) : T.warnWords(name, words));
+    }
   }
   private touching(s: VmSprite, what: unknown): boolean {
     if (!this.inPlay(s) || (!s.visible && what !== MENU.edge)) return false;

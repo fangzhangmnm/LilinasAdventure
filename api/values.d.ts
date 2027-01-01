@@ -39,13 +39,51 @@ export interface ListValue {
     readonly items: readonly Value[];
 }
 export type Value = number | string | boolean | Many | Actor | Action | PictureValue | ListValue;
+/** Runtime values only. A tensor that just crossed a thread is plain data until revived().
+    A complex table has axes too, even when every imaginary part is zero. */
+export declare function classify(v: Value): {
+    readonly kind: "number";
+    readonly value: number;
+} | {
+    readonly kind: "text";
+    readonly value: string;
+} | {
+    readonly kind: "boolean";
+    readonly value: boolean;
+} | {
+    readonly kind: "tensor";
+    readonly value: Tensor;
+} | {
+    readonly kind: "complex";
+    readonly value: Complex<number>;
+} | {
+    readonly kind: "tensor";
+    readonly value: Complex<Tensor>;
+} | {
+    readonly kind: "list";
+    readonly value: ListValue;
+} | {
+    readonly kind: "actor";
+    readonly value: Actor;
+} | {
+    readonly kind: "action";
+    readonly value: Action;
+} | {
+    readonly kind: "picture";
+    readonly value: PictureValue;
+} | {
+    readonly kind: "unknown";
+    readonly value: never;
+};
 export declare const isList: (v: Value) => v is ListValue;
-/** The same with something done to it, or to each that is in it. */
-export declare const eachIn: (v: Value, run: (one: Value) => Value) => Value;
 export declare const isActor: (v: Value) => v is Actor;
 export declare const isAction: (v: Value) => v is Action;
 export declare const isPicture: (v: Value) => v is PictureValue;
-export declare const isMany: (v: Value) => v is Many;
+export declare function isMany(v: Value): v is Many;
+/** It has axes, so it does not go where one number is asked for. */
+export declare const hasAxes: (v: Value) => v is Tensor | Complex<Tensor>;
+/** The same with something done to it, or to each that is in it. */
+export declare const eachIn: (v: Value, run: (one: Value) => Value) => Value;
 /** What is written on that custom block right now; undefined: there is none any more. Whoever has the definitions says so. */
 export declare const actions: {
     nameOf: (_action: string) => string | undefined;
@@ -54,8 +92,6 @@ export declare const actions: {
 export declare const actors: {
     nameOf: (of: string) => string | undefined;
 };
-/** It has axes, so it does not go where one number is asked for. */
-export declare const hasAxes: (v: Value) => v is Many;
 /** One of many as it stands in its place: that all of them are complex is said elsewhere. */
 export declare const elementText: (x: Scalar) => string;
 /** Where there is little room for it. */
@@ -97,11 +133,13 @@ export declare const readAnswer: (typed: string) => Value;
 /** Sprites are equal when they are the same one, actions too, pictures when they look the same, lists when they are as long and have equal things in the same places, and to nothing else.
     As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
     shape has to be the same as well, and nothing is stretched for it. */
-export declare const isEqual: (a: Value, b: Value) => boolean;
-export declare const numeric: (v: number | boolean | Many) => number | Many;
+export declare function isEqual(a: Value, b: Value): boolean;
 /** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
-    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite, an action, a picture, a list or more than a real number: those cannot be put in order. */
-export declare function order(a: Value, b: Value): number | null;
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when the two cannot be put in order. */
+export declare const order: (a: Value, b: Value) => number | null;
+export type Comparison = "approx" | ((order: number) => boolean);
+/** The result, or why the comparison counts as false. Only the two values already read can affect the answer. */
+export declare function compare(a: Value, b: Value, test: Comparison): boolean | string;
 /** Rows of numbers as a spreadsheet, a program or this app writes them. Null where one of them is none, and which. */
 export declare function readRows(text: string): {
     rows: (number | string)[][];

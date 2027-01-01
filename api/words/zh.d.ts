@@ -451,6 +451,12 @@ export declare const zh: {
     tableUnfold: string;
     tableFolded: (size: string, filled: number) => string;
     tableFilled: (size: string, fill: string, filled: number) => string;
+    explain: string;
+    calledToo: string;
+    tableFillSays: string;
+    tableFillOpen: string;
+    tableFillShut: string;
+    conventions: string;
     tableFill: string;
     tableExpression: string;
     tableSize: string;
@@ -1359,8 +1365,6 @@ export declare const zh: {
     logScale: (decades: number) => string;
     /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
     habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
-    /** The same in a formula, where there is little room. What the list offers is written out. */
-    shortHabits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
         width: string;
         height: string;

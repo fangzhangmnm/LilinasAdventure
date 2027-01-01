@@ -10,6 +10,7 @@ import { PLAIN, emphasisAt, recolour, reshape, tallOf } from "../src/looks.ts";
 import { MENU } from "../src/vm.ts";
 import { APP_VERSION } from "../src/version.ts";
 import { textOf } from "../src/values.ts";
+import { T } from "../src/strings.ts";
 import { Vm } from "../src/vm.ts";
 import { doodleJump } from "./doodle-jump.mjs";
 import { newProject } from "../src/starter.ts";
@@ -664,6 +665,28 @@ const big = (type, index, FROM, TO, EACH, letter = "i") => ({ ...block(type, { F
 const letter = (index) => ({ ...block("op_index"), extraState: { index } });
 const op = (name, A, B) => block(`op_${name}`, { A, B });
 const heard = (root) => { const vm = make([]), told = []; listen(vm, told, (w) => w); const y = vm.report("A", root); return [y, told]; };
+test("a comparison that warns takes just one draw from a random operand on either side", () => {
+  const draw = () => op("randomreal", 0, 1);
+  const cases = [[block("list_empty"), T.warnListOrder], [block("actor_me"), T.warnActorOrder], ["words", T.warnNoOrder]];
+  for (const name of ["lt", "le", "gt", "ge", "approx"]) for (const [other, warning] of cases) for (const left of [true, false]) {
+    const vm = make([]), told = [], report = (b) => vm.report("A", b);
+    vm.onDiagnostic = (d) => told.push([d.why, d.text]);
+    const seed = () => { vm.runLoose("A", block("game_seed", { A: 42 })); vm.tick(); };
+    seed(); report(draw()); const next = report(draw());
+    seed();
+    assert.equal(report(left ? op(name, draw(), other) : op(name, other, draw())), false);
+    assert.deepEqual(told, [["order", name === "approx" && other === "words" ? T.warnNoApprox : warning]]);
+    assert.equal(report(draw()), next, `${name}, draw on the ${left ? "left" : "right"}: ${warning}`);
+  }
+});
+test("a warning reports the first pair even when rereading a choice would change its kind", () => {
+  let draws = 0;
+  const vm = make([], [], [], () => ++draws === 1 ? 0 : 0.75), said = [];
+  vm.onDiagnostic = (d) => said.push(d.text);
+  const choice = block("op_choose", { COND: op("lt", op("randomreal", 0, 1), 0.5), A: block("list_empty"), B: block("actor_me") });
+  assert.equal(vm.report("A", op("lt", choice, op("randomreal", 0, 1))), false);
+  assert.deepEqual([draws, said], [2, [T.warnListOrder]]);
+});
 test("sum and product: the letter counts from one end to the other, both included", () => {
   assert.deepEqual(heard(big("op_sum", "x", 1, 10, op("power", letter("x"), 2))), [385, []]);
   assert.deepEqual(heard(big("op_product", "x", 1, 5, letter("x"))), [120, []]);

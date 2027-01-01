@@ -460,6 +460,6 @@
 - 默认的约定不写，改过的留一个字母，字母表是 `formula-rules.ts HABIT_LETTERS`。
 - 右键（长按）「这是什么」，积木栏里也有。写了解释的约一百三十条，其余的只说名字和别名。
 
-**测过。** `npm test` 全过。界面段 matrix、tensors、scales、readings、table、formula 两种手势，outputs-mouse、science、listed、ipad、pc 绿。整跑没跑。
+**测过。** `npm test` 全过。界面段 matrix、tensors、scales、readings、table、formula 两种手势，outputs-mouse、science、listed、ipad、pc 绿。合并 v0.3.0 以后重跑了 ipad、pc、tensors-mouse、listed、matrix-mouse、table-touch，也绿；ipad、listed 并跑时各有一次重新载入超时，单跑绿。整跑没跑。
 
 **没做。** 带下沿输出的语句积木（函数表、解方程、分解、回归）选项还在积木上。小扳手没做。「文字」画法下矩阵和它里面的式子仍照教科书印。

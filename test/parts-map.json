@@ -122,7 +122,6 @@
     "src/table-picture.ts": ["pixels"],
     "src/options.ts": ["tensors", "listed", "scales"],
     "src/explain.ts": ["matrix"],
-    "src/words/explains.ts": ["matrix"],
     "src/made-tables.ts": ["tensors", "for", "listed"],
     "src/for-blocks.ts": ["for", "lists"],
     "src/stand-looks.ts": ["palette"],

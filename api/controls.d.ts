@@ -51,5 +51,7 @@ export declare class Control extends Blockly.Field<string> {
     isClickableInFlyout(): boolean;
     /** Where a menu of it opens: at itself, and not at the end of its block. */
     getScaledBBox(): Blockly.utils.Rect;
+    /** As when it is tapped, for whoever shows it somewhere else. */
+    press(): void;
     protected showEditor_(): void;
 }
