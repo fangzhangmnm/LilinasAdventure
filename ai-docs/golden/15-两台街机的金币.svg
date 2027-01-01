@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="1080" viewBox="0 0 1600 1080" lang="zh-CN" font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" aria-labelledby="title desc" role="img">
+<title id="title">两台街机的金币 · 目标试案</title>
+<desc id="desc">先在甲取一次数，记住甲的金币格，再从本机的导入板读金币。换到乙，沿三条线分别找出下一次读数。下方对照实例化、递仪器和搬源码。</desc>
+<!-- GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东） · 由 15-两台街机的金币.gen.mjs 生成 -->
+<rect x="0" y="0" width="1600" height="1080" rx="0" fill="#f4f7f8" stroke="none" stroke-width="1.5"/>
+<image x="36" y="26" width="74" height="74" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB5UlEQVR42o2TMWhTURSGvxdK11C8hUcQdHlCQyOhQ+FJfNIipEMhHcTBDA6d2kXa5ySB4OCkScjSdKiDQiC+LhY6dBAaRZQmS0ogQ5NFaNPQxiGZuh0H8555MRUPXO49937nP+ce7tUAdGUIQDKsKDa6AHS6TY0R05UhybACoNjo0uk2tQk3ECARjwK1AYCMCiTDasBAsfEJgAlXzdl4yP0XW8A6AL1szhcc3FwgEY8OGCB3B4CAbZlyfnny5wB4H8+NJqeXPfT555cn2JYpGoBtmfLm8zeeP7hHL3vI6V4FgJuJeQCfH9xcwGUzX75r2nCDAKJrb70swwLuen8p4muy5gYvH9Q92Im0eVwPeUJOpE3s3Q/mXz7z9vaXInS6TS0wfK9KOu+tn3zY4ONa8PdIvebr01uc7lV8DEDAzV5J57k42gFgMjbD4vSUBy1OTzEZmwHg4miHSjrP8kEdXRkScMsOzZkA1AqrrBR6qN2MJ6B2M6wUetQKqwCE5kyvsb4GDvsiImepWTlLzYqIyDiGcaYrQ2zLFNsype+U5Kp9LLZlynUB2ri3/qq0zc+tpA+8sV7k9t1HY/+IT6BcbXllu1autv5ZxV8iujKk75SkXG1J3ymJu8f/mq4MuWofy/B8HfsLAl7qOtMRWTkAAAAASUVORK5CYII="/>
+<text x="126" y="62" fill="#162d41" font-size="40" font-weight="800" text-anchor="start">乙的示波器，读的是谁的金币？</text>
+<text x="128" y="103" fill="#496073" font-size="22" font-weight="500" text-anchor="start">一块积木放在哪里，和它引用谁，是两件独立的事情。</text>
+<text x="1564" y="52" fill="#496073" font-size="20" font-weight="650" text-anchor="end">莉莉娜的语言手册　／　15</text>
+<rect x="1432" y="70" width="132" height="38" rx="6" fill="#ffdf94" stroke="none" stroke-width="1.5"/>
+<text x="1498" y="97" fill="#162d41" font-size="21" font-weight="750" text-anchor="middle">目标试案</text>
+<rect x="36" y="134" width="752" height="404" rx="16" fill="#fff" stroke="#cad8e0" stroke-width="1.5"/>
+<circle cx="82" cy="175" r="21" fill="#162d41"/>
+<text x="82" y="183" fill="#fff" font-size="24" font-weight="750" text-anchor="middle">1</text>
+<text x="119" y="185" fill="#162d41" font-size="28" font-weight="750" text-anchor="start">在甲接好三路</text>
+<text x="62" y="225" fill="#496073" font-size="20" font-weight="500" text-anchor="start">游戏里声明了共享变量「金币」。甲有 10 枚时，两根活线接到同一格。</text>
+<rect x="476" y="246" width="286" height="268" rx="14" fill="#162d41" stroke="none" stroke-width="1.5"/>
+<rect x="484" y="254" width="270" height="252" rx="9" fill="#0e2334" stroke="none" stroke-width="1.5"/>
+<text x="499" y="284" fill="#fff" font-size="21" font-weight="650" text-anchor="start">甲的示波器</text>
+<path d="M662 276h19l6-10 8 20 6-10h33" stroke="#91c2d1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="62" y="300" width="148" height="52" rx="5" fill="#fff2d2" stroke="#deb360" stroke-width="1.5"/>
+<circle cx="62" cy="326" r="6" fill="#fff"/>
+<circle cx="210" cy="326" r="6" fill="#fff"/>
+<text x="136" y="334" fill="#86500a" font-size="20" font-weight="700" text-anchor="middle">甲当时的 10</text>
+<path d="M77 308v36" stroke="#deb360" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="3 4"/>
+<rect x="62" y="364" width="148" height="134" rx="11" fill="#162d41" stroke="none" stroke-width="1.5"/>
+<rect x="68" y="370" width="136" height="122" rx="7" fill="#28465a" stroke="none" stroke-width="1.5"/>
+<text x="136" y="397" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">甲的金币格</text>
+<rect x="77" y="409" width="118" height="55" rx="6" fill="#0c2130" stroke="none" stroke-width="1.5"/>
+<image x="86" y="419" width="36" height="36" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVR42mNgGGjAiEfuPzHqcRnwf0OdEYZgQNM5DD3YDPj//88lhq8f16MI7pm4EashjNg0Pz9Yw7ClYRdc0KfBjYHPwBinIcia/z/b6/d/li3H/2d7/eAYxv/ytvH/hjqj/8jhw0RMSPs0uOGUQzEA3d/EABZ8kujhQNAF2JyOrPHThbOEY+HZXj+ctks5byIuHcAMQQbYNONNiSQm+wEEAPpOUwMWg22iAAAAAElFTkSuQmCC"/>
+<text x="156" y="450" fill="#ffdf85" font-size="36" font-weight="800" text-anchor="middle">10</text>
+<path d="M92 478v9" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="92" cy="476" r="6" fill="#ff9987"/>
+<circle cx="161" cy="480" r="5" fill="#ffdf85"/>
+<circle cx="178" cy="480" r="5" fill="#66e3c2"/>
+<path d="M210 431H232M232 396V466" stroke="#162d41" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="232" cy="431" r="5.5" fill="#162d41"/>
+<path d="M210 326H261" stroke="#86500a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 7"/>
+<rect x="261" y="303" width="162" height="46" rx="23" fill="#fff1cf" stroke="none" stroke-width="1.5"/>
+<text x="342" y="334" fill="#86500a" font-size="21" font-weight="700" text-anchor="middle">只存这个数</text>
+<path d="M423 326H467" stroke="#86500a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="6 7"/>
+<path d="M462 320l10 6-10 6z" stroke="#86500a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#86500a"/>
+<circle cx="504" cy="326" r="5" fill="#ffcf69"/>
+<text x="524" y="334" fill="#fff" font-size="22" font-weight="550" text-anchor="start">一次读数</text>
+<text x="698" y="339" fill="#ffcf69" font-size="36" font-weight="800" text-anchor="middle">10</text>
+<path d="M232 396H261" stroke="#b43e2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="261" y="373" width="162" height="46" rx="8" fill="#ffe9e2" stroke="none" stroke-width="1.5"/>
+<text x="342" y="404" fill="#b43e2b" font-size="21" font-weight="700" text-anchor="middle">甲的只读口</text>
+<path d="M423 396H467" stroke="#b43e2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M462 390l10 6-10 6z" stroke="#b43e2b" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#b43e2b"/>
+<path d="M498 361h242" stroke="#324555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="504" cy="396" r="5" fill="#ff9987"/>
+<text x="524" y="404" fill="#fff" font-size="22" font-weight="550" text-anchor="start">指定的格</text>
+<text x="698" y="409" fill="#ff9987" font-size="36" font-weight="800" text-anchor="middle">10</text>
+<path d="M232 466H261" stroke="#00695d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="261" y="443" width="162" height="46" rx="8" fill="#dcf5ec" stroke="none" stroke-width="1.5"/>
+<text x="342" y="474" fill="#00695d" font-size="21" font-weight="700" text-anchor="middle">甲的导入板</text>
+<path d="M423 466H467" stroke="#00695d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M462 460l10 6-10 6z" stroke="#00695d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#00695d"/>
+<path d="M498 431h242" stroke="#324555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="504" cy="466" r="5" fill="#66e3c2"/>
+<text x="524" y="474" fill="#fff" font-size="22" font-weight="550" text-anchor="start">本机金币</text>
+<text x="698" y="479" fill="#66e3c2" font-size="36" font-weight="800" text-anchor="middle">10</text>
+<rect x="812" y="134" width="752" height="404" rx="16" fill="#fff" stroke="#cad8e0" stroke-width="1.5"/>
+<circle cx="858" cy="175" r="21" fill="#162d41"/>
+<text x="858" y="183" fill="#fff" font-size="24" font-weight="750" text-anchor="middle">2</text>
+<text x="895" y="185" fill="#162d41" font-size="28" font-weight="750" text-anchor="start">照甲再摆一台乙</text>
+<g class="print-note">
+<text x="1536" y="182" fill="#496073" font-size="20" font-weight="650" text-anchor="end">先猜三路各读几枚</text>
+</g>
+<text x="838" y="225" fill="#496073" font-size="20" font-weight="500" text-anchor="start">把甲的读数和只读口交给乙，第三路按本机找。甲改成 21，乙设成 99。</text>
+<rect x="1252" y="246" width="286" height="268" rx="14" fill="#162d41" stroke="none" stroke-width="1.5"/>
+<rect x="1260" y="254" width="270" height="252" rx="9" fill="#0e2334" stroke="none" stroke-width="1.5"/>
+<text x="1275" y="284" fill="#fff" font-size="21" font-weight="650" text-anchor="start">乙的示波器</text>
+<path d="M1438 276h19l6-10 8 20 6-10h33" stroke="#91c2d1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="838" y="300" width="148" height="52" rx="5" fill="#fff2d2" stroke="#deb360" stroke-width="1.5"/>
+<circle cx="838" cy="326" r="6" fill="#fff"/>
+<circle cx="986" cy="326" r="6" fill="#fff"/>
+<text x="912" y="334" fill="#86500a" font-size="20" font-weight="700" text-anchor="middle">甲当时的 10</text>
+<path d="M853 308v36" stroke="#deb360" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="3 4"/>
+<rect x="838" y="364" width="148" height="64" rx="11" fill="#162d41" stroke="none" stroke-width="1.5"/>
+<rect x="844" y="370" width="136" height="52" rx="7" fill="#28465a" stroke="none" stroke-width="1.5"/>
+<text x="869" y="404" fill="#fff" font-size="23" font-weight="750" text-anchor="middle">甲</text>
+<rect x="892" y="374" width="84" height="44" rx="5" fill="#0c2130" stroke="none" stroke-width="1.5"/>
+<image x="895" y="384" width="24" height="24" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVR42mNgGGjAiEfuPzHqcRnwf0OdEYZgQNM5DD3YDPj//88lhq8f16MI7pm4EashjNg0Pz9Yw7ClYRdc0KfBjYHPwBinIcia/z/b6/d/li3H/2d7/eAYxv/ytvH/hjqj/8jhw0RMSPs0uOGUQzEA3d/EABZ8kujhQNAF2JyOrPHThbOEY+HZXj+ctks5byIuHcAMQQbYNONNiSQm+wEEAPpOUwMWg22iAAAAAElFTkSuQmCC"/>
+<text x="945" y="406" fill="#ffdf85" font-size="29" font-weight="800" text-anchor="middle">21</text>
+<rect x="838" y="434" width="148" height="64" rx="11" fill="#162d41" stroke="none" stroke-width="1.5"/>
+<rect x="844" y="440" width="136" height="52" rx="7" fill="#28465a" stroke="none" stroke-width="1.5"/>
+<text x="869" y="474" fill="#fff" font-size="23" font-weight="750" text-anchor="middle">乙</text>
+<rect x="892" y="444" width="84" height="44" rx="5" fill="#0c2130" stroke="none" stroke-width="1.5"/>
+<image x="895" y="454" width="24" height="24" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVR42mNgGGjAiEfuPzHqcRnwf0OdEYZgQNM5DD3YDPj//88lhq8f16MI7pm4EashjNg0Pz9Yw7ClYRdc0KfBjYHPwBinIcia/z/b6/d/li3H/2d7/eAYxv/ytvH/hjqj/8jhw0RMSPs0uOGUQzEA3d/EABZ8kujhQNAF2JyOrPHThbOEY+HZXj+ctks5byIuHcAMQQbYNONNiSQm+wEEAPpOUwMWg22iAAAAAElFTkSuQmCC"/>
+<text x="945" y="476" fill="#ffdf85" font-size="29" font-weight="800" text-anchor="middle">99</text>
+<path d="M986 326H1037" stroke="#86500a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 7"/>
+<rect x="1037" y="303" width="162" height="46" rx="23" fill="#fff1cf" stroke="none" stroke-width="1.5"/>
+<text x="1118" y="334" fill="#86500a" font-size="21" font-weight="700" text-anchor="middle">只存这个数</text>
+<path d="M1199 326H1243" stroke="#86500a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="6 7"/>
+<path d="M1238 320l10 6-10 6z" stroke="#86500a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#86500a"/>
+<circle cx="1280" cy="326" r="5" fill="#ffcf69"/>
+<text x="1300" y="334" fill="#fff" font-size="22" font-weight="550" text-anchor="start">一次读数</text>
+<g class="answer-main">
+<text x="1474" y="339" fill="#ffcf69" font-size="36" font-weight="800" text-anchor="middle">10</text>
+</g>
+<g class="question-main" display="none">
+<text x="1474" y="339" fill="#ffcf69" font-size="36" font-weight="800" text-anchor="middle">？</text>
+</g>
+<path d="M986 396H1037" stroke="#b43e2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="1037" y="373" width="162" height="46" rx="8" fill="#ffe9e2" stroke="none" stroke-width="1.5"/>
+<text x="1118" y="404" fill="#b43e2b" font-size="21" font-weight="700" text-anchor="middle">甲的只读口</text>
+<path d="M1199 396H1243" stroke="#b43e2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M1238 390l10 6-10 6z" stroke="#b43e2b" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#b43e2b"/>
+<path d="M1274 361h242" stroke="#324555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1280" cy="396" r="5" fill="#ff9987"/>
+<text x="1300" y="404" fill="#fff" font-size="22" font-weight="550" text-anchor="start">指定的格</text>
+<g class="answer-main">
+<text x="1474" y="409" fill="#ff9987" font-size="36" font-weight="800" text-anchor="middle">21</text>
+</g>
+<g class="question-main" display="none">
+<text x="1474" y="409" fill="#ff9987" font-size="36" font-weight="800" text-anchor="middle">？</text>
+</g>
+<path d="M986 466H1037" stroke="#00695d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="1037" y="443" width="162" height="46" rx="8" fill="#dcf5ec" stroke="none" stroke-width="1.5"/>
+<text x="1118" y="474" fill="#00695d" font-size="21" font-weight="700" text-anchor="middle">乙的导入板</text>
+<path d="M1199 466H1243" stroke="#00695d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M1238 460l10 6-10 6z" stroke="#00695d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#00695d"/>
+<path d="M1274 431h242" stroke="#324555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1280" cy="466" r="5" fill="#66e3c2"/>
+<text x="1300" y="474" fill="#fff" font-size="22" font-weight="550" text-anchor="start">本机金币</text>
+<g class="answer-main">
+<text x="1474" y="479" fill="#66e3c2" font-size="36" font-weight="800" text-anchor="middle">99</text>
+</g>
+<g class="question-main" display="none">
+<text x="1474" y="479" fill="#66e3c2" font-size="36" font-weight="800" text-anchor="middle">？</text>
+</g>
+<text x="38" y="590" fill="#162d41" font-size="29" font-weight="750" text-anchor="start">放到乙的，究竟是什么？</text>
+<text x="1562" y="588" fill="#496073" font-size="20" font-weight="500" text-anchor="end">导入可以在实例化时接好。只有显式问「当前祖先」才沿父链找。</text>
+<rect x="36" y="614" width="496" height="198" rx="12" fill="#fff" stroke="#cad8e0" stroke-width="1.5"/>
+<text x="58" y="653" fill="#162d41" font-size="24" font-weight="750" text-anchor="start">用同一份定义新建乙</text>
+<text x="58" y="688" fill="#496073" font-size="19.5" font-weight="500" text-anchor="start">甲、乙共用一项声明，各有一格金币。</text>
+<text x="58" y="788" fill="#496073" font-size="19.5" font-weight="500" text-anchor="start">在乙找「本机金币」，每次采样就读乙那一格。</text>
+<rect x="58" y="711" width="105" height="44" rx="6" fill="#dcf5ec" stroke="none" stroke-width="1.5"/>
+<text x="110.5" y="740" fill="#00695d" font-size="20" font-weight="700" text-anchor="middle">本机金币</text>
+<path d="M168 733H185" stroke="#00695d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M180 727l10 6-10 6z" stroke="#00695d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#00695d"/>
+<rect x="195" y="711" width="123" height="44" rx="6" fill="#dcf5ec" stroke="none" stroke-width="1.5"/>
+<text x="256.5" y="740" fill="#00695d" font-size="20" font-weight="700" text-anchor="middle">乙的导入板</text>
+<path d="M323 733H340" stroke="#00695d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M335 727l10 6-10 6z" stroke="#00695d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#00695d"/>
+<rect x="350" y="711" width="65" height="44" rx="6" fill="#dcf5ec" stroke="none" stroke-width="1.5"/>
+<text x="382.5" y="740" fill="#00695d" font-size="20" font-weight="700" text-anchor="middle">乙格</text>
+<path d="M420 733H437" stroke="#00695d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M432 727l10 6-10 6z" stroke="#00695d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#00695d"/>
+<g class="answer-main">
+<text x="480" y="743" fill="#00695d" font-size="29" font-weight="800" text-anchor="middle">99</text>
+</g>
+<g class="question-main" display="none">
+<text x="480" y="743" fill="#00695d" font-size="29" font-weight="800" text-anchor="middle">？</text>
+</g>
+<rect x="552" y="614" width="496" height="198" rx="12" fill="#fff" stroke="#cad8e0" stroke-width="1.5"/>
+<text x="574" y="653" fill="#162d41" font-size="24" font-weight="750" text-anchor="start">只把接好线的示波器递给乙</text>
+<text x="574" y="688" fill="#496073" font-size="19.5" font-weight="500" text-anchor="start">递出时，读口已经选定了甲的金币格。</text>
+<text x="574" y="788" fill="#496073" font-size="19.5" font-weight="500" text-anchor="start">即使仪器在乙，采样时也读甲此刻的金币数。</text>
+<rect x="574" y="711" width="105" height="44" rx="6" fill="#ffe9e2" stroke="none" stroke-width="1.5"/>
+<text x="626.5" y="740" fill="#b43e2b" font-size="20" font-weight="700" text-anchor="middle">仪器在乙</text>
+<path d="M684 733H701" stroke="#b43e2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M696 727l10 6-10 6z" stroke="#b43e2b" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#b43e2b"/>
+<rect x="711" y="711" width="123" height="44" rx="6" fill="#ffe9e2" stroke="none" stroke-width="1.5"/>
+<text x="772.5" y="740" fill="#b43e2b" font-size="20" font-weight="700" text-anchor="middle">原只读口</text>
+<path d="M839 733H856" stroke="#b43e2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M851 727l10 6-10 6z" stroke="#b43e2b" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#b43e2b"/>
+<rect x="866" y="711" width="65" height="44" rx="6" fill="#ffe9e2" stroke="none" stroke-width="1.5"/>
+<text x="898.5" y="740" fill="#b43e2b" font-size="20" font-weight="700" text-anchor="middle">甲格</text>
+<path d="M936 733H953" stroke="#b43e2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M948 727l10 6-10 6z" stroke="#b43e2b" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#b43e2b"/>
+<g class="answer-main">
+<text x="996" y="743" fill="#b43e2b" font-size="29" font-weight="800" text-anchor="middle">21</text>
+</g>
+<g class="question-main" display="none">
+<text x="996" y="743" fill="#b43e2b" font-size="29" font-weight="800" text-anchor="middle">？</text>
+</g>
+<rect x="1068" y="614" width="496" height="198" rx="12" fill="#fff" stroke="#cad8e0" stroke-width="1.5"/>
+<text x="1090" y="653" fill="#162d41" font-size="24" font-weight="750" text-anchor="start">在编辑器搬一段源码</text>
+<text x="1090" y="688" fill="#496073" font-size="19.5" font-weight="500" text-anchor="start">搬到用不了原声明的地方，只断金币这根线。</text>
+<text x="1090" y="788" fill="#496073" font-size="19.5" font-weight="500" text-anchor="start">同名也不自动接。加法和其余有效线都保留。</text>
+<rect x="1090" y="710" width="158" height="46" rx="8" fill="#e6eef4" stroke="none" stroke-width="1.5"/>
+<text x="1169" y="741" fill="#162d41" font-size="21" font-weight="700" text-anchor="middle">金币 ＋ 1</text>
+<path d="M1261 733H1348" stroke="#496073" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M1343 727l10 6-10 6z" stroke="#496073" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#496073"/>
+<rect x="1366" y="710" width="176" height="46" rx="8" fill="#e6eef4" stroke="none" stroke-width="1.5"/>
+<rect x="1377" y="717" width="82" height="32" rx="5" fill="#fff" stroke="#496073" stroke-width="1.5"/>
+<text x="1418" y="739" fill="#496073" font-size="17" font-weight="500" text-anchor="middle">空槽</text>
+<text x="1500" y="741" fill="#162d41" font-size="21" font-weight="700" text-anchor="middle">＋ 1</text>
+<rect x="36" y="834" width="1528" height="116" rx="12" fill="#162d41" stroke="none" stroke-width="1.5"/>
+<text x="62" y="879" fill="#fff" font-size="25" font-weight="700" text-anchor="start">再猜一次　哪一路会跟着变？</text>
+<text x="62" y="919" fill="#d9e6ed" font-size="20" font-weight="500" text-anchor="start">甲、乙各有 30 枚。现在只给甲添 1 枚。</text>
+<path d="M532 853v78" stroke="#52687a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="680" y="874" fill="#fff" font-size="20" font-weight="550" text-anchor="middle">一次读数</text>
+<text x="623" y="921" fill="#ffcf69" font-size="28" font-weight="750" text-anchor="middle">10</text>
+<path d="M662 911H692" stroke="#98adbc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M687 905l10 6-10 6z" stroke="#98adbc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#98adbc"/>
+<g class="answer-equal">
+<text x="736" y="921" fill="#ffcf69" font-size="28" font-weight="800" text-anchor="middle">10</text>
+</g>
+<g class="question-equal" display="none">
+<text x="736" y="921" fill="#ffcf69" font-size="28" font-weight="800" text-anchor="middle">？</text>
+</g>
+<text x="926" y="874" fill="#fff" font-size="20" font-weight="550" text-anchor="middle">指定的格</text>
+<text x="869" y="921" fill="#ff9987" font-size="28" font-weight="750" text-anchor="middle">30</text>
+<path d="M908 911H938" stroke="#98adbc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M933 905l10 6-10 6z" stroke="#98adbc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#98adbc"/>
+<g class="answer-equal">
+<text x="982" y="921" fill="#ff9987" font-size="28" font-weight="800" text-anchor="middle">31</text>
+</g>
+<g class="question-equal" display="none">
+<text x="982" y="921" fill="#ff9987" font-size="28" font-weight="800" text-anchor="middle">？</text>
+</g>
+<text x="1172" y="874" fill="#fff" font-size="20" font-weight="550" text-anchor="middle">本机金币</text>
+<text x="1115" y="921" fill="#66e3c2" font-size="28" font-weight="750" text-anchor="middle">30</text>
+<path d="M1154 911H1184" stroke="#98adbc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M1179 905l10 6-10 6z" stroke="#98adbc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#98adbc"/>
+<g class="answer-equal">
+<text x="1228" y="921" fill="#66e3c2" font-size="28" font-weight="800" text-anchor="middle">30</text>
+</g>
+<g class="question-equal" display="none">
+<text x="1228" y="921" fill="#66e3c2" font-size="28" font-weight="800" text-anchor="middle">？</text>
+</g>
+<path d="M1307 853v78" stroke="#52687a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g class="print-note">
+<text x="1436" y="886" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">同一个数，</text>
+<text x="1436" y="918" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">可以来自两格。</text>
+</g>
+<text x="39" y="994" fill="#00695d" font-size="20" font-weight="750" text-anchor="start">现在能搭</text>
+<text x="145" y="994" fill="#162d41" font-size="20" font-weight="500" text-anchor="start">在一份作品里导入共享变量，把读数积木接到示波器。</text>
+<text x="39" y="1031" fill="#b43e2b" font-size="20" font-weight="750" text-anchor="start">目标试案</text>
+<text x="145" y="1031" fill="#162d41" font-size="20" font-weight="500" text-anchor="start">同一游戏摆两份，跨机递只读口。编辑断线是设计规则，尚未全面实现。</text>
+<text x="1563" y="994" fill="#496073" font-size="19" font-weight="550" text-anchor="end">虚线传一次数　／　实线每次采样再读</text>
+<text x="1563" y="1031" fill="#496073" font-size="17" font-weight="500" text-anchor="end">GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东）</text>
+</svg>
