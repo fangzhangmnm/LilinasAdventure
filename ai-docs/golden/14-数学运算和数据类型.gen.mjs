@@ -179,7 +179,7 @@ text(L,43,'数学运算和数据类型',31,ink,800);text(340,41,'同一块积木
 text(W-L,40,'莉莉娜    /    '+version+'    ·    14',17,blue,700,'end');line(`M ${L} 57 H ${W-L}`,ink,2);
 // 三句话
 const third=(W-2*L-28)/3;
-[['每个数各算各的',teal,'#e3f4ef','＋ × ÷、平方根、exp、取整这些，什么尺寸都收，','尺寸不变。公式里能看出是张量时带点，写成 sqrt.、.∗。'],['整个矩阵一起算',blue,'#e6effa','次方、矩阵乘、逆、名字带 m 的函数，只收方阵或对得上','的尺寸。张量看最后两条轴，前面的轴各算各的。'],['不按形状猜',ochre,'#fbf0df','两种都说得通的，就是两块积木。点「次方」能换成','「每格的次方」，exp 和「矩阵指数」也是两块。']].forEach(([t,c,bg,a,b],i)=>{const x=L+i*(third+14);box(x,70,third,88,bg,5);text(x+16,97,t,18,c,800);text(x+16,122,a,15.5);text(x+16,146,b,15.5)});
+[['每个数各算各的',teal,'#e3f4ef','＋ × ÷、平方根、exp、取整这些，什么尺寸都收，','尺寸不变。公式里能看出是张量时带点，写成 sqrt.、⊙。'],['整个矩阵一起算',blue,'#e6effa','次方、矩阵乘、逆、名字带 m 的函数，只收方阵或对得上','的尺寸。张量看最后两条轴，前面的轴各算各的。'],['不按形状猜',ochre,'#fbf0df','两种都说得通的，就是两块积木。点「次方」能换成','「每格的次方」，exp 和「矩阵指数」也是两块。']].forEach(([t,c,bg,a,b],i)=>{const x=L+i*(third+14);box(x,70,third,88,bg,5);text(x+16,97,t,18,c,800);text(x+16,122,a,15.5);text(x+16,146,b,15.5)});
 let y=170;const legendAt=y;y+=36;
 y=section(y,'接一样东西    a',ONE.map(([k,name,says])=>says?{name,says}:{name:name+(k==='M'?' M':' T'),held:given[k]}),UNARY,ONE.map(([a])=>[a]))+18;
 const shown={x:'4',two:'2',v:'v',u:'u',M:'M',X:'X',T:'T'};

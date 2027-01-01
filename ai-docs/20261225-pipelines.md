@@ -197,7 +197,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **两边都有的运算**：基本语言和科学计算各一块，同一个类型。哪几种在 `project.ts OF_BOTH`，科学计算那一边的存 `extraState.science`，`both-blocks.ts letBothBe()` 给它存取和上色，`swap-field.ts` 换积木时带着走，`vm.ts` 不看它。再加一种：`OF_BOTH` 加一项，`shelves.ts` 里用 `ofScience()` 放进科学计算的展位。
 
-**科学计算的画法**：「视图」里 `science` 一项 → `editor.ts lookOf()` → `block-look.ts setLook()` 把脚本和积木栏全部重画一遍，随积木数涨，只在换的时候做。排一块时 `block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts within()` 往上找：这条算式里有科学计算来历的值积木，就从最外面那一块起整条照教科书印，最外面那块带框（`la-print`），写得全，里面的写得短 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。张量照 `table-look.ts` 画成方括号围着的格子；矩阵乘写 ∗，有一边看得出是张量的逐项乘写 .∗，照 Julia。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
+**科学计算的画法**：「视图」里 `science` 一项 → `editor.ts lookOf()` → `block-look.ts setLook()` 把脚本和积木栏全部重画一遍，随积木数涨，只在换的时候做。排一块时 `block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts within()` 往上找：这条算式里有科学计算来历的值积木，就从最外面那一块起整条照教科书印，最外面那块带框（`la-print`），写得全，里面的写得短 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。张量照 `table-look.ts` 画成方括号围着的格子；矩阵乘直接挨着写，有一边看得出是张量的逐项乘写 ⊙，照课本。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
 
 **输出插排**（询问玩家、让玩家选、射线、到某处的距离和方向、极坐标来回、单位矢量和长度、函数表、二次和三次方程、一组数、回归、奇异值分解、特征分解、会自己动的系统、训练一步、系统摘要和 RSA）：有哪几块、各给几样，只有一张表 `outputs.ts SEVERAL`。积木上 `output-blocks.ts draw()` 把输出画成下沿的一排名字，每个输出一个 id，存在 `extraState.outs`。拖出来的是 `op_index`，名字、点、公式、抽成自制积木都走上面哑变量那一条。
 

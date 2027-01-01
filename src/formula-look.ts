@@ -257,7 +257,7 @@ function clear(b: Blockly.Block | null, end: "left" | "right"): boolean {
 
 const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_divide: (p) => over(p, p.in("A"), p.in("B")),
-  op_multiply: (p) => row(p.in("A"), p.known(many(p.value("A")) || many(p.value("B")) ? spaced(p.text(".∗")) : clear(p.value("A"), "right") && clear(p.value("B"), "left") ? p.sign(-3, 13, 13, "") : p.text("·"), 5), p.in("B")),
+  op_multiply: (p) => row(p.in("A"), p.known(eachByEach(p.value("A"), p.value("B")) ? spaced(p.text("⊙")) : many(p.value("B")) || many(p.value("A")) && !p.value("B")?.type.startsWith("la_") ? p.sign(0, 13, 13, "") : clear(p.value("A"), "right") && clear(p.value("B"), "left") ? p.sign(-3, 13, 13, "") : p.text("·"), 5), p.in("B")),
   // under the raised one is a corner that is the power's own: there it is taken hold of, and there its list opens
   op_power: (p) => {
     const base = p.in("A"), exponent = p.in("B"), whole = row(base, closer(lowered(exponent, -(Math.max(1, base.up - 13) + exponent.down)), 5)), corner = p.known({ w: Math.max(8, exponent.w - 5), up: 0, down: Math.max(8, base.down - 2), put: () => {} });
@@ -289,7 +289,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
   op_root: (p) => (many(p.value("A")) ? under(named(p, "nthroot."), p.in("B")) : root(p, p.in("A"), p.in("B"))),
   op_abs: (p) => (many(p.value("A")) ? named(p, "abs.") : between(p, p.in("A"), false, false)),
   // * and .* as in Julia: the one is of matrices, the other place by place
-  op_matmul: (p) => row(p.in("A"), p.known(spaced(p.text("∗")), 3), p.in("B")),
+  op_matmul: (p) => p.page && !(p.value("A") && p.value("B")) ? p.all() : row(p.in("A"), p.known(p.sign(3, 13, 13, ""), 6), p.in("B")), // one next to the other, with a little room: names may be longer than a letter
   op_dot: (p) => { const a = p.in("A"), b = p.in("B"), up = Math.max(a.up, b.up, 12), down = Math.max(a.down, b.down, 12), end = (x: number): string => `m ${x > 0 ? 2 : 8} ${-up} l ${6 * x} ${(up + down) / 2} l ${-6 * x} ${(up + down) / 2}`; return row(p.sign(10, up, down, end(-1)), a, p.known(p.sign(8, up, down, `m 4 ${-up} v ${up + down}`), 4), b, under(p.sign(10, up, down, end(1)), p.word("LEFT"))); },
   op_cross: (p) => row(p.in("A"), p.known(spaced(p.text("×")), 3), p.in("B")),
   op_cross2: (p) => row(p.in("A"), p.known(spaced(row(p.text("×"), lowered(p.text("2", true), 8))), 3), p.in("B")),
@@ -318,6 +318,10 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
 function harmonic(p: Parts, l: string, m: string, theta: string, phi: string, ...more: string[]): Box {
   return under(row(upAndDown(p.known(p.text("Y")), p.in(m), p.in(l)), brackets(p, row(p.in(theta), p.text(","), p.in(phi)))), p.page ? stacked(row(p.word("ANGLE"), p.word("NORM")), row(...["PHASE", ...more].map((q) => p.word(q)))) : row(...["ANGLE", "NORM", "PHASE", ...more].map((q) => p.word(q))));
 }
+/** Whether it can only be one number: made of numbers and nothing else. A name may stand for a table. */
+const single = (b: Blockly.Block | null): boolean => !b || !many(b) && b.getDescendants(false).every((q) => /^(la_number|op_(constant|physical|add|subtract|multiply|divide|negate|power|sqrt|fn1))$/.test(q.type));
+/** A product of tables, number by number, and not of a table and a number: that is written as any other. */
+const eachByEach = (a: Blockly.Block | null, b: Blockly.Block | null): boolean => (many(a) && !single(b)) || (many(b) && !single(a));
 /** With something small at its upper right. */
 function raised(p: Parts, mark: string): Box { const base = p.in("A"), high = p.known(p.text(mark, true), 3); return row(base, lowered(high, -Math.max(6, base.up - 8))); }
 /** Behind an upright word. */

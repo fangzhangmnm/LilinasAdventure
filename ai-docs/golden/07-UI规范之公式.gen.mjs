@@ -48,11 +48,11 @@ o+=head(L,892,'谁有数学的写法');
 {let x=L+8;const m=956;for(const b of [over(v('a'),v('b')),power(v('a'),v('b',1)),root(v('a')),row(limits(SUM,26,n('10',1),row(v('i',1),n('=',1),n('1',1))),power(v('i'),n('2',1))),row([30,28,28,(x,m)=>line(`M${x} ${m}${INTEGRAL}`)],v('x'),n('d'),v('x')),row(say('log'),move(n('2',1),13),n('8')),[24,14,14,(x,m)=>ANIMALS[0](x+12,m,C)]]){o+=paper(b,x,m);x+=b[0]+36}}
 o+=t(L,1030,'论文课本本来就这么印的才换：分数、次方、根号、绝对值、取整、log 的底、∑ ∏ ∫ d/dx。',{size:16})+t(L,1056,'sin、ln、mod 这类照写名字，中文的块照写中文。',{size:16,fill:grey})+t(L,1096,'还没做：长公式折行，四舍五入和 exp 的写法。',{size:16,fill:grey});
 // 数表和它的乘法
-o+=head(L,1160,'矩阵的乘法照 Julia');
+o+=head(L,1160,'矩阵的乘法照课本');
 const cell=s=>{const b=n(s);return [44,b[1]+2,b[2]+2,(x,m)=>`<rect x="${x+1}" y="${m-14}" width="42" height="28" rx="8" fill="${dark}"/>`+b[3](x+(44-b[0])/2,m)]};
 const grid=q=>{const w=q[0].length*44+10,h=q.length*30;return [w,h/2,h/2,(x,m)=>q.map((r,i)=>row(...r.map(cell))[3](x+5,m-h/2+15+i*30)).join('')+line(`M${x+4} ${m-h/2}H${x+1}V${m+h/2}H${x+4}M${x+w-4} ${m-h/2}H${x+w-1}V${m+h/2}H${x+w-4}`)]};
 {const Y=grid([['0','−i'],['i','0']]);
-[[row(Y,op('∗'),Y),'矩阵乘写 ∗','不同于数字的乘法，∗ 一直写出来'],[row(Y,op('.∗'),Y),'逐项乘写 .∗','有一边看得出是数表才写点']].forEach(([b,s,u],i)=>{const m=1216+i*84;o+=paper(b,L+8,m)+t(L+270,m-4,s,{size:18,weight:700})+t(L+270,m+20,u,{size:15,fill:grey})});}
+[[row(Y,say(''),Y),'矩阵乘直接挨着','两边挨着的那条缝能点能拖。点乘另有写法，不用 ·'],[row(Y,op('⊙'),Y),'逐项乘写 ⊙','看得出是数表才写。一个数乘数表还是挨着']].forEach(([b,s,u],i)=>{const m=1216+i*84;o+=paper(b,L+8,m)+t(L+270,m-4,s,{size:18,weight:700})+t(L+270,m+20,u,{size:15,fill:grey})});}
 o+=t(R,1186,'数表用方括号围起来，格子里不再加括号。点乘写 ⟨a|b⟩，叉乘写 ×。',{size:17})+t(R,1274,'Aᵀ、A†、A⁻¹、eᴬ、det、tr、‖A‖。克罗内克积写 ⊗，外积写 ∘，A x = b 的解写 A \\ b。',{size:17})+t(R,1300,'特征值、奇异值、辐角、换形状写名字。用哪种约定写在右下角，点它就能改。',{size:17})+t(R,1212,'矩阵乘和叉乘挨着逐项乘时加括号，不用记谁先算。',{size:17})+t(R,1326,'函数接到看得出的张量带点，写 sqrt.、exp.，是每格各算。整个矩阵的写 sqrtm、logm。',{size:17})+t(R,1248,'还没做：变量名看不出装的是不是矩阵，两个名字逐项乘仍照上面的规则挨着写。',{size:16,fill:grey});
 // 括号
 o+=head(R,150,'括号自己来');

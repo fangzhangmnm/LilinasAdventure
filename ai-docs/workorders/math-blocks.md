@@ -444,4 +444,6 @@
 
 **测过。** v0.2.190：`npm test` 539 条，红线 ipad、pc，界面段 listed、formula、science，都绿。合并 v0.2.189 以前：sum、matrix、explode、tensors、table、find、curves 绿。整跑没跑。
 
-**没做。** 矩阵乘写不写符号，等仓主定。exp、四舍五入、atan2 还是写名字。ReLU 那一类归机器学习，不印。
+- 矩阵乘直接挨着写，逐项乘写 ⊙（v0.2.191，仓主同意），取代[张量单](tensor.md)里的 ∗ 和 .∗。两个变量逐项乘仍挨着写，看不出类型。
+
+**没做。** exp、四舍五入、atan2 还是写名字。ReLU 那一类归机器学习，不印。
