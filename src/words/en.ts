@@ -1004,7 +1004,7 @@ export const en: Words = {
     oneVariable: "one variable: mean / deviation / extremes",
     regression: "two variables: seven regressions",
     tensors: "tensors and contraction",
-    ai: "longer chats, editing pictures: later",
+    ai: "answers word by word: later",
     embedded: "not discussed yet",
   },
   sections: { encoding: "Encoding", touch: "Collision", input: "Input", algebra: "Algebra", trigonometry: "Trigonometry and coordinates", complex: "Complex numbers", calculus: "Calculus", matrices: "Vectors and matrices", made: "Making one", products: "Products", ofMatrix: "One matrix or vector", spectrum: "Eigenvalues and singular values", special: "Special functions", tensors: "Tensors", counting: "Combinatorics", statistics: "Statistics", random: "Random numbers", cryptography: "Cryptography", systems: "Systems that go on by themselves", pictures: "Pictures" },

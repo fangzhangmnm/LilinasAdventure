@@ -1034,7 +1034,7 @@ export const zh = {
     oneVariable: "一组数：平均 / 标准差 / 最值",
     regression: "两组数：七种回归",
     tensors: "张量和缩并",
-    ai: "多轮对话、改图：以后",
+    ai: "逐字输出：以后",
     embedded: "还没谈",
   },
   /** The headings in the palette. */
