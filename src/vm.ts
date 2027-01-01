@@ -1948,17 +1948,17 @@ export class Vm {
       return null;
     }
   }
-  /** ∫, a slope and a root. What is worked out on the way may be complex or a table as well, each number in it by itself; where one goes along is one number, and where a root is looked for is anything. */
+  /** ∫, a slope and a root. What is worked out on the way may be complex or a table as well, each number in it by itself; an integral goes along one number, and a slope and a root are at anything. */
   private along(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value {
     const asked = (name: string, called: string): number | Many => { const v = val(name), x = isMany(v) ? v : readNumber(v); if (x === null) this.notNumber(s, id, called, v); return x ?? 0; };
     const place = (name: string, called: string): Scalar => { const x = asked(name, called); if (!hasAxes(x)) return x as Scalar; this.notNumber(s, id, called, x); lost = true; return 0; };
     let lost = false;
-    const roots = n.type === "op_solve", ends = n.type === "op_integral" ? [place("FROM", T.sumFrom), place("TO", T.sumTo)] as const : null, where = ends ? 0 : roots ? asked("AT", T.atPoint) : place("AT", T.atPoint);
+    const roots = n.type === "op_solve", ends = n.type === "op_integral" ? [place("FROM", T.sumFrom), place("TO", T.sumTo)] as const : null, where = ends ? 0 : asked("AT", T.atPoint);
     if (lost) return NaN;
     const at: { index: string | undefined; k: Value } = { index: n.index, k: 0 }, each = (k: number | Many): number | Many => { at.k = k; return asked("EACH", T.sumEach); };
     this.counting.push(at); // the ends were worked out before: the letter means nothing there
     try {
-      const y = ends ? integralOf(each, ...ends, () => this.warn(s, id, "unsure", T.warnUnsure)) : roots ? rootOf(each, where) ?? NaN : derivativeOf(each, where as Scalar);
+      const y = ends ? integralOf(each, ...ends, () => this.warn(s, id, "unsure", T.warnUnsure)) : roots ? rootOf(each, where) ?? NaN : derivativeOf(each, where);
       if (hasNaN(y)) this.warn(s, id, "result", roots ? T.warnNoRoot : T.warnBlockNoResult);
       return y;
     } catch (e) {

@@ -42,12 +42,17 @@ type F = (x: number) => number;
 export type Several = (x: number) => ArrayLike<number>;
 export declare function integrals(f: Several, from: number, to: number, unsure?: () => void): Float64Array;
 export declare function integral(f: F, from: number, to: number, unsure?: () => void): number;
-/** From two points on each side: first very near for the size of x, then farther out, as long as that only takes away noise. */
-export declare function derivatives(f: Several, x: number): Float64Array;
+/** How far off a number is beside its size: one that is reckoned, and one that is itself a slope, an area or a root of something else. */
+export declare const SHARP: number, ROUGH: number;
+/** From two points on each side: first very near for the size of x, then farther out, as long as that takes away noise and nothing else. `off`: how much of that is in what f gives, asked after f was. */
+export declare function derivatives(f: Several, x: number, off?: () => number): Float64Array;
 export declare const derivative: (f: F, x: number) => number;
-/** Where all that f gives is 0, by Newton's way from `start`; null: it did not get there. There may be others. Close enough is measured by the size of x.
-    f takes and gives as many numbers. `over`: the step that the slopes, one row for each of them by one x after the other, say for what is left. */
-export declare function zeros(f: (x: readonly number[]) => ArrayLike<number>, start: readonly number[], over: (slopes: readonly (readonly number[])[], left: ArrayLike<number>) => ArrayLike<number>): number[] | null;
+type Many = (x: readonly number[]) => ArrayLike<number>;
+type Over = (slopes: readonly (readonly number[])[], left: ArrayLike<number>) => ArrayLike<number>;
+/** Where all that f gives is 0; null: none was found. There may be others. f takes and gives as many numbers. `over`: the step that the slopes, one row for each of them by one x after the other,
+    say for what is left. First by Newton's way from `start`. When that leads nowhere: of one number, out from `start` on both sides until the sign changes, and in between; of several, by the same way
+    with steps so short that less is left each time. */
+export declare function zeros(f: Many, start: readonly number[], over: Over, off?: () => number): number[] | null;
 export declare const solve: (f: F, start: number) => number;
 /** Whether they are the same but for the last half of their digits: Julia's isapprox, with what it starts from. Measured by the larger of the two alone,
     so that a very small number is not taken for 0. */
