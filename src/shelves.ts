@@ -21,7 +21,7 @@ export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
 
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
-  motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
+  motion: "motion", talk: "talk", looks: "looks", drawing: "drawing", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "lifecycle", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
   arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", information: "science",
   signals: "science", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
@@ -82,7 +82,9 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("looks_speechway", undefined, { WAY: "box" }), b("looks_newpage"), b("looks_portrait"), b("looks_speechcolour"), soon("askPlayer"), soon("choices"),
     ] },
     { key: "looks", contents: [b("looks_show"), b("looks_hide"), b("looks_costume"), b("looks_nextcostume"), b("looks_costumeby", { COSTUME: t("1") }), b("looks_costumenumber"), b("looks_wear", { PICTURE: { block: { type: "picture_oftable" } } }), b("looks_costumepicture"), 
-      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
+      b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("shaders")] },
+    // to graphics what the operators are to the sciences: the easy way in, and plain where that one is fancy
+    { key: "drawing", contents: [soon("pen")] },
     { key: "camera", contents: [b("camera_goto", { X: n(0), Y: n(0) }), b("camera_gototarget"), b("camera_follow"),
       b("camera_changezoom", { VALUE: n(10) }), b("camera_setzoom", { VALUE: n(100) }), b("camera_changeangle", { VALUE: n(15) }), b("camera_setangle", { VALUE: n(0) }),
       b("camera_x"), b("camera_y"), b("camera_zoom"), b("camera_angle")] },

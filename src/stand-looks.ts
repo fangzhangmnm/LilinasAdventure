@@ -17,6 +17,8 @@ const PICTURES: Record<Stand, Draw> = {
   talk: (c) => `<path d="M-5 -8H5a5 5 0 0 1 5 5v2.4a5 5 0 0 1 -5 5H-.6L-5.6 8.8V4.3A5 5 0 0 1 -10 -.6V-3a5 5 0 0 1 5 -5Z" fill="#fff"/><circle cx="-4.6" cy="-1.8" r="1.4" fill="${c}"/><circle cy="-1.8" r="1.4" fill="${c}"/><circle cx="4.6" cy="-1.8" r="1.4" fill="${c}"/>`,
   // a shirt with a heart
   looks: (c) => `<path d="M-4 -8l-6 3.6 2.4 4.4 2.4 -1.2V8H5.2V-1.2L7.6 0 10 -4.4 4 -8q-4 3.6 -8 0Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M0 5.2l-2.7 -2.8a1.6 1.6 0 0 1 2.7 -1.8a1.6 1.6 0 0 1 2.7 1.8Z" fill="${c}"/>`,
+  // a pencil, point down
+  drawing: (c) => `<g transform="rotate(45) translate(0 -.6)"><path d="M-3.2 -9.6a1.4 1.4 0 0 1 1.4 -1.4H1.8a1.4 1.4 0 0 1 1.4 1.4V4.4L0 12L-3.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M-3.8 -7.2H3.8M0 -4.6V2.2M-3.6 4.4H3.6" ${cut(c, 1.3)}/><path d="M-1.5 8.8H1.5" ${cut(c, 1.1)}/></g>`,
   // a film camera with its two reels
   camera: (c) => `<circle cx="-5.2" cy="-5" r="3.8" fill="#fff"/><circle cx="2" cy="-5.6" r="3.2" fill="#fff"/><rect x="-9.4" y="-2.4" width="14" height="10.8" rx="2.6" fill="#fff"/><path d="M5.6 2.4L10 -.4V6.8L5.6 4Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="-5.2" cy="-5" r="1.2" fill="${c}"/><circle cx="2" cy="-5.6" r="1" fill="${c}"/><circle cx="-2.4" cy="3" r="2.5" ${cut(c, 1.5)}/>`,
   // a loudspeaker
