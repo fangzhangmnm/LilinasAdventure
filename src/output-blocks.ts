@@ -41,7 +41,9 @@ function fits(source: Source | undefined, b: Blockly.Block): boolean {
 /** Whether a piece in the hand means something in a socket of this block. Anything else in the hand may go there. */
 export function mayGo(held: Blockly.Block, socket: Blockly.Block): boolean {
   const id = held.type === INDEX_BLOCK ? (held as Piece).dummyId?.() : null;
-  return !id || !seen.has(id) || fits(sourcesOn(socket.workspace).get(id), socket);
+  if (!id) return true;
+  const sources = sourcesOn(socket.workspace); // first: of what has only just been opened nothing was seen yet
+  return !seen.has(id) || fits(sources.get(id), socket);
 }
 
 /** The pieces that have lost their block are taken out of their sockets. `group`: the step of the undo list that did it. */

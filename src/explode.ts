@@ -25,7 +25,7 @@ function mayBeTable(b: Blockly.Block): boolean {
     for (let p = b.getSurroundParent(); p; p = p.getSurroundParent()) { const on = p.type === FORMULA ? p.getInput(WHERE + index) : null; if (on) { const given = on.connection!.targetBlock(); return !!given && mayBeTable(given); } }
     return false;
   }
-  return calcOf(b.type) || /^op_(add|subtract|multiply|divide|negate|mod|round|sum|product|integral|derivative|solve|choose|real|imag|modulus|angle|conj)$/.test(b.type) ? b.getChildren(false).some(mayBeTable) : true;
+  return calcOf(b.type) || /^op_(add|subtract|multiply|divide|negate|mod|round|sum|product|integral|derivative|solve|choose|real|imag|modulus|angle|conj|complexpolar|realharmonic|complexharmonic|spinharmonic)$/.test(b.type) ? b.getChildren(false).some(mayBeTable) : true;
 }
 function open(b: Blockly.BlockSvg): void {
   const group = Blockly.Events.getGroup();

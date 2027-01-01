@@ -44,12 +44,12 @@
 //   op_sequence: inputs FIRST, EACH, COUNT. extraState { axes: [id, id] }, as on an op_tabulate with their names in NAME_ and the id: in EACH the first is the one before, the second the number of the one that is
 //     worked out, 2 to COUNT. FIRST may have axes, EACH is always as large. The value is all of them along a new first axis.
 //   math_quadratic (inputs A, B, C), math_cubic (A to D): statements, the highest power first; field ROOTS. "real": each real root once, from the smallest, and the outputs that are left over are NaN. "complex": all
-//     of them, one as often as it is there. Outputs "x1", "x2", "x3". op_polyroots: input A, a vector or a list, field COEFFICIENTS: whether the highest power is first ("falling") or last; all the roots as a vector.
-//   op_complexpolar: A, the modulus, and B, the angle, in what field ANGLE says. op_complexharmonic: inputs as op_realharmonic, field PHASE: "signed" has (-1)^m for m above 0, as sph_harm_y in SciPy.
+//     of them, one as often as it is there. Outputs "x1", "x2", "x3". op_polyroots: input A, a vector or a list, field COEFFICIENTS: whether the highest power is first ("falling") or last, and ORDER as on op_eigenvalues; all the roots as a vector.
+//   op_complexpolar: A, the modulus, and B, the angle, in what field ANGLE says. op_complexharmonic: inputs as op_realharmonic, and its fields. op_spinharmonic: the same with a spin weight, inputs A (s), B (l), C (m), D (θ), E (φ); field EDTH, "minus" or "plus", the sign in front of ð.
 //   math_summary: a statement, input A, numbers in any shape or a list; field DIVISOR, "n" or "less", one less; outputs "mean", "std", "count", "sum", "max", "min".
 //   math_fit: a statement, inputs X and Y, as many numbers in each, and AT; field MODEL, a name in statistics.ts, and WAY, "logs" or "direct", see there. Outputs "a", "b", "c", 0 but for a quadratic, "r2", and "estimate", y at AT.
 //   text_split: TEXT where BY is, as a list of words; every letter when BY is empty. text_joinlist: LIST, all in it as one text with BY between.
-//   op_realharmonic: inputs A (l), B (m), C (θ), D (φ), radians; which convention is in numeric.ts.
+//   op_realharmonic: inputs A (l), B (m), C (θ), D (φ); fields ANGLE, "radians" or "degrees", NORM, "one", "fourPi" or "racah", and PHASE, "plain" or "signed", with (-1)^m; what they mean is in numeric.ts.
 //   op_gate: field GATE, "xor", "nand", "nor" or "xnor". op_length, op_part (field SIDE, "first" or "last"; B, how many), op_substring (from B to C, both
 //     included): of the text A, counted in code points, the first being 1.
 //   op_has (field HOW, "in", "start" or "end"), op_find, op_count, op_replace: looks for the text B in the text A, capitals as they are; op_find gives the place of
@@ -233,7 +233,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.78.0";
+export const FORMAT_VERSION = "1.79.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -313,8 +313,10 @@ export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly st
   motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] },
   [TO_POLAR]: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, [FROM_POLAR]: { ANGLE: ["radians", "degrees"] }, system_lockin: { RANGE: ["radians", "radians0", "degrees", "degrees0"] },
   linear_eigen: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
-  [QUADRATIC]: { ROOTS: ["real", "complex"] }, [CUBIC]: { ROOTS: ["real", "complex"] }, op_polyroots: { COEFFICIENTS: ["falling", "rising"] },
-  op_complexpolar: { ANGLE: ["radians", "degrees"] }, op_complexharmonic: { PHASE: ["signed", "plain"] },
+  [QUADRATIC]: { ROOTS: ["real", "complex"] }, [CUBIC]: { ROOTS: ["real", "complex"] }, op_polyroots: { COEFFICIENTS: ["falling", "rising"], ORDER: ["ascending", "descending", "magnitude"] },
+  op_complexpolar: { ANGLE: ["radians", "degrees"] }, 
+  op_realharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["plain", "signed"] }, op_complexharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["signed", "plain"] },
+  op_spinharmonic: { ANGLE: ["radians", "degrees"], NORM: ["one", "fourPi", "racah"], PHASE: ["signed", "plain"], EDTH: ["minus", "plus"] },
   [SUMMARY]: { DIVISOR: ["n", "less"] }, [FIT]: { MODEL: MODELS, WAY: ["logs", "direct"] },
   ...Object.fromEntries(["op_singularvalues", "op_leftsingular", "op_rightsingular", SVD].map((type) => [type, { SORT: ["descending", "ascending"] }])),
 };

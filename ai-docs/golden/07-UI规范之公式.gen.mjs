@@ -37,7 +37,7 @@ o+=paper(quad(true),L+8,228);
 assert.deepEqual([...FLAT],['op_power','op_transpose','op_adjoint','op_inverse']);
 // 大小
 o+=head(L,400,'大小');
-const small={op_power:'指数',op_root:'根次',op_log:'底数',op_expm:'eᴬ 的 A',op_sum:'∑ 上下限',op_product:'∏ 上下限',op_integral:'∫ 上下限',op_derivative:'在哪一点求导',op_filled:'数表的尺寸',op_reshape:'',op_tabulate:'',op_randomtable:''};
+const small={op_power:'指数',op_root:'根次',op_log:'底数',op_expm:'eᴬ 的 A',op_sum:'∑ 上下限',op_product:'∏ 上下限',op_integral:'∫ 上下限',op_derivative:'在哪一点求导',op_filled:'数表的尺寸',op_realharmonic:'球谐的 l、m',op_complexharmonic:'',op_spinharmonic:'自旋 s',op_reshape:'',op_tabulate:'',op_randomtable:''};
 assert.deepEqual(Object.keys(SMALL).sort(),Object.keys(small).sort());
 o+=paper(row(say('Ag')),L+8,440)+t(L+80,446,`平常 ${LETTER[0]}，一行高 ${LINE[0]}`,{size:17})+paper(row(say('Ag',{k:1})),L+8,488)+t(L+80,494,`小字 ${LETTER[1]}，一行高 ${LINE[1]}`,{size:17})+t(L+300,446,`写成小字的：${Object.values(small).slice(0,6).join('、')}、`,{size:17})+t(L+300,472,Object.values(small).slice(6).filter(Boolean).join('、')+'，连同它们里面的。',{size:17})+t(L+300,498,'小字里不再变小。',{size:17,fill:grey});
 // 乘号

@@ -192,13 +192,16 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **公式里的画法**：`block-look.ts Info.measure()` 先让 Blockly 照字排完 → `formula-look.ts onPaper()` 说在公式里 → `typeset()`：表 `WRITTEN` 里有的积木重新摆槽、画分数线根号这些、把字藏起来，符号本身就是把手和下拉；表里没有的照写字，把几块的轴对齐。张量照 `table-look.ts` 画成方括号围着的格子；矩阵乘写 ∗，有一边看得出是张量的逐项乘写 .∗，照 Julia。谁写小字、谁要括号、乘号省不省，都问 `formula-rules.ts`，[规范页](golden/07-UI规范之公式.svg)读同一份。画法不存盘。拖着的时候保持拿起来那一刻的样子，放下以后 `keepLook()` 看里外变了没有（`misdrawn()`），变了才重画那一摞。随内容变多而变贵的：放下一块要问一遍它里面的积木，重画是整摞。
 
-**输出插排**（询问玩家、让玩家选、射线、到某处的距离和方向、极坐标来回、单位矢量和长度、奇异值分解、特征分解、会自己动的系统、训练一步、系统摘要和 RSA）：有哪几块、各给几样，只有一张表 `outputs.ts SEVERAL`。积木上 `output-blocks.ts draw()` 把输出画成下沿的一排名字，每个输出一个 id，存在 `extraState.outs`。拖出来的是 `op_index`，名字、点、公式、抽成自制积木都走上面哑变量那一条。
+**输出插排**（询问玩家、让玩家选、射线、到某处的距离和方向、极坐标来回、单位矢量和长度、函数表、二次和三次方程、一组数、回归、奇异值分解、特征分解、会自己动的系统、训练一步、系统摘要和 RSA）：有哪几块、各给几样，只有一张表 `outputs.ts SEVERAL`。积木上 `output-blocks.ts draw()` 把输出画成下沿的一排名字，每个输出一个 id，存在 `extraState.outs`。拖出来的是 `op_index`，名字、点、公式、抽成自制积木都走上面哑变量那一条。
 
 - 执行：`vm.ts statement()` 走到它，射线在 `case RAYCAST`，只看槽里的数的在 `many.ts TOGETHER` → `give()` 把几样结果按 id 放进这次调用的 `Call.args`。`stack()` 走完一叠就恢复进来时的样子，所以循环的下一圈、分支外面、别的脚本、克隆体和递归各有各的。没有走过就读，是 0 加 warning。
 - 要不要另做一块函数，看[插排单的规律](workorders/ports.md#规律)。两种都有的共用一份算法：射线是 `ray()`，距离和方向是 `apart()`，极坐标和归一化在 `TOGETHER` 里叫函数那一块的算法。函数那一块读哪一样是积木上的下拉，走下面「约定的下拉」，字段 `READ`、`MET`。函数写在条件里，问一次算一次；带口的走到它才算一次。
 - 接线：手里拿着时 `ScriptsChecker.doDragChecks()` 问 `mayGo()`，只有它下面的积木（连同嘴里的）能接，还有放在一边、没有帽子的那些。放手以后、删掉、撤走时 `cut()` 走一遍这个工作区，把够不到来源的那几片拿掉，外面的算式留着，说一声断了几处，和那个动作同一步撤销。拖给别的角色在 `app.ts give()` 里问 `withoutLost()`。
 - 复制：`sum-blocks.ts freshCopy()` 给每个输出换新 id，一起复制的读数跟着换，没一起复制来源的仍读原来那个。
 - 再加一块：`SEVERAL` 加一行，算法写进 `TOGETHER` 或 `vm.ts`，`block-defs.ts` 的积木用 mutator `la_outputs`，`words/` 的 `outputs` 写名字。
+- 收列表的（一组数、回归）在 `TOGETHER` 里写 `lists: true`，`vm.ts asRow()` 先把列表变成矢量。多项式的根也走它。
+- 函数表又有字母又有口，mutator 是 `la_sum_outputs`，字母那一半和求和共用 `sum-blocks.ts giveLetter()`。算在 `vm.ts listed()`：每个 x 算一次式子，随行数涨。
+- 数列不是插排。两片名字照按下标算那块存成 `axes`，mutator 是 `made-tables.ts` 的 `la_sequence`，算在 `vm.ts inTurn()`，随项数涨。
 - 随内容变多而变贵的：每次改动把这个工作区的读数和来源各走一遍。
 
 **约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits` → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 公式里 `formula-look.ts` 把同一个下拉写成右下角的小字。只随这一块积木涨。

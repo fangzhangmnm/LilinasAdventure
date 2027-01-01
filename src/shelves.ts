@@ -154,12 +154,12 @@ export const SUPPLIERS: readonly Supplier[] = [
       fn("op_fn1", "exp", 1), b("op_log", { A: n(2), B: n(8) }), b("op_constant"), b(QUADRATIC, { A: n(1), B: n(-3), C: n(2) }), b(CUBIC, { A: n(1), B: n(-6), C: n(11), D: n(-6) }), b("op_polyroots"),
       heading(S.trigonometry), fn("op_fn1", "sind", 90), fn("op_fn1", "sin", 0), fn("op_fn1", "sinh", 0.5), b("op_degrees", { A: n(90) }), b("op_gradians", { A: n(100) }), b("op_fromradians", { A: n(1) }),
       fn("op_fn2", "atan2", 4, 3), fn("op_fn3", "hypot", 3, 4, 12), b(TO_POLAR, { A: n(3), B: n(4) }), b(FROM_POLAR, { A: n(5), B: n(1) }), b("op_polar", { A: n(5), B: n(1) }),
-      heading(S.complex), b("la_number", undefined, { NUM: "i" }), b("op_real", { A: z }), b("op_imag", { A: z }), b("op_modulus", { A: z }), b("op_angle", { A: z }), b("op_conj", { A: z }), b("op_complexpolar", { A: n(5), B: n(1) }), b("op_complexharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }),
+      heading(S.complex), b("la_number", undefined, { NUM: "i" }), b("op_real", { A: z }), b("op_imag", { A: z }), b("op_modulus", { A: z }), b("op_angle", { A: z }), b("op_conj", { A: z }), b("op_complexpolar", { A: n(5), B: n(1) }),
     ] },
     { key: "higher", contents: [
       heading(S.calculus), b("op_sum", { FROM: n(1), TO: n(10), EACH: n(1) }), b("op_product", { FROM: n(1), TO: n(10), EACH: n(2) }), 
       b("op_integral", { FROM: n(0), TO: n(1), EACH: n(1) }), b("op_derivative", { AT: n(1), EACH: n(1) }), b("op_solve", { AT: n(1), EACH: n(0) }), b(FUNCTION_TABLE, { FROM: n(1), TO: n(20), STEP: n(1), EACH: n(0) }), b("op_sequence", { FIRST: n(1), EACH: n(1), COUNT: n(10) }),
-      heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }),
+      heading(S.special), fn("op_fn1", "gamma", 5), fn("op_fn2", "beta", 2, 3), fn("op_fn2", "besselj", 0, 1), b("op_realharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_complexharmonic", { A: n(2), B: n(0), C: n(0), D: n(0) }), b("op_spinharmonic", { A: n(-2), B: n(2), C: n(2), D: n(0), E: n(0) }),
     ] },
     { key: "linear", contents: [
       heading(S.matrices), table([2, 2]), table([4, 4]), table([3]), b("op_at"), b("op_with"), b("op_reshape"),

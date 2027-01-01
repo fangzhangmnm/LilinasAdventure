@@ -5,7 +5,7 @@
 // created 2026-12-31 by Claude Code
 import { DEGREE, FN1, FN2, calcOf, mod, runOf } from "./calc.ts";
 import { type Real, type Scalar, ShapeError, type Value as Numeric, abs, acos, acosh, add, adjoint, arg, asin, asinh, atan, atanh, complex, condition, conj, cos, cosh, coshm, cosm, cross, cross2, det, diagonal, div, dot, dotu, byLargest, eigen, exp, expm, flat, im, inverse, isComplex, kron, leastSquares, log, log10, logm, map, matmul, mul, neg, norm, normalize, outer, permute, pow, powerOf, powm, re, reshape, shapeOf, sin, sinh, sinhm, sinm, solveBoth, sortedBy, type Order, sqrt, sqrtm, sub, svd, tan, tanh, tanhm, tanm, trace, transpose } from "./tensor/index.ts";
-import { complexHarmonic } from "./numeric.ts";
+import { type HarmonicHabits, complexHarmonic, realHarmonic, spinHarmonic } from "./numeric.ts";
 import { polynomialRoots, rootsOf } from "./polynomials.ts";
 import { type Model, type Unfit, estimate, fitted, summary, unfitOf } from "./statistics.ts";
 
@@ -46,7 +46,16 @@ export const LINEAR: Readonly<Record<string, How>> = {
 export const PARTS: Readonly<Record<string, How>> = { op_real: all((x) => re(x!)), op_imag: all((x) => im(x!)), op_modulus: all((x) => abs(x!)), op_angle: all((x) => arg(x!)), op_conj: all((x) => conj(x!)) };
 /** The angle in radians, or as the menu on it says. */
 const turned = (degrees: boolean) => all((r, a) => { const [c, s] = (degrees ? [FN1.cosd, FN1.sind] : [FN1.cos, FN1.sin]) as [(x: number) => number, (x: number) => number]; return complex(map((x, y) => x * c(y), r as Real, a as Real), map((x, y) => x * s(y), r as Real, a as Real)); });
-const harmonic = (signed: boolean) => (...x: Numeric[]): Numeric => { const part = (k: 0 | 1) => map((l: number, m: number, a: number, b: number) => complexHarmonic(l, m, a, b, signed)[k], ...(x as [Real, Real, Real, Real])); return complex(part(0), part(1)); };
+/** The spherical harmonics, by the menus on them. `kind`: the real ones, the complex ones, or those with a spin, which comes first. */
+const harmonic = (kind: "real" | "complex" | "spin", is: (field: string) => string) => (...x: Numeric[]): Numeric => {
+  const how: HarmonicHabits = { signed: is("PHASE") === "signed", norm: is("NORM") as HarmonicHabits["norm"] }, minus = kind === "spin" && is("EDTH") === "minus", by = is("ANGLE") === "degrees" ? DEGREE : 1, all = x as Real[];
+  if (kind === "real") return map((l: number, m: number, a: number, b: number) => realHarmonic(l, m, a * by, b * by, how), ...(all as [Real, Real, Real, Real]));
+  const part = (k: 0 | 1): Real => (kind === "spin"
+    ? map((s: number, l: number, m: number, a: number, b: number) => spinHarmonic(s, l, m, a * by, b * by, how, minus)[k], ...(all as [Real, Real, Real, Real, Real]))
+    : map((l: number, m: number, a: number, b: number) => complexHarmonic(l, m, a * by, b * by, how)[k], ...(all as [Real, Real, Real, Real])));
+  return complex(part(0), part(1));
+};
+const HARMONICS = { op_realharmonic: "real", op_complexharmonic: "complex", op_spinharmonic: "spin" } as const;
 const roots = (rising: boolean) => (x: Numeric | undefined): Numeric => { if (!shapeOf(x!).length) throw new ShapeError("The coefficients are in a row"); const all = flat(x!); return polynomialRoots(rising ? all.reverse() : all) ?? NaN; };
 const nearlySingular = (a: Numeric): Unsure | null => (condition(a, inverse(a)) >= UNSURE ? "nearlySingular" : null);
 /** A function of the matrix as a whole, by the names of SciPy. That of exp is a block of its own, op_expm. */
@@ -72,7 +81,7 @@ const MANY: Readonly<Record<string, How>> = {
   ...PRODUCTS, ...LINEAR, ...PARTS, ...Object.fromEntries(Object.entries(MATRIX_FNS).map(([k, how]) => [`op_matrixfn:${k}`, how])),
   op_add: all(two(add)), op_subtract: all(two(sub)), op_multiply: all(two(mul)), op_divide: all(two(div)), op_negate: all((x) => neg(x!)),
   op_power: POWER, op_powereach: all(two(pow)),
-  op_complexpolar: { ...turned(false), real: true }, op_complexharmonic: { ...all(harmonic(true)), real: true }, op_polyroots: { ...all(roots(false)), asks: "row", lost: "noUnknown" },
+  op_complexpolar: { ...turned(false), real: true }, ...Object.fromEntries(Object.entries(HARMONICS).map(([type, kind]): [string, How] => [type, { ...all(harmonic(kind, (f) => ({ PHASE: kind === "real" ? "plain" : "signed", NORM: "one", ANGLE: "radians", EDTH: "minus" })[f]!)), real: true }])), op_polyroots: { ...all(roots(false)), asks: "row", lost: "noUnknown" },
 };
 /** Of each number by itself, where it has a meaning for complex ones as well. Real ones are reckoned the way the block does a single one. */
 const ONE = 1, COMPLEX: Readonly<Record<string, (...x: Numeric[]) => Numeric>> = {
@@ -106,7 +115,7 @@ export const ranged = (v: number, range: string): number => { const degrees = ra
 /** Those there is more than one habit for (HABITS in project.ts), the way the menus on the block say. */
 const BY_HABIT: Readonly<Record<string, (is: (field: string) => string, ...x: Numeric[]) => Numeric>> = {
   op_dot: (is, a, b) => (is("LEFT") === "plain" ? dotu : dot)(a!, b!), op_outer: (is, a, b) => outer(a!, is("RIGHT") === "conjugate" ? conj(b!) : b!),
-  op_complexpolar: (is, ...x) => turned(is("ANGLE") === "degrees").run(...x), op_complexharmonic: (is, ...x) => harmonic(is("PHASE") === "signed")(...x), op_polyroots: (is, x) => roots(is("COEFFICIENTS") === "rising")(x),
+  op_complexpolar: (is, ...x) => turned(is("ANGLE") === "degrees").run(...x), ...Object.fromEntries(Object.entries(HARMONICS).map(([type, kind]) => [type, (is: (field: string) => string, ...x: Numeric[]) => harmonic(kind, is)(...x)])), op_polyroots: (is, x) => { const y = roots(is("COEFFICIENTS") === "rising")(x); return shapeOf(y).length ? sortedBy(is("ORDER") as Order, y, y) : y; },
   op_angle: (is, x) => map((v) => ranged(v, is("RANGE")), arg(x!)),
   op_eigenvalues: (is, x) => { const { values } = eigen(x!); return sortedBy(is("ORDER") as Order, values, values); },
   op_eigenvectors: (is, x) => { const { values, vectors } = eigen(x!), y = sortedBy(is("ORDER") as Order, vectors, values); return is("SCALE") === "largest" ? byLargest(y) : y; },

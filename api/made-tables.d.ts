@@ -25,6 +25,6 @@ export declare function socket(b: Block, name: string, first: number, ...words: 
 export declare function change(b: Block, keep: ReadonlySet<string>, to: () => void): void;
 export declare const freeLetter: (b: Sized) => string;
 /** Each one that is taken from the palette has axes of its own. */
-export declare function renew(b: Sized): void;
+export declare function renew(b: Sized, ids?: readonly string[]): void;
 export declare function registerMadeTables(): void;
 export {};

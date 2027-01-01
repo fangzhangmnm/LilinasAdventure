@@ -34,9 +34,13 @@ export declare function gamma(x: number): number;
 export declare function beta(a: number, b: number): number;
 /** The Bessel function of the first kind Jn(x), for a whole n: Bessel's own integral, which adding up at even steps gives to the last digits. */
 export declare function besselJ(n: number, x: number): number;
-/** The real spherical harmonic: with cos mφ for m above 0 and sin |m|φ below, normalized to 1 over the sphere, without the sign (-1)^m, as in computer graphics.
-    θ from the z axis, φ around it, radians. Up from l = |m|, by a recurrence between normalized ones, so that nothing gets too large on the way. */
+/** The real spherical harmonic: with cos mφ for m above 0 and sin |m|φ below, without the sign (-1)^m, as in computer graphics. θ from the z axis, φ around it, radians. */
 export declare function realHarmonic(l: number, m: number, theta: number, phi: number): number;
+/** The complex one, with e^(imφ), its real part and its imaginary one. `signed`: with (-1)^m for m above 0, as in SciPy and quantum mechanics (Condon and Shortley). */
+export declare function complexHarmonic(l: number, m: number, theta: number, phi: number, signed: boolean): [number, number];
+/** The spherical harmonic of spin weight s, its real part and its imaginary one: of s = 0 the complex one, and ð takes it from s to s + 1 (Newman and Penrose 1966, Goldberg and others 1967).
+    As in the theory of gravitational waves and of the cosmic background. `signed`: as for the complex one. */
+export declare function spinHarmonic(s: number, l: number, m: number, theta: number, phi: number, signed: boolean): [number, number];
 type F = (x: number) => number;
 /** So many numbers for one, always as many: the places of a vector, the two parts of a complex number. Each of them is as close as it would be alone. */
 export type Several = (x: number) => ArrayLike<number>;

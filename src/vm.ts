@@ -1766,8 +1766,8 @@ export class Vm {
       case "op_transpose": case "op_adjoint": case "op_inverse": case "op_expm": case "op_det": case "op_trace": case "op_norm": case "op_normalize": case "op_diagonal": case "op_eigenvalues": case "op_eigenvectors": case "op_singularvalues": case "op_leftsingular": case "op_rightsingular":
       case "op_real": case "op_imag": case "op_modulus": case "op_angle": case "op_conj": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")]]);
       case "op_complexpolar": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, ["A", "B"].map((name, i) => [T.nthSlot(i + 1), val(name)] as const));
-      case "op_complexharmonic": {
-        const given = ["A", "B", "C", "D"].map((name, i) => [T.nthSlot(i + 1), val(name)] as const), odd = given.slice(0, 2).find(([, v]) => !isWhole(isMany(v) ? v : readNumber(v) ?? 0));
+      case "op_realharmonic": case "op_complexharmonic": case "op_spinharmonic": {
+        const spun = n.type === "op_spinharmonic", given = ["A", "B", "C", "D", ...(spun ? ["E"] : [])].map((name, i) => [T.nthSlot(i + 1), val(name)] as const), odd = given.slice(0, spun ? 3 : 2).find(([, v]) => !isWhole(isMany(v) ? v : readNumber(v) ?? 0));
         return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, given, odd ? T.warnNeedsWhole(odd[0]) : undefined);
       }
       case "op_polyroots": { const v = this.asRow(s, id, T.nthSlot(1), val("A")); return v === null ? NaN : this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), v]]); }
