@@ -7,8 +7,8 @@ import { type IconName, type Look, lookOf } from "./control-looks.ts";
 export interface Light { ink: string; edge: string; mark: string }
 /** From the top down, or, `slant`, from the upper left corner to the lower right. */
 export interface Sheen { stops: readonly string[]; slant?: true }
-/** `stamp`: its names have the edge of a stamp. `ring`: a line of this colour inside the edge. `lock`: a padlock in front of its names. `pill`: round at both ends. `sheen`: its blocks go from one colour to the next, and `colour` is for what cannot be drawn so. `note`: a piece of paper that is stuck on and no part of the work, with a dashed outline and one corner folded. `engine`: the picture in front of its blocks, of the engine they come with; the language itself has none. */
-export interface Origin { colour: string; engine?: IconName; stamp?: true; ring?: string; lock?: true; pill?: true; light?: Light; sheen?: Sheen; note?: true }
+/** `stamp`: its names have the edge of a stamp. `ring`: a line of this colour inside the edge. `lock`: a padlock in front of its names. `pill`: round at both ends. `sheen`: its blocks go from one colour to the next, and `colour` is for what cannot be drawn so. `gold`: gold fingers at the right edge of its statements, as a card has them that is put into a slot. `note`: a piece of paper that is stuck on and no part of the work, with a dashed outline and one corner folded. `engine`: the picture in front of its blocks, of the engine they come with; the language itself has none. */
+export interface Origin { colour: string; engine?: IconName; stamp?: true; ring?: string; lock?: true; pill?: true; light?: Light; sheen?: Sheen; note?: true; gold?: true }
 const table = <K extends string>(t: Record<K, Origin>): Readonly<Record<K, Origin>> => t;
 
 /** One of ours is one class: a name in the palette and a colour of its own. The first nine are Scratch's colours, but for `operator`; the next ones were
@@ -28,7 +28,8 @@ export const ORIGINS = table({
   learning: { colour: "#e9edf5", ring: "#7f95e6", light: { ink: "#2c3c78", edge: "#8390b0", mark: "#3d5fd9" }, sheen: { stops: ["#f8fafd", "#d9e0ed"] } },
   // a sticker that shimmers: one block does much, and there are few of them
   ai: { colour: "#e6e6f6", ring: "#ffffff", light: { ink: "#4b3472", edge: "#a58cc4", mark: "#7a5bb0" }, sheen: { stops: ["#ffd1ec", "#cfe0ff", "#c9f7ec", "#fff3c4", "#ffd0dc"], slant: true } },
-  embedded: { colour: "#4a9a2f", ring: "#ffffff" },
+  // a circuit board, with a chip in front
+  embedded: { colour: "#4a9a2f", ring: "#ffffff", engine: "chip", gold: true },
 });
 /** What is written on a block of it is of this colour. */
 export const inkOf = (o: Origin | null | undefined): string => o?.light?.ink ?? "#ffffff";

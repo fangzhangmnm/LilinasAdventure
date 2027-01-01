@@ -7,6 +7,7 @@ import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { Sheet } from "./canvas.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { CollisionShape, CostumeMask, Point, Pose, Size } from "./geometry.ts";
+import type { Microbit } from "./microbit.ts";
 import type { PadState } from "./pad.ts";
 import type { PlotNews } from "./plot.ts";
 import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
@@ -88,6 +89,8 @@ export interface Inputs {
   keyUp(key: string): void;
   releaseKeys(): void;
   pads(now: PadState): void;
+  /** null: it is not there. The next project hears of it as well. */
+  microbit(now: Microbit | null): void;
   /** That sound was played to its end. */
   ended(voice: number): void;
   /** What came of News.ask. */
@@ -147,6 +150,8 @@ export interface News {
   tune(voice: number, tone: Tone): void;
   hush(voice: number): void;
   rumble(strength: number, seconds: number): void;
+  /** What the micro:bit is told. */
+  microbit(bytes: Uint8Array): void;
   /** A script wants this of a big model, and waits. */
   ask(n: number, call: AiCall): void;
   /** It does not wait for that any more. */

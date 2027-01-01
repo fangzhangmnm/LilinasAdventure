@@ -46,6 +46,8 @@
 // right then; by hand it is what is in those of the scope. The green flag clears them, stopping leaves them. Nothing in a script reads them.
 // Big models (ai-talk.ts): each sprite says for answers and for pictures which one it asks, as it says how it talks; a clone begins with that of its original, and it is gone when everything stops. Only the script that asks waits.
 // What is asked goes by what was said then. Nobody waits for it any more when the script is over; what comes is thrown away.
+// A micro:bit (microbit.ts): the hats are those of Scratch: they begin when something comes to be so, not while it stays so. Not as in Scratch: showing a picture takes no time, for only what says so does; only
+// letters are waited for. Without one connected everything about it is no, or 0, and that is said. What it shows stays when everything stops.
 // created 2026-12-25 by Claude Code
 import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf, series } from "./calc.ts";
 import { ciphers, compute, decode64, encode64, GameRandom } from "./information.ts";
@@ -64,6 +66,7 @@ import { type Asked, TOGETHER, hasNaN, manyOf, ranged, reshaped, withHabits } fr
 import { derivative, fromBase, integral, isApprox, solve } from "./numeric.ts";
 import { type Outs, OFFSET, OFFSET_XY, RAYCAST, SEVERAL, outsOf } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
+import { ASKED, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, textMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
 import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, WHICH, calledBy, givesOf, isUse, paramOf, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
@@ -118,6 +121,9 @@ export interface Speaker {
 /** Sockets that grow out of what is written on a block are called this and then their name. */
 export const SLOT = "SLOT_";
 export const slotName = (slot: string): string => (slot.startsWith("#") ? T.namelessSlot(slot.slice(1)) : slot);
+
+/** What a block about a micro:bit asks for: Microbit.on. */
+const askedOf = (n: Node): string => { const [what, field] = ASKED[n.type]!; return `${what}:${String(n.fields[field])}`; };
 
 const NO_SPEAKER: Speaker = { play: () => null };
 const MAX_PITCH = 360; // three octaves
@@ -346,6 +352,12 @@ export class Vm {
   private pads: PadState = { held: new Set(), sticks: {} };
   /** Pressed since the last tick, held or not. */
   private readonly padTapped = new Set<string>();
+  /** The micro:bit as it is now; null: there is none. */
+  microbit: Microbit | null = null;
+  /** What came to be so since the last tick, however short. */
+  private readonly microbitNews = new Set<string>();
+  /** What it is told. */
+  tellMicrobit: (bytes: Uint8Array) => void = () => {};
   private readonly programs = new Map<string, Program>();
   private readonly held = new Map<string, number>();
   /** In the order they take their turns. During a tick finished ones stay in it, so that a restarted script keeps its place. */
@@ -684,6 +696,18 @@ export class Vm {
     for (const b of fresh) { this.padTapped.add(b); this.startHats(["event_pad"], this.present(this.sprites), false, (n) => n.fields.BUTTON === b || n.fields.BUTTON === MENU.any); }
   }
 
+  /** How the micro:bit is now. */
+  microbitIs(now: Microbit | null): void {
+    const was = this.microbit, fresh = [...now?.on ?? []].filter((q) => !was?.on.has(q));
+    this.microbit = now;
+    for (const q of fresh) { this.microbitNews.add(q); this.startHats(MICROBIT_HATS, this.present(this.sprites), false, (n) => askedOf(n) === q); }
+  }
+  /** Before anything that is about it. */
+  private microbitFor(s: VmSprite, id: string): Microbit | null {
+    if (!this.microbit) this.warn(s, id, "microbit", T.warnNoMicrobit);
+    return this.microbit;
+  }
+
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
   private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): void {
     const c: VmSprite = { ...of, actor: newId(), x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
@@ -854,6 +878,7 @@ export class Vm {
     this.onTick();
     this.tapped.clear();
     this.padTapped.clear();
+    this.microbitNews.clear();
     this.clicked = false;
     return ran;
   }
@@ -1065,7 +1090,7 @@ export class Vm {
         this.give(t, n, [found?.loss ?? NaN]);
         return;
       }
-      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: return;
+      case ON_STAGE: case "event_key": case "event_click": case "event_clickbutton": case "event_pad": case "event_received": case DEFINITION: case "microbit_whenbutton": case "microbit_whengesture": case "microbit_whentilted": case "microbit_whenpin": return;
 
       case "event_broadcast": this.broadcast(t, id, this.sprites); yield "sent"; return;
       case "event_broadcastself": this.broadcast(t, id, [s]); yield "sent"; return;
@@ -1163,6 +1188,22 @@ export class Vm {
       case "sound_rumble": {
         const strength = this.takenAs(s, id, n, "STRENGTH", number("STRENGTH"), (v) => clamp(v, 0, 100)), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => clamp(v, 0, MAX_RUMBLE));
         this.speaker.rumble?.(secs ? strength / 100 : 0, secs);
+        return;
+      }
+      case "microbit_show": {
+        const leds = ledsIn(textOf(val("LEDS")));
+        if (leds === null) this.warn(s, id, "microbit leds", T.warnMicrobitLeds);
+        else if (this.microbitFor(s, id)) this.tellMicrobit(ledsMessage(leds));
+        return;
+      }
+      case "microbit_clear": if (this.microbitFor(s, id)) this.tellMicrobit(ledsMessage(NO_LEDS)); return;
+      case "microbit_text": {
+        const { bytes, cut, odd, seconds } = textMessage(textOf(val("TEXT")));
+        if (odd) this.warn(s, id, "microbit letters", T.warnMicrobitLetters);
+        if (cut) this.warn(s, id, "microbit long", T.warnMicrobitLong);
+        if (!this.microbitFor(s, id) || !bytes) return;
+        this.tellMicrobit(bytes);
+        yield* this.pause(seconds);
         return;
       }
       case "sound_changeeffect": case "sound_seteffect": {
@@ -1615,6 +1656,9 @@ export class Vm {
         return button === MENU.any ? this.pads.held.size + this.padTapped.size > 0 : this.pads.held.has(button) || this.padTapped.has(button);
       }
       case "sensing_axis": return this.pads.sticks[String(n.fields.AXIS)] ?? 0;
+      case "microbit_button": case "microbit_tilted": { const q = askedOf(n); return !!this.microbitFor(s, id)?.on.has(q) || this.microbitNews.has(q); }
+      case "microbit_tilt": return this.microbitFor(s, id)?.tilt[n.fields.DIRECTION as Direction] ?? 0;
+      case "la_leds": return String(n.fields.LEDS);
       case "sensing_mousedown": return this.mouse.down || this.clicked;
       case "sensing_mousex": return this.pointerOf(s).x;
       case "sensing_mousey": return this.pointerOf(s).y;

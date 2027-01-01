@@ -5,6 +5,8 @@ import "./chosen-language.ts";
 import { aiKeys, keysChanged } from "./ai-blocks.ts";
 import { createKeys } from "./ai-keys.ts";
 import { createWire } from "./ai-wire.ts";
+import { usesMicrobit } from "./microbit.ts";
+import { createMicrobitButton } from "./microbit-sheet.ts";
 import { createNet } from "./net.ts";
 import { askKey, beenTo } from "./net-sheet.ts";
 import { createAnnouncer, inSight } from "./announcer.ts";
@@ -97,6 +99,7 @@ function present(game: Game): void {
   if (recording && (recording.stage.width !== p.stage.width || recording.stage.height !== p.stage.height)) recording.stop(); // the film keeps its size
   if (ready) aim();
   showSettings();
+  showMicrobit();
   unstick();
   buildCards();
   showFront();
@@ -137,7 +140,7 @@ function saveNow(): boolean {
 }
 function saveSoon(): void { if (!saveTimer) saveTimer = window.setTimeout(saveNow, 500); }
 /** Something in the project was changed here. The game goes on with it. */
-function changed(): void { runtime.tellParts(); repaint(); saveSoon(); }
+function changed(): void { runtime.tellParts(); repaint(); saveSoon(); showMicrobit(); }
 function flush(): void { if (saveTimer || runtime.now.running) saveNow(); }
 
 async function saveToFile(): Promise<boolean> {
@@ -1039,11 +1042,21 @@ const askAi = createWire(net, keys, (to) => {
   if (!document.getElementById("bar-net")) bar("net", T.netWanted(to.origin), [{ label: T.netOpenIt, run: () => turnNet(true) }, { label: T.netLater, run: () => {} }]);
 });
 
+// ---- the micro:bit ---------------------------------------------------------------------------------------
+
+/** It stays connected whichever project is here. */
+const microbit = createMicrobitButton($<HTMLButtonElement>("microbit"), (now) => runtime.microbit(now), () => { if (microbit.connected) document.getElementById("bar-microbit")?.remove(); });
+function showMicrobit(): void { microbit.wanted(usesMicrobit(project)); }
+
 const runtime = createRuntime($<HTMLCanvasElement>("stage"), {
   buttons: document.querySelectorAll<HTMLElement>("#pad button"),
   away: () => windowOpen(),
   after: afterFrame,
-  wrong: (d) => diagnostics.add(d),
+  wrong(d) {
+    diagnostics.add(d);
+    if (d.why === "microbit" && !microbit.connected && !document.getElementById("bar-microbit")) bar("microbit", T.microbitWanted, [{ label: T.microbitJoin, run: () => microbit.open() }, { label: T.microbitLater, run: () => {} }]);
+  },
+  microbit: microbit.send,
   ask: askAi,
   slow(ms, clones) {
     bar("slow", T.slow((ms / 1000).toFixed(1), clones), [

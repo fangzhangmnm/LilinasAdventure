@@ -165,6 +165,11 @@ group('张量变成图片','函数，自己不改角色。一格一个像素，�
 group('图片存成','函数。指定存进作品、发出去时的格式和质量。眼前的图不变，双击看得见压过的样子、格式和大小。JPEG 没有透明。',['picture_aslossy|图片存成 WebP 或 JPEG|[图片=照片] [格式=WebP] 质量 [质量=85]|imwrite 压缩','picture_aspng|图片存成 PNG|[图片=照片]|无损']);
 group('图片的像素和大小','像素是张量，每个数 0 到 1。颜色是行 × 列 × 4，黑白是行 × 列。宽和高按像素数。',['picture_pixels|图片的像素|[图片=照片] [读成=颜色]|imread','picture_size|图片的宽或高|[图片=照片] [哪边=宽]|分辨率']);
 group('大模型','接别人训练好的模型，地址、型号、钥匙都用自己的。接口照 OpenAI，兼容的都能用，本机的也行。作品要联网，先在舞台上面把网络打开。钥匙只存在这台设备上，不进作品。',['ai_use|选用哪个 AI|[做什么=回答] 的 AI 找 [地址=https://api.openai.com/v1] 的 [型号=型号] ，钥匙 [钥匙=没填]|OpenAI LLM base_url key model','ai_ask|问 AI|[文字=你好] 给它看 [图片=照片] ⟶ 回答|ChatGPT 看图','ai_draw|让 AI 画|[文字=月亮上的狐狸] ⟶ 图片|文生图 GenAI']);
+group('micro:bit 的按钮','帽子在按下的那一下跑一次，一直按着不再跑。「任意」照 Scratch：按着 A 再按 B 不算新的一下。',['microbit_whenbutton|当按下按钮|[按钮=A]|microbit','microbit_button|按下按钮？|[按钮=A] ？|microbit']);
+group('micro:bit 的动作','移动、晃动、抛起由板子自己认。',['microbit_whengesture|当被|[动作=移动]|microbit 手势 摇一摇']);
+group('micro:bit 的点阵','5 × 5 个灯。点开格子画图案，接进来的文字要 25 个 0 和 1。图案和清空不占时间，文字滚完才往下走，最多 19 个英文字母、数字或半角符号。全部停下以后还亮着。',['microbit_show|显示|[图案=爱心]|microbit LED','microbit_text|显示文本|[文字=Hello!]|microbit 滚动','microbit_clear|清空屏幕||microbit 关灯']);
+group('micro:bit 的倾斜','歪 15 度以上算倾斜。倾角是度，往反方向是负的。',['microbit_whentilted|当向……倾斜|[方向=任意]|microbit 加速度','microbit_tilted|向……倾斜？|[方向=任意] ？|microbit 加速度','microbit_tilt|倾角|向 [方向=前]|microbit 角度']);
+group('micro:bit 的引脚','引脚和 GND 接通的那一下跑一次。可以夹水果、铝箔，也可以用手。',['microbit_whenpin|当引脚接地|[引脚=0]|microbit 鳄鱼夹']);
 group('改大小','相对和绝对数值要明写。',['looks_changesize|大小增加|[数=10]','looks_setsize|大小设为|[数=10] %']);
 group('碰撞','选分类碰撞后露出双方的碰撞类别。碰撞箱在角色的造型里画。',['sensing_touchingxy|碰到坐标|x [x=0] y [y=0] ?','sensing_touching|碰到|[目标=史莱姆] ?','sensing_touchingcategory|按类别碰撞|我的 [自己=剑] 碰到 [目标=史莱姆] 的 [对方=身体] ?']);
 group('射线','从自己的中心出发，不碰自己，碰得到自己的克隆体。没碰到时，距离是射线的长，x、y 是射线的尽头。开着碰撞框时画出来。走到它才射，只射一次，四样结果从下沿拖出来，下面的积木都能接，再射一次才换。写在一行里、放进条件里的用第二块，问一次射一次。',['sensing_raycast|射线|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] ⟶ 命中 距离 x y|raycast 视线 一发 命中 测距','sensing_ray|射线，读一样|方向 [方向=90] 长度 [长度=100] 目标 [目标=任何角色] 类别 [类别=任意] [读=命中]|raycast 视线 命中 测距']);
@@ -328,7 +333,7 @@ const suppliers=[
   ['神经网络',['激活|ReLU / Sigmoid / tanh / GELU 等|1|神经激活','训练|权重 / 损失 / 梯度 / 训练一步|1|学习']]
  ]],
  ['AI','#6a4aa3','宿主','接别人训练好的大模型和生成模型来玩，和机器学习分开。地址、型号和钥匙用自己的。',[['GenAI',['大模型|选用哪个 / 问，可以给它看图 / 画|1|大模型','逐字输出|答案边来边用，先谈语言怎么表达|0||ai']]]],
- ['嵌入式','#37751f','宿主','还没谈。',[['还没有展位',['还没谈||0||embedded']]]]
+ ['嵌入式','#37751f','宿主','接在电脑上的板子，走蓝牙。要用电脑上的 Chrome 或 Edge，在舞台上面点「micro:bit」连上。板子上放 Scratch 官方的程序，积木也照 Scratch 的。',[['micro:bit',['按钮|当按下 / 按下？，A、B 或任意|1|micro:bit 的按钮','动作|移动 / 晃动 / 抛起|1|micro:bit 的动作','点阵|图案 / 文字 / 清空|1|micro:bit 的点阵','倾斜|当倾斜 / 倾斜？/ 几度|1|micro:bit 的倾斜','引脚|0、1、2 和 GND 接通|1|micro:bit 的引脚','别的板子|还没谈|0||embedded']]]]
 ];
 // 从积木栏拿掉的，旧作品里还在的照样能跑。
 const retired=['停止全部脚本','移到随机位置'];

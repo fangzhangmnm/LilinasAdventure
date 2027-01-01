@@ -284,6 +284,77 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     ai.close(); await u.context.close();
   });
 
+  // ---- a micro:bit that is made up: the button and its window, the lights on the block, the scripts, and the same in the player. An iPad has no way to it ----
+  both("microbit", async (touch) => {
+    const how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, tap, saved, openText } = u;
+    page.setDefaultTimeout(5000);
+    /** What a page finds when it looks for Bluetooth: one micro:bit, which says how it is ten times a second. */
+    const made = () => {
+      const wire = window.wire = { told: [], is: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], answer: null, silent: false }, d = new EventTarget();
+      const part = (more) => Object.assign(new EventTarget(), more), speaks = part({ startNotifications: async () => { setInterval(() => { if (!d.gatt.connected || wire.silent) return; speaks.value = new DataView(Uint8Array.from(wire.is).buffer); speaks.dispatchEvent(new Event("characteristicvaluechanged")); }, 30); } }), hears = part({ writeValueWithResponse: async (b) => { wire.told.push([...b]); } });
+      Object.assign(d, { name: "BBC micro:bit [zogap]", gatt: { connected: false, async connect() { this.connected = true; return this; }, disconnect() { this.connected = false; d.dispatchEvent(new Event("gattserverdisconnected")); }, getPrimaryService: async () => ({ getCharacteristic: async (id) => (id.startsWith("5261da01") ? speaks : hears) }) } });
+      wire.device = d;
+      Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => ({ requestDevice: async () => { if (wire.answer) throw new DOMException("no", wire.answer); return d; } }) });
+    };
+    const words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } }), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), count = (DX) => ({ block: { type: "data_changecell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "c" } } } }, VALUE: n(DX) } } });
+    const p = newProject(), she = p.sprites.find((s) => s.name === "莉莉娜"), heart = "0101010101100010101000100";
+    she.scripts.blocks = [
+      { type: "event_onstage", x: 40, y: 40, next: { block: { type: "microbit_show", id: "S", inputs: { LEDS: { shadow: { type: "la_leds", id: "L", fields: { LEDS: heart } } } }, next: { block: { type: "microbit_text", inputs: { TEXT: words("Hello!") }, next: { block: { type: "microbit_clear" } } } } } } },
+      { type: "microbit_whenbutton", x: 40, y: 260, fields: { BUTTON: "A" }, next: count(1) }, { type: "microbit_whentilted", x: 40, y: 380, fields: { DIRECTION: "left" }, next: count(10) },
+      { type: "microbit_tilt", x: 320, y: 260, fields: { DIRECTION: "left" } }, { type: "microbit_button", x: 320, y: 330, fields: { BUTTON: "any" } },
+      { type: "data_board", id: "B", x: 320, y: 400, fields: { TITLE: "" }, extraState: { cells: ["c"] } },
+    ];
+    p.variables = [{ id: "c", name: "次数", value: 0, shown: true, spriteId: she.id }];
+    const button = page.locator("#microbit"), flag = page.locator("#flag"), main = page.locator("dialog .btn.main"), value = async () => Number(/次数\D*(-?\d+)/.exec(await page.locator('.blocklySvg > .blocklyWorkspace [data-id="B"]').textContent())?.[1]), until = async (to) => { for (let i = 0; i < 30 && (await value()) !== to; i++) await page.waitForTimeout(100); await page.waitForTimeout(600); assert.equal(await value(), to); };
+    assert.equal(await button.isVisible(), false, "only for a project that has blocks of it");
+    await openText(writeProject(p)); await button.waitFor(); await page.waitForTimeout(500); await page.screenshot({ path: `tmp/microbit-blocks-${how}.png` });
+
+    // no way to it: the rest of the project runs, and it is said
+    await page.evaluate(() => Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => undefined }));
+    await tap(flag); await page.locator("#bar-microbit").waitFor(); await page.screenshot({ path: `tmp/microbit-none-${how}.png` });
+
+    // one that can: from the beginning of the page
+    await page.addInitScript(made); await page.reload(); await page.waitForSelector("#app:not([inert])"); await button.waitFor(); await page.waitForTimeout(500);
+    await page.evaluate(() => { wire.answer = "NotFoundError"; });
+    await tap(button); await page.screenshot({ path: `tmp/microbit-steps-${how}.png` }); assert.equal(await page.locator("dialog li").count(), 4);
+    await tap(main); await page.waitForTimeout(100); assert.equal(await page.locator("dialog .wrong").count(), 0, "picking none is no trouble");
+    await page.evaluate(() => { wire.answer = "NetworkError"; }); await tap(main); await page.locator("dialog .wrong").waitFor(); await page.screenshot({ path: `tmp/microbit-failed-${how}.png` });
+    await page.evaluate(() => { wire.answer = null; }); await tap(main); await page.locator("dialog .senses").waitFor(); assert.equal(await button.getAttribute("aria-pressed"), "true");
+    await page.evaluate(() => { wire.is = [254, 208, 0, 0, 1, 0, 0, 0, 0, 0]; }); // 30.4 degrees to the left, with A pressed
+    await page.waitForFunction(() => /A ●/.test(document.querySelector("dialog .senses").textContent)); assert.match(await page.locator("dialog .senses").textContent(), /左 30°/); await page.screenshot({ path: `tmp/microbit-there-${how}.png` });
+    await page.evaluate(() => { wire.is = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }); await page.waitForTimeout(200); await tap(main); await page.waitForTimeout(200); assert.equal(await value(), 0, "not while a window is open");
+
+    // the scripts
+    await page.evaluate(() => { wire.told = []; }); await tap(flag); await page.waitForTimeout(400);
+    assert.deepEqual(await page.evaluate(() => wire.told.at(-1)), [0x81, ...Buffer.from("Hello!")]);
+    const press = async (is) => { await page.evaluate((to) => { wire.is = to; }, is); await page.waitForTimeout(200); };
+    await press([0, 0, 0, 0, 1, 0, 0, 0, 0, 0]); await until(1);
+    await press([254, 208, 0, 0, 0, 0, 0, 0, 0, 0]); await until(11); await page.screenshot({ path: `tmp/microbit-runs-${how}.png` });
+
+    // the lights on the block: one on, and a way over three of them is one step to take back
+    const lights = page.locator('.blocklySvg > .blocklyWorkspace [data-id="L"] .la-leds'), leds = async () => { const q = (await saved()).sprites.find((s) => s.id === she.id).scripts.blocks.find((b) => b.type === "event_onstage").next.block.inputs.LEDS; return (q.block ?? q.shadow).fields.LEDS; }, lit = async (to) => { for (let i = 0; i < 20 && (await leds()) !== to; i++) await page.waitForTimeout(100); assert.equal(await leds(), to); };
+    await tap(lights); await page.locator(".leds button").first().waitFor(); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/microbit-leds-${how}.png` });
+    await tap(page.locator(".leds button").first()); await lit(`1${heart.slice(1)}`);
+    const mid = async (i) => { const r = await page.locator(".leds button").nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, from = await mid(20), to = await mid(22);
+    await u.hand.drag(from, to);
+    await lit(`1${heart.slice(1, 20)}11100`);
+    await page.keyboard.press("Escape"); await page.waitForTimeout(300); await tap(page.locator("#undo:visible, #undo-here:visible").first()); await lit(`1${heart.slice(1)}`);
+
+    // it goes away by itself, and that is said
+    await page.evaluate(() => wire.device.gatt.disconnect()); await page.waitForTimeout(200); assert.equal(await button.getAttribute("aria-pressed"), "false"); assert.match(await button.getAttribute("class"), /wrong/);
+    await page.locator(".blocklyToolboxCategory", { hasText: "micro:bit" }).click(); await page.waitForTimeout(700); await page.screenshot({ path: `tmp/microbit-palette-${how}.png` });
+    assert.deepEqual(u.errors, []);
+
+    // only to be played, from the disk
+    const { html } = await exportPlay(u, "板子"), at = new URL(`../tmp/play-microbit-${how}.html`, import.meta.url); await writeFile(at, html);
+    const play = await u.context.newPage(), errors = []; play.on("pageerror", (e) => errors.push(e.message)); await play.addInitScript(made); await u.page.close(); await play.bringToFront();
+    await play.goto(at.href); await play.waitForSelector("#cover:not([hidden])"); const hit = (l) => (touch ? l.tap() : l.click());
+    await hit(play.locator("#cover")); await play.waitForTimeout(400); assert.match(await play.locator("#microbit").getAttribute("class"), /wrong/); await play.screenshot({ path: `tmp/play-microbit-none-${how}.png` });
+    await hit(play.locator("#microbit")); await hit(play.locator("dialog .btn.main")); await play.locator("dialog .senses").waitFor(); await play.screenshot({ path: `tmp/play-microbit-${how}.png` }); await hit(play.locator("dialog .btn.main"));
+    await hit(play.locator("#again")); await play.waitForTimeout(400); assert.equal((await play.evaluate(() => wire.told.at(-1)))[0], 0x81); assert.deepEqual(errors, []);
+    await u.context.close();
+  });
+
   // ---- a project saved as one file only to be played: from the disk, and in a frame on somebody else's site, as on itch ----
   part("player", async () => {
     // a sound, then right and left move her; the space bar counts
