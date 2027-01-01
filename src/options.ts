@@ -10,7 +10,7 @@ import { originOf } from "./shelves.ts";
 
 /** `at`: where the button is, for what opens next to it. */
 export type Option =
-  | { kind: "press"; name: string; text: string; says?: string; idle?: boolean; run: (at: DOMRect) => void }
+  | { kind: "press"; name: string; text: string; says?: string; idle?: boolean; /** It is there or it is not, and this changes that. */ on?: boolean; run: (at: DOMRect) => void }
   | { kind: "pick"; name: string; says: string; choices: readonly { label: string; value: string }[]; now: string; take: (v: string) => void }
   | { kind: "note"; name: string; text: string };
 type Offer = (b: Blockly.BlockSvg) => Option[];
@@ -51,6 +51,7 @@ function openMenu(o: Picked, on: HTMLElement, b: Blockly.BlockSvg): void {
   const { offsetWidth: w, offsetHeight: h } = box, under = near.bottom + 4;
   box.style.left = `${Math.round(Math.max(8, Math.min(innerWidth - w - 8, near.left)))}px`;
   box.style.top = `${Math.round(under + h < innerHeight - 8 ? under : Math.max(8, near.top - h - 4))}px`;
+  box.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "center" });
   menu = { box, off };
   window.addEventListener("pointerdown", (e) => { if (e.target instanceof Node && !box.contains(e.target) && !on.contains(e.target)) closeMenu(); }, { capture: true, signal });
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeMenu(); } }, { capture: true, signal });
@@ -78,13 +79,13 @@ export function showOptions(ws: Blockly.WorkspaceSvg, ground: () => DOMRect, bus
   function parts(all: Option[], on: Blockly.BlockSvg): HTMLElement[] {
     return all.map((o) => {
       if (o.kind === "note") return el("span", `option-note opt-${o.name}`, o.text);
-      const b = el("button", o.kind === "pick" ? "option-menu-of" : `${[...o.text].length > 1 ? "option-press" : "option-sign"} opt-${o.name}`, o.kind === "pick" ? o.choices.find((q) => q.value === o.now)?.label ?? o.now : o.text);
+      const b = el("button", o.kind === "pick" ? "option-menu-of" : `${o.on !== undefined ? "option-tile" : [...o.text].length > 1 ? "option-press" : "option-sign"} opt-${o.name}`, o.kind === "pick" ? o.choices.find((q) => q.value === o.now)?.label ?? o.now : o.text);
       const says = o.says ?? b.textContent!;
       b.type = "button"; b.title = says;
       if (o.kind === "pick") {
         b.dataset.option = o.name; b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-label", `${says} ${b.textContent}`);
         b.addEventListener("click", () => { if (menu) closeMenu(); else openMenu(o, b, on); });
-      } else { b.disabled = !!o.idle; b.setAttribute("aria-label", says); b.addEventListener("click", () => o.run(b.getBoundingClientRect())); }
+      } else { if (o.on !== undefined) b.setAttribute("aria-pressed", String(o.on)); b.disabled = !!o.idle; b.setAttribute("aria-label", says); b.addEventListener("click", () => o.run(b.getBoundingClientRect())); }
       return b;
     });
   }

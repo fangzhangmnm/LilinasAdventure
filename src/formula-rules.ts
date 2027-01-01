@@ -35,7 +35,7 @@ export const ASKS: Readonly<Record<string, Readonly<Record<string, number>>>> = 
     F: the order of Fortran, as in NumPy. C: Condon and Shortley. R: Racah. T: transposed and no more. s: the standard deviation of a sample. D: fitted directly. ∞: the largest is 1, the norm of that name. */
 export const HABIT_LETTERS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   ANGLE: { radians: "r", degrees: "°" }, RANGE: { radians: "r", radians0: "+", degrees: "°", degrees0: "d" }, NORM: { one: "1", fourPi: "π", racah: "R" }, PHASE: { signed: "C", plain: "P" }, EDTH: { minus: "−", plus: "+" },
-  ORDER: { ascending: "↑", descending: "↓", magnitude: "M" }, SORT: { descending: "↓", ascending: "↑" }, SCALE: { unit: "1", largest: "∞" }, COEFFICIENTS: { falling: "f", rising: "r" }, FILL: { rows: "C", columns: "F" },
+  ORDER: { ascending: "↑", descending: "↓", magnitude: "M" }, SORT: { descending: "↓", ascending: "↑" }, SCALE: { unit: "1", largest: "∞", log2: "L", log3: "L", log4: "L", log6: "L", log8: "L" }, COLOURS: { gray: "G" }, GRAIN: { smooth: "S" }, COEFFICIENTS: { falling: "f", rising: "r" }, FILL: { rows: "C", columns: "F" },
   ROOTS: { real: "ℝ", complex: "ℂ" }, DIVISOR: { n: "n", less: "s" }, WAY: { logs: "L", direct: "D" },
   LEFT: { conjugate: "*", plain: "T" }, RIGHT: { plain: "T", conjugate: "*" },
 };

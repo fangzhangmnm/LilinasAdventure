@@ -142,8 +142,10 @@ class Parts {
   readonly small: boolean;
   /** By itself: a constant says there what it is called, and a product of nothing that it is one of matrices. */
   readonly page: boolean;
-  constructor(info: Info, small: boolean, under: boolean, page: boolean) { // `under`: its letter stands under a sign
-    this.small = small; this.page = page;
+  /** In the palette, where it says all of itself. */
+  readonly shelf: boolean;
+  constructor(info: Info, small: boolean, under: boolean, page: boolean, shelf: boolean) { // `under`: its letter stands under a sign
+    this.small = small; this.page = page; this.shelf = shelf;
     for (const e of info.inputRows.flatMap((r) => r.elements)) {
       if (Types.isInlineInput(e)) {
         const i = e as Input;
@@ -287,7 +289,7 @@ const WRITTEN: Readonly<Record<string, (p: Parts) => Box>> = {
     return applied(p, p.as("FN", CALLED[fn] ?? fn), "A", "B");
   },
   op_fn3: (p) => applied(p, p.as("FN", p.picked("FN")), "A", "B", "C"),
-  op_physical: (p) => { if (p.page) return p.all(); const { letter, low } = symbolOf(p.picked("FN") as PhysicalName), name = p.as("FN", letter, true); return low ? row(name, closer(lowered(p.text(low, true), 7), 3)) : name; },
+  op_physical: (p) => { if (p.page && p.shelf) return p.all(); const { letter, low } = symbolOf(p.picked("FN") as PhysicalName), name = p.as("FN", letter, true); return low ? row(name, closer(lowered(p.text(low, true), 7), 3)) : name; },
   op_transpose: (p) => raised(p, "T"), op_adjoint: (p) => raised(p, "†"), op_inverse: (p) => raised(p, "−1"),
   // the exponential of the matrix, and not of each number in it, which is called exp
   op_expm: (p) => { const exponent = p.in("A"); return row(p.known(p.text("e")), lowered(exponent, -(3 + exponent.down))); },
@@ -388,7 +390,7 @@ function narrow(info: Info): void {
 export function typeset(info: Info, b: Blockly.BlockSvg): Signs | null {
   const at = placeOf(b);
   if (b.type !== SUBS && info.outputConnection && info.inputRows.length === 1 && !b.statementInputCount) {
-    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product", !!(at & PAGE)), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : plain, page = at & PAGE, edge = page ? SHEET.side : info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0;
+    const p = new Parts(info, !!(at & SCRIPT), b.type === "op_sum" || b.type === "op_product", !!(at & PAGE), b.isInFlyout), plain = (b.type === TABLE ? () => p.table(b as Table, info) : WRITTEN[b.type] ?? ((q: Parts) => q.all()))(p), box = at & BRACKETS ? brackets(p, plain) : plain, page = at & PAGE, edge = page ? SHEET.side : info.inputRows[0]!.elements.some((e) => Types.isInlineInput(e)) ? EDGE : 0;
     const spare = page ? Math.max(SHEET.top, (SHEET.high - box.up - box.down) / 2) : edge, up = box.up + spare, down = box.down + spare, w = Math.max(LEAST, box.w + 2 * edge);
     box.put((w - box.w) / 2, up);
     info.width = info.widthWithChildren = w;

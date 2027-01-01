@@ -171,7 +171,7 @@
 //   system_*: a statement, a system that goes on by itself (SYSTEMS in timed.ts), a step each time a script comes to it, one at most in a frame; its inputs go by the names they have there. system_lockin: field RANGE as in op_angle, for the phase.
 //   linear_svd, linear_eigen: a statement, input A, whose last two axes are the matrix, worked out once. linear_svd: field SORT; outputs "u", "s" and "vh", what op_leftsingular and op_singularvalues have, and the adjoint of
 //     what op_rightsingular has: A is u times the diagonal of s times vh. linear_eigen: fields ORDER and SCALE; outputs "values" and "vectors", as op_eigenvalues and op_eigenvectors, both in that one order.
-//   A block with outputs, which are listed in outputs.ts: extraState { outs: { name: id } }, an id for each of them. An op_index with one of these ids is what came out there when the block last ran, in the same run of
+//   A block with outputs, which are listed in outputs.ts: extraState { outs: { name: id } }, an id for each of them that is shown, one at least. An op_index with one of these ids is what came out there when the block last ran, in the same run of
 //     the same script or custom block. It is known from the next block on, down to the end of the stack the block stands in, with all that is in these blocks: a round of a loop begins without what the round before
 //     had, and so does each branch. Anywhere else, or as long as that block has not run, it is 0, and that is said.
 //   scene_enter, scene_leave, scene_switch: field TARGET, the id of a sprite or scene; in the first two also "_self_", whoever runs it, and "_scene_", the scene
@@ -234,7 +234,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.80.0";
+export const FORMAT_VERSION = "1.81.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -311,7 +311,7 @@ export const RAY = "sensing_ray", READ = "READ", MET = "MET";
 export const MATRIX_FN = "op_matrixfn", MATRIX_FN_NAMES: readonly string[] = ["sqrtm", "logm", "sinm", "cosm", "tanm", "sinhm", "coshm", "tanhm"];
 /** What there is more than one habit for, and which of them it is: a menu on the block, so that it can be seen and changed. By field; the first is what one from the palette has, and what is meant where the file says nothing. */
 export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
-  ...Object.fromEntries(["picture_oftable", "picture_oftableupto"].map((type) => [type, { GRAIN: ["pixelated", "smooth"] }])),
+  ...Object.fromEntries(["picture_oftable", "picture_oftableupto"].map((type) => [type, { COLOURS: ["phase", "gray"], SCALE: ["linear", "log2", "log3", "log4", "log6", "log8"], GRAIN: ["pixelated", "smooth"] }])),
   op_dot: { LEFT: ["conjugate", "plain"] }, op_outer: { RIGHT: ["plain", "conjugate"] }, op_angle: { RANGE: ["radians", "radians0", "degrees", "degrees0"] }, op_reshape: { FILL: ["rows", "columns"] },
   op_eigenvalues: { ORDER: ["ascending", "descending", "magnitude"] }, op_eigenvectors: { ORDER: ["ascending", "descending", "magnitude"], SCALE: ["unit", "largest"] },
   motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] },

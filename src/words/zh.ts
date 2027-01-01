@@ -626,6 +626,11 @@ export const zh = {
   warnActorLost: (who: string) => `「${who}」指着的那一只不在这份作品里，读不出来。克隆体不会跟着作品存下来，重新选一只就好。`,
   warnActorNowhere: (who: string) => `「${who}」没有位置，读不出 x 坐标。`,
   warnOutside: "这一片现在没有值：它不在给出它的那块积木管的地方，或者那块积木这一次还没有执行。当 0 算。",
+  outputAway: (name: string) => `收起「${name}」`,
+  outputBack: (name: string) => `显示「${name}」`,
+  outputUsed: (n: number) => `它正接在 ${n} 个地方。收起以后，那 ${n} 处会空出来，撤销可以接回来。`,
+  outputAwaySure: "收起",
+  physicalWhich: "哪个物理常数",
   outputsCut: (n: number, names: readonly string[]) => `断开了 ${n} 处接线${names.length ? `（${names.join("、")}）` : ""}：给出它的那块积木不在上面了。撤销可以接回来。`,
   /** What a block with several outputs calls each of them: outputs.ts. */
   outputs: { looks_ask: { answer: "回答" }, looks_choose: { choice: "选了哪项" }, sensing_raycast: { hit: "命中", distance: "距离", x: "x", y: "y" }, sensing_offset: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, sensing_offsetxy: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, math_table: { table: "整张表", x: "x", y: "答案" }, math_quadratic: { x1: "x₁", x2: "x₂" }, math_cubic: { x1: "x₁", x2: "x₂", x3: "x₃" },
@@ -1081,7 +1086,7 @@ export const zh = {
     looks_wear: "换成图片 %1",
     looks_costumepicture: "造型 %1 的图片",
     picture_oftable: "张量 %1 变成图片 %2 %3 %4",
-    picture_oftableupto: "张量 %1 变成图片 %2 %3 上限 %4 %5",
+    picture_oftableupto: "张量 %1 变成图片 上限 %2 %3 %4 %5",
     picture_aspng: "图片 %1 存成 PNG",
     picture_aslossy: "图片 %1 存成 %2 质量 %3",
     picture_pixels: "图片 %1 的像素 %2",
@@ -1152,20 +1157,19 @@ export const zh = {
   swapNames: { op_power: "次方（矩阵整个自乘）", op_powereach: "每格的次方", "op_fn3:min": "min（三个数）", "op_fn3:max": "max（三个数）", "op_fn3:hypot": "hypot（三个数）" } as Readonly<Record<string, string | undefined>>,
   swapWho: "角色",
   /** What can be picked on a block. */
-  logScale: (decades: number) => `Log ${decades} 个数量级`,
   /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
   habits: {
-    GRAIN: { pixelated: "像素化", smooth: "平滑" }, LEFT: { conjugate: "左边取共轭", plain: "不取共轭" }, RIGHT: { plain: "不取共轭", conjugate: "右边取共轭" },
+    GRAIN: { pixelated: "放大时像素化", smooth: "放大时平滑" }, COLOURS: { phase: "按相位上色", gray: "黑白" }, LEFT: { conjugate: "左边取共轭", plain: "不取共轭" }, RIGHT: { plain: "不取共轭", conjugate: "右边取共轭" },
     RANGE: { radians: "弧度 −π 到 π", radians0: "弧度 0 到 2π", degrees: "角度 −180 到 180", degrees0: "角度 0 到 360" },
     FILL: { rows: "逐行排", columns: "逐列排" },
-    ORDER: { ascending: "实部从小到大", descending: "实部从大到小", magnitude: "模从大到小" }, SCALE: { unit: "长度 1，最大的数取正", largest: "最大的数取 1" },
+    ORDER: { ascending: "实部从小到大", descending: "实部从大到小", magnitude: "模从大到小" }, SCALE: { linear: "线性色标", log2: "对数色标，2 个数量级", log3: "对数色标，3 个数量级", log4: "对数色标，4 个数量级", log6: "对数色标，6 个数量级", log8: "对数色标，8 个数量级", unit: "长度 1，最大的数取正", largest: "最大的数取 1" },
     ROOTS: { real: "只要实根", complex: "连复根，重根各算" }, COEFFICIENTS: { falling: "从最高次写起", rising: "从常数项写起" }, PHASE: { signed: "带 (−1)ᵐ", plain: "不带 (−1)ᵐ" }, DIVISOR: { n: "标准差除以 n", less: "标准差除以 n − 1" },
     MODEL: { line: "直线 A + Bx", quadratic: "二次 A + Bx + Cx²", logarithmic: "对数 A + B ln x", exponential: "自然指数 A·exp(Bx)", power_of_b: "一般指数 A·Bˣ", power: "幂 A·xᴮ", inverse: "反比 A + B/x" }, WAY: { logs: "指数和幂先取对数", direct: "指数和幂直接拟合" },
     NORM: { one: "平方积分 1", fourPi: "平方积分 4π", racah: "平方积分 4π/(2l+1)" }, EDTH: { minus: "ð 带负号", plus: "ð 不带负号" },
     SORT: { descending: "从大到小", ascending: "从小到大" },
     READ: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, MET: { hit: "命中", distance: "距离", x: "x", y: "y" }, ANGLE: { radians: "弧度", degrees: "角度" },
   } as Readonly<Record<string, Readonly<Record<string, string>>>>,
-  menu: { width: "宽", height: "高", byPhase: "相位", inGray: "黑白", inColour: "颜色", linear: "Linear", rand: "均匀 rand", randn: "正态 randn", remapClamped: "remap 截断", theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框（ADV）", onPage: "整页文字（NVL）", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", anyone: "任何角色", distance: "距离", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
+  menu: { width: "宽", height: "高", inGray: "黑白", inColour: "颜色", linear: "Linear", rand: "均匀 rand", randn: "正态 randn", remapClamped: "remap 截断", theScene: "场景", theScreen: "屏幕", ghost: "虚像", brightness: "亮度", hue: "色相", saturation: "饱和度", stretch: "拉伸", pixelate: "像素化", mosaic: "马赛克", whirl: "旋涡", fisheye: "鱼眼", inBubble: "泡泡", inBox: "对话框（ADV）", onPage: "整页文字（NVL）", noPortrait: "不带", ink: "文字", paper: "底", contains: "包含", startsWith: "开头是", endsWith: "结尾是", upper: "变成大写", lower: "变成小写", strip: "去掉两头的空白", leftButton: "左键", middleButton: "中键", rightButton: "右键", firstPart: "前", lastPart: "后", permutations: "排列数 nPr", combinations: "组合数 nCr", normalP: "小于", normalQ: "0 到", normalR: "大于", space: "空格", any: "任意", anyone: "任何角色", distance: "距离", myself: "自己", myScene: "我所在的场景", mouse: "鼠标指针", pitch: "音调", pan: "左右平衡", randomPosition: "随机位置", leftRight: "左右翻转", allAround: "任意旋转", dontRotate: "不旋转", stopAll: "停止全部脚本", exit: "return", nobody: "谁也不跟", edge: "舞台边缘" },
   /** The suppliers of the palette, the stands each of them has, and on those what is thought of and not made yet. */
   /** The sticks of a gamepad. */
   axes: { leftx: "左摇杆 x", lefty: "左摇杆 y", rightx: "右摇杆 x", righty: "右摇杆 y" },

@@ -13,6 +13,7 @@ import { quietly } from "./procedure-blocks.ts";
 import { HABIT_LETTERS } from "./formula-rules.ts";
 import { type Option, offer } from "./options.ts";
 import { AXIS_NAME, HABITS, INDEX_AT, INDEX_BLOCK, MOST_AXES, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { TileDrag } from "./sum-blocks.ts";
@@ -112,9 +113,18 @@ function drawIndices(b: Placed): void {
 }
 function setIndices(b: Placed, to: number): void { change(b, new Set(["A", "VALUE", ...indexNames(to)]), () => { b.indices = to; drawIndices(b); }); }
 
+/** Ten digits at most, and a power of ten where there are many zeros. */
+function written10(x: number): string {
+  const [digits, power] = x.toExponential(9).split("e"), n = Number(power);
+  return n < -3 || n > 5 ? `${Number(digits)} × 10${[...String(n)].map((q) => (q === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(q)]!)).join("")}` : String(Number(x.toPrecision(10)));
+}
+const PHYSICAL_NAMES = Object.keys(PHYSICAL) as PhysicalName[];
+/** All of it: what it is called, its letter, how much it is and of what. */
+const sayPhysical = (k: PhysicalName): string => { const [value, letter, unit] = PHYSICAL[k]; return `${T.physical[k]} ${letter} = ${written10(value)}${unit ? ` ${unit}` : ""}`; };
 /** In print they are not on the block, but beside it while it is chosen; and there the conventions of any block are written out. */
 export function printOptions(b: Blockly.BlockSvg): Option[] {
   if (b.type === TABLE) return [];
+  if (b.type === "op_physical") return [{ kind: "pick", name: "FN", says: T.physicalWhich, choices: PHYSICAL_NAMES.map((k) => ({ value: k, label: sayPhysical(k) })), now: String(b.getFieldValue("FN")), take: (v) => { if (!b.isDeadOrDying()) b.setFieldValue(v, "FN"); } }];
   const signs = !b.getSvgRoot().classList.contains("la-paper") ? [] : b.inputList.flatMap((i) => i.fieldRow).filter((f): f is Sign => f instanceof Sign);
   return [
     ...signs.map((f): Option => ({ kind: "press", name: f.getText() === "＋" ? "more" : "less", text: f.says, idle: !f.can(b), run: () => { if (!b.isDeadOrDying()) f.press(); } })),

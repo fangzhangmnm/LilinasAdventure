@@ -219,6 +219,10 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **选中以后旁边的选项**（v0.3.1，Claude Code）：积木上只有主体，能设的都在 `options.ts` 的一张浮层里。哪种积木有哪些，由定义它的文件用 `offer()` 登记（矩阵在 `table-blocks.ts`，约定和加轴减轴在 `made-tables.ts printOptions()`）→ 选中变了、画面动了，`showOptions()` 问一遍选中的那块，选中的是数字就问它所在的那块 → 画在页面上，不进工作区，所以不动排版也不跟着缩放；颜色和边线照那块积木的来源（`origins.ts`），几选一的是下拉，列表也是同一个样式 → 上、下、右、左挑一个压得最少的位置，要看一遍最外层积木的框，随脚本堆数涨。没有事件的变化（翻页、切像素）由改的人叫 `optionsChanged()`。
 
+**收起、放回一个输出**（v0.3.9，Claude Code）：选项条上的开关 → `output-blocks.ts turn()` 看这个输出有没有人在用，在用先弹框 → 改 `extraState.outs`、`showTiles()` 重排这一块，合成一步撤销。只碰这一块和找使用处的那一遍。文件里 `outs` 只写留着的，`outputs.ts wrongOuts()` 要求至少一个。
+
+**换一个物理常量**（v0.3.9，Claude Code）：点字母选中那块（`block-defs.ts ConstantField` 在公式里不开菜单）→ `made-tables.ts printOptions()` 给一个下拉，标签带全名、数值、单位 → 改 FN 字段。只碰这一块。
+
 **双击的结果**（v0.3.4，Claude Code）：`app.ts runReporter` 拿到值 → `reply-bubble.ts` 在积木旁边放一个泡泡，到时候自己收。数表只读露出来的那几格 → 点泡泡才交给 `value-panel.ts showValue()` 开结果窗，算的时间是双击那一次的。
 
 **从商城拖出科学积木**（v0.3.8，Claude Code）：`block-lines.ts LinesDrag.getTargetBlock()` 存下商城里那一块 → `shelves.ts withoutSample()` 去掉样例 → 在脚本里照这份建。空位点一下 → `typed-sockets.ts` 在那里放一个输入框 → 读成数，造一块数字接上，一步撤销。
