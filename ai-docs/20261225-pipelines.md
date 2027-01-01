@@ -71,6 +71,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 | 拆开一块自制积木 | 调用或定义的菜单「拆开这块自制积木」、Ctrl+Alt+G → `inlineProcedure()`：数定义外面有几处在用；多于一处就问「只拆这一处」还是全拆；只有一处直接拆 → `fromCall()`，再 `toBlocks()`：参数换成调用里填的 → 放回原处。全拆完删定义，只拆一处留着。一步撤销。跑起来会和原来不一样的地方（退出、参数里会变的值）弹一条说出来。拆的是「跳转到…」时，后面还有东西就补一块「退出」 |
 | 删自制积木的定义 | 删得掉就删。定义外面还有调用在用：撤销这一步，说一声（照 Scratch）。从哪条路删的都一样，`keepIfCalled()` 看的是删除事件 |
 | 新建、改名、删变量 | 全局的在全局变量导入板上按「＋」（新建并导入），只归一个角色的在变量板上按「＋」，都走 `boards.name(哪一种)`，只问名字→ Blockly 的变量表 → `app.ts variables()`；全局变量有任何角色导入着就不让删（零接线也算），说出是谁；编辑器撤销那一步。编辑器的变量表里仍有全部全局变量，导没导入另看导入板。改名、删除的入口是板上的名字和变量名小积木块的右键菜单，两处都叫 Blockly 自己的 `Variables.renameVariable` / `deleteVariable` |
+| 从定义的名字上拖出动作 | `procedure-blocks.ts NamesDrag`：按下的地方在第一段字上 → 新放一块 `procedures_action`，接着拖的是它（`ActionDrag`），定义不动。手下面是接值的槽，就照平常接进去；靠近命令串，就用一块藏着的调用预览，放手时换成 `procedures_call`。放在空地上的动作再拖到命令串上也一样。都是一步撤销 |
 | 从板上拖名字 | `board-blocks.ts BoardDrag.getTargetBlock()`：按下的地方在名字上 → `drag-piece.ts pieceOver()` 在名字上新放一块 `data_get`，接着拖的是它，板子不动。和自制积木定义上的参数片同一套 |
 | 点板上的值 | `ValueBox.showEditor_()` → `app.ts boards.edit()`：问一个数 → `vm.setValueIn(看的那一只, 变量, 打的字)`，照 `data_setcell` 读字的规矩。看的那一只这时已经不在了就不写，说一声 |
 | 说好一个变量装什么 | 板上点名字 → 「装什么」→ `board-blocks.ts pickHolds()` → `app.ts boards.setHolds()` 记进变量的 `holds`，现在的值不动，不进撤销。脚本往里装时 `vm.ts into()` 问 `holds.ts belongs()`，不合就提醒一句，照样装 |
@@ -156,6 +157,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **数学的规则**：一条规则只写一份，在 `calc.ts`（幂、根、函数、取余、角度）。数学积木从那里拿（`vm.ts calculated()`，按 `CALCS` 表走）。数学积木接到不是数的当 0、算不出数，都跳 warning；原有的加减乘除照 Scratch 不跳。「如果…那么…否则」只算选中的那一边，给出来的可以是文字。函数名存在积木的 `FN` 里，打开文件时认不得的名字整份拒开。
 
+**数学积木接到复数或张量**（v0.2.175，Claude Code）：分派只在 `many.ts`。`manyOf()` 先查 `MANY`（整张一起算的，含 `POWER`、`MATRIX_FNS`，核在 `src/tensor/`），再看每格各算的：`CALCS` 里的实函数自动逐格，收复数的那几个在 `COMPLEX` 有自己的核，没有的遇到复数就说要实数。所以往 `CALCS` 加一个实函数，张量不用另写。尺寸从最后一条轴对齐。∑ ∏ 在 `vm.ts series()` 逐项合起来，∏ 用矩阵乘。各种类型的答案见 [golden 14](golden/14-数学运算和数据类型.svg)，改了这里要重新生成。每格各算随格子数涨，整张一起算的随 n³ 涨。
+
 **积木栏**：供应商、展位、颜色、放什么和没做的灰色占位，只写在 `shelves.ts`（没有 Blockly，手册生成器也读它）→ `block-defs.ts` 的 `TOOLBOX` 和导演那一份（去掉要在场景里才有意义的）。「调用与消息」是现做的：`procedure-blocks.ts withOwnBlocks()` 把自制积木接在「做」后面。同一块可以在几个包里，搜索只列一次。同组的积木在一个展位里只露一块，其余的藏在同一个位置，搜索还读得到。整栏重做只在 `refreshPalette()` 被叫到时发生（自制积木、变量、角色、外观变了），平常改积木不重做。插件的积木回收关掉了：它按种类只记一块，同种多块会串。
 
 **信息科学**（GPT-6（小版本、变体未知）· Codex · 2026-12-30 美东，作品 1.46.0）
@@ -169,7 +172,9 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 
 **哑变量**（求和这一类的下标、自制积木和「做」的参数）：给出它的积木有 `dummies()`（id、名字、编号、在哪个口里算数），用它的那片有 `dummyId()`。每来一批事件，`dummies.ts nameDummies()` 走一遍整个工作区，让每片下标和参数照来源现在的名字和样子显示，不存。没名字的是动物，编号是序数，只说第几个，`dummy-looks.ts` 按它从 `animals.ts` 那张表里取现在排在那里的一只，超过只数从头来，所以动物可以增删、重排，存着的作品不用改；有名字的带点，外面套着几层同名的就换第几种点。 参数说好只装真假的，点后面多一个 ✓。
 
-**一家的样子**：`origins.ts` 里一家一行（底色、渐变、描边、圈、便签、深色字）→ `block-defs.ts makeTheme()` 给 Blockly 纯色和描边 → `block-look.ts` 的 `Path.applyColour()` 换上渐变和便签，`frame()` 描圈，`Drawer.drawTop_()` 折角。积木栏的图标和搜索框是网页，用 `paintOf()`。公式里的一律照公式印。随块数涨，每块只看自己那一家。（Claude Code · 2026-12-31（美东））
+**一家的样子**：`origins.ts` 里一家一行（底色、渐变、描边、圈、便签、深色字）→ `block-defs.ts makeTheme()` 给 Blockly 纯色和描边 → `block-look.ts` 的 `Path.applyColour()` 换上渐变和便签，`frame()` 描圈，`Drawer.drawTop_()` 折角。搜索框是网页，用 `paintOf()`；积木栏左边的圆钮用 `buttonOf()`，可以另有一种底（`button`，图形学是浅底）。公式里的一律照公式印。随块数涨，每块只看自己那一家。（Claude Code · 2026-12-31（美东））
+
+**左栏收放供应商**：`shelves.ts` 里标了 `ours` 的两家一直开着；别家有几个展位的能收放，只有一个展位的直接就是那个展位 → `block-defs.ts toolbox()` 给每家记上 `folds` 或 `alone` → `palette.ts ShelfList`：点那一家 → `unfolded` 改一项 → `showFolds()` 显示或藏起它的展位 → 新开的跳到第一个展位 → `View.unfolded` 记在这台设备。收着的积木还在积木栏里，滚到时亮的是那一家；滚动不开也不收。随展位数涨，不随积木数涨。（Claude Code · 2026-12-31（美东））
 
 **字前面的小图标**：长什么样只写在 `control-looks.ts` 的 `ICONS`，`controls.ts drawIcon()` 画，规范页也从那里取。画哪一枚各问一处：引擎的问 `origins.ts` 的 `engine`，积木定义登记时由 `block-defs.ts withEngine()` 统一加上；变量、常量的问 `board-blocks.ts iconOf()`，板上的名字、拿下来的小块、搜索列表都用它。
 
@@ -191,6 +196,8 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 **约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits` → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 公式里 `formula-look.ts` 把同一个下拉写成右下角的小字。只随这一块积木涨。
 
 **自制积木**（规则在 `procedures.ts`，编辑器那一侧在 `procedure-blocks.ts`）：正本只有定义那块积木的 `extraState`：`{ id, parts }`，`parts` 是文字和参数排成的一行。调用只存定义的 id，槽叫 `ARG_` 加参数的 id；参数片只存参数的 id。名字、样子都现查，所以改定义只有一步撤销，调用和参数片跟着回去。`shapes` 记着见过的每个定义长什么样，好在调用比定义先装进来时也有槽；定义不在这个角色里的调用画成灰的。从定义上拖参数和求和拖下标是同一份 `drag-piece.ts`。所有复制都经过 `sum-blocks.ts freshCopy()`：复制的定义换新 id，一起复制的调用和参数片跟着换。
+
+**动作**（[工单](workorders/custom-blocks.md)第 10 刀，Claude Code · 2026-12-31（美东），作品格式 1.71.0）：自制积木本身当一个值，`values.ts Action`，里面只有定义的 id。给出它的是 `procedures_action`，能进参数和变量，能比是不是同一个，不能算数。名字现查：页面问 `procedure-blocks.ts` 的 `shapes`，游戏线程问 `vm.ts titleOf()`。「调用〔动作〕给…」（`procedures_callaction`，给几个存在 `extraState.gives`）运行到时才由 `vm.ts acted()` 找定义，值按位置配给参数，以后和普通调用走同一条。不是动作、定义不在这个角色里、个数不等、真假的参数给的不是真假：说明原因，什么都不调用。
 
 跑的时候（`vm.ts`）：一条脚本是一摞 `calls`，最上面的在跑；调用 = 往上放一个，跑完拿掉，`step()` 一直跑到有人说「等下一帧」。用一摞而不是生成器套生成器，所以套多深都不占 JavaScript 的栈；套到十万层停掉这条脚本并说一声。规则照 scratch-vm：
 - 参数只看最近一次调用；不在调用里就是 0，跳一条 warning。找不到定义就什么都不做，接着往下，也跳一条。

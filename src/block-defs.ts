@@ -389,19 +389,19 @@ const DEFS: Json[] = [
   def(RANDOM_TABLE, "linear", "number", T.blocks.op_randomtable, [choice("FN", [[T.menu.rand, "rand"], [T.menu.randn, "randn"]])], { mutator: "la_axes" }),
   def(AT, "linear", "number", T.blocks.op_at, [value("A")], { mutator: "la_indices" }),
   def(WITH, "linear", "number", T.blocks.op_with, [value("A")], { mutator: "la_indices" }),
-  def("game_seed", "information", "do", T.blocks.game_seed, [value("A")]),
-  def("game_unseed", "information", "do", T.blocks.game_unseed),
-  def("op_seed", "information", "number", T.blocks.op_seed),
-  def("op_encode64", "information", "number", T.blocks.op_encode64, [value("A")]),
-  def("op_decode64", "information", "number", T.blocks.op_decode64, [value("A")]),
-  def("op_sha256", "information", "number", T.blocks.op_sha256, [value("A")]),
-  def("op_sha256state", "information", "number", T.blocks.op_sha256state, [value("A"), value("GROUP"), value("ROUND")]),
-  def("crypto_hash", "information", "do", T.blocks.crypto_hash, [choice("FN", hashes.map(k => [k, k])), value("A")], { mutator: "la_outputs" }),
-  def("crypto_key", "information", "do", T.blocks.crypto_key, [choice("FN", purposes.map(k => [k, k]))], { mutator: "la_outputs" }),
-  def("crypto_sign", "information", "do", T.blocks.crypto_sign, [value("A"), value("KEY")], { mutator: "la_outputs" }),
-  def("crypto_verify", "information", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY")], { mutator: "la_outputs" }),
-  def("crypto_encrypt", "information", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
-  def("crypto_decrypt", "information", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  def("game_seed", "chance", "do", T.blocks.game_seed, [value("A")]),
+  def("game_unseed", "chance", "do", T.blocks.game_unseed),
+  def("op_seed", "chance", "number", T.blocks.op_seed),
+  def("op_encode64", "encoding", "number", T.blocks.op_encode64, [value("A")]),
+  def("op_decode64", "encoding", "number", T.blocks.op_decode64, [value("A")]),
+  def("op_sha256", "cryptography", "number", T.blocks.op_sha256, [value("A")]),
+  def("op_sha256state", "cryptography", "number", T.blocks.op_sha256state, [value("A"), value("GROUP"), value("ROUND")]),
+  def("crypto_hash", "cryptography", "do", T.blocks.crypto_hash, [choice("FN", hashes.map(k => [k, k])), value("A")], { mutator: "la_outputs" }),
+  def("crypto_key", "cryptography", "do", T.blocks.crypto_key, [choice("FN", purposes.map(k => [k, k]))], { mutator: "la_outputs" }),
+  def("crypto_sign", "cryptography", "do", T.blocks.crypto_sign, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_verify", "cryptography", "do", T.blocks.crypto_verify, [value("A"), value("SIGNATURE"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_encrypt", "cryptography", "do", T.blocks.crypto_encrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
+  def("crypto_decrypt", "cryptography", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
   // which one is asked, with what; the key is for a person and not for the script: ai-blocks.ts
   def("ai_use", "ai", "do", T.blocks.ai_use, [choice("WHAT", [[T.aiUses.answer, "answer"], [T.aiUses.draw, "draw"]]), value("ADDRESS"), value("MODEL"), { type: "la_key", name: "KEY" }], { extensions: ["la_key"] }),
   def("ai_ask", "ai", "do", T.blocks.ai_ask, [value("TEXT"), value("PICTURE")], { mutator: "la_outputs" }),
@@ -412,7 +412,7 @@ const DEFS: Json[] = [
   def("op_gradient", "learning", "number", T.blocks.op_gradient, [value("LOSS"), cell]),
   def("ml_train", "learning", "do", T.blocks.ml_train, [value("LOSS"), value("RATE")], { mutator: "la_outputs" }),
   def("op_randomint", "logic", "number", T.blocks.op_randomint, [value("A"), value("B")]),
-  def("op_randomreal", "information", "number", T.blocks.op_randomreal, [value("A"), value("B")]),
+  def("op_randomreal", "logic", "number", T.blocks.op_randomreal, [value("A"), value("B")]),
   def("op_gt", "logic", "boolean", "%1 > %2", [value("A"), value("B")]),
   def("op_lt", "logic", "boolean", "%1 < %2", [value("A"), value("B")]),
   def("op_equals", "logic", "boolean", "%1 = %2", [value("A"), value("B")]),
@@ -451,10 +451,10 @@ const DEFS: Json[] = [
   def("op_roundto", "arithmetic", "number", T.blocks.op_roundto, [value("A"), value("B")]),
   def("op_dms", "arithmetic", "number", "%1 ° %2 ′ %3 ″", [value("A"), value("B"), value("C")]),
   def("op_todms", "arithmetic", "number", T.blocks.op_todms, [value("A")]),
-  def("op_tobase", "arithmetic", "number", T.blocks.op_tobase, [value("A"), choice("FN", BASES)]),
-  def("op_frombase", "arithmetic", "number", T.blocks.op_frombase, [choice("FN", BASES), value("A")]),
-  def("op_bits", "arithmetic", "number", "%1 %2 %3", [value("A"), menu("FN", "nothing", ["and", "or", "xor", "xnor"].map((k) => [T.bitwise(k), k])), value("B")]),
-  def("op_bitnot", "arithmetic", "number", `${T.bitwise("not")} %1`, [value("A")]),
+  def("op_tobase", "encoding", "number", T.blocks.op_tobase, [value("A"), choice("FN", BASES)]),
+  def("op_frombase", "encoding", "number", T.blocks.op_frombase, [choice("FN", BASES), value("A")]),
+  def("op_bits", "encoding", "number", "%1 %2 %3", [value("A"), menu("FN", "nothing", ["and", "or", "xor", "xnor"].map((k) => [T.bitwise(k), k])), value("B")]),
+  def("op_bitnot", "encoding", "number", `${T.bitwise("not")} %1`, [value("A")]),
   def("op_gradians", "functions", "number", "%1 gon", [value("A")]),
   def("op_fromradians", "functions", "number", T.blocks.op_fromradians, [value("A"), choice("FN", [["°", "degrees"], ["gon", "gradians"]])]),
   def("op_polar", "functions", "number", T.blocks.op_polar, [value("A"), value("B"), choice("FN", [["x", "x"], ["y", "y"]])]),
@@ -470,8 +470,8 @@ const DEFS: Json[] = [
   def("op_fn2", "logic", "number", "%1 %2 %3 %4", [menu("FN", "fn2"), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
   def("op_fn3", "logic", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
-  ...SYSTEM_NAMES.map((type) => def(type, "information", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...habits(type)], { mutator: "la_outputs" })),
-  def(TIMED_BLOCK, "information", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
+  ...SYSTEM_NAMES.map((type) => def(type, "dynamics", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...habits(type)], { mutator: "la_outputs" })),
+  def(TIMED_BLOCK, "signals", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
   { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
   def(PLOT_STEP, "debug", "do", T.blocks.plot_step, [scopeMark, value(STEP)], { mutator: "la_plot_step" }),
   def(PLOT_CLEAR, "debug", "do", T.blocks.plot_clear, [scopeMark], { mutator: "la_plot_button" }),
@@ -505,6 +505,8 @@ const DEFS: Json[] = [
   def("procedures_definition", "custom", "hat", "", [], { mutator: "la_definition" }),
   def("procedures_call", "custom", "do", "", [], { mutator: "la_call" }),
   def("procedures_tailcall", "custom", "end", "", [], { mutator: "la_call" }),
+  def("procedures_action", "custom", "number", "", [], { mutator: "la_action" }),
+  def("procedures_callaction", "custom", "do", "", [], { mutator: "la_call_action" }),
   def("procedures_do", "control", "do", "", [], { mutator: "la_do" }),
   def("argument_reporter_string_number", "custom", "number", "%1", [dummy], { mutator: "la_param", style: "custom_dummy" }),
   def("argument_reporter_boolean", "custom", "boolean", "%1", [dummy], { mutator: "la_param", style: "custom_dummy" }),
@@ -517,7 +519,7 @@ export const NAMED: Readonly<Record<string, readonly string[] | "all">> = {
   motion_goto: ["X", "Y"], camera_goto: ["X", "Y"], motion_pointxy: ["X", "Y"], control_clone: "all", control_clonerelative: "all", control_cloneabsolute: "all",
   op_and: ["B"], op_or: ["B"], op_join: ["B"], op_choose: ["A", "B"], op_fn2: ["A", "B"], op_fn3: ["A", "B", "C"],
   op_sum: ["FROM", "TO", "EACH"], op_product: ["FROM", "TO", "EACH"], op_integral: ["FROM", "TO", "EACH"], op_derivative: ["AT", "EACH"], op_realharmonic: ["A", "B", "C", "D"], op_remap: ["A", "B", "C", "D", "E"], op_noise1: ["A", "B", "C"], op_noise: ["A", "B", "C", "D"], op_noise3: ["A", "B", "C", "D", "E"], op_noise4: ["A", "B", "C", "D", "E", "F"], motion_distancexy: ["X", "Y"], [OFFSET_XY]: ["X", "Y"], op_solve: ["AT", "EACH"], [CURVE_BLOCK]: "all", [TIMED_BLOCK]: "all", ...Object.fromEntries(SYSTEM_NAMES.map((type) => [type, "all" as const])),
-  procedures_call: "all", procedures_tailcall: "all", procedures_do: "all",
+  procedures_call: "all", procedures_tailcall: "all", procedures_callaction: "all", procedures_do: "all",
 };
 
 export const KNOWN_BLOCKS: ReadonlySet<string> = new Set(DEFS.map((d) => d.type as string));
@@ -559,7 +561,10 @@ const stand = ({ key, contents }: Shelf, keep: (q: Item) => boolean): object => 
   kind: "category", name: T.stands[key], categorystyle: `${key}_category`, ...(contents.some((q) => q.kind === "own") ? { custom: OWN_CATEGORY } : { contents: contents.filter(keep).map((q) => (q.inputs ? { ...q, inputs: Object.fromEntries(Object.entries(q.inputs).filter(([, v]) => !v.block || keep(v.block as Item))) } : q)).filter((q, i, all) => q.kind !== "label" || (all[i + 1] ?? q).kind !== "label") }),
 });
 const toolbox = (keep: (q: Item) => boolean): { kind: string; contents: object[] } => ({
-  kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => [{ kind: SUPPLIER_NAME, name: T.suppliers[s.key], short: T.shortSuppliers[s.key] }, ...s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }).map((q) => stand(q, keep))]),
+  kind: "categoryToolbox", contents: SUPPLIERS.flatMap((s) => {
+    const stands = s.stands.filter((q) => { const real = q.contents.filter((c) => c.type || c.kind === "own"); return !real.length || real.some(keep); }), alone = !s.ours && stands.length === 1;
+    return stands.length ? [{ kind: SUPPLIER_NAME, supplier: s.key, name: T.suppliers[s.key], short: T.shortSuppliers[s.key], folds: !s.ours && !alone, alone }, ...stands.map((q) => ({ ...stand(q, keep), alone }))] : [];
+  }),
 });
 /** The blocks a person made are not a list that stays. */
 export const TOOLBOX = toolbox((q) => q.type !== DIRECTORS);

@@ -115,6 +115,14 @@ export const zh = {
 
   define: "定义",
   jumpTo: "跳转到",
+  /** A custom block that is handed over, to be called later. */
+  action: (name: string) => `动作 ${name}`,
+  actionWord: "动作",
+  actionGap: (name: string) => `〔${name}〕`,
+  actionNameless: "已删除的动作",
+  callAction: "调用", actionWith: "给", actionAnd: "、",
+  actionMore: "多给一个值", actionLess: "少给一个值",
+  findDefinition: "找到它的定义",
   doBlock: "做",
   makeDo: "包成「做」",
   editDo: "改名字和局部变量",
@@ -149,6 +157,7 @@ export const zh = {
   inlineStops: "里面有「return」：拆开以后它退出的是外面这一整段，后面的积木不会再跑。",
   inlineAgain: (names: string[]) => `填给${quoted(names)}的积木会变：原来只在开头算一次，现在用到一次算一次，结果可能不一样。`,
   inlineLoose: "最后一块下面接不了东西，原来接在后面的积木放到了旁边。",
+  inlineHanded: "它还被当成动作交了出去，所以只拆了这一处，定义留着。",
   inlineRecursive: "它自己在调用自己，所以只拆了这一处，定义留着。",
   procedureName: "积木名称",
   addParamValue: "加参数：数字或文字",
@@ -551,6 +560,13 @@ export const zh = {
   nameIt: "给它起个名字吧",
   warnActorSlot: (slot: string, got: string) => `${slot} 接到的是角色「${got}」，不是数，当 0 算。`,
   warnActorOrder: "角色之间只比是不是同一只，比不出大小，当不成立算。",
+  warnActionSlot: (slot: string, got: string) => `${slot} 接到的是动作「${got}」，不是数，当 0 算。`,
+  warnActionOrder: "动作之间只比是不是同一个，比不出大小，当不成立算。",
+  warnActionMissing: "还没有放动作，什么都没调用。从自制积木的定义帽子上拖下它的名字，放进来。",
+  warnNoAction: (got: string) => `要接一个动作，就是从定义帽子上拖下来的那种，或者装着它的变量、参数。接到的是「${got}」，没有调用。`,
+  warnActionGone: (name: string) => `「${name}」不是这个角色的自制积木，没有调用。`,
+  warnActionGives: (name: string, needs: number, gives: number) => `「${name}」要 ${needs} 个值，这里给了 ${gives} 个，没有调用。点 ＋ 或 − 改成一样多。`,
+  warnActionTruth: (name: string, param: string, got: string) => `「${name}」的〔${param}〕要真或假，给的是「${got}」，没有调用。`,
   warnNoActor: (got: string) => `要接一只角色，比如「我」，或者装着它的变量。接到的是「${got}」，读不出来。`,
   warnActorLost: (who: string) => `「${who}」指着的那一只不在这份作品里，读不出来。克隆体不会跟着作品存下来，重新选一只就好。`,
   warnActorNowhere: (who: string) => `「${who}」没有位置，读不出 x 坐标。`,
@@ -1017,8 +1033,8 @@ export const zh = {
   /** quantities.ts */
   physical: { light_speed: "光速", vacuum_permittivity: "真空电容率", vacuum_permeability: "真空磁导率", vacuum_impedance: "真空波阻抗", gravitational: "引力常数", standard_gravity: "标准重力加速度", standard_atmosphere: "标准大气压", planck: "普朗克常数", reduced_planck: "约化普朗克常数", elementary_charge: "元电荷", fine_structure: "精细结构常数", rydberg: "里德伯常数", flux_quantum: "磁通量子", conductance_quantum: "电导量子", avogadro: "阿伏伽德罗常数", boltzmann: "玻尔兹曼常数", gas: "气体常数", faraday: "法拉第常数", molar_volume: "理想气体摩尔体积（0℃、100kPa）", celsius_zero: "摄氏零点", stefan_boltzmann: "斯特藩-玻尔兹曼常数", first_radiation: "第一辐射常数", second_radiation: "第二辐射常数", electron_mass: "电子质量", proton_mass: "质子质量", neutron_mass: "中子质量", muon_mass: "μ子质量", atomic_mass: "原子质量常数", bohr_radius: "玻尔半径", electron_radius: "经典电子半径", electron_compton: "电子康普顿波长", proton_compton: "质子康普顿波长", neutron_compton: "中子康普顿波长", bohr_magneton: "玻尔磁子", nuclear_magneton: "核磁子", electron_moment: "电子磁矩", proton_moment: "质子磁矩", neutron_moment: "中子磁矩", muon_moment: "μ子磁矩", proton_gyromagnetic: "质子旋磁比" } satisfies Record<PhysicalName, string>,
   units: { in: "英寸", cm: "厘米", ft: "英尺", m: "米", yd: "码", mile: "英里", km: "千米", nmi: "海里", pc: "秒差距", acre: "英亩", m2: "平方米", gal_us: "加仑（美）", l: "升", gal_uk: "加仑（英）", oz: "盎司", g: "克", lb: "磅", kg: "千克", atm: "标准大气压", pa: "帕", mmhg: "毫米汞柱", kgf_cm2: "千克力/平方厘米", psi: "psi", kpa: "千帕", kgf_m: "千克力·米", j: "焦", cal15: "卡（15℃）", hp: "马力（英制）", kw: "千瓦", km_h: "千米/时", m_s: "米/秒", f: "华氏度", c: "摄氏度" } satisfies Record<UnitName, string>,
-  suppliers: { basic: "基本语言", stage: "二维舞台", science: "科学计算", graphics: "图形学", learning: "机器学习", ai: "AI", embedded: "嵌入式" },
-  stands: { control: "控制", state: "变量", logic: "运算", words: "文字", custom: "自制积木", debug: "调试", lifecycle: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", drawing: "画画", camera: "镜头", sound: "声音", sensing: "侦测", arithmetic: "算术", functions: "函数", higher: "高等数学", linear: "线性代数", probability: "概率统计", nature: "理化生", graphics: "图形学", information: "信息科学", signals: "信号处理", learning: "神经网络", ai: "GenAI", embedded: "还没有展位" },
+  suppliers: { basic: "基本语言", stage: "二维舞台", science: "科学计算", information: "信息科学", graphics: "图形学", learning: "机器学习", ai: "AI", embedded: "嵌入式" },
+  stands: { control: "控制", state: "变量", logic: "运算", words: "文字", custom: "自制积木", debug: "调试", lifecycle: "生命周期", message: "协程和消息", talk: "对话", motion: "动作", looks: "外观", drawing: "画画", camera: "镜头", sound: "声音", sensing: "侦测", arithmetic: "算术", functions: "函数", higher: "高等数学", linear: "线性代数", probability: "概率统计", nature: "各科公式", dynamics: "动力系统", graphics: "图形学", encoding: "编码", cryptography: "密码学", chance: "随机种子", signals: "信号处理", learning: "机器学习", ai: "GenAI", embedded: "嵌入式" },
   /** On the narrow buttons of the palette, where the whole name has no room. */
   shortStands: {} as Partial<Record<string, string>>,
   shortSuppliers: {} as Partial<Record<string, string>>,
@@ -1046,7 +1062,7 @@ export const zh = {
     embedded: "还没谈",
   },
   /** The headings in the palette. */
-  sections: { encoding: "编码", touch: "碰撞", input: "输入", algebra: "代数", trigonometry: "三角与坐标", complex: "复数", calculus: "微积分", matrices: "矢量和矩阵", made: "生成", products: "乘法", ofMatrix: "一个矩阵或矢量", spectrum: "特征值和奇异值", special: "特殊函数", tensors: "张量", counting: "排列组合", statistics: "统计学", random: "随机数", cryptography: "密码学", systems: "会自己动的系统", pictures: "图片" },
+  sections: { touch: "碰撞", input: "输入", algebra: "代数", trigonometry: "三角与坐标", complex: "复数", calculus: "微积分", matrices: "矢量和矩阵", made: "生成", products: "乘法", ofMatrix: "一个矩阵或矢量", spectrum: "特征值和奇异值", special: "特殊函数", tensors: "张量", counting: "排列组合", statistics: "统计学", pictures: "图片" },
   /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
   also: {
     actor_me: "自己, 这一只, 引用, self, this",
@@ -1294,6 +1310,7 @@ export const zh = {
     data_board: "变量板, 板子, 状态, 分组",
     data_constantboard: "常量板, 板子, 常量, 分组",
     data_importboard: "全局变量导入板, 导入板, 全局变量, 新建全局变量, 板子, 导入",
+    procedures_callaction: "动作, 回调, 函数引用, callback, 调用动作",
     procedures_do: "局部变量, 起名字, 分组",
     procedures_tailcall: "跳转到, 尾调用, 执行并返回, 执行并退出, 执行并 return",
   } as Readonly<Record<string, string | undefined>>,

@@ -112,6 +112,17 @@ export declare const zh: {
     boardLeft: (sprite: string) => string;
     define: string;
     jumpTo: string;
+    /** A custom block that is handed over, to be called later. */
+    action: (name: string) => string;
+    actionWord: string;
+    actionGap: (name: string) => string;
+    actionNameless: string;
+    callAction: string;
+    actionWith: string;
+    actionAnd: string;
+    actionMore: string;
+    actionLess: string;
+    findDefinition: string;
     doBlock: string;
     makeDo: string;
     editDo: string;
@@ -146,6 +157,7 @@ export declare const zh: {
     inlineStops: string;
     inlineAgain: (names: string[]) => string;
     inlineLoose: string;
+    inlineHanded: string;
     inlineRecursive: string;
     procedureName: string;
     addParamValue: string;
@@ -479,11 +491,17 @@ export declare const zh: {
         matrix: (got: string) => string;
         square: (got: string) => string;
         axes: () => string;
+        power: (got: string) => string;
+        onePower: () => string;
     };
     warnLost: {
         singular: string;
         directionless: string;
+        rootless: string;
+        logless: string;
     };
+    warnComplexTable: (slot: string, size: string) => string;
+    warnSeriesShapes: (so: string, k: number, next: string) => string;
     warnUnsureOf: {
         nearlySingular: string;
         defective: string;
@@ -544,6 +562,13 @@ export declare const zh: {
     nameIt: string;
     warnActorSlot: (slot: string, got: string) => string;
     warnActorOrder: string;
+    warnActionSlot: (slot: string, got: string) => string;
+    warnActionOrder: string;
+    warnActionMissing: string;
+    warnNoAction: (got: string) => string;
+    warnActionGone: (name: string) => string;
+    warnActionGives: (name: string, needs: number, gives: number) => string;
+    warnActionTruth: (name: string, param: string, got: string) => string;
     warnNoActor: (got: string) => string;
     warnActorLost: (who: string) => string;
     warnActorNowhere: (who: string) => string;
@@ -1089,6 +1114,7 @@ export declare const zh: {
         op_mod: string;
         op_round: string;
         op_power: string;
+        op_powereach: string;
         op_sqrt: string;
         op_root: string;
         op_abs: string;
@@ -1347,6 +1373,7 @@ export declare const zh: {
         basic: string;
         stage: string;
         science: string;
+        information: string;
         graphics: string;
         learning: string;
         ai: string;
@@ -1374,8 +1401,11 @@ export declare const zh: {
         linear: string;
         probability: string;
         nature: string;
+        dynamics: string;
         graphics: string;
-        information: string;
+        encoding: string;
+        cryptography: string;
+        chance: string;
         signals: string;
         learning: string;
         ai: string;
@@ -1433,7 +1463,6 @@ export declare const zh: {
     };
     /** The headings in the palette. */
     sections: {
-        encoding: string;
         touch: string;
         input: string;
         algebra: string;
@@ -1449,9 +1478,6 @@ export declare const zh: {
         tensors: string;
         counting: string;
         statistics: string;
-        random: string;
-        cryptography: string;
-        systems: string;
         pictures: string;
     };
     /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */

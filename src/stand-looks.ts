@@ -1,14 +1,16 @@
 // The picture of each stand of the palette, on its button (palette.ts). Drawn as the animals of dummy-looks.ts are: plump, all white, and what is inside it is cut out, so that
 // the colour of the stand shows through. Things and no animals: an animal is a dummy. No Blockly in here. created 2026-12-30 by Claude Code
 import { iconPath } from "./control-looks.ts";
-import { ORIGINS, inkOf } from "./origins.ts";
-import type { Stand } from "./shelves.ts";
+import { ORIGINS, type Origin, inkOf } from "./origins.ts";
+import type { Stand, Supplier } from "./shelves.ts";
 
 /** `c` is what shows through. The middle is 0, 0, and it reaches about 10 each way. */
 type Draw = (c: string) => string;
 const cut = (c: string, width = 1.6): string => `stroke="${c}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-const INK = inkOf(ORIGINS.debug), BLUE = ORIGINS.learning.light!.mark, PLUM = ORIGINS.ai.light!.mark; // of those whose colour is a light one, on which white is not seen
+const INK = inkOf(ORIGINS.debug), BLUE = ORIGINS.learning.light!.mark, PLUM = ORIGINS.ai.light!.mark, CODE = ORIGINS.information.light!.mark; // of those whose colour is a light one, on which white is not seen
 const fat = (width: number): string => cut("#fff", width);
+
+const svg = (inside: string): string => `<svg viewBox="-12 -12 24 24" aria-hidden="true">${inside}</svg>`;
 
 const PICTURES: Record<Stand, Draw> = {
   // a kite up there, on its line: the one that stands on the blocks of the engine in two dimensions
@@ -53,10 +55,18 @@ const PICTURES: Record<Stand, Draw> = {
   probability: (c) => `<rect x="-8.2" y="-8.2" width="16.4" height="16.4" rx="4.4" fill="#fff" transform="rotate(-10)"/><g fill="${c}" transform="rotate(-10)"><circle cx="-4" cy="-4" r="1.6"/><circle cx="4" cy="-4" r="1.6"/><circle r="1.6"/><circle cx="-4" cy="4" r="1.6"/><circle cx="4" cy="4" r="1.6"/></g>`,
   // a flask that bubbles
   nature: (c) => `<path d="M-2.4 -7.6V-2.6L-7.4 5.4Q-8.6 8.8 -5 8.8H5Q8.6 8.8 7.4 5.4L2.4 -2.6V-7.6Z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3.8 -8.6H3.8" ${fat(2.4)}/><circle cx="-2.4" cy="4.8" r="1.7" fill="${c}"/><circle cx="2.4" cy="5.8" r="1.1" fill="${c}"/><circle cx="1" cy="1.4" r="1.2" fill="${c}"/>`,
-  // a graphics card with its two fans
-  graphics: (c) => `<path d="M-11 -7.4H-9.4V8.6" ${fat(1.8)}/><rect x="-7.6" y="-6.6" width="18.4" height="11.2" rx="1.8" fill="#fff"/><path d="M-5.6 4H5V6.6H-5.6Z" fill="#fff"/>${[-2.8, 6].map((x) => `<g transform="translate(${x} -1)"><circle r="3.9" fill="${c}"/>${[0, 120, 240].map((a) => `<path d="M0 0Q-.4 -3 2.2 -3Q2.6 -.8 0 0Z" fill="#fff" stroke="#fff" stroke-width=".5" stroke-linejoin="round" transform="rotate(${a})"/>`).join("")}</g>`).join("")}`,
-  // a screen with a nought and a one
-  information: (c) => `<rect x="-9.6" y="-8.6" width="19.2" height="13.6" rx="3" fill="#fff"/><path d="M0 5V8M-4.4 8.6H4.4" ${fat(2.6)}/><ellipse cx="-3.2" cy="-1.8" rx="1.9" ry="3" ${cut(c, 1.6)}/><path d="M2.4 -3.8L4.2 -4.8V1.2" ${cut(c, 1.8)}/>`,
+  // a graphics card with its two fans, in the colours of its blocks
+  graphics: () => {
+    const stops = ["#2347c0", "#b0247e", "#d2560f"], card = 'fill="url(#la-card)"';
+    return `<defs><linearGradient id="la-card" gradientUnits="userSpaceOnUse" x1="-11" y1="-6" x2="11" y2="6">${stops.map((q, i) => `<stop offset="${i / 2}" stop-color="${q}"/>`).join("")}</linearGradient></defs><path d="M-10.3 -8.3H-9.4a.9 .9 0 0 1 .9 .9V8.6a.9 .9 0 0 1 -1.8 0V-6.5H-11a.9 .9 0 0 1 0 -1.8Z" ${card}/><rect x="-7.6" y="-6.6" width="18.4" height="11.2" rx="1.8" ${card}/><path d="M-5.6 4H5V6.6H-5.6Z" ${card}/>${[-2.8, 6].map((x) => `<circle cx="${x}" cy="-1" r="3.9" fill="#fdf0f2"/>${[0, 120, 240].map((a) => `<path d="M0 0Q-.4 -3 2.2 -3Q2.6 -.8 0 0Z" fill="${stops[1]}" stroke="${stops[1]}" stroke-width=".5" stroke-linejoin="round" transform="translate(${x} -1) rotate(${a})"/>`).join("")}`).join("")}`;
+  },
+  // a nought and a one
+  encoding: () => `<ellipse cx="-4.6" rx="3.5" ry="6.2" ${cut(CODE, 2.7)}/><path d="M3.2 -3.8L6.6 -6.2V6.2" ${cut(CODE, 2.9)}/>`,
+  cryptography: () => `<circle cx="-5" r="4.2" ${cut(CODE, 2.8)}/><path d="M-.6 0H9.2M5 0V4M9.2 0V4.6" ${cut(CODE, 2.8)}/>`,
+  // a die with a shoot growing out of it: the same seed, the same throws
+  chance: (c) => `<rect x="-7" y="-3" width="14" height="12.4" rx="3.4" fill="${CODE}"/><g fill="${c}"><circle cx="-3.3" cy=".4" r="1.4"/><circle cy="3.2" r="1.4"/><circle cx="3.3" cy="6" r="1.4"/></g><path d="M0 -3V-6.4" ${cut(CODE, 1.8)}/><path d="M0 -6Q-.6 -10 -5.4 -9.8Q-4.8 -6 0 -6Q.4 -9.4 5 -9.4Q4.6 -6 0 -6Z" fill="${CODE}" stroke="${CODE}" stroke-width=".8" stroke-linejoin="round"/>`,
+  // a weight on a spring
+  dynamics: () => `<path d="M-7.6 -9.6H7.6M0 -9.6V-7.8L5 -6.2L-5 -3.6L5 -1L-5 1.6L0 3.2" ${fat(2)}/><rect x="-5" y="3.4" width="10" height="6.8" rx="2.2" fill="#fff"/>`,
   // a small network: two in, two between, one out
   learning: () => `<path d="M-7.6 -5.4H0L7.6 0 0 5.4H-7.6L0 -5.4M-7.6 -5.4L0 5.4" ${cut(BLUE, 1.5)}/>${[[-7.6, -5.4], [-7.6, 5.4], [0, -5.4], [0, 5.4], [7.6, 0]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${BLUE}"/>`).join("")}`,
   // rough on the left, smooth on the right
@@ -72,4 +82,11 @@ const PICTURES: Record<Stand, Draw> = {
 };
 
 /** Of one stand, as the text of an <svg>. */
-export const pictureOf = (stand: Stand, colour: string): string => `<svg viewBox="-12 -12 24 24" aria-hidden="true">${PICTURES[stand](colour)}</svg>`;
+export const pictureOf = (stand: Stand, colour: string): string => svg(PICTURES[stand](colour));
+
+/** Of a supplier whose stands are folded up. */
+export const SUPPLIER_LOOKS: Partial<Record<Supplier["key"], { origin: Origin; picture: string }>> = {
+  science: { origin: ORIGINS.science, picture: svg(PICTURES.arithmetic(ORIGINS.science.colour)) },
+  // a screen with a nought and a one
+  information: { origin: ORIGINS.information, picture: svg(`<rect x="-9.6" y="-8.6" width="19.2" height="13.6" rx="3" fill="${CODE}"/><path d="M0 5V8M-4.4 8.6H4.4" ${cut(CODE, 2.6)}/><ellipse cx="-3.2" cy="-1.8" rx="1.9" ry="3" ${fat(1.6)}/><path d="M2.4 -3.8L4.2 -4.8V1.2" ${fat(1.8)}/>`) },
+};

@@ -4,7 +4,7 @@ type Block = Blockly.BlockSvg & {
 };
 type Conn = Blockly.RenderedConnection;
 type Side = "right" | "below";
-interface Candidate {
+export interface Candidate {
     local: Conn;
     neighbour: Conn;
     distance: number;
@@ -105,6 +105,8 @@ declare class Inside implements Blockly.IDragStrategy {
     protected getLocalConnections(block: Blockly.BlockSvg): Conn[];
     protected currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean;
     protected applyConnections(c: Candidate): void;
+    /** Whether what it pushes away fits under what is held. `kind`: of the connection of what is held. */
+    protected orphanCanConnectAtEnd(block: Blockly.BlockSvg, pushed: Blockly.BlockSvg, kind: number): boolean;
 }
 declare const Strategy: typeof Inside;
 /** Told of a value that was pushed out of `from` by the one that was put there. */
@@ -125,6 +127,8 @@ export declare class LinesDrag extends Strategy {
     /** The free socket that a tall value covers, or that the hand is over. */
     private holeUnder;
     protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
+    /** Connects it there, as if it had been dragged there. */
+    put(c: Candidate): void;
     protected currCandidateIsBetter(now: Candidate, by: Point, other: Candidate): boolean;
     protected applyConnections(c: Candidate): void;
     endDrag(e: PointerEvent | KeyboardEvent | undefined, how: Blockly.DragDisposition): void;

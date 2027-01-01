@@ -1,16 +1,18 @@
 import { type Value as Numeric } from "./tensor/index.ts";
-/** What a block that takes one thing asks it to be, said when it is not: rows and columns; as many rows as columns; anything but a single number. */
-export type Asked = "matrix" | "square" | "axes";
-/** Why one of them has no result although the shapes are right: its determinant is 0; it is 0 long. */
-export type Lost = "singular" | "directionless";
+/** What a block that takes one thing asks it to be, said when it is not: rows and columns; as many rows as columns; anything but a single number; for a power,
+    one matrix, above or below, and one number. */
+export type Asked = "matrix" | "square" | "axes" | "power" | "onePower";
+/** Why one of them has no result although the shapes are right: its determinant is 0; it is 0 long; there is no such root of it; there is no logarithm of it. */
+export type Lost = "singular" | "directionless" | "rootless" | "logless";
 /** What is to be known of an answer that stands: the least change in what was given would make another one of it; there are fewer directions than columns. */
 export type Unsure = "nearlySingular" | "defective";
-/** `axes`: what has axes is welcome as well. */
+/** `axes`: what has axes is welcome as well. `real`: nothing complex is. */
 interface How {
     run: (...x: Numeric[]) => Numeric;
     axes: boolean;
-    asks?: Asked;
-    lost?: Lost;
+    real?: true;
+    asks?: Asked | ((x: readonly Numeric[]) => Asked);
+    lost?: Lost | ((x: readonly Numeric[]) => Lost | undefined);
     unsure?: (x: readonly Numeric[], y: Numeric) => Unsure | null;
 }
 /** The products of vectors and matrices. */
@@ -19,7 +21,13 @@ export declare const PRODUCTS: Readonly<Record<string, How>>;
 export declare const LINEAR: Readonly<Record<string, How>>;
 /** Of each number by itself. */
 export declare const PARTS: Readonly<Record<string, How>>;
-export declare const manyOf: (type: string, fn?: unknown) => How | undefined;
+/** A function of the matrix as a whole, by the names of SciPy. That of exp is a block of its own, op_expm. */
+export declare const MATRIX_FNS: Readonly<Record<string, How>>;
+export declare function manyOf(type: string, fn?: unknown): How | undefined;
+/** All of them together, or multiplied one after the other, the first on the left; two that have axes as matrices, as prod does in Julia. */
+export declare const joined: (add_: boolean, all: Numeric, next: Numeric) => Numeric;
+/** Whether every number in it is whole, or none. */
+export declare const isWhole: (x: Numeric) => boolean;
 /** An angle the way a menu RANGE says. */
 export declare const ranged: (v: number, range: string) => number;
 export declare function withHabits(type: string, is: (field: string) => string): How | undefined;

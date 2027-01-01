@@ -90,7 +90,7 @@ interface Node {
     next: string | null;
     /** Of a sum or product and the letters that belong to it. */
     index: string | undefined;
-    /** Of a call: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
+    /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
     ref: string;
     /** Of a "do": what it knows by name. */
     locals: readonly Param[];
@@ -102,7 +102,7 @@ interface Node {
     places: readonly Place[];
     /** Of a table that is worked out: the ids of its axes. */
     axes: readonly string[];
-    /** Of a block that is about one place: how many indices it has. */
+    /** Of a block that is about one place: how many indices it has. Of a call of an action: how many values it hands over. */
     indices: number;
     /** Of a block that gives several things: the ids of those, by name. */
     outs: Outs;
@@ -448,6 +448,10 @@ export declare class Vm {
     private statement;
     /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
     private callee;
+    /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
+    private acted;
+    /** What is written on that custom block, whoever's it is. */
+    titleOf(action: string): string | undefined;
     /** What stands in the sockets for these parameters. */
     private handed;
     /** What a block that makes a new one of `of` says its variables begin with. */
@@ -500,6 +504,8 @@ export declare class Vm {
     private reckoned;
     /** What is given, as numbers, and what is done with them; null, and that is said, when it cannot be. */
     private tried;
+    /** ∑ and ∏. What is worked out each time may be a table as well: added place by place, multiplied as matrices. */
+    private series;
     /** How long the axes of a table are that is worked out. Null: one of them cannot be, or there would be too many places; that is said. */
     private sizes;
     /** The number in one place, or the same table with another number there. An index that is not there is said, and there is no result. */

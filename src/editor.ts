@@ -48,6 +48,8 @@ export interface EditorHooks {
   palette: (width: number | null) => void;
   /** The palette was scrolled to here. Told all the while it moves. */
   shelf: (at: PalettePlace) => void;
+  /** The suppliers whose stands are unfolded now. */
+  unfolded: (keys: readonly string[]) => void;
   /** Scripts of the open sprite changed. */
   scripts: (scripts: BlocksState) => void;
   /** Variables were made, renamed or deleted. Return false to refuse; the editor then undoes it. */
@@ -122,7 +124,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   Blockly.ShortcutRegistry.registry.reset();
   for (const register of [items.registerEscape, items.registerDelete, items.registerCopy, items.registerCut, items.registerPaste, items.registerUndo, items.registerRedo]) register();
   registerContinuousToolbox();
-  registerPalette(hooks.view.palette, hooks.view.shelf, hooks.shelf);
+  registerPalette(hooks.view.palette, hooks.view.shelf, hooks.view.unfolded, hooks);
 
   Blockly.Scrollbar.scrollbarThickness = 12;
   const narrow = Math.min(innerWidth, innerHeight) < 600;

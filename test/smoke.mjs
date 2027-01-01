@@ -113,7 +113,12 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const r = path.getBoundingClientRect();
     return { x: r.x + 5, y: r.y + 14, left: r.x, top: r.y, right: r.right, bottom: r.bottom };
   }, [type, where, nth]);
-  const category = async (name) => { await page.locator(".blocklyToolboxCategory", { hasText: name }).click(); await page.waitForTimeout(700); };
+  /** The supplier of a stand that is folded up is opened first. */
+  const category = async (name) => {
+    const one = page.locator(".blocklyToolboxCategory", { hasText: name });
+    if (!(await one.isVisible())) { await one.evaluate((e) => { let q = e.closest(".inside"); while (!q.classList.contains("supplier")) q = q.previousElementSibling; q.click(); }); await page.waitForTimeout(700); }
+    await one.click(); await page.waitForTimeout(700);
+  };
   /** One that is behind another of its group is brought to the front, from the list on the one in front. */
   const into = async (type, nth) => {
     const spot = await page.evaluate(([t, n]) => {
@@ -1603,7 +1608,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const pick = async (name) => { await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: name }).first().click(); };
     const numbers = (b) => Object.fromEntries(Object.entries(b.inputs).map(([k, v]) => [k, (v.block ?? v.shadow).fields.NUM]));
 
-    await take("理化生", "op_curve", { x: 420, y: 200 });
+    await take("各科公式", "op_curve", { x: 420, y: 200 });
     let [b] = await blocks(); assert.deepEqual([b.fields.FN, numbers(b)], ["relu", { x: 1, slope: 0 }]); assert.equal(await say("op_curve"), "1");
     await page.screenshot({ path: "tmp/curves-palette.png" });
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .blocklyBlockCanvas > .blocklyDraggable")].filter((g) => /\(0, ?0\)/.test(g.getAttribute("transform") ?? "")).length), 0, "no block is left over in the corner of the palette");
@@ -1613,8 +1618,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // the shelf that is on, pressed again: back to where it begins, and it stays on
     const top = () => page.evaluate(() => Math.round(document.querySelector(".blocklyFlyout .op_curve > .blocklyPath").getBoundingClientRect().y)), on = () => page.locator(".blocklyToolbox [aria-selected=true]").allTextContents();
     { const f = await page.locator(".blocklyFlyout").first().boundingBox(); await page.mouse.move(f.x + 60, f.y + 300); } await page.mouse.wheel(0, 400); await page.waitForTimeout(400);
-    const math = page.locator(".blocklyToolboxCategory", { hasText: "理化生" }), low = await top(); assert.deepEqual(await on(), ["理化生"], "taking a block out leaves it on");
-    await math.click(); await page.waitForTimeout(700); { const now = await top(); assert.ok(now > low + 100, `${low} ${now}`); }; assert.deepEqual(await on(), ["理化生"]);
+    const math = page.locator(".blocklyToolboxCategory", { hasText: "各科公式" }), low = await top(); assert.deepEqual(await on(), ["各科公式"], "taking a block out leaves it on");
+    await math.click(); await page.waitForTimeout(700); { const now = await top(); assert.ok(now > low + 100, `${low} ${now}`); }; assert.deepEqual(await on(), ["各科公式"]);
 
     // blocks in both sockets: x stays, the slope is put down next to it, one undo brings it back
     const q = await saved(), num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), abs = (NUM) => ({ block: { type: "op_abs", inputs: { A: num(NUM) } } });
@@ -1703,9 +1708,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await take("高等数学", "op_integral", { x: 520, y: 120 }); assert.equal(await say("op_integral"), "1");
     await hand.drag(await middle(page.locator(`${WS} .op_integral > .la-tile`)), await middle(page.locator(`${WS} .op_integral > .la_number`).nth(2))); await page.waitForTimeout(700);
     assert.equal(await page.locator(`${WS} .op_index text`).textContent(), ""); assert.equal(await say("op_integral"), "0.5");
-    await take("理化生", "op_unit", { x: 520, y: 220 }); assert.equal(await say("op_unit"), "2.54");
-    await take("理化生", "op_physical", { x: 520, y: 300 }); assert.equal(await say("op_physical"), "299792458");
-    await take("算术", "op_tobase", { x: 520, y: 380 }); assert.equal(await say("op_tobase"), "FF");
+    await take("各科公式", "op_unit", { x: 520, y: 220 }); assert.equal(await say("op_unit"), "2.54");
+    await take("各科公式", "op_physical", { x: 520, y: 300 }); assert.equal(await say("op_physical"), "299792458");
+    await take("编码", "op_tobase", { x: 520, y: 380 }); assert.equal(await say("op_tobase"), "FF");
     await take("算术", "op_todms", { x: 520, y: 460 }); assert.equal(await say("op_todms"), "12°30′0″");
     await page.screenshot({ path: "tmp/science.png" });
     // the right button, and a gamepad that is only there for the test
@@ -2966,6 +2971,45 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(errors, []);
   });
 
+  both("handover", async (touch) => { // a custom block taken off its definition by its name: into a socket it is handed over, into a stack it is called
+    const u = await open({ width: 1366, height: 1024 }, touch), { page, hand, tap, pos, saved, openText } = u, how = touch ? "touch" : "mouse"; page.setDefaultTimeout(10000);
+    const on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`), of = (id, css) => on(`[data-id="${id}"] > ${css}`), tops = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, own = async () => [...walkBlocks(await tops())], count = async (type) => (await own()).filter((b) => b.type === type).length;
+    const mid = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, box = (id) => of(id, ".blocklyPath").first().boundingBox(), edge = async (id) => { const r = await box(id); return { x: r.x + 5, y: r.y + 14 }; };
+    const menu = async (id, words) => { const g = await edge(id); if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" }); await page.waitForTimeout(300); await tap(page.locator(".blocklyContextMenu .blocklyMenuItem", { hasText: words })); await page.waitForTimeout(500); };
+    await openText(await readFile(new URL("../experiments/hand-over/later.json", import.meta.url), "utf8")); { const b = page.locator("dialog[open] .btn.danger"); if (await b.count()) await tap(b); } await page.waitForTimeout(900);
+    const first = await own(), def = (id) => first.find((b) => b.extraState?.id === id).id, [later, walk, rise] = ["later", "walk", "rise"].map(def), flag = first.find((b) => b.type === "event_onstage"), given = first.find((b) => b.type === "procedures_action").id, called = flag.next.block.next.block.next.block.id, name = (id) => of(id, ".la-piece").first();
+    assert.deepEqual(((await of(given, "g text").allTextContents()).map((t) => t.replace(/\s/g, " "))), ["动作 走〔多少〕步"]); await page.screenshot({ path: `tmp/handover-${how}.png` });
+    const run = async () => { await tap(page.locator("#flag")); await page.waitForTimeout(900); return pos("莉莉娜"); };
+    const real = (all) => all.filter((b) => !b.type.startsWith("la_")).map((b) => b.id).sort(); // what is typed in comes back under an id of its own
+    assert.deepEqual(await run(), [10, 0]);
+
+    // another one in its place: who calls it is not changed
+    const plain = async () => [...walkBlocks([(await tops()).find((b) => b.id === later)])].map((b) => [b.id, b.type, b.extraState ?? null, b.fields ?? {}, Object.keys(b.inputs ?? {})]), kept = await plain(); { const w = (await name(rise).boundingBox()).width, r = await box(given); await hand.drag(await mid(name(rise)), { x: r.x + w / 2 + 6, y: r.y + r.height / 2 + 4 }); } let now = await own();
+    assert.equal(Object.values(now.find((b) => b.id === called).inputs)[0].block.extraState.procedure, "rise"); assert.ok((await tops()).some((b) => b.id === rise), "the definition stays where it is"); assert.deepEqual(await plain(), kept);
+    assert.deepEqual(await run(), [0, 10]); await page.screenshot({ path: `tmp/handover-other-${how}.png` }); await tap(page.locator("#undo")); await page.waitForTimeout(400); assert.deepEqual(real(await own()), real(first), "one step");
+
+    // let go in a stack it is a call, with its socket, also between two blocks; one step as well
+    const under = async (id, n = 0) => { const r = await box(id); return { x: r.x + 22, y: r.y + r.height + 14 + n }; }; await hand.carry(await mid(name(walk)), async (move) => { await move(await under(flag.id)); }, async () => { await page.screenshot({ path: `tmp/handover-held-${how}.png` }); });
+    now = await own(); const put = now.find((b) => b.id === flag.id).next.block; assert.deepEqual([put.type, put.extraState.procedure, put.next.block.type], ["procedures_call", "walk", "motion_goto"]); assert.equal(now.filter((b) => b.type === "procedures_action").length, 1); assert.ok(await of(put.id, ".blocklyPathSelected").count(), "it is what is picked now"); await page.screenshot({ path: `tmp/handover-call-${how}.png` });
+    await tap(page.locator("#undo")); await page.waitForTimeout(400); assert.deepEqual(real(await own()), real(first)); await tap(page.locator("#redo")); assert.equal(await count("procedures_call"), 2); await tap(page.locator("#undo")); await page.waitForTimeout(400);
+
+    // put down anywhere it waits there, and from there it goes into a stack as well
+    const free = { x: 1100 * 0.66, y: 900 }; await hand.drag(await mid(name(walk)), free); now = await tops(); const loose = now.find((b) => b.type === "procedures_action"); assert.ok(loose); await hand.drag(await edge(loose.id), await under(called, 0)); now = await own(); assert.equal(now.find((b) => b.id === called).next.block.extraState.procedure, "walk"); assert.equal(await count("procedures_action"), 1); await tap(page.locator("#undo")); await tap(page.locator("#undo")); await page.waitForTimeout(400);
+
+    // what the definition did before: its parameter comes off it, and it is moved with what is under it
+    const tile = of(walk, ".la-param").first(); await hand.drag(await mid(tile), free); assert.ok((await tops()).some((b) => b.type === "argument_reporter_string_number" && b.extraState.param === "steps")); await tap(page.locator("#undo")); await page.waitForTimeout(400);
+    { const from = await edge(rise), was = (await tops()).find((b) => b.id === rise); await hand.drag(from, { x: from.x + 40, y: from.y + 30 }); const moved = (await tops()).find((b) => b.id === rise); assert.ok(moved.x > was.x + 20 && moved.next); await tap(page.locator("#undo")); await page.waitForTimeout(400); }
+
+    // the definition is found from where it is handed over, its name is on there, and it stays as long as it is
+    await menu(given, "编辑这块积木"); await page.locator("dialog.procedure .chip input").first().fill("跑"); await tap(page.locator("dialog .btn.main")); await page.waitForTimeout(700); assert.deepEqual((await of(given, "g text").allTextContents()).map((t) => t.replace(/\s/g, " ")), ["动作 跑〔多少〕步"]); await menu(given, "找到它的定义"); assert.ok(await of(walk, ".blocklyPathSelected").count());
+    await hand.press(await edge(walk)); await page.keyboard.press("Delete"); await page.waitForTimeout(600); assert.ok((await tops()).some((b) => b.id === walk), "still handed over"); assert.match(await page.locator("body").textContent(), /还有积木在用它/);
+
+    // as many values as it takes: one less is said, and nothing is called
+    const press = (await own()).find((b) => b.type === "procedures_callaction").id, sign = (words) => of(press, ".la-control").filter({ hasText: words }); await tap(sign("−")); assert.deepEqual((await own()).find((b) => b.id === press).extraState, { gives: 0 }); assert.deepEqual(await run(), [3, 0]); assert.match(await page.locator("#say-block").textContent(), /跑〔多少〕步.*要 1 个值.*给了 0 个/); await page.screenshot({ path: `tmp/handover-less-${how}.png` });
+    await tap(sign("＋")); await tap(sign("＋")); assert.deepEqual((await own()).find((b) => b.id === press).extraState, { gives: 2 }); assert.equal(Object.values((await own()).find((b) => b.id === press).inputs).length, 3); await page.screenshot({ path: `tmp/handover-more-${how}.png` }); for (let i = 0; i < 3; i++) await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.deepEqual(await run(), [10, 0]);
+    await u.category("自制积木"); await page.screenshot({ path: `tmp/handover-palette-${how}.png` });
+    const file = await tops(); await page.reload({ timeout: 30000 }); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(900); assert.deepEqual(await tops(), file); assert.deepEqual(await run(), [10, 0]); assert.deepEqual(u.errors, []);
+  });
   both("custom", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, hand, tap, take, onCode, category, pos, saved, grip } = u, how = touch ? "touch" : "mouse";
@@ -4332,7 +4376,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await page.screenshot({ path: `tmp/english-${name}-about.png` });
       await page.keyboard.press("Escape"); await page.waitForTimeout(200);
       if (name === "pc") {
-        for (const c of ["Control", "Vars", "My blocks", "Lifecycle", "Motion", "Sound", "Higher", "None yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
+        for (const c of ["Control", "Vars", "My blocks", "Lifecycle", "Motion", "Sound", "Higher", "Chips"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
         await page.mouse.move(700, 300); await page.keyboard.press("Tab"); await page.waitForSelector(".finder"); await left("finder");
         await page.screenshot({ path: "tmp/english-find.png" });
         await page.keyboard.type("重复"); // by the words of the other language as well
