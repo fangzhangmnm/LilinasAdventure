@@ -34,8 +34,7 @@ const BEHIND = "la-behind";
 /** The group a block is shown as one with. Those that stand side by side are not. */
 function groupOfItem(e: unknown): readonly string[] | undefined {
   if (!(e instanceof Blockly.BlockSvg) || e.type === FOR || (e.type === IF && e.saveExtraState?.())) return undefined; // the one with an "else" is there to be found: it is not another kind; and the loops that count, along one axis and along two
-  const group = groupOf(keyOfBlock(e));
-  return group && !ABREAST.includes(group) ? group : undefined;
+  return rowOf(e) ? undefined : groupOf(keyOfBlock(e));
 }
 const isScience = (b: Blockly.BlockSvg): boolean => originOf(b.getStyleName()) === ORIGINS.science || b.type === "la_number";
 /** Those that stand side by side with it. */
@@ -427,6 +426,7 @@ export function refreshPalette(ws: Blockly.WorkspaceSvg): void { (ws.getToolbox(
 inPalette.show = (b, key) => {
   const group = groupOf(key);
   if (!group) return;
+  if (rowOf(b) && typeOf(key) === b.type) { b.setFieldValue(wayOf(key), WAY[b.type]!); return; }
   picked.set(group, key);
   setTimeout(() => { // after the list has given the focus back
     if (b.isDeadOrDying()) return;

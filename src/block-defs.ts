@@ -40,6 +40,7 @@ import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
 import { SYSTEMS, SYSTEM_NAMES, TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
+import { PACE_ASIDE } from "./drawer.ts";
 import { CHOICES, KEYWORDS, PICK, keyType, keywordsOf } from "./keywords.ts";
 import { registerKeywords } from "./drawer.ts";
 import { quietly } from "./procedure-blocks.ts";
@@ -50,7 +51,7 @@ import { MENU, MIDDLE_C } from "./vm.ts";
 
 /** What a function is called on its block, where that is not its name in files. A logarithm always says its base there. */
 const FN_LABELS: Readonly<Record<string, string>> = { sin: T.sinRadians, sind: T.inDegrees("sin"), cosd: T.inDegrees("cos"), tand: T.inDegrees("tan"), log: "log10", gamma: "Γ", beta: "Β", besselj: "Bessel J" };
-const wordOfWay = (type: string, way: string): string => (type === "op_bits" ? T.bitwise(way) : FN_LABELS[way] ?? way);
+const wordOfWay = (type: string, way: string): string => (type === "control_forever" ? T.pace.alone[way]! : type === "op_bits" ? T.bitwise(way) : FN_LABELS[way] ?? way);
 /** The functions that stand in one menu with this one. One that is not offered is there where a block has it. */
 const likeIt = (type: string, held: string): [string, string][] => {
   const groups = FN_GROUPS[type]!, own = groups.find((g) => g.includes(held));
@@ -199,8 +200,9 @@ function def(type: string, stand: Look, kind: Kind, message: string, args: Json[
   return { type, message0: message, args0: args, inputsInline: true, style: `${stand}_${kind === "hat" ? "hat" : "block"}`, ...shape, ...more };
 }
 
-/** What every round of a loop takes: pace-blocks.ts. The words before it stand on a line of their own, so that a number fits in between. */
-const pace: Json[] = [{ type: "input_dummy" }, menu(PACE, "nothing", PACES.map((k): [string, string] => [T.paces[k], k])), { type: "input_dummy", name: PACE_LINE }], paced: Json = { extensions: ["la_pace"] };
+/** What every round of a loop takes: pace-blocks.ts. First what the words before it stand on, so that a number fits in between; then where it is said, and the menu, which is in the drawer. */
+const paces = (...first: (typeof PACES)[number][]): Json => menu(PACE, "nothing", [...first, ...PACES.filter((k) => !first.includes(k))].map((k): [string, string] => [T.pace.list[k]!, k]));
+const pace: Json[] = [{ type: "input_dummy" }, { type: "input_dummy", name: PACE_LINE }, paces("none"), { type: "input_dummy", name: PACE_ASIDE }], paced: Json = { extensions: ["la_pace"] };
 const flag: Json = { type: "field_image", src: ownFile("./assets/flag.svg"), width: 24, height: 24, alt: T.greenFlag };
 const target = (...fixed: [string, string][]): Json => menu("TARGET", "sprites", fixed);
 const message: Json = menu("MESSAGE", "messages", [], [[T.newMessage, MENU.newMessage]]);
@@ -329,7 +331,7 @@ const DEFS: Json[] = [
   def("control_tempo", "message", "number", T.blocks.control_tempo),
   def("control_beat", "message", "number", T.blocks.control_beat),
   def("control_repeat", "control", "do", T.blocks.control_repeat, [value("TIMES"), ...pace, body("DO")], paced),
-  def("control_forever", "control", "end", T.blocks.control_forever, [...pace, body("DO")], paced),
+  def("control_forever", "control", "end", T.blocks.control_forever, [eol, paces(), { type: "input_dummy", name: PACE_LINE }, body("DO")], paced),
   // their branches come and go: branch-blocks.ts.
   def(IF, "control", "do", T.blocks.control_if, [value("COND", "Boolean")], { mutator: "la_branches" }),
   def(SWITCH, "control", "do", T.blocks.control_switch, [value("VALUE")], { mutator: "la_branches" }),

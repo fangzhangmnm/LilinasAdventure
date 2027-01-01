@@ -11,9 +11,9 @@ import { T } from "./strings.ts";
 const { Field, InlineInput } = Blockly.blockRendering;
 type Placed = Blockly.blockRendering.Field | Blockly.blockRendering.InlineInput;
 
-/** The input whose tiles are in the drawer. */
-export const ASIDE = "ASIDE";
-export const isAside = (i: Blockly.Input): boolean => i.name === ASIDE || !!keywordOf(i.getSourceBlock().type, i.name);
+/** The input whose tiles are in the drawer, and the one with the menu of what a round of a loop takes (pace-blocks.ts). */
+export const ASIDE = "ASIDE", PACE_ASIDE = "PACE_ASIDE";
+export const isAside = (i: Blockly.Input): boolean => i.name === ASIDE || i.name === PACE_ASIDE || !!keywordOf(i.getSourceBlock().type, i.name);
 /** Whether a value lies in the drawer of another block. */
 const inDrawer = (b: Blockly.Block): boolean => { const i = b.outputConnection?.targetConnection?.getParentInput(); return !!i && isAside(i); };
 /** The block that a value lies in, as it is seen. */
@@ -28,18 +28,24 @@ function letterOf(b: Blockly.Block, name: string): string {
   if ("picks" in k) { const now = isKey(held.type) ? String(held.getFieldValue(PICK)) : null; return now === k.picks[0] ? "" : now === null ? "…" : KEYWORD_LETTERS[word]![now]!; }
   return "number" in k && held.type === "la_number" && Number(held.getFieldValue("NUM")) === k.number ? "" : KEYWORD_LETTERS[word]!.set!;
 }
-export class MarkField extends Blockly.FieldLabel {
-  static override fromJson(): MarkField { return new MarkField(""); }
+/** Words that go by what is in the block. With none it is not there. */
+export class SaidField extends Blockly.FieldLabel {
+  private readonly say: (b: Blockly.Block, name: string) => string;
+  constructor(say: (b: Blockly.Block, name: string) => string) { super(""); this.say = say; }
   override isSerializable(): boolean { return false; }
-  override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-keymark"); }
-  get letter(): string { const b = this.getSourceBlock(); return b ? letterOf(b, this.name!) : ""; }
+  get said(): string { const b = this.getSourceBlock(); return b ? this.say(b, this.name ?? "") : ""; }
   /** Asked when the block is laid out (block-look.ts). */
   override isVisible(): boolean {
-    const { letter } = this, root = this.getSvgRoot(), yes = super.isVisible() && letter !== "";
-    if (yes && this.value_ !== letter) { this.value_ = letter; this.isDirty_ = true; }
+    const { said } = this, root = this.getSvgRoot(), yes = super.isVisible() && said !== "";
+    if (yes && this.value_ !== said) { this.value_ = said; this.isDirty_ = true; }
     if (root) root.style.display = yes ? "block" : "none";
     return yes;
   }
+}
+export class MarkField extends SaidField {
+  static override fromJson(): MarkField { return new MarkField(letterOf); }
+  override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-keymark"); }
+  get letter(): string { return this.said; }
 }
 
 // ---- how it looks ----------------------------------------------------------
@@ -131,6 +137,8 @@ export function openDrawers(ws: Blockly.WorkspaceSvg, busy: () => boolean, chang
   });
 }
 
+/** An input that was just made: seen if the drawer is open. */
+export const putAside = (i: Blockly.Input): void => { i.setVisible(opened.has(i.getSourceBlock() as Blockly.BlockSvg)); };
 /** What is in it is not seen until it is opened, and nothing is dropped into it. */
 export function keepShut(b: Blockly.BlockSvg): void {
   for (const i of b.inputList) if (isAside(i)) i.setVisible(false);

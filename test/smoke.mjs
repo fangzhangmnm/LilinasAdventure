@@ -518,7 +518,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const p = newProject(), lilina = p.sprites.find((s) => s.name === "莉莉娜"), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
     const go = (KEY, DX) => ({ type: "control_if", inputs: { COND: { block: { type: "sensing_key", fields: { KEY } } }, DO: { block: { type: "motion_changex", inputs: { DX: n(DX) } } } } });
     lilina.scripts.blocks = [
-      { type: "event_onstage", x: 40, y: 40, next: { block: { type: "sound_play", inputs: { SOUND: { shadow: { type: "la_sound", fields: { SOUND: lilina.soundIds[0] } } } }, next: { block: { type: "motion_setx", inputs: { X: n(0) }, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: { ...go("right", 6), next: { block: go("left", -6) } } } } } } } } } } },
+      { type: "event_onstage", x: 40, y: 40, next: { block: { type: "sound_play", inputs: { SOUND: { shadow: { type: "la_sound", fields: { SOUND: lilina.soundIds[0] } } } }, next: { block: { type: "motion_setx", inputs: { X: n(0) }, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: { ...go("right", 6), next: { block: go("left", -6) } } } } } } } } } } },
       { type: "event_key", x: 40, y: 400, fields: { KEY: "space" }, next: { block: { type: "data_changecell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "count" } } } }, VALUE: n(1) } } } },
       { type: "data_board", x: 40, y: 560, fields: { TITLE: "" }, extraState: { cells: ["count"] } },
     ];
@@ -841,8 +841,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(tree[0].next.block.type, "control_repeat");
     assert.equal(tree[0].next.block.inputs.DO.block.type, "motion_move");
     assert.equal(tree[0].next.block.fields.PACE, "none"); // all ten at once would be over before one sees it
-    await tap(page.locator(".blocklySvg > .blocklyWorkspace .control_repeat > .blocklyDropdownField:not(.la-swap)").first());
-    await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "帧" })); await page.waitForTimeout(300);
+    { const r = await page.locator(".blocklySvg > .blocklyWorkspace .control_repeat > .blocklyPath").first().boundingBox(); await hand.press({ x: r.x + 4, y: r.y + 20 }); } await page.waitForTimeout(700); await tap(page.locator(".blocklySvg > .blocklyWorkspace .control_repeat > .blocklyDropdownField:not(.la-swap)").first());
+    await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "每一帧" })); await page.waitForTimeout(300);
     await tap(page.locator("#flag"));
     await page.waitForTimeout(150);
     assert.ok(await page.locator(".la-running").count(), "running stack is lit");
@@ -911,9 +911,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForSelector(".finder");
     assert.ok(await rows.count() > 90, "everything is there to begin with");
     await page.screenshot({ path: "tmp/find-all.png" });
-    await page.keyboard.type("重复执行次");
+    await page.keyboard.type("重复次");
     await page.screenshot({ path: "tmp/find.png" });
-    assert.match(await rows.first().textContent(), /重复执行.*次/);
+    assert.match(await rows.first().textContent(), /重复.*次/);
     await page.keyboard.press("Enter");
     assert.equal(await page.locator(".finder").count(), 0);
     await page.mouse.move(560, 260, { steps: 5 });
@@ -947,7 +947,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(tree[0].inputs.DO.block.type, "motion_move");
     // English, and the letters of the Chinese words; the way Scratch users type them
     await page.mouse.move(700, 500);
-    for (const [typed, first] of [["repeat", /重复执行.*次/], ["chongfu", /重复执行/], ["if", /如果/], ["ruguo", /如果/], ["ydcz", /移到.*锤子/]]) {
+    for (const [typed, first] of [["repeat", /重复.*次/], ["chongfu", /重复/], ["if", /如果/], ["ruguo", /如果/], ["ydcz", /移到.*锤子/]]) {
       await page.keyboard.press("Tab"); await page.waitForSelector(".finder");
       await page.keyboard.type(typed);
       assert.match(await rows.first().textContent(), first, typed);
@@ -1004,7 +1004,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const { page, hand, tap, saved, errors, openText } = u;
     const q = await (async () => { const [d] = await Promise.all([page.waitForEvent("download"), u.menu("save")]); return JSON.parse(await readFile(await d.path(), "utf8")); })(), n = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), move = (id, x) => ({ type: "motion_move", id, inputs: { STEPS: n(x) } });
     q.sprites[0].scripts = { languageVersion: 0, blocks: [
-      { type: "event_onstage", id: "hat", x: 40, y: 40, next: { block: { type: "control_repeat", fields: { PACE: "frame" }, id: "loop", inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: n(7), DO: { block: move("in", 3) } }, next: { block: move("after", 4) } } } },
+      { type: "event_onstage", id: "hat", x: 40, y: 40, next: { block: { type: "control_repeat", fields: { PACE: "frame" }, id: "loop", inputs: { TIMES: n(7), DO: { block: move("in", 3) } }, next: { block: move("after", 4) } } } },
       { type: "motion_move", id: "outer", x: 40, y: 330, inputs: { STEPS: { ...n(1), block: { type: "op_round", id: "value", inputs: { A: { ...n(0), block: { type: "op_fn2", id: "angle", fields: { FN: "atan2" }, inputs: { A: n(8), B: n(6) } } } } } } } },
     ] };
     await openText(JSON.stringify(q));
@@ -1017,14 +1017,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const before = await scripts();
 
     // a loop into another one: what is in it, before it and after it stays; the count has no place there
-    const loops = await swap("loop", "先做再问"); assert.equal(loops.length, 5, loops.join());
+    const loops = await swap("loop", /^重复，直到/); assert.equal(loops.length, 9, loops.join());
     let loop = (await scripts())[0].next.block;
     assert.equal(loop.type, "control_dountil"); assert.equal(loop.id, "loop"); assert.equal(loop.inputs.DO.block.id, "in"); assert.equal(loop.next.block.id, "after"); assert.equal(loop.inputs.TIMES, undefined);
     await page.screenshot({ path: `tmp/instead-loop-${touch ? "touch" : "mouse"}.png` });
     await tap(page.locator("#undo")); assert.deepEqual(await scripts(), before, "one undo");
 
     // nothing can follow the one without an end: what did is put next to it
-    await swap("loop", /^重复执行$/);
+    await swap("loop", "一直重复");
     let all = await scripts(); loop = all.find((b) => b.id === "hat").next.block;
     assert.equal(loop.type, "control_forever"); assert.equal(loop.next, undefined); assert.equal(all.find((b) => b.id === "after").inputs.STEPS.shadow.fields.NUM, 4);
     await tap(page.locator("#undo")); assert.deepEqual(await scripts(), before);
@@ -1140,7 +1140,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(shape(await tree()), ["1,2,3,4", "2", "3,4", "4"]);
 
     // a frame: inside the mouth of the loop only what it touches there
-    await load([{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: num(10), DO: { block: stack(...steps) } } }]);
+    await load([{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { TIMES: num(10), DO: { block: stack(...steps) } } }]);
     const [f1, f2] = [await grip("B"), await grip("C")];
     await page.keyboard.down("Shift");
     await page.mouse.move(f1.right + 60, f1.top + 8); await page.mouse.down(); await page.mouse.move(f2.left + 30, f2.top + 14, { steps: 6 });
@@ -1167,7 +1167,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // the end of an if and the place after it, side by side without the closing bars, one above the other with them
     for (const which of ["python", "scratch"]) for (const [place, want] of [["B", "inside"], ["I", "after"]]) {
-      await load([{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: num(10), DO: { block: { id: "I", type: "control_if", inputs: { DO: { block: stack(...steps.slice(0, 2)) } } } } } }, { id: "N", type: "looks_show", x: 320, y: 330 }]);
+      await load([{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { TIMES: num(10), DO: { block: { id: "I", type: "control_if", inputs: { DO: { block: stack(...steps.slice(0, 2)) } } } } } }, { id: "N", type: "looks_show", x: 320, y: 330 }]);
       const as = JSON.stringify(await tree());
       await look("blocks", which); await page.waitForTimeout(700);
       assert.equal(JSON.stringify(await tree()), as, "only a way of drawing");
@@ -1188,7 +1188,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await hand.drag(from, { x: goal.x, y: goal.bottom + 10 });
     assert.deepEqual(shape(await tree()).length, 1);
     await look("stage", "right"); await page.waitForTimeout(400);
-    await load([{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: num(10), DO: { block: { id: "I", type: "control_if", inputs: { DO: { block: stack(...steps.slice(0, 2)) } } } } } }]);
+    await load([{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { TIMES: num(10), DO: { block: { id: "I", type: "control_if", inputs: { DO: { block: stack(...steps.slice(0, 2)) } } } } } }]);
 
     // how far the inside is moved in: only without the bars, and remembered
     const inset = async () => (await grip("B")).left - (await grip("I")).left, wide = page.locator('.pick[data-key="indent"] button');
@@ -1275,7 +1275,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const { page, saved, errors, openText } = u;
     const WS = ".blocklySvg > .blocklyWorkspace", move = (id, n, next) => ({ id, type: "motion_move", inputs: { STEPS: { shadow: { type: "la_number", fields: { NUM: n } } } }, ...(next ? { next: { block: next } } : {}) });
     const [file] = await Promise.all([page.waitForEvent("download"), u.menu("save")]), q = JSON.parse(await readFile(await file.path(), "utf8"));
-    q.sprites[0].scripts = { languageVersion: 0, blocks: [{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: { shadow: { type: "la_number", fields: { NUM: 10 } } }, DO: { block: move("A", 1, move("D", 4)) } } }] };
+    q.sprites[0].scripts = { languageVersion: 0, blocks: [{ id: "L", type: "control_repeat", fields: { PACE: "frame" }, x: 60, y: 60, inputs: { TIMES: { shadow: { type: "la_number", fields: { NUM: 10 } } }, DO: { block: move("A", 1, move("D", 4)) } } }] };
     await openText(JSON.stringify(q));
     if (await page.locator("dialog[open]").count()) await page.locator("dialog .btn.danger").click();
     await page.waitForTimeout(700);
@@ -1754,7 +1754,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await choose("莉萨如", "频谱"); await page.waitForTimeout(500); assert.equal((await waves()).length, 2); await page.screenshot({ path: "tmp/scope-spectrum.png" });
     // by steps: one more socket, and what is in it goes to the right
     const s = await saved(); s.sprites[0].x = 0; s.sprites[0].scripts.blocks = [{ type: "signal_scope", id: "scope", x: 40, y: 40, extraState: plain, fields: { VIEW: "steps" }, inputs: { CH_1: { block: { type: "op_multiply", inputs: { A: { block: { type: "motion_x" } }, B: { block: { type: "motion_x" } } } } } } },
-      { type: "event_onstage", x: 40, y: 480, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: { type: "motion_changex", inputs: { DX: num(2) } } } } } } }];
+      { type: "event_onstage", x: 40, y: 480, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: { type: "motion_changex", inputs: { DX: num(2) } } } } } } }];
     await openText(JSON.stringify(s)); await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700); await page.click("#flag"); await page.waitForTimeout(500);
     assert.deepEqual([await title(), await chips()], [["把步数拖到第一格"], ["自动"]]); assert.equal((await waves()).filter((n) => n > 0).length, 0); await page.screenshot({ path: "tmp/scope-nostep.png" });
     await put("motion_x", (await box(".la-glass")).x + 90, (await box(".la-glass")).y + 60); assert.equal((await now())[0].inputs.STEP.block.type, "motion_x", "the step comes first");
@@ -2480,9 +2480,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // 1 1, 1 2, 1 3, 2 2, 2 3, 3 3
     const [x, y] = await u.pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(500); assert.deepEqual(await u.pos("莉莉娜"), [x + 10, y + 14]);
     // "4 times" becomes "from 1 to 4", and what is inside stays
-    await openText(only([{ type: "event_onstage", x: 60, y: 40, next: { block: { type: "control_repeat", id: "R", fields: { PACE: "frame" }, inputs: { TIMES: num(4), EVERY: num(2), DO: { block: { type: "motion_changex", inputs: { DX: num(1) } } } } } } }])); { const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure); } await page.waitForTimeout(700);
+    await openText(only([{ type: "event_onstage", x: 60, y: 40, next: { block: { type: "control_repeat", id: "R", fields: { PACE: "frames" }, inputs: { TIMES: num(4), EVERY: num(2), DO: { block: { type: "motion_changex", inputs: { DX: num(1) } } } } } } }])); { const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure); } await page.waitForTimeout(700);
     const pick = async (type) => { await tap(of("R", ".la-swap")); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(GROUP("control_for").indexOf(type))); await page.waitForTimeout(300); };
-    await pick("control_for"); { const q = await loop(), [a] = q.extraState.axes; assert.deepEqual([q.id, q.fields[`NAME_${a}`], q.inputs[`FROM_${a}`].shadow.fields.NUM, q.inputs[`TO_${a}`].shadow.fields.NUM, q.inputs.EVERY.shadow.fields.NUM, q.fields.PACE, q.inputs.DO.block.type], ["R", "i", 1, 4, 2, "frame", "motion_changex"]); }
+    await pick("control_for"); { const q = await loop(), [a] = q.extraState.axes; assert.deepEqual([q.id, q.fields[`NAME_${a}`], q.inputs[`FROM_${a}`].shadow.fields.NUM, q.inputs[`TO_${a}`].shadow.fields.NUM, q.inputs.EVERY.shadow.fields.NUM, q.fields.PACE, q.inputs.DO.block.type], ["R", "i", 1, 4, 2, "frames", "motion_changex"]); }
     await page.screenshot({ path: `tmp/for-swapped-${how}.png` });
     await pick("control_while"); assert.deepEqual(Object.keys((await own()).find((b) => b.id === "R").inputs).sort(), ["DO", "EVERY"]);
     assert.deepEqual(u.errors, []);
@@ -2824,7 +2824,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const shut = async () => { if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(600); } };
     await take("动作", "motion_move", { x: 420, y: 200 }); await page.waitForTimeout(900);
     const p = await saved(), number = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
-    p.sprites[0].scripts.blocks = [{ type: "control_repeat", fields: { PACE: "frame" }, id: "loop", x: 60, y: 80, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: number(1), DO: { block: { type: "motion_move", id: "one", inputs: { STEPS: number(10) }, next: { block: { type: "motion_turnright", id: "two", inputs: { DEGREES: number(15) } } } } } } }];
+    p.sprites[0].scripts.blocks = [{ type: "control_repeat", fields: { PACE: "frame" }, id: "loop", x: 60, y: 80, inputs: { TIMES: number(1), DO: { block: { type: "motion_move", id: "one", inputs: { STEPS: number(10) }, next: { block: { type: "motion_turnright", id: "two", inputs: { DEGREES: number(15) } } } } } } }];
     await u.openText(JSON.stringify(p)); await shut();
     const start = await pos("莉莉娜"), inner = await onCode("motion_move"), selected = () => page.locator(".blocklySvg > .blocklyWorkspace .blocklySelected").evaluateAll((l) => l.map((b) => b.dataset.id));
     await hand.press(inner); await page.waitForTimeout(600);
@@ -2885,7 +2885,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await load((p) => {
       p.sprites[1].scripts.blocks = [
         { type: "event_click", x: 40, y: 40, next: { block: { type: "motion_changey", inputs: { DY: number(50) } } } },
-        { type: "event_onstage", x: 40, y: 200, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: { type: "control_if", inputs: { COND: { block: { type: "sensing_mousedown" } }, DO: { block: { type: "motion_setx", inputs: { X: number(150) } } } } } } } } } },
+        { type: "event_onstage", x: 40, y: 200, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: { type: "control_if", inputs: { COND: { block: { type: "sensing_mousedown" } }, DO: { block: { type: "motion_setx", inputs: { X: number(150) } } } } } } } } } },
       ];
     });
     assert.equal(await view(), "editor"); assert.equal(await following(), "true");
@@ -3244,7 +3244,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // a ray is drawn where hitboxes are shown, and nowhere else
     const w = await saved(), num = (v) => ({ shadow: { type: "la_number", fields: { NUM: v } } }), look = (name, DIRECTION, LENGTH, more = {}) => ({ type: "sensing_raycast", extraState: { outs: Object.fromEntries(["hit", "distance", "x", "y"].map((q) => [q, `${name}${q}`])) }, inputs: { DIRECTION: num(DIRECTION), LENGTH: num(LENGTH) }, fields: { TARGET: "any", THEIRS: "any" }, ...more });
     w.sprites[0].x = -150; w.sprites[0].y = 0; w.sprites[1].x = 60; w.sprites[1].y = 0; w.sprites[1].onStage = true;
-    w.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: look("one", 90, 300, { next: { block: look("two", 30, 120) } }) } } } } }];
+    w.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: look("one", 90, 300, { next: { block: look("two", 30, 120) } }) } } } } }];
     await u.openText(JSON.stringify(w));
     if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
     await page.waitForTimeout(700);
@@ -3584,7 +3584,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const piece = { type: "argument_reporter_string_number", extraState: { param: "Q" } };
     await load([
       { ...stack({ id: "def", type: "procedures_definition", extraState: p }, { id: "m", type: "motion_move", inputs: { STEPS: { ...num(10), block: piece } } }, move("n", 9)), x: 400, y: 60 },
-      { ...stack({ id: "F", type: "event_onstage" }, call("c1", "5"), move("A", 1), call("c2", "6"), { id: "R", type: "control_repeat", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, TIMES: num(2), DO: { block: call("c3", "7") } } }), x: 40, y: 60 },
+      { ...stack({ id: "F", type: "event_onstage" }, call("c1", "5"), move("A", 1), call("c2", "6"), { id: "R", type: "control_repeat", fields: { PACE: "frame" }, inputs: { TIMES: num(2), DO: { block: call("c3", "7") } } }), x: 40, y: 60 },
     ]);
     const t1 = await blocks();
     await menu(id("c1"), "拆开这块自制积木");
@@ -3606,7 +3606,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // "stop this script" means something else outside: said. What cannot hang below any more is put aside
     await load([
-      { ...stack({ id: "def", type: "procedures_definition", extraState: { ...p, parts: [{ text: "跳" }] } }, { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: { type: "control_stop", fields: { WHAT: "this" } } } } }), x: 400, y: 60 },
+      { ...stack({ id: "def", type: "procedures_definition", extraState: { ...p, parts: [{ text: "跳" }] } }, { type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: { type: "control_stop", fields: { WHAT: "this" } } } } }), x: 400, y: 60 },
       { ...stack({ id: "F", type: "event_onstage" }, { id: "c1", type: "procedures_call", extraState: { procedure: "P" } }, move("A", 1)), x: 40, y: 60 },
     ]);
     await menu(id("c1"), "拆开这块自制积木");
@@ -3627,7 +3627,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.screenshot({ path: `tmp/swap-message-${how}.png` });
     await tap(page.locator("#undo")); assert.deepEqual(as(await blocks()), as(t2));
     await tap(page.locator("#redo")); assert.deepEqual(shape(await blocks()), ["event_onstage,event_broadcastself", "event_received,1,2"]);
-    await load([{ ...stack({ id: "F", type: "event_onstage" }, { id: "R", type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: move("A", 1) } } }), x: 60, y: 60 }]);
+    await load([{ ...stack({ id: "F", type: "event_onstage" }, { id: "R", type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: move("A", 1) } } }), x: 60, y: 60 }]);
     await menu(id("A"), "变成广播给自己");
     await page.keyboard.type("走"); await tap(page.locator("dialog.ask .btn.main")); await page.waitForTimeout(300);
     assert.match(await page.locator("#bar-swap").textContent(), /后面的积木不等.*从头重来/);
@@ -3824,7 +3824,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     };
 
     // two states that hand over to each other, interrupted from the script that called the first one: a click on the sprite is the hit
-    await load({ ...stack({ id: "F", type: "event_onstage" }, { id: "R", type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: stack(until("U", { id: "C", type: "procedures_call", extraState: { procedure: "PD" } }), move("Y", 10, "y")) } } }), x: 40, y: 40 },
+    await load({ ...stack({ id: "F", type: "event_onstage" }, { id: "R", type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: stack(until("U", { id: "C", type: "procedures_call", extraState: { procedure: "PD" } }), move("Y", 10, "y")) } } }), x: 40, y: 40 },
       { ...define("D", "巡逻", wait("W", 0.1), { id: "T", type: "procedures_tailcall", extraState: { procedure: "PE" } }), x: 40, y: 300 }, { ...define("E", "追", wait("V", 0.1), { id: "S", type: "procedures_tailcall", extraState: { procedure: "PD" } }), x: 40, y: 480 },
       { ...stack({ id: "K", type: "event_click" }, { id: "B", type: "event_broadcast", inputs: { MESSAGE: { shadow: { type: "la_message", fields: { MESSAGE: "hit" } } } } }), x: 400, y: 300 });
     await tap(page.locator(".blocklyToolboxCategory", { hasText: "协程和消息" })); await page.waitForTimeout(400);
@@ -4591,11 +4591,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const u = await open({ width: 1366, height: 1024 }), { page, saved, errors } = u, WS = ".blocklySvg > .blocklyWorkspace", num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } });
     const blocks = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, loop = async () => (await blocks()).find((b) => b.id === "hat").next.block;
     const menu = async (id, css, text) => { await page.locator(`${WS} [data-id="${id}"] > ${css}`).first().click(); await page.locator(".blocklyDropDownDiv .blocklyMenuItem").first().waitFor(); const all = await page.locator(".blocklyDropDownDiv .blocklyMenuItem").allTextContents(); await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: text }).first().click(); await page.waitForTimeout(200); return all.map((t) => t.trim()); };
-    const pace = (text) => menu("loop", ".blocklyDropdownField:not(.la-swap)", text), clocks = (id) => page.locator(`${WS} [data-id="${id}"] > .la-sign-of .la-icon`).count();
+    const pace = async (text) => { const r = await page.locator(`${WS} [data-id="loop"] > .blocklyPath`).first().boundingBox(); await page.mouse.click(r.x + 3, r.y + r.height / 2); await page.waitForTimeout(500); return menu("loop", ".blocklyDropdownField:not(.la-swap)", text); }, clocks = (id) => page.locator(`${WS} [data-id="${id}"] > .la-sign-of .la-icon`).count();
     const q = newProject(), count = { id: "count", type: "op_abs", inputs: { A: num(-4) } }, wait = (id, type, inputs, fields = {}) => ({ id, type, inputs, fields });
     const list = [wait("w1", "control_wait", { SECS: num(1) }), wait("w2", "control_waitframes", { FRAMES: num(1) }), wait("w3", "control_waitbeats", { BEATS: num(0.5) }), wait("w4", "looks_sayfor", { TEXT: { shadow: { type: "la_text", fields: { TEXT: "啊" } } }, SECS: num(2) }), wait("w5", "motion_move", { STEPS: num(10) })];
-    q.sprites[0].scripts.blocks = [{ id: "hat", type: "event_onstage", x: 60, y: 60, next: { block: { id: "loop", type: "control_repeat", fields: { PACE: "beat" }, inputs: { TIMES: num(3), EVERY: { ...num(1), block: count }, DO: { block: list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null) } } } } },
-      ...["frame", "none"].flatMap((PACE, i) => ["control_forever", "control_while", "control_dountil"].map((type, k) => ({ id: `${type}${PACE}`, type, x: 400, y: 60 + 130 * (k + 3 * i), fields: { PACE }, inputs: PACE === "none" ? {} : { EVERY: num(1) } })))];
+    q.sprites[0].scripts.blocks = [{ id: "hat", type: "event_onstage", x: 60, y: 60, next: { block: { id: "loop", type: "control_repeat", fields: { PACE: "beats" }, inputs: { TIMES: num(3), EVERY: { ...num(1), block: count }, DO: { block: list.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null) } } } } },
+      ...["frame", "none"].flatMap((PACE, i) => ["control_forever", "control_while", "control_dountil"].map((type, k) => ({ id: `${type}${PACE}`, type, x: 400, y: 60 + 130 * (k + 3 * i), fields: { PACE }, inputs: {} })))];
     await u.openText(writeProject(q)); await page.waitForTimeout(900);
     await page.screenshot({ path: "tmp/pace.png" });
     for (const [id, n] of [["loop", 1], ["w1", 1], ["w2", 1], ["w3", 1], ["w4", 1], ["w5", 0], ["control_foreverframe", 1], ["control_forevernone", 0]]) assert.equal(await clocks(id), n, id);
@@ -4604,15 +4604,17 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const at = await lead("w1"); for (const id of ["loop", "control_foreverframe", "control_whileframe", "control_dountilframe"]) assert.ok(Math.abs(await lead(id) - at) <= 1, `${id}: ${await lead(id)}, not ${at}`);
 
     // nothing to count: the socket is gone, and the block in it is put next to it. One undo
-    assert.deepEqual(await pace("不等"), ["帧", "拍", "不等"]);
+    assert.deepEqual(await pace("不等"), ["不等", "每一帧", "每一拍", "每几帧", "每几拍"]);
     let b = await loop(); assert.deepEqual([b.fields.PACE, b.inputs.EVERY, b.inputs.TIMES.shadow.fields.NUM], ["none", undefined, 3]); assert.ok((await blocks()).some((k) => k.id === "count")); assert.equal(await clocks("loop"), 0);
     await page.screenshot({ path: "tmp/pace-none.png" });
-    await page.keyboard.press("Control+z"); b = await loop(); assert.deepEqual([b.fields.PACE, b.inputs.EVERY.block.id, b.inputs.DO.block.id], ["beat", "count", "w1"]);
-    await pace("帧"); b = await loop(); assert.deepEqual([b.fields.PACE, b.inputs.EVERY.block.id], ["frame", "count"]);
+    await page.keyboard.press("Control+z"); b = await loop(); assert.deepEqual([b.fields.PACE, b.inputs.EVERY.block.id, b.inputs.DO.block.id], ["beats", "count", "w1"]);
+    await pace("每几帧"); b = await loop(); assert.deepEqual([b.fields.PACE, b.inputs.EVERY.block.id], ["frames", "count"]);
     // another loop: what its rounds take goes with it, also when that is nothing
-    await menu("loop", ".la-swap", "当"); b = await loop(); assert.deepEqual([b.type, b.fields.PACE, b.inputs.EVERY.block.id, b.inputs.DO.block.id], ["control_while", "frame", "count", "w1"]);
-    await pace("不等"); await menu("loop", ".la-swap", /^重复执行$/); b = await loop(); assert.deepEqual([b.type, b.fields.PACE, b.inputs.EVERY], ["control_forever", "none", undefined]);
-    await pace("拍"); b = await loop(); assert.equal(b.inputs.EVERY.shadow.fields.NUM, 1);
+    await menu("loop", ".la-swap", "当"); b = await loop(); assert.deepEqual([b.type, b.fields.PACE, b.inputs.EVERY.block.id, b.inputs.DO.block.id], ["control_while", "frames", "count", "w1"]);
+    await pace("不等"); await menu("loop", ".la-swap", "一直重复"); b = await loop(); assert.deepEqual([b.type, b.fields.PACE, b.inputs.EVERY], ["control_forever", "none", undefined]);
+    // that one is called by it, and its menu has the other loops as well
+    assert.deepEqual(await pace("每几拍"), ["每一帧", "每一拍", "每几帧", "每几拍", "一直重复", "重复 … 次", "当 … 时重复", "重复，直到 …", "让 i 从 … 数到 …"]); b = await loop(); assert.deepEqual([b.fields.PACE, b.inputs.EVERY.shadow.fields.NUM, b.inputs.DO.block.id], ["beats", 2, "w1"]);
+    await pace("每一帧"); b = await loop(); assert.deepEqual([b.type, b.fields.PACE, b.inputs.EVERY], ["control_forever", "frame", undefined]); await page.screenshot({ path: "tmp/pace-frame.png" });
 
     // out of the palette: forever takes a frame, the others nothing
     await u.take("控制", "control_forever", { x: 300, y: 660 }); await u.take("控制", "control_repeat", { x: 300, y: 800 });
@@ -4795,7 +4797,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
         await page.mouse.move(700, 300); await page.keyboard.press("Tab"); await page.waitForSelector(".finder"); await left("finder");
         await page.screenshot({ path: "tmp/english-find.png" });
         await page.keyboard.type("重复"); // by the words of the other language as well
-        assert.match(await page.locator(".finder-row").first().textContent(), /^(forever|repeat)/);
+        assert.match(await page.locator(".finder-row").first().textContent(), /^(every frame|repeat)/);
         await page.locator(".finder input").fill("move st"); await page.keyboard.press("Tab");
         assert.equal(await page.locator(".finder input").inputValue(), "move steps");
         await page.keyboard.press("Enter"); await u.hand.press({ x: 700, y: 300 }); await page.waitForTimeout(700);
@@ -4833,7 +4835,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   part("apart", async () => {
     const { page, context, openText, pos, errors } = await open({ width: 1366, height: 860 }, false), at = async () => (await pos("莉莉娜"))[0];
     const of = (blocks) => { const p = newProject(); p.sprites[0].x = -200; p.sprites[0].scripts.blocks = blocks; p.sprites[1].scripts.blocks = []; return writeProject(p); };
-    const go = (...DO) => ({ id: "go", type: "event_onstage", x: 40, y: 40, next: { block: { id: "round", type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: DO.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null) } } } } });
+    const go = (...DO) => ({ id: "go", type: "event_onstage", x: 40, y: 40, next: { block: { id: "round", type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: DO.reduceRight((next, b) => ({ ...b, ...(next ? { next: { block: next } } : {}) }), null) } } } } });
     const step = { id: "step", type: "motion_changex", inputs: { DX: { shadow: { type: "la_number", fields: { NUM: 1 } } } } };
 
     // the page is at something for a second and hears nothing: the game went on all the while. It goes 30 steps a second.

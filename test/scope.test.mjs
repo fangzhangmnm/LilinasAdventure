@@ -155,7 +155,7 @@ test("a system as a block: a step in each frame, all of it from the same one, an
     vm.runLoose("A", b); ticks(vm, 1); const first = got; assert.deepEqual(first.map(Number.isFinite), first.map(() => true), type); assert.deepEqual(vm.said, []);
   }
   const outs = { prey: "p", predators: "q" }, step = block("system_predation", start("system_predation"), {}, { extraState: { outs } }), put = block("data_setcell", { CELL: read("v"), VALUE: block("op_divide", { A: block("op_index", {}, {}, { extraState: { index: "p" } }), B: block("op_index", {}, {}, { extraState: { index: "q" } }) }) }); step.next = { block: put };
-  const vm = make([{ ...block("event_onstage"), next: { block: block("control_forever", { EVERY: 1, DO: step }, { PACE: "frame" }) } }]); vm.greenFlag(); ticks(vm, 31);
+  const vm = make([{ ...block("event_onstage"), next: { block: block("control_forever", { DO: step }, { PACE: "frame" }) } }]); vm.greenFlag(); ticks(vm, 31);
   const all = ["prey", "predators"].map((q) => go(`system_predation.${q}`, Object.values(start("system_predation")), 1, 30)); near(vm.variables.get("v").value, all[0][30] / all[1][30], 1e-12);
   const phase = (RANGE) => { const m = make(); let got; m.give = (_, __, v) => { got = v[1]; }; const b = block("system_lockin", { x: 1, frequency: 0, timeConstant: 0 }, { RANGE }, { extraState: { outs: { amplitude: "a", phase: "b" } } }); for (const _ of [1, 2]) { m.runLoose("A", b); ticks(m, 1); } return got; };
   assert.deepEqual([phase("radians"), phase("degrees")], [Math.PI / 2, 90]);

@@ -355,12 +355,14 @@ export declare const zh: {
     fpsBody: string;
     beatsTitle: string;
     beatsBody: (least: number, most: number) => string;
-    /** What a round of a loop takes, and the words before the number. */
-    every: string;
-    paces: {
-        frame: string;
-        beat: string;
-        none: string;
+    /** What a round of a loop takes. `alone`: the loop without an end is called by it, with `every` in front of a number. `once`: how the sentence of another one goes on, with `onceEvery` in front of a number. `ask`, `list`: where it is picked. */
+    pace: {
+        every: string;
+        alone: Readonly<Record<string, string>>;
+        onceEvery: string;
+        once: Readonly<Record<string, string>>;
+        ask: string;
+        list: Readonly<Record<string, string>>;
     };
     record: string;
     recordReady: string;
@@ -507,6 +509,8 @@ export declare const zh: {
     forFrom: string;
     forTo: string;
     forStep: string;
+    forStepOf: (i: string) => string;
+    forBy: (by: string) => string;
     axisMore: string;
     axisLess: string;
     indexMore: string;

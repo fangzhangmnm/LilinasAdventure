@@ -33,9 +33,11 @@ export const KEYWORDS: Readonly<Record<string, Readonly<Record<string, Keyword>>
   math_summary: { DIVISOR: pick("n", "less") }, math_fit: { WAY: pick("logs", "direct"), AT: number(0) },
   op_noise1: { B: layers, C: hurst }, op_noise: { C: layers, D: hurst }, op_noise3: { D: layers, E: hurst }, op_noise4: { E: layers, F: hurst },
 };
+/** Those there is one of for every axis: the name of the input begins with this, and then the axis. */
+const OF_AXES: Readonly<Record<string, readonly [string, Keyword]>> = { control_for: ["STEP_", number(1, "STEP")] };
 const ALL: ReadonlyMap<string, readonly [string, Keyword][]> = new Map(Object.entries(KEYWORDS).map(([type, all]) => [type, Object.entries(all)])), NONE: readonly [string, Keyword][] = [];
 export const keywordsOf = (type: string): readonly [string, Keyword][] => ALL.get(type) ?? NONE;
-export const keywordOf = (type: string, name: string): Keyword | undefined => (Object.hasOwn(KEYWORDS, type) ? KEYWORDS[type]![name] : undefined);
+export const keywordOf = (type: string, name: string): Keyword | undefined => (Object.hasOwn(KEYWORDS, type) ? KEYWORDS[type]![name] : OF_AXES[type] && name.startsWith(OF_AXES[type][0]) ? OF_AXES[type][1] : undefined);
 export const wordFor = (name: string, k: Keyword): string => k.as ?? name;
 
 /** What stands in the socket of a choice until something else does: a menu, one type for each of them. */

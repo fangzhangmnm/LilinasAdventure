@@ -58,7 +58,7 @@ const play = (type: string): Item => b(type, { SOUND: { shadow: { type: "la_soun
 /** Small ones that stand side by side, as many as there is room for. */
 export const ABREAST: readonly (readonly string[])[] = [["op_add", "op_subtract", "op_multiply", "op_divide"], ["op_gt", "op_lt", "op_equals", "op_ge", "op_le", "op_ne", "op_approx"]];
 /** The same, and in the lists of the others they are as they were: each is a block of its own there. By what is picked on it, where that says what it is (keyOf in swap-groups.ts). */
-export const BESIDE: readonly (readonly string[])[] = [...["sind cosd tand", "sin cos tan", "arcsin arccos arctan", "sinh cosh tanh", "erf erfc"].map((q) => q.split(" ").map((k) => `op_fn1:${k}`)), ["op_real", "op_imag"]];
+export const BESIDE: readonly (readonly string[])[] = [...["sind cosd tand", "sin cos tan", "arcsin arccos arctan", "sinh cosh tanh", "erf erfc"].map((q) => q.split(" ").map((k) => `op_fn1:${k}`)), ["op_real", "op_imag"], ["control_forever:frame", "control_forever:beat"]];
 const arithmetic = [b("op_add", { A: n(0), B: n(0) }), b("op_subtract", { A: n(0), B: n(0) }), b("op_multiply", { A: n(0), B: n(0) }), b("op_divide", { A: n(0), B: n(1) })];
 const compare = ABREAST[1]!.map((type) => b(type, { A: t(""), B: t("50") }));
 const rounding = [b("op_round", { A: n(2.7) }), b("op_floor", { A: n(2.7) }), b("op_ceil", { A: n(2.7) }), fn("op_fn1", "trunc", 2.7)];
@@ -121,7 +121,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "control", contents: [
       b(IF), { ...b(IF), extraState: { default: true } }, { ...b(SWITCH, { VALUE: t(""), CASE_1: t("1"), CASE_2: t("2") }), extraState: { cases: ["1", "2"] } },
-      b("control_forever", { EVERY: n(1) }, { PACE: "frame" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, b(FOREACH, undefined, atOnce), b(BREAK),
+      b("control_forever", undefined, { PACE: "frame" }), b("control_forever", undefined, { PACE: "beat" }), b("control_repeat", { TIMES: n(10) }, atOnce), b("control_while", undefined, atOnce), b("control_dountil", undefined, atOnce), b(FOR, undefined, atOnce), { ...b(FOR, undefined, atOnce), extraState: { axes: ["i", "j"] } }, b(FOREACH, undefined, atOnce), b(BREAK),
       b(DO), b("control_stop", undefined, { WHAT: "this" }),
     ] },
     { key: "state", contents: [

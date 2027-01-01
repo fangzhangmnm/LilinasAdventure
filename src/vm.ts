@@ -63,7 +63,7 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Keyword, PICK, isKey, keywordOf, keywordsOf, wordFor } from "./keywords.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
@@ -1007,8 +1007,8 @@ export class Vm {
     }
     for (let i = 0, n = node(); n; i++, n = node()) {
       const pace = n.fields.PACE;
-      if (pace === "beat") {
-        const beats = every(n, (x) => Math.max(LEAST_BEATS, x));
+      if (pace === "beat" || pace === "beats") {
+        const beats = pace === "beat" ? 1 : every(n, (x) => Math.max(LEAST_BEATS, x));
         if (i === 0) yield* this.toLine(t, node, beats, -1);
         if (!node() || !(yield* another(i))) return;
         const line = this.beat.line(beats);
@@ -1017,10 +1017,10 @@ export class Vm {
         yield* this.toLine(t, node, beats, line);
       } else {
         if (!(yield* another(i))) return;
-        const until = pace === "frame" ? this.frame + every(n, (x) => Math.max(1, Math.round(x))) : 0;
+        const until = this.frame + (pace === "frame" ? 1 : pace === "frames" ? every(n, (x) => Math.max(1, Math.round(x))) : 0);
         yield* this.inside(t, id, "DO");
         if (t.breaking) return;
-        if (pace === "frame") while (node() && this.frame < until) yield;
+        if (pace !== NO_PACE) while (node() && this.frame < until) yield;
         else yield* this.look(t, id);
       }
     }

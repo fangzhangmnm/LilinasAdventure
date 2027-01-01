@@ -8,12 +8,12 @@ function group(name,note,rows){groups.push({name,note,items:rows.map(r=>{
  const [code,label,args='',alias='']=r.split('|');return {code,label,args,alias};
 })})}
 // Each placeholder names the role of its socket. The example keeps inputs by role, never by ordinal.
-group('循环','「当…时」每圈开始前检查，「先做再问」做完一圈才检查。次数只在进入时读取一次并四舍五入。一直重复没有后接口。每圈至少占多少时间写在积木上：每几帧、每几拍，或者不等；一圈里等掉的时间算在里面。选项变了，里面的两句和手调的数字照旧。',[
- 'control_forever|一直重复||forever loop while true 无条件',
+group('循环','「当…时」每圈开始前检查，「重复…直到」做完一圈才检查。次数只在进入时读取一次并四舍五入。一直重复没有后接口。「每一帧」「每一拍」也能换成每几帧、每几拍。别的循环平时不等，选中以后能选多久一次，选了就写进那句话里。一圈里等掉的时间算在里面。「每一帧」也能换成「一直重复」，就是不等。选项变了，里面的两句和手调的数字照旧。',[
+ 'control_forever|每一帧||每一拍 每几帧 每几拍 一直重复 main loop 主循环 forever loop while true 无条件',
  'control_repeat|重复指定次数|[次数=10] 次|for repeat loop',
  'control_while|当…时重复|[条件=x 坐标 < 100]|while loop 条件 先查',
- 'control_dountil|先做再问|直到 [条件=x 坐标 > 100]|do until loop 条件 先做 重复直到',
- 'control_for|计数循环|从 [起点=1] 到 [终点=10] 步长 [步长=1] ＋ −|for i range product itertools 多维 双重循环 步长'
+ 'control_dountil|重复，直到…|直到 [条件=x 坐标 > 100]|先做再问 do until loop 条件 先做 重复直到',
+ 'control_for|让 i 从…数到…|从 [起点=1] 数到 [终点=10] ＋ − 收着：每次加 [步长=1]|计数循环 for i range product itertools 多维 双重循环 步长'
 ]);
 group('分支','从上往下问，做第一个成立的那一支。第一行的「＋」加一支「否则如果」或者「否则」，其他行的「−」拿掉那一行。拿掉的那支里有积木，先放在旁边。',[
  'control_if|如果|[条件=血量 < 1] ＋|if','control_if:else|如果 · 否则|[条件=血量 < 1] ＋ · 否则 −|if else elif 否则如果'
@@ -22,7 +22,7 @@ group('switch','按值选一段，做从上往下第一支相同的，做完就�
 group('按条件取值','只有被选中的输入才会求值。它可以放进算式里，和执行两段程序的分支分开。',['op_choose|如果|[条件=x > 0] 就取 [真值=x] 否则取 [假值=0]|choose']);
 group('做一段','这段程序能有自己的名字和局部变量。已经定义的自制积木、普通调用和尾调用随作品出现。',['procedures_do|做|[段名=更新位置]|do 局部']);
 group('动作','自制积木可以先交给别人，到时候再调用。从「定义」上的名字拖出来，放进自制积木的参数或变量里。给几个值由调用的一方定，和定义对不上时说明原因，不调用。',['procedures_callaction|调用|[动作=走] 给 [值=7] ＋ −||回调 函数引用 callback']);
-group('跳出循环','离开最里面的一层循环，不等这一圈的时间。多维的计数循环整块离开。自制积木里只认它自己里面的循环。',['control_break|跳出循环||break']);
+group('跳出循环','离开最里面的一层循环，不等这一圈的时间。多维的「让 i 从…数到…」整块离开。自制积木里只认它自己里面的循环。',['control_break|跳出循环||break']);
 group('逐个取','从列表的第一项走到最后一项，名字可以改，拖下来用。进循环时列表是什么样就走什么样，中途加的、删的下次再算。',['control_foreach|逐个取|[列表=队伍] 里的每一个 它|foreach for in 遍历']);
 group('return','只离开当前调用或脚本。',['control_stop:this|return||退出 exit']);
 group('变量板','当前实例自己的状态。换克隆会看到各自的值。',['data_board|变量板||variable']);

@@ -3,7 +3,7 @@
 // In the palette the group is one block, and picking another one there shows that.
 // Nothing of this is saved: a block is what its type says. created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
-import { type BlockState, EVERY, FOR, HABITS, MET, OF_BOTH, PACE, READ, TO, isBranching, isLoop } from "./project.ts";
+import { type BlockState, counted, EVERY, FOR, HABITS, MET, OF_BOTH, PACE, READ, TO, isBranching, isLoop } from "./project.ts";
 import { keywordsOf } from "./keywords.ts";
 import { rewriteBranches } from "./branch-swap.ts";
 import { placeBeside } from "./procedure-swap.ts";
@@ -93,8 +93,8 @@ export function swapTo(b: Blockly.BlockSvg | null, key: string): void {
   const group = Blockly.Events.getGroup();
   if (!group) Blockly.Events.setGroup(true);
   try {
-    const ws = b.workspace, map = carryOver(was, inputsOf(b.type), key, inputsOf(type), isValue), alike = defs.get(type)!.mutator !== undefined && defs.get(type)!.mutator === defs.get(b.type)!.mutator, loops = isLoop(b.type) && isLoop(type), stays = alike || loops;
-    const more = b.inputList.map((i) => i.name).filter((q) => q && !inputsOf(b.type).includes(q) && (alike || !loops || q === EVERY)); // sockets its mutator gave it
+    const ws = b.workspace, map = carryOver(was, inputsOf(b.type), key, inputsOf(type), isValue), alike = defs.get(type)!.mutator !== undefined && defs.get(type)!.mutator === defs.get(b.type)!.mutator, loops = isLoop(b.type) && isLoop(type), stays = alike || loops, many = counted(WAY[type] === PACE ? wayOf(key) : b.getFieldValue(PACE));
+    const more = b.inputList.map((i) => i.name).filter((q) => q && !inputsOf(b.type).includes(q) && (q === EVERY ? many : alike || !loops)); // sockets its mutator gave it
     const axis = type === FOR ? crypto.randomUUID() : ""; // "10 times" becomes "from 1 to 10"
     if (axis && b.type === "control_repeat") map.set("TIMES", TO + axis);
     const branches = isBranching(b.type) && isBranching(type) ? rewriteBranches(Blockly.serialization.blocks.save(b, { addNextBlocks: false, saveIds: true }) as BlockState, type, copier(ws)) : null;
@@ -102,7 +102,7 @@ export function swapTo(b: Blockly.BlockSvg | null, key: string): void {
     const old = Blockly.serialization.blocks.save(b, { addNextBlocks: false, saveIds: true })!, start = fresh(key), at = b.getRelativeToSurfaceXY();
     const inputs = start.inputs;
     for (const [from, input] of Object.entries((old.inputs ?? {}) as Json)) { const to = map.get(from) ?? (stays && more.includes(from) ? from : undefined); if (to !== undefined) inputs[to] = input; }
-    if (loops && !b.getInput(EVERY)) delete inputs[EVERY]; // what its rounds take stays as it is
+    if (loops && !(many && b.getInput(EVERY))) delete inputs[EVERY]; // what its rounds take stays as it is
     const names = argsOf(type).map((a) => a.name), kept = Object.fromEntries(Object.entries((old.fields ?? {}) as Json).filter(([f]) => names.includes(f) && f !== WAY[type]));
     const { sameLine, alias, breaks, science, ...rest } = (old.extraState ?? {}) as { sameLine?: true; alias?: string; breaks?: string[]; science?: true } & Json;
     const lines = breaks?.flatMap((q) => map.get(q) ?? []) ?? [];

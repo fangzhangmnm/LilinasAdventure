@@ -115,8 +115,8 @@
 //     each pitch is heard by itself. sound_playnote: the same with an input NOTE, 24 to 96, semitones as MIDI counts them: at 60, middle C, the sound is heard as it was made. la_note:
 //     field NOTE, one of those as text. sound_rumble: inputs STRENGTH, 0 to 100, and SECS, at most 5.
 //   A loop, which is control_forever, control_repeat, control_while, control_dountil, control_for and control_foreach: field PACE says what a round takes. "none": nothing, all rounds are in the same frame unless something inside
-//     waits. "frame": as many frames as the input EVERY says, at least one. "beat": there is a line every so many beats, counted from the start of the game; the first round waits for one, and each of the
-//     others for the next that comes after its last one began. What is waited for inside a round is a part of what it takes. With "none" there is no EVERY.
+//     waits. "frame": one frame; "frames": as many as the input EVERY says, at least one. "beat": there is a line every beat, and with "beats" every so many as EVERY says, counted from the start of the game; the first round waits for one, and each of the
+//     others for the next that comes after its last one began. What is waited for inside a round is a part of what it takes. With the others there is no EVERY.
 //   control_for: goes through numbers, along one axis or several. extraState { axes: ids }, 1 to 8, in order, the last one fastest; for each of them the field NAME_ and its id is the name of what counts there,
 //     and the inputs FROM_, TO_ and STEP_ and its id say from where, to where, that one included when it is come upon, and by how much, which may be less than 0. An op_index with that id, in what is in DO or in
 //     what an axis further down has, is where it stands. They are worked out when that axis begins: again for every number of the axes above it. A step of 0 has no rounds, nor has an end that lies the other way.
@@ -237,7 +237,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.82.0";
+export const FORMAT_VERSION = "1.83.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -467,7 +467,9 @@ export const NOTHING = "-";
 /** The loops, the menu that says what a round of one takes, and the socket that says how many of those. */
 const LOOPS: ReadonlySet<string> = new Set(["control_forever", "control_repeat", "control_while", "control_dountil", FOR, FOREACH]);
 export const isLoop = (type: string): boolean => LOOPS.has(type);
-export const PACE = "PACE", PACES = ["frame", "beat", "none"] as const, NO_PACE = "none", EVERY = "EVERY";
+export const PACE = "PACE", PACES = ["frame", "beat", "frames", "beats", "none"] as const, NO_PACE = "none", EVERY = "EVERY";
+/** Whether it says how many. */
+export const counted = (pace: unknown): boolean => pace === "frames" || pace === "beats";
 /** Only what the director says of it counts: there is one tempo, for all. */
 export const DIRECTORS = "control_settempo";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
@@ -753,7 +755,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (isLoop(b.type)) {
         const every = b.inputs?.[EVERY], to = b.fields?.[PACE];
         if (!(PACES as readonly unknown[]).includes(to)) fail(`${at} has a loop that does not say what a round of it takes`);
-        if (!!(every?.block ?? every?.shadow) !== (to !== NO_PACE)) fail(to === NO_PACE ? `${at} has a loop that waits for nothing and says how many` : `${at} has a loop that does not say every how many`);
+        if (!!(every?.block ?? every?.shadow) !== counted(to)) fail(counted(to) ? `${at} has a loop that does not say every how many` : `${at} has a loop that says how many and counts nothing`);
       }
       const sound = b.fields?.SOUND;
       if (sound !== undefined && sound !== NOTHING && !soundIds.has(sound as string)) fail(`${at} uses a sound that is not in the file`);

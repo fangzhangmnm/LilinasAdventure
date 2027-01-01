@@ -37,14 +37,14 @@ export function example() {
   const loss = A => block("op_squareloss", { A, B: get("目标") });
   const target = board(girl, "按住舞台左右移动", 390, 520, { "目标": 0.55 }, true);
   const parameters = board(girl, "两层网络", 32, 520, { "输入": 1, w: -0.35, v: 1, "隐藏层": 0, "预测": 0, "误差²": 0, "学习率": 0.035 });
-  girl.scripts.blocks = [target, parameters, script(32, 24, block("control_forever", { EVERY: 1, DO: stack(
+  girl.scripts.blocks = [target, parameters, script(32, 24, block("control_forever", { DO: stack(
     block("control_if", { COND: block("sensing_mousedown"), DO: set("目标", block("op_divide", { A: block("sensing_mousex"), B: 260 })) }),
     gives("loss", "loss", block("ml_train", { LOSS: loss(mul(weight("v"), hidden())), RATE: get("学习率") })),
     set("隐藏层", hidden()), set("预测", mul(get("v"), get("隐藏层"))), set("误差²", loss(get("预测"))),
     block("motion_setx", { X: mul(205, get("预测")) })
   ) }, { PACE: "frame" }))];
   const keys = board(hammer, "签名和验签", 32, 625, { "消息": "莉莉娜", "摘要": "", "系统摘要": "", "一致": false, "公钥": "", "签名": "", "验签": false });
-  hammer.scripts.blocks = [{ ...structuredClone(target), x: 485, y: 625 }, keys, script(32, 24, block("control_forever", { EVERY: 1, DO: block("motion_setx", { X: mul(205, get("目标")) }) }, { PACE: "frame" })),
+  hammer.scripts.blocks = [{ ...structuredClone(target), x: 485, y: 625 }, keys, script(32, 24, block("control_forever", { DO: block("motion_setx", { X: mul(205, get("目标")) }) }, { PACE: "frame" })),
     script(32, 210, set("摘要", block("op_sha256", { A: get("消息") })),
       gives("digest", "digest", block("crypto_hash", { A: get("消息") }, { FN: "SHA-256" })), set("系统摘要", out("digest")),
       set("一致", block("op_equals", { A: get("摘要"), B: get("系统摘要") })),
