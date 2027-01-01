@@ -73,7 +73,7 @@ import { ASK, CHOOSE, FUNCTION_TABLE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEV
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, RETURN, TAIL_CALL, TRUTH, WHICH, byOrder, calledBy, checkedRow, fieldsOf, givesOf, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, RETURN, TAIL_CALL, TRUTH, WHICH, byOrder, callOutputId, calledBy, checkedRow, fieldsOf, givesOf, isCallOutput, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
@@ -210,9 +210,17 @@ const placesOf = (b: BlockState): readonly Place[] => { const shape = shapeOfTab
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
   const nodes = new Map<string, Node>(), scopes = new Map<string, string>();
-  // A spawn with no wire must not keep a departed sprite alive while its maker waits.
+  // A call may precede its definition. Resolve the fields once, when wiring the script.
+  const procedures = new Map<string, Defined>();
+  const definitions = blocks.map((b) => {
+    if (b.type !== DEFINITION) return;
+    const p = { ...readProcedure(b), topId: "" };
+    procedures.set(p.id, p);
+    return p;
+  });
+  // A spawn or call with no wire must not keep a departed sprite alive while its maker waits.
   // Only a read further down the same script counts, including in a nested input.
-  const unwired = new Map<string, Node>();
+  const pending = new Map<string, () => void>();
   let made = 0;
   const add = (b: BlockState): string => {
     let first = "";
@@ -221,7 +229,7 @@ export function flatten(blocks: BlockState[]): Program {
       const id = cur.id ?? `?${made++}`;
       const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isUse(cur.type) ? calledBy(cur) : isButton(cur.type) ? plotOf(cur)! : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === SUBS ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : cur.type === CALL_ACTION ? givesOf(cur) : 0, outs: outsOf(cur) };
       nodes.set(id, node);
-      if (cur.type === "op_index" && node.index) unwired.delete(node.index);
+      if (cur.type === "op_index" && node.index) pending.get(node.index)?.();
       if (cur.type === SCOPE) scopes.set(plotOf(cur)!, id);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -229,17 +237,30 @@ export function flatten(blocks: BlockState[]): Program {
         const child = c.block ?? c.shadow;
         if (child) node.inputs[name] = add(child);
       }
-      if (node.outs.actor) unwired.set(node.outs.actor, node);
+      const initial = node.outs;
+      if (initial.actor) {
+        node.outs = {};
+        pending.set(initial.actor, () => { node.outs = initial; });
+      } else if (cur.type === CALL) {
+        const outputs = procedures.get(node.ref)?.outputs;
+        if (outputs?.length) {
+          const wired: Record<string, string> = Object.create(null);
+          node.outs = wired;
+          for (const { param } of outputs) {
+            const output = callOutputId(id, param);
+            pending.set(output, () => { wired[param] = output; });
+          }
+        }
+      }
     }
     return first;
   };
-  const tops = blocks.map((b) => {
-    const top = add(b);
-    for (const n of unwired.values()) n.outs = {};
-    unwired.clear();
+  const tops = blocks.map((b, i) => {
+    const top = add(b), p = definitions[i];
+    if (p) p.topId = top;
+    pending.clear();
     return top;
-  }), procedures = new Map<string, Defined>();
-  blocks.forEach((b, i) => { if (b.type === DEFINITION) { const p = readProcedure(b); procedures.set(p.id, { ...p, topId: tops[i]! }); } });
+  });
   return { nodes, tops, procedures, scopes };
 }
 
@@ -318,6 +339,8 @@ const reference = (s: VmSprite): Actor => ({ actor: s.actor, of: s.id });
     "late" = until somebody wants to go on with this frame;
     "sent" = a message went out, which may be what a mouth around this block is given up for. */
 type Script = Generator<void | "call" | Call | "sent" | "late" | "return", void, void>;
+/** A missing call result cannot be used as a numeric zero. Skip the statement that tried to read it. */
+const NO_ANSWER = Symbol("no answer");
 /** A script, a custom block that is being called, or the mouth of a block that can be interrupted: that is a level of its own, so that it can be given up
     together with everything above it, the way an exception unwinds a stack. */
 interface Call {
@@ -329,6 +352,8 @@ interface Call {
   values: CallValues;
   /** The custom block; nothing goes by it, it says where a script is. */
   procedure: string | null;
+  /** The declaration on entry and where a complete answer goes. A mouth shares these with its call. */
+  answer?: { expected: Defined; destination?: { values: CallValues; outs: Outs } };
   /** Of a mouth: the message it is given up for, and how many of those had been heard when it began. It belongs to the script or custom block below it. */
   until: { message: string; heard: number } | null;
   /** How many loops of this script or custom block the block that is running is in. */
@@ -871,8 +896,10 @@ export class Vm {
       if (t.unwind) {
         this.leaveThrough(t, t.unwind);
         t.unwind = undefined;
-      } else if (r.done) this.leave(t);
-      else if (r.value === undefined || r.value === "late") return;
+      } else if (r.done) {
+        if (!c.until && c.answer) this.missing(c, c.answer.expected.topId);
+        this.leave(t);
+      } else if (r.value === undefined || r.value === "late") return;
       else if (r.value === "return" || typeof r.value === "object") {
         while (this.leave(t).until); // out of the mouths, and out of what they are in
         if (typeof r.value === "object") t.calls.push(r.value);
@@ -949,7 +976,11 @@ export class Vm {
       while (id !== null && !t.dead) {
         const n: Node | undefined = t.program()?.nodes.get(id);
         if (!n) return; // the block was taken away while running
-        yield* this.statement(t, id, n);
+        try { yield* this.statement(t, id, n); }
+        catch (error) {
+          if (error !== NO_ANSWER) throw error;
+          if (n.type === TAIL_CALL) { this.missing(t.calls.at(-1)!, id); yield "return"; }
+        }
         if (t.breaking) return;
         id = t.program()?.nodes.get(id)?.next ?? null;
       }
@@ -1019,9 +1050,8 @@ export class Vm {
   private *loop(t: Thread, id: string, more: (rounds: number) => boolean | null): Script {
     const c = t.calls[t.calls.length - 1]!;
     c.loops++;
-    yield* this.rounds(t, id, more);
-    c.loops--;
-    t.breaking = false;
+    try { yield* this.rounds(t, id, more); }
+    finally { c.loops--; t.breaking = false; }
   }
   private *rounds(t: Thread, id: string, more: (rounds: number) => boolean | null): Script {
     const s = t.sprite, node = (): Node | undefined => (t.dead ? undefined : t.program()?.nodes.get(id));
@@ -1398,6 +1428,7 @@ export class Vm {
         return;
       case "control_stop":
         if (n.fields.WHAT === "all") this.stopAll();
+        else this.missing(t.calls.at(-1)!, id);
         yield "return"; // never resumed
         return;
       case "control_interruptible": {
@@ -1415,8 +1446,8 @@ export class Vm {
           this.warn(s, id, "return", p ? T.wrongReturn(titleOf(p, T.actionGap)) : T.warnNoDefinition);
           return;
         }
-        // Check all out parameters at the source. Hand-off to the caller belongs to ports-3.
-        this.readRow(t, id, n, p);
+        const row = this.readRow(t, id, n, p);
+        if (row) this.deliver(t.calls.at(-1)!, id, p, row);
         yield "return";
         return;
       }
@@ -1550,7 +1581,14 @@ export class Vm {
     return checkedRow(p, positional ?? fieldsOf(p, n.type), (q) => {
       const slot = slots ? slots[i++] : ARG + q.param;
       if (slot === undefined) return usualOf(q);
-      if (n.inputs[slot] !== undefined) return this.input(t, id, slot, readsNumber(q));
+      if (n.inputs[slot] !== undefined) {
+        if (n.type === RETURN && q.kind === "number") {
+          const child = t.program()?.nodes.get(n.inputs[slot]);
+          if (child?.type === "la_text" && child.fields.TEXT === "") return undefined;
+        }
+        try { return this.input(t, id, slot, readsNumber(q)); }
+        catch (error) { if (error !== NO_ANSWER) throw error; return undefined; }
+      }
       if (n.type === RETURN) return undefined;
       if (isKeyword(q)) return usualOf(q);
       if (q.kind === "value") return "";
@@ -1580,9 +1618,36 @@ export class Vm {
     return out;
   }
 
+  /** Report the first promised field that cannot be supplied. A bare exit is fine without outputs. */
+  private missing(c: Call, id: string, field = c.answer?.expected.outputs?.[0]): void {
+    if (c.answer && field) this.warn(c.sprite, id, ARG + field.param, T.noReturn(titleOf(c.answer.expected, T.actionGap), field.name, T.portKinds[field.kind]));
+  }
+
+  /** A tail jump or an edit while suspended may change the declaration. Names and positions never match fields. */
+  private supplies(c: Call, id: string, next: Procedure): boolean {
+    if (!c.answer || c.answer.expected === next) return true;
+    const absent = c.answer.expected.outputs?.find((q) => !next.outputs?.some((r) => r.param === q.param && r.kind === q.kind));
+    if (absent) this.missing(c, id, absent);
+    return !absent;
+  }
+
+  /** Take the caller's holds before leaving any scope of the callee, even an interruptible mouth. */
+  private deliver(c: Call, id: string, p: Defined, row: ReadonlyMap<string, Value>): void {
+    const to = c.answer?.destination;
+    if (!this.supplies(c, id, p) || !to) return;
+    const wired: [string, Value][] = [];
+    for (const [field, output] of Object.entries(to.outs)) {
+      const v = row.get(field);
+      if (v === undefined) return; // a wire lost its field while the call was suspended
+      wired.push([output, v]);
+    }
+    to.values.bind(wired);
+  }
+
   /** A custom block about to run. What it is called with is held from here on, before whoever called it lets go. */
   private begun(t: Thread, { sprite, p, args }: NonNullable<ReturnType<Vm["callee"]>>): Call {
-    return { sprite, run: this.stack(t, p.topId), program: () => this.programs.get(sprite.id), values: new CallValues(this.ownership, args), procedure: p.id, until: null, loops: 0 };
+    const answer = p.outputs?.length ? { expected: p } : undefined;
+    return { sprite, run: this.stack(t, p.topId), program: () => this.programs.get(sprite.id), values: new CallValues(this.ownership, args), procedure: p.id, answer, until: null, loops: 0 };
   }
   /** The custom block goes on top; this one goes on when that is over. */
   private *call(t: Thread, id: string, n: Node): Script {
@@ -1594,7 +1659,9 @@ export class Vm {
       this.end(t);
       yield; // never resumed
     }
-    t.calls.push(this.begun(t, to));
+    const child = this.begun(t, to);
+    if (child.answer && Object.keys(n.outs).length) child.answer.destination = { values: t.calls.at(-1)!.values, outs: n.outs };
+    t.calls.push(child);
     yield "call";
   }
 
@@ -1605,8 +1672,11 @@ export class Vm {
   private *tailCall(t: Thread, id: string, n: Node): Script {
     yield* this.look(t, id);
     const to = this.callee(t, id, n);
-    if (!to) { yield "return"; return; }
-    yield this.begun(t, to); // never resumed
+    const outer = t.calls.at(-1)!;
+    if (!to) { this.missing(outer, id); yield "return"; return; }
+    const child = this.begun(t, to);
+    if (this.supplies(outer, id, to.p) && child.answer) child.answer.destination = outer.answer?.destination;
+    yield child; // never resumed
   }
 
   /** `to`: every sprite and clone, the sender too, or the sender alone. A name put together by blocks works as well. */
@@ -1968,6 +2038,10 @@ export class Vm {
         for (let i = this.counting.length - 1; i >= 0; i--) if (this.counting[i]!.index === n.index) return this.counting[i]!.k;
         const k = this.args?.get(n.index ?? "");
         if (k !== undefined) return k;
+        if (n.index && isCallOutput(n.index) && this.args) {
+          this.warn(s, id, "outside", T.warnNoAnswer);
+          throw NO_ANSWER;
+        }
         this.warn(s, id, "outside", T.warnOutside);
         return 0;
       }

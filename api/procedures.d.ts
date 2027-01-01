@@ -29,6 +29,8 @@ export declare const PARAM_BLOCK: Readonly<Record<ParamKind, string>>;
 export declare const isParamBlock: (type: string) => boolean;
 /** Sockets of a call are called this and then the id of the parameter. */
 export declare const ARG = "ARG_";
+export declare const callOutputId: (site: string, field: string) => string;
+export declare const isCallOutput: (index: string) => boolean;
 /** `default`: what it is called with unless the call says something else. Such a one is a keyword, in the sense of keywords.ts: it is not written on the call, and is in its drawer. */
 export interface Param {
     param: string;

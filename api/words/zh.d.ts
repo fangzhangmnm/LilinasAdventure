@@ -238,6 +238,8 @@ export declare const zh: {
     shareHelp: string;
     wrongPort: (name: string, field: string, expected: string, got: string) => string;
     wrongReceiver: (name: string, expected: string, got: string) => string;
+    noReturn: (name: string, field: string, kind: string) => string;
+    warnNoAnswer: string;
     wrongReturn: (name: string) => string;
     wrongDefault: string;
     paramUsual: string;

@@ -201,6 +201,8 @@ export const en: Words = {
   portType: "Type", outputName: (n) => `output ${n}`, addOutput: "＋ Output", shareProcedure: "Use a declaration from another sprite", shareHelp: "Choose a declaration to implement here. Edits to the declaration apply to every sprite that uses it.",
   wrongPort: (name, field, expected, got) => `“${name}” expects ${expected} for “${field}” but got ${got}.`,
   wrongReceiver: (name, expected, got) => `“${name}” expects ${expected}. The parameter supplies ${got}, so this assignment cannot run.`,
+  noReturn: (name, field, kind) => `“${name}” did not return “${field}” (${kind}) this time.`,
+  warnNoAnswer: "This call has no result here. The block that needed it was skipped.",
   wrongReturn: (name) => `This return belongs inside the definition of “${name}”.`,
   wrongDefault: "Enter a number for the default.",
   paramUsual: "default", paramUsualShort: "default", paramHelp: "A parameter with a default is put away: it appears beside the block while that is selected, and is written on it once it is something else. One without is always on the block.",

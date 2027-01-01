@@ -211,6 +211,8 @@ export const zh = {
   portType: "类型", outputName: (n: number) => `输出 ${n}`, addOutput: "＋ 输出", shareProcedure: "沿用其他角色的声明", shareHelp: "选一个声明，在这里写自己的实现。改声明时，使用它的角色一起更新。",
   wrongPort: (name: string, field: string, expected: string, got: string) => `「${name}」的〔${field}〕要${expected === "真假" ? "真或假" : expected}，这里是${got}。`,
   wrongReceiver: (name: string, expected: string, got: string) => `「${name}」要${expected}，参数给的是${got}，不能写入。`,
+  noReturn: (name: string, field: string, kind: string) => `「${name}」的〔${field}〕（${kind}）这次没有返回。`,
+  warnNoAnswer: "这次调用没有可用的回答，跳过了用到它的这块积木。",
   wrongReturn: (name: string) => `这块返回要接在「${name}」的定义里。`,
   wrongDefault: "数的平时值要填数。",
   paramUsual: "平时的值", paramUsualShort: "平时", paramHelp: "填了「平时」的参数收着，选中积木才在旁边出现，改过的写在积木上。没填的一直在积木上。",

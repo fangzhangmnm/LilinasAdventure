@@ -3606,6 +3606,21 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.match(await page.locator(`${ws} .procedures_call`).first().textContent(), /走后的位置/);
     await tap(page.locator("#flag")); await page.waitForTimeout(650);
     assert.equal((await u.pos("莉莉娜"))[0], 3);
+    // After moving, failing to return the row points to this definition. Its action is not replayed.
+    const missing = declarations();
+    delete missing.sprites[0].scripts.blocks[0].next.block.next;
+    await reopen(writeProject(missing));
+    await tap(page.locator("#flag")); await page.waitForTimeout(650);
+    assert.equal((await u.pos("莉莉娜"))[0], 3);
+    assert.match(await page.locator("#say-block").textContent(), /向前.*走后的位置.*没有返回/);
+    assert.equal(await page.locator(`${ws} .procedures_definition.la-warned`).count(), 1);
+    const gap = declarations();
+    delete gap.sprites[0].scripts.blocks[0].next.block.next.block.inputs.ARG_edge;
+    await reopen(writeProject(gap));
+    await tap(page.locator("#flag")); await page.waitForTimeout(650);
+    assert.equal((await u.pos("莉莉娜"))[0], 3);
+    assert.match(await page.locator("#say-block").textContent(), /向前.*碰到边界.*空槽/);
+    assert.equal(await page.locator(`${ws} .procedures_return.la-warned`).count(), 1);
     const bad = declarations(), call = bad.sprites[0].scripts.blocks[1].next.block;
     call.inputs.ARG_steps.shadow.fields.TEXT = "鸭";
     await reopen(writeProject(bad));

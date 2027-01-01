@@ -504,6 +504,12 @@ export declare class Vm {
     private handed;
     /** What a block that makes a new one of `of` says its variables begin with. */
     private given;
+    /** Report the first promised field that cannot be supplied. A bare exit is fine without outputs. */
+    private missing;
+    /** A tail jump or an edit while suspended may change the declaration. Names and positions never match fields. */
+    private supplies;
+    /** Take the caller's holds before leaving any scope of the callee, even an interruptible mouth. */
+    private deliver;
     /** A custom block about to run. What it is called with is held from here on, before whoever called it lets go. */
     private begun;
     /** The custom block goes on top; this one goes on when that is over. */

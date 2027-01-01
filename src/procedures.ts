@@ -39,6 +39,11 @@ export const isParamBlock = (type: string): boolean => type === PARAM_BLOCK.valu
 /** Sockets of a call are called this and then the id of the parameter. */
 export const ARG = "ARG_";
 
+/** A read-only local per call site and output field. The call frame supplies the invocation. */
+const RESULT = "return:";
+export const callOutputId = (site: string, field: string): string => RESULT + JSON.stringify([site, field]);
+export const isCallOutput = (index: string): boolean => index.startsWith(RESULT + "[");
+
 /** `default`: what it is called with unless the call says something else. Such a one is a keyword, in the sense of keywords.ts: it is not written on the call, and is in its drawer. */
 export interface Param { param: string; name: string; kind: ParamKind; default?: string | boolean }
 /** What stands for yes or no in the socket of one that has a default. */
