@@ -1,4 +1,4 @@
-// What a value can be: a number, words, yes or no, as in Scratch; many numbers at once or a complex one, which is reckoned with in tensor/; and a sprite, which is only pointed at. And reading a number out of one.
+// What a value can be: a number, words, yes or no, as in Scratch; many numbers at once or a complex one, which is reckoned with in tensor/; and a sprite or a custom block, which are only pointed at. And reading a number out of one.
 // created 2026-12-26 by Claude Code
 import { numberText, shortText } from "./number-text.ts";
 import { T } from "./strings.ts";
@@ -10,9 +10,14 @@ export type Many = Tensor | Complex;
     So it can go to the page and into a file. `actor`: the id of that one alone; a sprite that is no clone has the one it has in the project. `of`: the sprite it is or was cloned from, for what it is called.
     `lost`: that one is not there: it was a clone, and clones are not in the file. Two that are lost are still told apart. */
 export interface Actor { readonly actor: string; readonly of: string; readonly lost?: true }
-export type Value = number | string | boolean | Many | Actor;
+/** One certain custom block, whatever it is called, to be called later by whoever has this. It has nothing of it: the definition is looked up when it is called (vm.ts). `action`: the id of the definition. */
+export interface Action { readonly action: string }
+export type Value = number | string | boolean | Many | Actor | Action;
 export const isActor = (v: Value): v is Actor => typeof v === "object" && "actor" in v;
-export const isMany = (v: Value): v is Many => typeof v === "object" && !("actor" in v);
+export const isAction = (v: Value): v is Action => typeof v === "object" && "action" in v;
+export const isMany = (v: Value): v is Many => typeof v === "object" && !isActor(v) && !isAction(v);
+/** What is written on that custom block right now; undefined: there is none any more. Whoever has the definitions says so. */
+export const actions = { nameOf: (_action: string): string | undefined => undefined };
 /** What that sprite is called right now; undefined: it is not in the project any more. Whoever has the project says so. */
 export const actors = { nameOf: (of: string): string | undefined => of };
 const actorText = ({ actor, of, lost }: Actor): string => { const name = actors.nameOf(of) ?? T.actorNameless; return actor === of ? name : lost ? T.actorLost(name) : T.actorClone(name); };
@@ -42,7 +47,7 @@ export function glance(v: Value): string {
 }
 
 /** What it says when it is said, or put into text. */
-export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : isActor(v) ? actorText(v) : !isMany(v) ? String(v) : hasAxes(v) ? nestedText(rows(v)) : complexText(v as Complex<number>, numberText));
+export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : isActor(v) ? actorText(v) : isAction(v) ? actions.nameOf(v.action) ?? T.actionNameless : !isMany(v) ? String(v) : hasAxes(v) ? nestedText(rows(v)) : complexText(v as Complex<number>, numberText));
 /** Where in a text another one begins, in letters (code points), the first being 1; 0: nowhere. Capitals matter, and nothing at all is at the very beginning: as in Python. */
 export const findText = (text: string, what: string): number => { const at = text.indexOf(what); return at < 0 ? 0 : [...text.slice(0, at)].length + 1; };
 /** How many times it is in there, none of them overlapping, and the text with something else in all those places. By letters where there is nothing to look for, as Python does. */
@@ -84,14 +89,14 @@ const LITERAL = /^\s*-?(?:(?:0|[1-9]\d*)(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
     not come through here. */
 export const readTyped = (typed: string): Value => readFraction(typed)?.value ?? (LITERAL.test(typed) && Number.isFinite(Number(typed)) ? Number(typed) : typed);
 
-/** Sprites are equal when they are the same one, and to nothing else.
+/** Sprites are equal when they are the same one, and to nothing else. So are actions.
     As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
     shape has to be the same as well, and nothing is stretched for it. */
-export const isEqual = (a: Value, b: Value): boolean => (isActor(a) || isActor(b) ? isActor(a) && isActor(b) && a.actor === b.actor : typeof a === "string" || typeof b === "string" ? a === b : isMany(a) || isMany(b) ? same(numeric(a), numeric(b)) : Number(a) === Number(b));
+export const isEqual = (a: Value, b: Value): boolean => (isActor(a) || isActor(b) ? isActor(a) && isActor(b) && a.actor === b.actor : isAction(a) || isAction(b) ? isAction(a) && isAction(b) && a.action === b.action : typeof a === "string" || typeof b === "string" ? a === b : isMany(a) || isMany(b) ? same(numeric(a), numeric(b)) : Number(a) === Number(b));
 export const numeric = (v: number | boolean | Many): number | Many => (typeof v === "boolean" ? Number(v) : v);
 
 /** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
-    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite or more than a real number: those cannot be put in order. */
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite, an action or more than a real number: those cannot be put in order. */
 export function order(a: Value, b: Value): number | null {
   if (typeof a === "object" || typeof b === "object") return null;
   if (typeof a !== "string" && typeof b !== "string") { const x = Number(a), y = Number(b); return x === y ? 0 : x < y ? -1 : x > y ? 1 : NaN; }

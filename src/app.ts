@@ -53,7 +53,7 @@ import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { type Many, actors, glance, hasAxes, isActor, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { type Many, actors, glance, hasAxes, isAction, isActor, isMany, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -300,7 +300,7 @@ boards.edit = (id) => void (async () => {
     return;
   }
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
-  if (text === null || (isActor(held) && text === textOf(held))) return; // the name of a sprite, left as it was, is not words
+  if (text === null || ((isActor(held) || isAction(held)) && text === textOf(held))) return; // the name of a sprite or of an action, left as it was, is not words
   if (here !== variables || (v.spriteId !== null && watched !== one) || variables.get(id) !== v) { toast(T.boardGone(v.name)); return; }
   put(readTyped(text));
 })();
