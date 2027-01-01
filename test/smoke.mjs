@@ -114,7 +114,12 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const r = path.getBoundingClientRect();
     return { x: r.x + 5, y: r.y + 14, left: r.x, top: r.y, right: r.right, bottom: r.bottom };
   }, [type, where, nth]);
-  const category = async (name) => { await page.locator(".blocklyToolboxCategory", { hasText: name }).click(); await page.waitForTimeout(700); };
+  /** The supplier of a stand that is folded up is opened first. */
+  const category = async (name) => {
+    const one = page.locator(".blocklyToolboxCategory", { hasText: name });
+    if (!(await one.isVisible())) { await one.evaluate((e) => { let q = e.closest(".inside"); while (!q.classList.contains("supplier")) q = q.previousElementSibling; q.click(); }); await page.waitForTimeout(700); }
+    await one.click(); await page.waitForTimeout(700);
+  };
   /** One that is behind another of its group is brought to the front, from the list on the one in front. */
   const into = async (type, nth) => {
     const spot = await page.evaluate(([t, n]) => {
@@ -1604,7 +1609,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const pick = async (name) => { await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: name }).first().click(); };
     const numbers = (b) => Object.fromEntries(Object.entries(b.inputs).map(([k, v]) => [k, (v.block ?? v.shadow).fields.NUM]));
 
-    await take("理化生", "op_curve", { x: 420, y: 200 });
+    await take("各科公式", "op_curve", { x: 420, y: 200 });
     let [b] = await blocks(); assert.deepEqual([b.fields.FN, numbers(b)], ["relu", { x: 1, slope: 0 }]); assert.equal(await say("op_curve"), "1");
     await page.screenshot({ path: "tmp/curves-palette.png" });
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".blocklyFlyout .blocklyBlockCanvas > .blocklyDraggable")].filter((g) => /\(0, ?0\)/.test(g.getAttribute("transform") ?? "")).length), 0, "no block is left over in the corner of the palette");
@@ -1614,8 +1619,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // the shelf that is on, pressed again: back to where it begins, and it stays on
     const top = () => page.evaluate(() => Math.round(document.querySelector(".blocklyFlyout .op_curve > .blocklyPath").getBoundingClientRect().y)), on = () => page.locator(".blocklyToolbox [aria-selected=true]").allTextContents();
     { const f = await page.locator(".blocklyFlyout").first().boundingBox(); await page.mouse.move(f.x + 60, f.y + 300); } await page.mouse.wheel(0, 400); await page.waitForTimeout(400);
-    const math = page.locator(".blocklyToolboxCategory", { hasText: "理化生" }), low = await top(); assert.deepEqual(await on(), ["理化生"], "taking a block out leaves it on");
-    await math.click(); await page.waitForTimeout(700); { const now = await top(); assert.ok(now > low + 100, `${low} ${now}`); }; assert.deepEqual(await on(), ["理化生"]);
+    const math = page.locator(".blocklyToolboxCategory", { hasText: "各科公式" }), low = await top(); assert.deepEqual(await on(), ["各科公式"], "taking a block out leaves it on");
+    await math.click(); await page.waitForTimeout(700); { const now = await top(); assert.ok(now > low + 100, `${low} ${now}`); }; assert.deepEqual(await on(), ["各科公式"]);
 
     // blocks in both sockets: x stays, the slope is put down next to it, one undo brings it back
     const q = await saved(), num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), abs = (NUM) => ({ block: { type: "op_abs", inputs: { A: num(NUM) } } });
@@ -1704,9 +1709,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await take("高等数学", "op_integral", { x: 520, y: 120 }); assert.equal(await say("op_integral"), "1");
     await hand.drag(await middle(page.locator(`${WS} .op_integral > .la-tile`)), await middle(page.locator(`${WS} .op_integral > .la_number`).nth(2))); await page.waitForTimeout(700);
     assert.equal(await page.locator(`${WS} .op_index text`).textContent(), ""); assert.equal(await say("op_integral"), "0.5");
-    await take("理化生", "op_unit", { x: 520, y: 220 }); assert.equal(await say("op_unit"), "2.54");
-    await take("理化生", "op_physical", { x: 520, y: 300 }); assert.equal(await say("op_physical"), "299792458");
-    await take("算术", "op_tobase", { x: 520, y: 380 }); assert.equal(await say("op_tobase"), "FF");
+    await take("各科公式", "op_unit", { x: 520, y: 220 }); assert.equal(await say("op_unit"), "2.54");
+    await take("各科公式", "op_physical", { x: 520, y: 300 }); assert.equal(await say("op_physical"), "299792458");
+    await take("编码", "op_tobase", { x: 520, y: 380 }); assert.equal(await say("op_tobase"), "FF");
     await take("算术", "op_todms", { x: 520, y: 460 }); assert.equal(await say("op_todms"), "12°30′0″");
     await page.screenshot({ path: "tmp/science.png" });
     // the right button, and a gamepad that is only there for the test
@@ -3836,7 +3841,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const g = await grip("sensing_touchingcategory", ".blocklyFlyout"); assert.ok(g.left < left && g.right <= usual, "scrolled to its end");
     await u.category("声音"); await u.category("侦测"); assert.ok(Math.abs((await grip("sensing_touchingcategory", ".blocklyFlyout")).left - left) < 2);
     // what is planned is there to be seen: not taken out, not found
-    await u.category("控制"); const planned = () => page.locator(".la-soon-forEach").boundingBox(); { const q = await planned(); await hand.drag({ x: q.x + 20, y: q.y + 10 }, { x: q.x + 420, y: q.y + 60 }); } await page.waitForTimeout(300); { const q = await planned(); await hand.press({ x: q.x + 20, y: q.y + 10 }); } // a finger may have scrolled it
+    await u.category("协程和消息"); const planned = () => page.locator(".la-soon-timer").boundingBox(); { const q = await planned(); await hand.drag({ x: q.x + 20, y: q.y + 10 }, { x: q.x + 420, y: q.y + 60 }); } await page.waitForTimeout(300); { const q = await planned(); await hand.press({ x: q.x + 20, y: q.y + 10 }); } // a finger may have scrolled it
     assert.equal(await page.locator(".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas > .blocklyDraggable").count(), 0); assert.equal(await page.locator("dialog[open]").count(), 0);
     const [plus, minus] = [await grip("op_add", ".blocklyFlyout"), await grip("op_subtract", ".blocklyFlyout")]; assert.ok(Math.abs(plus.top - minus.top) < 2 && minus.left > plus.right, "side by side");
     await pull(60); assert.ok(Math.abs(await right() - usual - 60) < 4);
@@ -4415,7 +4420,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await page.screenshot({ path: `tmp/english-${name}-about.png` });
       await page.keyboard.press("Escape"); await page.waitForTimeout(200);
       if (name === "pc") {
-        for (const c of ["Control", "Vars", "My blocks", "Lifecycle", "Motion", "Sound", "Higher", "None yet"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
+        for (const c of ["Control", "Vars", "My blocks", "Lifecycle", "Motion", "Sound", "Higher", "Chips"]) { await u.category(c); await left(c); await page.screenshot({ path: `tmp/english-${c}.png` }); }
         await page.mouse.move(700, 300); await page.keyboard.press("Tab"); await page.waitForSelector(".finder"); await left("finder");
         await page.screenshot({ path: "tmp/english-find.png" });
         await page.keyboard.type("重复"); // by the words of the other language as well

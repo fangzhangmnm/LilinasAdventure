@@ -16,8 +16,10 @@ export interface Shelf {
     key: Stand;
     contents: Item[];
 }
+/** `ours`: what everything is made with. Its stands are always there to be pressed; those of the others are folded up until somebody wants them (palette.ts), and one with a single stand is that stand. */
 export interface Supplier {
     key: keyof typeof T.suppliers;
+    ours?: true;
     stands: Shelf[];
 }
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
@@ -43,8 +45,11 @@ declare const HOME: {
     readonly linear: "science";
     readonly probability: "science";
     readonly nature: "science";
-    readonly information: "science";
+    readonly dynamics: "science";
     readonly signals: "science";
+    readonly encoding: "information";
+    readonly cryptography: "information";
+    readonly chance: "information";
     readonly graphics: "graphics";
     readonly learning: "learning";
     readonly ai: "ai";

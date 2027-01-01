@@ -24,13 +24,15 @@ export interface View {
   palette: number | null;
   /** The same place whosever scripts are open. null: at the top. Set by scrolling it and not in the window. */
   shelf: PalettePlace | null;
+  /** The suppliers whose stands are unfolded in the list beside the palette, by their keys. Set there and not in the window. */
+  unfolded: readonly string[];
   /** How much of the page the stage and the cards have beside the scripts, 0 to 1: of its width, and of its height on an upright screen. null: as usual. Set at
       the edge between them (split.ts) and not in the window. */
   beside: number | null;
   above: number | null;
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, vendors: "shown", stage: "left", variables: "hidden", messages: "hidden", palette: null, shelf: null, beside: null, above: null };
+export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, vendors: "shown", stage: "left", variables: "hidden", messages: "hidden", palette: null, shelf: null, unfolded: [], beside: null, above: null };
 
 /** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
 export const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
@@ -54,6 +56,7 @@ export function parseView(text: string | null): View {
     messages: v?.messages === "hidden" || v?.messages === "shown" ? v.messages : USUAL_VIEW.messages,
     palette: typeof v?.palette === "number" && v.palette > 0 ? v.palette : USUAL_VIEW.palette,
     shelf: placeIn(v?.shelf),
+    unfolded: Array.isArray(v?.unfolded) ? v.unfolded.filter((k): k is string => typeof k === "string") : USUAL_VIEW.unfolded,
     beside: share(v?.beside),
     above: share(v?.above),
   };

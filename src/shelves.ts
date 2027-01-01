@@ -17,14 +17,15 @@ import { SLOT } from "./vm.ts";
 type Json = Record<string, unknown>;
 export interface Item { kind: "block" | "label" | "button" | "own"; type?: string; inputs?: Record<string, Json>; fields?: Json; extraState?: Json; text?: string; callbackkey?: string; "web-class"?: string }
 export interface Shelf { key: Stand; contents: Item[] }
-export interface Supplier { key: keyof typeof T.suppliers; stands: Shelf[] }
+/** `ours`: what everything is made with. Its stands are always there to be pressed; those of the others are folded up until somebody wants them (palette.ts), and one with a single stand is that stand. */
+export interface Supplier { key: keyof typeof T.suppliers; ours?: true; stands: Shelf[] }
 
 /** Of which origin a stand is (origins.ts). Stands of one origin have one colour and stay stands of their own. */
 const HOME = {
   motion: "motion", talk: "talk", looks: "looks", drawing: "drawing", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "event", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
-  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", information: "science",
-  signals: "science", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
+  arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", dynamics: "science",
+  signals: "science", encoding: "information", cryptography: "information", chance: "information", graphics: "graphics", learning: "learning", ai: "ai", embedded: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */
@@ -69,7 +70,7 @@ const S = T.sections;
 export const WITH_OWN: readonly Item[] = [b(CALL_ACTION, { [WITH + 1]: t("") }, undefined, { gives: 1 })];
 
 export const SUPPLIERS: readonly Supplier[] = [
-  { key: "stage", stands: [
+  { key: "stage", ours: true, stands: [
     { key: "motion", contents: [
       b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
       b("motion_gototarget"), b("motion_goto", { X: n(0), Y: n(0) }),
@@ -105,7 +106,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     // the easy way in to what graphics does by hand
     { key: "drawing", contents: [soon("pen")] },
   ] },
-  { key: "basic", stands: [
+  { key: "basic", ours: true, stands: [
     { key: "lifecycle", contents: [
       b("event_onstage"),
       b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }), b("control_deleteclone"),
@@ -147,7 +148,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     { key: "arithmetic", contents: [
       ...arithmetic, b(FORMULA, { BODY: { ...n(0), block: { type: "op_divide", inputs: { A: n(1), B: n(2) } } } }), abs, sign, b("op_percent", { A: n(50) }),
       ...rounding, b("op_roundto", { A: n(3.14159), B: n(2) }), mod, quotient, fn("op_fn2", "gcd", 12, 18),
-      b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }), b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
+      b("op_dms", { A: n(12), B: n(30), C: n(0) }), b("op_todms", { A: n(12.5) }),
     ] },
     { key: "functions", contents: [
       heading(S.algebra), b("op_sqrt", { A: n(9) }), b("op_root", { A: n(8), B: n(3) }), power(3, 2),
@@ -178,17 +179,27 @@ export const SUPPLIERS: readonly Supplier[] = [
       ...(["neuron", "physiology", "biochemistry", "finance", "mechanics", "materials", "ecology"] as const)
         .map((field) => curve(field === "neuron" ? "relu" : curvesOf(field)[0]!)),
     ] },
+    { key: "dynamics", contents: [
+      ...SYSTEM_NAMES.map((type) => b(type, Object.fromEntries(SYSTEMS[type].inputs.map((q) => [q.name, n(q.start as number)])))),
+    ] },
     { key: "signals", contents: [
       ...FIELDS.map((field) => b(TIMED_BLOCK, undefined, { FN: timedOf(field)[0]! })),
-      heading(S.systems), ...SYSTEM_NAMES.map((type) => b(type, Object.fromEntries(SYSTEMS[type].inputs.map((q) => [q.name, n(q.start as number)])))),
     ] },
-    { key: "information", contents: [
-      heading(S.random), random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),
-      heading(S.encoding), b("op_encode64", { A: t("abc") }), b("op_decode64", { A: t("YWJj") }),
-      heading(S.cryptography), b("op_sha256", { A: t("abc") }), b("op_sha256state", { A: t("abc"), GROUP: n(1), ROUND: n(1) }),
+  ] },
+  // of machines, where the sciences are of numbers and of nature
+  { key: "information", stands: [
+    { key: "encoding", contents: [
+      b("op_tobase", { A: n(255) }, { FN: "16" }), b("op_frombase", { A: t("FF") }, { FN: "16" }), b("op_bits", { A: n(12), B: n(10) }, { FN: "and" }), b("op_bitnot", { A: n(0) }),
+      b("op_encode64", { A: t("abc") }), b("op_decode64", { A: t("YWJj") }),
+    ] },
+    { key: "cryptography", contents: [
+      b("op_sha256", { A: t("abc") }), b("op_sha256state", { A: t("abc"), GROUP: n(1), ROUND: n(1) }),
       b("crypto_hash", { A: t("abc") }, { FN: "SHA-256" }), b("crypto_key", undefined, { FN: "RSA-PSS" }),
       b("crypto_sign", { A: t("abc"), KEY: t("") }), b("crypto_verify", { A: t("abc"), SIGNATURE: t(""), KEY: t("") }),
       b("crypto_encrypt", { A: t("abc"), KEY: t("") }), b("crypto_decrypt", { A: t(""), KEY: t("") }),
+    ] },
+    { key: "chance", contents: [
+      random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),
     ] },
   ] },
   // the owner, 2026-12-31: whoever makes an engine by hand will put a lot in here

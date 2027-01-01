@@ -406,6 +406,7 @@ placeStage(look);
 const editor = createEditor($("blockly"), {
   view: look,
   palette(width) { look = { ...look, palette: width }; writeView(look); },
+  unfolded(keys) { look = { ...look, unfolded: keys }; writeView(look); },
   shelf(at) { look = { ...look, shelf: at }; clearTimeout(lookTimer); lookTimer = window.setTimeout(() => writeView(look), 300); },
   scripts(scripts) {
     const foreign = ownBirths([...scripts.blocks], openSprite, scripts.blocks), repoint = foreign || pasted.size > 0;
@@ -1275,7 +1276,7 @@ $("split").title = T.splitEdge;
 letSplitMove(document.querySelector("main")!, $("side"), $("split"), () => look, (split) => { look = { ...look, ...split }; writeView(look); });
 $("view").textContent = T.view;
 createViewWindow($("view"), look, (chosen) => {
-  const view = { ...chosen, palette: look.palette, shelf: look.shelf, beside: look.beside, above: look.above }; // those are not chosen there
+  const view = { ...chosen, palette: look.palette, shelf: look.shelf, unfolded: look.unfolded, beside: look.beside, above: look.above }; // those are not chosen there
   const words = view.language !== look.language && view.language !== LANGUAGE; // chosen just now, and not what the page says already
   look = view; writeView(view); placeStage(view); editor.setView(view); repaint();
   if (words) void reloadWithWords();

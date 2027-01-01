@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {FN1,FN2,FN3,CONSTANTS,CURVES,FN_GROUPS,curvesOf} from '../../src/calc.ts';
 import {TIMED,timedOf} from '../../src/timed.ts';
-import {SHELVES,STANDS,SUPPLIERS,soonOf} from '../../src/shelves.ts';
+import {SHELVES,STANDS,SUPPLIERS,originOf,soonOf} from '../../src/shelves.ts';
 import {zh} from '../../src/words/zh.ts';
 import {APP_VERSION} from '../../src/version.ts';
 import * as registry from './registry.mjs';
@@ -108,7 +108,7 @@ function catalog(p,x,y){
  box(x,y,C,33,c,4);text(x+11,y+23,name,19,'white',700);text(x+C-11,y+22,booths.length>1?booths.length+' 个展位':'',15,'white',550,'end');y+=33;
  let index=0;
  booths.forEach(([section,rows],k)=>{
-  const colour=STANDS[keys[k]];stands++;
+  const colour=originOf(keys[k]+'_block').light?.mark??STANDS[keys[k]];stands++;
   box(x,y,C,27,'#e4eaf0');box(x,y,9,27,colour);out.push('<circle cx="'+(x+24)+'" cy="'+(y+13.5)+'" r="7.5" fill="'+colour+'"/>');text(x+39,y+20,section,16,ink,700);y+=27;
   for(const q of rows){
    if(q[0]==='#'){box(x,y,C,24,'#f3f6f8');box(x,y,4,24,colour);text(x+30,y+17,q.slice(1),14,muted,700);y+=24;continue}
@@ -127,7 +127,7 @@ function catalog(p,x,y){
  box(x,top,C,y-top,'none',4,'#c7d3dc');return y+10
 }
 begin('积木列表','供应商 → 展位 → 互换组。颜色跟着展位。● 有　◐ 有一部分　○ 没做，积木栏里是灰色占位　C 留给 Codex');
-const bottoms=[[0,3],[2],[1]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
+const bottoms=[[0,3,4],[2],[1,5,6,7]].map((list,i)=>list.reduce((y,p)=>catalog(p,M+i*(C+G),y),68));
 const common=[
  ['神经激活','ReLU(x)','max(x, 0)'],
  ['金融','看涨到期支付','ReLU(S − K)'],
