@@ -584,7 +584,7 @@ export const zh = {
   warnOutside: "这一片现在没有值：它不在给出它的那块积木管的地方，或者那块积木这一次还没有执行。当 0 算。",
   outputsCut: (n: number, names: readonly string[]) => `断开了 ${n} 处接线${names.length ? `（${names.join("、")}）` : ""}：给出它的那块积木不在上面了。撤销可以接回来。`,
   /** What a block with several outputs calls each of them: outputs.ts. */
-  outputs: { looks_ask: { answer: "回答" }, sensing_raycast: { hit: "命中", distance: "距离", x: "x", y: "y" }, sensing_offset: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, sensing_offsetxy: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, linear_unit: { unit: "单位矢量", length: "长度" },
+  outputs: { looks_ask: { answer: "回答" }, looks_choose: { choice: "选了哪项" }, sensing_raycast: { hit: "命中", distance: "距离", x: "x", y: "y" }, sensing_offset: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, sensing_offsetxy: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, linear_unit: { unit: "单位矢量", length: "长度" },
     system_spring: { position: "位置", velocity: "每秒变化" }, system_neuron: { voltage: "电位", spikes: "这一拍放电次数" }, system_vanderpol: { x: "x", velocity: "每秒变化" }, system_predation: { prey: "猎物", predators: "捕食者" },
     system_epidemic: { susceptible: "易感", infected: "感染", recovered: "康复" }, system_rlc: { voltage: "电容电压 V", current: "电流 A" }, system_pll: { wave: "正弦", frequency: "频率 Hz" }, system_lockin: { amplitude: "振幅", phase: "相位" },
     ml_train: { loss: "训练前的损失" }, crypto_hash: { digest: "摘要" }, crypto_key: { publicKey: "公钥" }, crypto_sign: { signature: "签名" }, crypto_verify: { valid: "有效" }, crypto_encrypt: { encrypted: "密文" }, crypto_decrypt: { decrypted: "原文" }, ai_ask: { answer: "回答" }, ai_draw: { picture: "图片" },
@@ -808,9 +808,9 @@ export const zh = {
     category: "普通", message: "消息1", picture: "图片", sound: "声音",
   },
   /** On the lines of an if and a switch, and in the menu of their plus. */
-  elseIf: "否则如果", switchCase: "是", otherwise: "否则", addCase: "是……",
+  elseIf: "否则如果", switchCase: "是", otherwise: "否则", addCase: "是……", picked: "选了",
   /** What is filled in on the blocks in the palette. The template has the slot in it. */
-  samples: { each: "它", thought: "嗯……", pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字", question: "讲一个冷笑话", askName: "你叫什么名字？", drawing: "坐在月亮上的狐狸" },
+  samples: { each: "它", thought: "嗯……", pie: "苹果派和苹果汁", apple: "苹果", pear: "梨", hello: "你好！", joinA: "莉莉", joinB: "娜", template: "你好，{名字}！", slot: "名字", question: "讲一个冷笑话", askName: "你叫什么名字？", askWhere: "去哪里？", forest: "森林", sea: "海边", drawing: "坐在月亮上的狐狸" },
 
   /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
   formulaAnd: "，",
@@ -878,6 +878,7 @@ export const zh = {
     looks_thinkfor: "想 %1 %2 秒",
     looks_thinkuntilclick: "想 %1 直到泡泡被点击",
     looks_ask: "询问玩家 %1",
+    looks_choose: "让玩家选 %1",
     looks_speechway: "说的话放在 %1",
     looks_newpage: "整页文字换新的一页",
     looks_portrait: "说话带头像 %1",
@@ -1121,7 +1122,6 @@ export const zh = {
   microbit: { A: "A", B: "B", any: "任意", moved: "移动", shaken: "晃动", jumped: "抛起", front: "前", back: "后", left: "左", right: "右", loud: "大声", quiet: "安静", giggle: "咯咯笑", happy: "快乐", hello: "你好", mysterious: "神秘", sad: "悲伤", slide: "滑音", soaring: "飙升", spring: "弹簧声", twinkle: "闪烁", yawn: "打哈欠" },
   soon: {
     shaders: "自己画特效（shader graph）",
-    choices: "选项 choices：每项下面接积木",
     pen: "画笔：落笔 / 抬笔 / 图章",
     timer: "计时器",
     stopOthers: "停止这个角色的其他脚本",
@@ -1174,6 +1174,7 @@ export const zh = {
     system_lockin: "锁相放大, 相敏检波, 相位",
     looks_think: "思考",
     looks_thinkfor: "思考",
+    looks_choose: "选项, 选择, 分支, 按钮, choices, choice, menu, galgame, Ren'Py",
     looks_ask: "询问, 问, 回答, 输入, 打字, 读入, ask, answer, input, stdin",
     looks_speechway: "对话框, 对话, ADV, NVL, galgame, 视觉小说, 泡泡",
     looks_newpage: "NVL, 清空, clear",

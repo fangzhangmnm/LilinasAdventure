@@ -296,6 +296,37 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const only = await u.context.newPage(), errors = []; only.on("pageerror", (e) => errors.push(e.message)); await u.page.close(); await only.bringToFront(); await only.goto(at.href); await only.waitForSelector("#cover:not([hidden])");
     const press = (l) => (touch ? l.tap() : l.click()); await play(only, () => press(only.locator("#cover")), "only", press); assert.deepEqual(errors, []);
   });
+  both("choose", async (touch) => { // the player picks: small bubbles, a column in the middle, lines on the page; and the block, whose branches come and go over its row of outputs
+    const how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, hand, tap, take, saved, openText } = u; page.setDefaultTimeout(5000);
+    const p = newProject(), she = p.sprites.find((s) => s.name === "莉莉娜"), words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } }), out = (index) => ({ block: { type: "op_index", extraState: { index } } });
+    const chain = ([first, ...rest]) => (rest.length ? { ...first, next: { block: chain(rest) } } : first), way = (WAY) => ({ type: "looks_speechway", fields: { WAY } }), cell = (id) => ({ block: { type: "data_get", fields: { VAR: { id } } } }), add = (id, B) => ({ type: "data_setcell", inputs: { CELL: cell(id), VALUE: { block: { type: "op_join", inputs: { A: cell(id), B } } } } });
+    const choose = (TEXT, o, items) => ({ type: "looks_choose", id: `C${o}`, extraState: { cases: items.map((_, i) => `${i}`), outs: { choice: o } }, inputs: { TEXT: words(TEXT), ...Object.fromEntries(items.flatMap((q, i) => [[`CASE_${i}`, words(q)], [`DO_${i}`, { block: add("went", words(`${o}${i}`)) }]])) } });
+    she.scripts.blocks = [chain([{ type: "event_onstage", x: 40, y: 40 }, choose("去哪里？", "a", ["森林", "海边", "一直待在这里，哪里都不去"]), add("one", out("a")), way("box"), choose("带上什么？", "b", ["锤子", "地图"]), add("one", out("b")), way("page"), { type: "looks_say", inputs: { TEXT: words("天快黑了。") } }, choose("怎么办？", "c", ["生火", "回家", "接着走"]), add("one", out("c"))]),
+      { type: "data_board", x: 520, y: 320, fields: { TITLE: "" }, extraState: { cells: ["went", "one"] } }];
+    p.variables = ["went", "one"].map((id) => ({ id, name: id, value: "", shown: false, spriteId: she.id })); await openText(writeProject(p));
+    const value = async (id) => (await saved()).variables.find((v) => v.id === id).value, both = async (to) => { for (let i = 0; i < 30 && (await value("one")) !== to[1]; i++) await page.waitForTimeout(100); assert.deepEqual([await value("went"), await value("one")], to); };
+    /** On the stage, in its units, from its top left corner. */
+    const spot = async (at, x, y) => { const r = await at.locator("#stage").boundingBox(); return { x: r.x + (x * r.width) / 480, y: r.y + (y * r.height) / 360 }; }, over = async (at, x, y) => { const q = await spot(at, x, y); if (!touch) await at.mouse.move(q.x, q.y); await at.waitForTimeout(200); return q; };
+    const shot = (name) => page.locator("#stage").screenshot({ path: `tmp/choose-${name}-${how}.png` });
+    await tap(page.locator('#tabs [data-view="game"]')); await tap(page.locator("#flag")); await page.waitForTimeout(400); await shot("bubble-before");
+    await hand.press(await spot(page, 20, 340)); await page.waitForTimeout(200); await shot("bubble"); // beside them nothing is picked
+    const pick = async (x, y, name) => { const q = await over(page, x, y); await shot(name); await hand.press(q); await page.waitForTimeout(200); };
+    await pick(345, 73, "bubble-over");
+    await pick(240, 108, "box"); await pick(240, 158, "page"); await shot("page-after"); await both(["a1b0c1", "海边锤子回家"]); // while it runs nothing is saved
+    // in the editor too, and there the press moves nothing
+    await tap(page.locator('#tabs [data-view="editor"]')); const stood = await u.pos("莉莉娜"); await tap(page.locator("#flag")); await page.waitForTimeout(400); await shot("editor"); await hand.press(await spot(page, 345, 30)); await page.waitForTimeout(200); await tap(page.locator("#stop")); await both(["a1b0c1a0", "海边锤子回家森林"]); assert.deepEqual(await u.pos("莉莉娜"), stood);
+
+    // the block: the plus asks nothing, a branch that is taken away takes what was in it out, and the output stays the same one all the while
+    const fresh = newProject(); fresh.sprites.forEach((q) => { q.scripts.blocks = []; }); await openText(writeProject(fresh)); { const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure); } await page.waitForTimeout(700);
+    const WS = ".blocklySvg > .blocklyWorkspace", own = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, sign = (q, n = 0) => tap(page.locator(`${WS} .looks_choose > .la-control`, { hasText: q }).nth(n)), middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    await take("对话", "looks_choose", { x: 480, y: 160 }); let [b] = await own(); const { choice } = b.extraState.outs; assert.deepEqual([b.extraState.cases.length, typeof choice, b.inputs.CASE_1.shadow.fields.TEXT], [2, "string", "森林"]);
+    await take("对话", "looks_say", { x: 520, y: 520 }); await hand.drag(await middle(page.locator(`${WS} .looks_choose > .la-tile`)), await middle(page.locator(`${WS} .looks_say .la_text`)));
+    await sign("＋"); [b] = await own(); assert.equal(b.extraState.cases.length, 3); assert.equal(b.extraState.outs.choice, choice); await page.screenshot({ path: `tmp/choose-block-${how}.png` });
+    await sign("−", 0); [b] = await own(); assert.deepEqual([b.extraState.cases.length, b.extraState.outs.choice, b.inputs.CASE_1], [2, choice, undefined]);
+    await tap(page.locator("#undo")); [b] = await own(); assert.deepEqual([b.extraState.cases.length, b.extraState.outs.choice, b.inputs.CASE_1.shadow.fields.TEXT], [3, choice, "森林"]);
+    { const all = [...walkBlocks(await own())]; assert.equal(all.find((q) => q.type === "op_index").extraState.index, choice); }
+    await page.reload(); await page.waitForSelector("#app:not([inert])"); [b] = await own(); assert.equal(b.extraState.outs.choice, choice); assert.equal(await page.locator(`${WS} .looks_choose > .la-tile`).count(), 1); assert.deepEqual(u.errors, []);
+  });
   both("ai", async (touch) => {
     const ai = await model(), how = touch ? "touch" : "mouse", u = await open(touch ? { width: 1180, height: 820 } : { width: 1440, height: 860 }, touch), { page, tap, saved, openText } = u;
     page.setDefaultTimeout(5000);

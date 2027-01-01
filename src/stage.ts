@@ -109,14 +109,15 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
 
   function draw(): void {
     fit();
-    field = null;
+    field = picks = null;
     const marks = hooks.marks();
     if (marks) paint(editorEye(), marks, hooks.present); else paint(null, null, vmHas);
   }
   function drawOn(sheet: Sheet, pen: Pen): void {
-    const kept = [g, scale] as const, typing = field; // on another canvas it is somewhere else
+    const kept = [g, scale] as const, here = [field, picks] as const, hand = mouse; // on another canvas they are somewhere else
     [g, scale] = [pen, sheet.width / size().width];
-    try { paint(null, null, vmHas); } finally { [g, scale] = kept; field = typing; }
+    mouse = null;
+    try { paint(null, null, vmHas); } finally { [g, scale] = kept; [field, picks] = here; mouse = hand; }
   }
 
   /** For the player: only what is in play. */
@@ -343,10 +344,17 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   /** What a press can answer, the one in front at the end. `box`: where it is, in units of the world, y down; null: a press anywhere will do. */
   const answers: { sprite: VmSprite; eye: Eye; box: Box | null }[] = [];
   let field: Field | null = null;
+  /** What can be picked in it, and from where on the stage, from its middle, y up, to there. */
+  let picks: { n: number; slots: Box[]; to: (p: Point) => Point } | null = null;
+  /** Where a mouse is on the stage; a finger is nowhere before it presses. */
+  let mouse: Point | null = null;
+  const within = (b: Box, { x, y }: Point): boolean => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
   /** What is asked, as it is to be drawn now that the units and the corner are those of whoever asks, and what becomes of its slots afterwards. */
   function asking(q: Question, drawIt: (asked: Asked) => void): void {
-    const k = 1 / scale, m = g.getTransform(), slots: Box[] = [];
-    drawIt({ of: q, over: () => false, slots });
+    const k = 1 / scale, m = g.getTransform(), slots: Box[] = [], back = m.inverse();
+    const to = (p: Point): Point => { const x = (p.x + size().width / 2) / k, y = (size().height / 2 - p.y) / k; return { x: back.a * x + back.c * y + back.e, y: back.b * x + back.d * y + back.f }; }, hand = mouse && to(mouse);
+    drawIt({ of: q, over: (b) => hand !== null && within(b, hand), slots });
+    if (q.items) picks = { n: q.n, slots, to };
     const [at] = slots;
     if (!q.items && at) field = { n: q.n, w: at.w, h: at.h, matrix: [m.a * k, m.b * k, m.c * k, m.d * k, (m.a * at.x + m.c * at.y + m.e) * k, (m.b * at.x + m.d * at.y + m.f) * k] };
   }
@@ -421,6 +429,10 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   function down({ id, type, button, at }: Touch): void {
     const vm = hooks.vm(), mouse = type === "mouse";
     if (playing !== null) return;
+    if (picks && !button && !drag && !grips.size) { // that is all this press is for
+      const p = picks.to(inside(at)), i = picks.slots.findIndex((b) => within(b, p));
+      if (i >= 0) { vm.reply(picks.n, i); return; }
+    }
     if (hooks.can("playPointer")) {
       if (drag || grips.size) return;
       playing = id;
@@ -476,6 +488,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     if (!cut) hooks.picked(sprite);
   }
   function touch(t: Touch): void {
+    mouse = t.type === "mouse" && t.what !== "leave" ? inside(t.at) : null;
     switch (t.what) {
       case "down": down(t); return;
       case "move": move(t); return;

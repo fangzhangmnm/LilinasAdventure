@@ -1,4 +1,4 @@
-// "If" and "switch": a block with a mouth for each branch, which come and go. Every branch has a line: what it is for, what decides it, one sign, and what is done, under the line or to
+// "If", "switch" and what the player can pick: a block with a mouth for each branch, which come and go. Every branch has a line: what it is for, what decides it, one sign, and what is done, under the line or to
 // the right of it. The sign on the first line adds one; those on the others take their own line away. So there is one sign on each line, always in the same column
 // (letLineUp in block-lines.ts), and the plus stays where it is. There may be an "else", always the last. What is in a branch that is taken away is put down next to the
 // block, and one undo brings it back.
@@ -7,18 +7,22 @@
 import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
 import { Control } from "./controls.ts";
+import { type Outs, CHOOSE } from "./outputs.ts";
+import { type Source, drawOutputs, giveOutputs } from "./output-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { type Branches, CASE, CASE_DO, ELSE, IF, SWITCH } from "./project.ts";
+import { type Branches, CASE, CASE_DO, ELSE, IF, SWITCH, headOf } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 
 /** `head`: the inputs that are always there. `again`: the words of one more branch. `typed`: its socket can be typed into; without that it takes a condition. */
-interface Kind { head: readonly string[]; again: string; choice: string; typed: boolean }
+/** `outputs`: it has a row of them, under everything (output-blocks.ts), and no "else". */
+interface Kind { again: string; choice: string; typed: boolean; outputs?: true }
 const KINDS: Readonly<Record<string, Kind>> = {
-  [IF]: { head: ["COND", "DO"], again: T.elseIf, choice: T.elseIf, typed: false },
-  [SWITCH]: { head: ["VALUE"], again: T.switchCase, choice: T.addCase, typed: true },
+  [IF]: { again: T.elseIf, choice: T.elseIf, typed: false },
+  [SWITCH]: { again: T.switchCase, choice: T.addCase, typed: true },
+  [CHOOSE]: { again: T.picked, choice: "", typed: true, outputs: true },
 };
-type Branching = Blockly.BlockSvg & {
+type Branching = Source & {
   shape: Branches;
   /** What was typed into branches that went away, in case that is undone. */
   typed: Map<string, Blockly.serialization.blocks.State>;
@@ -26,12 +30,12 @@ type Branching = Blockly.BlockSvg & {
 /** Ends of lines, with nothing but words and a sign on them: written afresh every time. */
 const HEAD = "HEAD", THEN = "THEN_", OTHERWISE = "OTHERWISE";
 const casesOf = (s: Branches): readonly string[] => s.cases ?? [];
-const socketsOf = (b: Branching, s: Branches): Set<string> => new Set([...KINDS[b.type]!.head, ...casesOf(s).flatMap((id) => [CASE + id, CASE_DO + id]), ...(s.default ? [ELSE] : [])]);
+const socketsOf = (b: Branching, s: Branches): Set<string> => new Set([...headOf(b.type), ...casesOf(s).flatMap((id) => [CASE + id, CASE_DO + id]), ...(s.default ? [ELSE] : [])]);
 const typedIn = (text: string): Blockly.serialization.blocks.State => ({ type: "la_text", fields: { TEXT: text } });
 const written = (b: Branching): string => JSON.stringify(b.saveExtraState!(true) ?? null).replace(/^null$/, "");
 
 function draw(b: Branching): void {
-  const { shape } = b, { again, typed } = KINDS[b.type]!, want = socketsOf(b, shape);
+  const { shape } = b, { again, typed, outputs } = KINDS[b.type]!, want = socketsOf(b, shape);
   for (const i of [...b.inputList]) {
     if (want.has(i.name)) continue;
     const shadow = i.connection?.getShadowState(true);
@@ -51,6 +55,7 @@ function draw(b: Branching): void {
     b.appendDummyInput(THEN + id).appendField(minus(() => ({ ...b.shape, cases: casesOf(b.shape).filter((q) => q !== id) })));
     mouth(CASE_DO + id);
   }
+  if (outputs) drawOutputs(b);
   if (!want.has(ELSE)) return;
   const line = b.appendDummyInput(OTHERWISE).appendField(T.otherwise);
   line.appendField(minus(() => ({ cases: [...casesOf(b.shape)] })));
@@ -70,7 +75,7 @@ function change(b: Branching, to: Branches): void {
 /** The plus: one more branch; while there is no "else", it asks which of the two. */
 function grow(b: Branching, at: Blockly.Field): void {
   const more = (): void => change(b, { ...b.shape, cases: [...casesOf(b.shape), crypto.randomUUID()] });
-  if (b.shape.default) { more(); return; }
+  if (b.shape.default || KINDS[b.type]!.outputs) { more(); return; }
   const menu = new Blockly.Menu(), pop = Blockly.DropDownDiv;
   menu.setRole(Blockly.utils.aria.Role.MENU);
   for (const [label, run] of [[KINDS[b.type]!.choice, more], [T.otherwise, () => change(b, { ...b.shape, default: true })]] as const) {
@@ -85,19 +90,23 @@ function grow(b: Branching, at: Blockly.Field): void {
   pop.showPositionedByField(at, () => menu.dispose());
 }
 
+const saved = ({ shape }: Branching): Branches => ({ ...(casesOf(shape).length ? { cases: [...casesOf(shape)] } : {}), ...(shape.default ? { default: true } : {}) });
+function load(b: Branching, s: Branches): void {
+  b.shape = { cases: [...s.cases ?? []], ...(s.default ? { default: true } : {}) };
+  quietly(() => draw(b));
+}
+function begin(b: Branching): void {
+  b.typed = new Map();
+  b.shape = {};
+  quietly(() => draw(b));
+}
 export function registerBranchBlocks(): void {
   Blockly.Extensions.registerMutator("la_branches", {
-    saveExtraState(this: Branching): Branches | null {
-      const cases = casesOf(this.shape);
-      return cases.length || this.shape.default ? { ...(cases.length ? { cases: [...cases] } : {}), ...(this.shape.default ? { default: true } : {}) } : null;
-    },
-    loadExtraState(this: Branching, s: Branches) {
-      this.shape = { cases: [...s.cases ?? []], ...(s.default ? { default: true } : {}) };
-      quietly(() => draw(this));
-    },
-  }, function (this: Branching) {
-    this.typed = new Map();
-    this.shape = {};
-    quietly(() => draw(this));
-  });
+    saveExtraState(this: Branching): Branches | null { const s = saved(this); return Object.keys(s).length ? s : null; },
+    loadExtraState(this: Branching, s: Branches) { load(this, s); },
+  }, function (this: Branching) { begin(this); });
+  Blockly.Extensions.registerMutator("la_choices", {
+    saveExtraState(this: Branching) { return { ...saved(this), ...(this.outs ? { outs: { ...this.outs } } : {}) }; },
+    loadExtraState(this: Branching, s: Branches & { outs?: Outs }) { if (s.outs) this.outs = { ...s.outs }; load(this, s); }, // from the palette it comes without
+  }, function (this: Branching) { begin(this); giveOutputs(this); });
 }

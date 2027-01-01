@@ -13,7 +13,7 @@ import { type BlockState, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts"
 import { T } from "./strings.ts";
 import { TileDrag } from "./sum-blocks.ts";
 
-type Source = Blockly.BlockSvg & Giver & { outs?: Outs };
+export type Source = Blockly.BlockSvg & Giver & { outs?: Outs };
 
 const ROW = "OUTS", TILE = "OUT_";
 
@@ -84,8 +84,10 @@ export function setUpOutputs(ws: Blockly.WorkspaceSvg): void {
   });
 }
 
-function draw(b: Source, colour: string): void {
-  b.appendEndRowInput();
+/** The row, under all else there is. */
+export function drawOutputs(b: Source, colour = b.getColour()): void {
+  const last = b.inputList.at(-1);
+  if (last && last.type !== Blockly.inputs.inputTypes.STATEMENT && last.type !== Blockly.inputs.inputTypes.END_ROW) b.appendEndRowInput(); // after a mouth it is on a line of its own anyway
   const row = b.appendDummyInput(ROW);
   for (const { name, holds } of SEVERAL.get(b.type)!.outs) {
     const tile = new DummyField(T.outputs[b.type]![name]!, colour);
@@ -94,18 +96,20 @@ function draw(b: Source, colour: string): void {
   }
 }
 
+/** What a block with outputs has besides the row, once. */
+export function giveOutputs(b: Source): void {
+  if (!b.isInFlyout) b.outs = freshOuts(b.type); // one from a file or the undo list then gets its own back
+  const style = b.getStyleName().replace(/_block$/, "_dummy");
+  b.dummies = () => Object.entries(b.outs ?? {}).map(([name, id]): Dummy => {
+    const tile = b.getField(TILE + name) as DummyField, { holds } = SEVERAL.get(b.type)!.outs.find((q) => q.name === name)!;
+    return { id, name: T.outputs[b.type]![name]!, tile, within: null, style, ...(holds ? { holds } : {}) };
+  });
+  b.setDragStrategy(new TileDrag(b));
+}
+
 export function registerOutputBlocks(): void {
   Blockly.Extensions.registerMutator("la_outputs", {
     saveExtraState(this: Source) { return this.outs === undefined ? null : { outs: { ...this.outs } }; },
     loadExtraState(this: Source, s: { outs: Outs }) { this.outs = { ...s.outs }; },
-  }, function (this: Source) {
-    draw(this, this.getColour());
-    if (!this.isInFlyout) this.outs = freshOuts(this.type); // one from a file or the undo list then gets its own back
-    const style = this.getStyleName().replace(/_block$/, "_dummy");
-    this.dummies = () => Object.entries(this.outs ?? {}).map(([name, id]): Dummy => {
-      const tile = this.getField(TILE + name) as DummyField, { holds } = SEVERAL.get(this.type)!.outs.find((q) => q.name === name)!;
-      return { id, name: T.outputs[this.type]![name]!, tile, within: null, style, ...(holds ? { holds } : {}) };
-    });
-    this.setDragStrategy(new TileDrag(this));
-  });
+  }, function (this: Source) { drawOutputs(this); giveOutputs(this); });
 }

@@ -571,7 +571,7 @@ export const en: Words = {
   warnActorNowhere: (who) => `“${who}” has no position, so there is no x.`,
   warnOutside: "This piece has no value now: it is not where the block that gives it counts, or that block has not run yet this time. It counts as 0.",
   outputsCut: (n: number, names: readonly string[]) => `${n} ${n === 1 ? "piece was" : "pieces were"} taken out${names.length ? ` (${names.join(", ")})` : ""}: the block that gives them is not above any more. Undo puts them back.`,
-  outputs: { looks_ask: { answer: "answer" }, sensing_raycast: { hit: "hit", distance: "distance", x: "x", y: "y" }, sensing_offset: { distance: "distance", direction: "direction", dx: "Δx", dy: "Δy" }, sensing_offsetxy: { distance: "distance", direction: "direction", dx: "Δx", dy: "Δy" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, linear_unit: { unit: "unit vector", length: "length" },
+  outputs: { looks_ask: { answer: "answer" }, looks_choose: { choice: "which one" }, sensing_raycast: { hit: "hit", distance: "distance", x: "x", y: "y" }, sensing_offset: { distance: "distance", direction: "direction", dx: "Δx", dy: "Δy" }, sensing_offsetxy: { distance: "distance", direction: "direction", dx: "Δx", dy: "Δy" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, linear_unit: { unit: "unit vector", length: "length" },
     system_spring: { position: "position", velocity: "change per second" }, system_neuron: { voltage: "voltage", spikes: "spikes in this frame" }, system_vanderpol: { x: "x", velocity: "change per second" }, system_predation: { prey: "prey", predators: "predators" },
     system_epidemic: { susceptible: "susceptible", infected: "infected", recovered: "recovered" }, system_rlc: { voltage: "capacitor V", current: "current A" }, system_pll: { wave: "sine", frequency: "frequency Hz" }, system_lockin: { amplitude: "amplitude", phase: "phase" },
     ml_train: { loss: "loss before" }, crypto_hash: { digest: "digest" }, crypto_key: { publicKey: "public key" }, crypto_sign: { signature: "signature" }, crypto_verify: { valid: "valid" }, crypto_encrypt: { encrypted: "encrypted" }, crypto_decrypt: { decrypted: "decrypted" }, ai_ask: { answer: "answer" }, ai_draw: { picture: "picture" },
@@ -785,8 +785,8 @@ export const en: Words = {
     piano: "piano", xylophone: "xylophone", flute: "flute", kick: "kick drum", snare: "snare drum", hihat: "hi-hat",
     category: "normal", message: "message1", picture: "picture", sound: "sound",
   },
-  elseIf: "else if", switchCase: "case", otherwise: "else", addCase: "case …",
-  samples: { each: "it", thought: "Hmm...", pie: "apple pie and apple juice", apple: "apple", pear: "pear", hello: "Hello!", joinA: "Lili", joinB: "na", template: "Hello, {name}!", slot: "name", question: "Tell me a bad joke", askName: "What is your name?", drawing: "a fox sitting on the moon" },
+  elseIf: "else if", switchCase: "case", otherwise: "else", addCase: "case …", picked: "picked",
+  samples: { each: "it", thought: "Hmm...", pie: "apple pie and apple juice", apple: "apple", pear: "pear", hello: "Hello!", joinA: "Lili", joinB: "na", template: "Hello, {name}!", slot: "name", question: "Tell me a bad joke", askName: "What is your name?", askWhere: "Where to?", forest: "the forest", sea: "the sea", drawing: "a fox sitting on the moon" },
 
   formulaAnd: ",",
   blocks: {
@@ -853,6 +853,7 @@ export const en: Words = {
     looks_thinkfor: "think %1 for %2 seconds",
     looks_thinkuntilclick: "think %1 until the bubble is clicked",
     looks_ask: "ask the player %1",
+    looks_choose: "let the player pick %1",
     looks_speechway: "speak %1",
     looks_newpage: "start a new page of text",
     looks_portrait: "speak with portrait %1",
@@ -1088,7 +1089,6 @@ export const en: Words = {
   microbit: { A: "A", B: "B", any: "any", moved: "moved", shaken: "shaken", jumped: "jumped", front: "front", back: "back", left: "left", right: "right", loud: "loud", quiet: "quiet", giggle: "giggle", happy: "happy", hello: "hello", mysterious: "mysterious", sad: "sad", slide: "slide", soaring: "soaring", spring: "spring", twinkle: "twinkle", yawn: "yawn" },
   soon: {
     shaders: "effects of one’s own (shader graph)",
-    choices: "choices: blocks under each of them",
     pen: "pen: down / up / stamp",
     timer: "timer",
     stopOthers: "stop other scripts in this sprite",
@@ -1137,6 +1137,7 @@ export const en: Words = {
     system_rlc: "resistor, inductor, capacitor, resonance, current",
     system_pll: "PLL, synchronize, frequency meter",
     system_lockin: "phase-sensitive detector, phase",
+    looks_choose: "choices, choice, options, menu, branch, button, Ren'Py",
     looks_ask: "ask, answer, input, type, read, stdin",
     looks_speechway: "dialogue box, ADV, NVL, visual novel, bubble",
     looks_newpage: "NVL, clear",

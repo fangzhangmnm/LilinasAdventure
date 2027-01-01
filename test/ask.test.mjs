@@ -52,3 +52,30 @@ test("it asks where it says things, as that was when it asked", () => {
   for (let i = 0; i < 4; i++) vm.tick();
   assert.equal(vm.question.speech.way, "box"); assert.equal(vm.question.who.bubble, null);
 });
+
+const choose = (TEXT, o, ...cases) => ({ type: "looks_choose", id: `choose ${o}`, extraState: { ...(cases.length ? { cases: cases.map((_, i) => `k${i}`) } : {}), outs: { choice: o } }, inputs: { TEXT: text(TEXT), ...Object.fromEntries(cases.flatMap(([says, does], i) => [[`CASE_k${i}`, text(says)], ...(does ? [[`DO_k${i}`, { block: does }]] : [])])) } });
+test("the branch under what is picked runs, then what comes after, which knows what it was", () => {
+  const { vm, value, reply } = setUp(flag(choose("哪里？", "a", ["森林", set("v", text("树"))], ["海边", set("v", text("浪"))]), set("w", out("a"))));
+  assert.deepEqual(vm.question.items, ["森林", "海边"]); vm.reply(vm.question.n, "海边"); vm.tick(); assert.equal(value("v"), "before", "that is how something typed is answered");
+  reply(1); assert.deepEqual([value("v"), value("w"), vm.running], ["浪", "海边", false]);
+});
+test("a number that is picked is one, a branch may be empty, and without anything to pick nothing is asked", () => {
+  const { vm, value, reply } = setUp(flag(choose("几个？", "a", ["3"], ["4"]), choose("?", "b"), set("v", sum("a", "a")), set("w", out("b"))));
+  reply(0); assert.deepEqual([value("v"), value("w"), vm.question], [6, "", undefined]);
+});
+test("in a loop it is asked every round, and a branch can leave the loop", () => {
+  const again = { type: "control_forever", fields: { PACE: "frame" }, inputs: { EVERY: { shadow: { type: "la_number", fields: { NUM: 1 } } }, DO: { block: choose("还来？", "a", ["来", { type: "data_changecell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "v" } } } }, VALUE: { shadow: { type: "la_number", fields: { NUM: 1 } } } } }], ["不", { type: "control_break" }]) } } };
+  const { vm, value, reply } = setUp(flag(set("v", { block: { type: "la_number", fields: { NUM: 0 } } }), again));
+  for (let i = 0; i < 3; i++) { reply(0); vm.tick(); }
+  reply(1); vm.tick(); assert.deepEqual([value(), vm.running], [3, false]);
+});
+test("on a page what was picked stays", () => {
+  const { vm, scene, reply } = setUp(flag(way("page"), choose("哪里？", "a", ["森林"], ["海边"])));
+  reply(1); assert.deepEqual(vm.pageOf(scene).map((l) => l.text), ["哪里？", "海边"]);
+});
+test("a file with an else, or with something in a branch it does not have, is refused", () => {
+  const file = (b) => { const p = newProject(); p.sprites.find((q) => q.kind === "sprite").scripts.blocks = [flag(b)]; return writeProject(p); }, good = choose("?", "a", ["x"]);
+  parseProject(file(good));
+  assert.throws(() => parseProject(file({ ...good, extraState: { ...good.extraState, default: true } })), /default/);
+  assert.throws(() => parseProject(file({ ...good, inputs: { ...good.inputs, CASE_z: text("y") } })), /branch it does not have/);
+});

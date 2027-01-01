@@ -49,6 +49,34 @@ function drawField(g: G, { of, slots }: Asked, b: Box): void {
   g.beginPath(); g.roundRect(b.x + b.w - b.h + 3, b.y + 3, b.h - 6, b.h - 6, 6); g.fillStyle = PICK; g.fill();
   g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x - 2, y + 4); g.lineTo(x + 6, y - 4); g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.lineCap = "round"; g.lineJoin = "round"; g.stroke();
 }
+interface Row { lines: string[]; h: number }
+/** What can be picked, one under the other: as big as there is room for, no bigger than what is said. `size`: of the letters; `w`: of the widest. */
+interface Rows { size: number; gap: number; rows: Row[]; w: number; h: number }
+function rowsOf(g: G, items: readonly string[], most: number, room: number): Rows {
+  for (const size of [16, 14, 12, 10, 8]) {
+    g.font = `${size}px ${FONT}`;
+    const gap = size / 2, rows = items.map((q): Row => { const lines = wrap(g, q, most - 2 * size, 3); return { lines, h: (lines.length + 0.6) * size * 1.3 }; }), h = rows.reduce((n, r) => n + r.h + gap, -gap);
+    if (h > room && size > 8) continue;
+    return { size, gap, rows, w: Math.max(size * 4, ...rows.flatMap((r) => r.lines.map((l) => g.measureText(l).width + 2 * size))), h };
+  }
+  throw new Error("unreachable");
+}
+/** From there down, all as wide. The one under the pointer is filled. `middle`: the words are in the middle of it. */
+function drawRows(g: G, { over, slots }: Asked, { size, gap, rows }: Rows, x: number, y: number, w: number, look: { ink: string; paper: string; line: boolean; middle: boolean }): void {
+  g.font = `${size}px ${FONT}`; g.textBaseline = "middle"; g.textAlign = look.middle ? "center" : "left";
+  for (const { lines, h } of rows) {
+    const b = { x, y, w, h }, on = over(b);
+    slots.push(b);
+    g.beginPath(); g.roundRect(x, y, w, h, Math.min(12, h / 2));
+    g.fillStyle = on ? PICK : look.paper; g.fill();
+    if (look.line) { g.strokeStyle = PICK; g.lineWidth = 2; g.stroke(); }
+    g.fillStyle = on ? "#fff" : look.ink;
+    lines.forEach((l, i) => g.fillText(l, look.middle ? x + w / 2 : x + size, y + h / 2 + (i + 0.5 - lines.length / 2) * size * 1.3));
+    y += h + gap;
+  }
+  g.textAlign = "left";
+}
+
 /** `at`: the frame of who says it; `within`: what is looked at. Returns where it is. */
 export function drawBubble(g: G, { text, thought, speech }: Said, at: { left: number; right: number; top: number }, within: Box, portrait: Portrait, asked?: Asked): Box {
   g.font = `15px ${FONT}`;
@@ -72,6 +100,11 @@ export function drawBubble(g: G, { text, thought, speech }: Said, at: { left: nu
   const top = y + pad + (said - lines.length * lh) / 2;
   lines.forEach((l, i) => g.fillText(l, x + pad + beside, top + lh * (i + 0.5)));
   if (field) drawField(g, asked!, { x: x + pad, y: y + h - pad - TYPED, w: w - pad * 2, h: TYPED });
+  if (asked?.of.items) { // small ones beside it: on the side away from who says it if there is room, and up from its lower edge, which is over the head
+    const rows = rowsOf(g, asked.of.items, 170, within.h - 8), cw = rows.w, after = x + w + 8, before = x - 8 - cw, fits = (q: number): boolean => q >= within.x + 4 && q + cw <= within.x + within.w - 4;
+    const to = [right ? after : before, right ? before : after].find(fits) ?? Math.min(within.x + within.w - cw - 4, Math.max(within.x + 4, within.x + within.w - x - w > x - within.x ? after : before));
+    drawRows(g, asked, rows, to, Math.max(within.y + 4, Math.min(y + h, within.y + within.h - 4) - rows.h), cw, { ...speech, line: true, middle: false });
+  }
   return { x, y, w, h };
 }
 
@@ -103,6 +136,10 @@ export function drawBox(g: G, { text, thought, speech, name, waits }: Said, scre
   if (name) { g.font = `bold 15px ${FONT}`; g.fillText(name, x, y + 9); }
   if (waits) goOn(g, at, speech.ink);
   if (field) drawField(g, asked!, { x, y: at.y + h - pad - TYPED, w: w - 2 * pad - beside, h: TYPED });
+  if (asked?.of.items) { // in the middle of what is left above the box
+    const rows = rowsOf(g, asked.of.items, w - 24, at.y - 2 * ROOM), cw = Math.min(w - 24, Math.max(200, rows.w + 24));
+    drawRows(g, asked, rows, (screen.width - cw) / 2, Math.max(ROOM, (at.y - rows.h) / 2), cw, { ...speech, line: true, middle: true });
+  }
 }
 
 /** How far in what the player answered stands. */
@@ -111,7 +148,7 @@ const REPLY = 18;
 export function drawPage(g: G, page: readonly Line[], nameOf: (id: string) => string, waits: boolean, screen: Size, portrait: Portrait, asked?: Asked & { speech: Speech }): void {
   const last = page.at(-1)?.speech ?? asked?.speech;
   if (!last) return;
-  const pad = 14, lh = 22, gap = 8, small = 30, at = { x: ROOM, y: ROOM, w: screen.width - 2 * ROOM, h: screen.height - 2 * ROOM }, field = asked && !asked.of.items ? TYPED + ABOVE : 0, room = at.h - 2 * pad - field;
+  const pad = 14, lh = 22, gap = 8, small = 30, at = { x: ROOM, y: ROOM, w: screen.width - 2 * ROOM, h: screen.height - 2 * ROOM }, picks = asked?.of.items ? rowsOf(g, asked.of.items, at.w - 2 * pad - REPLY, (at.h - 2 * pad) * 0.7) : null, field = picks ? picks.h + ABOVE : asked ? TYPED + ABOVE : 0, room = at.h - 2 * pad - field;
   sheet(g, at, last.paper);
   const shown: { line: Line; name: string; lines: string[]; h: number }[] = [];
   let used = 0;
@@ -136,5 +173,7 @@ export function drawPage(g: G, page: readonly Line[], nameOf: (id: string) => st
     y += h + gap;
   }
   if (waits) goOn(g, at, last.ink);
-  if (field) drawField(g, asked!, { x: at.x + pad + REPLY, y: shown.length ? y - gap + ABOVE : y, w: Math.min(320, at.w - 2 * pad - REPLY), h: TYPED });
+  const under = shown.length ? y - gap + ABOVE : y;
+  if (picks) drawRows(g, asked!, picks, at.x + pad + REPLY, under, at.w - 2 * pad - REPLY, { ink: last.ink, paper: "rgba(76, 143, 240, .16)", line: false, middle: false });
+  else if (field) drawField(g, asked!, { x: at.x + pad + REPLY, y: under, w: Math.min(320, at.w - 2 * pad - REPLY), h: TYPED });
 }
