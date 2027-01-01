@@ -65,6 +65,7 @@ import {
 } from "./geometry.ts";
 import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, INDEX_AT, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
+import { type Keyword, PICK, isKey, keywordOf, keywordsOf, wordFor } from "./keywords.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
 import { Sideways, Uneven, Unequal, derivativeOf, integralOf, rootOf } from "./calculus.ts";
 import { fromBase, isApprox } from "./numeric.ts";
@@ -82,7 +83,7 @@ import { CallValues, ValueHolds } from "./value-holds.ts";
 import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, flat, fromFlat, full, isComplex, generated, replaced, scattered, shapeOf, stack, tabulate } from "./tensor/index.ts";
-import { LONGEST_SIDE, decadesOf, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
+import { LONGEST_SIDE, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
 import { type Actor, type Comparison, type ListValue, type Many, type Kind, type PictureValue, type Value, classify, compare, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
@@ -126,6 +127,11 @@ export interface Speaker {
 /** Sockets that grow out of what is written on a block are called this and then their name. */
 export const SLOT = "SLOT_";
 export const slotName = (slot: string): string => (slot.startsWith("#") ? T.namelessSlot(slot.slice(1)) : slot);
+
+/** What to call a socket of this block: a keyword by its name, any other by where it is. They stand in the file as they do on the block. */
+const slotOf = (n: Node, name: string): string => { const k = keywordOf(n.type, name); return k ? T.keywords[wordFor(name, k)]! : T.nthSlot(Object.keys(n.inputs).indexOf(name) + 1); };
+/** What is meant where the file says nothing of a keyword. Undefined: it is none, or is empty by default. */
+const unsaid = (k: Keyword | undefined): Value | undefined => (k && ("picks" in k ? k.picks[0] : "number" in k ? k.number : undefined));
 
 /** What a block about a micro:bit asks for: Microbit.on. */
 const askedOf = (n: Node): string => { const [what, field] = ASKED[n.type]!; return `${what}:${String(n.fields[field])}`; };
@@ -1416,14 +1422,15 @@ export class Vm {
         return;
       default: { // a loose reporter, or a board: nothing to do
         if (isSystem(n.type)) {
-          const made = this.remembered(s, id, n, n.type, SYSTEMS[n.type], val), at = n.type === "system_lockin" ? 1 : -1; // its phase, the way its menu says
-          this.give(t, n, SEVERAL.get(n.type)!.outs.map((_, i) => (made ? (i === at ? ranged(made[i]!, habitOf(n.type, "RANGE", n.fields)) : made[i]!) : NaN)));
+          const is = this.picked(s, t.program()!, id, n), made = is && this.remembered(s, id, n, n.type, SYSTEMS[n.type], val), at = n.type === "system_lockin" ? 1 : -1; // its phase, the way its menu says
+          this.give(t, n, SEVERAL.get(n.type)!.outs.map((_, i) => (made ? (i === at ? ranged(made[i]!, is!("RANGE")) : made[i]!) : NaN)));
           return;
         }
         if (n.type === FUNCTION_TABLE) { this.give(t, n, this.listed(s, id, n, val) ?? [NaN, NaN, NaN]); return; }
-        const how = TOGETHER.get(n.type), is = (name: string): string => habitOf(n.type, name, n.fields);
+        const how = TOGETHER.get(n.type), is = how && this.picked(s, t.program()!, id, n);
         if (!how) return;
-        const given = how.takes.map((name, i) => { const v = val(name), slot = T.nthSlot(i + 1); return [slot, how.lists ? this.asRow(s, id, slot, v) : v] as const; });
+        if (!is) { this.give(t, n, SEVERAL.get(n.type)!.outs.map(() => NaN)); return; }
+        const given = how.takes.map((name, i) => { const v = val(name), slot = keywordOf(n.type, name) ? slotOf(n, name) : T.nthSlot(i + 1); return [slot, how.lists ? this.asRow(s, id, slot, v) : v] as const; });
         const made = given.some(([, v]) => v === null) ? null : this.tried(s, id, { axes: how.axes ?? true, asks: how.asks, ...(how.real ? { real: true } : {}) }, given as [string, Value][], (x) => {
           const found = how.run(x, is), all = SEVERAL.get(n.type)!.outs.map((_, i) => found[i] ?? NaN);
           if (!x.some(hasNaN)) {
@@ -1558,13 +1565,25 @@ export class Vm {
   /** The same picture to look at. How it was written before means nothing any more. */
   private writtenAs(p: PictureValue | null, as: Kind): Value { return p ? { ...pictured(p.dots!, p.pixelated, p.unitsPerPixel), as } : NaN; }
   /** A table as a picture. Of one that is none it is said, and there is no result. */
-  private colouredIn(s: VmSprite, id: string, n: Node, table: Value, most: number | null): Value {
+  private colouredIn(s: VmSprite, id: string, is: (name: string) => string, table: Value, decades: number, most: number | null): Value {
     if (!hasAxes(table)) { this.warn(s, id, "table", T.warnNoTable(short(textOf(table)))); return NaN; }
     const shape = shapeOf(table), size = pictureSize(shape);
     if (!size || (size.parts && isComplex(table))) { this.warn(s, id, "table", T.warnPictureShape(sizeText(shape))); return NaN; }
     if (Math.max(size.width, size.height) > LONGEST_SIDE) { this.warn(s, id, "table", T.warnPictureLong(sizeText(shape), LONGEST_SIDE)); return NaN; }
     if (most !== null && !(most > 0 && most < Infinity)) { this.warn(s, id, "most", T.warnPictureMost(textOf(most))); return NaN; }
-    return pictured(dotsOf(table, { colours: n.fields.COLOURS === "gray" ? "gray" : "phase", decades: decadesOf(n.fields.SCALE), most }), habitOf(n.type, "GRAIN", n.fields) === "pixelated");
+    if (!(decades >= 0 && decades < Infinity)) { this.warn(s, id, "decades", T.warnDecades(textOf(decades))); return NaN; }
+    return pictured(dotsOf(table, { colours: is("COLOURS") === "gray" ? "gray" : "phase", decades, most }), is("GRAIN") === "pixelated");
+  }
+  /** What is chosen for each keyword of a block that is a choice; of a menu on the block, what is picked there. Null, and a warning, when something in a socket is none of the words it takes. */
+  private picked(s: VmSprite, program: Program, id: string, n: Node): ((name: string) => string) | null {
+    const all: Record<string, string> = {};
+    for (const [name, k] of keywordsOf(n.type)) {
+      if (!("picks" in k)) continue;
+      const at = n.inputs[name], held = at === undefined ? undefined : program.nodes.get(at), got = !held ? k.picks[0]! : isKey(held.type) ? String(held.fields[PICK]) : textOf(this.value(s, program, at!)).trim();
+      if (!k.picks.includes(got)) { this.warn(s, id, `keyword ${name}`, T.warnKeyword(T.keywords[wordFor(name, k)]!, short(got), k.picks.join(", "))); return null; }
+      all[name] = got;
+    }
+    return (name) => all[name] ?? habitOf(n.type, name, n.fields);
   }
   /** `pitch`: for this time only; not given, it is as the others are. */
   private startSound(t: Thread, id: string, until: boolean, loop = false, pitch?: number): Playing | undefined {
@@ -1659,7 +1678,7 @@ export class Vm {
     const program = t.program();
     const child = program?.nodes.get(id)?.inputs[name];
     if (!program) return "";
-    if (!child) return this.sorry(t.sprite, id);
+    if (!child) return unsaid(keywordOf(program.nodes.get(id)?.type ?? "", name)) ?? this.sorry(t.sprite, id);
     return (literal ? typed(program, child) : null) ?? this.value(t.sprite, program, child);
   }
 
@@ -1675,7 +1694,8 @@ export class Vm {
   private value(s: VmSprite, program: Program, id: string): Value {
     const n = program.nodes.get(id);
     if (!n) return "";
-    const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : this.sorry(s, id); };
+    const val = (name: string): Value => { const c = n.inputs[name]; return c ? this.value(s, program, c) : unsaid(keywordOf(n.type, name)) ?? this.sorry(s, id); };
+    const how = (): ReturnType<typeof withHabits> | null => { const is = this.picked(s, program, id, n); return is && withHabits(n.type, is); };
     const either = (name: string): Value => { const c = n.inputs[name]; return (c ? typed(program, c) : null) ?? val(name); };
     const number = (name: string): number => this.numberIn(s, id, n, name, val(name));
     const truth = (name: string): boolean => this.truth(s, id, val(name));
@@ -1710,20 +1730,22 @@ export class Vm {
         if (given === null) { this.notNumber(s, id, T.nthSlot(1), held); return NaN; }
         const has = placesOfShape(shapeOf(given));
         if (has !== placesOfShape(shape)) { this.warn(s, id, "size", T.warnReshape(sizeText(shapeOf(given)), has, sizeText(shape), placesOfShape(shape))); return NaN; }
-        return reshaped(given, shape, habitOf(n.type, "FILL", n.fields) === "columns");
+        const is = this.picked(s, program, id, n);
+        return is ? reshaped(given, shape, is("FILL") === "columns") : NaN;
       }
       case AT: case WITH: return this.inPlace(s, id, n, val);
       case "op_transpose": case "op_adjoint": case "op_inverse": case "op_expm": case "op_det": case "op_trace": case "op_norm": case "op_normalize": case "op_diagonal": case "op_eigenvalues": case "op_eigenvectors": case "op_singularvalues": case "op_leftsingular": case "op_rightsingular":
-      case "op_real": case "op_imag": case "op_modulus": case "op_angle": case "op_conj": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")]]);
-      case "op_complexpolar": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, ["A", "B"].map((name, i) => [T.nthSlot(i + 1), val(name)] as const));
+      case "op_real": case "op_imag": case "op_modulus": case "op_angle": case "op_conj": { const by = how(); return by ? this.reckoned(s, id, by, [[T.nthSlot(1), val("A")]]) : NaN; }
+      case "op_complexpolar": { const by = how(); return by ? this.reckoned(s, id, by, ["A", "B"].map((name, i) => [T.nthSlot(i + 1), val(name)] as const)) : NaN; }
       case "op_realharmonic": case "op_complexharmonic": case "op_spinharmonic": {
         const spun = n.type === "op_spinharmonic", given = ["A", "B", "C", "D", ...(spun ? ["E"] : [])].map((name, i) => [T.nthSlot(i + 1), val(name)] as const), odd = given.slice(0, spun ? 3 : 2).find(([, v]) => !isWhole(isMany(v) ? v : readNumber(v) ?? 0));
-        return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, given, odd ? T.warnNeedsWhole(odd[0]) : undefined);
+        const by = how();
+        return by ? this.reckoned(s, id, by, given, odd ? T.warnNeedsWhole(odd[0]) : undefined) : NaN;
       }
-      case "op_polyroots": { const v = this.asRow(s, id, T.nthSlot(1), val("A")); return v === null ? NaN : this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), v]]); }
+      case "op_polyroots": { const v = this.asRow(s, id, T.nthSlot(1), val("A")); const by = how(); return v === null || !by ? NaN : this.reckoned(s, id, by, [[T.nthSlot(1), v]]); }
       case SEQUENCE: return this.inTurn(s, id, n, val);
       case "op_matrixfn": return this.reckoned(s, id, manyOf(n.type, n.fields.FN), [[T.nthSlot(1), val("A")]]);
-      case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": return this.reckoned(s, id, withHabits(n.type, (f) => habitOf(n.type, f, n.fields))!, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]);
+      case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": { const by = how(); return by ? this.reckoned(s, id, by, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]) : NaN; }
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case ACTION: return { action: n.ref };
       case "actor_me": return { actor: s.actor, of: s.id };
@@ -1748,7 +1770,10 @@ export class Vm {
       case "control_beat": return this.beat.line(1) + 1;
       case "sound_volume": return s.volume;
       case "looks_costumepicture": { const p = this.pictureOf(String(n.fields.COSTUME)); if (!p) this.nobody(s, id); return p ?? NaN; }
-      case "picture_oftable": case "picture_oftableupto": return this.colouredIn(s, id, n, val("TABLE"), n.type === "picture_oftableupto" ? number("MOST") : null);
+      case "picture_oftable": {
+        const is = this.picked(s, program, id, n);
+        return is ? this.colouredIn(s, id, is, val("TABLE"), number("DECADES"), n.inputs.MOST === undefined ? null : number("MOST")) : NaN;
+      }
       case "picture_aspng": return this.writtenAs(this.picture(s, id, val("PICTURE")), { format: "png" });
       case "picture_aslossy": {
         const p = this.picture(s, id, val("PICTURE")), asked = number("QUALITY"), quality = Math.min(100, Math.max(0, asked)), format = n.fields.FORMAT === "jpeg" ? "jpeg" : "webp";
@@ -1904,7 +1929,7 @@ export class Vm {
   private calculated(s: VmSprite, id: string, c: Calc, type: string, fn: unknown, val: (name: string) => Value): Value {
     const run = runOf(c, fn);
     if (!run) throw new Error(`no function ${String(fn)}`);
-    const given = inputsOf(c, fn).map((name, i) => [T.nthSlot(i + 1), val(name)] as const), x = given.map(([, v]) => readNumber(v) ?? 0);
+    const given = inputsOf(c, fn).map((name, i) => { const k = keywordOf(type, name); return [k ? T.keywords[wordFor(name, k)]! : T.nthSlot(i + 1), val(name)] as const; }), x = given.map(([, v]) => readNumber(v) ?? 0);
     if (!given.some(([, v]) => isMany(v)) && type === "op_fn3" && fn === "clamp" && x[1]! > x[2]!) this.warn(s, id, "ends", T.warnEnds);
     const odd = wholeOf(type, fn).filter((i) => { const v = given[i]![1]; return !isWhole(isMany(v) ? v : x[i]!); });
     return this.reckon(s, id, run, given, odd.length ? T.warnNeedsWhole(given[odd[0]!]![0]) : undefined, manyOf(type, fn));
@@ -2067,14 +2092,14 @@ export class Vm {
   /** For a block that does something with a number and hands none on: words and NaN count as 0, and both are said. */
   private numberIn(s: VmSprite, id: string, n: Node, name: string, v: Value): number {
     const x = readNumber(v);
-    if (x === null) this.notNumber(s, id, T.nthSlot(Object.keys(n.inputs).indexOf(name) + 1), v); // they stand in the file as they do on the block
+    if (x === null) this.notNumber(s, id, slotOf(n, name), v);
     else if (Number.isNaN(x)) this.warn(s, id, "NaN", T.warnNaN);
     return x || 0;
   }
   /** The number a block goes by when it can do nothing with quite this one. Said, unless that is only the last digits. */
   private takenAs(s: VmSprite, id: string, n: Node, name: string, x: number, as: (x: number) => number): number {
     const y = as(x) + 0; // never -0
-    if (!isApprox(x, y)) { const slot = T.nthSlot(Object.keys(n.inputs).indexOf(name) + 1); this.warn(s, id, `as ${name}`, T.warnTakenAs(slot, textOf(x), textOf(y))); }
+    if (!isApprox(x, y)) { const slot = slotOf(n, name); this.warn(s, id, `as ${name}`, T.warnTakenAs(slot, textOf(x), textOf(y))); }
     return y;
   }
   /** Whether a condition holds. Words are neither yes nor no: that is said, and they go by the rule of toBool. */

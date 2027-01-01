@@ -65,7 +65,7 @@ group('来回','从 0 走到长度，再走回来，一直重复，小数照算�
 group('换个范围','按比例从一个范围搬到另一个范围。下拉选出了范围以后截不截断。',['op_remap|remap / 截断|[数=5] 从 [起=0] 到 [止=10] 换到 [新起=0] 到 [新止=100]|remap map range fit 映射']);
 group('文字和列表','拆开的每一段都是文字，像数的照样能算。分隔的字空着，就一个字一项。',['text_split|拆成列表|[文字=苹果,梨] 按 [分隔=,]|split 分割','text_joinlist|把列表连起来|[列表=队伍] 用 [分隔=,]|join 拼接']);
 group('缓动','进度从 0 到 1，换成有快有慢的 0 到 1。十种形状，各有 in、out、in-out。',['op_ease|缓动|[形状=quad] [哪头慢=out] [进度=0.5]|easing tween']);
-group('噪声','同一处总是同一个数。一维、二维在 −1 到 1 之间，三维、四维偶尔会超出一点。z 接上时间，图案就原地慢慢变。层数 1 就是单层，多几层更碎，H 越小越毛糙。',['op_noise|柏林噪声 2D|x [x=0.5] y [y=0.25] 层数 [层数=1] H [H=1]|perlin noise fbm 分形','op_noise1|柏林噪声 1D|x [x=0.5] 层数 [层数=1] H [H=1]|perlin noise','op_noise3|柏林噪声 3D|x [x=0.5] y [y=0.25] z [z=0] 层数 [层数=1] H [H=1]|perlin noise','op_noise4|柏林噪声 4D|x [x=0.5] y [y=0.25] z [z=0] w [w=0] 层数 [层数=1] H [H=1]|perlin noise']);
+group('噪声','同一处总是同一个数。一维、二维在 −1 到 1 之间，三维、四维偶尔会超出一点。z 接上时间，图案就原地慢慢变。层数 1 就是单层，多几层更碎，H 越小越毛糙。',['op_noise|柏林噪声 2D|x [x=0.5] y [y=0.25] 收着：层数 [层数=1] H [H=1]|perlin noise fbm 分形','op_noise1|柏林噪声 1D|x [x=0.5] 收着：层数 [层数=1] H [H=1]|perlin noise','op_noise3|柏林噪声 3D|x [x=0.5] y [y=0.25] z [z=0] 收着：层数 [层数=1] H [H=1]|perlin noise','op_noise4|柏林噪声 4D|x [x=0.5] y [y=0.25] z [z=0] w [w=0] 收着：层数 [层数=1] H [H=1]|perlin noise']);
 group('双曲函数','双曲和反双曲函数可以独立成组。','sinh cosh tanh asinh acosh atanh'.split(' ').map(f=>'op_fn1:'+f+'|'+f+'|[数=0.5]'));
 group('角度换算','后缀把度、百分度变成弧度。',['op_degrees|度转弧度|[度=90] °|degrees','op_gradians|百分度转弧度|[百分度=100] gon|gradians','op_fromradians|弧度换成度 / 百分度|[弧度=1]']);
 group('数学常数','圆周率、自然常数、黄金分割、√2 和欧拉常数 γ。',['op_constant:pi|π||pi','op_constant:e|e','op_constant:phi|φ||黄金分割','op_constant:sqrt2|√2','op_constant:euler_gamma|γ||欧拉常数']);
@@ -76,8 +76,8 @@ group('二次和三次方程','系数从最高次写起。插排，每个根一�
 group('多项式的根','系数排成矢量或列表，几次都行，复数也收。连复根一起给，重根给几次。默认从最高次写起，同 NumPy 的 roots，下拉能改成从常数项写起。次序在积木上选。',['op_polyroots|多项式全部的根|系数 [系数=v] 从最高次写起 实部从小到大|roots 高次方程']);
 group('函数表','x 从起点按步长走到终点，每一步算一次式子，字母和求和的下标一样拖出来用。插排，出三个口：整张表的第一列是 x，后面是答案。式子给矢量，答案就有好几列。',['math_table|函数表|x 从 [起点=1] 到 [终点=20] 步长 [步长=1] 列出 [式子=x × x] ⟶ 整张表 x 答案|TABLE 数值表 成长曲线']);
 group('数列','后一项由前一项算出来。两片名字拖进式子里用：上一项，和正在算的是第几项。第 1 项可以是矢量，结果一行一项，斐波那契就这样写。只要通项的用函数表。',['op_sequence|数列|第 1 项 [首项=1] 第 n 项由 上一项 得 [式子=上一项 × 2] 共 [项数=10] 项|recurrence 递推 递归 斐波那契']);
-group('一组数','收矢量、张量和列表，所有的数一起算。插排，六个口。标准差默认除以 n，同 NumPy，下拉能改成 n − 1。',['math_summary|平均、标准差、最值|[数据=v] 标准差除以 n ⟶ 平均 标准差 个数 和 最大 最小|mean std sum max min 统计 方差 平均数']);
-group('回归','x、y 各一排数。七种曲线在下拉里选，出 A、B、C 和 R²，再估 x 是某个数时的 y。指数和幂默认先取对数再拟合，同 Excel 和计算器，R² 是取对数以后的。改成直接拟合，就是让 y 的误差平方和最小，同 SciPy 的 curve_fit。',['math_fit|两组数的回归|x [x=u] y [y=v] 直线 A + Bx 先取对数 x 是 [x=4] 时估 y ⟶ A B C R² 估的 y|fit linregress polyfit 拟合 最小二乘 趋势线']);
+group('一组数','收矢量、张量和列表，所有的数一起算。插排，六个口。标准差默认除以 n，同 NumPy，能改成 n − 1。',['math_summary|平均、标准差、最值|[数据=v] 收着：标准差除以 [标准差除以=n] ⟶ 平均 标准差 最大 最小 收着：个数 和|mean std sum max min 统计 方差 平均数']);
+group('回归','x、y 各一排数。七种曲线在下拉里选，出 A、B、C 和 R²，再估 x 是某个数时的 y。指数和幂默认先取对数再拟合，同 Excel 和计算器，R² 是取对数以后的。改成直接拟合，就是让 y 的误差平方和最小，同 SciPy 的 curve_fit。',['math_fit|两组数的回归|x [x=u] y [y=v] 直线 A + Bx 收着：拟合 [拟合=先取对数] x 是 [x=0] 时估 y ⟶ A B C 收着：R² 估的 y|fit linregress polyfit 拟合 最小二乘 趋势线']);
 group('阶乘','n!! 隔一个乘一个。只收非负整数。',['op_factorial|n! / n!!|[数=5]|factorial']);
 group('选取','排列数、组合数。',['op_choosing|nPr / nCr|[总数=5] [取出=2]|排列 组合']);
 group('正态分布','标准正态曲线下的面积。P 从最左到 t，Q 从 0 到 t，R 从 t 到最右。',['op_normal|P / Q / R|[t=1]|normal 高斯']);
@@ -175,10 +175,10 @@ group('显示与隐藏','操作的是角色。',['looks_show|显示角色','look
 group('切换造型','指定造型与按顺序切换。',['looks_costume|换成造型|[造型=走路]','looks_costumeby|按编号或名字|[造型=1]','looks_nextcostume|下一个造型']);
 group('换成图片','只在运行时换上，换别的造型或全部停下就没了。张量的图片一格是一个舞台单位，要放大就调大小。想留下，在角色那一页按「存成造型」。',['looks_wear|换成图片|[图片=热图]|imshow 当造型']);
 group('造型的图片','造型变成图片这种值，能放进变量、递给自制积木。照片先加成造型。',['looks_costumepicture|造型的图片|[造型=走路]|imread 读图片']);
-group('张量变成图片','函数，自己不改角色。一格一个像素，第 0 行在上。行 × 列套配色：相位（正红负青）或黑白。行 × 列 × 3 或 4 直接当 RGB(A)，0 到 1。放大时硬边还是平滑自己选，存成什么格式跟着它，要指定就用「图片存成」。',['picture_oftable|张量变成图片|[张量=M] [配色=相位] [刻度=Linear] [放大=像素化]|imshow 热图 heatmap','picture_oftableupto|张量变成图片，指定上限|[张量=M] [配色=相位] [刻度=Linear] 上限 [上限=1] [放大=像素化]|imshow vmax']);
-group('图片存成','函数。指定存进作品、发出去时的格式和质量。眼前的图不变，双击看得见压过的样子、格式和大小。JPEG 没有透明。',['picture_aslossy|图片存成 WebP 或 JPEG|[图片=照片] [格式=WebP] 质量 [质量=85]|imwrite 压缩','picture_aspng|图片存成 PNG|[图片=照片]|无损']);
+group('张量变成图片','函数，自己不改角色。一格一个像素，第 0 行在上。行 × 列套配色：相位（正红负青）或黑白。行 × 列 × 3 或 4 直接当 RGB(A)，0 到 1。放大时硬边还是平滑自己选，存成什么格式跟着它，要指定就用「图片存成」。',['picture_oftable|张量变成图片|[张量=M] 收着：上色 [上色=按相位] 上限 [上限=空] 对数色标的数量级 [数量级=0] 放大时 [放大=像素化]|imshow 热图 heatmap vmax']);
+group('图片存成','函数。指定存进作品、发出去时的格式和质量。眼前的图不变，双击看得见压过的样子、格式和大小。JPEG 没有透明。',['picture_aslossy|图片存成 WebP 或 JPEG|[图片=照片] [格式=WebP] 收着：质量 [质量=85]|imwrite 压缩','picture_aspng|图片存成 PNG|[图片=照片]|无损']);
 group('图片的像素和大小','像素是张量，每个数 0 到 1。颜色是行 × 列 × 4，黑白是行 × 列。宽和高按像素数。',['picture_pixels|图片的像素|[图片=照片] [读成=颜色]|imread','picture_size|图片的宽或高|[图片=照片] [哪边=宽]|分辨率']);
-group('大模型','接别人训练好的模型，地址、型号、钥匙都用自己的。接口照 OpenAI，兼容的都能用，本机的也行。作品要联网，先在舞台上面把网络打开。钥匙只存在这台设备上，不进作品。',['ai_use|选用哪个 AI|[做什么=回答] 的 AI 找 [地址=https://api.openai.com/v1] 的 [型号=型号] ，钥匙 [钥匙=没填]|OpenAI LLM base_url key model','ai_ask|问 AI|[文字=你好] 给它看 [图片=照片] ⟶ 回答|ChatGPT 看图','ai_draw|让 AI 画|[文字=月亮上的狐狸] ⟶ 图片|文生图 GenAI']);
+group('大模型','接别人训练好的模型，地址、型号、钥匙都用自己的。接口照 OpenAI，兼容的都能用，本机的也行。作品要联网，先在舞台上面把网络打开。钥匙只存在这台设备上，不进作品。',['ai_use|选用哪个 AI|[做什么=回答] 的 AI 找 [地址=https://api.openai.com/v1] 的 [型号=型号] ，钥匙 [钥匙=没填]|OpenAI LLM base_url key model','ai_ask|问 AI|[文字=你好] 收着：图片 [图片=空] ⟶ 回答|ChatGPT 看图','ai_draw|让 AI 画|[文字=月亮上的狐狸] ⟶ 图片|文生图 GenAI']);
 group('micro:bit 的按钮','帽子在按下的那一下跑一次，一直按着不再跑。「任意」照 Scratch：按着 A 再按 B 不算新的一下。',['microbit_whenbutton|当按下按钮|[按钮=A]|microbit','microbit_button|按下按钮？|[按钮=A] ？|microbit']);
 group('micro:bit 的动作','移动、晃动、抛起由板子自己认。',['microbit_whengesture|当被|[动作=移动]|microbit 手势 摇一摇']);
 group('micro:bit 的点阵','5 × 5 个灯。点开格子画图案，接进来的文字要 25 个 0 和 1。图案和清空不占时间，文字滚完才往下走，最多 19 个英文字母、数字或半角符号。全部停下以后还亮着。',['microbit_show|显示|[图案=爱心]|microbit LED','microbit_text|显示文本|[文字=Hello!]|microbit 滚动','microbit_clear|清空屏幕||microbit 关灯']);

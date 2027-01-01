@@ -10,10 +10,11 @@ import { elementText, glance, readComplex, readRows, textOf, typedElement } from
 import { Vm } from "../src/vm.ts";
 import { en } from "../src/words/en.ts";
 import { zh } from "../src/words/zh.ts";
+import { keyed } from "./keyed.mjs";
 import { oneScene } from "./one-scene.mjs";
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: v }])), ...(extraState && { extraState }) });
+const block = (type, inputs = {}, fields = {}, extraState) => keyed({ type, id: `b${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: v }])), ...(extraState && { extraState }) });
 const n = (NUM) => block("la_number", {}, { NUM });
 const table = (shape, cells) => block("op_table", Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, typeof v === "object" ? v : n(v)])), {}, { shape });
 const op = (type, A, B) => block(type, { A, ...(B && { B }) });
@@ -114,8 +115,13 @@ test("what there is more than one habit for is picked on the block, and the firs
   assert.deepEqual(["ascending", "descending"].map((SORT) => of("op_singularvalues", { SORT })), ["[1, 2, 3]", "[3, 2, 1]"]); assert.equal(of("op_rightsingular", { SORT: "ascending" }), "[[1, 0, 0], [0, 0, -1], [0, 1, 0]]");
   assert.equal(of("op_eigenvectors", { ORDER: "descending", SCALE: "largest" }, table([2, 2], { C0_0: 2, C0_1: 1, C1_1: 1 })), "[[1, 1], [0, -1]]");
   assert.equal(said.length, 0);
-  assert.doesNotThrow(() => again(file([block("op_dot", { A: v(), B: u() })]))); assert.throws(() => again(file([block("op_dot", { A: v(), B: u() }, { LEFT: "both" })])), /LEFT this version does not know: both/);
+  assert.doesNotThrow(() => again(file([block("op_dot", { A: v(), B: u() })]))); assert.throws(() => again(file([block("op_dot", { A: v(), B: u() }, { LEFT: "both" })])), /key_LEFT with a choice this version does not know: both/);
   for (const [type, fields] of Object.entries(HABITS)) for (const [f, all] of Object.entries(fields)) for (const w of [zh, en]) for (const k of all) assert.ok(w.habits[f][k], `${type} ${f} ${k}`);
+});
+test("a keyword is a socket: a text that says one of its words does, whatever else is said and gives nothing", () => {
+  const { ask, said } = world(), D = () => table([2, 2], { C0_0: 1, C1_1: 3 }), by = (what) => { const b = block("op_eigenvalues", { A: D() }); b.inputs.ORDER = { ...b.inputs.ORDER, block: what }; return textOf(ask(b)); }, text = (TEXT) => block("la_text", {}, { TEXT });
+  assert.equal(by(text("descending")), "[3, 1]"); assert.equal(by(block("op_join", { A: text("ascen"), B: text("ding") })), "[1, 3]"); assert.equal(said.length, 0);
+  assert.equal(by(text("downwards")), "NaN"); assert.match(JSON.stringify(said), /downwards.*ascending, descending, magnitude/);
 });
 test("eigenvalues and singular values as blocks: their order, the matrix put together again, and too few directions", () => {
   const { ask, said } = world(), says = (b) => textOf(ask(b)), A = () => table([2, 3], { C0_0: 1, C0_1: "2i", C1_0: 3, C1_2: 4 });

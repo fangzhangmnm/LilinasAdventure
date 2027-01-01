@@ -505,6 +505,8 @@ function* sidePlaces(block: Block): Generator<Place> {
 
 /** Units of the workspace. Higher than this is tall; and of a wide one no more than so much from the left covers a socket, or none could be put down among others. */
 const TALL = 48, REACH = 96;
+/** A socket can be wider than Blockly looks around: one with a long menu in it takes whatever block the hand is over it with. */
+const WIDE = 64;
 /** How large a socket is that has nothing in it: to the right of its connection, and up and down from it. How far beside it the hand still counts. */
 const SOCKET = { w: 32, h: 16, beside: 6 };
 interface Hole { conn: Conn; x: number; y: number; w: number; h: number }
@@ -586,22 +588,23 @@ export class LinesDrag extends Strategy {
     super.drag(to, e);
   }
 
-  /** The free socket that a tall value covers, or that the hand is over. */
+  /** The free socket that a tall value covers, or that the hand is over: a tall one any, a low one a wide one. */
   private holeUnder(block: Blockly.BlockSvg, by: Point): Candidate | null {
     const { grip } = this, local = block.outputConnection as Conn, { height, width } = block.getHeightWidth();
-    if (!grip || height <= TALL) return null;
+    if (!grip) return null;
     if (!this.holes) {
       Blockly.renderManagement.triggerQueuedRenders(block.workspace); // what it was taken out of closes up first
       this.holes = (block.workspace.getTopBlocks(false) as Block[]).filter((b) => !b.isDragging() && !b.isInsertionMarker()).flatMap((b) => [...freeHoles(b)]);
     }
-    const off = local.getOffsetInBlock(), reach = Math.min(width / 2, REACH);
+    const tall = height > TALL, off = local.getOffsetInBlock(), reach = Math.min(width / 2, REACH);
     const gapTo = (q: Hole) => (d: Point): number => {
       const left = local.x + d.x - off.x, top = local.y + d.y - off.y, x = left + grip.x, y = top + grip.y, { beside } = SOCKET;
       if (x >= q.x - beside && x <= q.x + q.w + beside && Math.abs(y - q.y) <= q.h + beside) return 0;
-      return Math.abs(left - q.x) <= reach && left <= q.x + q.w && top <= q.y + q.h && top + height >= q.y - q.h ? Math.abs(left - q.x) : Infinity;
+      return tall && Math.abs(left - q.x) <= reach && left <= q.x + q.w && top <= q.y + q.h && top + height >= q.y - q.h ? Math.abs(left - q.x) : Infinity;
     };
     let best: Candidate | null = null;
     for (const q of this.holes) {
+      if (!tall && q.w <= WIDE) continue;
       const gap = gapTo(q), distance = gap(by);
       if (distance < (best?.distance ?? Infinity) && block.workspace.connectionChecker.canConnect(local, q.conn, true, Infinity)) best = { local, neighbour: q.conn, distance, gap };
     }

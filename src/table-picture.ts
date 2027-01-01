@@ -14,9 +14,6 @@ export interface Dots { width: number; height: number; data: Uint8ClampedArray<A
 /** `colours`: "phase", white is 0, positive red, negative cyan; or "gray". `decades`: how many powers of ten a logarithmic scale shows; 0: it is linear.
     `most`: what has the full colour, and all above it; null: whatever is the largest. In gray, without it, the least is black and the largest white; with it, 0 is black. */
 export interface How { colours: "phase" | "gray"; decades: number; most: number | null }
-export const DECADES = [2, 3, 4, 6, 8] as const;
-/** In files: "linear", "log4". */
-export const decadesOf = (scale: unknown): number => DECADES.find((d) => scale === `log${d}`) ?? 0;
 /** A canvas can be no longer than this everywhere. */
 export const LONGEST_SIDE = 4096;
 

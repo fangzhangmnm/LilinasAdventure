@@ -28,7 +28,7 @@ export declare function change(b: Block, keep: ReadonlySet<string>, to: () => vo
 export declare const freeLetter: (b: Sized) => string;
 /** Each one that is taken from the palette has axes of its own. */
 export declare function renew(b: Sized, ids?: readonly string[]): void;
-/** In print they are not on the block, but beside it while it is chosen; and there the conventions of any block are written out. */
+/** In print they are not on the block, but beside it while it is chosen. */
 export declare function printOptions(b: Blockly.BlockSvg): Option[];
 export declare function registerMadeTables(): void;
 export {};

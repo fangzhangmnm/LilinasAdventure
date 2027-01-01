@@ -124,6 +124,8 @@
     "src/typed-sockets.ts": ["typed", "formula"],
     "src/reply-bubble.ts": ["readings", "pixels"],
     "src/options.ts": ["tensors", "listed", "scales"],
+    "src/keywords.ts": ["drawer", "listed", "tensors"],
+    "src/drawer.ts": ["drawer", "outputs", "listed"],
     "src/explain.ts": ["matrix"],
     "src/made-tables.ts": ["tensors", "for", "listed"],
     "src/for-blocks.ts": ["for", "lists"],

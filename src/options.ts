@@ -1,6 +1,6 @@
-// What can be set about a block, beside it while it is chosen: a small sheet over it, or below it where there is no room. A block only has on it what it is about; whatever else can be said
+// What can be done to a block and is no value of it (one more row, turned round), beside it while it is chosen: a small sheet over it, or below it where there is no room. A block only has on it what it is about; whatever else can be said
 // of it is here, takes no room on the ground and moves nothing. Any block can have some: whoever defines it says so with offer(). Chosen is the block itself, or a number in it.
-// What is not as usual leaves one letter on the block (HABIT_LETTERS in formula-rules.ts); here it is written out.
+// What a block takes is not here but in its drawer (drawer.ts): that is a part of the block.
 // It looks as the block does: of its colour, with the line inside its edge; what is chosen out of a few is a menu as on a block, what does something is in a ring, as control-looks.ts has it.
 // Knows nothing about what a block is. created 2026-12-31 by Claude Code
 import * as Blockly from "blockly/core";
@@ -10,7 +10,7 @@ import { originOf } from "./shelves.ts";
 
 /** `at`: where the button is, for what opens next to it. */
 export type Option =
-  | { kind: "press"; name: string; text: string; says?: string; idle?: boolean; /** It is there or it is not, and this changes that. */ on?: boolean; run: (at: DOMRect) => void }
+  | { kind: "press"; name: string; text: string; says?: string; idle?: boolean; run: (at: DOMRect) => void }
   | { kind: "pick"; name: string; says: string; choices: readonly { label: string; value: string }[]; now: string; take: (v: string) => void }
   | { kind: "note"; name: string; text: string };
 type Offer = (b: Blockly.BlockSvg) => Option[];
@@ -79,13 +79,13 @@ export function showOptions(ws: Blockly.WorkspaceSvg, ground: () => DOMRect, bus
   function parts(all: Option[], on: Blockly.BlockSvg): HTMLElement[] {
     return all.map((o) => {
       if (o.kind === "note") return el("span", `option-note opt-${o.name}`, o.text);
-      const b = el("button", o.kind === "pick" ? "option-menu-of" : `${o.on !== undefined ? "option-tile" : [...o.text].length > 1 ? "option-press" : "option-sign"} opt-${o.name}`, o.kind === "pick" ? o.choices.find((q) => q.value === o.now)?.label ?? o.now : o.text);
+      const b = el("button", o.kind === "pick" ? "option-menu-of" : `${[...o.text].length > 1 ? "option-press" : "option-sign"} opt-${o.name}`, o.kind === "pick" ? o.choices.find((q) => q.value === o.now)?.label ?? o.now : o.text);
       const says = o.says ?? b.textContent!;
       b.type = "button"; b.title = says;
       if (o.kind === "pick") {
         b.dataset.option = o.name; b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-label", `${says} ${b.textContent}`);
         b.addEventListener("click", () => { if (menu) closeMenu(); else openMenu(o, b, on); });
-      } else { if (o.on !== undefined) b.setAttribute("aria-pressed", String(o.on)); b.disabled = !!o.idle; b.setAttribute("aria-label", says); b.addEventListener("click", () => o.run(b.getBoundingClientRect())); }
+      } else { b.disabled = !!o.idle; b.setAttribute("aria-label", says); b.addEventListener("click", () => o.run(b.getBoundingClientRect())); }
       return b;
     });
   }
@@ -100,8 +100,9 @@ export function showOptions(ws: Blockly.WorkspaceSvg, ground: () => DOMRect, bus
     const left = within(own.left, g.left + 8, g.right - w - 8), top = within(own.top, g.top + 8, g.bottom - h - 8);
     // over it if that is free, else below, right, left; where nothing is, or least
     const others = ws.getTopBlocks(false).filter((b) => b !== of!.getRootBlock()).map((b) => b.getSvgRoot().getBoundingClientRect());
-    const covered = (x: number, y: number): number => [all, all, ...others].reduce((n, r) => n + Math.max(0, Math.min(r.right, x + w) - Math.max(r.left, x)) * Math.max(0, Math.min(r.bottom, y + h) - Math.max(r.top, y)), 0);
-    const spots = [[left, all.top - h - AWAY], [left, all.bottom + AWAY], [all.right + AWAY + COPY, top], [all.left - w - AWAY, top]].map(([x, y]) => [within(x!, g.left + 8, g.right - w - 8), within(y!, g.top + 8, g.bottom - h - 8)] as const);
+    const drawers = [...document.querySelectorAll(".la-drawer")].map((q) => q.getBoundingClientRect()); // what the block takes comes first
+    const covered = (x: number, y: number): number => [all, all, ...drawers, ...drawers, ...others].reduce((n, r) => n + Math.max(0, Math.min(r.right, x + w) - Math.max(r.left, x)) * Math.max(0, Math.min(r.bottom, y + h) - Math.max(r.top, y)), 0);
+    const spots = [[left, all.top - h - AWAY], [left, all.bottom + AWAY], ...drawers.map((q) => [q.left, q.bottom + AWAY]), [all.right + AWAY + COPY, top], [all.left - w - AWAY, top]].map(([x, y]) => [within(x!, g.left + 8, g.right - w - 8), within(y!, g.top + 8, g.bottom - h - 8)] as const);
     const costs = spots.map(([x, y]) => covered(x, y)), [x, y] = spots[costs.indexOf(Math.min(...costs))]!;
     box.style.left = `${Math.round(x)}px`; box.style.top = `${Math.round(y)}px`;
   }

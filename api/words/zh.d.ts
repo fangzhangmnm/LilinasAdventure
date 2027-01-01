@@ -457,7 +457,6 @@ export declare const zh: {
     tableFillSays: string;
     tableFillOpen: string;
     tableFillShut: string;
-    conventions: string;
     tableFill: string;
     tableExpression: string;
     socketNumber: string;
@@ -642,10 +641,6 @@ export declare const zh: {
     warnActorLost: (who: string) => string;
     warnActorNowhere: (who: string) => string;
     warnOutside: string;
-    outputAway: (name: string) => string;
-    outputBack: (name: string) => string;
-    outputUsed: (n: number) => string;
-    outputAwaySure: string;
     physicalWhich: string;
     outputsCut: (n: number, names: readonly string[]) => string;
     /** What a block with several outputs calls each of them: outputs.ts. */
@@ -1300,7 +1295,6 @@ export declare const zh: {
         looks_wear: string;
         looks_costumepicture: string;
         picture_oftable: string;
-        picture_oftableupto: string;
         picture_aspng: string;
         picture_aslossy: string;
         picture_pixels: string;
@@ -1372,6 +1366,12 @@ export declare const zh: {
     swapWho: string;
     /** What can be picked on a block. */
     /** What there is more than one habit for, by the field on the block: HABITS in project.ts. */
+    /** What is called by a name on a block and is as usual otherwise: keywords.ts. */
+    keywords: Readonly<Record<string, string>>;
+    /** In front of the outputs in the drawer of a block. */
+    alsoGives: string;
+    warnKeyword: (name: string, got: string, takes: string) => string;
+    warnDecades: (got: string) => string;
     habits: Readonly<Record<string, Readonly<Record<string, string>>>>;
     menu: {
         width: string;

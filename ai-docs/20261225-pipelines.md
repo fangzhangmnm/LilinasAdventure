@@ -216,11 +216,15 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 - 数列不是插排。两片名字照按下标算那块存成 `axes`，mutator 是 `made-tables.ts` 的 `la_sequence`，算在 `vm.ts inTurn()`，随项数涨。
 - 随内容变多而变贵的：每次改动把这个工作区的读数和来源各走一遍。
 
-**约定的下拉**（特征值的次序、辐角的范围、换形状的排法、点乘取不取共轭）：选项只有一张表，`project.ts HABITS`，第一个是默认。`block-defs.ts habits()` 照它造下拉，字在 `words/` 的 `habits`，默认的不写，别的写 `formula-rules.ts HABIT_LETTERS` 的一个字母（`block-defs.ts HabitField`，印出来的位置归 `formula-look.ts Parts.habits()`），选中以后旁边写全称 → 读文件时 `wrongHabit()` 拒绝认不出的，没写的算默认 → `vm.ts` 用 `habitOf()` 读，交给 `many.ts withHabits()` 换成那种算法 → 字母就是同一个下拉，点它也能换。只随这一块积木涨。
+**关键字参数**（v0.3.11，Claude Code）：一块积木要的东西分两种，照 Python。位置参数写在主体上，关键字参数有名字、有默认值，平时收着。收着的也是这块积木的一个口，能拖进拖出、能填数、能撤销，显示在哪里只是画法。
 
-**选中以后旁边的选项**（v0.3.1，Claude Code）：积木上只有主体，能设的都在 `options.ts` 的一张浮层里。哪种积木有哪些，由定义它的文件用 `offer()` 登记（矩阵在 `table-blocks.ts`，约定和加轴减轴在 `made-tables.ts printOptions()`）→ 选中变了、画面动了，`showOptions()` 问一遍选中的那块，选中的是数字就问它所在的那块 → 画在页面上，不进工作区，所以不动排版也不跟着缩放；颜色和边线照那块积木的来源（`origins.ts`），几选一的是下拉，列表也是同一个样式 → 上、下、右、左挑一个压得最少的位置，要看一遍最外层积木的框，随脚本堆数涨。没有事件的变化（翻页、切像素）由改的人叫 `optionsChanged()`。
+- 名单只有一张，`keywords.ts KEYWORDS`：几选一（第一个是默认）、一个数、空着。加一个就加一行，再在 `words/` 写名字、在 `formula-rules.ts KEYWORD_LETTERS` 写一个字母。
+- `block-defs.ts withKeywords()` 照名单给积木加口，`drawer.ts` 的扩展 `la_keywords` 管影子和字母。几选一的影子是 `key_<名字>` 积木，字段 `PICK`。
+- 选中变了 → `drawer.ts openDrawers()` 让那几个口看得见 → `block-look.ts Path.lay()` 排版时跳过它们，再由 `layDrawer()` 画在积木旁边的一格里，所以不动排版。选中里面的东西、正在拖东西时不收。先放右边，不行再下、上、左，要看一遍附近积木的框。
+- 读文件时 `project.ts` 拒绝认不出的选择，没写的算默认 → `vm.ts picked()`、`slotOf()` 取值。拼进去的文字和选项同名也认，不认得的出警告，没有结果。只随这一块积木涨。
+- 次要的输出（`outputs.ts` 里带 `aside` 的）收在同一格，写着「还给出」，照样拖出来用。
 
-**收起、放回一个输出**（v0.3.9，Claude Code）：选项条上的开关 → `output-blocks.ts turn()` 看这个输出有没有人在用，在用先弹框 → 改 `extraState.outs`、`showTiles()` 重排这一块，合成一步撤销。只碰这一块和找使用处的那一遍。文件里 `outs` 只写留着的，`outputs.ts wrongOuts()` 要求至少一个。
+**选中以后旁边的选项**（v0.3.1，Claude Code）：积木上只有主体，能设的都在 `options.ts` 的一张浮层里。哪种积木有哪些，由定义它的文件用 `offer()` 登记（矩阵在 `table-blocks.ts`，加轴减轴和物理常量在 `made-tables.ts printOptions()`）。这里只有动作，要填的、要选的是上一段的关键字参数→ 选中变了、画面动了，`showOptions()` 问一遍选中的那块，选中的是数字就问它所在的那块 → 画在页面上，不进工作区，所以不动排版也不跟着缩放；颜色和边线照那块积木的来源（`origins.ts`），几选一的是下拉，列表也是同一个样式 → 上、下、右、左挑一个压得最少的位置，要看一遍最外层积木的框，随脚本堆数涨。没有事件的变化（翻页、切像素）由改的人叫 `optionsChanged()`。
 
 **换一个物理常量**（v0.3.9，Claude Code）：点字母选中那块（`block-defs.ts ConstantField` 在公式里不开菜单）→ `made-tables.ts printOptions()` 给一个下拉，标签带全名、数值、单位 → 改 FN 字段。只碰这一块。
 

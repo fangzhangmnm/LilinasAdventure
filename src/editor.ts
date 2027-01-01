@@ -26,7 +26,8 @@ import { feedScopes, paintScopes, playScopes, scopeReads, setUpScopes } from "./
 import type { Read, Showing } from "./game-talk.ts";
 import { createSelection } from "./selection.ts";
 import { isTable, unfoldAround } from "./table-blocks.ts";
-import { showOptions } from "./options.ts";
+import { openDrawers } from "./drawer.ts";
+import { optionsChanged, showOptions } from "./options.ts";
 import { letTablesCopy } from "./table-copy.ts";
 import { foldNames, sheet } from "./source-field.ts";
 import { handOf } from "./source-drop.ts";
@@ -239,6 +240,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   });
 
   letTablesCopy(ws, carrier);
+  openDrawers(ws, () => carrier.busy(), optionsChanged);
   showOptions(ws, () => carrier.ground(), () => carrier.busy());
   const selection = createSelection(ws, carrier, (at) => finder.open(at));
   createParamDrag(ws, selection.holds);

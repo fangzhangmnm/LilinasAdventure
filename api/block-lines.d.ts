@@ -131,7 +131,7 @@ export declare class LinesDrag extends Strategy {
     get side(): Side | undefined;
     startDrag(e?: PointerEvent | KeyboardEvent): Blockly.IDraggable;
     drag(to: Blockly.utils.Coordinate, e?: PointerEvent | KeyboardEvent): void;
-    /** The free socket that a tall value covers, or that the hand is over. */
+    /** The free socket that a tall value covers, or that the hand is over: a tall one any, a low one a wide one. */
     private holeUnder;
     protected getClosestCandidate(block: Blockly.BlockSvg, by: Point): Candidate | null;
     /** Connects it there, as if it had been dragged there. */

@@ -1,9 +1,10 @@
 import type { Holds } from "./holds.ts";
 import type { BlockState } from "./project.ts";
-/** `name`: what it goes by in the file, and in T.outputs. `holds`: the only thing it can be. */
+/** `name`: what it goes by in the file, and in T.outputs. `holds`: the only thing it can be. `aside`: one that is not what the block is for: its tile is in the drawer (drawer.ts), and is there as any other. */
 export interface Output {
     name: string;
     holds?: Holds;
+    aside?: true;
 }
 /** What goes by nothing but the numbers in its sockets is worked out in many.ts, TOGETHER; whatever needs more than that, as a ray needs the others on the stage, in vm.ts. */
 export interface Several {

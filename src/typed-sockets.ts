@@ -3,6 +3,7 @@
 import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
 import { ask, toast } from "./dialogs.ts";
+import { keywordOf } from "./keywords.ts";
 import { ORIGINS } from "./origins.ts";
 import { TABLE } from "./project.ts";
 import { originOf } from "./shelves.ts";
@@ -13,8 +14,10 @@ import { typedNumber } from "./values.ts";
 type State = Blockly.serialization.blocks.State;
 /** Whether one types into its sockets. */
 export const typesIn = (b: Blockly.Block | null | undefined): boolean => !!b && b.type !== TABLE && b instanceof Blockly.BlockSvg && originOf(b.getStyleName()) === ORIGINS.science;
+/** And into a keyword that is empty by default. */
+const typesInto = (b: Blockly.Block | null | undefined, name: string): boolean => { const k = b && keywordOf(b.type, name); return typesIn(b) || !!k && "none" in k; };
 /** Whether this is a number that was typed into one. */
-export const isTypedIn = (b: Blockly.Block | null): boolean => b?.type === "la_number" && !b.isShadow() && typesIn(b.outputConnection?.targetBlock());
+export const isTypedIn = (b: Blockly.Block | null): boolean => { const to = b?.type === "la_number" && !b.isShadow() ? b.outputConnection?.targetBlock() : null; return !!to && typesInto(to, to.getInputWithBlock(b!)!.name); };
 
 const outline = (b: Blockly.BlockSvg, name: string): SVGElement => (b.pathObject as Blockly.zelos.PathObject).getOutlinePath(name);
 const takesNumbers = (i: Blockly.Input): boolean => i.type === Blockly.inputs.inputTypes.VALUE && i.isVisible() && !i.connection!.targetBlock() && (i.connection!.getCheck()?.includes("Number") ?? true);
@@ -58,7 +61,7 @@ function type(b: Blockly.BlockSvg, name: string): void {
 /** A listener on the socket itself lets touch hit testing distinguish a small exponent from the menu beside it.
     Blockly reuses the path on redraw. Leave pointer events free to start a drag or pinch. */
 export function letSocketType(b: Blockly.BlockSvg, i: Blockly.Input): void {
-  if (!typesIn(b) || !takesNumbers(i)) return;
+  if (!typesInto(b, i.name) || !takesNumbers(i)) return;
   const socket = outline(b, i.name);
   if (socket.onclick) return;
   let down: PointerEvent | null = null;

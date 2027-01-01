@@ -40,7 +40,9 @@ import { OTHER, swapTo, withOthers, withSwaps } from "./swap-field.ts";
 import { WAY } from "./swap-groups.ts";
 import { SYSTEMS, SYSTEM_NAMES, TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
-import { HABIT_LETTERS } from "./formula-rules.ts";
+import { CHOICES, KEYWORDS, PICK, keyType, keywordsOf } from "./keywords.ts";
+import { registerKeywords } from "./drawer.ts";
+import { quietly } from "./procedure-blocks.ts";
 import { registerTableBlocks, placeOf, typeNext } from "./table-blocks.ts";
 import { isTypedIn, typeNextTo } from "./typed-sockets.ts";
 import { readComplex, readFraction } from "./values.ts";
@@ -87,13 +89,6 @@ const PAD: [string, string][] = [
   ...PAD_BUTTONS.map((k): [string, string] => [{ up: "↑", down: "↓", left: "←", right: "→" }[k as string] ?? k.toUpperCase(), k]), [T.menu.any, MENU.any],
 ];
 
-/** A convention: nothing on the block while it is the usual one, one letter when it is another. All of it is in the list, and beside the block while that is chosen (options.ts). */
-class HabitField extends Blockly.FieldDropdown {
-  static override fromJson(options: object): HabitField { return new HabitField((options as { options: [string, string][] }).options); }
-  protected override getDisplayText_(): string { return HABIT_LETTERS[this.name!]?.[String(this.getValue())] ?? super.getDisplayText_(); }
-  /** Asked when the block is laid out (block-look.ts). */
-  override isVisible(): boolean { const b = this.getSourceBlock(), usual = b && HABITS[b.type]?.[this.name!]?.[0] === this.getValue(); const yes = super.isVisible() && !usual, root = this.getSvgRoot(); if (root) root.style.display = yes ? "block" : "none"; return yes; }
-}
 /** A letter in a formula. It is no menu there: pressed, the block is chosen, and beside it stands which constant it is, and all the others (made-tables.ts). In words it is a menu as any other. */
 class ConstantField extends Blockly.FieldDropdown {
   static override fromJson(options: object): ConstantField { return new ConstantField((options as { options: [string, string][] }).options); }
@@ -185,7 +180,9 @@ const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
 /** What there is more than one habit for: one of them is always picked, and there to be seen. */
 const constantMenu = (name: string, options: [string, string][]): Json => ({ ...choice(name, options), type: "la_constant" });
-const habits = (type: string): Json[] => Object.entries(HABITS[type] ?? {}).map(([f, all]) => ({ ...choice(f, all.map((k) => [T.habits[f]![k]!, k])), ...(f in HABIT_LETTERS ? { type: "la_habit" } : {}) }));
+const habits = (type: string): Json[] => Object.entries(HABITS[type] ?? {}).map(([f, all]) => choice(f, all.map((k) => [T.habits[f]![k]!, k])));
+/** Where the letters of its keywords (keywords.ts) stand on a block. Those that are not placed by its words come after all of them. */
+const marks = (type: string): Json[] => keywordsOf(type).map(([name]) => ({ type: "la_keymark", name }));
 const menu = (name: string, kind: string, fixed: [string, string][] = [], tail: [string, string][] = [], retired: [string, string][] = []): Json => ({ type: "la_menu", name, menu: kind, fixed, tail, retired }); // retired: no longer offered, still shown where a block has it
 /** The variable on the block that names one: no menu. And the socket such a block goes into, to say which variable is meant (board-blocks.ts). */
 const name: Json = { type: "la_name", name: "VAR", variable: T.viewVariables, variableTypes: [""], defaultType: "" };
@@ -235,6 +232,9 @@ const NOTES = Array.from({ length: 25 }, (_, i): [string, string] => {
 const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
   { type: "la_text", message0: "%1", args0: [{ type: "field_input", name: "TEXT", text: "" }], output: "String", style: "value_block" },
+
+  // what stands in the socket of a keyword that is a choice: keywords.ts
+  ...[...CHOICES].map(([name, all]): Json => ({ type: keyType(name), message0: "%1", args0: [choice(PICK, all.map((k) => [T.habits[name]![k]!, k]))], output: "String", style: "value_block", classes: "key_block" })),
 
   // what stands in the socket for a variable given at birth: spawn-blocks.ts
   { type: BIRTH_VALUE, message0: "%1", args0: [{ type: "la_birth", name: "TEXT", text: "" }], output: "String", style: "value_block" },
@@ -294,10 +294,9 @@ const DEFS: Json[] = [
   // pictures are values: values.ts. What turns one into a table, and back, is no matter of the stage
   def("looks_wear", "looks", "do", T.blocks.looks_wear, [value("PICTURE")]),
   def("looks_costumepicture", "looks", "number", T.blocks.looks_costumepicture, [menu("COSTUME", "costumes")]),
-  def("picture_oftable", "graphics", "number", T.blocks.picture_oftable, [value("TABLE"), ...habits("picture_oftable")]),
-  def("picture_oftableupto", "graphics", "number", T.blocks.picture_oftableupto, [value("TABLE"), value("MOST"), ...habits("picture_oftableupto")]),
+  def("picture_oftable", "graphics", "number", T.blocks.picture_oftable, [value("TABLE")]),
   def("picture_aspng", "graphics", "number", T.blocks.picture_aspng, [value("PICTURE")]),
-  def("picture_aslossy", "graphics", "number", T.blocks.picture_aslossy, [value("PICTURE"), choice("FORMAT", [["WebP", "webp"], ["JPEG", "jpeg"]]), value("QUALITY")]),
+  def("picture_aslossy", "graphics", "number", T.blocks.picture_aslossy, [value("PICTURE"), choice("FORMAT", [["WebP", "webp"], ["JPEG", "jpeg"]])]),
   def("picture_pixels", "graphics", "number", T.blocks.picture_pixels, [value("PICTURE"), choice("AS", [[T.menu.inColour, "colour"], [T.menu.inGray, "gray"]])]),
   def("picture_size", "graphics", "number", T.blocks.picture_size, [value("PICTURE"), choice("SIDE", [[T.menu.width, "width"], [T.menu.height, "height"]])]),
   def("looks_changesize", "motion", "do", T.blocks.looks_changesize, [value("DELTA")]),
@@ -393,23 +392,23 @@ const DEFS: Json[] = [
   def("op_multiply", "logic", "number", "%1 × %2", [value("A"), value("B")]),
   def("op_divide", "logic", "number", "%1 ÷ %2", [value("A"), value("B")]),
   def("op_matmul", "linear", "number", T.blocks.op_matmul, [value("A"), value("B")]),
-  def("op_dot", "linear", "number", T.blocks.op_dot, [value("A"), value("B"), ...habits("op_dot")]),
+  def("op_dot", "linear", "number", T.blocks.op_dot, [value("A"), value("B"), ...marks("op_dot")]),
   def("op_cross", "linear", "number", T.blocks.op_cross, [value("A"), value("B")]),
   def("op_cross2", "linear", "number", T.blocks.op_cross2, [value("A"), value("B")]),
   def("op_kron", "linear", "number", T.blocks.op_kron, [value("A"), value("B")]),
-  def("op_outer", "linear", "number", T.blocks.op_outer, [value("A"), value("B"), ...habits("op_outer")]),
-  ...(["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular"] as const).map((type) => def(type, "linear", "number", T.blocks[type], [value("A"), ...habits(type)])),
+  def("op_outer", "linear", "number", T.blocks.op_outer, [value("A"), value("B"), ...marks("op_outer")]),
+  ...(["op_transpose", "op_adjoint", "op_inverse", "op_expm", "op_det", "op_trace", "op_norm", "op_normalize", "op_diagonal", "op_eigenvalues", "op_eigenvectors", "op_singularvalues", "op_leftsingular", "op_rightsingular"] as const).map((type) => def(type, "linear", "number", T.blocks[type], [value("A"), ...marks(type)])),
   def(MATRIX_FN, "linear", "number", "%1 %2", [menu("FN", "nothing", MATRIX_FN_NAMES.map((k) => [k, k])), value("A")]),
   def("op_linearsolve", "linear", "number", T.blocks.op_linearsolve, [value("A"), value("B")]),
-  ...(["op_real", "op_imag", "op_modulus", "op_angle", "op_conj"] as const).map((type) => def(type, "functions", "number", T.blocks[type], [value("A"), ...habits(type)])),
+  ...(["op_real", "op_imag", "op_modulus", "op_angle", "op_conj"] as const).map((type) => def(type, "functions", "number", T.blocks[type], [value("A"), ...marks(type)])),
   // its places come from its size: table-blocks.ts
   def(TABLE, "linear", "number", "", [], { mutator: "la_table" }),
   // the rest of their sockets, one for each axis: made-tables.ts
   def(FILLED, "linear", "number", T.blocks.op_filled, [value("VALUE")], { mutator: "la_axes" }),
-  ...([TO_POLAR, FROM_POLAR] as const).map((type) => def(type, "functions", "do", T.blocks[type], [value("A"), value("B"), ...habits(type)], { mutator: "la_outputs" })),
+  ...([TO_POLAR, FROM_POLAR] as const).map((type) => def(type, "functions", "do", T.blocks[type], [value("A"), value("B"), ...marks(type)], { mutator: "la_outputs" })),
   def(UNIT, "linear", "do", T.blocks.linear_unit, [value("A")], { mutator: "la_outputs" }),
-  ...([SVD, EIGEN] as const).map((type) => def(type, "linear", "do", T.blocks[type], [value("A"), ...habits(type)], { mutator: "la_outputs" })),
-  def(RESHAPE, "linear", "number", T.blocks.op_reshape, [value("A"), ...habits(RESHAPE)], { mutator: "la_axes" }),
+  ...([SVD, EIGEN] as const).map((type) => def(type, "linear", "do", T.blocks[type], [value("A"), ...marks(type)], { mutator: "la_outputs" })),
+  def(RESHAPE, "linear", "number", T.blocks.op_reshape, [value("A"), ...marks(RESHAPE)], { mutator: "la_axes" }),
   def(TABULATE, "linear", "number", T.blocks.op_tabulate, [value("EACH")], { mutator: "la_axes" }),
   def(RANDOM_TABLE, "linear", "number", T.blocks.op_randomtable, [choice("FN", [[T.menu.rand, "rand"], [T.menu.randn, "randn"]])], { mutator: "la_axes" }),
   def(AT, "linear", "number", T.blocks.op_at, [value("A")], { mutator: "la_indices" }),
@@ -429,7 +428,7 @@ const DEFS: Json[] = [
   def("crypto_decrypt", "cryptography", "do", T.blocks.crypto_decrypt, [value("A"), value("KEY")], { mutator: "la_outputs" }),
   // which one is asked, with what; the key is for a person and not for the script: ai-blocks.ts
   def("ai_use", "ai", "do", T.blocks.ai_use, [choice("WHAT", [[T.aiUses.answer, "answer"], [T.aiUses.draw, "draw"]]), value("ADDRESS"), value("MODEL"), { type: "la_key", name: "KEY" }], { extensions: ["la_key"] }),
-  def("ai_ask", "ai", "do", T.blocks.ai_ask, [value("TEXT"), value("PICTURE")], { mutator: "la_outputs" }),
+  def("ai_ask", "ai", "do", T.blocks.ai_ask, [value("TEXT")], { mutator: "la_outputs" }),
   def("ai_draw", "ai", "do", T.blocks.ai_draw, [value("TEXT")], { mutator: "la_outputs" }),
   def("op_weight", "learning", "number", T.blocks.op_weight, [cell]),
   def("op_squareloss", "learning", "number", T.blocks.op_squareloss, [value("A"), value("B")]),
@@ -488,17 +487,17 @@ const DEFS: Json[] = [
   def("op_normal", "probability", "number", T.blocks.op_normal, [choice("FN", [[T.menu.normalP, "P"], [T.menu.normalQ, "Q"], [T.menu.normalR, "R"]]), value("A")]),
   def(FUNCTION_TABLE, "higher", "do", T.blocks.math_table, [tile, eol, value("FROM"), value("TO"), value("STEP"), value("EACH")], { mutator: "la_sum_outputs" }),
   def(SEQUENCE, "higher", "number", T.blocks.op_sequence, [value("FIRST"), { type: "la_each", name: `${AXIS_NAME}number`, text: T.sequenceNumber }, { type: "la_each", name: `${AXIS_NAME}before`, text: T.sequenceBefore }, value("EACH"), value("COUNT")], { mutator: "la_sequence" }),
-  def(QUADRATIC, "functions", "do", T.blocks.math_quadratic, [value("A"), value("B"), value("C"), ...habits(QUADRATIC)], { mutator: "la_outputs" }),
-  def(CUBIC, "functions", "do", T.blocks.math_cubic, [value("A"), value("B"), value("C"), value("D"), ...habits(CUBIC)], { mutator: "la_outputs" }),
-  def("op_polyroots", "functions", "number", T.blocks.op_polyroots, [value("A"), ...habits("op_polyroots")]),
-  def("op_complexpolar", "functions", "number", T.blocks.op_complexpolar, [value("A"), value("B"), ...habits("op_complexpolar")]),
-  def("op_complexharmonic", "higher", "number", T.blocks.op_complexharmonic, [eol, value("A"), value("B"), value("C"), value("D"), eol, ...habits("op_complexharmonic")]),
-  def("op_spinharmonic", "higher", "number", T.blocks.op_spinharmonic, [eol, value("A"), value("B"), value("C"), value("D"), value("E"), eol, ...habits("op_spinharmonic")]),
-  def(SUMMARY, "probability", "do", T.blocks.math_summary, [value("A"), ...habits(SUMMARY)], { mutator: "la_outputs" }),
-  def(FIT, "probability", "do", T.blocks.math_fit, [value("X"), value("Y"), ...habits(FIT), value("AT")], { mutator: "la_outputs" }),
+  def(QUADRATIC, "functions", "do", T.blocks.math_quadratic, [value("A"), value("B"), value("C"), ...marks(QUADRATIC)], { mutator: "la_outputs" }),
+  def(CUBIC, "functions", "do", T.blocks.math_cubic, [value("A"), value("B"), value("C"), value("D"), ...marks(CUBIC)], { mutator: "la_outputs" }),
+  def("op_polyroots", "functions", "number", T.blocks.op_polyroots, [value("A"), ...marks("op_polyroots")]),
+  def("op_complexpolar", "functions", "number", T.blocks.op_complexpolar, [value("A"), value("B"), ...marks("op_complexpolar")]),
+  def("op_complexharmonic", "higher", "number", T.blocks.op_complexharmonic, [eol, value("A"), value("B"), value("C"), value("D"), eol, ...marks("op_complexharmonic")]),
+  def("op_spinharmonic", "higher", "number", T.blocks.op_spinharmonic, [eol, value("A"), value("B"), value("C"), value("D"), value("E"), eol, ...marks("op_spinharmonic")]),
+  def(SUMMARY, "probability", "do", T.blocks.math_summary, [value("A"), ...marks(SUMMARY)], { mutator: "la_outputs" }),
+  def(FIT, "probability", "do", T.blocks.math_fit, [value("X"), value("Y"), ...habits(FIT), { type: "la_keymark", name: "WAY" }], { mutator: "la_outputs" }),
   def("text_split", "words", "number", T.blocks.text_split, [value("TEXT"), value("BY")]),
   def("text_joinlist", "words", "number", T.blocks.text_joinlist, [value("LIST"), value("BY")]),
-  def("op_realharmonic", "higher", "number", T.blocks.op_realharmonic, [eol, value("A"), value("B"), value("C"), value("D"), eol, ...habits("op_realharmonic")]),
+  def("op_realharmonic", "higher", "number", T.blocks.op_realharmonic, [eol, value("A"), value("B"), value("C"), value("D"), eol, ...marks("op_realharmonic")]),
   def("op_physical", "nature", "number", "%1", [constantMenu("FN", (Object.keys(PHYSICAL) as PhysicalName[]).map((k) => [`${T.physical[k]} ${PHYSICAL[k].slice(1).filter(Boolean).join(" ")}`, k]))]),
   def("op_unit", "nature", "number", "%1 %2", [value("A"), choice("FN", Object.entries(CONVERSIONS).map(([k, q]) => [`${T.units[q.from]} → ${T.units[q.to]}`, k]))]),
   def("op_log", "functions", "number", T.blocks.op_log, [value("A"), value("B")]),
@@ -507,17 +506,17 @@ const DEFS: Json[] = [
   def("op_fn2", "logic", "number", "%1 %2 %3 %4", [menu("FN", "fn2"), eol, value("A"), value("B")], { extensions: ["la_fn_names"] }),
   def("op_fn3", "logic", "number", "%1 %2 %3 %4 %5", [menu("FN", "fn3"), eol, value("A"), value("B"), value("C")], { extensions: ["la_fn_names"] }),
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
-  ...SYSTEM_NAMES.map((type) => def(type, "dynamics", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...habits(type)], { mutator: "la_outputs" })),
+  ...SYSTEM_NAMES.map((type) => def(type, "dynamics", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...marks(type)], { mutator: "la_outputs" })),
   def(TIMED_BLOCK, "signals", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
   { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
   def(PLOT_STEP, "debug", "do", T.blocks.plot_step, [scopeMark, value(STEP)], { mutator: "la_plot_step" }),
   def(PLOT_CLEAR, "debug", "do", T.blocks.plot_clear, [scopeMark], { mutator: "la_plot_button" }),
   def("op_remap", "graphics", "number", T.blocks.op_remap, [choice("FN", [["remap", "remap"], [T.menu.remapClamped, "clamped"]]), eol, value("A"), value("B"), value("C"), value("D"), value("E")]),
   def(EASE, "graphics", "number", T.blocks.op_ease, [choice("FN", EASES.map((k) => [k, k])), choice("WAY", EASE_WAYS.map((k) => [T.easeWays[k], k])), value("A")]),
-  def("op_noise1", "graphics", "number", T.blocks.op_noise1, [eol, value("A"), value("B"), value("C")]),
-  def("op_noise", "graphics", "number", T.blocks.op_noise, [eol, value("A"), value("B"), value("C"), value("D")]),
-  def("op_noise3", "graphics", "number", T.blocks.op_noise3, [eol, value("A"), value("B"), value("C"), value("D"), value("E")]),
-  def("op_noise4", "graphics", "number", T.blocks.op_noise4, [eol, value("A"), value("B"), value("C"), value("D"), value("E"), value("F")]),
+  def("op_noise1", "graphics", "number", T.blocks.op_noise1, [eol, value("A")]),
+  def("op_noise", "graphics", "number", T.blocks.op_noise, [eol, value("A"), value("B")]),
+  def("op_noise3", "graphics", "number", T.blocks.op_noise3, [eol, value("A"), value("B"), value("C")]),
+  def("op_noise4", "graphics", "number", T.blocks.op_noise4, [eol, value("A"), value("B"), value("C"), value("D")]),
   def("op_choose", "logic", "number", T.blocks.op_choose, [value("COND", "Boolean"), value("A"), value("B")]),
   def("op_sum", "higher", "number", T.blocks.op_sum, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
   def("op_product", "higher", "number", T.blocks.op_product, [tile, eol, value("FROM"), value("TO"), value("EACH")], { mutator: "la_sum" }),
@@ -637,6 +636,11 @@ function withEngine(d: Json): Json {
   const args = d.args0 as Json[], bare = d.message0 === "%1" && args[0]?.type === "la_menu", engine = bare ? undefined : originOf(String(d.style))?.engine;
   return engine ? led(d, { type: "la_icon", icon: engine }) : d;
 }
+/** The letters that its words have no place for, and the sockets. */
+function withKeywords(d: Json): Json {
+  const args = d.args0 as Json[], more = marks(String(d.type)).filter((m) => !args.some((a) => a.type === m.type && a.name === m.name));
+  return String(d.type) in KEYWORDS ? { ...d, message0: [d.message0, ...more.map((_, i) => `%${args.length + 1 + i}`)].join(" "), args0: [...args, ...more], extensions: [...((d.extensions as string[] | undefined) ?? []), "la_keywords"] } : d;
+}
 /** With that in front of all else. */
 const led = (d: Json, by: Json): Json => ({ ...d, message0: `%1 ${String(d.message0).replace(/%(\d+)/g, (_, i: string) => `%${Number(i) + 1}`)}`, args0: [by, ...(d.args0 as Json[])] });
 /** The blocks at which a script always waits, or may. A loop has the clock while its rounds take anything: pace-blocks.ts. */
@@ -649,7 +653,7 @@ export function defineBlocks(): void {
   if (defined) return;
   defined = true;
   Blockly.fieldRegistry.register("la_constant", ConstantField as unknown as Blockly.fieldRegistry.RegistrableField);
-  Blockly.fieldRegistry.register("la_habit", HabitField as unknown as Blockly.fieldRegistry.RegistrableField);
+  registerKeywords(quietly);
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
   registerSourceBlocks();
@@ -672,5 +676,5 @@ export function defineBlocks(): void {
   registerPlotBlocks();
   registerAiBlocks();
   registerLeds();
-  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withClock).map(withEngine));
+  Blockly.common.defineBlocksWithJsonArray(withSwaps(DEFS, wordOfWay).map(withClock).map(withEngine).map(withKeywords));
 }

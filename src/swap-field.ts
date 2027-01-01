@@ -4,6 +4,7 @@
 // Nothing of this is saved: a block is what its type says. created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
 import { type BlockState, EVERY, FOR, HABITS, MET, OF_BOTH, PACE, READ, TO, isBranching, isLoop } from "./project.ts";
+import { keywordsOf } from "./keywords.ts";
 import { rewriteBranches } from "./branch-swap.ts";
 import { placeBeside } from "./procedure-swap.ts";
 import { SHELVES, withoutSample } from "./shelves.ts";
@@ -21,7 +22,7 @@ export const SWAP = "SWAP", OTHER = "=";
 const defs = new Map<string, Def>();
 let labelOfWay = (_type: string, way: string): string => way;
 const argsOf = (type: string): Arg[] => defs.get(type)!.args0 as unknown as Arg[];
-const inputsOf = (type: string): string[] => argsOf(type).flatMap((a) => (a.type === "input_value" || a.type === "input_statement" ? [a.name!] : []));
+const inputsOf = (type: string): string[] => argsOf(type).flatMap((a) => (a.type === "input_value" || a.type === "input_statement" ? [a.name!] : [])).concat(keywordsOf(type).map(([name]) => name));
 const isValue = (type: string, input: string): boolean => argsOf(type).some((a) => a.name === input && a.type === "input_value" && a.check !== "Boolean");
 
 export const keyOfBlock = (b: Blockly.Block): string => keyOf(b.type, (f) => b.getFieldValue(f));

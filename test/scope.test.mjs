@@ -3,6 +3,7 @@ import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { keyed } from "./keyed.mjs";
 import { makeMask } from "../src/geometry.ts";
 import { FORMAT, FORMAT_VERSION, parseProject, writeProject } from "../src/project.ts";
 import { Trace, marks, outline, rangeOf, readingsOf, spectrumOf } from "../src/scope.ts";
@@ -71,7 +72,7 @@ test("what remembers comes out the same at 30 frames a second as at 60", () => {
 // ---- as blocks --------------------------------------------------------------------------------------------
 
 let made = 0;
-const block = (type, inputs = {}, fields = {}, more = {}) => paced({ type, id: `t${made++}`, fields, ...more, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) });
+const block = (type, inputs = {}, fields = {}, more = {}) => paced(keyed({ type, id: `t${made++}`, fields, ...more, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { block: typeof v === "number" ? block("la_number", {}, { NUM: v }) : v }])) }));
 const timed = (FN, inputs) => block("op_timed", inputs, { FN }), read = (id) => block("data_get", {}, { VAR: { id } });
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const project = (blocks) => ({ format: FORMAT, formatVersion: FORMAT_VERSION, framesPerSecond: 30, beatsPerMinute: 120, messagesShown: true, collisionCategories: [{ id: "k", name: "k" }], messages: [{ id: "m", name: "m" }], sounds: [], variables: [{ id: "v", name: "v", value: 1, shown: true, spriteId: null }],

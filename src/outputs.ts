@@ -2,13 +2,13 @@
 // dragged off one is an op_index, as the letter of a loop is. It means what came out when that block last ran in this run of the script, for the blocks after it, down to the end of the stack it stands in.
 // This is the list of such blocks and of what each gives. Whoever wants one more adds a line here, what it does in many.ts or vm.ts, a block in block-defs.ts whose mutator is "la_outputs", and the words for it; how the tiles are drawn, what may be
 // connected to them and what becomes of a copy is in output-blocks.ts and sum-blocks.ts, how long a result is kept in vm.ts. All of that goes by this list and by nothing else.
-// Saved in extraState: { outs: { name: id } }, each with an id of its own. What was put away on the block is not among them; one at least is. No Blockly in here.
+// Saved in extraState: { outs: { name: id } }, each with an id of its own. No Blockly in here.
 // created 2026-12-31 by Claude Code
 import type { Holds } from "./holds.ts";
 import type { BlockState } from "./project.ts";
 
-/** `name`: what it goes by in the file, and in T.outputs. `holds`: the only thing it can be. */
-export interface Output { name: string; holds?: Holds }
+/** `name`: what it goes by in the file, and in T.outputs. `holds`: the only thing it can be. `aside`: one that is not what the block is for: its tile is in the drawer (drawer.ts), and is there as any other. */
+export interface Output { name: string; holds?: Holds; aside?: true }
 /** What goes by nothing but the numbers in its sockets is worked out in many.ts, TOGETHER; whatever needs more than that, as a ray needs the others on the stage, in vm.ts. */
 export interface Several { outs: readonly Output[] }
 
@@ -17,14 +17,14 @@ export const ASK = "looks_ask", CHOOSE = "looks_choose", RAYCAST = "sensing_rayc
 const APART = [{ name: "distance" }, { name: "direction" }, { name: "dx" }, { name: "dy" }] as const;
 /** By the type of the block. */
 export const SEVERAL = new Map<string, Several>([
-  [RAYCAST, { outs: [{ name: "hit", holds: "boolean" }, { name: "distance" }, { name: "x" }, { name: "y" }] }],
+  [RAYCAST, { outs: [{ name: "hit", holds: "boolean" }, { name: "distance" }, { name: "x", aside: true }, { name: "y", aside: true }] }],
   [OFFSET, { outs: APART }], [OFFSET_XY, { outs: APART }],
   [TO_POLAR, { outs: [{ name: "r" }, { name: "theta" }] }], [FROM_POLAR, { outs: [{ name: "x" }, { name: "y" }] }],
-  [FUNCTION_TABLE, { outs: [{ name: "table" }, { name: "x" }, { name: "y" }] }],
+  [FUNCTION_TABLE, { outs: [{ name: "table" }, { name: "x", aside: true }, { name: "y", aside: true }] }],
   [QUADRATIC, { outs: [{ name: "x1" }, { name: "x2" }] }], [CUBIC, { outs: [{ name: "x1" }, { name: "x2" }, { name: "x3" }] }],
-  [SUMMARY, { outs: [{ name: "mean" }, { name: "std" }, { name: "count" }, { name: "sum" }, { name: "max" }, { name: "min" }] }],
-  [FIT, { outs: [{ name: "a" }, { name: "b" }, { name: "c" }, { name: "r2" }, { name: "estimate" }] }],
-  [UNIT, { outs: [{ name: "unit" }, { name: "length" }] }],
+  [SUMMARY, { outs: [{ name: "mean" }, { name: "std" }, { name: "count", aside: true }, { name: "sum", aside: true }, { name: "max" }, { name: "min" }] }],
+  [FIT, { outs: [{ name: "a" }, { name: "b" }, { name: "c" }, { name: "r2", aside: true }, { name: "estimate", aside: true }] }],
+  [UNIT, { outs: [{ name: "unit" }, { name: "length", aside: true }] }],
   // systems that go on by themselves (SYSTEMS in timed.ts), in the order they give them there
   ["system_spring", { outs: [{ name: "position" }, { name: "velocity" }] }], ["system_neuron", { outs: [{ name: "voltage" }, { name: "spikes" }] }], ["system_vanderpol", { outs: [{ name: "x" }, { name: "velocity" }] }],
   ["system_predation", { outs: [{ name: "prey" }, { name: "predators" }] }], ["system_epidemic", { outs: [{ name: "susceptible" }, { name: "infected" }, { name: "recovered" }] }],
@@ -47,7 +47,7 @@ export const freshOuts = (type: string): Outs => Object.fromEntries(SEVERAL.get(
 export function wrongOuts(b: BlockState): string | null {
   const { outs } = (b.extraState ?? {}) as { outs?: unknown }, names = SEVERAL.get(b.type)!.outs.map((q) => q.name);
   if (typeof outs !== "object" || outs === null || Array.isArray(outs)) return "outputs have no ids";
-  const ids = Object.values(outs), odd = Object.keys(outs).find((k) => !names.includes(k)) ?? (ids.length ? undefined : names[0]);
+  const ids = Object.values(outs), odd = Object.keys(outs).find((k) => !names.includes(k)) ?? names.find((k) => !(k in outs));
   if (odd !== undefined) return `outputs are not those it has: ${odd}`;
   return ids.every((q) => typeof q === "string" && q) && new Set(ids).size === ids.length ? null : "outputs do not have an id each";
 }

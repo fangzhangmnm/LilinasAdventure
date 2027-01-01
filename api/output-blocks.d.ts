@@ -16,7 +16,7 @@ export declare function outputsAbove(b: Blockly.Block): Param[];
 export declare function withoutLost(blocks: BlockState[]): void;
 /** Once per workspace. Not while something is in the hand: where it is going is not known yet. */
 export declare function setUpOutputs(ws: Blockly.WorkspaceSvg): void;
-/** The row, under all else there is. */
+/** The row, under all else there is; and those that are in the drawer. */
 export declare function drawOutputs(b: Source, colour?: string): void;
 /** What a block with outputs has besides the row, once. */
 export declare function giveOutputs(b: Source): void;

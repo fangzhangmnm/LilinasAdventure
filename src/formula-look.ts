@@ -7,8 +7,9 @@
 import * as Blockly from "blockly/core";
 import { type Box, type Info, type Input, type Signs, type Word, boxOf, finish, row } from "./boxes.ts";
 import { calcOf } from "./calc.ts";
-import { CALLED, ASKS, FAMILY, FLAT, HABIT_LETTERS, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SHEET, SIGN, SUM, WORD, isSmall, WITHOUT } from "./formula-rules.ts";
-import { AXIS_NAME, FILLED, SUBS, HABITS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
+import { MarkField, hostOf, isAside } from "./drawer.ts";
+import { CALLED, ASKS, FAMILY, FLAT, HOLDS, INTEGRAL, LETTER, LINE, PAD, EDGE, PRODUCT, SHEET, SIGN, SUM, WORD, isSmall, WITHOUT } from "./formula-rules.ts";
+import { AXIS_NAME, FILLED, SUBS, INDEX_AT, RANDOM_TABLE, RESHAPE, SIZE, TABLE, TABULATE, WITH } from "./project.ts";
 import { ORIGINS } from "./origins.ts";
 import { PHYSICAL, type PhysicalName } from "./quantities.ts";
 import { originOf } from "./shelves.ts";
@@ -40,12 +41,12 @@ function within(b: Blockly.Block): number {
   for (let q: Blockly.Block | null = b; q; ) {
     if (paper(q)) { at = IN; small = before; over ||= q !== b; }
     if (q.type === SUBS) break; // what is in it is as large as the thing itself
-    const up: Blockly.Block | null = q.outputConnection?.targetBlock() ?? null, input = up?.getInputWithBlock(q)?.name;
+    const up = hostOf(q), input = up?.getInputWithBlock(q)?.name;
     if (up && input && isSmall(up.type, input, up.type === "op_fn2" && up.getFieldValue("FN"))) before = SCRIPT;
     q = up;
   }
   if (!at) return 0;
-  const parent = over ? b.outputConnection!.targetBlock()! : null;
+  const parent = over ? hostOf(b)! : null;
   return at + small + (!parent && b.type !== SUBS ? PAGE : 0) + (parent && bracketed(b, parent, parent.getInputWithBlock(b)?.name ?? "") ? BRACKETS : 0);
 }
 function placeOf(b: Blockly.BlockSvg): number {
@@ -61,7 +62,7 @@ export const onPaper = (b: Blockly.BlockSvg): boolean => placeOf(b) > 0;
 export const flat = (b: Blockly.Block): boolean => FLAT.has(b.type);
 export function shaded(b: Blockly.BlockSvg): boolean {
   let n = 0, deep = 0;
-  for (let q: Blockly.Block | null = b; q; q = q.outputConnection?.targetBlock() ?? null) {
+  for (let q: Blockly.Block | null = b; q; q = hostOf(q)) {
     if (paper(q)) deep = n;
     if (q.type === SUBS) break;
     if (!FLAT.has(q.type)) n++;
@@ -121,7 +122,7 @@ export function dress(b: Blockly.BlockSvg): void {
   const at = placeOf(b), inside = at > 0 && b.type !== SUBS, root = b.getSvgRoot(), was = root.classList.contains("la-paper");
   root.classList.toggle("la-paper", inside); root.classList.toggle("la-print", !!(at & PAGE));
   if (inside || !was) return;
-  for (const i of b.inputList) for (const f of i.fieldRow) {
+  for (const i of b.inputList) for (const f of isAside(i) ? [] : i.fieldRow) {
     const on = f.getSvgRoot();
     (f as unknown as { isDirty_: boolean }).isDirty_ = true; on?.classList.remove("la-script", "la-slanted"); on?.querySelector(":scope > .la-mark")?.classList.remove("la-away"); if (on?.matches(".la-tile")) on.querySelector(":scope > .la-hit")?.remove();
   }
@@ -154,8 +155,7 @@ class Parts {
       } else if (Types.isField(e)) {
         const f = (e as Word).field;
         if (f.getSvgRoot()?.matches(".la-sign")) { this.signs.silent.add(f); continue; } // one more of something and one less: in its sheet (options.ts)
-        const habit = !!f.name && f.name in (HABITS[f.getSourceBlock()!.type] ?? {});
-        const size = fit(f, small || habit || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE || !!f.getSvgRoot()?.matches(".la-where-seen"));
+        const size = fit(f, small || f instanceof MarkField || f.name === "INDEX" && under || !!f.name?.startsWith(AXIS_NAME) && f.getSourceBlock()?.type === TABULATE || !!f.getSvgRoot()?.matches(".la-where-seen"));
         if (size) { e.width = size.width; e.height = size.height; }
         this.signs.silent.add(f); if (f.name) this.words.set(f.name, e as Word); this.order.push(e as Word); }
     }
@@ -165,11 +165,11 @@ class Parts {
   in(name: string): Box { return boxOf(this.inputs.get(name)!); }
   word(name: string): Box { const e = this.words.get(name)!; this.signs.silent.delete(e.field); return boxOf(e); }
   /** That word, saying something shorter. It is still the menu it was. */
-  as(name: string, text: string, slanted = false): Box { const e = this.words.get(name)!, size = fit(e.field, this.small || name in HABIT_LETTERS, { text, slanted }); if (size) { e.width = size.width; e.height = size.height; } return this.word(name); }
-  /** One letter for each of its conventions that is not the usual one. Null: all are. */
+  as(name: string, text: string, slanted = false): Box { const e = this.words.get(name)!, size = fit(e.field, this.small || e.field instanceof MarkField, { text, slanted }); if (size) { e.width = size.width; e.height = size.height; } return this.word(name); }
+  /** One letter for each of these keywords that is not as by default. Null: all are. */
   habits(...names: string[]): Box | null {
-    const odd = names.filter((q) => this.words.has(q)); // the usual ones have hidden themselves: HabitField in block-defs.ts
-    return odd.length ? row(...odd.map((q) => this.as(q, HABIT_LETTERS[q]![this.picked(q)]!))) : null;
+    const odd = names.filter((q) => this.words.has(q)); // the usual ones have hidden themselves: MarkField in drawer.ts
+    return odd.length ? row(...odd.map((q) => this.as(q, (this.words.get(q)!.field as MarkField).letter))) : null;
   }
   picked(name: string): string { return String(this.words.get(name)!.field.getValue()); }
   /** The sign it is known by: tapped, it opens the list of others that can take its place. `front`: it can be hit so much further to both sides, over what is there. */
