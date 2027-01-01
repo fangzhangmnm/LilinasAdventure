@@ -15,6 +15,11 @@
 
 [test/doodle-jump.mjs](test/doodle-jump.mjs) 是用这些积木拼的 Doodle Jump：`node test/doodle-jump.mjs > jump.json`，再在页面里打开。
 
+## 版本
+
+- **0.3　还债纪元**。从[值分类](ai-docs/workorders/values-errors.md#第-9-刀)开始。比不出大小时，提醒你一句也不会多抽一次随机数。
+- **0.2　圣诞酗酒**。
+
 ## 开发
 
 ```

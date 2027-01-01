@@ -229,7 +229,7 @@ import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts
 import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
-import { type PictureValue, type Value, isAction, isActor, isList, isMany, isPicture, readFraction } from "./values.ts";
+import { type PictureValue, type Value, classify, isActor, isList, readFraction } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
@@ -843,14 +843,20 @@ export function isNewerMinor(formatVersion: string): boolean {
 const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: String(n) });
 /** See the end of what is said about the format, at the top. `known`: whether that sprite goes into the file. */
 function writeValue(v: Value, known: (id: string) => boolean, imageOf: (p: PictureValue) => string): unknown {
-  if (typeof v === "number") return writeNumber(v);
-  if (isList(v)) return { list: v.items.map((x) => writeValue(x, known, imageOf)) };
-  if (isActor(v)) return known(v.actor) ? { actor: v.actor } : { lost: v.actor, of: v.of };
-  if (isAction(v)) return { action: v.action };
-  if (isPicture(v)) return { image: imageOf(v), pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel };
-  if (!isMany(v)) return v;
-  const all = flat(v), im = isComplex(v) ? { im: all.map((x) => writeNumber((x as Complex<number>).im)) } : {};
-  return { shape: shapeOf(v), re: all.map((x) => writeNumber(typeof x === "number" ? x : x.re)), ...im };
+  const { kind, value } = classify(v);
+  switch (kind) {
+    case "number": return writeNumber(value);
+    case "text": case "boolean": return value;
+    case "list": return { list: value.items.map((x) => writeValue(x, known, imageOf)) };
+    case "actor": return known(value.actor) ? { actor: value.actor } : { lost: value.actor, of: value.of };
+    case "action": return { action: value.action };
+    case "picture": return { image: imageOf(value), pixelated: value.pixelated, unitsPerPixel: value.unitsPerPixel };
+    case "complex": case "tensor": {
+      const all = flat(value), im = isComplex(value) ? { im: all.map((x) => writeNumber((x as Complex<number>).im)) } : {};
+      return { shape: shapeOf(value), re: all.map((x) => writeNumber(typeof x === "number" ? x : x.re)), ...im };
+    }
+    case "unknown": return fail("unknown value in a variable");
+  }
 }
 /** `imageOf`: how a picture is written that did not come from a file. It takes a page (pictures.ts). */
 export function writeProject(p: Project, imageOf: (p: PictureValue) => string = (q) => q.image ?? fail("a picture in a variable was not written")): string {

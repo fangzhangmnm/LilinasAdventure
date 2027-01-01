@@ -1,9 +1,10 @@
 // What a value can be: a number, words, yes or no, as in Scratch; many numbers at once or a complex one, which is reckoned with in tensor/; a sprite or a custom block, which are only pointed at; a picture; and a list of any of these. And reading a number out of one.
 // created 2026-12-26 by Claude Code
 import { numberText, shortText } from "./number-text.ts";
+import { isApprox } from "./numeric.ts";
 import { T } from "./strings.ts";
 import type { Dots } from "./table-picture.ts";
-import { type Complex, type Nested, type Scalar, type Tensor, complex, isEqual as same, rows, shapeOf } from "./tensor/index.ts";
+import { type Complex, type Nested, type Scalar, type Tensor, complex, isApprox as manyApprox, isComplex, isEqual as same, isTensor, rows, shapeOf } from "./tensor/index.ts";
 
 /** A complex number, or numbers along axes: a vector, a matrix. Plain numbers are never one of these. */
 export type Many = Tensor | Complex;
@@ -24,20 +25,45 @@ export type Kind = { readonly format: "png" } | { readonly format: "webp" | "jpe
     changes what is in one of them (vm.ts) changes nothing for the other. The sprites in it are not copied with it, they are only pointed at. */
 export interface ListValue { readonly items: readonly Value[] }
 export type Value = number | string | boolean | Many | Actor | Action | PictureValue | ListValue;
-export const isList = (v: Value): v is ListValue => typeof v === "object" && "items" in v;
+
+/** Runtime values only. A tensor that just crossed a thread is plain data until revived().
+    A complex table has axes too, even when every imaginary part is zero. */
+export function classify(v: Value) {
+  if (typeof v === "number") return { kind: "number", value: v } as const;
+  if (typeof v === "string") return { kind: "text", value: v } as const;
+  if (typeof v === "boolean") return { kind: "boolean", value: v } as const;
+  if (isTensor(v)) return { kind: "tensor", value: v } as const;
+  if (isComplex(v)) return typeof v.re === "number"
+    ? { kind: "complex", value: v as Complex<number> } as const
+    : { kind: "tensor", value: v as Complex<Tensor> } as const;
+  if (typeof v === "object" && v !== null) {
+    if ("items" in v) return { kind: "list", value: v } as const;
+    if ("actor" in v) return { kind: "actor", value: v } as const;
+    if ("action" in v) return { kind: "action", value: v } as const;
+    if ("picture" in v) return { kind: "picture", value: v } as const;
+  }
+  v satisfies never; // Adding a member to Value must add its case here.
+  return { kind: "unknown", value: v } as const;
+}
+
+type Classified = ReturnType<typeof classify>;
+export const isList = (v: Value): v is ListValue => classify(v).kind === "list";
+export const isActor = (v: Value): v is Actor => classify(v).kind === "actor";
+export const isAction = (v: Value): v is Action => classify(v).kind === "action";
+export const isPicture = (v: Value): v is PictureValue => classify(v).kind === "picture";
+export function isMany(v: Value): v is Many {
+  const { kind } = classify(v);
+  return kind === "complex" || kind === "tensor";
+}
+/** It has axes, so it does not go where one number is asked for. */
+export const hasAxes = (v: Value): v is Tensor | Complex<Tensor> => classify(v).kind === "tensor";
 /** The same with something done to it, or to each that is in it. */
 export const eachIn = (v: Value, run: (one: Value) => Value): Value => (isList(v) ? { items: v.items.map(run) } : run(v));
-export const isActor = (v: Value): v is Actor => typeof v === "object" && "actor" in v;
-export const isAction = (v: Value): v is Action => typeof v === "object" && "action" in v;
-export const isPicture = (v: Value): v is PictureValue => typeof v === "object" && "picture" in v;
-export const isMany = (v: Value): v is Many => typeof v === "object" && !("actor" in v) && !("action" in v) && !("picture" in v) && !("items" in v);
 /** What is written on that custom block right now; undefined: there is none any more. Whoever has the definitions says so. */
 export const actions = { nameOf: (_action: string): string | undefined => undefined };
 /** What that sprite is called right now; undefined: it is not in the project any more. Whoever has the project says so. */
 export const actors = { nameOf: (of: string): string | undefined => of };
 const actorText = ({ actor, of, lost }: Actor): string => { const name = actors.nameOf(of) ?? T.actorNameless; return actor === of ? name : lost ? T.actorLost(name) : T.actorClone(name); };
-/** It has axes, so it does not go where one number is asked for. */
-export const hasAxes = (v: Value): v is Many => isMany(v) && shapeOf(v).length > 0;
 
 /** `write`: how each of the two parts is written. */
 const complexText = (z: Complex<number>, write: (n: number) => string): string => {
@@ -56,16 +82,31 @@ export const sizeText = (shape: readonly number[]): string => shape.join(" × ")
 const nestedText = (x: Nested): string => (Array.isArray(x) ? `[${x.map(nestedText).join(", ")}]` : elementText(x as Scalar));
 /** Where there is room for a few letters only. */
 export function glance(v: Value): string {
-  if (isList(v)) return v.items.length > 4 ? T.listText(v.items.length) : `[${v.items.map(glance).join(", ")}]`;
-  if (!hasAxes(v)) return textOf(v);
-  const shape = shapeOf(v);
-  return shape.reduce((n, d) => n * d, 1) > 4 ? `[${sizeText(shape)}]` : textOf(v);
+  const item = classify(v);
+  if (item.kind === "list") return item.value.items.length > 4 ? T.listText(item.value.items.length) : `[${item.value.items.map(glance).join(", ")}]`;
+  if (item.kind === "tensor") {
+    const shape = shapeOf(item.value);
+    if (shape.reduce((n, d) => n * d, 1) > 4) return `[${sizeText(shape)}]`;
+  }
+  return written(item);
 }
 
 /** The width first, as of any picture; of a table the rows are first. */
 const sizeAcross = ({ width, height }: Dots): string => sizeText([width, height]);
 /** What it says when it is said, or put into text. */
-export const textOf = (v: Value): string => (typeof v === "number" ? numberText(v) : isList(v) ? `[${v.items.map(textOf).join(", ")}]` : isActor(v) ? actorText(v) : isAction(v) ? actions.nameOf(v.action) ?? T.actionNameless : isPicture(v) ? T.pictureText(v.dots && sizeAcross(v.dots)) : !isMany(v) ? String(v) : hasAxes(v) ? nestedText(rows(v)) : complexText(v as Complex<number>, numberText));
+export const textOf = (v: Value): string => written(classify(v));
+function written({ kind, value }: Classified): string {
+  switch (kind) {
+    case "number": return numberText(value);
+    case "text": case "boolean": case "unknown": return String(value);
+    case "complex": return complexText(value, numberText);
+    case "tensor": return nestedText(rows(value));
+    case "list": return `[${value.items.map(textOf).join(", ")}]`;
+    case "actor": return actorText(value);
+    case "action": return actions.nameOf(value.action) ?? T.actionNameless;
+    case "picture": return T.pictureText(value.dots && sizeAcross(value.dots));
+  }
+}
 /** Where in a text another one begins, in letters (code points), the first being 1; 0: nowhere. Capitals matter, and nothing at all is at the very beginning: as in Python. */
 export const findText = (text: string, what: string): number => { const at = text.indexOf(what); return at < 0 ? 0 : [...text.slice(0, at)].length + 1; };
 /** How many times it is in there, none of them overlapping, and the text with something else in all those places. By letters where there is nothing to look for, as Python does. */
@@ -75,10 +116,11 @@ export const replaceText = (text: string, what: string, by: string): string => b
 
 /** The number this stands for, or null when it is no number at all but words, or more than one real number. NaN is what a calculation came to, and stays that. */
 export function readNumber(v: Value): number | null {
-  if (typeof v === "boolean") return v ? 1 : 0;
-  if (typeof v === "number") return v;
-  if (typeof v === "object") return null;
-  const n = v.trim() === "" ? NaN : Number(v);
+  const { kind, value } = classify(v);
+  if (kind === "boolean") return Number(value);
+  if (kind === "number") return value;
+  if (kind !== "text") return null;
+  const n = value.trim() === "" ? NaN : Number(value);
   return Number.isNaN(n) ? null : n;
 }
 
@@ -116,17 +158,66 @@ const sameList = (a: ListValue, b: ListValue): boolean => a.items.length === b.i
 /** Sprites are equal when they are the same one, actions too, pictures when they look the same, lists when they are as long and have equal things in the same places, and to nothing else.
     As == in Julia: words are never a number, capitals count, true is 1 and false is 0, NaN is not even itself. Of many numbers the
     shape has to be the same as well, and nothing is stretched for it. */
-export const isEqual = (a: Value, b: Value): boolean => (isList(a) || isList(b) ? isList(a) && isList(b) && sameList(a, b) : isActor(a) || isActor(b) ? isActor(a) && isActor(b) && a.actor === b.actor : isAction(a) || isAction(b) ? isAction(a) && isAction(b) && a.action === b.action : isPicture(a) || isPicture(b) ? isPicture(a) && isPicture(b) && samePicture(a, b) : typeof a === "string" || typeof b === "string" ? a === b : isMany(a) || isMany(b) ? same(numeric(a), numeric(b)) : Number(a) === Number(b));
-export const numeric = (v: number | boolean | Many): number | Many => (typeof v === "boolean" ? Number(v) : v);
+export function isEqual(a: Value, b: Value): boolean {
+  const left = classify(a), right = classify(b);
+  switch (left.kind) {
+    case "list": return right.kind === "list" && sameList(left.value, right.value);
+    case "actor": return right.kind === "actor" && left.value.actor === right.value.actor;
+    case "action": return right.kind === "action" && left.value.action === right.value.action;
+    case "picture": return right.kind === "picture" && samePicture(left.value, right.value);
+    case "text": return left.value === b;
+    default: return equalNumbers(left, right, false) ?? false;
+  }
+}
+
+/** For comparisons only. Even words that would read as a number stay words. */
+function numeric({ kind, value }: Classified): number | Many | null {
+  switch (kind) {
+    case "boolean": return Number(value);
+    case "number": case "complex": case "tensor": return value;
+    default: return null;
+  }
+}
+
+function equalNumbers(left: Classified, right: Classified, approx: boolean): boolean | null {
+  const x = numeric(left), y = numeric(right);
+  if (x === null || y === null) return null;
+  if (typeof x === "number" && typeof y === "number") return approx ? isApprox(x, y) : x === y;
+  return approx ? manyApprox(x, y) : same(x, y);
+}
 
 /** As < and > in Julia: below 0 when a goes first, above 0 when b does. Words go letter by letter by code point, so capitals come before small letters and
-    "10" before "9". NaN when one of them is NaN: then none goes first. Null when one is words and the other is not, or when one is a sprite, an action, a picture, a list or more than a real number: those cannot be put in order. */
-export function order(a: Value, b: Value): number | null {
-  if (typeof a === "object" || typeof b === "object") return null;
-  if (typeof a !== "string" && typeof b !== "string") { const x = Number(a), y = Number(b); return x === y ? 0 : x < y ? -1 : x > y ? 1 : NaN; }
-  if (typeof a !== "string" || typeof b !== "string") return null;
-  const p = [...a], q = [...b], i = p.findIndex((c, k) => c !== q[k]);
-  return i < 0 ? p.length - q.length : i >= q.length ? 1 : p[i]!.codePointAt(0)! - q[i]!.codePointAt(0)!;
+    "10" before "9". NaN when one of them is NaN: then none goes first. Null when the two cannot be put in order. */
+export const order = (a: Value, b: Value): number | null => ordered(classify(a), classify(b));
+function ordered(a: Classified, b: Classified): number | null {
+  if (a.kind === "text" && b.kind === "text") {
+    const p = [...a.value], q = [...b.value], i = p.findIndex((c, k) => c !== q[k]);
+    return i < 0 ? p.length - q.length : i >= q.length ? 1 : p[i]!.codePointAt(0)! - q[i]!.codePointAt(0)!;
+  }
+  const x = numeric(a), y = numeric(b);
+  if (typeof x !== "number" || typeof y !== "number") return null;
+  return x === y ? 0 : x < y ? -1 : x > y ? 1 : NaN;
+}
+
+export type Comparison = "approx" | ((order: number) => boolean);
+/** The result, or why the comparison counts as false. Only the two values already read can affect the answer. */
+export function compare(a: Value, b: Value, test: Comparison): boolean | string {
+  const left = classify(a), right = classify(b);
+  if (test === "approx") {
+    const answer = equalNumbers(left, right, true);
+    if (answer !== null) return answer;
+  } else {
+    const c = ordered(left, right);
+    if (c !== null) return test(c);
+  }
+  // Keep the same priority whichever side a value is on.
+  const has = (kind: Classified["kind"]) => left.kind === kind || right.kind === kind;
+  if (has("list")) return T.warnListOrder;
+  if (has("actor")) return T.warnActorOrder;
+  if (has("action")) return T.warnActionOrder;
+  if (has("picture")) return T.warnPictureOrder;
+  if (test === "approx") return T.warnNoApprox;
+  return has("complex") || has("tensor") ? T.warnManyOrder : T.warnNoOrder;
 }
 /** Rows of numbers as a spreadsheet, a program or this app writes them. Null where one of them is none, and which. */
 export function readRows(text: string): { rows: (number | string)[][] } | { odd: string } {

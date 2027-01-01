@@ -85,7 +85,8 @@ export function bilinear<A extends unknown[]>(f: (make: Make, a: Real, b: Real, 
 
 // ---- making ------------------------------------------------------------------------------------------
 
-export const isComplex = (x: Value): x is Complex => x instanceof Complex;
+export const isTensor = (x: unknown): x is Tensor => x instanceof Tensor;
+export const isComplex = (x: unknown): x is Complex => x instanceof Complex;
 export const re = (x: Value): Real => (x instanceof Complex ? x.re : x);
 /** Of a real value: 0 everywhere. */
 export const im = (x: Value): Real => (x instanceof Complex ? x.im : full(shapeOf(x), 0));
