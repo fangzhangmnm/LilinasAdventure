@@ -10,6 +10,7 @@
 
 | 要做什么 | 查哪里 |
 | --- | --- |
+| 抄值、角色号码、生成、点名和返回值 | [本批原单与 LD40 验收程序](workorders/ports.md#第-12-刀)。[抄号码与两种方言的讨论](talk/20270101-phone-numbers.md)。 |
 | 实例状态、常量、显式导入 | [变量板原单开头的当前设计](workorders/variable-board.md)和[看过开发版后的澄清](talk/20261229-variable-board.md#看过开发版以后)。板名、[宽窄](workorders/variable-board.md#宽窄)和[导入与删除保护](workorders/variable-board.md#第-3-刀)查本单。[数值平衡](workorders/balance.md)另列。 |
 | 列表、函数、传值、作用域 | [这一轮的目标与暂定四条](talk/20261229-arrays.md#变量板第一期和暂定的四条)。[列表的已定与未定](workorders/values-errors.md#第-1-刀)、[自制积木](workorders/custom-blocks.md)、[插排和返回值](workorders/ports.md)、[名字、作用域和接线](workorders/names.md)各查原单。 |
 | 场景、导演、生成、并发 | [场景](workorders/scene.md)、[协程和中断](workorders/coroutines.md)。[第 33 刀](workorders/scene.md#L1622)仓主要求避免静默合并引起递归生成。保留两顶老帽子是当时的实现选择。 |
