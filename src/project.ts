@@ -148,6 +148,7 @@
 //     and what the parameter is when the call has no input for it. In a call the shadow for it is a la_text, or a la_truth: field IS, "true" or "false".
 //   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
 //     is not in the same sprite does nothing. A tail call has nothing under it: the custom block runs in the place of the one it stands in, or of the script.
+//     A call with outputs saves its site (the block id if omitted). Each op_index reading it uses callOutputId(site, field id). Only the wire is saved.
 //   procedures_action: extraState { procedure: id of the definition }: binds the custom block to the instance evaluating it. procedures_callaction: extraState { gives }, a whole number from 0, and inputs
 //     ACTION and WITH_1 to WITH_gives: calls what is in ACTION with those, in the order of the parameters. Nothing is called unless there are as many of them as there are parameters.
 //   procedures_do: extraState { parts }, there may be none; the blocks are in its input DO, and ARG_ and the id of a parameter is what that parameter is in there.
@@ -245,7 +246,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.90.0";
+export const FORMAT_VERSION = "1.91.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";

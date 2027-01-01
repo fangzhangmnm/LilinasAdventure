@@ -106,6 +106,17 @@ const obj = (v: unknown): Record<string, unknown> | null => (typeof v === "objec
 const word = (v: unknown): v is string => typeof v === "string" && v !== "";
 /** Which definition a call, of either kind, or an action is about. */
 export const calledBy = (b: BlockState): string => String(obj(b.extraState)?.procedure ?? "");
+/** Blockly may omit or replace block ids in a copy. The site travels with a call and is renewed with its wires. */
+export const callSiteOf = (b: BlockState): string | undefined => (b.extraState as { site?: string } | undefined)?.site ?? b.id;
+export function callOutputOf(b: BlockState): [string, string] | undefined {
+  if (b.type !== "op_index") return;
+  const id = obj(b.extraState)?.index;
+  if (typeof id !== "string" || !isCallOutput(id)) return;
+  try {
+    const pair: unknown = JSON.parse(id.slice(RESULT.length));
+    if (Array.isArray(pair) && pair.length === 2 && word(pair[0]) && word(pair[1])) return [pair[0], pair[1]];
+  } catch { /* An unrecognised index has no source. */ }
+}
 /** Which parameter a piece stands for. */
 export const paramOf = (b: BlockState): string => String(obj(b.extraState)?.param ?? "");
 
@@ -150,7 +161,7 @@ export const withsOf = (gives: number): string[] => Array.from({ length: gives }
 
 /** All blocks of one sprite: definitions, calls and pieces that can be read and fit each other. A call whose definition is not here is fine: it does nothing. */
 export function checkProcedures(blocks: BlockState[], commands: ReadonlyMap<string, Procedure> = new Map()): void {
-  const defined = new Map<string, Procedure>();
+  const defined = new Map<string, Procedure>(), sites = new Set<string>();
   for (const b of blocks) if (b.type === DEFINITION) {
     const p = readProcedure(b);
     if (defined.has(p.id)) throw new Error("two custom blocks have the same id");
@@ -183,6 +194,13 @@ export function checkProcedures(blocks: BlockState[], commands: ReadonlyMap<stri
     if (!isCall(b.type) && b.type !== RETURN) continue;
     if (!word(obj(b.extraState)?.procedure)) throw new Error("a call does not say which custom block");
     const p = defined.get(calledBy(b)), known = p && new Set(fieldsOf(p, b.type).map((q) => ARG + q.param));
+    if (b.type === CALL) {
+      const written = obj(b.extraState)?.site;
+      if (written !== undefined && !word(written)) throw new Error("invalid call site id");
+      const site = written ?? (p?.outputs?.length ? b.id : undefined);
+      if (site !== undefined && (!word(site) || sites.has(site))) throw new Error("calls need distinct site ids");
+      if (site) sites.add(site);
+    }
     for (const name of Object.keys(b.inputs ?? {})) if (!name.startsWith(ARG) || (known && !known.has(name))) throw new Error(`a call has a socket its custom block does not have: ${name}`);
   }
 }
@@ -195,6 +213,28 @@ export function renewProcedures(blocks: BlockState[]): void {
   for (const b of blocks) {
     if (b.type === DEFINITION) { const p = readProcedure(b); b.extraState = { ...p, id: renew(definitions, p.id), parts: own(p.parts), ...(p.outputs ? { outputs: own(p.outputs) } : {}) }; }
     if (b.type === DO) b.extraState = { ...(b.extraState as object), parts: own(readDo(b)) };
+  }
+  // No-output calls need no site. A script made outside Blockly can use the block id directly.
+  const calls = new Map<string, BlockState>(), sites = new Map<string, string>();
+  const copySite = (call: BlockState, was: string): string => {
+    const site = renew(sites, was);
+    call.extraState = { ...(call.extraState as object), site };
+    return site;
+  };
+  for (const b of blocks) if (b.type === CALL) {
+    const site = callSiteOf(b);
+    if (!site) continue;
+    calls.set(site, b);
+    if (obj(b.extraState)?.site) copySite(b, site);
+  }
+  for (const b of blocks) {
+    const pair = callOutputOf(b);
+    if (!pair) continue;
+    const [was, field] = pair, call = calls.get(was);
+    if (!call) continue; // a copied read of an outside call
+    const site = sites.get(was) ?? copySite(call, was);
+    const id = definitions.has(calledBy(call)) ? fresh.get(field) ?? field : field;
+    b.extraState = { index: callOutputId(site, id) };
   }
   if (!fresh.size && !definitions.size) return;
   const to = (k: string): string => (k.startsWith(ARG) ? ARG + (fresh.get(k.slice(ARG.length)) ?? k.slice(ARG.length)) : k);

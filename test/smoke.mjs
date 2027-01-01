@@ -2,6 +2,7 @@
 // npm run smoke -- --list shows the parts, npm run smoke -- copy math runs those two, npm run smoke runs them all (ai-docs/20261226-test-tiers.md).
 // npm run build first. Screenshots go to tmp/. Playwright is borrowed from the sibling WeebPaint. created 2026-12-25 by Claude Code
 import { get, work, xOf } from "../experiments/actor-ref/work.mjs";
+import { callOutputId } from "../src/procedures.ts";
 import { commands } from "../experiments/outputs/commands.mjs";
 import { declarations } from "../experiments/outputs/declarations.mjs";
 import { twoBirths } from "../experiments/outputs/spawn.mjs";
@@ -3618,6 +3619,104 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual(u.errors, []);
   });
 
+  both("callouts", async (touch) => {
+    const u = await open({ width: 1440, height: 960 }, touch), { page, tap, hand, saved } = u;
+    const how = touch ? "touch" : "mouse", ws = ".blocklySvg > .blocklyWorkspace";
+    const of = (b, css) => page.locator(ws + ' [data-id="' + b.id + '"] > ' + css), tiles = (b) => of(b, ".la-tile");
+    const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const edge = async (b) => { const r = await of(b, ".blocklyPath").first().boundingBox(); return { x: r.x + 6, y: r.y + 14 }; };
+    const drop = async (b, i, socket, dx) => {
+      const tile = tiles(b).nth(i), to = await socket.boundingBox();
+      await hand.drag(await middle(tile), { x: to.x + (dx === undefined ? (await tile.boundingBox()).width / 2 : to.width / 2 + dx), y: to.y + to.height / 2 });
+    };
+    const pause = () => page.waitForTimeout(750);
+    const tops = async () => { await pause(); return (await saved()).sprites[0].scripts.blocks; };
+    const openWork = async (text) => {
+      await u.openText(text);
+      const ok = page.locator("dialog[open] .btn.danger");
+      if (await ok.count()) await tap(ok);
+      await pause();
+    };
+    const { at, b, call, game, stack } = await import("../experiments/hand-over/work.mjs");
+    const { forward } = await import("../experiments/outputs/declarations.mjs");
+    const def = forward(), flag = b("event_onstage"), a = call("forward", { steps: "3" }), z = call("forward", { steps: "4" });
+    const say = () => b("looks_say", { TEXT: "" }), one = say(), two = say(), sum = b("op_add", { A: 0, B: 0 });
+    const check = b("control_if", { DO: b("looks_say", { TEXT: sum }) });
+    const otherHat = at(415, 60, b("event_click"));
+    const program = game([at(20, 20, stack(flag, a, z, b("control_waitframes", { FRAMES: 1 }), one, two, check)), at(20, 620, def), otherHat]);
+    const wires = (blocks) => [...walkBlocks(blocks)].filter((q) => q.type === "op_index").map((q) => q.extraState.index);
+    const wanted = (x, y) => [callOutputId(x, "after"), callOutputId(y, "after"), callOutputId(y, "edge"), callOutputId(x, "after")].sort();
+    await openWork(writeProject(program));
+    assert.deepEqual((await tiles(a).allTextContents()).map((s) => s.trim()), ["走后的位置", "碰到边界"]);
+    assert.equal((await edge(a)).x, (await edge(one)).x);
+    const mark = (b) => tiles(b).first().locator(".la-mark").innerHTML();
+    assert.notEqual(await mark(a), await mark(z));
+    await drop(a, 0, of(one, ".la_text")); await drop(z, 0, of(two, ".la_text"));
+    await drop(z, 1, of(check, ".la-tick"), 16); await drop(a, 0, of(sum, ".la_number").first());
+    const before = await tops();
+    await page.screenshot({ path: `tmp/callouts-${how}.png` });
+    assert.equal(before.length, 3);
+    assert.deepEqual(wires(before).sort(), wanted(a.id, z.id));
+    await tap(page.locator("#flag")); await pause();
+    assert.equal((await u.pos("莉莉娜"))[0], 7);
+    const [download] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
+    await openWork(await readFile(await download.path(), "utf8"));
+    assert.deepEqual(wires(await tops()).sort(), wanted(a.id, z.id));
+    const undo = async (what = "undo") => { await tap(page.locator("#" + what)); await pause(); };
+    const copy = async (q) => {
+      await hand.press(await edge(q));
+      for (const k of ["C", "V"]) await page.keyboard.press((touch ? "Meta" : "Control") + "+" + k);
+      await pause();
+    };
+    await copy(flag);
+    const other = (await tops()).find((q) => q.type === flag.type && q.id !== flag.id);
+    const ids = [...walkBlocks([other])].filter((q) => q.type === a.type).map((q) => q.extraState.site);
+    assert.equal(new Set([a.id, z.id, ...ids]).size, 4);
+    assert.deepEqual(wires([other]).sort(), wanted(...ids));
+    await undo();
+    await copy(check.inputs.DO.block);
+    assert.deepEqual(wires((await tops()).filter((q) => q.type === one.type)), [callOutputId(a.id, "after")]);
+    await undo();
+    const from = await u.onCode("control_if"), to = await u.onCode("event_click");
+    await hand.drag(from, { x: to.left + from.x - from.left, y: to.bottom + from.y - from.top + 2 });
+    const moved = (await tops()).find((q) => q.id === otherHat.id);
+    assert.equal(moved.next.block.id, check.id);
+    assert.deepEqual(wires([moved]), []);
+    assert.ok([...walkBlocks([moved])].some((q) => q.id === sum.id && !q.inputs.A.block));
+    await undo(); assert.deepEqual(wires(await tops()).sort(), wanted(a.id, z.id));
+    // A deleted source cuts just its pieces, including inside an expression. History restores the two sites.
+    await hand.press(await edge(a)); await page.keyboard.press("Delete");
+    const left = await tops();
+    assert.deepEqual(wires(left).sort(), [callOutputId(z.id, "after"), callOutputId(z.id, "edge")].sort());
+    assert.ok([...walkBlocks(left)].some((q) => q.id === sum.id && !q.inputs.A.block));
+    await undo(); assert.deepEqual(wires(await tops()).sort(), wanted(a.id, z.id));
+    await undo("redo"); assert.deepEqual(wires(await tops()), wires(left)); await undo();
+    await drop(z, 0, of(a, ".la_text"));
+    assert.equal([...walkBlocks(await tops())].find((q) => q.id === a.id).inputs.ARG_steps.block, undefined);
+    await undo();
+    const dialog = page.locator("dialog.procedure[open]");
+    const edit = async () => {
+      const g = await u.onCode("procedures_definition");
+      if (touch) await hand.press(g, 900); else await page.mouse.click(g.x, g.y, { button: "right" });
+      await tap(page.locator(".blocklyMenuItem", { hasText: "编辑这块积木" })); await dialog.waitFor();
+    };
+    const commit = async () => { await tap(dialog.locator(".btn.main")); await pause(); };
+    await edit(); await dialog.locator(".answers .chip input").first().fill("到哪了"); await commit();
+    assert.match(await tiles(a).first().textContent(), /到哪了/);
+    assert.match(await of(one, ".op_index").textContent(), /到哪了/);
+    await edit(); await tap(dialog.locator(".answers .drop").first()); await commit();
+    assert.deepEqual(wires(await tops()), [callOutputId(z.id, "edge")]);
+    await undo(); assert.deepEqual(wires(await tops()).sort(), wanted(a.id, z.id));
+    // The flyout is a template. Taking it twice must not reuse a site.
+    await openWork(writeProject(game([at(20, 20, forward())])));
+    await u.take("自制积木", "procedures_call", { x: 460, y: 200 });
+    await u.take("自制积木", "procedures_call", { x: 460, y: 720 });
+    const fresh = [...walkBlocks(await tops())].filter((q) => q.type === a.type);
+    assert.equal(fresh.length, 2);
+    assert.ok(fresh.every((q) => q.extraState.site));
+    assert.notEqual(fresh[0].extraState.site, fresh[1].extraState.site);
+    assert.deepEqual(u.errors, []);
+  });
   both("ports", async (touch) => {
     const u = await open({ width: 1440, height: 960 }, touch), { page, hand, tap, saved, openText, category, onCode, take } = u;
     const how = touch ? "touch" : "mouse", ws = ".blocklySvg > .blocklyWorkspace", dialog = page.locator("dialog.procedure[open]");

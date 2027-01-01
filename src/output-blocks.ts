@@ -9,21 +9,25 @@ import { toast } from "./dialogs.ts";
 import { ASIDE } from "./drawer.ts";
 import { DummyField, type Dummy, type Giver, type Piece } from "./dummies.ts";
 import { type Outs, SEVERAL, freshOuts, outsOf } from "./outputs.ts";
-import type { Param } from "./procedures.ts";
+import { isHolds } from "./holds.ts";
+import { CALL, type Answer, type Param, callOutputId, callOutputOf, callSiteOf, isCallOutput } from "./procedures.ts";
 import { type BlockState, FOREACH, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
 import { T } from "./strings.ts";
 import { type Sum, TileDrag, giveLetter, letterOf } from "./sum-blocks.ts";
 
 export type Source = Blockly.BlockSvg & Giver & { outs?: Outs };
+type Answers = Source & { site?: string; answers?: readonly Answer[] };
 
 const ROW = "OUTS", TILE = "OUT_";
 
 /** Every id that was ever seen to be that of an output, on any workspace: a piece whose block is gone is known by it, and is not taken for a letter. */
 const seen = new Set<string>();
+const fromOutput = (id: string): boolean => isCallOutput(id) || seen.has(id);
 /** By id: the block that gives it. */
 function sourcesOn(ws: Blockly.Workspace): Map<string, Source> {
   const all = new Map<string, Source>();
   for (const type of SEVERAL.keys()) for (const b of ws.getBlocksByType(type, false) as Source[]) if (!b.isInsertionMarker()) for (const id of Object.values(b.outs ?? {})) { all.set(id, b); seen.add(id); }
+  for (const b of ws.getBlocksByType(CALL, false) as Answers[]) if (!b.isInsertionMarker()) for (const d of b.dummies?.() ?? []) all.set(d.id, b);
   return all;
 }
 /** Outputs reach the stack below their source. A loop piece reaches its body instead. */
@@ -50,7 +54,7 @@ export function mayGo(held: Blockly.Block, socket: Blockly.Block): boolean {
   if (held.outputConnection && socket.type === "list_removecurrent") return !!id && loopFits(id, socket);
   if (!id) return true;
   const sources = sourcesOn(socket.workspace); // first: of what has only just been opened nothing was seen yet
-  return !seen.has(id) || fits(sources.get(id), socket);
+  return !fromOutput(id) || fits(sources.get(id), socket);
 }
 
 /** The pieces that have lost their block are taken out of their sockets. `group`: the step of the undo list that did it. */
@@ -59,7 +63,7 @@ function cut(ws: Blockly.WorkspaceSvg, group: string): void {
   const lost = (ws.getBlocksByType(INDEX_BLOCK, false) as (Blockly.BlockSvg & Piece)[]).filter((b) => {
     const id = b.dummyId?.(), socket = b.getParent();
     if (!id || !socket || b.isInsertionMarker()) return false;
-    return socket.type === "list_removecurrent" ? !loopFits(id, socket) : seen.has(id) && !fits(sources.get(id), b);
+    return socket.type === "list_removecurrent" ? !loopFits(id, socket) : fromOutput(id) && !fits(sources.get(id), b);
   });
   if (!lost.length) return;
   const names = [...new Set(lost.map((b) => String(b.getFieldValue("NAME"))))], before = Blockly.Events.getGroup();
@@ -72,15 +76,21 @@ function cut(ws: Blockly.WorkspaceSvg, group: string): void {
 export function outputsAbove(b: Blockly.Block): Param[] {
   const all: Param[] = [];
   for (const type of SEVERAL.keys()) for (const q of b.workspace.getBlocksByType(type, false) as Source[]) if (reaches(q, b)) for (const { name, holds } of SEVERAL.get(type)!.outs) { const param = q.outs?.[name]; if (param) all.push({ param, name: T.outputs[type]![name]!, kind: holds === "boolean" ? "boolean" : "value" }); }
+  for (const q of b.workspace.getBlocksByType(CALL, false) as Answers[]) if (reaches(q, b)) {
+    for (const f of q.answers ?? []) all.push({ ...f, param: callOutputId(q.site ?? q.id, f.param) });
+  }
   return all;
 }
 
 /** Copies on their way to another sprite: a piece whose block does not come along is left behind. */
 export function withoutLost(blocks: BlockState[]): void {
+  const sites = new Set([...walkBlocks(blocks)].filter((b) => b.type === CALL).map(callSiteOf));
   const here = new Set([...walkBlocks(blocks)].flatMap((b) => b.type === FOREACH ? [indexOf(b)] : Object.values(outsOf(b))));
   for (const b of [...walkBlocks(blocks)]) for (const [name, at] of Object.entries(b.inputs ?? {})) {
     const id = at.block?.type === INDEX_BLOCK ? indexOf(at.block) : undefined;
-    if (!id || (!seen.has(id) && b.type !== "list_removecurrent") || here.has(id)) continue;
+    if (!id || (!fromOutput(id) && b.type !== "list_removecurrent") || here.has(id)) continue;
+    const output = callOutputOf(at.block!);
+    if (output && sites.has(output[0])) continue;
     delete at.block;
     if (!at.shadow) delete b.inputs![name];
   }
@@ -97,11 +107,31 @@ export function setUpOutputs(ws: Blockly.WorkspaceSvg): void {
   });
 }
 
-/** The row, under all else there is; and those that are in the drawer. */
-export function drawOutputs(b: Source, colour = b.getColour()): void {
+function outputRow(b: Source): Blockly.Input {
   const last = b.inputList.at(-1);
   if (last && last.type !== Blockly.inputs.inputTypes.STATEMENT && last.type !== Blockly.inputs.inputTypes.END_ROW) b.appendEndRowInput(); // after a mouth it is on a line of its own anyway
-  const row = b.appendDummyInput(ROW), { outs } = SEVERAL.get(b.type)!, drawer = outs.some((q) => q.aside) ? b.appendDummyInput(ASIDE).appendField(T.alsoGives) : null;
+  return b.appendDummyInput(ROW);
+}
+
+/** A call changes its row whenever its definition changes. lay() has removed the old row. */
+export function drawAnswers(b: Answers, answers: readonly Answer[]): void {
+  b.answers = answers;
+  const pieces: Dummy[] = [];
+  b.dummies = () => pieces;
+  if (!answers.length) return;
+  const row = outputRow(b), style = b.getStyleName().replace(/_block$/, "_dummy");
+  for (const { name, param, kind } of answers) {
+    const tile = new DummyField(name, b.getColour()), holds = isHolds(kind) ? kind : undefined;
+    tile.showMark({ spot: 0 }, holds);
+    row.appendField(tile, TILE + param);
+    pieces.push({ id: callOutputId(b.site ?? b.id, param), name, tile, within: null, style, ...(holds ? { holds } : {}) });
+  }
+  b.setDragStrategy(new TileDrag(b));
+}
+
+/** The row, under all else there is; and those that are in the drawer. */
+export function drawOutputs(b: Source, colour = b.getColour()): void {
+  const row = outputRow(b), { outs } = SEVERAL.get(b.type)!, drawer = outs.some((q) => q.aside) ? b.appendDummyInput(ASIDE).appendField(T.alsoGives) : null;
   for (const { name, holds, aside } of outs) {
     const tile = new DummyField(T.outputs[b.type]![name]!, colour);
     tile.showMark({ spot: 0 }, holds); // in the palette nobody else says so

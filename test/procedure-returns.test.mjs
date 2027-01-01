@@ -4,6 +4,9 @@ import { test } from "node:test";
 import { b, call, define, game, gap, get, param, set, stack, word } from "../experiments/hand-over/work.mjs";
 import { answer, forward, implementation } from "../experiments/outputs/declarations.mjs";
 import { returns } from "../experiments/outputs/returns.mjs";
+import { callouts } from "../experiments/outputs/callouts.mjs";
+import { height, receive, tell } from "../experiments/outputs/commands.mjs";
+import { checkWires } from "../src/procedure-links.ts";
 import { makeMask } from "../src/geometry.ts";
 import { callOutputId } from "../src/procedures.ts";
 import { Vm } from "../src/vm.ts";
@@ -19,7 +22,6 @@ const jump = (...args) => ({ ...call(...args), type: "procedures_tailcall" });
 const eq = (A, B) => b("op_equals", { A, B });
 const minus = (A, B) => b("op_subtract", { A, B });
 const index = (index) => b("op_index", {}, {}, { index });
-// Ports 4 will draw the handles. The reader already used by rays reads these bindings too.
 const out = (site, field = "x") => index(callOutputId(site.id, field));
 const number = (id = "x") => gap(id, "位置", "number");
 const pair = () => [number(), gap("ok", "通过", "boolean")];
@@ -225,4 +227,44 @@ test("the reopened editor example: flag returns early, clicking the sprite runs 
   vm.clickSprite(she); vm.tick();
   assert.equal(she.bubble, "走到末尾，漏答了。");
   assert.deepEqual(warnings.map((d) => [d.where, d.why]), [[girl.scripts.blocks[0].id, "ARG_x"]]);
+});
+
+test("the saved call rows: 3, 7, 3 and a boolean after one frame. Reading a balance twice debits only once", () => {
+  const p = callouts(), warnings = [], mask = makeMask(8, 8, new Uint8Array(64).fill(1), 3);
+  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, mask]))), she = vm.sprite(p.sprites[0].id);
+  vm.onDiagnostic = (d) => warnings.push(d);
+  vm.greenFlag(); vm.tick();
+  assert.deepEqual([she.x, she.own.get("moves"), she.bubble], [7, 2, null]);
+  vm.tick();
+  assert.match(she.bubble, /3、7、3.*2次/);
+  assert.deepEqual([she.x, she.own.get("moves")], [7, 2]);
+  vm.clickSprite(she); vm.tick();
+  assert.match(she.bubble, /余额7，再读7/);
+  assert.deepEqual([she.own.get("coins"), warnings], [7, []]);
+});
+
+test("a call inside an if cannot feed the rest of the stack, nor can a downstream block started on its own borrow the last answer", () => {
+  const a = call("forward", { steps: "3" }), use = set("inside", out(a, "after")), leak = out(a, "after");
+  const loop = b("control_repeat", { TIMES: 2, DO: stack(when(eq(b("motion_x"), 0), a, use), set("outside", leak)) }, { PACE: "frame" });
+  const { vm, she, warnings, read } = play([flag(loop), forward()], { inside: 0, outside: 99 });
+  vm.tick(); vm.tick(); vm.tick();
+  assert.deepEqual([she.x, ...read("inside", "outside")], [3, 3, 99]);
+  assert.equal(warnings[0].where, leak.id); assert.match(warnings[0].text, /没有可用的回答/);
+  she.own.set("inside", 42);
+  vm.toggleStack(she.id, use.id); vm.tick();
+  assert.deepEqual([she.x, ...read("inside", "outside")], [3, 42, 99]);
+  assert.equal(warnings.at(-1).where, use.inputs.VALUE.block.id);
+});
+
+test("a returned actor goes straight to a command. A returned number does not fit that socket", () => {
+  const a = call("who"), actor = () => out(a, "me");
+  const who = implementation("who", [word("谁")], [gap("me", "我", "actor"), number()], answer("who", { me: b("actor_me"), x: 17 }));
+  const hat = receive("height", height(), b("motion_sety", { Y: param("h") }));
+  const blocks = [flag(a, tell("height", actor(), { h: out(a) })), who, hat];
+  const { vm, she, warnings } = play(blocks);
+  vm.tick(); vm.tick();
+  assert.deepEqual([she.y, warnings], [17, []]);
+  const bad = tell("height", out(a), { h: actor() }), errors = [];
+  checkWires([...blocks, bad], new Map(), (b, key, msg) => errors.push([b.id, key, msg]));
+  assert.deepEqual(errors.map(([id, key]) => [id, key]), [[bad.id, "WHO"], [bad.id, "ARG_h"]]);
 });

@@ -16,6 +16,7 @@ export type Do = Holder & {
 };
 /** Of either kind: a regular call or a tail call. */
 export type Call = Holder & {
+    site?: string;
     calls?: string;
     /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
     more?: string[];

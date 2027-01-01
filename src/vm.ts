@@ -73,7 +73,7 @@ import { ASK, CHOOSE, FUNCTION_TABLE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEV
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, type Param, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, byOrder, callOutputId, calledBy, checkedRow, fieldsOf, givesOf, isCallOutput, isDeclaration, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, type Param, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, byOrder, callOutputId, callSiteOf, calledBy, checkedRow, fieldsOf, givesOf, isCallOutput, isDeclaration, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
@@ -183,6 +183,8 @@ interface Node {
   next: string | null;
   /** Of a sum or product and the letters that belong to it. */
   index: string | undefined;
+  /** A call inside another branch cannot supply this piece, even if that branch ran. */
+  outsideCall?: true;
   /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
   ref: string;
   /** Of a "do": what it knows by name. */
@@ -221,16 +223,21 @@ export function flatten(blocks: BlockState[]): Program {
   });
   // A spawn or call with no wire must not keep a departed sprite alive while its maker waits.
   // Only a read further down the same script counts, including in a nested input.
-  const pending = new Map<string, () => void>();
+  const pending = new Map<string, () => void>(), sites: string[] = [];
   let made = 0;
   const add = (b: BlockState): string => {
     let first = "";
+    const start = sites.length;
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
       const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isUse(cur.type) ? calledBy(cur) : isButton(cur.type) ? plotOf(cur)! : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === SUBS ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : cur.type === CALL_ACTION ? givesOf(cur) : 0, outs: outsOf(cur) };
       nodes.set(id, node);
-      if (cur.type === "op_index" && node.index) pending.get(node.index)?.();
+      if (cur.type === "op_index" && node.index) {
+        const wire = pending.get(node.index);
+        if (wire) wire();
+        else if (isCallOutput(node.index)) node.outsideCall = true;
+      }
       if (cur.type === SCOPE) scopes.set(plotOf(cur)!, id);
       if (prev) prev.next = id; else first = id;
       prev = node;
@@ -248,12 +255,14 @@ export function flatten(blocks: BlockState[]): Program {
           const wired: Record<string, string> = Object.create(null);
           node.outs = wired;
           for (const { param } of outputs) {
-            const output = callOutputId(id, param);
+            const output = callOutputId(callSiteOf(cur) ?? id, param);
+            sites.push(output);
             pending.set(output, () => { wired[param] = output; });
           }
         }
       }
     }
+    while (sites.length > start) pending.delete(sites.pop()!);
     return first;
   };
   const tops = blocks.map((b, i) => {
@@ -1500,7 +1509,8 @@ export class Vm {
           const source = t.program()?.nodes.get(n.inputs.VALUE ?? "");
           const code = t.program(), proc = t.calls.at(-1)?.procedure ?? "";
           const owner = code?.procedures.get(proc) ?? code?.receivers.get(proc);
-          if (source && isParamBlock(source.type) && owner && paramsOf(owner).some((q) => q.param === source.ref)) {
+          const parameter = source && isParamBlock(source.type) && owner && paramsOf(owner).some((q) => q.param === source.ref);
+          if (parameter || (source?.type === "op_index" && source.index && isCallOutput(source.index))) {
             const problem = receiverProblem(c.declaration, classify(value).kind);
             if (problem) { this.warn(s, id, "VALUE", problem); return; }
           }
@@ -2055,7 +2065,7 @@ export class Vm {
       }
       case "op_index": {
         for (let i = this.counting.length - 1; i >= 0; i--) if (this.counting[i]!.index === n.index) return this.counting[i]!.k;
-        const k = this.args?.get(n.index ?? "");
+        const k = n.outsideCall ? undefined : this.args?.get(n.index ?? "");
         if (k !== undefined) return k;
         if (n.index && isCallOutput(n.index) && this.args) {
           this.warn(s, id, "outside", T.warnNoAnswer);

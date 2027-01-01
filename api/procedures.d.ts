@@ -84,6 +84,9 @@ export declare function receiverProblem(v: Variable, actual: Actual): string | u
 export declare function checkedRow(p: Procedure, fields: readonly Param[], read: (q: Param) => Value | undefined, reject: (q: Param, why: string) => void): Map<string, Value> | undefined;
 /** Which definition a call, of either kind, or an action is about. */
 export declare const calledBy: (b: BlockState) => string;
+/** Blockly may omit or replace block ids in a copy. The site travels with a call and is renewed with its wires. */
+export declare const callSiteOf: (b: BlockState) => string | undefined;
+export declare function callOutputOf(b: BlockState): [string, string] | undefined;
 /** Which parameter a piece stands for. */
 export declare const paramOf: (b: BlockState) => string;
 /** What is written on it, where nothing can be put into it. */

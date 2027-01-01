@@ -104,6 +104,8 @@ interface Node {
     next: string | null;
     /** Of a sum or product and the letters that belong to it. */
     index: string | undefined;
+    /** A call inside another branch cannot supply this piece, even if that branch ran. */
+    outsideCall?: true;
     /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
     ref: string;
     /** Of a "do": what it knows by name. */

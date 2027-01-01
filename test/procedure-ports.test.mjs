@@ -5,7 +5,7 @@ import { action, b, call, define, game, gap, param, press, set, stack, word } fr
 import { answer, declarations, forward, implementation } from "../experiments/outputs/declarations.mjs";
 import { makeMask } from "../src/geometry.ts";
 import { checkWires, syncDeclarations } from "../src/procedure-links.ts";
-import { checkedRow, checkProcedures, readProcedure, renewProcedures } from "../src/procedures.ts";
+import { callOutputId, checkedRow, checkProcedures, readProcedure, renewProcedures } from "../src/procedures.ts";
 import { parseProject, walkBlocks, writeProject } from "../src/project.ts";
 import { Vm } from "../src/vm.ts";
 import { listen } from "./told.mjs";
@@ -55,19 +55,30 @@ test("a declaration cannot have duplicate or broken fields, defaults on answers 
 
 test("copying a definition renews both sides exactly once, leaving the original unchanged", () => {
   const copy = [forward(), call("forward", { steps: 7 })], [d, c] = copy;
+  const read = b("op_index", {}, {}, { index: callOutputId(c.id, "after") }), alone = structuredClone(read);
+  const original = read.extraState.index;
+  renewProcedures([alone]);
+  assert.equal(alone.extraState.index, original);
+  stack(c, b("looks_say", { TEXT: read }));
   renewProcedures([...walkBlocks(copy)]);
   const p = d.extraState, out = d.next.block.next.block;
   assert.notEqual(p.id, "forward"); assert.equal(c.extraState.procedure, p.id); assert.equal(out.extraState.procedure, p.id);
   assert.notEqual(p.parts[1].param, "steps"); assert.equal(d.next.block.inputs.DX.block.extraState.param, p.parts[1].param);
   assert.equal(c.inputs["ARG_" + p.parts[1].param].shadow.fields.NUM, 7);
   assert.notEqual(p.outputs[0].param, "after"); assert.equal(out.inputs["ARG_" + p.outputs[0].param].block.type, "motion_x");
+  assert.notEqual(c.extraState.site, c.id);
+  assert.equal(read.extraState.index, callOutputId(c.extraState.site, p.outputs[0].param));
   checkProcedures([...walkBlocks(copy)]);
+  assert.throws(() => checkProcedures([c, { ...c, id: "another" }]), /distinct site/);
 });
 
 test("edits in one sprite update calls and answers in the other by id, including undo and defaults", () => {
   const p = game([forward()]), [a, other] = p.sprites;
   other.scripts.blocks = [forward(), call("forward", { steps: "3" }), call("forward", { steps: "9" })];
   const d = a.scripts.blocks[0], [there, c, explicit] = other.scripts.blocks, ret = there.next.block.next.block, x = ret.inputs.ARG_after.block;
+  const piece = b("op_index", {}, {}, { index: callOutputId(c.id, "after") }), sum = b("op_add", { A: 0, B: 1 });
+  sum.inputs.A.block = piece;
+  stack(c, b("looks_say", { TEXT: sum }));
   delete d.next; // The open sprite has just the declaration. All wires under test are in the other sprite.
   for (const def of [there, d]) def.extraState.parts[1].default = "3";
   const sync = () => { const changed = []; syncDeclarations(a, p.sprites, (s) => changed.push(s.id)); assert.deepEqual(changed, [other.id]); parseProject(writeProject(p)); };
@@ -81,8 +92,9 @@ test("edits in one sprite update calls and answers in the other by id, including
   sync(); assert.equal(explicit.inputs.ARG_steps.shadow.fields.TEXT, "9");
   d.extraState = { ...before, outputs: [before.outputs[0], gap("new", "新位置", "number")] };
   sync(); assert.equal(ret.inputs.ARG_after, undefined); assert.equal(ret.inputs.ARG_new, undefined); assert.ok(other.scripts.blocks.includes(x));
+  assert.equal(sum.inputs.A.block, undefined); assert.equal(sum.inputs.A.shadow.fields.NUM, 0);
   d.extraState = before;
-  sync(); assert.equal(ret.inputs.ARG_after.block, x); assert.ok(!other.scripts.blocks.includes(x));
+  sync(); assert.equal(sum.inputs.A.block, piece); assert.equal(ret.inputs.ARG_after.block, x); assert.ok(!other.scripts.blocks.includes(x));
 });
 
 test("static errors name both ends, gaps and untyped list items are allowed", () => {

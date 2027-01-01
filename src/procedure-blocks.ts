@@ -13,6 +13,7 @@ import { choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { type HasAsides, SaidField, keepShut, putAside } from "./drawer.ts";
 import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./dummies.ts";
+import { drawAnswers } from "./output-blocks.ts";
 import { ORIGINS } from "./origins.ts";
 import { Sign } from "./made-tables.ts";
 import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
@@ -39,6 +40,7 @@ type Holder = Blockly.BlockSvg & Giver & {
 export type Do = Holder & { parts?: Part[] };
 /** Of either kind: a regular call or a tail call. */
 export type Call = Holder & {
+  site?: string;
   calls?: string;
   /** Sockets something was in when it was loaded, that the definition does not have (it is in another sprite, or gone). */
   more?: string[];
@@ -337,12 +339,13 @@ function drawCall(b: Call): void {
   }
   if (!want.length) words.unshift(...before);
   for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) socket(ARG + id, words.join(" ") || LOST);
-  if (declaration?.outputs?.length) words.push(answerNames(declaration));
+  if (b.type === TAIL_CALL && declaration?.outputs?.length) words.push(answerNames(declaration));
   if (words.length) want.push({ name: END, label: words.join(" ") });
   if (aside.length) want.push({ name: SAID, label: "" });
   (b as HasAsides).asides = new Set(aside.map((q) => q.name));
   if (b.type === TELL) want.unshift({ name: WHO, label: T.blocks.procedures_tell + mark });
   lay(b, [...want, ...aside]);
+  if (b.type === CALL) drawAnswers(b, declaration?.outputs ?? []);
   const said = b.getInput(SAID);
   if (said && !said.fieldRow.length) said.appendField(new SaidField((q) => saidOn(q as Call)));
 }
@@ -370,9 +373,9 @@ export function fitsPort(a: Blockly.Connection, b: Blockly.Connection): boolean 
   if (!p) return true;
   const q = input.name === WHO ? recipient() : action ? byOrder(paramsOf(p))[Number(input.name.slice(WITH.length)) - 1] : fieldsOf(p, dest.type).find((v) => ARG + v.param === input.name);
   if (!q || q.kind === "value") return true;
-  const state = (c: Blockly.Block): BlockState => ({ type: c.type, extraState: c.saveExtraState?.(), fields: { NUM: c.getFieldValue("NUM"), TEXT: c.getFieldValue("TEXT") } });
+  const state = (c: Blockly.Block): BlockState => ({ type: c.type, id: c.id, extraState: c.saveExtraState?.(), fields: { NUM: c.getFieldValue("NUM"), TEXT: c.getFieldValue("TEXT") } });
   const names = (src as Piece).dummyId ? knownNames(dest.workspace.getAllBlocks(false).filter((b) =>
-    !b.isInsertionMarker() && (isDeclaration(b.type) || b.type === DO || "outs" in b)).map(state)) : new Map();
+    !b.isInsertionMarker() && (isDeclaration(b.type) || b.type === DO || b.type === CALL || "outs" in b)).map(state)) : new Map();
   const kind = knownKind(state(src), q, names);
   const problem = kind && portProblem(p, q, kind);
   if (problem) { toast(problem); return false; }
@@ -513,9 +516,14 @@ export function registerProcedureBlocks(): void {
   }, function (this: Definition) { this.dummies = given(this, null); this.setDragStrategy(new NamesDrag(this)); });
   Blockly.Extensions.registerMutator("la_call", {
     // a socket the definition does not have is not written down: what is in it says so (see readyCalls)
-    saveExtraState(this: Call, full?: boolean) { return this.calls === undefined ? null : { procedure: this.calls, ...(full && this.more ? { more: this.more } : {}) }; },
-    loadExtraState(this: Call, s: { procedure: string; more?: string[] }) {
+    saveExtraState(this: Call, full?: boolean) {
+      if (this.calls === undefined) return null;
+      const site = this.type === CALL && !this.isInFlyout && this.dummies?.().length ? this.site ?? this.id : undefined;
+      return { procedure: this.calls, ...(site ? { site } : {}), ...(full && this.more ? { more: this.more } : {}) };
+    },
+    loadExtraState(this: Call, s: { procedure: string; site?: string; more?: string[] }) {
       this.calls = s.procedure;
+      if (s.site) this.site = s.site; else delete this.site;
       if (s.more) this.more = s.more; else delete this.more;
       quietly(() => drawCall(this));
     },
