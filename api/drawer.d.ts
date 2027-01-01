@@ -1,5 +1,9 @@
 import * as Blockly from "blockly/core";
 type Placed = Blockly.blockRendering.Field | Blockly.blockRendering.InlineInput;
+/** A call of a custom block: which of its sockets are for parameters that have a default (procedure-blocks.ts). */
+export type HasAsides = Blockly.Block & {
+    asides?: ReadonlySet<string>;
+};
 /** The input whose tiles are in the drawer, and the one with the menu of what a round of a loop takes (pace-blocks.ts). */
 export declare const ASIDE = "ASIDE", PACE_ASIDE = "PACE_ASIDE";
 export declare const isAside: (i: Blockly.Input) => boolean;

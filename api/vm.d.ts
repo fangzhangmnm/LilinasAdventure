@@ -488,7 +488,7 @@ export declare class Vm {
     private statement;
     /** The definition a call is about, and what it hands over. Undefined, and a warning, when there is none. */
     private callee;
-    /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
+    /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. Those that have a default come last and may be left out. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
     private acted;
     /** What is written on that custom block, whoever's it is. */
     titleOf(action: string): string | undefined;

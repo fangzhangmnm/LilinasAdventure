@@ -691,11 +691,17 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 .procedure .face { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 12px; border-radius: 12px; }
 .procedure .chip { display: inline-flex; align-items: center; height: 40px; max-width: 100%; }
 .procedure .chip input { font: inherit; font-size: 16px; height: 36px; min-width: 0; padding: 0 10px; box-sizing: content-box; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .14); color: #fff; -webkit-user-select: text; user-select: text; }
-.procedure .chip.value input, .procedure .chip.boolean input { border-radius: 18px; background: #fff; color: var(--ink); }
+.procedure .chip.value input:not(.usual), .procedure .chip.boolean input { border-radius: 18px; background: #fff; color: var(--ink); }
 .procedure .chip.boolean input { padding-left: 30px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 -8 16 16'%3E%3Cpath d='M-6 0l4.2 4.6 7.8-9.6' fill='none' stroke='%238a8f9a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 9px center / 16px no-repeat; }
+.procedure .chip .is { margin: 0 6px; color: #fff; }
+.procedure .chip .usual { font: inherit; font-size: 16px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .14); color: #fff; }
+.procedure .chip input.usual { box-sizing: content-box; }
+.procedure .chip .usual::placeholder { color: rgba(255, 255, 255, .7); }
+.procedure .chip .usual option { color: var(--ink); }
+.procedure .help { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
 .procedure .drop { width: 30px; height: 40px; border: 0; background: none; color: #fff; font-size: 20px; }
 /* what a piece is taken hold of by */
-.la-compact .procedure .chip.value input, .la-compact .procedure .chip.boolean input { border-radius: 9px; }
+.la-compact .procedure .chip.value input:not(.usual), .la-compact .procedure .chip.boolean input { border-radius: 9px; }
 .procedure .grip { flex: none; box-sizing: border-box; width: 26px; height: 36px; margin-right: 4px; padding: 9px 6px; border-radius: 6px; background: radial-gradient(circle, rgba(255, 255, 255, .85) 1.3px, transparent 1.7px) 0 0 / 7px 6px content-box, rgba(0, 0, 0, .12); cursor: grab; touch-action: none; }
 .procedure .chip.held { z-index: 1; pointer-events: none; position: fixed; margin: 0; filter: drop-shadow(0 5px 8px rgba(20, 24, 40, .4)); }
 .procedure .spot { display: inline-block; height: 40px; border-radius: 10px; background: rgba(0, 0, 0, .2); }

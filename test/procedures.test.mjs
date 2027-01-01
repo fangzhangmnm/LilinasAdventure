@@ -53,6 +53,23 @@ test("arguments: words stay words, 7/7 typed in is 1, an empty round one is empt
   assert.equal(say({ c: block("op_gt", { A: 2, B: 1 }) }, flagged("c")), true);
 });
 
+test("a parameter with a default: what the call does not say, and an action may leave out, last", () => {
+  const usual = (b, all) => { for (const q of b.extraState.parts) if (q.name in all) q.default = all[q.name]; return b; };
+  const say = (args, r) => { const vm = make([flag(call("f", args)), usual(define("f", { a: "value", c: "boolean" }, set(r)), { a: "7/7", c: true })]); vm.greenFlag(); run(vm); return v(vm); };
+  assert.deepEqual([say({}, param("a")), say({ a: 5 }, param("a")), say({}, flagged("c"))], [1, 5, true]);
+  assert.equal(say({ c: block("la_truth", {}, { IS: "false" }) }, flagged("c")), false);
+  // handed over and called with values in order: those without a default first, wherever they are written
+  const press = (...given) => {
+    const act = block("procedures_callaction", { ACTION: block("procedures_action", {}, {}, { procedure: "f" }), ...Object.fromEntries(given.map((q, i) => [`WITH_${i + 1}`, q])) }, {}, { gives: given.length });
+    const vm = make([flag(act), usual(define("f", { far: "value", high: "value" }, dx(param("far")), dy(param("high"))), { far: "3" })]); vm.greenFlag(); run(vm);
+    return [vm.sprite("A").x, vm.sprite("A").y, vm.heard.length];
+  };
+  assert.deepEqual([press(8), press(8, 9), press(), press(1, 2, 3)], [[3, 8, 0], [9, 8, 0], [0, 0, 1], [0, 0, 1]]);
+  for (const bad of ["", 5, true]) assert.throws(() => checkProcedures([usual(define("f", { a: "value" }), { a: bad })]), /default/);
+  assert.throws(() => checkProcedures([usual(define("f", { a: "boolean" }), { a: "true" })]), /default/);
+  checkProcedures([usual(define("f", { a: "boolean", b: "value" }), { a: false, b: "嘿" })]);
+});
+
 test("a parameter is that of the nearest call only; outside of one it is 0, and says so", () => {
   const vm = make([
     flag(call("outer", { a: 5 })),

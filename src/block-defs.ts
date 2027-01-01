@@ -41,6 +41,7 @@ import { WAY } from "./swap-groups.ts";
 import { SYSTEMS, SYSTEM_NAMES, TIMED, TIMED_BLOCK, goesByMenu, isTimed, timedOf } from "./timed.ts";
 import { T } from "./strings.ts";
 import { PACE_ASIDE } from "./drawer.ts";
+import { TRUTH } from "./procedures.ts";
 import { CHOICES, KEYWORDS, PICK, keyType, keywordsOf } from "./keywords.ts";
 import { registerKeywords } from "./drawer.ts";
 import { quietly } from "./procedure-blocks.ts";
@@ -234,6 +235,7 @@ const NOTES = Array.from({ length: 25 }, (_, i): [string, string] => {
 const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
   { type: "la_text", message0: "%1", args0: [{ type: "field_input", name: "TEXT", text: "" }], output: "String", style: "value_block" },
+  { type: TRUTH, message0: "%1", args0: [choice("IS", [[T.truth.true, "true"], [T.truth.false, "false"]])], output: "Boolean", style: "value_block", classes: "key_block" },
 
   // what stands in the socket of a keyword that is a choice: keywords.ts
   ...[...CHOICES].map(([name, all]): Json => ({ type: keyType(name), message0: "%1", args0: [choice(PICK, all.map((k) => [T.habits[name]![k]!, k]))], output: "String", style: "value_block", classes: "key_block" })),

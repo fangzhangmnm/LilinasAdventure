@@ -11,9 +11,11 @@ import { T } from "./strings.ts";
 const { Field, InlineInput } = Blockly.blockRendering;
 type Placed = Blockly.blockRendering.Field | Blockly.blockRendering.InlineInput;
 
+/** A call of a custom block: which of its sockets are for parameters that have a default (procedure-blocks.ts). */
+export type HasAsides = Blockly.Block & { asides?: ReadonlySet<string> };
 /** The input whose tiles are in the drawer, and the one with the menu of what a round of a loop takes (pace-blocks.ts). */
 export const ASIDE = "ASIDE", PACE_ASIDE = "PACE_ASIDE";
-export const isAside = (i: Blockly.Input): boolean => i.name === ASIDE || i.name === PACE_ASIDE || !!keywordOf(i.getSourceBlock().type, i.name);
+export const isAside = (i: Blockly.Input): boolean => i.name === ASIDE || i.name === PACE_ASIDE || !!(i.getSourceBlock() as HasAsides).asides?.has(i.name) || !!keywordOf(i.getSourceBlock().type, i.name);
 /** Whether a value lies in the drawer of another block. */
 const inDrawer = (b: Blockly.Block): boolean => { const i = b.outputConnection?.targetConnection?.getParentInput(); return !!i && isAside(i); };
 /** The block that a value lies in, as it is seen. */

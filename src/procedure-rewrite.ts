@@ -3,7 +3,7 @@
 // On the saved form. Pure: no Blockly, no page.
 // What runs should be the same before and after; where that cannot be, the result says so and the page tells the person.
 // created 2026-12-27 by Claude Code
-import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
+import { ARG, CALL, DEFINITION, DO, MOUTH, PARAM_BLOCK, type Param, type Part, type Procedure, TAIL_CALL, TRUTH, shadowFor, isParam, isParamBlock, paramOf, paramsOf, readDo } from "./procedures.ts";
 import { BREAK, type BlockState, FOR, INDEX_BLOCK, goesThrough, headOf, indexOf, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { readFraction, readNumber, readTyped, textOf } from "./values.ts";
 
@@ -73,7 +73,7 @@ export function fromCall(under: BlockState | undefined, p: Procedure, call: Bloc
 
 // ---- writing: a "do" -----------------------------------------------------------------------------------
 
-export const toDo = (s: Segment): BlockState => ({ type: DO, extraState: { parts: structuredClone(s.parts) }, inputs: structuredClone({ ...s.given, ...(s.body ? { [MOUTH]: { block: s.body } } : {}) }) });
+export const toDo = (s: Segment): BlockState => ({ type: DO, extraState: { parts: s.parts.map((q) => { if (!isParam(q)) return { ...q }; const { default: _, ...rest } = q; return rest; }) }, inputs: structuredClone({ ...s.given, ...(s.body ? { [MOUTH]: { block: s.body } } : {}) }) });
 
 // ---- writing: a custom block ---------------------------------------------------------------------------
 
@@ -147,10 +147,12 @@ function asksOnceFirst(first: BlockState, param: string): boolean {
 }
 
 /** What stands in a socket of the body instead of the parameter. What is typed into a call is read as in a comparison, and in other sockets it is not. */
-function fill(q: Param, given: Socket | undefined, there: Socket, fresh: (b: BlockState) => BlockState): Socket {
+function fill(q: Param, said: Socket | undefined, there: Socket, fresh: (b: BlockState) => BlockState): Socket {
+  const given = said ?? (q.default === undefined ? undefined : { shadow: shadowFor(q.default) });
   const { shadow } = there, real = (block: BlockState): Socket => ({ ...(shadow ? { shadow } : {}), block });
   if (given?.block) return real(fresh(given.block));
   // nothing in a true / false socket is false; where something else can be typed, "nothing and nothing" is
+  if (given?.shadow?.type === TRUTH) return real(structuredClone(given.shadow));
   if (q.kind === "boolean") return shadow ? real({ type: "op_and" }) : {};
   const typed = given?.shadow;
   if (typed && typed.type !== "la_text") return real(structuredClone(typed));

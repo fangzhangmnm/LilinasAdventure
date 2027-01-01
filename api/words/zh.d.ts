@@ -216,6 +216,15 @@ export declare const zh: {
     addParamValue: string;
     addParamBoolean: string;
     addParamText: string;
+    /** The default of a parameter, on the page where a block is made; and what it says on a call once it is another. */
+    paramUsual: string;
+    paramUsualShort: string;
+    paramHelp: string;
+    paramIs: (name: string, value: string) => string;
+    truth: {
+        true: string;
+        false: string;
+    };
     paramValue: string;
     paramBoolean: string;
     paramText: string;
@@ -639,7 +648,7 @@ export declare const zh: {
     warnActionMissing: string;
     warnNoAction: (got: string) => string;
     warnActionGone: (name: string) => string;
-    warnActionGives: (name: string, needs: number, gives: number) => string;
+    warnActionGives: (name: string, least: number, most: number, gives: number) => string;
     warnActionTruth: (name: string, param: string, got: string) => string;
     warnNoActor: (got: string) => string;
     warnActorLost: (who: string) => string;

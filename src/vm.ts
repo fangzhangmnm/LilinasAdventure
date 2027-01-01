@@ -73,7 +73,7 @@ import { ASK, CHOOSE, FUNCTION_TABLE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEV
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, WHICH, calledBy, givesOf, isUse, paramOf, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, DEFINITION, DO, MOUTH, type Param, type Procedure, TAIL_CALL, TRUTH, WHICH, byOrder, calledBy, givesOf, isKeyword, isUse, paramOf, paramsOf, readDo, readProcedure, titleOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
@@ -254,6 +254,8 @@ function typed(program: Program, id: string): Value | null {
   const n = program.nodes.get(id);
   return n?.type === "la_text" || n?.type === BIRTH_VALUE ? readTyped(String(n.fields.TEXT ?? "")) : null;
 }
+/** The default of a parameter, read as what is typed into a call. */
+const usualOf = (q: Param): Value | undefined => (typeof q.default === "string" ? readTyped(q.default) : q.default);
 /** There is one value of it, not one in each clone. */
 const isOne = (v: Variable): boolean => v.spriteId === null || !!v.constant;
 
@@ -1457,7 +1459,7 @@ export class Vm {
     if (!p) { this.warn(t.sprite, id, "definition", T.warnNoDefinition); return undefined; }
     return { p, program, args: new Map(this.handed(t, id, n, paramsOf(p))) };
   }
-  /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
+  /** The custom block that is in the socket right now, and what it is called with, in the order of its parameters. Those that have a default come last and may be left out. It is not called with more or fewer than it takes, nor with something else where it asks for yes or no: undefined then, and a warning. */
   private acted(t: Thread, id: string, n: Node, program: Program | undefined): { p: Defined; args: Map<string, Value> } | undefined {
     const s = t.sprite, no = (why: string): undefined => { this.warn(s, id, "action", why); return undefined; };
     if (n.inputs[WHICH] === undefined) return no(T.warnActionMissing);
@@ -1465,8 +1467,8 @@ export class Vm {
     if (!isAction(what)) return no(T.warnNoAction(short(glance(what))));
     const p = program?.procedures.get(what.action), name = short(textOf(what));
     if (!p) return no(T.warnActionGone(name));
-    const params = paramsOf(p), args = new Map<string, Value>();
-    if (params.length !== n.indices) return no(T.warnActionGives(name, params.length, n.indices));
+    const params = byOrder(paramsOf(p)), args = new Map<string, Value>(params.flatMap((q) => (isKeyword(q) ? [[q.param, usualOf(q)!]] : []))), least = params.length - args.size;
+    if (n.indices < least || n.indices > params.length) return no(T.warnActionGives(name, least, params.length, n.indices));
     for (const [i, input] of withsOf(n.indices).entries()) {
       const q = params[i]!, v = n.inputs[input] === undefined ? "" : this.input(t, id, input, true);
       if (q.kind === "boolean" && typeof v !== "boolean") return no(T.warnActionTruth(name, q.name, short(glance(v))));
@@ -1481,7 +1483,7 @@ export class Vm {
   }
   /** What stands in the sockets for these parameters. */
   private handed(t: Thread, id: string, n: Node, params: readonly Param[]): [string, Value][] {
-    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : q.kind === "boolean" ? this.sorry(t.sprite, id) : ""]);
+    return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, true) : usualOf(q) ?? (q.kind === "boolean" ? this.sorry(t.sprite, id) : "")]);
   }
 
   /** What a block that makes a new one of `of` says its variables begin with. */
@@ -1746,6 +1748,7 @@ export class Vm {
       case SEQUENCE: return this.inTurn(s, id, n, val);
       case "op_matrixfn": return this.reckoned(s, id, manyOf(n.type, n.fields.FN), [[T.nthSlot(1), val("A")]]);
       case "op_matmul": case "op_dot": case "op_cross": case "op_cross2": case "op_kron": case "op_outer": case "op_linearsolve": { const by = how(); return by ? this.reckoned(s, id, by, [[T.nthSlot(1), val("A")], [T.nthSlot(2), val("B")]]) : NaN; }
+      case TRUTH: return n.fields.IS === "true";
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case ACTION: return { action: n.ref };
       case "actor_me": return { actor: s.actor, of: s.id };

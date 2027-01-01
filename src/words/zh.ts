@@ -206,6 +206,9 @@ export const zh = {
   addParamValue: "加参数：数字或文字",
   addParamBoolean: "加参数：真假",
   addParamText: "加一段文字",
+  /** The default of a parameter, on the page where a block is made; and what it says on a call once it is another. */
+  paramUsual: "平时的值", paramUsualShort: "平时", paramHelp: "填了「平时」的参数收着，选中积木才在旁边出现，改过的写在积木上。没填的一直在积木上。",
+  paramIs: (name: string, value: string) => `，${name} ${value}`, truth: { true: "真", false: "假" },
   paramValue: "数字或文字",
   paramBoolean: "真假",
   paramText: "文字",
@@ -623,7 +626,7 @@ export const zh = {
   warnActionMissing: "还没有放动作，什么都没调用。从自制积木的定义帽子上拖下它的名字，放进来。",
   warnNoAction: (got: string) => `要接一个动作，就是从定义帽子上拖下来的那种，或者装着它的变量、参数。接到的是「${got}」，没有调用。`,
   warnActionGone: (name: string) => `「${name}」不是这个角色的自制积木，没有调用。`,
-  warnActionGives: (name: string, needs: number, gives: number) => `「${name}」要 ${needs} 个值，这里给了 ${gives} 个，没有调用。点 ＋ 或 − 改成一样多。`,
+  warnActionGives: (name: string, least: number, most: number, gives: number) => `「${name}」要 ${least === most ? most : `${least} 到 ${most}`} 个值，这里给了 ${gives} 个，没有调用。点 ＋ 或 − 改个数。`,
   warnActionTruth: (name: string, param: string, got: string) => `「${name}」的〔${param}〕要真或假，给的是「${got}」，没有调用。`,
   warnNoActor: (got: string) => `要接一只角色，比如「我」，或者装着它的变量。接到的是「${got}」，读不出来。`,
   warnActorLost: (who: string) => `「${who}」指着的那一只不在这份作品里，读不出来。克隆体不会跟着作品存下来，重新选一只就好。`,

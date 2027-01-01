@@ -31,7 +31,15 @@ export const isParamBlock = (type: string): boolean => type === PARAM_BLOCK.valu
 /** Sockets of a call are called this and then the id of the parameter. */
 export const ARG = "ARG_";
 
-export interface Param { param: string; name: string; kind: ParamKind }
+/** `default`: what it is called with unless the call says something else. Such a one is a keyword, in the sense of keywords.ts: it is not written on the call, and is in its drawer. */
+export interface Param { param: string; name: string; kind: ParamKind; default?: string | boolean }
+/** What stands for yes or no in the socket of one that has a default. */
+export const TRUTH = "la_truth";
+/** What is in the socket of a call as long as it says nothing else. */
+export const shadowFor = (v: string | boolean): BlockState => (typeof v === "boolean" ? { type: TRUTH, fields: { IS: String(v) } } : { type: "la_text", fields: { TEXT: v } });
+export const isKeyword = (p: Param): boolean => p.default !== undefined;
+/** Values that come without names, in the order of the definition: first for those that have to be said, and what is left for the others. */
+export const byOrder = (params: readonly Param[]): Param[] => [...params.filter((q) => !isKeyword(q)), ...params.filter(isKeyword)];
 export type Part = { text: string } | Param;
 export interface Procedure {
   id: string;
@@ -56,7 +64,9 @@ function readParts(list: unknown): Part[] {
     if (!p) return bad("is broken");
     if (p.param === undefined) return typeof p.text === "string" ? { text: p.text } : bad("has a label that is not text");
     if (!word(p.param) || !word(p.name) || (p.kind !== "value" && p.kind !== "boolean")) return bad("has a broken parameter");
-    return { param: p.param, name: p.name, kind: p.kind };
+    const usual = p.default;
+    if (usual !== undefined && (typeof usual !== (p.kind === "boolean" ? "boolean" : "string") || usual === "")) return bad("has a parameter whose default is not one");
+    return { param: p.param, name: p.name, kind: p.kind, ...(usual === undefined ? {} : { default: usual as string | boolean }) };
   });
   const ids = parts.filter(isParam).map((p) => p.param);
   if (new Set(ids).size !== ids.length) bad("has two parameters with the same id");

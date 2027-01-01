@@ -225,6 +225,7 @@ audio.ts（Web Audio）、pad.ts rumblePads()                          ←──
 - 选中变了 → `drawer.ts openDrawers()` 让那几个口看得见 → `block-look.ts Path.lay()` 排版时跳过它们，再由 `layDrawer()` 画在积木旁边的一格里，所以不动排版。选中里面的东西、正在拖东西时不收。先放右边，不行再下、上、左，要看一遍附近积木的框。
 - 读文件时 `project.ts` 拒绝认不出的选择，没写的算默认 → `vm.ts picked()`、`slotOf()` 取值。拼进去的文字和选项同名也认，不认得的出警告，没有结果。只随这一块积木涨。
 - 次要的输出（`outputs.ts` 里带 `aside` 的）收在同一格，写着「还给出」，照样拖出来用。
+- 自制积木的参数有 `default` 的，也收在这一格（v0.3.13）。`procedure-blocks.ts drawCall()` 把它们的口记进 `asides`，`drawer.ts isAside()` 认；改过的由 `saidOn()` 写在句子后面。改定义时 `follow()` 把还是旧默认值的调用换成新的，随这个角色里的调用数涨。解释器里没有的口用 `usualOf()`。
 
 **选中以后旁边的选项**（v0.3.1，Claude Code）：积木上只有主体，能设的都在 `options.ts` 的一张浮层里。哪种积木有哪些，由定义它的文件用 `offer()` 登记（矩阵在 `table-blocks.ts`，加轴减轴和物理常量在 `made-tables.ts printOptions()`）。这里只有动作，要填的、要选的是上一段的关键字参数→ 选中变了、画面动了，`showOptions()` 问一遍选中的那块，选中的是数字就问它所在的那块 → 画在页面上，不进工作区，所以不动排版也不跟着缩放；颜色和边线照那块积木的来源（`origins.ts`），几选一的是下拉，列表也是同一个样式 → 上、下、右、左挑一个压得最少的位置，要看一遍最外层积木的框，随脚本堆数涨。没有事件的变化（翻页、切像素）由改的人叫 `optionsChanged()`。
 
