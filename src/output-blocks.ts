@@ -9,7 +9,6 @@ import { toast } from "./dialogs.ts";
 import { ASIDE } from "./drawer.ts";
 import { DummyField, type Dummy, type Giver, type Piece } from "./dummies.ts";
 import { type Outs, SEVERAL, freshOuts, outsOf } from "./outputs.ts";
-import { isHolds } from "./holds.ts";
 import { CALL, TELL, type Answer, type Param, callOutputId, callOutputOf, callSiteOf, hasCallRow, isCallOutput } from "./procedures.ts";
 import { type BlockState, FOREACH, BINDINGS, isBinding, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
 import { T } from "./strings.ts";
@@ -127,10 +126,10 @@ export function drawAnswers(b: Answers, answers: readonly Answer[]): void {
   if (!answers.length) return;
   const row = outputRow(b), style = b.getStyleName().replace(/_block$/, "_dummy");
   for (const { name, param, kind } of answers) {
-    const tile = new DummyField(name, b.getColour()), holds = isHolds(kind) ? kind : undefined;
-    tile.showMark({ spot: 0 }, holds);
+    const tile = new DummyField(name, b.getColour());
+    tile.showMark({ spot: 0 }, kind);
     row.appendField(tile, TILE + param);
-    pieces.push({ id: callOutputId(b.site ?? b.id, param), name, tile, within: null, style, ...(holds ? { holds } : {}) });
+    pieces.push({ id: callOutputId(b.site ?? b.id, param), name, tile, within: null, style, holds: kind });
   }
   b.setDragStrategy(new TileDrag(b));
 }

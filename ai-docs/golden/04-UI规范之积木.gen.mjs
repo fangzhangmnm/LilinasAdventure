@@ -7,7 +7,7 @@ import { ANIMALS, SPOTS } from '../../src/dummy-looks.ts';
 import { pictureOf } from '../../src/stand-looks.ts';
 import { zh } from '../../src/words/zh.ts';
 import { DASHES, FOLD, FOLDED, GRIP, PRESS_HIGH, RIM_HIGH, RING, TICK, iconPath, lookOf, roomOf, teeth } from '../../src/control-looks.ts';
-const W=1760,H=1130,TALL=2898,C=STANDS.control,V=STANDS.state,I=STANDS.sensing,L=STANDS.looks,R=STANDS.custom;
+const W=1760,H=1130,TALL=3136,C=STANDS.control,V=STANDS.state,I=STANDS.sensing,L=STANDS.looks,R=STANDS.custom;
 const dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const width=(s,size)=>[...s].reduce((w,c)=>w+(c.charCodeAt(0)>255||c==='×'?1:.56),0)*size;
@@ -99,7 +99,7 @@ const icon=(of,dims)=>(x,y)=>{
  if(!dims)return of==='复数'?[letter(x+7,y+15,'i',20,SERIF),14]:ours({数:'number',真假:'boolean',文字:'text'}[of])(x,y);
  let g='',w=dims===1?21:18;
  if(dims===1)for(let i=0;i<3;i++)g+=cell(x+1+i*6.5,y+6,4.6,6.5);
- else if(dims==='列'){for(let i=0;i<3;i++)g+=`<circle cx="${x+3}" cy="${y+4+i*5.5}" r="1.7" fill="#fff"/><path d="M${x+7} ${y+4+i*5.5}h${[10,6,8][i]}" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`}
+ else if(dims==='列')return ours('list')(x,y);
  else{if(dims===3){g+=`<path d="M${x+5} ${y+1}H${x+18}V${y+13}" fill="none" stroke="#fff" stroke-width="1.5"/>`}
   const a=dims===3?x:x+1.5,b=dims===3?y+4:y+2;for(let i=0;i<2;i++)for(let j=0;j<2;j++)g+=cell(a+1+i*7,b+1+j*7,5,5)}
  if(of==='复数'){g+=letter(x+w+5,y+17,'i',15,SERIF);w+=9}else if(of==='真假'){g+=tick(x+w+1,y+7,.8);w+=11}
@@ -139,7 +139,7 @@ o+=t(SX,y,'轮廓：在哪里算数',{size:24,weight:700})+tag(SX+208,y-2,'做�
 {const top=y+24+424,m=top+40,empty=(x)=>rect(x,m-16,38,32,8,dark(SC.控制,.75))+`<path d="M${x+19} ${m}${TICK}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;o+=`<path d="M${SX} ${top}H840" stroke="#dcd8cc"/>`+rect(SX,m-16,76,32,8,SC.侦测,dark(SC.侦测,.78))+t(SX+38,m+5.5,'碰到墙',{size:16,fill:'#fff',weight:700,anchor:'middle'})+empty(SX+86)+t(270,m-6,'问句不另做形状，和普通的值一样',{size:19,weight:700})+t(270,m+18,'空的条件槽淡印一个 ✓。和 Scratch 的六角不一样。',{size:16});}
 // ---- 装什么
 const TX=900,cw=112;
-o+=`<path d="M868 ${y-20}V${y+508}" stroke="#d3cfc2"/>`+t(TX,y,'小图标：装什么',{size:24,weight:700})+tag(TX+184,y-2,'「一个」里的数、真假、文字做了',NOW);
+o+=`<path d="M868 ${y-20}V${y+508}" stroke="#d3cfc2"/>`+t(TX,y,'小图标：装什么',{size:24,weight:700})+tag(TX+184,y-2,'数、真假、文字和名单已做，见页底',NOW);
 o+=t(TX,y+32,'变量平时什么都能装，不带图标。说好只装一种的，名字前面才有。',{size:16,fill:grey});
 const heads=['一个','一排','一张表','更多维'],rowsOf=['数','复数','真假','文字'];
 heads.forEach((h,i)=>{o+=t(TX+130+i*cw,y+70,h,{size:15,fill:'#8a8981',weight:700,anchor:'middle'})});
@@ -149,7 +149,7 @@ rowsOf.forEach((r,k)=>{const m=y+104+k*48;o+=t(TX,m+6,r,{size:18,weight:700});
 {const m=y+104,cx=TX+130+4*cw+30;o+=t(cx+18,y+70,'列表',{size:15,fill:'#8a8981',weight:700,anchor:'middle'})+rect(cx-1,m-17,38,34,8,OWN,dark(OWN,.68))+icon('',"列")(cx+9,m-9)[0]+t(cx-18,m+44,'每一项可以',{size:14,fill:grey})+t(cx-18,m+64,'不一样',{size:14,fill:grey});}
 {const m=y+318;o+=`<path d="M${TX} ${m-32}H1712" stroke="#dcd8cc"/>`+t(TX,m+6,'合起来看',{size:16,fill:grey});let x=TX+92;
  for(const [q,why] of [[variable('哑',MINE,'角度',icon('数',0)),'参数，一个数'],[variable('自己',OWN,'地图',icon('数',2)),'自己的，一张表'],[variable('外来',SCI,'泡利 y',icon('复数',2)),'科学计算的，复矩阵'],[variable('自己',OWN,'背包',icon('','列')),'自己的，列表']]){const [g,w]=q(x,m);o+=g+t(x,m+38,why,{size:14,fill:grey});x+=Math.max(w,width(why,14))+34}}
-['图标只说两件事：有几维，格子里是数、复数还是真假。没有角标的格子就是数。','大小（[3, 4]）和精度（float32、int8）不画，点「看这块」时用字写出来。','要某种类型的槽，空着时在槽里淡淡地印同一个图标。','暂定：在板上点变量的名字来说。装错了照样装，柚月提一句。'].forEach((s,i)=>{o+=`<circle cx="${TX+5}" cy="${y+396+i*28}" r="3.5" fill="${OWN}"/>`+t(TX+20,y+402+i*28,s,{size:16})});
+['数表图标表示维度和元素类型。没有角标的格子就是数。','大小（[3, 4]）和精度（float32、int8）不画，点「看这块」时用字写出来。','要某种类型的槽，空着时在槽里淡淡地印同一个图标。','暂定：在板上点变量的名字来说。装错了照样装，柚月提一句。'].forEach((s,i)=>{o+=`<circle cx="${TX+5}" cy="${y+396+i*28}" r="3.5" fill="${OWN}"/>`+t(TX+20,y+402+i*28,s,{size:16})});
 // ---- 哑变量的小动物
 y+=574;
 const big=(parts,outer=false)=>(x,m)=>{const [g,end]=row(x+40,m,parts,7),w=end-x+12,k=outer?25:18,d=`M${x+8} ${m-k}h${w-16}q8 0 8 8v${2*k-16}q0 8 -8 8h${16-w}q-8 0 -8 -8v${16-2*k}q0 -8 8 -8Z`;return [`<path d="${d}" fill="${SCI}" stroke="${dark(SCI,.72)}"/>`+(outer?ring(d,SCI):'')+t(x+24,m+9,'Σ',{size:26,fill:'#fff',weight:700,anchor:'middle'})+g,w]};
@@ -181,4 +181,16 @@ o+=`<path d="M900 ${y-12}V${y+546}" stroke="#d3cfc2"/>`+t(KX,y+44,'外来的：�
 [[valueOf(SCI,'算术平均'),variable('外来',SCI,'泡利 y'),'科学计算算外来的，各科一种颜色，不带图标'],[from('learning','训练一步',true),from('learning','ReLU'),'机器学习：银白，圈是浅蓝，字是深蓝。块数多，所以干净'],[from('information','生成密钥',true),from('information','摘要'),'信息科学：白底，蓝圈蓝字。和机器学习、AI 是亲戚'],[from('graphics','数表变成图片'),from('graphics','噪声'),'图形学：着色器第一课的渐变，暖色的圈。多是大的调用，可以花'],[from('ai','问大模型',true,true),from('ai','回答'),'AI：镭射贴纸，带大白。块数少，可以花'],[from('embedded','引脚输出',true,true),from('embedded','温度'),'嵌入式：草绿，带小芯片，右边有金手指（没画）。还没有积木']].forEach(([a,b,why],i)=>{const m=y+82+i*42;const [g,w]=a(KX,m);o+=g+at(b,KX+w+10,m)+t(KX+262,m+6,why,{size:16})});
 {const m=y+356;o+=`<path d="M${KX} ${m-38}H1712" stroke="#dcd8cc"/>`+t(KX,m,'2D 和 3D 都是接上来的引擎：同色，各带图标',{size:18,weight:700})+tag(KX+400,m-1,'2D 的做了',NOW);const flat=(x,m)=>ours('flat')(x,m-9)[0];let x=KX;for(const p of [order(SC.动作,'移动 10 步',false,flat),order(SC.动作,'移动 10 步',false,cube),order(SC.事件,'等待 1 秒',false,(x,m)=>ours('clock')(x,m-9)[0]),order(SC.控制,'重复执行')]){const [g,w]=p(x,m+38);o+=g;x+=w+12}o+=t(x+2,m+48,'语言自己的不带引擎图标',{size:16});}
 o+=t(KX,y+442,'声音和侦测也归二维舞台，同样带风筝。3D 引擎有自己的输入系统。',{size:16})+t(KX,y+476,'小钟表：脚本会在这一块停下来等',{size:18,weight:700})+tag(KX+290,y+475,'做了',NOW)+t(KX,y+504,'一律站在积木最前面，有引擎图标就排在它后面。没有钟的都不占时间，循环选「不等」就没有钟。',{size:16})+t(KX,y+530,'它说的是积木做什么，不是来历，所以不跟着「引擎图标」的开关一起藏。',{size:16,fill:grey});
+// GPT-6（小版本、变体未知）· Codex · 2027-01-01 美东。自制积木的小图标也取自画法表。
+{
+ const top=2912;
+ o+=`<path d="M48 ${top-19}H1712" stroke="#d3cfc2"/>`+t(48,top+20,'自制积木的类型标注',{size:25,weight:700})+tag(337,top+17,'已实现',NOW);
+ o+=t(48,top+61,'声明、调用、点名、跳转、返回和「做」共用这套图标。名字和来源圆点保留，类型全名留在菜单、提示和诊断里。',{size:18});
+ for(const [i,kind] of ['number','text','boolean','actor','list','dict','value'].entries()){
+   const left=48+236*i,m=top+114,sign=kind==='value'?undefined:ours(kind);
+   const [g,w]=variable('哑',MINE,['秒数','日期','找到','对方','候选','时区','内容'][i],sign)(left,m);
+   o+=g+t(left+w+10,m+6,zh.portKinds[kind],{size:16,weight:700});
+ }
+ o+=t(48,top+176,'输入槽旁标所需的类型。输出插排、拖下来的小片和返回槽沿用声明的图标。任意值不画。关掉供应商图标，类型图标仍显示。',{size:17,fill:grey});
+}
 writeFileSync(new URL('./04-UI规范之积木.svg',import.meta.url),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${TALL}" width="${W}" height="${TALL}" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">\n<title>UI规范之积木</title>\n${o}\n</svg>\n`);

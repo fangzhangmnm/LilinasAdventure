@@ -25,7 +25,7 @@ const LOCK = "M 3 8 h 8 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2
 /** A chip that looks at you, as on the button of its stand: three legs on each side, and eyes and mouth that go round the other way, so that they are holes. */
 const LEGS = [5.2, 9, 12.8].map((v) => `M ${v - 0.7} .8 h 1.4 v 2.6 h -1.4 z M ${v - 0.7} 14.6 h 1.4 v 2.6 h -1.4 z M .8 ${v - 0.7} h 2.6 v 1.4 h -2.6 z M 14.6 ${v - 0.7} h 2.6 v 1.4 h -2.6 z`).join(" ");
 const CHIP = `${LEGS} M 5.4 3.4 h 7.2 a 2 2 0 0 1 2 2 v 7.2 a 2 2 0 0 1 -2 2 h -7.2 a 2 2 0 0 1 -2 -2 v -7.2 a 2 2 0 0 1 2 -2 z M 5.7 8 a 1.1 1.1 0 1 0 2.2 0 a 1.1 1.1 0 1 0 -2.2 0 z M 10.1 8 a 1.1 1.1 0 1 0 2.2 0 a 1.1 1.1 0 1 0 -2.2 0 z M 6.5 10.6 q 2.5 3.6 5 0 q -2.5 1.4 -5 0 z`;
-/** The small white pictures in front of words, 18 high and `wide`. lock: this cannot be changed. number, text, boolean: what it was said to hold (holds.ts). dots: many numbers as a picture. grid: as numbers. clock: time goes by here. chip: it is about a thing outside, a board with a chip. flat: it comes with the engine in two dimensions, a kite, the one on the button of motion (stand-looks.ts). `line`: how thick it is drawn, 1.9 if it does not say. */
+/** The small white pictures in front of words, 18 high and `wide`. lock: this cannot be changed. number, text, boolean, actor, list, dict: declared types. dots: many numbers as a picture. grid: as numbers. clock: time goes by here. chip: it is about a thing outside, a board with a chip. flat: it comes with the engine in two dimensions, a kite, the one on the button of motion (stand-looks.ts). `line`: how thick it is drawn, 1.9 if it does not say. */
 interface Icon { wide: number; d: string; solid?: true; line?: number }
 const ICONS = {
   lock: { wide: 14, d: LOCK, solid: true, line: 0 },
@@ -34,6 +34,9 @@ const ICONS = {
   dots: { wide: 14, d: "M 1 2 h 4 v 4 h -4 z M 9 2 h 4 v 4 h -4 z M 5 6 h 4 v 4 h -4 z M 1 10 h 4 v 4 h -4 z M 9 10 h 4 v 4 h -4 z", solid: true, line: 0 },
   grid: { wide: 14, d: "M 1 2.5 h 12 v 12 h -12 z M 1 6.5 h 12 M 1 10.5 h 12 M 5 2.5 v 12 M 9 2.5 v 12", line: 1.2 },
   boolean: { wide: 13, d: "M 1.2 9.8 L 5 13.8 L 11.8 4.6" },
+  actor: { wide: 17, d: "M 12 5.1 A 3.5 3.5 0 1 1 5 5.1 A 3.5 3.5 0 1 1 12 5.1 Z M 1.5 16 C 1.5 8.6 15.5 8.6 15.5 16" },
+  list: { wide: 18, d: "M 2 3.5 h .5 M 2 9 h .5 M 2 14.5 h .5 M 6.5 3.5 H 17 M 6.5 9 H 13 M 6.5 14.5 H 15", line: 2.2 },
+  dict: { wide: 18, d: "M 6 1.8 C 1 1.8 6 9 1 9 C 6 9 1 16.2 6 16.2 M 12 1.8 C 17 1.8 12 9 17 9 C 12 9 17 16.2 12 16.2 M 9 6.5 v .2 M 9 11.3 v .2" },
   clock: { wide: 16, d: "M 14.9 9 A 6.9 6.9 0 1 1 1.1 9 A 6.9 6.9 0 1 1 14.9 9 Z M 8 5 V 9.3 L 11 11", line: 1.8 },
   chip: { wide: 18, d: CHIP, solid: true, line: 0 },
   flat: { wide: 18, d: "M 12.97 5.73 L 17.47 8.11 L 15.26 1.42 Z M 12.16 7.27 L 16.76 9.72 L 8.89 13.41 Z M 10.61 6.45 L 6 4 L 7.35 12.59 Z M 11.43 4.91 L 6.94 2.52 L 13.72 .6 Z M 7.74 12.93 Q 8.16 15.99 5.38 15.5 Q 1.8 14.87 .51 17.36 L 1.2 17.72 Q 2.23 15.74 5.25 16.27 Q 9.07 16.94 8.51 12.83 Z", solid: true, line: 0.6 },

@@ -5,16 +5,16 @@ import * as Blockly from "blockly/core";
 import { type IconName, roomOf } from "./control-looks.ts";
 import { drawIcon, paint, roundedBox } from "./controls.ts";
 import { type Mark, animalOf, drawingOf } from "./dummy-looks.ts";
-import type { Holds } from "./holds.ts";
+import type { PortType } from "./procedures.ts";
 import { dummyOn } from "./origins.ts";
 import { T } from "./strings.ts";
 
 const { createSvgElement, getTextWidth } = Blockly.utils.dom, { Size, Svg } = Blockly.utils;
 
 /** What shows a mark: a tile, or what is written on a piece. */
-export interface Marked { showMark: (mark: Mark | null, icon?: IconName) => void }
+export interface Marked { showMark: (mark: Mark | null, icon?: PortType) => void }
 /** `number`: the animal it has while it has no name. `within`: the input it counts in, null for all that hangs below the block. `holds`: the only thing it can be. `style`: of its pieces, where they are not what they always are. */
-export interface Dummy { id: string; name: string; number?: number; holds?: Holds; tile: Marked; within: string | null; style?: string }
+export interface Dummy { id: string; name: string; number?: number; holds?: PortType; tile: Marked; within: string | null; style?: string }
 export type Giver = Blockly.Block & { dummies?: () => Dummy[] };
 /** `dummyId` is null on a piece that does not know yet. */
 export type Piece = Blockly.Block & { dummyId?: () => string | null };
@@ -35,7 +35,7 @@ function depth(giver: Blockly.Block, name: string): number {
 
 /** Every tile and every piece shows its source as that is now. After anything on the workspace has changed. */
 export function nameDummies(ws: Blockly.Workspace): void {
-  const all = ws.getAllBlocks(false), known = new Map<string, { text: string; mark: Mark; holds: Holds | undefined; style: string | undefined }>();
+  const all = ws.getAllBlocks(false), known = new Map<string, { text: string; mark: Mark; holds: PortType | undefined; style: string | undefined }>();
   for (const b of all as Giver[]) if (b.dummies && !b.isInsertionMarker()) for (const d of b.dummies()) {
     const mark = d.name ? { spot: depth(b, d.name) } : { animal: d.number ?? 1 };
     known.set(d.id, { text: callOf(d), mark, holds: d.holds, style: d.style });
@@ -86,7 +86,13 @@ export class DummyField extends Blockly.Field<string> implements Marked {
     if (text) this.mark = { spot: 0 };
     this.setValue(text);
   }
-  showMark(mark: Mark | null, icon?: IconName): void { if (!same(mark, this.mark) || icon !== this.icon) { this.mark = mark; this.icon = icon; this.forceRerender(); } }
+  showMark(mark: Mark | null, icon?: PortType): void {
+    if (same(mark, this.mark) && icon === this.icon) return;
+    this.mark = mark;
+    this.icon = icon;
+    this.setTooltip(icon ? T.portKinds[icon] : null);
+    this.forceRerender();
+  }
   protected override getDisplayText_(): string { return this.mark && "animal" in this.mark ? "" : super.getDisplayText_(); }
   protected override initView(): void {
     this.createTextElement_();

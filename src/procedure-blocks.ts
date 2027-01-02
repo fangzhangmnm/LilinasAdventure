@@ -9,7 +9,7 @@ import * as Blockly from "blockly/core";
 import { type Candidate, LinesDrag } from "./block-lines.ts";
 import { step } from "./board-blocks.ts";
 import { commandInput, drawCondition } from "./command-blocks.ts";
-import { Control } from "./controls.ts";
+import { Control, SignField } from "./controls.ts";
 import { choose, toast } from "./dialogs.ts";
 import { pieceOver, pressedOn } from "./drag-piece.ts";
 import { type HasAsides, SaidField, keepShut, putAside } from "./drawer.ts";
@@ -17,7 +17,7 @@ import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./d
 import { drawAnswers } from "./output-blocks.ts";
 import { ORIGINS } from "./origins.ts";
 import { Sign } from "./made-tables.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type CommandOptions, type Param, type Part, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, hasCallRow, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type CommandOptions, type Param, type Part, type PortType, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, hasCallRow, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
 import { knownKind, knownNames } from "./procedure-links.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
 import { isBinding, type BlockState, ELSE, type SpriteState, nameOf, walkBlocks } from "./project.ts";
@@ -30,7 +30,7 @@ export const NEW_PROCEDURE = "LA_NEW_PROCEDURE";
 const SHARE = "LA_SHARE_PROCEDURE", NEW_COMMAND = "LA_NEW_COMMAND";
 /** What stands where a definition or a parameter is missing. */
 const LOST = "?";
-const SAID = "SAID", LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END", SIGNS = "SIGNS";
+const SAID = "SAID", PORT = "PORT_", LABEL = "LABEL_", TILE = "TILE_", IS = "IS_", HEAD = "HEAD", END = "END", SIGNS = "SIGNS";
 
 export type Definition = Blockly.BlockSvg & Giver & { procedure?: Procedure };
 /** Has sockets for parameters. */
@@ -131,11 +131,15 @@ export function quietly(run: () => void): void {
 /** In the colour of what is taken off it, also on a "do", which has another one. */
 class ParamField extends DummyField {
   readonly param: Param;
-  constructor(param: Param) { super(param.name, ORIGINS.custom.colour); this.param = param; }
+  constructor(param: Param) {
+    super(param.name, ORIGINS.custom.colour);
+    this.param = param;
+    if (param.kind !== "value") this.showMark({ spot: 0 }, param.kind);
+  }
   protected override initView(): void { super.initView(); this.fieldGroup_!.classList.add("la-param"); }
 }
 /** The parameters a block gives, and where they count. */
-const given = (b: Blockly.Block, within: string | null) => (): Dummy[] => [...b.getFields()].flatMap((f) => (f instanceof ParamField ? [{ id: f.param.param, name: f.param.name, tile: f, within, ...(f.param.kind === "boolean" ? { holds: "boolean" } : {}) }] : []));
+const given = (b: Blockly.Block, within: string | null) => (): Dummy[] => [...b.getFields()].flatMap((f) => (f instanceof ParamField ? [{ id: f.param.param, name: f.param.name, tile: f, within, ...(f.param.kind === "value" ? {} : { holds: f.param.kind }) }] : []));
 class NamesDrag extends LinesDrag {
   protected override getTargetBlock(): Blockly.BlockSvg {
     if (this.block.isInFlyout) return super.getTargetBlock();
@@ -256,16 +260,26 @@ function follow(b: Call, was: Procedure, to: Procedure): void {
   }
 }
 
+/** Use words in the declaration picker. On the workspace a type is always a sign, also when vendor icons are hidden. */
+function portSign(kind: PortType): SignField {
+  const sign = new SignField(kind);
+  sign.setTooltip(T.portKinds[kind]);
+  return sign;
+}
+function showResults(line: Blockly.Input, p: Procedure): void {
+  if (!p.outputs?.length) return;
+  line.appendField("→");
+  for (const q of p.outputs) line.appendField(portSign(q.kind)).appendField(q.name);
+}
 const answerNames = (p: Procedure): string => p.outputs?.length ? "  →  " + p.outputs.map((q) => q.name + " · " + T.portKinds[q.kind]).join("    ") : "";
-const kindOf = (q: Param): string => q.kind === "value" || q.kind === "boolean" ? "" : " · " + T.portKinds[q.kind];
 function drawDefinition(b: Definition): void {
   for (const i of [...b.inputList]) b.removeInput(i.name, true);
   const receiving = b.type === RECEIVE;
   const line = b.appendDummyInput(END).appendField(receiving ? T.blocks.procedures_receive + commandMark(b.procedure!) : T.define);
   const { parts } = b.procedure!, handle = (text: string): Control => new Control("piece", text), name = parts.find((p) => !isParam(p) && !!p.text.trim());
   if (!receiving && !name) line.appendField(handle(T.actionWord), NAME);
-  for (const p of parts) if (isParam(p)) { line.appendField(new ParamField(p)); if (kindOf(p)) line.appendField(kindOf(p)); if (isKeyword(p)) line.appendField(new Blockly.FieldLabel(`= ${saidOf(p.default!)}`)); } else if (!receiving && p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
-  if (b.procedure!.outputs?.length) line.appendField(answerNames(b.procedure!));
+  for (const p of parts) if (isParam(p)) { line.appendField(new ParamField(p)); if (isKeyword(p)) line.appendField(new Blockly.FieldLabel(`= ${saidOf(p.default!)}`)); } else if (!receiving && p === name) line.appendField(handle(p.text.trim()), NAME); else line.appendField(new Blockly.FieldLabel(p.text));
+  showResults(line, b.procedure!);
 }
 
 /** A socket, or one of the ends of the row, and the words in front of it. `tile`: the parameter stands there to be dragged off, and the socket is what it is. `blank`: what there is to type into, where that is not plain text. */
@@ -281,9 +295,12 @@ export function lay(b: Holder, want: Slot[], ours = (name: string): boolean => n
   }
   for (const { name, label, param, tile, blank, asks, aside } of want) {
     const there = b.getInput(name), input = there ?? (name === END || name === HEAD || name === SAID ? b.appendDummyInput(name) : b.appendValueInput(name));
-    for (const f of [LABEL, TILE, IS]) if (input.fieldRow.some((q) => q.name === f + name)) input.removeField(f + name);
+    for (const f of [LABEL, TILE, IS, PORT]) if (input.fieldRow.some((q) => q.name === f + name)) input.removeField(f + name);
     let at = 0;
+    const kind = !tile && param && param.kind !== "value" ? param.kind : undefined;
+    if (kind && b.type === RETURN) at = input.insertFieldAt(at, portSign(kind), PORT + name);
     if (label) at = input.insertFieldAt(at, new Blockly.FieldLabel(label), LABEL + name);
+    if (kind && b.type !== RETURN) at = input.insertFieldAt(at, portSign(kind), PORT + name);
     if (tile) { at = input.insertFieldAt(at, new ParamField(param!), TILE + name); input.insertFieldAt(at, new Blockly.FieldLabel("="), IS + name); }
     if (asks || param?.kind === "boolean") input.setCheck("Boolean");
     else if (param && there) input.setCheck(null);
@@ -310,13 +327,13 @@ function drawCall(b: Call, target?: string): void {
   const mark = declaration && isDirected(b.type) ? commandMark(declaration) : "";
   if (b.type === CAN) {
     const name = declaration ? commandName(declaration) : LOST;
-    lay(b, [{ name: WHO, label: T.canBefore }, { name: END, label: T.canAfter(name + mark) }]);
+    lay(b, [{ name: WHO, label: T.canBefore, param: recipient() }, { name: END, label: T.canAfter(name + mark) }]);
     return;
   }
   if (b.type === RETURN) {
     const name = declaration ? titleOf(declaration, T.actionGap) + (commands.has(declaration.id) ? commandMark(declaration) : "") : LOST;
     const slots: Slot[] = [{ name: HEAD, label: T.blocks.procedures_return + "  " + name }];
-    for (const q of declaration?.outputs ?? []) slots.push({ name: ARG + q.param, label: q.name + " · " + T.portKinds[q.kind], param: q });
+    for (const q of declaration?.outputs ?? []) slots.push({ name: ARG + q.param, label: q.name, param: q });
     for (const id of b.more ?? []) slots.push({ name: ARG + id, label: LOST });
     lay(b, slots);
     return;
@@ -329,27 +346,27 @@ function drawCall(b: Call, target?: string): void {
     if (!isParam(q)) { if (q.text.trim()) words.push(q.text); continue; }
     if (isKeyword(q)) {
       const first = want.length ? [] : words.splice(0, 1);
-      aside.push({ name: ARG + q.param, label: (words.join(" ") || q.name) + kindOf(q), param: q, blank: shadowFor(q.default!) as Blockly.serialization.blocks.State, aside: true });
+      aside.push({ name: ARG + q.param, label: words.join(" ") || q.name, param: q, blank: shadowFor(q.default!) as Blockly.serialization.blocks.State, aside: true });
       words = first;
       continue;
     }
     const said = words.join(" ");
-    const own = (said && kindOf(q) && !said.endsWith(q.name) ? said + " " + q.name : said || q.name) + kindOf(q);
+    const own = said && q.kind !== "value" && q.kind !== "boolean" && !said.endsWith(q.name) ? said + " " + q.name : said || q.name;
     if (want.length) { socket(ARG + q.param, own, q); continue; }
     const [name = "", ...rest] = words;
     if (!several || (!rest.length && name.endsWith(q.name))) { socket(ARG + q.param, [...before, own].join(" "), q); continue; }
     const head = [...before, ...words.slice(0, 1)].join(" ");
     if (head) want.push({ name: HEAD, label: head });
-    socket(ARG + q.param, (rest.join(" ") || q.name) + kindOf(q), q);
+    socket(ARG + q.param, rest.join(" ") || q.name, q);
   }
   if (!want.length) words.unshift(...before);
   for (const id of b.more ?? []) if (!want.some((w) => w.name === ARG + id)) socket(ARG + id, words.join(" ") || LOST);
-  if (b.type === TAIL_CALL && declaration?.outputs?.length) words.push(answerNames(declaration));
   if (words.length) want.push({ name: END, label: words.join(" ") });
   if (aside.length) want.push({ name: SAID, label: "" });
   (b as HasAsides).asides = new Set(aside.map((q) => q.name));
-  if (b.type === TELL) want.unshift({ name: WHO, label: mark });
+  if (b.type === TELL) want.unshift({ name: WHO, label: mark, param: recipient() });
   lay(b, [...want, ...aside], b.type === TELL ? commandInput : undefined);
+  if (b.type === TAIL_CALL && declaration?.outputs?.length) showResults(b.appendDummyInput("RESULTS"), declaration);
   if (b.type === TELL) drawCondition(b, cast, target);
   if (hasCallRow(b.type)) drawAnswers(b, declaration?.outputs ?? []);
   const said = b.getInput(SAID);

@@ -4162,8 +4162,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal((await site()).inputs.WHO.block.type, "actor_me");
     const typed = await on("procedures_tell").locator(".la_text").boundingBox();
     await hand.press({ x: typed.x + typed.width / 2, y: typed.y + typed.height / 2 }); await page.waitForTimeout(300);
-    if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill("24"); await tap(page.locator("dialog .btn.main")); }
-    else { await page.keyboard.type("24"); await page.keyboard.press("Enter"); }
+    await page.locator("dialog.source textarea").fill("24");
+    await tap(page.locator("dialog.source .btn.main"));
     await wait();
     await edit(); await fields.first().fill("改变高度"); await commit();
     for (const [button, title] of [["undo", "设置高度"], ["redo", "改变高度"]]) {
@@ -4230,6 +4230,13 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const wanted = (x, y) => [callOutputId(x, "after"), callOutputId(y, "after"), callOutputId(y, "edge"), callOutputId(x, "after")].sort();
     await openWork(writeProject(program));
     assert.deepEqual((await tiles(a).allTextContents()).map((s) => s.trim()), ["走后的位置", "碰到边界"]);
+    // Types are signs on blocks, including the row a call returns. The words in each language belong in the picker.
+    assert.equal(await of(def, ".la-param .la-icon").count(), 1);
+    assert.equal(await of(def, ".la-sign-of .la-icon").count(), 2);
+    assert.equal(await of(a, ".la-sign-of .la-icon").count(), 1);
+    assert.equal(await tiles(a).locator(".la-icon").count(), 2);
+    assert.equal(await of(def.next.block.next.block, ".la-sign-of .la-icon").count(), 2);
+    assert.doesNotMatch(await of(def, "g").allTextContents().then((parts) => parts.join("")), /·\s*(数|真假)/);
     assert.equal((await edge(a)).x, (await edge(one)).x);
     const mark = (b) => tiles(b).first().locator(".la-mark").innerHTML();
     assert.notEqual(await mark(a), await mark(z));
@@ -4437,8 +4444,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual((await page.locator(`${WS} .procedures_call text`).allTextContents()).filter((q) => q.trim()), ["跳", "高", "回来", "吗"], "each socket says what it is for");
     const typed = await page.locator(`${WS} .procedures_call .la_text`).boundingBox();
     await hand.press({ x: typed.x + typed.width / 2, y: typed.y + typed.height / 2 }); await page.waitForTimeout(300);
-    if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill("25"); await tap(page.locator("dialog .btn.main")); }
-    else { await page.keyboard.type("25"); await page.keyboard.press("Enter"); }
+    await page.locator("dialog.source textarea").fill("25");
+    await tap(page.locator("dialog.source .btn.main"));
     await page.waitForTimeout(700);
     await hand.twice(await onCode("procedures_call"));
     assert.deepEqual((await pos("莉莉娜"))[1], y0 + 25);
@@ -4729,7 +4736,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // what it is, typed; the name dragged off into a socket
     const typed = await page.locator(`${WS} .procedures_do > .la_text`).boundingBox();
     await hand.press({ x: typed.x + typed.width / 2, y: typed.y + typed.height / 2 }); await page.waitForTimeout(300);
-    if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill("30"); await yes(); } else { await page.keyboard.type("30"); await page.keyboard.press("Enter"); }
+    await page.locator("dialog.source textarea").fill("30");
+    await tap(page.locator("dialog.source .btn.main"));
     const tile = await page.locator(`${WS} .procedures_do .la-param`).boundingBox(), socket = await page.locator(`${WS} .motion_changex .la_number`).first().boundingBox();
     await hand.drag({ x: tile.x + 12, y: tile.y + tile.height / 2 }, { x: socket.x + 14, y: socket.y + tile.height / 2 + 4 });
     now = await blocks(); d = find(now, "procedures_do");
