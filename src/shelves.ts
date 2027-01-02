@@ -119,7 +119,8 @@ const core: Supplier[] = [
   { key: "basic", ours: true, stands: [
     { key: "lifecycle", contents: [
       b("event_onstage"),
-      b("control_clone"), b("control_clonerelative", { X: n(0), Y: n(0) }), b("control_cloneabsolute", { X: n(0), Y: n(0) }),
+      ...["scene", "keep"].flatMap(LIFE => [heading(LIFE === "keep" ? T.lasting : T.temporary),
+        b("control_clone", undefined, { LIFE }), b("control_clonerelative", { X: n(0), Y: n(0) }, { LIFE }), b("control_cloneabsolute", { X: n(0), Y: n(0) }, { LIFE })]),
       b("actor_isclone"),
       b("scene_enter"), b("scene_leave"), b("scene_switch"), b("actor_me"), ...ACTOR_READS.map((type) => b(type)),
     ] },

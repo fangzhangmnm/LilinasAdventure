@@ -31,7 +31,7 @@ import { askPictures, askSize } from "./picture-sheet.ts";
 import { type Chosen, close as closePicture, aboutImage, costumeOf, imageOf, instead, open as openPicture, turnedRound } from "./pictures.ts";
 import { learnDeclarations } from "./procedure-blocks.ts";
 import { checkWires, syncDeclarations } from "./procedure-links.ts";
-import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, birthParams, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, birthParams, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Instance, type Project, type Sound, type SpriteState, type Variable, cellsOf, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { openExport, saveBeforeUpdate } from "./export-window.ts";
 import { chooseGame, switchGame } from "./choose-game.ts";
@@ -136,7 +136,7 @@ function seePicture(p: PictureValue, at: DOMRect): void { const src = imageOf(p)
 { let said = false; instead.say = (asked, got) => { if (!said) toast(T.otherKind(asked, got)); said = true; }; }
 /** The project as a file. */
 const written = (): string => writeProject(snapshot(), imageOf);
-const hasBlocks = (): boolean => project.sprites.some((s) => s.scripts.blocks.length > 0);
+const hasBlocks = (): boolean => !!project.instances?.length || project.sprites.some((s) => s.scripts.blocks.length > 0);
 
 // ---- saving ----------------------------------------------------------------------------------------------
 
@@ -745,6 +745,75 @@ function buildCards(): void {
   showWhose();
   repaint();
 }
+// Placements are edits, not executions of a spawn block. Undo identifies the same actor.
+function changeCopy(before: Instance | null, after: Instance | null): void {
+  const actor = (after ?? before)!.actor;
+  const apply = (forward: boolean) => {
+    const q = forward ? after : before;
+    const all = project.instances ??= [], i = all.findIndex(a => a.actor === actor);
+    if (q) all.splice(i < 0 ? all.length : i, i < 0 ? 0 : 1, q);
+    else if (i >= 0) all.splice(i,1);
+    runtime.order.instance(actor,q);
+    saveSoon();
+    repaint();
+  };
+  apply(true);
+  editor.placed(apply);
+}
+function placeCopies(): void {
+  const scene = editorState().scene;
+  const { box,body,row } = sheet(T.instances + " · " + spriteOf(scene).name);
+  const close = el("button","btn",T.cancel);
+  close.onclick = () => box.close(); row.append(close);
+  body.append(el("p","",T.sharedCode));
+  const button = (label: string, run: () => void, kind = "") => {
+    const q = el("button","btn "+kind,label);
+    q.onclick = () => { box.close(); run(); };
+    return q;
+  };
+  const copies = project.instances ?? [];
+  const models = project.sprites.filter(s => s.kind === "sprite");
+  const source = el("select","field");
+  for (const s of models) source.add(new Option(longName(s),s.id,false,s.id===openSprite));
+  const add = el("div","copy-line");
+  add.append(source,button(T.copyHere,()=>{
+    const s = spriteOf(source.value), k = copies.filter(c=>c.parentId===scene).length;
+    if (s.id !== openSprite) openScripts(s.id);
+    if (editorState().scene !== scene) turnTo(scene);
+    showStage("editor");
+    const {id, costumeId, visible, volume, direction, rotationStyle, size, goesWith} = s;
+    const own = Object.fromEntries([...variables.values()].filter(v=>v.spriteId===id&&!v.constant).map(v=>[v.id,v.value]));
+    changeCopy(null,{ actor:crypto.randomUUID(),id,parentId:scene,onStage:true,x:camera().x + (k%5-2)*72,
+      y:camera().y + (Math.floor(k/5)%3-1)*72, costumeId,visible,volume,direction,rotationStyle,size,goesWith,own });
+  },"main"));
+  body.append(add);
+  for (const q of copies.filter(a=>a.parentId===scene)) {
+    const s = spriteOf(q.id), line = el("div","copy-line");
+    const who = el("b","",s.name+" · "+T.boardClone(q.born ?? 0));
+    const costume = el("select","field");
+    for (const id of s.costumeIds) costume.add(new Option(project.costumes.find(c=>c.id===id)!.name,id,false,q.costumeId===id));
+    costume.onchange = () => {
+      const live = project.instances?.find(a=>a.actor===q.actor);
+      if (live) changeCopy(live,{...live,costumeId:costume.value});
+      box.close();
+    };
+    line.append(who,el("small","",q.onStage ? T.pos(String(Math.round(q.x)),String(Math.round(q.y))) : T.inBox),costume,
+      button(T.selectOne,()=>{
+        if (s.id!==openSprite) openScripts(s.id);
+        if (editorState().scene!==scene) turnTo(scene);
+        turnPage("scripts");
+        watch(q.born ?? null,{id:q.id,actor:q.actor,scene});
+        showGame();
+        showStage("editor");
+      }),
+      button(q.onStage?T.boxOne:T.placeOne,()=>changeCopy(q,{...q,onStage:!q.onStage})),
+      button(T.removeOne,()=>changeCopy(q,null),"danger"));
+    body.append(line);
+  }
+  box.classList.add("place-copies");
+  box.showModal();
+}
+$("instances").addEventListener("click",placeCopies);
 $("locate").addEventListener("click", () => void locate(current()));
 $("flag-scene").querySelector("span")!.textContent = T.flagSceneShort;
 $("flag-scene").addEventListener("click", () => { if (!editor.busy()) playFrom(editorState().scene); });
@@ -1010,8 +1079,10 @@ async function removeSprite(s: SpriteState): Promise<boolean> {
   const user = userOf((b) => b.fields?.TARGET === s.id || s.costumeIds.includes(String(b.fields?.COSTUME)) || s.soundIds.includes(String(b.fields?.SOUND)), s.id);
   if (user) { toast(T.spriteKept(s.name, nameOf(user))); return false; }
   if (!scene && project.sprites.filter((q) => q.kind === "sprite").length === 1) { toast(T.lastSprite); return false; }
-  const sure = await choose(T.deleteSpriteTitle(s.name), scene ? T.deleteSceneBody : T.deleteSpriteBody, [{ label: T.cancel, value: false }, { label: scene ? T.deleteScene : T.deleteSprite, value: true, kind: "danger" }]);
+  const affected = project.instances?.filter(q=>q.id===s.id || q.parentId===s.id).length ?? 0;
+  const sure = await choose(T.deleteSpriteTitle(s.name), (scene ? T.deleteSceneBody : T.deleteSpriteBody) + (affected ? " " + T.alsoRemove(affected) : ""), [{ label: T.cancel, value: false }, { label: scene ? T.deleteScene : T.deleteSprite, value: true, kind: "danger" }]);
   if (!sure) return false;
+  const backup = affected ? written() : null;
   project.instances = (project.instances ?? []).filter(q => q.id !== s.id && q.parentId !== s.id);
   runtime.order.removeSprite(s.id);
   for (const [id, v] of variables) if (v.spriteId === s.id) variables.delete(id);
@@ -1023,6 +1094,18 @@ async function removeSprite(s: SpriteState): Promise<boolean> {
   buildCards();
   openScripts(openSprite);
   changed();
+  if (backup) {
+    const deleted = written();
+    const restore = (forward: boolean) => {
+      const n = games;
+      void load(parseProject(forward ? deleted : backup, KNOWN_BLOCKS)).then(game => {
+        if (n !== games) return;
+        present(game); saveSoon();
+        editor.placed(restore, !forward);
+      });
+    };
+    editor.placed(restore);
+  }
   return true;
 }
 function pageOf(s: SpriteState, page: "looks" | "sounds"): SpritePage {

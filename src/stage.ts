@@ -39,6 +39,7 @@ export interface StageHooks {
   /** The sprite is in the hand; null: it is in no hand any more. */
   carried: (s: VmSprite | null) => void;
   /** A sprite was moved by hand, and let go. */
+  placed?: (s: VmSprite, before: Point) => void;
   moved: () => void;
   /** It was let go over the box, there on the page, and is back where it stood before. */
   boxed: (s: VmSprite, at: Point) => void;
@@ -483,6 +484,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     if (moved) {
       hooks.carried(null);
       if (overBox && !sprite.clone) { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite, last.page); } else bring(held, inside(last)); // a clone has no place in the box
+      if (sprite.persistent) hooks.placed?.(sprite,start);
       hooks.moved();
     }
     hooks.picked(sprite);

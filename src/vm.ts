@@ -610,6 +610,17 @@ export class Vm {
       if (v && v.spriteId === s.id && !v.constant) this.setValueIn(s, v, value);
     }
   }
+  /** Placing and undo do not fire a birth hat. Editing an existing copy preserves its running scripts. */
+  editInstance(actor: string, state: Instance | null): void {
+    const s = this.holders.get(actor);
+    if (!s && state) { this.restoreMembers(this.placeInstance(state),state); return; }
+    if (!s?.persistent) return;
+    if (!state) { this.remove(s); return; }
+    if (s.onStage && !state.onStage) this.takeOff(s);
+    s.onStage = state.onStage;
+    this.place(s,state.x,state.y);
+    if (s.costumeId !== state.costumeId) this.wear(s,state.costumeId);
+  }
   instances(map: (v: Value) => Value = v => v): Instance[] {
     return this.sprites.filter(s => s.persistent).sort((a,b) => a.born! - b.born!).map(s => ({
       id:s.id, actor:s.actor, parentId:s.parent!.id, born:s.born!, onStage:s.onStage, x:s.x, y:s.y, direction:s.direction,
@@ -1561,7 +1572,7 @@ export class Vm {
         if (!of) this.nobody(s, id); else if (of.kind !== "sprite") this.warn(s, id, "clone", T.warnNoClone); else {
           const from = n.type === "control_cloneabsolute" ? { x: 0, y: 0 } : this.together(of, s) ? this.placeFor(of, s) : s, by = n.type === "control_clone" ? { x: 0, y: 0 } : { x: number("X"), y: number("Y") };
           const x = from.x + by.x, y = from.y + by.y;
-          if (Number.isFinite(x) && Number.isFinite(y)) born = this.clone(of, s, x, y, this.given(t, id, n, of)); else this.warn(s, id, "infinite", T.warnNowhere);
+          if (Number.isFinite(x) && Number.isFinite(y)) born = this.clone(of, s, x, y, this.given(t, id, n, of), n.fields.LIFE === "keep"); else this.warn(s, id, "infinite", T.warnNowhere);
         }
         if (n.outs.actor) this.give(t, n, [born ?? NaN]);
         return;

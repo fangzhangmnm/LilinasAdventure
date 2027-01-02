@@ -209,6 +209,7 @@ const body = (name: string): Json => ({ type: "input_statement", name });
 const eol: Json = { type: "input_dummy" };
 const choice = (name: string, options: [string, string][]): Json => ({ type: "field_dropdown", name, options });
 /** What there is more than one habit for: one of them is always picked, and there to be seen. */
+const lifetime = choice("LIFE", [[T.temporary,"scene"], [T.lasting,"keep"]]);
 const constantMenu = (name: string, options: [string, string][]): Json => ({ ...choice(name, options), type: "la_constant" });
 const habits = (type: string): Json[] => Object.entries(HABITS[type] ?? {}).map(([f, all]) => choice(f, all.map((k) => [T.habits[f]![k]!, k])));
 /** Where the letters of its keywords (keywords.ts) stand on a block. Those that are not placed by its words come after all of them. */
@@ -381,9 +382,9 @@ const DEFS: Json[] = [
   def(BREAK, "control", "end", T.blocks.control_break),
   def("control_stop", "control", "end", "%1", [menu("WHAT", "nothing", [[T.menu.exit, "this"]], [], [[T.menu.stopAll, "all"]])]),
 
-  def("control_clone", "lifecycle", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self])], { mutator: "la_spawn" }),
-  def("control_clonerelative", "lifecycle", "do", T.blocks.control_clonerelative, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
-  def("control_cloneabsolute", "lifecycle", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
+  def("control_clone", "lifecycle", "do", T.blocks.control_clone, [target([T.menu.myself, MENU.self]), lifetime], { mutator: "la_spawn" }),
+  def("control_clonerelative", "lifecycle", "do", T.blocks.control_clonerelative, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y"), lifetime], { mutator: "la_spawn" }),
+  def("control_cloneabsolute", "lifecycle", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y"), lifetime], { mutator: "la_spawn" }),
   def("actor_me", "lifecycle", "number", T.blocks.actor_me),
   ...ACTOR_READS.map((type) => def(type, "lifecycle", "number", T.blocks[type], [value("WHO")])),
   def("actor_isclone", "lifecycle", "boolean", T.blocks.actor_isclone),

@@ -39,7 +39,7 @@
     "experiments/datetime/work.mjs": ["datetime"],
     "experiments/clone-check.mjs": ["clonecheck"],
     "experiments/lists/chase.mjs": ["chase"],
-    "experiments/world.mjs": ["scene", "spawn", "dictionary"],
+    "experiments/world.mjs": ["cabin", "scene", "spawn", "dictionary"],
     "experiments/stage-lab.mjs": ["clocks", "placing"],
     "experiments/lists/dictionary.mjs": ["dictionary", "role"],
     "experiments/ld40/work.mjs": ["roster"],

@@ -6381,5 +6381,26 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   }
   });
 
+// GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东
+both("cabin", async touch => {
+  const {page, tap, saved, errors, context} = await open({width:1360,height:880},touch,touch?"en-US":"zh-CN",process.env.WORLD_URL || server.url);
+  const press = async sel => { const l=page.locator(sel); await l.first().waitFor({timeout:4000}); await tap(l.first()); };
+  const copies = async () => { await page.waitForTimeout(740); return (await saved())?.instances ?? []; };
+  const row = ".place-copies .copy-line:last-child ";
+  const edit = async sel => { await press("#instances"); await press(sel); };
+  for(let i=0;i<2;i++) await edit(".place-copies .copy-line .main");
+  const pair=await copies();
+  assert.equal(pair.length,2);assert.equal(pair[0].id,pair[1].id);assert.notEqual(pair[0].actor,pair[1].actor);
+  await edit(row+"button:nth-last-child(2)");assert.equal((await copies())[1].onStage,false);
+  await edit(row+"button:nth-last-child(2)");assert.deepEqual(await copies(),pair);
+  await edit(row+"button.danger");assert.deepEqual(await copies(),pair.slice(0,1));
+  await press("#undo");assert.deepEqual(await copies(),pair);
+  await press("#redo");assert.equal((await copies()).length,1);
+  await press("#undo");assert.deepEqual(await copies(),pair);
+  await page.reload();await page.waitForSelector("#app:not([inert])");await edit(row+"button:nth-last-child(3)");
+  assert.deepEqual(await copies(),pair);assert.deepEqual(errors,[]);
+  await context.close();
+});
+
 process.exitCode = await run(parts, process.argv.slice(2));
 server.close();

@@ -92,7 +92,7 @@ export interface Editor {
   /** Find a block by typing. */
   find: () => void;
   /** Keep a placement on the same undo stack as the open scripts. */
-  placed: (apply: (forward: boolean) => void) => void;
+  placed: (apply: (forward: boolean) => void, undone?: boolean) => void;
   undo: () => void;
   redo: () => void;
   resize: () => void;
@@ -364,7 +364,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     setView: (view) => { resizeWithPalette(ws); setLook(lookOf(view), ws); },
     setPlaces,
     find: () => finder.open(),
-    placed: (apply) => Blockly.Events.fire(new Placement(apply)),
+    placed: (apply, undone) => { const e = new Placement(apply); if (undone) ws.getRedoStack().push(e); else Blockly.Events.fire(e); },
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => resizeWithPalette(ws),

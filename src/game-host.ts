@@ -99,6 +99,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       },
       picked: (s) => say.picked({ id: s.id, actor: s.actor, scene: s.parent!.id }, s.clone ? s.born! : null),
       carried: (s) => { carried = s; wanted = true; },
+      placed: (s,before) => say.centred({ id:s.id, actor:s.actor, scene:s.parent!.id },before,{x:s.x,y:s.y}),
       moved: () => { wanted = true; say.moved(); },
       boxed: (s, at) => say.boxed(s.id, at),
       looked: () => { wanted = true; },
@@ -265,6 +266,10 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     scripts: (id, blocks) => vm.setScripts(id, blocks),
     costume(id, picture, mask) { pictures.get(id)?.close(); pictures.set(id, picture); masks.set(id, mask); },
     shapes(id, to) { masks.set(id, { ...masks.get(id)!, shapes: to }); },
+    instance(actor, state) {
+      if (state) for (const [key,v] of Object.entries(state.own)) state.own[key] = received(v);
+      vm.editInstance(actor, state);
+    },
     addSprite: (s) => vm.addSprite(s),
     removeSprite(id) { if (id === showing.scene || id === carried?.id) stage.cancel(); const s = vm.sprite(id); if (s.kind === "scene") vm.goOff(id); vm.removeSprite(id); }, // with a scene go the clones that were made in it
     sort: (ids) => vm.sort(ids),

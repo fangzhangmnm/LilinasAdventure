@@ -68,6 +68,7 @@ export interface Orders {
   scripts(spriteId: string, blocks: BlockState[]): void;
   costume(id: string, picture: ImageBitmap, mask: CostumeMask): void;
   shapes(costumeId: string, shapes: readonly CollisionShape[]): void;
+  instance(actor: string, state: import("./project.ts").Instance | null): void;
   addSprite(s: SpriteState): void;
   removeSprite(id: string): void;
   sort(ids: string[]): void;

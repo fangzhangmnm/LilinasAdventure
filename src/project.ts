@@ -829,6 +829,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         const known = new Set([...headOf(b.type), ...cases.flatMap((q: string) => [CASE + q, CASE_DO + q]), ...(otherwise ? [ELSE] : [])]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (odd) fail(`${at} has a ${b.type} with something in a branch it does not have: ${odd}`);
       }
+      if (isSpawn(b.type) && b.fields?.LIFE !== undefined && !["scene","keep"].includes(String(b.fields.LIFE))) fail(at + " unknown lifetime");
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
       if (b.type === "sensing_touchingcategory") for (const f of ["MINE", "THEIRS"]) if (b.fields?.[f] !== ANY_CATEGORY && !isCategory(b.fields?.[f])) fail(`${at} uses a collision category that is not in the file`);

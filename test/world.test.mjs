@@ -81,3 +81,22 @@ test("placed identities round-trip forward references, action receivers and keys
   raw.instances[0].id="absent";raw.instances[0].actor="fresh";
   assert.throws(()=>parseProject(JSON.stringify(raw)),/no sprite/);
 });
+
+test("ten scene entries, placed once versus spawn every time",()=>{
+  for (const keep of [false,true]) {
+    const p=commands(), [maker,chair]=p.sprites;
+    for(let q=maker.scripts.blocks[0];q;q=q.next?.block) if(q.type==="control_cloneabsolute") q.fields.LIFE=keep?"keep":"scene";
+    const {vm,tick}=play(p), home=vm.sprite(maker.id).parent;
+    const placed = vm.clone(vm.sprite(chair.id),home,-22,0,new Map(),true);
+    for(let i=1;i<=10;i++){
+      vm.greenFlag(home.id);tick(4);
+      assert.equal(vm.sprites.filter(s=>s.clone).length,1+2*(keep?i:1));
+      assert.equal(vm.whoIs(placed).x,-22);
+    }
+    const q=vm.instances()[0];
+    vm.editInstance(q.actor,{...q,onStage:false});
+    assert.equal(vm.whoIs(placed).onStage,false);
+    vm.editInstance(q.actor,q);assert.equal(vm.whoIs(placed).onStage,true);
+    vm.editInstance(q.actor,null);assert.equal(vm.whoIs(placed),undefined);
+  }
+});
