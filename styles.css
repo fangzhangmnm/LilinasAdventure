@@ -822,6 +822,10 @@ textarea.la-note-label { outline: 0; border-radius: 5px; box-shadow: inset 0 0 0
 .block-map canvas { width: min(180px, 30vw); height: auto; cursor: crosshair; touch-action: none; }
 .la-sheet .block-map { display: none; }
 
+/* Parameters in the message signature editor. */
+.copy-line { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 10px 0; border-top: 1px solid #0002; }
+.copy-line select.field { width: auto; min-width: 92px; max-width: 45%; flex: 1; height: 36px; padding: 3px 6px; }
+.copy-line button.btn { padding: 6px 10px; }
 /* Copies stay beside the stage. The strip follows actor identity and never covers the canvas. */
 .copy-tray, .show-copies #scenes, .show-copies #sprites { display: none; }
 .show-copies .copy-tray { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px; overflow: auto; background: var(--l); border: 2px solid var(--d); border-radius: 9px; }
@@ -832,11 +836,11 @@ textarea.la-note-label { outline: 0; border-radius: 5px; box-shadow: inset 0 0 0
 .copy-tray select, .copy-foot button { height: 36px; min-width: 0; font: inherit; font-weight: 600; color: var(--ink); padding: 0 7px; border: 1px solid var(--m); background: white; border-radius: 9px; }
 .copy-foot .delete-copy { color: #a42e24; }
 .copy-strip { flex: none; display: flex; gap: 8px; overflow: auto; padding: 4px; scrollbar-width: thin; }
-.copy-tile { flex: 1 0 76px; max-width: 92px; display: grid; align-content: center; justify-items: center; min-width: 0; height: 100px; gap: 2px; font-size: 13px; border: 2px solid var(--m); border-radius: 12px; background: white; }
+.copy-tile { flex: 1 0 max(68px, calc(25% - 6px)); max-width: 92px; display: grid; align-content: center; justify-items: center; min-width: 0; height: 100px; gap: 2px; font-size: 13px; border: 2px solid var(--m); border-radius: 12px; background: white; }
 .copy-tile { touch-action: none; -webkit-touch-callout: none; }
 .copy-tile img { width: 46px; height: 46px; object-fit: contain; pointer-events: none; }
 .copy-tile small { color: var(--soft); }
-.new-copy { position: sticky; left: 4px; z-index: 1; border: 2px dashed var(--d); color: var(--d); font-weight: bold; }
+.new-copy { position: sticky; left: 4px; z-index: 1; box-shadow: 0 0 0 5px var(--l); border: 2px dashed var(--d); color: var(--d); font-weight: bold; }
 .new-copy b { font-size: 28px; line-height: 42px; }
 .copy-tile[aria-pressed="true"] { border-color: var(--ink); outline: 3px solid #ffd43b; background: #fff8d9; }
 .actor-name { display: none; }
@@ -846,7 +850,7 @@ textarea.la-note-label { outline: 0; border-radius: 5px; box-shadow: inset 0 0 0
 @container (max-width: 340px) {
   .show-copies .copy-tray { padding: 6px; gap: 4px; }
   .copy-foot, .copy-tray select, .copy-foot button { font-size: 12px; padding-inline: 3px; }
-  .copy-tile { flex-basis: 70px; }
+  .copy-tile { flex-basis: max(66px, calc(100% / 3 - 6px)); }
   #bin { width: 32px; }
 }
 #instances { background: #fff6c4; padding-inline: 6px; }

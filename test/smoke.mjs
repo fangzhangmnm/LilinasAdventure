@@ -6574,6 +6574,9 @@ both("msgworld", async touch=>{
   await hand.drag(await mid(tile),await mid(ws(".looks_say > .la_text")));await page.waitForTimeout(680);
   assert.equal(await ws(".looks_say > .op_index").count(),1);
   await sign();await dialog("input").first().fill("楼层");
+  const row = dialog(".copy-line").first();
+  const kind = await row.locator("select").boundingBox(), reorder = await row.locator("button").first().boundingBox();
+  assert.ok(Math.abs(kind.y+kind.height/2-reorder.y-reorder.height/2)<2, "parameter type and ordering stay in the same row");
   await tap(dialog(".copy-line button").first());await ok();
   assert.equal((await saved()).messages[0].params[1].name,"楼层");
   await tap(page.locator("#undo"));await page.waitForTimeout(710);
