@@ -185,7 +185,7 @@ o+=t(KX,y+442,'声音和侦测也归二维舞台，同样带风筝。3D 引擎�
 {
  const top=2912;
  o+=`<path d="M48 ${top-19}H1712" stroke="#d3cfc2"/>`+t(48,top+20,'自制积木的类型标注',{size:25,weight:700})+tag(337,top+17,'已实现',NOW);
- o+=t(48,top+61,'声明、调用、点名、跳转、返回和「做」共用这套图标。名字和来源圆点保留，类型全名留在菜单、提示和诊断里。',{size:18});
+ o+=t(48,top+61,'声明、调用、点名、跳转、返回和「做」共用这套图标。文字用「あ」和「文」合成一个图标，和字符串内容分开。类型全名留在菜单、提示和诊断里。',{size:18});
  for(const [i,kind] of ['number','text','boolean','actor','list','dict','value'].entries()){
    const left=48+236*i,m=top+114,sign=kind==='value'?undefined:ours(kind);
    const [g,w]=variable('哑',MINE,['秒数','日期','找到','对方','候选','时区','内容'][i],sign)(left,m);
