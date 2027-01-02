@@ -93,13 +93,14 @@
       <button class="tool" id="main-menu" data-title="menuButton" aria-haspopup="menu"><svg><use href="#menu" /></svg></button>
       <h1 data-text="appName"></h1><small id="version"></small>
       <div class="tools">
+        <button class="tool" id="save" data-title="saveFile" aria-keyshortcuts="Control+s Meta+s"><svg><use href="#save-as" /></svg></button>
         <button class="tool" id="undo" data-title="undo"><svg><use href="#arrow-undo" /></svg></button>
         <button class="tool" id="redo" data-title="redo"><svg><use href="#arrow-redo" /></svg></button>
       </div>
     </header>
     <div id="bars"></div>
     <main>
-      <section id="code"><div id="blockly"></div><p id="hint"></p><div id="page" hidden></div><div id="strip"><div id="whose"></div><div id="pages"></div><button id="undo-here" data-title="undo"><svg><use href="#arrow-undo" /></svg></button><button id="redo-here" data-title="redo"><svg><use href="#arrow-redo" /></svg></button><button id="view"></button><button id="whole"><svg><use href="#maximize-viewport" /></svg></button></div><div id="split"></div></section>
+      <section id="code"><div id="blockly"></div><p id="hint"></p><div id="page" hidden></div><div id="strip"><div id="whose"></div><div id="pages"></div><button id="save-here" data-title="saveFile" aria-keyshortcuts="Control+s Meta+s"><svg><use href="#save-as" /></svg></button><button id="undo-here" data-title="undo"><svg><use href="#arrow-undo" /></svg></button><button id="redo-here" data-title="redo"><svg><use href="#arrow-redo" /></svg></button><button id="view"></button><button id="whole"><svg><use href="#maximize-viewport" /></svg></button></div><div id="split"></div></section>
       <aside id="side">
         <div id="run">
           <button id="flag" data-title="flagAll"><img src="./assets/flag.svg" alt="" /><small data-text="startShort"></small></button>
@@ -137,6 +138,7 @@
     </main>
     </div>
     <div id="toast" role="status"></div>
-    <script type="module" src="./dist/lilinas-adventure-327131ec8281.mjs"></script>
+    <script src="./dist/block-packs.js"></script>
+    <script type="module" src="./dist/lilinas-adventure-dbf8ef3a6a4a.mjs"></script>
   </body>
 </html>

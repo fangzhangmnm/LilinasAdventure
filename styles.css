@@ -73,7 +73,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #strip #whose button { display: grid; place-items: center; width: 32px; padding: 0; }
 #whose svg { width: 15px; height: 15px; }
 #strip button svg { width: 18px; height: 18px; }
-#strip :is(#whole, #undo-here, #redo-here) { display: grid; place-items: center; width: 36px; padding: 0; }
+#strip :is(#whole, #save-here, #undo-here, #redo-here) { display: grid; place-items: center; width: 36px; padding: 0; }
 #strip button:disabled { opacity: .45; cursor: default; }
 #strip #whole[aria-pressed="true"], #strip #view[aria-pressed="true"] { background: #ffd43b; }
 .view-window { position: fixed; width: 324px; padding: 0 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 32px rgba(20, 24, 40, .24); }
@@ -301,7 +301,7 @@ body.play #stage { width: min(100cqw, calc(100cqh * var(--ratio, 1.3333))); }
 body.play #pad { align-self: stretch; margin-top: 0; }
 
 /* The scripts over the whole page */
-body:not(.scripts) #strip :is(#undo-here, #redo-here) { display: none; }
+body:not(.scripts) #strip :is(#save-here, #undo-here, #redo-here) { display: none; }
 body.scripts :is(#top, #side, #split) { display: none; }
 body.scripts #app { grid-template-rows: minmax(0, 1fr); }
 body.scripts main { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
@@ -347,6 +347,18 @@ body.scripts #code { grid-row: 1; }
 .sheet p { margin: 0 0 10px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .sheet-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 /* what can be exported, one under the other (export-window.ts) */
+.take-options { border-top: 1px solid var(--line); font-size: 14px; }
+.take-options summary { cursor: pointer; padding: 11px 0; font-size: 15px; font-weight: 600; }
+.take-options p { color: var(--soft); font-size: 14px; }
+.take-options .btn { min-height: 36px; margin: 0 6px 8px 0; padding: 0 10px; font-size: 14px; }
+.take-options .add-error span { display: block; color: #b3401f; }
+.pack-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(146px, 1fr)); margin-bottom: 8px; }
+.pack-choices label { display: flex; align-items: center; gap: 5px; min-height: 38px; }
+.pack-choices small { color: var(--soft); }
+.extra-game { display: flex; gap: 8px; margin-bottom: 8px; }
+.extra-game .field { min-width: 0; padding: 6px; font-size: 16px; }
+.extra-game .btn { flex: none; margin: 0; }
+.take-options + .take { padding-top: 12px; border-top: 1px solid var(--line); }
 .take + .take { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
 .take-name, .take-pad { display: flex; align-items: center; gap: 10px; font-size: 15px; white-space: nowrap; margin-bottom: 10px; }
 .take-name .field { font-size: 16px; padding: 7px 10px; min-width: 0; }
@@ -426,6 +438,7 @@ body.scripts #code { grid-row: 1; }
 
 #bars { position: fixed; z-index: 120; left: 50%; transform: translateX(-50%); top: calc(var(--st) + 54px); width: min(680px, calc(100vw - 24px)); display: grid; gap: 8px; pointer-events: none; }
 .bar { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fff8e1; border: 1px solid #ecd88f; border-radius: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 18px rgba(20, 24, 40, .14); }
+#bar-save:not(:has(button)) { pointer-events: none; background: #e7f5ff; border-color: #a3d2ee; color: #16496b; }
 .bar span { flex: 1 1 220px; overflow-wrap: anywhere; }
 .bar .btn { min-height: 34px; padding: 0 12px; font-size: 14px; }
 #toast { position: fixed; z-index: 130; inset: auto auto calc(var(--sb) + 20px) 50%; margin: 0; border: 0; transform: translateX(-50%); max-width: calc(100vw - 32px); background: #2f3440; color: #fff; font-size: 14px; line-height: 1.5; padding: 9px 16px; border-radius: 12px; opacity: 0; transition: opacity .15s; pointer-events: none; }

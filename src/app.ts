@@ -34,6 +34,8 @@ import { checkWires, syncDeclarations } from "./procedure-links.ts";
 import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { openExport, saveBeforeUpdate } from "./export-window.ts";
+import { chooseGame, switchGame } from "./choose-game.ts";
+import { games as originalGames } from "./draft.ts";
 import { isSingleFile, keepOwnFiles, ownFile } from "./own-files.ts";
 import { toGif } from "./gif.ts";
 import { type Reel, createReel } from "./reel.ts";
@@ -152,12 +154,37 @@ function saveSoon(): void { if (!saveTimer) saveTimer = window.setTimeout(saveNo
 function changed(): void { runtime.tellParts(); repaint(); saveSoon(); showMicrobit(); }
 function flush(): void { if (saveTimer || runtime.now.running) saveNow(); }
 
+// Blockly normally reports a field change one turn after blur.
+function commitInput(): void {
+  const field = document.activeElement;
+  if (field instanceof HTMLElement && field.matches("input, textarea, [contenteditable=true]")) {
+    const block = field.closest("#blockly, .blocklyWidgetDiv");
+    field.blur();
+    if (block) editor.commitFields();
+  }
+}
+let savingFile = false;
 async function saveToFile(): Promise<boolean> {
+  if (savingFile) return false;
+  savingFile = true;
   const name = fileName(T.fileStem);
-  const r = await saveFile(name, written());
-  if (r === "saved") toast(T.saved(name));
-  if (r === "failed") toast(T.saveFileFailed);
-  return r === "saved";
+  let result: Awaited<ReturnType<typeof saveFile>>;
+  try {
+    commitInput();
+    result = await saveFile(name, written());
+  }
+  catch { result = "failed"; }
+  finally { savingFile = false; }
+  if (result === "failed") {
+    bar("save", T.saveFileFailed, [
+      { label: T.retrySave, run: () => void saveToFile() },
+      { label: T.close, run: () => {} },
+    ]);
+  } else {
+    const dismiss = bar("save", result === "saved" ? T.saveSent(name) : T.saveCancelled, []);
+    window.setTimeout(dismiss, 3500);
+  }
+  return result === "saved";
 }
 /** The words are picked while the page loads. Not without asking when that would lose what is on screen. */
 async function reloadWithWords(): Promise<void> {
@@ -165,8 +192,8 @@ async function reloadWithWords(): Promise<void> {
   if (a === "file" ? await saveToFile() : a === "go") location.reload();
 }
 /** Before the project on screen is swapped for another one. */
-async function mayReplace(title: string): Promise<boolean> {
-  if (!hasBlocks()) return true;
+async function mayReplace(title: string, unsaved = false): Promise<boolean> {
+  if (!unsaved && !hasBlocks()) return true;
   const a = await choose<"file" | "go">(title, T.replaceBody, [
     { label: T.saveFirst, value: "file" }, { label: T.replaceNow, value: "go", kind: "danger" },
   ]);
@@ -1306,6 +1333,12 @@ const dialogs = document.getElementsByTagName("dialog");
 const windowOpen = (): boolean => Array.from(dialogs).some((box) => box.open);
 window.addEventListener("keydown", (e: KeyboardEvent) => {
   if ($("app").inert) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat && !e.isComposing && !windowOpen() && !editor.busy()) void saveToFile();
+    return;
+  }
   if (e.key === "Escape" && can("leaveLargeStage")) { enlarge(false); return; }
   if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || windowOpen() || isTyping(e) || !can("findBlocks")) return;
   e.preventDefault();
@@ -1375,6 +1408,12 @@ if (stageTrial) {
   }
   $("stagebox").append(keys);
 }
+for (const id of ["save", "save-here"]) {
+  const button = $(id);
+  button.title += /Mac|iPhone|iPad/.test(navigator.platform) ? " (⌘S)" : " (Ctrl+S)";
+  button.addEventListener("pointerdown", commitInput);
+  button.addEventListener("click", () => { if (!editor.busy()) void saveToFile(); });
+}
 for (const id of ["undo", "undo-here"]) $(id).addEventListener("click", () => editor.undo());
 for (const id of ["redo", "redo-here"]) $(id).addEventListener("click", () => editor.redo());
 /** What there is to do with a project, and with the app. */
@@ -1384,6 +1423,12 @@ const MENU_ROWS = {
     const file = await pickFile();
     const game = file && (await openText(await file.text()));
     if (game && (await mayReplace(T.openTitle))) take(game);
+  },
+  async games() {
+    const next = await chooseGame();
+    if (next === null) return;
+    // A switch starts the other player from the same file. Keep a way out if this draft cannot be stored.
+    if (saveNow() || await mayReplace(T.switchGame, true)) switchGame(next);
   },
   async restore() {
     if (!original || !(await mayReplace(T.restoreGame))) return;
@@ -1402,6 +1447,7 @@ $("main-menu").addEventListener("click", () => openPopupMenu<keyof typeof MENU_R
   anchor: $("main-menu"), align: "left", ariaLabel: T.menuButton,
   items: () => [
     { id: "new", label: T.newProject, icon: "file" }, { id: "open", label: T.open, icon: "folder-open" }, { id: "save", label: T.saveFile, icon: "save-as" }, { id: "take-away", label: T.exportTitle, icon: "export" },
+    ...(originalGames.length > 1 ? [{ id: "games", label: T.switchGame, icon: "folder-open" } as const] : []),
     ...(original ? [{ id: "restore", label: T.restoreGame, icon: "file" } as const] : []),
     { id: "project", label: T.projectSettings, icon: "sliders", separatorBefore: true }, { id: "settings", label: T.settings, icon: "settings" }, { id: "backup", label: T.backupEditor, icon: "save-as" }, { id: "about", label: T.about, icon: "info", separatorBefore: true },
   ],

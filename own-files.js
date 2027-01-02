@@ -5,6 +5,7 @@ globalThis.LILINA_FILES = [
   "./index.html",
   "./player.html",
   "./dist/player.mjs",
+  "./dist/block-packs.js",
   "./manifest.webmanifest",
   "./manifest.en.webmanifest",
   "./icon.svg",

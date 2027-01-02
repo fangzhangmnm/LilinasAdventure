@@ -735,6 +735,83 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await online.context.close();
   });
 
+  part("collection", async () => {
+    const u = await open({ width: 1133, height: 744 }, true);
+    const { page, context, menu, tap } = u;
+    const first = newProject(), other = newProject();
+    first.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 20, y: 20 }];
+    other.sprites[0].scripts.blocks = [{ type: "datetime_now", x: 20, y: 20 }];
+    await u.openText(writeProject(first));
+    await menu("take-away");
+    await page.locator(".take-name input").fill("同名");
+    await page.locator(".take-options summary").last().click();
+    const optional = page.locator(".pack-choices input"), info = page.locator('.pack-choices input[value="information"]');
+    for (const box of await optional.all()) await box.uncheck();
+    await page.locator(".take-options summary").first().click();
+    const add = async () => {
+      const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.locator(".add-game").click()]);
+      await picker.setFiles([{ name: "坏.json", mimeType: "application/json", buffer: Buffer.from("{broken") },
+        { name: "同名.json", mimeType: "application/json", buffer: Buffer.from(writeProject(other)) }]);
+      await page.locator(".extra-game").waitFor();
+      assert.ok(await info.isChecked() && await info.isDisabled());
+      assert.match(await page.locator(".add-error").textContent(), /坏/);
+    };
+    await add();
+    await page.locator(".extra-game button").click();
+    assert.ok(!await info.isChecked() && !await info.isDisabled());
+    await add();
+    await page.screenshot({ path: "tmp/collection-export.png" });
+    const download = async () => {
+      const [file] = await Promise.all([page.waitForEvent("download"), page.locator("dialog .take button").first().click()]);
+      return readFile(await file.path(), "utf8");
+    };
+    const html = await download(), packed = gunzipSync(Buffer.from(/data-file="\.\/dist\/block-packs\.js"[^>]*>([^<]+)/.exec(html)[1], "base64")).toString();
+    assert.match(packed, /datetime_now/);
+    assert.doesNotMatch(packed, /ai_draw|microbit_show|op_sqrt/);
+    assert.equal(html.match(/data-file="\.\/index.html"/g).length, 1);
+    const at = new URL("../tmp/collection.html", import.meta.url);
+    await writeFile(at, html);
+    await context.setOffline(true);
+    await page.goto(at.href);
+    const edit = async () => {
+      await page.waitForSelector("#edit:visible");
+      assert.equal(await page.evaluate(() => singleFile.files.size), 4);
+      await tap(page.locator("#edit"));
+      await page.waitForSelector("#app:not([inert])");
+      assert.equal(await page.title(), "同名");
+    };
+    const change = async (number) => {
+      const choice = page.locator("dialog[open] button", { hasText: number + " · 同名" });
+      await Promise.all([page.waitForEvent("load"), choice.click()]);
+      await page.waitForSelector("#cover:visible");
+      assert.ok(page.url().endsWith("#game-" + number));
+    };
+    const block = type => page.locator(".blocklySvg > .blocklyWorkspace ." + type);
+    await page.waitForSelector("#cover:visible");
+    await page.locator("#switch-game").click();
+    await change(2); await edit();
+    await block("datetime_now").first().waitFor({ state: "attached" });
+    assert.equal(await page.locator(".blocklyFlyout .ai_draw").count(), 0);
+    await page.keyboard.press("Tab");
+    await page.locator(".finder input").fill("microbit_show");
+    assert.equal(await page.locator(".finder-row").count(), 0);
+    await page.keyboard.press("Escape");
+    await menu("new"); await tap(page.locator("dialog[open] .btn.danger"));
+    await menu("games"); await change(1); await edit();
+    await block("event_onstage").first().waitFor({ state: "attached" });
+    await menu("games"); await change(2); await edit();
+    assert.equal(await block("datetime_now").count(), 0, "the second draft stayed empty");
+    await menu("restore");
+    await block("datetime_now").first().waitFor({ state: "attached" });
+    await menu("take-away");
+    assert.equal(await optional.count(), 1, "the exported palette stays slim");
+    await page.locator(".take-options summary").first().click();
+    await page.getByText("加入其余原作").click();
+    assert.equal((await download()).match(/id="lilinas-example-/g).length, 2);
+    assert.deepEqual(u.errors, []);
+    await context.close();
+  });
+
   part("editable", async () => {
     const u = await open({ width: 1280, height: 840 }, true);
     const { page, menu, tap, context } = u;
@@ -773,6 +850,20 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       assert.equal(await page.evaluate(() => singleFile.files.has("./index.html")), true);
     };
     await enter(true);
+    const [fileSaved] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Meta+s")]);
+    assert.equal(JSON.parse(await readFile(await fileSaved.path(), "utf8")).sprites.find(q => q.name === "莉莉娜").scripts.blocks.length, 2);
+    const status = page.locator("#bar-save");
+    assert.ok((await status.textContent()).includes(fileSaved.suggestedFilename()));
+    await page.evaluate(() => {
+      Object.defineProperties(navigator, {
+        maxTouchPoints: { configurable: true, value: 5 },
+        canShare: { configurable: true, value: () => true },
+        share: { configurable: true, value: async () => { throw new DOMException("cancel", "AbortError"); } },
+      });
+    });
+    await page.keyboard.press("Meta+s");
+    assert.equal(await status.textContent(), "已取消保存");
+    await page.evaluate(() => { delete navigator.maxTouchPoints; delete navigator.share; delete navigator.canShare; });
     const hats = page.locator(".blocklySvg > .blocklyWorkspace .event_onstage");
     assert.equal(await hats.count(), 2);
     await tap(page.locator(".block-map button"));
@@ -1474,6 +1565,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // a file, out and in again
     const [download] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
+    assert.ok((await page.locator("#bar-save").textContent()).includes(download.suggestedFilename()));
     assert.match(download.suggestedFilename(), /^莉莉娜的大冒险-\d{8}-\d{4}\.json$/);
     const text = await readFile(await download.path(), "utf8");
     await u.menu("new");
@@ -1496,6 +1588,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForSelector("#bar-slot");
     await take("动作", "motion_move", { x: 520, y: 200 });
     await page.waitForTimeout(800);
+    await page.evaluate(() => { window.makeURL = URL.createObjectURL; URL.createObjectURL = () => { throw Error("download unavailable"); }; });
+    await page.keyboard.press("Control+s");
+    await page.waitForSelector("#bar-save button");
+    await page.evaluate(() => { URL.createObjectURL = window.makeURL; });
+    const [retry] = await Promise.all([page.waitForEvent("download"), page.locator("#bar-save button", { hasText: "重试" }).click()]);
+    assert.ok((await readFile(await retry.path(), "utf8")).includes("motion_move"));
+    assert.ok((await page.locator("#bar-save").textContent()).includes(retry.suggestedFilename()));
+    assert.equal(await page.locator("#bar-slot").count(), 1);
     assert.equal(await page.evaluate((k) => localStorage.getItem(k), keyName), "{broken");
     assert.deepEqual(u.errors, []);
     await u.context.close();
@@ -3492,7 +3592,25 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await field.fill("一二三四五六七八九十".repeat(42)); await page.waitForTimeout(150);
     assert.ok(await field.evaluate(q => q.scrollHeight > q.clientHeight && q.clientHeight > 100));
     await field.fill("第一行 {"); await field.press("Enter"); await page.keyboard.type("第二行");
-    await field.blur(); await page.waitForTimeout(700);
+    if (!touch) {
+      let downloads = 0;
+      page.on("download", () => downloads++);
+      await page.evaluate(() => {
+        window.seenS = 0;
+        document.addEventListener("keydown", e => { if (e.key === "s") window.seenS++; });
+      });
+      const got = page.waitForEvent("download");
+      await page.keyboard.down("Control"); await page.keyboard.down("s"); await page.keyboard.down("s");
+      await page.keyboard.up("s"); await page.keyboard.up("Control");
+      const json = JSON.parse(await readFile(await (await got).path(), "utf8"));
+      assert.equal(json.sprites[0].scripts.blocks.find(b => b.type === "debug_note").fields.TEXT, "第一行 {\n第二行");
+      assert.equal(await page.evaluate(() => window.seenS), 0);
+      await page.keyboard.press("s");
+      assert.equal(await page.evaluate(() => window.seenS), 1);
+      assert.equal(downloads, 1);
+    }
+    else await field.blur();
+    await page.waitForTimeout(700);
     assert.equal(await note.locator(".la-binding").count(), 1);
     assert.equal(await label.textContent(), "第一行 {\n第二行");
     const notes = () => saved().then(p => p.sprites[0].scripts.blocks.filter(b => b.type === "debug_note"));
@@ -6209,6 +6327,16 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   for (const [name, w, h] of [["phone", 390, 844], ["ipad-tall", 744, 1133], ["ipad-wide", 1133, 744]]) {
     const u = await open({ width: w, height: h }, true);
     await u.page.screenshot({ path: `tmp/${name}.png` });
+    if (w >= 744) {
+      for (const id of ["save", "save-here"]) {
+        const save = u.page.locator("#" + id);
+        assert.equal(await save.getAttribute("aria-label"), "存成文件");
+        const [file] = await Promise.all([u.page.waitForEvent("download"), u.tap(save)]);
+        assert.ok((await u.page.locator("#bar-save").textContent()).includes(file.suggestedFilename()));
+        assert.ok(JSON.parse(await readFile(await file.path(), "utf8")).sprites.length);
+        await u.tap(u.page.locator("#whole"));
+      }
+    }
     const tools = await u.page.locator("#run > *:visible").evaluateAll((l) => l.map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.right]; })), stage = await u.page.locator("#stage").boundingBox();
     assert.ok(tools.every(([l, q], i) => l >= stage.x - 1 && q <= stage.x + stage.width + 1 && (!i || l >= tools[i - 1][1])), `${name}: what is over the stage fits: ${tools}`);
     const big = await u.page.locator("#big").boundingBox();

@@ -118,6 +118,7 @@ export function bar(id: string, text: string, buttons: { label: string; run: () 
   document.getElementById(`bar-${id}`)?.remove();
   const box = el("div", "bar");
   box.id = `bar-${id}`;
+  box.setAttribute("role", "status");
   box.append(el("span", "", text));
   for (const b of buttons) {
     const e = el("button", "btn", b.label);

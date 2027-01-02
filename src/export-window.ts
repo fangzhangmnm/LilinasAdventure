@@ -1,4 +1,5 @@
 // Export a game with its editor by default. The standalone player and the empty editor remain available. created 2026-12-30 by Claude Code
+import { exportOptions } from "./export-options.ts";
 import { gameFile } from "./game-file.ts";
 import { el, sheet, toast } from "./dialogs.ts";
 import { example } from "./draft.ts";
@@ -15,9 +16,9 @@ There is no project in here. Projects are JSON files of their own.`;
 const pageFile = (name: string, html: string): File => fileOf(name, new Blob([html], { type: "text/html" }));
 const editorFile = async (files: Files): Promise<File> =>
   pageFile(`${T.exportEditorStem}-${APP_VERSION}.html`, await singleFile({ title: T.appName, about: ABOUT_EDITOR, files, entry: "./index.html", net: NET_SOURCES }));
-async function playFile(files: Files, name: string, project: string, edit: boolean, pad: boolean): Promise<File> {
+async function playFile(files: Files, name: string, project: string, edit: boolean, pad: boolean, options?: ReturnType<typeof exportOptions>): Promise<File> {
   const title = name.trim() || T.appName, stem = title.replace(/[\\/:*?"<>|\s\u0000-\u001f]+/g, " ").trim() || T.fileStem;
-  return pageFile(fileName(stem, "html"), await gameFile(files, title, project, { editable: edit, pad }));
+  return pageFile(fileName(stem, "html"), await gameFile(files, title, project, { editable: edit, pad, ...options?.() }));
 }
 const whyNot = (e: unknown): string => { console.warn("export", e); return e instanceof OtherVersion ? T.exportOtherVersion : T.exportFailed; };
 
@@ -40,7 +41,7 @@ export function openExport(project?: string): void {
     let file: File | null = null, made = 0;
     const renew = async (): Promise<void> => {
       const mine = ++made;
-      button.disabled = true;
+      button.disabled = true; size.textContent = T.exportMaking;
       try {
         const next = await make(await files);
         if (mine !== made) return;
@@ -69,7 +70,8 @@ export function openExport(project?: string): void {
     pad.type = "checkbox"; pad.checked = example?.dataset.options !== "no-pad";
     keys.append(pad, T.showPad);
     body.append(named, keys);
-    const game = choice(T.exportGame, T.exportGameBody, (all) => playFile(all, name.value, project, true, pad.checked));
+    const options = exportOptions(body, project, () => game.renew());
+    const game = choice(T.exportGame, T.exportGameBody, (all) => playFile(all, name.value, project, true, pad.checked, options));
     const play = choice(T.exportPlay, T.exportPlayBody, (all) => playFile(all, name.value, project, false, pad.checked));
     const renew = (): void => { game.renew(); play.renew(); };
     name.addEventListener("input", renew);

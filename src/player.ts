@@ -2,7 +2,8 @@
 // created 2026-12-30 by Claude Code
 import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { openBundledEditor } from "./own-files.ts";
-import { example, readSlot } from "./draft.ts";
+import { chooseGame, switchGame } from "./choose-game.ts";
+import { example, games, readSlot } from "./draft.ts";
 import { PROJECT_TAG } from "./ids.ts";
 import { writePage } from "./page-text.ts";
 import { usesMicrobit, usesMicrophone } from "./microbit.ts";
@@ -18,6 +19,14 @@ writePage();
 let playing = false;
 
 async function start(): Promise<void> {
+  if (games.length > 1) {
+    const button = $("switch-game");
+    button.hidden = false;
+    button.onclick = async () => {
+      const next = await chooseGame();
+      if (next !== null) switchGame(next);
+    };
+  }
   const data = example ?? document.getElementById(PROJECT_TAG);
   $("pad").hidden = data?.dataset.options === "no-pad";
   const text = data?.textContent;

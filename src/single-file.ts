@@ -5,6 +5,8 @@
 /** Path -> what is in it, with its type. */
 export type Files = ReadonlyMap<string, Blob>;
 
+interface InlineData { id: string; json: string; options?: string; name?: string }
+
 export interface Page {
   title: string;
   /** Who wrote this and what it is, for someone who opens the file in a text editor. */
@@ -15,7 +17,8 @@ export interface Page {
   /** Where it may go, as the rules of a page have it; nowhere without this. */
   net?: string;
   /** Goes in as it is, not packed: a person without the program can take it out. */
-  data?: { id: string; json: string; options?: string };
+  data?: InlineData;
+  more?: readonly InlineData[];
   /** Only unpack these files at first. The next page needs all of them. */
   later?: { entry: string; first: readonly string[] };
 }
@@ -53,7 +56,7 @@ function packed(file: Blob): Promise<string> {
   return result;
 }
 
-export async function singleFile({ title, about, files, entry, data, net, later }: Page): Promise<string> {
+export async function singleFile({ title, about, files, entry, data, more = [], net, later }: Page): Promise<string> {
   if (!files.has(entry)) throw new Error(`no ${entry} among the files`);
   if (later && (!files.has(later.entry) || !later.first.includes(entry))) throw new Error("Missing page");
   const tags = await Promise.all([...files].map(async ([path, file]) => `<script type="text/plain" data-file="${escaped(path)}" data-type="${escaped(file.type)}">${await packed(file)}</script>`));
@@ -71,7 +74,7 @@ ${inComment(HOW)}${data ? `\n${inComment(`The data is in the script tag with the
 <title>${escaped(title)}</title>
 </head>
 <body>
-${data ? `<script type="application/json" id="${escaped(data.id)}"${data.options ? ` data-options="${escaped(data.options)}"` : ""}>${data.json.replace(/</g, "\\u003c")}</script>\n` : ""}${tags.join("\n")}
+${(data ? [data, ...more] : []).map(d => `<script type="application/json" id="${escaped(d.id)}"${d.options ? ` data-options="${escaped(d.options)}"` : ""}${d.name ? ` data-game="${escaped(d.name).replace(/>/g, "&gt;")}"` : ""}>${d.json.replace(/</g, "\\u003c")}</script>\n`).join("")}${tags.join("\n")}
 <script>(${boot})(${[entry, NAME, later ?? null].map((s) => JSON.stringify(s).replace(/</g, "\\u003c")).join(", ")});</script>
 </body>
 </html>

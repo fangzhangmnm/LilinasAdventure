@@ -71,6 +71,7 @@ function pick(accept: string, multiple: boolean): Promise<File[]> {
   });
 }
 export const pickFile = async (): Promise<File | null> => (await pick(".json,application/json", false))[0] ?? null;
+export const pickProjects = (): Promise<File[]> => pick(".json,application/json", true);
 export const pickPictures = (): Promise<File[]> => pick("image/*", true);
 export const pickSounds = (): Promise<File[]> => pick("audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac", true);
 

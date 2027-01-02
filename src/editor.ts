@@ -100,6 +100,8 @@ export interface Editor {
   refreshPalette: () => void;
   /** True while a block or the workspace is being dragged. */
   busy: () => boolean;
+  /** Include a just-blurred field in a synchronous file snapshot. */
+  commitFields: () => void;
   /** The shared variables that the open scripts import, as they stand right now. */
   imports: () => ReadonlySet<string>;
   /** The boards show whose variables they are and what each is right now. */
@@ -368,6 +370,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     resize: () => resizeWithPalette(ws),
     refreshPalette: () => refreshPalette(ws),
     busy: () => ws.isDragging(),
+    commitFields: report,
     imports: () => importsOn(ws),
     paintBoards: () => paintBoards(ws),
     paintScopes: () => paintScopes(ws),

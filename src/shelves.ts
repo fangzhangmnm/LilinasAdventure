@@ -11,7 +11,8 @@ import { DUMMIES, ORIGINS, type Origin } from "./origins.ts";
 import { CALL_ACTION, DO, WITH } from "./procedures.ts";
 import { ACTOR_READS, BOARD, BREAK, CONSTANT_BOARD, FOR, FOREACH, IF, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, IMPORT_BOARD, INDEX_BLOCK, RAY, SCOPE, SEQUENCE, SUBS, SWITCH, TABLE, WHERE, WHERE_NAME } from "./project.ts";
 import { ASK, CHOOSE, CUBIC, EIGEN, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SUMMARY, SVD, TO_POLAR, UNIT } from "./outputs.ts";
-import { T } from "./strings.ts";
+import { LANGUAGE, T } from "./strings.ts";
+import type { Packs } from "./block-packs.ts";
 import { FIELDS, SYSTEMS, SYSTEM_NAMES, TIMED_BLOCK, timedOf } from "./timed.ts";
 import { SLOT } from "./vm.ts";
 
@@ -79,7 +80,8 @@ const S = T.sections;
 /** At the end of the blocks a person made. */
 export const WITH_OWN: readonly Item[] = [b(CALL_ACTION, { [WITH + 1]: t("") }, undefined, { gives: 1 })];
 
-export const SUPPLIERS: readonly Supplier[] = [
+declare const LILINA_BUILT: boolean;
+const core: Supplier[] = [
   { key: "stage", ours: true, stands: [
     { key: "motion", contents: [
       b("motion_move", { STEPS: n(10) }), b("motion_turnright", { DEGREES: n(15) }), b("motion_turnleft", { DEGREES: n(15) }),
@@ -156,6 +158,9 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("debug_note"), b(SCOPE),
     ] },
   ] },
+];
+// The browser receives these as data, so an exported editor can leave entire suppliers behind.
+const extras: Supplier[] = typeof LILINA_BUILT !== "undefined" ? (globalThis as { LILINA_PACKS?: Packs }).LILINA_PACKS![LANGUAGE] : [
   { key: "science", stands: [
     { key: "arithmetic", contents: [
       ...[...arithmetic, abs, sign].map(ofScience),
@@ -245,6 +250,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("microbit_whensound"), b("microbit_loudness"), b("microbit_playsound"), b("microbit_playsounduntildone"), b("microbit_playtone", { NOTE: { shadow: { type: "la_note", fields: { NOTE: "60" } } }, SECS: n(0.5) }), b("microbit_stopsounds"), soon("embedded"),
     ] }] },
 ];
+export const SUPPLIERS: readonly Supplier[] = [...core, ...extras];
 export const SHELVES: readonly Shelf[] = SUPPLIERS.flatMap((s) => s.stands);
 
 /** Where the curves of a field are at home: what a neural network is made of is of the learning. Those of one menu are of one field. */
@@ -259,7 +265,7 @@ export function standOfFn(FN: string): Stand {
   return "functions";
 }
 
-const ofSciences = new Set<string>(SUPPLIERS.find((q) => q.key === "science")!.stands.map((q) => q.key)), typesOf = (science: boolean): Set<string> => new Set(SUPPLIERS.flatMap((q) => ((q.key === "science") === science ? q.stands : [])).flatMap((q) => q.contents.flatMap((c) => c.type ?? [])));
+const ofSciences = new Set<string>(SUPPLIERS.find((q) => q.key === "science")?.stands.map((q) => q.key) ?? []), typesOf = (science: boolean): Set<string> => new Set(SUPPLIERS.flatMap((q) => ((q.key === "science") === science ? q.stands : [])).flatMap((q) => q.contents.flatMap((c) => c.type ?? [])));
 const onlyThere = typesOf(true);
 for (const type of typesOf(false)) onlyThere.delete(type);
 type Like = { type: string; fields?: Record<string, unknown>; extraState?: unknown; inputs?: unknown };
