@@ -735,6 +735,36 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await online.context.close();
   });
 
+  // The same editor at the same address can be packaged with different examples.
+  part("example", async () => {
+    const { EXAMPLE_PREFIX } = await import("../src/ids.ts");
+    const u = await open({ width: 1440, height: 860 }, false);
+    const { html } = await exportEditor(u);
+    await u.context.close();
+    const file = new URL("../tmp/example-slot.html", import.meta.url);
+    const pack = async (name) => {
+      const json = writeProject(chaseWork()).replaceAll("<", "\\u003c");
+      await writeFile(file, html.replace("<body>", () => `<body><script type="application/json" id="${EXAMPLE_PREFIX}${name}">${json}</script>`));
+    };
+    await pack("one");
+    const editor = await open({ width: 1440, height: 860 }, false, "zh-CN", file.href);
+    const { page, menu, tap } = editor;
+    const hats = page.locator(".blocklySvg > .blocklyWorkspace .event_onstage");
+    await hats.first().waitFor({ timeout: 5000 });
+    await menu("new");
+    const sure = page.locator("dialog[open] .btn.danger");
+    if (await sure.count()) await tap(sure);
+    await page.waitForTimeout(800);
+    assert.equal(await hats.count(), 0);
+    const reload = async () => { await page.reload(); await page.waitForSelector("#app:not([inert])"); };
+    await pack("two"); await reload();
+    await hats.first().waitFor({ timeout: 5000 });
+    await pack("one"); await reload();
+    assert.equal(await hats.count(), 0);
+    assert.deepEqual(editor.errors, []);
+    await editor.context.close();
+  });
+
   // ---- the site moves on while this version is still what opens: it can be saved first ----
   part("update", async () => {
     const site = await serve(), files = ({ page }) => page.evaluate(async () => (await (await caches.open("lilinas-adventure-kept")).keys()).map((r) => new URL(r.url).pathname));

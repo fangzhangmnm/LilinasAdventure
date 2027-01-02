@@ -9,12 +9,14 @@ import { APP_VERSION } from "./version.ts";
 import { parseView, type View } from "./view.ts";
 
 // A browser shows every HTML file on the disk the same storage: an editor saved as one file keeps its slots apart by its version.
-const experiment = isSingleFile && document.getElementById("stage-trial") ? ":stage-trial" : "";
+const example = isSingleFile ? document.querySelector(`script[type="application/json"][id^="${ids.EXAMPLE_PREFIX}"]`) : null;
+const experiment = example ? `:${example.id}` : isSingleFile && document.getElementById("stage-trial") ? ":stage-trial" : "";
 const slot = (key: string): string => (isSingleFile ? `${key}:${APP_VERSION}${experiment}` : ids.IS_DEV ? `${key}:dev` : key);
 const SAVE_KEY = slot(ids.SAVE_KEY), VIEW_KEY = slot(ids.VIEW_KEY), KEYS_KEY = slot(ids.KEYS_KEY), NET_KEY = slot(ids.NET_KEY);
 
 export function readSlot(): string | null {
-  try { return localStorage.getItem(SAVE_KEY); } catch { return null; }
+  try { return localStorage.getItem(SAVE_KEY) ?? example?.textContent ?? null; }
+  catch { return example?.textContent ?? null; }
 }
 export function writeSlot(text: string): boolean {
   try { localStorage.setItem(SAVE_KEY, text); return true; } catch { return false; }

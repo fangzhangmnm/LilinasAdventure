@@ -10,6 +10,8 @@ export const VIEW_KEY = `${APP_NS}:view`;
 export const KEYS_KEY = `${APP_NS}:ai-keys`, NET_KEY = `${APP_NS}:net`;
 /** Where the project is in a page that is only for playing: the id of its script tag. */
 export const PROJECT_TAG = "lilinas-adventure-project";
+/** An optional starting project for a single-file example. Each example has its own storage slot. */
+export const EXAMPLE_PREFIX = "lilinas-example-";
 /** As crypto.randomUUID(), which a page that did not come over https has not: a game that was exported can be anywhere. */
 export function newId(): string {
   const b = crypto.getRandomValues(new Uint8Array(16));

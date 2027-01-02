@@ -157,7 +157,7 @@
     "src/sprite-page.ts": ["game", "spawn", "pixels", "scene"],
     "src/runtime.ts": ["game", "stage", "film", "player", "apart"],
     "src/stage.ts": ["stage", "game", "placing"],
-    "src/storage.ts": ["pc"],
+    "src/storage.ts": ["pc", "example"],
     "src/strings.ts": ["english"],
     "src/sum-blocks.ts": ["formula", "sum", "copy", "science", "listed"],
     "src/branch-blocks.ts": ["chase", "branches", "choose", "lookup", "dictionary", "role"],

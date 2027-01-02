@@ -158,6 +158,7 @@ v0.3.7 起中间的 `game.txt` 用 UTF-8。最外层的编辑器和播放器打�
 | 打开文件 | `project.ts parseProject`（逐项检查）→ 解码造型 → 都成了才换掉眼前的。解不了的声音不拦着打开：留在作品里，角色那一页写明放不了，积木放到它就直接往下走 |
 | 导出只能玩的 | 顶上「导出」→ `export-window.ts` 一打开就用现在的作品做好，写出大小；改名字重做一次 → 从 `ownFiles()` 里挑播放器的四个文件 → `singleFile()`，作品 JSON 原样放在 `lilinas-adventure-project` 那个标记里，页面的名字 = 打的名字 → `saveFile()`。碰的东西随作品大小涨 |
 | 玩导出的那一份 | `player.html` + `player.ts`（打成 `dist/player.mjs`，v0.3.7 约 796 KB，没有 Blockly；中英文的词表页面和线程各有一份）：从标记里读作品 → `parseProject()`（不查积木认不认识）→ `runtime.ts`。先盖着一层「点一下开始」，点之前按键不归游戏；点了 = 从头那面绿旗。不碰任何存储，不连网，文字跟浏览器的语言（没有人先写 `LILINA_LANGUAGE`）。读不出来就整页说原因 |
+| 打开带积木的示例页 | 制作者用 `singleFile` 打包编辑器，`data.id` 用 `EXAMPLE_PREFIX` 加示例编号，`data.json` 放作品。首次进入或禁用储存时读内嵌作品，有本示例草稿时优先读草稿。普通导出不带示例。 |
 | 导出这一版的编辑器 | 顶上「导出」→ `export-window.ts` 一打开就做，做好写出大小 → `own-files.ts ownFiles()`：先用留着的那一份，没有就照 `own-files.js` 的清单从网站取齐，前后各核对一次还是不是这一版 → `single-file.ts singleFile()` 写成一页 → `saveFile()`。不带作品。碰的东西随程序大小涨，和作品无关 |
 | 打开编辑器单文件 | 页面里的 `boot()`（`single-file.ts`）解开每个文件，把 `index.html` 摆上页面，再启动程序 → 之后和线上同一条路，自己的文件由 `ownFile()` 给 `data:` 地址，不注册 service worker，自动存的格子带版本 |
 | 新版本 | `pwa-shell.ts`：打开 3 秒后、回到前台、每十分钟，问一次网站的首页指的还是不是正在跑的这个程序（`own-files.ts siteMovedOn()`）→ 不是就出一条「有新版本」→「先存下这一版编辑器和作品」（`export-window.ts saveBeforeUpdate()`，两个文件）、「等会儿」、「刷新」（存 → `renewOwnFiles()` 把离线缓存整套换新 → 重新载入） |

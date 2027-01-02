@@ -8,6 +8,8 @@ export declare const VIEW_KEY = "lilinas-adventure-7c1e5b0f42a94d63:view";
 export declare const KEYS_KEY = "lilinas-adventure-7c1e5b0f42a94d63:ai-keys", NET_KEY = "lilinas-adventure-7c1e5b0f42a94d63:net";
 /** Where the project is in a page that is only for playing: the id of its script tag. */
 export declare const PROJECT_TAG = "lilinas-adventure-project";
+/** An optional starting project for a single-file example. Each example has its own storage slot. */
+export declare const EXAMPLE_PREFIX = "lilinas-example-";
 /** As crypto.randomUUID(), which a page that did not come over https has not: a game that was exported can be anywhere. */
 export declare function newId(): string;
 /** Must match service-worker.js. */
