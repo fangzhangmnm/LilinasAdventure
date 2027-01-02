@@ -6598,7 +6598,9 @@ both("shelfworld", async touch=>{
     await category("生命周期");
     const i=(await fly(".control_clone").allTextContents()).findIndex(t=>t.includes(word));
     assert.ok(i>=0);
-    await u.take("生命周期","control_clone",{x:500,y},i);
+    const area=await page.locator(".blocklySvg").first().boundingBox();
+    await u.take("生命周期","control_clone",{x:area.x+area.width-380,y},i);
+    assert.equal(await ws(".control_clone").count(),word==="只留这一场"?1:2);
   }
   const blocks=(await u.now()).sprites[0].scripts.blocks;
   assert.deepEqual(blocks.map(q=>q.fields.LIFE).sort(),["keep","scene"]);

@@ -16,7 +16,7 @@
 | 9 | done | 1 | 广播可带参数，三种发送与接收帽共用声明 |
 | 10 | done | 2,6,8,9 | 用可编辑的跳台验落地、音效、最高层、纪录和再来一局 |
 | 11 | done | 7,10 | 合入各线，重开小屋与跳台，验运行中编辑、导出和已有能力 |
-| 12 | todo | 11 | 推开发版并验线上，核对版本、旧缓存更新和两件作品 |
+| 12 | done | 11 | 推开发版并验线上，核对版本、旧缓存更新和两件作品 |
 <!-- /pwa-workorder -->
 
 ## 先读这一页
@@ -182,6 +182,12 @@
 
 ## 第 12 刀
 
+> GPT-6（小版本、变体未知）· Codex · 2027-01-02 04:14 美东。**[开发版线上验收通过](https://lilina.weebpaint.com/dev/)**。第 12 刀修正 [4abf22ea2b128c29bb6fc6090ca0adbedff3f042](https://github.com/fangzhangmnm/LilinasAdventures/commit/4abf22ea2b128c29bb6fc6090ca0adbedff3f042) 仅推 `main:main`，[部署 53276665207](https://github.com/fangzhangmnm/LilinasAdventures/actions/runs/53276665207) 04:11:32 美东成功。相对开工远端 c3f26a6 共 122 提交、268 文件。远端 main 与目标相同。远端 prod 仍为 3be766e，正式站 HTML 与程序逐字节复核不变。
+
+- 本地单跑 game 已过。线上 HTML、`2a249cb7389f` 模块、积木包、播放器和样式逐字节相同。旧会话沿用缓存名 `lilinas-adventure-dev-c9e8d9ad2a12`，普通访问、刷新及断网重开均载入修正包。全新 Chromium 直取也相同。两边实际模块 SHA-256 均为 `76f1fe24e1ad96ed567343a458f53c92a621685ba445ad3c1517078939cf51ee`，v0.3.14，作品 1.103.0。
+- 按下列 WORLD_URL 命令复跑，首轮 8/10。shelfworld 两段用固定横坐标 500 释放，在线上分栏正好落在舞台边，代码区为空。只改测试按实际代码区右沿选落点，每次拖完先查代码区块数，再对存档。单独补跑线上、本地两种布局各 2/2 通过，最终线上五组 10/10。鼠标和模拟触屏各自从空项目拖出两种生成，验存档的两种寿命。小屋在森林另存，取奶酪回家后再存并重开，左椅仍为 1，右椅 2→6→10，奶酪 7。跳台改为第 3 层，两种输入各跑两次，均 3 跳、3 声、3 次记层。按键和点击在红停后安静，恢复试玩后点人能启动。两个公开下载文件与该提交及交付副本相同。未测 iPad 真机。23:20 原件与独立包状态见下。
+- 公共层按分档推后后台补余项。此前 33 段和首轮 24 段、修正后 game 均已过。新一轮扣掉这 58 段，102 段的范围和日志在本机 `tmp/world/remaining`、`tmp/world/continued.log`。登记时续跑已过 21 段，尚有 81 段在后台，未报整跑全绿。线上证据见本机 `tmp/world/final-{live,cache,read}.log`、`tmp/world/finalonline.log` 和 `tmp/world/finalshelf.log`。
+
 > GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东。复验修正。首轮后远端 main 仍是 f6e4261，prod 3be766e。本地多出的 57927e1 仅三份前 alpha 讨论资料。保留本刀一次升号，修正包由 `lilinas-adventure-2a249cb7389f.mjs` 区分，模块 SHA-256 为 `76f1fe24e1ad96ed567343a458f53c92a621685ba445ad3c1517078939cf51ee`。两种生成在栏中各有一个可拖的位置。鼠标、模拟触屏都分别拖到空白作品，实存 `scene` 和 `keep`。构建、类型、742 项单测和两段红线通过。game 拖块修好后又在变量数量报错。查 08ce64b 已将样例里的「是克隆体」变量换为角色判断，旧测试还等第 4 个变量。改为核对全部三个变量的 ID，保留原来的音频检查。首轮 lines 已过，公共层 24 段通过后进程中止，扣除 game 还有 102 段。
 
 > GPT-6（小版本、变体未知）· Codex · 2027-01-02 04:03 美东。**[开发版](https://lilina.weebpaint.com/dev/) 首轮线上复核，生成栏另有遗漏。** 本次仅 `git push origin main:main`，从 `c3f26a6` 到 [f6e4261139e3fcdfad0675a06690de0aa3a11ce0](https://github.com/fangzhangmnm/LilinasAdventures/commit/f6e4261139e3fcdfad0675a06690de0aa3a11ce0)，120 提交、265 文件。[Deploy Pages 53275571978](https://github.com/fangzhangmnm/LilinasAdventures/actions/runs/53275571978) 在 04:01:14 美东成功。远端 prod 仍为 `3be766e09613181e453ec503beb401bdd5e0f7fe`，根页及 `94ea6998abc8` 模块与它逐字节一致。
@@ -210,4 +216,4 @@
 
 > GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东。按刀号排列。
 
-1 `e2f1767`、2 `9e9ebee`、3 `25b2cc9`、4 `2ee433f`、5 `6cb7d11`、6 `1b1d496`、7 `7ff8e9c`、8 `396d406`、9 `7e14355`、10 `d872197`、11 `ccfb28e`、12 `f6e4261`。
+1 `e2f1767`、2 `9e9ebee`、3 `25b2cc9`、4 `2ee433f`、5 `6cb7d11`、6 `1b1d496`、7 `7ff8e9c`、8 `396d406`、9 `7e14355`、10 `d872197`、11 `ccfb28e`、12 `f6e4261`、`4abf22e`。
