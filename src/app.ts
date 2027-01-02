@@ -52,7 +52,7 @@ import { openSettings } from "./settings-sheet.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "./starter.ts";
-import { fileName, fileSize, keyShelf, onOtherTab, original, pickFile, readNet, readSlot, readView, saveFile, writeNet, writeSlot, writeView } from "./storage.ts";
+import { fileName, fileSize, keyShelf, onOtherTab, original, pickFile, readNet, readSlot, readStopped, writeStopped, readView, saveFile, writeNet, writeSlot, writeView } from "./storage.ts";
 import type { View } from "./view.ts";
 import { type Looks, createScriptsWindow, createStageWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
@@ -95,10 +95,15 @@ function repaint(): void { stale = true; showGame(); }
 
 // ---- project <-> screen --------------------------------------------------------------------------------
 
+let authorStopped = readStopped();
+function setStopped(stopped: boolean): void {
+  authorStopped = stopped;
+  writeStopped(stopped);
+}
 function present(game: Game): void {
   games++;
   runtime.use(game);
-  runtime.order.stopAll();
+  if (authorStopped) runtime.order.stopAll();
   forgetWrong();
   watched = null; pickedClone = null;
   ({ project, variables, images, masks, sounds: buffers } = game);
@@ -728,7 +733,7 @@ function followGame(): void {
 document.addEventListener("pointerdown", (e) => { handOn = !(editorState().stageView === "game" && e.target instanceof Element && e.target.closest("#stage, #pad")); }, true); // those play the game
 for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, () => setTimeout(() => { handOn = false; }), true); // after the click
 /** A green flag: that scene is played, or (null) the game from the start. */
-function playFrom(scene: string | null): void { showStage("game"); unstick(); forgetWrong(); runtime.order.greenFlag(scene); editor.playScopes(true); }
+function playFrom(scene: string | null): void { setStopped(false); showStage("game"); unstick(); forgetWrong(); runtime.order.greenFlag(scene); editor.playScopes(true); }
 /** Two taps this close (ms) on one card go to where it is on the stage. */
 const TWICE = 400;
 let tapped = { id: "", at: 0 };
@@ -1513,7 +1518,7 @@ $("zoom-out").addEventListener("click", () => runtime.order.zoom(-1));
 $("zoom-in").addEventListener("click", () => runtime.order.zoom(1));
 $("flag").addEventListener("click", () => playFrom(null));
 $("stop").addEventListener("click", () => {
-  recording?.stop(); unstick(); runtime.order.stopAll(); editor.playScopes(false, watched !== null);
+  recording?.stop(); unstick(); setStopped(true); runtime.order.stopAll(); editor.playScopes(false, watched !== null);
   if (can("leaveLargeStage")) enlarge(false);
   showStage("editor");
 });
@@ -1537,7 +1542,7 @@ function setLook(some: Partial<View>): void {
   repaint();
   if (words) void reloadWithWords();
 }
-for (const view of ["editor", "game"] as const) $("tabs").querySelector(`[data-value="${view}"]`)!.addEventListener("click", () => { if (view === "game") runtime.order.playInput(); showStage(view); });
+for (const view of ["editor", "game"] as const) $("tabs").querySelector(`[data-value="${view}"]`)!.addEventListener("click", () => { if (view === "game") { setStopped(false); runtime.order.playInput(); } showStage(view); });
 if (stageTrial) {
   const keys = el("div");
   keys.id = "trial-keys";

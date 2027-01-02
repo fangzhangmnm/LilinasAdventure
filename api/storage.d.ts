@@ -1,6 +1,8 @@
 import type { Shelf } from "./ai-keys.ts";
 export { original, readSlot } from "./draft.ts";
 import { type View } from "./view.ts";
+export declare function readStopped(): boolean;
+export declare function writeStopped(stopped: boolean): void;
 export declare function writeSlot(text: string): boolean;
 export declare function readView(): View;
 export declare function writeView(view: View): void;

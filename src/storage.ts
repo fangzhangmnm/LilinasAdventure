@@ -10,6 +10,15 @@ import { parseView, type View } from "./view.ts";
 
 const VIEW_KEY = slot(ids.VIEW_KEY), KEYS_KEY = slot(ids.KEYS_KEY), NET_KEY = slot(ids.NET_KEY);
 
+/** An editor choice for this draft only. The project and the standalone player do not carry it. */
+const STOPPED = slot(ids.APP_NS + ":stopped");
+export function readStopped(): boolean {
+  try { return localStorage.getItem(STOPPED) === "yes"; } catch { return false; }
+}
+export function writeStopped(stopped: boolean): void {
+  try { if (stopped) localStorage.setItem(STOPPED, "yes"); else localStorage.removeItem(STOPPED); } catch { /* only on this page */ }
+}
+
 export function writeSlot(text: string): boolean {
   try { localStorage.setItem(SAVE_KEY, text); return true; } catch { return false; }
 }

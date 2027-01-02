@@ -6432,6 +6432,10 @@ both("stopworld", async touch=>{
     await hand.twice(await u.onCode("motion_move"));await page.waitForTimeout(500);
     const tried=await pose();assert.equal(tried[0],before[0]+10);
     await page.keyboard.press("a");await page.waitForTimeout(450);assert.deepEqual(await pose(),tried);
+    if(mode==="apple"){
+      await page.waitForTimeout(650);await page.reload();await page.waitForSelector("#app:not([inert])");
+      await page.keyboard.press("a");await page.waitForTimeout(600);assert.deepEqual(await pose(),tried);
+    }
     await u.stageView("game");await page.keyboard.press("a");await page.waitForTimeout(400);assert.equal((await pose())[0],tried[0]+1);
     console.log({touch,mode,before,tried,long:await page.evaluate(()=>window.long)});
     assert.deepEqual(errors,[]);await context.close();
