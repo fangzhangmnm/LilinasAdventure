@@ -50,7 +50,7 @@ import { openSettings } from "./settings-sheet.ts";
 import { STARTER_ART } from "./starter-art.ts";
 import { STARTER_SOUNDS } from "./starter-sounds.ts";
 import { blankCostume, freshHolder, freshSound, freshSprite, newProject } from "./starter.ts";
-import { fileName, fileSize, keyShelf, onOtherTab, pickFile, readNet, readSlot, readView, saveFile, writeNet, writeSlot, writeView } from "./storage.ts";
+import { fileName, fileSize, keyShelf, onOtherTab, original, pickFile, readNet, readSlot, readView, saveFile, writeNet, writeSlot, writeView } from "./storage.ts";
 import type { View } from "./view.ts";
 import { type Looks, createScriptsWindow, createStageWindow } from "./view-window.ts";
 import { writePage } from "./page-text.ts";
@@ -71,6 +71,7 @@ import { APP_VERSION } from "./version.ts";
 import { MAX_ZOOM, MENU, MIN_ZOOM, type Voice } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
+if (original) document.querySelector("title")?.removeAttribute("data-text"); // keep the game title for the next export
 writePage();
 
 // of the game that runtime.ts runs
@@ -1301,7 +1302,8 @@ function offerFilm(f: Film, pictures: Reel | null, cut: boolean): void {
 // ---- keys and buttons --------------------------------------------------------------------------------------
 
 // those of the game: runtime.ts
-const windowOpen = (): boolean => document.querySelector("dialog[open]") !== null;
+const dialogs = document.getElementsByTagName("dialog");
+const windowOpen = (): boolean => Array.from(dialogs).some((box) => box.open);
 window.addEventListener("keydown", (e: KeyboardEvent) => {
   if ($("app").inert) return;
   if (e.key === "Escape" && can("leaveLargeStage")) { enlarge(false); return; }
@@ -1383,8 +1385,14 @@ const MENU_ROWS = {
     const game = file && (await openText(await file.text()));
     if (game && (await mayReplace(T.openTitle))) take(game);
   },
+  async restore() {
+    if (!original || !(await mayReplace(T.restoreGame))) return;
+    const game = await openText(original);
+    if (game) { take(game); saveNow(); }
+  },
   save: saveToFile,
   "take-away": () => openExport(written()),
+  backup: () => openExport(),
   /** On the page of the director, where it is found without this menu as well. */
   project() { setPage("looks"); openScripts(app().id); },
   settings: () => openSettings(looks, safety.open),
@@ -1394,7 +1402,8 @@ $("main-menu").addEventListener("click", () => openPopupMenu<keyof typeof MENU_R
   anchor: $("main-menu"), align: "left", ariaLabel: T.menuButton,
   items: () => [
     { id: "new", label: T.newProject, icon: "file" }, { id: "open", label: T.open, icon: "folder-open" }, { id: "save", label: T.saveFile, icon: "save-as" }, { id: "take-away", label: T.exportTitle, icon: "export" },
-    { id: "project", label: T.projectSettings, icon: "sliders", separatorBefore: true }, { id: "settings", label: T.settings, icon: "settings" }, { id: "about", label: T.about, icon: "info", separatorBefore: true },
+    ...(original ? [{ id: "restore", label: T.restoreGame, icon: "file" } as const] : []),
+    { id: "project", label: T.projectSettings, icon: "sliders", separatorBefore: true }, { id: "settings", label: T.settings, icon: "settings" }, { id: "backup", label: T.backupEditor, icon: "save-as" }, { id: "about", label: T.about, icon: "info", separatorBefore: true },
   ],
   onPick: (id) => { if (!editor.busy()) void MENU_ROWS[id](); },
 }));

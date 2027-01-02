@@ -300,7 +300,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   };
 
   const exportEditor = async ({ page, tap, menu }) => {
-    await menu("take-away");
+    await menu("backup");
     const button = page.locator("dialog .btn.main:enabled", { hasText: "编辑器" });
     await button.waitFor();
     const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
@@ -735,6 +735,77 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await online.context.close();
   });
 
+  part("editable", async () => {
+    const u = await open({ width: 1280, height: 840 }, true);
+    const { page, menu, tap, context } = u;
+    const p = newProject(), s = p.sprites.find((q) => q.name === "莉莉娜");
+    s.scripts.blocks = [0, 3000].map((x) => ({ type: "event_onstage", x, y: 20 }));
+    await u.openText(writeProject(p));
+    const take = async (first) => {
+      await menu("take-away");
+      const name = page.locator(".take-name input"), pad = page.locator(".take-pad input");
+      if (first) { await name.fill("同名"); await pad.uncheck(); }
+      assert.equal(await pad.isChecked(), false);
+      assert.equal(await name.inputValue(), "同名");
+      const button = page.locator("dialog .take button").first();
+      assert.equal(await button.textContent(), "导出可编辑游戏");
+      await page.waitForSelector("dialog .take:first-of-type button:enabled");
+      const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
+      return readFile(await d.path(), "utf8");
+    };
+    const html = await take(true);
+    const file = new URL("../tmp/editable.html", import.meta.url);
+    await writeFile(file, html);
+    await context.setOffline(true);
+    const enter = async (play) => {
+      await page.goto(file.href);
+      await page.waitForSelector("#edit:visible");
+      assert.equal(await page.locator("#pad").isVisible(), false);
+      assert.equal(await page.evaluate(() => singleFile.files.has("./index.html")), false);
+      assert.equal(await page.locator("#blockly").count(), 0);
+      if (play) {
+        await tap(page.locator("#cover"));
+        await tap(page.locator("#full"));
+        await page.waitForFunction(() => !!document.fullscreenElement);
+      }
+      await tap(page.locator("#edit"));
+      await page.waitForSelector("#app:not([inert])");
+      assert.equal(await page.evaluate(() => singleFile.files.has("./index.html")), true);
+    };
+    await enter(true);
+    const hats = page.locator(".blocklySvg > .blocklyWorkspace .event_onstage");
+    assert.equal(await hats.count(), 2);
+    await tap(page.locator(".block-map button"));
+    await page.waitForSelector(".block-map canvas:visible");
+    assert.match(await page.locator(".block-map button").textContent(), /2 块/);
+    const map = await page.locator(".block-map canvas").boundingBox();
+    for (const rel of [.95, .05]) {
+      await page.touchscreen.tap(map.x + map.width * rel, map.y + map.height / 2);
+      await page.waitForTimeout(350);
+      assert.equal(await hats.filter({ visible: true }).count(), 1);
+      assert.equal(await hats.nth(rel > .5 ? 1 : 0).isVisible(), true);
+    }
+    await menu("new");
+    await tap(page.locator("dialog[open] .btn.danger"));
+    await page.waitForTimeout(800);
+    assert.equal(await hats.count(), 0);
+    const copy = await take(false);
+    const id = (text) => text.match(/id="(lilinas-example-[^"]+)"/)[1];
+    assert.notEqual(id(html), id(copy));
+    assert.equal(JSON.parse(copy.match(/<script type="application\/json"[^>]*>(.*?)<\/script>/s)[1]).sprites.flatMap((q) => q.scripts.blocks).length, 0);
+    await enter(false);
+    assert.equal(await hats.count(), 0);
+    await menu("restore");
+    await hats.first().waitFor({ state: "attached" });
+    await enter(false);
+    assert.equal(await hats.count(), 2);
+    await writeFile(file, copy);
+    await enter(false);
+    assert.equal(await hats.count(), 0);
+    assert.deepEqual(u.errors, []);
+    await context.close();
+  });
+
   // The same editor at the same address can be packaged with different examples.
   part("example", async () => {
     const { EXAMPLE_PREFIX } = await import("../src/ids.ts");
@@ -750,7 +821,15 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const editor = await open({ width: 1440, height: 860 }, false, "zh-CN", file.href);
     const { page, menu, tap } = editor;
     const hats = page.locator(".blocklySvg > .blocklyWorkspace .event_onstage");
-    await hats.first().waitFor({ timeout: 5000 });
+    // This script starts at x=2960, beyond the initial view. Navigate to it before checking visibility.
+    const showHat = async () => {
+      await hats.first().waitFor({ state: "attached" });
+      await tap(page.locator(".block-map button"));
+      const map = await page.locator(".block-map canvas").boundingBox();
+      await page.mouse.click(map.x + map.width * .81, map.y + map.height * .38);
+      await hats.first().waitFor({ timeout: 5000 });
+    };
+    await showHat();
     await menu("new");
     const sure = page.locator("dialog[open] .btn.danger");
     if (await sure.count()) await tap(sure);
@@ -758,7 +837,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await hats.count(), 0);
     const reload = async () => { await page.reload(); await page.waitForSelector("#app:not([inert])"); };
     await pack("two"); await reload();
-    await hats.first().waitFor({ timeout: 5000 });
+    await showHat();
     await pack("one"); await reload();
     assert.equal(await hats.count(), 0);
     assert.deepEqual(editor.errors, []);

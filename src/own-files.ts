@@ -7,6 +7,7 @@ import { type Files, unpacked } from "./single-file.ts";
 const LIST = (globalThis as unknown as { LILINA_FILES: string[] }).LILINA_FILES;
 const inside = unpacked();
 
+export const openBundledEditor = inside?.next;
 export const isSingleFile = inside !== null;
 
 export function ownFile(path: string): string {

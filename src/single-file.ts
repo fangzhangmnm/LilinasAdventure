@@ -15,11 +15,14 @@ export interface Page {
   /** Where it may go, as the rules of a page have it; nowhere without this. */
   net?: string;
   /** Goes in as it is, not packed: a person without the program can take it out. */
-  data?: { id: string; json: string };
+  data?: { id: string; json: string; options?: string };
+  /** Only unpack these files at first. The next page needs all of them. */
+  later?: { entry: string; first: readonly string[] };
 }
 
 export interface Unpacked {
   files: Files;
+  next?: () => Promise<void>;
   /** An address the browser takes; undefined when there is no such file. */
   url: (path: string) => string | undefined;
 }
@@ -40,11 +43,19 @@ function base64(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-const packed = async (file: Blob): Promise<string> =>
-  base64(new Uint8Array(await new Response(file.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()));
+// The game title can change with each keystroke. Reuse the compressed bytes of the immutable files.
+const compressed = new WeakMap<Blob, Promise<string>>();
+function packed(file: Blob): Promise<string> {
+  const known = compressed.get(file);
+  if (known) return known;
+  const result = new Response(file.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer().then((bytes) => base64(new Uint8Array(bytes)));
+  compressed.set(file, result);
+  return result;
+}
 
-export async function singleFile({ title, about, files, entry, data, net }: Page): Promise<string> {
+export async function singleFile({ title, about, files, entry, data, net, later }: Page): Promise<string> {
   if (!files.has(entry)) throw new Error(`no ${entry} among the files`);
+  if (later && (!files.has(later.entry) || !later.first.includes(entry))) throw new Error("Missing page");
   const tags = await Promise.all([...files].map(async ([path, file]) => `<script type="text/plain" data-file="${escaped(path)}" data-type="${escaped(file.type)}">${await packed(file)}</script>`));
   return `<!doctype html>
 <!--
@@ -60,8 +71,8 @@ ${inComment(HOW)}${data ? `\n${inComment(`The data is in the script tag with the
 <title>${escaped(title)}</title>
 </head>
 <body>
-${data ? `<script type="application/json" id="${escaped(data.id)}">${data.json.replace(/</g, "\\u003c")}</script>\n` : ""}${tags.join("\n")}
-<script>(${boot})(${[entry, NAME].map((s) => JSON.stringify(s).replace(/</g, "\\u003c")).join(", ")});</script>
+${data ? `<script type="application/json" id="${escaped(data.id)}"${data.options ? ` data-options="${escaped(data.options)}"` : ""}>${data.json.replace(/</g, "\\u003c")}</script>\n` : ""}${tags.join("\n")}
+<script>(${boot})(${[entry, NAME, later ?? null].map((s) => JSON.stringify(s).replace(/</g, "\\u003c")).join(", ")});</script>
 </body>
 </html>
 `;
@@ -71,11 +82,16 @@ ${data ? `<script type="application/json" id="${escaped(data.id)}">${data.json.r
 export const unpacked = (): Unpacked | null => (globalThis as unknown as Record<string, Unpacked | undefined>)[NAME] ?? null;
 
 /** Written into the page as text: it cannot use anything outside itself. */
-async function boot(entry: string, name: string): Promise<void> {
-  try {
+async function boot(entry: string, name: string, later: Page["later"] | null): Promise<void> {
+  const tags = [...document.querySelectorAll<HTMLElement>("script[data-file]")];
+  const files = new Map<string, Blob>();
+  const found = new Map<string, { type: string; bytes: Uint8Array<ArrayBuffer>; text: string }>();
+  const contents: Unpacked = { files, url: () => undefined };
+  Object.defineProperty(globalThis, name, { value: contents });
+  async function show(entry: string, first?: readonly string[]): Promise<void> {
     const key = (path: string, from = "/"): string => new URL(path, `http://file${from}`).pathname;
-    const files = new Map<string, Blob>(), found = new Map<string, { type: string; bytes: Uint8Array<ArrayBuffer>; text: string }>();
-    for (const tag of document.querySelectorAll<HTMLElement>("script[data-file]")) {
+    for (const tag of tags) {
+      if (files.has(tag.dataset.file!) || (first && !first.includes(tag.dataset.file!))) continue;
       const zipped = Uint8Array.from(atob(tag.textContent!), (c) => c.charCodeAt(0)), type = tag.dataset.type!, path = tag.dataset.file!;
       const bytes = new Uint8Array(await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
       files.set(path, new Blob([bytes], { type }));
@@ -88,7 +104,8 @@ async function boot(entry: string, name: string): Promise<void> {
       for (const b of file.bytes) s += String.fromCharCode(b);
       return `data:${file.type.replace(/\s/g, "")};base64,${btoa(s)}`;
     };
-    Object.defineProperty(globalThis, name, { value: { files, url } });
+    contents.url = url;
+    if (!first) tags.length = 0;
 
     const page = new DOMParser().parseFromString(found.get(key(entry))!.text, "text/html");
     page.title = document.title; // the name it was given
@@ -111,6 +128,13 @@ async function boot(entry: string, name: string): Promise<void> {
     page.body.prepend(...document.querySelectorAll('script[type="application/json"]')); // the data, for whoever reads it by its id
     document.replaceChild(document.adoptNode(page.documentElement), document.documentElement);
     for (const { old, script } of scripts) old.replaceWith(script);
+  }
+  try {
+    if (later) contents.next = async () => {
+      delete contents.next;
+      await show(later.entry);
+    };
+    await show(entry, later?.first);
   } catch (e) {
     document.body.textContent = `打不开 / This does not open: ${(e as Error).message}`;
   }

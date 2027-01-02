@@ -40,11 +40,12 @@ function wake(): void {
   if (c.state !== "running") c.resume().catch(() => undefined);
 }
 /** Browsers let a page make sound only after a press, and an iPad silences it when it was in the background. */
-export function wakeOnPress(): void {
+export function wakeOnPress(signal?: AbortSignal): void {
   // which of these counts as a press differs between browsers; where the browser can say, it is asked
   const press = (): void => { if (navigator.userActivation?.isActive ?? true) wake(); };
-  for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(e, press, { capture: true, passive: true });
-  document.addEventListener("visibilitychange", () => { if (ctx && document.visibilityState === "visible") wake(); else void ctx?.suspend(); }); // the game stands still in a page that is not seen, and so does its music
+  for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(e, press, { capture: true, passive: true, signal });
+  document.addEventListener("visibilitychange", () => { if (ctx && document.visibilityState === "visible") wake(); else void ctx?.suspend(); }, { signal });
+  signal?.addEventListener("abort", () => { void ctx?.close(); }); // the game stands still in a page that is not seen, and so does its music
 }
 
 /** Throws when this device cannot read it. */

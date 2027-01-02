@@ -348,11 +348,12 @@ body.scripts #code { grid-row: 1; }
 .sheet-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 /* what can be exported, one under the other (export-window.ts) */
 .take + .take { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
-.take-name { display: flex; align-items: center; gap: 10px; font-size: 15px; white-space: nowrap; margin-bottom: 10px; }
+.take-name, .take-pad { display: flex; align-items: center; gap: 10px; font-size: 15px; white-space: nowrap; margin-bottom: 10px; }
 .take-name .field { font-size: 16px; padding: 7px 10px; min-width: 0; }
 .take-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .take-foot p { margin: 0; color: var(--soft); font-size: 14px; }
 .take-foot .btn { flex: none; }
+.take + .take .btn.main { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
 .btn { min-height: 40px; padding: 0 16px; border-radius: 10px; background: #efede5; font-size: 15px; }
 .btn.main { background: var(--pick); color: #fff; }
 .btn.danger { color: #c33d35; }
@@ -785,3 +786,12 @@ body .blocklyDragging.blocklyDraggingDelete, body .blocklyDragging.blocklyDraggi
 }
 textarea.la-note-label { outline: 0; border-radius: 5px; box-shadow: inset 0 0 0 2px var(--pick); resize: none; user-select: text; -webkit-user-select: text; }
 .la-note-grip { stroke: #9a9684; stroke-width: 3px; stroke-linecap: round; cursor: nwse-resize; pointer-events: bounding-box; touch-action: none; }
+
+/* Off-screen stacks still have measurable geometry. */
+.blocklyBlockCanvas > .la-outside { visibility: hidden; pointer-events: none; }
+.block-map { position: absolute; right: 60px; bottom: 18px; display: grid; justify-items: end; gap: 5px; pointer-events: none; }
+.block-map :is(button, canvas) { pointer-events: auto; background: var(--paper); color: var(--ink); border-radius: 9px; box-shadow: 0 1px 6px #23314930; }
+.block-map button { min-height: 32px; padding: 0 11px; font-size: 13px; }
+.block-map button[aria-expanded=true] { background: #164baf; color: white; }
+.block-map canvas { width: min(180px, 30vw); height: auto; cursor: crosshair; touch-action: none; }
+.la-sheet .block-map { display: none; }

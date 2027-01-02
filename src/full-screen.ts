@@ -13,7 +13,7 @@ export const homeScreenHelps = (): boolean =>
   !matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches && !(navigator as { standalone?: boolean }).standalone;
 
 /** Hides the button where the screen is not to be had. `sideways`: asked when the screen is taken; a telephone or tablet then stays on its side, where the system lets a page ask for that. */
-export function createFullScreen(button: HTMLElement, sideways: () => boolean = () => false): { leave: () => void } {
+export function createFullScreen(button: HTMLElement, sideways: () => boolean = () => false, signal?: AbortSignal): { leave: () => void } {
   button.hidden = !document.fullscreenEnabled;
   const leave = (): void => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); };
   const enter = async (): Promise<void> => {
@@ -26,7 +26,7 @@ export function createFullScreen(button: HTMLElement, sideways: () => boolean = 
     if (document.fullscreenElement) leave(); else void enter();
   });
   const show = (): void => button.setAttribute("aria-pressed", String(document.fullscreenElement !== null));
-  document.addEventListener("fullscreenchange", show); // the system has ways out of its own
+  document.addEventListener("fullscreenchange", show, { signal }); // the system has ways out of its own
   show();
   return { leave };
 }

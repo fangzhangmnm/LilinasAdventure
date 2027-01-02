@@ -8,6 +8,7 @@ import * as zh from "blockly/msg/zh-hans";
 import { DIRECTOR_TOOLBOX, NAMED, OWN_CATEGORY, TOOLBOX, defineBlocks, makeTheme } from "./block-defs.ts";
 import { ScriptsChecker, boards, importHere, importsOn, missingImports, paintBoards, setUpBoards } from "./board-blocks.ts";
 import { createFinder } from "./block-finder.ts";
+import { blockView } from "./block-view.ts";
 import { letLineUp, letSideBySide, taken } from "./block-lines.ts";
 import { createParamDrag } from "./param-drag.ts";
 import { letBlocksExplain } from "./explain.ts";
@@ -167,6 +168,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
   setPalette(TOOLBOX);
   letPaletteWiden(host, ws, T.paletteEdge, hooks.palette);
 
+  const refreshView = blockView(host, ws);
   const carrier = createCarrier(host, ws);
   keepLook(ws);
   const finder = createFinder(host, ws, carrier);
@@ -326,6 +328,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       Blockly.renderManagement.triggerQueuedRenders(); // now, before the blocks can push each other away: they are where the file says
       paintRunning();
       paintWarned();
+      refreshView();
     },
     setRunning(tops) {
       if (tops.size === runningTops.size && [...tops].every((t) => runningTops.has(t))) return;

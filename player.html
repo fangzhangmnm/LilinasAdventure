@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The player: one project, only to be played (src/player.ts). It is not opened as it is: "Export" in the editor makes one file of it, with the
+<!-- The player: one project, optionally with its editor (src/player.ts). It is not opened as it is: "Export" in the editor makes one file of it, with the
      project in it. created 2026-12-30 by Claude Code -->
 <html>
   <head>
@@ -21,6 +21,8 @@
       #stage { display: block; width: 100%; aspect-ratio: var(--ratio, 1.3333); touch-action: none; background: #e6f3fb; }
       #again, #full { position: absolute; right: 6px; bottom: 6px; width: 32px; height: 32px; border-radius: 8px; background: #fff; opacity: .35; }
       #full { right: 44px; }
+      #edit { position: absolute; right: 82px; bottom: 6px; min-height: 32px; padding: 0 11px; font-size: 14px; border-radius: 9px; background: #fff; opacity: .68; box-shadow: 0 1px 4px #1112; }
+      #edit:is(:hover, :focus-visible, :active), #cover:not([hidden]) ~ #edit { opacity: 1; }
       #net { position: absolute; left: 6px; bottom: 6px; height: 32px; padding: 0 10px 0 6px; border-radius: 8px; background: #fff; opacity: .7; display: flex; align-items: center; gap: 5px; font-size: 13px; }
       #net svg { width: 20px; height: 20px; }
       #net.open { color: #2b7a3d; }
@@ -75,6 +77,7 @@
           <canvas id="stage"></canvas>
           <button id="again" data-title="playAgain"><img src="./assets/flag.svg" alt="" /></button>
           <button id="cover" hidden><b></b><img src="./assets/flag.svg" alt="" /><span data-text="playBegin"></span><small id="home" data-text="fullHome" hidden></small></button>
+          <button id="edit" data-text="seeBlocks" hidden></button>
           <button id="full" data-title="fullTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg></button>
           <button id="net" data-title="netTitle" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="scale(1.5)" fill="currentColor" stroke="none"><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0M3.668 2.501l-.288.646a.847.847 0 0 0 1.479.815l.245-.368a.81.81 0 0 1 1.034-.275.81.81 0 0 0 .724 0l.261-.13a1 1 0 0 1 .775-.05l.984.34q.118.04.243.054c.784.093.855.377.694.801-.155.41-.616.617-1.035.487l-.01-.003C8.274 4.663 7.748 4.5 6 4.5 4.8 4.5 3.5 5.62 3.5 7c0 1.96.826 2.166 1.696 2.382.46.115.935.233 1.304.618.449.467.393 1.181.339 1.877C6.755 12.96 6.674 14 8.5 14c1.75 0 3-3.5 3-4.5 0-.262.208-.468.444-.7.396-.392.87-.86.556-1.8-.097-.291-.396-.568-.641-.756-.174-.133-.207-.396-.052-.551a.33.33 0 0 1 .42-.042l1.085.724c.11.072.255.058.348-.035.15-.15.415-.083.489.117.16.43.445 1.05.849 1.357L15 8A7 7 0 1 1 3.668 2.501"/></g></svg><span></span></button>
           <button id="microbit" data-title="microbitButton" hidden><b>micro:bit</b> <small data-text="microbitOff"></small></button>

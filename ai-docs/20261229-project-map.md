@@ -20,7 +20,7 @@
 | 图片和数表：数表当造型、读造型的像素、图像处理 | [图片和数表](workorders/pixels.md)，配色和[张量单第 9 刀](workorders/tensor.md#第-9-刀)共用。 |
 | 编辑、显示和画造型 | [手指和笔的优先级](workorders/ux.md)见触屏试用反馈。[界面风格](workorders/ux.md#第-29-刀)管卡片、钮、窗等，仓主的作品不在此列。[画造型](workorders/paint.md)、[调试和可见性](workorders/visibility.md)、[隐含行为普查](workorders/implicit.md)。画造型、背景、图层、特效、倾斜和压感见[待仓主定的边界](workorders/play.md#第-30-刀)。 |
 | 老作品进新版 | [老作品单](workorders/old-works.md)：施工时不顾虑，做完追加一行，转换另开会话写。[来由](talk/20261230-old-works.md)。 |
-| 导出与保存 | [导出 HTML](workorders/export-html.md)区分播放器与留下一版可用的编辑器。后者是灾难备份，一个 HTML，不带作品。[视频和 GIF](workorders/social-share.md)、[时间机器与部分持久化](workorders/time-machine.md)另列。 |
+| 导出与保存 | [导出 HTML](workorders/export-html.md)默认交付能看积木、可复位的游戏，另有只玩版和空白编辑器备份。[视频和 GIF](workorders/social-share.md)、[时间机器与部分持久化](workorders/time-machine.md)另列。 |
 | 主菜单、视口上面、设置、安全和隐私、防呆 | [菜单、视口和页签](workorders/menus.md)，[安全和隐私](workorders/security.md)，[讨论](talk/20261231-menus-and-locks.md)。 |
 | 大模型、网络锁、作品联网 | [AI 积木和网络锁](workorders/ai-blocks.md)。往外发只走 [net.ts](../src/net.ts)，以后的多人也从那里走。能连哪些地址在工单的「定了的」。 |
 | 机器学习和密码学 | [训练与追锤子例子](workorders/ml.md#标量网络已跑通)、[手写 SHA-256 和系统实现](workorders/ux.md#信息科学及相邻项独立核查)、[信息科学操作路径](20261225-pipelines.md)。 |

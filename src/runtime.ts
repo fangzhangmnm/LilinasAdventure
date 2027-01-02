@@ -45,6 +45,8 @@ export interface Round {
   rows: Read[];
 }
 export interface RuntimeHooks extends Partial<Pick<News, "picked" | "framed" | "centred" | "moved" | "boxed" | "slow" | "picture">> {
+  /** Stop the player when switching to the editor in the same document. */
+  signal?: AbortSignal;
   /** They are keys on the screen, each named in its data-key. */
   buttons?: Iterable<HTMLElement>;
   /** Somebody is at something else than the game just now: neither keys nor gamepads are for it. */
@@ -114,13 +116,16 @@ export const isTyping = (e: Event): boolean => e.target instanceof Element && is
 const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, box: "", shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [], plots: [] } };
 /** That of the player. */
 
-function startThread(): Port {
-  const thread = new Worker(URL.createObjectURL(new Blob([GAME], { type: "text/javascript" })), { name: LANGUAGE });
+function startThread(signal?: AbortSignal): Port {
+  const threadUrl = URL.createObjectURL(new Blob([GAME], { type: "text/javascript" }));
+  const thread = new Worker(threadUrl, { name: LANGUAGE });
+  URL.revokeObjectURL(threadUrl);
+  signal?.addEventListener("abort", () => thread.terminate());
   thread.addEventListener("error", (e) => reportError(new Error(`in the game: ${e.message}`)));
   return thread;
 }
 
-export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = () => false, overBox = () => false, after, wrong, ask, microbit, ...hooks }: RuntimeHooks = {}, thread = startThread()): Runtime {
+export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [], away = () => false, overBox = () => false, after, wrong, ask, microbit, ...hooks }: RuntimeHooks = {}, thread = startThread(signal)): Runtime {
   let game!: Game;
   const input = caller<Inputs>(thread);
   /** How many orders there were, how many of them the game has heard, and what the count was when this game came and when what went wrong was forgotten. */
@@ -130,13 +135,14 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   let round: Round = { told: false, ran: false, rows: [] };
   let showing = PLAYED, shown = "";
   input.begin(canvas.transferControlToOffscreen(), !!hooks.slow);
-  wakeOnPress();
+  wakeOnPress(signal);
 
   // ---- what the game says ----
   const voices = new Map<number, Voice>(), asked = new Map<number, (value: Value | null) => void>(), looking = new Map<number, (picture: PictureValue | null) => void>();
   let questions = 0;
   /** What is asked of big models right now. */
   const asking = new Map<number, AbortController>();
+  signal?.addEventListener("abort", () => { for (const pending of asking.values()) pending.abort(); });
   const unask = (n: number): void => { asking.get(n)?.abort(); asking.delete(n); };
   /** Of the game that is here. What the one before had to say is over. */
   const ours = <A extends unknown[]>(run: ((...given: A) => void) | undefined) => (...given: A): void => { if (heard >= came) run?.(...given); };
@@ -235,11 +241,11 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
       if (key === "space" && e.target instanceof HTMLButtonElement) return; // a focused button is pressed with the space bar
       if (scrolls(e)) e.preventDefault();
       input.keyDown(key);
-    }, { capture: true });
-    window.addEventListener("keyup", (e: KeyboardEvent) => { const key = keyName(e); if (key) input.keyUp(key); }, { capture: true });
-    window.addEventListener("blur", () => input.releaseKeys());
+    }, { capture: true, signal });
+    window.addEventListener("keyup", (e: KeyboardEvent) => { const key = keyName(e); if (key) input.keyUp(key); }, { capture: true, signal });
+    window.addEventListener("blur", () => input.releaseKeys(), { signal });
     // after a click the space bar belongs to the game again
-    document.addEventListener("click", (e) => { if (e.detail > 0 && e.target instanceof Element) (e.target.closest("button") as HTMLButtonElement | null)?.blur(); });
+    document.addEventListener("click", (e) => { if (e.detail > 0 && e.target instanceof Element) (e.target.closest("button") as HTMLButtonElement | null)?.blur(); }, { signal });
     for (const b of buttons) {
       const key = b.dataset.key!, up = (): void => { b.classList.remove("down"); input.keyUp(key); };
       b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); input.keyDown(key); });
@@ -265,6 +271,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   }
 
   function frame(): void {
+    if (signal?.aborted) return;
     requestAnimationFrame(frame);
     if (!away()) tellPads();
     tellBoard();
@@ -303,7 +310,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     start() {
       hearPointer(); hearKeys();
       const seen = (): void => { const hidden = document.visibilityState === "hidden"; if (hidden) input.releaseKeys(); input.rest(hidden); };
-      document.addEventListener("visibilitychange", seen);
+      document.addEventListener("visibilitychange", seen, { signal });
       seen();
       requestAnimationFrame(frame);
     },
