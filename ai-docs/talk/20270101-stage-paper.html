@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东）。树林和人物沿用本仓 20270101-stage-layers.html。 -->
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一层能放几张纸？ · 莉莉娜的二维舞台</title>
+<style>
+:root{--ground:#e2edc8;--grass:#b3ce94;--leaf:#288360;--lightleaf:#62b667;--shade:#17554b;--bark:#81513b;--body:#292945;--face:#ffe5b0;--gold:#ffcc4c;--ink:#203e39;--soft:#536963;--hair:#cfd9d2}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f9f8f1;font:16px/1.56 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1060px;padding:clamp(14px,3vw,36px);margin:auto}h1{font-size:clamp(24px,3vw,34px);margin:0}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+small,footer,output,.sub{color:var(--soft);font-size:14px}nav{justify-content:flex-start;margin:20px 0 18px}
+button{font:inherit;cursor:pointer;background:#fffef9;border:1px solid var(--hair);padding:8px 15px;border-radius:9px;min-height:44px;color:inherit}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:white}
+#pair,#controls{display:grid;grid-template-columns:1fr 1fr;gap:20px}figure{margin:0;min-width:0}
+figcaption{font-weight:680;margin-bottom:6px}svg.stage{display:block;width:100%;border-radius:14px;background:var(--ground)}
+.sub{margin-top:7px}#controls{margin:19px 0;background:#eeefe4;padding:14px 18px;border-radius:12px}input[type=range]{width:100%;accent-color:#12654e;margin:6px 0 0;height:28px;display:block}output{float:right;font-variant-numeric:tabular-nums}
+#restore{margin:5px 0;accent-color:#12654e}#restore input{width:18px;height:18px;vertical-align:middle}p{margin:12px 0 17px}footer{border-top:1px solid var(--hair);padding-top:13px}
+@media(max-width:650px){#pair{grid-template-columns:1fr;gap:13px}nav{margin:12px 0}button{padding:5px 9px}#controls{position:sticky;bottom:0;margin:10px 0;padding:10px;gap:12px}label{font-size:14px}output{float:none;display:block}figcaption{margin-bottom:3px}footer{font-size:12px}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <pattern id="meadow" width="88" height="60" patternUnits="userSpaceOnUse">
+      <path d="M16 15l3 4 3-6m37 28 2 4 4-5" fill="none" stroke="var(--grass)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="49" cy="8" r="2" fill="var(--grass)"/>
+    </pattern>
+    <g id="wood">
+      <path d="M-31 2Q-10-5-14-54L-41-86-10-68-6-116H11L7-63 42-81 13-48Q9-7 32 2L7-2 1 6-11-2Z" fill="var(--bark)"/>
+      <path d="M-7-40Q-5-14-11-9M4-18Q5-9 9-7" fill="none" stroke="var(--face)" opacity=".5" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="foliage">
+      <path d="M-70-86Q-88-117-53-133Q-44-173-4-161Q32-177 51-137Q86-133 74-101Q98-68 50-59Q16-36-10-56Q-61-37-70-86" fill="var(--shade)"/>
+      <path d="M-76-98Q-86-124-53-135Q-44-175-4-162Q32-177 51-137Q80-134 75-100Q65-72 36-81Q16-57-14-73Q-37-60-51-80Q-70-79-76-98" fill="var(--leaf)"/>
+      <path d="M-69-115Q-69-133-52-135Q-45-172-4-162Q32-177 51-137Q39-110 16-124Q0-90-31-110Q-46-93-69-115" fill="var(--lightleaf)"/>
+      <path d="M-44-130q5-12 14-11m20 11q9-3 10-10m25 39q5 1 10-6" stroke="var(--ground)" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <g fill="var(--gold)"><circle cx="50" cy="-118" r="6"/><circle cx="-48" cy="-99" r="5"/><circle cx="16" cy="-88" r="6"/></g>
+    </g>
+    <g id="runner">
+      <path d="M-8-16-12-5H-17M7-15 10-5H15" fill="none" stroke="var(--body)" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-11-34Q-28-40-41-26L-35-25-40-17Q-22-29-11-26" fill="currentColor"/>
+      <rect x="-17" y="-36" width="34" height="25" rx="9" fill="var(--body)"/>
+      <path d="M-15-27-22-17M16-28 23-22" stroke="var(--body)" stroke-width="10" stroke-linecap="round"/>
+      <rect x="-25" y="-71" width="50" height="43" rx="19" fill="var(--body)"/>
+      <rect x="-16" y="-57" width="39" height="20" rx="10" fill="var(--face)"/>
+      <path d="M0-50v5m13-5v5" fill="none" stroke="var(--body)" stroke-width="4" stroke-linecap="round"/>
+      <path d="M-22-57Q-2-66 23-58M-16-32Q0-27 15-32" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <path d="m4-64 4 4-4 4-4-4Z" fill="var(--gold)"/>
+    </g>
+<g id="paw" fill="currentColor"><path d="M-6 0Q-1-9 6 0T0 7Q-11 10-6 0"/><circle cx="-8" cy="-5" r="3"/><circle cx="0" cy="-9" r="3.5"/><circle cx="8" cy="-5" r="3"/></g>
+<g id="star"><path fill="#ffdc70" stroke="#f7a23f" stroke-width="1.5" d="M0-11 3-3 11 0 3 3 0 11-3 3-11 0-3-3Z"/></g>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#fff" opacity=".35"/></pattern>
+</defs></svg>
+<main>
+<header><h1>一层能放几张纸？</h1><small>莉莉娜　二维舞台 · 第 17 / 20 刀</small></header>
+<nav aria-label="实验"></nav>
+<div id="pair"></div><div id="controls"></div>
+<label id="restore"><input type="checkbox" checked> 左边擦完纸，顺手把顶端的总分也补回来</label><p id="why"></p>
+<footer><span>独立示意图 · 拖动滑块看两边一起变 · 未接入游戏</span><span>GPT-6（小版本、变体未知）· Codex · 2027-01-01 美东</span></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const list=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join("");
+const text=(x,y,t,size=16,fill="#fff5cb")=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="bold" text-anchor="middle">${t}</text>`;
+const group=(x,y,content,extra="")=>`<g transform="translate(${x} ${y}) ${extra}">${content}</g>`;
+const use=(id,x,y,extra="")=>`<use href="#${id}" transform="translate(${x} ${y}) ${extra}"/>`;
+const rect=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+const oval=(x,y,rx,ry,fill)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
+const meadow=rect(0,0,480,300,0,"url(#meadow)");
+const demos=[
+{
+ title:"打地鼠 · 擦掉飘分", names:["同层共用一张纸","同层各用一张纸"],
+ sliders:[["击中之后",0,21,11," 帧"],["总分",9,101,100," 分"]],
+ render(separate,t,score){
+   const night=rect(0,0,480,300,0,"#222956")+oval(402,80,48,48,"#ffeaaa")+oval(435,76,46,46,"#232956")
+     +list(14,i=>use("star",18+(i*101)%450,15+(i*41)%125,"scale(.48)"))
+     +oval(216,297,434,194,"#287973")+oval(236,301,395,171,"#319981")
+     +list(3,i=>oval(84+i*156,241,61,22,"#d89761")+oval(84+i*156,238,55,16,"#362344"));
+   const top=rect(134,16,212,88,22,"#ffd26c")+rect(137,19,206,82,20,"#312552");
+   const lost=t>0&&!separate&&!$("#restore input").checked;
+   const total=lost?"":text(240,46,"总　分",16,"#ffdb77")+text(240,88,score,44);
+   const receipt=t>20?"":`<g opacity="${Math.min(1,(21-t)/6)}">${group(240,206-2.6*t,
+     rect(-77,-22,154,44,22,"#ffe37d")+rect(-74,-19,148,38,20,"#32244e")+text(-28,6,"总分",17)+text(28,8,score,25)+use("star",-96,0)+use("star",96,0))}</g>`;
+   return [night+top+total+receipt, separate?"顶端总分画 1 次。飘分整张移动、淡出。":lost?"没补画，顶端总分也被擦掉了。":`顶端总分画 ${t+1} 次。每擦一次就要补画。`];
+ },
+ why:"拖到第 21 帧，画面一样，左边多画了 21 次顶端总分。取消勾选，看看漏补会怎样。右边让两张纸待在同一界面层，只动洞口那张。底框独立。次数按这个例子的画法推算。"
+},
+{
+ title:"地理课 · 搬黑板",names:["地图在场景里，标记贴屏","标记画在地图上"],
+ sliders:[["镜头向右",0,75,60," 格"],["黑板向下",0,65,0," 格"]],
+ render(local,pan,dy){
+   const bg=rect(0,0,480,300,0,"#f0dfb9")+list(11,i=>rect(54*i-pan,0,3,300,0,"#dec799"))+rect(0,260,480,40,0,"#936046");
+   const map=rect(-165,-104,330,208,8,"#ac6941")+rect(-159,-98,318,196,4,"#174d4c")
+     +rect(-135,-75,270,150,1,"#24778a")
+     +'<path fill="#badb9b" d="M-135-75H60L78-54 47-38 52-14 38 1 31 19 11 29-9 55-28 27-75 15-85-8-108-21-135-18ZM67-18L79-46 85-25 77-9ZM49 25L55 10 60 14 55 29Z"/>'
+     +rect(-135,-75,270,150,0,"url(#grid)")+text(0,93,"地 理 课",13)
+     +oval(52,-14,10,10,"#154d56")+oval(52,-14,7,7,"#fff");
+   const marks='<path fill="#16184088" d="M-135-75H-40Q42 0-40 75H-135Z"/><path fill="none" stroke="#ffcc72" stroke-width="3" d="M-40-75Q42 0-40 75"/><path stroke="#ff7a77" stroke-width="2" stroke-dasharray="4 3" d="M52-75V75"/>'
+     +oval(52,-14,5,5,"#fa4242")+text(78,5,"上海",14)+use("star",99,42);
+   const offset=local?0:Math.hypot(pan,dy);
+   return [bg+group(255-pan,132+dy,map)+group(255-(local?pan:0),132+(local?dy:0),marks),
+     "红点离开白圈中心 "+Number(offset.toFixed(1))+" 格"];
+ },
+ why:"白圈印在底图上。先把两个滑块都归零，再分别移动镜头和黑板。只把红点切到场景能解决镜头问题。想单独搬动黑板，还要让标记认黑板自己的坐标。图中海岸线只示意位置。"
+},
+{
+ title:"绕树 · 谁挡住字", names:["名字总在前景","名字跟人一起排"],
+ sliders:[["人走到树前",0,100,16," %"],["镜头向右",0,65,0," 格"]],
+ render(together,t,pan){
+   const x=207+t*.65, y=168+t*.94;
+   const tree=use("wood",260,214)+use("foliage",260,214);
+   const label=group(x,y-94,rect(-42,-15,84,28,9,"#2b2d4e")+text(0,5,"小队长",15));
+   const runner=`<g color="#e84a37">${use("runner",x,y)}</g>`+(together?label:"");
+   const ground=oval(260,215,77,14,"#b5cd99")+oval(x,y,30,8,"#a7be83")
+     +`<g color="#907148">${list(6,i=>use("paw",64+23*i,245-i*10+5*(i%2),"rotate(57) scale(.8)"))}</g>`;
+   const sorted=(y<214?runner+tree:tree+runner)+(together?"":label);
+   return [meadow+group(-pan,0,ground+sorted)+rect(16,17,95,34,12,"#233e39")+text(63,40,"总分 100",16),
+     (y<214?"人在树后":"人在树前")+(together?"，名字沿用人的站位。":"，名字单独盖在最前。")];
+ },
+ why:"脚印留在地上，总分贴着屏幕。两边的名字都会跟人移动。把人拉到树后，看看名字应不应该露出来。想写头顶提示就选左边，想给衣服印字就选右边。"
+},
+{
+ title:"画笔 · 用造型铺路",names:["每走一步印一次","每隔一段距离印一次"],
+ sliders:[["每次移动",2,90,64," 格"],["笔尖间距",14,64,30," 格"]],
+ render(byDistance,step,spacing){
+   const gap=byDistance?spacing:step;
+   const road=rect(0,0,480,300,0,"#e8d3a8")+rect(0,0,480,300,0,"url(#meadow)")
+      +rect(-10,95,510,107,32,"#fbebcb")+'<path d="M40 150H440" stroke="#d3b280" stroke-dasharray="3 5" stroke-width="2"/>';
+   const n=(byDistance?Math.floor(400/gap):Math.ceil(400/gap))+1;
+   return [road+text(240,56,"落笔后向右走 400 格",18,"#593e31")+`<g color="#70492f">${list(n,i=>use("paw",40+Math.min(i*gap,400),150,"rotate(90)"))}</g>`
+     +text(240,251,n+" 枚脚印",20,"#593e31"),byDistance?"换步长，每枚脚印的位置不变。":"换步长，脚印忽疏忽密。"];
+ },
+ why:"起点先盖一次。左边每次移动后盖，包括最后剩下的一小段。右边沿路累计距离，走够间距就盖一枚，多出来的距离带到下一步。原版的圆笔仍画连续线，图章仍只盖一次。"
+}];
+const nav=$("nav");
+nav.innerHTML=demos.map((d,i)=>`<button data-i="${i}">${d.title}</button>`).join("");
+function openCase(i){
+ const d=demos[i];
+ for(const b of nav.children)b.setAttribute("aria-pressed",+b.dataset.i===i);
+ $("#controls").innerHTML=d.sliders.map(([name,min,max,val])=>`<label>${name}<output></output><input type="range" aria-label="${name}" min="${min}" max="${max}" value="${val}"></label>`).join("");
+ $("#why").textContent=d.why;
+ const inputs=Array.from(document.querySelectorAll("#controls input"));
+ $("#restore").hidden=i!==0;
+ const redraw=()=>{
+   const values=inputs.map((el,k)=>{el.previousElementSibling.textContent=el.value+d.sliders[k][4];return +el.value});
+   $("#pair").innerHTML=d.names.map((name,k)=>{
+      const [svg,sub]=d.render(k,...values);
+      return `<figure><figcaption>${name}</figcaption><svg class="stage" viewBox="0 0 480 300" role="img" aria-label="${name}，${sub}">${svg}</svg><div class="sub">${sub}</div></figure>`;
+   }).join("");
+ };
+ inputs.forEach(input=>input.oninput=redraw);$("#restore input").onchange=redraw;redraw();
+}
+nav.querySelectorAll("button").forEach(b=>b.onclick=()=>openCase(+b.dataset.i));openCase(0);
+</script>
+</html>
