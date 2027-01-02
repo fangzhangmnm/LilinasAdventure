@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2027-01-02（美东） -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>莉莉娜 · 两台街机</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#24243c;background:#f7f5ed;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(840px,94%);margin:26px auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1,p{margin:0}h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.04em}
+small,summary,footer{font-size:14px;color:#56556b}small{font-weight:650}
+a{color:#244949}header a{padding:7px 15px;border-radius:10px;background:#d7efe8;font-size:14px;text-decoration:none}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 12px}button{background:#fffdf7;border:1px solid #d1cfc9;border-radius:9px;font:inherit;font-size:14px;padding:8px 13px;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#292943;border-color:#292943;color:white}
+button:hover{border-color:#24243c}button:last-child{margin-left:auto;border-style:dashed}
+#stage{background:#eae6f5;border:1px solid #d5cfe5;border-radius:20px;overflow:hidden}
+#stage h2{font-size:19px;margin:0 0 4px}#caption{min-height:108px;padding:18px 23px;background:#fffdf9}
+#machines{display:grid;grid-template-columns:1fr 1fr;gap:6%;padding:22px 7% 0;background:linear-gradient(transparent 87%,#d8cde9 87%)}
+article{--paint:#ffb28d;position:relative;color:#262536;background:var(--paint);border:2px solid;border-radius:16px 16px 0 0;box-shadow:5px 0 #392e5444;padding:8px 11px 12px;text-align:center;border-bottom:0}
+article+article{--paint:#82d4c0}
+.name{font-weight:800;letter-spacing:.2em;font-size:15px}
+output{display:block;margin-top:6px;background:#28263d;border-radius:15px;box-shadow:inset 0 5px #1e1d30;color:#fff8d9;font:700 42px/1.65 ui-monospace,monospace}
+output.off{color:#cfcede;font-size:19px;line-height:69px}
+.trace{display:flex;align-items:center;justify-content:center;gap:5px;min-height:54px;font:700 17px/1.3 ui-monospace,monospace}
+.trace b{background:#fff8e6;border:1.5px solid #262536;padding:4px 9px;border-radius:6px}
+.trace b.gray{background:#d0ced3;color:#585666;border-style:dashed}
+.shelf{background:#fff9;border:1px solid #36304b50;border-radius:7px;padding:6px;font-size:14px}
+.stool{display:inline-block;width:34px;height:48px;vertical-align:middle;margin-right:3px}
+.shelf span{display:block;font-size:13px}
+#common{padding:10px 5px;text-align:center;background:#35314e;color:white;font-size:14px}
+details{margin:15px 0;padding:12px 17px;border-radius:12px;border:1px solid #d1cfc9;background:#fffdf8}
+summary{cursor:pointer;color:#34304e;font-weight:650}
+pre{font-size:13px;overflow:auto;line-height:1.75}
+footer{margin-top:18px} footer p{margin:6px 0}
+@media(max-width:620px){#machines{gap:3%;padding:14px 3% 0}article{padding:5px 5px 8px}.trace{font-size:14px;gap:2px}.trace b{padding:4px}.shelf{font-size:13px}.stool{width:23px}button{flex:auto}#caption{padding:15px;min-height:144px}.name{letter-spacing:0}}
+</style>
+<main>
+<header><div><small>莉莉娜　/　前 α 存档试验</small><h1>小屋里的两台街机</h1></div>
+<a download="带走小屋.zip" id="download">下载第 2 步的样本 ↓</a></header>
+<nav aria-label="回放步骤"></nav>
+<div id="stage" aria-live="polite">
+<div id="caption"><h2>试验回放</h2><p>在莉莉娜仓运行 node experiments/prealpha/house.mjs，打开输出目录中的回放。</p></div>
+<div id="machines"></div>
+<div id="common"></div>
+</div>
+<details><summary>看这一步的积木原文　·　blocks/</summary>
+<h4>左机　blocks/left.jsonl</h4><pre id="left"></pre>
+<h4>右机　blocks/right.jsonl</h4><pre id="right"></pre>
+<p>每个积木区一个文件。积木、口和线一起读。折叠、像素显示等个人看法留在设备上。</p>
+</details>
+<footer>
+<p id="extra"></p>
+<p>两套目录模拟换机。页面回放 Node 实测结果，下载包含小屋.zip 和窗边的椅子.catsup。小屋是实验格式，现版莉莉娜还不能直接打开。</p>
+<small>GPT-6（小版本、变体未知）· Codex · 2027-01-02（美东）</small>
+</footer>
+</main>
+<script>
+const result = null /* results */
+const steps = [
+  ['1　原稿','两台街机读同一份权重','两边都把 2 直接送进线性层，乘以 3。左机已经有负号，输出口暂时空着。两把椅子引用同一份外部模型。'],
+  ['2　保存','左机改接线，右机只改看法','左机改从负号取值，负号从甲换到乙，块号和口号都没变。右机切到像素显示，积木原文一个字节也没改。把共用模型的椅背锯短 10 厘米。'],
+  ['3　换机','只带小屋，忘了椅子，也没装乙','第二个目录先只收到小屋.zip。两处椅子都缺模型。左机的负号变灰，接线还在。右机照算，个人看法回到数表。'],
+  ['4　补椅子','放回一个模型，两处一起恢复','在小屋旁边放回窗边的椅子.catsup，按文件和对象号找到同一把椅子。两台都读到改短的椅背。左机还暂不能算的供应商。'],
+  ['5　改输入','负号变灰，照样能把旁边的 2 改成 4','再存一次。展开下方积木原文，能看到输入已经是 4，负号的两条线和同一行里不认识的长整数都还在。'],
+  ['6　装回乙','左机接着算出了 −12','重新读刚存的那一份。乙接回原来的负号，4 取负再乘 3。右机还是 6，没有跟着改输入。'],
+  ['另试　共用权重','回到第 2 步带走的版本，只改 W','从带走的副本另开一次，两台的输入仍是 2。把唯一的权重从 3 改成 5。两张积木纸都没改，两边的结果一起变。']
+]
+function machine(state,index){
+  const {input,weight,value,mode,from,grayIds,back}=state
+  const minus=from==='m' ? '→<b class="'+(grayIds.length?'gray':'')+'">−</b>' : ''
+  const seat=back===null?'模型缺失':'椅背 '+back+' cm'
+  const top=back===null?4:30-back/2
+  return '<article><div class="name">'+(index?'右机':'左机')+'</div>'+
+    (value===null?'<output class="off">暂不能算</output>':'<output>'+String(value).replace('-','−')+'</output>')+
+    '<div class="trace"><b>'+input+'</b>'+minus+'→<b>×'+weight+'</b></div>'+
+    '<div class="shelf"><svg class="stool" viewBox="0 0 34 48" aria-hidden="true"><path d="M5 '+top+'V43 M5 30H28V43 M5 35H28" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="'+(back===null?'2 5':'none')+'"/></svg>'+
+    seat+'<span>本机看法　'+mode+'</span></div></article>'
+}
+function show(i){
+  const s = result.samples[i]
+  document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',i===k))
+  document.querySelector('h2').textContent=steps[i][1]
+  document.querySelector('#caption p').textContent=steps[i][2]
+  document.querySelector('#machines').innerHTML=s.map(machine).join('')
+  document.querySelector('#common').textContent='负号供应商 '+(s[0].supplier==='alpha'?'甲':s[0].grayIds.length?'乙（缺席）':'乙')+'　·　共用权重 W = '+s[0].weight
+  document.querySelector('#left').textContent=s[0].source
+  document.querySelector('#right').textContent=s[1].source
+}
+if(result){
+  document.querySelector('#download').href='data:application/zip;base64,'+result.archive
+  steps.forEach(([name],i)=>{
+    const b=document.createElement('button')
+    b.textContent=name
+    b.onclick=()=>show(i)
+    document.querySelector('nav').append(b)
+  })
+  document.querySelector('#extra').textContent='另做了两次故障试验。第 '+result.broken[0].line+' 行故意写坏，改别处后坏行原样保留。再让小屋写入失败（'+result.partial[1][1]+'），椅子已经保存，两个文件得分开报告。'
+  show(1)
+}
+</script>
+</html>
