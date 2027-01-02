@@ -22,6 +22,7 @@ import { T } from "./strings.ts";
 interface Kind { again: string; choice: string; typed: boolean; outputs?: true }
 const KINDS: Readonly<Record<string, Kind>> = {
   [IF_KEY]: { again: "", choice: "", typed: false },
+  control_iftouch: { again:"", choice:"", typed:false },
   [IF_ROLE]: { again: "", choice: "", typed: false },
   [IF_POSITION]: { again: "", choice: "", typed: false },
   [IF_ITEM]: { again: "", choice: "", typed: false },
@@ -66,7 +67,7 @@ function draw(b: Branching): void {
   }
   if (outputs) drawOutputs(b);
   if (!want.has(ELSE)) return;
-  const line = b.appendDummyInput(OTHERWISE).appendField(isBinding(b.type) && b.type !== IF_ROLE ? T.itemMissing : T.otherwise);
+  const line = b.appendDummyInput(OTHERWISE).appendField(isBinding(b.type) && b.type !== IF_ROLE && b.type !== "control_iftouch" ? T.itemMissing : T.otherwise);
   line.appendField(minus(() => ({ cases: [...casesOf(b.shape)] })));
   mouth(ELSE);
 }
@@ -122,7 +123,7 @@ export function registerBranchBlocks(): void {
   }, function (this: Lookup) {
     if (!this.isInFlyout) this.index = crypto.randomUUID();
     const role = this.type === IF_ROLE;
-    const name = this.type === IF_POSITION ? T.foundPosition : T.thisItem;
+    const name = this.type === "control_iftouch" ? T.contactActor : this.type === IF_POSITION ? T.foundPosition : T.thisItem;
     const tile = role ? this.getField("TARGET")! as Blockly.Field & Marked : new DummyField(name, this.getColour());
     if (!role) this.getInput("FOUND")!.appendField(tile);
     const label = () => role ? T.thisRole(actors.nameOf(String(this.getFieldValue("TARGET"))) ?? tile.getText()) : name;

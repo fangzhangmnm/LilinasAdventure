@@ -20,7 +20,7 @@ const block = (type, inputs = {}, fields = {}, extraState) => paced(keyed({ type
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 const flag = (...bs) => stack(block("event_onstage"), ...bs), op = (type, A, B) => block(type, { A, B });
 /** Its outputs go by `${name}.hit` and so on. */
-const ray = (name, LENGTH = 200, DIRECTION = 90) => block("sensing_raycast", { DIRECTION, LENGTH }, { TARGET: "any", THEIRS: "any" }, { outs: Object.fromEntries(["hit", "distance", "x", "y"].map((q) => [q, `${name}.${q}`])) });
+const ray = (name, LENGTH = 200, DIRECTION = 90) => block("sensing_raycast", { DIRECTION, LENGTH }, { TARGET: "any", THEIRS: "any" }, { outs: Object.fromEntries(["hit", "distance", "x", "y", "actor"].map((q) => [q, `${name}.${q}`])) });
 const out = (index) => block("op_index", {}, {}, { index });
 const named = (id) => block("data_get", {}, { VAR: { id } }), set = (id, VALUE) => block("data_setcell", { CELL: named(id), VALUE });
 const text = (TEXT) => block("la_text", {}, { TEXT }), log = (VALUE) => set("log", op("op_join", op("op_join", named("log"), text(" ")), VALUE));
@@ -134,7 +134,7 @@ test("what a function gives one at a time, a block with outputs gives at once, a
 test("the file: every output has an id of its own; the piece in a custom block that is made of the rest is a parameter", async () => {
   const known = null, source = await readFile(new URL("../experiments/outputs/two-rays.json", import.meta.url), "utf8"), p = parseProject(source, known), blocks = () => p.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]);
   assert.deepEqual(parseProject(writeProject(p), known).sprites, p.sprites);
-  const [one, two] = blocks().filter((b) => b.type === "sensing_raycast"); assert.equal(new Set([...Object.values(outsOf(one)), ...Object.values(outsOf(two))]).size, 8);
+  const [one, two] = blocks().filter((b) => b.type === "sensing_raycast"); assert.equal(new Set([...Object.values(outsOf(one)), ...Object.values(outsOf(two))]).size, 10);
   const refused = (change, why) => { const q = JSON.parse(source); change(q.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)]).filter((b) => b.type === "sensing_raycast")); assert.throws(() => parseProject(JSON.stringify(q), known), why); };
   refused(([b]) => { delete b.extraState; }, /outputs have no ids/); refused(([b]) => { delete b.extraState.outs.x; }, /outputs are not those it has: x/); refused(([b]) => { b.extraState.outs.z = "z"; }, /not those it has: z/);
   refused(([b]) => { b.extraState.outs.x = b.extraState.outs.y; }, /an id each/); refused(([b, c]) => { c.extraState = b.extraState; }, /same id/); refused(([b]) => { b.fields.THEIRS = "gone"; }, /collision category/);

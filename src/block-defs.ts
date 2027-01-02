@@ -411,6 +411,7 @@ const DEFS: Json[] = [
   def("camera_angle", "camera", "number", T.blocks.camera_angle),
 
   def("sensing_touching", "sensing", "boolean", T.blocks.sensing_touching, [target(MOUSE, [T.menu.edge, MENU.edge])]),
+  def("control_iftouch", "sensing", "do", T.blocks.control_iftouch, [collisionCategory("MINE"), target(), collisionCategory("THEIRS"), { type:"input_dummy",name:"FOUND" }], {mutator:"la_lookup"}),
   def("sensing_touchingcategory", "sensing", "boolean", T.blocks.sensing_touchingcategory, [collisionCategory("MINE"), target(), collisionCategory("THEIRS")]),
   def("sensing_touchingxy", "sensing", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
   // several outputs, in a row of their own: output-blocks.ts

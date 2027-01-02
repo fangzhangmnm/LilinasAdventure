@@ -274,14 +274,15 @@ export const ACTOR_READS = ["actor_x", "actor_y", "actor_direction", "actor_size
 
 /** The names of the inputs of a case are these and its id. */
 export const IF_ITEM = "control_ifitem", IF_POSITION = "control_ifposition", IF_KEY = "control_ifkey", IF_ROLE = "control_ifrole";
-export const BINDINGS = [IF_ITEM, IF_POSITION, IF_KEY, IF_ROLE] as const;
-export const bindingKind = (type: string) => type === IF_ROLE ? "actor" : type === IF_POSITION ? "number" : "value";
+export const IF_TOUCH = "control_iftouch";
+export const BINDINGS = [IF_TOUCH, IF_ITEM, IF_POSITION, IF_KEY, IF_ROLE] as const;
+export const bindingKind = (type: string) => type === IF_ROLE || type === IF_TOUCH ? "actor" : type === IF_POSITION ? "number" : "value";
 export const isBinding = (type: string): boolean => BINDINGS.some((t) => t === type);
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches { cases?: string[]; default?: true }
 export const isBranching = (type: string): boolean => type === IF || type === SWITCH || type === CHOOSE || isBinding(type);
 /** What is always there in one of them, besides the cases. */
-export const headOf = (type: string): readonly string[] => (type === IF_ITEM ? ["LIST", "INDEX", "DO"] : type === IF_POSITION ? ["LIST", "VALUE", "DO"] : type === IF_KEY ? ["DICT", "KEY", "DO"] : type === IF_ROLE ? ["WHO", "DO"] : type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
+export const headOf = (type: string): readonly string[] => (type === IF_ITEM ? ["LIST", "INDEX", "DO"] : type === IF_POSITION ? ["LIST", "VALUE", "DO"] : type === IF_KEY ? ["DICT", "KEY", "DO"] : type === IF_TOUCH ? ["DO"] : type === IF_ROLE ? ["WHO", "DO"] : type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -351,7 +352,7 @@ export const RAY = "sensing_ray", READ = "READ", MET = "MET";
 export const MATRIX_FN = "op_matrixfn", MATRIX_FN_NAMES: readonly string[] = ["sqrtm", "logm", "sinm", "cosm", "tanm", "sinhm", "coshm", "tanhm"];
 /** Menus on a block that say which of several things it is about. By field; the first is what one from the palette has, and what is meant where the file says nothing. What is as usual unless somebody says otherwise is no menu but a keyword: keywords.ts. */
 export const HABITS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
-  motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y"] }, [FIT]: { MODEL: MODELS },
+  motion_distance: { [READ]: ["distance", "direction", "dx", "dy"] }, motion_distancexy: { [READ]: ["distance", "direction", "dx", "dy"] }, [RAY]: { [MET]: ["hit", "distance", "x", "y", "actor"] }, [FIT]: { MODEL: MODELS },
 };
 export const habitOf = (type: string, field: string, fields: Readonly<Record<string, unknown>> | undefined): string => String(fields?.[field] ?? HABITS[type]![field]![0]);
 const wrongHabit = (b: BlockState): string | undefined => Object.entries(HABITS[b.type] ?? {}).find(([f, all]) => !all.includes(habitOf(b.type, f, b.fields)))?.[0];
@@ -575,7 +576,7 @@ export const takesCell = (type: string): boolean => type === "op_weight" || type
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "actor_clones", "control_clone", "control_clonerelative", "control_cloneabsolute", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, RAY, "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "actor_clones", IF_TOUCH, "control_clone", "control_clonerelative", "control_cloneabsolute", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, RAY, "sensing_mousex", "sensing_mousey"]);
 
 const RAYS: ReadonlySet<string> = new Set([RAYCAST, RAY]);
 
@@ -835,7 +836,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (isSpawn(b.type) && b.fields?.LIFE !== undefined && !["scene","keep"].includes(String(b.fields.LIFE))) fail(at + " unknown lifetime");
       const message = b.fields?.MESSAGE;
       if (message !== undefined && !messages.some((q) => q.id === message)) fail(`${at} uses a message that is not in the file`);
-      if (b.type === "sensing_touchingcategory") for (const f of ["MINE", "THEIRS"]) if (b.fields?.[f] !== ANY_CATEGORY && !isCategory(b.fields?.[f])) fail(`${at} uses a collision category that is not in the file`);
+      if (b.type === "sensing_touchingcategory" || b.type === IF_TOUCH) for (const f of ["MINE", "THEIRS"]) if (b.fields?.[f] !== ANY_CATEGORY && !isCategory(b.fields?.[f])) fail(`${at} uses a collision category that is not in the file`);
       if (RAYS.has(b.type)) {
         if (b.fields?.THEIRS !== ANY_CATEGORY && !isCategory(b.fields?.THEIRS)) fail(`${at} uses a collision category that is not in the file`);
       }
@@ -900,7 +901,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   for (const s of sprites) {
     if (s.parentId !== null && !sprites.some((q) => q.id === s.parentId && q.kind === "scene")) fail(`${s.name} is in a scene that is not in the file`);
     for (const b of walkBlocks(s.scripts.blocks)) {
-      if (b.type === IF_ROLE && !sprites.some((q) => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a role condition");
+      if ((b.type === IF_ROLE || b.type === IF_TOUCH) && !sprites.some((q) => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a role condition");
       if (b.type === "actor_clones" && b.fields?.TARGET !== "_self_" && !sprites.some(q => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a roster");
       if (b.type === TELL && b.fields?.TARGET !== undefined && !sprites.some((q) => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a command condition");
       if (!Object.hasOwn(STAGING, b.type)) continue;

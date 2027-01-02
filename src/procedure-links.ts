@@ -157,7 +157,7 @@ export function knownNames(blocks: BlockState[], commands: ReadonlyMap<string, P
     const kind = bindingKind(b.type);
     if (kind !== "value" && indexOf(b)) names.set(indexOf(b)!, kind);
     for (const [name, id] of Object.entries(outsOf(b))) {
-      const kind = isSpawn(b.type) ? "actor" : SEVERAL.get(b.type)?.outs.find((o) => o.name === name)?.holds;
+      const kind = isSpawn(b.type) || name === "actor" ? "actor" : SEVERAL.get(b.type)?.outs.find((o) => o.name === name)?.holds;
       if (kind) names.set(id, kind);
     }
   }

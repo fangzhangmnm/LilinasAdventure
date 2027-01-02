@@ -100,7 +100,7 @@ const core: Supplier[] = [
       b("looks_changelook", { VALUE: n(10) }), b("looks_setlook", { VALUE: n(50) }), b("looks_clearlooks"), b("looks_emphasize", { SECS: n(0.4) }), soon("pen"), soon("shaders")] },
     // the two hats are only here for the time being
     { key: "sensing", contents: [
-      heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b(OFFSET), b(OFFSET_XY, { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
+      heading(S.touch), b("sensing_touching"), b("sensing_touchingcategory"), b("control_iftouch"), b("sensing_touchingxy", { X: n(0), Y: n(0) }), b(OFFSET), b(OFFSET_XY, { X: n(0), Y: n(0) }), b("motion_distance"), b("motion_distancexy", { X: n(0), Y: n(0) }),
       b(RAYCAST, { DIRECTION: n(90), LENGTH: n(100) }), b(RAY, { DIRECTION: n(90), LENGTH: n(100) }),
       heading(S.input),
       b("event_key"), b("event_pad"), b("event_click"), b("event_clickbutton", undefined, { BUTTON: "right" }),

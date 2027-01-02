@@ -196,3 +196,21 @@ test("pixel pressure: explicit holds keep results, numbers never keep bodies",()
   console.log("10k weights bytes",bytes()-old);
   assert.deepEqual(play({...p,...vm.state()}).read("mine"),weights);
 });
+
+import { piece } from "../experiments/outputs/commands.mjs";
+import { set } from "../experiments/hand-over/work.mjs";
+export const hit = (target,DO) => b("control_iftouch",{DO},{TARGET:target,MINE:"any",THEIRS:"any"},{index:"touched"});
+test("touch and a zero length ray choose the first same-kind actor, and keep the number beyond a wait",()=>{
+  const p=game([]),[girl,tile]=p.sprites;tile.onStage=false;
+  const born=()=>b("control_cloneabsolute",{X:0,Y:0},{TARGET:tile.id});
+  const ray=b("sensing_raycast",{DIRECTION:90,LENGTH:0},{TARGET:tile.id,THEIRS:"any"},{outs:{hit:"yes",distance:"d",x:"x",y:"y",actor:"who"}});
+  p.variables=["contact","ray"].map(id=>cell(id,id,girl.id));
+  girl.scripts.blocks=[at(40,40,stack(b("event_onstage"),born(),born(),ray,
+    hit(tile.id,stack(b("control_waitframes",{FRAMES:2}),set("contact",piece("touched")),set("ray",piece("who")))))),board(["contact","ray"])];
+  const {vm,read,tick,warnings}=play(p);
+  vm.greenFlag();tick();const [a,z]=vm.sprites.filter(s=>s.clone);
+  a.x=100;z.visible=false;vm.remove(a);tick(4);
+  assert.equal(read("ray").actor,a.actor);assert.equal(read("contact").actor,a.actor);
+  assert.equal(vm.whoIs(read("ray")),undefined);assert.deepEqual(warnings,[]);
+  assert.ok(Number.isNaN(vm.report(girl.id,b("sensing_ray",{DIRECTION:90,LENGTH:100},{TARGET:tile.id,THEIRS:"any",MET:"actor"}))));
+});

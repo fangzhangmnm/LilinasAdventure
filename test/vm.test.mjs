@@ -557,7 +557,7 @@ test("project files: round trip, and a clear refusal for what cannot be read", (
   refused((q) => { delete q.costumes[0].shapes[0].category; }, /no category/);
   refused((q) => { q.costumes[0].shapes[0].points[2] = { x: 1, y: 1 }; }, /not a convex polygon/);
   refused((q) => { q.sprites[0].scripts.blocks.push(block("sensing_touchingcategory", {}, { MINE: "any", TARGET: "B", THEIRS: "gone" })); }, /collision category that is not in the file/);
-  refused((q) => { q.sprites[0].scripts.blocks.push({ ...block("sensing_raycast", {}, { TARGET: "any", THEIRS: "gone" }), extraState: { outs: { hit: "h", distance: "d", x: "x", y: "y" } } }); }, /collision category that is not in the file/);
+  refused((q) => { q.sprites[0].scripts.blocks.push({ ...block("sensing_raycast", {}, { TARGET: "any", THEIRS: "gone" }), extraState: { outs: { hit: "h", distance: "d", x: "x", y: "y", actor:"a" } } }); }, /collision category that is not in the file/);
   refused((q) => { q.sprites[0].scripts.blocks[0].extraState = { alias: " " }; }, /alias is not text/);
   const named = structuredClone(p); named.sprites[0].scripts.blocks[0].extraState = { alias: "开局" };
   assert.deepEqual(parseProject(JSON.stringify(named), known).sprites[0].scripts.blocks[0].extraState, { alias: "开局" });

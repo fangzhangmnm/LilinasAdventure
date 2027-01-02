@@ -16,7 +16,7 @@ const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), text 
 const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
 let ids = 0;
 const block = (type, inputs = {}, fields = {}, extraState) => ({ type, id: `w${ids++}`, fields, inputs, ...(extraState ? { extraState } : {}) });
-const ray = (name) => block("sensing_raycast", { DIRECTION: num(90), LENGTH: num(200) }, { TARGET: "any", THEIRS: "any" }, { outs: Object.fromEntries(["hit", "distance", "x", "y"].map((q) => [q, `${name}-${q}`])) });
+const ray = (name) => block("sensing_raycast", { DIRECTION: num(90), LENGTH: num(200) }, { TARGET: "any", THEIRS: "any" }, { outs: Object.fromEntries(["hit", "distance", "x", "y", "actor"].map((q) => [q, `${name}-${q}`])) });
 const out = (id, shadow = text("")) => ({ ...shadow, block: block("op_index", {}, {}, { index: id }) });
 const set = (id, value) => block("data_setcell", { CELL: { block: block("data_get", {}, { VAR: { id } }) }, VALUE: value }), say = (value) => block("looks_say", { TEXT: value }), wait = (s) => block("control_wait", { SECS: num(s) });
 

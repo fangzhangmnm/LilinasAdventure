@@ -20,7 +20,7 @@ const APART = [{ name: "distance" }, { name: "direction" }, { name: "dx" }, { na
 /** By the type of the block. */
 export const SEVERAL = new Map<string, Several>([
   ["datetime_parts", { outs: DATE_PARTS.map((name) => ({ name, holds: "number" })) }],
-  [RAYCAST, { outs: [{ name: "hit", holds: "boolean" }, { name: "distance" }, { name: "x", aside: true }, { name: "y", aside: true }] }],
+  [RAYCAST, { outs: [{ name: "hit", holds: "boolean" }, { name: "distance" }, { name: "x", aside: true }, { name: "y", aside: true }, { name: "actor" }] }],
   [OFFSET, { outs: APART }], [OFFSET_XY, { outs: APART }],
   [TO_POLAR, { outs: [{ name: "r" }, { name: "theta" }] }], [FROM_POLAR, { outs: [{ name: "x" }, { name: "y" }] }],
   [FUNCTION_TABLE, { outs: [{ name: "table" }, { name: "x", aside: true }, { name: "y", aside: true }] }],

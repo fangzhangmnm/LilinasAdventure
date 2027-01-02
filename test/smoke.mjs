@@ -2787,12 +2787,12 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const on = (css) => page.locator(`.blocklySvg > .blocklyWorkspace ${css}`), of = (id, css) => on(`[data-id="${id}"] > ${css}`), tops = async () => { await page.waitForTimeout(700); return (await saved()).sprites[0].scripts.blocks; }, own = async () => [...walkBlocks(await tops())], find = async (id) => (await own()).find((b) => b.id === id);
     const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, onto = async (tile, socket) => hand.drag(await middle(tile), await middle(socket)), edge = async (id) => { const r = await of(id, ".blocklyPath").first().boundingBox(); return { x: r.x + 6, y: r.y + 14 }; };
     const drawer = drawerOf(page, hand); const num = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), words = { shadow: { type: "la_text", fields: { TEXT: "" } } }, say = (id, more = {}) => ({ type: "looks_say", id, inputs: { TEXT: words }, ...more }), wire = (b, input = "TEXT") => b.inputs[input].block?.extraState.index;
-    const ray = (id, more = {}) => ({ type: "sensing_raycast", id, fields: { TARGET: "any", THEIRS: "any" }, extraState: { outs: { hit: `${id}h`, distance: `${id}d`, x: `${id}x`, y: `${id}y` } }, inputs: { DIRECTION: num(90), LENGTH: num(120) }, ...more }), next = (block) => ({ next: { block } });
+    const ray = (id, more = {}) => ({ type: "sensing_raycast", id, fields: { TARGET: "any", THEIRS: "any" }, extraState: { outs: { hit: `${id}h`, distance: `${id}d`, x: `${id}x`, y: `${id}y`, actor: `${id}actor` } }, inputs: { DIRECTION: num(90), LENGTH: num(120) }, ...more }), next = (block) => ({ next: { block } });
     const marks = (css) => on(`${css} > g > .la-mark`).evaluateAll((all) => all.map((g) => g.innerHTML.replace(/#(?!fff)\w{6}/g, "")));
 
     // from the palette: every one that is taken has outputs of its own, and it has no mouth
     await openText(only([])); await sure(); await take("侦测", "sensing_raycast", { x: 520, y: 160 }); await take("侦测", "sensing_raycast", { x: 520, y: 420 });
-    { const all = (await own()).filter((b) => b.type === "sensing_raycast"); assert.equal(new Set(all.flatMap((b) => Object.values(b.extraState.outs))).size, 8); assert.equal(await on(".sensing_raycast > .la-tile").count(), 8); }
+    { const all = (await own()).filter((b) => b.type === "sensing_raycast"); assert.equal(new Set(all.flatMap((b) => Object.values(b.extraState.outs))).size, 10); assert.equal(await on(".sensing_raycast > .la-tile").count(), 10); }
     await page.screenshot({ path: `tmp/outputs-palette-${how}.png` });
 
     // four pieces off one row, one of them twice; what is below stays level with the block
@@ -3917,7 +3917,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(kept.find((b) => b.type === "sensing_touching").fields.TARGET, "_edge_");
     assert.equal(kept.find((b) => b.type === "sensing_touchingcategory").fields.MINE, id);
     // a ray is drawn where hitboxes are shown, and nowhere else
-    const w = await saved(), num = (v) => ({ shadow: { type: "la_number", fields: { NUM: v } } }), look = (name, DIRECTION, LENGTH, more = {}) => ({ type: "sensing_raycast", extraState: { outs: Object.fromEntries(["hit", "distance", "x", "y"].map((q) => [q, `${name}${q}`])) }, inputs: { DIRECTION: num(DIRECTION), LENGTH: num(LENGTH) }, fields: { TARGET: "any", THEIRS: "any" }, ...more });
+    const w = await saved(), num = (v) => ({ shadow: { type: "la_number", fields: { NUM: v } } }), look = (name, DIRECTION, LENGTH, more = {}) => ({ type: "sensing_raycast", extraState: { outs: Object.fromEntries(["hit", "distance", "x", "y", "actor"].map((q) => [q, `${name}${q}`])) }, inputs: { DIRECTION: num(DIRECTION), LENGTH: num(LENGTH) }, fields: { TARGET: "any", THEIRS: "any" }, ...more });
     w.sprites[0].x = -150; w.sprites[0].y = 0; w.sprites[1].x = 60; w.sprites[1].y = 0; w.sprites[1].onStage = true;
     w.sprites[0].scripts.blocks = [{ type: "event_onstage", x: 40, y: 40, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: look("one", 90, 300, { next: { block: look("two", 30, 120) } }) } } } } }];
     await u.openText(JSON.stringify(w));

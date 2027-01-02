@@ -161,7 +161,7 @@ export interface Question { n: number; who: VmSprite; text: string; speech: Spee
 /** Where something is from where it stands. */
 interface Apart { distance: number; direction: number; dx: number; dy: number }
 /** A ray that was cast: from where, to where it met something or ended, and where it would have ended. */
-export interface Cast { by: VmSprite; from: Point; to: Point; end: Point; reach: number; hit: boolean }
+export interface Cast { by: VmSprite; from: Point; to: Point; end: Point; reach: number; hit: boolean; actor?: Actor }
 /** How long (s) one is still to be seen when its block casts no other. */
 const RAY_LIT = 0.3;
 /** Of one block in one frame, so many are kept to be drawn: a loop can cast any number. */
@@ -267,7 +267,7 @@ export function flatten(blocks: BlockState[]): Program {
         pending.set(key, () => (node.birth ??= new Set()).add(key));
       }
       const initial = node.outs;
-      if (initial.actor) {
+      if (initial.actor && cur.type !== RAYCAST) {
         node.outs = {};
         pending.set(initial.actor, () => { node.outs = initial; });
       } else if (hasCallRow(cur.type)) {
@@ -1349,7 +1349,7 @@ export class Vm {
     const move = (x: number, y: number): void => place(s, x, y);
     if (s.kind === "app" && needsScene(n.type)) {
       this.warn(s, id, "place", T.warnNoPlace);
-      if (n.outs.actor) this.give(t, n, [NaN]);
+      if (n.outs.actor && n.type !== RAYCAST) this.give(t, n, [NaN]);
       return;
     }
 
@@ -1579,8 +1579,8 @@ export class Vm {
       case "control_waituntil":
         while (still() && !truth("COND")) yield;
         return;
-      case IF_ITEM: case IF_POSITION: case IF_KEY: case IF_ROLE: {
-        const found = n.type === IF_ROLE ? this.matchRole(s, id, n, val)
+      case "control_iftouch": case IF_ITEM: case IF_POSITION: case IF_KEY: case IF_ROLE: {
+        const found = n.type === "control_iftouch" ? this.contact(s,n.fields.TARGET,n.fields.MINE,n.fields.THEIRS) : n.type === IF_ROLE ? this.matchRole(s, id, n, val)
           : n.type === IF_POSITION ? this.firstPosition(s, id, n, (name) => this.input(t, id, name, true))
           : this.lookup(s, id, n, val);
         if (found === null) return yield* this.inside(t, id, ELSE);
@@ -1712,7 +1712,7 @@ export class Vm {
         this.give(t, n, DATE_PARTS.map((part) => reading?.[part] ?? NaN));
         return;
       }
-      case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
+      case RAYCAST: { const { hit, reach, to, actor } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y, actor ?? NaN]); return; }
       case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
       case OFFSET_XY: { const { distance, direction, dx, dy } = this.apart(s, { x: number("X"), y: number("Y") }); this.give(t, n, [distance, direction, dx, dy]); return; }
       case PLOT_STEP: case PLOT_CLEAR:
@@ -2255,7 +2255,7 @@ export class Vm {
         return this.attribute(s, id, s, n.type);
       case "motion_distance": return this.apart(s, this.whereIs(s, id, n))[habitOf(n.type, READ, n.fields) as keyof Apart];
       case "motion_distancexy": return this.apart(s, { x: number("X"), y: number("Y") })[habitOf(n.type, READ, n.fields) as keyof Apart];
-      case RAY: { const { hit, reach, to } = this.ray(s, id, n, number); return { hit, distance: reach, x: to.x, y: to.y }[habitOf(n.type, MET, n.fields) as "hit" | "distance" | "x" | "y"]; }
+      case RAY: { const { hit, reach, to, actor } = this.ray(s, id, n, number); return { hit, distance: reach, x: to.x, y: to.y, actor:actor ?? NaN }[habitOf(n.type, MET, n.fields) as "hit" | "distance" | "x" | "y"]; }
       case "la_note": return Number(n.fields.NOTE);
       case "control_tempo": return this.beat.tempo;
       case "control_beat": return this.beat.line(1) + 1;
@@ -2703,13 +2703,13 @@ export class Vm {
   private cast(s: VmSprite, id: string, direction: number, length: number, what: unknown, theirs: unknown): Cast {
     const angle = ((90 - direction) * Math.PI) / 180, ray: Ray = { x: s.x, y: s.y, dx: cos(angle), dy: sin(angle), length };
     const category = theirs === ANY_CATEGORY ? undefined : String(theirs);
-    let reach = length, hit = false;
+    let reach = length, actor: Actor | undefined;
     if (this.inPlay(s)) for (const o of this.sprites) {
       if (o === s || o.kind !== "sprite" || (what !== MENU.anyone && o.id !== what) || !this.together(o, s) || !o.visible || !this.inPlay(o)) continue;
       const far = rayHit(ray, this.poseFor(s, o), this.mask(o), category);
-      if (far !== null) { hit = true; reach = Math.min(reach, far); }
+      if (far !== null && (!actor || far < reach)) { actor = reference(o); reach = far; }
     }
-    const at = (far: number): Point => ({ x: ray.x + ray.dx * far, y: ray.y + ray.dy * far }), made: Cast = { by: s, from: at(0), to: at(reach), end: at(length), reach, hit };
+    const at = (far: number): Point => ({ x: ray.x + ray.dx * far, y: ray.y + ray.dy * far }), made: Cast = { by: s, from: at(0), to: at(reach), end: at(length), reach, hit: !!actor, actor };
     const own = this.rays.get(s) ?? new Map<string, { frame: number; list: Cast[] }>(), last = own.get(id);
     this.rays.set(s, own);
     if (last?.frame !== this.frame) own.set(id, { frame: this.frame, list: [made] }); else if (last.list.length < MOST_RAYS) last.list.push(made);
@@ -2726,7 +2726,11 @@ export class Vm {
   }
   /** The sprite or any of its clones, in the same scene. */
   private touchingCategory(s: VmSprite, what: unknown, mine: unknown, theirs: unknown): boolean {
+    return this.contact(s,what,mine,theirs) !== null;
+  }
+  private contact(s: VmSprite, what: unknown, mine: unknown, theirs: unknown): Actor | null {
     const only = (category: unknown): string | undefined => (category === ANY_CATEGORY ? undefined : String(category));
-    return s.visible && this.inPlay(s) && this.sprites.some((o) => o.id === what && o !== s && this.together(o, s) && o.visible && this.inPlay(o) && overlaps(s, this.mask(s), this.poseFor(s, o), this.mask(o), only(mine), only(theirs)));
+    const first = s.visible && this.inPlay(s) && this.sprites.find((o) => o.id === what && o !== s && this.together(o, s) && o.visible && this.inPlay(o) && overlaps(s, this.mask(s), this.poseFor(s, o), this.mask(o), only(mine), only(theirs)));
+    return first ? reference(first) : null;
   }
 }
