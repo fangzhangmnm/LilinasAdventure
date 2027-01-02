@@ -1,0 +1,149 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2027-01-02（美东）。莉莉娜前 alpha 存档讨论小样。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如果积木就是字 · 莉莉娜</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#f9f7f1; color:#202d30; font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif }
+  main { max-width:960px; margin:auto; padding:clamp(16px,4vw,42px) }
+  header,.controls,.row,.status { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+  header,.row { justify-content:space-between }
+  header,footer,small,summary { color:#546564; font-size:14px }
+  header { border-bottom:1px solid #becac4; padding-bottom:12px }
+  h1 { font-size:clamp(26px,4vw,39px); margin:24px 0 2px; line-height:1.35 }
+  h2 { margin:30px 0 8px; font-size:21px }
+  p { margin:7px 0 14px }
+  button,input { font:inherit; color:inherit; border-radius:9px; padding:8px 14px; background:white; border:1px solid #b0bcb8 }
+  button { cursor:pointer; min-height:44px }
+  button:hover { border-color:#176557; box-shadow:0 1px 3px #203b3730 }
+  button:first-child { color:white; background:#1c6559; border-color:#17483e }
+  button:last-child { margin-left:auto }
+  button:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid #be6120; outline-offset:3px }
+  .sheet { margin:22px 0 12px; border:1px solid #b8c6c1; border-radius:15px; overflow:hidden; background:white }
+  .row { padding:12px 18px; background:#ecf2ed; border-bottom:1px solid #cbd7d2 }
+  label { display:flex; gap:7px; align-items:center; cursor:pointer }
+  input[type=checkbox] { accent-color:#1c6559; width:19px; height:19px }
+  .desk { display:grid; grid-template-columns:1.2fr 1fr; gap:18px; padding:clamp(17px,4vw,32px);
+          background:radial-gradient(#cfd8d6 1px,transparent 1.2px) 0 0 / 17px 17px }
+  .block { display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:fit-content; padding:12px 15px; margin:6px 0 14px;
+           background:#58616b; border-radius:9px; color:white; box-shadow:0 3px #364049; font-weight:600 }
+  .known { background:#2a639b; box-shadow:0 3px #1b4574 }
+  .value { padding:3px 16px; margin:0; min-width:68px; justify-content:center; border-radius:28px; background:#fff; color:#192d3c; box-shadow:0 2px #374451 }
+  .report { color:#143f44; background:#a2ebe2; box-shadow:0 2px #438580 }
+  .slot { display:flex; align-items:center; padding:4px 6px 5px 10px; gap:10px; border-radius:22px; background:#192c454f }
+  .caption { font-size:14px; color:#45555d }
+  .note { display:inline-flex; flex-direction:column; align-items:stretch; gap:4px; background:#fff0b9; color:#61480e; border-radius:4px;
+          padding:10px 14px 12px; width:min(100%,295px); box-shadow:0 2px 3px #3f331c2e }
+  .note input { width:100%; padding:4px 0; background:transparent; border:none; border-bottom:1px solid #ba9537; border-radius:0 }
+  .status { border-top:1px solid #e0e6e3; padding:12px 18px; color:#155c52; background:#f6faf7 }
+  details { margin:15px 0 }
+  summary { cursor:pointer; padding:5px 0 }
+  pre { background:#203033; color:#e6faf4; padding:16px; overflow:auto; max-height:350px; border-radius:10px; font:14px/1.6 monospace }
+  section { border-top:1px solid #becac4; margin:20px 0; padding-top:1px }
+  strong { color:#185a51 }
+  footer { border-top:1px solid #becac4; padding-top:14px; margin-top:24px }
+  @media(max-width:650px) { .desk { grid-template-columns:1fr } .controls { gap:7px } button { padding:8px 10px } }
+</style>
+<main>
+  <header><b>莉莉娜的冒险　/　前 alpha 存档</b><span>讨论小样　·　2027 年 1 月 2 日</span></header>
+  <h1>如果积木就是字</h1>
+  <p>假设新版已经删了「将 x 设为」。你还能从灰块里取出 y 坐标，看到当年手填的 7/7 吗？</p>
+  <div class="sheet">
+    <div class="row"><b>木椅的脚本</b><label><input type="checkbox" id="forget" checked>不认识外面那块</label></div>
+    <div class="desk">
+      <div><div id="blocks"></div><div class="caption" id="under"></div></div>
+      <div><label class="note">便签<input id="note" aria-label="便签内容"></label></div>
+    </div>
+    <div role="status" class="status" id="result"></div>
+  </div>
+  <div class="controls">
+    <button id="take"></button><button id="again">写成 JSON 再读回</button><button id="reset">还原小样</button>
+  </div>
+  <details><summary>展开眼前这份积木原稿，查看插口、垫底、便签和附注</summary><pre id="text"></pre></details>
+  <small>这个页面只操作内存里的示例。勾选框切换可用的词表，写出和重读用浏览器自己的 JSON。没有加载 Blockly、解释器或作品库。</small>
+  <section>
+    <h2>同一份作品，三个问题</h2>
+    <p><strong>能读原稿吗？</strong>　只要能读这份积木记录，就看得到谁接着谁、原先写了什么。图没取到，也能先找出引用这张图的地方。</p>
+    <p><strong>能当今天的作品打开吗？</strong>　场景或角色的归属坏了，可以拒开世界。只有一块积木不懂，就照它的记录显示，旁边照常改。</p>
+    <p><strong>还能照当年那样跑吗？</strong>　名字全认识，结果也可能变。比如循环从每轮让出一帧改成连续跑。保留原稿不保证旧行为。</p>
+    <h2>换设备时，椅子也得过去</h2>
+    <p>试着在小屋里把第二把椅子挪到窗边，给它换张自画贴图，在程序里改一个数。另一台机器上要能认出同一把椅子，拿到图，接着改那个数。临时变量重开回到作者写下的初值。</p>
+    <p>一张 480 × 360 的四通道浮点数表，写进现有 JSON 多出 <b>13.32 MB</b>，同精度二进制数据为 <b>5.53 MB</b>。建议让图、声音和大数表独立存放，带走时装在同一份文件里。</p>
+    <small>数字来自本地合成样本，按十进制计，未经压缩。二进制只计数据本体。此页没有实现跨设备同步。</small>
+  </section>
+  <footer>GPT-6（小版本、变体未知）· Codex　/　提案，尚未定稿</footer>
+</main>
+<script>
+  const el = id => document.getElementById(id);
+  const initial = JSON.stringify({ blocks: [
+    { type:"motion_setx", id:"place", x:32, y:40, inputs:{ X:{
+      shadow:{type:"la_number", id:"typed", fields:{NUM:"7/7"}},
+      block:{type:"motion_y",id:"height"}
+    }}, extraState:{annotation:"按窗格对齐", ink:"ochre"} },
+    { type:"debug_note", id:"note", x:340, y:42, fields:{TEXT:"明天接着搭小屋"} }
+  ]});
+  const vocabulary = {motion_setx:"将 x 设为", motion_y:"y 坐标", la_number:"", debug_note:"便签"};
+  let sheet;
+  function block(b, inner=false) {
+    const names = {...vocabulary};
+    if (el("forget").checked) delete names.motion_setx;
+    const node = document.createElement("div");
+    node.className = "block" + (inner ? " value" : "") + (Object.hasOwn(names,b.type) ? " known" : "");
+    if (b.type==="motion_y") node.classList.add("report");
+    node.textContent = names[b.type] ?? b.type;
+    for (const [name,value] of Object.entries(b.fields ?? {})) node.append((inner ? "" : name+" ")+value);
+    for (const [name,pair] of Object.entries(b.inputs ?? {})) {
+      const slot = document.createElement("span");
+      slot.className = "slot";
+      slot.append(name, block(pair.block ?? pair.shadow,true));
+      node.append(slot);
+    }
+    return node;
+  }
+  function display(message) {
+    const [outer,note,...loose] = sheet.blocks;
+    const pair = outer.inputs.X;
+    el("blocks").replaceChildren(block(outer), ...loose.map(b=>block(b,true)));
+    el("under").textContent = pair.block ? "y 坐标下面还垫着手填的数。" : "7/7 露出来了，y 坐标单独放在旁边。";
+    el("take").textContent = pair.block ? "拔出 y 坐标" : "插回 y 坐标";
+    el("note").value = note.fields.TEXT;
+    el("text").textContent = JSON.stringify(sheet,null,2);
+    el("result").textContent = message;
+  }
+  function reset() {
+    sheet = JSON.parse(initial);
+    el("forget").checked = true;
+    display("原稿里有 4 块积木，外面那块只剩英文名。试试拔出 y 坐标。");
+  }
+  el("forget").onchange = () => display("只换了词表，原稿没动。");
+  el("note").oninput = e => {
+    sheet.blocks[1].fields.TEXT = e.target.value;
+    el("text").textContent = JSON.stringify(sheet,null,2);
+    el("result").textContent = "改了便签。试试写出再读回，检查旁边的积木。";
+  };
+  el("take").onclick = () => {
+    const slot = sheet.blocks[0].inputs.X;
+    if (slot.block) {
+      sheet.blocks.push({...slot.block,x:32,y:125});
+      delete slot.block;
+    } else {
+      const {x,y,...child} = sheet.blocks.pop();
+      slot.block = child;
+    }
+    display("只改了接法。垫底的数和外面那块的附注都还在。");
+  };
+  el("again").onclick = () => {
+    const before = JSON.stringify(sheet), note = el("note").value;
+    sheet = JSON.parse(before);
+    const outer = sheet.blocks[0], slot = outer.inputs.X;
+    const ok = JSON.stringify(sheet) === before && outer.type === "motion_setx" &&
+      slot.shadow.fields.NUM === "7/7" && (slot.block ?? sheet.blocks[2]).id === "height" &&
+      sheet.blocks[1].fields.TEXT === note && outer.extraState.ink === "ochre";
+    display(ok ? "重读通过。接法、7/7、便签和陌生附注都在。" : "重读后有内容不符，请核对原稿。");
+  };
+  el("reset").onclick = reset;
+  reset();
+</script>
+</html>
