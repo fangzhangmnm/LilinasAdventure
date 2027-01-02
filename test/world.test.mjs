@@ -120,3 +120,32 @@ test("temporary members and director lists reset independently, save and stop do
   vm.greenFlag(scene.id);assert.equal(q.own.get("scratch"),5);assert.equal(read("work").items.length,10000);
   vm.greenFlag();assert.deepEqual(read("work"),{items:[1]});
 });
+
+import { b } from "../experiments/hand-over/work.mjs";
+test("ten thousand exits leave seven active and no retained bodies. Saved keys keep their identities",()=>{
+  const {vm,p}=cabin(), model=vm.sprite(p.sprites[1].id), home=model.parent;
+  const ask=()=>vm.report(home.id,b("actor_clones",{},{TARGET:model.id})).items;
+  const old=[], alive=[];
+  const bytes=()=>Buffer.byteLength(writeProject({...p,...vm.state()}));
+  const before=bytes();
+  for(let i=0;i<10000;i++){
+    const q=vm.clone(model,home,i,0,new Map());
+    old.push(q);alive.push(q);
+    if(alive.length>7)vm.remove(vm.whoIs(alive.shift()));
+  }
+  const batch=ask();assert.deepEqual(batch,alive);
+  vm.whoIs(alive[2]).visible=false;vm.sprites.reverse();assert.deepEqual(ask(),batch);
+  vm.remove(vm.whoIs(alive[3]));assert.equal(ask().length,6);assert.equal(batch.length,7);
+  vm.goOff(home.id);assert.equal(ask().length,0);
+  assert.equal([...vm.holders.all()].filter(q=>q.clone).length,0);
+  assert.equal(bytes(),before);
+  const put=v=>vm.setValueIn(undefined,vm.variables.get("roster"),v);
+  put({items:old});const different=bytes()-before;put({items:Array(10000).fill(old[0])});
+  console.log({different,repeated:bytes()-before,alive:ask().length});
+  put({items:[old[0],old[1],old[0]]});
+  vm.setValueIn(undefined,vm.variables.get("mine"),{pairs:[[old[0],"A"],[old[1],"B"]]});
+  const {read}=play({...p,...vm.state()});
+  const [a,z,c]=read("roster").items;
+  assert.deepEqual(a,c);assert.notEqual(a.actor,z.actor);
+  assert.deepEqual(read("mine"),{pairs:[[a,"A"],[z,"B"]]});
+});

@@ -575,7 +575,7 @@ export const takesCell = (type: string): boolean => type === "op_weight" || type
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_clone", "control_clonerelative", "control_cloneabsolute", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, RAY, "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "actor_clones", "control_clone", "control_clonerelative", "control_cloneabsolute", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, RAY, "sensing_mousex", "sensing_mousey"]);
 
 const RAYS: ReadonlySet<string> = new Set([RAYCAST, RAY]);
 
@@ -901,6 +901,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     if (s.parentId !== null && !sprites.some((q) => q.id === s.parentId && q.kind === "scene")) fail(`${s.name} is in a scene that is not in the file`);
     for (const b of walkBlocks(s.scripts.blocks)) {
       if (b.type === IF_ROLE && !sprites.some((q) => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a role condition");
+      if (b.type === "actor_clones" && b.fields?.TARGET !== "_self_" && !sprites.some(q => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a roster");
       if (b.type === TELL && b.fields?.TARGET !== undefined && !sprites.some((q) => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a command condition");
       if (!Object.hasOwn(STAGING, b.type)) continue;
       const target = b.fields?.TARGET;

@@ -387,6 +387,7 @@ const DEFS: Json[] = [
   def("control_cloneabsolute", "lifecycle", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y"), lifetime], { mutator: "la_spawn" }),
   def("actor_me", "lifecycle", "number", T.blocks.actor_me),
   ...ACTOR_READS.map((type) => def(type, "lifecycle", "number", T.blocks[type], [value("WHO")])),
+  def("actor_clones", "lifecycle", "number", T.blocks.actor_clones, [target([T.menu.myself,MENU.self])]),
   def("actor_isclone", "lifecycle", "boolean", T.blocks.actor_isclone),
 
   // not in Scratch: scene.md

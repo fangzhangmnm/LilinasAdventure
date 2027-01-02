@@ -2208,6 +2208,12 @@ export class Vm {
       case TRUTH: return n.fields.IS === "true";
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case ACTION: return { action: n.ref, receiver: reference(s) };
+      case "actor_clones": {
+        const id = n.fields.TARGET === MENU.self ? s.id : n.fields.TARGET;
+        const scene = this.sceneOf(s);
+        const present = this.sprites.filter(q => q.clone && q.parent === scene && q.id === id && this.inPlay(q));
+        return { items: present.sort((a,b) => a.born! - b.born!).map(reference) };
+      }
       case "actor_isclone": return s.clone;
       case "actor_me": return reference(s);
       case CAN: return n.inputs[WHO] !== undefined && typeof this.receiver(val(WHO), n.ref) !== "string";
