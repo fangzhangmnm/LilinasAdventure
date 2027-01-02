@@ -288,7 +288,8 @@ class Drawer extends LinesDrawer {
     if (this.note) { // the upper right corner is folded over
       const { topRow, startY } = this.info_, r = this.constants_.CORNER_RADIUS, fold = topRow.xPos + topRow.width - FOLD;
       this.positionPreviousConnection_();
-      this.outlinePath_ += `M ${topRow.xPos} ${startY + r} q 0 ${-r} ${r} ${-r} H ${fold} l ${FOLD} ${FOLD} `;
+      const notch = topRow.hasPreviousConnection ? `H ${this.constants_.NOTCH_OFFSET_LEFT} ${this.constants_.NOTCH.pathLeft}` : "";
+      this.outlinePath_ += `M ${topRow.xPos} ${startY + r} q 0 ${-r} ${r} ${-r} ${notch} H ${fold} l ${FOLD} ${FOLD} `;
       (this.block_.pathObject as Path).fold(fold, startY);
       return;
     }

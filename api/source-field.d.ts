@@ -1,7 +1,7 @@
 import * as Blockly from "blockly/core";
 /** Filled in by the editor: lets the person change the text. Resolves to null when it stays as it is. */
 export declare const sheet: {
-    open: (_source: string) => Promise<string | null>;
+    open: (_source: string, _template?: boolean) => Promise<string | null>;
 };
 /** Blocks that are only a name: a variable, a constant, a parameter, the letter of a sum. */
 export declare const isName: (b: Blockly.Block) => boolean;

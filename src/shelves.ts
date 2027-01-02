@@ -153,7 +153,7 @@ export const SUPPLIERS: readonly Supplier[] = [
     ] },
     { key: "custom", contents: [{ kind: "own" }, ...WITH_OWN] },
     { key: "debug", contents: [
-      b(SCOPE),
+      b("debug_note"), b(SCOPE),
     ] },
   ] },
   { key: "science", stands: [

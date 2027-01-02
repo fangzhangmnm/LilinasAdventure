@@ -462,6 +462,7 @@ export const zh = {
   letters: "打字",
 
   templateTitle: "写文字",
+  plainHelp: "回车换行，Ctrl 或 ⌘ 加回车确认。拖右下角可调大小。",
   templateHelp: "花括号里是要填的空：{金币} 会长出一个叫「金币」的槽。{} 没有名字，按先后算。{时间:.1f} 留一位小数，{分:02} 不够两位补 0。要写花括号本身，写两遍。回车换行，Ctrl+回车 = 好。变量也可以直接拖到积木的这段字上。",
   templateSlots: (names: string[]) => `会有这些槽：${names.join("、")}`,
   noSlots: "没有槽",
@@ -1027,6 +1028,7 @@ export const zh = {
     sound_setvolume: "将音量设为 %1 %%",
     sound_volume: "音量",
     control_wait: "等待 %1 秒",
+    debug_note: "注释 %1",
     control_waitframes: "等待 %1 帧",
     control_waitbeats: "等待 %1 拍",
     control_settempo: "将节奏设为 %1 拍 / 分",
@@ -1352,6 +1354,7 @@ export const zh = {
     sound_playloop: "音乐, 背景音乐, BGM, loop",
     sound_playpitch: "变调, 音高, pitch",
     sound_playnote: "音乐, 演奏, 乐器, 钢琴, 唱名, 音高, 音调, MIDI, note",
+    debug_note: "便签, 备注, 说明, note, comment",
     control_waitframes: "停, 下一帧, frame",
     control_waitbeats: "休止, 节拍, 节奏, 音乐, rest, beat",
     control_settempo: "速度, 节拍, 音乐, BPM, tempo",

@@ -701,7 +701,21 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 /* up here, where the keyboard of a tablet does not cover it */
 .source h2 { min-height: 40px; padding-right: 150px; display: flex; align-items: center; }
 .source .sheet-row { position: absolute; right: 20px; top: 20px; margin: 0; }
-.source textarea.field { display: block; resize: none; font-size: 17px; line-height: 1.5; }
+.writing { position: relative; }
+.writing-grip { display: none; }
+@media (any-pointer: coarse) {
+  .source .writing textarea { resize: none; }
+  .writing-grip { display: block; position: absolute; bottom: 0; width: 28px; height: 28px; touch-action: none; cursor: nwse-resize; }
+  .writing-grip::after { content: ""; position: absolute; inset: 9px 5px 5px 9px; background: linear-gradient(135deg, transparent 44%, #9a9684 45% 53%, transparent 54% 68%, #9a9684 69% 77%, transparent 78%); }
+}
+.source textarea.field {
+  display: block; font-size: 17px; line-height: 1.5; field-sizing: content;
+  min-width: min(12em, 100%); max-width: 100%; min-height: calc(1.5em + 24px);
+  max-height: min(55dvh, calc(16.5em + 24px)); overflow: auto; overflow-wrap: anywhere;
+  resize: both; touch-action: auto;
+}
+.source textarea[rows="2"] { min-height: calc(3em + 24px); }
+.la-note .la-binding { fill: #ece6cf; stroke: #b5af99; stroke-width: 1px; pointer-events: none; }
 .source .note { margin: 8px 0; font-size: 14px; min-height: 3.2em; }
 .source .note.wrong { color: #b3401f; }
 .source .help { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
@@ -764,3 +778,10 @@ rect.la-aim { fill: #ffd43b; fill-opacity: .3; stroke: #ffd43b; stroke-width: 3p
 /* what Blockly's own style sheet takes from its folder of pictures; editor.ts gives it no folder */
 body .blocklyMenuItemSelected .blocklyMenuItemCheckbox { background-image: url("./vendor/blockly-media/sprites.svg"); }
 body .blocklyDragging.blocklyDraggingDelete, body .blocklyDragging.blocklyDraggingDelete .blocklyField, body .blocklyToolboxDelete, body .blocklyToolboxDelete .blocklyToolboxCategoryLabel { cursor: url("./vendor/blockly-media/handdelete.cur"), auto; }
+.la-note-label {
+  display: block; width: 100%; padding: 2px 6px; margin: 0; border: 0; color: #4d4a3f;
+  font: 17px/25px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; text-align: left;
+  white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; cursor: text; touch-action: pan-y;
+}
+textarea.la-note-label { outline: 0; border-radius: 5px; box-shadow: inset 0 0 0 2px var(--pick); resize: none; user-select: text; -webkit-user-select: text; }
+.la-note-grip { stroke: #9a9684; stroke-width: 3px; stroke-linecap: round; cursor: nwse-resize; pointer-events: bounding-box; touch-action: none; }

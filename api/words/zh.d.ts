@@ -510,6 +510,7 @@ export declare const zh: {
     backspace: string;
     letters: string;
     templateTitle: string;
+    plainHelp: string;
     templateHelp: string;
     templateSlots: (names: string[]) => string;
     noSlots: string;
@@ -1282,6 +1283,7 @@ export declare const zh: {
         sound_setvolume: string;
         sound_volume: string;
         control_wait: string;
+        debug_note: string;
         control_waitframes: string;
         control_waitbeats: string;
         control_settempo: string;

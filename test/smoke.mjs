@@ -2936,8 +2936,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       const setter = (await blocks()).find((b) => b.type === "dict_set");
       assert.equal(setter.inputs.KEY.shadow.type, "la_text");
       await tap(at(setter.id, ".la_text").locator("text").first());
-      if (touch) { await page.locator("dialog[open] input").fill("7"); await tap(page.locator("dialog[open] .btn.main")); }
-      else { await page.locator("input.blocklyHtmlInput").fill("7"); await page.keyboard.press("Enter"); }
+      await page.locator("dialog.source textarea").fill("7");
+      if (touch) await tap(page.locator("dialog[open] .btn.main")); else await page.keyboard.press("Control+Enter");
       await wait();
       assert.equal((await blocks()).find((b) => b.type === "dict_set").inputs.KEY.shadow.fields.TEXT, "7");
       if (!touch) {
@@ -3403,6 +3403,46 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   });
 
   // ---- text with holes, and the mathematics out of the palette, once with a finger and once with a mouse ----
+  both("notes", async (touch) => {
+    const { page, tap, take, saved, errors, hand } = await open({ width: 1180, height: 820 }, touch);
+    const ws = ".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas";
+    await take("调试", "debug_note", { x: 420, y: 230 });
+    const note = page.locator(`${ws} .debug_note`).first();
+    const label = note.locator("div.la-note-label"), field = note.locator("textarea.la-note-label");
+    await tap(label);
+    await field.fill("一二三四五六七八九十".repeat(42)); await page.waitForTimeout(150);
+    assert.ok(await field.evaluate(q => q.scrollHeight > q.clientHeight && q.clientHeight > 100));
+    await field.fill("第一行 {"); await field.press("Enter"); await page.keyboard.type("第二行");
+    await field.blur(); await page.waitForTimeout(700);
+    assert.equal(await note.locator(".la-binding").count(), 1);
+    assert.equal(await label.textContent(), "第一行 {\n第二行");
+    const notes = () => saved().then(p => p.sprites[0].scripts.blocks.filter(b => b.type === "debug_note"));
+    assert.equal((await notes())[0].fields.TEXT, "第一行 {\n第二行");
+    await tap(label); await field.fill("取消"); await page.keyboard.press("Escape");
+    assert.equal((await notes())[0].fields.TEXT, "第一行 {\n第二行");
+    const grip = await note.locator(".la-note-grip").boundingBox();
+    const point = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+    await hand.drag(point, { x: point.x + 54, y: point.y + 65 });
+    await page.waitForTimeout(700);
+    const size = (await notes())[0].extraState;
+    assert.ok(size.width > 280 && size.height > 80, JSON.stringify(size));
+    await tap(page.locator("#undo")); await page.waitForTimeout(700);
+    assert.equal((await notes())[0].extraState.width, 280);
+    await tap(page.locator("#redo")); await page.waitForTimeout(700);
+    await take("对话", "looks_say", { x: 400, y: 470 });
+    const plain = page.locator(`${ws} .looks_say .la_text`).first();
+    await tap(plain.locator("text").first());
+    await page.locator("dialog.source textarea").fill("周五 {原样}\n周六");
+    await tap(page.locator("dialog.source .btn.main")); await page.waitForTimeout(700);
+    assert.equal(await plain.locator(".la-literal").count(), 2);
+    await page.reload(); await page.waitForSelector("#app:not([inert])");
+    await label.waitFor();
+    assert.deepEqual((await notes())[0].extraState, size);
+    assert.equal(await label.textContent(), "第一行 {\n第二行");
+    const says = (await saved()).sprites[0].scripts.blocks.find(b => b.type === "looks_say");
+    assert.equal(says.inputs.TEXT.shadow.fields.TEXT, "周五 {原样}\n周六");
+    assert.deepEqual(errors, []);
+  });
   both("text", async (touch) => {
     const u = await open({ width: 1133, height: 744 }, touch);
     const { page, tap, take, onCode, hand, saved } = u;
@@ -3415,6 +3455,20 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await take("文字", "op_format", { x: 420, y: 200 });
     assert.equal(await say("op_format"), "你好，莉莉娜！");
     await write("op_format", "{名字");
+    const input = page.locator("dialog.source textarea");
+    const size = () => input.evaluate((e) => [e.clientWidth, e.clientHeight, e.scrollHeight]);
+    const [wide, small] = await size();
+    await input.fill("地球朝东转".repeat(24));
+    const [, taller] = await size();
+    assert.ok(taller > small);
+    await input.fill("地球朝东转\n".repeat(60));
+    const [, high, long] = await size();
+    assert.ok(high > taller && long > high);
+    await input.fill("{名字");
+    assert.equal((await size())[1], small);
+    const area = await input.boundingBox();
+    await hand.drag({x: area.x + area.width - 6, y: area.y + area.height - 6}, {x: area.x + area.width - 65, y: area.y + area.height + 28});
+    assert.ok((await size())[0] < wide && (await size())[1] > small);
     assert.equal(await page.locator("dialog .btn.main").isDisabled(), true); assert.match(await page.locator("dialog .note.wrong").textContent(), /没有配上/);
     await page.screenshot({ path: `tmp/template-sheet-${touch ? "touch" : "mouse"}.png` });
     await page.locator("dialog textarea").fill("{}：{名字}"); await ok(); await page.waitForTimeout(500);
@@ -3543,7 +3597,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await hand.twice({ x: at.left + 37, y: at.y }); assert.equal(await page.locator(".answer").textContent(), "9"); await page.waitForTimeout(50);
     await take("运算", "op_fn3", { x: 420, y: 200 }); assert.equal(await say("op_fn3"), "100");
     await take("运算", "op_choose", { x: 420, y: 280 }); assert.equal(await say("op_choose"), "0");
-    await take("函数", "op_fn1", { x: 420, y: 360 }, 6); // the one with sin
+    await take("函数", "op_fn1", { x: 420, y: 360 }, 8); // sin in radians, after the three degree functions
     await tap(page.locator(`${WS} .op_fn1 .blocklyDropdownField:not(.la-swap), ${WS} .op_fn1 .blocklyDropdownField:not(.la-swap) .blocklyDropdownText`).first()); await page.waitForTimeout(400);
     await page.screenshot({ path: `tmp/math-${touch ? "touch" : "mouse"}.png` });
     await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: /^cos$/ })); await page.waitForTimeout(900);

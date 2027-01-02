@@ -1456,6 +1456,7 @@ export class Vm {
         s.volume = clamp((n.type === "sound_changevolume" ? s.volume : 0) + number("VALUE"), 0, 100);
         return this.retune(s);
 
+      case "debug_note": return; // literal text, no evaluation or wait
       case "control_wait": return yield* this.pause(seconds());
       case "control_waitframes": {
         const frames = this.takenAs(s, id, n, "FRAMES", number("FRAMES"), (v) => Math.max(0, Math.round(v)));

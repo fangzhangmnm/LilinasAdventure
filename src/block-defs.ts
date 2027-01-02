@@ -27,6 +27,7 @@ import { STEP } from "./scope.ts";
 import { registerScopeBlocks } from "./scope-blocks.ts";
 import { registerOutputBlocks } from "./output-blocks.ts";
 import { ASK, CHOOSE, CUBIC, EIGEN, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SUMMARY, SVD, TO_POLAR, UNIT } from "./outputs.ts";
+import { registerNotes } from "./note-field.ts";
 import { registerSourceBlocks } from "./source-field.ts";
 import { EMPHASES } from "./looks.ts";
 import { SUPPLIER_NAME } from "./palette.ts";
@@ -261,7 +262,7 @@ const NOTES = Array.from({ length: 25 }, (_, i): [string, string] => {
 
 const DEFS: Json[] = [
   { type: "la_number", message0: "%1", args0: [{ type: "la_num", name: "NUM", value: 0 }], output: "Number", style: "value_block" },
-  { type: "la_text", message0: "%1", args0: [{ type: "field_input", name: "TEXT", text: "" }], output: "String", style: "value_block" },
+  { type: "la_text", message0: "%1", args0: [{ type: "la_plain", name: "TEXT", text: "" }], output: "String", style: "value_block" },
   { type: TRUTH, message0: "%1", args0: [choice("IS", [[T.truth.true, "true"], [T.truth.false, "false"]])], output: "Boolean", style: "value_block", classes: "key_block" },
 
   // what stands in the socket of a keyword that is a choice: keywords.ts
@@ -553,6 +554,7 @@ const DEFS: Json[] = [
   def(CURVE_BLOCK, "nature", "number", "%1 %2", [menu("FN", "curves"), eol], { extensions: ["la_curve"] }),
   ...SYSTEM_NAMES.map((type) => def(type, "dynamics", "do", T.blocks[type], [...SYSTEMS[type].inputs.map((q) => value(q.name)), ...marks(type)], { mutator: "la_outputs" })),
   def(TIMED_BLOCK, "signals", "number", "%1 %2", [menu("FN", "timed"), eol], { extensions: ["la_curve"] }),
+  def("debug_note", "debug", "do", T.blocks.debug_note, [{ type: "la_note_body", name: "TEXT" }], { mutator: "la_note_size" }),
   { type: SCOPE, message0: "", args0: [], inputsInline: true, style: "debug_block", mutator: "la_scope" },
   def(PLOT_STEP, "debug", "do", T.blocks.plot_step, [scopeMark, value(STEP)], { mutator: "la_plot_step" }),
   def(PLOT_CLEAR, "debug", "do", T.blocks.plot_clear, [scopeMark], { mutator: "la_plot_button" }),
@@ -714,6 +716,7 @@ export function defineBlocks(): void {
   registerKeywords(quietly);
   Blockly.fieldRegistry.register("la_menu", MenuField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_num", NumberField as unknown as Blockly.fieldRegistry.RegistrableField);
+  registerNotes();
   registerSourceBlocks();
   registerIcons();
   registerDummies();

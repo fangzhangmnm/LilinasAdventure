@@ -11,6 +11,7 @@
 // savedWith is the version of the app that wrote the file. For people to read; nothing is ever decided by it.
 //
 // What blocks have besides what Blockly writes for any block:
+//   debug_note: literal TEXT, including line breaks. A statement or loose note. Optional extraState: width, height (auto if omitted), in workspace units.
 //   la_number: NUM may also be a fraction as it was typed, "7/7", or a complex number: "i", "-i", "2i", "1+2i". A la_text typed straight into data_setcell, a comparison, op_choose or an argument of a custom block is
 //     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. What is equal and what goes first: values.ts.
 //   datetime_parts: reads INSTANT and ZONE once, gives numeric outputs year, month, day, hour, minute, second.
@@ -267,7 +268,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.100.0";
+export const FORMAT_VERSION = "1.101.0";
 
 /** All read the same WHO socket and can be swapped without losing the target. */
 export const ACTOR_READS = ["actor_x", "actor_y", "actor_direction", "actor_size", "actor_costumenumber", "actor_costumename"] as const;
@@ -746,6 +747,15 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     const blocks = arr(s.scripts.blocks, `${at} scripts`) as BlockState[];
     for (const b of walkBlocks(blocks)) {
       if (knownBlocks && !knownBlocks.has(b.type)) fail(`${at} uses a block this version does not know: ${b.type}`);
+      if (b.type === "debug_note") {
+        str(b.fields?.TEXT, `${at} note`);
+        if (Object.keys(b.inputs ?? {}).length) fail(`${at} has a note with an input`);
+        if (b.extraState !== undefined) {
+          const size = b.extraState;
+          if (!isObj(size) || typeof size.width !== "number" || !Number.isFinite(size.width) || size.width < 106 ||
+            (size.height !== undefined && (typeof size.height !== "number" || !Number.isFinite(size.height) || size.height < 60))) fail(`${at} has an invalid note size`);
+        }
+      }
       if (b.type === "op_format") {
         const source = str(b.fields?.TEMPLATE, `${at} ${b.type}`);
         try { readTemplate(source); } catch (e) { fail(`${at} has ${JSON.stringify(source)}: ${(e as Error).message}`); }

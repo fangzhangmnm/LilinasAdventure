@@ -450,6 +450,7 @@ export const en: Words = {
   letters: "Letters",
 
   templateTitle: "Write text",
+  plainHelp: "Enter for a new line. Ctrl or ⌘ + Enter to save. Drag the bottom right corner to resize.",
   templateHelp: "Curly brackets are blanks to fill in: {coins} grows a slot called “coins”. {} has no name and goes by its position. {time:.1f} keeps one decimal, {minutes:02} pads with zeros to two digits. Double a bracket to write the bracket itself. Enter starts a new line, Ctrl+Enter = OK. You can also drag a variable straight onto this text on the block.",
   templateSlots: (names) => `Slots: ${names.join(", ")}`,
   noSlots: "No slots",
@@ -1001,6 +1002,7 @@ export const en: Words = {
     sound_setvolume: "set volume to %1 %%",
     sound_volume: "volume",
     control_wait: "wait %1 seconds",
+    debug_note: "note %1",
     control_waitframes: "wait %1 frames",
     control_waitbeats: "wait %1 beats",
     control_settempo: "set tempo to %1 beats / min",
@@ -1312,6 +1314,7 @@ export const en: Words = {
     sound_playloop: "music, background music, BGM",
     sound_playpitch: "note, tune",
     sound_playnote: "music, instrument, piano, melody, pitch, MIDI, do re mi",
+    debug_note: "comment, sticky note, annotation",
     control_waitframes: "pause, next frame",
     control_waitbeats: "rest, music, rhythm",
     control_settempo: "music, speed, BPM, rhythm",

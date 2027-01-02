@@ -1194,3 +1194,17 @@ test("Five seconds: two readers share one clock from the opening frame, the time
     vm.stopAll(); vm.greenFlag(); vm.tick(); assert.equal(read("time"), 0);
   }
 });
+
+test("a loose note and an inline note preserve literal text and take no frame", () => {
+  const TEXT = "太阳 {东经}\n下一行", note = () => block("debug_note", {}, { TEXT });
+  const vm = make([note(), flag(note(), block("motion_setx", { X: 79 }))]);
+  vm.greenFlag(); run(vm);
+  assert.equal(vm.sprite("A").x, 79);
+  const original = newProject();
+  original.sprites[0].scripts.blocks = [note(), flag(note())];
+  const saved = parseProject(writeProject(original)).sprites[0].scripts.blocks;
+  assert.equal(saved[0].fields.TEXT, TEXT);
+  assert.equal(saved[1].next.block.fields.TEXT, TEXT);
+  original.sprites[0].scripts.blocks[0].fields.TEXT = 3;
+  assert.throws(() => parseProject(writeProject(original)), /note/);
+});

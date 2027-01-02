@@ -12,7 +12,7 @@ import { readMarks, readTemplate, withHole } from "./template.ts";
 import { SLOT, slotName } from "./vm.ts";
 
 /** Filled in by the editor: lets the person change the text. Resolves to null when it stays as it is. */
-export const sheet = { open: async (_source: string): Promise<string | null> => null };
+export const sheet = { open: async (_source: string, _template = true): Promise<string | null> => null };
 
 /** Blocks that are only a name: a variable, a constant, a parameter, the letter of a sum. */
 export const isName = (b: Blockly.Block): boolean => b.type === NAME_BLOCK || b.type === CONSTANT_BLOCK || b.type === INDEX_BLOCK || isParamBlock(b.type);
@@ -55,6 +55,36 @@ const LINE = 26, FRAME = 22, INSIDE = 6, OUTSIDE = 2;
 interface Gap { at: number; x: number; line: number }
 /** Plain words on one line; `ends` are the places in what is written before each of its characters and after the last one. */
 interface Run { el: SVGTextElement; x: number; line: number; words: string; ends: number[] }
+
+/** A literal. Keep Blockly's normal one-line geometry for the many small sockets.
+    Line breaks in the value survive editing and saving. Soft wrapping belongs to the editor only. */
+class PlainField extends Blockly.FieldTextInput {
+  static override fromJson(options: { text?: string }): PlainField { return new PlainField(options.text ?? ""); }
+  protected override showEditor_(): void {
+    void sheet.open(this.getValue()!, false).then((text) => {
+      if (text !== null && !this.getSourceBlock()?.isDeadOrDying()) this.setValue(text);
+    });
+  }
+  protected override render_(): void {
+    const group = this.fieldGroup_, c = this.getConstants(), text = this.getValue() ?? "";
+    if (!group || !c || !this.textElement_) return;
+    for (const el of group.querySelectorAll(".la-literal")) el.remove();
+    this.textElement_.style.display = "";
+    if (!text.includes("\n")) { super.render_(); return; }
+    this.textElement_.style.display = "none";
+    const pad = c.FIELD_BORDER_RECT_X_PADDING, top = 3;
+    const lines = text.split("\n"), visible = lines.length > 12 ? [...lines.slice(0, 11), "…"] : lines;
+    let width = 24;
+    for (const [i, line] of visible.entries()) {
+      const el = createSvgElement(Svg.TEXT, { class: "blocklyText blocklyFieldText la-literal", x: pad, y: top + (i + 0.5) * LINE, "dominant-baseline": "central" }, group);
+      const chars = [...line];
+      el.textContent = (chars.length > 100 ? chars.slice(0, 99).join("") + "…" : line).replace(/\s/g, "\u00a0");
+      width = Math.max(width, getTextWidth(el) + pad * 2);
+    }
+    this.size_ = new Blockly.utils.Size(width, top + visible.length * LINE + 3);
+    this.positionBorderRect_();
+  }
+}
 
 export class SourceField extends Blockly.Field<string> {
   static override fromJson(options: object): SourceField { return new SourceField((options as { text: string }).text); }
@@ -292,6 +322,7 @@ function reshape(this: SourceBlock): void {
 }
 
 export function registerSourceBlocks(): void {
+  Blockly.fieldRegistry.register("la_plain", PlainField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.fieldRegistry.register("la_source", SourceField as unknown as Blockly.fieldRegistry.RegistrableField);
   Blockly.Extensions.register("la_slots", function (this: SourceBlock) { this.reshape = reshape; this.reshape();
     if (this instanceof Blockly.BlockSvg) this.setDragStrategy(new TextDrag(this));
