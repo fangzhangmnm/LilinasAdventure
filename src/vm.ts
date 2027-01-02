@@ -73,7 +73,7 @@ import { ASK, CHOOSE, FUNCTION_TABLE, type Outs, OFFSET, OFFSET_XY, RAYCAST, SEV
 import type { PadState } from "./pad.ts";
 import { ASKED, HUSH, LONGEST_TONE, MICROBIT_HATS, type Direction, type Microbit, NO_LEDS, ledsIn, ledsMessage, soundMessage, textMessage, toneMessage } from "./microbit.ts";
 import { PLOTTED, PLOT_CLEAR, PLOT_STEP, Plot, isButton, plotOf } from "./plot.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, type CommandCondition, type Param, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, byOrder, callOutputId, callSiteOf, calledBy, checkedRow, commandOptions, fieldsOf, givesOf, isCallOutput, isDeclaration, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, type CommandCondition, type Param, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, byOrder, callOutputOf, callSiteOf, calledBy, checkedRow, commandOptions, fieldsOf, givesOf, hasCallRow, isCallOutput, isDeclaration, isKeyword, isParamBlock, isUse, paramOf, paramsOf, readDo, readProcedure, readsNumber, receiverProblem, titleOf, usualOf, withsOf } from "./procedures.ts";
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
@@ -188,6 +188,8 @@ interface Node {
   /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
   ref: string;
   condition?: CommandCondition;
+  /** Previous block in the stack, or the enclosing block at the start of a mouth. */
+  previous?: string;
   /** Of a "do": what it knows by name. */
   locals: readonly Param[];
   /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
@@ -213,7 +215,7 @@ const placesOf = (b: BlockState): readonly Place[] => { const shape = shapeOfTab
 /** Blockly's nested tree -> a map by block id. A real block in a socket hides the shadow behind it. */
 export function flatten(blocks: BlockState[]): Program {
   const nodes = new Map<string, Node>(), scopes = new Map<string, string>();
-  // A call may precede its definition. Resolve the fields once, when wiring the script.
+  // A call may precede its definition. A command may be implemented entirely in other sprites.
   const procedures = new Map<string, Defined>(), receivers = new Map<string, Defined | null>();
   const definitions = blocks.map((b) => {
     if (!isDeclaration(b.type)) return;
@@ -225,20 +227,27 @@ export function flatten(blocks: BlockState[]): Program {
   // A spawn, call or lookup with no wire must not keep a departed sprite alive while its maker waits.
   // Only a read further down the same script counts, including in a nested input.
   const pending = new Map<string, () => void>(), sites: string[] = [];
+  const rows = new Map<string, Record<string, string>>();
   let made = 0;
-  const add = (b: BlockState): string => {
+  const add = (b: BlockState, previous?: string): string => {
     let first = "";
     const start = sites.length;
     let prev: Node | null = null;
     for (let cur: BlockState | undefined = b; cur; cur = cur.next?.block ?? cur.next?.shadow) {
       const id = cur.id ?? `?${made++}`;
       const node: Node = { type: cur.type, fields: cur.fields ?? {}, inputs: {}, next: null, index: indexOf(cur), ref: isUse(cur.type) ? calledBy(cur) : isButton(cur.type) ? plotOf(cur)! : paramOf(cur), locals: cur.type === DO ? paramsOf({ parts: readDo(cur) }) : NO_LOCALS, cases: isBranching(cur.type) ? (cur.extraState as Branches | undefined)?.cases ?? NO_CASES : cur.type === SUBS ? linesOf(cur) : NO_CASES, shape: cur.type === TABLE ? shapeOfTable(cur) : NO_AXES, places: cur.type === TABLE ? placesOf(cur) : NO_PLACES, axes: axesOf(cur), indices: takesIndices(cur.type) ? indicesOf(cur) : cur.type === CALL_ACTION ? givesOf(cur) : 0, outs: outsOf(cur) };
+      if (previous) node.previous = previous;
+      previous = id;
       if (cur.type === TELL) node.condition = commandOptions(cur).condition;
       nodes.set(id, node);
       if (cur.type === "op_index" && node.index) {
         const wire = pending.get(node.index);
         if (wire) wire();
-        else if (isCallOutput(node.index)) node.outsideCall = true;
+        else if (isCallOutput(node.index)) {
+          const pair = callOutputOf(cur), row = pair && rows.get(pair[0]);
+          if (pair && row) row[pair[1]] = node.index;
+          else node.outsideCall = true;
+        }
       }
       if (cur.type === SCOPE) scopes.set(plotOf(cur)!, id);
       if (prev) prev.next = id; else first = id;
@@ -249,27 +258,20 @@ export function flatten(blocks: BlockState[]): Program {
       for (const [name, c] of Object.entries(cur.inputs ?? {})) {
         const child = c.block ?? c.shadow;
         if (item && name === "DO") pending.set(item, () => { node.index = item; });
-        if (child) node.inputs[name] = add(child);
+        if (child) node.inputs[name] = add(child, id);
         if (item && name === "DO") pending.delete(item);
       }
       const initial = node.outs;
       if (initial.actor) {
         node.outs = {};
         pending.set(initial.actor, () => { node.outs = initial; });
-      } else if (cur.type === CALL) {
-        const outputs = procedures.get(node.ref)?.outputs;
-        if (outputs?.length) {
-          const wired: Record<string, string> = Object.create(null);
-          node.outs = wired;
-          for (const { param } of outputs) {
-            const output = callOutputId(callSiteOf(cur) ?? id, param);
-            sites.push(output);
-            pending.set(output, () => { wired[param] = output; });
-          }
-        }
+      } else if (hasCallRow(cur.type)) {
+        const site = callSiteOf(cur) ?? id;
+        sites.push(site);
+        rows.set(site, node.outs = Object.create(null));
       }
     }
-    while (sites.length > start) pending.delete(sites.pop()!);
+    while (sites.length > start) rows.delete(sites.pop()!);
     return first;
   };
   const tops = blocks.map((b, i) => {
@@ -279,6 +281,23 @@ export function flatten(blocks: BlockState[]): Program {
     return top;
   });
   return { nodes, tops, procedures, receivers, scopes };
+}
+
+/** Moving a wait above a completed step could run that step twice. Compare the path
+    back to the hat only on edits, leaving changes to the rest of the body live. */
+function samePath(before: Program | undefined, after: Program, id: string): boolean {
+  for (let left = after.nodes.size; left; left--) {
+    const old = before?.nodes.get(id), now = after.nodes.get(id);
+    if (!old || !now || old.type !== now.type || old.previous !== now.previous) return false;
+    if (!old.previous) return true;
+    id = old.previous;
+  }
+  return false;
+}
+
+/** Names and order may change while the call is suspended. */
+function sameFields(a: readonly Param[], b: readonly Param[]): boolean {
+  return a.length === b.length && a.every((q) => b.some((r) => q.param === r.param && q.kind === r.kind));
 }
 
 export function toNumber(v: Value): number {
@@ -371,6 +390,10 @@ interface Call {
   procedure: string | null;
   /** The declaration on entry and where a complete answer goes. A mouth shares these with its call. */
   answer?: { expected: Defined; destination?: { values: CallValues; outs: Outs } };
+  /** A waiting command keeps the chosen instance, the original hat and its caller, even across a tail jump. */
+  command?: { caller: VmSprite; block: string; hat: Defined };
+  /** Statement suspended in this frame, including inside a private helper. */
+  cursor?: string;
   /** Of a mouth: the message it is given up for, and how many of those had been heard when it began. It belongs to the script or custom block below it. */
   until: { message: string; heard: number } | null;
   /** How many loops of this script or custom block the block that is running is in. */
@@ -519,7 +542,39 @@ export class Vm {
 
   // ---- from the editor -------------------------------------------------------------------------------
 
-  setScripts(spriteId: string, blocks: BlockState[]): void { this.programs.set(spriteId, flatten(blocks)); }
+  setScripts(spriteId: string, blocks: BlockState[]): void {
+    const before = this.programs.get(spriteId), program = flatten(blocks);
+    this.programs.set(spriteId, program);
+    // Keep an in-flight call through a rename or reorder. Never resume it under a different hat
+    // or strand the caller behind a wait that has been removed.
+    for (const t of this.threads) {
+      if (t.dead || t.unwind) continue;
+      const cut = this.interruptedCommand(t, spriteId, before, program);
+      if (!cut) continue;
+      if (t.executing) t.unwind = cut;
+      else this.leaveThrough(t, cut);
+    }
+  }
+
+  private interruptedCommand(t: Thread, spriteId: string, before: Program | undefined, program: Program): Call | undefined {
+    let active: Call | undefined;
+    for (const c of t.calls) {
+      if (c.command && !c.until) {
+        active = c;
+        const { hat, caller, block } = c.command;
+        if (caller.id === spriteId && !t.loose) {
+          const site = program.nodes.get(block);
+          if (site?.type !== TELL || site.ref !== hat.id) return c;
+        }
+        if (c.sprite.id === spriteId) {
+          const p = program.receivers.get(hat.id);
+          if (!p || p.topId !== hat.topId || !sameFields(paramsOf(hat), paramsOf(p)) || !sameFields(hat.outputs ?? [], p.outputs ?? [])) return c;
+        }
+      }
+      if (active && c.sprite.id === spriteId && c.cursor && !samePath(before, program, c.cursor)) return active;
+    }
+    return undefined;
+  }
 
   addSprite(s: SpriteState): void {
     const one: VmSprite = {
@@ -928,6 +983,10 @@ export class Vm {
     }
   }
   private leaveThrough(t: Thread, from: Call): void {
+    if (from.command && !from.until) {
+      const { caller, block, hat } = from.command;
+      this.warn(caller, block, "interrupted", T.commandInterrupted(titleOf(hat, T.actionGap)));
+    }
     while (this.leave(t) !== from);
   }
   /** Takes the innermost level off, wherever it was. */
@@ -990,13 +1049,14 @@ export class Vm {
 
   /** What comes out of the blocks in here is known until the end of it and no longer: the next round, and whoever comes after the branch, has nothing of it. */
   private *stack(t: Thread, first: string, locals?: [string, Value][]): Script {
-    const { values } = t.calls.at(-1)!, leave = values.scope();
+    const frame = t.calls.at(-1)!, { values } = frame, leave = values.scope();
     let id: string | null = first;
     try {
       if (locals) values.bind(locals);
       while (id !== null && !t.dead) {
         const n: Node | undefined = t.program()?.nodes.get(id);
         if (!n) return; // the block was taken away while running
+        frame.cursor = id;
         try { yield* this.statement(t, id, n); }
         catch (error) {
           if (error !== NO_ANSWER) throw error;
@@ -1467,7 +1527,8 @@ export class Vm {
       }
       case DO: return yield* this.inside(t, id, MOUTH, this.handed(t, id, n, n.locals));
       case RETURN: {
-        const p = this.programs.get(s.id)?.procedures.get(n.ref);
+        const program = this.programs.get(s.id);
+        const p = program?.procedures.get(n.ref) ?? program?.receivers.get(n.ref);
         if (!p || t.calls.at(-1)?.procedure !== n.ref) {
           this.warn(s, id, "return", p ? T.wrongReturn(titleOf(p, T.actionGap)) : T.warnNoDefinition);
           return;
@@ -1717,6 +1778,7 @@ export class Vm {
       yield; // never resumed
     }
     const child = this.begun(t, to);
+    if (n.type === TELL && child.answer) child.command = { caller: t.sprite, block: id, hat: to.p };
     if (child.answer && Object.keys(n.outs).length) child.answer.destination = { values: t.calls.at(-1)!.values, outs: n.outs };
     t.calls.push(child);
     yield "call";
@@ -1732,6 +1794,7 @@ export class Vm {
     const outer = t.calls.at(-1)!;
     if (!to) { this.missing(outer, id); yield "return"; return; }
     const child = this.begun(t, to);
+    if (outer.command) child.command = outer.command;
     if (this.supplies(outer, id, to.p) && child.answer) child.answer.destination = outer.answer?.destination;
     yield child; // never resumed
   }

@@ -14,6 +14,8 @@ export declare const isDirected: (type: string) => boolean;
 export declare const recipient: () => Param;
 export declare const CALL = "procedures_call";
 export declare const RETURN = "procedures_return";
+/** The two blocks that can deliver a row to the stack below them. */
+export declare const hasCallRow: (type: string) => boolean;
 /** "Jump to" replaces the current call. Its destination returns directly to the caller. */
 export declare const TAIL_CALL = "procedures_tailcall";
 /** "Do": a custom block written where it is used. It says what it is called and what it knows by name, what those are to begin with stands

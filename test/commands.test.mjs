@@ -172,16 +172,16 @@ test("a sender without a hat follows the field across edits, defaults and undo. 
   assert.deepEqual(copy, [hat, cmd]);
 });
 
-test("the file rejects mixed declarations, missing IDs, extra sockets and a result on a command", () => {
+test("the file rejects mixed declarations, missing IDs, extra sockets and an invalid output on a command", () => {
   for (const damage of [
     (h, c) => { delete c.extraState.procedure; },
     (h, c) => { c.inputs.ARG_oops = c.inputs.ARG_h; },
-    (h) => { h.extraState.outputs = [gap("more", "更多", "number")]; },
+    (h) => { h.extraState.outputs = [gap("more", "更多", "value")]; },
     (h, c, asks) => { asks.inputs.ARG_h = c.inputs.ARG_h; },
     (h, c, asks, p) => { p.sprites[0].scripts.blocks.push({ ...define("height", height()), extraState: { id: "height" } }); },
   ]) {
     const p = JSON.parse(writeProject(commands())), all = [...walkBlocks(p.sprites[0].scripts.blocks)];
     damage(p.sprites[1].scripts.blocks[0], all.find((q) => q.type === "procedures_tell"), all.find((q) => q.type === "procedures_can"), p);
-    assert.throws(() => parseProject(JSON.stringify(p)), /command|declaration|socket/);
+    assert.throws(() => parseProject(JSON.stringify(p)), /command|declaration|socket|broken output/);
   }
 });

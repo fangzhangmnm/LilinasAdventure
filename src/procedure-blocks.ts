@@ -17,7 +17,7 @@ import { type Dummy, DummyField, type Giver, type Piece, nameDummies } from "./d
 import { drawAnswers } from "./output-blocks.ts";
 import { ORIGINS } from "./origins.ts";
 import { Sign } from "./made-tables.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type CommandOptions, type Param, type Part, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
+import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type CommandOptions, type Param, type Part, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, hasCallRow, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
 import { knownKind, knownNames } from "./procedure-links.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
 import { type BlockState, ELSE, type SpriteState, nameOf, walkBlocks } from "./project.ts";
@@ -59,7 +59,8 @@ actions.nameOf = title;
 let cast: readonly SpriteState[] = [];
 let editing = "";
 const commands = new Map<string, Procedure>();
-const declarationOf = (type: string, id: string): Procedure | undefined => (isDirected(type) ? commands : shapes).get(id);
+const declarationOf = (type: string, id: string): Procedure | undefined => isDirected(type) ? commands.get(id) :
+  shapes.get(id) ?? (type === RETURN ? commands.get(id) : undefined);
 export function learnDeclarations(sprites: readonly SpriteState[], spriteId: string): void {
   cast = sprites;
   editing = spriteId;
@@ -111,6 +112,8 @@ export function readyCalls<B extends BlockState>(blocks: B[]): B[] {
 const definitions = (ws: Blockly.Workspace): Definition[] => (ws.getBlocksByType(DEFINITION, false) as Definition[]).filter((b) => b.procedure && !b.isInsertionMarker());
 const receivers = (ws: Blockly.Workspace): Definition[] => (ws.getBlocksByType(RECEIVE, false) as Definition[]).filter((b) => b.procedure && !b.isInsertionMarker());
 const directed = (ws: Blockly.Workspace): Call[] => [TELL, CAN].flatMap((t) => ws.getBlocksByType(t, false) as Call[]);
+const commandUses = (ws: Blockly.Workspace, id: string): Call[] =>
+  [...directed(ws), ...(ws.getBlocksByType(RETURN, false) as Call[])].filter((c) => c.calls === id);
 const allCalls = (ws: Blockly.Workspace): Call[] => [CALL, TAIL_CALL].flatMap((t) => ws.getBlocksByType(t, false) as Call[]);
 export const callsOf = (ws: Blockly.Workspace, id: string): Call[] => allCalls(ws).filter((b) => b.calls === id);
 const wired = (ws: Blockly.Workspace, id: string): Call[] => [...callsOf(ws, id), ...(ws.getBlocksByType(RETURN, false) as Call[]).filter((b) => b.calls === id)];
@@ -311,7 +314,8 @@ function drawCall(b: Call, target?: string): void {
     return;
   }
   if (b.type === RETURN) {
-    const slots: Slot[] = [{ name: HEAD, label: T.blocks.procedures_return + "  " + (title(b.calls ?? "") ?? LOST) }];
+    const name = declaration ? titleOf(declaration, T.actionGap) + (commands.has(declaration.id) ? commandMark(declaration) : "") : LOST;
+    const slots: Slot[] = [{ name: HEAD, label: T.blocks.procedures_return + "  " + name }];
     for (const q of declaration?.outputs ?? []) slots.push({ name: ARG + q.param, label: q.name + " · " + T.portKinds[q.kind], param: q });
     for (const id of b.more ?? []) slots.push({ name: ARG + id, label: LOST });
     lay(b, slots);
@@ -347,7 +351,7 @@ function drawCall(b: Call, target?: string): void {
   if (b.type === TELL) want.unshift({ name: WHO, label: mark });
   lay(b, [...want, ...aside], b.type === TELL ? commandInput : undefined);
   if (b.type === TELL) drawCondition(b, cast, target);
-  if (b.type === CALL) drawAnswers(b, declaration?.outputs ?? []);
+  if (hasCallRow(b.type)) drawAnswers(b, declaration?.outputs ?? []);
   const said = b.getInput(SAID);
   if (said && !said.fieldRow.length) said.appendField(new SaidField((q) => saidOn(q as Call)));
 }
@@ -377,7 +381,7 @@ export function fitsPort(a: Blockly.Connection, b: Blockly.Connection): boolean 
   if (!q || q.kind === "value") return true;
   const state = (c: Blockly.Block): BlockState => ({ type: c.type, id: c.id, extraState: c.saveExtraState?.(), fields: { NUM: c.getFieldValue("NUM"), TEXT: c.getFieldValue("TEXT") } });
   const names = (src as Piece).dummyId ? knownNames(dest.workspace.getAllBlocks(false).filter((b) =>
-    !b.isInsertionMarker() && (isDeclaration(b.type) || b.type === DO || b.type === CALL || "outs" in b)).map(state)) : new Map();
+    !b.isInsertionMarker() && (isDeclaration(b.type) || b.type === DO || hasCallRow(b.type) || "outs" in b)).map(state), commands) : new Map();
   const kind = knownKind(state(src), q, names);
   const problem = kind && portProblem(p, q, kind);
   if (problem) { toast(problem); return false; }
@@ -388,8 +392,10 @@ const drawn = new WeakMap<Blockly.Workspace, string>();
 /** After blocks came, went or changed. Returns whether the palette has to offer something else. */
 export function syncProcedures(ws: Blockly.WorkspaceSvg): boolean {
   const defined = definitions(ws), here = new Set(defined.map((d) => d.procedure!.id));
-  for (const c of [...allCalls(ws), ...(ws.getBlocksByType(RETURN, false) as Call[]), ...(ws.getBlocksByType(ACTION, false) as Action[])]) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
+  for (const c of [...allCalls(ws), ...(ws.getBlocksByType(ACTION, false) as Action[])]) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
   const hats = receivers(ws);
+  for (const h of hats) here.add(h.procedure!.id);
+  for (const c of ws.getBlocksByType(RETURN, false) as Call[]) c.getSvgRoot().classList.toggle("la-lost", !here.has(c.calls ?? ""));
   const now = JSON.stringify([...defined, ...hats].map((d) => [d.type, d.procedure])), was = drawn.get(ws);
   if (was !== now) {
     commands.clear();
@@ -416,7 +422,7 @@ function change(b: Definition, to: Procedure): void {
   const group = Blockly.Events.getGroup();
   if (!group) Blockly.Events.setGroup(true);
   try {
-    const uses = b.type === RECEIVE ? directed(ws).filter((c) => c.calls === from.id) : wired(ws, from.id);
+    const uses = b.type === RECEIVE ? commandUses(ws, from.id) : wired(ws, from.id);
     for (const c of uses) {
       const keep = new Set(fieldsOf(to, c.type).map((q) => ARG + q.param));
       if (isDirected(c.type)) { keep.add(WHO); keep.add(ELSE); }
@@ -481,7 +487,7 @@ export function ownBlocks(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.Flyou
     ...definitions(ws).flatMap((d) => [CALL, TAIL_CALL, RETURN].map((type) => ({ kind: "block", type, extraState: { procedure: d.procedure!.id } }))),
     ...[...commands.values()].flatMap((p) => [
       { kind: "block", type: RECEIVE, extraState: p },
-      ...[TELL, CAN].map((type) => ({ kind: "block", type, extraState: { procedure: p.id } })),
+      ...[TELL, CAN, ...(p.outputs?.length && receivers(ws).some((h) => h.procedure!.id === p.id) ? [RETURN] : [])].map((type) => ({ kind: "block", type, extraState: { procedure: p.id } })),
     ]),
     ...WITH_OWN,
   ] as unknown as Blockly.utils.toolbox.FlyoutDefinition;
@@ -508,7 +514,7 @@ export function registerProcedureBlocks(): void {
         quietly(() => {
           drawDefinition(this);
           // Undo reconnects removed inputs immediately after the mutation.
-          for (const c of directed(this.workspace)) if (c.calls === s.id) { delete c.more; drawCall(c); }
+          for (const c of commandUses(this.workspace, s.id)) { delete c.more; drawCall(c); }
         });
         return;
       }
@@ -520,7 +526,7 @@ export function registerProcedureBlocks(): void {
     // a socket the definition does not have is not written down: what is in it says so (see readyCalls)
     saveExtraState(this: Call, full?: boolean) {
       if (this.calls === undefined) return null;
-      const site = this.type === CALL && !this.isInFlyout && this.dummies?.().length ? this.site ?? this.id : undefined;
+      const site = hasCallRow(this.type) && !this.isInFlyout && this.dummies?.().length ? this.site ?? this.id : undefined;
       return { procedure: this.calls, ...(site ? { site } : {}), ...(this.condition ? { condition: this.condition } : {}),
         ...(this.otherwise ? { otherwise: true } : {}), ...(full && this.more ? { more: this.more } : {}) };
     },

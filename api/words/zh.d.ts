@@ -202,6 +202,7 @@ export declare const zh: {
     commandIs: string;
     commandThen: string;
     commandMiss: string;
+    commandInterrupted: (name: string) => string;
     warnCommandUnwired: string;
     warnCommandMissing: string;
     warnCommandLost: string;

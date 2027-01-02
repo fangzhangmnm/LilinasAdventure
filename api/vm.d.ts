@@ -109,6 +109,8 @@ interface Node {
     /** Of a call or an action: the custom block. Of a piece of a parameter: the parameter. Of a button of a scope: the scope. */
     ref: string;
     condition?: CommandCondition;
+    /** Previous block in the stack, or the enclosing block at the start of a mouth. */
+    previous?: string;
     /** Of a "do": what it knows by name. */
     locals: readonly Param[];
     /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
@@ -299,6 +301,7 @@ export declare class Vm {
     get beatsPerMinute(): number;
     set beatsPerMinute(to: number);
     setScripts(spriteId: string, blocks: BlockState[]): void;
+    private interruptedCommand;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
     setVariable(v: Variable): void;

@@ -17,6 +17,8 @@ export const isDirected = (type: string): boolean => type === TELL || type === C
 export const recipient = (): Param => ({ param: WHO, name: T.recipient, kind: "actor" });
 export const CALL = "procedures_call";
 export const RETURN = "procedures_return";
+/** The two blocks that can deliver a row to the stack below them. */
+export const hasCallRow = (type: string): boolean => type === CALL || type === TELL;
 /** "Jump to" replaces the current call. Its destination returns directly to the caller. */
 export const TAIL_CALL = "procedures_tailcall";
 /** "Do": a custom block written where it is used. It says what it is called and what it knows by name, what those are to begin with stands
@@ -155,7 +157,6 @@ export function readProcedure(b: BlockState): Procedure {
   const parts = readParts(s.parts);
   if (!parts.length) bad("has nothing written on it");
   if (s.outputs === undefined) return { id: s.id, parts };
-  if (b.type === RECEIVE) return bad("has outputs on a command receiver");
   const outputs = readParts(s.outputs).map((q): Answer => {
     if (!isParam(q) || !isPortType(q.kind) || isKeyword(q)) return bad("has a broken output");
     return { param: q.param, name: q.name, kind: q.kind };
@@ -182,6 +183,14 @@ export function checkProcedures(blocks: BlockState[], commands: ReadonlyMap<stri
       readProcedure(b);
       if (Object.keys(b.inputs ?? {}).length) throw new Error("a command receiver has unexpected sockets");
     }
+    if (hasCallRow(b.type)) {
+      const p = (b.type === TELL ? commands : defined).get(calledBy(b));
+      const written = obj(b.extraState)?.site;
+      if (written !== undefined && !word(written)) throw new Error("invalid call site id");
+      const site = written ?? (p?.outputs?.length ? b.id : undefined);
+      if (site !== undefined && (!word(site) || sites.has(site))) throw new Error("calls need distinct site ids");
+      if (site) sites.add(site);
+    }
     if (isDirected(b.type)) {
       if (!word(obj(b.extraState)?.procedure)) throw new Error("a directed call does not say which command");
       const p = commands.get(calledBy(b)), { otherwise } = commandOptions(b);
@@ -203,14 +212,8 @@ export function checkProcedures(blocks: BlockState[], commands: ReadonlyMap<stri
     }
     if (!isCall(b.type) && b.type !== RETURN) continue;
     if (!word(obj(b.extraState)?.procedure)) throw new Error("a call does not say which custom block");
-    const p = defined.get(calledBy(b)), known = p && new Set(fieldsOf(p, b.type).map((q) => ARG + q.param));
-    if (b.type === CALL) {
-      const written = obj(b.extraState)?.site;
-      if (written !== undefined && !word(written)) throw new Error("invalid call site id");
-      const site = written ?? (p?.outputs?.length ? b.id : undefined);
-      if (site !== undefined && (!word(site) || sites.has(site))) throw new Error("calls need distinct site ids");
-      if (site) sites.add(site);
-    }
+    const p = defined.get(calledBy(b)) ?? (b.type === RETURN ? commands.get(calledBy(b)) : undefined);
+    const known = p && new Set(fieldsOf(p, b.type).map((q) => ARG + q.param));
     for (const name of Object.keys(b.inputs ?? {})) if (!name.startsWith(ARG) || (known && !known.has(name))) throw new Error(`a call has a socket its custom block does not have: ${name}`);
   }
 }
@@ -231,7 +234,7 @@ export function renewProcedures(blocks: BlockState[]): void {
     call.extraState = { ...(call.extraState as object), site };
     return site;
   };
-  for (const b of blocks) if (b.type === CALL) {
+  for (const b of blocks) if (hasCallRow(b.type)) {
     const site = callSiteOf(b);
     if (!site) continue;
     calls.set(site, b);

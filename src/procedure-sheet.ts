@@ -119,7 +119,7 @@ export function editProcedure(title: string, was: Procedure, mode: "local" | "co
     adder(local ? T.addLocalValue : T.addParamValue, "value", T.paramValue);
     adder(local ? T.addLocalBoolean : T.addParamBoolean, "boolean", T.paramBoolean);
     adder(T.addParamText, "text", T.paramText);
-    if (!local && !command) {
+    if (!local) {
       const more = el("button", "btn", T.addOutput);
       more.addEventListener("click", () => {
         const input = put(T.outputName(out.childElementCount + 1), { id: crypto.randomUUID(), kind: "number" }, undefined, true);

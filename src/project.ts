@@ -141,8 +141,8 @@
 //     These only with the one in assets/microbit, on a micro:bit V2. microbit_whensound, a hat: LOUDNESS, "loud" or "quiet". microbit_loudness: 0 to 255. microbit_playsound, and microbit_playsounduntildone, which waits: EFFECT, "giggle", "happy", "hello",
 //     "mysterious", "sad", "slide", "soaring", "spring", "twinkle" or "yawn". microbit_playtone: inputs NOTE, as in MIDI, and SECS; waits. microbit_stopsounds. It has one sound at a time. Which micro:bit it is, is not in the file.
 //   procedures_definition: the first implementation carries { id, parts, outputs? }, the others { id }. On read all refer to the same declaration.
-//   procedures_receive: same sharing, without outputs. The stack below this hat implements the command on this sprite.
-//   procedures_tell and procedures_can: { procedure: command id }, input WHO takes one actor. Only tell has ARG_ inputs.
+//   procedures_receive: same sharing of typed inputs and named outputs. The stack below this hat implements the command on this sprite.
+//   procedures_tell and procedures_can: { procedure: command id }, input WHO takes one actor. Only tell has ARG_ inputs and a site for its outputs.
 //     Tell may also have condition: "is" (field TARGET names a sprite definition) or "try" (can receive this command).
 //     With a condition, otherwise: true opens statement ELSE for a miss. Errors never take this branch.
 //   parts are { text } or { param: id, name, kind, default? }. kind is value, number, text, boolean, actor or list. Outputs are typed out parameters,
@@ -250,7 +250,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.93.0";
+export const FORMAT_VERSION = "1.94.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF_ITEM = "control_ifitem";

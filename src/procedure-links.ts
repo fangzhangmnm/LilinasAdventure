@@ -2,7 +2,7 @@
 // Declarations used by more than one sprite. Only the sprite being edited has a Blockly workspace.
 import { type BlockState, type SpriteState, type Variable, indexOf, isSpawn, variableOf, walkBlocks } from "./project.ts";
 import { SEVERAL, outsOf } from "./outputs.ts";
-import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, RECEIVE, RETURN, TELL, TRUTH, WHICH, WHO, WITH, type Actual, type Param, type Procedure, byOrder, callOutputId, callSiteOf, calledBy, editorFor, editorKind, fieldsOf, isCall, isCallOutput, isDeclaration, isDirected, isParamBlock, paramOf, paramsOf, portProblem, readDo, readProcedure, readsNumber, receiverProblem, recipient, shadowFor, titleOf } from "./procedures.ts";
+import { ACTION, ARG, CALL_ACTION, CAN, DEFINITION, DO, RECEIVE, RETURN, TELL, TRUTH, WHICH, WHO, WITH, type Actual, type Param, type Procedure, byOrder, callOutputId, callSiteOf, calledBy, editorFor, editorKind, fieldsOf, hasCallRow, isCall, isCallOutput, isDeclaration, isDirected, isParamBlock, paramOf, paramsOf, portProblem, readDo, readProcedure, readsNumber, receiverProblem, recipient, shadowFor, titleOf } from "./procedures.ts";
 import { classify, readTyped, writtenNumber } from "./values.ts";
 import { T } from "./strings.ts";
 
@@ -59,7 +59,7 @@ function follow(blocks: BlockState[], b: BlockState, was: Procedure, p: Procedur
 const cut = new WeakMap<Socket, BlockState>();
 function followAnswers(blocks: BlockState[], edits: ReadonlyMap<string, { was: Procedure; p: Procedure }>): void {
   const lost = new Set<string>(), back = new Set<string>();
-  for (const b of walkBlocks(blocks)) if (b.type === CALL) {
+  for (const b of walkBlocks(blocks)) if (hasCallRow(b.type)) {
     const edit = edits.get(calledBy(b)), site = callSiteOf(b);
     if (!edit || !site) continue;
     const before = edit.was.outputs ?? [], after = edit.p.outputs ?? [];
@@ -102,11 +102,14 @@ export function syncDeclarations(current: SpriteState, sprites: readonly SpriteS
       dirty = true;
     }
     if (local.size || edits.size) for (const top of [...blocks]) for (const b of [...walkBlocks([top])]) {
-      const edit = b.type === TELL ? edits.get(calledBy(b)) : isCall(b.type) || b.type === RETURN ? local.get(calledBy(b)) : undefined;
+      if (b.type !== TELL && b.type !== RETURN && !isCall(b.type)) continue;
+      const id = calledBy(b);
+      const edit = b.type === TELL ? edits.get(id) : local.get(id) ?? (b.type === RETURN ? edits.get(id) : undefined);
       if (!edit) continue;
       follow(blocks, b, edit.was, edit.p, top);
       dirty = true;
     }
+    if (edits.size) followAnswers(blocks, edits);
     if (local.size) followAnswers(blocks, local);
     if (dirty) changed(s);
   }
@@ -137,12 +140,12 @@ export function knownKind(b: BlockState, q: Param, names: ReadonlyMap<string, Ac
 }
 
 /** The declarations seen by dragged pieces and by existing wires after a signature edit. */
-export function knownNames(blocks: BlockState[]): Map<string, Actual> {
-  const names = new Map<string, Actual>(), procedures = new Map<string, Procedure>();
+export function knownNames(blocks: BlockState[], commands: ReadonlyMap<string, Procedure> = new Map()): Map<string, Actual> {
+  const names = new Map<string, Actual>(), procedures = new Map<string, Procedure>(), hats = new Map(commands);
   for (const b of blocks) {
     if (isDeclaration(b.type) || b.type === DO) {
       const p = isDeclaration(b.type) ? readProcedure(b) : undefined;
-      if (p && b.type === DEFINITION) procedures.set(p.id, p);
+      if (p) (b.type === RECEIVE ? hats : procedures).set(p.id, p);
       for (const q of paramsOf(p ?? { parts: readDo(b) })) if (q.kind !== "value") names.set(q.param, q.kind);
     }
     for (const [name, id] of Object.entries(outsOf(b))) {
@@ -150,15 +153,15 @@ export function knownNames(blocks: BlockState[]): Map<string, Actual> {
       if (kind) names.set(id, kind);
     }
   }
-  for (const b of blocks) if (b.type === CALL) {
-    const site = callSiteOf(b);
-    if (site) for (const q of procedures.get(calledBy(b))?.outputs ?? []) names.set(callOutputId(site, q.param), q.kind);
+  for (const b of blocks) if (hasCallRow(b.type)) {
+    const site = callSiteOf(b), p = (b.type === TELL ? hats : procedures).get(calledBy(b));
+    if (site) for (const q of p?.outputs ?? []) names.set(callOutputId(site, q.param), q.kind);
   }
   return names;
 }
 
 export function checkWires(blocks: BlockState[], variables: ReadonlyMap<string, Variable>, warn: (b: BlockState, key: string, why: string) => void, sprites: readonly SpriteState[] = []): void {
-  const declarations = new Map<string, Procedure>(), names = knownNames([...walkBlocks(blocks)]);
+  const declarations = new Map<string, Procedure>();
   const commands = new Map<string, Procedure>(), hats = new Map<string, BlockState>();
   for (const s of sprites) for (const b of s.scripts.blocks) if (b.type === RECEIVE) {
     const p = readProcedure(b);
@@ -177,6 +180,7 @@ export function checkWires(blocks: BlockState[], variables: ReadonlyMap<string, 
       hats.set(p.id, b);
     }
   }
+  const names = knownNames([...walkBlocks(blocks)], commands);
   const parameters = new Set([...declarations.values()].flatMap((p) => paramsOf(p).map((q) => q.param)));
   for (const top of blocks) for (const b of walkBlocks([top])) {
     if (b.type === "data_setcell") {
@@ -203,7 +207,7 @@ export function checkWires(blocks: BlockState[], variables: ReadonlyMap<string, 
       if (b.type === CAN) continue;
     }
     if (!p) continue;
-    if (b.type === RETURN && (top.type !== DEFINITION || readProcedure(top).id !== p.id)) warn(b, "return", T.wrongReturn(titleOf(p, T.actionGap)));
+    if (b.type === RETURN && (!isDeclaration(top.type) || readProcedure(top).id !== p.id)) warn(b, "return", T.wrongReturn(titleOf(p, T.actionGap)));
     const row = fieldsOf(p, b.type);
     for (const [i, q] of (action ? byOrder(row) : row).entries()) {
       if (q.kind === "value") continue;
