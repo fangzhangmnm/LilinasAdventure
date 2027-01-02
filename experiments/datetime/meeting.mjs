@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseProject, writeProject } from "../../src/project.ts";
 import { at, b, call, define, game, get, set, stack, word } from "../hand-over/work.mjs";
-import { NY, SH } from "./work.mjs";
+import { NY, SH, dateRow } from "./work.mjs";
 
 const op = (type, A, B) => b("op_" + type, { A, B });
 const eq = (a, b) => op("equals", a, b), plus = (a, b) => op("add", a, b);
@@ -32,7 +32,7 @@ const pick = (TEXT, choice, rows) => {
   return b("looks_choose", inputs, {}, { cases, outs: { choice } });
 };
 const board = (TITLE, vars) => b("data_board", {}, { TITLE }, { cells: Object.keys(vars) });
-const appointment = { local: "当地时间", zone: "出发时区", options: "候选时刻", chosen: "选中的秒数", result: "核对" };
+const appointment = { local: "当地时间", zone: "出发时区", city: "地名", options: "候选时刻", chosen: "选中的秒数", result: "核对" };
 const calendar = { fields: "输入的五项", year: "年", month: "月", day: "日", hour: "时", minute: "分",
   before: "三月起算的年份", days: "累计天数", utc: "同字面的 UTC 秒", probe: "试哪一刻", candidate: "当地整分" };
 const keys = ["year", "month", "day", "hour", "minute"];
@@ -44,7 +44,7 @@ const start = () => pick("纽约约上海  ·  2027\n想试哪一天？", "start
   ["拨回　　11 月 7 日　01:30", read("2027-11-07 01:30")],
   ["自己填日期、时间和地区", ask("填当地年月日时分，用 24 小时制。\n例如 2027-11-07 01:30", "typed"), read(value("typed")),
     pick("这是哪里的当地时间？", "place", [
-      ["纽约  ·  America/New_York"], ["输入时区名", ask("填时区名，例如 America/New_York", "name"), set("zone", value("name"))],
+      ["纽约"], ["输入时区名", ask("填时区名，例如 America/New_York", "name"), set("zone", value("name")), set("city", get("zone"))],
     ])],
 ]);
 
@@ -74,20 +74,22 @@ const scan = () => define("scan", [word("找出所有对应的时刻")],
         b("list_add", { CELL: get("options"), VALUE: get("candidate") }))),
     set("probe", plus(get("probe"), 60))) }, { PACE: "none" }));
 
-const option = (i) => fmt("上海  {上海}\nUTC  {格林时}", {
-  上海: show(value("option" + i), SH), 格林时: show(value("option" + i), "UTC"),
-});
 const hit = (i, DO, ELSE) => b("control_ifitem", { LIST: get("options"), INDEX: i, DO, ELSE }, {}, { index: "option" + i, default: true });
-const resolve = () => define("resolve", [word("看看上海几点")],
-  hit(0, hit(1,
-    pick(fmt("当地的钟两次走到 {输入}。\n你约的是哪一次？", { 输入: get("local") }), "which", [
-      [option(0), set("chosen", value("option0"))], [option(1), set("chosen", value("option1"))],
-    ]),
-    set("chosen", value("option0"))),
-  stack(set("result", fmt("{当地} 在 {地区} 不存在。\n时钟跳过了这一分钟，请换个时间。", { 当地: get("local"), 地区: get("zone") })), stop())),
-  set("result", fmt("上海  {上海}\n{地区}  {当地}\nUnix 秒  {时刻}", {
-    上海: show(get("chosen"), SH), 地区: get("zone"), 当地: show(get("chosen"), get("zone")), 时刻: get("chosen"),
-  })));
+function resolve() {
+  const first = dateRow(value("option0"), SH), second = dateRow(value("option1"), SH);
+  const there = dateRow(get("chosen"), SH), here = dateRow(get("chosen"), get("zone"));
+  const chooseTime = pick(fmt("{城市}的钟两次走到 {输入}。\n你约的是哪一次？", { 城市: get("city"), 输入: get("local") }), "which", [
+    [fmt("第一次　上海 {时间}", { 时间: first.text() }), set("chosen", value("option0"))],
+    [fmt("第二次　上海 {时间}", { 时间: second.text() }), set("chosen", value("option1"))],
+  ]);
+  return define("resolve", [word("看看上海几点")],
+    hit(0, hit(1, stack(first.row, second.row, chooseTime), set("chosen", value("option0"))),
+      stack(set("result", fmt("{地区}没有 {当地}。\n时钟跳过了这一分钟，请换个时间。", { 当地: get("local"), 地区: get("city") })), stop())),
+    there.row, here.row,
+    set("result", fmt("上海  {上海}\n{地区}  {当地}\n时间戳  {时刻} 秒", {
+      上海: there.text(), 地区: get("city"), 当地: here.text(), 时刻: get("chosen"),
+    })));
+}
 
 const spaces = (A, B) => b("op_replace", { A, B, C: " " });
 const check = () => define("check", [word("检查输入，再约时间")],
@@ -102,13 +104,13 @@ const check = () => define("check", [word("检查输入，再约时间")],
 
 export function meeting() {
   const p = game([
-    at(2760, 560, stack(b("event_onstage"), b("looks_speechway", {}, { WAY: "box" }),
-      b("control_forever", { DO: stack(set("zone", NY), set("chosen", ""), set("options", b("list_empty")), set("result", ""),
+    at(3060, 640, stack(b("event_onstage"), b("looks_speechway", {}, { WAY: "box" }),
+      b("control_forever", { DO: stack(set("zone", NY), set("city", "纽约"), set("chosen", ""), set("options", b("list_empty")), set("result", ""),
         call("start"), call("check"), pick(get("result"), "again", [["再约一次"]])) }, { PACE: "frame" }))),
-    at(3200, 560, board("纽约约上海", appointment)),
+    at(3500, 640, board("纽约约上海", appointment)),
     at(3900, 40, define("start", [word("先选一天")], start())),
     at(40, 40, check()), at(3900, 1250, board("计算过程", calendar)),
-    at(4780, 1130, utc()), at(40, 1320, scan()), at(4780, 40, resolve()),
+    at(4780, 1580, utc()), at(40, 1320, scan()), at(4780, 40, resolve()),
   ], Object.entries({ ...appointment, ...calendar }).map(([id, name]) => ({ id, name, shown: false, value: "" })));
   p.sprites[0].visible = false;
   p.sprites[1].onStage = false;

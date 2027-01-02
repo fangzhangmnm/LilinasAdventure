@@ -629,7 +629,6 @@ export const zh = {
   warnNeedsWhole: (slot: string) => `${slot} 要整数，绝对值须小于 2⁵³，否则算不出数。`,
   otherZone: "其他时区…", enterZone: "时区名，如 Asia/Kolkata",
   newYork: "纽约", shanghai: "上海",
-  dateParts: { year: "年", month: "月", day: "日", hour: "时", minute: "分", second: "秒" },
   warnInstant: (got: string) => `时刻「${got}」要用 Unix 秒，范围是 −8640000000000 到 8640000000000。`,
   warnZone: (got: string) => `认不出时区「${got}」。请选地区，或接时区名，如 Asia/Shanghai。`,
   warnDigits: (got: string, base: string) => `「${got}」不是 ${base} 进制的整数，或已超出可精确读入的整数范围，算不出数。`,
@@ -682,6 +681,7 @@ export const zh = {
   outputsCut: (n: number, names: readonly string[]) => `断开了 ${n} 处接线${names.length ? `（${names.join("、")}）` : ""}：给出它的那块积木不在上面了。撤销可以接回来。`,
   /** What a block with several outputs calls each of them: outputs.ts. */
   outputs: { looks_ask: { answer: "回答" }, looks_choose: { choice: "选了哪项" }, sensing_raycast: { hit: "命中", distance: "距离", x: "x", y: "y" }, sensing_offset: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, sensing_offsetxy: { distance: "距离", direction: "方向", dx: "x 差", dy: "y 差" }, math_topolar: { r: "r", theta: "θ" }, math_frompolar: { x: "x", y: "y" }, math_table: { table: "整张表", x: "x", y: "答案" }, math_quadratic: { x1: "x₁", x2: "x₂" }, math_cubic: { x1: "x₁", x2: "x₂", x3: "x₃" },
+    datetime_parts: { year: "年", month: "月", day: "日", hour: "时", minute: "分", second: "秒" },
     math_summary: { mean: "平均", std: "标准差", count: "个数", sum: "和", max: "最大", min: "最小" }, math_fit: { a: "A", b: "B", c: "C", r2: "R²", estimate: "估的 y" },
     control_clone: { actor: "这一只" }, control_clonerelative: { actor: "这一只" }, control_cloneabsolute: { actor: "这一只" },
     linear_unit: { unit: "单位矢量", length: "长度" },
@@ -919,6 +919,7 @@ export const zh = {
   subsAnd: "，",
   blocks: {
     datetime_now: "现在的时刻（Unix 秒）",
+    datetime_parts: "把 %1 按 %2 拆成年月日时分秒",
     datetime_format: "把 %1 按 %2 写成日期时间",
     datetime_part: "%1 在 %2 的 %3",
     game_seed: "游戏随机种子设为 %1",
@@ -1296,6 +1297,7 @@ export const zh = {
     op_sha256: "哈希, 散列, 密码学",
     op_sha256state: "逐轮, 中间值, 密码学",
     datetime_now: "时间戳, 当前时间, 现在几点, 日期, 实时时钟, timestamp",
+    datetime_parts: "时刻, 时区, 日期时间, 年月日, 时分秒, 拆开, 插排, 格式化字符串, format",
     datetime_format: "时区, 时刻, 纽约, 上海, UTC, 时间戳, 格式化日期",
     datetime_part: "时区, 时刻, 日期时间, 年, 月, 日, 小时, 分钟, 秒, 年月日时分秒",
     game_seed: "复现, 随机数",

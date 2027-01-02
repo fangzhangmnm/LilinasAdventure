@@ -4840,17 +4840,17 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await until(() => window.values?.options?.items?.length === 2);
       assert.equal(await page.evaluate(() => window.values.chosen), "");
       await shot("options");
-      await click(index ? 163 : 96);
+      await click(index ? 150 : 109);
       await until(() => !!window.values?.result);
       assert.equal(await page.evaluate(() => window.values.chosen), 1825565400 + index * 3600);
-      assert.match(await page.evaluate(() => window.values.result), /America\/New_York  2027-11-07 01:30:00/);
+      assert.match(await page.evaluate(() => window.values.result), /纽约  2027年11月7日 01时30分/);
       await shot("chosen");
       await click(117); await click(129);
       await until(() => window.values?.result?.includes("跳过"));
       assert.deepEqual(await page.evaluate(() => window.values.options.items), []);
       await shot("gap");
       await click(129); await click(88);
-      await until(() => window.values?.result?.includes("21:00:00"));
+      await until(() => window.values?.result?.includes("21时00分"));
       assert.deepEqual(await page.evaluate(() => window.values.options.items), [1814446800]);
       if (page === disk) {
         await click(117); await click(211); await enter("2027-02-30 09:00"); await click(109);
@@ -4921,10 +4921,25 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       assert.deepEqual(v.book.list, [v.instant]);
       await ui.page.keyboard.press("2"); await ui.page.waitForTimeout(800);
       const { ny, sh, hour } = await vars();
-      assert.deepEqual([ny, sh, hour], ["2027-07-01 09:00:00", "2027-07-01 21:00:00", 21]);
+      assert.deepEqual([ny, sh, hour], ["2027年7月1日 09时00分00秒", "2027年7月1日 21时00分00秒", 21]);
       assert.deepEqual(ui.errors, []);
     };
-    const { twoCities } = await import("../experiments/datetime/work.mjs");
+    const { dateRow, twoCities, NY, winter } = await import("../experiments/datetime/work.mjs");
+    const { at, b, game, stack } = await import("../experiments/hand-over/work.mjs");
+    const { row, text: stamp } = dateRow(winter, NY), template = stamp(true);
+    delete template.inputs.SLOT_时;
+    await load(u, writeProject(game([at(40, 40, stack(b("event_onstage"), row, b("looks_say", { TEXT: template })))])));
+    const tiles = on(".datetime_parts > .la-tile");
+    assert.equal(await tiles.count(), 6);
+    const middle = async (l) => { const r = await l.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    await hand.drag(await middle(tiles.nth(3)), await middle(on(".op_format rect.la-hole:not(.la-hole-full)").first()));
+    await page.waitForTimeout(750);
+    const blocks = [...walkBlocks((await saved()).sprites[0].scripts.blocks)];
+    assert.equal(blocks.find((b) => b.type === "op_format").inputs.SLOT_时.block.extraState.index,
+      blocks.find((b) => b.type === "datetime_parts").extraState.outs.hour);
+    await tap(page.locator("#flag")); await page.waitForTimeout(400);
+    await page.screenshot({ path: `tmp/dateformat-${how}.png` });
+
     await load(u, writeProject(twoCities()));
     await check(u);
     const [file] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
@@ -4951,7 +4966,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await disk.waitForFunction(() => Math.abs(Date.now() / 1000 - window.values?.instant) < 60, null, { timeout: 5000 });
       await disk.waitForTimeout(1300); await disk.keyboard.press("1");
       await disk.waitForFunction(() => window.values?.instant === 1798812000, null, { timeout: 5000 });
-      assert.deepEqual(await disk.evaluate(() => [values.ny, values.sh, values.hour]), ["2027-01-01 09:00:00", "2027-01-01 22:00:00", 22]);
+      assert.deepEqual(await disk.evaluate(() => [values.ny, values.sh, values.hour]), ["2027年1月1日 09时00分00秒", "2027年1月1日 22时00分00秒", 22]);
       await disk.locator("#stage").screenshot({ path: "tmp/datetime-player.png" });
       await offline.context.close();
     }

@@ -371,7 +371,7 @@
 <rect x="22" y="1799" width="4" height="29" rx="0" fill="#2f6fe0" stroke="none"/>
 <circle cx="39" cy="1814" r="5" fill="#2f6fe0" stroke="#2f6fe0" stroke-width="1.6"/>
 <text x="52" y="1819" font-size="16" fill="#192b40" font-weight="700" text-anchor="start">现实时间</text>
-<text x="170" y="1819" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Unix 秒 / 按时区显示 / 取年月日时分秒</text>
+<text x="170" y="1819" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">Unix 秒 / 拆出六项 / 显示 / 取一项</text>
 </g>
 <rect x="22" y="1828" width="516" height="27" rx="0" fill="#e4eaf0" stroke="none"/>
 <rect x="22" y="1828" width="9" height="27" rx="0" fill="#2f6fe0" stroke="none"/>

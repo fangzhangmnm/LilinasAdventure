@@ -579,6 +579,7 @@ export declare class Vm {
     private target;
     private input;
     private gradients;
+    private dateReading;
     private value;
     /** One step of a block that remembers. How long it was since the last one is said here and nowhere else: provisional, see timed.ts. */
     private remembered;

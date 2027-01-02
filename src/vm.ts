@@ -1611,6 +1611,11 @@ export class Vm {
         return;
       }
       case "data_showcell": case "data_hidecell": { const c = this.cell(t, id, n); if (c) c.declaration.shown = n.type === "data_showcell"; return; }
+      case "datetime_parts": {
+        const reading = this.dateReading(s, id, n, val);
+        this.give(t, n, DATE_PARTS.map((part) => reading?.[part] ?? NaN));
+        return;
+      }
       case RAYCAST: { const { hit, reach, to } = this.ray(s, id, n, number); this.give(t, n, [hit, reach, to.x, to.y]); return; }
       case OFFSET: { const { distance, direction, dx, dy } = this.apart(s, this.whereIs(s, id, n)); this.give(t, n, [distance, direction, dx, dy]); return; }
       case OFFSET_XY: { const { distance, direction, dx, dy } = this.apart(s, { x: number("X"), y: number("Y") }); this.give(t, n, [distance, direction, dx, dy]); return; }
@@ -2039,6 +2044,21 @@ export class Vm {
     });
   }
 
+  private dateReading(s: VmSprite, id: string, n: Node, val: (name: string) => Value) {
+    const instant = n.inputs.INSTANT ? val("INSTANT") : "", seconds = readNumber(instant);
+    const zone = n.inputs.ZONE ? textOf(val("ZONE")) : "";
+    if (seconds === null || !validInstant(seconds)) {
+      this.warn(s, n.inputs.INSTANT ?? id, "instant", T.warnInstant(short(glance(instant))));
+      return null;
+    }
+    const reading = inZone(seconds, zone);
+    if (!reading) {
+      this.warn(s, n.inputs.ZONE ?? id, "zone", T.warnZone(short(zone)));
+      return null;
+    }
+    return reading;
+  }
+
   private value(s: VmSprite, program: Program, id: string): Value {
     const n = program.nodes.get(id);
     if (!n) return "";
@@ -2175,18 +2195,8 @@ export class Vm {
       case "datetime_now": return this.unixSeconds();
       case "la_zone": return String(n.fields.ZONE ?? "");
       case "datetime_format": case "datetime_part": {
-        const instant = n.inputs.INSTANT ? val("INSTANT") : "", seconds = readNumber(instant);
-        const zone = n.inputs.ZONE ? textOf(val("ZONE")) : "";
-        const failed = n.type === "datetime_format" ? "" : NaN;
-        if (seconds === null || !validInstant(seconds)) {
-          this.warn(s, n.inputs.INSTANT ?? id, "instant", T.warnInstant(short(glance(instant))));
-          return failed;
-        }
-        const reading = inZone(seconds, zone);
-        if (!reading) {
-          this.warn(s, n.inputs.ZONE ?? id, "zone", T.warnZone(short(zone)));
-          return failed;
-        }
+        const reading = this.dateReading(s, id, n, val);
+        if (!reading) return n.type === "datetime_format" ? "" : NaN;
         if (n.type === "datetime_format") return dateText(reading);
         const part = DATE_PARTS.find((p) => p === n.fields.PART);
         if (part) return reading[part];

@@ -213,7 +213,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("crypto_encrypt", { A: t("abc"), KEY: t("") }), b("crypto_decrypt", { A: t(""), KEY: t("") }),
     ] },
     { key: "datetime", contents: [
-      b("datetime_now"), b("datetime_format", dateInputs()), b("datetime_part", dateInputs(), { PART: "hour" }),
+      b("datetime_now"), b("datetime_parts", dateInputs()), b("datetime_format", dateInputs()), b("datetime_part", dateInputs(), { PART: "hour" }),
     ] },
     { key: "chance", contents: [
       random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),

@@ -4,6 +4,7 @@
 // connected to them and what becomes of a copy is in output-blocks.ts and sum-blocks.ts, how long a result is kept in vm.ts. All of that goes by this list and by nothing else.
 // Saved in extraState: { outs: { name: id } }, each with an id of its own. No Blockly in here.
 // created 2026-12-31 by Claude Code
+import { DATE_PARTS } from "./datetime.ts";
 import type { Holds } from "./holds.ts";
 import type { BlockState } from "./project.ts";
 
@@ -18,6 +19,7 @@ export const SPAWNS = ["control_clone", "control_clonerelative", "control_clonea
 const APART = [{ name: "distance" }, { name: "direction" }, { name: "dx" }, { name: "dy" }] as const;
 /** By the type of the block. */
 export const SEVERAL = new Map<string, Several>([
+  ["datetime_parts", { outs: DATE_PARTS.map((name) => ({ name, holds: "number" })) }],
   [RAYCAST, { outs: [{ name: "hit", holds: "boolean" }, { name: "distance" }, { name: "x", aside: true }, { name: "y", aside: true }] }],
   [OFFSET, { outs: APART }], [OFFSET_XY, { outs: APART }],
   [TO_POLAR, { outs: [{ name: "r" }, { name: "theta" }] }], [FROM_POLAR, { outs: [{ name: "x" }, { name: "y" }] }],

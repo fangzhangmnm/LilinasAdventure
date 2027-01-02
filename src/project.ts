@@ -13,6 +13,7 @@
 // What blocks have besides what Blockly writes for any block:
 //   la_number: NUM may also be a fraction as it was typed, "7/7", or a complex number: "i", "-i", "2i", "1+2i". A la_text typed straight into data_setcell, a comparison, op_choose or an argument of a custom block is
 //     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. What is equal and what goes first: values.ts.
+//   datetime_parts: reads INSTANT and ZONE once, gives numeric outputs year, month, day, hour, minute, second.
 //   datetime_now: Unix seconds. datetime_format and datetime_part: INSTANT in seconds, ZONE a time zone name
 //     (la_zone has a ZONE field). PART is year, month, day, hour, minute or second. Display text is not a stored instant.
 //   game_seed takes A. op_seed reports the next seed, or empty text when using the host stream.

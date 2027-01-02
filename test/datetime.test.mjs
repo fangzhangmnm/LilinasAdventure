@@ -1,8 +1,8 @@
 // GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东）
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { b, get } from "../experiments/hand-over/work.mjs";
-import { NY, SH, summer, twoCities, winter } from "../experiments/datetime/work.mjs";
+import { b, game, get, set, stack } from "../experiments/hand-over/work.mjs";
+import { NY, SH, dateRow, summer, twoCities, winter } from "../experiments/datetime/work.mjs";
 import { DATE_PARTS } from "../src/datetime.ts";
 import { parseProject, writeProject } from "../src/project.ts";
 import { otherNames } from "../src/strings.ts";
@@ -73,15 +73,44 @@ test("the flag samples once, a list and a named command keep fractional seconds 
   assert.deepEqual(again.report(p.sprites[0].id, get("book")).items, [winter + .125]);
   assert.equal(report(b("datetime_now")), now);
   vm.keyDown("2"); vm.tick();
-  assert.deepEqual([value("instant"), value("ny"), value("hour")], [summer, "2027-07-01 09:00:00", 21]);
+  assert.deepEqual([value("instant"), value("ny"), value("hour")], [summer, "2027年7月1日 09时00分00秒", 21]);
   vm.keyDown("space"); vm.tick();
-  assert.equal(value("ny"), "2027-01-01 09:00:01");
+  assert.equal(value("ny"), "2027年1月1日 09时00分01秒");
   assert.equal(reads, 3);
   assert.deepEqual(warnings, []);
 });
 
+test("one reading supplies six numeric tiles, with order, words and padding chosen by the author", () => {
+  const { row, text } = dateRow(b("datetime_now"), NY);
+  const date = text(true);
+  const p = game([stack(b("event_onstage"), row, b("looks_say", { TEXT: date }))]);
+  for (const [template, expected] of [
+    [date.fields.TEMPLATE, "2027年7月1日 09时02分03秒"],
+    ["{日}/{月}/{年} {时:02}:{分:02}:{秒:02}", "1/7/2027 09:02:03"],
+  ]) {
+    date.fields.TEMPLATE = template;
+    const vm = new Vm(parseProject(writeProject(p)), new Map());
+    let reads = 0;
+    vm.unixSeconds = () => summer + 123 + reads++;
+    vm.greenFlag(); vm.tick();
+    assert.equal(reads, 1);
+    assert.equal(vm.sprites[0].bubble, expected);
+  }
+});
+
+test("an invalid zone marks its socket once and invalidates every output", () => {
+  const { row, tile } = dateRow(winter, "America/New_Yrok");
+  const script = stack(b("event_onstage"), row, ...DATE_PARTS.map((key) => set(key, tile(key))));
+  const p = game([script, b("data_board", {}, { TITLE: "" }, { cells: DATE_PARTS })], DATE_PARTS.map((id) => ({ id, name: id, value: 0 })));
+  const vm = new Vm(parseProject(writeProject(p)), new Map()), warnings = [];
+  vm.onDiagnostic = ({ why, where }) => warnings.push([why, where]);
+  vm.greenFlag(); vm.tick();
+  assert.deepEqual(warnings, [["zone", row.inputs.ZONE.shadow.id]]);
+  for (const key of DATE_PARTS) assert.ok(Number.isNaN(vm.valueOf(vm.variables.get(key))));
+});
+
 test("the finder knows both languages", () => {
-  for (const [type, words] of [["datetime_now", ["时间戳", "timestamp"]], ["datetime_format", ["时区", "time zone"]], ["datetime_part", ["分钟", "minute"]]]) {
+  for (const [type, words] of [["datetime_now", ["时间戳", "timestamp"]], ["datetime_format", ["时区", "time zone"]], ["datetime_parts", ["插排", "format string"]], ["datetime_part", ["分钟", "minute"]]]) {
     for (const word of words) assert.ok(otherNames(type).all.includes(word));
   }
 });

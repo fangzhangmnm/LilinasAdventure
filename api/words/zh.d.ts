@@ -687,14 +687,6 @@ export declare const zh: {
     enterZone: string;
     newYork: string;
     shanghai: string;
-    dateParts: {
-        year: string;
-        month: string;
-        day: string;
-        hour: string;
-        minute: string;
-        second: string;
-    };
     warnInstant: (got: string) => string;
     warnZone: (got: string) => string;
     warnDigits: (got: string, base: string) => string;
@@ -1177,6 +1169,7 @@ export declare const zh: {
     subsAnd: string;
     blocks: {
         datetime_now: string;
+        datetime_parts: string;
         datetime_format: string;
         datetime_part: string;
         game_seed: string;
