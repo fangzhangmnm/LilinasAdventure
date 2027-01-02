@@ -618,6 +618,7 @@ export const en: Words = {
   otherZone: "Other time zone…", enterZone: "Time zone name, e.g. Asia/Kolkata",
   newYork: "New York", shanghai: "Shanghai",
   warnInstant: (got) => `Invalid instant “${got}”. Use Unix seconds between −8640000000000 and 8640000000000.`,
+  warnDeviceZone: "Cannot read this device’s time zone. You can choose a zone manually.",
   warnZone: (got) => `Unknown time zone “${got}”. Pick a region or supply a name such as Asia/Shanghai.`,
   warnDigits: (got, base) => `“${got}” is not a base ${base} integer or exceeds the safe integer range.`,
   warnNaN: "This block got NaN: something before it came to no number. It counts as 0.",
@@ -892,6 +893,7 @@ export const en: Words = {
 
   subsAnd: ",",
   blocks: {
+    datetime_zone: "device time zone",
     datetime_now: "now (Unix seconds)",
     datetime_parts: "split %1 into date and time in %2",
     datetime_format: "format %1 in %2 as date and time",
@@ -1258,6 +1260,7 @@ export const en: Words = {
     actor_x: "read another sprite",
     op_sha256: "hash, SHA256",
     op_sha256state: "working variables, rounds",
+    datetime_zone: "local, device, time zone, timezone, system",
     datetime_now: "timestamp, current time, date, wall clock",
     datetime_parts: "timestamp, time zone, parts, year, month, day, hour, minute, second, format string",
     datetime_format: "time zone, timezone, timestamp, New York, Shanghai, UTC",

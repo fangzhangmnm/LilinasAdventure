@@ -4891,6 +4891,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const cities = (blocks) => blocks.filter((b) => b.type === "datetime_format" || b.type === "datetime_part").map((b) => b.inputs.ZONE.shadow.fields.ZONE);
     assert.deepEqual(cities((await saved()).sprites[0].scripts.blocks), ["America/New_York", "Asia/Shanghai"]);
 
+    await take(stand, "datetime_zone", { x: 490, y: 420 });
+    await hand.twice(await onCode("datetime_zone"));
+    assert.equal(await page.locator(".answer").textContent(), await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone));
+
     const enterZone = async (zone) => {
       await tap(on(".datetime_format .la_zone .blocklyDropdownField").first());
       await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").last());

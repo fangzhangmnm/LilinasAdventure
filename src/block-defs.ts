@@ -454,6 +454,7 @@ const DEFS: Json[] = [
   def(WITH, "linear", "number", T.blocks.op_with, [value("A")], { mutator: "la_indices" }),
   { type: "la_zone", message0: "%1", args0: [menu("ZONE", "zones", [], [[T.otherZone, MENU.otherZone]])], output: "String", style: "datetime_block" },
   def("datetime_now", "datetime", "number", T.blocks.datetime_now),
+  def("datetime_zone", "datetime", "number", T.blocks.datetime_zone),
   def("datetime_parts", "datetime", "do", T.blocks.datetime_parts, [value("INSTANT"), value("ZONE")], { mutator: "la_outputs" }),
   def("datetime_format", "datetime", "number", T.blocks.datetime_format, [value("INSTANT"), value("ZONE")]),
   def("datetime_part", "datetime", "number", T.blocks.datetime_part, [value("INSTANT"), value("ZONE"), choice("PART", DATE_PARTS.map((k) => [T.outputs.datetime_parts![k]!, k]))]),

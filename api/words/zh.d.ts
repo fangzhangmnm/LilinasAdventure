@@ -692,6 +692,7 @@ export declare const zh: {
     newYork: string;
     shanghai: string;
     warnInstant: (got: string) => string;
+    warnDeviceZone: string;
     warnZone: (got: string) => string;
     warnDigits: (got: string, base: string) => string;
     warnNaN: string;
@@ -1172,6 +1173,7 @@ export declare const zh: {
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
     subsAnd: string;
     blocks: {
+        datetime_zone: string;
         datetime_now: string;
         datetime_parts: string;
         datetime_format: string;

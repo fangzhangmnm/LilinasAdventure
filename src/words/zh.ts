@@ -630,6 +630,7 @@ export const zh = {
   otherZone: "其他时区…", enterZone: "时区名，如 Asia/Kolkata",
   newYork: "纽约", shanghai: "上海",
   warnInstant: (got: string) => `时刻「${got}」要用 Unix 秒，范围是 −8640000000000 到 8640000000000。`,
+  warnDeviceZone: "读不到本机时区。可以手动选地区。",
   warnZone: (got: string) => `认不出时区「${got}」。请选地区，或接时区名，如 Asia/Shanghai。`,
   warnDigits: (got: string, base: string) => `「${got}」不是 ${base} 进制的整数，或已超出可精确读入的整数范围，算不出数。`,
   warnNaN: "这块积木接到的数是 NaN，前面没有算出数来。当 0 算。",
@@ -918,6 +919,7 @@ export const zh = {
   /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
   subsAnd: "，",
   blocks: {
+    datetime_zone: "本机时区",
     datetime_now: "现在的时刻（Unix 秒）",
     datetime_parts: "把 %1 按 %2 拆成年月日时分秒",
     datetime_format: "把 %1 按 %2 写成日期时间",
@@ -1296,6 +1298,7 @@ export const zh = {
     actor_x: "谁的 x, 位置, 属性, 读别的角色",
     op_sha256: "哈希, 散列, 密码学",
     op_sha256state: "逐轮, 中间值, 密码学",
+    datetime_zone: "本地, 时区, 设备, 地区, 电脑, local time zone",
     datetime_now: "时间戳, 当前时间, 现在几点, 日期, 实时时钟, timestamp",
     datetime_parts: "时刻, 时区, 日期时间, 年月日, 时分秒, 拆开, 插排, 格式化字符串, format",
     datetime_format: "时区, 时刻, 纽约, 上海, UTC, 时间戳, 格式化日期",

@@ -109,8 +109,23 @@ test("an invalid zone marks its socket once and invalidates every output", () =>
   for (const key of DATE_PARTS) assert.ok(Number.isNaN(vm.valueOf(vm.variables.get(key))));
 });
 
+test("the same program reads the zone of the device running it, including summer time", () => {
+  const { report } = setup(), zone = b("datetime_zone");
+  const old = process.env.TZ;
+  try {
+    for (const [tz, hours] of [["America/New_York", [9, 9]], ["Asia/Shanghai", [22, 21]]]) {
+      process.env.TZ = tz;
+      assert.equal(report(zone), tz);
+      assert.deepEqual([winter, summer].map((INSTANT) => report(b("datetime_part", { INSTANT, ZONE: zone }, { PART: "hour" }))), hours);
+    }
+  } finally {
+    if (old === undefined) delete process.env.TZ;
+    else process.env.TZ = old;
+  }
+});
+
 test("the finder knows both languages", () => {
-  for (const [type, words] of [["datetime_now", ["时间戳", "timestamp"]], ["datetime_format", ["时区", "time zone"]], ["datetime_parts", ["插排", "format string"]], ["datetime_part", ["分钟", "minute"]]]) {
+  for (const [type, words] of [["datetime_now", ["时间戳", "timestamp"]], ["datetime_zone", ["时区", "device"]], ["datetime_format", ["时区", "time zone"]], ["datetime_parts", ["插排", "format string"]], ["datetime_part", ["分钟", "minute"]]]) {
     for (const word of words) assert.ok(otherNames(type).all.includes(word));
   }
 });

@@ -2215,6 +2215,14 @@ export class Vm {
       case "op_divide": return reckon((a, b) => a / b, "A", "B");
       case "op_mod": return reckon(mod, "A", "B");
       case "op_round": return reckon(Math.round, "A");
+      case "datetime_zone": {
+        try {
+          const name = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+          if (name) return name;
+        } catch { /* the host has no Intl */ }
+        this.warn(s, id, "zone", T.warnDeviceZone);
+        return "";
+      }
       case "datetime_now": return this.unixSeconds();
       case "la_zone": return String(n.fields.ZONE ?? "");
       case "datetime_format": case "datetime_part": {
