@@ -299,6 +299,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     return { name: d.suggestedFilename(), html: await readFile(await d.path(), "utf8") };
   };
 
+  const exportEditor = async ({ page, tap, menu }) => {
+    await menu("take-away");
+    const button = page.locator("dialog .btn.main:enabled", { hasText: "编辑器" });
+    await button.waitFor();
+    const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
+    return { name: d.suggestedFilename(), html: await readFile(await d.path(), "utf8") };
+  };
+
   // ---- big models: the network is shut until somebody opens it, the key goes to its own place and into no file ----
   /** One that knows one key, says back what it was asked, and draws a red square. `heard`: what came, `hold`: it does not answer until this is called. */
   const model = async () => {
@@ -673,13 +681,6 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
   // ---- the editor saved as one file, opened from the disk without a network ----
   part("frozen", async () => {
-    const exportEditor = async ({ page, tap, menu }) => {
-      await menu("take-away");
-      const button = page.locator("dialog .btn.main:enabled", { hasText: "编辑器" });
-      await button.waitFor();
-      const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
-      return { name: d.suggestedFilename(), html: await readFile(await d.path(), "utf8") };
-    };
     const online = await open({ width: 1440, height: 860 }, false);
     await online.take("动作", "motion_move", { x: 420, y: 200 });
     await online.page.waitForTimeout(700);
@@ -4692,6 +4693,89 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
+  // Observe the running VM in the offline editor and player, independently of storage.
+  const observeGame = () => {
+    window.Worker = class extends Worker {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener("message", ({ data }) => {
+          for (const [name, now] of data) if (name === "frame") window.values = Object.fromEntries(now.variables.map((v) => [v.id, v.value]));
+        });
+      }
+    };
+  };
+  part("meeting", async () => {
+    const { meeting } = await import("../experiments/datetime/meeting.mjs");
+    const size = { width: 1440, height: 960 }, u = await open(size, false);
+    const text = writeProject(meeting());
+    await writeFile("tmp/纽约约上海.json", text);
+    await u.openText(text);
+    await u.page.locator(".blocklySvg > .blocklyWorkspace .control_ifitem").first().waitFor({ timeout: 6000 });
+    await u.page.screenshot({ path: "tmp/meeting-code.png", scale: "css" });
+    const play = new URL("../tmp/纽约约上海.html", import.meta.url), editor = new URL("../tmp/约会编辑器.html", import.meta.url);
+    await writeFile(play, (await exportPlay(u, "纽约约上海")).html);
+    await u.page.keyboard.press("Escape");
+    await writeFile(editor, (await exportEditor(u)).html);
+    assert.deepEqual(u.errors, []);
+
+    const off = await open(size, false, "zh-CN", editor.href);
+    await off.context.setOffline(true);
+    await off.page.addInitScript(observeGame);
+    await off.page.reload(); await off.page.waitForSelector("#app:not([inert])");
+    await off.openText(text); await off.stageView("game");
+    await off.tap(off.page.locator("#flag"));
+    const disk = await off.context.newPage(), errors = [];
+    disk.on("pageerror", (e) => errors.push(e.message));
+    await disk.addInitScript(observeGame);
+    await disk.goto(play.href);
+    await disk.locator("#cover").click({ timeout: 5000 });
+    for (const [page, index, name] of [[disk, 1, "player"], [off.page, 0, "editor"]]) {
+      await page.bringToFront(); page.setDefaultTimeout(6000);
+      const stage = page.locator("#stage");
+      const shot = async (part) => stage.screenshot({ path: `tmp/meeting-${name}-${part}.png`, scale: "css" });
+      const click = async (y) => {
+        const r = await stage.boundingBox();
+        await page.mouse.click(r.x + r.width / 2, r.y + r.height * y / 360, { delay: 80 });
+        await page.waitForTimeout(350);
+      };
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 5000 });
+      await until(() => window.values?.zone === "America/New_York");
+      await page.waitForTimeout(500);
+      await shot("days");
+      const enter = async (text) => {
+        await page.locator(".ask-box input").fill(text);
+        await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+      };
+      if (index) await click(170);
+      else { await click(211); await enter("2027-11-07 01:30"); await click(109); }
+      await until(() => window.values?.options?.items?.length === 2);
+      assert.equal(await page.evaluate(() => window.values.chosen), "");
+      await shot("options");
+      await click(index ? 163 : 96);
+      await until(() => !!window.values?.result);
+      assert.equal(await page.evaluate(() => window.values.chosen), 1825565400 + index * 3600);
+      assert.match(await page.evaluate(() => window.values.result), /America\/New_York  2027-11-07 01:30:00/);
+      await shot("chosen");
+      await click(117); await click(129);
+      await until(() => window.values?.result?.includes("跳过"));
+      assert.deepEqual(await page.evaluate(() => window.values.options.items), []);
+      await shot("gap");
+      await click(129); await click(88);
+      await until(() => window.values?.result?.includes("21:00:00"));
+      assert.deepEqual(await page.evaluate(() => window.values.options.items), [1814446800]);
+      if (page === disk) {
+        await click(117); await click(211); await enter("2027-02-30 09:00"); await click(109);
+        await until(() => window.values?.result?.includes("公历"));
+        await shot("date");
+        await click(129); await click(211); await enter("2027-02-28 09:00"); await click(150); await enter("America/New_Yrok");
+        await until(() => window.values?.result?.includes("认不出时区名"));
+        await shot("zone");
+      }
+    }
+    assert.deepEqual(off.errors, []); assert.deepEqual(errors, []);
+    await off.context.close(); await u.context.close();
+  });
+
   both("datetime", async (touch) => {
     const how = touch ? "touch" : "mouse", size = { width: 1440, height: 960 };
     const u = await open(size, touch, touch ? "en-US" : "zh-CN");
@@ -4764,29 +4848,15 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       const player = new URL("../tmp/two-cities.html", import.meta.url);
       await writeFile(player, (await exportPlay(u, "两地同一刻")).html);
       await page.keyboard.press("Escape");
-      await u.menu("take-away");
-      const button = page.locator("dialog .btn.main:enabled", { hasText: "编辑器" });
-      await button.waitFor();
-      const [download] = await Promise.all([page.waitForEvent("download"), tap(button)]);
       const editor = new URL("../tmp/datetime-editor.html", import.meta.url);
-      await writeFile(editor, await readFile(await download.path()));
+      await writeFile(editor, (await exportEditor(u)).html);
       const offline = await open(size, false, "zh-CN", editor.href);
       await offline.context.setOffline(true);
       await offline.page.reload(); await offline.page.waitForSelector("#app:not([inert])");
       await load(offline, text);
       await check(offline);
       const disk = await offline.context.newPage();
-      // Observe the exported player's own VM replies. Nothing is read from storage.
-      await disk.addInitScript(() => {
-        window.Worker = class extends Worker {
-          constructor(...args) {
-            super(...args);
-            this.addEventListener("message", ({ data }) => {
-              for (const [name, now] of data) if (name === "frame") window.values = Object.fromEntries(now.variables.map((v) => [v.id, v.value]));
-            });
-          }
-        };
-      });
+      await disk.addInitScript(observeGame);
       await disk.goto(player.href);
       await disk.locator("#cover").click({ timeout: 5000 });
       await disk.waitForFunction(() => Math.abs(Date.now() / 1000 - window.values?.instant) < 60, null, { timeout: 5000 });

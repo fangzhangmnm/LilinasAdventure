@@ -31,6 +31,7 @@
     "experiments/copy-values/seven.json": ["copyvalue"],
     "src/variable-cells.ts": ["copyvalue", "board", "constants", "imports", "bound", "lists", "plot", "spawn"],
     "src/datetime.ts": ["datetime"],
+    "experiments/datetime/meeting.mjs": ["meeting"],
     "experiments/datetime/work.mjs": ["datetime"],
     "experiments/clone-check.mjs": ["clonecheck"],
     "experiments/lists/dictionary.mjs": ["dictionary", "role"],
