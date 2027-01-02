@@ -106,8 +106,10 @@ async function networkFirst(req, fixed) {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), NETWORK_FIRST_TIMEOUT_MS);
     let resp;
-    const check = fixed && req.cache === "default";
-    try { resp = await fetch(req, { signal: ac.signal, cache: check ? "no-cache" : req.cache }); }
+    // A cold navigation can reuse an old HTTP entry whose hashed program has already left the site.
+    const entry = SCOPE_IS_DEV && req.mode === "navigate";
+    const policy = entry ? "no-store" : fixed && req.cache === "default" ? "no-cache" : req.cache;
+    try { resp = await fetch(req, { signal: ac.signal, cache: policy }); }
     finally { clearTimeout(timer); }
     if (resp && resp.ok) {
       const put = cache.put(req, resp.clone()).catch(() => {});

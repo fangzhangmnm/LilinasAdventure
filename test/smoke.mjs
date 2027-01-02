@@ -955,7 +955,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
         case "/dev/styles.css": return send("text/css",".card { touch-action: "+action+" }",600);
         case "/dev/dist/lilinas-adventure-test.mjs": return send("text/javascript","");
         case "/dev/": case "/dev/index.html": return send("text/html",
-          '<link rel="stylesheet" href="./styles.css"><div class="card">1</div><script type="module" src="./dist/lilinas-adventure-test.mjs"></script>');
+          '<link rel="stylesheet" href="./styles.css"><div class="card">'+action+'</div><script type="module" src="./dist/lilinas-adventure-test.mjs"></script>',600);
         default: res.writeHead(404);res.end();
       }
     });
@@ -970,6 +970,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
       await page.reload();
       assert.equal(await card(),"auto");
       action = "none";
+      const next = await context.newPage();
+      await next.goto(page.url());
+      assert.equal(await next.locator(".card").textContent(),"none","an ordinary new visit must not open an expired entry page");
+      await next.close();
       await page.reload();
       assert.equal(await card(),"none","the new touch rule is in force before the HTTP cache expires");
       await context.setOffline(true);
