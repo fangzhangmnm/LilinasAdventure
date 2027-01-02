@@ -1293,6 +1293,7 @@ export declare const zh: {
         control_cloneabsolute: string;
         actor_me: string;
         actor_x: string;
+        actor_isclone: string;
         control_deleteclone: string;
         scene_enter: string;
         scene_leave: string;

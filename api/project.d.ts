@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.95.0";
+export declare const FORMAT_VERSION = "1.96.0";
 /** The names of the inputs of a case are these and its id. */
 export declare const IF_ITEM = "control_ifitem", IF_KEY = "control_ifkey", IF_ROLE = "control_ifrole";
 export declare const BINDINGS: readonly ["control_ifitem", "control_ifkey", "control_ifrole"];

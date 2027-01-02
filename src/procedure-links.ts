@@ -134,7 +134,7 @@ export function knownKind(b: BlockState, q: Param, names: ReadonlyMap<string, Ac
     case "motion_x": case "motion_y": case "motion_direction": case "actor_x": case "list_length": case "dict_length":
     case "op_randomint": case "op_randomreal": case "op_length": case "op_find": case "op_count": return "number";
     case "sensing_touching": case "sensing_touchingcategory": case "sensing_touchingxy": case "sensing_key": case "sensing_mousedown":
-    case "sensing_pad": case "microbit_button": case "microbit_tilted":
+    case "actor_isclone": case "sensing_pad": case "microbit_button": case "microbit_tilted":
     case CAN: case TRUTH: case "op_equals": case "op_ne": case "op_gt": case "op_lt": case "op_ge": case "op_le":
     case "op_gate": case "op_and": case "op_or": case "op_not": case "op_has": case "op_approx": return "boolean";
   }

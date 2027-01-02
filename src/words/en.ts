@@ -1016,6 +1016,7 @@ export const en: Words = {
     control_cloneabsolute: "spawn %1 at coordinates %2 x: %3 y: %4",
     actor_me: "me",
     actor_x: "x position of %1",
+    actor_isclone: "am I a clone?",
     control_deleteclone: "delete this clone",
     scene_enter: "bring %1 on stage",
     scene_leave: "take %1 off stage",
@@ -1224,6 +1225,7 @@ export const en: Words = {
   },
   sections: { dicts: "Dictionaries (typed keys are text)", lists: "Lists (the first item is item 0)", touch: "Collision", input: "Input", algebra: "Algebra", trigonometry: "Trigonometry and coordinates", complex: "Complex numbers", calculus: "Calculus", matrices: "Vectors and matrices", made: "Making one", products: "Products", ofMatrix: "One matrix or vector", spectrum: "Eigenvalues and singular values", special: "Special functions", tensors: "Tensors", counting: "Combinatorics", statistics: "Statistics", pictures: "Pictures" },
   also: {
+    actor_isclone: "is clone, original, cloned, spawned",
     actor_me: "self, this sprite, myself, reference",
     actor_x: "read another sprite",
     op_sha256: "hash, SHA256",

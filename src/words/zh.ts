@@ -1042,6 +1042,7 @@ export const zh = {
     control_cloneabsolute: "生成 %1 绝对坐标 %2 x: %3 y: %4",
     actor_me: "我",
     actor_x: "%1 的 x 坐标",
+    actor_isclone: "我是克隆体吗？",
     control_deleteclone: "删除此克隆体",
     scene_enter: "让 %1 上场",
     scene_leave: "让 %1 下场",
@@ -1262,6 +1263,7 @@ export const zh = {
   sections: { dicts: "字典（键槽里输入的是文字）", lists: "列表（第一项是第 0 项）", touch: "碰撞", input: "输入", algebra: "代数", trigonometry: "三角与坐标", complex: "复数", calculus: "微积分", matrices: "矢量和矩阵", made: "生成", products: "乘法", ofMatrix: "一个矩阵或矢量", spectrum: "特征值和奇异值", special: "特殊函数", tensors: "张量", counting: "排列组合", statistics: "统计学", pictures: "图片" },
   /** Other names to find a block by when typing, separated by commas. What it is called in the other languages is found without being here. */
   also: {
+    actor_isclone: "本体, 本尊, 分身, 是不是克隆体, is clone",
     actor_me: "自己, 这一只, 引用, self, this",
     actor_x: "谁的 x, 位置, 属性, 读别的角色",
     op_sha256: "哈希, 散列, 密码学",

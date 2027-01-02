@@ -174,6 +174,7 @@
 //     that says atBirth. What is in there is worked out by whoever runs the block, all of it before the new one is there, and that is there before any script of it
 //     begins. A la_birthvalue is typed into like the la_text in data_setcell; with nothing typed in it, as without the input, the variable is as TARGET has it.
 //     For any other variable the input does nothing. Output "actor" is a reference to this new one, or NaN if none was made.
+//   actor_isclone: true if the one running this script was spawned, including by another clone.
 //   event_onstage: a hat. Runs when the one it belongs to comes on stage: with its scene, called on by a block or by hand (again as well, it then begins again),
 //     or just made by one of the three above.
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
@@ -255,7 +256,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.95.0";
+export const FORMAT_VERSION = "1.96.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF_ITEM = "control_ifitem", IF_KEY = "control_ifkey", IF_ROLE = "control_ifrole";

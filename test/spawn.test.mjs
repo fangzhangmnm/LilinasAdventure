@@ -1,6 +1,7 @@
 // "When I come on stage", one hat for every way of coming; and what a new one is given at birth. created 2026-12-28 by Claude Code
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { cloneCheck } from "../experiments/clone-check.mjs";
 import { twoBirths } from "../experiments/outputs/spawn.mjs";
 import { makeMask } from "../src/geometry.ts";
 import { BIRTH_VALUE, FORMAT_VERSION, GIVE, givenBy, parseProject, walkBlocks, writeProject } from "../src/project.ts";
@@ -41,6 +42,19 @@ test("when I come on stage: from the beginning, called on, called on again, and 
   spawn.greenFlag(); run(spawn, 2); assert.equal(value(spawn, "n"), 1); run(spawn, 5); assert.equal(value(spawn, "n"), 2, "only the new one, not the original once more");
 });
 
+test("am I a clone? One on-stage script makes exactly one clone and tells the two apart", () => {
+  const p = parseProject(writeProject(cloneCheck())), id = p.sprites[0].id;
+  const vm = new Vm(p, new Map(p.costumes.map((c) => [c.id, mask])));
+  for (let start = 0; start < 2; start++) {
+    vm.greenFlag(); run(vm, 10);
+    assert.equal(clones(vm, id).length, 1);
+    const original = vm.sprite(id), [copy] = clones(vm, id);
+    assert.deepEqual([original.bubble, copy.bubble, copy.x - original.x], ["本体", "克隆体", 160]);
+    assert.equal(vm.report(id, block("actor_isclone"), original), false);
+    assert.equal(vm.report(id, block("actor_isclone"), copy), true);
+  }
+});
+
 test("what is given is there before any script of the new one, for all three blocks; the rest is as the original has it now", () => {
   const seen = (n) => onstage(add("sum", block("op_multiply", { A: n, B: plus(get("a"), get("b")) })));
   for (const [type, place] of [["control_clone", {}], ["control_clonerelative", { X: 5, Y: 6 }], ["control_cloneabsolute", { X: 5, Y: 6 }]]) {
@@ -55,6 +69,7 @@ test("by value, worked out by the one that makes it; one generation says to the 
   const vm = make([sprite("A", [onstage(when(lt(get("k"), 3), clone("_self_", { k: plus(get("k"), 1) }), add("k", 100)))])], [own("k", "A", 0)]);
   vm.greenFlag(); run(vm, 10);
   assert.deepEqual(clones(vm, "A").map((c) => c.own.get("k")).sort((a, b) => a - b), [3, 101, 102]); assert.equal(value(vm, "k"), 100); assert.deepEqual(vm.told, []);
+  for (const c of clones(vm, "A")) assert.equal(vm.report("A", block("actor_isclone"), c), true, "every generation");
   // two values that go by each other: both are read before there is a new one
   const swap = make([sprite("A", [onstage(when(lt(get("a"), 2), clone("_self_", { a: get("b"), b: get("a") })))])], [own("a", "A", 1), own("b", "A", 2)]);
   swap.greenFlag(); run(swap, 5); assert.deepEqual(clones(swap, "A").map((c) => [c.own.get("a"), c.own.get("b")]), [[2, 1]]);

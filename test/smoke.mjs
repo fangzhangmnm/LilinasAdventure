@@ -6,6 +6,7 @@ import { callOutputId } from "../src/procedures.ts";
 import { commands } from "../experiments/outputs/commands.mjs";
 import { conditional } from "../experiments/outputs/conditional.mjs";
 import { declarations } from "../experiments/outputs/declarations.mjs";
+import { cloneCheck } from "../experiments/clone-check.mjs";
 import { twoBirths } from "../experiments/outputs/spawn.mjs";
 import { work as dictionaryWork } from "../experiments/lists/dictionary.mjs";
 import { work as twoLists } from "../experiments/lists/work.mjs";
@@ -4688,6 +4689,25 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(700); assert.equal(await words(), "开局清场", "still there after opening the file");
     await menu("改别名"); await say(""); assert.equal((await hat()).extraState, undefined); assert.equal(await words(), null);
     assert.deepEqual(u.errors, []);
+    await u.context.close();
+  });
+
+  both("clonecheck", async (touch) => {
+    const u = await open({ width: 1440, height: 900 }, touch, touch ? "en-US" : "zh-CN");
+    const { page, take, saved, openText, tap } = u, p = cloneCheck(), branch = p.sprites[0].scripts.blocks[0].next.block;
+    delete branch.inputs.COND;
+    await openText(writeProject(p));
+    const on = (selector) => page.locator(`.blocklySvg > .blocklyWorkspace ${selector}`);
+    const hole = await on(`[data-id="${branch.id}"] > .la-tick`).first().boundingBox();
+    await take(touch ? "Lifecycle" : "生命周期", "actor_isclone", { x: hole.x + hole.width / 2 - 8, y: hole.y + hole.height / 2 - 12 });
+    await page.waitForTimeout(750);
+    assert.equal((await saved()).sprites[0].scripts.blocks[0].next.block.inputs.COND.block.type, "actor_isclone");
+    await page.reload(); await page.waitForSelector("#app:not([inert])");
+    const label = await on(".control_if .actor_isclone").first().textContent();
+    assert.equal(label.replace(/\u00a0/g, " "), touch ? "am I a clone?" : "我是克隆体吗？");
+    await tap(page.locator("#flag")); await page.waitForTimeout(800);
+    await page.screenshot({ path: `tmp/clonecheck-${touch ? "touch" : "mouse"}.png` });
+    assert.equal(await on(".la-warned").count(), 0); assert.deepEqual(u.errors, []);
     await u.context.close();
   });
 

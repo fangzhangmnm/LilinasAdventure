@@ -2076,6 +2076,7 @@ export class Vm {
       case TRUTH: return n.fields.IS === "true";
       case "la_text": case BIRTH_VALUE: return String(n.fields.TEXT ?? "");
       case ACTION: return { action: n.ref, receiver: reference(s) };
+      case "actor_isclone": return s.clone;
       case "actor_me": return reference(s);
       case CAN: return n.inputs[WHO] !== undefined && typeof this.receiver(val(WHO), n.ref) !== "string";
       case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
