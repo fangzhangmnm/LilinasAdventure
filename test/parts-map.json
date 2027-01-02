@@ -158,7 +158,7 @@
     "src/note-field.ts": ["notes"],
     "src/source-field.ts": ["text", "notes"],
     "src/source-sheet.ts": ["text"],
-    "src/spawn-blocks.ts": ["spawn", "spawnout"],
+    "src/spawn-blocks.ts": ["spawn", "spawnout", "msgworld"],
     "src/sprite-drag.ts": ["scene"],
     "src/sprite-places.ts": ["copy", "scene"],
     "src/sprite-page.ts": ["game", "spawn", "pixels", "scene"],

@@ -245,6 +245,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       showing = to;
     },
     parts(p) {
+      vm.checkMessages(p.messages);
       know(p);
       const there = new Map(known(p.variables).map((v) => [v.id, v])), costumes = new Set(p.costumes.map((c) => c.id));
       for (const [id, v] of [...vm.variables]) {

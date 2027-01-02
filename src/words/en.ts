@@ -251,6 +251,8 @@ export const en: Words = {
   changeAlias: "Edit the label",
   aliasTitle: "What does this script do? (leave empty for no label)",
   messageReadout: (name) => `broadcast ${name}`,
+  editMessage: "Edit message parameters",
+  staleMessage: "The arguments no longer match this message. Check the sockets marked ?.",
   messageTitle: "Name of the message?",
 
   addSprite: "Add sprite",

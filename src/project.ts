@@ -175,6 +175,8 @@
 //     top, runs and no other; when none does, ELSE. Conditions after that one are not worked out. VALUE is worked out once, and compared as op_equals does; a la_text typed
 //     straight into it or into a case is read as in a comparison.
 //   event_waitreceived, control_interruptible: field MESSAGE, the id of a message. The latter gives up what is in its input DO when that message is sent.
+//   messages[].params use {param, name, kind} with globally unique ids. Sends take ARG_<param> inputs.
+//   event_received supplies op_index with index "message/" + param only below that hat.
 //   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
 //   control_clone, control_clonerelative, control_cloneabsolute: field TARGET, the id of a sprite, or "_self_". The new one is born in the scene of whoever runs
 //     the block: where that one is, that far from it (inputs X and Y, along the axes of the scene, whichever way it faces), or at X and Y of the scene.
@@ -253,7 +255,7 @@ import { newId } from "./ids.ts";
 import { keywordOf, wrongPick } from "./keywords.ts";
 import { CHOOSE, CUBIC, FIT, FROM_POLAR, FUNCTION_TABLE, OFFSET, OFFSET_XY, QUADRATIC, RAYCAST, SEVERAL, SPAWNS, SUMMARY, SVD, TO_POLAR, outsOf, wrongOuts } from "./outputs.ts";
 import { MODELS } from "./statistics.ts";
-import { RECEIVE, TELL, type Procedure, checkProcedures, isDeclaration, readProcedure } from "./procedures.ts";
+import { RECEIVE, TELL, type Param, isParam, readParts, type Procedure, checkProcedures, isDeclaration, readProcedure } from "./procedures.ts";
 import { isButton, plotOf, wrongButton } from "./plot.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
@@ -471,7 +473,10 @@ export interface Variable {
   holds?: Holds;
 }
 /** Something one script can broadcast and others can start on. Names are unique, whatever the case. */
-export interface Message { id: string; name: string }
+export interface Message { id: string; name: string; params?: Param[] }
+/** A read-only local under a message hat. Every receiving thread owns its own bindings. */
+export const messageLocal = (param: string): string => "message/" + param;
+export const SENDS = ["event_broadcast", "event_broadcastself", "event_broadcastwait"];
 /** A name for some of the collision shapes, given by whoever makes the project. It is about collisions and nothing else; no name means anything to the app. */
 export interface CollisionCategory { id: string; name: string }
 export const firstCategories = (): CollisionCategory[] => [{ id: crypto.randomUUID(), name: T.starter.category }];
@@ -733,8 +738,12 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
 
   const messages = arr(raw.messages, "messages").map((q, i): Message => {
     if (!isObj(q)) return fail(`message ${i + 1} is broken`);
-    return { id: str(q.id, `message ${i + 1} id`), name: str(q.name, `message ${i + 1} name`) };
+    const parts = q.params === undefined ? [] : readParts(q.params);
+    const params = parts.filter(isParam);
+    if (params.length !== parts.length || params.some(p => p.default !== undefined) || new Set(params.map(p => p.name.trim().toLowerCase())).size !== params.length) fail("invalid message parameters");
+    return { ...(params.length ? {params} : {}), id: str(q.id, `message ${i + 1} id`), name: str(q.name, `message ${i + 1} name`) };
   });
+  unique(messages.flatMap(q => (q.params ?? []).map(p => p.param)), "message parameters");
   unique(messages.map((q) => q.id), "messages");
   if (new Set(messages.map((q) => q.name.toLowerCase())).size !== messages.length) fail("two messages have the same name");
   const messagesShown = bool(raw.messagesShown, "messagesShown");

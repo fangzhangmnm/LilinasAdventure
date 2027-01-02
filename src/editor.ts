@@ -97,6 +97,7 @@ export interface Editor {
   redo: () => void;
   resize: () => void;
   /** What the menus in the palette can offer has changed. */
+  messagesChanged: () => void;
   refreshPalette: () => void;
   /** True while a block or the workspace is being dragged. */
   busy: () => boolean;
@@ -247,6 +248,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
       refreshPalette(ws);
     }
     syncSpawns(ws); // after the variables are known
+    if (ws.getBlocksByType("event_received",false).length) nameDummies(ws);
     paintBoards(ws);
     paintScopes(ws);
     schedule();
@@ -315,6 +317,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
         nameDummies(ws);
         syncProcedures(ws);
         syncSpawns(ws);
+        nameDummies(ws);
         paintBoards(ws);
         layButtons(ws);
         foldNames(ws);
@@ -368,6 +371,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => resizeWithPalette(ws),
+    messagesChanged: () => { syncSpawns(ws); nameDummies(ws); refreshPalette(ws); schedule(); },
     refreshPalette: () => refreshPalette(ws),
     busy: () => ws.isDragging(),
     commitFields: report,

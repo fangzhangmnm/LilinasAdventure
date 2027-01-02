@@ -214,3 +214,53 @@ test("touch and a zero length ray choose the first same-kind actor, and keep the
   assert.equal(vm.whoIs(read("ray")),undefined);assert.deepEqual(warnings,[]);
   assert.ok(Number.isNaN(vm.report(girl.id,b("sensing_ray",{DIRECTION:90,LENGTH:100},{TARGET:tile.id,THEIRS:"any",MET:"actor"}))));
 });
+
+import { enter, send, hat, change } from "../experiments/world.mjs";
+import { gap, get } from "../experiments/hand-over/work.mjs";
+const packet = (body, hats, fields=[gap("n","层号","number")])=>{
+  const keys=["a","z","last","end"];
+  const p=game([at(15,30,stack(enter(),...body)),...hats.map((h,i)=>at(30,200+i*150,stack(hat(),...h))),board(keys)],keys.map(k=>({id:k,name:k,value:0})));
+  p.messages=[{id:"land",name:"落地",params:fields}];return p;
+};
+const takeN=()=>piece("message/n"),waitFor=FRAMES=>b("control_waitframes",{FRAMES});
+test("three message sends share ids. Two hats restart with new bindings, old waiters finish",()=>{
+  for(const type of ["event_broadcast","event_broadcastself","event_broadcastwait"]){
+    const p=packet([send(type,{ARG_n:2}),send(type,{ARG_n:9}),set("end",1)],[[waitFor(3),change("a",takeN())],[waitFor(4),change("z",takeN())]]);
+    const {vm,read,tick,warnings}=play(p);
+    vm.greenFlag();tick(20);
+    const sum=type.endsWith("wait")?11:9;
+    assert.deepEqual([read("a"),read("z"),read("end"),vm.running,warnings],[sum,sum,1,false,[]]);
+  }
+});
+test("a computed name checks ids, missing inputs and kinds, never reuses the previous packet",()=>{
+  for(const args of [{ARG_n:7},{ARG_foreign:7},{ARG_n:"seven"},{}]){
+    const p=packet([b("event_broadcast",{MESSAGE:"落地",...args})],[[set("last",takeN())]]);
+    const {vm,read,tick,warnings}=play(p);
+    vm.greenFlag();tick(4);assert.deepEqual([read("last"),!!warnings.length],args.ARG_n===7?[7,false]:[0,true]);
+  }
+});
+test("a list is held separately by each hat. A nested send sees the current input",()=>{
+  const p=packet([set("a",b("list_empty")),send("event_broadcast",{ARG_n:get("a")}),b("list_add",{CELL:get("a"),VALUE:8})],
+    [[set("z",takeN()),b("list_add",{CELL:get("z"),VALUE:3})],[waitFor(2),b("event_broadcastself",{MESSAGE:"内层",ARG_m:takeN()})]],[gap("n","物品","list")]);
+  p.messages.push({id:"nest",name:"内层",params:[gap("m","物品","list")]});
+  p.sprites[0].scripts.blocks.push(at(480,220,stack(b("event_received",{},{MESSAGE:"nest"}),set("last",piece("message/m")))));
+  const {vm,read,tick,warnings}=play(p);vm.greenFlag();tick(10);
+  assert.deepEqual([read("a").items,read("z").items,read("last").items,warnings],[[8],[3],[],[]]);
+});
+test("a receiver removed, rewired, or given a different signature releases a waiting sender",()=>{
+  for(const how of ["none","wire","kind","gone"]){
+    const p=packet([send("event_broadcastwait",{ARG_n:7}),set("end",1)],how==="none"?[]:[[waitFor(100),set("last",takeN())]]);
+    if(how==="gone"){p.sprites[0].scripts.blocks.splice(1,1);p.sprites[1].scripts.blocks.push(at(30,40,stack(hat(),waitFor(100))));}
+    const {vm,read,tick}=play(p);vm.greenFlag();tick(2);
+    if(how==="wire")vm.setScripts(p.sprites[0].id,[p.sprites[0].scripts.blocks[0]]);
+    if(how==="kind")vm.checkMessages([{id:"land",name:"落地",params:[gap("n","层号","text")]}]);
+    if(how==="gone")vm.goOff(p.sprites[1].id);
+    tick(10);assert.deepEqual([read("last"),read("end"),vm.running],[0,1,false],how);
+  }
+});
+test("two concurrent waiters restart the same hat, copy of the hat has its own binding",()=>{
+  const p=packet([send("event_broadcastwait",{ARG_n:2}),set("end",1)],[[waitFor(3),change("a",takeN())],[waitFor(1),change("last",takeN())]]);
+  p.sprites[0].scripts.blocks.push(at(320,35,stack(enter(),send("event_broadcastwait",{ARG_n:8}),set("z",1))));
+  const {vm,read,tick,warnings}=play(p);vm.greenFlag();tick(12);
+  assert.deepEqual([read("a"),read("last"),read("z"),read("end"),vm.running,warnings],[8,8,1,1,false,[]]);
+});

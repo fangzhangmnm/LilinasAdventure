@@ -63,7 +63,7 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, birthIds, ON_STAGE, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Instance, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, birthIds, ON_STAGE, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, messageLocal, type Message, type Instance, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Keyword, PICK, isKey, keywordOf, keywordsOf, wordFor } from "./keywords.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
@@ -554,6 +554,17 @@ export class Vm {
 
   // ---- from the editor -------------------------------------------------------------------------------
 
+  /** A running receiver may survive a rename or reorder, never a change of identity or kind. */
+  checkMessages(next: readonly Message[]): void {
+    const signature = (m: Message) => JSON.stringify((m.params ?? []).map(q => [q.param, q.kind]).sort());
+    const now = new Map(next.map(m => [m.id, signature(m)]));
+    const changed = new Set(this.messages.filter(m => now.get(m.id) !== signature(m)).map(m => m.id));
+    if (changed.size) for (const t of this.threads) {
+      const hat = t.calls[0]?.program()?.nodes.get(t.topId);
+      if (hat?.type === "event_received" && changed.has(String(hat.fields.MESSAGE))) this.end(t);
+    }
+  }
+
   setScripts(spriteId: string, blocks: BlockState[]): void {
     const before = this.programs.get(spriteId), program = flatten(blocks);
     this.programs.set(spriteId, program);
@@ -561,6 +572,10 @@ export class Vm {
     // or strand the caller behind a wait that has been removed.
     for (const t of this.threads) {
       if (t.dead || t.unwind) continue;
+      if (!t.loose && t.owner.id === spriteId) {
+        const hat = before?.nodes.get(t.topId), to = program.nodes.get(t.topId);
+        if (hat?.type === "event_received" && (to?.type !== hat.type || to.fields.MESSAGE !== hat.fields.MESSAGE || to.next !== hat.next)) { this.end(t); continue; }
+      }
       const cut = this.interruptedCommand(t, spriteId, before, program);
       if (!cut) continue;
       if (t.executing) t.unwind = cut;
@@ -1020,7 +1035,7 @@ export class Vm {
   private startHats(types: readonly string[], sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true, born?: ReadonlyMap<string, Value>): Thread[] {
     const place = new Map<VmSprite, Map<string, number>>();
     // a clone was just born: nothing of it can be there yet
-    if (!born) this.threads.forEach((t, i) => {
+    if (!born || types.includes("event_received")) this.threads.forEach((t, i) => {
       if (t.loose) return;
       const tops = place.get(t.owner);
       if (tops) tops.set(t.topId, i); else place.set(t.owner, new Map([[t.topId, i]]));
@@ -1049,6 +1064,7 @@ export class Vm {
     };
     const values = new CallValues(this.ownership), keys = program()?.nodes.get(topId)?.birth;
     // Hold at scheduling time, including when the caller replaces the source before the hat gets a turn.
+    if (born && program()?.nodes.get(topId)?.type === "event_received") values.bind([...born].map(([key, value]) => [messageLocal(key), value] as const));
     if (keys) values.bind([...keys].map((key) => [key, born?.get(key) ?? 0] as const));
     t.calls.push({ sprite, run: this.stack(t, topId), program, values, procedure: null, until: null, loops: 0 });
     return t;
@@ -1915,11 +1931,24 @@ export class Vm {
     const name = child?.type === "la_message" ? null : textOf(this.input(t, id, "MESSAGE"));
     const message = name === null ? child!.fields.MESSAGE : this.messages.find((m) => sameName(m.name, name))?.id;
     if (message === undefined) { this.warn(t.sprite, id, "name", T.warnNoMessage(name ?? "")); return []; }
+    const m: Message = this.messages.find(m => m.id === message) ?? {id:String(message),name:String(message)}, send = program!.nodes.get(id)!;
+    const params = m.params ?? [];
+    if (Object.keys(send.inputs).some(k => k.startsWith(ARG) && !params.some(q => k === ARG + q.param))) {
+      this.warn(t.sprite, id, "arguments", T.staleMessage);
+      return [];
+    }
+    const args = checkedRow({ id:m.id, parts:[{text:m.name}] }, params, q => {
+      const slot = ARG + q.param, input = program!.nodes.get(send.inputs[slot] ?? "");
+      if (!input || (q.kind === "number" && input.type === "la_text" && input.fields.TEXT === "")) return undefined;
+      try { return this.input(t, id, slot, readsNumber(q)); }
+      catch (e) { if (e !== NO_ANSWER) throw e; return undefined; }
+    }, (q, why) => this.warn(t.sprite, id, ARG + q.param, why));
+    if (!args) return [];
     const key = String(message), was = this.sent.get(key);
     this.sent.set(key, { times: (was?.times ?? 0) + 1, frame: this.frame });
     const there = this.present(to);
     for (const s of there) s.heard.set(key, (s.heard.get(key) ?? 0) + 1);
-    return this.startHats(["event_received"], there, true, (n) => n.fields.MESSAGE === message);
+    return this.startHats(["event_received"], there, true, (n) => n.fields.MESSAGE === message, args);
   }
 
   /** The sound in the menu; or, when a block sits in its place, one of this sprite's own by name, else by number, round and round. */

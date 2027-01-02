@@ -21,7 +21,7 @@ const ROW = "OUTS", TILE = "OUT_";
 
 /** Every id that was ever seen to be that of an output, on any workspace: a piece whose block is gone is known by it, and is not taken for a letter. */
 const seen = new Set<string>();
-const fromOutput = (id: string): boolean => isCallOutput(id) || seen.has(id);
+const fromOutput = (id: string): boolean => id.startsWith("message/") || isCallOutput(id) || seen.has(id);
 const callsOn = (ws: Blockly.Workspace): Answers[] => [CALL, TELL].flatMap((t) => ws.getBlocksByType(t, false) as Answers[]);
 /** By id: the block that gives it. */
 function sourcesOn(ws: Blockly.Workspace): Map<string, Source> {
@@ -48,6 +48,12 @@ function fits(source: Blockly.Block | undefined, b: Blockly.Block, within: strin
   return reaches(source, b, within) || (root !== source.getRootBlock() && !underHat(root));
 }
 
+function fitsPiece(id: string, socket: Blockly.Block, sources: Map<string, Source>): boolean {
+  if (!id.startsWith("message/")) return fits(sources.get(id),socket);
+  const root = socket.getRootBlock() as Giver;
+  return !underHat(root) || (root.type === "event_received" && root !== socket && !!root.dummies?.().some(d=>d.id===id));
+}
+
 function loopFits(id: string, socket: Blockly.Block): boolean {
   const loop = socket.workspace.getBlocksByType(FOREACH, false).find((b) => !b.isInsertionMarker() && (b as Sum).index === id);
   return fits(loop, socket, "DO");
@@ -59,7 +65,7 @@ export function mayGo(held: Blockly.Block, socket: Blockly.Block): boolean {
   if (held.outputConnection && socket.type === "list_removecurrent") return !!id && loopFits(id, socket);
   if (!id) return true;
   const sources = sourcesOn(socket.workspace); // first: of what has only just been opened nothing was seen yet
-  return !fromOutput(id) || fits(sources.get(id), socket);
+  return !fromOutput(id) || fitsPiece(id, socket, sources);
 }
 
 /** The pieces that have lost their block are taken out of their sockets. `group`: the step of the undo list that did it. */
@@ -68,7 +74,7 @@ function cut(ws: Blockly.WorkspaceSvg, group: string): void {
   const lost = (ws.getBlocksByType(INDEX_BLOCK, false) as (Blockly.BlockSvg & Piece)[]).filter((b) => {
     const id = b.dummyId?.(), socket = b.getParent();
     if (!id || !socket || b.isInsertionMarker()) return false;
-    return socket.type === "list_removecurrent" ? !loopFits(id, socket) : fromOutput(id) && !fits(sources.get(id), b);
+    return socket.type === "list_removecurrent" ? !loopFits(id, socket) : fromOutput(id) && !fitsPiece(id, b, sources);
   });
   if (!lost.length) return;
   const names = [...new Set(lost.map((b) => String(b.getFieldValue("NAME"))))], before = Blockly.Events.getGroup();
@@ -81,7 +87,7 @@ function cut(ws: Blockly.WorkspaceSvg, group: string): void {
 export function outputsAbove(b: Blockly.Block): Param[] {
   const all: Param[] = [];
   const root = b.getRootBlock() as Giver;
-  if (root.type === ON_STAGE && root !== b) for (const d of root.dummies?.() ?? []) all.push({ param: d.id, name: d.name, kind: "value" });
+  if ((root.type === ON_STAGE || root.type==="event_received") && root !== b) for (const d of root.dummies?.() ?? []) all.push({ param: d.id, name: d.name, kind: "value" });
   for (const type of SEVERAL.keys()) for (const q of b.workspace.getBlocksByType(type, false) as Source[]) if (reaches(q, b)) for (const { name, holds } of SEVERAL.get(type)!.outs) { const param = q.outs?.[name]; if (param) all.push({ param, name: T.outputs[type]![name]!, kind: holds === "boolean" ? "boolean" : "value" }); }
   for (const q of callsOn(b.workspace)) if (reaches(q, b)) {
     for (const f of q.answers ?? []) all.push({ ...f, param: callOutputId(q.site ?? q.id, f.param) });
@@ -95,7 +101,7 @@ export function withoutLost(blocks: BlockState[]): void {
   const here = new Set([...walkBlocks(blocks)].flatMap((b) => b.type === FOREACH || isBinding(b.type) ? [indexOf(b)] : [...birthIds(b), ...Object.values(outsOf(b))]));
   for (const b of [...walkBlocks(blocks)]) for (const [name, at] of Object.entries(b.inputs ?? {})) {
     const id = at.block?.type === INDEX_BLOCK ? indexOf(at.block) : undefined;
-    if (!id || (!fromOutput(id) && b.type !== "list_removecurrent") || here.has(id)) continue;
+    if (!id || (id.startsWith("message/") && blocks.some(q=>q.type==="event_received")) || (!fromOutput(id) && b.type !== "list_removecurrent") || here.has(id)) continue;
     const output = callOutputOf(at.block!);
     if (output && sites.has(output[0])) continue;
     delete at.block;

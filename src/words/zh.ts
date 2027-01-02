@@ -261,6 +261,8 @@ export const zh = {
   changeAlias: "改别名",
   aliasTitle: "这条脚本是干什么的？（空着 = 不要别名）",
   messageReadout: (name: string) => `广播 ${name}`,
+  editMessage: "编辑消息参数",
+  staleMessage: "实参和这条消息的参数不相符，请检查标问号的插口。",
   messageTitle: "消息叫什么？",
 
   addSprite: "加角色",

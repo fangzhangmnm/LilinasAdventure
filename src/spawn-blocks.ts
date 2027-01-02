@@ -3,14 +3,15 @@
 // Claude Code · 2026-12-28. Hat parameters by GPT-6 (minor version and variant unknown) · Codex · 2027-01-01.
 import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
-import type { Giver } from "./dummies.ts";
+import { type Giver, type Dummy, DummyField } from "./dummies.ts";
 import { Sign } from "./made-tables.ts";
 import { NameField } from "./subs-blocks.ts";
 import { TileDrag } from "./sum-blocks.ts";
 import { type Source, drawOutputs, giveOutputs } from "./output-blocks.ts";
 import { type Outs, SPAWNS } from "./outputs.ts";
 import { type Slot, lay, quietly } from "./procedure-blocks.ts";
-import { BIRTH_NAME, BIRTH_VALUE, ON_STAGE, type BlockState, GIVE, givenBy, isSpawn, walkBlocks } from "./project.ts";
+import { ARG, type Param } from "./procedures.ts";
+import { messageLocal, SENDS, BIRTH_NAME, BIRTH_VALUE, ON_STAGE, type BlockState, GIVE, givenBy, isSpawn, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 
@@ -89,6 +90,8 @@ function filled(b: Spawn): string[] {
 }
 
 export function syncSpawns(ws: Blockly.Workspace): void {
+  for (const b of ws.getBlocksByType(MESSAGE_HAT,false) as Receiver[]) if (!b.isInsertionMarker()) drawReceiver(b);
+  for (const type of SENDS) for (const b of ws.getBlocksByType(type,false) as Spawn[]) if (!b.isInsertionMarker()) drawSender(b);
   for (const b of spawns(ws)) {
     const target = String(b.getFieldValue("TARGET")), own = new Set(params(b, target).map((v) => v.id));
     const lost = (b.lastTarget === target ? filled(b) : b.more ?? []).filter((id) => !own.has(id));
@@ -112,7 +115,10 @@ export function changeTarget(b: Blockly.Block | null, to: string, change: () => 
 /** Blocks about to be put on a workspace. Each says which sockets it has something in, for Blockly refuses one that is not there; empty ones come by themselves. */
 export function readySpawns<B extends BlockState>(blocks: B[]): B[] {
   const copy = structuredClone(blocks);
-  for (const b of walkBlocks(copy)) if (isSpawn(b.type)) {
+  for (const b of walkBlocks(copy)) if (SENDS.includes(b.type)) {
+    const more = Object.keys(b.inputs ?? {}).filter(k=>k.startsWith(ARG)).map(k=>k.slice(ARG.length));
+    if (more.length) b.extraState = { ...b.extraState as object, more };
+  } else if (isSpawn(b.type)) {
     const more = givenBy(b), { more: _, ...kept } = (b.extraState ?? {}) as { more?: string[] };
     for (const name of Object.keys(b.inputs ?? {})) if (name.startsWith(GIVE) && !more.includes(name.slice(GIVE.length))) delete b.inputs![name];
     b.extraState = { ...kept, ...(more.length ? { more } : {}) };
@@ -131,7 +137,66 @@ class BirthField extends Blockly.FieldTextInput {
   }
 }
 
+/** The message owns the signature. A sender saves only the ids of occupied inputs for undo and paste. */
+export const messageArgs = {
+  of: (_id: string): readonly Param[] => [],
+  edit: (_id: string): void => {},
+};
+const MESSAGE_HAT = "event_received";
+type Receiver = Source & { laid?: string };
+function drawReceiver(b: Receiver): void {
+  const id = String(b.getFieldValue("MESSAGE")), params = messageArgs.of(id), now = JSON.stringify([id,params]);
+  if (b.laid === now) return;
+  b.laid = now;
+  quietly(() => {
+    if (b.getInput("PARAMS")) b.removeInput("PARAMS");
+    const line = b.appendDummyInput("PARAMS"), pieces: Dummy[] = [];
+    for (const q of params) {
+      const tile = new DummyField(q.name, b.getColour());
+      line.appendField(tile);
+      pieces.push({id:messageLocal(q.param), name:q.name, tile, within:null, style:"message_dummy", ...(q.kind==="value"?{}:{holds:q.kind})});
+    }
+    b.dummies = () => pieces;
+    line.appendField(new Sign("＋", T.editMessage, () => true, () => { if (!b.isInFlyout) messageArgs.edit(id); }));
+  });
+}
+const sentArgs = (b: Spawn) => b.inputList.filter(i=>i.name.startsWith(ARG) && i.connection?.targetBlock()).map(i=>i.name.slice(ARG.length));
+function drawSender(b: Spawn): void {
+  const child = b.getInputTargetBlock("MESSAGE"), shadow = b.getInput("MESSAGE")?.connection?.getShadowState();
+  const id = String(child?.type==="la_message" ? child.getFieldValue("MESSAGE") : shadow?.fields?.MESSAGE);
+  const params = messageArgs.of(id), lost = [...new Set([...(b.more ?? []), ...sentArgs(b)])].filter(k=>!params.some(q=>q.param===k));
+  const now = JSON.stringify([params,lost]);
+  if (b.laid === now) return;
+  b.laid = now;
+  delete b.more;
+  const slots: Slot[] = params.map(q=>({name:ARG+q.param,label:q.name,param:q}));
+  for (const k of lost) slots.push({name:ARG+k,label:"?"});
+  quietly(()=>lay(b,slots,name=>name.startsWith(ARG),BIRTH_END));
+  b.getSvgRoot().classList.toggle("la-lost",!!lost.length);
+}
+
+function registerMessages(): void {
+  Blockly.Extensions.registerMutator("la_messagehat", { saveExtraState() { return null; }, loadExtraState() {} }, function(this:Receiver) {
+    this.setDragStrategy(new TileDrag(this));
+    drawReceiver(this);
+  });
+  Blockly.Extensions.registerMutator("la_send", {
+    saveExtraState(this: Spawn, full?:boolean) {
+      const more = sentArgs(this);
+      return full && more.length ? {more} : null;
+    },
+    loadExtraState(this: Spawn, s:{more?:string[]}) {
+      this.more = s.more ?? [];
+      drawSender(this);
+    },
+  }, function(this: Spawn) {
+    this.appendEndRowInput(BIRTH_END);
+    drawSender(this);
+  });
+}
+
 export function registerSpawnBlocks(): void {
+  registerMessages();
   Blockly.Extensions.registerMutator("la_onstage", {
     saveExtraState(this: Hat) { return this.birth.length ? { birth: [...this.birth] } : null; },
     loadExtraState(this: Hat, state: { birth?: string[] }) {

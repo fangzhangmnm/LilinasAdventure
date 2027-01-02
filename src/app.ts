@@ -60,7 +60,8 @@ import { srcOf } from "./svg.ts";
 import { LANGUAGE, T } from "./strings.ts";
 import { scopes } from "./scope-blocks.ts";
 import { nameOfBlock } from "./swap-field.ts";
-import { births } from "./spawn-blocks.ts";
+import { PORT_TYPES, type Param } from "./procedures.ts";
+import { births, messageArgs } from "./spawn-blocks.ts";
 import { withoutLost } from "./output-blocks.ts";
 import { freshCopy } from "./sum-blocks.ts";
 import { tableState } from "./table-blocks.ts";
@@ -121,7 +122,7 @@ const spriteOf = (id: string): SpriteState => project.sprites.find((s) => s.id =
 function snapshot(): Project {
   // names that no block uses any more are not written, as in Scratch; one is always left to choose
   const ids = new Set(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)].map((b) => b.fields?.MESSAGE)));
-  const used = project.messages.filter((m) => ids.has(m.id));
+  const used = project.messages.filter((m) => m.params?.length || ids.has(m.id));
   return { ...project, messages: used.length ? used : project.messages.slice(0, 1), variables: [...variables.values()] };
 }
 /** A picture that is looked at, as it is once it is written: what was lost can be seen. */
@@ -410,10 +411,53 @@ menus.sounds = (held) => {
 
 /** As in Scratch there is no deleting: a message that no block uses is gone. The block that asks goes on saying its own. */
 const messagesInUse = () => new Set(project.sprites.flatMap((s) => [...walkBlocks(s.scripts.blocks)].map((b) => b.fields?.MESSAGE)));
+messageArgs.of = id => project.messages.find(m=>m.id===id)?.params ?? [];
+messageArgs.edit = id => {
+  const m = project.messages.find(m=>m.id===id);
+  if (!m) return;
+  const before = m.params, params: Param[] = structuredClone(before ?? []);
+  const {box,body,row} = sheet(T.editMessage + " · " + m.name);
+  const button = (text:string, run:()=>void, kind="") => {
+    const q=el("button","btn "+kind,text);
+    q.onclick=run;
+    return q;
+  };
+  const ok=button(T.ok,()=>{
+    const apply=(forward:boolean)=>{
+      const next=forward?params:before;
+      if (next?.length) m.params=next; else delete m.params;
+      editor.messagesChanged();
+      changed();
+    };
+    box.close();
+    apply(true);
+    editor.placed(apply);
+  },"main");
+  const validate=()=>{ ok.disabled=params.some(q=>!q.name) || new Set(params.map(q=>q.name.toLowerCase())).size!==params.length; };
+  function draw(): void {
+    body.replaceChildren();
+    params.forEach((q,i)=>{
+      const line=el("div","copy-line"), name=el("input","field"), kind=el("select","field");
+      name.value=q.name;
+      name.oninput=()=>{ q.name=name.value.trim(); validate(); };
+      for (const k of ["value",...PORT_TYPES] as const) kind.add(new Option(T.portKinds[k],k,false,k===q.kind));
+      kind.onchange=()=>{ q.kind=kind.value as Param["kind"]; };
+      line.append(name,kind);
+      if (i) line.append(button("↑",()=>{ params.splice(i-1,0,...params.splice(i,1)); draw(); }));
+      if (i+1<params.length) line.append(button("↓",()=>{ params.splice(i+1,0,...params.splice(i,1)); draw(); }));
+      line.append(button("−",()=>{ params.splice(i,1); draw(); }));
+      body.append(line);
+    });
+    validate();
+  }
+  row.append(button("＋",()=>{ params.push({param:crypto.randomUUID(),name:"",kind:"number"}); draw(); body.querySelectorAll("input")[params.length-1]?.focus(); }),button(T.cancel,()=>box.close()),ok);
+  draw();
+  box.showModal();
+};
 menus.messageInUse = (id) => messagesInUse().has(id);
 menus.messages = (held) => {
   const used = messagesInUse();
-  const list = project.messages.filter((m) => used.has(m.id) || m.id === held);
+  const list = project.messages.filter((m) => m.params?.length || used.has(m.id) || m.id === held);
   return (list.length ? list : project.messages.slice(0, 1)).map((m) => [m.name, m.id]);
 };
 menus.newMessage = async (called = "") => {

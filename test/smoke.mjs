@@ -193,7 +193,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   /** A page of this sprite beside its scripts. */
   const edit = async (name, to = "looks") => { if (!(await page.locator(".card.on", { hasText: name }).count())) await tap(page.locator(".card", { hasText: name })); await turn(to); };
   const pos = (name) => page.locator(".card", { hasText: name }).locator("small").textContent().then((t) => t.match(/-?\d+/g).map(Number));
-  const saved = () => page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.endsWith(":project"))?.[1] ?? "null"));
+  const saved = () => page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.endsWith(":project") || k.endsWith(":project:dev"))?.[1] ?? "null"));
   const openText = async (body) => {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), menu("open")]);
     await chooser.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(body) });
@@ -6434,5 +6434,36 @@ both("stopworld", async touch=>{
   }
 });
 
+both("msgworld", async touch=>{
+  const {b,at,stack,game}=await import("../experiments/hand-over/work.mjs");
+  const {send,hat,enter}=await import("../experiments/world.mjs");
+  const u=await open({width:1360,height:900},touch,touch?"en-US":"zh-CN",process.env.WORLD_URL||server.url);
+  const {page,errors,tap,hand,saved,context}=u;
+  const p=game([at(35,40,stack(enter(),send("event_broadcastwait"))),at(35,235,stack(hat(),b("looks_say",{TEXT:""})))]);
+  p.messages=[{id:"land",name:"落地"}];
+  await u.openText(writeProject(p));
+  const ws=css=>page.locator(".blocklySvg > .blocklyWorkspace "+css);
+  const mid=async loc=>{const r=await loc.first().boundingBox({timeout:2400});return {x:r.x+r.width/2,y:r.y+r.height/2};};
+  const click=async l=>{await hand.press(await mid(l));await page.waitForTimeout(300);};
+  const dialog=css=>page.locator("dialog[open] "+css);
+  const sign=()=>click(ws(".event_received > .la-sign"));
+  const add=async name=>{await tap(dialog(".sheet-row button").first());await dialog("input").last().fill(name);};
+  const ok=async()=>{await tap(dialog(".main"));await page.waitForTimeout(550);};
+  await sign();await add("层号");await add("平台");await dialog("select").last().selectOption("actor");await ok();
+  assert.equal(await ws(".event_received > .la-tile").count(),2,JSON.stringify(errors));
+  const tile=ws(".event_received > .la-tile").first();
+  await hand.drag(await mid(tile),await mid(ws(".looks_say > .la_text")));await page.waitForTimeout(680);
+  assert.equal(await ws(".looks_say > .op_index").count(),1);
+  await sign();await dialog("input").first().fill("楼层");
+  await tap(dialog(".copy-line button").first());await ok();
+  assert.equal((await saved()).messages[0].params[1].name,"楼层");
+  await tap(page.locator("#undo"));await page.waitForTimeout(710);
+  assert.equal((await saved()).messages[0].params[0].name,"层号");
+  await sign();await tap(dialog(".copy-line").last().locator("button").last());await ok();
+  await page.reload();await page.waitForSelector("#app:not([inert])");
+  assert.equal(await ws(".looks_say > .op_index").count(),1);
+  assert.equal(await ws(".event_broadcastwait > .la_text").count(),1);
+  assert.deepEqual(errors,[]); await context.close();
+});
 process.exitCode = await run(parts, process.argv.slice(2));
 server.close();

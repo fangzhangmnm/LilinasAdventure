@@ -133,7 +133,7 @@ export function callOutputOf(b: BlockState): [string, string] | undefined {
 export const paramOf = (b: BlockState): string => String(obj(b.extraState)?.param ?? "");
 
 const bad = (why: string): never => { throw new Error(`a custom block ${why}`); };
-function readParts(list: unknown): Part[] {
+export function readParts(list: unknown): Part[] {
   if (!Array.isArray(list)) return bad("is broken");
   const parts = list.map((q): Part => {
     const p = obj(q);
