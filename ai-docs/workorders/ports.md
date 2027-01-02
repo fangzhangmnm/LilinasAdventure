@@ -22,7 +22,7 @@
 | 7 | done | 6 | 生成积木给出本次生成的角色引用，可直接拖进名单 |
 | 8 | done | - | 抄值和抄号码，验明改名单、换人和重读格子的区别 |
 | 9 | done | 2 | 拿角色号码点名，给指定的那一只下命令 |
-| 10 | todo | 4,9 | 点名取回答，跨帧、改线和中断时也认得这一次 |
+| 10 | done | 4,9 | 点名取回答，跨帧、改线和中断时也认得这一次 |
 | 11 | done | - | 逐项时移除本次登记，验相邻项、重复项和另一张表 |
 | 12 | todo | 7,10,11 | 在正式编辑器搭 LD40，生成两根地刺和一支画笔，点名推进并按回答移出本表 |
 | 13 | done | 9 | 条件点名，按角色来源或能否接这项点名决定，没命中可展开嘴巴 |
@@ -284,6 +284,23 @@ Hammer 每拍在自己的位置生成一只 Lilina，给她填出生参数 B。�
 1. 七号等两拍答 7，八号等一拍答 8。两个脚本同时点名，结果按各自调用交回，原调用串等答期间其他脚本能跑。等候中把「选中」换成八号，不能改在途调用。再试同一只收两次不同参数、乙回头叫甲，逐层返回。「能回答吗」和反复读结果均不多走一步。
 2. 第一次明确答假，第二次移除接收帽、换不兼容字段、退场或中断。区别正常的假和本次拿不到回答。按现行停止范围收场，仍能继续的调用者不挂死，不能用旧答案删项。红停后不补答、不重复释放。检查参数、目标、名单和返回值都没有多余持有。用[强删试验](bindings.md#第-6-刀收工)另验同号重建。
 3. 正在跑时改实现，下一次看见新实现。等待中若旧调用不能继续，走可辨认的中断路径，不从头重跑已发生的动作。删点名后新建同名点名，旧线不能转接。重开验声明和接线，重新运行产生新一轮调用。
+
+### 第 10 刀收工
+
+> GPT-6（小版本、变体未知）· Codex · 2027-01-01 美东。仓主本轮派第 10 刀。程序 `a1363c6`，已接第 13 刀 `49bb972` 和列表第 3 刀 `da0381c`。作品格式 1.94.0，本地 main，未发布。
+
+**试一遍。** `node experiments/outputs/replies.mjs tmp/点名取回答.json` 生成[点名取回答](../../experiments/outputs/replies.mjs)。绿旗后，地刺和画笔分别回答「是否退出本表」为假、真。点莉莉娜两次，每次点名「受击 5」，先答剩余 5、没倒下，再答剩余 0、倒下。重新点绿旗，改点地刺两次，本地调用同一块「扣血」，核对两次结果。第 12 刀可从这里拿「推进一帧」的声明和接线，逐项移除看第 11 刀。
+
+**实现与接续。** [接收帽](../../src/procedure-sheet.ts)能加具名输出，在接收方用「返回」交齐。普通点名和两种条件点名都从[调用块](../../src/procedure-blocks.ts)[下沿](../../src/output-blocks.ts)拖取。沿用第 4 刀的调用位置和字段 id，保存[声明和线](../../src/project.ts)，不存当次答案。[复制](../../src/procedures.ts)另发调用标识，[其他角色](../../src/procedure-links.ts)的线随字段改名、删改和撤销。见[操作路径](../20261225-pipelines.md)。
+
+[解释器](../../src/vm.ts)沿用本地调用的传参、等待、交回答案和释放。每次只为实际读到的字段留值。答假是有效答案。未命中、缺答、错误和中断不会给出假或旧答案，读不到时提示并跳过使用处。等待中保留选定实例，改名、调序仍可继续。改掉接收帽、换不兼容字段或移走等待所在的路径时，提示中断，按原有停止范围收场，已经发生的动作不重做。
+
+**验收。**
+
+- `node test/command-replies.test.mjs` [10 项](../../test/command-replies.test.mjs)通过。含本地和点名两路的副作用、答案和同一返回槽报错，七八号错峰、换选中、同只重入、反向嵌套、重复读、等待时删改、同名重建、第二轮缺答不删项、退场、中断、红停、名单和号码释放、强删同号重建。
+- `node --test test/{command-replies,commands,conditional,procedure-ports,procedure-returns,procedures,hand-over,interrupt,lists,outputs}.test.mjs experiments/bindings-4/trial.test.mjs experiments/bindings-5/direct.test.mjs` 12 个文件通过，含递动作不换人。`node experiments/bindings-4/cheese.mjs --check` 与顺序表一致。
+- `npm run test:changed -- --since=843a42c replies conditional commands ports callouts interrupt handover lookup` 构建、类型检查、665 项单测及 Chromium 界面 18/18 通过，含 pc、ipad、鼠标和模拟触屏。覆盖接收帽加输出、拖参数和回答、切条件加嘴、跨角色改名、删字段、撤销重做、另存重开。补进等待中的私有实现被删一例后，`bash scripts/build.sh`、`npm test` 666 项及 `npm run smoke -- --jobs=4 replies interrupt` 4/4 通过。
+- `bash scripts/gen-api.sh`、`node ai-docs/golden/手册.gen.mjs --check` 通过。单文件编辑器断网点绿旗、点击两次，刷新后重试通过。未测真机，未跑整套界面或 `lines`。
 
 ## 第 11 刀
 
